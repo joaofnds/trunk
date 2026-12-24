@@ -95,12 +95,8 @@ function summaryLine(
 function render(name: string): string {
 	const { wipCount, layout } = loadExport(name);
 	const rows = wipCount > 0 ? withWipRow(layout.commits) : layout.commits;
-	const { nodes, connections } = buildGraphData(rows, layout.max_columns);
-	const paths = buildOverlayPaths({
-		nodes,
-		connections,
-		maxColumns: layout.max_columns,
-	});
+	const graph = buildGraphData(rows, layout.max_columns);
+	const paths = buildOverlayPaths(graph, ROW_HEIGHT);
 
 	const laneWidth = layout.max_columns * LANE_WIDTH;
 	const width = laneWidth + SUMMARY_X + 720;
@@ -112,7 +108,7 @@ function render(name: string): string {
 				`    <path d="${p.d}" fill="none" stroke="${laneColor(p.colorIndex)}" stroke-width="${EDGE_STROKE}" stroke-linecap="round"${p.dashed ? ` stroke-dasharray="${DASH} ${DASH}"` : ""}/>`,
 		)
 		.join("\n");
-	const markers = nodes.map((n) => `    ${marker(n)}`).join("\n");
+	const markers = graph.nodes.map((n) => `    ${marker(n)}`).join("\n");
 	const summaries = rows
 		.map((commit, row) => `    ${summaryLine(commit, row, laneWidth)}`)
 		.join("\n");

@@ -5,11 +5,7 @@ import type {
 	OverlayGraphData,
 	OverlayNode,
 } from "../types.js";
-import {
-	DEFAULT_GRAPH_SETTINGS,
-	DOT_RADIUS,
-	LANE_WIDTH,
-} from "./graph-constants.js";
+import { DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
 import {
 	buildOverlayPaths,
 	makePathContext,
@@ -19,7 +15,7 @@ import {
 // Coordinate helpers — derived from graph-constants so they stay in sync automatically
 const LANE = LANE_WIDTH;
 const ROW = ROW_HEIGHT;
-const R = LANE / 2; // corner radius = laneWidth / 2
+const R = LANE / 2;
 const DOT_R = DOT_RADIUS;
 const DASH_GAP = 3; // matches stroke-dasharray gap
 const KAPPA = (4 * (Math.SQRT2 - 1)) / 3; // bezier quarter-circle constant
@@ -138,13 +134,13 @@ function makeGraphData(
 describe("buildOverlayPaths", () => {
 	describe("empty input", () => {
 		it("returns empty array for empty connections", () => {
-			const result = buildOverlayPaths(makeGraphData([]));
+			const result = buildOverlayPaths(makeGraphData([]), ROW);
 			expect(result).toEqual([]);
 		});
 
 		it("returns empty array for empty connections with nodes present", () => {
 			const nodes = [makeNode({ oid: "a", x: 0, y: 0 })];
-			const result = buildOverlayPaths(makeGraphData([], nodes));
+			const result = buildOverlayPaths(makeGraphData([], nodes), ROW);
 			expect(result).toEqual([]);
 		});
 	});
@@ -152,7 +148,7 @@ describe("buildOverlayPaths", () => {
 	describe("same-column paths (vertical lines)", () => {
 		it("produces M...V path from child cy to parent cy", () => {
 			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 3 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 
 			expect(result).toHaveLength(1);
 			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(3)}`);
@@ -166,7 +162,7 @@ describe("buildOverlayPaths", () => {
 				parentY: 1,
 				colorIndex: 3,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].colorIndex).toBe(3);
 		});
 
@@ -178,7 +174,7 @@ describe("buildOverlayPaths", () => {
 				parentY: 2,
 				dashed: true,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].dashed).toBe(true);
 		});
 
@@ -190,7 +186,7 @@ describe("buildOverlayPaths", () => {
 				parentY: 2,
 				dashed: false,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].dashed).toBe(false);
 		});
 
@@ -211,7 +207,7 @@ describe("buildOverlayPaths", () => {
 					isStash: true,
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toBe(
 				`M ${cx(0)} ${cy(1) + DOT_R + DASH_GAP} V ${cy(3)}`,
 			);
@@ -228,7 +224,7 @@ describe("buildOverlayPaths", () => {
 					isMerge: true,
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toBe(
 				`M ${cx(0)} ${cy(0)} V ${cy(2) - DOT_R - DASH_GAP}`,
 			);
@@ -243,7 +239,7 @@ describe("buildOverlayPaths", () => {
 				dashed: true,
 			});
 			const nodes = [makeNode({ oid: "wip", x: 0, y: 0, isWip: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toBe(
 				`M ${cx(0)} ${cy(0) + DOT_R + DASH_GAP} V ${cy(2)}`,
 			);
@@ -252,13 +248,13 @@ describe("buildOverlayPaths", () => {
 		it("filled normal tip: starts at cy (no gap)", () => {
 			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
 			const nodes = [makeNode({ oid: "tip", x: 0, y: 0, isBranchTip: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
 		});
 
 		it("in column 2 uses cx(2) for x coordinate", () => {
 			const conn = makeConn({ childX: 2, childY: 0, parentX: 2, parentY: 1 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toBe(`M ${cx(2)} ${cy(0)} V ${cy(1)}`);
 		});
 
@@ -267,7 +263,7 @@ describe("buildOverlayPaths", () => {
 				makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 }),
 				makeConn({ childX: 1, childY: 0, parentX: 1, parentY: 3 }),
 			];
-			const result = buildOverlayPaths(makeGraphData(conns));
+			const result = buildOverlayPaths(makeGraphData(conns), ROW);
 			expect(result).toHaveLength(2);
 		});
 	});
@@ -275,13 +271,13 @@ describe("buildOverlayPaths", () => {
 	describe("cross-column paths (vertical + curve + horizontal)", () => {
 		it("starts at cx(childX), cy(childY)", () => {
 			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toMatch(new RegExp(`^M ${cx(0)} ${cy(1)}`));
 		});
 
 		it("contains V, C, and H segments", () => {
 			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toContain("V");
 			expect(result[0].d).toContain("C");
 			expect(result[0].d).toContain("H");
@@ -289,13 +285,13 @@ describe("buildOverlayPaths", () => {
 
 		it("vertical segment stops R above parent row center", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toContain(`V ${cy(5) - R}`);
 		});
 
 		it("curve corner is at cy(parentY) in child column", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			// Bezier end point: cx(childX) + R toward parent, cy(parentY)
 			const hStart = cx(0) + R; // going right
 			expect(result[0].d).toContain(`${hStart} ${cy(5)}`);
@@ -303,7 +299,7 @@ describe("buildOverlayPaths", () => {
 
 		it("horizontal ends at parent cx", () => {
 			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toContain(`H ${cx(2)}`);
 		});
 
@@ -318,20 +314,20 @@ describe("buildOverlayPaths", () => {
 					isMerge: true,
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			// going right → stops at cx(2) - (DOT_R + DASH_GAP)
 			expect(result[0].d).toContain(`H ${cx(2) - DOT_R - DASH_GAP}`);
 		});
 
 		it("left-going: starts at cx(childX), cy(childY)", () => {
 			const conn = makeConn({ childX: 2, childY: 1, parentX: 0, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toMatch(new RegExp(`^M ${cx(2)} ${cy(1)}`));
 		});
 
 		it("left-going: horizontal ends at parent cx", () => {
 			const conn = makeConn({ childX: 2, childY: 1, parentX: 0, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].d).toContain(`H ${cx(0)}`);
 		});
 
@@ -346,7 +342,7 @@ describe("buildOverlayPaths", () => {
 					isStash: true,
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toMatch(
 				new RegExp(`^M ${cx(1)} ${cy(0) + DOT_R + DASH_GAP}`),
 			);
@@ -357,7 +353,7 @@ describe("buildOverlayPaths", () => {
 				makeConn({ childX: 0, childY: 0, parentX: 1, parentY: 3 }),
 				makeConn({ childX: 0, childY: 0, parentX: 2, parentY: 5 }),
 			];
-			const result = buildOverlayPaths(makeGraphData(conns));
+			const result = buildOverlayPaths(makeGraphData(conns), ROW);
 			expect(result).toHaveLength(2);
 		});
 
@@ -369,7 +365,7 @@ describe("buildOverlayPaths", () => {
 				parentY: 5,
 				colorIndex: 5,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].colorIndex).toBe(5);
 		});
 
@@ -381,7 +377,7 @@ describe("buildOverlayPaths", () => {
 				parentY: 5,
 				dashed: true,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].dashed).toBe(true);
 		});
 	});
@@ -390,7 +386,7 @@ describe("buildOverlayPaths", () => {
 		it("starts at cx(childX), cy(childY)", () => {
 			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
 			const nodes = [makeNode({ oid: "merge", x: 1, y: 0, isMerge: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toMatch(new RegExp(`^M ${cx(1)} ${cy(0)}`));
 		});
 
@@ -398,7 +394,7 @@ describe("buildOverlayPaths", () => {
 			// merge at col 1, parent at col 0 (going left)
 			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
 			const nodes = [makeNode({ oid: "merge", x: 1, y: 0, isMerge: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			// going left: hTarget = cx(0) + R
 			expect(result[0].d).toContain(`H ${cx(0) + R}`);
 		});
@@ -406,7 +402,7 @@ describe("buildOverlayPaths", () => {
 		it("curve corner at parent column, cy(childY) + R", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
 			const nodes = [makeNode({ oid: "merge", x: 0, y: 2, isMerge: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			const cornerY = cy(2) + R;
 			expect(result[0].d).toContain(`${cx(1)} ${cornerY}`);
 		});
@@ -414,7 +410,7 @@ describe("buildOverlayPaths", () => {
 		it("vertical tail ends at parent cy", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
 			const nodes = [makeNode({ oid: "merge", x: 0, y: 2, isMerge: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain(`V ${cy(5)}`);
 		});
 
@@ -424,14 +420,14 @@ describe("buildOverlayPaths", () => {
 				makeNode({ oid: "merge", x: 0, y: 2, isMerge: true }),
 				makeNode({ oid: "tip", x: 1, y: 5, isBranchTip: true, isMerge: true }),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain(`V ${cy(5) - DOT_R - DASH_GAP}`);
 		});
 
 		it("contains H, C, and V segments", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
 			const nodes = [makeNode({ oid: "merge", x: 0, y: 2, isMerge: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes));
+			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain("H");
 			expect(result[0].d).toContain("C");
 			expect(result[0].d).toContain("V");
@@ -465,7 +461,7 @@ describe("buildOverlayPaths", () => {
 					}),
 				];
 
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				expect(result[0].d).toBe(
 					`M ${cx(0)} ${cy(2) - DOT_R - DASH_GAP} V ${cy(0) + DOT_R + DASH_GAP}`,
@@ -491,7 +487,7 @@ describe("buildOverlayPaths", () => {
 					makeNode({ oid: "parent", x: 0, y: 0 }),
 				];
 
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				expect(result[0].d).toBe(
 					`M ${cx(0)} ${cy(2) - DOT_R - DASH_GAP} V ${cy(0)}`,
@@ -519,7 +515,7 @@ describe("buildOverlayPaths", () => {
 			];
 
 			it("rises from the child's top edge and turns at the parent row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				const cp1y = cy(0) + (1 - KAPPA) * R;
 				const cp2x = cx(1) - KAPPA * R;
@@ -530,7 +526,7 @@ describe("buildOverlayPaths", () => {
 			});
 
 			it("never rises above the parent row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				expect(Math.min(...pathYs(result[0].d))).toBe(cy(0));
 			});
@@ -550,7 +546,7 @@ describe("buildOverlayPaths", () => {
 			];
 
 			it("turns its corner above the child row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				const cp1x = cx(1) - (1 - KAPPA) * R;
 				const cp2y = cy(3) - KAPPA * R;
@@ -562,7 +558,7 @@ describe("buildOverlayPaths", () => {
 			});
 
 			it("never drops below the child row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				expect(Math.max(...pathYs(result[0].d))).toBe(cy(3));
 			});
@@ -572,14 +568,14 @@ describe("buildOverlayPaths", () => {
 	describe("minRow/maxRow metadata", () => {
 		it("same-column: minRow=childY, maxRow=parentY", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 0, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].minRow).toBe(2);
 			expect(result[0].maxRow).toBe(5);
 		});
 
 		it("cross-column: minRow=childY, maxRow=parentY", () => {
 			const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 7 });
-			const result = buildOverlayPaths(makeGraphData([conn]));
+			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 			expect(result[0].minRow).toBe(3);
 			expect(result[0].maxRow).toBe(7);
 		});
@@ -588,7 +584,7 @@ describe("buildOverlayPaths", () => {
 			it("same-column: minRow=parentY, maxRow=childY", () => {
 				const conn = makeConn({ childX: 0, childY: 3, parentX: 0, parentY: 0 });
 
-				const result = buildOverlayPaths(makeGraphData([conn]));
+				const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 
 				expect(result[0].minRow).toBe(0);
 				expect(result[0].maxRow).toBe(3);
@@ -597,7 +593,7 @@ describe("buildOverlayPaths", () => {
 			it("fork: minRow=parentY, maxRow=childY", () => {
 				const conn = makeConn({ childX: 1, childY: 3, parentX: 0, parentY: 0 });
 
-				const result = buildOverlayPaths(makeGraphData([conn]));
+				const result = buildOverlayPaths(makeGraphData([conn]), ROW);
 
 				expect(result[0].minRow).toBe(0);
 				expect(result[0].maxRow).toBe(3);
@@ -607,7 +603,7 @@ describe("buildOverlayPaths", () => {
 				const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 0 });
 				const nodes = [makeNode({ oid: "merge", x: 0, y: 3, isMerge: true })];
 
-				const result = buildOverlayPaths(makeGraphData([conn], nodes));
+				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
 				expect(result[0].minRow).toBe(0);
 				expect(result[0].maxRow).toBe(3);
@@ -633,7 +629,7 @@ describe("buildOverlayPaths", () => {
 				dashed: true,
 			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [stash]));
+			const result = buildOverlayPaths(makeGraphData([conn], [stash]), ROW);
 
 			expect(result[0].d).toBe(
 				`M ${cx(0)} ${cy(0)} V ${cy(2) - DOT_R - DASH_GAP}`,
@@ -643,7 +639,7 @@ describe("buildOverlayPaths", () => {
 		it("starts the rail below at the square's bottom edge", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 0, parentY: 4 });
 
-			const result = buildOverlayPaths(makeGraphData([conn], [stash]));
+			const result = buildOverlayPaths(makeGraphData([conn], [stash]), ROW);
 
 			expect(result[0].d).toBe(
 				`M ${cx(0)} ${cy(2) + DOT_R + DASH_GAP} V ${cy(4)}`,
@@ -659,7 +655,7 @@ describe("buildOverlayPaths", () => {
 				dashed: true,
 			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [stash]));
+			const result = buildOverlayPaths(makeGraphData([conn], [stash]), ROW);
 
 			expect(result[0].d).toMatch(new RegExp(`H ${cx(0) + DOT_R + DASH_GAP}$`));
 		});
@@ -676,7 +672,7 @@ describe("buildOverlayPaths", () => {
 				isBranchTip: false,
 			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [merge]));
+			const result = buildOverlayPaths(makeGraphData([conn], [merge]), ROW);
 
 			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
 		});
@@ -685,23 +681,17 @@ describe("buildOverlayPaths", () => {
 
 describe("makePathContext", () => {
 	it("centers a column in its lane", () => {
-		expect(makePathContext(DEFAULT_GRAPH_SETTINGS).cx(2)).toBe(
-			2 * LANE + LANE / 2,
-		);
+		expect(makePathContext(ROW).cx(2)).toBe(2 * LANE + LANE / 2);
 	});
 
 	it("centers a row in its height", () => {
-		expect(makePathContext(DEFAULT_GRAPH_SETTINGS).cy(3)).toBe(
-			3 * ROW + ROW / 2,
-		);
+		expect(makePathContext(ROW).cy(3)).toBe(3 * ROW + ROW / 2);
 	});
 
 	// The overlay is placed against the row height VirtualList measured, which at
-	// non-100% zoom is not the CSS constant. Callers pass those settings in.
-	it("takes the row height from the settings it is given", () => {
-		const measured = { ...DEFAULT_GRAPH_SETTINGS, rowHeight: 25.5 };
-
-		expect(makePathContext(measured).cy(4)).toBe(4 * 25.5 + 25.5 / 2);
+	// non-100% zoom is not the CSS constant.
+	it("centers a row in the height it is given", () => {
+		expect(makePathContext(25.5).cy(4)).toBe(4 * 25.5 + 25.5 / 2);
 	});
 });
 

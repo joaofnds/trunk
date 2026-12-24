@@ -15,19 +15,6 @@ export type ContentMode = "hunk" | "full";
 export type LayoutMode = "inline" | "split";
 export type RenderMode = "source" | "rendered";
 
-// Graph display settings — user-configurable layout constants for the commit graph.
-// Defaults live in graph-constants.ts. A future settings page will persist and
-// expose these values; the pure functions that produce SVG paths accept them as
-// a parameter so they re-derive correctly when settings change.
-export interface GraphDisplaySettings {
-	readonly rowHeight: number; // px per commit row
-	readonly laneWidth: number; // px per swimlane column
-	readonly dotRadius: number; // px radius of commit dots
-	readonly edgeStroke: number; // px stroke width for rails / connections
-	readonly mergeStroke: number; // px stroke width for merge-commit circles
-	readonly pillStroke: number; // px stroke width for ref-pill connector lines
-}
-
 // Per-status breakdown shown on the synthetic WIP row in the graph.
 export interface WipStats {
 	readonly modified: number;

@@ -391,21 +391,21 @@ branches on the coordinates.
 
 ## Layer 3: TypeScript — `overlay-paths.ts`
 
-### `buildOverlayPaths(data, settings): OverlayPath[]`
+### `buildOverlayPaths(data, rowHeight): OverlayPath[]`
 
 Pure function. Emits exactly one `OverlayPath` per `OverlayConnection`, in order.
 
-**Coordinate helpers** (from `GraphDisplaySettings`):
+**Coordinate helpers** (`makePathContext(rowHeight)` and the constants beside it):
 ```
-cx(col) = col * laneWidth + laneWidth / 2   // column center x
+cx(col) = col * LANE_WIDTH + LANE_WIDTH / 2 // column center x
 cy(row) = row * rowHeight + rowHeight / 2   // row center y
-R = laneWidth / 2                           // bezier corner radius
+CORNER_RADIUS = LANE_WIDTH / 2              // bezier corner radius
 KAPPA = 4(√2−1)/3                           // quarter-circle control offset
-DASH_GAP = DASH                             // 3, one gap of the dashed strokes
+MARKER_GAP = DOT_RADIUS + DASH              // where a rail stops short of a marker
 ```
 
 `stopsShortOfMarker(node)` is `isStash || isWip || (isBranchTip && isMerge)`. Such a
-node pulls the path end back by `dotRadius + DASH_GAP` so the stroke stops at the
+node pulls the path end back by `MARKER_GAP` so the stroke stops at the
 marker's edge instead of crossing it. A stash square and the WIP ring are unfilled, so
 every stash pulls back, a tip or not, including one with another stash on top of it. A
 merge circle is filled with the background, which covers the rails, and pulls back only
@@ -415,7 +415,7 @@ at a branch tip.
 
 `rowSign = Math.sign(parentY - childY)` is `+1` when the parent sits below the child and
 `-1` when it sits above. Every vertical offset is multiplied by it — the endpoint pull-in,
-the corner, and the bezier control points. The magnitudes (`R`, `dotRadius`, `DASH_GAP`,
+the corner, and the bezier control points. The magnitudes (`CORNER_RADIUS`, `MARKER_GAP`,
 `KAPPA`) never change; only their sign is derived.
 
 Layer 1 orders a stash by the walk, so it cannot emit a parent above its child. The sign
@@ -429,7 +429,7 @@ Decided per connection, in this order:
 1. **`childX === parentX` — vertical.** `M cx(col) startY V endY`.
 2. **`childNode.isMerge` — horizontal, corner, vertical.**
    `M startX startY H hTarget C … cornerX cornerY V endY`. The corner lands in the
-   parent's column, `R` from the child's row toward the parent.
+   parent's column, `CORNER_RADIUS` from the child's row toward the parent.
 3. **Otherwise (fork) — vertical, corner, horizontal.**
    `M cornerX startY V vTarget C … hStart cornerY H endX`. The corner lands in the
    child's column, at the parent's row.
@@ -446,8 +446,8 @@ That removal puts a floor under `rowHeight`. Below **18**, two nodes that stop r
 one row apart, pull their ends past each other and the segment inverts. At `rowHeight 17`
 that was 252 of 11200 downward cases, measured before every stash stopped rails short.
 `rowHeight` is a measured float from `VirtualList`, and neither sub-pixel snapping nor
-browser zoom takes it near 18; only a smaller `DEFAULT_GRAPH_SETTINGS.rowHeight` would.
-Constrain it where `settings` is assembled in `GraphOverlay.svelte`, not at a settings page.
+browser zoom takes it near 18; only a smaller `ROW_HEIGHT` would, and
+`graph-constants.test.ts` refuses one.
 
 Every path also carries `minRow`/`maxRow`: the two rows in ascending order, never child
 then parent. `overlay-visible.ts` culls on that interval, and an inverted pair drops a
@@ -728,7 +728,7 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src/lib/graph/overlay-visible.ts` | Viewport culling of paths, dots and pills before render |
 | `src/lib/graph/lane-ref.ts` | `laneRefForRow()` — reads a row's `lane_ref`, the ref that opened its lane, for the hover pill |
 | `src/lib/refs/ref-visibility.ts` | The frontend's `RefVisibility`, mirroring the Rust value object field for field; which refs the user hid, and the predicates the sidebar reads |
-| `src/lib/graph/graph-constants.ts` | `DEFAULT_GRAPH_SETTINGS` (rowHeight, laneWidth, dotRadius, etc.) |
+| `src/lib/graph/graph-constants.ts` | The sizes the graph is drawn in: the lane width, the dot radius, the strokes and the ref pills |
 | `src/lib/graph/graph-band.ts` | Where dots are held and rails fade once lanes run past an edge of the Graph column |
 | `src/components/graph/CommitGraph.svelte` | Lays out the rows of the pages `src/lib/graph/graph-pages.svelte.ts` reads, and places the overlay over them |
 | `src/components/graph/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |

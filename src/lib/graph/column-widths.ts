@@ -1,11 +1,9 @@
 import type { GraphCommit } from "../command-replies.js";
 import { WIDEST_LABELS } from "../relative-time.js";
 import type { MeasureText, TextFont } from "../text-measure.js";
-import type { GraphDisplaySettings } from "../types.js";
 import type { ColumnVisibility } from "./column-visibility.js";
 import {
 	COLUMN_PADDING_X,
-	DEFAULT_GRAPH_SETTINGS,
 	LANE_WIDTH,
 	PILL_FONT_BOLD,
 } from "./graph-constants.js";
@@ -205,14 +203,8 @@ export function shaContentWidth(measure: MeasureText): number {
 }
 
 /** Width that shows every lane. */
-export function graphTargetWidth({
-	maxColumns,
-	laneWidth,
-}: {
-	readonly maxColumns: number;
-	readonly laneWidth: number;
-}): number {
-	return Math.max(maxColumns, 1) * laneWidth + CELL_PAD;
+export function graphTargetWidth(laneCount: number): number {
+	return Math.max(laneCount, 1) * LANE_WIDTH + CELL_PAD;
 }
 
 /**
@@ -224,7 +216,6 @@ export function graphTargetWidth({
 export function refContentWidth(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,
-	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
 ): number {
 	let widest = 0;
 	for (const commit of commits) {
@@ -233,8 +224,7 @@ export function refContentWidth(
 
 		const { primary, font } = rowPill(commit.refs);
 		const width =
-			measure(primary.short_name, font) +
-			refRowChrome(commit.refs.length - 1, settings);
+			measure(primary.short_name, font) + refRowChrome(commit.refs.length - 1);
 
 		if (width > widest) widest = width;
 	}

@@ -273,11 +273,14 @@ const BLOCK_H = TITLE_H + PANEL_H + CAPTION_H + GAP;
 const PER_ROW = 3;
 
 function panel(scene: Scene, originX: number, originY: number): string {
-	const paths = buildOverlayPaths({
-		nodes: scene.nodes,
-		connections: scene.connections,
-		maxColumns: PANEL_COLS,
-	});
+	const paths = buildOverlayPaths(
+		{
+			nodes: scene.nodes,
+			connections: scene.connections,
+			maxColumns: PANEL_COLS,
+		},
+		ROW_HEIGHT,
+	);
 
 	const strokes = paths
 		.map(

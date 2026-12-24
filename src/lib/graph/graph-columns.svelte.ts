@@ -24,7 +24,6 @@ import {
 	tableMinWidth,
 	type WidthsByColumn,
 } from "./column-widths.js";
-import { LANE_WIDTH } from "./graph-constants.js";
 import { loadUserWidths, saveUserWidths } from "./saved-column-widths.js";
 
 /**
@@ -201,10 +200,7 @@ export class GraphColumns {
 		const fits = shareBudget({
 			wanted: {
 				ref: this.#content.ref || DEFAULT_WIDTHS.ref,
-				graph: graphTargetWidth({
-					maxColumns: this.view.laneCount(),
-					laneWidth: LANE_WIDTH,
-				}),
+				graph: graphTargetWidth(this.view.laneCount()),
 				diff: DEFAULT_WIDTHS.diff,
 				author: this.#content.author || DEFAULT_WIDTHS.author,
 				date: this.#content.date || DEFAULT_WIDTHS.date,

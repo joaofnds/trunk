@@ -6,7 +6,6 @@ import { graphBand, heldDotX } from "../../lib/graph/graph-band.js";
 import type { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import {
 	COLUMN_PADDING_X,
-	DEFAULT_GRAPH_SETTINGS,
 	nextGraphInstanceId,
 	PILL_HEIGHT,
 	TABLE_INSET_X,
@@ -64,14 +63,13 @@ const {
 const scope = `g${nextGraphInstanceId()}`;
 const HOVER_LINGER_MS = 50;
 
-const settings = $derived({ ...DEFAULT_GRAPH_SETTINGS, rowHeight });
-const geometry = $derived(makePathContext(settings));
+const geometry = $derived(makePathContext(rowHeight));
 const graph = $derived(buildGraphData(rows, laneCount));
-const paths = $derived(buildOverlayPaths(graph, settings));
+const paths = $derived(buildOverlayPaths(graph, rowHeight));
 const pillColumn = $derived({
 	width: columns.refWidth,
 	measure: measureTextWidth,
-	settings,
+	rowHeight,
 });
 const pills = $derived(buildRefPills(graph.nodes, rows, pillColumn));
 const visible = $derived(

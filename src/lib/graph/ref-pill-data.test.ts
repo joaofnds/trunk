@@ -5,7 +5,6 @@ import type { GraphCommit, RefLabel } from "../command-replies.js";
 import type { OverlayNode } from "../types.js";
 import {
 	COLUMN_PADDING_X,
-	DEFAULT_GRAPH_SETTINGS,
 	DOT_RADIUS,
 	ICON_GAP,
 	ICON_WIDTH,
@@ -20,7 +19,7 @@ import { buildRefPills, type PillColumn, sortRefs } from "./ref-pill-data.js";
 const mockMeasure = (text: string): number => text.length * 7;
 
 function columnOf(width: number): PillColumn {
-	return { width, measure: mockMeasure, settings: DEFAULT_GRAPH_SETTINGS };
+	return { width, measure: mockMeasure, rowHeight: ROW_HEIGHT };
 }
 
 /** The dot's centre in the lane and row it sits in, as GraphOverlay places it. */

@@ -4,17 +4,14 @@ import {
 	type TextFont,
 	truncateMiddle,
 } from "../text-measure.js";
-import type {
-	GraphDisplaySettings,
-	OverlayNode,
-	OverlayRefPill,
-} from "../types.js";
+import type { OverlayNode, OverlayRefPill } from "../types.js";
 import {
 	BADGE_FONT_SIZE,
 	COLUMN_PADDING_X,
-	DEFAULT_GRAPH_SETTINGS,
+	DOT_RADIUS,
 	ICON_GAP,
 	ICON_WIDTH,
+	LANE_WIDTH,
 	PILL_FONT,
 	PILL_FONT_BOLD,
 	PILL_GAP,
@@ -85,11 +82,8 @@ export function rowPill(refs: readonly RefLabel[]): {
  * "+N" badge when `overflowCount` refs are folded into one. A column this much
  * wider than a label shows that label whole.
  */
-export function refRowChrome(
-	overflowCount: number,
-	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
-): number {
-	const dotInset = settings.laneWidth / 2 - settings.dotRadius;
+export function refRowChrome(overflowCount: number): number {
+	const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
 	const badge =
 		overflowCount > 0 ? PILL_GAP + overflowBadgeWidth(overflowCount) : 0;
 
@@ -107,7 +101,7 @@ export function refRowChrome(
 export interface PillColumn {
 	readonly width: number;
 	readonly measure: MeasureText;
-	readonly settings: GraphDisplaySettings;
+	readonly rowHeight: number;
 }
 
 /** The pill of every loaded commit that carries refs. Each node's row is its
@@ -129,14 +123,14 @@ export function buildRefPills(
 export function refPill(
 	node: OverlayNode,
 	refs: readonly RefLabel[],
-	{ width, measure, settings }: PillColumn,
+	{ width, measure, rowHeight }: PillColumn,
 ): OverlayRefPill {
-	const { cx, cy } = makePathContext(settings);
+	const { cx, cy } = makePathContext(rowHeight);
 	const { sorted, primary, font } = rowPill(refs);
 	const overflowCount = sorted.length - 1;
 	const { text: truncatedLabel, width: textWidth } = truncateMiddle(
 		primary.short_name,
-		width - refRowChrome(overflowCount, settings),
+		width - refRowChrome(overflowCount),
 		font,
 		measure,
 	);

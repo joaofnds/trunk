@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories";
+import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit } from "../command-replies.js";
 import { relativeLabel } from "../relative-time.js";
 import type { TextFont } from "../text-measure.js";
@@ -23,7 +24,6 @@ import {
 } from "./column-widths.js";
 import {
 	COLUMN_PADDING_X,
-	DEFAULT_GRAPH_SETTINGS,
 	LANE_WIDTH,
 	PILL_FONT_BOLD,
 } from "./graph-constants.js";
@@ -61,7 +61,7 @@ function pillLabels(commits: readonly GraphCommit[], width: number): string[] {
 	return buildRefPills(nodes, commits, {
 		width,
 		measure: measureByFont,
-		settings: DEFAULT_GRAPH_SETTINGS,
+		rowHeight: ROW_HEIGHT,
 	}).map((pill) => pill.truncatedLabel);
 }
 
@@ -175,24 +175,18 @@ describe("shaContentWidth", () => {
 
 describe("graphTargetWidth", () => {
 	it("fits every lane", () => {
-		expect(graphTargetWidth({ maxColumns: 3, laneWidth: LANE_WIDTH })).toBe(
-			3 * LANE_WIDTH + PADDING,
-		);
+		expect(graphTargetWidth(3)).toBe(3 * LANE_WIDTH + PADDING);
 	});
 
 	it("keeps one lane's width for a graph with no commits", () => {
-		expect(graphTargetWidth({ maxColumns: 0, laneWidth: LANE_WIDTH })).toBe(
-			LANE_WIDTH + PADDING,
-		);
+		expect(graphTargetWidth(0)).toBe(LANE_WIDTH + PADDING);
 	});
 
 	// The header word no longer sets the width: a graph narrower than "Graph"
 	// shows the header's icon, so auto-fit is free to size to the lanes alone.
 	describe("when the lanes are narrower than the header word", () => {
 		it("still fits the lanes rather than the word", () => {
-			expect(graphTargetWidth({ maxColumns: 1, laneWidth: LANE_WIDTH })).toBe(
-				LANE_WIDTH + PADDING,
-			);
+			expect(graphTargetWidth(1)).toBe(LANE_WIDTH + PADDING);
 		});
 	});
 });

@@ -1,6 +1,5 @@
-import { ROW_HEIGHT, UNIT } from "../chrome-heights.js";
+import { UNIT } from "../chrome-heights.js";
 import type { TextFont } from "../text-measure.js";
-import type { GraphDisplaySettings } from "../types.js";
 
 export const LANE_WIDTH = 4 * UNIT;
 export const DOT_RADIUS = 6;
@@ -10,17 +9,6 @@ export const PILL_STROKE = 1;
 
 /** The length of each dash, and of each gap, in the graph's dashed strokes. */
 export const DASH = 3;
-
-/** Default graph display settings. Pass to buildOverlayPaths / buildRefPills.
- *  When a settings page is added, load user prefs and spread over these defaults. */
-export const DEFAULT_GRAPH_SETTINGS: GraphDisplaySettings = {
-	rowHeight: ROW_HEIGHT,
-	laneWidth: LANE_WIDTH,
-	dotRadius: DOT_RADIUS,
-	edgeStroke: EDGE_STROKE,
-	mergeStroke: MERGE_STROKE,
-	pillStroke: PILL_STROKE,
-};
 
 // Column layout constants
 /** How far the header and the rows stand in from the pane's edges. */

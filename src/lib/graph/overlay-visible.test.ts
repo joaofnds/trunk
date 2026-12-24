@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { RefLabel } from "../command-replies.js";
 import type {
 	OverlayConnection,
@@ -151,11 +152,10 @@ describe("getVisibleOverlayElements", () => {
 				colorIndex: 0,
 				dashed: true,
 			};
-			const paths = buildOverlayPaths({
-				nodes: [],
-				connections: [conn],
-				maxColumns: 2,
-			});
+			const paths = buildOverlayPaths(
+				{ nodes: [], connections: [conn], maxColumns: 2 },
+				ROW_HEIGHT,
+			);
 
 			const result = getVisibleOverlayElements(
 				{ ...NOTHING, paths },
