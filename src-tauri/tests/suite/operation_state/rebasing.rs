@@ -97,3 +97,41 @@ mod with_an_editor_configured_that_cannot_run {
         assert_eq!(ctx.get_operation_state().op_type, OperationType::None);
     }
 }
+
+/// `git rebase --apply`, or `rebase.backend` set to `apply`, keeps the rebase in other
+/// files than the default does.
+mod with_gits_apply_backend {
+    use super::*;
+
+    fn stopped_on_a_conflict() -> TestContext {
+        let ctx = diverged_on_one_file();
+        ctx.repo()
+            .config()
+            .unwrap()
+            .set_str("rebase.backend", "apply")
+            .unwrap();
+        ctx.rebase_branch("main").unwrap();
+        ctx
+    }
+
+    #[test]
+    fn a_stopped_rebase_says_which_commit_it_is_at() {
+        let info = stopped_on_a_conflict().get_operation_state();
+
+        assert_eq!(info.progress.as_deref(), Some("1/1"));
+        assert_eq!(info.rebase_message.as_deref(), Some("Feature commit"));
+    }
+
+    #[test]
+    fn a_stopped_commit_takes_the_message_it_is_given() {
+        let ctx = stopped_on_a_conflict();
+        std::fs::write(ctx.repo_path().join("file.txt"), "resolved content\n").unwrap();
+        ctx.mark_resolved("file.txt").unwrap();
+
+        ctx.rebase_continue(Some("Resolved feature")).unwrap();
+
+        let repo = ctx.repo();
+        let head = repo.head().unwrap().peel_to_commit().unwrap();
+        assert_eq!(head.message().unwrap().trim(), "Resolved feature");
+    }
+}

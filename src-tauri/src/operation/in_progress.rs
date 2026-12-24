@@ -1,8 +1,8 @@
-use std::path::PathBuf;
-
 use serde::Serialize;
 use trunk_git::commit::summary;
 use ts_rs::TS;
+
+use super::rebase_files::RebaseFiles;
 
 #[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
 pub enum OperationType {
@@ -82,35 +82,18 @@ fn merge_in_progress(repo: &git2::Repository) -> OperationInfo {
 }
 
 fn rebase_in_progress(repo: &git2::Repository) -> OperationInfo {
-    let rebase_dir = rebase_dir(repo);
-    let recorded = |file: &str| {
-        std::fs::read_to_string(rebase_dir.join(file))
-            .ok()
-            .map(|text| text.trim().to_owned())
-    };
-    let onto_oid = recorded("onto");
+    let rebase = RebaseFiles::of(repo);
+    let onto_oid = rebase.onto();
 
     OperationInfo {
-        source_branch: recorded("head-name").map(|name| name.replace("refs/heads/", "")),
+        source_branch: rebase.branch(),
         target_branch: onto_oid
             .as_deref()
             .and_then(|oid| resolve_oid_to_branch(repo, oid)),
         onto_oid,
-        progress: recorded("msgnum")
-            .zip(recorded("end"))
-            .map(|(step, end)| format!("{step}/{end}")),
-        rebase_message: recorded("message"),
+        progress: rebase.progress(),
+        rebase_message: rebase.message(),
         ..operation(OperationType::Rebase)
-    }
-}
-
-/// Where git keeps the rebase in progress, which depends on the backend it runs.
-pub(super) fn rebase_dir(repo: &git2::Repository) -> PathBuf {
-    let merge_backend = repo.path().join("rebase-merge");
-    if merge_backend.exists() {
-        merge_backend
-    } else {
-        repo.path().join("rebase-apply")
     }
 }
 

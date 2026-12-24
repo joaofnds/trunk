@@ -4,7 +4,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::write_gate;
 
-use super::in_progress::rebase_dir;
+use super::rebase_files::RebaseFiles;
 use crate::user_git::{UserGit, refusal};
 
 /// Rebase the current branch onto another.
@@ -38,11 +38,8 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
             ));
         }
 
-        let message_file = rebase_dir(repo).join("message");
-        if let Some(message) = message
-            && message_file.exists()
-        {
-            std::fs::write(&message_file, message)?;
+        if let Some(message) = message {
+            RebaseFiles::of(repo).set_message(message)?;
         }
 
         let editor = keyed_rebase_editor()?;
