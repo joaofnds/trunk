@@ -128,6 +128,33 @@ describe(TabBar, () => {
 				]);
 			});
 
+			it.each([
+				{ button: "Move Left", to: ["atlas", "web", "trunk", "dotfiles"] },
+				{ button: "Move Right", to: ["trunk", "dotfiles", "atlas", "web"] },
+			])(
+				"takes the group one place over on $button and stays open",
+				async ({ button, to }) => {
+					const strip = await showGroup(work, "work");
+
+					await press(button);
+
+					expect(strip.arrangedOrders).toEqual([to]);
+					expect(strip.arranged[0].groups).toEqual([work]);
+					expect(editor()).not.toBeNull();
+				},
+			);
+
+			it("offers only the moves the group can make", async () => {
+				await showGroup({ ...work, members: ["trunk", "atlas"] }, "work");
+
+				expect(
+					screen.getByRole("button", { name: "Move Left" }),
+				).toHaveAttribute("aria-disabled", "true");
+				expect(
+					screen.getByRole("button", { name: "Move Right" }),
+				).toHaveAttribute("aria-disabled", "false");
+			});
+
 			it("asks to ungroup the group", async () => {
 				const strip = await showGroup(work, "work");
 

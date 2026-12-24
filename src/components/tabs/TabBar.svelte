@@ -12,13 +12,20 @@ import { StripFolds } from "../../lib/tabs/strip-folds.js";
 import { labelTabs } from "../../lib/tabs/strip-labels.js";
 import { StripSelection } from "../../lib/tabs/strip-selection.svelte.js";
 import {
+	chipKey,
 	type Slot,
 	slotLayout,
 	stripSlots,
 } from "../../lib/tabs/strip-slots.js";
 import { StripVisibility } from "../../lib/tabs/strip-visibility.svelte.js";
 import { recolorGroup, renameGroup } from "../../lib/tabs/tab-groups.js";
-import { canMoveTab, moveTab, type TabStep } from "../../lib/tabs/tab-moves.js";
+import {
+	canMoveGroup,
+	canMoveTab,
+	moveGroup,
+	moveTab,
+	type TabStep,
+} from "../../lib/tabs/tab-moves.js";
 import {
 	type ClosedGroup,
 	type TabGroup,
@@ -199,14 +206,32 @@ function activateOrMove(event: KeyboardEvent, tabId: string) {
 		return;
 	}
 
-	const step = MOVE_CHORDS.get(keyChord(event));
-	if (step === undefined) return;
-
-	event.preventDefault();
-	if (!canMoveTab(strip, tabId, step)) return;
+	const step = takeStep(event);
+	if (step === undefined || !canMoveTab(strip, tabId, step)) return;
 
 	selection.revealMoved(tabId);
 	onarrange(moveTab(strip, tabId, step));
+}
+
+function moveOnChord(event: KeyboardEvent, groupId: string) {
+	const step = takeStep(event);
+	if (step !== undefined) stepGroup(groupId, step);
+}
+
+function stepGroup(groupId: string, step: TabStep) {
+	if (!canMoveGroup(strip, groupId, step)) return;
+
+	selection.revealMoved(chipKey(groupId));
+	onarrange(moveGroup(strip, groupId, step));
+}
+
+/** The step a move chord asks for, kept from the webview, or nothing for any
+ *  other key. */
+function takeStep(event: KeyboardEvent): TabStep | undefined {
+	const step = MOVE_CHORDS.get(keyChord(event));
+	if (step !== undefined) event.preventDefault();
+
+	return step;
 }
 
 function closeTab(event: MouseEvent, tabId: string) {
@@ -309,6 +334,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 						slotKey={key}
 						{tabindex}
 						ontoggle={() => toggleGroup(slot.group)}
+						onkeydown={(event) => moveOnChord(event, slot.id)}
 						onedit={() => (editing = slot.id)}
 					/>
 				{:else}
@@ -365,6 +391,8 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 			{layout}
 			onrename={(name) => onarrange(renameGroup(strip, id, name))}
 			onrecolor={(color) => onarrange(recolorGroup(strip, id, color))}
+			canMove={(step) => canMoveGroup(strip, id, step)}
+			onmove={(step) => stepGroup(id, step)}
 			onungroup={() => onungroup(id)}
 			onclosegroup={() => onclosegroup(id)}
 			onclose={() => (editing = null)}

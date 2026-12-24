@@ -55,6 +55,7 @@ export class TabStripDriver {
 	readonly railPreview: Locator;
 	readonly groupName: Locator;
 	readonly groupEditor: Locator;
+	readonly moveRight: Locator;
 
 	constructor(
 		private readonly page: Page,
@@ -68,6 +69,7 @@ export class TabStripDriver {
 		this.railPreview = page.locator(".group-rail-preview");
 		this.groupName = page.getByRole("textbox", { name: "Group name" });
 		this.groupEditor = page.getByRole("dialog", { name: "Edit group" });
+		this.moveRight = page.getByRole("button", { name: "Move Right" });
 	}
 
 	/** The place in the strip of a tab or a group. */

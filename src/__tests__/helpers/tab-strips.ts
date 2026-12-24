@@ -1,7 +1,11 @@
 import type { LaneColor } from "../../lib/lane-color.js";
 import { closeGroup } from "../../lib/tabs/closed-groups.js";
 import { toggleFold } from "../../lib/tabs/tab-groups.js";
-import type { StripItem, TabStrip } from "../../lib/tabs/tab-strip.js";
+import {
+	type StripItem,
+	stripItems,
+	type TabStrip,
+} from "../../lib/tabs/tab-strip.js";
 
 export interface Tab {
 	readonly id: string;
@@ -13,6 +17,18 @@ export function stripOf(...ids: string[]): TabStrip<Tab> {
 
 export function order(strip: TabStrip<Tab>): string[] {
 	return strip.tabs.map(({ id }) => id);
+}
+
+/** The strip as it is drawn, an open group's chip in parentheses and a closed
+ *  one's in brackets. */
+export function places(strip: TabStrip<Tab>): string[] {
+	const drawn = {
+		tab: (id: string) => id,
+		chip: (id: string) => `(${id})`,
+		closed: (id: string) => `[${id}]`,
+	};
+
+	return stripItems(strip).map(({ kind, id }) => drawn[kind](id));
 }
 
 export function membersOf(

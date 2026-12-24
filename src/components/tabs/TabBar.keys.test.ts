@@ -159,10 +159,6 @@ describe(TabBar, () => {
 			return ShownTabStrip.show({ tabs: [trunk, other, third] });
 		}
 
-		function ordersOf({ arranged }: ShownTabStrip): string[][] {
-			return arranged.map(({ tabs }) => tabs.map(({ id }) => id));
-		}
-
 		it.each([
 			{ modifier: "Cmd", keys: { metaKey: true } },
 			{ modifier: "Ctrl", keys: { ctrlKey: true } },
@@ -177,7 +173,7 @@ describe(TabBar, () => {
 					...keys,
 				});
 
-				expect(ordersOf(strip)).toEqual([["other", "trunk", "third"]]);
+				expect(strip.arrangedOrders).toEqual([["other", "trunk", "third"]]);
 				expect(strip.activated).toEqual([]);
 				expect(webviewAction).toBe(false);
 			},
@@ -197,7 +193,7 @@ describe(TabBar, () => {
 					...keys,
 				});
 
-				expect(ordersOf(strip)).toEqual([["trunk", "third", "other"]]);
+				expect(strip.arrangedOrders).toEqual([["trunk", "third", "other"]]);
 				expect(strip.activated).toEqual([]);
 				expect(webviewAction).toBe(false);
 			},
@@ -217,7 +213,7 @@ describe(TabBar, () => {
 					shiftKey: true,
 				});
 
-				expect(ordersOf(strip)).toEqual([]);
+				expect(strip.arrangedOrders).toEqual([]);
 			},
 		);
 
@@ -235,6 +231,95 @@ describe(TabBar, () => {
 			});
 
 			expect(revealed).toContain(itemOf("other"));
+		});
+	});
+
+	describe("moving a group", () => {
+		const pair: TabGroup = {
+			id: "pair",
+			name: "Pair",
+			color: 1,
+			folded: false,
+			members: ["other", "third"],
+		};
+		const tabs = [trunk, other, third, aTab("fourth")];
+
+		const left = ["other", "third", "trunk", "fourth"];
+		const right = ["trunk", "fourth", "other", "third"];
+
+		it.each([
+			{ chord: "Cmd+Shift+Left", key: "ArrowLeft", metaKey: true, to: left },
+			{ chord: "Ctrl+Shift+Left", key: "ArrowLeft", ctrlKey: true, to: left },
+			{ chord: "Cmd+Shift+Right", key: "ArrowRight", metaKey: true, to: right },
+			{
+				chord: "Ctrl+Shift+Right",
+				key: "ArrowRight",
+				ctrlKey: true,
+				to: right,
+			},
+		])(
+			"takes the group and its tabs one place over on $chord from its chip",
+			async ({ to, chord: _chord, ...keys }) => {
+				const strip = await ShownTabStrip.show({ tabs, groups: [pair] });
+
+				const webviewAction = await fireEvent.keyDown(chipOf("Pair"), {
+					shiftKey: true,
+					...keys,
+				});
+
+				expect(strip.arrangedOrders).toEqual([to]);
+				expect(strip.arranged[0].groups).toEqual([pair]);
+				expect(strip.folded).toEqual([]);
+				expect(webviewAction).toBe(false);
+			},
+		);
+
+		it("moves a folded group without opening it", async () => {
+			const strip = await ShownTabStrip.show({
+				tabs,
+				groups: [{ ...pair, folded: true }],
+			});
+
+			await fireEvent.keyDown(chipOf("Pair"), {
+				key: "ArrowRight",
+				metaKey: true,
+				shiftKey: true,
+			});
+
+			expect(strip.arrangedOrders).toEqual([right]);
+			expect(strip.arranged[0].groups).toEqual([{ ...pair, folded: true }]);
+		});
+
+		it("leaves the group at its end of the strip", async () => {
+			const strip = await ShownTabStrip.show({
+				tabs,
+				groups: [{ ...pair, members: ["trunk", "other"] }],
+			});
+
+			await fireEvent.keyDown(chipOf("Pair"), {
+				key: "ArrowLeft",
+				metaKey: true,
+				shiftKey: true,
+			});
+
+			expect(strip.arrangedOrders).toEqual([]);
+		});
+
+		it("brings the chip into view and keeps the focus on it", async () => {
+			const strip = await ShownTabStrip.show({ tabs, groups: [pair] });
+			chipOf("Pair").focus();
+
+			const revealed = await strip.revealedBy(async () => {
+				await fireEvent.keyDown(chipOf("Pair"), {
+					key: "ArrowRight",
+					metaKey: true,
+					shiftKey: true,
+				});
+				await strip.given({ tabs: strip.arranged[0].tabs });
+			});
+
+			expect(revealed.at(-1)).toBe(chipOf("Pair"));
+			expect(chipOf("Pair")).toHaveFocus();
 		});
 	});
 });

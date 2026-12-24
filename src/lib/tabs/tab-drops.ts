@@ -4,6 +4,7 @@ import {
 	itemBefore,
 	lastMember,
 	lift,
+	moveGroupAfter,
 	place,
 	type StripItem,
 	type TabGroup,
@@ -74,10 +75,7 @@ export function dropGroup<T extends Identified>(
 		return strip;
 	}
 
-	const run = strip.tabs.filter(({ id }) => group.members.includes(id));
-	const rest = run.reduce((lifted, { id }) => lift(lifted, id), strip);
-
-	return place(rest, run, groupLanding(strip.groups, gap));
+	return moveGroupAfter(strip, group, groupLanding(strip.groups, gap));
 }
 
 /** The group a tab dropped in the gap ends up in. */

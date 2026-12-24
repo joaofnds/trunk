@@ -56,6 +56,33 @@ describe("the tab group editor", () => {
 		}).toEqual({ chip: "web, 2 tabs", lane: "var(--lane-4)" });
 	});
 
+	it.each([
+		{
+			button: "Move Left",
+			order: ["[work, 2 tabs]", "Second", "Third", "First", "Fourth"],
+		},
+		{
+			button: "Move Right",
+			order: ["First", "Fourth", "[work, 2 tabs]", "Second", "Third"],
+		},
+	])(
+		"keeps the place $button gives the group across a relaunch",
+		async ({ button, order }) => {
+			const app = await restore(["First", "Second", "Third", "Fourth"], [work]);
+			await fireEvent.contextMenu(chip("work"));
+
+			await fireEvent.click(screen.getByRole("button", { name: button }));
+			await app.settled();
+			const moved = strip();
+			await relaunch(app);
+
+			expect({ moved, restored: strip() }).toEqual({
+				moved: order,
+				restored: order,
+			});
+		},
+	);
+
 	it("leaves every tab open where it was on Ungroup", async () => {
 		const app = await restore(["First", "Second", "Third"], [work]);
 		await fireEvent.contextMenu(chip("work"));

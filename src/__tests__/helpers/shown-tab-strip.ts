@@ -84,6 +84,11 @@ export class ShownTabStrip {
 		return screen.getByRole("tablist", { name: "Repository tabs" });
 	}
 
+	/** The order of the tabs in each arrangement the strip asked for. */
+	get arrangedOrders(): string[][] {
+		return this.arranged.map(({ tabs }) => tabs.map(({ id }) => id));
+	}
+
 	async given(props: Partial<StripProps>): Promise<void> {
 		await this.#view.rerender(props);
 		await repliesShown();

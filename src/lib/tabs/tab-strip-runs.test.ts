@@ -14,7 +14,7 @@ import {
 import { closeGroup, forgetGroup } from "./closed-groups.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
 import { addToGroup, addToNewGroup, removeTab } from "./tab-groups.js";
-import { moveTab } from "./tab-moves.js";
+import { moveGroup, moveTab } from "./tab-moves.js";
 import {
 	groupOf,
 	type StripItem,
@@ -67,6 +67,14 @@ describe("a group's run", () => {
 				name: `${state}: drop ${group.id} after ${previous?.id ?? "the start"}`,
 				run: () => dropGroup(strip, group.id, { previous, next }),
 			})),
+			{
+				name: `${state}: move ${group.id} left`,
+				run: () => moveGroup(strip, group.id, -1),
+			},
+			{
+				name: `${state}: move ${group.id} right`,
+				run: () => moveGroup(strip, group.id, 1),
+			},
 			{
 				name: `${state}: close ${group.id}`,
 				run: () => closeGroup(strip, group.id),

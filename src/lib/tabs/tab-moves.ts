@@ -8,6 +8,7 @@ import {
 	lastMember,
 	moveAfter,
 	moveBefore,
+	moveGroupAfter,
 	replaceGroup,
 	type TabGroup,
 	type TabStrip,
@@ -58,6 +59,54 @@ export function moveTab<T extends Identified>(
 		...strip,
 		groups: replaceGroup(strip.groups, { ...target, members }),
 	};
+}
+
+export function canMoveGroup<T extends Identified>(
+	strip: TabStrip<T>,
+	groupId: string,
+	step: TabStep,
+): boolean {
+	const group = strip.groups.find(({ id }) => id === groupId);
+	return group !== undefined && itemBeside(strip, group, step) !== null;
+}
+
+/** Moves a group, tabs and all, past the one thing beside it: a tab outside
+ *  every group, another group with its tabs, or a closed group's chip. */
+export function moveGroup<T extends Identified>(
+	strip: TabStrip<T>,
+	groupId: string,
+	step: TabStep,
+): TabStrip<T> {
+	const group = strip.groups.find(({ id }) => id === groupId);
+	if (group === undefined) return strip;
+
+	const beside = itemBeside(strip, group, step);
+	if (beside === null) return strip;
+
+	const passed = groupOf(strip.groups, beside);
+	if (step === 1) {
+		return moveGroupAfter(strip, group, passed ? lastMember(passed) : beside);
+	}
+
+	const chip = strip.closed.find(({ id }) => id === beside);
+	const after = chip
+		? chip.after
+		: itemBefore(strip, passed ? passed.members[0] : beside);
+	return moveGroupAfter(strip, group, after);
+}
+
+/** The tab or closed chip right beside a group on the side it steps to, null
+ *  at the strip's end. */
+function itemBeside<T extends Identified>(
+	strip: TabStrip<T>,
+	group: TabGroup,
+	step: TabStep,
+): string | null {
+	if (step === -1) return itemBefore(strip, group.members[0]);
+
+	const last = lastMember(group);
+	const chip = strip.closed.find(({ after }) => after === last);
+	return chip?.id ?? strip.tabs[indexOf(strip.tabs, last) + 1]?.id ?? null;
 }
 
 /** Moves a tab along its group's run, or out of the group past either end. */

@@ -153,6 +153,19 @@ export function moveBefore<T extends Identified>(
 	return place(lifted, [moved], itemBefore(lifted, anchorId));
 }
 
+/** Puts a group's tabs, still in a row, right after an item outside the group,
+ *  or at the strip's start for null. */
+export function moveGroupAfter<T extends Identified>(
+	strip: TabStrip<T>,
+	group: TabGroup,
+	after: string | null,
+): TabStrip<T> {
+	const run = strip.tabs.filter(({ id }) => group.members.includes(id));
+	const rest = run.reduce((lifted, { id }) => lift(lifted, id), strip);
+
+	return place(rest, run, after);
+}
+
 /** The closed chips that follow an item, one after another. */
 function closedAfter<T extends Identified>(
 	closed: readonly ClosedGroup<T>[],

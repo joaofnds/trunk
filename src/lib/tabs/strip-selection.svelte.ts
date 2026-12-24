@@ -29,9 +29,10 @@ export class StripSelection {
 		if (selected) scrollToSlot(selected);
 	}
 
-	/** Shows this tab, rather than the selected one, once the strip has moved. */
-	revealMoved(tabId: string) {
-		this.#moved = tabId;
+	/** Shows the slot with this key, rather than the selected tab, once the strip
+	 *  has moved. */
+	revealMoved(key: string) {
+		this.#moved = key;
 	}
 
 	/** Notes whether the tab is in view. A fold of its own group always shows it. */
@@ -81,8 +82,8 @@ export class StripSelection {
 		const moved = this.#moved;
 		this.#moved = null;
 		if (moved !== null) {
-			const tab = elements.tab(moved);
-			if (tab) scrollToSlot(tab);
+			const face = elements.face(moved);
+			if (face) scrollToSlot(face);
 			return;
 		}
 

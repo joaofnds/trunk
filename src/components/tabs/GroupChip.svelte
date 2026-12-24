@@ -21,11 +21,20 @@ interface Props {
 	slotKey: string;
 	tabindex: number;
 	ontoggle: () => void;
+	onkeydown: (event: KeyboardEvent) => void;
 	onedit: () => void;
 }
 
-let { group, tabs, machine, slotKey, tabindex, ontoggle, onedit }: Props =
-	$props();
+let {
+	group,
+	tabs,
+	machine,
+	slotKey,
+	tabindex,
+	ontoggle,
+	onkeydown,
+	onedit,
+}: Props = $props();
 
 const connections = machineConnections();
 
@@ -78,6 +87,7 @@ function machinesOf({ members }: TabGroup): Set<string> {
 	onclick={ontoggle}
 	onkeydown={(event) => {
 		if (event.key === "Enter" && event.repeat) event.preventDefault();
+		onkeydown(event);
 	}}
 	oncontextmenu={(event) => {
 		event.preventDefault();

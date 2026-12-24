@@ -2,6 +2,7 @@
 import { tick } from "svelte";
 import type { LaneColor } from "../../lib/lane-color.js";
 import type { StripElements } from "../../lib/tabs/strip-elements.js";
+import type { TabStep } from "../../lib/tabs/tab-moves.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
 
@@ -12,6 +13,8 @@ interface Props {
 	layout: string;
 	onrename: (name: string) => void;
 	onrecolor: (color: LaneColor) => void;
+	canMove: (step: TabStep) => boolean;
+	onmove: (step: TabStep) => void;
 	onungroup: () => void;
 	onclosegroup: () => void;
 	onclose: () => void;
@@ -23,6 +26,8 @@ let {
 	layout,
 	onrename,
 	onrecolor,
+	canMove,
+	onmove,
 	onungroup,
 	onclosegroup,
 	onclose,
@@ -91,6 +96,8 @@ async function closeGroup() {
 		{group}
 		{onrename}
 		{onrecolor}
+		{canMove}
+		{onmove}
 		onungroup={ungroup}
 		onclosegroup={closeGroup}
 		onclose={close}

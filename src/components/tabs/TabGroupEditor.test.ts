@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
 import type { LaneColor } from "../../lib/lane-color.js";
+import type { TabStep } from "../../lib/tabs/tab-moves.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
 
@@ -15,6 +16,7 @@ const work: TabGroup = {
 interface Edits {
 	names: string[];
 	colors: LaneColor[];
+	moves: TabStep[];
 	ungrouped: number;
 	groupsClosed: number;
 	closed: number;
@@ -24,6 +26,7 @@ function renderEditor(group: TabGroup = work) {
 	const edits: Edits = {
 		names: [],
 		colors: [],
+		moves: [],
 		ungrouped: 0,
 		groupsClosed: 0,
 		closed: 0,
@@ -36,6 +39,8 @@ function renderEditor(group: TabGroup = work) {
 			group,
 			onrename: (name) => edits.names.push(name),
 			onrecolor: (color) => edits.colors.push(color),
+			canMove: (step) => step === 1,
+			onmove: (step) => edits.moves.push(step),
 			onungroup: () => {
 				edits.ungrouped += 1;
 			},
@@ -118,6 +123,15 @@ describe("TabGroupEditor", () => {
 			.parentElement?.style.getPropertyValue("--lane");
 
 		expect(lane).toBe("var(--lane-5)");
+	});
+
+	it("moves the group the way it can go", async () => {
+		const { edits } = renderEditor();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Move Left" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Move Right" }));
+
+		expect(edits.moves).toEqual([1]);
 	});
 
 	it("ungroups the tabs on Ungroup", async () => {

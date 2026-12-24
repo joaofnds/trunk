@@ -14,6 +14,7 @@ const SWATCHES: readonly { color: LaneColor; name: string }[] = [
 </script>
 
 <script lang="ts">
+import type { TabStep } from "../../lib/tabs/tab-moves.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import Button from "../../lib/ui/Button.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
@@ -24,14 +25,25 @@ interface Props {
 	group: TabGroup;
 	onrename: (name: string) => void;
 	onrecolor: (color: LaneColor) => void;
+	/** Whether the strip has a place for the group one step that way. */
+	canMove: (step: TabStep) => boolean;
+	onmove: (step: TabStep) => void;
 	onungroup: () => void;
 	/** Closes the group's tabs and keeps the group to reopen. */
 	onclosegroup: () => void;
 	onclose: () => void;
 }
 
-let { group, onrename, onrecolor, onungroup, onclosegroup, onclose }: Props =
-	$props();
+let {
+	group,
+	onrename,
+	onrecolor,
+	canMove,
+	onmove,
+	onungroup,
+	onclosegroup,
+	onclose,
+}: Props = $props();
 
 let editor: HTMLElement | undefined = $state();
 let nameField: HTMLInputElement | null = $state(null);
@@ -68,8 +80,8 @@ function closeOnEnter(event: KeyboardEvent) {
 	onkeydowncapture={closeOnEscape}
 />
 
-<!-- Opens from a tab group's chip, to name the group, color it, ungroup it and
-	close it. -->
+<!-- Opens from a tab group's chip, to name the group, color it, move it, ungroup
+	it and close it. -->
 <div class="contents" bind:this={editor}>
 	<Popover variant="panel" role="dialog" aria-label="Edit group">
 		<TextField
@@ -93,6 +105,23 @@ function closeOnEnter(event: KeyboardEvent) {
 				</span>
 			{/each}
 		</fieldset>
+		<!-- Kept focusable at the strip's end, so a key can step the group back. -->
+		<div class="flex gap-2">
+			<Button
+				size="sm"
+				tabindex={0}
+				aria-disabled={!canMove(-1)}
+				onclick={() => onmove(-1)}
+				>Move Left</Button
+			>
+			<Button
+				size="sm"
+				tabindex={0}
+				aria-disabled={!canMove(1)}
+				onclick={() => onmove(1)}
+				>Move Right</Button
+			>
+		</div>
 		<div class="flex gap-2">
 			<Button size="sm" onclick={onungroup}>Ungroup</Button>
 			<Button size="sm" onclick={onclosegroup}>Close Group</Button>
