@@ -5,7 +5,9 @@ import {
 	centerOf,
 	distanceFromCenter,
 	extentOf,
-	paintOf,
+	leftOf,
+	railImageOf,
+	rightOf,
 } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
@@ -123,7 +125,7 @@ test("keeps a short right drag outside the group expanding to its left", (contex
 			});
 			await strip.settle();
 
-			expect((await extentOf(after)).left).toBeGreaterThan(left);
+			expect(await leftOf(after)).toBeGreaterThan(left);
 			expect(await strip.order()).toEqual([
 				RESTORED_TAB_ID,
 				"work",
@@ -147,9 +149,9 @@ test("keeps the selected member joined to its chip when a drag interrupts a fold
 
 			const head = strip.slot("work");
 			const member = strip.slot("front");
-			expect((await extentOf(member)).left).toBe((await extentOf(head)).right);
-			expect((await paintOf(member)).rail.image).toBe(
-				(await paintOf(head)).rail.image,
-			);
+			const railEnd = await rightOf(head);
+			const railImage = await railImageOf(head);
+			expect(await leftOf(member)).toBe(railEnd);
+			expect(await railImageOf(member)).toBe(railImage);
 		});
 	}));

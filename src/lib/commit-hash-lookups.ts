@@ -15,7 +15,10 @@ export class CommitHashLookups {
 
 	async resolve(hashes: readonly string[]): Promise<ResolvedHashes> {
 		const answers = await Promise.all(
-			hashes.map(async (hash) => [hash, await this.#resolve(hash)]),
+			hashes.map(async (hash) => {
+				const oid = await this.#resolve(hash);
+				return [hash, oid];
+			}),
 		);
 		return Object.fromEntries(answers);
 	}
@@ -33,7 +36,8 @@ export class CommitHashLookups {
 		this.#queued.push(hash);
 		this.#batch ??= Promise.resolve().then(() => this.#flush());
 		try {
-			return (await this.#batch)[hash];
+			const resolved = await this.#batch;
+			return resolved[hash];
 		} catch (error) {
 			this.#answers.delete(hash);
 			throw error;
@@ -47,10 +51,9 @@ export class CommitHashLookups {
 
 		const resolved: ResolvedHashes = {};
 		for (let at = 0; at < hashes.length; at += LOOKUP_BATCH_SIZE) {
-			Object.assign(
-				resolved,
-				await this.lookup(hashes.slice(at, at + LOOKUP_BATCH_SIZE)),
-			);
+			const batch = hashes.slice(at, at + LOOKUP_BATCH_SIZE);
+			const found = await this.lookup(batch);
+			Object.assign(resolved, found);
 		}
 		return resolved;
 	}

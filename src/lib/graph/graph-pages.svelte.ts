@@ -122,8 +122,8 @@ export class GraphPages {
 	/** Loads the next page for the list. A jump whose commit is hidden can hold the
 	 *  slot and append nothing, which leaves that page still to load. */
 	async loadNext(): Promise<void> {
-		let page = this.loadMore();
-		while ((await page?.result) === "target_absent") page = this.loadMore();
+		let result = await this.loadMore()?.result;
+		while (result === "target_absent") result = await this.loadMore()?.result;
 	}
 
 	/** Builds the graph again from the repository. */

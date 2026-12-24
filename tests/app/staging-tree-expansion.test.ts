@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest";
+import { iconButton, pressIconButton } from "./drivers/dom.js";
 import { type RepoSpec, setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
@@ -15,14 +16,6 @@ const REPO: RepoSpec = {
 	],
 };
 
-function button(label: string) {
-	return waitFor(label, () =>
-		document.querySelector<HTMLButtonElement>(
-			`[aria-label="${label}"]:enabled`,
-		),
-	);
-}
-
 function section(kind: "staged" | "unstaged") {
 	return document.querySelector(`[data-testid="staging-${kind}-section"]`);
 }
@@ -34,14 +27,15 @@ function visibleFiles(kind: "staged" | "unstaged") {
 	);
 }
 
-function folderIn(kind: "staged" | "unstaged", expanded: boolean) {
-	return waitFor(
+async function pressFolder(kind: "staged" | "unstaged", expanded: boolean) {
+	const folder = await waitFor(
 		`the ${expanded ? "open" : "closed"} folder in ${kind}`,
 		() =>
 			section(kind)?.querySelector<HTMLElement>(
 				`[role="treeitem"][aria-expanded="${expanded}"]`,
 			) ?? null,
 	);
+	folder.click();
 }
 
 afterEach(teardown);
@@ -50,10 +44,10 @@ it("opens every work-in-progress folder when returning from commit details in tr
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	await app.repo.selectCommit(COMMIT);
-	(await button("Switch to tree view")).click();
+	await pressIconButton("Switch to tree view", document);
 
 	await app.staging.open();
-	await button("Stage all changes");
+	await iconButton("Stage all changes", document);
 
 	expect(visibleFiles("unstaged")).toEqual([NESTED_FILE, FILE]);
 });
@@ -62,17 +56,17 @@ it("keeps folders open when staging and unstaging all files into an empty sectio
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	await app.repo.selectCommit(COMMIT);
-	(await button("Switch to tree view")).click();
+	await pressIconButton("Switch to tree view", document);
 	await app.staging.open();
-	await button("Stage all changes");
+	await iconButton("Stage all changes", document);
 	await app.staging.collapseDirectories();
-	(await button("Expand all directories")).click();
+	await pressIconButton("Expand all directories", document);
 
 	await app.staging.stageEverything();
 
 	expect(visibleFiles("staged")).toEqual([NESTED_FILE, FILE]);
-	(await button("Unstage all")).click();
-	await button("Stage all changes");
+	await pressIconButton("Unstage all", document);
+	await iconButton("Stage all changes", document);
 
 	expect(visibleFiles("unstaged")).toEqual([NESTED_FILE, FILE]);
 });
@@ -83,13 +77,13 @@ it("keeps an empty staging section in the shared collapsed state when it receive
 	await app.staging.open();
 	await app.staging.switchToTreeView();
 	await app.staging.collapseDirectories();
-	await button("Expand all directories");
+	await iconButton("Expand all directories", document);
 
 	await app.staging.stageEverything();
 
 	expect(visibleFiles("staged")).toEqual([]);
-	(await button("Expand all directories")).click();
-	await button("Collapse all directories");
+	await pressIconButton("Expand all directories", document);
+	await iconButton("Collapse all directories", document);
 	expect(visibleFiles("staged")).toEqual([NESTED_FILE, FILE]);
 });
 
@@ -100,20 +94,20 @@ it("shares a folder's expansion while it appears as a compressed path in the oth
 	await app.staging.switchToTreeView();
 	await app.staging.stageFile(NESTED_FILE);
 
-	(await folderIn("staged", true)).click();
-	await button("Expand all directories");
+	await pressFolder("staged", true);
+	await iconButton("Expand all directories", document);
 	expect(visibleFiles("unstaged")).toEqual([FILE]);
 	expect(visibleFiles("staged")).toEqual([]);
-	(await folderIn("staged", false)).click();
-	await button("Collapse all directories");
+	await pressFolder("staged", false);
+	await iconButton("Collapse all directories", document);
 
-	(await folderIn("unstaged", true)).click();
-	await button("Expand all directories");
+	await pressFolder("unstaged", true);
+	await iconButton("Expand all directories", document);
 
 	expect(visibleFiles("unstaged")).toEqual([]);
 	expect(visibleFiles("staged")).toEqual([]);
-	(await folderIn("staged", false)).click();
-	await button("Collapse all directories");
+	await pressFolder("staged", false);
+	await iconButton("Collapse all directories", document);
 	expect(visibleFiles("unstaged")).toEqual([FILE]);
 	expect(visibleFiles("staged")).toEqual([NESTED_FILE]);
 });

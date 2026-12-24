@@ -57,9 +57,10 @@ it("lists a deleted file's history with its deletion, from its menu", async () =
 
 	app.contextMenu.choose("Show file history");
 
-	expect(
-		(await app.fileHistory.changes()).map((change) => change.summary),
-	).toEqual(["drop the notes", "write the notes"]);
+	expect(await app.fileHistory.summaries()).toEqual([
+		"drop the notes",
+		"write the notes",
+	]);
 });
 
 it("lists a deleted file's history with its deletion, from its diff", async () => {
@@ -70,9 +71,10 @@ it("lists a deleted file's history with its deletion, from its diff", async () =
 
 	await app.fileHistory.pressFromDiff();
 
-	expect(
-		(await app.fileHistory.changes()).map((change) => change.summary),
-	).toEqual(["drop the notes", "write the notes"]);
+	expect(await app.fileHistory.summaries()).toEqual([
+		"drop the notes",
+		"write the notes",
+	]);
 });
 
 it("lists the history of a file only a comparison's base holds, from its menu", async () => {
@@ -83,9 +85,7 @@ it("lists the history of a file only a comparison's base holds, from its menu", 
 
 	app.contextMenu.choose("Show file history");
 
-	expect(
-		(await app.fileHistory.changes()).map((change) => change.summary),
-	).toEqual(["write the notes"]);
+	expect(await app.fileHistory.summaries()).toEqual(["write the notes"]);
 });
 
 it("lists the history of a file only a comparison's base holds, from its diff", async () => {
@@ -96,9 +96,7 @@ it("lists the history of a file only a comparison's base holds, from its diff", 
 
 	await app.fileHistory.pressFromDiff();
 
-	expect(
-		(await app.fileHistory.changes()).map((change) => change.summary),
-	).toEqual(["write the notes"]);
+	expect(await app.fileHistory.summaries()).toEqual(["write the notes"]);
 });
 
 it("shows a comparison file's history open in its diff once its menu opened it", async () => {
@@ -116,8 +114,6 @@ it("shows a comparison file's history open in its diff once its menu opened it",
 
 it("lists the same history from an author's name, the file before a change and an older commit", async () => {
 	const app = await setup({ repo: RESCALED_LATER });
-	const listed = async () =>
-		(await app.fileHistory.changes()).map(({ summary }) => summary);
 	const WHOLE = [
 		"scale one more value",
 		"scale the last value",
@@ -129,15 +125,15 @@ it("lists the same history from an author's name, the file before a change and a
 	await app.repo.openCommitFile("src/math-util.ts");
 
 	await app.fileHistory.pressFromDiff();
-	const fromOlderCommit = await listed();
+	const fromOlderCommit = await app.fileHistory.summaries();
 	const markedAtFirst = app.fileHistory.marked();
 	await app.fileHistory.escape();
 	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
-	const fromAuthor = await listed();
+	const fromAuthor = await app.fileHistory.summaries();
 	const markedFromAuthor = app.fileHistory.marked();
 	await app.fileHistory.backToDiff();
 	await app.fileHistory.showBeforeChangeOf(LAST, "src/math-util.ts");
-	const fromBefore = await listed();
+	const fromBefore = await app.fileHistory.summaries();
 
 	expect([fromOlderCommit, fromAuthor, fromBefore]).toEqual([
 		WHOLE,
@@ -213,9 +209,7 @@ it("lists the history again for another commit's diff of the file, marking that 
 
 	await app.fileHistory.pressFromDiff();
 
-	expect(
-		(await app.fileHistory.changes()).map(({ summary }) => summary),
-	).toEqual([
+	expect(await app.fileHistory.summaries()).toEqual([
 		"scale the last value",
 		"rename a file and edit one line",
 		"add util",

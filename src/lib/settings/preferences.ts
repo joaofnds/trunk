@@ -15,7 +15,10 @@ export function preference<T>(
 	parse: (saved: unknown) => T,
 ): Preference<T> {
 	return {
-		read: async () => parse(await readPreference(key)),
+		async read() {
+			const saved = await readPreference(key);
+			return parse(saved);
+		},
 		save: (value) => savePreference(key, value),
 	};
 }
@@ -55,9 +58,10 @@ export function updatePreference(
 	key: string,
 	change: (saved: unknown) => unknown,
 ): Promise<void> {
-	return inTurn(key, async () =>
-		writeLatest(key, change(await readPreference(key))),
-	);
+	return inTurn(key, async () => {
+		const saved = await readPreference(key);
+		await writeLatest(key, change(saved));
+	});
 }
 
 async function inTurn(key: string, save: () => Promise<void>): Promise<void> {

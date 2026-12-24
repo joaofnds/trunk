@@ -13,7 +13,8 @@ const snapshotKey = (repoPath: string) => `update_review_composer:${repoPath}`;
 export async function getReviewUpdateSnapshot(
 	repoPath: string,
 ): Promise<ReviewUpdateComposer | null> {
-	return readReviewUpdateSnapshot(await readPreference(snapshotKey(repoPath)));
+	const saved = await readPreference(snapshotKey(repoPath));
+	return readReviewUpdateSnapshot(saved);
 }
 
 export async function clearReviewUpdateSnapshot(

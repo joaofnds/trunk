@@ -293,11 +293,11 @@ describe("DiffPanel line selection", () => {
 		await showCommitDiff();
 		await selectLines("const x = 2;", "const y = 3;");
 
-		const handled = !(await fireEvent.keyDown(document.body, {
+		const unhandled = await fireEvent.keyDown(document.body, {
 			key: "Escape",
-		}));
+		});
 
-		expect(handled).toBe(true);
+		expect(unhandled).toBe(false);
 		expect(
 			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
@@ -326,11 +326,11 @@ describe("DiffPanel line selection", () => {
 		await showCommitDiff({ keysActive: false });
 		await selectLines("const x = 2;", "const y = 3;");
 
-		const handled = !(await fireEvent.keyDown(document.body, {
+		const unhandled = await fireEvent.keyDown(document.body, {
 			key: "Escape",
-		}));
+		});
 
-		expect(handled).toBe(false);
+		expect(unhandled).toBe(true);
 		expect(selectionComment()).toBeTruthy();
 	});
 

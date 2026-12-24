@@ -46,7 +46,10 @@ export class SelectedReview {
 		if (this.#read?.readState !== "ready") {
 			this.#read = { reviewId, readState: "pending" };
 		}
-		if (!this.#slots.tryEnter() && !(await this.#slots.waitForTurn())) return;
+		if (!this.#slots.tryEnter()) {
+			const entered = await this.#slots.waitForTurn();
+			if (!entered) return;
+		}
 
 		try {
 			if (request !== this.#latest) return;

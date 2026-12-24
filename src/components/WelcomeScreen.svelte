@@ -53,7 +53,8 @@ async function showRecents(): Promise<void> {
 }
 
 async function readRecents(): Promise<RecentEntry[]> {
-	const repos = (await getRecentRepos()).slice(0, DASHBOARD_RECENT_LIMIT);
+	const opened = await getRecentRepos();
+	const repos = opened.slice(0, DASHBOARD_RECENT_LIMIT);
 
 	return Promise.all(
 		repos.map(async (repo) => ({

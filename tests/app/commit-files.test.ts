@@ -120,7 +120,6 @@ it("lists the history of a file whose name is not UTF-8 without its lookalike's"
 		"raw only",
 		"both names",
 	]);
-	expect((await app.fileHistory.version()).lines).toEqual([
-		"original raw line",
-	]);
+	const version = await app.fileHistory.version();
+	expect(version.lines).toEqual(["original raw line"]);
 });

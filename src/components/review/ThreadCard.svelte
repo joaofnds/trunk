@@ -119,14 +119,16 @@ function requestDelete() {
 }
 
 async function requestDeleteReply(replyId: ReplyId) {
-	const confirmed =
-		!confirmDelete ||
-		(await ask("Delete this reply? This cannot be undone.", {
+	if (confirmDelete) {
+		const confirmed = await ask("Delete this reply? This cannot be undone.", {
 			title: "Delete reply",
 			kind: "warning",
 			okLabel: "Delete",
-		}));
-	if (confirmed) deleteReply(repoPath, replyId);
+		});
+		if (!confirmed) return;
+	}
+
+	deleteReply(repoPath, replyId);
 }
 </script>
 

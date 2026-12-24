@@ -113,9 +113,8 @@ describe("comments on rendered Markdown", () => {
 			context,
 			markdownDiff(EDITED_GUIDE, FILE),
 			async (diff) => {
-				expect((await diff.actionGroupLayout("File")).closeBesideActions).toBe(
-					true,
-				);
+				const layout = await diff.actionGroupLayout("File");
+				expect(layout.closeBesideActions).toBe(true);
 			},
 		);
 	});
@@ -144,9 +143,8 @@ describe("comments on rendered Markdown", () => {
 				await diff.showSplit();
 				await diff.narrowDiffPane(320);
 
-				expect(
-					(await diff.actionGroupLayout("File")).endInset,
-				).toBeGreaterThanOrEqual(8);
+				const file = await diff.actionGroupLayout("File");
+				expect(file.endInset).toBeGreaterThanOrEqual(8);
 				expect(await diff.actionGroupLayout("Hunk")).toMatchObject({
 					endInset: 12,
 					topInset: 2,

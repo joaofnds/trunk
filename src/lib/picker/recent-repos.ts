@@ -10,7 +10,8 @@ export const RECENT_REPOS_KEY = "recent_repos";
 
 /** The repositories the user opened, the last one first. */
 export async function getRecentRepos(): Promise<RecentRepo[]> {
-	return recentRepos(await readPreference(RECENT_REPOS_KEY));
+	const saved = await readPreference(RECENT_REPOS_KEY);
+	return recentRepos(saved);
 }
 
 export function addRecentRepo(repo: RecentRepo): Promise<void> {

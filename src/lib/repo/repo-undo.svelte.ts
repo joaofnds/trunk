@@ -161,7 +161,10 @@ export class RepoUndo {
 	#follow(path: string): () => void {
 		const refresh = new CoalescedTask(
 			this.scheduler,
-			async () => this.#show(path, await readUndoState(path)),
+			async () => {
+				const undo = await readUndoState(path);
+				this.#show(path, undo);
+			},
 			() => this.#show(path, null),
 		);
 		refresh.request();

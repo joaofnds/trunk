@@ -9,6 +9,7 @@ import {
 	openContextMenu,
 	outsideInert,
 	pressButton,
+	pressIconButton,
 	textOf,
 	typeInto,
 } from "./dom.js";
@@ -173,12 +174,7 @@ export class StagingDriver {
 
 	/** Folds the staged and unstaged directories to show their aggregate badges. */
 	async collapseDirectories(): Promise<void> {
-		const control = await waitFor("the collapse-all control", () =>
-			document.querySelector<HTMLButtonElement>(
-				'[aria-label="Collapse all directories"]:enabled',
-			),
-		);
-		control.click();
+		await pressIconButton("Collapse all directories", document);
 	}
 
 	/** The aggregate review count pill on one unstaged directory. */

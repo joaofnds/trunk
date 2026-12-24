@@ -50,7 +50,9 @@ describe("DiffPreferences", () => {
 		async (saved) => {
 			preferences.saved.set("diff_context_lines", saved);
 
-			expect((await DiffPreferences.load()).contextLines).toBe(3);
+			const loaded = await DiffPreferences.load();
+
+			expect(loaded.contextLines).toBe(3);
 		},
 	);
 

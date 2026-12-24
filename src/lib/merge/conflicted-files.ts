@@ -40,9 +40,11 @@ export class ConflictedFiles {
 			if (resolution === null) return false;
 
 			const { files, marked } = resolution;
-			const agreed =
-				(await this.#discardsDrafts(paths)) && (await acceptsMarkers(marked));
-			if (!agreed) return false;
+			const discards = await this.#discardsDrafts(paths);
+			if (!discards) return false;
+
+			const accepts = await acceptsMarkers(marked);
+			if (!accepts) return false;
 
 			await safeInvoke("mark_conflicts_resolved", { path: this.repo, files });
 			for (const path of paths) this.picks.forget(this.#placeOf(path));
@@ -62,7 +64,8 @@ export class ConflictedFiles {
 					path: this.repo,
 					filePath: path,
 				});
-				if (!(await this.#replacesDraft(path, side))) return false;
+				const replaces = await this.#replacesDraft(path, side);
+				if (!replaces) return false;
 
 				saved = {
 					revision,

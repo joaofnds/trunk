@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { RESTORED_TAB_ID } from "./app-page.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { extentOf } from "./measure-element.js";
+import { extentOf, leftOf, rightOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
@@ -284,10 +284,8 @@ test("keeps the viewed group still when the selected tab is scrolled out of view
 		}),
 		async (strip) => {
 			await strip.scrollToStart(strip.chip("work"), 48);
-			const selected = await extentOf(strip.selectedTab);
-			expect(selected.right).toBeLessThanOrEqual(
-				(await extentOf(strip.strip)).left,
-			);
+			const stripLeft = await leftOf(strip.strip);
+			expect(await rightOf(strip.selectedTab)).toBeLessThanOrEqual(stripLeft);
 
 			const { resting, settled, samples } = await strip.measureToggle(
 				strip.slot("after-0"),
@@ -362,7 +360,7 @@ test("fits the expanded group on keyboard activation without a pointer exit", (c
 			await strip.settle();
 
 			expect(await strip.tabWidths()).toHaveLength(4);
-			expect((await strip.scroll()).limit).toBe(0);
+			expect(await strip.scrollLimit()).toBe(0);
 		},
 	);
 });

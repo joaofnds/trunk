@@ -45,7 +45,8 @@ it("goes forward again to a version of a file from the diff under it", async () 
 	app.wayBack.pressMouseForward();
 
 	await expect.poll(() => app.fileHistory.marked()).toEqual(["add"]);
-	expect((await app.fileHistory.version()).lines).toEqual(["one"]);
+	const version = await app.fileHistory.version();
+	expect(version.lines).toEqual(["one"]);
 });
 
 it("follows the parent of a version's commit to the graph, and goes back to the version", async () => {
@@ -62,7 +63,8 @@ it("follows the parent of a version's commit to the graph, and goes back to the 
 	app.wayBack.pressMouseBack();
 
 	await expect.poll(() => app.fileHistory.marked()).toEqual(["change"]);
-	expect((await app.fileHistory.version()).lines).toEqual(["two"]);
+	const version = await app.fileHistory.version();
+	expect(version.lines).toEqual(["two"]);
 });
 
 it("goes back to the file the file finder replaced", async () => {

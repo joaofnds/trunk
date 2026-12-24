@@ -196,7 +196,8 @@ function printable(text: string): string {
 }
 
 try {
-	const value = (await run()) ?? null;
+	const answer = await run();
+	const value = answer ?? null;
 	console.log(
 		printable(typeof value === "string" ? value : JSON.stringify(value)),
 	);

@@ -67,7 +67,8 @@ async function reported(
 	checkOut: () => Promise<string>,
 ): Promise<CheckoutOutcome> {
 	try {
-		showToast(`Checked out ${await checkOut()}`, "success");
+		const name = await checkOut();
+		showToast(`Checked out ${name}`, "success");
 		return "checked-out";
 	} catch (e) {
 		if (isTrunkError(e) && e.code === "dirty_workdir") {

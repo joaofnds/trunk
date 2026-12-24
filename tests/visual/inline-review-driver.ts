@@ -195,19 +195,20 @@ class InlineReviewDriver {
 		const label = this.rangeCard(scope).getByText(scope, { exact: true });
 		// The code around the card is itself one keyboard stop where the reader's
 		// line can be moved, so only a control inside the card makes the label one.
-		const staticScope =
-			(await label.isVisible()) &&
-			(await label.evaluate(
-				(element) => {
-					const control = element.closest(
-						"button, a, [role=button], [tabindex]:not([tabindex='-1'])",
-					);
-					const card = element.closest("article, [role=article]");
-					return control === null || card === null || !card.contains(control);
-				},
-				undefined,
-				{ signal: this.signal },
-			));
+		const visible = await label.isVisible();
+		const staticScope = visible
+			? await label.evaluate(
+					(element) => {
+						const control = element.closest(
+							"button, a, [role=button], [tabindex]:not([tabindex='-1'])",
+						);
+						const card = element.closest("article, [role=article]");
+						return control === null || card === null || !card.contains(control);
+					},
+					undefined,
+					{ signal: this.signal },
+				)
+			: false;
 		const returnControl = await this.page
 			.getByRole("button", {
 				name: "Back to comment",

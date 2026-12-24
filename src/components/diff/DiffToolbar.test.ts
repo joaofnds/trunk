@@ -307,7 +307,8 @@ describe("DiffToolbar toggles", () => {
 			},
 		});
 
-		(await moreToggle("Ignore whitespace changes")).change(true);
+		const whitespace = await moreToggle("Ignore whitespace changes");
+		whitespace.change(true);
 
 		expect(preferences.ignoreWhitespace).toBe(true);
 	});
@@ -576,7 +577,8 @@ describe("DiffToolbar word wrap toggle", () => {
 
 		await drawPageIn({ monospace: "Proportional" });
 
-		expect((await moreToggle("Wrap lines")).enabled).toBe(false);
+		const wrap = await moreToggle("Wrap lines");
+		expect(wrap.enabled).toBe(false);
 	});
 });
 

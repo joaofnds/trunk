@@ -34,15 +34,13 @@ async function openTheFile(app: Instance, name: string): Promise<void> {
 }
 
 async function dragTheLineNumbers(app: Instance): Promise<void> {
-	const rowHeight = Number(
-		await app.evaluate(
-			`${DIFF}.querySelector("[data-line-index]").getBoundingClientRect().height`,
-		),
+	const rowHeight = await app.evaluate(
+		`${DIFF}.querySelector("[data-line-index]").getBoundingClientRect().height`,
 	);
 
 	await app.drag(
 		{ role: "button", name: "Select added line 2" },
-		{ dx: 0, dy: 3 * rowHeight },
+		{ dx: 0, dy: 3 * Number(rowHeight) },
 	);
 
 	const selected = await app.until(

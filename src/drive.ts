@@ -110,11 +110,13 @@ function until(expression: string): Promise<unknown> {
 }
 
 async function clickControl(target: Target): Promise<void> {
-	click(await control(target, PAGE_WAIT));
+	const element = await control(target, PAGE_WAIT);
+	click(element);
 }
 
 async function rightClickControl(target: Target): Promise<void> {
-	rightClick(await control(target, PAGE_WAIT));
+	const element = await control(target, PAGE_WAIT);
+	rightClick(element);
 }
 
 /** Drops what is selected first, since a press on selected text starts dragging
@@ -193,13 +195,15 @@ function isNamed(item: AskedItem): item is NamedItem {
 
 /** Every item of the menu the app popped up, once one is showing. */
 async function menu(): Promise<readonly ShownItem[]> {
-	return shownAs(await showing.next());
+	const items = await showing.next();
+	return shownAs(items);
 }
 
 /** Picks an item the way a user does, by the label they read on it and on
  *  each submenu that leads to it. */
 async function choose(...path: readonly string[]): Promise<void> {
-	const item = itemAt(await showing.next(), path);
+	const items = await showing.next();
+	const item = itemAt(items, path);
 	if (!item.action) {
 		throw new Error(`the menu item labelled "${item.label}" has no action`);
 	}

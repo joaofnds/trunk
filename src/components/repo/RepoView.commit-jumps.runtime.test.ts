@@ -182,7 +182,8 @@ describe("RepoView jumping to a search result", () => {
 		await host.openOn("first");
 		const answer = host.holdNextReply("search_commits");
 		await search("change");
-		(await searchField()).blur();
+		const field = await searchField();
+		field.blur();
 		await pressKey("Escape");
 
 		answer.release([{ oid: "second" }]);

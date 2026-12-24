@@ -9,7 +9,8 @@ const BLAME_OPTIONS_KEY = "blame_options";
 export async function readBlameDetections(): Promise<
 	Record<string, Detection>
 > {
-	return storedDetections(await readPreference(BLAME_OPTIONS_KEY));
+	const saved = await readPreference(BLAME_OPTIONS_KEY);
+	return storedDetections(saved);
 }
 
 /** Saves what blame looks past in one repository, leaving alone every other one and

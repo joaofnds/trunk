@@ -34,7 +34,8 @@ async function reopened(
 ): Promise<HTMLElement> {
 	graph.unmount();
 
-	return (await openColumns(repoPath)).container;
+	const again = await openColumns(repoPath);
+	return again.container;
 }
 
 describe("a column's width once the graph opens again", () => {

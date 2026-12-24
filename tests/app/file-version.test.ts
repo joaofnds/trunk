@@ -71,9 +71,8 @@ it("opens the detail pane the reader closed to show a chosen version's commit", 
 
 	await app.fileHistory.choose("scale the last value");
 
-	expect((await app.fileHistory.versionCommit()).summary).toBe(
-		"scale the last value",
-	);
+	const shown = await app.fileHistory.versionCommit();
+	expect(shown.summary).toBe("scale the last value");
 });
 
 it("opens the commit a line's credit names, at the line, on the first press", async () => {
@@ -89,9 +88,8 @@ it("opens the commit a line's credit names, at the line, on the first press", as
 		path: "src/math-util.ts",
 		lines: NEWEST,
 	});
-	expect((await app.fileHistory.versionCommit()).summary).toBe(
-		"scale the last value",
-	);
+	const shown = await app.fileHistory.versionCommit();
+	expect(shown.summary).toBe("scale the last value");
 });
 
 it("lists the history of another file the version's commit changed from its menu there", async () => {
@@ -148,7 +146,8 @@ it("keeps the history on its file while another file of the commit shows", async
 
 	await app.fileHistory.showChangedFile("src/math-util.test.ts");
 
-	expect((await app.fileHistory.changes()).map(({ path }) => path)).toEqual([
+	const changes = await app.fileHistory.changes();
+	expect(changes.map(({ path }) => path)).toEqual([
 		"src/math-util.ts",
 		"src/math-util.ts",
 		"src/util.ts",

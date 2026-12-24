@@ -50,7 +50,8 @@ export class LoadedPreference<T> {
 		write: (value: T) => Promise<void>,
 		onunsaved: () => void,
 	): Promise<void> {
-		const read = (await this.#reading) || (await this.#readSaved());
+		let read = await this.#reading;
+		if (!read) read = await this.#readSaved();
 		if (!read) {
 			onunsaved();
 			return;

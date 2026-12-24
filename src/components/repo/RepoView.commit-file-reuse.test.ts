@@ -88,7 +88,8 @@ async function mountCommit() {
 		}),
 		context: clockContext(),
 	});
-	await fireEvent.click((await screen.findAllByTestId("commit-row"))[0]);
+	const rows = await screen.findAllByTestId("commit-row");
+	await fireEvent.click(rows[0]);
 	await screen.findByTestId("commit-detail");
 
 	return view;

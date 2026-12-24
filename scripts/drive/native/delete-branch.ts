@@ -39,7 +39,8 @@ async function cancelTheSpareBranch(
 ): Promise<void> {
 	await chooseDelete(app, "spare");
 
-	const dialog = asDialog(await app.request({ op: "alert" }));
+	const alert = await app.request({ op: "alert" });
+	const dialog = asDialog(alert);
 	check(
 		dialog.texts.some((text) => text.includes("spare")) &&
 			dialog.buttons.includes("Delete"),

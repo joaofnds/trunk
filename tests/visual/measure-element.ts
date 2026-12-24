@@ -14,6 +14,21 @@ export function extentOf(item: Locator) {
 	});
 }
 
+export async function leftOf(item: Locator): Promise<number> {
+	const extent = await extentOf(item);
+	return extent.left;
+}
+
+export async function rightOf(item: Locator): Promise<number> {
+	const extent = await extentOf(item);
+	return extent.right;
+}
+
+export async function widthOf(item: Locator): Promise<number> {
+	const extent = await extentOf(item);
+	return extent.width;
+}
+
 export async function centerOf(item: Locator): Promise<Point> {
 	const { left, top, width, height } = await extentOf(item);
 	return { x: left + width / 2, y: top + height / 2 };
@@ -24,7 +39,8 @@ export async function distanceFromCenter(
 	item: Locator,
 	x: number,
 ): Promise<number> {
-	return Math.abs((await centerOf(item)).x - x);
+	const center = await centerOf(item);
+	return Math.abs(center.x - x);
 }
 
 /** How the background of `item`, and the group rail it may hold, is painted. */
@@ -45,6 +61,12 @@ export function paintOf(item: Locator) {
 			},
 		};
 	});
+}
+
+/** The image of the group rail `item` holds, "none" where it holds no rail. */
+export async function railImageOf(item: Locator): Promise<string> {
+	const paint = await paintOf(item);
+	return paint.rail.image;
 }
 
 export function styleOf(item: Locator, property: string): Promise<string> {

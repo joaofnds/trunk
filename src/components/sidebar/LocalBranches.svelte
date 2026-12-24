@@ -38,7 +38,10 @@ function stopCreating() {
 /** A refused name stays in the field, since nothing was written. */
 async function create() {
 	const name = newName.trim();
-	if (name && (await actions.createBranch(name))) stopCreating();
+	if (!name) return;
+
+	const created = await actions.createBranch(name);
+	if (created) stopCreating();
 }
 
 function onNameKeydown({ key }: KeyboardEvent) {

@@ -23,7 +23,8 @@ const drafts = new WorkQueue();
 
 export function getCommitDraft(repoPath: string): Promise<CommitDraft | null> {
 	return drafts.run(async () => {
-		const every = savedRecord(await readPreference(DRAFTS_KEY));
+		const saved = await readPreference(DRAFTS_KEY);
+		const every = savedRecord(saved);
 
 		return readDraft(every[repoPath]);
 	});
@@ -34,16 +35,17 @@ export function setCommitDraft(
 	draft: CommitDraft,
 ): Promise<void> {
 	return drafts.run(async () => {
-		const saved = savedRecord(await readPreference(DRAFTS_KEY));
-		await writePreference(DRAFTS_KEY, { ...saved, [repoPath]: draft });
+		const saved = await readPreference(DRAFTS_KEY);
+		const every = savedRecord(saved);
+
+		await writePreference(DRAFTS_KEY, { ...every, [repoPath]: draft });
 	});
 }
 
 export function clearCommitDraft(repoPath: string): Promise<void> {
 	return drafts.run(async () => {
-		const { [repoPath]: cleared, ...others } = savedRecord(
-			await readPreference(DRAFTS_KEY),
-		);
+		const saved = await readPreference(DRAFTS_KEY);
+		const { [repoPath]: cleared, ...others } = savedRecord(saved);
 		if (cleared === undefined) return;
 
 		await writePreference(DRAFTS_KEY, others);
@@ -56,9 +58,8 @@ export function flushCommitDraftForUpdate(
 	permit: UpdatePermit,
 ): Promise<void> {
 	return drafts.run(async () => {
-		const { [repoPath]: before, ...others } = savedRecord(
-			await readPreferenceForUpdate(DRAFTS_KEY, permit),
-		);
+		const saved = await readPreferenceForUpdate(DRAFTS_KEY, permit);
+		const { [repoPath]: before, ...others } = savedRecord(saved);
 		const written = draft.subject !== "" || draft.body !== "";
 		if (!written && before === undefined) return;
 

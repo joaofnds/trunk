@@ -168,6 +168,7 @@
 		{
 			"includes": ["**/*.ts", "**/*.svelte", "!scripts/biome/__fixtures__/**"],
 			"plugins": [
+				"./scripts/biome/awaited-operand.grit",
 				"./scripts/biome/lone-spread.grit",
 				"./scripts/biome/readonly-members.grit",
 				"./scripts/biome/unbraced-body.grit"
@@ -181,7 +182,10 @@
 				"!src/__tests__/**",
 				"!scripts/biome/__fixtures__/**"
 			],
-			"plugins": ["./scripts/biome/swappable-strings.grit"]
+			"plugins": [
+				"./scripts/biome/awaited-argument.grit",
+				"./scripts/biome/swappable-strings.grit"
+			]
 		},
 		{
 			"includes": ["src/lib/**", "!**/*.test.ts"],

@@ -88,6 +88,26 @@ export async function pressButton(label: string): Promise<void> {
 	button.click();
 }
 
+/** The icon button named `label` in `owner`, once it is enabled. */
+export function iconButton(
+	label: string,
+	owner: ParentNode,
+): Promise<HTMLButtonElement> {
+	return waitFor(`an enabled ${label} button`, () =>
+		owner.querySelector<HTMLButtonElement>(
+			`button[aria-label="${label}"]:enabled`,
+		),
+	);
+}
+
+export async function pressIconButton(
+	label: string,
+	owner: ParentNode,
+): Promise<void> {
+	const button = await iconButton(label, owner);
+	button.click();
+}
+
 /**
  * Right-clicks `target` and returns once the menu it opens is showing. The
  * native menu never enters the DOM, so the Fake is the only thing that can say

@@ -16,8 +16,11 @@ export async function repositoryToOpen(
 	if (!isCurrent()) return null;
 	if (enclosing === null) return folder;
 
-	const question = `${await shownPath(folder)} is a folder inside the repository ${await shownPath(enclosing)}. Open that repository?`;
+	const chosen = await shownPath(folder);
+	const repository = await shownPath(enclosing);
 	if (!isCurrent()) return null;
+
+	const question = `${chosen} is a folder inside the repository ${repository}. Open that repository?`;
 	const agreed = await ask(question, {
 		title: "Open Repository",
 		kind: "info",
@@ -27,5 +30,6 @@ export async function repositoryToOpen(
 }
 
 async function shownPath(path: string): Promise<string> {
-	return forDisplay(await pathFromHome(path), MAX_PATH_CHARS);
+	const fromHome = await pathFromHome(path);
+	return forDisplay(fromHome, MAX_PATH_CHARS);
 }

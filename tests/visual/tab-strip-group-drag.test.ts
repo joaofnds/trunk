@@ -5,7 +5,10 @@ import {
 	centerOf,
 	distanceFromCenter,
 	extentOf,
+	leftOf,
 	paintOf,
+	railImageOf,
+	rightOf,
 } from "./measure-element.js";
 import type { Place } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
@@ -41,10 +44,8 @@ test("continues the group rail to the right of its chip after dragging it in pla
 			const head = strip.groupHead;
 			const member = strip.slot("member");
 			const { fill, rail } = await paintOf(head);
-			expect((await extentOf(member)).left).toBeCloseTo(
-				(await extentOf(head)).right,
-				0,
-			);
+			const railEnd = await rightOf(head);
+			expect(await leftOf(member)).toBeCloseTo(railEnd, 0);
 			expect(fill).toBe("rgba(0, 0, 0, 0)");
 			expect(rail.image).not.toBe("none");
 			expect(rail.size).toBe("100% 2px");
@@ -186,9 +187,7 @@ test("keeps groups contiguous when another group opens during a drag", (context)
 
 			await strip.whilePressed(await centerOf(held), async () => {
 				await strip.movePointer({ x: x + 2, y });
-				await expect
-					.poll(async () => (await extentOf(after)).left)
-					.toBeLessThan(left - 1);
+				await expect.poll(() => leftOf(after)).toBeLessThan(left - 1);
 				await strip.press("Meta+2");
 				await expect.poll(() => strip.order()).toEqual(order);
 				await strip.movePointer({ x: x - 8, y });
@@ -227,7 +226,8 @@ test("cancels a group drag on Escape and accepts the next click", (context) =>
 	harness.open(context, tabStrip(FOLDED), async (strip) => {
 		const chip = strip.chip("work");
 		const from = await centerOf(chip);
-		const x = (await extentOf(strip.selectedTab)).left + 2;
+		const selectedLeft = await leftOf(strip.selectedTab);
+		const x = selectedLeft + 2;
 
 		await strip.whilePressed(from, async () => {
 			await strip.movePointer({ x, y: from.y });
@@ -248,14 +248,15 @@ test("keeps a held group under the pointer while scrolling to the last drop posi
 		async (strip) => {
 			const chip = strip.chip("work");
 			const from = await centerOf(chip);
-			const x = (await extentOf(strip.strip)).right - 2;
+			const stripRight = await rightOf(strip.strip);
+			const x = stripRight - 2;
 			const { limit } = await strip.scroll();
 			expect(limit).toBeGreaterThan(0);
 
 			await strip.whilePressed(from, async () => {
 				await strip.movePointer({ x, y: from.y });
 				await expect
-					.poll(async () => (await strip.scroll()).at, { timeout: 3000 })
+					.poll(() => strip.scrolledTo(), { timeout: 3000 })
 					.toBeCloseTo(limit, 0);
 				await expect.poll(() => distanceFromCenter(chip, x)).toBeLessThan(2);
 			});
@@ -285,18 +286,23 @@ test("keeps space between group rails while the groups trade places", (context) 
 			const { left: workLeft } = await extentOf(strip.slot("work"));
 			const { right: workRight } = await extentOf(strip.slot(RESTORED_TAB_ID));
 			const { left: siteLeft } = await extentOf(strip.slot("site"));
-			const gap = async () =>
-				(await extentOf(strip.slot("work"))).left -
-				(await extentOf(lastOfSite)).right;
+			const gap = async () => {
+				const siteEnd = await rightOf(lastOfSite);
+				const workStart = await leftOf(strip.slot("work"));
+				return workStart - siteEnd;
+			};
 			expect(siteLeft - workRight).toBe(4);
 
 			await strip.whilePressed(from, async () => {
 				await strip.movePointer({ x: from.x - siteLeft + workLeft, y: from.y });
 
 				await expect
-					.poll(async () => Math.abs((await gap()) - 4))
+					.poll(async () => {
+						const between = await gap();
+						return Math.abs(between - 4);
+					})
 					.toBeLessThan(1.5);
-				expect((await paintOf(lastOfSite)).rail.image).not.toBe("none");
+				expect(await railImageOf(lastOfSite)).not.toBe("none");
 			});
 		},
 	));

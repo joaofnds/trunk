@@ -25,9 +25,12 @@ export function markdownDiff(
 
 		return new MarkdownCommentDriver(
 			app.page,
-			async () =>
-				(await app.invoke<RepositoryReviews>("read_reviews", { path })).active
-					?.threads ?? [],
+			async () => {
+				const reviews = await app.invoke<RepositoryReviews>("read_reviews", {
+					path,
+				});
+				return reviews.active?.threads ?? [];
+			},
 			signal,
 		);
 	};
@@ -170,11 +173,10 @@ export class MarkdownCommentDriver {
 	}
 
 	async showsSplit(): Promise<boolean> {
-		return (
-			(await this.markdown
-				.getByText("Not present at this revision")
-				.count()) === 1
-		);
+		const missing = await this.markdown
+			.getByText("Not present at this revision")
+			.count();
+		return missing === 1;
 	}
 
 	renderedLayout(): Promise<"inline" | "split"> {

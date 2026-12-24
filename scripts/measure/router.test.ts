@@ -61,12 +61,11 @@ describe("measurement bridge router", () => {
 	it("guards the state-carrying reads with the same token", async () => {
 		const unauthenticated = router(invoker());
 
-		expect(
-			(await unauthenticated({ method: "GET", url: "/home" })).status,
-		).toBe(403);
-		expect(
-			(await unauthenticated({ method: "GET", url: "/events" })).status,
-		).toBe(403);
+		const home = await unauthenticated({ method: "GET", url: "/home" });
+		const events = await unauthenticated({ method: "GET", url: "/events" });
+
+		expect(home.status).toBe(403);
+		expect(events.status).toBe(403);
 	});
 
 	it("answers a malformed body with 400 rather than throwing", async () => {

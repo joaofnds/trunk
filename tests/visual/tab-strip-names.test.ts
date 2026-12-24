@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import {
-	extentOf,
 	isCutShort,
 	overrunOf,
 	styleOf,
+	widthOf,
 	widthOfText,
 } from "./measure-element.js";
 import { tabStrip } from "./tab-strip-driver.js";
@@ -37,14 +37,13 @@ test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
 				const name = label.locator("> .tab-text");
 				const folder = label.locator("> .tab-text + *");
 
-				expect((await extentOf(name)).width).toBeGreaterThanOrEqual(
-					await widthOfText(name, `${prefix}…`),
-				);
+				const shortest = await widthOfText(name, `${prefix}…`);
+				expect(await widthOf(name)).toBeGreaterThanOrEqual(shortest);
 				expect(await styleOf(name, "text-overflow")).toBe("ellipsis");
 				expect(await styleOf(name.locator(".suffix"), "display")).toBe(
 					"inline",
 				);
-				expect((await extentOf(folder)).width).toBeGreaterThanOrEqual(24);
+				expect(await widthOf(folder)).toBeGreaterThanOrEqual(24);
 			},
 		);
 	},
@@ -72,7 +71,7 @@ test("shares space equally across grouped, ungrouped and blank tabs before scrol
 			expect(crowded).toEqual(new Array<number>(4).fill(crowded[0]));
 			expect(wide[0]).toBeGreaterThan(narrow[0]);
 			expect(narrow[0]).toBeGreaterThan(crowded[0]);
-			expect((await strip.scroll()).limit).toBeGreaterThan(0);
+			expect(await strip.scrollLimit()).toBeGreaterThan(0);
 		},
 	);
 });

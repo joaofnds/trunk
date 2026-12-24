@@ -166,7 +166,10 @@ export class MergeResolution {
 	 *  agrees to lose what they typed into it. */
 	async #retake(take: () => ReadonlySet<string>): Promise<void> {
 		if (this.view.held()) return;
-		if (this.typed && !(await this.#discardTyped())) return;
+		if (this.typed) {
+			const discarded = await this.#discardTyped();
+			if (!discarded) return;
+		}
 
 		this.#taken = take();
 	}

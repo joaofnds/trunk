@@ -163,8 +163,9 @@ export class RepositoryOpens {
 		this.#remember(request.opened);
 
 		try {
-			const path =
-				choice?.path ?? (await this.#chooseRepository(tabId, request));
+			const path = choice
+				? choice.path
+				: await this.#chooseRepository(tabId, request);
 			if (path !== null) await this.#openPath(tabId, request, path);
 		} catch (error) {
 			if (this.#isCurrent(tabId, request)) this.#report(tabId, request, error);

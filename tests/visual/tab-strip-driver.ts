@@ -3,7 +3,7 @@ import type { TabGroup } from "../../src/lib/tabs/tab-strip.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { RestoredWindow } from "./app-page.js";
 import { type Clip, captureColorLine } from "./color-line.js";
-import { extentOf, type Point } from "./measure-element.js";
+import { leftOf, type Point } from "./measure-element.js";
 import "./page/bindings.js";
 import type { Scene } from "./scene.js";
 
@@ -111,14 +111,14 @@ export class TabStripDriver {
 
 	/** Every place in the strip, by id, from left to right as drawn. */
 	async order(): Promise<string[]> {
-		return (await this.places()).map(({ id }) => id);
+		const places = await this.places();
+		return places.map(({ id }) => id);
 	}
 
 	/** The tabs drawn in a group, by id, from left to right. */
 	async groupedTabs(): Promise<string[]> {
-		return (await this.places())
-			.filter(({ inGroup }) => inGroup)
-			.map(({ id }) => id);
+		const places = await this.places();
+		return places.filter(({ inGroup }) => inGroup).map(({ id }) => id);
 	}
 
 	/** Every place in the strip, from left to right as drawn. */
@@ -218,8 +218,8 @@ export class TabStripDriver {
 		await this.nextFrame();
 	}
 
-	async closeButtonLeft(tab: string): Promise<number> {
-		return (await extentOf(this.closeButton(tab))).left;
+	closeButtonLeft(tab: string): Promise<number> {
+		return leftOf(this.closeButton(tab));
 	}
 
 	/** How many close buttons are drawn. */
@@ -297,7 +297,8 @@ export class TabStripDriver {
 	private async idOfTabAddedBy(add: () => Promise<void>): Promise<string> {
 		const before = await this.order();
 		await add();
-		const added = (await this.order()).find((id) => !before.includes(id));
+		const after = await this.order();
+		const added = after.find((id) => !before.includes(id));
 		if (added === undefined) throw new Error("No tab was added to the strip.");
 
 		return added;
@@ -371,6 +372,16 @@ export class TabStripDriver {
 			at: strip.scrollLeft,
 			limit: strip.scrollWidth - strip.clientWidth,
 		}));
+	}
+
+	async scrolledTo(): Promise<number> {
+		const scroll = await this.scroll();
+		return scroll.at;
+	}
+
+	async scrollLimit(): Promise<number> {
+		const scroll = await this.scroll();
+		return scroll.limit;
 	}
 
 	/** Scrolls until `item` starts `gap` pixels past the start of the strip. */

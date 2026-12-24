@@ -14,7 +14,10 @@ const HIDDEN_KEY = "review_filter";
 /** Whether review threads are hidden. The key once held which threads show,
  *  and every answer but "none" showed some. */
 const threadsHiddenPreference: Preference<boolean> = {
-	read: async () => (await readPreference(HIDDEN_KEY)) === "none",
+	async read() {
+		const saved = await readPreference(HIDDEN_KEY);
+		return saved === "none";
+	},
 	save: (hidden) => savePreference(HIDDEN_KEY, hidden ? "none" : "all"),
 };
 

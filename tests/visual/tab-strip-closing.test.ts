@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { extentOf } from "./measure-element.js";
+import { extentOf, leftOf, rightOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
@@ -51,7 +51,8 @@ describe.for([
 			await strip.clickClose("third");
 			await growing.finish();
 			const next = await strip.closeButtonLeft("last");
-			await (await strip.leaveAndHoldHalfway()).finish();
+			const growingAgain = await strip.leaveAndHoldHalfway();
+			await growingAgain.finish();
 			const [released] = await strip.tabWidths();
 
 			expect(midway).toBeGreaterThan(held);
@@ -68,18 +69,18 @@ test("keeps the scrolled end in place through a middle click on a background tab
 			await strip.useMotion("no-preference");
 			await strip.scrollToEnd();
 			const last = strip.tab("13");
-			const start = (await extentOf(strip.tab("12"))).left;
+			const start = await leftOf(strip.tab("12"));
 			const scrolls = [await strip.scroll()];
 
 			await strip.middleClick("12");
-			const next = (await extentOf(last)).left;
+			const next = await leftOf(last);
 			scrolls.push(await strip.scroll());
 			const settling = await strip.leaveAndHoldHalfway();
-			const midway = (await extentOf(last)).left;
+			const midway = await leftOf(last);
 			scrolls.push(await strip.scroll());
 			await settling.finish();
 			const after = await extentOf(last);
-			const end = (await extentOf(strip.strip)).right;
+			const end = await rightOf(strip.strip);
 			scrolls.push(await strip.scroll());
 
 			const measured = { start, next, midway, after, end, scrolls };
@@ -99,7 +100,7 @@ test("keeps the new tab button in place when closing the last blank repeatedly",
 		const closeOnlyTab = async () => {
 			const [only] = await strip.order();
 			await strip.clickClose(only);
-			return (await extentOf(strip.newTab)).left;
+			return leftOf(strip.newTab);
 		};
 
 		const first = await closeOnlyTab();

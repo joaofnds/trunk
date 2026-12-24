@@ -38,9 +38,10 @@ describe("the history of a line the working tree shows", () => {
 
 		await app.fileHistory.historyOfLine("beta, revised");
 
-		expect(
-			(await app.fileHistory.changes()).map((change) => change.summary),
-		).toEqual(["revise the notes", "write the notes"]);
+		expect(await app.fileHistory.summaries()).toEqual([
+			"revise the notes",
+			"write the notes",
+		]);
 	});
 
 	it("lists an unstaged line's changes through what the index added above it", async () => {
@@ -52,8 +53,9 @@ describe("the history of a line the working tree shows", () => {
 
 		await app.fileHistory.historyOfLine("beta, revised");
 
-		expect(
-			(await app.fileHistory.changes()).map((change) => change.summary),
-		).toEqual(["revise the notes", "write the notes"]);
+		expect(await app.fileHistory.summaries()).toEqual([
+			"revise the notes",
+			"write the notes",
+		]);
 	});
 });

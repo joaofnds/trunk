@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest";
+import { iconButton, pressIconButton } from "./drivers/dom.js";
 import { type RepoSpec, setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
@@ -17,40 +18,32 @@ const REPO: RepoSpec = {
 
 afterEach(teardown);
 
-function control(owner: ParentNode, label: string) {
-	return waitFor(label, () =>
-		owner.querySelector<HTMLButtonElement>(
-			`button[aria-label="${label}"]:enabled`,
-		),
-	);
-}
-
 async function collapseAndExpand(owner: ParentNode) {
 	await waitFor("the expanded file row", () =>
 		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
 	);
-	const collapse = await control(owner, "Collapse all directories");
+	const collapse = await iconButton("Collapse all directories", owner);
 	collapse.click();
-	const expand = await control(owner, "Expand all directories");
+	const expand = await iconButton("Expand all directories", owner);
 	expect(expand).toBe(collapse);
 	expect(
 		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
 	).toBeNull();
 
 	expand.click();
-	expect(await control(owner, "Collapse all directories")).toBe(expand);
+	expect(await iconButton("Collapse all directories", owner)).toBe(expand);
 	expect(
 		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
 	).not.toBeNull();
 }
 
 async function switchToListAndBack(owner: ParentNode) {
-	(await control(owner, "Switch to list view")).click();
+	await pressIconButton("Switch to list view", owner);
 	await waitFor("the file in list view", () =>
 		owner.querySelector(`[role="option"][data-path="${FILE}"]`),
 	);
 
-	(await control(owner, "Switch to tree view")).click();
+	await pressIconButton("Switch to tree view", owner);
 	await waitFor("the expanded file after switching to tree view", () =>
 		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
 	);
@@ -60,9 +53,9 @@ it("opens every folder when selecting a commit in tree view", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	await app.repo.selectCommit("Update value");
-	(await control(document, "Switch to tree view")).click();
-	(await control(document, "Collapse all directories")).click();
-	await control(document, "Expand all directories");
+	await pressIconButton("Switch to tree view", document);
+	await pressIconButton("Collapse all directories", document);
+	await iconButton("Expand all directories", document);
 
 	await app.repo.selectCommit("Add value");
 
@@ -76,7 +69,7 @@ it("opens every folder when selecting a commit in tree view", async () => {
 it("opens the comparison tree expanded and supports both file views", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
-	(await control(document, "Switch to tree view")).click();
+	await pressIconButton("Switch to tree view", document);
 	await app.repo.selectCompare("Add value", "Update value");
 
 	await collapseAndExpand(document);
@@ -86,7 +79,7 @@ it("opens the comparison tree expanded and supports both file views", async () =
 it("opens the focused rebase tree expanded and supports both file views", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
-	(await control(document, "Switch to tree view")).click();
+	await pressIconButton("Switch to tree view", document);
 	await app.repo.selectCommit("Add value");
 	await app.repo.contextMenu("Add value");
 	app.contextMenu.choose("Interactive Rebase...");

@@ -18,7 +18,8 @@ export async function getRefVisibility(
 	repoPath: string,
 ): Promise<RefVisibility> {
 	await savedRefVisibilitySettled(repoPath);
-	const every = savedRecord(await readPreference(VISIBILITY_KEY));
+	const saved = await readPreference(VISIBILITY_KEY);
+	const every = savedRecord(saved);
 	const { hiddenRefs, hiddenStashes } = savedRecord(every[repoPath]);
 
 	return {

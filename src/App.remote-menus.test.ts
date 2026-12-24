@@ -60,7 +60,8 @@ async function sidebarRow(name: string): Promise<Element> {
 }
 
 async function graphPill(name: string): Promise<Element> {
-	const pills = (await screen.findAllByRole("button", { name })).filter(
+	const buttons = await screen.findAllByRole("button", { name });
+	const pills = buttons.filter(
 		(button) => button.closest("foreignObject") !== null,
 	);
 	expect(pills).toHaveLength(1);

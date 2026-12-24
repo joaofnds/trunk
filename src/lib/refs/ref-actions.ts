@@ -80,10 +80,8 @@ export async function runTagAction(
 
 	const tag = { path: repoPath, remote: action.remote, tagName };
 	if (action.kind === "push") {
-		report(
-			await onRemote(remoteState, "push_tag", tag),
-			`Pushed tag ${tagName} to ${action.remote}`,
-		);
+		const pushed = await onRemote(remoteState, "push_tag", tag);
+		report(pushed, `Pushed tag ${tagName} to ${action.remote}`);
 		return false;
 	}
 
@@ -98,10 +96,9 @@ export async function runTagAction(
 		reportErrorToast(e, "Failed to delete tag");
 		return false;
 	}
-	report(
-		await onRemote(remoteState, "delete_remote_tag", tag),
-		`Deleted tag ${tagName} from ${action.remote}`,
-	);
+
+	const deleted = await onRemote(remoteState, "delete_remote_tag", tag);
+	report(deleted, `Deleted tag ${tagName} from ${action.remote}`);
 	return false;
 }
 
@@ -111,7 +108,8 @@ export async function branchRemoteMenuGroup(
 	isHead: boolean,
 	remoteState: RemoteState,
 ): Promise<MenuGroup> {
-	if ((await listRemotes(repoPath)).length === 0) return [];
+	const remotes = await listRemotes(repoPath);
+	if (remotes.length === 0) return [];
 
 	const enabled = remoteState.running === null;
 	if (!isHead) {
@@ -150,7 +148,9 @@ export async function pushBranch(
 		isTrunkError(outcome.error) &&
 		outcome.error.code === "no_upstream"
 	) {
-		if (!(await agreesToPublish(outcome.error.message))) return;
+		const agreed = await agreesToPublish(outcome.error.message);
+		if (!agreed) return;
+
 		outcome = await onRemote(remoteState, "publish_branch", pushed);
 	}
 	report(outcome, `Pushed ${branch}`);

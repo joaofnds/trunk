@@ -147,11 +147,13 @@ class FileTreeDriver {
 	}
 
 	async opensDiff(path: string): Promise<boolean> {
-		return (await this.diffOf(path).count()) === 1;
+		const shown = await this.diffOf(path).count();
+		return shown === 1;
 	}
 
 	async commitShows(path: string): Promise<boolean> {
-		return (await fileAt(this.detail, path).count()) === 1;
+		const shown = await fileAt(this.detail, path).count();
+		return shown === 1;
 	}
 
 	async waitForCommitFile(path: string): Promise<void> {
@@ -242,7 +244,8 @@ async function widthOf(
 	locator: Locator,
 	signal: AbortSignal,
 ): Promise<number | undefined> {
-	return (await locator.boundingBox({ signal }))?.width;
+	const box = await locator.boundingBox({ signal });
+	return box?.width;
 }
 
 function isHit(locator: Locator, signal: AbortSignal): Promise<boolean> {

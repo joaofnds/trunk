@@ -85,12 +85,9 @@ export class DiffStaging {
 		try {
 			const args = this.#argsFor(target);
 			const count = "lineIndices" in args ? args.lineIndices.length : 0;
-			if (
-				action === "discard" &&
-				!(await this.#confirmDiscard(target, count))
-			) {
-				return;
-			}
+			const agreed =
+				action === "discard" ? await this.#confirmDiscard(target, count) : true;
+			if (!agreed) return;
 
 			const outcome = await safeInvoke(`${action}_${unit}`, args);
 			if (action === "discard") showToast(discarded(target, count), "success");

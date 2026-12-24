@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { RESTORED_TAB_ID } from "./app-page.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { centerOf, extentOf, type Point, paintOf } from "./measure-element.js";
+import {
+	centerOf,
+	extentOf,
+	leftOf,
+	type Point,
+	paintOf,
+	railImageOf,
+} from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
@@ -28,17 +35,13 @@ test("moves a held tab with the pointer as its neighbor slides aside", (context)
 
 			await strip.whilePressed({ x, y }, async () => {
 				await strip.movePointer({ x: x - 10, y });
-				await expect
-					.poll(async () => (await extentOf(held)).left)
-					.toBeCloseTo(start.left - 10, 0);
+				await expect.poll(() => leftOf(held)).toBeCloseTo(start.left - 10, 0);
 
 				await strip.movePointer({ x: target, y });
 				await expect
-					.poll(async () => (await extentOf(held)).left)
+					.poll(() => leftOf(held))
 					.toBeCloseTo(start.left + target - x, 0);
-				await expect
-					.poll(async () => (await extentOf(neighbor)).left)
-					.toBeCloseTo(start.left, 0);
+				await expect.poll(() => leftOf(neighbor)).toBeCloseTo(start.left, 0);
 			});
 
 			expect(await strip.order()).toEqual([
@@ -70,13 +73,12 @@ test("lifts a tab by its edge and leaves the group rail on the strip", (context)
 					x: next.left + next.width * 0.6,
 					y: next.top + 1,
 				});
-				await expect
-					.poll(async () => (await extentOf(neighbor)).left)
-					.toBeLessThan(next.left - 1);
+				await expect.poll(() => leftOf(neighbor)).toBeLessThan(next.left - 1);
 
-				expect((await paintOf(strip.slot("work"))).rail.image).not.toBe("none");
-				expect((await paintOf(held)).rail.image).toBe("none");
-				expect((await paintOf(held.locator(".tab-item"))).fill).toBe(fill);
+				const lifted = await paintOf(held.locator(".tab-item"));
+				expect(await railImageOf(strip.slot("work"))).not.toBe("none");
+				expect(await railImageOf(held)).toBe("none");
+				expect(lifted.fill).toBe(fill);
 			});
 		},
 	));
@@ -162,7 +164,7 @@ test.for([
 				blanks: ["first", "second", "outside", "after"],
 			}),
 			async (strip) => {
-				const groupRail = (await paintOf(strip.slot("work"))).rail.image;
+				const groupRail = await railImageOf(strip.slot("work"));
 				const tab = await extentOf(strip.slot(source));
 				const { y } = await centerOf(strip.slot(source));
 				const x = tab.left + tab.width * grabbedAt;
@@ -180,11 +182,10 @@ test.for([
 						.toBeLessThan(2);
 					const rail = await extentOf(strip.railPreview);
 					const held = await extentOf(strip.tab(source));
-					expect(
-						Math.abs(rail.bottom - (await extentOf(strip.slot("work"))).bottom),
-					).toBeLessThan(1);
+					const chip = await extentOf(strip.slot("work"));
+					expect(Math.abs(rail.bottom - chip.bottom)).toBeLessThan(1);
 					expect(rail.top - held.bottom).toBeCloseTo(2, 0);
-					expect((await paintOf(strip.railPreview)).rail.image).toBe(groupRail);
+					expect(await railImageOf(strip.railPreview)).toBe(groupRail);
 					expect(await strip.groupedTabs()).not.toContain(source);
 				});
 
@@ -243,7 +244,8 @@ test.for([
 		async (strip) => {
 			const from = await centerOf(strip.slot(source));
 			const member = await extentOf(strip.slot("member"));
-			const edge = member.right + (await groupShiftOnceLifted(strip, from.x));
+			const shift = await groupShiftOnceLifted(strip, from.x);
+			const edge = member.right + shift;
 
 			await strip.whilePressed(from, async () => {
 				await strip.movePointer({ x: edge - member.width * 0.1, y: from.y });
@@ -292,7 +294,8 @@ async function railOffset(
 	ids: readonly string[],
 ): Promise<number> {
 	const rail = await extentOf(strip.railPreview);
-	const under = (await strip.places()).filter(({ id }) => ids.includes(id));
+	const places = await strip.places();
+	const under = places.filter(({ id }) => ids.includes(id));
 	const left = Math.min(...under.map((place) => place.left));
 	const right = Math.max(...under.map((place) => place.right));
 

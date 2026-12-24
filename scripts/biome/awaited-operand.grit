@@ -1,0 +1,23 @@
+language js(typescript)
+
+pattern awaited() {
+	or {
+		JsAwaitExpression(),
+		JsParenthesizedExpression(expression = JsAwaitExpression())
+	}
+}
+
+or {
+	JsStaticMemberExpression(object = awaited()),
+	JsComputedMemberExpression(object = awaited()),
+	JsCallExpression(callee = awaited()),
+	JsUnaryExpression(argument = awaited()),
+	JsBinaryExpression(left = awaited()),
+	JsBinaryExpression(right = awaited()),
+	JsLogicalExpression(left = awaited()),
+	JsLogicalExpression(right = awaited()),
+	JsInstanceofExpression(left = awaited()),
+	JsInExpression(object = awaited())
+} as $found where {
+	register_diagnostic(span = $found, message = "The wait and what is done with its value are read as one step. Name the awaited value, then use the name.")
+}

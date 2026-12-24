@@ -41,7 +41,10 @@ export class AmendMessage {
 
 	/** The commit to amend: HEAD as it is now when no read of it has answered. */
 	async target(repository: string): Promise<string> {
-		return this.#aimedAt ?? (await headMessage(repository)).oid;
+		if (this.#aimedAt !== null) return this.#aimedAt;
+
+		const head = await headMessage(repository);
+		return head.oid;
 	}
 
 	clear(): void {

@@ -25,7 +25,8 @@ export class CommitFormSubmission {
 		const session = this.view.session();
 		session.committing = true;
 		try {
-			if (!(await this.#run(session))) return;
+			const done = await this.#run(session);
+			if (!done) return;
 
 			clearErrorToasts();
 			session.mode = "commit";

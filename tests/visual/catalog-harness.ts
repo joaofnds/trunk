@@ -85,7 +85,8 @@ export class CatalogHarness {
 		const walk = await catalog.evaluateHandle((catalog) =>
 			window.__trunkFocus.watch(catalog),
 		);
-		if (!(await this.tabsBackRound(walk))) {
+		const cameRound = await this.tabsBackRound(walk);
+		if (!cameRound) {
 			return [...rings, `Tab never came back round in ${MAX_TAB_STOPS} stops`];
 		}
 

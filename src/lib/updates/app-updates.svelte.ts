@@ -231,7 +231,8 @@ export class AppUpdates {
 
 	async #start(step: StartupStep): Promise<void> {
 		try {
-			this.#accept(await STARTUP[step].run());
+			const status = await STARTUP[step].run();
+			this.#accept(status);
 		} catch (error) {
 			this.#failedStep = step;
 			this.report(errorMessage(error, STARTUP[step].failure));

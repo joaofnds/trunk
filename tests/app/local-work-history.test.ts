@@ -75,10 +75,6 @@ async function notesShownAgainFromAReview(): Promise<App> {
 	return app;
 }
 
-async function summaries(app: App): Promise<string[]> {
-	return (await app.fileHistory.changes()).map((change) => change.summary);
-}
-
 describe("the history of a file local work keeps as a commit", () => {
 	afterEach(teardown);
 
@@ -87,7 +83,7 @@ describe("the history of a file local work keeps as a commit", () => {
 
 		await app.fileHistory.pressFromDiff();
 
-		expect(await summaries(app)).toEqual(BELOW);
+		expect(await app.fileHistory.summaries()).toEqual(BELOW);
 	});
 
 	it("lists a stashed file's changes from its file list from the commit the stash was taken on", async () => {
@@ -96,7 +92,7 @@ describe("the history of a file local work keeps as a commit", () => {
 
 		app.contextMenu.choose("Show file history");
 
-		expect(await summaries(app)).toEqual(BELOW);
+		expect(await app.fileHistory.summaries()).toEqual(BELOW);
 	});
 
 	it("lists a stashed line's changes from the commit the stash was taken on", async () => {
@@ -104,7 +100,7 @@ describe("the history of a file local work keeps as a commit", () => {
 
 		await app.fileHistory.historyOfLine("beta, revised");
 
-		expect(await summaries(app)).toEqual(BELOW);
+		expect(await app.fileHistory.summaries()).toEqual(BELOW);
 	});
 
 	it("lists a file the stash moved under the name it had where the stash was taken", async () => {
@@ -112,7 +108,7 @@ describe("the history of a file local work keeps as a commit", () => {
 
 		await app.fileHistory.pressFromDiff();
 
-		expect(await summaries(app)).toEqual(BELOW);
+		expect(await app.fileHistory.summaries()).toEqual(BELOW);
 	});
 
 	it("says no commit holds a file the stash added", async () => {
@@ -130,6 +126,6 @@ describe("the history of a file local work keeps as a commit", () => {
 
 		await app.fileHistory.pressFromDiff();
 
-		expect(await summaries(app)).toEqual(BELOW);
+		expect(await app.fileHistory.summaries()).toEqual(BELOW);
 	});
 });

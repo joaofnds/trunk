@@ -1,0 +1,10 @@
+<script lang="ts">
+	const { names }: { names: () => Promise<string[]> } = $props();
+
+	async function log() {
+		console.log(await names());
+	}
+</script>
+
+<button onclick={log}>Log</button>
+<button onclick={async () => console.log(await names())}>Log</button>

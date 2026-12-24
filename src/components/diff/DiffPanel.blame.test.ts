@@ -550,9 +550,8 @@ describe("DiffPanel blame of a commit", () => {
 		});
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 
-		await fireEvent.contextMenu(
-			(await screen.findAllByRole("button", { name: RUN }))[0],
-		);
+		const runs = await screen.findAllByRole("button", { name: RUN });
+		await fireEvent.contextMenu(runs[0]);
 		await menuOffers(host, "Show File Before This Change");
 		host.contextMenu.choose("Show File Before This Change");
 

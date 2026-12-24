@@ -1,0 +1,12 @@
+<script lang="ts">
+	const { names }: { names: () => Promise<string[]> } = $props();
+
+	let total = $state(0);
+
+	async function count() {
+		total = (await names()).length;
+	}
+</script>
+
+<button onclick={count}>{total}</button>
+<button onclick={async () => { total = (await names()).length; }}>Again</button>

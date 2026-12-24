@@ -46,7 +46,8 @@ export async function showRefMenu(
 	view: RefMenuView,
 ): Promise<void> {
 	if (ref.refType === "LocalBranch") {
-		await popupMenu(await localBranchGroups(ref, view));
+		const groups = await localBranchGroups(ref, view);
+		await popupMenu(groups);
 	} else if (ref.refType === "RemoteBranch") {
 		await popupMenu(remoteBranchGroups(ref, view));
 	} else if (ref.refType === "Tag") {
@@ -61,10 +62,16 @@ async function localBranchGroups(
 	const { repoPath, remoteState } = view;
 	const { shown, isHead } = ref;
 	const others = isHead ? [] : [checkoutGroup(ref, view), together(ref, view)];
+	const remote = await branchRemoteMenuGroup(
+		repoPath,
+		shown,
+		isHead,
+		remoteState,
+	);
 
 	return [
 		...others,
-		await branchRemoteMenuGroup(repoPath, shown, isHead, remoteState),
+		remote,
 		[
 			{
 				text: "Rename…",

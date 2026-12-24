@@ -187,7 +187,10 @@ export class LineSelection {
 	async toggle(place: HunkLinePlace, event: MouseEvent): Promise<void> {
 		if (!this.#selectsAt(place)) return;
 		if (event.shiftKey && this.view.stretchComment(place)) return;
-		if (this.view.commenting() && !(await this.view.leaveComment())) return;
+		if (this.view.commenting()) {
+			const left = await this.view.leaveComment();
+			if (!left) return;
+		}
 
 		const { anchor, lines } = this.#selected;
 		if (!this.isIn(place)) {
@@ -217,7 +220,10 @@ export class LineSelection {
 		this.#held = true;
 
 		if (event.shiftKey && this.view.stretchComment(place)) return;
-		if (this.view.commenting() && !(await this.view.leaveComment())) return;
+		if (this.view.commenting()) {
+			const left = await this.view.leaveComment();
+			if (!left) return;
+		}
 
 		const { anchor, lines } = this.#selected;
 		const same = this.isIn(place);

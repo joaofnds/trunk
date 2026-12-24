@@ -26,8 +26,9 @@ function diffMode<T extends string>(
 ): Preference<T> {
 	return {
 		async read() {
-			const saved = savedOption(await readPreference(key), modes);
-			if (saved) return saved;
+			const saved = await readPreference(key);
+			const option = savedOption(saved, modes);
+			if (option) return option;
 
 			const together = await readPreference("diff_view_mode");
 			return savedOption(together, modes) ?? fallback;

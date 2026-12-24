@@ -122,6 +122,12 @@ export class FileHistoryDriver {
 	}
 
 	/** The version on screen, once its lines are read. */
+	/** What each listed commit says it did. */
+	async summaries(): Promise<string[]> {
+		const changes = await this.changes();
+		return changes.map((change) => change.summary);
+	}
+
 	async version(): Promise<ShownVersion> {
 		return waitFor("a version of the file", () => {
 			const path = this.shownPath();

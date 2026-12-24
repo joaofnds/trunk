@@ -64,7 +64,8 @@ it("comes back from the graph to the version the reader left, with the mouse's b
 
 	expect(listedOverGraph).toBe(false);
 	await expect.poll(() => app.fileHistory.marked()).toEqual(["add util"]);
-	expect((await app.fileHistory.version()).path).toBe("src/util.ts");
+	const version = await app.fileHistory.version();
+	expect(version.path).toBe("src/util.ts");
 });
 
 it("comes back from the graph with a key, to the diff under the version as well", async () => {

@@ -67,8 +67,8 @@ export class SidebarRefActions {
 	}
 
 	async createBranch(name: string): Promise<boolean> {
-		const created =
-			(await createBranch(this.#path, { name })) === "checked-out";
+		const outcome = await createBranch(this.#path, { name });
+		const created = outcome === "checked-out";
 		if (created) await this.#view.onchanged();
 
 		return created;

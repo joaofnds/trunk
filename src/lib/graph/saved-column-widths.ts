@@ -61,11 +61,13 @@ export function saveUserWidths(
  */
 export function copyLegacyUserWidthsOnce(): Promise<void> {
 	return layouts.run(async () => {
-		if ((await readPreference(COPIED_KEY)) === true) return;
+		const copied = await readPreference(COPIED_KEY);
+		if (copied === true) return;
 
 		const widths = await legacyUserWidths();
 		if (Object.keys(widths).length > 0) {
-			for (const path of await knownRepositoryPaths()) {
+			const paths = await knownRepositoryPaths();
+			for (const path of paths) {
 				const own = await readPreference(userWidthsKey(path));
 				if (isSavedRecord(own)) continue;
 
@@ -84,9 +86,8 @@ function userWidthsKey(repoPath: string): string {
 /** Each column named in `resized_columns` at its number in `column_widths`,
  *  which also held the widths columns were fitted to. */
 async function legacyUserWidths(): Promise<Partial<ColumnWidths>> {
-	const widths = sanitizeLegacyColumnWidths(
-		await readPreference("column_widths"),
-	);
+	const saved = await readPreference("column_widths");
+	const widths = sanitizeLegacyColumnWidths(saved);
 	const resized = await readPreference("resized_columns");
 	if (!Array.isArray(resized)) return {};
 
@@ -99,10 +100,13 @@ async function legacyUserWidths(): Promise<Partial<ColumnWidths>> {
 }
 
 async function knownRepositoryPaths(): Promise<Set<string>> {
-	const recent = savedPaths(await readPreference(RECENT_REPOS_KEY), "path");
-	const open = savedPaths(await readPreference("open_tabs"), "repoPath");
+	const recent = await readPreference(RECENT_REPOS_KEY);
+	const open = await readPreference("open_tabs");
 
-	return new Set([...recent, ...open]);
+	return new Set([
+		...savedPaths(recent, "path"),
+		...savedPaths(open, "repoPath"),
+	]);
 }
 
 /** Each string at `field` in a saved list of records. */

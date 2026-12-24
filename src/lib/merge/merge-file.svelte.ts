@@ -148,9 +148,10 @@ export class MergeFile {
 		const load = this.#load;
 		const { output } = resolution;
 		try {
-			const approved =
-				!resolution.needsReview || (await this.#askToStageAsShown(open.path));
-			if (!approved || load !== this.#load) return;
+			if (resolution.needsReview) {
+				const approved = await this.#askToStageAsShown(open.path);
+				if (!approved || load !== this.#load) return;
+			}
 
 			await safeInvoke("save_merge_result", {
 				path: open.repo,

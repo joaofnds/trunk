@@ -49,7 +49,8 @@ await driveScenario(
 		const committer = await launch({ binary, repo: committing });
 		const watcher = await launch({ binary, repo: bystander });
 
-		const shown = (await watcher.commitRows()).sort();
+		const rows = await watcher.commitRows();
+		const shown = rows.sort();
 		check(JSON.stringify(shown) === JSON.stringify(expected), {
 			ok: `the graph shows ${shown.length} commits`,
 			failure: `expected ${JSON.stringify(expected)}\nshown    ${JSON.stringify(shown)}`,

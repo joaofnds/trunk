@@ -248,9 +248,8 @@ describe("DiffPanel navigation of rendered changes", () => {
 			}),
 			context: clockContext(),
 		});
-		const viewport = (await screen.findByText(block)).closest<HTMLElement>(
-			".rendered-diff",
-		);
+		const text = await screen.findByText(block);
+		const viewport = text.closest<HTMLElement>(".rendered-diff");
 		if (!viewport) throw new Error("rendered diff viewport missing");
 		clampScrollTop(viewport, geometry.contentHeight);
 

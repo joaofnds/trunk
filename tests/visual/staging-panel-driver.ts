@@ -74,7 +74,8 @@ class StagingPanelDriver {
 
 	async width(): Promise<number | undefined> {
 		const section = this.app.page.getByTestId("staging-unstaged-section");
-		return (await section.boundingBox({ signal: this.signal }))?.width;
+		const box = await section.boundingBox({ signal: this.signal });
+		return box?.width;
 	}
 
 	async chooseMode(name: string): Promise<void> {

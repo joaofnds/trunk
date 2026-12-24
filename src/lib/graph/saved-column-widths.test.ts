@@ -55,7 +55,8 @@ describe("user widths", () => {
 	it("returns a wide stored width as it was stored", async () => {
 		await saveUserWidths("/repo/a", { graph: 900 });
 
-		expect((await loadUserWidths("/repo/a", floors)).graph).toBe(900);
+		const widths = await loadUserWidths("/repo/a", floors);
+		expect(widths.graph).toBe(900);
 	});
 
 	// Each pref write is its own IPC call and nothing on the Rust side orders

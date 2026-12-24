@@ -197,7 +197,8 @@ export class StagingActions {
 	resolveFile(path: FileKey): Promise<void> {
 		return this.#change([path], STAGING, "Stage failed", async () => {
 			const { conflicts, tree } = this.view;
-			if (!(await conflicts.markResolved([path], "Stage failed"))) return;
+			const resolved = await conflicts.markResolved([path], "Stage failed");
+			if (!resolved) return;
 
 			this.view.onadvance(path, "conflicted");
 			tree.move(path, "conflicted", "stage");
@@ -212,7 +213,8 @@ export class StagingActions {
 	}
 
 	async takeSide(path: FileKey, side: MergeSide): Promise<void> {
-		if (!(await this.view.conflicts.takeSide(path, side))) return;
+		const taken = await this.view.conflicts.takeSide(path, side);
+		if (!taken) return;
 
 		this.view.onadvance(path, "conflicted");
 		await this.view.tree.refresh();

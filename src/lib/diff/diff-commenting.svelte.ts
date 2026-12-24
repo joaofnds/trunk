@@ -312,7 +312,10 @@ export class DiffCommenting {
 		if (session.submitting) return false;
 		if (session.mode === null) return true;
 
-		if (session.draft.valid && !(await this.#discard(session))) return false;
+		if (session.draft.valid) {
+			const discarded = await this.#discard(session);
+			if (!discarded) return false;
+		}
 
 		session.close();
 		return true;
@@ -349,7 +352,8 @@ export class DiffCommenting {
 		const target = this.#target;
 		const reviewId = this.view.reviewId();
 		const isCurrent = this.#watch();
-		if ((await this.leave()) && isCurrent()) open(session, reviewId, target);
+		const left = await this.leave();
+		if (left && isCurrent()) open(session, reviewId, target);
 	}
 
 	#watch(): () => boolean {
