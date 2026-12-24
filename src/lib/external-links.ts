@@ -8,8 +8,9 @@ import { reportErrorToast } from "./error-report.js";
 // (grill §3.4); the Rust `on_navigation` guard is the authoritative backstop.
 export function externalLinks(node: HTMLElement) {
 	function handler(event: MouseEvent) {
-		const anchor = (event.target as HTMLElement | null)?.closest("a");
-		const href = anchor?.getAttribute("href");
+		if (!(event.target instanceof Element)) return;
+
+		const href = event.target.closest("a")?.getAttribute("href");
 		if (!href) return;
 		// In-page anchors keep their default scroll behavior.
 		if (href.startsWith("#")) return;

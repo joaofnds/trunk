@@ -35,9 +35,10 @@ export function buildFullFileAnchor(
 
 	// The removed lines carry no new-side number, so they leave both the range and the
 	// excerpt.
-	const survivors = orderedIndices
-		.map((i) => allLines[i])
-		.filter((l): l is DiffLine => l.new_lineno !== null);
+	const survivors = orderedIndices.flatMap((i) => {
+		const line = allLines[i];
+		return line.new_lineno === null ? [] : [{ line, number: line.new_lineno }];
+	});
 
 	const cachedExcerpt = buildExcerpt(survivors);
 
@@ -46,26 +47,29 @@ export function buildFullFileAnchor(
 		file_path: file.path,
 		source: "FullFile",
 		side: "New",
-		...sourceLineRange("New", survivors),
+		...sourceLineRange(
+			"New",
+			survivors.map(({ line }) => line),
+		),
 	};
 
 	return { anchor, cachedExcerpt };
 }
 
-function buildExcerpt(survivors: readonly DiffLine[]): string {
-	const parts: string[] = [];
+interface NumberedLine {
+	readonly line: DiffLine;
+	readonly number: number;
+}
 
-	for (let i = 0; i < survivors.length; i++) {
-		const line = survivors[i];
-		if (i > 0) {
-			const prev = survivors[i - 1].new_lineno as number;
-			const curr = line.new_lineno as number;
-			const skipped = curr - prev - 1;
-			if (skipped > 0) {
-				parts.push(GAP_MARKER(skipped));
-			}
-		}
+function buildExcerpt(survivors: readonly NumberedLine[]): string {
+	const parts: string[] = [];
+	let previous: number | undefined;
+	for (const { line, number } of survivors) {
+		const skipped = previous === undefined ? 0 : number - previous - 1;
+		if (skipped > 0) parts.push(GAP_MARKER(skipped));
+
 		parts.push(lineText(line));
+		previous = number;
 	}
 
 	return parts.join("\n");

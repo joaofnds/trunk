@@ -107,8 +107,8 @@ function optionId(index: number): string {
 	return `${listId}-option-${index}`;
 }
 
-function handleInput(e: Event) {
-	query = (e.currentTarget as HTMLInputElement).value;
+function handleInput(e: Event & { readonly currentTarget: HTMLInputElement }) {
+	query = e.currentTarget.value;
 	selectedIndex = 0;
 	if (listEl) listEl.scrollTop = 0;
 	scrollTop = 0;

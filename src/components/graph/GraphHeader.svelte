@@ -11,14 +11,15 @@ import type { Action } from "svelte/action";
 import { columnVisibilityPreference } from "../../lib/graph/column-visibility.js";
 import {
 	HEADER_ICON_WIDTH,
+	HEADER_LABELS,
 	MESSAGE_FLOOR,
+	type SizedColumn,
 	showsHeaderLabel,
 } from "../../lib/graph/column-widths.js";
 import {
 	COLUMN_EDGES,
 	type ColumnEdge,
 	type GraphColumns,
-	type SizedColumn,
 } from "../../lib/graph/graph-columns.svelte.js";
 import {
 	COLUMN_PADDING_X,
@@ -60,23 +61,47 @@ type ColumnHeader =
 const HEADERS: readonly ColumnHeader[] = [
 	{
 		key: "ref",
-		label: "Branch/Tag",
+		label: HEADER_LABELS.ref,
 		icon: GitBranch,
 		sized: true,
 		edge: "trailing",
 	},
 	{
 		key: "graph",
-		label: "Graph",
+		label: HEADER_LABELS.graph,
 		icon: Network,
 		sized: true,
 		edge: "trailing",
 	},
 	{ key: "message", label: "Message", icon: MessageSquare, sized: false },
-	{ key: "diff", label: "Diff", icon: FileDiff, sized: true, edge: "leading" },
-	{ key: "author", label: "Author", icon: User, sized: true, edge: "leading" },
-	{ key: "date", label: "Date", icon: Clock, sized: true, edge: "leading" },
-	{ key: "sha", label: "SHA", icon: Hash, sized: true, edge: "leading" },
+	{
+		key: "diff",
+		label: HEADER_LABELS.diff,
+		icon: FileDiff,
+		sized: true,
+		edge: "leading",
+	},
+	{
+		key: "author",
+		label: HEADER_LABELS.author,
+		icon: User,
+		sized: true,
+		edge: "leading",
+	},
+	{
+		key: "date",
+		label: HEADER_LABELS.date,
+		icon: Clock,
+		sized: true,
+		edge: "leading",
+	},
+	{
+		key: "sha",
+		label: HEADER_LABELS.sha,
+		icon: Hash,
+		sized: true,
+		edge: "leading",
+	},
 ];
 
 let header = $state<HTMLElement | null>(null);

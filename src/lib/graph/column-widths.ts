@@ -12,18 +12,22 @@ import {
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { isWipRow } from "./wip-row.js";
 
-export interface ColumnWidths {
-	readonly ref: number;
-	readonly graph: number;
-	readonly diff: number;
-	readonly author: number;
-	readonly date: number;
-	readonly sha: number;
-	// message is flex-1, no fixed width
-}
+/** Every column with a width of its own, which is every column but Message. */
+export const SIZED_COLUMNS = [
+	"ref",
+	"graph",
+	"diff",
+	"author",
+	"date",
+	"sha",
+] as const;
+
+export type SizedColumn = (typeof SIZED_COLUMNS)[number];
+
+export type ColumnWidths = Readonly<Record<SizedColumn, number>>;
 
 /** The widths of some of the columns, while they are being worked out. */
-export type WidthsByColumn = Partial<Record<keyof ColumnWidths, number>>;
+export type WidthsByColumn = Partial<Record<SizedColumn, number>>;
 
 export const DEFAULT_WIDTHS: ColumnWidths = {
 	ref: 120,
@@ -34,12 +38,7 @@ export const DEFAULT_WIDTHS: ColumnWidths = {
 	sha: 50,
 };
 
-/** Every column with a width of its own, which is every column but Message. */
-export const SIZED_COLUMNS: readonly (keyof ColumnWidths)[] = Object.keys(
-	DEFAULT_WIDTHS,
-) as (keyof ColumnWidths)[];
-
-export function isSizedColumn(name: unknown): name is keyof ColumnWidths {
+export function isSizedColumn(name: unknown): name is SizedColumn {
 	return typeof name === "string" && Object.hasOwn(DEFAULT_WIDTHS, name);
 }
 
@@ -61,7 +60,7 @@ const CELL_PAD = 2 * COLUMN_PADDING_X;
 /** Size of the icon a header falls back to when its word no longer fits. */
 export const HEADER_ICON_WIDTH = 12;
 
-const HEADER_LABELS: Record<keyof ColumnWidths, string> = {
+export const HEADER_LABELS: Readonly<Record<SizedColumn, string>> = {
 	ref: "Branch/Tag",
 	graph: "Graph",
 	diff: "Diff",
@@ -71,18 +70,21 @@ const HEADER_LABELS: Record<keyof ColumnWidths, string> = {
 };
 
 /** The width below which a header shows its icon instead of its word. */
-export function headerMinWidths(
-	measure: MeasureText,
-): Record<keyof ColumnWidths, number> {
-	const mins = {} as Record<keyof ColumnWidths, number>;
-	for (const [column, label] of Object.entries(HEADER_LABELS)) {
-		mins[column as keyof ColumnWidths] = measure(label, HEADER_FONT) + CELL_PAD;
-	}
-	return mins;
+export function headerMinWidths(measure: MeasureText): ColumnWidths {
+	const widthOf = (label: string) => measure(label, HEADER_FONT) + CELL_PAD;
+
+	return {
+		ref: widthOf(HEADER_LABELS.ref),
+		graph: widthOf(HEADER_LABELS.graph),
+		diff: widthOf(HEADER_LABELS.diff),
+		author: widthOf(HEADER_LABELS.author),
+		date: widthOf(HEADER_LABELS.date),
+		sha: widthOf(HEADER_LABELS.sha),
+	};
 }
 
 /** The narrowest each column may be. */
-export type ColumnFloors = Record<keyof ColumnWidths, number>;
+export type ColumnFloors = ColumnWidths;
 
 /**
  * The narrowest each column may be dragged. Sized for the cell's content, never
@@ -256,18 +258,13 @@ const GRAPH_CAP_SHARE = 1 / 3;
  * cut pill's name is a hover away while a lane past the edge is not. SHA and
  * Date fit at their floors and have nothing to give.
  */
-const YIELD_ORDER: readonly (keyof ColumnWidths)[] = [
-	"author",
-	"diff",
-	"ref",
-	"graph",
-];
+const YIELD_ORDER: readonly SizedColumn[] = ["author", "diff", "ref", "graph"];
 
 interface BudgetRequest {
 	/** What each column's fit asks for, before its cap. */
 	readonly wanted: ColumnWidths;
 	/** The columns the app lays out: shown, and not carrying a user width. */
-	readonly fitted: readonly (keyof ColumnWidths)[];
+	readonly fitted: readonly SizedColumn[];
 	/** The width the row lays its cells out in, 0 while the list is unmeasured. */
 	readonly rowWidth: number;
 	/** The part of the row the fits may not use: user widths and Message's floor. */
@@ -312,7 +309,7 @@ export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 function yieldWidth(
 	widths: WidthsByColumn,
 	floors: ColumnFloors,
-	order: readonly (keyof ColumnWidths)[],
+	order: readonly SizedColumn[],
 	budget: number,
 ): void {
 	let overrun =

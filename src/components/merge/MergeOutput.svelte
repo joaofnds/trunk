@@ -5,6 +5,7 @@ import { OutputLines } from "../../lib/merge/merge-output-lines.svelte.js";
 import { OutputSyntax } from "../../lib/merge/merge-output-syntax.svelte.js";
 import { columnsAcross } from "../../lib/merge/merge-output-wrap.js";
 import type { OutputSeam, OutputSource } from "../../lib/merge/merge-parser.js";
+import type { TypedEdit } from "../../lib/merge/merge-resolution.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import TextArea, { CODE_INSET } from "../../lib/ui/TextArea.svelte";
 import MergeText from "./MergeText.svelte";
@@ -29,7 +30,7 @@ interface Props {
 	seams: readonly OutputSeam[];
 	/** The choices drawn at one seam, over the output's trailing edge. */
 	chooser: { region: number; content: Snippet<[number]> } | null;
-	oninput: (event: Event, previousStart?: number) => void;
+	ontype: (edit: TypedEdit) => void;
 	onscroll: () => void;
 }
 
@@ -45,7 +46,7 @@ let {
 	sources,
 	seams,
 	chooser,
-	oninput,
+	ontype,
 	onscroll,
 }: Props = $props();
 
@@ -141,6 +142,21 @@ function place(area: HTMLTextAreaElement) {
 		element = undefined;
 	};
 }
+
+function reportTyped(
+	event: Event & { readonly currentTarget: HTMLTextAreaElement },
+) {
+	const { value, selectionEnd } = event.currentTarget;
+	ontype({
+		value,
+		range:
+			previousStart === undefined
+				? undefined
+				: { start: previousStart, end: selectionEnd },
+		inputType: event instanceof InputEvent ? event.inputType : "",
+	});
+	previousStart = undefined;
+}
 </script>
 
 <!-- The merged text, typed in a native text area over a painted copy of it,
@@ -175,10 +191,7 @@ function place(area: HTMLTextAreaElement) {
 		onbeforeinput={(event) => {
 			previousStart = event.currentTarget.selectionStart;
 		}}
-		oninput={(event) => {
-			oninput(event, previousStart);
-			previousStart = undefined;
-		}}
+		oninput={reportTyped}
 		onscroll={() => {
 			syncMirror();
 			onscroll();

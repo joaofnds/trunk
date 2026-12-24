@@ -18,6 +18,7 @@ import {
 	messageReserve,
 	refContentWidth,
 	SIZED_COLUMNS,
+	type SizedColumn,
 	shaContentWidth,
 	shareBudget,
 	tableMinWidth,
@@ -25,8 +26,6 @@ import {
 } from "./column-widths.js";
 import { LANE_WIDTH } from "./graph-constants.js";
 import { loadUserWidths, saveUserWidths } from "./saved-column-widths.js";
-
-export type SizedColumn = keyof ColumnWidths;
 
 /**
  * Message takes the space the sized columns leave, so the columns left of it

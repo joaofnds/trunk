@@ -118,9 +118,13 @@ function cancel() {
 	oncancel();
 }
 
-function onfocusout({ currentTarget, relatedTarget }: FocusEvent) {
-	const root = currentTarget as HTMLElement;
-	if (!root.contains(relatedTarget as Node | null)) focused = false;
+function onfocusout(
+	event: FocusEvent & { readonly currentTarget: HTMLElement },
+) {
+	const entered = event.relatedTarget;
+	const inside =
+		entered instanceof Node && event.currentTarget.contains(entered);
+	if (!inside) focused = false;
 }
 </script>
 

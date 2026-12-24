@@ -29,7 +29,7 @@ interface MergeResolutionView {
 }
 
 /** An edit the user typed, as the output's own field reports it. */
-interface TypedEdit extends Pick<OutputEdit, "value" | "range"> {
+export interface TypedEdit extends Pick<OutputEdit, "value" | "range"> {
 	readonly inputType: string;
 }
 

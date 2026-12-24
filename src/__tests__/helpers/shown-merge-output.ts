@@ -28,7 +28,7 @@ export class ShownMergeOutput {
 				sources: null,
 				seams: [],
 				lineHeight: 18,
-				oninput: () => this.edits.push(this.area.value),
+				ontype: ({ value }) => this.edits.push(value),
 				onscroll: () => {},
 				...props,
 			},

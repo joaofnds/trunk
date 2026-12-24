@@ -40,15 +40,6 @@ const offered = $derived.by(() => {
 	const here = seams.find(({ region }) => region === panes.region);
 	return (here ?? seams[0])?.region;
 });
-
-function type(event: Event, start?: number) {
-	const field = event.target as HTMLTextAreaElement;
-	resolution.type({
-		value: field.value,
-		range: start === undefined ? undefined : { start, end: field.selectionEnd },
-		inputType: (event as InputEvent).inputType,
-	});
-}
 </script>
 
 {#snippet choices(region: number)}
@@ -200,7 +191,7 @@ function type(event: Event, start?: number) {
 			chooser={offered === undefined
 				? null
 				: { region: offered, content: choices }}
-			oninput={type}
+			ontype={(edit) => resolution.type(edit)}
 			onscroll={() => panes.follow("output")}
 		/>
 	{/key}
