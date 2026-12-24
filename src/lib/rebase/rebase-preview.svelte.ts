@@ -10,14 +10,14 @@ import type {
 	ReviewSnapshots,
 	Thread,
 } from "../command-replies.js";
-import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
 import {
 	RevisionDetails,
 	readCommitDetails,
 	readCommitFile,
-} from "../repo/revision-details.svelte.js";
-import { RevisionDiff } from "../repo/revision-diff.svelte.js";
+} from "../diff/revision-details.svelte.js";
+import { RevisionDiff } from "../diff/revision-diff.svelte.js";
+import { reportErrorToast } from "../error-report.js";
+import { isTrunkError, safeInvoke } from "../invoke.js";
 import { commentsForView } from "../review/comment-matching.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";

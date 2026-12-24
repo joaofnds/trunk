@@ -1,5 +1,5 @@
 import { onMount, untrack } from "svelte";
-import { measureRowMetrics, type RowMetrics } from "./row-metrics.js";
+import { measureRowMetrics, type RowMetrics } from "../row-metrics.js";
 
 /** The width of a diff's pane and the size of its font, kept current while the
  *  pane is mounted. Construct during component initialisation. */

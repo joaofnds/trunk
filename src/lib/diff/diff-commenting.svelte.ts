@@ -1,31 +1,23 @@
 import { onDestroy } from "svelte";
 import type { CommitDetail, DiffLine, FileDiff } from "../command-replies.js";
+import { reportErrorToast } from "../error-report.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
+import { safeInvoke } from "../invoke.js";
+import type { ComposerPlace } from "../review/composer-place.js";
 import {
 	buildDiffAnchor,
 	hunkSelectableIndices,
 	resolveSide,
-} from "../diff/diff-anchor.js";
-import { takesNewComment } from "../diff/diff-line.js";
+} from "../review/diff-anchor.js";
 import {
 	buildFullFileAnchor,
 	fileSelectableIndices,
-} from "../diff/full-file-anchor.js";
-import {
-	type HunkLinePlace,
-	type HunkPlace,
-	type LineSelection,
-	linesBetween,
-} from "../diff/line-selection.svelte.js";
-import { reportErrorToast } from "../error-report.js";
-import { safeInvoke } from "../invoke.js";
-import { showToast } from "../toast.svelte.js";
-import type { PanelDiffKind } from "./comment-matching.js";
-import type { ComposerPlace } from "./composer-place.js";
+} from "../review/full-file-anchor.js";
 import {
 	askToDiscardComment,
 	type CurrentFileLines,
 	deleteDraft,
-} from "./review-comment-actions.js";
+} from "../review/review-comment-actions.js";
 import {
 	diffComposerTarget,
 	type ReviewComposerCapture,
@@ -33,7 +25,15 @@ import {
 	ReviewComposerSession,
 	type ReviewComposerTarget,
 	reviewComposerTargetsEqual,
-} from "./review-composer.svelte.js";
+} from "../review/review-composer.svelte.js";
+import { showToast } from "../toast.svelte.js";
+import { takesNewComment } from "./diff-line.js";
+import {
+	type HunkLinePlace,
+	type HunkPlace,
+	type LineSelection,
+	linesBetween,
+} from "./line-selection.svelte.js";
 
 interface DiffCommentingView {
 	readonly selection: LineSelection;

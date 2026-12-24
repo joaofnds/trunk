@@ -5,10 +5,8 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import {
-	setUpdateFrozen,
-	UpdatePreparation,
-} from "../../lib/updates/updates-lifecycle.js";
+import { setUpdateFrozen } from "../../lib/update-freeze.js";
+import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";

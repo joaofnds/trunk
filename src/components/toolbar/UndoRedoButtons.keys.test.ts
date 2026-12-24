@@ -6,8 +6,8 @@ import {
 	showUndoButtons,
 	undoButtonsHost,
 } from "../../__tests__/helpers/undo-buttons.js";
-import { pushRedo } from "../../lib/repo/undo-redo.svelte.js";
-import { setUpdateFrozen } from "../../lib/updates/updates-lifecycle.js";
+import { pushRedo } from "../../lib/refs/undo-redo.svelte.js";
+import { setUpdateFrozen } from "../../lib/update-freeze.js";
 
 let host: RepositoryReadHost;
 

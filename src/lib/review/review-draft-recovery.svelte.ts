@@ -1,10 +1,5 @@
 import { tick } from "svelte";
 import { errorMessage, reportErrorToast } from "../error-report.js";
-import {
-	clearReviewUpdateSnapshot,
-	getReviewUpdateSnapshot,
-	restoreReviewUpdateComposer,
-} from "../updates/updates-review.js";
 import { getDraft } from "./review-comment-actions.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 import {
@@ -12,6 +7,11 @@ import {
 	type ReviewComposerTarget,
 } from "./review-composer.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
+import {
+	clearReviewUpdateSnapshot,
+	getReviewUpdateSnapshot,
+	restoreReviewUpdateComposer,
+} from "./review-update-snapshot.js";
 
 interface ReviewDraftRecoveryView {
 	/** The repository on show, or null once its view is gone. */

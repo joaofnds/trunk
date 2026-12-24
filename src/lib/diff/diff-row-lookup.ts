@@ -1,11 +1,7 @@
 import type { Side } from "../command-replies.js";
+import type { LineNumbers } from "../files/shown-file.js";
 import { rangeOn } from "../review/comment-matching.js";
-import {
-	type DiffRow,
-	type DiffRowModel,
-	type LineNumbers,
-	lineNumbersOf,
-} from "./diff-rows.js";
+import { type DiffRow, type DiffRowModel, lineNumbersOf } from "./diff-rows.js";
 
 /** Where a reader is in a diff, in terms every layout and content mode shares:
  *  the file, and the old and new numbers of the line at the top. Row, hunk and

@@ -2,7 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
-import { sidesOf } from "../../lib/diff/diff-sides.js";
+import { sidesOf } from "../../lib/files/diff-sides.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";

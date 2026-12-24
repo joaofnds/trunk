@@ -1,6 +1,3 @@
-import type { TallyMap } from "../review/comment-tallies.js";
-import { sumTallies } from "../review/review-filter.js";
-import type { ReviewTally } from "../types.js";
 import { decodeGitName, filePathText, splitFilePath } from "./file-path.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
 import type { FilteredFile } from "./path-filter.js";
@@ -221,23 +218,6 @@ export function countFiles(nodes: TreeNode[]): number {
 		}
 	}
 	return count;
-}
-
-/** The tallies of every file under `nodes` summed, for a collapsed directory's
- *  badge. */
-export function tallyInSubtree(
-	nodes: TreeNode[],
-	perFileTallies: TallyMap,
-): ReviewTally {
-	let tally: ReviewTally = {};
-	for (const node of nodes) {
-		const childTally =
-			node.type === "file"
-				? perFileTallies.get(node.path)
-				: tallyInSubtree(node.children, perFileTallies);
-		tally = sumTallies(tally, childTally);
-	}
-	return tally;
 }
 
 /**

@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
-import type { DiffSides } from "../../lib/diff/diff-sides.js";
 import { inlineRow, splitSegments } from "../../lib/diff/rendered-blocks.js";
 import { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
 import { RenderedDiffLoad } from "../../lib/diff/rendered-diff-load.svelte.js";
@@ -11,6 +10,7 @@ import {
 	hasChanges,
 	renderedRows,
 } from "../../lib/diff/rendered-rows.js";
+import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";

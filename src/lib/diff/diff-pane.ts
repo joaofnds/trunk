@@ -1,6 +1,6 @@
 import type { FileDiff } from "../command-replies.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
 import { isMarkdownPath } from "../markdown.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
 import type { ContentMode, LayoutMode, RenderMode } from "../types.js";
 import { isImagePath } from "./binary-file.js";
 

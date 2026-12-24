@@ -1,4 +1,4 @@
-import { subscribeToAppEvent } from "../app-event.js";
+import { subscribeToAppEvent } from "./app-event.js";
 
 /** The `repo-changed` payload the backend emits (`src-tauri/src/watcher/repo_changed.rs`). */
 export interface RepoChanged {

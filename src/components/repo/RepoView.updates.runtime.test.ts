@@ -7,7 +7,7 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import { UpdateRepositoryHarness } from "../../__tests__/helpers/update-repository-harness.js";
-import { setUpdateFrozen } from "../../lib/updates/updates-lifecycle.js";
+import { setUpdateFrozen } from "../../lib/update-freeze.js";
 
 let harness: UpdateRepositoryHarness;
 beforeEach(() => {

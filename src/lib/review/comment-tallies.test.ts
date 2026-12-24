@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor, ReviewSnapshots, Thread } from "../command-replies.js";
+import { buildTree } from "../files/build-tree.js";
+import type { ReviewTally } from "../types.js";
 import {
 	buildCommentTallies,
 	commitOidForComment,
 	fileTalliesForOid,
 	fileTallyKey,
+	tallyInSubtree,
 } from "./comment-tallies.js";
 
 const EMPTY_SNAPSHOTS: ReviewSnapshots = {
@@ -273,5 +277,35 @@ describe(fileTalliesForOid, () => {
 				["dir/b.ts", { addressed: 1 }],
 			]),
 		);
+	});
+});
+
+describe("tallyInSubtree", () => {
+	it("counts nothing when no descendant has a comment", () => {
+		const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
+
+		expect(tallyInSubtree(tree, new Map())).toEqual({});
+	});
+
+	it("sums the files of nested directories by state", () => {
+		const tree = buildTree([
+			makeFile("src/lib/a.ts"),
+			makeFile("src/components/b.ts"),
+			makeFile("README.md"),
+		]);
+		const tallies = new Map<string, ReviewTally>([
+			["src/lib/a.ts", { open: 2 }],
+			["src/components/b.ts", { open: 1, addressed: 2 }],
+			["README.md", { addressed: 1 }],
+		]);
+
+		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 3, addressed: 3 });
+	});
+
+	it("reads a file under directories drawn as one row", () => {
+		const tree = buildTree([makeFile("src/lib/utils/helper.ts")]);
+		const tallies = new Map([["src/lib/utils/helper.ts", { open: 4 }]]);
+
+		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 4 });
 	});
 });

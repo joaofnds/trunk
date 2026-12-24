@@ -6,7 +6,7 @@ import { safeInvoke } from "../invoke.js";
 import {
 	type RepoChanged,
 	requestRepoChange,
-} from "../repo/repo-change-subscription.js";
+} from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 import type { TabInfo } from "./tab-types.js";
 

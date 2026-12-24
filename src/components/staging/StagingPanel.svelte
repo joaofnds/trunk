@@ -13,17 +13,17 @@ import { ConflictedFiles } from "../../lib/merge/conflicted-files.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
-import { WorkingTree } from "../../lib/repo/working-tree.svelte.js";
-import type {
-	StagingSection as Section,
-	StagingAction,
-	StagingFile,
-} from "../../lib/repo/working-tree-file.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import type { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import { StagingActions } from "../../lib/staging/staging-actions.svelte.js";
 import { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import { StagingMenus } from "../../lib/staging/staging-menus.js";
+import { WorkingTree } from "../../lib/staging/working-tree.svelte.js";
+import type {
+	StagingSection as Section,
+	StagingAction,
+	StagingFile,
+} from "../../lib/staging/working-tree-file.js";
 import Button from "../../lib/ui/Button.svelte";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import CommitForm from "./CommitForm.svelte";

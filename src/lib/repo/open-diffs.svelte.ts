@@ -1,20 +1,18 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff, ReviewSnapshots, Thread } from "../command-replies.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { FileKey } from "../files/file-status.js";
-import {
-	commentsForView,
-	type PanelDiffKind,
-} from "../review/comment-matching.js";
+import type { SelectionState } from "../graph/compare-select.js";
+import { commentsForView } from "../review/comment-matching.js";
 import {
 	diffComposerTarget,
 	type ReviewComposerTarget,
 } from "../review/review-composer.svelte.js";
+import type { StagingFile } from "../staging/working-tree-file.js";
 import type { ContentMode } from "../types.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
-import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
-import type { StagingFile } from "./working-tree-file.js";
 
 /** The diff the center shows, by what opens it again. */
 export type ShownDiff =

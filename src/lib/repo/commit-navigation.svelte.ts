@@ -2,6 +2,14 @@ import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphCommit } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { atEitherPath, type FileKey, fileKey } from "../files/file-status.js";
+import {
+	type ComparePair,
+	cmdClick,
+	plainClick,
+	type SelectionState,
+	type SelectModifiers,
+	shiftClick,
+} from "../graph/compare-select.js";
 import { isWipRow } from "../graph/wip-row.js";
 import { safeInvoke } from "../invoke.js";
 import type { CommitNav } from "../types.js";
@@ -10,14 +18,6 @@ import type {
 	CommitSelection,
 } from "./commit-selection.svelte.js";
 import { computeCommitNav } from "./commitNav.js";
-import {
-	type ComparePair,
-	cmdClick,
-	plainClick,
-	type SelectionState,
-	type SelectModifiers,
-	shiftClick,
-} from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 
 interface CommitGraphView {

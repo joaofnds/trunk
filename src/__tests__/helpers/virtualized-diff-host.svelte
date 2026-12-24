@@ -12,10 +12,10 @@ import {
 	InlineRowGeometry,
 	SplitRowGeometry,
 } from "../../lib/diff/diff-row-geometry.js";
-import { DIFF_ROW_FONT } from "../../lib/diff/row-metrics.js";
 import { VirtualizedDiff } from "../../lib/diff/virtualized-diff.svelte.js";
 import { TAB_SIZE } from "../../lib/display-columns.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
+import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 
 interface Props {
 	layout: "inline" | "split";

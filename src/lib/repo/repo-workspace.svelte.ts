@@ -18,7 +18,6 @@ import type { PressTarget } from "../history/history-press.svelte.js";
 import type { MergePicksStore } from "../merge/merge-picks.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
 import { RepoReview } from "../review/repo-review.svelte.js";
-import { ReviewJumps } from "../review/review-jump.svelte.js";
 import { diffTakesComments } from "../review/takes-comments.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
@@ -27,6 +26,7 @@ import {
 	type StagingList,
 	StagingSelection,
 } from "../staging/staging-selection.svelte.js";
+import type { StagingFile } from "../staging/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, ReviewFilter, ThreadFilter } from "../types.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
@@ -45,8 +45,8 @@ import { RefreshSignals } from "./refresh-signals.svelte.js";
 import { linkRepoCommits } from "./repo-commit-links.svelte.js";
 import { RepoDrafts } from "./repo-drafts.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
+import { ReviewJumps } from "./review-jump.svelte.js";
 import { WayBack } from "./way-back.js";
-import type { StagingFile } from "./working-tree-file.js";
 
 /** What a repository's tab takes from the window. */
 export interface RepoWorkspaceView {

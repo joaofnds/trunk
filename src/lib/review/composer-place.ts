@@ -1,6 +1,6 @@
 import type { Snippet } from "svelte";
 import type { FileDiff, Side } from "../command-replies.js";
-import type { LineNumbers } from "../diff/diff-rows.js";
+import type { LineNumbers } from "../files/shown-file.js";
 
 /** The lines an open comment composer is about. Its card sits under the last
  *  of them, or above the file's first line when it is about the whole file. */

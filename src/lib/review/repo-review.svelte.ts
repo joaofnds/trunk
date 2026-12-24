@@ -3,7 +3,7 @@ import { onAppEvent } from "../app-event.js";
 import type { Thread } from "../command-replies.js";
 import type { Scheduler } from "../scheduler.js";
 import type { ReviewFilter } from "../types.js";
-import { isUpdateFrozen } from "../updates/updates-lifecycle.js";
+import { isUpdateFrozen } from "../update-freeze.js";
 import { buildCommentTallies } from "./comment-tallies.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";

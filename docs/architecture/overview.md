@@ -71,7 +71,7 @@
 | `preferences.ts` | Reads and saves one preference by its key, and saves the latest of each again before an update restarts the app. Each setting is declared beside the code that uses it, with the check its saved value passes when read | `src/lib/settings/preferences.ts` |
 | `toast.svelte.ts` | Global toast notification state using module-level `$state` | `src/lib/toast.svelte.ts` |
 | `remote-state.svelte.ts` | Per-tab remote operation state (`isRunning`, `error`) | `src/lib/remote/remote-state.svelte.ts` |
-| `undo-redo.svelte.ts` | Undo and redo history for each repository, shared by every tab on it: the branches deleted in Trunk, newest first, and the steps Redo can take again, each naming where HEAD was left. Decides whether Undo puts back a delete or takes back a commit. The backend keeps each delete's settings under the number the history holds | `src/lib/repo/undo-redo.svelte.ts` |
+| `undo-redo.svelte.ts` | Undo and redo history for each repository, shared by every tab on it: the branches deleted in Trunk, newest first, and the steps Redo can take again, each naming where HEAD was left. Decides whether Undo puts back a delete or takes back a commit. The backend keeps each delete's settings under the number the history holds | `src/lib/refs/undo-redo.svelte.ts` |
 | `commands/repo/` | `open_repo`, `close_repo`, `force_close_repo` — loads cache, starts watcher | `src-tauri/src/commands/repo/` |
 | `commands/history/` | `get_commit_graph`, `refresh_commit_graph`, `search_commits` — reads from `CommitCache` | `src-tauri/src/commands/history/` |
 | `commands/staging/` | Full staging surface: status, stage/unstage/discard file/hunk/lines | `src-tauri/src/commands/staging/` |

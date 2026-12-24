@@ -1,6 +1,5 @@
 import { onDestroy, onMount, untrack } from "svelte";
 import { errorMessage } from "../error-report.js";
-import { RepositoryBackends } from "../machines/repository-backends.js";
 import { mergeDraftBlocker } from "../merge/merge-picks.js";
 import type { Scheduler } from "../scheduler.js";
 import { showToast } from "../toast.svelte.js";
@@ -18,6 +17,7 @@ import {
 	firstShownBesides,
 } from "./next-active-tab.js";
 import { reopenedTabs } from "./reopened-tabs.js";
+import { RepositoryBackends } from "./repository-backends.js";
 import { RepositoryTabs } from "./repository-tabs.svelte.js";
 import type { RestoredTabs } from "./restored-tabs.js";
 import { SavedTabs } from "./saved-tabs.svelte.js";

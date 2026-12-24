@@ -1,5 +1,5 @@
+import { availableCharsFor, type RowMetrics } from "../row-metrics.js";
 import type { DiffRowModel } from "./diff-rows.js";
-import { availableCharsFor, type RowMetrics } from "./row-metrics.js";
 
 // Horizontal room an inline row spends on something other than columns: 8px
 // padding each side, the 3px change-indicator border, and the 8px gap after

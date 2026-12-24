@@ -5,6 +5,7 @@ import type {
 } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { ask } from "../dialog.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import {
 	DISCARD,
@@ -18,8 +19,7 @@ import type {
 	StagingAction,
 	StagingActionCompletion,
 	StagingSide,
-} from "../repo/working-tree-file.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
+} from "../staging/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
 import type { HunkContext } from "./hunk-context.svelte.js";
 import type { LineSelection } from "./line-selection.svelte.js";

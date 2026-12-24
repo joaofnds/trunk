@@ -19,7 +19,7 @@ import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
-import type { DiffSides } from "../../lib/diff/diff-sides.js";
+import type { DiffSides } from "../../lib/files/diff-sides.js";
 import { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import FullFileView from "./FullFileView.svelte";

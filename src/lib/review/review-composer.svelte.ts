@@ -1,6 +1,6 @@
 import type { Anchor, Draft as SavedDraft } from "../command-replies.js";
 import { Draft, type SendAction } from "../draft.svelte.js";
-import type { PanelDiffKind } from "./comment-matching.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
 
 /** What a comment editor's host has under way: sending or holding the
  *  comment from submit or Start a batch, or discarding it from Cancel. */

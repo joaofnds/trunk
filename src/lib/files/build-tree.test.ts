@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import type { FileStatus } from "../command-replies.js";
-import type { ReviewTally } from "../types.js";
 import type { DirectoryNode, FileNode, TreeNode } from "./build-tree.js";
-import {
-	buildTree,
-	collectFilePaths,
-	countFiles,
-	tallyInSubtree,
-} from "./build-tree.js";
+import { buildTree, collectFilePaths, countFiles } from "./build-tree.js";
 import { gitPathArgument } from "./file-status.js";
 import { createPathFilter, type FilteredFile } from "./path-filter.js";
 
@@ -361,35 +355,5 @@ describe("collectFilePaths", () => {
 		expect(paths).toContain("src/a.ts");
 		expect(paths).toContain("README.md");
 		expect(paths).toContain("package.json");
-	});
-});
-
-describe("tallyInSubtree", () => {
-	it("counts nothing when no descendant has a comment", () => {
-		const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
-
-		expect(tallyInSubtree(tree, new Map())).toEqual({});
-	});
-
-	it("sums the files of nested directories by state", () => {
-		const tree = buildTree([
-			makeFile("src/lib/a.ts"),
-			makeFile("src/components/b.ts"),
-			makeFile("README.md"),
-		]);
-		const tallies = new Map<string, ReviewTally>([
-			["src/lib/a.ts", { open: 2 }],
-			["src/components/b.ts", { open: 1, addressed: 2 }],
-			["README.md", { addressed: 1 }],
-		]);
-
-		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 3, addressed: 3 });
-	});
-
-	it("reads a file under directories drawn as one row", () => {
-		const tree = buildTree([makeFile("src/lib/utils/helper.ts")]);
-		const tallies = new Map([["src/lib/utils/helper.ts", { open: 4 }]]);
-
-		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 4 });
 	});
 });

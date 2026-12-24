@@ -1,4 +1,4 @@
-import type { StagingAction } from "../repo/working-tree-file.js";
+import type { StagingAction } from "../staging/working-tree-file.js";
 import type { HunkPlace } from "./line-selection.svelte.js";
 
 /** What a command on a hunk takes: all of it, or the lines selected in it. */

@@ -5,10 +5,8 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import UpdateStagingHarness from "../../__tests__/helpers/update-staging-harness.svelte";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import {
-	setUpdateFrozen,
-	UpdatePreparation,
-} from "../../lib/updates/updates-lifecycle.js";
+import { setUpdateFrozen } from "../../lib/update-freeze.js";
+import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {

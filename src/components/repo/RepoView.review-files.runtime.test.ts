@@ -15,7 +15,7 @@ import {
 	StoredReviews,
 } from "../../__tests__/helpers/stored-reviews.js";
 import { toasts } from "../../lib/toast.svelte.js";
-import { setUpdateFrozen } from "../../lib/updates/updates-lifecycle.js";
+import { setUpdateFrozen } from "../../lib/update-freeze.js";
 
 const EMPTY_REVIEW: StoredReview = {
 	review: aReview(),

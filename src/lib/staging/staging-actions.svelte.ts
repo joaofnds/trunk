@@ -18,10 +18,10 @@ import {
 import type { ConflictedFiles } from "../merge/conflicted-files.js";
 import type { MergeSide } from "../merge/merge-side-rows.js";
 import { plural } from "../plural.js";
-import type { WorkingTree } from "../repo/working-tree.svelte.js";
-import type { StagingSection } from "../repo/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
+import type { WorkingTree } from "./working-tree.svelte.js";
+import type { StagingSection } from "./working-tree-file.js";
 
 interface StagingActionsView {
 	readonly tree: WorkingTree;

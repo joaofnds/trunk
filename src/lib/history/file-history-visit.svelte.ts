@@ -1,8 +1,8 @@
 import type { FileDiff } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
+import type { FilesRead } from "../files/commit-files.svelte.js";
 import type { FileKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
-import type { FilesRead } from "../repo/commit-files.svelte.js";
 import type {
 	FileChange,
 	FileHistories,

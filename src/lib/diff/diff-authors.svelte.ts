@@ -1,14 +1,14 @@
 import { untrack } from "svelte";
 import type { Detection } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
-import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
-import type { DiffSides } from "../diff/diff-sides.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
+import type { DiffSides } from "../files/diff-sides.js";
+import { BlameColumn } from "../history/blame-column.svelte.js";
+import { GitLineAuthors } from "../history/line-author.js";
+import { LineCredit } from "../history/line-credit.svelte.js";
+import { RememberedLineAuthors } from "../history/remembered-line-authors.js";
 import { UnstagedChanges } from "../staging/unstaged-changes.svelte.js";
-import { BlameColumn } from "./blame-column.svelte.js";
-import { GitLineAuthors } from "./line-author.js";
-import { LineCredit } from "./line-credit.svelte.js";
-import { RememberedLineAuthors } from "./remembered-line-authors.js";
+import type { DiffPreferences } from "./diff-preferences.svelte.js";
 
 /** How many versions of files keep who wrote their lines, for a reader
  *  returning to one. */

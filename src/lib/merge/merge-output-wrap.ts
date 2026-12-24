@@ -1,4 +1,4 @@
-import { availableCharsFor, measureRowMetrics } from "../diff/row-metrics.js";
+import { availableCharsFor, measureRowMetrics } from "../row-metrics.js";
 
 /** How many columns of `container`'s font fit across `area`, inside its
  *  padding. */

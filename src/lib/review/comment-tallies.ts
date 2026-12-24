@@ -1,7 +1,13 @@
 import type { ReviewSnapshots, Thread } from "../command-replies.js";
+import type { TreeNode } from "../files/build-tree.js";
 import { WIP_OID } from "../graph/wip-row.js";
 import type { ReviewFilter, ReviewTally, ReviewTone } from "../types.js";
-import { ALL_THREADS, badgeToneForThread, tallyWith } from "./review-filter.js";
+import {
+	ALL_THREADS,
+	badgeToneForThread,
+	sumTallies,
+	tallyWith,
+} from "./review-filter.js";
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 
@@ -67,6 +73,23 @@ export function fileTalliesForOid(
 		if (key.startsWith(prefix)) result.set(key.slice(prefix.length), tally);
 	}
 	return result;
+}
+
+/** The tallies of every file under `nodes` summed, for a collapsed directory's
+ *  badge. */
+export function tallyInSubtree(
+	nodes: TreeNode[],
+	perFileTallies: TallyMap,
+): ReviewTally {
+	let tally: ReviewTally = {};
+	for (const node of nodes) {
+		const childTally =
+			node.type === "file"
+				? perFileTallies.get(node.path)
+				: tallyInSubtree(node.children, perFileTallies);
+		tally = sumTallies(tally, childTally);
+	}
+	return tally;
 }
 
 function count(

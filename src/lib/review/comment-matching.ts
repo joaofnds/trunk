@@ -5,23 +5,11 @@ import type {
 	Side,
 	Thread,
 } from "../command-replies.js";
-import type { LineNumbers } from "../diff/diff-rows.js";
+import type { DiffKind } from "../files/diff-kind.js";
+import type { LineNumbers } from "../files/shown-file.js";
 import type { ReviewFilter } from "../types.js";
 import { threadMatchesFilter } from "./review-filter.js";
 import { threadLocation } from "./thread-location.js";
-
-export type DiffKind =
-	| "commit"
-	| "unstaged"
-	| "staged"
-	| "conflicted"
-	| "current_file";
-
-/**
- * The kinds a DiffPanel actually renders. A conflicted file goes to MergeEditor
- * instead, so it never reaches the panel or anything below it.
- */
-export type PanelDiffKind = Exclude<DiffKind, "conflicted">;
 
 export interface ViewDescriptor {
 	kind: DiffKind;

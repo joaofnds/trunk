@@ -2,7 +2,7 @@ import { setImmediate } from "node:timers";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
-import { setUpdateFrozen } from "../updates/updates-lifecycle.js";
+import { setUpdateFrozen } from "../update-freeze.js";
 import {
 	flushPreferencesForUpdate,
 	savePreference,

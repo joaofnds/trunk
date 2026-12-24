@@ -6,9 +6,6 @@ import { forDisplay, MAX_PATH_CHARS } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
 import { deletedReport } from "../refs/branch-delete.js";
-import type { Scheduler } from "../scheduler.js";
-import { clearErrorToasts, showToast } from "../toast.svelte.js";
-import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 import {
 	deletionToUndo,
 	pendingRedo,
@@ -17,7 +14,10 @@ import {
 	reofferDeletion,
 	takeDeletion,
 	takeRedo,
-} from "./undo-redo.svelte.js";
+} from "../refs/undo-redo.svelte.js";
+import { subscribeToRepoChanges } from "../repo-change-subscription.js";
+import type { Scheduler } from "../scheduler.js";
+import { clearErrorToasts, showToast } from "../toast.svelte.js";
 
 // A branch made since under the same name, or a commit the repository no
 // longer has, refuses every later try too, so the entry goes rather than staying

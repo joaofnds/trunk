@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
-import { takeDeletion } from "../repo/undo-redo.svelte.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
+import { takeDeletion } from "./undo-redo.svelte.js";
 
 const PATH = "/work/wt";
 

@@ -7,7 +7,7 @@ import type {
 } from "./command-replies.js";
 import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
-import { isUpdateFrozen } from "./updates/updates-lifecycle.js";
+import { isUpdateFrozen } from "./update-freeze.js";
 
 /** Every command a window can send. */
 export type CommandName = keyof CommandReplies;

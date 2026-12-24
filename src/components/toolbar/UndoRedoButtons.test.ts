@@ -9,7 +9,7 @@ import {
 	undoButtonsHost,
 } from "../../__tests__/helpers/undo-buttons.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import { pendingRedo, pushRedo } from "../../lib/repo/undo-redo.svelte.js";
+import { pendingRedo, pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
 

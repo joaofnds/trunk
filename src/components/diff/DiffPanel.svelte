@@ -8,6 +8,8 @@ import type {
 	Thread,
 } from "../../lib/command-replies.js";
 import { showBlockSourceMenu } from "../../lib/diff/block-source-menu.js";
+import { DiffAuthors } from "../../lib/diff/diff-authors.svelte.js";
+import { DiffCommenting } from "../../lib/diff/diff-commenting.svelte.js";
 import { onDiffKeys } from "../../lib/diff/diff-keys.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
@@ -23,10 +25,10 @@ import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
+import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import { findScope } from "../../lib/find-scope.js";
-import { DiffAuthors } from "../../lib/history/diff-authors.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
@@ -34,16 +36,9 @@ import { machineConnections } from "../../lib/machines/machine-connections.svelt
 import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
 import { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
 import type {
-	StagingAction,
-	StagingActionCompletion,
-	StagingSide,
-} from "../../lib/repo/working-tree-file.js";
-import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
-import type {
 	ComposerPlacement,
 	DiffComposer,
 } from "../../lib/review/composer-place.js";
-import { DiffCommenting } from "../../lib/review/diff-commenting.svelte.js";
 import type {
 	ReviewComposerSession,
 	ReviewComposerTarget,
@@ -52,6 +47,11 @@ import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte
 import { tallyBadgeThreads } from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { threadLocation } from "../../lib/review/thread-location.js";
+import type {
+	StagingAction,
+	StagingActionCompletion,
+	StagingSide,
+} from "../../lib/staging/working-tree-file.js";
 import type {
 	ContentMode,
 	LayoutMode,

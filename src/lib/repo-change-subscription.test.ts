@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { CoalescedTask } from "../coalesced-task.js";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import {
 	type RepoChanged,
 	subscribeToRepoChanges,

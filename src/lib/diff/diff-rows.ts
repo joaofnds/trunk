@@ -1,11 +1,12 @@
+import type { LineNumbers } from "../files/shown-file.js";
 /**
  * The rows the diff views draw: a diff flattened into the one list a virtual
  * list renders.
  */
 
 import type { DiffLine, Side, Thread } from "../command-replies.js";
+import type { PairedRow } from "../files/line-pairs.js";
 import type { LineMarker } from "./line-marker.js";
-import type { PairedRow } from "./line-pairs.js";
 
 export type DiffRow =
 	| {
@@ -93,12 +94,6 @@ export interface DiffRowModel {
 	markerChars: number;
 	/** Widest content per column, in display columns. */
 	columns: number[];
-}
-
-/** The numbers a line has on each side of the change. */
-export interface LineNumbers {
-	readonly oldLine: number | null;
-	readonly newLine: number | null;
 }
 
 /** The numbers of the line a row draws, or null when it draws none. */

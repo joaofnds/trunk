@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DiffOrigin } from "../command-replies.js";
+import { pairLines } from "../files/line-pairs.js";
 import { findDiffMatches } from "./diff-find.js";
 import type { DiffRow } from "./diff-rows.js";
-import { pairLines } from "./line-pairs.js";
 
 function inline(
 	content: string,

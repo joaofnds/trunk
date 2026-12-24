@@ -1,11 +1,11 @@
 import { untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
-import type { Scheduler } from "../scheduler.js";
 import {
 	type RepoChanged,
 	requestRepoChange,
 	subscribeToRepoChanges,
-} from "./repo-change-subscription.js";
+} from "../repo-change-subscription.js";
+import type { Scheduler } from "../scheduler.js";
 
 interface RefreshSignalsView {
 	readonly scheduler: Scheduler;

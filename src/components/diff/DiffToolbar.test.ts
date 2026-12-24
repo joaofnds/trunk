@@ -12,7 +12,7 @@ import {
 } from "../../__tests__/helpers/shown-file-header.js";
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
-import type { StagingAction } from "../../lib/repo/working-tree-file.js";
+import type { StagingAction } from "../../lib/staging/working-tree-file.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import DiffToolbar from "./DiffToolbar.svelte";
 

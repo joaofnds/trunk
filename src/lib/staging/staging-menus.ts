@@ -1,5 +1,5 @@
 import type { FileStatus } from "../command-replies.js";
-import { sidesOf } from "../diff/diff-sides.js";
+import { sidesOf } from "../files/diff-sides.js";
 import {
 	copyEntry,
 	fileMenuPosition,
@@ -8,9 +8,9 @@ import {
 import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { type ShownFile, shownFileOf } from "../files/shown-file.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
-import type { StagingSection, StagingSide } from "../repo/working-tree-file.js";
 import type { StagingActions } from "./staging-actions.svelte.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
+import type { StagingSection, StagingSide } from "./working-tree-file.js";
 
 interface StagingMenusView {
 	readonly lists: StagingLists;

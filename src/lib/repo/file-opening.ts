@@ -1,10 +1,10 @@
 import { type FileKey, pathKey } from "../files/file-status.js";
+import type { SelectionState } from "../graph/compare-select.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import type { ReviewSessionManager } from "../review/review-session.svelte.js";
 import type { StagingSelection } from "../staging/staging-selection.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
-import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { ShownDiff } from "./open-diffs.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";

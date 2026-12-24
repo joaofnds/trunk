@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
 import { focusInEditable, keyChord, onMac } from "../keyboard.js";
-import { isUpdateFrozen } from "../updates/updates-lifecycle.js";
+import { isUpdateFrozen } from "../update-freeze.js";
 
 interface UndoKeysView {
 	undo(): Promise<void>;

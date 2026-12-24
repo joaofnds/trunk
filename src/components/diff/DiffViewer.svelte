@@ -15,17 +15,17 @@ import {
 	selectedFile,
 } from "../../lib/diff/diff-pane.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
-import type { DiffSides } from "../../lib/diff/diff-sides.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { HunkContext } from "../../lib/diff/hunk-context.svelte.js";
 import type { SelectionActionsPlace } from "../../lib/diff/hunk-layout.js";
 import type { SelectedLines } from "../../lib/diff/line-selection.svelte.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
+import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
+import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import type { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import type { BlockSource } from "../../lib/markdown.js";
-import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
 import {
 	type DiffComposer,
 	diffHoldsComposer,

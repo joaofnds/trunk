@@ -5,6 +5,7 @@ import type { DiffStat, GraphCommit } from "../../lib/command-replies.js";
 import { exactDate } from "../../lib/exact-date.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
+import type { SelectModifiers } from "../../lib/graph/compare-select.js";
 import {
 	COLUMN_PADDING_X,
 	TABLE_INSET_X,
@@ -12,7 +13,6 @@ import {
 import { isWipRow } from "../../lib/graph/wip-row.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
-import type { SelectModifiers } from "../../lib/repo/compare-select.js";
 import { tallyTotal } from "../../lib/review/review-filter.js";
 import { cutTooltip, tooltip } from "../../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../../lib/types.js";

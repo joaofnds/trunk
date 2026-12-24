@@ -9,8 +9,8 @@ import { reportErrorToast } from "../error-report.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
+import { subscribeToRepoChanges } from "../repo-change-subscription.js";
 import { getScheduler } from "../scheduler.js";
-import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 import type { StagingAction, StagingSection } from "./working-tree-file.js";
 
 interface WorkingTreeView {

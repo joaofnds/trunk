@@ -5,7 +5,8 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { ask } from "../dialog.js";
 import { invokeForUpdate, invokesSettled, safeInvoke } from "../invoke.js";
 import { realScheduler } from "../scheduler.js";
-import { setUpdateFrozen, UpdatePreparation } from "./updates-lifecycle.js";
+import { setUpdateFrozen } from "../update-freeze.js";
+import { UpdatePreparation } from "./updates-lifecycle.js";
 
 function barrier() {
 	let release = () => {};

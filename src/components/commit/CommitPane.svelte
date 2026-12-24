@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { sidesOf } from "../../lib/diff/diff-sides.js";
+import { sidesOf } from "../../lib/files/diff-sides.js";
 import { fileKey } from "../../lib/files/file-status.js";
 import {
 	type ChangedFile,

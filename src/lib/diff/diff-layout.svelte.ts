@@ -1,18 +1,16 @@
 import type { FileDiff, Thread } from "../command-replies.js";
 import { TAB_SIZE } from "../display-columns.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
 import { inlineSide, type LineSide } from "../files/shown-file.js";
-import {
-	type BlameCell,
-	type BlameColumn,
-	inlineShownLines,
-	type ShownLine,
-	splitShownLines,
+import type {
+	BlameCell,
+	BlameColumn,
+	ShownLine,
 } from "../history/blame-column.svelte.js";
 import { CreditedRow } from "../history/credited-row.svelte.js";
 import type { LineAuthor } from "../history/line-author.js";
 import type { LineCredit } from "../history/line-credit.svelte.js";
 import { measure } from "../perf.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
 import type { DiffComposer } from "../review/composer-place.js";
 import type { ThreadEditorSession } from "../review/review-editors.svelte.js";
 import type { ThreadFolds } from "../review/thread-folds.svelte.js";
@@ -29,6 +27,7 @@ import { attachRanges } from "./diff-ranges.js";
 import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
 import { InlineRowGeometry, SplitRowGeometry } from "./diff-row-geometry.js";
 import type { DiffRowModel } from "./diff-rows.js";
+import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 /** What every layout of a diff's source is given. */

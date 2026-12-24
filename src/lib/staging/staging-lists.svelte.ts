@@ -2,8 +2,8 @@ import type { FileStatus } from "../command-replies.js";
 import { type FileKey, filesUnder } from "../files/file-status.js";
 import { FileTreeExpansion } from "../files/file-tree-expansion.svelte.js";
 import { createPathFilter, type FilteredFile } from "../files/path-filter.js";
-import type { WorkingTree } from "../repo/working-tree.svelte.js";
-import type { StagingSection } from "../repo/working-tree-file.js";
+import type { WorkingTree } from "./working-tree.svelte.js";
+import type { StagingSection } from "./working-tree-file.js";
 
 interface StagingListView {
 	files(): FileStatus[];

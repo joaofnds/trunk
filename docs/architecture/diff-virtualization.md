@@ -13,7 +13,7 @@ record for navigation.
 | `src/lib/diff/diff-row-heights.ts` | The height of each row: computed for code and chrome, or a key the list measures a comment row by. |
 | `src/lib/diff/diff-row-lookup.ts`, `src/lib/diff/diff-steps.ts` | Which row draws a line or a thread, and which rows `]` and `[` stop at. |
 | `src/lib/diff/diff-ranges.ts` | The edge drawn beside a thread's lines, from its first down to its comment. |
-| `src/lib/diff/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
+| `src/lib/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
 | `src/lib/diff/virtualized-diff.svelte.ts` | `VirtualizedDiff`, what every layout draws its rows with: their heights and widths in the pane, whether the pane is measured yet, and the `DiffNav` its host jumps through. |
 | `src/lib/diff/measured-pane.svelte.ts` | The pane's width and the row font's size, and when each is measured again. |
 | `src/lib/diff/diff-row-geometry.ts` | The width arithmetic of each layout: the columns a line holds before it wraps, the inline content width, and the split halves' pan ceilings. Pure, no DOM. |

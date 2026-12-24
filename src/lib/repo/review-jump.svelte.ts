@@ -1,12 +1,12 @@
 import type { Side, Thread } from "../command-replies.js";
 import { type FileKey, pathKey } from "../files/file-status.js";
-import type { CommitNavigation } from "../repo/commit-navigation.svelte.js";
-import type { CommitSelection } from "../repo/commit-selection.svelte.js";
 import {
 	type ReviewJump,
 	type ReviewSessionManager,
 	reviewJumpFor,
-} from "./review-session.svelte.js";
+} from "../review/review-session.svelte.js";
+import type { CommitNavigation } from "./commit-navigation.svelte.js";
+import type { CommitSelection } from "./commit-selection.svelte.js";
 
 interface JumpableDiff {
 	jumpToThread(thread: Thread, line: number, side: Side): void;

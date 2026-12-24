@@ -12,8 +12,8 @@ import {
 } from "../display-text.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
 import { plural } from "../plural.js";
-import { recordDeletion } from "../repo/undo-redo.svelte.js";
 import { shortOid } from "../short-oid.js";
+import { recordDeletion } from "./undo-redo.svelte.js";
 
 export type DeletePrompt =
 	| { readonly kind: "ask"; readonly message: string }

@@ -5,7 +5,7 @@ import type {
 	FileDiff,
 	FileStatusType,
 } from "../command-replies.js";
-import type { DiffSides } from "../diff/diff-sides.js";
+import type { DiffSides } from "./diff-sides.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
 
 /** The file one side of a view shows, by its path key there. */
@@ -32,6 +32,12 @@ export interface ShownLines extends ShownFile {
 
 /** The half of a diff a line is shown on: the version before or after it. */
 export type LineSide = "old" | "new";
+
+/** The numbers a line has on each side of the change. */
+export interface LineNumbers {
+	readonly oldLine: number | null;
+	readonly newLine: number | null;
+}
 
 /** The half a line of the unified layout belongs to. A removed line exists only
  *  before the change, and every other line is read after it. */

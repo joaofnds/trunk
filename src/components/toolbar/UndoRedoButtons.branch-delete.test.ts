@@ -20,7 +20,7 @@ import {
 	pendingRedo,
 	recordDeletion,
 	takeDeletion,
-} from "../../lib/repo/undo-redo.svelte.js";
+} from "../../lib/refs/undo-redo.svelte.js";
 
 let host: RepositoryReadHost;
 

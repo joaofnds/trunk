@@ -1,11 +1,11 @@
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
-import type { ReviewUpdateComposer } from "../review/review-composer.svelte.js";
-import type { ReviewEditorStore } from "../review/review-editors.svelte.js";
-import { readReviewUpdateSnapshot } from "../review/saved-review-composer.js";
 import {
 	readPreference,
 	savePreferenceForUpdate,
 } from "../settings/preferences.js";
+import type { ReviewUpdateComposer } from "./review-composer.svelte.js";
+import type { ReviewEditorStore } from "./review-editors.svelte.js";
+import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
 
 const snapshotKey = (repoPath: string) => `update_review_composer:${repoPath}`;
 

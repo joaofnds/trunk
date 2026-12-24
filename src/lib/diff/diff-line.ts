@@ -1,5 +1,5 @@
 import type { DiffLine, Side } from "../command-replies.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
+import type { PanelDiffKind } from "../files/diff-kind.js";
 
 /** What a screen reader calls the control in a selectable line's gutter. The
  *  numbers it shows cannot name it: a hunk shows the same number on a removed

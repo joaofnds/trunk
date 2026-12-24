@@ -6,8 +6,9 @@ import { errorMessage } from "../error-report.js";
 import { invokesSettled } from "../invoke.js";
 import { createOwnedTimer } from "../owned-timer.js";
 import { getScheduler } from "../scheduler.js";
+import { setUpdateFrozen } from "../update-freeze.js";
 import { releaseUrl, updates } from "./updates.js";
-import { setUpdateFrozen, UpdatePreparation } from "./updates-lifecycle.js";
+import { UpdatePreparation } from "./updates-lifecycle.js";
 import { UpdateCheckScheduler } from "./updates-scheduler.js";
 
 interface UpdatesView {

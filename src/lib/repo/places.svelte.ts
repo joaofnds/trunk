@@ -1,4 +1,5 @@
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
+import type { SelectionState } from "../graph/compare-select.js";
 import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
 import type {
 	FileHistoryVisit,
@@ -7,7 +8,6 @@ import type {
 import type { RepoReview } from "../review/repo-review.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
-import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { FileOpening } from "./file-opening.js";
 import type { OpenDiffs, ShownDiff } from "./open-diffs.svelte.js";

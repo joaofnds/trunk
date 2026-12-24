@@ -1,14 +1,14 @@
 import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
+import { LiveFileDiff } from "../diff/live-file-diff.svelte.js";
 import type { Scheduler } from "../scheduler.js";
-import { LiveFileDiff } from "./live-file-diff.svelte.js";
 import {
 	altersOpenFiles,
 	type CurrentFile,
 	readCurrentFile,
 	readStagingFileDiff,
 	type StagingFile,
-} from "./working-tree-file.js";
+} from "../staging/working-tree-file.js";
 
 interface OpenWorkingFilesView {
 	readonly scheduler: Scheduler;

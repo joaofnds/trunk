@@ -1,6 +1,6 @@
 import type { RevSpec } from "../command-arguments.js";
 import type { CommitDetail } from "../command-replies.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
+import type { PanelDiffKind } from "./diff-kind.js";
 
 /** The two versions of a file a diff sets side by side. */
 export interface DiffSides {

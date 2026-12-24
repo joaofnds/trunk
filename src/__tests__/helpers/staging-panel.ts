@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import type { StagingSection } from "../../lib/repo/working-tree-file.js";
+import type { StagingSection } from "../../lib/staging/working-tree-file.js";
 import { press } from "./press-button.js";
 import { repliesShown } from "./replies-shown.js";
 

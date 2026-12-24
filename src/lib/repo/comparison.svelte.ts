@@ -1,5 +1,14 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
+import {
+	type LoadedComparison,
+	RevisionDetails,
+	readComparison,
+} from "../diff/revision-details.svelte.js";
+import {
+	RevisionDiff,
+	type RevisionFileRequest,
+} from "../diff/revision-diff.svelte.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
 import {
 	atEitherPath,
@@ -7,17 +16,8 @@ import {
 	fileKey,
 	gitPathArgument,
 } from "../files/file-status.js";
+import { type ComparePair, swapCompare } from "../graph/compare-select.js";
 import { safeInvoke } from "../invoke.js";
-import { type ComparePair, swapCompare } from "./compare-select.js";
-import {
-	type LoadedComparison,
-	RevisionDetails,
-	readComparison,
-} from "./revision-details.svelte.js";
-import {
-	RevisionDiff,
-	type RevisionFileRequest,
-} from "./revision-diff.svelte.js";
 
 function readFile({
 	repository,

@@ -1,6 +1,6 @@
 import type { FileDiff } from "../command-replies.js";
+import { CommitFiles, type FilesRead } from "../files/commit-files.svelte.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
-import { CommitFiles, type FilesRead } from "../repo/commit-files.svelte.js";
 import type { FileHistories } from "./file-history.js";
 
 /** A version of a file the reader reads: the file as one commit holds it, with

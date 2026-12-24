@@ -1,5 +1,5 @@
 import type { MergedSpan, Side, Source, Thread } from "../command-replies.js";
-import { gapLength } from "../diff/full-file-anchor.js";
+import { gapLength } from "./full-file-anchor.js";
 import { type ThreadLocation, threadLocation } from "./thread-location.js";
 
 type LineKind = "add" | "del" | "context" | "plain" | "gap";

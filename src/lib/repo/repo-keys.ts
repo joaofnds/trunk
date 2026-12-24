@@ -1,7 +1,7 @@
 import type { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "../keyboard.js";
 import type { RebasePreview } from "../rebase/rebase-preview.svelte.js";
-import { isUpdateFrozen } from "../updates/updates-lifecycle.js";
+import { isUpdateFrozen } from "../update-freeze.js";
 import type { CenterView } from "./center-view.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";

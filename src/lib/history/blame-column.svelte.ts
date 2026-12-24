@@ -1,10 +1,8 @@
 import type { DiffLine, FileDiff, OriginRefusal } from "../command-replies.js";
-import type { DiffRow } from "../diff/diff-rows.js";
-import type { DiffSides } from "../diff/diff-sides.js";
 import { errorMessage } from "../error-report.js";
+import type { DiffSides } from "../files/diff-sides.js";
 import {
 	creditedLine,
-	inlineSide,
 	type LineSide,
 	type ShownLines,
 	shownSpans,
@@ -22,48 +20,6 @@ import {
 export interface ShownLine {
 	readonly line: DiffLine;
 	readonly side: LineSide;
-}
-
-/** The line of the file at `path` each row of the unified layout shows, read
- *  from the side its change leaves it on, or null where a row shows none. */
-export function inlineShownLines(
-	rows: readonly DiffRow[],
-	path: string,
-): (ShownLine | null)[] {
-	return rows.map((row) =>
-		row.kind === "line" && row.path === path
-			? { line: row.line, side: inlineSide(row.line) }
-			: null,
-	);
-}
-
-/** The lines of a file each row of the split layout shows, as the column between
- *  the halves credits them: an unchanged line once, since both halves show the
- *  same text, and a changed row's halves each on its own side. */
-export interface SplitShownLines {
-	readonly unchanged: (ShownLine | null)[];
-	readonly old: (ShownLine | null)[];
-	readonly new: (ShownLine | null)[];
-}
-
-/** The lines of the file at `path` each row of the split layout shows. */
-export function splitShownLines(
-	rows: readonly DiffRow[],
-	path: string,
-): SplitShownLines {
-	const shown: SplitShownLines = { unchanged: [], old: [], new: [] };
-	for (const row of rows) {
-		const pair = row.kind === "pair" && row.path === path ? row.row : null;
-		const before = pair?.left?.line;
-		const after = pair?.right?.line;
-		const unchanged = after?.origin === "Context";
-
-		shown.unchanged.push(unchanged ? { line: after, side: "new" } : null);
-		shown.old.push(before && !unchanged ? { line: before, side: "old" } : null);
-		shown.new.push(after && !unchanged ? { line: after, side: "new" } : null);
-	}
-
-	return shown;
 }
 
 /** What the blame column shows beside one row. The first row of a run of rows

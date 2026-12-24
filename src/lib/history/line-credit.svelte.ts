@@ -1,5 +1,5 @@
 import type { DiffLine, FileDiff } from "../command-replies.js";
-import type { DiffSides } from "../diff/diff-sides.js";
+import type { DiffSides } from "../files/diff-sides.js";
 import {
 	creditedLine,
 	type LineSide,

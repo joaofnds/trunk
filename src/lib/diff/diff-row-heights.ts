@@ -1,6 +1,6 @@
 import { BAR_HEIGHT, UNIT } from "../chrome-heights.js";
+import { type RowMetrics, rowHeightFor } from "../row-metrics.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
-import { type RowMetrics, rowHeightFor } from "./row-metrics.js";
 
 /** Heights the fixed row shapes declare rather than discover. Each row's own
  *  CSS sets its height from the matching custom property below, so the height

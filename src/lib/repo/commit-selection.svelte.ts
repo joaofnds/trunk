@@ -1,6 +1,13 @@
 import { untrack } from "svelte";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import { resolveDiffTarget } from "../diff/diff-in-view.js";
+import type { LoadedDiff } from "../diff/loaded-diffs.js";
+import {
+	RevisionDetails,
+	readCommitDetails,
+	readCommitFile,
+} from "../diff/revision-details.svelte.js";
+import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FileKey } from "../files/file-status.js";
 import { isTrunkError } from "../invoke.js";
@@ -11,13 +18,6 @@ import {
 import { machineOf } from "../path.js";
 import { span } from "../perf.js";
 import type { Scheduler } from "../scheduler.js";
-import type { LoadedDiff } from "./loaded-diffs.js";
-import {
-	RevisionDetails,
-	readCommitDetails,
-	readCommitFile,
-} from "./revision-details.svelte.js";
-import { RevisionDiff } from "./revision-diff.svelte.js";
 
 /** How long the read of a pressed commit may go on before the details pane
  *  says it is loading that commit. A read that is over sooner shows no sign,

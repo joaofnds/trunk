@@ -2,7 +2,6 @@
 import CircleSlash from "@lucide/svelte/icons/circle-slash";
 import EyeOff from "@lucide/svelte/icons/eye-off";
 import { fromAction } from "svelte/attachments";
-import { DIFF_ROW_FONT } from "../../lib/diff/row-metrics.js";
 import type {
 	BlameColumn,
 	BlameCell as Cell,
@@ -17,6 +16,7 @@ import {
 } from "../../lib/history/line-author.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
+import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import { promptTooltip } from "../../lib/tooltip.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 import Avatar from "../Avatar.svelte";

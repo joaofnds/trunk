@@ -8,15 +8,14 @@ import {
 	pathKey,
 } from "../files/file-status.js";
 import type { MergePicksStore } from "../merge/merge-picks.js";
-import type { LiveFileDiff } from "../repo/live-file-diff.svelte.js";
+import { showToast } from "../toast.svelte.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
 	StagingFile,
 	StagingSection,
 	StagingSide,
-} from "../repo/working-tree-file.js";
-import { showToast } from "../toast.svelte.js";
+} from "./working-tree-file.js";
 
 export interface StagingList {
 	/** The files `section` lists, or undefined while they are being read. */
@@ -29,8 +28,18 @@ export interface StagingList {
 	refreshStatusOrReport(): Promise<void>;
 }
 
+/** The file on show from the lists, with what it is read into. */
+interface OpenStagingFile {
+	readonly selected: StagingFile | null;
+	/** Names `file` as the one on show, with nothing read of it yet. */
+	select(file: StagingFile): void;
+	open(file: StagingFile): Promise<void>;
+	reload(): Promise<void>;
+	close(): void;
+}
+
 interface StagingSelectionView {
-	readonly diff: LiveFileDiff<StagingFile>;
+	readonly diff: OpenStagingFile;
 	readonly mergePicks: MergePicksStore;
 	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;

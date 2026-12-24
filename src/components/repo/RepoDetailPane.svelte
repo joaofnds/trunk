@@ -5,7 +5,7 @@ import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
-import type { StagingFile } from "../../lib/repo/working-tree-file.js";
+import type { StagingFile } from "../../lib/staging/working-tree-file.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import CommitPane from "../commit/CommitPane.svelte";
 import VersionCommit from "../history/VersionCommit.svelte";
