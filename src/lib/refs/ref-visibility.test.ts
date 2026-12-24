@@ -16,29 +16,34 @@ const forkTopic = "refs/remotes/origin-fork/topic";
 // show, and the group icon always agrees with the rows under it.
 describe("withHidden", () => {
 	it("hides every member of the group", () => {
-		expect(withHidden([], [topic, forkTopic], true)).toEqual([
-			topic,
-			forkTopic,
-		]);
+		expect(
+			withHidden([], { members: [topic, forkTopic], hidden: true }),
+		).toEqual([topic, forkTopic]);
 	});
 
 	it("leaves what is already hidden where it was", () => {
-		expect(withHidden([forkTopic], [topic, forkTopic], true)).toEqual([
-			forkTopic,
-			topic,
-		]);
+		expect(
+			withHidden([forkTopic], { members: [topic, forkTopic], hidden: true }),
+		).toEqual([forkTopic, topic]);
 	});
 
 	it("leaves a ref outside the group alone", () => {
-		expect(withHidden([forkTopic, topic], [topic], false)).toEqual([forkTopic]);
+		expect(
+			withHidden([forkTopic, topic], { members: [topic], hidden: false }),
+		).toEqual([forkTopic]);
 	});
 
 	// The defect this replaced: a section flag left a row's own state invisible and
 	// unreachable, so showing the section resurrected rows the user had hidden.
 	it("showing a group leaves nothing hidden behind it", () => {
-		const allHidden = withHidden([topic], [topic, forkTopic], true);
+		const allHidden = withHidden([topic], {
+			members: [topic, forkTopic],
+			hidden: true,
+		});
 
-		expect(withHidden(allHidden, [topic, forkTopic], false)).toEqual([]);
+		expect(
+			withHidden(allHidden, { members: [topic, forkTopic], hidden: false }),
+		).toEqual([]);
 	});
 });
 

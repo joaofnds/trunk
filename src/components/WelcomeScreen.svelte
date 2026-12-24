@@ -58,7 +58,10 @@ async function readRecents(): Promise<RecentEntry[]> {
 	return Promise.all(
 		repos.map(async (repo) => ({
 			repo,
-			parent: repositoryParent(repo.path, await pathFromHome(repo.path)),
+			parent: repositoryParent({
+				path: repo.path,
+				displayed: await pathFromHome(repo.path),
+			}),
 		})),
 	);
 }

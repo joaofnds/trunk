@@ -14,6 +14,11 @@ export interface ComparePair {
 	readonly picked: [string, string];
 }
 
+export interface ComparedCommits {
+	readonly baseOid: string;
+	readonly targetOid: string;
+}
+
 export interface SelectionState {
 	readonly selectedOid: string | null;
 	readonly compare: ComparePair | null;

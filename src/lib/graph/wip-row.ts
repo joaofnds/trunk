@@ -20,7 +20,13 @@ export function uncommittedCount(counts: UncommittedCounts): number {
 	return counts.staged + counts.unstaged + counts.conflicted;
 }
 
-function makeWipItem(col: number, colorIdx: number): GraphCommit {
+function makeWipItem({
+	col,
+	colorIdx,
+}: {
+	readonly col: number;
+	readonly colorIdx: number;
+}): GraphCommit {
 	return {
 		oid: WIP_OID,
 		short_oid: "",
@@ -67,7 +73,10 @@ export function withWipRow(commits: readonly GraphCommit[]): GraphCommit[] {
 	const headCommit = commits.find((c) => c.in_head_chain);
 
 	return [
-		makeWipItem(headCommit?.column ?? 0, headCommit?.color_index ?? 0),
+		makeWipItem({
+			col: headCommit?.column ?? 0,
+			colorIdx: headCommit?.color_index ?? 0,
+		}),
 		...commits,
 	];
 }

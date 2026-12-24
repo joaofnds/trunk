@@ -58,7 +58,13 @@ export class WrappedLines {
 	}
 
 	/** Measures the cell that shows a line. */
-	watch(key: string, text: string): Attachment<HTMLElement> {
+	watch({
+		key,
+		text,
+	}: {
+		readonly key: string;
+		readonly text: string;
+	}): Attachment<HTMLElement> {
 		return (cell) => {
 			const columns = this.view.columns();
 			if (!columns) return;

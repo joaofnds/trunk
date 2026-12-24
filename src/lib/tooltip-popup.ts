@@ -45,10 +45,12 @@ export class TooltipPopup {
 		const { left, top, maxHeight } = tooltipPlace(
 			this.trigger.getBoundingClientRect(),
 			{
-				width: this.#element.offsetWidth,
-				height: this.#element.offsetHeight,
+				tooltip: {
+					width: this.#element.offsetWidth,
+					height: this.#element.offsetHeight,
+				},
+				viewport: { width: window.innerWidth, height: window.innerHeight },
 			},
-			{ width: window.innerWidth, height: window.innerHeight },
 		);
 
 		this.#scrolls = maxHeight !== null;

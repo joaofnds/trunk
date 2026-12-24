@@ -30,7 +30,13 @@ const clock = getMinuteClock();
 
 /** Where `name` starts in `path`, which ends with it, so the marks the search
  *  left in the path also mark the name. */
-function nameStart(name: string, path: string): number {
+function nameStart({
+	name,
+	path,
+}: {
+	readonly name: string;
+	readonly path: string;
+}): number {
 	return path.endsWith(name) ? path.length - name.length : path.length;
 }
 </script>
@@ -44,7 +50,7 @@ function nameStart(name: string, path: string): number {
 		><PathMatchText
 			text={name}
 			positions={marks}
-			offset={nameStart(name, path)}
+			offset={nameStart({ name, path })}
 		/></span
 	>
 	<span class="text-callout truncate text-text-muted"
@@ -91,7 +97,7 @@ function nameStart(name: string, path: string): number {
 		<span class="sr-only">Repository</span>
 	{/if}
 	<span class="ml-auto shrink-0 text-callout text-text-subtle"
-		>{relativeLabel(entry.modified, clock.minute)}</span
+		>{relativeLabel(entry.modified, { nowMinute: clock.minute })}</span
 	>
 	{#if !entry.repository}
 		<span class="shrink-0 text-text-subtle"><ChevronRight size={14} /></span>

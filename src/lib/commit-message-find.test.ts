@@ -6,7 +6,7 @@ describe(messageMatches, () => {
 		const summary = "İ[K]";
 		const body = `${"🙂[K] ".repeat(512)}[k]`;
 
-		const matches = messageMatches(summary, body, "[k]");
+		const matches = messageMatches({ summary, body }, "[k]");
 
 		expect(matches.length).toBe(514);
 		expect(matches.at(513)).toEqual({ part: "body", start: 3072, end: 3075 });

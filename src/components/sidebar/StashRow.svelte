@@ -32,8 +32,8 @@ async function openMenu(event: MouseEvent) {
 
 	await popupMenu([
 		[
-			{ text: "Pop", action: () => settle(popStash(repoPath, oid)) },
-			{ text: "Apply", action: () => settle(applyStash(repoPath, oid)) },
+			{ text: "Pop", action: () => settle(popStash(repoPath, { oid })) },
+			{ text: "Apply", action: () => settle(applyStash(repoPath, { oid })) },
 			{
 				text: "Drop",
 				action: () => settle(dropStash(repoPath, { oid, message })),

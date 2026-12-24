@@ -76,8 +76,7 @@ export function addCurrentFileThread(
 
 export function addCommitThread(
 	repoPath: string,
-	commitOid: string,
-	text: string,
+	{ commitOid, text }: { readonly commitOid: string; readonly text: string },
 	delivery: Delivery,
 ): Promise<boolean> {
 	return reportRefusal(
@@ -158,12 +157,14 @@ export async function setThreadState(
 /// review, and a cancelled composer has to clear it.
 export async function saveDraft(
 	repoPath: string,
-	text: string,
-	anchor: Anchor,
-	wholeFile: boolean,
+	draft: {
+		readonly text: string;
+		readonly anchor: Anchor;
+		readonly wholeFile: boolean;
+	},
 ): Promise<void> {
 	await reportRefusal(
-		() => safeInvoke("save_draft", { path: repoPath, text, anchor, wholeFile }),
+		() => safeInvoke("save_draft", { path: repoPath, ...draft }),
 		"Save draft failed",
 	);
 }

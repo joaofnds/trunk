@@ -13,14 +13,17 @@ export function gapAbove(file: FileDiff, index: number): number {
  *  the `whole` file, or null when that is of another version. The working tree
  *  can change between the two reads and Git gives it no id to compare, so every
  *  line both hold is compared too. */
-export function gapsOf(file: FileDiff, whole: FileDiff): DiffLine[][] | null {
+export function gapsOf(
+	file: FileDiff,
+	{ whole }: { readonly whole: FileDiff },
+): DiffLine[][] | null {
 	if (!sameVersion(file, whole)) return null;
 
 	const lines = whole.hunks.flatMap((hunk) => hunk.lines);
 	const gaps: DiffLine[][] = [];
 	let read = 0;
 	for (const hunk of file.hunks) {
-		const start = endOfContext(lines, read, startOf(hunk));
+		const start = endOfContext(lines, { from: read, number: startOf(hunk) });
 		const inWhole = lines.slice(start, start + hunk.lines.length);
 		if (!reaches(lines, { from: read, to: start }, startOf(hunk))) return null;
 		if (!sameLines(hunk.lines, inWhole)) return null;
@@ -81,8 +84,7 @@ interface Stretch {
  *  stop. */
 function endOfContext(
 	lines: readonly DiffLine[],
-	from: number,
-	number: number,
+	{ from, number }: { readonly from: number; readonly number: number },
 ): number {
 	let end = from;
 	while (end < lines.length && isContextBefore(lines[end], number)) end++;

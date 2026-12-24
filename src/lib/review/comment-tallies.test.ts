@@ -114,7 +114,9 @@ describe(buildCommentTallies, () => {
 		);
 
 		expect(byCommit.get("abc")).toEqual({ open: 1 });
-		expect(byFile.get(fileTallyKey("abc", "a.ts"))).toEqual({ open: 1 });
+		expect(
+			byFile.get(fileTallyKey({ commitOid: "abc", filePath: "a.ts" })),
+		).toEqual({ open: 1 });
 	});
 
 	it("counts a note under its commit and no file", () => {
@@ -138,7 +140,9 @@ describe(buildCommentTallies, () => {
 		);
 
 		expect(byCommit.get("abc")).toEqual({ open: 3 });
-		expect(byFile.get(fileTallyKey("abc", "a.ts"))).toEqual({ open: 2 });
+		expect(
+			byFile.get(fileTallyKey({ commitOid: "abc", filePath: "a.ts" })),
+		).toEqual({ open: 2 });
 	});
 
 	it("counts each state apart", () => {
@@ -183,7 +187,9 @@ describe(buildCommentTallies, () => {
 		);
 
 		expect(byCommit.get("abc")).toEqual({ done: 1 });
-		expect(byFile.get(fileTallyKey("abc", "a.ts"))).toEqual({ done: 1 });
+		expect(
+			byFile.get(fileTallyKey({ commitOid: "abc", filePath: "a.ts" })),
+		).toEqual({ done: 1 });
 	});
 
 	describe("when comments sit on uncommitted work", () => {

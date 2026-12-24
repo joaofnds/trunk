@@ -20,6 +20,7 @@ import type {
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import type { ComparedCommits } from "../../lib/graph/compare-select.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -164,8 +165,7 @@ export class RepoViewHost extends RepositoryReadHost {
 	}
 
 	async compareCommit(
-		baseOid: string,
-		targetOid: string,
+		{ baseOid, targetOid }: ComparedCommits,
 		files: readonly FileDiff[] = [],
 	): Promise<void> {
 		this.seedComparison(files);

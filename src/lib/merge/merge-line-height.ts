@@ -20,7 +20,11 @@ function rowsTaken(content: string, wrapColumns: number): number {
 	let rows = 0;
 	for (let at = 0; at < content.length; rows++) {
 		const remaining = content.slice(at);
-		const units = columnsUpTo(remaining, wrapColumns, TAB_SIZE, false);
+		const units = columnsUpTo(remaining, {
+			limit: wrapColumns,
+			tabSize: TAB_SIZE,
+			invisibles: false,
+		});
 		at += units || String.fromCodePoint(remaining.codePointAt(0) ?? 0).length;
 	}
 	return rows;

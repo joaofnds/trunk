@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("saveStash", () => {
 	it("saves the stash under its message and says so", async () => {
-		const changed = await saveStash("/repo", "wip");
+		const changed = await saveStash("/repo", { message: "wip" });
 
 		expect(changed).toBe(true);
 		expect(host.sent("stash_save")).toEqual([
@@ -41,7 +41,7 @@ describe("saveStash", () => {
 			message: "Nothing to stash, stage changes first.",
 		});
 
-		const changed = await saveStash("/repo", "");
+		const changed = await saveStash("/repo", { message: "" });
 
 		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
@@ -52,7 +52,7 @@ describe("saveStash", () => {
 	it("is stashing the repository until its stash settles", async () => {
 		const reply = host.holdNextReply("stash_save");
 
-		const saving = saveStash("/repo", "");
+		const saving = saveStash("/repo", { message: "" });
 		const during = isStashing("/repo");
 		reply.release(null);
 		await saving;
@@ -63,9 +63,9 @@ describe("saveStash", () => {
 
 	it("leaves a second save to the stash already being made", async () => {
 		const reply = host.holdNextReply("stash_save");
-		const first = saveStash("/repo", "");
+		const first = saveStash("/repo", { message: "" });
 
-		const second = await saveStash("/repo", "other");
+		const second = await saveStash("/repo", { message: "other" });
 		reply.release(null);
 		await first;
 
@@ -78,9 +78,9 @@ describe("saveStash", () => {
 
 	it("saves a stash of another repository meanwhile", async () => {
 		const reply = host.holdNextReply("stash_save");
-		const first = saveStash("/repo", "");
+		const first = saveStash("/repo", { message: "" });
 
-		const second = await saveStash("/other", "");
+		const second = await saveStash("/other", { message: "" });
 		reply.release(null);
 		await first;
 
@@ -91,7 +91,7 @@ describe("saveStash", () => {
 
 describe("popStash", () => {
 	it("pops the stash and says so", async () => {
-		const changed = await popStash("/repo", "stash-0");
+		const changed = await popStash("/repo", { oid: "stash-0" });
 
 		expect(changed).toBe(true);
 		expect(host.sent("stash_pop")).toEqual([
@@ -111,7 +111,7 @@ describe("popStash", () => {
 			message: "The stash conflicts with your changes.",
 		});
 
-		const changed = await popStash("/repo", "stash-0");
+		const changed = await popStash("/repo", { oid: "stash-0" });
 
 		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
@@ -122,7 +122,7 @@ describe("popStash", () => {
 
 describe("applyStash", () => {
 	it("applies the stash and says so", async () => {
-		const changed = await applyStash("/repo", "stash-0");
+		const changed = await applyStash("/repo", { oid: "stash-0" });
 
 		expect(changed).toBe(true);
 		expect(host.sent("stash_apply")).toEqual([
@@ -142,7 +142,7 @@ describe("applyStash", () => {
 			message: "The stash conflicts with your changes.",
 		});
 
-		const changed = await applyStash("/repo", "stash-0");
+		const changed = await applyStash("/repo", { oid: "stash-0" });
 
 		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([

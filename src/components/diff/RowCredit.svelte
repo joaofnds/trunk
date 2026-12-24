@@ -23,7 +23,13 @@ let box = $state<HTMLElement | null>(null);
 let top = $state(0);
 let roomy = $state(false);
 
-function fits(mark: HTMLElement, drawn: HTMLElement): boolean {
+function fits({
+	mark,
+	drawn,
+}: {
+	readonly mark: HTMLElement;
+	readonly drawn: HTMLElement;
+}): boolean {
 	const code = drawn.querySelector("[data-code-line]");
 	if (!code) return false;
 
@@ -56,7 +62,7 @@ $effect(() => {
 	void end;
 	const [origin, mark, line] = [track, box, row];
 	function place() {
-		roomy = line !== null && fits(mark, line);
+		roomy = line !== null && fits({ mark, drawn: line });
 		if (line !== null)
 			top =
 				line.getBoundingClientRect().top - origin.getBoundingClientRect().top;

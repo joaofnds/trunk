@@ -43,7 +43,7 @@ describe(gapAbove, () => {
 
 describe(gapsOf, () => {
 	it("reads the unchanged lines above each hunk", () => {
-		expect(gapsOf(file, whole)).toEqual([
+		expect(gapsOf(file, { whole })).toEqual([
 			[unchanged("one", 1)],
 			[unchanged("three", 3), unchanged("four", 4)],
 		]);
@@ -56,7 +56,7 @@ describe(gapsOf, () => {
 				hunkWith("@@ -4,2 +4,2 @@", [unchanged("four", 4), ...fifth.lines]),
 			]);
 
-			expect(gapsOf(changedFile([fifth]), edges)).toEqual([
+			expect(gapsOf(changedFile([fifth]), { whole: edges })).toEqual([
 				[unchanged("four", 4)],
 			]);
 		});
@@ -121,7 +121,7 @@ describe(gapsOf, () => {
 				]),
 			},
 		])("reads nothing for $difference", ({ other }) => {
-			expect(gapsOf(file, other)).toBeNull();
+			expect(gapsOf(file, { whole: other })).toBeNull();
 		});
 	});
 });

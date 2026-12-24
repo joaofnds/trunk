@@ -52,9 +52,11 @@ export class InlineRowGeometry implements RowGeometry {
 
 	availableColumns(paneWidthPx: number, metrics: RowMetrics): number {
 		return availableCharsFor(
-			paneWidthPx,
-			this.#gutterChars,
-			this.#chromePx,
+			{
+				paneWidthPx,
+				gutterChars: this.#gutterChars,
+				paddingPx: this.#chromePx,
+			},
 			metrics,
 		);
 	}
@@ -86,9 +88,11 @@ export class SplitRowGeometry implements RowGeometry {
 
 	availableColumns(paneWidthPx: number, metrics: RowMetrics): number {
 		return availableCharsFor(
-			(paneWidthPx - this.#blamePx) / 2,
-			this.#gutterChars,
-			SPLIT_CHROME_PX,
+			{
+				paneWidthPx: (paneWidthPx - this.#blamePx) / 2,
+				gutterChars: this.#gutterChars,
+				paddingPx: SPLIT_CHROME_PX,
+			},
 			metrics,
 		);
 	}

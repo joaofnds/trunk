@@ -42,7 +42,7 @@ export function sanitizeUserWidths(
 	const widths: WidthsByColumn = {};
 	for (const [column, value] of Object.entries(stored)) {
 		if (!isSizedColumn(column) || !isUsableWidth(value)) continue;
-		widths[column] = storedWidth(value, floors[column]);
+		widths[column] = Math.max(floors[column], Math.round(value));
 	}
 
 	return widths;
@@ -50,8 +50,4 @@ export function sanitizeUserWidths(
 
 function isUsableWidth(value: unknown): value is number {
 	return typeof value === "number" && Number.isFinite(value) && value > 0;
-}
-
-function storedWidth(value: number, floor: number): number {
-	return Math.max(floor, Math.round(value));
 }

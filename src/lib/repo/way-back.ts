@@ -62,7 +62,8 @@ export class WayBack {
 	back(): (() => void) | null {
 		const place = this.view.here();
 		const last = this.#behind.at(-1);
-		if (coversSince(place, last?.place)) return () => this.#uncover(place);
+		if (coversSince(place, { last: last?.place }))
+			return () => this.#uncover(place);
 
 		return last === undefined ? null : () => void this.#returnTo(last, place);
 	}
@@ -122,7 +123,10 @@ export class WayBack {
 /** Whether what covers `here` opened after the reader left `last`. A diff stays
  *  open from one commit to the next, so one that already covered `last` came
  *  along, while a version of a file never outlasts a step. */
-function coversSince(here: Place, last: Place | undefined): boolean {
+function coversSince(
+	here: Place,
+	{ last }: { readonly last: Place | undefined },
+): boolean {
 	if (here.cover === null || here.review === "panel") return false;
 	if (here.cover === "version" || last === undefined) return true;
 	if (here.review === "code") return last.review !== "code";

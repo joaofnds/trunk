@@ -83,7 +83,9 @@ const label = $derived.by(() => {
 	{#if commit.author_timestamp !== null}
 		<span class="pointer-events-auto flex">
 			<ReviewMeta title={exactLabel(commit.author_timestamp)}
-				>{relativeLabel(commit.author_timestamp, clock.minute)}</ReviewMeta
+				>{relativeLabel(commit.author_timestamp, {
+					nowMinute: clock.minute,
+				})}</ReviewMeta
 			>
 		</span>
 	{/if}

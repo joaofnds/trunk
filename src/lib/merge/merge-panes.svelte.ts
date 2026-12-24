@@ -49,7 +49,11 @@ export class MergePanes {
 
 	/** The rows on screen, with some to spare. */
 	readonly visible = $derived.by(() =>
-		windowFor(this.view.rows.model.offsets, this.#top, this.#height, OVERSCAN),
+		windowFor(this.view.rows.model.offsets, {
+			scrollTop: this.#top,
+			viewportHeight: this.#height,
+			overscanPx: OVERSCAN,
+		}),
 	);
 
 	readonly #outputMaps = $derived.by(() =>

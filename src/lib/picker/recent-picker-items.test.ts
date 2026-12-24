@@ -73,7 +73,7 @@ describe("a chosen Mac's recent repositories", () => {
 	};
 
 	it("come above the way to browse its folders", () => {
-		expect(machineItems("tru", "m5p", sharing)).toEqual([
+		expect(machineItems({ query: "tru", machine: "m5p" }, sharing)).toEqual([
 			{ kind: "section", label: "Recent on m5p" },
 			{
 				kind: "repository",
@@ -87,7 +87,9 @@ describe("a chosen Mac's recent repositories", () => {
 	});
 
 	it("match fuzzily, which marks the letters", () => {
-		expect(machineItems("atls", "m5p", sharing)).toContainEqual(
+		expect(
+			machineItems({ query: "atls", machine: "m5p" }, sharing),
+		).toContainEqual(
 			expect.objectContaining({ name: "atlas", marks: [11, 12, 13, 15] }),
 		);
 	});
@@ -95,7 +97,7 @@ describe("a chosen Mac's recent repositories", () => {
 	it("say so where the Mac opened none", () => {
 		const none: Recent = { kind: "sharing", repositories: [], dropped: 0 };
 
-		expect(machineItems("", "m5p", none)).toEqual([
+		expect(machineItems({ query: "", machine: "m5p" }, none)).toEqual([
 			{ kind: "section", label: "Recent on m5p" },
 			{ kind: "notice", text: "Trunk there has opened no repository yet" },
 			{ kind: "browse", machine: "m5p" },

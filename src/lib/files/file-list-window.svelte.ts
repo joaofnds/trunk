@@ -26,8 +26,7 @@ export class FileListWindow {
 				top: this.#top - this.#height,
 				bottom: this.#top + 2 * this.#height,
 			},
-			ROW_HEIGHT,
-			this.rowCount(),
+			{ rowHeight: ROW_HEIGHT, count: this.rowCount() },
 		),
 	);
 
@@ -70,9 +69,12 @@ export class FileListWindow {
 		if (!list || row < 0 || row >= this.rowCount()) return;
 
 		const contentTop = list.getBoundingClientRect().top - list.scrollTop;
-		const distance = distanceInto(openBand(this.#clips), {
-			top: contentTop + row * ROW_HEIGHT,
-			bottom: contentTop + (row + 1) * ROW_HEIGHT,
+		const distance = distanceInto({
+			open: openBand(this.#clips),
+			row: {
+				top: contentTop + row * ROW_HEIGHT,
+				bottom: contentTop + (row + 1) * ROW_HEIGHT,
+			},
 		});
 		if (distance === 0) return;
 

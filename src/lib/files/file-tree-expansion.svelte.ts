@@ -13,11 +13,11 @@ const NO_PATHS: ReadonlySet<string> = new Set();
 export type DirectoryExpansion = "empty" | "expandable" | "expanded";
 
 export function describeExpansion(
-	paths: ReadonlySet<string>,
-	openPaths: ReadonlySet<string>,
+	folders: ReadonlySet<string>,
+	{ open }: { readonly open: ReadonlySet<string> },
 ): DirectoryExpansion {
-	if (paths.size === 0) return "empty";
-	return openPaths.size === paths.size ? "expanded" : "expandable";
+	if (folders.size === 0) return "empty";
+	return open.size === folders.size ? "expanded" : "expandable";
 }
 
 /** How the folders of several lists stand together, as one control over all of

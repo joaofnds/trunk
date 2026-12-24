@@ -74,10 +74,9 @@ export class RecentPicker {
 		$effect(() => this.#followField());
 		$effect(() => this.#startPastTheWayUp());
 		$effect(() => {
-			this.highlighted = clampHighlightedIdx(
-				this.highlighted,
-				this.choices.length,
-			);
+			this.highlighted = clampHighlightedIdx(this.highlighted, {
+				length: this.choices.length,
+			});
 		});
 		onMount(() => {
 			void this.machines.askAll();
@@ -202,8 +201,7 @@ export class RecentPicker {
 				return recentItems(this.query, this.#recents ?? [], this.machines.macs);
 			case "machine":
 				return machineItems(
-					this.query,
-					view.machine,
+					{ query: this.query, machine: view.machine },
 					this.machines.recentOf(view.machine),
 				);
 			case "folder":
@@ -219,7 +217,7 @@ export class RecentPicker {
 			this.#folder?.kind === "listed"
 				? this.#folder.path
 				: (this.#typedFolder ?? "~");
-		return shownPath(path, this.machines.homeOf(view.machine));
+		return shownPath({ path, home: this.machines.homeOf(view.machine) });
 	}
 
 	#go(to: PickerView, value = ""): void {
@@ -239,7 +237,7 @@ export class RecentPicker {
 		const named = this.#typedFolder;
 		untrack(() => {
 			this.#forgetFolder();
-			if (named !== null) void this.#list(view.machine, named);
+			if (named !== null) void this.#list(view.machine, { named });
 		});
 	}
 
@@ -249,9 +247,12 @@ export class RecentPicker {
 		this.#folder = undefined;
 	}
 
-	async #list(machine: string, named: string): Promise<void> {
+	async #list(
+		machine: string,
+		{ named }: { readonly named: string },
+	): Promise<void> {
 		const asking = this.#asking;
-		const folder = await this.machines.listFolder(machine, named);
+		const folder = await this.machines.listFolder(machine, { named });
 		if (asking !== this.#asking) return;
 
 		this.#folder = folder;
@@ -263,7 +264,7 @@ export class RecentPicker {
 		if (this.#view.kind !== "folder") return;
 
 		const home = this.machines.homeOf(this.#view.machine);
-		this.query = fieldValueFor(path, home);
+		this.query = fieldValueFor({ path, home });
 	}
 
 	#complete(): void {
@@ -271,7 +272,7 @@ export class RecentPicker {
 		if (this.#view.kind !== "folder" || !completesTo(target)) return;
 
 		const home = this.machines.homeOf(this.#view.machine);
-		this.query = completion(this.query, target.entry, home);
+		this.query = completion(this.query, target.entry, { home });
 	}
 
 	#pickThere(name: string): void {
@@ -279,11 +280,10 @@ export class RecentPicker {
 	}
 
 	#moveHighlight(direction: "up" | "down"): void {
-		this.highlighted = nextHighlightedIdx(
-			direction,
-			this.highlighted,
-			this.choices.length,
-		);
+		this.highlighted = nextHighlightedIdx(direction, {
+			current: this.highlighted,
+			length: this.choices.length,
+		});
 		this.view.revealHighlighted();
 	}
 

@@ -159,7 +159,10 @@ export function tableMinWidth(
 }
 
 /** Whether a header of this width has room for its word rather than its icon. */
-export function showsHeaderLabel(width: number, labelMin: number): boolean {
+export function showsHeaderLabel(
+	width: number,
+	{ labelMin }: { readonly labelMin: number },
+): boolean {
 	return width >= labelMin;
 }
 
@@ -200,10 +203,13 @@ export function shaContentWidth(measure: MeasureText): number {
 }
 
 /** Width that shows every lane. */
-export function graphTargetWidth(
-	maxColumns: number,
-	laneWidth: number,
-): number {
+export function graphTargetWidth({
+	maxColumns,
+	laneWidth,
+}: {
+	readonly maxColumns: number;
+	readonly laneWidth: number;
+}): number {
 	return Math.max(maxColumns, 1) * laneWidth + CELL_PAD;
 }
 

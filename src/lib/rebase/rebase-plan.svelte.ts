@@ -110,7 +110,13 @@ export class RebasePlan {
 		this.#change(oid, { action });
 	}
 
-	write(oid: string, message: string, summary: string): void {
+	write(
+		oid: string,
+		{
+			message,
+			summary,
+		}: { readonly message: string; readonly summary: string },
+	): void {
 		this.#change(oid, { newMessage: message, summary });
 	}
 

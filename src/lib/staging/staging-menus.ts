@@ -126,8 +126,10 @@ export class StagingMenus {
 	}
 
 	#copies(path: FileKey, oldPath: string | null = null): MenuGroup {
-		return pathMenuEntriesOf(this.repo, displayPath(path), oldPath).map(
-			copyEntry,
-		);
+		return pathMenuEntriesOf({
+			repoPath: this.repo,
+			path: displayPath(path),
+			oldPath,
+		}).map(copyEntry);
 	}
 }

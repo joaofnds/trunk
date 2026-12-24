@@ -176,10 +176,10 @@ class RegionRows {
 		return this.#aligned("context", 0, this.#slots);
 	}
 
-	*folded({ head, tail, hidden }: Fold): Generator<MergeSideRow> {
-		yield* this.#aligned("context", 0, head);
-		yield this.#gap(head, tail, hidden);
-		yield* this.#lastLines(head, tail);
+	*folded(fold: Fold): Generator<MergeSideRow> {
+		yield* this.#aligned("context", 0, fold.head);
+		yield this.#gap(fold);
+		yield* this.#lastLines(fold);
 	}
 
 	*#aligned(
@@ -191,7 +191,7 @@ class RegionRows {
 			yield this.#row(type, slot, { ours: slot, theirs: slot });
 	}
 
-	#gap(head: number, tail: number, hidden: number): MergeSideRow {
+	#gap({ head, tail, hidden }: Fold): MergeSideRow {
 		const { regionIdx, conflictNum } = this.place;
 		const hiddenOf = (side: MergeSide) =>
 			Math.max(0, this.#lines[side].length - head - tail);
@@ -208,7 +208,7 @@ class RegionRows {
 
 	/** Each side keeps its own last lines before a conflict, even when Git
 	 *  merged an insertion on only one side of the gap. */
-	*#lastLines(head: number, tail: number): Generator<MergeSideRow> {
+	*#lastLines({ head, tail }: Fold): Generator<MergeSideRow> {
 		for (let fromEnd = tail; fromEnd > 0; fromEnd--) {
 			const lineOf = (side: MergeSide) => {
 				const index = this.#lines[side].length - fromEnd;

@@ -1,8 +1,8 @@
 import { onDestroy } from "svelte";
 import type { RebasePreviewTarget } from "../command-arguments.js";
 import type { FormRequest } from "../form-request.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
-import type { OpenMessageEditor } from "./branch-menu.js";
 import { checkOutRef, createBranch } from "./checkout.js";
 import { showRefMenu } from "./ref-menu.js";
 import type { BranchRef, ListedRef } from "./shown-ref.js";

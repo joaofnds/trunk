@@ -4,10 +4,13 @@ import { safeInvoke } from "../invoke.js";
 /** What takes the index's version of the file at `path` to the working tree's,
  *  line for line, or null where the working tree holds the file as the index
  *  does. */
-export async function unstagedChangeOf(
-	repo: string,
-	path: string,
-): Promise<FileDiff | null> {
+export async function unstagedChangeOf({
+	repo,
+	path,
+}: {
+	readonly repo: string;
+	readonly path: string;
+}): Promise<FileDiff | null> {
 	const [change] = await safeInvoke("diff_unstaged", {
 		path: repo,
 		filePath: path,

@@ -59,8 +59,7 @@ interface Props {
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
 		reviewId: ReviewId | null,
-		surface: string,
-		target: string,
+		labels: { readonly surface: string; readonly target: string },
 	) => Draft;
 }
 
@@ -170,8 +169,7 @@ const laterParents = $derived(
 		<PaneFind
 			bind:this={messageFind}
 			placeholder="Find in commit message…"
-			matches={(query) =>
-				messageMatches(commitDetail.summary, commitDetail.body, query)}
+			matches={(query) => messageMatches(commitDetail, query)}
 			onclose={() => message?.focusMessage()}
 		/>
 	{/key}

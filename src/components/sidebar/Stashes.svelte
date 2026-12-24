@@ -34,7 +34,7 @@ function toggleForm() {
 }
 
 async function save() {
-	if (!(await saveStash(repoPath, newName.trim()))) return;
+	if (!(await saveStash(repoPath, { message: newName.trim() }))) return;
 
 	creating = false;
 	newName = "";

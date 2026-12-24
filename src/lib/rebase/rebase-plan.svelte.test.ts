@@ -80,7 +80,10 @@ describe("RebasePlan", () => {
 		});
 
 		it("until it is reset", () => {
-			plan.write("middle", "reworded\n\nbody", "reworded");
+			plan.write("middle", {
+				message: "reworded\n\nbody",
+				summary: "reworded",
+			});
 
 			plan.reset();
 

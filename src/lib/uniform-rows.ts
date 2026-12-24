@@ -10,8 +10,7 @@ export interface Band {
  *  tall, and at least one row where the list has any. */
 export function rowsWithin(
 	{ top, bottom }: Band,
-	rowHeight: number,
-	count: number,
+	{ rowHeight, count }: { readonly rowHeight: number; readonly count: number },
 ): RowRun {
 	if (count === 0) return { start: 0, end: 0 };
 
@@ -25,7 +24,13 @@ export function rowsWithin(
 
 /** How far to scroll to bring all of a row into the open band by the shortest
  *  way: not at all when it already shows. */
-export function distanceInto(open: Band, row: Band): number {
+export function distanceInto({
+	open,
+	row,
+}: {
+	readonly open: Band;
+	readonly row: Band;
+}): number {
 	if (row.top < open.top) return row.top - open.top;
 	if (row.bottom > open.bottom) return row.bottom - open.bottom;
 

@@ -92,7 +92,8 @@ export class Tooltip {
 		const pane = event.target;
 		if (!(pane instanceof Node) || !pane.contains(this.trigger)) return;
 
-		if (pane instanceof Element && scrolledOut(this.trigger, pane)) this.end();
+		if (pane instanceof Element && scrolledOut({ trigger: this.trigger, pane }))
+			this.end();
 		else this.#popup?.place();
 	}
 
@@ -121,7 +122,13 @@ export class Tooltip {
 	}
 }
 
-function scrolledOut(trigger: Element, pane: Element): boolean {
+function scrolledOut({
+	trigger,
+	pane,
+}: {
+	readonly trigger: Element;
+	readonly pane: Element;
+}): boolean {
 	const { overflowX, overflowY } = getComputedStyle(pane);
 	if (overflowX === "visible" && overflowY === "visible") return false;
 

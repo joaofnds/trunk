@@ -55,8 +55,7 @@ export class CommitNote {
 		await draft.send(action, (text) =>
 			addCommitThread(
 				this.view.repoPath(),
-				target,
-				text,
+				{ commitOid: target, text },
 				held ? "hold" : "send",
 			),
 		);

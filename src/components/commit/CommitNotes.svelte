@@ -29,8 +29,7 @@ interface Props {
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
 		reviewId: ReviewId | null,
-		surface: string,
-		target: string,
+		labels: { readonly surface: string; readonly target: string },
 	) => Draft;
 }
 
@@ -49,7 +48,10 @@ const visibleNotes = $derived(filterThreads(notes, reviewFilter));
 
 const localDraft = new Draft();
 const draft = $derived(
-	editorDraftFor?.(activeReviewId, "commit-note", commitOid) ?? localDraft,
+	editorDraftFor?.(activeReviewId, {
+		surface: "commit-note",
+		target: commitOid,
+	}) ?? localDraft,
 );
 
 function openAddNote() {
@@ -64,7 +66,11 @@ async function saveNote(action: SendAction) {
 	const oid = commitOid;
 	const held = action === "hold" || batchHeld;
 	await draft.send(action, (text) =>
-		addCommitThread(repoPath, oid, text.trim(), held ? "hold" : "send"),
+		addCommitThread(
+			repoPath,
+			{ commitOid: oid, text: text.trim() },
+			held ? "hold" : "send",
+		),
 	);
 }
 </script>

@@ -107,7 +107,7 @@ export class RepoUndo {
 		const shownHeadOid = this.view.shownHeadOid();
 		await this.#movingHead(path, async () => {
 			try {
-				await this.#undoLatest(path, shownHeadOid);
+				await this.#undoLatest(path, { shownHeadOid });
 			} catch (e) {
 				reportErrorToast(e, "Undo failed");
 			}
@@ -131,14 +131,17 @@ export class RepoUndo {
 		});
 	}
 
-	async #undoLatest(path: string, shownHeadOid: string | null): Promise<void> {
+	async #undoLatest(
+		path: string,
+		{ shownHeadOid }: { readonly shownHeadOid: string | null },
+	): Promise<void> {
 		const now = await readUndoState(path);
 		this.#show(path, now);
 
 		if (deletionToUndo(path, now) !== null)
-			await undoDeletion(path, now.headOid);
+			await undoDeletion(path, { seenHeadOid: now.headOid });
 		else if (now.canUndoCommit && shownHeadOid !== null)
-			await this.#undoCommit(path, shownHeadOid);
+			await this.#undoCommit(path, { expectedHeadOid: shownHeadOid });
 	}
 
 	get #moving(): boolean {
@@ -176,7 +179,10 @@ export class RepoUndo {
 	/** The backend refuses once HEAD is not `expectedHeadOid`, so a commit a pull
 	 *  or the terminal made, which the graph has not shown yet, is never taken
 	 *  back. */
-	async #undoCommit(path: string, expectedHeadOid: string): Promise<void> {
+	async #undoCommit(
+		path: string,
+		{ expectedHeadOid }: { readonly expectedHeadOid: string },
+	): Promise<void> {
 		const { undone_oid, head_oid } = await safeInvoke("undo_commit", {
 			path,
 			expectedHeadOid,
@@ -202,7 +208,7 @@ async function readUndoState(path: string): Promise<UndoState> {
 
 async function undoDeletion(
 	path: string,
-	seenHeadOid: string | null,
+	{ seenHeadOid }: { readonly seenHeadOid: string | null },
 ): Promise<void> {
 	const deleted = takeDeletion(path);
 	if (deleted === null) return;

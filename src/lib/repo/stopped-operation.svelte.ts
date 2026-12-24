@@ -2,7 +2,7 @@ import type { OperationType } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
-import type { OpenMessageEditor } from "../refs/branch-menu.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import { showToast } from "../toast.svelte.js";
 
 type OperationStep = "continue" | "skip" | "abort";
@@ -178,7 +178,7 @@ export class StoppedOperation {
 		const suggested = await safeInvoke("get_merge_message", {
 			path: this.repo,
 		});
-		return this.view.openMessageEditor(suggested ?? "", title);
+		return this.view.openMessageEditor({ title, message: suggested ?? "" });
 	}
 
 	async #run(

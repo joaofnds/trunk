@@ -40,7 +40,7 @@ export class FileListRows {
 	/** Whether the folders are open, as a control over all of them says it. */
 	readonly expansion: DirectoryExpansion = $derived.by(() =>
 		this.view.treeMode()
-			? describeExpansion(this.#directories, this.#open)
+			? describeExpansion(this.#directories, { open: this.#open })
 			: "empty",
 	);
 

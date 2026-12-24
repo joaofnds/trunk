@@ -13,12 +13,14 @@ describe("relativeLabel", () => {
 	it.each(CASES.relative)(
 		"renders $when as $label",
 		({ secondsAgo, label }) => {
-			expect(relativeLabel(nowMinute * 60 - secondsAgo, nowMinute)).toBe(label);
+			expect(relativeLabel(nowMinute * 60 - secondsAgo, { nowMinute })).toBe(
+				label,
+			);
 		},
 	);
 
 	it("renders an absent timestamp as an empty label", () => {
-		expect(relativeLabel(0, nowMinute)).toBe("");
+		expect(relativeLabel(0, { nowMinute })).toBe("");
 	});
 });
 
@@ -31,11 +33,11 @@ describe("compactLabel", () => {
 		{ name: "the first whole month", m: 43200, expected: "1mo" },
 		{ name: "the first whole year", m: 525600, expected: "1y" },
 	])("renders $name as $expected", ({ m, expected }) => {
-		expect(compactLabel((nowMinute - m) * 60, nowMinute)).toBe(expected);
+		expect(compactLabel((nowMinute - m) * 60, { nowMinute })).toBe(expected);
 	});
 
 	it("renders an absent timestamp as an empty label", () => {
-		expect(compactLabel(0, nowMinute)).toBe("");
+		expect(compactLabel(0, { nowMinute })).toBe("");
 	});
 });
 

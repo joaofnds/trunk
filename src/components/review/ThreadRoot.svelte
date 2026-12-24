@@ -85,7 +85,9 @@ async function saveEdit() {
 			class:comment-card-text-dim={thread.state === "dismissed"}
 			data-thread-root-body
 			use:externalLinks
-			{@attach linkCommitReferences(commitLinks, markup(thread.text_html))}
+			{@attach linkCommitReferences(commitLinks, {
+				source: markup(thread.text_html),
+			})}
 			>{@html markup(thread.text_html)}</div
 		>
 	{/if}

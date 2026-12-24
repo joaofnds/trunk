@@ -5,6 +5,7 @@ import {
 	makeRef,
 	makeStash,
 } from "../../__tests__/helpers/factories.js";
+import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -97,14 +98,11 @@ describe("BranchSidebar branch menu", () => {
 				message: "Merge default",
 			});
 			host.accepts("merge_continue");
-			const drafts: string[] = [];
+			const editor = new FakeMessageEditor("edited merge");
 			const sidebar = new Sidebar(host, {
 				refs: branches,
 				props: {
-					onopenmessageeditor: async (draft) => {
-						drafts.push(draft);
-						return "edited merge";
-					},
+					onopenmessageeditor: editor.open,
 				},
 			});
 
@@ -115,7 +113,9 @@ describe("BranchSidebar branch menu", () => {
 					{ path: "/test/repo", message: "edited merge" },
 				]),
 			);
-			expect(drafts).toEqual(["Merge default"]);
+			expect(editor.opened).toEqual([
+				{ title: "Merge commit message", message: "Merge default" },
+			]);
 			expect(host.sent("merge_branch_begin")).toEqual([
 				{ path: "/test/repo", branch: "refs/heads/feature" },
 			]);
@@ -126,34 +126,32 @@ describe("BranchSidebar branch menu", () => {
 				kind: "ready",
 				message: "Merge default",
 			});
-			const drafts: string[] = [];
+			const editor = new FakeMessageEditor(null);
 			const sidebar = new Sidebar(host, {
 				refs: branches,
 				props: {
-					onopenmessageeditor: async (draft) => {
-						drafts.push(draft);
-						return null;
-					},
+					onopenmessageeditor: editor.open,
 				},
 			});
 
 			await sidebar.choose(MERGE, "feature");
 
-			await waitFor(() => expect(drafts).toEqual(["Merge default"]));
+			await waitFor(() =>
+				expect(editor.opened).toEqual([
+					{ title: "Merge commit message", message: "Merge default" },
+				]),
+			);
 			await repliesShown();
 			expect(host.count("merge_continue")).toBe(0);
 		});
 
 		it("asks for no message when the branch fast-forwards", async () => {
 			host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
-			const drafts: string[] = [];
+			const editor = new FakeMessageEditor("unused");
 			const sidebar = new Sidebar(host, {
 				refs: branches,
 				props: {
-					onopenmessageeditor: async (draft) => {
-						drafts.push(draft);
-						return draft;
-					},
+					onopenmessageeditor: editor.open,
 				},
 			});
 
@@ -161,7 +159,7 @@ describe("BranchSidebar branch menu", () => {
 			await waitFor(() => expect(host.count("merge_branch_begin")).toBe(1));
 			await repliesShown();
 
-			expect(drafts).toEqual([]);
+			expect(editor.opened).toEqual([]);
 			expect(host.count("merge_continue")).toBe(0);
 		});
 	});

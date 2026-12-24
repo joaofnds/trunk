@@ -7,6 +7,12 @@ import {
 	ScrollMatches,
 } from "./merge-region-scroll.js";
 
+/** A row of the region and the output line that shows the same text. */
+interface Match {
+	readonly row: number;
+	readonly line: number;
+}
+
 /** How the output scrolls with a region Git merged. */
 export function contextScroll(
 	source: RegionSource,
@@ -21,7 +27,7 @@ export function contextScroll(
 	const topOf = (line: number) =>
 		tops ? tops[line] : line * MERGE_LINE_HEIGHT;
 	const matches = new ScrollMatches();
-	const match = (row: number, line: number) =>
+	const match = ({ row, line }: Match) =>
 		matches.add(source.top(row), topOf(line));
 
 	const matchWithin = (
@@ -36,13 +42,13 @@ export function contextScroll(
 		const tail = Math.max(head, lines.length - gap.tail);
 		const after = gap.row + 1;
 		matchWithin([start, gap.row], 0, head);
-		match(gap.row, head);
-		match(after, tail);
+		match({ row: gap.row, line: head });
+		match({ row: after, line: tail });
 		matchWithin([after, end], tail, lines.length);
 	} else {
 		matchWithin([start, end], 0, lines.length);
 	}
-	match(end, lines.length);
+	match({ row: end, line: lines.length });
 
 	return {
 		height: topOf(lines.length),
@@ -58,15 +64,15 @@ function matchLines(
 	source: RegionSource,
 	[start, end]: readonly [number, number],
 	output: OutputLines,
-	match: (row: number, line: number) => void,
+	match: (at: Match) => void,
 ): void {
 	for (let row = start; row < end && !output.done; row++) {
 		const { ours, theirs } = source.row(row);
 		const line = output.take(ours?.text, theirs?.text);
 		if (line === undefined) continue;
 
-		match(row, line);
-		match(row + 1, line + 1);
+		match({ row, line });
+		match({ row: row + 1, line: line + 1 });
 	}
 }
 

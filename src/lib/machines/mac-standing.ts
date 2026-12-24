@@ -124,7 +124,7 @@ export function standingOf(
 function offlineLabel(lastSeen: string | null, nowMinute: number): string {
 	const seen =
 		lastSeen &&
-		relativeLabel(Math.floor(Date.parse(lastSeen) / 1000), nowMinute);
+		relativeLabel(Math.floor(Date.parse(lastSeen) / 1000), { nowMinute });
 	return seen ? `Offline · seen ${seen}` : "Offline";
 }
 

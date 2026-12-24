@@ -89,8 +89,7 @@ const mounted = $derived(
 			top: surfaceTop - BUFFER_ROWS * rowHeight,
 			bottom: surfaceTop + openHeight + BUFFER_ROWS * rowHeight,
 		},
-		rowHeight,
-		items.length,
+		{ rowHeight, count: items.length },
 	),
 );
 const start = $derived(mounted.start);
@@ -150,10 +149,10 @@ export function reveal(index: number): void {
 	if (!viewport) return;
 
 	const top = viewport.scrollTop;
-	const distance = distanceInto(
-		{ top, bottom: top + box.contentHeight },
-		{ top: index * rowHeight, bottom: (index + 1) * rowHeight },
-	);
+	const distance = distanceInto({
+		open: { top, bottom: top + box.contentHeight },
+		row: { top: index * rowHeight, bottom: (index + 1) * rowHeight },
+	});
 	viewport.scrollTo({ top: top + distance });
 }
 </script>

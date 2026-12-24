@@ -36,14 +36,17 @@ export function panAxis(pan: Pan): ScrollAxis {
 		scrollTo: (_el, offset) => pan.scrollTo(offset),
 		// A pan's band runs past its pane wherever the pane has scrolled the
 		// column it is out of view, and the thumb stops at the pane's edge too.
-		place(thumb, el, { start, length }) {
+		place(thumb, { pane: el, geometry: { start, length } }) {
 			const pane = el.getBoundingClientRect();
 			const shownStart = Math.max(start, pane.left);
 			const shownEnd = Math.min(start + length, pane.right);
 
-			horizontal.place(thumb, el, {
-				start: shownStart,
-				length: Math.max(0, shownEnd - shownStart),
+			horizontal.place(thumb, {
+				pane: el,
+				geometry: {
+					start: shownStart,
+					length: Math.max(0, shownEnd - shownStart),
+				},
 			});
 		},
 	};

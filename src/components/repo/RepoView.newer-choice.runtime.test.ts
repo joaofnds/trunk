@@ -82,9 +82,9 @@ describe("RepoView choosing something else while a pressed commit loads", () => 
 
 	it("keeps a comparison made since", async () => {
 		await host.openOn("first");
-		await host.compareCommit("first", "second");
+		await host.compareCommit({ baseOid: "first", targetOid: "second" });
 		const third = await host.pressPending("third");
-		await host.compareCommit("third", "fourth");
+		await host.compareCommit({ baseOid: "third", targetOid: "fourth" });
 
 		await third.arrives();
 

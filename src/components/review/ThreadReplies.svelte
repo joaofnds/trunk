@@ -266,10 +266,9 @@ async function saveReplyEdit() {
 								class="thread-reply-text markdown-body select-text"
 								data-thread-reply-body
 								use:externalLinks
-								{@attach linkCommitReferences(
-									commitLinks,
-									markup(reply.text_html),
-								)}
+								{@attach linkCommitReferences(commitLinks, {
+									source: markup(reply.text_html),
+								})}
 								>{@html markup(reply.text_html)}</div
 							>
 						{/if}

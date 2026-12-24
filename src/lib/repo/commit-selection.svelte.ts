@@ -196,7 +196,7 @@ export class CommitSelection<DetailPanel> {
 			repository === this.view.repository() &&
 			(this.#read?.opening?.wanted?.() ?? true);
 		this.#awaitedMachine = null;
-		const landed = this.#readCommit(repository, oid, isCurrent);
+		const landed = this.#readCommit(repository, { oid }, isCurrent);
 		this.#read = { oid, opening, landed };
 
 		return landed;
@@ -204,7 +204,7 @@ export class CommitSelection<DetailPanel> {
 
 	async #readCommit(
 		repository: string,
-		oid: string,
+		{ oid }: { readonly oid: string },
 		isCurrent: () => boolean,
 	): Promise<void> {
 		try {
@@ -219,7 +219,7 @@ export class CommitSelection<DetailPanel> {
 			const kept = this.#keptFile(commit.files);
 			const keptDiff =
 				kept?.kind === "file"
-					? await this.#readAhead(repository, oid, kept.path)
+					? await this.#readAhead(repository, { source: oid, path: kept.path })
 					: null;
 			if (!isCurrent()) return;
 
@@ -272,15 +272,13 @@ export class CommitSelection<DetailPanel> {
 	 *  reports that failure. */
 	async #readAhead(
 		repository: string,
-		source: string,
-		path: FileKey,
+		file: { readonly source: string; readonly path: FileKey },
 	): Promise<LoadedDiff | null> {
 		const options = this.view.options();
 		try {
 			const [diff] = await readCommitFile({
 				repository,
-				source,
-				path,
+				...file,
 				options,
 			});
 

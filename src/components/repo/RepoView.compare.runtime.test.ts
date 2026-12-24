@@ -37,7 +37,9 @@ describe("RepoView comparisons", () => {
 		await host.openAnchor();
 		const totals = host.holdNextReply("compare_stat");
 
-		await host.compareCommit("first", "third", [hunkless("comparison")]);
+		await host.compareCommit({ baseOid: "first", targetOid: "third" }, [
+			hunkless("comparison"),
+		]);
 		await host.openComparisonFile("comparison", "compared content");
 		totals.reject({ code: "git_error", message: "statistics unavailable" });
 		await repliesShown();
@@ -49,7 +51,9 @@ describe("RepoView comparisons", () => {
 	it("keeps the reversed totals when the original comparison finishes last", async () => {
 		await host.openAnchor();
 		const forward = host.holdNextReply("compare_stat");
-		await host.compareCommit("first", "third", [hunkless("comparison")]);
+		await host.compareCommit({ baseOid: "first", targetOid: "third" }, [
+			hunkless("comparison"),
+		]);
 
 		host.seedComparison([hunkless("reversed")]);
 		const reversed = host.holdNextReply("compare_stat");
@@ -71,7 +75,9 @@ describe("RepoView comparisons", () => {
 
 	it("opens a shared file against the visible pair and switches it with the new header", async () => {
 		await host.openAnchor();
-		await host.compareCommit("first", "second", [hunkless("shared")]);
+		await host.compareCommit({ baseOid: "first", targetOid: "second" }, [
+			hunkless("shared"),
+		]);
 		const files = host.holdNextReply("list_compare_files");
 		host.seedCommitDetails("first", "third");
 		await fireEvent.click(commitRow("third"), { metaKey: true });
@@ -147,7 +153,7 @@ describe("RepoView comparisons", () => {
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
-		await host.compareCommit("first", "third");
+		await host.compareCommit({ baseOid: "first", targetOid: "third" });
 
 		host.seedCommit("second");
 		ref.release("second");
@@ -370,7 +376,7 @@ describe("RepoView comparisons", () => {
 		const anchor = host.holdNextReply("get_commit_detail");
 		await host.selectCommit("first");
 		await anchor.entered;
-		await host.compareCommit("first", "third");
+		await host.compareCommit({ baseOid: "first", targetOid: "third" });
 
 		anchor.release(detailFor("first"));
 		await repliesShown();

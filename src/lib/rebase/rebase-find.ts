@@ -15,7 +15,7 @@ export function findInPlan(
 ): PlanMatch[] {
 	const needle = query.toLowerCase();
 	return commits.flatMap(({ oid, newMessage, summary }, row): PlanMatch[] => {
-		const found = rangeIn(newMessage ?? summary, needle);
+		const found = rangeIn(newMessage ?? summary, { needle });
 		if (found) return [{ row, field: "message", ...found }];
 		if (oid.startsWith(needle))
 			return [{ row, field: "sha", start: 0, end: query.length }];
@@ -24,7 +24,10 @@ export function findInPlan(
 	});
 }
 
-function rangeIn(text: string, needle: string): MatchRange | undefined {
+function rangeIn(
+	text: string,
+	{ needle }: { readonly needle: string },
+): MatchRange | undefined {
 	const lower = text.toLowerCase();
 	const at = lower.indexOf(needle);
 	if (at < 0) return;

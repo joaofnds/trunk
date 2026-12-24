@@ -1,7 +1,9 @@
+import type { LineEnding } from "./merge-parser.js";
+
 export interface OutputEdit {
 	readonly previous: string;
 	readonly value: string;
-	readonly ending: string;
+	readonly ending: LineEnding;
 	readonly range?: { readonly start: number; readonly end: number };
 }
 
@@ -27,11 +29,14 @@ export function editedOutput({
 	if (ending === "\n" && !previous.includes("\r")) return value;
 
 	const startLimit = range ? Math.min(range.start, range.end) : value.length;
-	const start = sharedStart(previous, value, startLimit);
-	const end = sharedEnd(previous, value, {
-		output: start.output,
-		field: range?.end ?? start.field,
-	});
+	const start = sharedStart({ previous, value }, startLimit);
+	const end = sharedEnd(
+		{ previous, value },
+		{
+			output: start.output,
+			field: range?.end ?? start.field,
+		},
+	);
 
 	return (
 		previous.slice(0, start.output) +
@@ -40,7 +45,10 @@ export function editedOutput({
 	);
 }
 
-function sharedStart(previous: string, value: string, limit: number): Place {
+function sharedStart(
+	{ previous, value }: { readonly previous: string; readonly value: string },
+	limit: number,
+): Place {
 	let output = 0;
 	let field = 0;
 	while (output < previous.length && field < limit) {
@@ -54,7 +62,10 @@ function sharedStart(previous: string, value: string, limit: number): Place {
 	return { output, field };
 }
 
-function sharedEnd(previous: string, value: string, limit: Place): Place {
+function sharedEnd(
+	{ previous, value }: { readonly previous: string; readonly value: string },
+	limit: Place,
+): Place {
 	let output = previous.length;
 	let field = value.length;
 	while (output > limit.output && field > limit.field) {
@@ -117,7 +128,11 @@ export class MergeEditHistory {
 		const next = editedOutput(edit);
 		if (this.#changes.length > 0 || mixesEndings(previous, ending)) {
 			const undone = this.#changes.length - this.#made;
-			this.#changes.splice(this.#made, undone, changeBetween(previous, next));
+			this.#changes.splice(
+				this.#made,
+				undone,
+				changeBetween({ previous, next }),
+			);
 			this.#made++;
 		}
 
@@ -133,13 +148,19 @@ function made({ at, before, after }: Change, output: string): string {
 	return output.slice(0, at) + after + output.slice(at + before.length);
 }
 
-function mixesEndings(output: string, ending: string): boolean {
+function mixesEndings(output: string, ending: LineEnding): boolean {
 	return ending === "\n"
 		? output.includes("\r")
 		: /\r(?!\n)|(?<!\r)\n/.test(output);
 }
 
-function changeBetween(previous: string, next: string): Change {
+function changeBetween({
+	previous,
+	next,
+}: {
+	readonly previous: string;
+	readonly next: string;
+}): Change {
 	const common = Math.min(previous.length, next.length);
 	let at = 0;
 	while (at < common && previous[at] === next[at]) at++;

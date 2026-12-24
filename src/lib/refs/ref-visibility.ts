@@ -19,8 +19,10 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
 /** The hidden list once every member is on it, or once none is. */
 export function withHidden(
 	list: readonly string[],
-	members: readonly string[],
-	hidden: boolean,
+	{
+		members,
+		hidden,
+	}: { readonly members: readonly string[]; readonly hidden: boolean },
 ): string[] {
 	const next = new Set(list);
 	for (const member of members) {

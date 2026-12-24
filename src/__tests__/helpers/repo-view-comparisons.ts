@@ -19,7 +19,7 @@ export class RepoViewComparisons extends RepoViewHost {
 
 	async openComparison(files: readonly FileDiff[] = [hunkless("shared")]) {
 		const view = await this.openAnchor();
-		await this.compareCommit("first", "third", files);
+		await this.compareCommit({ baseOid: "first", targetOid: "third" }, files);
 
 		return view;
 	}

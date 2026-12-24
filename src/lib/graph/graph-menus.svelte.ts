@@ -4,7 +4,7 @@ import type { RebasePreviewTarget } from "../command-arguments.js";
 import type { GraphCommit } from "../command-replies.js";
 import type { FormRequest } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
-import type { OpenMessageEditor } from "../refs/branch-menu.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import { checkOutRef } from "../refs/checkout.js";
 import { showRefMenu } from "../refs/ref-menu.js";
 import type { BranchRef, GraphRef } from "../refs/shown-ref.js";
@@ -15,6 +15,7 @@ import {
 	showCommitMenu,
 	showStashMenu,
 } from "./commit-menu.js";
+import type { ComparedCommits } from "./compare-select.js";
 
 interface GraphMenusView {
 	readonly repository: () => string;
@@ -24,7 +25,7 @@ interface GraphMenusView {
 	readonly selected: () => string | null;
 	readonly inReview: (oid: string) => boolean;
 	readonly activeReview: () => string | null;
-	readonly compare: (base: string, target: string) => void;
+	readonly compare: (commits: ComparedCommits) => void;
 	readonly messageEditor: () => OpenMessageEditor;
 	readonly rebaseEditor: () => (target: RebasePreviewTarget) => void;
 }

@@ -55,7 +55,7 @@ export class OpenWorkingFiles {
 	}
 
 	readsAfter(paths: readonly string[]): CoalescedTask[] {
-		if (!altersOpenFiles(paths, this.#paths())) return [];
+		if (!altersOpenFiles({ changed: paths, open: this.#paths() })) return [];
 
 		return [
 			this.#rendered,

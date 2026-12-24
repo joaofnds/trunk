@@ -67,7 +67,7 @@ export function uncommittedLabel(change: UncommittedChange): string {
 export function creditLabel(change: LastChange, nowMinute: number): string {
 	if (change.commit === null) return uncommittedLabel(change);
 
-	return `${change.name}, ${relativeLabel(change.time, nowMinute)}`;
+	return `${change.name}, ${relativeLabel(change.time, { nowMinute })}`;
 }
 
 const WHY_CREDITED: Record<Credit, string | null> = {

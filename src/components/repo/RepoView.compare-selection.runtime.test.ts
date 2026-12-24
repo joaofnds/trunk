@@ -73,7 +73,7 @@ describe("RepoView comparison selection", () => {
 	it("uses the first pick as the base when command-clicking a second commit", async () => {
 		await host.openAnchor();
 
-		await host.compareCommit("first", "third");
+		await host.compareCommit({ baseOid: "first", targetOid: "third" });
 
 		expect(host.comparedPairs).toEqual([
 			{ path: "/repo", baseOid: "first", targetOid: "third" },
@@ -247,7 +247,7 @@ describe("RepoView comparison selection", () => {
 		await host.selectCommit("first");
 		await waitFor(() => expect(count).toBe(1));
 
-		await host.compareCommit("first", "third");
+		await host.compareCommit({ baseOid: "first", targetOid: "third" });
 
 		expect(count).toBe(0);
 	});

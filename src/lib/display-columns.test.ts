@@ -33,20 +33,30 @@ describe("columnsUpTo", () => {
 	it("fits the whole string when the limit is its own column count", () => {
 		const text = "\tconst x = 1;";
 
-		const units = columnsUpTo(text, displayColumns(text, 4, false), 4, false);
+		const units = columnsUpTo(text, {
+			limit: displayColumns(text, 4, false),
+			tabSize: 4,
+			invisibles: false,
+		});
 
 		expect(units).toBe(text.length);
 	});
 
 	it("stops before the character that would overflow the limit", () => {
-		expect(columnsUpTo("abcdef", 4, 4, false)).toBe(4);
+		expect(
+			columnsUpTo("abcdef", { limit: 4, tabSize: 4, invisibles: false }),
+		).toBe(4);
 	});
 
 	it("keeps an astral character whole rather than splitting its surrogates", () => {
-		expect(columnsUpTo("a\u{1D400}", 1, 4, false)).toBe(1);
+		expect(
+			columnsUpTo("a\u{1D400}", { limit: 1, tabSize: 4, invisibles: false }),
+		).toBe(1);
 	});
 
 	it("counts a wide character only when both its columns fit", () => {
-		expect(columnsUpTo("a漢", 2, 4, false)).toBe(1);
+		expect(
+			columnsUpTo("a漢", { limit: 2, tabSize: 4, invisibles: false }),
+		).toBe(1);
 	});
 });

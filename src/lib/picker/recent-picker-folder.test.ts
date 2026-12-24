@@ -41,7 +41,7 @@ describe("a Mac's folders", () => {
 		["/Users/adam", "/Users/adam"],
 		["/opt", "/opt"],
 	])("shows %j as %j under the home /Users/ada", (path, shown) => {
-		expect(shownPath(path, "/Users/ada")).toBe(shown);
+		expect(shownPath({ path, home: "/Users/ada" })).toBe(shown);
 	});
 
 	describe("as the path in the field lists them", () => {
@@ -216,22 +216,20 @@ describe("what the folder field holds next", () => {
 		["/Users", "/Users/"],
 		["/", "/"],
 	])("holds %j as %j once the picker goes into it", (path, value) => {
-		expect(fieldValueFor(path, home)).toBe(value);
+		expect(fieldValueFor({ path, home })).toBe(value);
 	});
 
 	it("completes a subfolder to its path, to list it", () => {
 		expect(
-			completion("~/.t3/wo", entry("/Users/ada/.t3/worktrees"), home),
+			completion("~/.t3/wo", entry("/Users/ada/.t3/worktrees"), { home }),
 		).toBe("~/.t3/worktrees/");
 	});
 
 	it("completes a repository to its name, for Enter to open it", () => {
 		expect(
-			completion(
-				"/Users/ada/code/tr",
-				entry("/Users/ada/code/trunk", true),
+			completion("/Users/ada/code/tr", entry("/Users/ada/code/trunk", true), {
 				home,
-			),
+			}),
 		).toBe("/Users/ada/code/trunk");
 	});
 
@@ -241,7 +239,7 @@ describe("what the folder field holds next", () => {
 	])(
 		"completes a repository in %j, keeping the folder the field names",
 		(value, repository, completed) => {
-			expect(completion(value, repository, home)).toBe(completed);
+			expect(completion(value, repository, { home })).toBe(completed);
 		},
 	);
 });

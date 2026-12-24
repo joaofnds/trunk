@@ -32,7 +32,7 @@ const trailing = $derived(
 	class:whitespace-break-spaces={wraps}
 	class:self-start={wraps}
 	class:break-all={wraps}
-	{@attach wrapped.watch(line.key, line.text)}
+	{@attach wrapped.watch(line)}
 	>{#if spans?.length}
 		{#each spans as span}
 			{@const token = text.slice(span.start, span.end)}

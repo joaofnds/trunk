@@ -27,9 +27,15 @@ export function isGraphKey(chord: string): chord is GraphKey {
  */
 export function graphKeyTarget(
 	key: GraphKey,
-	current: number,
-	count: number,
-	pageRows: number,
+	{
+		current,
+		count,
+		pageRows,
+	}: {
+		readonly current: number;
+		readonly count: number;
+		readonly pageRows: number;
+	},
 ): number | null {
 	if (count === 0) return null;
 	const last = count - 1;

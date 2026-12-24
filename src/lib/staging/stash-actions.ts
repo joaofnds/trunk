@@ -17,7 +17,7 @@ export function isStashing(repoPath: string): boolean {
 
 export async function saveStash(
 	repoPath: string,
-	message: string,
+	{ message }: { readonly message: string },
 ): Promise<boolean> {
 	if (stashingIn.has(repoPath)) return false;
 
@@ -37,7 +37,7 @@ export async function saveStash(
 
 export async function popStash(
 	repoPath: string,
-	oid: string,
+	{ oid }: { readonly oid: string },
 ): Promise<boolean> {
 	try {
 		await safeInvoke("stash_pop", { path: repoPath, oid });
@@ -64,7 +64,7 @@ export async function popLatestStash(repoPath: string): Promise<boolean> {
 	poppingIn.add(repoPath);
 	try {
 		const [latest] = await safeInvoke("list_stashes", { path: repoPath });
-		if (latest) return await popStash(repoPath, latest.oid);
+		if (latest) return await popStash(repoPath, { oid: latest.oid });
 
 		showToast("No stash to pop", "error");
 		return false;
@@ -78,7 +78,7 @@ export async function popLatestStash(repoPath: string): Promise<boolean> {
 
 export async function applyStash(
 	repoPath: string,
-	oid: string,
+	{ oid }: { readonly oid: string },
 ): Promise<boolean> {
 	try {
 		await safeInvoke("stash_apply", { path: repoPath, oid });

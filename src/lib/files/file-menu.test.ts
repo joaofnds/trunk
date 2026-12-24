@@ -5,7 +5,9 @@ const REPO = "/repo";
 
 describe("pathMenuEntriesOf", () => {
 	it("offers the file's two paths when it was not renamed", () => {
-		expect(pathMenuEntriesOf(REPO, "src/a.ts", null)).toEqual([
+		expect(
+			pathMenuEntriesOf({ repoPath: REPO, path: "src/a.ts", oldPath: null }),
+		).toEqual([
 			{ text: "Copy Relative Path", value: "src/a.ts" },
 			{ text: "Copy Absolute Path", value: "/repo/src/a.ts" },
 		]);
@@ -16,7 +18,11 @@ describe("pathMenuEntriesOf", () => {
 	// off the row's right-hand side.
 	it("names each side when the file was renamed", () => {
 		expect(
-			pathMenuEntriesOf(REPO, "code/math-util.ts", "code/util.ts"),
+			pathMenuEntriesOf({
+				repoPath: REPO,
+				path: "code/math-util.ts",
+				oldPath: "code/util.ts",
+			}),
 		).toEqual([
 			{ text: "Copy Relative Path", value: "code/math-util.ts" },
 			{ text: "Copy Absolute Path", value: "/repo/code/math-util.ts" },

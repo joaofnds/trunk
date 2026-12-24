@@ -303,7 +303,7 @@ export class GraphPages {
 	 *  pages and gets one complete prefix from the cache before showing it. */
 	#recover(response: GraphResponse, depth: number): Promise<void> {
 		const sequence = ++this.#sequence;
-		const result = this.#deepen(response, depth, sequence).finally(() => {
+		const result = this.#deepen(response, { depth, sequence }).finally(() => {
 			if (this.#recovery?.result === result) this.#recovery = undefined;
 		});
 		this.#recovery = { revision: response.revision, sequence, result };
@@ -313,8 +313,7 @@ export class GraphPages {
 
 	async #deepen(
 		response: GraphResponse,
-		depth: number,
-		sequence: number,
+		{ depth, sequence }: { readonly depth: number; readonly sequence: number },
 	): Promise<void> {
 		const isStale = () =>
 			!this.#mounted || this.#recovery?.sequence !== sequence;

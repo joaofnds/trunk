@@ -18,10 +18,12 @@ interface TooltipPlace {
 /** Under the trigger, or above it when the space below runs out. */
 export function tooltipPlace(
 	trigger: DOMRect,
-	tooltip: Size,
-	viewport: Size,
+	{ tooltip, viewport }: { readonly tooltip: Size; readonly viewport: Size },
 ): TooltipPlace {
-	const left = clampedLeft(trigger, tooltip.width, viewport.width);
+	const left = clampedLeft(trigger, {
+		tooltipWidth: tooltip.width,
+		viewportWidth: viewport.width,
+	});
 	const below = viewport.height - VIEWPORT_MARGIN - trigger.bottom;
 	const above = trigger.top - VIEWPORT_MARGIN;
 	const needed = tooltip.height + TRIGGER_GAP;
@@ -43,8 +45,10 @@ export function tooltipPlace(
  *  cuts it. */
 function clampedLeft(
 	trigger: { left: number; width: number },
-	tooltipWidth: number,
-	viewportWidth: number,
+	{
+		tooltipWidth,
+		viewportWidth,
+	}: { readonly tooltipWidth: number; readonly viewportWidth: number },
 ): number {
 	const centered = trigger.left + trigger.width / 2 - tooltipWidth / 2;
 	const maxLeft = viewportWidth - tooltipWidth - VIEWPORT_MARGIN;

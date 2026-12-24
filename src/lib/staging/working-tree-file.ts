@@ -54,10 +54,13 @@ export function readCurrentFile(
  *  what every diff compares against, so any write under `.git` counts. An
  *  empty `changed` is a change whose extent the writer could not state, so
  *  it concerns everything. */
-export function altersOpenFiles(
-	changed: readonly string[],
-	open: readonly string[],
-): boolean {
+export function altersOpenFiles({
+	changed,
+	open,
+}: {
+	readonly changed: readonly string[];
+	readonly open: readonly string[];
+}): boolean {
 	if (changed.length === 0) return true;
 
 	return changed.some(

@@ -16,7 +16,7 @@ export function checkOutRef(
 	ref: BranchRef,
 ): Promise<CheckoutOutcome> {
 	return ref.refType === "RemoteBranch"
-		? checkOutRemoteBranch(path, ref.refName)
+		? checkOutRemoteBranch(path, { remoteRef: ref.refName })
 		: checkOutLocalBranch(path, ref.shown);
 }
 
@@ -33,7 +33,7 @@ function checkOutLocalBranch(
 
 function checkOutRemoteBranch(
 	path: string,
-	remoteRef: string,
+	{ remoteRef }: { readonly remoteRef: string },
 ): Promise<CheckoutOutcome> {
 	return reported("Checkout failed", () =>
 		safeInvoke("checkout_remote_branch", { path, remoteRef }),

@@ -2,7 +2,7 @@
 import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
+import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { ThreadFilter } from "../../lib/types.js";
@@ -111,8 +111,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				{repoPath}
 				headBranch={workspace.headBranch}
 				oncommitselect={(oid, modifiers) => navigation.click(oid, modifiers)}
-				oncomparecommits={(base, target) =>
-					navigation.compareCommits(base, target)}
+				oncomparecommits={(commits) => navigation.compareCommits(commits)}
 				oncommitnavigate={(oid) => navigation.select(oid)}
 				onsearchleave={() => workspace.wayBack.leave()}
 				snapshotNavigationIntent={() => navigation.intent()}

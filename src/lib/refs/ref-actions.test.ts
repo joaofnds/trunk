@@ -40,7 +40,7 @@ describe("deleteRemoteBranch", () => {
 	it("deletes the branch once the user agrees and says so", async () => {
 		const changed = await deleteRemoteBranch(
 			"/repo",
-			"origin/topic",
+			{ branchName: "origin/topic" },
 			new RemoteState(),
 		);
 
@@ -60,7 +60,11 @@ describe("deleteRemoteBranch", () => {
 		const remoteState = new RemoteState();
 		const reply = host.holdNextReply("delete_remote_branch");
 
-		const deleting = deleteRemoteBranch("/repo", "origin/topic", remoteState);
+		const deleting = deleteRemoteBranch(
+			"/repo",
+			{ branchName: "origin/topic" },
+			remoteState,
+		);
 		await reply.entered;
 		const busyDuring = remoteState.running;
 		reply.release(null);
@@ -75,7 +79,7 @@ describe("deleteRemoteBranch", () => {
 
 		const changed = await deleteRemoteBranch(
 			"/repo",
-			"origin/topic",
+			{ branchName: "origin/topic" },
 			remoteState,
 		);
 
@@ -90,7 +94,11 @@ describe("deleteRemoteBranch", () => {
 	it("asks nothing while another remote operation runs", async () => {
 		const remoteState = remoteRunning("pull");
 
-		await deleteRemoteBranch("/repo", "origin/topic", remoteState);
+		await deleteRemoteBranch(
+			"/repo",
+			{ branchName: "origin/topic" },
+			remoteState,
+		);
 
 		expect(host.dialog.questions).toEqual([]);
 	});
@@ -100,7 +108,7 @@ describe("deleteRemoteBranch", () => {
 
 		const changed = await deleteRemoteBranch(
 			"/repo",
-			"origin/topic",
+			{ branchName: "origin/topic" },
 			new RemoteState(),
 		);
 
@@ -110,7 +118,11 @@ describe("deleteRemoteBranch", () => {
 	});
 
 	it("asks with the name flattened, so it cannot add lines to the question", async () => {
-		await deleteRemoteBranch("/repo", "origin/a\u2028b", new RemoteState());
+		await deleteRemoteBranch(
+			"/repo",
+			{ branchName: "origin/a\u2028b" },
+			new RemoteState(),
+		);
 
 		expect(host.dialog.questions[0]).toBe(
 			"Delete remote branch 'origin/a\uFFFDb'? This will remove it from the remote.",
@@ -122,7 +134,7 @@ describe("deleteRemoteBranch", () => {
 
 		const changed = await deleteRemoteBranch(
 			"/repo",
-			"origin/topic",
+			{ branchName: "origin/topic" },
 			new RemoteState(),
 		);
 
@@ -141,7 +153,7 @@ describe("deleteRemoteBranch", () => {
 
 		const changed = await deleteRemoteBranch(
 			"/repo",
-			"origin/topic",
+			{ branchName: "origin/topic" },
 			new RemoteState(),
 		);
 

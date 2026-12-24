@@ -152,7 +152,7 @@ describe("dateContentWidth", () => {
 		const vocabulary = [
 			0, 1, 59, 60, 1439, 1440, 43199, 43200, 525599, 525600, 5_256_000,
 		].map((minutesAgo) =>
-			relativeLabel((nowMinute - minutesAgo) * 60, nowMinute),
+			relativeLabel((nowMinute - minutesAgo) * 60, { nowMinute }),
 		);
 
 		const widest = Math.max(...vocabulary.map((label) => measure(label)));
@@ -175,18 +175,24 @@ describe("shaContentWidth", () => {
 
 describe("graphTargetWidth", () => {
 	it("fits every lane", () => {
-		expect(graphTargetWidth(3, LANE_WIDTH)).toBe(3 * LANE_WIDTH + PADDING);
+		expect(graphTargetWidth({ maxColumns: 3, laneWidth: LANE_WIDTH })).toBe(
+			3 * LANE_WIDTH + PADDING,
+		);
 	});
 
 	it("keeps one lane's width for a graph with no commits", () => {
-		expect(graphTargetWidth(0, LANE_WIDTH)).toBe(LANE_WIDTH + PADDING);
+		expect(graphTargetWidth({ maxColumns: 0, laneWidth: LANE_WIDTH })).toBe(
+			LANE_WIDTH + PADDING,
+		);
 	});
 
 	// The header word no longer sets the width: a graph narrower than "Graph"
 	// shows the header's icon, so auto-fit is free to size to the lanes alone.
 	describe("when the lanes are narrower than the header word", () => {
 		it("still fits the lanes rather than the word", () => {
-			expect(graphTargetWidth(1, LANE_WIDTH)).toBe(LANE_WIDTH + PADDING);
+			expect(graphTargetWidth({ maxColumns: 1, laneWidth: LANE_WIDTH })).toBe(
+				LANE_WIDTH + PADDING,
+			);
 		});
 	});
 });
@@ -305,17 +311,17 @@ describe("messageFit", () => {
 
 describe("showsHeaderLabel", () => {
 	it("shows the word when the column fits it", () => {
-		expect(showsHeaderLabel(100, 50)).toBe(true);
+		expect(showsHeaderLabel(100, { labelMin: 50 })).toBe(true);
 	});
 
 	it("hides the word when the column is narrower than it", () => {
-		expect(showsHeaderLabel(30, 50)).toBe(false);
+		expect(showsHeaderLabel(30, { labelMin: 50 })).toBe(false);
 	});
 
 	// At exactly the label's own minimum the word still fits, which is what that
 	// minimum means.
 	it("shows the word at exactly its minimum", () => {
-		expect(showsHeaderLabel(50, 50)).toBe(true);
+		expect(showsHeaderLabel(50, { labelMin: 50 })).toBe(true);
 	});
 });
 

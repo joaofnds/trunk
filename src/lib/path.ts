@@ -11,11 +11,13 @@ async function getHome(): Promise<string> {
 
 // Repository paths come from the native folder picker or the backend as absolute
 // paths. A backslash inside an absolute Unix path is part of a filename.
-export function repositorySeparator(path: string): string {
+type PathSeparator = "/" | "\\";
+
+export function repositorySeparator(path: string): PathSeparator {
 	return /^(?:[a-z]:[/\\]|\\\\)/i.test(path) ? "\\" : "/";
 }
 
-function forwardSlashes(path: string, separator: string): string {
+function forwardSlashes(path: string, separator: PathSeparator): string {
 	return separator === "\\" ? path.replaceAll("\\", "/") : path;
 }
 
@@ -43,11 +45,26 @@ export function repositoryParts(path: string): string[] {
 
 /** The folder a repository sits in, on the machine it lives on, written as
  *  `displayed` writes the repository's path. */
-export function repositoryParent(path: string, displayed: string): string {
-	return parentFolder(onItsMachine(path), onItsMachine(displayed));
+export function repositoryParent({
+	path,
+	displayed,
+}: {
+	readonly path: string;
+	readonly displayed: string;
+}): string {
+	return parentFolder({
+		path: onItsMachine(path),
+		displayed: onItsMachine(displayed),
+	});
 }
 
-function parentFolder(path: string, displayed: string): string {
+function parentFolder({
+	path,
+	displayed,
+}: {
+	readonly path: string;
+	readonly displayed: string;
+}): string {
 	const separator = repositorySeparator(path);
 	const normalized = forwardSlashes(displayed, separator).replace(/\/+$/, "");
 	const last = normalized.lastIndexOf("/");

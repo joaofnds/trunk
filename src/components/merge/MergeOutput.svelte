@@ -117,7 +117,7 @@ $effect(() => {
 	}
 
 	const measure = () => {
-		wrapColumns = columnsAcross(area, container);
+		wrapColumns = columnsAcross({ area, container });
 	};
 	const observer = new ResizeObserver(measure);
 	observer.observe(area);

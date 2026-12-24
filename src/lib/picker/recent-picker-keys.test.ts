@@ -211,43 +211,43 @@ describe("folderKeys", () => {
 
 describe("nextHighlightedIdx", () => {
 	it("moves down one step within bounds", () => {
-		expect(nextHighlightedIdx("down", 0, 5)).toBe(1);
-		expect(nextHighlightedIdx("down", 2, 5)).toBe(3);
+		expect(nextHighlightedIdx("down", { current: 0, length: 5 })).toBe(1);
+		expect(nextHighlightedIdx("down", { current: 2, length: 5 })).toBe(3);
 	});
 
 	it("clamps down at the last index", () => {
-		expect(nextHighlightedIdx("down", 4, 5)).toBe(4);
+		expect(nextHighlightedIdx("down", { current: 4, length: 5 })).toBe(4);
 	});
 
 	it("moves up one step within bounds", () => {
-		expect(nextHighlightedIdx("up", 3, 5)).toBe(2);
-		expect(nextHighlightedIdx("up", 1, 5)).toBe(0);
+		expect(nextHighlightedIdx("up", { current: 3, length: 5 })).toBe(2);
+		expect(nextHighlightedIdx("up", { current: 1, length: 5 })).toBe(0);
 	});
 
 	it("clamps up at zero", () => {
-		expect(nextHighlightedIdx("up", 0, 5)).toBe(0);
+		expect(nextHighlightedIdx("up", { current: 0, length: 5 })).toBe(0);
 	});
 
 	it("returns zero when the list is empty (no rows to land on)", () => {
-		expect(nextHighlightedIdx("down", 0, 0)).toBe(0);
-		expect(nextHighlightedIdx("up", 0, 0)).toBe(0);
+		expect(nextHighlightedIdx("down", { current: 0, length: 0 })).toBe(0);
+		expect(nextHighlightedIdx("up", { current: 0, length: 0 })).toBe(0);
 	});
 });
 
 describe("clampHighlightedIdx", () => {
 	it("returns the index unchanged when in bounds", () => {
-		expect(clampHighlightedIdx(2, 5)).toBe(2);
-		expect(clampHighlightedIdx(0, 5)).toBe(0);
-		expect(clampHighlightedIdx(4, 5)).toBe(4);
+		expect(clampHighlightedIdx(2, { length: 5 })).toBe(2);
+		expect(clampHighlightedIdx(0, { length: 5 })).toBe(0);
+		expect(clampHighlightedIdx(4, { length: 5 })).toBe(4);
 	});
 
 	it("clamps to the last index when the list shrank below the current highlight", () => {
-		expect(clampHighlightedIdx(5, 3)).toBe(2);
-		expect(clampHighlightedIdx(100, 1)).toBe(0);
+		expect(clampHighlightedIdx(5, { length: 3 })).toBe(2);
+		expect(clampHighlightedIdx(100, { length: 1 })).toBe(0);
 	});
 
 	it("returns zero when the list is empty", () => {
-		expect(clampHighlightedIdx(3, 0)).toBe(0);
-		expect(clampHighlightedIdx(0, 0)).toBe(0);
+		expect(clampHighlightedIdx(3, { length: 0 })).toBe(0);
+		expect(clampHighlightedIdx(0, { length: 0 })).toBe(0);
 	});
 });

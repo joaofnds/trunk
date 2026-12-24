@@ -93,8 +93,7 @@ const shown = $derived(
 					top: viewportTop - viewportHeight,
 					bottom: viewportTop + 2 * viewportHeight,
 				},
-				rowHeight,
-				matches.length,
+				{ rowHeight, count: matches.length },
 			),
 );
 const visible = $derived(matches.slice(shown.start, shown.end));
@@ -204,10 +203,10 @@ function revealSelection() {
 
 	const top = selectedIndex * rowHeight;
 	const { scrollTop: openTop } = listEl;
-	listEl.scrollTop += distanceInto(
-		{ top: openTop, bottom: openTop + viewportHeight },
-		{ top, bottom: top + rowHeight },
-	);
+	listEl.scrollTop += distanceInto({
+		open: { top: openTop, bottom: openTop + viewportHeight },
+		row: { top, bottom: top + rowHeight },
+	});
 	scrollTop = listEl.scrollTop;
 }
 

@@ -19,7 +19,11 @@ export function reflowedSideTop(reflow: Reflow): number {
 	const focused = focusedConflictTop(reflow);
 	if (focused !== undefined) return focused;
 
-	const first = windowFor(before.offsets, top, 0, 0).start;
+	const first = windowFor(before.offsets, {
+		scrollTop: top,
+		viewportHeight: 0,
+		overscanPx: 0,
+	}).start;
 	const anchor = before.rows[first];
 	if (!anchor) return 0;
 

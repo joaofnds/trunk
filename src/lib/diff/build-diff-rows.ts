@@ -140,7 +140,7 @@ class RowsBeingBuilt {
 		}
 	}
 
-	#widen(side: number, columns: number): void {
+	#widen(side: 0 | 1, columns: number): void {
 		this.#widest[side] = Math.max(this.#widest[side], columns);
 	}
 }

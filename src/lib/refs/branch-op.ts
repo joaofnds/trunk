@@ -1,5 +1,6 @@
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 
 /** Runs after the gesture succeeds. The backend emits no `repo-changed` on an
  * `Err` path, so a caller that refreshes locally owns that refresh here. */
@@ -13,10 +14,7 @@ export async function mergeBranch({
 }: {
 	repoPath: string;
 	branch: string;
-	openMessageEditor: (
-		defaultValue: string,
-		title: string,
-	) => Promise<string | null>;
+	openMessageEditor: OpenMessageEditor;
 	onDone?: OnDone;
 }): Promise<void> {
 	try {
@@ -26,10 +24,10 @@ export async function mergeBranch({
 		});
 
 		if (result.kind === "ready") {
-			const msg = await openMessageEditor(
-				result.message,
-				"Merge commit message",
-			);
+			const msg = await openMessageEditor({
+				title: "Merge commit message",
+				message: result.message,
+			});
 			// Returning without continuing leaves the merge in progress on purpose —
 			// the user resumes or aborts it from the operation banner.
 			if (msg == null) return;

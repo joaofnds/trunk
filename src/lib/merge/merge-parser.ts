@@ -37,7 +37,9 @@ export function outputRegions(
 
 /** Typed output is saved with this, because a textarea hands back every line
  *  ending as a bare newline. */
-export function lineEndingOf(regions: readonly MergeRegion[]): "\r\n" | "\n" {
+export type LineEnding = "\r\n" | "\n";
+
+export function lineEndingOf(regions: readonly MergeRegion[]): LineEnding {
 	const broken = (["oursLines", "theirsLines"] as const).flatMap((side) =>
 		brokenLines(regions, side),
 	);

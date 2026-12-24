@@ -8,7 +8,7 @@ interface HunkContextView {
 	/** Reads the diff of the whole file, or null when it cannot be read. */
 	read(path: string): Promise<FileDiff | null>;
 	/** Hears that a hunk is about to start `by` lines higher. */
-	onshift(hunkIndex: number, by: number): void;
+	onshift(hunkIndex: number, shift: { readonly by: number }): void;
 }
 
 /** The unchanged lines the reader opened above the hunks of a file. */
@@ -63,11 +63,13 @@ export class HunkContext {
 
 		this.#gaps ??= await this.#readGaps(index);
 		if (this.#gaps)
-			this.#show(index, Math.min(shown + more, this.#gaps[index].length));
+			this.#show(index, {
+				count: Math.min(shown + more, this.#gaps[index].length),
+			});
 	}
 
 	collapse(index: number): void {
-		this.#show(index, 0);
+		this.#show(index, { count: 0 });
 	}
 
 	async #readGaps(index: number): Promise<DiffLine[][] | null> {
@@ -76,7 +78,7 @@ export class HunkContext {
 			const whole = await this.view.read(this.file.path);
 			if (!whole) return null;
 
-			const gaps = gapsOf(this.file, whole);
+			const gaps = gapsOf(this.file, { whole });
 			if (gaps) return gaps;
 
 			throw new Error(
@@ -90,10 +92,10 @@ export class HunkContext {
 		}
 	}
 
-	#show(index: number, count: number): void {
+	#show(index: number, { count }: { readonly count: number }): void {
 		const next = [...this.#shown];
 		next[index] = count;
-		this.view.onshift(index, count - this.offset(index));
+		this.view.onshift(index, { by: count - this.offset(index) });
 		this.#shown = next;
 	}
 }

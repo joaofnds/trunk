@@ -67,7 +67,7 @@ export class HiddenRefs {
 
 		this.#change((current) => ({
 			...current,
-			hiddenRefs: withHidden(current.hiddenRefs, names, hidden),
+			hiddenRefs: withHidden(current.hiddenRefs, { members: names, hidden }),
 		}));
 	}
 
@@ -85,7 +85,10 @@ export class HiddenRefs {
 
 		this.#change((current) => ({
 			...current,
-			hiddenStashes: withHidden(current.hiddenStashes, oids, hidden),
+			hiddenStashes: withHidden(current.hiddenStashes, {
+				members: oids,
+				hidden,
+			}),
 		}));
 	}
 

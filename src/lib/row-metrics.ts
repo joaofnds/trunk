@@ -58,8 +58,10 @@ function resolveLineHeight(style: CSSStyleDeclaration): number {
 }
 
 export function rowHeightFor(
-	contentChars: number,
-	availableChars: number,
+	{
+		contentChars,
+		availableChars,
+	}: { readonly contentChars: number; readonly availableChars: number },
 	metrics: RowMetrics,
 ): number {
 	if (availableChars <= 0) return metrics.lineHeightPx;
@@ -72,9 +74,15 @@ export function rowHeightFor(
 /** Zero means "not computable here". An unmeasured pane reporting a single
  *  column would make every row wrap to its character count. */
 export function availableCharsFor(
-	paneWidthPx: number,
-	gutterChars: number,
-	paddingPx: number,
+	{
+		paneWidthPx,
+		gutterChars,
+		paddingPx,
+	}: {
+		readonly paneWidthPx: number;
+		readonly gutterChars: number;
+		readonly paddingPx: number;
+	},
 	metrics: RowMetrics,
 ): number {
 	if (metrics.charWidthPx <= 0 || paneWidthPx <= 0) return 0;

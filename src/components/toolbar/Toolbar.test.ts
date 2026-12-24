@@ -184,7 +184,7 @@ describe("Toolbar stash", () => {
 		showToolbar();
 		const stash = screen.getByRole("button", { name: "Stash" });
 
-		const elsewhere = saveStash("/test/repo", "named");
+		const elsewhere = saveStash("/test/repo", { message: "named" });
 		await tick();
 		const held = stash.hasAttribute("disabled");
 		save.release(null);

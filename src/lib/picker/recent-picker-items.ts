@@ -72,8 +72,7 @@ export function recentItems(
 /** The recent repositories of the Mac named `machine` that `query` matches,
  *  with the way to browse its folders below them. */
 export function machineItems(
-	query: string,
-	machine: string,
+	{ query, machine }: { readonly query: string; readonly machine: string },
 	recent: Recent | undefined,
 ): PickerItem[] {
 	const repositories = recent?.kind === "sharing" ? recent.repositories : null;

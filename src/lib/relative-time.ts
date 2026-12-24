@@ -38,7 +38,10 @@ export function dateTimeLabel(
 	}).format(tsSeconds * 1000);
 }
 
-export function relativeLabel(tsSeconds: number, nowMinute: number): string {
+export function relativeLabel(
+	tsSeconds: number,
+	{ nowMinute }: { readonly nowMinute: number },
+): string {
 	if (tsSeconds === 0) return "";
 	const minutesAgo = nowMinute - Math.floor(tsSeconds / SECONDS_PER_MINUTE);
 	if (minutesAgo <= 0) return "just now";
@@ -54,7 +57,10 @@ export function relativeLabel(tsSeconds: number, nowMinute: number): string {
 
 /** The relative label without its "ago", for a message beside its author where
  *  the design sets the age in as few characters as it takes: "now", "3h", "2d". */
-export function compactLabel(tsSeconds: number, nowMinute: number): string {
-	const label = relativeLabel(tsSeconds, nowMinute);
+export function compactLabel(
+	tsSeconds: number,
+	{ nowMinute }: { readonly nowMinute: number },
+): string {
+	const label = relativeLabel(tsSeconds, { nowMinute });
 	return label === "just now" ? "now" : label.replace(/ ago$/, "");
 }

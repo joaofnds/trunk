@@ -55,7 +55,10 @@ export class MachineAnswers {
 	}
 
 	/** Lists the folder `named` on a Mac. */
-	async listFolder(machine: string, named: string): Promise<FolderThere> {
+	async listFolder(
+		machine: string,
+		{ named }: { readonly named: string },
+	): Promise<FolderThere> {
 		const folder = await safeInvoke("machine_folder", {
 			machine,
 			folder: named,

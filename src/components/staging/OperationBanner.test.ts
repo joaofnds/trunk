@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { OperationInfo } from "../../lib/command-replies";
@@ -35,12 +36,10 @@ function renderBanner({
 	resolved?: boolean;
 	message?: string | null;
 }) {
-	const shown = { settled: 0, editors: [] as [text: string, title: string][] };
+	const editor = new FakeMessageEditor(message);
+	const shown = { settled: 0, editors: editor.opened };
 	const stopped = new StoppedOperation("/repo", {
-		openMessageEditor: async (text, title) => {
-			shown.editors.push([text, title]);
-			return message;
-		},
+		openMessageEditor: editor.open,
 		onsettled: () => {
 			shown.settled += 1;
 		},
@@ -242,7 +241,9 @@ describe.each([
 		await press("Continue");
 
 		await waitFor(() => expect(messagesShown()).toEqual([pick.completed]));
-		expect(shown.editors).toEqual([[pick.message, pick.editor]]);
+		expect(shown.editors).toEqual([
+			{ title: pick.editor, message: pick.message },
+		]);
 		expect(continued().at(-1)).toBe("edited");
 	});
 

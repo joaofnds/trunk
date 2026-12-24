@@ -24,8 +24,9 @@ export class LinkedComment {
 		document.body.append(this.node);
 		const stop = $effect.root(() => {
 			this.#detach =
-				linkCommitReferences(this.commits, html, fullHash)?.(this.node) ??
-				undefined;
+				linkCommitReferences(this.commits, { source: html, fullHash })?.(
+					this.node,
+				) ?? undefined;
 		});
 		onTestFinished(() => {
 			stop();

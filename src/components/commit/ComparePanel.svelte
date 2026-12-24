@@ -71,7 +71,9 @@ const clock = getMinuteClock();
 			<span
 				class="text-text-subtle font-mono shrink-0"
 				{...exactDate(commit.author_timestamp)}
-				>{relativeLabel(commit.author_timestamp, clock.minute)}</span
+				>{relativeLabel(commit.author_timestamp, {
+					nowMinute: clock.minute,
+				})}</span
 			>
 			<span class="flex-1"></span>
 			<Badge title="Copy SHA" onclick={() => copySha(commit.oid)}

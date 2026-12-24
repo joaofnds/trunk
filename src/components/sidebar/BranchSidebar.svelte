@@ -5,7 +5,7 @@ import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import type { FormRequest } from "../../lib/form-request.js";
-import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
+import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { isEmpty, matching } from "../../lib/refs/ref-list.js";
 import { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";

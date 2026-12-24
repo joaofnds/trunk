@@ -27,7 +27,7 @@ export class UnstagedChanges {
 			untrack(() => this.#keepOnly(new Set(paths)));
 
 			for (const path of paths)
-				unstagedChangeOf(repo, path).then(
+				unstagedChangeOf({ repo, path }).then(
 					(change) => {
 						if (current) this.#keep(path, change);
 					},

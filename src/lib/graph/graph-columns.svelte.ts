@@ -202,7 +202,10 @@ export class GraphColumns {
 		const fits = shareBudget({
 			wanted: {
 				ref: this.#content.ref || DEFAULT_WIDTHS.ref,
-				graph: graphTargetWidth(this.view.laneCount(), LANE_WIDTH),
+				graph: graphTargetWidth({
+					maxColumns: this.view.laneCount(),
+					laneWidth: LANE_WIDTH,
+				}),
 				diff: DEFAULT_WIDTHS.diff,
 				author: this.#content.author || DEFAULT_WIDTHS.author,
 				date: this.#content.date || DEFAULT_WIDTHS.date,

@@ -53,7 +53,7 @@ describe(CommitForm, () => {
 			await showCommitForm();
 			await openTab("Stash");
 
-			const elsewhere = saveStash("/repo", "");
+			const elsewhere = saveStash("/repo", { message: "" });
 			await tick();
 			onTestFinished(async () => {
 				stash.release(null);
@@ -67,7 +67,7 @@ describe(CommitForm, () => {
 			const stash = host.holdNextReply("stash_save");
 			await showCommitForm();
 			await openTab("Stash");
-			void saveStash("/repo", "");
+			void saveStash("/repo", { message: "" });
 
 			stash.release(null);
 			await repliesShown();

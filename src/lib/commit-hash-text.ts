@@ -26,7 +26,7 @@ export class CommitHashText {
 		private readonly element: HTMLElement,
 		fullHash?: string,
 	) {
-		this.#texts = hashedTexts(element, fullHash);
+		this.#texts = hashedTexts(element, { fullHash });
 	}
 
 	get hashes(): string[] {
@@ -83,7 +83,7 @@ class HashedText {
 			const oid = resolved[hash];
 			if (!oid) continue;
 
-			const link = commitLink(label, oid);
+			const link = commitLink({ label, oid });
 			links.set(link, oid);
 			before.append(this.#original.slice(end, index), link);
 			end = index + label.length;
@@ -105,19 +105,25 @@ class HashedText {
 	}
 }
 
-function hashedTexts(element: HTMLElement, fullHash?: string): HashedText[] {
+function hashedTexts(
+	element: HTMLElement,
+	{ fullHash }: { readonly fullHash?: string },
+): HashedText[] {
 	const texts: HashedText[] = [];
 	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		if (!(node instanceof Text) || node.parentElement?.closest("a")) continue;
 
-		const references = hashesIn(node.data, fullHash);
+		const references = hashesIn(node.data, { fullHash });
 		if (references.length > 0) texts.push(new HashedText(node, references));
 	}
 	return texts;
 }
 
-function hashesIn(text: string, fullHash?: string): HashReference[] {
+function hashesIn(
+	text: string,
+	{ fullHash }: { readonly fullHash?: string },
+): HashReference[] {
 	return Array.from(text.matchAll(COMMIT_HASH), (match) => ({
 		label: match[0],
 		index: match.index,
@@ -125,7 +131,13 @@ function hashesIn(text: string, fullHash?: string): HashReference[] {
 	}));
 }
 
-function commitLink(label: string, oid: string): HTMLAnchorElement {
+function commitLink({
+	label,
+	oid,
+}: {
+	readonly label: string;
+	readonly oid: string;
+}): HTMLAnchorElement {
 	const link = document.createElement("a");
 	link.href = `#commit-${oid}`;
 	link.dir = "ltr";

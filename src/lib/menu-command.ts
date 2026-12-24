@@ -3,7 +3,10 @@ import { reportErrorToast } from "./error-report.js";
 import { keyInDialog } from "./keyboard.js";
 import { isUpdateFrozen } from "./update-freeze.js";
 
-export function onMenuCommand(event: string, name: string, run: () => void) {
+export function onMenuCommand(
+	{ event, name }: { readonly event: string; readonly name: string },
+	run: () => void,
+) {
 	onAppEvent(
 		event,
 		() => {

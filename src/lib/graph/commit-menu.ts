@@ -4,11 +4,9 @@ import type { GraphCommit } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
-import {
-	integrationEntries,
-	type OpenMessageEditor,
-} from "../refs/branch-menu.js";
+import { integrationEntries } from "../refs/branch-menu.js";
 import { canFastForward } from "../refs/fast-forward.js";
 import { applyStash, dropStash, popStash } from "../staging/stash-actions.js";
 import {
@@ -21,6 +19,7 @@ import {
 	resetTo,
 	revertCommit,
 } from "./commit-actions.js";
+import type { ComparedCommits } from "./compare-select.js";
 
 /** The base of the range of commits the user is choosing for the review. */
 interface RangeBase {
@@ -37,7 +36,7 @@ export interface CommitMenuView {
 	readonly selected: string | null;
 	readonly inReview: (oid: string) => boolean;
 	readonly rangeBase: RangeBase;
-	readonly compare: (base: string, target: string) => void;
+	readonly compare: (commits: ComparedCommits) => void;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly ask: (form: FormRequest) => void;
@@ -71,8 +70,8 @@ export async function showStashMenu(
 ): Promise<void> {
 	await popupMenu([
 		[
-			{ text: "Pop", action: () => popStash(repoPath, oid) },
-			{ text: "Apply", action: () => applyStash(repoPath, oid) },
+			{ text: "Pop", action: () => popStash(repoPath, { oid }) },
+			{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
 			{
 				text: "Drop",
 				action: () => dropStash(repoPath, { oid, message: summary }),
@@ -109,7 +108,7 @@ function moveBranchGroup(
 					{
 						text: `Fast-forward ${head} to here`,
 						enabled: canFastForward(commits, { head: tip, target: commit.oid }),
-						action: () => fastForwardTo(repoPath, commit.oid),
+						action: () => fastForwardTo(repoPath, { targetOid: commit.oid }),
 					},
 				];
 
@@ -135,7 +134,7 @@ function compareGroup(
 	return [
 		{
 			text: "Compare with selected commit",
-			action: () => compare(selected, oid),
+			action: () => compare({ baseOid: selected, targetOid: oid }),
 		},
 	];
 }

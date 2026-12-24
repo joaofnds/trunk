@@ -62,9 +62,15 @@ export function displayColumns(
 
 export function columnsUpTo(
 	text: string,
-	limit: number,
-	tabSize: number,
-	invisibles: boolean,
+	{
+		limit,
+		tabSize,
+		invisibles,
+	}: {
+		readonly limit: number;
+		readonly tabSize: number;
+		readonly invisibles: boolean;
+	},
 ): number {
 	let columns = 0;
 	let units = 0;

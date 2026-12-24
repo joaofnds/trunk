@@ -64,7 +64,7 @@ function handlePush() {
 }
 
 function handleStash() {
-	void saveStash(repoPath, "");
+	void saveStash(repoPath, { message: "" });
 }
 
 function handlePop() {

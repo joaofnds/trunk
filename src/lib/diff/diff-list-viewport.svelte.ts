@@ -42,12 +42,11 @@ export class DiffListViewport {
 	);
 	/** The rows to draw: those on screen, and a screen more each way. */
 	readonly shown = $derived.by(() =>
-		windowFor(
-			this.heights.offsets,
-			this.renderedTop,
-			this.#height,
-			this.#height,
-		),
+		windowFor(this.heights.offsets, {
+			scrollTop: this.renderedTop,
+			viewportHeight: this.#height,
+			overscanPx: this.#height,
+		}),
 	);
 
 	constructor(
@@ -134,7 +133,11 @@ export class DiffListViewport {
 	}
 
 	#indexAt(top: number): number {
-		return windowFor(this.heights.offsets, top, this.#height, 0).start;
+		return windowFor(this.heights.offsets, {
+			scrollTop: top,
+			viewportHeight: this.#height,
+			overscanPx: 0,
+		}).start;
 	}
 
 	#followSize(): (() => void) | undefined {

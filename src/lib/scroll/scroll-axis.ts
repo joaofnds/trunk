@@ -49,6 +49,12 @@ export function dragScrollPosition(drag: {
 	return Math.min(Math.max(moved, 0), maxOffset);
 }
 
+/** The pane a thumb is drawn over, and where along it. */
+interface ScrolledPane {
+	readonly pane: HTMLElement;
+	readonly geometry: ThumbGeometry;
+}
+
 /** How the thumb reads, draws and drives one axis of a scroller. */
 export interface ScrollAxis {
 	readonly name: "vertical" | "horizontal";
@@ -57,7 +63,7 @@ export interface ScrollAxis {
 	extent(el: HTMLElement): ScrollAxisExtent;
 	pointerCoordinate(event: PointerEvent): number;
 	scrollTo(el: HTMLElement, offset: number): void;
-	place(thumb: HTMLElement, el: HTMLElement, geometry: ThumbGeometry): void;
+	place(thumb: HTMLElement, against: ScrolledPane): void;
 }
 
 export const vertical: ScrollAxis = {
@@ -77,8 +83,8 @@ export const vertical: ScrollAxis = {
 	scrollTo(el, offset) {
 		el.scrollTop = offset;
 	},
-	place(thumb, el, { start, length }) {
-		const rect = el.getBoundingClientRect();
+	place(thumb, { pane, geometry: { start, length } }) {
+		const rect = pane.getBoundingClientRect();
 
 		thumb.style.top = `${start}px`;
 		thumb.style.height = `${length}px`;
@@ -103,8 +109,8 @@ export const horizontal: ScrollAxis = {
 	scrollTo(el, offset) {
 		el.scrollLeft = offset;
 	},
-	place(thumb, el, { start, length }) {
-		const rect = el.getBoundingClientRect();
+	place(thumb, { pane, geometry: { start, length } }) {
+		const rect = pane.getBoundingClientRect();
 
 		thumb.style.left = `${start}px`;
 		thumb.style.width = `${length}px`;

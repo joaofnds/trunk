@@ -23,7 +23,13 @@ export function commitOidForComment(c: Thread): string {
 	return c.commit_oid ?? "";
 }
 
-export function fileTallyKey(commitOid: string, filePath: string): string {
+export function fileTallyKey({
+	commitOid,
+	filePath,
+}: {
+	readonly commitOid: string;
+	readonly filePath: string;
+}): string {
 	return `${commitOid}\0${filePath}`;
 }
 
@@ -46,7 +52,12 @@ export function buildCommentTallies(
 		if (oid !== "") count(byCommit, oid, tone);
 		// A thread on uncommitted changes sits on a snapshot, which has no row.
 		if (isSnapshot(oid, snapshots)) count(byCommit, WIP_OID, tone);
-		if (anchor) count(byFile, fileTallyKey(oid, anchor.file_path), tone);
+		if (anchor)
+			count(
+				byFile,
+				fileTallyKey({ commitOid: oid, filePath: anchor.file_path }),
+				tone,
+			);
 	}
 
 	return { byCommit, byFile, byCurrentFile };
@@ -59,7 +70,7 @@ export function fileTalliesForOid(
 	const result = new Map<string, ReviewTally>();
 	if (oid === null) return result;
 
-	const prefix = fileTallyKey(oid, "");
+	const prefix = fileTallyKey({ commitOid: oid, filePath: "" });
 	for (const [key, tally] of byFile) {
 		if (key.startsWith(prefix)) result.set(key.slice(prefix.length), tally);
 	}

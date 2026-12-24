@@ -246,9 +246,11 @@ describe("CommitNotes", () => {
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: ReviewId | null,
-			surface: string,
-			target: string,
-		) => editors.draft(reviewId, surface, target);
+			{
+				surface,
+				target,
+			}: { readonly surface: string; readonly target: string },
+		) => editors.draft(reviewId, { surface, target });
 		const view = renderNotes([], { editorDraftFor });
 		await fireEvent.click(screen.getByText("Add note"));
 		await fireEvent.input(
@@ -273,9 +275,11 @@ describe("CommitNotes", () => {
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: ReviewId | null,
-			surface: string,
-			target: string,
-		) => editors.draft(reviewId, surface, target);
+			{
+				surface,
+				target,
+			}: { readonly surface: string; readonly target: string },
+		) => editors.draft(reviewId, { surface, target });
 		const view = renderNotes([], {
 			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
@@ -386,9 +390,11 @@ describe("CommitNotes", () => {
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: ReviewId | null,
-			surface: string,
-			target: string,
-		) => editors.draft(reviewId, surface, target);
+			{
+				surface,
+				target,
+			}: { readonly surface: string; readonly target: string },
+		) => editors.draft(reviewId, { surface, target });
 		const view = renderNotes([], {
 			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,

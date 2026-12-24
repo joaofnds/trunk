@@ -51,9 +51,15 @@ function lastIndexWithin(
  *  drag outruns it. */
 export function windowFor(
 	offsets: Float64Array,
-	scrollTop: number,
-	viewportHeight: number,
-	overscanPx: number,
+	{
+		scrollTop,
+		viewportHeight,
+		overscanPx,
+	}: {
+		readonly scrollTop: number;
+		readonly viewportHeight: number;
+		readonly overscanPx: number;
+	},
 ): VirtualWindow {
 	const count = offsets.length - 1;
 	if (count <= 0) {

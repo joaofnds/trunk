@@ -2,7 +2,7 @@
 import type { FileKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
+import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import type { StagingFile } from "../../lib/staging/working-tree-file.js";

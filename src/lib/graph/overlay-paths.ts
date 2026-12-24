@@ -65,8 +65,8 @@ function pathOf(
 	nodeByRow: ReadonlyMap<number, OverlayNode>,
 	{ cx, cy, R, dotRadius }: PathContext,
 ): string {
-	const child = nodeAt(nodeByRow, conn.childX, conn.childY);
-	const parent = nodeAt(nodeByRow, conn.parentX, conn.parentY);
+	const child = nodeAt(nodeByRow, { column: conn.childX, row: conn.childY });
+	const parent = nodeAt(nodeByRow, { column: conn.parentX, row: conn.parentY });
 	const markerGap = dotRadius + DASH_GAP;
 	const route: Route = {
 		childX: cx(conn.childX),
@@ -89,8 +89,7 @@ function pathOf(
  *  whose own node sits in another column. */
 function nodeAt(
 	nodeByRow: ReadonlyMap<number, OverlayNode>,
-	column: number,
-	row: number,
+	{ column, row }: { readonly column: number; readonly row: number },
 ): OverlayNode | undefined {
 	const node = nodeByRow.get(row);
 	return node?.x === column ? node : undefined;
@@ -153,7 +152,7 @@ export function wipMarkerPath(cx: number, cy: number, r: number): string {
 	const ring = { cx, cy, r };
 	const arcs: string[] = [];
 	for (let i = 0; i < dashCount; i++) {
-		arcs.push(ringArc(ring, 2 * i * dash, dash));
+		arcs.push(ringArc(ring, { from: 2 * i * dash, length: dash }));
 	}
 	return arcs.join(" ");
 }
@@ -164,7 +163,10 @@ interface Ring {
 	readonly r: number;
 }
 
-function ringArc(ring: Ring, from: number, length: number): string {
+function ringArc(
+	ring: Ring,
+	{ from, length }: { readonly from: number; readonly length: number },
+): string {
 	const { r } = ring;
 	return `M ${ringPoint(ring, from)} A ${r} ${r} 0 0 1 ${ringPoint(ring, from + length)}`;
 }

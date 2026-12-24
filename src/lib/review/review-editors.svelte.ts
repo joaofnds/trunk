@@ -108,7 +108,10 @@ export class ReviewEditorStore {
 		})).editors;
 	}
 
-	draft(reviewId: ReviewId | null, surface: string, target: string): Draft {
+	draft(
+		reviewId: ReviewId | null,
+		{ surface, target }: { readonly surface: string; readonly target: string },
+	): Draft {
 		return entryFor(
 			this.#drafts,
 			[reviewId, surface, target],
@@ -122,7 +125,7 @@ export class ReviewEditorStore {
 			[reviewId, surface],
 			() =>
 				new ReviewNoteEditorSession((target) =>
-					this.draft(reviewId, surface, target),
+					this.draft(reviewId, { surface, target }),
 				),
 		);
 	}

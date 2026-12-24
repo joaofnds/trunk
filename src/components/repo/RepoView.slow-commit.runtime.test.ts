@@ -120,7 +120,9 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 
 		it("leaves the file of a comparison made since", async () => {
 			await host.pressPending("third");
-			await host.compareCommit("third", "fourth", [fileDiff("comparison")]);
+			await host.compareCommit({ baseOid: "third", targetOid: "fourth" }, [
+				fileDiff("comparison"),
+			]);
 			await host.openComparisonFile("comparison", "compared content");
 
 			await host.passes(COMMIT_READ_MOMENT_MS);

@@ -99,9 +99,8 @@ export class RepoReview {
 
 	readonly draftEditor = (
 		reviewId: ReviewId | null,
-		surface: string,
-		target: string,
-	) => this.editors.draft(reviewId, surface, target);
+		{ surface, target }: { readonly surface: string; readonly target: string },
+	) => this.editors.draft(reviewId, { surface, target });
 
 	#editorsIn(host: ReviewEditorHost) {
 		return (thread: Thread) =>

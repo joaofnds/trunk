@@ -6,7 +6,7 @@ import { forDisplay } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
-import type { OpenMessageEditor } from "../refs/branch-menu.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import { checkOutDetached, createBranch } from "../refs/checkout.js";
 import { showToast } from "../toast.svelte.js";
 
@@ -82,10 +82,10 @@ export async function revertCommit(
 			path,
 			oid: commit.oid,
 		});
-		const message = await openMessageEditor(
-			begun.message ?? "",
-			"Revert commit message",
-		);
+		const message = await openMessageEditor({
+			title: "Revert commit message",
+			message: begun.message ?? "",
+		});
 		if (message == null) return;
 
 		const conclusion = await safeInvoke("revert_continue", {
@@ -154,7 +154,7 @@ export async function resetTo(
 
 export async function fastForwardTo(
 	path: string,
-	targetOid: string,
+	{ targetOid }: { readonly targetOid: string },
 ): Promise<void> {
 	try {
 		await safeInvoke("fast_forward_to", { path, targetOid });

@@ -11,7 +11,7 @@ import type { ShownFile } from "../../lib/files/shown-file.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { ConflictedFiles } from "../../lib/merge/conflicted-files.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
+import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import type { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
@@ -95,7 +95,7 @@ const menus = new StagingMenus(repo, {
 	onfilehistory: (shown) => onfilehistory(shown),
 });
 const stopped = new StoppedOperation(repo, {
-	openMessageEditor: (message, title) => onopenmessageeditor(message, title),
+	openMessageEditor: (toEdit) => onopenmessageeditor(toEdit),
 	onsettled: () => tree.refresh(),
 });
 

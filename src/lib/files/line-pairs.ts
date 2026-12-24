@@ -93,12 +93,13 @@ function runOf(
 	return run;
 }
 
-function pairChange({ deletes, adds }: Change): PairedRow[] {
+function pairChange(change: Change): PairedRow[] {
+	const { deletes, adds } = change;
 	const refined = [...deletes, ...adds].some(
 		({ line }) => line.pairing.kind !== "unknown",
 	);
 	const pairs = refined
-		? pairedIndices(partnersOf(deletes, adds), adds.length)
+		? pairedIndices(partnersOf(change), adds.length)
 		: Array.from(
 				{ length: Math.max(deletes.length, adds.length) },
 				(_, i) => [i, i] as const,
@@ -110,10 +111,7 @@ function pairChange({ deletes, adds }: Change): PairedRow[] {
 	}));
 }
 
-function partnersOf(
-	deletes: readonly Seat[],
-	adds: readonly Seat[],
-): (number | null)[] {
+function partnersOf({ deletes, adds }: Change): (number | null)[] {
 	return deletes.map(({ line }) =>
 		line.pairing.kind === "partner"
 			? line.pairing.line - adds[0].lineIndex

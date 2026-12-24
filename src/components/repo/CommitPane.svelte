@@ -120,7 +120,7 @@ function pressHistory(shown: ShownFile | null) {
 		onfileselect={(path) => navigation.openFile(path)}
 		onfilehistory={pressCommitFileHistory}
 		oncompareparent={(parentOid) =>
-			navigation.compareParent(commitDetail.oid, parentOid)}
+			navigation.compareParent({ mergeOid: commitDetail.oid, parentOid })}
 		onclose={() => navigation.clear()}
 		scrollPlaces={commit.scrollPlaces}
 		nav={navigation.pager}

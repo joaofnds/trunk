@@ -73,7 +73,7 @@ async function showMenu(event: MouseEvent) {
 		<time
 			class={WHEN}
 			datetime={new Date(change.authorTime * 1000).toISOString()}
-			>{relativeLabel(change.authorTime, clock.minute)}</time
+			>{relativeLabel(change.authorTime, { nowMinute: clock.minute })}</time
 		></span
 	>
 	{#snippet actions()}

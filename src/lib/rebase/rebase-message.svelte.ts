@@ -87,7 +87,7 @@ export class RebaseMessage {
 			return;
 		}
 
-		this.view.plan.write(opened.oid, message, this.summary.trim());
+		this.view.plan.write(opened.oid, { message, summary: this.summary.trim() });
 		this.#opened = null;
 		this.view.onclose();
 	}

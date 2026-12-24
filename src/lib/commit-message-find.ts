@@ -11,8 +11,7 @@ interface MessageLocation {
 export type MessageMatch = MessageLocation & MatchRange;
 
 export function messageMatches(
-	summary: string,
-	body: string | null,
+	{ summary, body }: { readonly summary: string; readonly body: string | null },
 	query: string,
 ): FoundMatches<MessageMatch> {
 	return findLiteralMatches<MessageLocation>(query, (collect) => {

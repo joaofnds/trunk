@@ -65,7 +65,7 @@ const named = $derived(
 				{/if}
 				{#if names === "full" || (names === "dated" && !passedOver)}
 					<span class="blame-age"
-						>{compactLabel(change.time, clock.minute)}</span
+						>{compactLabel(change.time, { nowMinute: clock.minute })}</span
 					>
 				{/if}
 			{/if}
@@ -76,7 +76,15 @@ const named = $derived(
 	{/if}
 {/snippet}
 
-{#snippet note(text: string, detail: string, mark: "ring" | "slash")}
+{#snippet note({
+	text,
+	detail,
+	mark,
+}: {
+	readonly text: string;
+	readonly detail: string;
+	readonly mark: "ring" | "slash";
+})}
 	<span
 		class="blame-label"
 		class:alone={names === "disc"}
@@ -109,18 +117,18 @@ const named = $derived(
 >
 	{#if cell.kind === "refused"}
 		{#if named}
-			{@render note(
-				refusalLabel(cell.reason),
-				refusalDetail(cell.reason),
-				"slash",
-			)}
+			{@render note({
+				text: refusalLabel(cell.reason),
+				detail: refusalDetail(cell.reason),
+				mark: "slash",
+			})}
 		{/if}
 	{:else if cell.kind !== "none"}
 		{@const change = cell.change}
 		{#if change.commit === null}
 			{#if named}
 				{@const label = uncommittedLabel(change)}
-				{@render note(label, label, "ring")}
+				{@render note({ text: label, detail: label, mark: "ring" })}
 			{/if}
 		{:else}
 			{@const detail = creditDetail(change)}

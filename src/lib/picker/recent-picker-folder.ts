@@ -128,8 +128,14 @@ function parentOf(path: string): string {
 
 /** What the folder field holds once the picker goes into the folder at
  *  `path`, with `~` for the Mac's `home`. */
-export function fieldValueFor(path: string, home: string | undefined): string {
-	const shown = shownPath(path, home);
+export function fieldValueFor({
+	path,
+	home,
+}: {
+	readonly path: string;
+	readonly home: string | undefined;
+}): string {
+	const shown = shownPath({ path, home });
 	return shown.endsWith("/") ? shown : `${shown}/`;
 }
 
@@ -138,9 +144,9 @@ export function fieldValueFor(path: string, home: string | undefined): string {
 export function completion(
 	value: string,
 	entry: EntryThere,
-	home: string | undefined,
+	{ home }: { readonly home: string | undefined },
 ): string {
-	if (!entry.repository) return fieldValueFor(entry.path, home);
+	if (!entry.repository) return fieldValueFor({ path: entry.path, home });
 
 	const folder =
 		value === "~" ? "~/" : value.slice(0, value.lastIndexOf("/") + 1);
@@ -148,7 +154,13 @@ export function completion(
 }
 
 /** `path` as the picker shows it, with `~` for the Mac's `home`. */
-export function shownPath(path: string, home: string | undefined): string {
+export function shownPath({
+	path,
+	home,
+}: {
+	readonly path: string;
+	readonly home: string | undefined;
+}): string {
 	if (home === undefined) return path;
 	if (path === home) return "~";
 	return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;

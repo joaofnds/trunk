@@ -47,7 +47,7 @@ export class ScrollbarThumb {
 
 	paint(): void {
 		const geometry = thumbGeometry(this.axis.extent(this.pane));
-		this.axis.place(this.#element, this.pane, geometry);
+		this.axis.place(this.#element, { pane: this.pane, geometry });
 	}
 
 	remove(): void {

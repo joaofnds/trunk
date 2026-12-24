@@ -3,6 +3,7 @@ import type { GraphCommit } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { atEitherPath, type FileKey, fileKey } from "../files/file-status.js";
 import {
+	type ComparedCommits,
 	type ComparePair,
 	cmdClick,
 	plainClick,
@@ -158,7 +159,7 @@ export class CommitNavigation {
 		await Promise.all([selected, this.#compare(compare)]);
 	}
 
-	async compareCommits(baseOid: string, targetOid: string) {
+	async compareCommits({ baseOid, targetOid }: ComparedCommits) {
 		await this.show({
 			selectedOid: baseOid,
 			compare: { baseOid, targetOid, picked: [baseOid, targetOid] },
@@ -166,7 +167,13 @@ export class CommitNavigation {
 	}
 
 	/** The merge stays selected, so closing the comparison returns to it. */
-	async compareParent(mergeOid: string, parentOid: string) {
+	async compareParent({
+		mergeOid,
+		parentOid,
+	}: {
+		readonly mergeOid: string;
+		readonly parentOid: string;
+	}) {
 		await this.show({
 			selectedOid: mergeOid,
 			compare: {

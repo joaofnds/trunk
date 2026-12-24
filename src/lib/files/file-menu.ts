@@ -16,11 +16,15 @@ interface PathMenuEntry {
  * one already legible on the row, and the old one is what they need to search
  * history or a build file for.
  */
-export function pathMenuEntriesOf(
-	repoPath: string,
-	path: string,
-	oldPath: string | null,
-): PathMenuEntry[] {
+export function pathMenuEntriesOf({
+	repoPath,
+	path,
+	oldPath,
+}: {
+	readonly repoPath: string;
+	readonly path: string;
+	readonly oldPath: string | null;
+}): PathMenuEntry[] {
 	const entries = [
 		{ text: "Copy Relative Path", value: path },
 		{ text: "Copy Absolute Path", value: `${repoPath}/${path}` },
@@ -62,7 +66,7 @@ export async function showFilePathMenu({
 	const history: MenuAction[] = onfilehistory
 		? [{ text: "Show file history", action: onfilehistory }]
 		: [];
-	const copies = pathMenuEntriesOf(repoPath, path, oldPath).map(copyEntry);
+	const copies = pathMenuEntriesOf({ repoPath, path, oldPath }).map(copyEntry);
 
 	await popupMenu([[...history, ...copies]], fileMenuPosition(anchor));
 }

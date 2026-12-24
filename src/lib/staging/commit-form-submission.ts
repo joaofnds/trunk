@@ -63,7 +63,9 @@ export class CommitFormSubmission {
 
 	async #stash(session: CommitFormSession): Promise<boolean> {
 		const { subject } = session.draft;
-		const saved = await saveStash(this.view.repository(), subject.trim());
+		const saved = await saveStash(this.view.repository(), {
+			message: subject.trim(),
+		});
 		if (saved) session.clearSent({ subject });
 
 		return saved;

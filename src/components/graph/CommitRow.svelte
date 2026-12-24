@@ -72,7 +72,7 @@ let {
 const clock = getMinuteClock();
 
 const dateLabel = $derived(
-	relativeLabel(commit.author_timestamp, clock.minute),
+	relativeLabel(commit.author_timestamp, { nowMinute: clock.minute }),
 );
 
 const isWip = $derived(isWipRow(commit));

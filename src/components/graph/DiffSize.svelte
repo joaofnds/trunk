@@ -13,7 +13,10 @@ let { stat }: Props = $props();
 
 const bar = $derived(
 	stat
-		? diffBarFractions(stat.insertions, stat.deletions)
+		? diffBarFractions({
+				insertions: stat.insertions,
+				deletions: stat.deletions,
+			})
 		: { addFrac: 0, delFrac: 0 },
 );
 const title = $derived(

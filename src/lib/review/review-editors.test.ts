@@ -87,20 +87,35 @@ describe("review editor store", () => {
 
 	it("scopes add-note drafts by review, surface, and target", () => {
 		const store = new ReviewEditorStore();
-		const first = store.draft(aReviewId("review-a"), "commit-note", "commit-1");
+		const first = store.draft(aReviewId("review-a"), {
+			surface: "commit-note",
+			target: "commit-1",
+		});
 		first.open("unfinished note");
 
-		expect(store.draft(aReviewId("review-a"), "commit-note", "commit-1")).toBe(
-			first,
-		);
 		expect(
-			store.draft(aReviewId("review-a"), "commit-note", "commit-2"),
+			store.draft(aReviewId("review-a"), {
+				surface: "commit-note",
+				target: "commit-1",
+			}),
+		).toBe(first);
+		expect(
+			store.draft(aReviewId("review-a"), {
+				surface: "commit-note",
+				target: "commit-2",
+			}),
 		).not.toBe(first);
 		expect(
-			store.draft(aReviewId("review-b"), "commit-note", "commit-1"),
+			store.draft(aReviewId("review-b"), {
+				surface: "commit-note",
+				target: "commit-1",
+			}),
 		).not.toBe(first);
 		expect(
-			store.draft(aReviewId("review-a"), "review-note", "commit-1"),
+			store.draft(aReviewId("review-a"), {
+				surface: "review-note",
+				target: "commit-1",
+			}),
 		).not.toBe(first);
 	});
 
@@ -467,11 +482,10 @@ describe("review update capture", () => {
 
 	it("waits for a note while it saves", () => {
 		const editors = new ReviewEditorStore();
-		const draft = editors.draft(
-			aReviewId("review-a"),
-			"commit-note",
-			"commit-1",
-		);
+		const draft = editors.draft(aReviewId("review-a"), {
+			surface: "commit-note",
+			target: "commit-1",
+		});
 		draft.open("a note");
 		void draft.send("hold", unsettled);
 

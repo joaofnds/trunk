@@ -113,7 +113,7 @@ function persistDraft(session: ReviewComposerSession) {
 	const { anchor } = captured;
 	const aboutWholeFile = wholeFile;
 	void session.writeAutosave(() =>
-		saveDraft(path, text, anchor, aboutWholeFile),
+		saveDraft(path, { text, anchor, wholeFile: aboutWholeFile }),
 	);
 }
 

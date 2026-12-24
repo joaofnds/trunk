@@ -17,7 +17,11 @@ const commitLinks = reviewCommitLinks();
 
 {#key shown}
 	<Badge variant="label" title={hash}>
-		<span {@attach linkCommitReferences(commitLinks, shown, hash)}
+		<span
+			{@attach linkCommitReferences(commitLinks, {
+				source: shown,
+				fullHash: hash,
+			})}
 			>{shown}</span
 		>
 	</Badge>

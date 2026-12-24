@@ -58,6 +58,9 @@ function codeHeight(
 	{ metrics, availableColumns, wrap }: CodeSetting,
 ): number {
 	return wrap
-		? rowHeightFor(columns, availableColumns, metrics)
+		? rowHeightFor(
+				{ contentChars: columns, availableChars: availableColumns },
+				metrics,
+			)
 		: metrics.lineHeightPx;
 }

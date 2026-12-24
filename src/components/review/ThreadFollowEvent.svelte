@@ -31,6 +31,6 @@ const clock = getMinuteClock();
 	<time
 		class="shrink-0 font-mono text-caption text-text-subtle"
 		title={exactLabel(follow.created_at)}
-		>· {compactLabel(follow.created_at, clock.minute)}</time
+		>· {compactLabel(follow.created_at, { nowMinute: clock.minute })}</time
 	>
 </div>

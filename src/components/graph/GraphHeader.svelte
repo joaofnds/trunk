@@ -142,7 +142,9 @@ function refit(column: SizedColumn) {
 						title={col.label}
 					>
 						<span class="flex min-w-0 overflow-hidden">
-							{#if showsHeaderLabel(width, columns.headerMins[col.key])}
+							{#if showsHeaderLabel(width, {
+								labelMin: columns.headerMins[col.key],
+							})}
 								{col.label}
 							{:else}
 								<col.icon size={HEADER_ICON_WIDTH} aria-hidden="true" />

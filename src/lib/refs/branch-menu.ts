@@ -1,12 +1,8 @@
 import type { RebasePreviewTarget } from "../command-arguments.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import type { MenuAction } from "../native-menu.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
 import type { MenuRef } from "./shown-ref.js";
-
-export type OpenMessageEditor = (
-	defaultValue: string,
-	title: string,
-) => Promise<string | null>;
 
 interface Integration {
 	readonly repoPath: string;

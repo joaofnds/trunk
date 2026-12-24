@@ -5,6 +5,7 @@ import { openFocusedFind } from "../../lib/find-scope.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import { onMenuCommand } from "../../lib/menu-command.js";
 import { mergeDraftBlocker } from "../../lib/merge/merge-picks.js";
+import type { MessageToEdit } from "../../lib/message-editor.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import {
 	leftPaneWidthPreference,
@@ -119,10 +120,10 @@ const detailContext: CommitDetailContext = $derived({
 	ontreeviewtoggle: workspace.toggleTreeView,
 });
 
-onMenuCommand("search-toggle", "Find", () => {
+onMenuCommand({ event: "search-toggle", name: "Find" }, () => {
 	if (tabActive && !openFocusedFind(root)) workspace.openFind();
 });
-onMenuCommand("file-history-find", "File History", () => {
+onMenuCommand({ event: "file-history-find", name: "File History" }, () => {
 	void workspace.finder.open("history");
 });
 
@@ -161,9 +162,12 @@ $effect(() => {
 	if (reason) return () => clearErrorsSaying(reason);
 });
 
-function writeMessage(text: string, title: string): Promise<string | null> {
+function writeMessage({
+	title,
+	message,
+}: MessageToEdit): Promise<string | null> {
 	messageTitle = title;
-	return messageEditor.open(text);
+	return messageEditor.open(message);
 }
 </script>
 

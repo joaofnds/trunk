@@ -2,15 +2,12 @@ import type { RebasePreviewTarget, TagName } from "../command-arguments.js";
 import type { BranchName } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { deleteBranch } from "./branch-delete.js";
-import {
-	integrationEntries,
-	interactiveRebaseEntry,
-	type OpenMessageEditor,
-} from "./branch-menu.js";
+import { integrationEntries, interactiveRebaseEntry } from "./branch-menu.js";
 import {
 	branchRemoteMenuGroup,
 	deleteRemoteBranch,
@@ -130,7 +127,7 @@ async function removeRemoteBranch(
 	branch: string,
 	{ repoPath, remoteState, onchanged }: RefMenuView,
 ): Promise<void> {
-	if (await deleteRemoteBranch(repoPath, branch, remoteState))
+	if (await deleteRemoteBranch(repoPath, { branchName: branch }, remoteState))
 		await onchanged?.();
 }
 

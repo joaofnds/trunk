@@ -12,7 +12,7 @@ import type { TagAction } from "./tag-menu.js";
 
 export async function deleteRemoteBranch(
 	repoPath: string,
-	branchName: string,
+	{ branchName }: { readonly branchName: string },
 	remoteState: RemoteState,
 ): Promise<boolean> {
 	if (remoteState.refusesAnother()) return false;

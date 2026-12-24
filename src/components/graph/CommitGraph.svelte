@@ -5,7 +5,10 @@ import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphCommit, GraphResponse } from "../../lib/command-replies.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import { authorShowsName } from "../../lib/graph/column-widths.js";
-import type { SelectModifiers } from "../../lib/graph/compare-select.js";
+import type {
+	ComparedCommits,
+	SelectModifiers,
+} from "../../lib/graph/compare-select.js";
 import { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import { GraphDiffStats } from "../../lib/graph/graph-diff-stats.svelte.js";
@@ -20,6 +23,7 @@ import {
 import { GraphSearch } from "../../lib/graph/graph-search.svelte.js";
 import { isWipRow, WIP_OID, withWipRow } from "../../lib/graph/wip-row.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
+import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
@@ -43,7 +47,7 @@ interface Props {
 	remoteState: RemoteState;
 	headBranch?: string;
 	oncommitselect: (oid: string, mods?: SelectModifiers) => void;
-	oncomparecommits: (baseOid: string, targetOid: string) => void;
+	oncomparecommits: (commits: ComparedCommits) => void;
 	oncommitnavigate: (oid: string) => void;
 	onsearchleave: () => void;
 	snapshotNavigationIntent: () => () => boolean;
@@ -69,10 +73,7 @@ interface Props {
 	navigationCommitOid: string | null;
 	compareOids: ReadonlySet<string>;
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
-	onopenmessageeditor: (
-		defaultValue: string,
-		title: string,
-	) => Promise<string | null>;
+	onopenmessageeditor: OpenMessageEditor;
 	tabActive: boolean;
 	commentTallies: TallyMap;
 	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
@@ -269,9 +270,9 @@ const menus = new GraphMenus(scheduler, {
 	selected: () => selectedCommitOid,
 	inReview: (oid) => reviewOids.has(oid),
 	activeReview: () => reviewComments.activeReviewId,
-	compare(base, target) {
+	compare(commits) {
 		scroller.claim();
-		oncomparecommits(base, target);
+		oncomparecommits(commits);
 	},
 	messageEditor: () => onopenmessageeditor,
 	rebaseEditor: () => onopenrebaseeditor,
@@ -414,12 +415,11 @@ function handleKeydown(e: KeyboardEvent) {
 			? 0
 			: items.findIndex((c) => c.oid === navigationCommitOid);
 
-	const nextIdx = graphKeyTarget(
-		chord,
-		currentIdx,
-		items.length,
-		scroller.rowsPerPage(),
-	);
+	const nextIdx = graphKeyTarget(chord, {
+		current: currentIdx,
+		count: items.length,
+		pageRows: scroller.rowsPerPage(),
+	});
 	if (nextIdx === null) return;
 
 	const commit = items[nextIdx];

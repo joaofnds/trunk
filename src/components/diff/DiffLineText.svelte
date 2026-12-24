@@ -12,9 +12,9 @@ export { diffLineText };
 
 {#snippet spanText(
 	text: string,
-	classes: string,
 	invisibles: boolean,
 	trailFrom: number,
+	classes = "",
 )}
 	{#if invisibles}
 		{@const trail = Math.max(0, trailFrom)}
@@ -57,19 +57,14 @@ export { diffLineText };
 				span.syntax_class + (span.emphasized ? ` ${changedWord}` : "")}
 			{@render spanText(
 				text,
-				classes,
 				invisibles,
 				trail - Math.max(from, span.start),
+				classes,
 			)}
 		{/each}
 	{:else}
 		{@const trail = trailingWhitespaceStart(codeLine(line))}
-		{@render spanText(
-			line.content.slice(from, to),
-			"",
-			invisibles,
-			trail - from,
-		)}
+		{@render spanText(line.content.slice(from, to), invisibles, trail - from)}
 	{/if}
 {/snippet}
 
@@ -83,7 +78,6 @@ export { diffLineText };
 		><mark class="find-match" data-diff-match
 			>{@render spanText(
 				line.content.slice(match.start, match.end),
-				"",
 				invisibles,
 				Number.POSITIVE_INFINITY,
 			)}</mark
