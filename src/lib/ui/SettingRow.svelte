@@ -4,7 +4,7 @@ import type { Snippet } from "svelte";
 interface Props {
 	label: string;
 	/** A line under the label saying more about it. */
-	detail?: Snippet;
+	detail?: Snippet | undefined;
 	/** A glyph before the label. */
 	leading?: Snippet;
 	/** The control or the value at the trailing edge, level with the label. */

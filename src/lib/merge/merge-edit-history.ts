@@ -4,7 +4,7 @@ export interface OutputEdit {
 	readonly previous: string;
 	readonly value: string;
 	readonly ending: LineEnding;
-	readonly range?: { readonly start: number; readonly end: number };
+	readonly range?: { readonly start: number; readonly end: number } | undefined;
 }
 
 interface Change {

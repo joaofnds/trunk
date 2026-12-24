@@ -18,8 +18,8 @@ export interface MergePosition {
 export interface MergePicks {
 	readonly taken: ReadonlySet<string>;
 	readonly typed: string | null;
-	readonly selectedOutput?: string;
-	readonly position?: MergePosition;
+	readonly selectedOutput?: string | undefined;
+	readonly position?: MergePosition | undefined;
 }
 
 /** A conflicted file in one of the open repositories. */

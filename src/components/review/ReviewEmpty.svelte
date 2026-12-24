@@ -6,7 +6,7 @@ interface Props {
 	title: string;
 	/** The paragraphs that say why it is empty and what fills it. */
 	children: Snippet;
-	actions?: Snippet;
+	actions?: Snippet | undefined;
 }
 
 let { icon, title, children, actions }: Props = $props();

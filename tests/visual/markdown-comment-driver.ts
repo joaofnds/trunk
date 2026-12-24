@@ -373,7 +373,7 @@ export class MarkdownCommentDriver {
 		});
 		await surface.hover({
 			signal: this.signal,
-			position: selector === COMPOSER_FOOTER ? { x: 2, y: 2 } : undefined,
+			...(selector === COMPOSER_FOOTER && { position: { x: 2, y: 2 } }),
 		});
 		await this.page.mouse.wheel(0, 4_000);
 

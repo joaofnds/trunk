@@ -18,7 +18,7 @@ import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
-	readonly size?: ButtonSize;
+	readonly size?: ButtonSize | undefined;
 	/** Square, sized by its height, for a button whose only child is an icon.
 	 *  It still needs an aria-label: the icon gives it no accessible name. */
 	readonly icon?: boolean;
@@ -34,7 +34,7 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	readonly tooltip?: string;
 	/** Its action is under way: it keeps its look, turns the app's spinner in
 	 *  place of its glyph, or before its label, and ignores presses. */
-	readonly busy?: boolean;
+	readonly busy?: boolean | undefined;
 };
 
 let {

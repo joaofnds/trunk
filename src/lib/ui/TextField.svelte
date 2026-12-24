@@ -20,7 +20,7 @@ type Shared = Omit<
 > & {
 	readonly value?: string;
 	readonly type?: TextFieldType;
-	readonly ref?: HTMLInputElement | null;
+	readonly ref?: HTMLInputElement | null | undefined;
 };
 
 type Field = Shared & {

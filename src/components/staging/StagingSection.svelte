@@ -29,7 +29,7 @@ import TreeFileList from "../files/TreeFileList.svelte";
 interface Props {
 	list: StagingList;
 	label: string;
-	compactNoun?: string;
+	compactNoun?: string | undefined;
 	filtered: boolean;
 	treeMode: boolean;
 	expansion: FileTreeExpansion;

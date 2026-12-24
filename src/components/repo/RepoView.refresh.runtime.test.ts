@@ -106,17 +106,17 @@ describe("RepoView repository refresh", () => {
 		it.each([
 			{
 				how: "rebuilding it",
-				graph_revision: undefined,
+				revision: {},
 				command: "refresh_commit_graph",
 			},
 			{
 				how: "taking the one already built",
-				graph_revision: 2,
+				revision: { graph_revision: 2 },
 				command: "get_commit_graph",
 			},
 		])(
 			"reads the graph, the uncommitted totals and the stashes once each, $how",
-			async ({ graph_revision, command }) => {
+			async ({ revision, command }) => {
 				host.seedResponse("get_dirty_counts", {
 					staged: 0,
 					unstaged: 1,
@@ -129,7 +129,7 @@ describe("RepoView repository refresh", () => {
 					await host.emitRepoChanged({
 						repo: "/repo",
 						paths: ["readme"],
-						graph_revision,
+						...revision,
 					});
 				});
 

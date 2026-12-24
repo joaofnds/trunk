@@ -10,9 +10,9 @@ interface Props {
 	 *  sentence it says is read out as a change. */
 	children: Snippet | undefined;
 	/** What it says beyond the sentence, under it: reasons, the raw cause. */
-	more?: Snippet;
+	more?: Snippet | undefined;
 	/** The one step that brings it back, at the trailing edge. */
-	action?: Snippet;
+	action?: Snippet | undefined;
 }
 
 let { tone, children, more, action }: Props = $props();

@@ -4,6 +4,7 @@ export const noAuthors: ShownAuthors = {
 	credit: null,
 	blame: null,
 	open: () => {},
+	openBefore: undefined,
 };
 
 /** What a layout of a diff's source is given while no comment, search, credit

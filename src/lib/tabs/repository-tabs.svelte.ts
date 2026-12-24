@@ -15,7 +15,7 @@ class RepositorySession {
 	ready = $state(false);
 	visited = $state(false);
 	viewReady = false;
-	preparation?: Promise<void>;
+	preparation: Promise<void> | undefined;
 
 	readonly id: string;
 	readonly path: string;
@@ -61,8 +61,8 @@ export class RepositoryTabs {
 	private readonly requestedOpens = new Map<string, SharedOpen>();
 	private activeId = "";
 	private backgroundRunning = false;
-	private opening?: RepositorySession;
-	private timer?: number;
+	private opening: RepositorySession | undefined;
+	private timer: number | undefined;
 	private disposed = false;
 
 	constructor(

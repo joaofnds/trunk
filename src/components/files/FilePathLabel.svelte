@@ -8,7 +8,7 @@ interface Props {
 	path: string;
 	oldPath?: string | null;
 	tree?: boolean;
-	match?: PathMatch;
+	match?: PathMatch | undefined;
 }
 
 let { path, oldPath = null, tree = false, match }: Props = $props();

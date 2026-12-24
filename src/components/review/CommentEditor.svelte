@@ -18,7 +18,9 @@ interface Props {
 	text: string;
 	/** The field's accessible name. */
 	label: string;
-	fieldHint?: Pick<HTMLTextareaAttributes, "title" | "aria-keyshortcuts">;
+	fieldHint?:
+		| Pick<HTMLTextareaAttributes, "title" | "aria-keyshortcuts">
+		| undefined;
 	placeholder: string;
 	submitLabel: string;
 	submitDisabled: boolean;
@@ -28,11 +30,11 @@ interface Props {
 	onsubmit: () => void;
 	/** Holds the comment in a new batch rather than sending it, offered beside
 	 *  submit while the review holds no batch. */
-	onhold?: () => void;
+	onhold?: (() => void) | undefined;
 	oncancel: () => void;
-	oninput?: () => void;
+	oninput?: (() => void) | undefined;
 	/** What Escape does in the text; without it Escape lets go of the focus. */
-	onescape?: () => void;
+	onescape?: (() => void) | undefined;
 	variant?: CommentEditorVariant;
 	/** Rest on one line with no actions until it is clicked or holds text, as a
 	 *  thread's reply does, rather than opening focused. */

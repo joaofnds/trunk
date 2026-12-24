@@ -35,8 +35,8 @@ interface Props {
 	confirmDelete: boolean;
 	variant: "panel" | "inline";
 	virtualized?: boolean;
-	rangeAttached?: boolean;
-	split?: boolean;
+	rangeAttached?: boolean | undefined;
+	split?: boolean | undefined;
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
 	orphaned?: boolean;

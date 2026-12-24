@@ -7,7 +7,7 @@ interface Reflow {
 	readonly top: number;
 	readonly viewport: number;
 	/** The conflict that stays where it is on screen, when it is on screen. */
-	readonly focusedRegion?: number;
+	readonly focusedRegion?: number | undefined;
 	/** The side whose line stays at the top otherwise. */
 	readonly readingSide: MergeSide;
 }

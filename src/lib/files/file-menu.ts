@@ -45,7 +45,7 @@ export function copyEntry({ text, value }: PathMenuEntry): MenuAction {
 }
 
 /** A keyboard menu opens at its row. A pointer menu uses the native cursor position. */
-export function fileMenuPosition(anchor?: DOMRect) {
+export function fileMenuPosition(anchor: DOMRect | undefined) {
 	return anchor ? new LogicalPosition(anchor.left, anchor.bottom) : undefined;
 }
 
@@ -59,9 +59,9 @@ export async function showFilePathMenu({
 	repoPath: string;
 	path: string;
 	oldPath?: string | null;
-	anchor?: DOMRect;
+	anchor: DOMRect | undefined;
 	/** Lists the file's changes through its renames. */
-	onfilehistory?: () => void;
+	onfilehistory?: (() => void) | undefined;
 }) {
 	const history: MenuAction[] = onfilehistory
 		? [{ text: "Show file history", action: onfilehistory }]

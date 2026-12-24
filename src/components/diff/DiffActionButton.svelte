@@ -23,7 +23,7 @@ interface Props {
 	label: string;
 	onclick: (event: MouseEvent) => void;
 	disabled: boolean;
-	disabledReason?: string;
+	disabledReason?: string | undefined;
 }
 
 let { action, label, onclick, disabled, disabledReason }: Props = $props();

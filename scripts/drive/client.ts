@@ -122,7 +122,7 @@ export class Instance {
 	/** Drags the target `dx` pixels right and `dy` down. */
 	async drag(
 		target: Target,
-		{ dx, dy, held }: { dx: number; dy: number; held?: Held },
+		{ dx, dy, held }: { dx: number; dy: number; held?: Held | undefined },
 	): Promise<void> {
 		const from = await this.point("pointToDrag", target);
 		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));

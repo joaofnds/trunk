@@ -107,7 +107,7 @@ class HashedText {
 
 function hashedTexts(
 	element: HTMLElement,
-	{ fullHash }: { readonly fullHash?: string },
+	{ fullHash }: { readonly fullHash: string | undefined },
 ): HashedText[] {
 	const texts: HashedText[] = [];
 	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -122,7 +122,7 @@ function hashedTexts(
 
 function hashesIn(
 	text: string,
-	{ fullHash }: { readonly fullHash?: string },
+	{ fullHash }: { readonly fullHash: string | undefined },
 ): HashReference[] {
 	return Array.from(text.matchAll(COMMIT_HASH), (match) => ({
 		label: match[0],

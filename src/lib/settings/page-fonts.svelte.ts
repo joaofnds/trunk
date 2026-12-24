@@ -1,8 +1,8 @@
 /** The families the user chose, by name. One left out draws its default. */
 export interface PageFonts {
-	readonly interface?: string;
-	readonly text?: string;
-	readonly monospace?: string;
+	readonly interface?: string | undefined;
+	readonly text?: string | undefined;
+	readonly monospace?: string | undefined;
 }
 
 export type FontRole = keyof PageFonts;

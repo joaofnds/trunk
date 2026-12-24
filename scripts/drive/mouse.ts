@@ -15,7 +15,7 @@ export interface Held {
 
 export type Button = "left" | "middle";
 
-export type MouseStep = Point & { readonly held?: Held } & (
+export type MouseStep = Point & { readonly held?: Held | undefined } & (
 		| { readonly act: "move" }
 		| {
 				readonly act: "down" | "up";
@@ -26,10 +26,10 @@ export type MouseStep = Point & { readonly held?: Held } & (
 	);
 
 export interface Click {
-	readonly held?: Held;
+	readonly held?: Held | undefined;
 	/** 2 for a double click, 3 for a triple one. */
-	readonly times?: number;
-	readonly button?: Button;
+	readonly times?: number | undefined;
+	readonly button?: Button | undefined;
 }
 
 /** A click where the pointer first moves to, as a hand makes it. */

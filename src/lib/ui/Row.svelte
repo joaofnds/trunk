@@ -20,7 +20,7 @@ import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface Props extends Omit<HTMLButtonAttributes, "class" | "style" | "role"> {
-	"aria-description"?: string;
+	"aria-description"?: string | undefined;
 	/** `inset` is a rounded row held off the list's edges and `flush` one that
 	 *  runs to them with the arrow cursor, both taking the hover color; `header`
 	 *  is the bar over a section, edge to edge, which does not, and `band` the
@@ -47,7 +47,7 @@ interface Props extends Omit<HTMLButtonAttributes, "class" | "style" | "role"> {
 	 *  with a strong frame and strong text, which the pointer does not change. */
 	tone?: RowTone;
 	/** The controls drawn at the row's trailing edge, beside the primary button. */
-	actions?: Snippet;
+	actions?: Snippet | undefined;
 	/** Let a section's actions move below its label when the pane narrows. */
 	wrapActions?: boolean;
 	/** A second line under an `entry`'s label, inside the primary button, which

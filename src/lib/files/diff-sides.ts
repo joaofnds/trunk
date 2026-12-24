@@ -12,7 +12,7 @@ interface DiffSource {
 	readonly commit: Pick<CommitDetail, "oid" | "parent_oids"> | null;
 	/** Null where a comparison starts from nothing, as a range that includes
 	 *  the root commit does. Left out, a commit is compared with its parent. */
-	readonly compareBaseOid?: string | null;
+	readonly compareBaseOid?: string | null | undefined;
 }
 
 export function sidesOf({

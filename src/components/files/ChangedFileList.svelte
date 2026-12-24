@@ -38,7 +38,7 @@ let {
 	onfilehistory: ((file: FileStatus) => void) | undefined;
 	commentTallies?: TallyMap;
 	fill?: boolean;
-	basis?: Snippet;
+	basis?: Snippet | undefined;
 } = $props();
 
 let query = $state("");

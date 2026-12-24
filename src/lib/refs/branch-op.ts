@@ -15,7 +15,7 @@ export async function mergeBranch({
 	repoPath: string;
 	branch: string;
 	openMessageEditor: OpenMessageEditor;
-	onDone?: OnDone;
+	onDone?: OnDone | undefined;
 }): Promise<void> {
 	try {
 		const result = await safeInvoke("merge_branch_begin", {
@@ -47,7 +47,7 @@ export async function rebaseBranch({
 }: {
 	repoPath: string;
 	ontoBranch: string;
-	onDone?: OnDone;
+	onDone?: OnDone | undefined;
 }): Promise<void> {
 	try {
 		await safeInvoke("rebase_branch", { path: repoPath, ontoBranch });

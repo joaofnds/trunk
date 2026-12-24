@@ -28,7 +28,7 @@ const VIEWPORT_WIDTH = 1200;
 interface VirtualListLayoutOptions {
 	/** The scroll viewport's height. Shorter than the content means the list
 	 *  scrolls and culls, which is the state goldens cannot reach. */
-	readonly viewportHeight?: number;
+	readonly viewportHeight?: number | undefined;
 	/** The height one rendered row measures, which the list lays every offset
 	 *  out from. */
 	readonly rowHeight?: number;
@@ -49,7 +49,7 @@ export function stubVirtualListLayout(
 	const {
 		viewportHeight = UNSCROLLED_VIEWPORT_HEIGHT,
 		rowHeight = ROW_HEIGHT,
-		replace,
+		replace = false,
 	} = options;
 	const width = VIEWPORT_WIDTH;
 

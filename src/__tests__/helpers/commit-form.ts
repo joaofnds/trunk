@@ -39,7 +39,7 @@ export function drafted(subject: string, body = ""): CommitFormSession {
 /** The commit form with one staged file. */
 export async function showCommitForm(
 	props: Partial<ComponentProps<typeof CommitForm>> = {},
-	context?: Map<symbol, unknown>,
+	context = new Map<symbol, unknown>(),
 ) {
 	const form = render(CommitForm, {
 		props: {

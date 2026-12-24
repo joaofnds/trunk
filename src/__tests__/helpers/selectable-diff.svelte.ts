@@ -67,7 +67,7 @@ export class SelectableDiff {
 	press(lineIndex: number, how: Press = {}): Promise<void> {
 		return this.selection.press(
 			this.#place(lineIndex, how.hunk),
-			new MouseEvent("mousedown", { shiftKey: how.shift }),
+			new MouseEvent("mousedown", { shiftKey: how.shift ?? false }),
 		);
 	}
 
@@ -104,7 +104,7 @@ export class SelectableDiff {
 	toggle(lineIndex: number, how: Press = {}): Promise<void> {
 		return this.selection.toggle(
 			this.#place(lineIndex, how.hunk),
-			new MouseEvent("click", { shiftKey: how.shift }),
+			new MouseEvent("click", { shiftKey: how.shift ?? false }),
 		);
 	}
 

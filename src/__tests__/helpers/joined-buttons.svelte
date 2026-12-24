@@ -2,7 +2,7 @@
 import Button, { type ButtonSize } from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 
-let { size }: { size?: ButtonSize } = $props();
+let { size }: { size?: ButtonSize | undefined } = $props();
 </script>
 
 <ButtonGroup {size}>

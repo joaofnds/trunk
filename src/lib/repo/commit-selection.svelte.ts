@@ -30,7 +30,7 @@ export interface CommitOpening {
 
 interface CommitRead {
 	readonly oid: string;
-	readonly opening?: CommitOpening;
+	readonly opening: CommitOpening | undefined;
 	readonly landed: Promise<void>;
 }
 

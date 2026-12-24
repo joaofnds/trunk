@@ -139,8 +139,8 @@ function shownWithRole(role: string, root: Element = document.body): Element[] {
  *  for the branch sidebar. A name that ends in something that changes, such as
  *  a commit row's age, is given up to there with `starting`. */
 export interface Scope {
-	readonly within?: string;
-	readonly starting?: boolean;
+	readonly within?: string | undefined;
+	readonly starting?: boolean | undefined;
 }
 
 /** What a pointer goes to: a control by its role and name, or with the role

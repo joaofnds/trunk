@@ -53,12 +53,12 @@ export function checkOutDetached(
 
 export function createBranch(
 	path: string,
-	{ name, fromOid }: { name: string; fromOid?: string },
+	branch: { readonly name: string; readonly fromOid?: string },
 ): Promise<CheckoutOutcome> {
 	return reported("Failed to create branch", async () => {
-		await safeInvoke("create_branch", { path, name, fromOid });
+		await safeInvoke("create_branch", { path, ...branch });
 
-		return name;
+		return branch.name;
 	});
 }
 

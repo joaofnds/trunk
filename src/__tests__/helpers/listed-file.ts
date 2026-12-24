@@ -5,5 +5,8 @@ export function listedFile(
 	path: string,
 	pathBytes?: readonly number[],
 ): FileDiff {
-	return { ...changedFile([], path), path_bytes: pathBytes };
+	return {
+		...changedFile([], path),
+		...(pathBytes && { path_bytes: pathBytes }),
+	};
 }

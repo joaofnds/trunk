@@ -87,8 +87,8 @@ export function toFileStatusList(fileDiffs: readonly FileDiff[]): FileStatus[] {
 	return fileDiffs.map((fd) => ({
 		path: fd.path,
 		old_path: fd.old_path,
-		path_bytes: fd.path_bytes,
-		old_path_bytes: fd.old_path_bytes,
+		...(fd.path_bytes && { path_bytes: fd.path_bytes }),
+		...(fd.old_path_bytes && { old_path_bytes: fd.old_path_bytes }),
 		status: fileStatusOf(fd.status),
 		is_binary: fd.is_binary,
 	}));

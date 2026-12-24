@@ -71,7 +71,7 @@ import DiffViewer from "./DiffViewer.svelte";
 interface Props {
 	fileDiffs: readonly FileDiff[];
 	commitDetail: CommitDetail | null;
-	compareBaseOid?: string | null;
+	compareBaseOid?: string | null | undefined;
 	selectedPath: FileKey | null;
 	openAt?: ReadingAnchor | null;
 	onclose: () => void;

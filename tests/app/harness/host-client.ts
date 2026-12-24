@@ -76,21 +76,21 @@ export interface AssetResponse {
 interface HostOptions {
 	/** Reach other machines on a tailnet whose every machine is this one, as
 	 *  `Tailnet` says. Without it the host is given no Tailscale client to run. */
-	readonly otherMachines?: boolean;
+	readonly otherMachines?: boolean | undefined;
 	/** Who Serve on those machines says a connection comes from. The machines'
 	 *  owner unless a test says otherwise. */
-	readonly reachedAs?: ReachedAs;
+	readonly reachedAs?: ReachedAs | undefined;
 	/** The accounts a person signs in to on this machine, which decide whether
 	 *  it may share. One account unless a test says otherwise, never the accounts
 	 *  of the machine the tests run on. */
-	readonly accounts?: readonly string[];
+	readonly accounts?: readonly string[] | undefined;
 }
 
 interface Pending {
 	readonly resolve: (value: unknown) => void;
 	readonly reject: (reason: unknown) => void;
 	/** Runs on the reply line itself, ahead of any line read behind it. */
-	readonly onReply?: (value: unknown) => void;
+	readonly onReply: ((value: unknown) => void) | undefined;
 	/** What the host was asked to do, and when, so a wait that expires can say
 	 *  which round trip never came back. */
 	readonly label: string;

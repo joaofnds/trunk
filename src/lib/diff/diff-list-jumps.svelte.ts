@@ -10,7 +10,7 @@ interface Jump {
 	/** `top` puts the row at the top of the viewport. `reveal` scrolls the least
 	 *  distance that shows it whole. */
 	readonly to: "top" | "reveal";
-	readonly onsettled?: () => void;
+	readonly onsettled: (() => void) | undefined;
 }
 
 /** Scrolls a diff's list to a row, once every row's height is known. Construct

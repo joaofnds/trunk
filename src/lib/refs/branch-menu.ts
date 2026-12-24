@@ -8,7 +8,7 @@ interface Integration {
 	readonly repoPath: string;
 	readonly head: string | undefined;
 	readonly openMessageEditor: OpenMessageEditor;
-	readonly onDone?: () => Promise<void> | void;
+	readonly onDone?: (() => Promise<void> | void) | undefined;
 }
 
 export function integrationEntries(

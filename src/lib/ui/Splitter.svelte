@@ -37,7 +37,7 @@ interface Moving extends Shared {
 	 *  between. Leave `max` unset where nothing caps it. */
 	readonly value: number;
 	readonly min: number;
-	readonly max?: number;
+	readonly max?: number | undefined;
 	/** An arrow key moved it by this many pixels along its axis, positive to
 	 *  the right or down. The caller resizes through the limits its drag has. */
 	readonly onstep: (delta: number) => void;

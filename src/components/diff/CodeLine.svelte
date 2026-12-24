@@ -50,7 +50,7 @@ interface Props {
 	grip: LineGrip | null;
 	mark: LineMark;
 	/** The selection's actions, on the line that holds them. */
-	actions?: Snippet;
+	actions?: Snippet | undefined;
 	/** Whether the line has room at its end for the reader's credit, which the
 	 *  surface draws over it. */
 	showsCredit?: boolean;

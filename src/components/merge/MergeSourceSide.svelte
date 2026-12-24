@@ -35,7 +35,7 @@ interface Props {
 	showInvisibles: boolean;
 	/** Shows the text both sides of a conflict started from, on the side that
 	 *  offers it. */
-	onshowbase?: (row: MergeSideRow, opener: HTMLElement) => void;
+	onshowbase?: ((row: MergeSideRow, opener: HTMLElement) => void) | undefined;
 }
 
 const {

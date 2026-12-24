@@ -12,7 +12,7 @@ export async function showBlameRunMenu({
 }: {
 	change: LineAuthor;
 	onopen: (author: LineAuthor) => void;
-	onbefore?: (author: LineAuthor) => void;
+	onbefore: ((author: LineAuthor) => void) | undefined;
 }): Promise<void> {
 	const entries: MenuAction[] = [
 		{ text: "Show This Change", action: () => onopen(change) },

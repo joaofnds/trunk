@@ -24,8 +24,8 @@ export type MergeSideRow = {
 	readonly regionIdx: number;
 	readonly slot: number;
 	readonly conflictNum: number;
-	readonly ours?: SideLine;
-	readonly theirs?: SideLine;
+	readonly ours?: SideLine | undefined;
+	readonly theirs?: SideLine | undefined;
 	readonly height: number;
 } & (
 	| {

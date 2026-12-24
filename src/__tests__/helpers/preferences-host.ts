@@ -3,11 +3,13 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 
 export class PreferencesHost extends RepositoryReadHost {
 	private readonly releases = new Set<() => void>();
-	private heldPreference?: {
-		command: "prefs_get" | "prefs_set";
-		key: string;
-		pause(): Promise<void>;
-	};
+	private heldPreference:
+		| {
+				command: "prefs_get" | "prefs_set";
+				key: string;
+				pause(): Promise<void>;
+		  }
+		| undefined;
 
 	holdPreference(command: "prefs_get" | "prefs_set", key: string) {
 		const entered = Promise.withResolvers<void>();

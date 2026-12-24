@@ -17,7 +17,9 @@ function surface(withSides = false): {
 	codeKeys({
 		step: (by) => pressed.push(`step ${by}`),
 		open: () => pressed.push("open"),
-		toSide: withSides ? (side) => pressed.push(`side ${side}`) : undefined,
+		...(withSides && {
+			toSide: (side: "old" | "new") => pressed.push(`side ${side}`),
+		}),
 	})(code);
 	return { pressed, code };
 }

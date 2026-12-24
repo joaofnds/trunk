@@ -10,7 +10,7 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "class" | "style"> & {
 	/** `menu` (the default) holds a list of items that run to its sides,
 	 *  `panel` pads what it holds all round and stacks it, and `bar` floats on
 	 *  the content it acts on and lays what it holds in a row. */
-	readonly variant?: PopoverVariant;
+	readonly variant?: PopoverVariant | undefined;
 	readonly children: Snippet;
 };
 

@@ -10,5 +10,5 @@ export interface DiffThreads {
 	/** Kept outside the views, so a thread stays as the reader left it when the
 	 *  diff changes layout. */
 	readonly folds: ThreadFolds;
-	readonly editorFor?: (thread: Thread) => ThreadEditorSession;
+	readonly editorFor: ((thread: Thread) => ThreadEditorSession) | undefined;
 }

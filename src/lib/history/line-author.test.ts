@@ -39,7 +39,9 @@ function creditsOfOneLine(
 	overrides: {
 		credit?: string;
 		source_path_bytes?: readonly number[];
-		before?: { commit: string; path: string; path_bytes?: readonly number[] };
+		before?:
+			| { commit: string; path: string; path_bytes?: readonly number[] }
+			| undefined;
 	} = {},
 ) {
 	return {

@@ -12,7 +12,7 @@ import { FIELD_DISABLED, FIELD_FOCUS, FIELD_FRAME } from "./TextField.svelte";
 
 type Shared = Omit<HTMLTextareaAttributes, "class" | "style" | "value"> & {
 	readonly value?: string;
-	readonly ref?: HTMLTextAreaElement | null;
+	readonly ref?: HTMLTextAreaElement | null | undefined;
 	/** Takes the height of the box its caller sizes, with no resize handle. */
 	readonly fill?: boolean;
 };

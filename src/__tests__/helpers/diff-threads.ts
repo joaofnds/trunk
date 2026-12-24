@@ -8,6 +8,7 @@ export function threadsWith(shown: Partial<DiffThreads>): DiffThreads {
 		all: [],
 		filter: ALL_THREADS,
 		folds: new ThreadFolds(),
+		editorFor: undefined,
 		...shown,
 	};
 }

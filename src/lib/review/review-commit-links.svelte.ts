@@ -27,7 +27,10 @@ export function reviewCommitLinks() {
  *  `fullHash` the commit it names where it shows a shortened hash. */
 export function linkCommitReferences(
 	links: ReviewCommitLinks | undefined,
-	{ source, fullHash }: { readonly source: string; readonly fullHash?: string },
+	{
+		source,
+		fullHash,
+	}: { readonly source: string; readonly fullHash?: string | undefined },
 ): Attachment<HTMLElement> | undefined {
 	if (!links || !mayNameCommit(source)) return;
 
