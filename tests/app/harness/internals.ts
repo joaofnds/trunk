@@ -28,13 +28,13 @@ export interface HostChannel {
 }
 
 interface Callback {
-	handler: (payload: unknown) => void;
-	once: boolean;
+	readonly handler: (payload: unknown) => void;
+	readonly once: boolean;
 }
 
 interface Listener {
-	event: string;
-	callbackId: number;
+	readonly event: string;
+	readonly callbackId: number;
 }
 
 const LISTEN = "plugin:event|listen";
@@ -72,7 +72,7 @@ export class TauriInternals {
 	/** Points every `plugin:` command at the Fake that owns it. Separate from
 	 *  construction because a Fake whose surface is callback-driven needs this
 	 *  object to dispatch through. */
-	route(fakes: TauriFake[]): void {
+	route(fakes: readonly TauriFake[]): void {
 		for (const fake of fakes) this.fakes.set(fake.plugin, fake);
 	}
 

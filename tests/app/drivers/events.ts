@@ -20,7 +20,10 @@ export class EventsDriver {
 	 *  `paths` names what the change touched, relative to the repository root.
 	 *  Omitting it emits the unscoped form every subscriber refreshes for, which
 	 *  is what the write commands in `src-tauri/src/commands/` emit. */
-	async externalChange(path: string, paths: string[] = []): Promise<void> {
+	async externalChange(
+		path: string,
+		paths: readonly string[] = [],
+	): Promise<void> {
 		await this.internals.registrationsSettled();
 		await this.host.worktreeChange(path, paths);
 	}

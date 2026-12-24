@@ -50,7 +50,7 @@ export function aConflict(path: string): FileStatus {
 }
 
 /** What marking `paths` resolved sends of them, each as it was last read. */
-export function resolutionsOf(...paths: string[]) {
+export function resolutionsOf(...paths: readonly string[]) {
 	return paths.map((path) => ({ path, revision: `revision of ${path}` }));
 }
 
@@ -123,7 +123,7 @@ export class StagingHost extends RepositoryReadHost {
 	}
 
 	/** Has the conflict markers still stand in `marked` and in no other file. */
-	findsMarkersIn(...marked: string[]): void {
+	findsMarkersIn(...marked: readonly string[]): void {
 		this.answers("prepare_mark_resolved", ({ filePaths }) => {
 			const paths = filePaths as string[];
 			return {

@@ -19,7 +19,7 @@ export const SIZED_COLUMNS = [
 
 export function hideColumns(
 	host: RepositoryReadHost,
-	...hidden: (keyof ColumnVisibility)[]
+	...hidden: readonly (keyof ColumnVisibility)[]
 ): void {
 	host.preferences.set("column_visibility", {
 		...EVERY_COLUMN_SHOWN,

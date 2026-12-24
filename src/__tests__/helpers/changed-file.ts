@@ -50,12 +50,12 @@ function lineAt(
 	};
 }
 
-export function hunkWith(header: string, lines: DiffLine[]): DiffHunk {
+export function hunkWith(header: string, lines: readonly DiffLine[]): DiffHunk {
 	return { ...hunkOf(header), lines };
 }
 
 /** The diff of the file at `path`, which is `PATH` unless a test compares two. */
-export function changedFile(hunks: DiffHunk[], path = PATH): FileDiff {
+export function changedFile(hunks: readonly DiffHunk[], path = PATH): FileDiff {
 	return {
 		path,
 		old_path: null,
@@ -71,13 +71,13 @@ export function changedFile(hunks: DiffHunk[], path = PATH): FileDiff {
 
 /** A hunk of `lines`, for a test that reads neither its header nor the spans
  *  the header gives. */
-export function hunkOfLines(lines: DiffLine[]): DiffHunk {
+export function hunkOfLines(lines: readonly DiffLine[]): DiffHunk {
 	return hunkWith(`@@ -1,${lines.length} +1,${lines.length} @@`, lines);
 }
 
 /** The diff of a file whose one hunk is `lines`. */
 export function fileOfLines(
-	lines: DiffLine[],
+	lines: readonly DiffLine[],
 	{ path, status = "Modified" }: { path: string; status?: DiffStatus },
 ): FileDiff {
 	return { ...changedFile([hunkOfLines(lines)], path), status };

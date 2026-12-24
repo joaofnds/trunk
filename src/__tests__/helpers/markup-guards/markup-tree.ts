@@ -5,20 +5,16 @@ export type Node = Record<string, unknown>;
 const isNode = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && "type" in value;
 
-export function descendants(
-	tree: unknown,
-	type: string,
-	found: Node[] = [],
-): Node[] {
-	if (Array.isArray(tree)) {
-		for (const child of tree) descendants(child, type, found);
-		return found;
-	}
-	if (!isNode(tree)) return found;
+export function descendants(tree: unknown, type: string): Node[] {
+	if (Array.isArray(tree))
+		return tree.flatMap((child) => descendants(child, type));
+	if (!isNode(tree)) return [];
 
-	if (tree.type === type) found.push(tree);
-	for (const value of Object.values(tree)) descendants(value, type, found);
-	return found;
+	const within = Object.values(tree).flatMap((value) =>
+		descendants(value, type),
+	);
+
+	return tree.type === type ? [tree, ...within] : within;
 }
 
 const ELEMENTS = ["RegularElement", "Component", "SvelteElement"];

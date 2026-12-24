@@ -30,8 +30,8 @@ interface CaseCommit {
 /** The links `link-cases.json` states, as the rows and connections of this app. */
 export const linkCases: {
 	when: string;
-	rows: GraphCommit[];
-	connections: OverlayConnection[];
+	rows: readonly GraphCommit[];
+	connections: readonly OverlayConnection[];
 }[] = (LINK_CASES as LinkCase[]).map(({ when, dirty, commits, links }) => {
 	const loaded = commits.map(commitOf);
 	const rows = dirty ? withWipRow(loaded) : loaded;

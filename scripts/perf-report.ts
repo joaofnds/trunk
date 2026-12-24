@@ -42,7 +42,7 @@ function describe(attrs: PerfSample["attrs"]): string {
 		.join(" ");
 }
 
-function table(rows: string[][]): string {
+function table(rows: readonly (readonly string[])[]): string {
 	const widths = rows[0].map((_, column) =>
 		Math.max(...rows.map((row) => row[column].length)),
 	);

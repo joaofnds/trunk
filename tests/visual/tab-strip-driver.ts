@@ -17,7 +17,7 @@ const ONE_COMMIT: RepoSpec = {
 
 /** The tabs beside the repository's own, and how all of them are grouped. */
 export interface TabStripView extends Omit<RestoredWindow, "prefs"> {
-	groups?: readonly TabGroup[];
+	readonly groups?: readonly TabGroup[];
 }
 
 /** The strip of a small repository with the tabs and groups of `view`. */
@@ -36,12 +36,12 @@ export function tabStrip({
 }
 
 export interface Place {
-	id: string;
+	readonly id: string;
 	/** Whether it is a tab drawn in a group. */
-	inGroup: boolean;
-	left: number;
-	right: number;
-	bottom: number;
+	readonly inGroup: boolean;
+	readonly left: number;
+	readonly right: number;
+	readonly bottom: number;
 }
 
 /** Reads and drives the strip of tabs in the title bar. */
@@ -406,7 +406,7 @@ export class TabStripDriver {
 /** Motion stopped halfway, until it is finished. */
 export class HeldMotion {
 	constructor(
-		private readonly motions: JSHandle<Animation[]>,
+		private readonly motions: JSHandle<readonly Animation[]>,
 		private readonly nextFrame: () => Promise<void>,
 	) {}
 

@@ -33,8 +33,8 @@ const GRAPH_SHAPE: HarnessShape = {
 
 /** The fixture cases a harness builds and the pages it captures on at once. */
 export interface HarnessShape {
-	cases: readonly string[];
-	pages: number;
+	readonly cases: readonly string[];
+	readonly pages: number;
 }
 
 /**

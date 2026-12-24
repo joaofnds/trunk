@@ -1,9 +1,13 @@
 /** A thread as `--json` prints it, with what a scenario reads of it. */
 export interface AgentThread {
-	thread: string;
-	state: string;
-	text: string;
-	anchor?: { file_path: string; start_line: number; end_line: number };
+	readonly thread: string;
+	readonly state: string;
+	readonly text: string;
+	readonly anchor?: {
+		readonly file_path: string;
+		readonly start_line: number;
+		readonly end_line: number;
+	};
 }
 
 /**
@@ -12,7 +16,9 @@ export interface AgentThread {
  * printed.
  */
 export class AgentDriver {
-	constructor(private readonly trunk: (args: string[]) => Promise<string>) {}
+	constructor(
+		private readonly trunk: (args: readonly string[]) => Promise<string>,
+	) {}
 
 	/** The id of each review the agent can read, off the line `list` prints for
 	 *  it: `- <id> <state> "<title>" (<n> threads)`. */

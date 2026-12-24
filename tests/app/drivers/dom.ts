@@ -16,8 +16,8 @@ export function outsideInert(element: Element): boolean {
 }
 
 export interface CommentBadge {
-	count: number;
-	tone: string;
+	readonly count: number;
+	readonly tone: string;
 }
 
 /** The semantic tone a pill is drawn in, or null when it has none. */

@@ -4,7 +4,7 @@ import type { TrunkError } from "../../lib/invoke.js";
 type Args = Record<string, unknown>;
 
 export interface HeldReply {
-	entered: Promise<Args>;
+	readonly entered: Promise<Args>;
 	release(value: unknown): void;
 	reject(error: TrunkError | string): void;
 }

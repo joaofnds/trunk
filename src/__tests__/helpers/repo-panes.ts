@@ -64,7 +64,11 @@ export class RepoPanes {
 	}
 
 	/** Drags a divider through the places in `through`, across the window. */
-	async drag(pane: Pane, from: number, ...through: number[]): Promise<void> {
+	async drag(
+		pane: Pane,
+		from: number,
+		...through: readonly number[]
+	): Promise<void> {
 		await fireEvent.mouseDown(this.divider(pane), { clientX: from });
 		for (const clientX of through)
 			await fireEvent.mouseMove(window, { clientX });

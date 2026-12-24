@@ -4,10 +4,10 @@ import { settled } from "./settle.js";
 
 export interface GraphView {
 	/** Sizes the graph column as a user dragging it would, in CSS pixels. */
-	graphColumnWidth?: number;
+	readonly graphColumnWidth?: number;
 	/** Pans the graph column sideways by this many CSS pixels, as a sideways
 	 *  swipe over it would. */
-	pan?: number;
+	readonly pan?: number;
 }
 
 /** The commit list of the fixture `repository`, opened the way a restored tab is. */

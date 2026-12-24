@@ -22,7 +22,7 @@ function graphPathsRequested(): unknown[] {
 	return host.sent("get_commit_graph").map(({ path }) => path);
 }
 
-function showHistory(commits: GraphCommit[]) {
+function showHistory(commits: readonly GraphCommit[]) {
 	host.seedGraph({
 		commits,
 		max_columns: 1,

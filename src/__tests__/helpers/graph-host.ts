@@ -22,7 +22,7 @@ export class GraphHost extends RepositoryReadHost {
 	}
 
 	/** Has the graph read `commits`, newest first, and read them again on a refresh. */
-	seedCommits(commits: GraphCommit[]): void {
+	seedCommits(commits: readonly GraphCommit[]): void {
 		this.seedResponse("get_commit_graph", graphOf(commits));
 		this.seedResponse(
 			"refresh_commit_graph",

@@ -38,7 +38,7 @@ export class StartupHarness {
 		);
 	}
 
-	constructor(tabs: TabInfo[], activeId: string) {
+	constructor(tabs: readonly TabInfo[], activeId: string) {
 		this.host.install();
 		installDomPolyfills();
 		this.host.preferences.set("open_tabs", tabs);

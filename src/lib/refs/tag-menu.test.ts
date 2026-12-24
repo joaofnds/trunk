@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { tagMenuEntriesOf } from "./tag-menu.js";
 
-function texts(groups: { text: string }[][]): string[][] {
+function texts(groups: readonly (readonly { text: string }[])[]): string[][] {
 	return groups.map((group) => group.map((entry) => entry.text));
 }
 

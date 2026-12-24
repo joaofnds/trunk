@@ -50,7 +50,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 	});
 
 	/** Answers the rendered read of the document with `rows`. */
-	function renderedRows(...rows: MarkdownRow[]) {
+	function renderedRows(...rows: readonly MarkdownRow[]) {
 		host.seedResponse("render_markdown_diff", {
 			rows,
 			whitespaceOnly: false,
@@ -203,7 +203,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 
 	async function openRendered(
 		layoutMode: "inline" | "split",
-		rows: MarkdownRow[],
+		rows: readonly MarkdownRow[],
 		block: string,
 		geometry = { contentHeight: renderedContentHeight, viewportHeight: 100 },
 	) {

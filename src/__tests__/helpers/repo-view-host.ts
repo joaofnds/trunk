@@ -55,7 +55,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			reviewActive?: boolean;
 			contentMode?: ContentMode;
 			repoPath?: string;
-			commits?: GraphCommit[];
+			commits?: readonly GraphCommit[];
 		} = {},
 	) {
 		const rightPaneChanges: boolean[] = [];
@@ -139,7 +139,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 	}
 
-	seedCommitDetails(...oids: string[]): void {
+	seedCommitDetails(...oids: readonly string[]): void {
 		for (const oid of oids) {
 			this.holdNextReply(
 				"get_commit_detail",
@@ -148,7 +148,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		}
 	}
 
-	seedComparison(files: FileDiff[] = []): void {
+	seedComparison(files: readonly FileDiff[] = []): void {
 		this.seedResponse("list_compare_files", files);
 		this.seedResponse("compare_stat", {
 			files_changed: 0,
@@ -166,7 +166,7 @@ export class RepoViewHost extends RepositoryReadHost {
 	async compareCommit(
 		baseOid: string,
 		targetOid: string,
-		files: FileDiff[] = [],
+		files: readonly FileDiff[] = [],
 	): Promise<void> {
 		this.seedComparison(files);
 		this.seedCommitDetails(baseOid, targetOid);

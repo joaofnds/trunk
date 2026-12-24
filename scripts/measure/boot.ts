@@ -32,9 +32,9 @@ const DRAIN_INTERVAL = 100;
 type EventHandler = (event: string, payload: unknown) => void;
 
 interface InvokeReply {
-	ok: boolean;
-	value?: unknown;
-	error?: string;
+	readonly ok: boolean;
+	readonly value?: unknown;
+	readonly error?: string;
 }
 
 /** The two methods `TauriInternals` uses, over HTTP instead of stdio. */

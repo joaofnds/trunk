@@ -41,7 +41,7 @@ export function seedRepositories(work: string, fixture: string): Repositories {
 	return { repo, worktree, other };
 }
 
-export function git(cwd: string, ...args: string[]): string {
+export function git(cwd: string, ...args: readonly string[]): string {
 	return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 }
 

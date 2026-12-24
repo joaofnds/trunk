@@ -1,9 +1,9 @@
 import type { PerfSink } from "../../lib/perf.js";
 
 export class FakePerfSink implements PerfSink {
-	readonly batches: string[][] = [];
+	readonly batches: (readonly string[])[] = [];
 
-	async write(lines: string[]): Promise<void> {
+	async write(lines: readonly string[]): Promise<void> {
 		this.batches.push(lines);
 	}
 

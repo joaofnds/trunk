@@ -90,7 +90,7 @@ export async function scrollRowsTo(top: number): Promise<void> {
 /** The given lines of the shown file's hunk selected, with the selection's
  *  actions on the last of them. */
 export function selecting(
-	lines: number[],
+	lines: readonly number[],
 	actions: Partial<NonNullable<HunkLayoutProps["selectionActions"]>> = {},
 ): Pick<HunkLayoutProps, "selection" | "selectionActions"> {
 	return {

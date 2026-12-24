@@ -23,7 +23,7 @@ export const ONE_COMMIT: RepoSpec = {
 
 /** Restores saved tabs named for their ids, and the groups saved with them. */
 export async function restore(
-	names: string[],
+	names: readonly string[],
 	groups: readonly TabGroup[] = [],
 	active = names[0],
 ) {

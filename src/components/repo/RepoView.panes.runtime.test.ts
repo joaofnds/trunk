@@ -119,7 +119,7 @@ describe("RepoView side panes", () => {
 			},
 		);
 
-		it.each<{ pane: Pane; key: string; reopened: string[] }>([
+		it.each<{ pane: Pane; key: string; reopened: readonly string[] }>([
 			{
 				pane: "sidebar",
 				key: "ArrowRight",
@@ -198,7 +198,7 @@ describe("RepoView side panes", () => {
 			expect(panes.changes).toEqual([widest]);
 		});
 
-		it.each<{ pane: Pane; to: number; collapsed: string[] }>([
+		it.each<{ pane: Pane; to: number; collapsed: readonly string[] }>([
 			{
 				pane: "sidebar",
 				to: 879,
@@ -220,7 +220,7 @@ describe("RepoView side panes", () => {
 			},
 		);
 
-		it.each<{ pane: Pane; through: number[]; kept: string }>([
+		it.each<{ pane: Pane; through: readonly number[]; kept: string }>([
 			{ pane: "sidebar", through: [882, 800], kept: "left width 200" },
 			{ pane: "detail pane", through: [1098, 1300], kept: "right width 300" },
 		])(
@@ -245,7 +245,7 @@ describe("RepoView side panes", () => {
 			expect(panes.changes.at(-1)).toBe("right width 300");
 		});
 
-		it.each<{ pane: Pane; to: number; reopened: string[] }>([
+		it.each<{ pane: Pane; to: number; reopened: readonly string[] }>([
 			{
 				pane: "sidebar",
 				to: 1080,

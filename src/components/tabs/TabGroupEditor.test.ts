@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { LaneColor } from "../../lib/lane-color.js";
-import type { TabStep } from "../../lib/tabs/tab-moves.js";
+import { TabGroupEdits } from "../../__tests__/helpers/tab-group-edits.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
 
@@ -13,24 +12,8 @@ const work: TabGroup = {
 	members: ["atlas"],
 };
 
-interface Edits {
-	names: string[];
-	colors: LaneColor[];
-	moves: TabStep[];
-	ungrouped: number;
-	groupsClosed: number;
-	closed: number;
-}
-
 function renderEditor(group: TabGroup = work) {
-	const edits: Edits = {
-		names: [],
-		colors: [],
-		moves: [],
-		ungrouped: 0,
-		groupsClosed: 0,
-		closed: 0,
-	};
+	const edits = new TabGroupEdits();
 	const outside = document.createElement("button");
 	document.body.append(outside);
 	onTestFinished(() => outside.remove());

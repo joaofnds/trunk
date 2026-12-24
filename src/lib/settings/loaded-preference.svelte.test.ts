@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LoadedPreference } from "./loaded-preference.svelte.js";
 
 /** Reads that each answer in turn, the way repeated reads of a store would. */
-function reads<T>(...answers: (T | Error)[]) {
+function reads<T>(...answers: readonly (T | Error)[]) {
 	let count = 0;
 	return {
 		read: (): Promise<T> => {

@@ -40,7 +40,7 @@ const OPPOSITE: Record<string, string> = {
  *  one edge, as a comment's range frames its lines. */
 function framed(
 	bar: RegExpMatchArray,
-	bars: RegExpMatchArray[],
+	bars: readonly RegExpMatchArray[],
 	text: string,
 ): boolean {
 	const listed = (from: RegExpMatchArray, to: RegExpMatchArray) =>

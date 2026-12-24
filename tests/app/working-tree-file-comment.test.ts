@@ -9,8 +9,8 @@ import {
 } from "./histories/uncommitted-line.js";
 
 interface View {
-	view: string;
-	show: (app: AppDriver) => Promise<void>;
+	readonly view: string;
+	readonly show: (app: AppDriver) => Promise<void>;
 }
 
 const VIEWS: View[] = [

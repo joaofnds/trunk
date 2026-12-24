@@ -15,12 +15,12 @@ export const RESTORED_TAB_ID = "visual";
 
 /** What a window restores beside the repository it opens. */
 export interface RestoredWindow {
-	prefs?: Readonly<Record<string, unknown>>;
+	readonly prefs?: Readonly<Record<string, unknown>>;
 	/** Tabs on copies of the repository under the host's home. Each copy's
 	 *  relative path is also its tab id. */
-	copies?: readonly string[];
+	readonly copies?: readonly string[];
 	/** The ids of blank tabs, after the copies. */
-	blanks?: readonly string[];
+	readonly blanks?: readonly string[];
 }
 
 /**

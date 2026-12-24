@@ -38,8 +38,8 @@ const SPAN: ShownLines = {
 function creditsOfOneLine(
 	overrides: {
 		credit?: string;
-		source_path_bytes?: number[];
-		before?: { commit: string; path: string; path_bytes?: number[] };
+		source_path_bytes?: readonly number[];
+		before?: { commit: string; path: string; path_bytes?: readonly number[] };
 	} = {},
 ) {
 	return {

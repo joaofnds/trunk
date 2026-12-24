@@ -66,11 +66,11 @@ async function graphPill(name: string): Promise<Element> {
 	return pills[0] as Element;
 }
 
-async function remoteEntriesOn(target: Element, labels: string[]) {
+async function remoteEntriesOn(target: Element, labels: readonly string[]) {
 	await fireEvent.contextMenu(target);
 	await waitFor(() =>
 		expect(host.contextMenu.items().map(({ label }) => label)).toEqual(
-			expect.arrayContaining(labels),
+			expect.arrayContaining([...labels]),
 		),
 	);
 	return host.contextMenu.items().filter(({ label }) => labels.includes(label));

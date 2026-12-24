@@ -3,7 +3,7 @@ import type { AST } from "svelte/compiler";
 type Expression = AST.ExpressionTag["expression"];
 type ExpressionOf<T extends Expression["type"]> = Extract<
 	Expression,
-	{ type: T }
+	{ readonly type: T }
 >;
 type Statement = AST.Script["content"]["body"][number];
 /** The component's own `const` bindings, so a class string a primitive keeps
@@ -19,7 +19,7 @@ const PATTERNS = new Set([
 const isExpression = (node: { type: string }): node is Expression =>
 	!PATTERNS.has(node.type);
 
-export function scope(...scripts: (AST.Script | null)[]): Scope {
+export function scope(...scripts: readonly (AST.Script | null)[]): Scope {
 	const bindings: Scope = new Map();
 	const statements: Statement[] = scripts.flatMap(
 		(script) => script?.content.body ?? [],
@@ -80,7 +80,7 @@ export function literals(node: Expression, bindings: Scope): string[] | null {
 	}
 }
 
-type TextsOf = (node: Expression) => string[];
+type TextsOf = (node: Expression) => readonly string[];
 
 function templateTexts(
 	{ quasis, expressions }: ExpressionOf<"TemplateLiteral">,
@@ -120,7 +120,10 @@ function heldTexts(
 	);
 }
 
-function product(prefixes: string[], options: string[]): string[] {
+function product(
+	prefixes: readonly string[],
+	options: readonly string[],
+): string[] {
 	const combined = prefixes.flatMap((p) => options.map((o) => p + o));
 	if (combined.length > 512)
 		throw new Error("class expression too wide to enumerate");

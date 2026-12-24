@@ -2,6 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parse } from "svelte/compiler";
 import { describe, expect, it } from "vitest";
+import {
+	descendants,
+	type Node,
+} from "./__tests__/helpers/markup-guards/markup-tree.js";
 
 const root = resolve(process.cwd(), "src");
 
@@ -17,33 +21,14 @@ function components(dir: string): string[] {
 	});
 }
 
-interface Node {
-	type: string;
-	[key: string]: unknown;
-}
-const isNode = (value: unknown): value is Node =>
-	typeof value === "object" && value !== null && "type" in value;
-
-function nodes(tree: unknown, type: string, found: Node[] = []): Node[] {
-	if (Array.isArray(tree)) {
-		for (const child of tree) nodes(child, type, found);
-		return found;
-	}
-	if (!isNode(tree)) return found;
-
-	if (tree.type === type) found.push(tree);
-	for (const value of Object.values(tree)) nodes(value, type, found);
-	return found;
-}
-
 /** Whether `name` is among the identifiers `pattern` binds. */
 function binds(pattern: unknown, name: string): boolean {
-	return nodes(pattern, "Identifier").some((id) => id.name === name);
+	return descendants(pattern, "Identifier").some((id) => id.name === name);
 }
 
 /** Whether `script` imports `markup` from MARKUP_MODULE under that same name. */
 function importsMarkup(file: string, script: unknown): boolean {
-	return nodes(script, "ImportDeclaration").some((declaration) => {
+	return descendants(script, "ImportDeclaration").some((declaration) => {
 		const source = String((declaration.source as Node).value);
 		const path = resolve(dirname(file), source);
 		const specifiers = declaration.specifiers as Node[];
@@ -63,14 +48,14 @@ function importsMarkup(file: string, script: unknown): boolean {
 /** Whether the template gives the name `markup` another meaning: an each
  *  block's item or index, a snippet's parameter, or a `{@const}`. */
 function rebindsMarkup(fragment: unknown): boolean {
-	const eachBindings = nodes(fragment, "EachBlock").flatMap((each) => [
+	const eachBindings = descendants(fragment, "EachBlock").flatMap((each) => [
 		each.context,
 		each.index,
 	]);
-	const snippetParameters = nodes(fragment, "SnippetBlock").map(
+	const snippetParameters = descendants(fragment, "SnippetBlock").map(
 		(snippet) => snippet.parameters,
 	);
-	const constants = nodes(fragment, "ConstTag").map(
+	const constants = descendants(fragment, "ConstTag").map(
 		(tag) => (tag.declaration as Node).declarations,
 	);
 
@@ -107,7 +92,7 @@ function bareHtmlTags(file: string, source: string): string[] {
 		importsMarkup(file, [tree.instance, tree.module]) &&
 		!rebindsMarkup(tree.fragment);
 
-	return nodes(tree.fragment, "HtmlTag")
+	return descendants(tree.fragment, "HtmlTag")
 		.filter((tag) => !(sanctioned && injectsMarkup(tag)))
 		.map((tag) => {
 			const line = source.slice(0, Number(tag.start)).split("\n").length;
@@ -125,8 +110,8 @@ function markupSinks(file: string, source: string): string[] {
 	const tree = parse(source, { modern: true });
 
 	return [
-		...nodes(tree.fragment, "BindDirective"),
-		...nodes(tree.fragment, "Attribute"),
+		...descendants(tree.fragment, "BindDirective"),
+		...descendants(tree.fragment, "Attribute"),
 	]
 		.filter((node) => MARKUP_SINKS.has(String(node.name)))
 		.map((node) => {

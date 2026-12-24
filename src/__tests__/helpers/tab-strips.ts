@@ -11,7 +11,7 @@ export interface Tab {
 	readonly id: string;
 }
 
-export function stripOf(...ids: string[]): TabStrip<Tab> {
+export function stripOf(...ids: readonly string[]): TabStrip<Tab> {
 	return { tabs: ids.map((id) => ({ id })), groups: [], closed: [] };
 }
 

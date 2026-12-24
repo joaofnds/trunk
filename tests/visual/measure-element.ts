@@ -1,8 +1,8 @@
 import type { Locator } from "playwright";
 
 export interface Point {
-	x: number;
-	y: number;
+	readonly x: number;
+	readonly y: number;
 }
 
 /** Where `item` starts and ends, in CSS pixels. */

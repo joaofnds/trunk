@@ -46,7 +46,7 @@ function measureByFont(text: string, font: TextFont): number {
 }
 
 /** The labels the pills show when the ref column is `width` wide. */
-function pillLabels(commits: GraphCommit[], width: number): string[] {
+function pillLabels(commits: readonly GraphCommit[], width: number): string[] {
 	const nodes = commits.map((commit, y) => ({
 		oid: commit.oid,
 		x: 0,

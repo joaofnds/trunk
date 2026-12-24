@@ -26,7 +26,7 @@ const UNAVAILABLE: TrunkError = {
 	message: "stats unavailable",
 };
 
-function statsOf(commits: GraphCommit[]) {
+function statsOf(commits: readonly GraphCommit[]) {
 	return Object.fromEntries(
 		commits.map(({ oid }) => [
 			oid,

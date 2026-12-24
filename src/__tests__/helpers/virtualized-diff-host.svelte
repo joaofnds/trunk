@@ -19,9 +19,9 @@ import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 
 interface Props {
 	layout: "inline" | "split";
-	fileDiffs: FileDiff[];
+	fileDiffs: readonly FileDiff[];
 	wordWrap: boolean;
-	comments?: Thread[];
+	comments?: readonly Thread[];
 	list?: DiffListHandle | null;
 	numberColumns?: 1 | 2;
 	blameColumn?: boolean;

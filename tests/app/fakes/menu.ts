@@ -33,7 +33,6 @@ interface MenuItem {
 	readonly checked: boolean | undefined;
 	readonly channel: number | null;
 	readonly submenu: readonly MenuItem[];
-	fired: number;
 }
 
 /** An entry of a menu as it crosses to the plugin. */
@@ -55,6 +54,7 @@ interface WireEntry {
 export class FakeMenu implements TauriFake {
 	readonly plugin = "menu";
 	private readonly resources = new Map<number, OpenMenu>();
+	private readonly sent = new Map<number, number>();
 	private nextRid = 1;
 	private popups = 0;
 	private showing = NO_MENU;
@@ -135,10 +135,15 @@ export class FakeMenu implements TauriFake {
 		}
 
 		this.showing = NO_MENU;
-		this.callbacks.runCallback(item.channel, {
-			index: item.fired++,
-			message: item.id,
-		});
+		this.send(item.channel, item.id);
+	}
+
+	/** The plugin numbers what it sends down each channel from zero, and the
+	 *  channel holds back anything that arrives out of order. */
+	private send(channel: number, message: string): void {
+		const index = this.sent.get(channel) ?? 0;
+		this.sent.set(channel, index + 1);
+		this.callbacks.runCallback(channel, { index, message });
 	}
 
 	/** Closes the menu on screen without choosing, as a click outside it does. */
@@ -148,6 +153,7 @@ export class FakeMenu implements TauriFake {
 
 	reset(): void {
 		this.resources.clear();
+		this.sent.clear();
 		this.nextRid = 1;
 		this.popups = 0;
 		this.showing = NO_MENU;
@@ -167,7 +173,7 @@ export class FakeMenu implements TauriFake {
 	}
 
 	private create(wire: Record<string, unknown>): [number, string] {
-		const options = (wire.options ?? {}) as { items?: WireEntry[] };
+		const options = (wire.options ?? {}) as { items?: readonly WireEntry[] };
 		const rid = this.nextRid++;
 		const entries = options.items ?? [];
 		this.resources.set(rid, {
@@ -210,7 +216,6 @@ function menuItems(entries: readonly WireEntry[], menu: string): MenuItem[] {
 			checked: entry.checked,
 			channel: channelId(entry.handler),
 			submenu: menuItems(entry.items ?? [], `${menu}-item-${index}`),
-			fired: 0,
 		}));
 }
 

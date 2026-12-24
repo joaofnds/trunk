@@ -7,20 +7,20 @@ const BAND = 'section[aria-label^="Connection to "]';
 /** What the band over the shown repository says: its sentence, the lines under
  *  it, and the buttons it offers. */
 export interface Band {
-	says: string;
-	lines: string[];
-	offers: string[];
+	readonly says: string;
+	readonly lines: readonly string[];
+	readonly offers: readonly string[];
 }
 
 /** What the band over the shown repository says of the machine it is on, while
  *  that machine cannot be reached. */
 export interface NotConnected {
-	says: string;
+	readonly says: string;
 	/** Why the last try at connecting failed, when one was made. */
-	reason: string | null;
+	readonly reason: string | null;
 	/** What Trunk does next. */
-	next: string | null;
-	offers: string[];
+	readonly next: string | null;
+	readonly offers: readonly string[];
 }
 
 /** The band over the shown repository, which speaks of the machine it is on. */

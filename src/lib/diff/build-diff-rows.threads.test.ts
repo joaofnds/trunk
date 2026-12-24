@@ -368,7 +368,7 @@ describe("a thread on a line no hunk shows", () => {
 
 	describe.each(LAYOUTS)("drawn $name", ({ build, code }) => {
 		const drawn = (
-			comments: Thread[],
+			comments: readonly Thread[],
 			reviewFilter: BuildOptions["reviewFilter"] = OPEN_ONLY,
 		) =>
 			build([apart], rowOptions({ content: "hunk", comments, reviewFilter }));

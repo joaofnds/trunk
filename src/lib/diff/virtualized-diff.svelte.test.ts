@@ -51,14 +51,14 @@ function anchoredThread(): Thread {
 }
 
 interface HostProps {
-	layout: "inline" | "split";
-	fileDiffs: FileDiff[];
-	wordWrap: boolean;
-	comments?: Thread[];
-	list?: DiffListHandle | null;
-	numberColumns?: 1 | 2;
-	blameColumn?: boolean;
-	onready: (vd: VirtualizedDiff) => void;
+	readonly layout: "inline" | "split";
+	readonly fileDiffs: readonly FileDiff[];
+	readonly wordWrap: boolean;
+	readonly comments?: readonly Thread[];
+	readonly list?: DiffListHandle | null;
+	readonly numberColumns?: 1 | 2;
+	readonly blameColumn?: boolean;
+	readonly onready: (vd: VirtualizedDiff) => void;
 }
 
 function mount(overrides: Partial<HostProps> = {}) {

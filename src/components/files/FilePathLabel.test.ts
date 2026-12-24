@@ -5,7 +5,7 @@ import FilePathLabel from "./FilePathLabel.svelte";
 
 function renderFullPath(props: {
 	path: string;
-	match?: { path: number[]; oldPath: number[] };
+	match?: { path: readonly number[]; oldPath: readonly number[] };
 }) {
 	return render(FilePathLabel, {
 		context: new Map([[FILE_LABEL_STYLE, { current: "full-path" }]]),

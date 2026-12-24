@@ -87,7 +87,11 @@ describe(StagingPanel, () => {
 			expect(errorsShown()).toEqual([refusal]);
 		});
 
-		it.each<{ running: string; others: string[]; command: CommandName }>([
+		it.each<{
+			running: string;
+			others: readonly string[];
+			command: CommandName;
+		}>([
 			{
 				running: "Continue Rebase",
 				others: ["Skip", "Abort"],

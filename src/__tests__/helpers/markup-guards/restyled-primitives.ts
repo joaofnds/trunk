@@ -96,7 +96,7 @@ export function restyledPrimitives(source: string): string[] {
 export function unlayeredRestyles(css: string): string[] {
 	const found: string[] = [];
 	const visit = (
-		nodes: (AST.CSS.Rule | AST.CSS.Atrule | AST.CSS.Declaration)[],
+		nodes: readonly (AST.CSS.Rule | AST.CSS.Atrule | AST.CSS.Declaration)[],
 	) => {
 		for (const node of nodes) {
 			if (node.type === "Rule") {

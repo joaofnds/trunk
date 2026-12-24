@@ -43,7 +43,7 @@ async function openUnder(threadFilter: ThreadFilter): Promise<void> {
 }
 
 /** Each of `buttons`, and whether it is pressed. */
-function pressed(buttons: HTMLElement[]): [string, boolean][] {
+function pressed(buttons: readonly HTMLElement[]): [string, boolean][] {
 	return buttons.map((button) => [
 		button.getAttribute("aria-label") ?? "",
 		button.getAttribute("aria-pressed") === "true",

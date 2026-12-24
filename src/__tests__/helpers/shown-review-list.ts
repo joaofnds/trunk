@@ -17,7 +17,7 @@ export class ShownReviewList {
 	}
 
 	/** Shows `reviews`, the first of them active. */
-	static async of(...reviews: Review[]): Promise<ShownReviewList> {
+	static async of(...reviews: readonly Review[]): Promise<ShownReviewList> {
 		const list = new ShownReviewList();
 		list.#hold(reviews);
 		const reviewComments = openReviewComments();

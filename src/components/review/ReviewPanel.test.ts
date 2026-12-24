@@ -25,7 +25,7 @@ function commit(shortOid: string): HTMLElement {
 	return screen.getByRole("listitem", { name: `Commit ${shortOid}` });
 }
 
-function namesOf(elements: HTMLElement[]): (string | null)[] {
+function namesOf(elements: readonly HTMLElement[]): (string | null)[] {
 	return elements.map((element) => element.getAttribute("aria-label"));
 }
 

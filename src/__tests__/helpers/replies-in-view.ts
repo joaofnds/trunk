@@ -24,12 +24,12 @@ export function answerOn(threadId: ThreadId): HTMLElement {
 	return replyReading(`answer on ${threadId}`);
 }
 
-export async function scrollIntoView(...elements: HTMLElement[]) {
+export async function scrollIntoView(...elements: readonly HTMLElement[]) {
 	for (const element of elements) FakeIntersectionObserver.enter(element);
 	await repliesShown();
 }
 
-export async function scrollOutOfView(...elements: HTMLElement[]) {
+export async function scrollOutOfView(...elements: readonly HTMLElement[]) {
 	for (const element of elements) FakeIntersectionObserver.leave(element);
 	await repliesShown();
 }
@@ -42,7 +42,10 @@ export async function scrollToTheEdge(element: HTMLElement) {
 
 /** Scrolls until each of `elements` reaches from the panel's top edge down to
  *  `bottom` pixels below it. */
-export async function scrollDownTo(bottom: number, ...elements: HTMLElement[]) {
+export async function scrollDownTo(
+	bottom: number,
+	...elements: readonly HTMLElement[]
+) {
 	for (const element of elements)
 		FakeIntersectionObserver.span(element, { top: 0, bottom });
 	await repliesShown();

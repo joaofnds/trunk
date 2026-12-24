@@ -1,9 +1,9 @@
 /** Reads the cards and the range edges of the comments drawn in a diff. */
 
 interface DrawnLine {
-	number: number;
-	bottom: number;
-	edge: HTMLElement | null | undefined;
+	readonly number: number;
+	readonly bottom: number;
+	readonly edge: HTMLElement | null | undefined;
 }
 
 /** Each comment card in `viewport`, from top to bottom: the line it sits under,

@@ -2,7 +2,9 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import InputDialog from "../../components/InputDialog.svelte";
 
-type Answer = "cancelled" | { readonly submitted: Record<string, string> };
+type Answer =
+	| "cancelled"
+	| { readonly submitted: Readonly<Record<string, string>> };
 
 /** A dialog that asks for a branch's name, and what it was answered. */
 export function showInputDialog(

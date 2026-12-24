@@ -10,7 +10,7 @@ import { pairLines } from "./line-pairs.js";
 
 /** The content each row seats on its old and new side, null where a side is
  *  empty. */
-function seats(lines: DiffLine[]): [string | null, string | null][] {
+function seats(lines: readonly DiffLine[]): [string | null, string | null][] {
 	return pairLines(lines).map(({ left, right }) => [
 		left?.line.content ?? null,
 		right?.line.content ?? null,

@@ -31,7 +31,7 @@ export class RestoredApp extends StartupHarness {
 		return new RestoredApp([TAB_A, TAB_B]);
 	}
 
-	private constructor(tabs: TabInfo[]) {
+	private constructor(tabs: readonly TabInfo[]) {
 		super(tabs, tabs[0].id);
 		setPageFonts({});
 		onTestFinished(() => {

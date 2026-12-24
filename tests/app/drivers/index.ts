@@ -47,14 +47,14 @@ const FAILED_OPEN = '[role="alert"]';
 const OPENING = '[data-testid="welcome-screen"] [role="status"]';
 
 export interface Fakes {
-	scheduler: FakeScheduler;
-	window: FakeWindow;
-	webview: FakeWebview;
-	path: FakePath;
-	menu: FakeMenu;
-	dialog: FakeDialog;
-	clipboard: FakeClipboard;
-	opener: FakeOpener;
+	readonly scheduler: FakeScheduler;
+	readonly window: FakeWindow;
+	readonly webview: FakeWebview;
+	readonly path: FakePath;
+	readonly menu: FakeMenu;
+	readonly dialog: FakeDialog;
+	readonly clipboard: FakeClipboard;
+	readonly opener: FakeOpener;
 }
 
 /** A command call the test holds and can wait for. */
@@ -224,7 +224,9 @@ export class AppDriver implements AppClock {
 	 * the type they are served as. Throws when nothing is served there, which
 	 * the webview draws as a broken image.
 	 */
-	async imageAt(src: string): Promise<{ mime?: string; bytes: number[] }> {
+	async imageAt(
+		src: string,
+	): Promise<{ mime?: string; bytes: readonly number[] }> {
 		const served = await this.imageAtRaw(src);
 		if (served.status !== 200)
 			throw new Error(`no image at ${src}: status ${served.status}`);

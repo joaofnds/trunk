@@ -7,8 +7,8 @@ afterEach(() => {
 });
 
 interface Pointed {
-	row: number;
-	side: string;
+	readonly row: number;
+	readonly side: string;
 }
 
 const SPLIT_ROW = `<div><span id="before" data-code-line="old" data-row="2">a</span><span id="after" data-code-line="new" data-row="2">b</span></div>`;

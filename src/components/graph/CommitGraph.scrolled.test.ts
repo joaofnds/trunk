@@ -28,7 +28,7 @@ describe("the commit graph scrolled", () => {
 	async function scrolledToRow(
 		row: number,
 		{ stashRows = [], rowHeight = ROW_HEIGHT } = {} as {
-			stashRows?: number[];
+			stashRows?: readonly number[];
 			rowHeight?: number;
 		},
 	) {

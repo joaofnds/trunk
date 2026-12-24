@@ -10,8 +10,8 @@ const FORCE_PUSH = "Force Push";
 
 /** What the push recovery prompt is telling the user, and what it offers. */
 export interface Recovery {
-	text: string;
-	actions: string[];
+	readonly text: string;
+	readonly actions: readonly string[];
 }
 
 /**

@@ -236,7 +236,7 @@ export class StagingDriver {
 
 	/** Presses the gutter of the row reading `first` and, the button held, moves
 	 *  the pointer over each of `rest` in turn. The button is never released. */
-	async dragLines(first: string, ...rest: string[]): Promise<void> {
+	async dragLines(first: string, ...rest: readonly string[]): Promise<void> {
 		const from = await waitFor(`the grip on ${first}`, () => grip(first));
 
 		from.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));

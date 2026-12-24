@@ -32,7 +32,7 @@ export class OtherMachines {
 
 	/** Has the Trunk on the other machines list `paths` as its recent
 	 *  repositories, as the preferences it keeps there say. */
-	listRecent(paths: string[]): void {
+	listRecent(paths: readonly string[]): void {
 		const store = String(otherMachineEnvironment(this.home).TRUNK_DATA_DIR);
 		mkdirSync(store, { recursive: true });
 		writeFileSync(
@@ -63,7 +63,7 @@ export class OtherMachines {
 	 * `directory` there, under that machine's home, so it reads and writes the
 	 * review store a server the host starts there uses.
 	 */
-	cli(args: string[], directory: string): Promise<string> {
+	cli(args: readonly string[], directory: string): Promise<string> {
 		return this.cliRuns.start(args, {
 			env: otherMachineEnvironment(this.home),
 			cwd: directory,

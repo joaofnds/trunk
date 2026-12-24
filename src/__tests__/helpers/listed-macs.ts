@@ -3,12 +3,14 @@ import type { RepositoryReadHost } from "./repository-read-host.js";
 const online = (name: string) => ({ name, online: true, last_seen: null });
 
 /** A tailnet with the user's Macs `names` on it. */
-export function macsListed(...names: string[]) {
+export function macsListed(...names: readonly string[]) {
 	return { kind: "listed", https: true, macs: names.map(online) };
 }
 
 /** What a Mac that shares answers with its recent `repositories`. */
-export function sharing(...repositories: { name: string; path: string }[]) {
+export function sharing(
+	...repositories: readonly { name: string; path: string }[]
+) {
 	return { kind: "sharing", repositories, dropped: 0 };
 }
 

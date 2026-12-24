@@ -25,30 +25,30 @@ import { describeWindow } from "./window-text.js";
 export type { RepoSpec, SpecStep } from "./host-client.js";
 
 export interface SetupOptions {
-	repo?: RepoSpec;
+	readonly repo?: RepoSpec;
 	/** Routine workflows disable automatic checks; scheduling scenarios opt in. */
-	fetchIntervalMs?: number;
+	readonly fetchIntervalMs?: number;
 	/** The scroll viewport's height, for a test that needs a list shorter than
 	 *  its own content so it scrolls and culls. Defaults to a viewport tall
 	 *  enough that nothing does. */
-	viewportHeight?: number;
+	readonly viewportHeight?: number;
 	/** Whether the application reaches other machines, as `HostOptions` says. */
-	otherMachines?: boolean;
+	readonly otherMachines?: boolean;
 	/** Who the other machines say a connection comes from, as `HostOptions`
 	 *  says. */
-	reachedAs?: ReachedAs;
+	readonly reachedAs?: ReachedAs;
 	/** The accounts a person signs in to on this machine, as `HostOptions`
 	 *  says. */
-	accounts?: readonly string[];
+	readonly accounts?: readonly string[];
 }
 
 interface Running {
-	internals: TauriInternals;
-	root: HTMLElement;
-	app: Record<string, unknown>;
-	scheduler: FakeScheduler;
+	readonly internals: TauriInternals;
+	readonly root: HTMLElement;
+	readonly app: Readonly<Record<string, unknown>>;
+	readonly scheduler: FakeScheduler;
 	/** Undoes, newest first, everything setup did. */
-	undo: AsyncDisposableStack;
+	readonly undo: AsyncDisposableStack;
 }
 
 let running: Running | null = null;
@@ -155,12 +155,12 @@ export async function remount(): Promise<void> {
 
 	await unmount(running.app);
 	setPageFonts({});
-	running.app = mountApp(running.root, running.scheduler);
+	running = { ...running, app: mountApp(running.root, running.scheduler) };
 }
 
 /** What `afterEach` hands its hook, as far as teardown reads it. */
 interface FinishedTest {
-	task: { result?: { state?: string } };
+	readonly task: { readonly result?: { readonly state?: string } };
 }
 
 /** Unmounts the application, ends the CLI runs still going, reaps the host

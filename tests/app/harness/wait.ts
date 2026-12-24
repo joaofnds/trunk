@@ -21,9 +21,19 @@ type WaitDriver = (elapsedMs: number) => void;
 let describeHost: TimeoutDescriber | null = null;
 let driveApplication: WaitDriver | null = null;
 
-interface Wait {
-	readonly description: string;
-	abandoned: boolean;
+class Wait {
+	#abandoned = false;
+
+	constructor(readonly description: string) {}
+
+	abandon(): void {
+		this.#abandoned = true;
+	}
+
+	throwIfAbandoned(): void {
+		if (this.#abandoned)
+			throw new Error(`the test ended while waiting for ${this.description}`);
+	}
 }
 
 const going = new Set<Wait>();
@@ -46,7 +56,7 @@ export function driveWaitsWith(source: WaitDriver | null): void {
  */
 export function abandonWaits(): string[] {
 	const left = [...going];
-	for (const wait of left) wait.abandoned = true;
+	for (const wait of left) wait.abandon();
 	going.clear();
 
 	return left.map((wait) => wait.description);
@@ -73,7 +83,7 @@ export async function waitFor<T>(
 	condition: () => T | null,
 	timeoutMs: number = TIMEOUT_MS,
 ): Promise<T> {
-	const wait: Wait = { description, abandoned: false };
+	const wait = new Wait(description);
 	going.add(wait);
 	try {
 		return await poll(wait, condition, Date.now() + timeoutMs);
@@ -88,8 +98,7 @@ async function poll<T>(
 	deadline: number,
 ): Promise<T> {
 	while (true) {
-		if (wait.abandoned)
-			throw new Error(`the test ended while waiting for ${wait.description}`);
+		wait.throwIfAbandoned();
 
 		const value = condition();
 		if (value !== null) return value;

@@ -11,11 +11,11 @@ import type { DiffRow } from "../command-replies.js";
 import { absentSide, renderedRows } from "./rendered-rows.js";
 
 function hunks(
-	rows: DiffRow[],
+	rows: readonly DiffRow[],
 	{
 		changedLines,
 		contextLines,
-	}: { changedLines: number[]; contextLines: number },
+	}: { changedLines: readonly number[]; contextLines: number },
 ) {
 	const drawn = renderedRows(
 		{ rows, changedLines, whitespaceOnly: false },

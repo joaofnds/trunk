@@ -96,7 +96,7 @@ describe("a ref pill under the pointer", () => {
 		short_name: "feature/a-name-far-too-long-for-the-column-it-sits-in",
 	});
 
-	async function openGraphOnRefs(...refs: RefLabel[]): Promise<void> {
+	async function openGraphOnRefs(...refs: readonly RefLabel[]): Promise<void> {
 		host.seedCommits([{ ...MAIN_TIP, refs }]);
 		openGraph();
 		await screen.findAllByTestId("commit-row");

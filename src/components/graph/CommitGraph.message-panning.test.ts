@@ -54,7 +54,9 @@ function showOneLaneBeforeMessage(): void {
 }
 
 /** Opens a graph whose rows say `summaries`, laid out with 100px of each showing. */
-async function openMessages(...summaries: string[]): Promise<HTMLElement> {
+async function openMessages(
+	...summaries: readonly string[]
+): Promise<HTMLElement> {
 	host.seedCommits(commitsSaying(summaries));
 	const { container } = openGraph();
 	await repliesShown();

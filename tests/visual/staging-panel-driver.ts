@@ -12,11 +12,11 @@ const CLEAR_TEXT =
 
 export interface StagingPanelView {
 	/** Sizes the detail pane as a user dragging it would, in CSS pixels. */
-	width: number;
-	windowHeight?: number;
+	readonly width: number;
+	readonly windowHeight?: number;
 	/** Rebases the repository onto this branch through the app's own command
 	 *  once it is open, for a repository the fixtures build unstopped. */
-	rebaseOnto?: string;
+	readonly rebaseOnto?: string;
 }
 
 /** The staging panel of `repo`, a fixture by its name or a repository to build. */

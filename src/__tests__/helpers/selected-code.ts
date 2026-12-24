@@ -4,17 +4,17 @@ import { codeText } from "../../lib/diff/code-copy.js";
 export interface CodeSurfaceFixture {
 	/** The surface's markup. `data-start` and `data-end` mark the elements
 	 *  whose first text node holds each end of a selection made in it. */
-	markup: string;
+	readonly markup: string;
 	/** Each row's text by side, "" for a one-column surface. */
-	rows: Record<string, string>[];
+	readonly rows: readonly Readonly<Record<string, string>>[];
 }
 
 /** Where a selection runs, from `start` in the `data-start` element to `end`
  *  in the `data-end` one, made from its end back where `backward`. */
 export interface MarkedSelection {
-	start: number;
-	end: number;
-	backward?: boolean;
+	readonly start: number;
+	readonly end: number;
+	readonly backward?: boolean;
 }
 
 /** A code surface with the page's selection made in it. */

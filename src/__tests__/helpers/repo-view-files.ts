@@ -23,7 +23,7 @@ export class RepoViewFiles extends RepoViewHost {
 			neighbors = [],
 			...options
 		}: {
-			neighbors?: FileStatus[];
+			neighbors?: readonly FileStatus[];
 			reviewActive?: boolean;
 			contentMode?: ContentMode;
 		} = {},
@@ -99,7 +99,7 @@ export class RepoViewFiles extends RepoViewHost {
 		{
 			paths = [path],
 			baseOid = null,
-		}: { paths?: string[]; baseOid?: string | null } = {},
+		}: { paths?: readonly string[]; baseOid?: string | null } = {},
 	) {
 		this.seedStatus({ conflicted: paths.map(conflict) });
 		for (const file of paths) {
@@ -126,7 +126,7 @@ export class RepoViewFiles extends RepoViewHost {
 		});
 	}
 
-	async takeAllCurrent(path: string, remaining: string[]) {
+	async takeAllCurrent(path: string, remaining: readonly string[]) {
 		const row = screen
 			.getAllByTestId("staging-file")
 			.find((file) => file.dataset.path === path);

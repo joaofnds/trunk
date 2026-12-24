@@ -52,7 +52,7 @@ export function resultLabels(): string[] {
 }
 
 /** Presses each of `keys` in the finder's field, one after the other. */
-export async function pressInFinder(...keys: string[]): Promise<void> {
+export async function pressInFinder(...keys: readonly string[]): Promise<void> {
 	for (const key of keys) await fireEvent.keyDown(finderField(), { key });
 }
 

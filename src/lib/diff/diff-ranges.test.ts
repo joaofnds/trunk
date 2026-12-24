@@ -26,7 +26,7 @@ const fourAdded = changedFile([
 	]),
 ]);
 
-function inlineRanges(comments: Thread[]): DiffRowModel {
+function inlineRanges(comments: readonly Thread[]): DiffRowModel {
 	return attachRanges(buildInlineRows([fourAdded], rowOptions({ comments })));
 }
 

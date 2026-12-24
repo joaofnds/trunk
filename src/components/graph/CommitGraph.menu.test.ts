@@ -94,7 +94,7 @@ describe("resetting to a commit", () => {
 	/** What the user is asked before the branch of `commits` moves to the second one. */
 	async function questionBefore(
 		mode: "Soft" | "Mixed" | "Hard",
-		commits: GraphCommit[],
+		commits: readonly GraphCommit[],
 		headBranch?: string,
 	): Promise<string> {
 		host.seedCommits(commits);

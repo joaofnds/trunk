@@ -129,7 +129,7 @@ export function makeStash(
 }
 
 /** Text git merged that both sides already had as it stands. */
-export function mergedRegion(...lines: string[]): MergeRegion {
+export function mergedRegion(...lines: readonly string[]): MergeRegion {
 	return {
 		type: "merged",
 		oursLines: lines,
@@ -140,9 +140,9 @@ export function mergedRegion(...lines: string[]): MergeRegion {
 
 /** A region git merged where the sides differ, so the merge took one side's change. */
 export function gitMergedRegion(sides: {
-	ours: string[];
-	theirs: string[];
-	merged: string[];
+	ours: readonly string[];
+	theirs: readonly string[];
+	merged: readonly string[];
 }): MergeRegion {
 	return {
 		type: "merged",
@@ -153,8 +153,8 @@ export function gitMergedRegion(sides: {
 }
 
 export function conflictRegion(
-	oursLines: string[],
-	theirsLines: string[],
+	oursLines: readonly string[],
+	theirsLines: readonly string[],
 ): MergeRegion {
 	return { type: "conflict", oursLines, theirsLines };
 }

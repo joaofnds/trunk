@@ -33,7 +33,7 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-async function commentsHolding(...threads: Thread[]) {
+async function commentsHolding(...threads: readonly Thread[]) {
 	new StoredReviews(host).seed("/repo", {
 		review: aReview(),
 		threads,
@@ -57,7 +57,7 @@ describe(CommitDetail, () => {
 			);
 		});
 
-		async function showNotes(...threads: Thread[]) {
+		async function showNotes(...threads: readonly Thread[]) {
 			await ShownCommitDetail.show({
 				reviewComments: await commentsHolding(...threads),
 			});

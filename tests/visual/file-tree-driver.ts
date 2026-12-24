@@ -209,7 +209,7 @@ export class FileTreeDriver {
 	}
 
 	/** Presses each of `keys` in turn on what has the focus. */
-	async press(...keys: string[]): Promise<void> {
+	async press(...keys: readonly string[]): Promise<void> {
 		for (const key of keys) await this.app.page.keyboard.press(key);
 	}
 

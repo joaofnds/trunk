@@ -2,10 +2,10 @@ import type { Scheduler, TimerOptions } from "../../../src/lib/scheduler.js";
 
 /** A timer the application armed and this scheduler has not fired. */
 interface Armed {
-	handle: number;
-	at: number;
-	callback: () => void;
-	background: boolean;
+	readonly handle: number;
+	readonly at: number;
+	readonly callback: () => void;
+	readonly background: boolean;
 }
 
 /**

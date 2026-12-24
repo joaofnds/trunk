@@ -2,9 +2,9 @@ import type { EventHandler } from "../harness/host-client.js";
 import type { HostChannel } from "../harness/internals.js";
 
 interface Unanswered {
-	onReply?: (value: unknown) => void;
-	resolve: (value: unknown) => void;
-	reject: (error: unknown) => void;
+	readonly onReply?: (value: unknown) => void;
+	readonly resolve: (value: unknown) => void;
+	readonly reject: (error: unknown) => void;
 }
 
 /**

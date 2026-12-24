@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { matchRecents } from "./recent-filter.js";
 
 interface Repo {
-	path: string;
+	readonly path: string;
 }
 
 const lms = { path: "~/code/livefire/lms/api" };

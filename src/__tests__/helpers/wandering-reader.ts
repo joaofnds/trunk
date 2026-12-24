@@ -105,7 +105,7 @@ export class WanderingReader {
 	}
 
 	/** Searches the graph for a word whose matches are `oids`. */
-	async search(...oids: string[]): Promise<void> {
+	async search(...oids: readonly string[]): Promise<void> {
 		this.host.seedResponse(
 			"search_commits",
 			oids.map((oid) => ({ oid })),

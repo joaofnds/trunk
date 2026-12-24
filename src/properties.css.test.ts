@@ -22,8 +22,8 @@ function sources(dir = root): string[] {
 }
 
 interface Registration {
-	name: string;
-	body: string;
+	readonly name: string;
+	readonly body: string;
 }
 
 function registrations(css: string): Registration[] {

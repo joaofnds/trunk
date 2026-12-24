@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { PaneSizing } from "./pane-sizing.js";
 
 interface Layout {
-	collapsed?: boolean;
+	readonly collapsed?: boolean;
 	/** The most the room beside the pane allows it. */
-	room?: number;
+	readonly room?: number;
 	/** The widest the layout draws the pane, whatever its width. */
-	drawnUpTo?: number;
+	readonly drawnUpTo?: number;
 }
 
 function sidebarAt(width: number, layout: Layout = {}) {

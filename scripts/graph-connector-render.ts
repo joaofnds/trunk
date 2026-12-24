@@ -55,9 +55,9 @@ const cy = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2;
 const laneColor = (index: number) => `var(--lane-${index % 8})`;
 
 interface Scene {
-	title: string;
-	nodes: OverlayNode[];
-	connections: OverlayConnection[];
+	readonly title: string;
+	readonly nodes: readonly OverlayNode[];
+	readonly connections: readonly OverlayConnection[];
 }
 
 function node(

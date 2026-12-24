@@ -29,23 +29,48 @@ export type Sign =
 
 /** A connection Serve forwarded to a machine's Trunk, and whether it was made to
  *  carry nothing. */
-interface Link {
-	machine: string;
-	secured: tls.TLSSocket;
-	upstream: net.Socket;
-	quiet: boolean;
+class Link {
+	readonly machine: string;
+	readonly #secured: tls.TLSSocket;
+	readonly #upstream: net.Socket;
+	#quiet = false;
+
+	constructor(ends: {
+		machine: string;
+		secured: tls.TLSSocket;
+		upstream: net.Socket;
+	}) {
+		this.machine = ends.machine;
+		this.#secured = ends.secured;
+		this.#upstream = ends.upstream;
+	}
+
+	/** Stops carrying anything and ends the session behind it, while the device
+	 *  still sees an open connection. */
+	goQuiet(): void {
+		this.#quiet = true;
+		this.#secured.unpipe(this.#upstream);
+		this.#upstream.unpipe(this.#secured);
+		this.#secured.pause();
+		this.#upstream.destroy();
+	}
+
+	/** Ends the device's connection once the session behind it is over. */
+	sessionOver(): void {
+		if (!this.#quiet) this.#secured.destroy();
+	}
 }
 
 /** One connection that reached a machine and was never answered. */
 interface Unanswered {
-	machine: string;
-	open: boolean;
+	readonly machine: string;
+	readonly open: boolean;
 }
 
 /** A Trunk listening on another machine, behind that machine's Serve. */
 interface Listener {
-	process: ChildProcess;
-	port: number;
+	readonly process: ChildProcess;
+	readonly port: number;
 }
 
 const SUFFIX = "tail1234.ts.net";
@@ -176,12 +201,7 @@ export class Tailnet {
 		if (sign !== "quiet") return;
 
 		for (const link of this.links) {
-			if (link.machine !== machine) continue;
-			link.quiet = true;
-			link.secured.unpipe(link.upstream);
-			link.upstream.unpipe(link.secured);
-			link.secured.pause();
-			link.upstream.destroy();
+			if (link.machine === machine) link.goQuiet();
 		}
 	}
 
@@ -322,13 +342,10 @@ export class Tailnet {
 					secured.pipe(upstream);
 					upstream.pipe(secured);
 				});
-				const link: Link = { machine, secured, upstream, quiet: false };
+				const link = new Link({ machine, secured, upstream });
 				this.links.add(link);
-				const ends = () => {
-					if (!link.quiet) secured.destroy();
-				};
-				upstream.on("error", ends);
-				upstream.on("close", ends);
+				upstream.on("error", () => link.sessionOver());
+				upstream.on("close", () => link.sessionOver());
 				secured.on("close", () => {
 					this.links.delete(link);
 					upstream.destroy();

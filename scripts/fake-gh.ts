@@ -9,7 +9,7 @@ import { onTestFinished } from "vitest";
 export class FakeGh {
 	private constructor(private readonly bin: string) {}
 
-	static async answering(...answers: string[]): Promise<FakeGh> {
+	static async answering(...answers: readonly string[]): Promise<FakeGh> {
 		const bin = await mkdtemp(join(tmpdir(), "trunk-gh-"));
 		onTestFinished(() => rm(bin, { recursive: true, force: true }));
 		await writeFile(join(bin, "answers"), `${answers.join("\n")}\n`);
@@ -29,7 +29,7 @@ fi
 		return new FakeGh(bin);
 	}
 
-	run(script: string, ...args: string[]) {
+	run(script: string, ...args: readonly string[]) {
 		return spawnSync("bash", [script, ...args], {
 			encoding: "utf8",
 			env: { ...process.env, PATH: `${this.bin}:${process.env.PATH}` },

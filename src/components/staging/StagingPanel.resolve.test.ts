@@ -25,7 +25,7 @@ const LOCKED: TrunkError = {
 };
 const CONFLICTS = ["src/a.ts", "src/b.ts", "docs/c.md"].map(aConflict);
 
-function resolved(...paths: string[]) {
+function resolved(...paths: readonly string[]) {
 	return [
 		"mark_conflicts_resolved",
 		{ path: "/repo", files: resolutionsOf(...paths) },

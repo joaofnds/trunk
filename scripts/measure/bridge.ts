@@ -18,8 +18,7 @@ import {
 	HostClient,
 	type RepoSpec,
 } from "../../tests/app/harness/host-client.js";
-import type { BridgeEvent } from "./router.js";
-import { createRouter } from "./router.js";
+import { createRouter, WaitingEvents } from "./router.js";
 
 const PORT = 8732;
 const TOKEN_FILE = join(import.meta.dirname, ".bridge-token.txt");
@@ -62,8 +61,8 @@ await host.invoke("prefs_set", {
 	value: [{ id: "measured", repoPath, repoName }] satisfies TabInfo[],
 });
 
-const events: BridgeEvent[] = [];
-host.onEvent((event, payload) => events.push({ event, payload }));
+const events = new WaitingEvents();
+host.onEvent((event, payload) => events.add({ event, payload }));
 
 const token = randomBytes(32).toString("hex");
 /* `mode` applies only when the file is created, so a token file left behind by

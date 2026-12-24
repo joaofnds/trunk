@@ -52,7 +52,7 @@ const repository = process.cwd();
 const targetDir = join(repository, "src-tauri", "target");
 
 function run(step: {
-	command: string[];
+	command: readonly string[];
 	cwd: string;
 	stdout?: string;
 }): boolean {
@@ -147,11 +147,11 @@ function compiledItsOwnCrates(side: Side, buildMessages: string): boolean {
 }
 
 /** `command` as the tools its folder's own mise.toml pins run it. */
-function pinned(...command: string[]): string[] {
+function pinned(...command: readonly string[]): string[] {
 	return ["mise", "exec", "--", ...command];
 }
 
-function cargoBench(...args: string[]): string[] {
+function cargoBench(...args: readonly string[]): string[] {
 	return pinned("cargo", "bench", ...BENCH_TARGETS, ...args);
 }
 

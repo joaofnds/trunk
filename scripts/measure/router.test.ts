@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRouter, type Invoker } from "./router.js";
+import { createRouter, type Invoker, WaitingEvents } from "./router.js";
 
 function invoker(): Invoker & { calls: Array<{ cmd: string }> } {
 	const calls: Array<{ cmd: string }> = [];
@@ -15,7 +15,7 @@ function invoker(): Invoker & { calls: Array<{ cmd: string }> } {
 const context = { home: "/tmp/home", repoPath: "/tmp/home/repo" };
 
 function router(invoke: Invoker, token = "secret") {
-	return createRouter({ token, invoke, context, events: [] });
+	return createRouter({ token, invoke, context, events: new WaitingEvents() });
 }
 
 describe("measurement bridge router", () => {
@@ -96,7 +96,8 @@ describe("measurement bridge router", () => {
 	});
 
 	it("drains each queued event exactly once", async () => {
-		const events = [{ event: "a", payload: 1 }];
+		const events = new WaitingEvents();
+		events.add({ event: "a", payload: 1 });
 		const route = createRouter({
 			token: "secret",
 			invoke: invoker(),

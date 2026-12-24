@@ -10,7 +10,7 @@ export const LINES_AND_NOTE = [
 ];
 
 /** Presses each of `keys` with the focus where it is. */
-export async function press(...keys: string[]): Promise<void> {
+export async function press(...keys: readonly string[]): Promise<void> {
 	for (const key of keys) {
 		await fireEvent.keyDown(window, { key });
 		await repliesShown();

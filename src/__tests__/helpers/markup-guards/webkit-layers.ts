@@ -76,12 +76,12 @@ export const readSource: Read = (file) => readFileSync(file, "utf8");
  *  class strings read, the classes its own `<style>` gives a layer, and the
  *  components it imports from this source tree. */
 interface Drawing {
-	file: string;
-	source: string;
-	ast: AST.Root;
-	bindings: Scope;
-	layered: Set<string>;
-	imports: Map<string, string>;
+	readonly file: string;
+	readonly source: string;
+	readonly ast: AST.Root;
+	readonly bindings: Scope;
+	readonly layered: ReadonlySet<string>;
+	readonly imports: ReadonlyMap<string, string>;
 }
 
 function importedComponents(file: string, ast: AST.Root): Map<string, string> {
@@ -178,7 +178,7 @@ function writtenMarks({ name, value }: AST.Attribute, at: Drawing): string[] {
 /** Every mark on the given elements, and in every component among them, read
  *  whole, since all a component draws lands where it is placed. */
 function layeredElements(
-	elements: AST.ElementLike[],
+	elements: readonly AST.ElementLike[],
 	at: Drawing,
 	read: Read,
 	seen: Set<string>,

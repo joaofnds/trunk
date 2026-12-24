@@ -14,12 +14,12 @@ export function changeNamed(oid: string): GraphCommit {
 }
 
 /** A graph of the commits named `oids`, as `revision` of the repository has it. */
-export function changesAt(revision: number, ...oids: string[]) {
+export function changesAt(revision: number, ...oids: readonly string[]) {
 	return graphOf(oids.map(changeNamed), { revision });
 }
 
 /** The matches a search answers with, in the order the graph shows them. */
-export function matches(...oids: string[]): { oid: string }[] {
+export function matches(...oids: readonly string[]): { oid: string }[] {
 	return oids.map((oid) => ({ oid }));
 }
 

@@ -116,7 +116,7 @@ describe("ThreadExcerpt", () => {
 			).map((n) => n.textContent);
 		}
 
-		function renderLong(excerpt: string[]) {
+		function renderLong(excerpt: readonly string[]) {
 			return renderExcerpt({
 				thread: {
 					...comment,

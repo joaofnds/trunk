@@ -135,17 +135,17 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 
 /** What every observer sees of an element, whatever its root margin. */
 interface Seen {
-	kind: "seen";
-	isIntersecting: boolean;
-	ratio: number;
+	readonly kind: "seen";
+	readonly isIntersecting: boolean;
+	readonly ratio: number;
 }
 
 /** Where an element sits below the root's top edge, which each observer sees
  *  through its own root margin. */
 interface Span {
-	kind: "span";
-	top: number;
-	bottom: number;
+	readonly kind: "span";
+	readonly top: number;
+	readonly bottom: number;
 }
 
 type Placement = Seen | Span;

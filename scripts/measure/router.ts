@@ -11,32 +11,45 @@ export type Invoker = (
 ) => Promise<unknown>;
 
 export interface BridgeEvent {
-	event: string;
-	payload: unknown;
+	readonly event: string;
+	readonly payload: unknown;
 }
 
 export interface BridgeContext {
-	home: string;
-	repoPath: string;
+	readonly home: string;
+	readonly repoPath: string;
 }
 
 export interface Request {
-	method: string | undefined;
-	url: string | undefined;
-	token?: string | undefined;
-	body?: string;
+	readonly method: string | undefined;
+	readonly url: string | undefined;
+	readonly token?: string | undefined;
+	readonly body?: string;
 }
 
 export interface Reply {
-	status: number;
-	body: string;
+	readonly status: number;
+	readonly body: string;
+}
+
+/** The events the host sent that the page has not read yet. */
+export class WaitingEvents {
+	readonly #events: BridgeEvent[] = [];
+
+	add(event: BridgeEvent): void {
+		this.#events.push(event);
+	}
+
+	take(): BridgeEvent[] {
+		return this.#events.splice(0);
+	}
 }
 
 export interface RouterOptions {
-	token: string;
-	invoke: Invoker;
-	context: BridgeContext;
-	events: BridgeEvent[];
+	readonly token: string;
+	readonly invoke: Invoker;
+	readonly context: BridgeContext;
+	readonly events: WaitingEvents;
 }
 
 function json(status: number, value: unknown): Reply {
@@ -76,7 +89,7 @@ export function createRouter({
 			return json(200, context);
 
 		if (request.url === "/events" && request.method === "GET")
-			return json(200, events.splice(0, events.length));
+			return json(200, events.take());
 
 		if (request.url === "/invoke" && request.method === "POST")
 			return answer(request.body, invoke);

@@ -17,7 +17,7 @@ export function filesListed(): (string | undefined)[] {
 	return pathsOf(screen.queryAllByTestId("staging-file"));
 }
 
-function pathsOf(rows: HTMLElement[]): (string | undefined)[] {
+function pathsOf(rows: readonly HTMLElement[]): (string | undefined)[] {
 	return rows.map((row) => row.dataset.path);
 }
 
@@ -62,7 +62,7 @@ export async function filterFiles(text: string): Promise<void> {
 }
 
 /** How the buttons `names` stand while an operation runs. */
-export function buttonStates(...names: string[]) {
+export function buttonStates(...names: readonly string[]) {
 	return names.map((name) => {
 		const button = screen.getByRole<HTMLButtonElement>("button", { name });
 

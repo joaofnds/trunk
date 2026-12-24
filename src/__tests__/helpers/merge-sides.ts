@@ -2,7 +2,7 @@ import type { MergeRegion, MergeSides } from "../../lib/command-replies.js";
 import { conflictRegion, mergedRegion } from "./factories.js";
 
 /** The sides of a file cut into `regions`. */
-export function sidesOf(...regions: MergeRegion[]): MergeSides {
+export function sidesOf(...regions: readonly MergeRegion[]): MergeSides {
 	return {
 		regions,
 		revision: "snapshot",

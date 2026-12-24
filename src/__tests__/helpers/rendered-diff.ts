@@ -42,7 +42,7 @@ export function betweenCommits(before: string, after: string): DiffSides {
 }
 
 /** The backend's answer for a document made of `rows`. */
-export function aDocument(...rows: DiffRow[]): MarkdownDiff {
+export function aDocument(...rows: readonly DiffRow[]): MarkdownDiff {
 	return { rows, whitespaceOnly: false, changedLines: [] };
 }
 

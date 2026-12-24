@@ -5,7 +5,7 @@ import { withoutDevelopersGit } from "./git-environment.js";
  *  developer's own configuration, and answers what it printed. */
 export function git(
 	repoPath: string,
-	args: string[],
+	args: readonly string[],
 	{ env, input }: { env?: NodeJS.ProcessEnv; input?: string | Buffer } = {},
 ): string {
 	return execFileSync("git", args, {

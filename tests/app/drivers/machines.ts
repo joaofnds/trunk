@@ -27,7 +27,7 @@ export class MachinesDriver {
 
 	/** Has the Trunk on the other machines list `paths` as its recent
 	 *  repositories. */
-	listRecent(paths: string[]): void {
+	listRecent(paths: readonly string[]): void {
 		this.host.otherMachines.listRecent(paths);
 	}
 

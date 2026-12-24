@@ -28,14 +28,14 @@ const VIEWPORT_WIDTH = 1200;
 export interface VirtualListLayoutOptions {
 	/** The scroll viewport's height. Shorter than the content means the list
 	 *  scrolls and culls, which is the state goldens cannot reach. */
-	viewportHeight?: number;
+	readonly viewportHeight?: number;
 	/** The height one rendered row measures, which the list lays every offset
 	 *  out from. */
-	rowHeight?: number;
+	readonly rowHeight?: number;
 	/** Change the box this caller already installed, instead of taking a frame
 	 *  of its own. For a caller that re-stubs to change its own already-stubbed
 	 *  box and restores exactly once; a new frame there would never be popped. */
-	replace?: boolean;
+	readonly replace?: boolean;
 }
 
 /**

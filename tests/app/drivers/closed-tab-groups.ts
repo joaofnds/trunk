@@ -4,7 +4,9 @@ import { setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
 import { seedRepositories } from "./saved-tabs.js";
 
-export const closedWork = (...tabs: TabInfo[]): ClosedGroup<TabInfo> => ({
+export const closedWork = (
+	...tabs: readonly TabInfo[]
+): ClosedGroup<TabInfo> => ({
 	id: "work",
 	name: "work",
 	color: 2,

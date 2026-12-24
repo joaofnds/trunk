@@ -55,7 +55,7 @@ export class UpdatingApp extends StartupHarness {
 		return new UpdatingApp([ACTIVE, OTHER]);
 	}
 
-	private constructor(tabs: TabInfo[]) {
+	private constructor(tabs: readonly TabInfo[]) {
 		super(tabs, ACTIVE.id);
 		this.reports(NO_UPDATES);
 		this.host.accepts("updates_install");

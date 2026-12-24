@@ -20,65 +20,82 @@ export const HOME_PREFIX = "TRUNK_APP_HOME_PREFIX";
 
 /** One `RepositoryBuilder` verb, as the host protocol carries it. */
 export type SpecStep =
-	| { step: "file"; path: string; content: string }
-	| { step: "binaryFile"; path: string; bytes: number[] }
-	| { step: "removeFile"; path: string }
-	| { step: "commit"; message: string; at?: number }
-	| { step: "branch"; name: string }
-	| { step: "tag"; name: string }
-	| { step: "checkout"; name: string }
-	| { step: "merge"; branch: string }
-	| { step: "remote"; name: string }
-	| { step: "trackUpstream"; remote: string; branch: string }
-	| { step: "push"; remote: string; branch: string }
+	| { readonly step: "file"; readonly path: string; readonly content: string }
 	| {
-			step: "remoteCommit";
-			remote: string;
-			branch: string;
-			path: string;
-			content: string;
-			message: string;
+			readonly step: "binaryFile";
+			readonly path: string;
+			readonly bytes: readonly number[];
 	  }
-	| { step: "worktree"; name: string; branch: string }
-	| { step: "worktreeFile"; worktree: string; path: string; content: string };
+	| { readonly step: "removeFile"; readonly path: string }
+	| { readonly step: "commit"; readonly message: string; readonly at?: number }
+	| { readonly step: "branch"; readonly name: string }
+	| { readonly step: "tag"; readonly name: string }
+	| { readonly step: "checkout"; readonly name: string }
+	| { readonly step: "merge"; readonly branch: string }
+	| { readonly step: "remote"; readonly name: string }
+	| {
+			readonly step: "trackUpstream";
+			readonly remote: string;
+			readonly branch: string;
+	  }
+	| { readonly step: "push"; readonly remote: string; readonly branch: string }
+	| {
+			readonly step: "remoteCommit";
+			readonly remote: string;
+			readonly branch: string;
+			readonly path: string;
+			readonly content: string;
+			readonly message: string;
+	  }
+	| {
+			readonly step: "worktree";
+			readonly name: string;
+			readonly branch: string;
+	  }
+	| {
+			readonly step: "worktreeFile";
+			readonly worktree: string;
+			readonly path: string;
+			readonly content: string;
+	  };
 
 export interface RepoSpec {
-	steps: SpecStep[];
+	readonly steps: readonly SpecStep[];
 }
 
 export type EventHandler = (event: string, payload: unknown) => void;
 
 /** What the webview is answered with when it asks for what an asset URL names. */
 export interface AssetResponse {
-	status: number;
+	readonly status: number;
 	/** Every header of the answer, by its lowercase name. */
-	headers: Record<string, string>;
-	bytes: number[];
+	readonly headers: Readonly<Record<string, string>>;
+	readonly bytes: readonly number[];
 }
 
 export interface HostOptions {
 	/** Reach other machines on a tailnet whose every machine is this one, as
 	 *  `Tailnet` says. Without it the host is given no Tailscale client to run. */
-	otherMachines?: boolean;
+	readonly otherMachines?: boolean;
 	/** Who Serve on those machines says a connection comes from. The machines'
 	 *  owner unless a test says otherwise. */
-	reachedAs?: ReachedAs;
+	readonly reachedAs?: ReachedAs;
 	/** The accounts a person signs in to on this machine, which decide whether
 	 *  it may share. One account unless a test says otherwise, never the accounts
 	 *  of the machine the tests run on. */
-	accounts?: readonly string[];
+	readonly accounts?: readonly string[];
 }
 
 interface Pending {
-	resolve: (value: unknown) => void;
-	reject: (reason: unknown) => void;
+	readonly resolve: (value: unknown) => void;
+	readonly reject: (reason: unknown) => void;
 	/** Runs on the reply line itself, ahead of any line read behind it. */
-	onReply?: (value: unknown) => void;
+	readonly onReply?: (value: unknown) => void;
 	/** What the host was asked to do, and when, so a wait that expires can say
 	 *  which round trip never came back. */
-	label: string;
-	startedAt: number;
-	stallTimer: NodeJS.Timeout;
+	readonly label: string;
+	readonly startedAt: number;
+	readonly stallTimer: NodeJS.Timeout;
 }
 
 /**
@@ -235,7 +252,10 @@ export class HostClient {
 	 * rejects when it exits non-zero, or when the host shuts down before it exits.
 	 * `onOutput` sees what it prints as it prints it, for a verb that never exits.
 	 */
-	cli(args: string[], onOutput?: (chunk: string) => void): Promise<string> {
+	cli(
+		args: readonly string[],
+		onOutput?: (chunk: string) => void,
+	): Promise<string> {
 		return this.cliRuns.start(
 			args,
 			{ env: hostEnvironment(this.home) },
@@ -246,7 +266,7 @@ export class HostClient {
 	/** The watcher's report of a change to `paths`, relative to `repo`, made
 	 *  through the function the watcher itself calls. No paths reports the
 	 *  unscoped form. */
-	async worktreeChange(repo: string, paths: string[]): Promise<void> {
+	async worktreeChange(repo: string, paths: readonly string[]): Promise<void> {
 		await this.request({ verb: "worktreeChange", repo, paths });
 	}
 

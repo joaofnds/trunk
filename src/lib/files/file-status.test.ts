@@ -59,8 +59,8 @@ describe("listsSameFiles", () => {
 		is_binary: false,
 	});
 	const lists = (
-		unstaged: FileStatus[],
-		staged: FileStatus[] = [],
+		unstaged: readonly FileStatus[],
+		staged: readonly FileStatus[] = [],
 	): WorkingTreeStatus => ({ unstaged, staged, conflicted: [] });
 
 	it("holds for two reads of the same files", () => {

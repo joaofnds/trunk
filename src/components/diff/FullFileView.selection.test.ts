@@ -36,7 +36,7 @@ function selectedLines(): (string | undefined)[] {
 
 /** Records the lines each call names, as their places in the file. */
 function lineRecorder() {
-	const recorded: { path: string; lines: number[] }[] = [];
+	const recorded: { path: string; lines: readonly number[] }[] = [];
 
 	return {
 		recorded,

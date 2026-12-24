@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("DiffPanel hunk navigation", () => {
-	function renderNav(viewComments: Thread[] = [], keysActive = true) {
+	function renderNav(viewComments: readonly Thread[] = [], keysActive = true) {
 		const result = render(DiffPanel, {
 			props: diffProps({
 				fileDiffs: [navDiff],

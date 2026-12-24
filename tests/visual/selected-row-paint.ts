@@ -3,12 +3,12 @@ import type { Locator } from "playwright";
 /** What a selected row draws. */
 export interface RowPaint {
 	/** Whether its fill is `accent` percent of the accent colour. */
-	tint: boolean;
-	outline: string;
-	shadow: string;
-	border: string;
-	clip: string;
-	fillsPane: boolean;
+	readonly tint: boolean;
+	readonly outline: string;
+	readonly shadow: string;
+	readonly border: string;
+	readonly clip: string;
+	readonly fillsPane: boolean;
 }
 
 /** The look every selected row shares. */

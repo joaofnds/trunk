@@ -7,7 +7,10 @@ const PARENT = "a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0";
 const MERGED = "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3";
 const CHILD = "c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6";
 
-function renderAuthor(lineage: { parentOids: string[]; childOids: string[] }) {
+function renderAuthor(lineage: {
+	parentOids: readonly string[];
+	childOids: readonly string[];
+}) {
 	const visited: string[] = [];
 	render(CommitAuthor, {
 		props: {

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /** The sha256 of every file under the given directories, by path. */
-export function fingerprint(...dirs: string[]): Map<string, string> {
+export function fingerprint(...dirs: readonly string[]): Map<string, string> {
 	const hashes = new Map<string, string>();
 	for (const dir of dirs) {
 		for (const entry of readdirSync(dir, {

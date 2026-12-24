@@ -6,7 +6,7 @@ function tracked(path: string, changed = false): TrackedFile {
 	return { path, changed };
 }
 
-function paths(files: TrackedFile[]): string[] {
+function paths(files: readonly TrackedFile[]): string[] {
 	return files.map((f) => f.path);
 }
 

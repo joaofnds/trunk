@@ -38,8 +38,8 @@ const SUMMARY_X = 24;
 const PADDING = 16;
 
 interface LayoutExport {
-	wipCount: number;
-	layout: GraphResponse;
+	readonly wipCount: number;
+	readonly layout: GraphResponse;
 }
 
 function fixtureNames(): string[] {

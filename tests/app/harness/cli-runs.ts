@@ -10,7 +10,7 @@ export class CliRuns {
 	 *  when the host shuts down before it exits. `onOutput` sees what it prints as
 	 *  it prints it, for a verb that never exits. */
 	start(
-		args: string[],
+		args: readonly string[],
 		where: { env: NodeJS.ProcessEnv; cwd?: string },
 		onOutput?: (chunk: string) => void,
 	): Promise<string> {

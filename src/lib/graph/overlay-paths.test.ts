@@ -128,8 +128,8 @@ function makeNode(
 
 /** Build minimal OverlayGraphData */
 function makeGraphData(
-	connections: OverlayConnection[],
-	nodes: OverlayNode[] = [],
+	connections: readonly OverlayConnection[],
+	nodes: readonly OverlayNode[] = [],
 	maxColumns = 4,
 ): OverlayGraphData {
 	return { nodes, connections, maxColumns };

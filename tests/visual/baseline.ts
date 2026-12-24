@@ -19,9 +19,9 @@ const ACCEPT_HINT =
 	"Never set TRUNK_ACCEPT_VISUAL_BASELINES by hand (docs/visual-regression.md).";
 
 export interface Difference {
-	pixels: number;
+	readonly pixels: number;
 	/** The baseline dimmed, with every differing pixel painted over it. */
-	image: Buffer;
+	readonly image: Buffer;
 }
 
 export type Differ = (baseline: Buffer, capture: Buffer) => Promise<Difference>;

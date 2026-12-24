@@ -89,7 +89,7 @@ export class DiffTextDriver {
 
 	/** The family each code cell draws in, beside the one the app's monospace
 	 *  token names, each as the engine resolves it. */
-	codeFamilies(): Promise<{ drawn: string[]; token: string }> {
+	codeFamilies(): Promise<{ drawn: readonly string[]; token: string }> {
 		return this.viewport.evaluate(
 			(viewport) => {
 				const swatch = document.createElement("span");
@@ -149,7 +149,10 @@ export class DiffTextDriver {
 	/** How many code cells the view shows, and the text of each one whose
 	 *  line-break mark starts a line box of its own instead of ending the
 	 *  line's last one. */
-	marksOnTheirOwnLine(): Promise<{ cells: number; wrapped: string[] }> {
+	marksOnTheirOwnLine(): Promise<{
+		cells: number;
+		wrapped: readonly string[];
+	}> {
 		return this.viewport.evaluate(
 			(viewport) => {
 				const cells = [...viewport.querySelectorAll("[data-code-line]")];

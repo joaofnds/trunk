@@ -147,7 +147,10 @@ describe("a thread that leaves the view once the keys settle it", () => {
 		commitThread(id, `${id} note`),
 	);
 
-	async function openAndSettle(id: string, ...keys: string[]): Promise<void> {
+	async function openAndSettle(
+		id: string,
+		...keys: readonly string[]
+	): Promise<void> {
 		host.holds({ commits: ONE_ON_MAIN, threads: NOTES });
 		await host.open({ threadFilter: NEEDS_ME });
 		await press(...keys);

@@ -24,7 +24,7 @@ export interface StoredReview {
 
 interface HeldReviews {
 	readonly reviews: readonly StoredReview[];
-	activeReviewId: ReviewId | null;
+	readonly activeReviewId: ReviewId | null;
 }
 
 /** What the store answers while it holds `reviews`, the first of them active unless
@@ -134,7 +134,7 @@ export class StoredReviews {
 		const stored = this.byPath.get(path);
 		if (!stored) throw new Error(`${path} holds no review`);
 
-		stored.activeReviewId = reviewId;
+		this.byPath.set(path, { ...stored, activeReviewId: reviewId });
 		await this.host.emit("reviews-changed", path);
 
 		return null;

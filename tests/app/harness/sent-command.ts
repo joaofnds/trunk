@@ -4,6 +4,6 @@ import type { CommandName } from "../../../src/lib/invoke.js";
 export type SentCommand = CommandName | `plugin:${string}`;
 
 export interface InvokeRecord {
-	cmd: SentCommand;
-	args: Record<string, unknown>;
+	readonly cmd: SentCommand;
+	readonly args: Readonly<Record<string, unknown>>;
 }

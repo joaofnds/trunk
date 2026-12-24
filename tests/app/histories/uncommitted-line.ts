@@ -20,8 +20,8 @@ export const REPOSITORY: RepoSpec = {
 };
 
 interface Side {
-	side: string;
-	open: (app: AppDriver) => Promise<void>;
+	readonly side: string;
+	readonly open: (app: AppDriver) => Promise<void>;
 }
 
 export const SIDES: Side[] = [

@@ -4,11 +4,11 @@ import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { SidePanes, type SidePaneView } from "./side-panes.svelte.js";
 
 interface Panes {
-	view: SidePaneView;
-	rowWidth: number;
-	sidebarWidth: number;
-	detailPaneWidth: number;
-	sidebarCollapsed?: boolean;
+	readonly view: SidePaneView;
+	readonly rowWidth: number;
+	readonly sidebarWidth: number;
+	readonly detailPaneWidth: number;
+	readonly sidebarCollapsed?: boolean;
 }
 
 async function sidePanesIn(panes: Panes) {

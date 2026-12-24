@@ -93,16 +93,21 @@ export function done(thread: Thread): Thread {
 }
 
 interface PanelReviews {
-	readonly commits?: SessionCommit[];
-	readonly threads?: Thread[];
-	readonly reviews?: Review[];
+	readonly commits?: readonly SessionCommit[];
+	readonly threads?: readonly Thread[];
+	readonly reviews?: readonly Review[];
 	readonly activeReviewId?: ReviewId | null;
-	readonly otherReviews?: Record<
-		string,
-		{ threads: Thread[]; commits: SessionCommit[] }
+	readonly otherReviews?: Readonly<
+		Record<
+			string,
+			{
+				readonly threads: readonly Thread[];
+				readonly commits: readonly SessionCommit[];
+			}
+		>
 	>;
 	/** Why the code a thread cites cannot be found, for each thread that lost it. */
-	readonly lost?: Record<string, CommentResolution["reason"]>;
+	readonly lost?: Readonly<Record<string, CommentResolution["reason"]>>;
 }
 
 type Props = Partial<ComponentProps<typeof ReviewPanel>>;
@@ -170,7 +175,7 @@ export class ReviewPanelHost extends RepositoryReadHost {
 	}
 
 	/** Puts a review of `COMMIT_A` alone in the store, with `threads` on it. */
-	holdsOnMain(...threads: Thread[]): void {
+	holdsOnMain(...threads: readonly Thread[]): void {
 		this.holds({ commits: ONE_ON_MAIN, threads });
 	}
 

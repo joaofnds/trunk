@@ -7,11 +7,11 @@ afterEach(() => {
 });
 
 interface Clicked {
-	row: number;
-	side: string;
+	readonly row: number;
+	readonly side: string;
 }
 
-function surface(markup: string): { clicked: Clicked[] } {
+function surface(markup: string): { clicked: readonly Clicked[] } {
 	document.body.innerHTML = `<div data-code-selection>${markup}</div>`;
 	const element = document.querySelector<HTMLElement>("[data-code-selection]");
 	if (!element) throw new Error("Missing surface fixture");

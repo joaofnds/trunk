@@ -28,7 +28,10 @@ function mountList(count: number, rowHeight: number = ROW_HEIGHT) {
 	return mountHeights(Array.from({ length: count }, () => rowHeight));
 }
 
-function mountHeights(heights: (number | string)[], trailingSpace = 0) {
+function mountHeights(
+	heights: readonly (number | string)[],
+	trailingSpace = 0,
+) {
 	stubLayout({ width: 800, height: VIEWPORT_HEIGHT });
 
 	return render(ExactVirtualList, {

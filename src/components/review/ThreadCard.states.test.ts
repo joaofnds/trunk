@@ -40,8 +40,8 @@ describe(ThreadCard, () => {
 		// are the card's.
 		it.each<{
 			state: ThreadState;
-			allowed: ThreadState[];
-			labels: string[];
+			allowed: readonly ThreadState[];
+			labels: readonly string[];
 		}>([
 			{
 				state: "open",

@@ -147,7 +147,10 @@ describe("user widths", () => {
 	});
 
 	describe("stored for every repository before they were per repository", () => {
-		function knownRepositories(recent: string[], open: (string | null)[]) {
+		function knownRepositories(
+			recent: readonly string[],
+			open: readonly (string | null)[],
+		) {
 			preferences.saved.set(
 				"recent_repos",
 				recent.map((path) => ({ name: path, path })),

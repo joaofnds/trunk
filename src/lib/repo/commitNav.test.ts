@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GraphCommit } from "../command-replies.js";
 import { computeCommitNav } from "./commitNav.js";
 
-function commit(oid: string, parentOids: string[] = []): GraphCommit {
+function commit(oid: string, parentOids: readonly string[] = []): GraphCommit {
 	return {
 		oid,
 		short_oid: oid.slice(0, 7),

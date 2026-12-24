@@ -41,7 +41,9 @@ type TextBox = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 /** jsdom has no `Range.getClientRects`, so a test says where the text of every
  *  range is drawn: at `boxes`, or, when `boxes` is a function, where it puts
  *  that range. Call `forgetTextBoxes()` in `afterEach`, for the same reason. */
-export function drawTextAt(boxes: TextBox[] | ((range: Range) => TextBox[])) {
+export function drawTextAt(
+	boxes: readonly TextBox[] | ((range: Range) => readonly TextBox[]),
+) {
 	Range.prototype.getClientRects = function (this: Range) {
 		const drawn = typeof boxes === "function" ? boxes(this) : boxes;
 		return drawn as unknown as DOMRectList;

@@ -18,22 +18,22 @@
  */
 
 export interface LayoutBox {
-	width: number;
-	height: number;
-	top: number;
-	left: number;
+	readonly width: number;
+	readonly height: number;
+	readonly top: number;
+	readonly left: number;
 }
 
 export interface LayoutStubOptions extends Partial<LayoutBox> {
 	/** Per-element box, for a test that needs one element to measure
 	 *  differently from another without holding a reference to it — a probe
 	 *  span created and thrown away inside the code under test, say. */
-	measure?: (el: Element) => Partial<LayoutBox> | undefined;
+	readonly measure?: (el: Element) => Partial<LayoutBox> | undefined;
 	/** Change the box this caller already installed, instead of taking a frame of
 	 *  its own. For a suite that re-stubs mid-test and restores exactly once; a
 	 *  new frame there would never be popped. Leave it off when stubbing on behalf
 	 *  of someone else, so that restoring uncovers their box. */
-	replace?: boolean;
+	readonly replace?: boolean;
 }
 
 const EMPTY: LayoutBox = { width: 0, height: 0, top: 0, left: 0 };
@@ -44,8 +44,8 @@ let uninstall: (() => void) | null = null;
 /** One frame per caller holding the stubs installed, innermost last. The
  *  innermost frame answers, and popping it uncovers the one beneath. */
 interface LayoutFrame {
-	fallback: LayoutBox;
-	measure: LayoutStubOptions["measure"];
+	readonly fallback: LayoutBox;
+	readonly measure: LayoutStubOptions["measure"];
 }
 const frames: LayoutFrame[] = [];
 

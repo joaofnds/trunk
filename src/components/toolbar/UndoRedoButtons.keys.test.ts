@@ -18,7 +18,7 @@ beforeEach(() => {
 describe("the undo and redo keys", () => {
 	let shown: LinearHistory;
 
-	function linearHistory(...commits: string[]) {
+	function linearHistory(...commits: readonly string[]) {
 		shown = new LinearHistory(host, commits);
 		return shown;
 	}

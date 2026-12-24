@@ -22,7 +22,9 @@ const twoAdded = changedFile([
 	]),
 ]);
 
-type CreditedLayoutProps = CreditedCode["props"] & { fileDiffs: FileDiff[] };
+type CreditedLayoutProps = CreditedCode["props"] & {
+	readonly fileDiffs: readonly FileDiff[];
+};
 
 /** What naming the author of the reader's line does, in whichever layout shows
  *  the code. `show` mounts that layout. */

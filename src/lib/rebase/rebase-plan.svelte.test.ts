@@ -24,7 +24,7 @@ describe("RebasePlan", () => {
 	afterEach(() => dispose());
 
 	/** Gives each commit its action, newest first as the plan lists them. */
-	function decide(...actions: RebaseAction[]) {
+	function decide(...actions: readonly RebaseAction[]) {
 		for (const [index, action] of actions.entries())
 			plan.act(plan.items[index].oid, action);
 	}
@@ -39,7 +39,7 @@ describe("RebasePlan", () => {
 		]);
 	});
 
-	it.each<{ actions: RebaseAction[]; problem: unknown }>([
+	it.each<{ actions: readonly RebaseAction[]; problem: unknown }>([
 		{ actions: ["pick", "pick", "pick"], problem: null },
 		{ actions: ["squash", "drop", "pick"], problem: null },
 		{

@@ -16,7 +16,7 @@ describe(WelcomeScreen, () => {
 		host = RepositoryReadHost.untilTestEnds();
 	});
 
-	const recent = (...repositories: { name: string; path: string }[]) =>
+	const recent = (...repositories: readonly { name: string; path: string }[]) =>
 		host.preferences.set("recent_repos", repositories);
 
 	it("draws Open Repository as the large primary action", async () => {

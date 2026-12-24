@@ -48,7 +48,7 @@ export const PAGE = 200;
 /** An answer that holds `commits`. A whole page of them has more below it unless a
  *  test says otherwise. */
 export function graphOf(
-	commits: GraphCommit[],
+	commits: readonly GraphCommit[],
 	{ max_columns = 1, revision = 1, has_more = commits.length >= PAGE } = {},
 ): GraphResponse {
 	return { commits, has_more, max_columns, revision, checked: true };

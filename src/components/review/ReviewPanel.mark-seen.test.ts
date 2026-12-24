@@ -41,7 +41,7 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-async function open(...threads: Thread[]) {
+async function open(...threads: readonly Thread[]) {
 	host.holdsOnMain(...threads);
 
 	return host.open(LOOKING);

@@ -30,23 +30,23 @@ const TRACKED_FILE = '[aria-label="Tracked files"] [role="option"]';
  *  the file beyond its text, or null where it only edited the text, and the
  *  path the file had there, which the row shows on hover. */
 export interface ListedChange {
-	summary: string;
-	event: string | null;
-	path: string | null;
+	readonly summary: string;
+	readonly event: string | null;
+	readonly path: string | null;
 }
 
 /** A version of the file: the path it had in that commit, and every line it
  *  held there, unchanged and added, topmost first. */
 export interface ShownVersion {
-	path: string;
-	lines: string[];
+	readonly path: string;
+	readonly lines: readonly string[];
 }
 
 /** The commit a version comes from, as the commit pane shows it: its subject
  *  and the paths of the files it changed, in the order the pane lists them. */
 export interface ShownCommit {
-	summary: string;
-	files: string[];
+	readonly summary: string;
+	readonly files: readonly string[];
 }
 
 /**

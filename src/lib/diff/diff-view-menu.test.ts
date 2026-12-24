@@ -13,7 +13,7 @@ const ANCHOR = new DOMRect(10, 20, 30, 40);
 
 const EVERYTHING = { wraps: true, drawsInvisibles: true };
 
-function shown(toggles: ViewToggle[]) {
+function shown(toggles: readonly ViewToggle[]) {
 	return toggles.map(({ text, checked, enabled }) => ({
 		text,
 		checked,

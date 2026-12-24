@@ -3,7 +3,7 @@ import { NO_MACHINES } from "./machine-groups.js";
 import { restoredTabs } from "./restored-tabs.js";
 import type { TabInfo } from "./tab-types.js";
 
-function saved(tabs: TabInfo[], activeTabId: string | null) {
+function saved(tabs: readonly TabInfo[], activeTabId: string | null) {
 	return { tabs, activeTabId, groups: [], closed: [], machines: NO_MACHINES };
 }
 

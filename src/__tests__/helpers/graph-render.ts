@@ -19,8 +19,8 @@ import {
 
 /** One fixture's graph layout plus the `wipCount` the app would pass. */
 export interface LayoutExport {
-	wipCount: number;
-	layout: Omit<GraphResponse, "revision" | "checked">;
+	readonly wipCount: number;
+	readonly layout: Omit<GraphResponse, "revision" | "checked">;
 }
 
 const EXPORTS_DIR = join(
@@ -65,8 +65,8 @@ async function flush(): Promise<void> {
 }
 
 export interface MountedGraph {
-	svg: SVGSVGElement;
-	unmount: () => void;
+	readonly svg: SVGSVGElement;
+	readonly unmount: () => void;
 }
 
 async function renderGraph(fixture: LayoutExport, wipCount: number) {
@@ -145,7 +145,7 @@ function overlaySvg(container: HTMLElement): SVGSVGElement | null {
  */
 export function tallFixture(
 	rows: number,
-	stashRows: number[] = [],
+	stashRows: readonly number[] = [],
 ): LayoutExport {
 	const seed = loadExport("lane-13-tall-linear");
 	const [tip] = seed.layout.commits;
@@ -181,7 +181,7 @@ export function tallFixture(
 
 export interface ScrolledGraphOptions {
 	/** Shorter than the fixture's content, so the list scrolls and culls. */
-	viewportHeight: number;
+	readonly viewportHeight: number;
 	/**
 	 * The height one rendered row measures, which the overlay lays every offset
 	 * out from.
@@ -191,18 +191,18 @@ export interface ScrolledGraphOptions {
 	 * measurement actually ran has to ask for a height the fallback cannot
 	 * produce.
 	 */
-	rowHeight?: number;
-	wipCount?: number;
+	readonly rowHeight?: number;
+	readonly wipCount?: number;
 }
 
 export interface ScrolledGraph {
-	svg: SVGSVGElement;
+	readonly svg: SVGSVGElement;
 	/** The row height the overlay is painted at, read back from the gap between
 	 *  its dots. The defect this mount exists to catch drew this at the viewport
 	 *  height instead of the row height. */
-	rowHeight: () => number;
-	scrollTo: (top: number) => Promise<void>;
-	unmount: () => void;
+	readonly rowHeight: () => number;
+	readonly scrollTo: (top: number) => Promise<void>;
+	readonly unmount: () => void;
 }
 
 /**
@@ -496,10 +496,10 @@ function serializeInto(
 
 /** One fixture rendered at one `wipCount`, and the row count that render must produce. */
 export interface RenderVariant {
-	name: string;
-	fixture: LayoutExport;
-	wipCount: number;
-	rows: number;
+	readonly name: string;
+	readonly fixture: LayoutExport;
+	readonly wipCount: number;
+	readonly rows: number;
 }
 
 function wipVariant(name: string, fixture: LayoutExport, wipCount: number) {
@@ -547,8 +547,8 @@ export function renderVariants(): RenderVariant[] {
 }
 
 export interface RenderedGraph {
-	dotCount: number;
-	markup: string;
+	readonly dotCount: number;
+	readonly markup: string;
 }
 
 const rendered = new Map<string, Promise<RenderedGraph>>();

@@ -5,7 +5,10 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-function surface(withSides = false): { pressed: string[]; code: HTMLElement } {
+function surface(withSides = false): {
+	pressed: readonly string[];
+	code: HTMLElement;
+} {
 	document.body.innerHTML = `<div id="code"><button id="grip">12</button></div>`;
 	const code = document.querySelector<HTMLElement>("#code");
 	if (!code) throw new Error("Missing code fixture");

@@ -116,7 +116,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	/** Has each command succeed with nothing to say. */
-	accepts(...commands: SentCommand[]): void {
+	accepts(...commands: readonly SentCommand[]): void {
 		for (const command of commands) this.seedResponse(command, null);
 	}
 

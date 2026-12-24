@@ -191,7 +191,7 @@
 		"src/components/updates/UpdateControl.test.ts": 2,
 		"src/components/updates/UpdatePanel.test.ts": 3,
 		"src/drive-menu.test.ts": 1,
-		"src/html-tags.test.ts": 9,
+		"src/html-tags.test.ts": 7,
 		"src/lib/commit-hash-lookups.test.ts": 1,
 		"src/lib/dialog.test.ts": 1,
 		"src/lib/diff/build-diff-rows.threads.test.ts": 1,

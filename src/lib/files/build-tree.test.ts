@@ -256,7 +256,7 @@ describe("buildTree", () => {
 });
 
 describe("tree of ranked file matches", () => {
-	function hit(path: string, positions: number[]): FilteredFile {
+	function hit(path: string, positions: readonly number[]): FilteredFile {
 		return { ...makeFile(path), match: { path: positions, oldPath: [] } };
 	}
 

@@ -112,7 +112,7 @@ export function check(passed: boolean, ok: string, failure: string): void {
 /** Starts the logger and resolves once it has printed its start line. */
 function activationLog(
 	path: string,
-): Promise<{ process: ChildProcess; lines: string[] }> {
+): Promise<{ process: ChildProcess; lines: readonly string[] }> {
 	return new Promise((resolve, reject) => {
 		const child = spawn(path, [], { stdio: ["ignore", "pipe", "inherit"] });
 		const lines: string[] = [];
@@ -132,6 +132,9 @@ function activationLog(
 
 /** The logged activations of any of the processes `pids`, each line being the
  *  logger's time, then the pid of the application that became active. */
-function activatedAmong(lines: string[], pids: string[]): string[] {
+function activatedAmong(
+	lines: readonly string[],
+	pids: readonly string[],
+): string[] {
 	return lines.filter((line) => pids.includes(line.split(" ")[1]));
 }

@@ -11,7 +11,7 @@ import {
 
 const FIELD = "Search folders on m5p";
 
-function folder(path: string, entries: object[], repository = false) {
+function folder(path: string, entries: readonly object[], repository = false) {
 	return {
 		kind: "listed",
 		name: `tailnet://m5p${path}`,

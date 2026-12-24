@@ -50,7 +50,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-function refs(head: string, names: string[]): RefsResponse {
+function refs(head: string, names: readonly string[]): RefsResponse {
 	return {
 		local: names.map((name) => makeBranch(name, { is_head: name === head })),
 		remote: [],

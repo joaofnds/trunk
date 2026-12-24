@@ -5,7 +5,10 @@ import { threadExcerpt } from "./thread-excerpt.js";
 
 function aDiffThread(
 	excerpt: string,
-	{ spans = [], ...anchor }: Partial<Anchor> & { spans?: MergedSpan[][] } = {},
+	{
+		spans = [],
+		...anchor
+	}: Partial<Anchor> & { spans?: readonly (readonly MergedSpan[])[] } = {},
 ) {
 	return aThread({
 		anchor: {

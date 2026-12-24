@@ -14,12 +14,15 @@ const pluginDir = resolve(process.cwd(), "scripts/biome");
 const biome = resolve(process.cwd(), "node_modules/.bin/biome");
 
 interface Report {
-	diagnostics: { severity: string; location: { start: { line: number } } }[];
+	readonly diagnostics: readonly {
+		readonly severity: string;
+		readonly location: { readonly start: { readonly line: number } };
+	}[];
 }
 
 export interface Finding {
-	severity: string;
-	line: number;
+	readonly severity: string;
+	readonly line: number;
 }
 
 export function fixture(name: string): string {
