@@ -6489,7 +6489,7 @@ dependencies = [
 
 [[package]]
 name = "trunk"
-version = "0.86.2"
+version = "0.86.3"
 dependencies = [
  "ammonia",
  "block2",
