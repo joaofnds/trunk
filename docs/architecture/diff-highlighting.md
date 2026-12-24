@@ -173,8 +173,7 @@ without consulting the entry.
 The result is built outside the cache lock and only retained when the approximate owned
 allocation is at most 2 MiB. That accounting includes the input bytes, the output's nested
 vectors and strings, and their capacities. Larger files still open, without retention. This
-does not change the ordinary diff enrichment path or the 5,000-line parsing guard. The
-uncached `current_file_diff` remains for direct callers and baseline measurements.
+does not change the ordinary diff enrichment path or the 5,000-line parsing guard.
 
 An optimized native comparison on the M5 Pro opened three current source files twice, in
 two runs per build with background fetch disabled. Repeat `open_current_file` IPC latency
