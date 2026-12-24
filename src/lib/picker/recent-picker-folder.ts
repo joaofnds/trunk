@@ -35,10 +35,12 @@ export function fieldItems(
 	folder: FolderThere | undefined,
 	showHidden: boolean,
 ): PickerItem[] {
-	if (field === null)
+	if (field === null) {
 		return [{ kind: "notice", text: "Type a path that starts with ~/ or /" }];
-	if (folder === undefined)
+	}
+	if (folder === undefined) {
 		return [{ kind: "notice", text: "Listing folders…" }];
+	}
 	if (folder.kind !== "listed") return [];
 
 	const shown = folder.entries.filter(
@@ -56,8 +58,9 @@ function folderItems(
 ): PickerItem[] {
 	const items: PickerItem[] = [];
 	if (folder.repository) items.push({ kind: "here", name: folder.name });
-	if (folder.path !== "/")
+	if (folder.path !== "/") {
 		items.push({ kind: "up", path: parentOf(folder.path) });
+	}
 	for (const entry of shown) items.push({ kind: "entry", entry, marks: [] });
 	items.push(...folderNotices(folder, shown.length));
 

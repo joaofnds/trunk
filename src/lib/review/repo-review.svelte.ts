@@ -55,8 +55,9 @@ export class RepoReview {
 		$effect(() => this.#followWindow());
 		$effect(() => this.#dropDeadEditors());
 		onAppEvent("review-show-panel", () => {
-			if (!isUpdateFrozen() && view.tabActive() && this.open)
+			if (!isUpdateFrozen() && view.tabActive() && this.open) {
 				this.session.showPanel();
+			}
 		});
 	}
 

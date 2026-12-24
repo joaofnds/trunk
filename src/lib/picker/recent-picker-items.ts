@@ -63,8 +63,9 @@ export function recentItems(
 ): PickerItem[] {
 	const repositories = matchingItems(query, recents);
 	const machines = machinesSection(query, macs);
-	if (machines.length === 0 || repositories.length === 0)
+	if (machines.length === 0 || repositories.length === 0) {
 		return [...repositories, ...machines];
+	}
 
 	return [{ kind: "section", label: "Recent" }, ...repositories, ...machines];
 }
@@ -100,8 +101,9 @@ function machinesSection(query: string, macs: Macs | null): PickerItem[] {
 	if (macs.kind === "listed") {
 		const wanted = query.trim().toLowerCase();
 		for (const mac of macs.macs) {
-			if (mac.name.toLowerCase().includes(wanted))
+			if (mac.name.toLowerCase().includes(wanted)) {
 				items.push({ kind: "mac", mac });
+			}
 		}
 	}
 	const notice = query.trim() === "" ? macsNotice(macs) : null;

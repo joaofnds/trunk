@@ -128,8 +128,9 @@ export class MachinesDriver {
 	 *  cuts it. The try at connecting again that follows is left to the test. */
 	async linkSilenceRunsOut(): Promise<void> {
 		const cut = await this.host.linkSilenceRunsOut();
-		if (cut === 0)
+		if (cut === 0) {
 			throw new Error("the silence of a link passed and no link was made");
+		}
 	}
 
 	/** Waits for a try at connecting that no machine answers. */
@@ -159,10 +160,11 @@ export class MachinesDriver {
 		await this.connectionWaits();
 
 		const begun = await this.host.connectDeadlinePasses();
-		if (begun === 0)
+		if (begun === 0) {
 			throw new Error(
 				"the time for a try at connecting ran out and no try had begun",
 			);
+		}
 		await this.clock.settled();
 	}
 
@@ -188,10 +190,11 @@ export class MachinesDriver {
 	/** Has every try at connecting go on for longer than goes unsaid. */
 	private async graceRunsOut(): Promise<void> {
 		const told = await this.host.connectGracePasses();
-		if (told === 0)
+		if (told === 0) {
 			throw new Error(
 				"the grace of a try at connecting ran out and no try had begun",
 			);
+		}
 		await this.clock.settled();
 	}
 }

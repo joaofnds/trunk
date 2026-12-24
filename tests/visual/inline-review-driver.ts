@@ -65,13 +65,14 @@ export async function sendReplies(
 	const thread = reviews.active?.threads.at(0);
 	if (!thread) throw new Error("the submitted inline comment has no thread");
 
-	for (const text of replies)
+	for (const text of replies) {
 		await app.invoke("add_reply", {
 			path,
 			threadId: thread.id,
 			text,
 			delivery: "send",
 		});
+	}
 }
 
 class InlineReviewDriver {
@@ -247,8 +248,9 @@ class InlineReviewDriver {
 				const viewport = paragraph.closest<HTMLElement>(
 					".exact-virtual-viewport",
 				);
-				if (!viewport)
+				if (!viewport) {
 					throw new Error("the paragraph is outside the diff viewport");
+				}
 
 				const from = viewport.scrollTop;
 				const handled = new Promise<void>((resolve) =>
@@ -303,8 +305,9 @@ class InlineReviewDriver {
 		await this.page.waitForFunction(
 			({ paragraph, limit }) => {
 				const viewport = paragraph?.closest(".exact-virtual-viewport");
-				if (!viewport)
+				if (!viewport) {
 					throw new Error("the paragraph is outside the diff viewport");
+				}
 
 				return viewport.scrollHeight - viewport.clientHeight > limit;
 			},
@@ -318,8 +321,9 @@ class InlineReviewDriver {
 			.getByText(text, { exact: true })
 			.evaluate((paragraph) => {
 				const viewport = paragraph.closest(".exact-virtual-viewport");
-				if (!viewport)
+				if (!viewport) {
 					throw new Error("the paragraph is outside the diff viewport");
+				}
 
 				return {
 					offset:

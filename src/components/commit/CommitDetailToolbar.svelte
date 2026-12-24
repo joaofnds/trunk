@@ -46,8 +46,9 @@ function handlePaneKeydown(e: KeyboardEvent) {
 		e.defaultPrevented ||
 		keyInDialog(e) ||
 		focusInEditable(document.activeElement)
-	)
+	) {
 		return;
+	}
 
 	const target =
 		chord === "j" ? navigationNav.olderOid : navigationNav.newerOid;

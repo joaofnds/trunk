@@ -15,8 +15,9 @@ export function autofetchSummary(report: AutofetchReport | undefined): string {
 
 function linesOf(report: AutofetchReport): string[] {
 	const lines = report.remotes.map(remoteLine);
-	if (report.graph_error)
+	if (report.graph_error) {
 		lines.push("The graph could not refresh; try refreshing the repository.");
+	}
 	if (report.job_error) lines.push(report.job_error);
 
 	return lines;

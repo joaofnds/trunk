@@ -292,8 +292,9 @@ function previewOffsets(
 ): ReadonlyMap<string, number> {
 	const offsets = new Map<string, number>();
 	const shift = (run: { from: number; to: number }, offset: number) => {
-		for (const { key } of slots.slice(run.from, run.to))
+		for (const { key } of slots.slice(run.from, run.to)) {
 			offsets.set(key, offset);
+		}
 	};
 
 	shift({ from: start, to: end + 1 }, left - places[start].left);

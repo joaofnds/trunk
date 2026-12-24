@@ -82,10 +82,11 @@ registerUpdateBlocker(
 // Selecting a row reads its files and stats, so that waits until the reader leaves
 // Find.
 $effect(() => {
-	if (found)
+	if (found) {
 		list
 			?.querySelector("mark")
 			?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}
 });
 
 export function openFind() {

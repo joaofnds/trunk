@@ -106,8 +106,9 @@ export class RebasePreview {
 			});
 			if (isCurrent()) this.#show(todo);
 		} catch (error) {
-			if (isCurrent())
+			if (isCurrent()) {
 				reportErrorToast(error, "Failed to load commits for rebase");
+			}
 		}
 	}
 
@@ -189,13 +190,15 @@ export class RebasePreview {
 
 			this.close();
 			this.view.onrewritten();
-			if (kind === "stopped")
+			if (kind === "stopped") {
 				showToast("Rebase stopped. Resolve it in the staging panel", "error");
+			}
 		} catch (error) {
 			if (!isCurrent()) return;
 
-			if (isTrunkError(error) && error.code === "rebase_todo_stale")
+			if (isTrunkError(error) && error.code === "rebase_todo_stale") {
 				this.close();
+			}
 			reportErrorToast(error, "Rebase failed");
 		}
 	}

@@ -21,10 +21,12 @@ export function remoteErrorMessage(
 }
 
 function describeSafetyCopy(error: TrunkError): string | undefined {
-	if (error.pull_safety_copy !== undefined)
+	if (error.pull_safety_copy !== undefined) {
 		return `Trunk also kept a copy of your changes from before the pull in the stash, named “${error.pull_safety_copy}”.`;
-	if (error.pull_safety_copy_refused !== undefined)
+	}
+	if (error.pull_safety_copy_refused !== undefined) {
 		return `Trunk could not save a copy of your changes before the pull: ${withoutLooseEnd(error.pull_safety_copy_refused)}`;
+	}
 
 	return undefined;
 }

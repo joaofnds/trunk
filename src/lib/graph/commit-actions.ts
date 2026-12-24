@@ -61,12 +61,14 @@ export async function cherryPick(path: string, commit: Commit): Promise<void> {
 		await safeInvoke("cherry_pick", { path, oid: commit.oid });
 	} catch (e) {
 		if (stoppedOnConflict(e)) return;
-		if (isTrunkError(e) && e.code === "cherry_pick_empty")
+		if (isTrunkError(e) && e.code === "cherry_pick_empty") {
 			showToast(
 				`HEAD already has the changes in ${named(commit)}, so there was nothing to cherry-pick.`,
 				"success",
 			);
-		else reportErrorToast(e, "Cherry-pick failed.");
+		} else {
+			reportErrorToast(e, "Cherry-pick failed.");
+		}
 	}
 }
 
@@ -92,19 +94,22 @@ export async function revertCommit(
 			path,
 			message,
 		});
-		if (conclusion === "skipped")
+		if (conclusion === "skipped") {
 			showToast(
 				"Nothing was left to commit, so the revert ended without a commit.",
 				"success",
 			);
+		}
 	} catch (e) {
 		if (stoppedOnConflict(e)) return;
-		if (isTrunkError(e) && e.code === "revert_empty")
+		if (isTrunkError(e) && e.code === "revert_empty") {
 			showToast(
 				`HEAD already undoes the changes in ${named(commit)}, so there was nothing to revert.`,
 				"success",
 			);
-		else reportErrorToast(e, "Revert failed.");
+		} else {
+			reportErrorToast(e, "Revert failed.");
+		}
 	}
 }
 

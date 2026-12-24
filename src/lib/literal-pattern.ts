@@ -47,8 +47,9 @@ export function findLiteralMatches<Location extends object>(
 	return {
 		length,
 		at(index) {
-			if (!Number.isInteger(index) || index < 0 || index >= length)
+			if (!Number.isInteger(index) || index < 0 || index >= length) {
 				return undefined;
+			}
 
 			const passed = partitionPoint(
 				checkpoints.length,

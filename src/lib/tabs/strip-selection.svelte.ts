@@ -65,8 +65,9 @@ export class StripSelection {
 		if (!folds.moving && !untrack(closing)) scrollToSlot(selected);
 
 		const observer = new ResizeObserver(() => {
-			if (this.#wasInView && !folds.moving && !closing())
+			if (this.#wasInView && !folds.moving && !closing()) {
 				scrollToSlot(selected);
+			}
 		});
 		observer.observe(elements.bar);
 		observer.observe(selected);

@@ -56,7 +56,7 @@ function pathIndex<T extends PathEntry>(files: readonly T[]) {
 		names.push(
 			candidate(file, "path", filePathText(file.path, file.path_bytes)),
 		);
-		if (file.old_path)
+		if (file.old_path) {
 			names.push(
 				candidate(
 					file,
@@ -64,6 +64,7 @@ function pathIndex<T extends PathEntry>(files: readonly T[]) {
 					filePathText(file.old_path, file.old_path_bytes),
 				),
 			);
+		}
 	}
 
 	return new Fzf(names, {
@@ -101,8 +102,9 @@ export function displayPositions(
 	for (const { segment, index } of segmenter.segment(text)) {
 		runeEnd += Array.from(segment).length;
 		if (ordered[cursor] >= runeEnd) continue;
-		for (let offset = 0; offset < segment.length; offset++)
+		for (let offset = 0; offset < segment.length; offset++) {
 			mapped.push(index + offset);
+		}
 		while (cursor < ordered.length && ordered[cursor] < runeEnd) cursor++;
 		if (cursor === ordered.length) break;
 	}

@@ -17,11 +17,12 @@ export async function showBlameRunMenu({
 	const entries: MenuAction[] = [
 		{ text: "Show This Change", action: () => onopen(change) },
 	];
-	if (onbefore && change.before !== null)
+	if (onbefore && change.before !== null) {
 		entries.push({
 			text: "Show File Before This Change",
 			action: () => onbefore(change),
 		});
+	}
 
 	await popupMenu([entries]);
 }

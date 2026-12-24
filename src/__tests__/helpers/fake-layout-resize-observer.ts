@@ -45,7 +45,8 @@ export class FakeLayoutResizeObserver implements ResizeObserver {
 	}
 
 	static reset(): void {
-		for (const observer of FakeLayoutResizeObserver.#live)
+		for (const observer of FakeLayoutResizeObserver.#live) {
 			observer.disconnect();
+		}
 	}
 }

@@ -85,8 +85,12 @@ export class DiffStaging {
 		try {
 			const args = this.#argsFor(target);
 			const count = "lineIndices" in args ? args.lineIndices.length : 0;
-			if (action === "discard" && !(await this.#confirmDiscard(target, count)))
+			if (
+				action === "discard" &&
+				!(await this.#confirmDiscard(target, count))
+			) {
 				return;
+			}
 
 			const outcome = await safeInvoke(`${action}_${unit}`, args);
 			if (action === "discard") showToast(discarded(target, count), "success");
@@ -100,10 +104,13 @@ export class DiffStaging {
 			if (code === "stale_hunk") {
 				dropLines();
 				showToast(refusedAsStale(path, isCurrent()), "error");
-			} else this.#reportFailure(action, unit, error);
+			} else {
+				this.#reportFailure(action, unit, error);
+			}
 
-			if (code === "stale_hunk" || code === "file_conflicted")
+			if (code === "stale_hunk" || code === "file_conflicted") {
 				await completion?.complete();
+			}
 		}
 	}
 
@@ -147,22 +154,24 @@ export class DiffStaging {
 
 	#shownHunk(path: string, hunkIndex: number): ShownHunk {
 		const hunk = this.#fileAt(path)?.hunks[hunkIndex];
-		if (!hunk?.fingerprint)
+		if (!hunk?.fingerprint) {
 			throw new Error(`${path} shows no actionable hunk ${hunkIndex}`);
+		}
 
 		return { old_start: hunk.old_start, fingerprint: hunk.fingerprint };
 	}
 
 	#confirmDiscard(target: StagingTarget, lines: number): Promise<boolean> {
 		const { path, unit } = target;
-		if (unit === "hunk")
+		if (unit === "hunk") {
 			return ask("Discard this hunk? This cannot be undone.", {
 				title: "Discard Hunk",
 				kind: "warning",
 				okLabel: "Discard Hunk",
 			});
+		}
 
-		if (unit === "lines")
+		if (unit === "lines") {
 			return ask(
 				`Discard ${plural(lines, "selected line")}? This cannot be undone.`,
 				{
@@ -171,12 +180,14 @@ export class DiffStaging {
 					okLabel: lines === 1 ? "Discard Line" : "Discard Lines",
 				},
 			);
+		}
 
-		if (this.#fileAt(path)?.status === "Untracked")
+		if (this.#fileAt(path)?.status === "Untracked") {
 			return ask(
 				`Delete ${path}? This file is untracked and will be permanently removed. This cannot be undone.`,
 				{ title: "Delete File", kind: "warning", okLabel: "Delete" },
 			);
+		}
 
 		return ask(`Discard changes to ${path}? This cannot be undone.`, {
 			title: "Discard Changes",

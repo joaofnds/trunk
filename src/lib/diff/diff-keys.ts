@@ -31,8 +31,9 @@ export function onDiffKeys(view: DiffKeysView): void {
 		if (!listens()) return;
 
 		const chord = keyChord(event);
-		if (chord === "c" && view.comment()) event.preventDefault();
-		else if (chord === "]" || chord === "[") {
+		if (chord === "c" && view.comment()) {
+			event.preventDefault();
+		} else if (chord === "]" || chord === "[") {
 			event.preventDefault();
 			view.step(chord === "]" ? 1 : -1);
 		}

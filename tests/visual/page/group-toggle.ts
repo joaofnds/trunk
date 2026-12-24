@@ -57,8 +57,9 @@ class GroupToggle {
 		const strip = neighbor.closest('[role="tablist"]');
 		const chip = strip?.querySelector("button[aria-expanded]");
 		const head = chip?.closest(".strip-slot");
-		if (!strip || !chip || !head)
+		if (!strip || !chip || !head) {
 			throw new Error("The group and the tab beside it must be visible.");
+		}
 
 		return new GroupToggle({ strip, chip, head }, neighbor, movingTabs);
 	}
@@ -125,8 +126,9 @@ class GroupToggle {
 		const samples = [];
 		for (const share of SAMPLED) {
 			const elapsed = this.duration() * (this.expanding ? share : 1 - share);
-			for (const [motion, duration] of this.held)
+			for (const [motion, duration] of this.held) {
 				motion.currentTime = Math.min(elapsed, duration);
+			}
 			await this.nextPaint();
 			samples.push({
 				...this.places(),
@@ -209,8 +211,9 @@ async function tabsMoving(
 	const listening = new AbortController();
 	let moving = 0;
 	const onStart = ({ target }: Event) => {
-		if (!(target instanceof Element) || !target.matches('[data-kind="tab"]'))
+		if (!(target instanceof Element) || !target.matches('[data-kind="tab"]')) {
 			return;
+		}
 
 		queueMicrotask(() => {
 			started(target);
@@ -218,11 +221,12 @@ async function tabsMoving(
 			if (moving === count) all.resolve();
 		});
 	};
-	for (const event of ["introstart", "outrostart"])
+	for (const event of ["introstart", "outrostart"]) {
 		strip.addEventListener(event, onStart, {
 			capture: true,
 			signal: listening.signal,
 		});
+	}
 	const deadline = setTimeout(
 		() => all.reject(new Error(`${moving} of ${count} tabs started to move.`)),
 		TABS_START_WITHIN_MS,

@@ -200,8 +200,9 @@ async function menu(): Promise<readonly ShownItem[]> {
  *  each submenu that leads to it. */
 async function choose(...path: readonly string[]): Promise<void> {
 	const item = itemAt(await showing.next(), path);
-	if (!item.action)
+	if (!item.action) {
 		throw new Error(`the menu item labelled "${item.label}" has no action`);
+	}
 
 	showing.close();
 	item.action(item.label);

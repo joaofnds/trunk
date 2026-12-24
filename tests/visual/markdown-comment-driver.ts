@@ -287,8 +287,9 @@ export class MarkdownCommentDriver {
 				bounds.bottom > Math.min(innerHeight, scrollport.bottom) ||
 				bounds.left < scrollport.left ||
 				bounds.right > scrollport.right
-			)
+			) {
 				return false;
+			}
 
 			return [heading, ...card.querySelectorAll("footer button")].every(
 				(control) => {

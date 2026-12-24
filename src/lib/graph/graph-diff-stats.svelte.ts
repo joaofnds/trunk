@@ -113,8 +113,9 @@ export class GraphDiffStats {
 			for (const oid of batch.oids) this.#attempted.add(oid);
 			const { revision } = this.view.pages;
 			const stats = await this.#read(batch, revision);
-			if (!stats || !this.#mounted || revision !== this.view.pages.revision)
+			if (!stats || !this.#mounted || revision !== this.view.pages.revision) {
 				return;
+			}
 
 			this.#commits = new Map([...this.#commits, ...Object.entries(stats)]);
 		}

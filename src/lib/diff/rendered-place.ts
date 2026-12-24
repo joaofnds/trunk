@@ -20,8 +20,9 @@ export function rowUnderComment(
 	);
 	if (lines === null) return undefined;
 
-	if (side === "Old")
+	if (side === "Old") {
 		return diff.rows.findLast((row) => overlaps(removedLines(row), lines));
+	}
 
 	// Unchanged context can sit between the last visible change and a changed
 	// blank line, so it takes the comment only when the lines end inside it.
@@ -37,10 +38,12 @@ export function rowUnderComment(
 }
 
 function removedLines(row: DiffRow): LineSpan | null {
-	if (row.kind === "removed")
+	if (row.kind === "removed") {
 		return { start: row.beforeStart, end: row.beforeEnd };
-	if (row.kind === "changed")
+	}
+	if (row.kind === "changed") {
 		return { start: row.beforeSpan[0], end: row.beforeSpan[1] };
+	}
 
 	return null;
 }

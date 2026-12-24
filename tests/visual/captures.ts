@@ -13,13 +13,15 @@ export function capturesAtOnce(
 	setting: string | undefined,
 	cores: number,
 ): number {
-	if (setting === undefined)
+	if (setting === undefined) {
 		return Math.min(MOST_CAPTURES, Math.max(1, cores - 1));
+	}
 
 	const captures = Number(setting);
-	if (!Number.isInteger(captures) || captures < 1)
+	if (!Number.isInteger(captures) || captures < 1) {
 		throw new Error(
 			`TRUNK_VISUAL_PAGES must be a whole number of at least 1, not "${setting}"`,
 		);
+	}
 	return captures;
 }

@@ -92,9 +92,14 @@ export class Tooltip {
 		const pane = event.target;
 		if (!(pane instanceof Node) || !pane.contains(this.trigger)) return;
 
-		if (pane instanceof Element && scrolledOut({ trigger: this.trigger, pane }))
+		if (
+			pane instanceof Element &&
+			scrolledOut({ trigger: this.trigger, pane })
+		) {
 			this.end();
-		else this.#popup?.place();
+		} else {
+			this.#popup?.place();
+		}
 	}
 
 	#leave(event: MouseEvent): void {

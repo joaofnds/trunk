@@ -31,15 +31,17 @@ function focusProse(event: PointerEvent) {
 	if (
 		event.target instanceof Element &&
 		event.target.closest("[data-prose-block]")
-	)
+	) {
 		focusMessage();
+	}
 }
 
 $effect(() => {
-	if (match)
+	if (match) {
 		region
 			.querySelector("mark")
 			?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}
 });
 
 // A long body used to push the file list past the bottom of the panel, since

@@ -115,8 +115,9 @@ export function breaches(held: Counts, recorded: Counts): string[] {
 	return paths.sort().flatMap((path) => {
 		const now = held[path] ?? 0;
 		const allowed = recorded[path] ?? 0;
-		if (now > allowed)
+		if (now > allowed) {
 			return `${path} holds ${now}, and only ${allowed} are recorded. Take the new one out.`;
+		}
 		if (now === allowed) return [];
 
 		const remedy =

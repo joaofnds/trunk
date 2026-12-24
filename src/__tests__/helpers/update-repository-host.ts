@@ -15,8 +15,9 @@ export class UpdateRepositoryHost extends PreferencesHost {
 		onReply?: (value: T) => void,
 	): Promise<T> {
 		const input = args as Record<string, unknown>;
-		if (command === "prefs_get" && input.key === this.failPreference)
+		if (command === "prefs_get" && input.key === this.failPreference) {
 			throw new Error("preference unavailable");
+		}
 
 		if (command === "save_draft") {
 			if (this.failSave) throw new Error("draft disk unavailable");

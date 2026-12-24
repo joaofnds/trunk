@@ -23,8 +23,9 @@ export class DiffSelectionActions {
 	readonly place: SelectionActionsPlace | null = $derived.by(() => {
 		const { selection, comments } = this.view;
 		const { shown } = selection;
-		if (comments.mode === "diff" || !shown || selection.lines.size === 0)
+		if (comments.mode === "diff" || !shown || selection.lines.size === 0) {
 			return null;
+		}
 
 		const places = Array.from(selection.lines);
 		const lines = places.map((i) => shown.lines[i]);

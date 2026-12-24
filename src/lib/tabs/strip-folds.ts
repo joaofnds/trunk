@@ -85,8 +85,9 @@ export class StripFolds {
 		for (const animation of paused) animation.pause();
 
 		return () => {
-			for (const animation of paused)
+			for (const animation of paused) {
 				if (animation.playState === "paused") animation.play();
+			}
 		};
 	}
 

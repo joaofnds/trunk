@@ -54,11 +54,12 @@ export class MergeBase {
 			});
 			if (this.#shown === asked) this.#shown = { ...asked, content };
 		} catch (error) {
-			if (this.#shown === asked)
+			if (this.#shown === asked) {
 				this.#shown = {
 					...asked,
 					error: errorMessage(error, "Could not read the merge base"),
 				};
+			}
 		}
 	}
 

@@ -24,8 +24,9 @@ export function needlessExports(
 function countFilesByName(files: readonly string[]): Map<string, number> {
 	const counts = new Map<string, number>();
 	for (const file of files) {
-		for (const name of new Set(file.match(NAME)))
+		for (const name of new Set(file.match(NAME))) {
 			counts.set(name, (counts.get(name) ?? 0) + 1);
+		}
 	}
 
 	return counts;

@@ -45,11 +45,13 @@ export async function showRefMenu(
 	ref: GraphRef,
 	view: RefMenuView,
 ): Promise<void> {
-	if (ref.refType === "LocalBranch")
+	if (ref.refType === "LocalBranch") {
 		await popupMenu(await localBranchGroups(ref, view));
-	else if (ref.refType === "RemoteBranch")
+	} else if (ref.refType === "RemoteBranch") {
 		await popupMenu(remoteBranchGroups(ref, view));
-	else if (ref.refType === "Tag") await showTagMenu(ref.shown, view);
+	} else if (ref.refType === "Tag") {
+		await showTagMenu(ref.shown, view);
+	}
 }
 
 async function localBranchGroups(
@@ -117,8 +119,9 @@ async function showTagMenu(
 	await popupTagMenu(
 		tagMenuEntriesOf(tag, remotes, remoteState.running !== null),
 		async (action) => {
-			if (await runTagAction(repoPath, tag, action, remoteState))
+			if (await runTagAction(repoPath, tag, action, remoteState)) {
 				await onchanged?.();
+			}
 		},
 	);
 }
@@ -127,8 +130,9 @@ async function removeRemoteBranch(
 	branch: string,
 	{ repoPath, remoteState, onchanged }: RefMenuView,
 ): Promise<void> {
-	if (await deleteRemoteBranch(repoPath, { branchName: branch }, remoteState))
+	if (await deleteRemoteBranch(repoPath, { branchName: branch }, remoteState)) {
 		await onchanged?.();
+	}
 }
 
 async function removeBranch(
@@ -163,8 +167,9 @@ function renameForm(
 			},
 		],
 		onsubmit: async ({ name }) => {
-			if (await renameBranch(repoPath, { from: branch, to: name }))
+			if (await renameBranch(repoPath, { from: branch, to: name })) {
 				await onrenamed?.();
+			}
 		},
 	};
 }

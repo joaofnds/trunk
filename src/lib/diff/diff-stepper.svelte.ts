@@ -69,8 +69,9 @@ export class DiffStepper {
 	/** Lights a hunk's header. A file shown whole draws none. */
 	flashHeader(ordinal: number): void {
 		const nav = this.view.model().hunkNav[ordinal];
-		if (nav && this.view.content() === "hunk")
+		if (nav && this.view.content() === "hunk") {
 			this.#flash.show(nav.rowIndex, nav.rowIndex + 1);
+		}
 	}
 
 	lit(index: number): boolean {

@@ -28,8 +28,9 @@ export function onUndoKeys(view: UndoKeysView): void {
 function stepOf(chord: string): "undo" | "redo" | null {
 	const modifiers = onMac() ? ["Meta"] : ["Ctrl", "Meta"];
 	if (modifiers.some((modifier) => chord === `${modifier}+z`)) return "undo";
-	if (modifiers.some((modifier) => chord === `${modifier}+Shift+z`))
+	if (modifiers.some((modifier) => chord === `${modifier}+Shift+z`)) {
 		return "redo";
+	}
 
 	return null;
 }

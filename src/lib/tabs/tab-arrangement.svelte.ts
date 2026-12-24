@@ -126,8 +126,9 @@ export class TabArrangement {
 		if (
 			activeId === this.#keptVisible &&
 			groupOf(strip.groups, activeId)?.folded
-		)
+		) {
 			return false;
+		}
 
 		this.#keptVisible = null;
 		const shown = reveal(strip, activeId);

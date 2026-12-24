@@ -32,7 +32,8 @@ export class RememberedScroll {
 	readonly onscroll = (): void => {
 		const shown = this.view.shown();
 		const scroller = this.view.scroller();
-		if (scroller && shown !== null && shown === this.#placed)
+		if (scroller && shown !== null && shown === this.#placed) {
 			this.view.places().leave(shown, scroller.scrollTop);
+		}
 	};
 }

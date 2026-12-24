@@ -67,12 +67,13 @@ export class TabAutofetch {
 				job_error: "Automatic fetch could not start; try Fetch.",
 			}),
 		);
-		if (perfEnabled())
+		if (perfEnabled()) {
 			record("autofetch:outcome", 0, {
 				outcome: report.outcome,
 				graph_rebuilds: report.graph_rebuilds,
 				remotes: report.remotes.length,
 			});
+		}
 
 		remoteState.fetchedInBackground(report);
 	}

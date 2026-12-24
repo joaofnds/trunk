@@ -81,8 +81,9 @@ export class ReviewingReader {
 	 *  does it on a timer of its own. */
 	private async focusLeavesPanel(): Promise<void> {
 		await waitFor(() => {
-			if (document.activeElement !== document.body)
+			if (document.activeElement !== document.body) {
 				throw new Error("the hidden review panel still has the focus");
+			}
 		});
 	}
 

@@ -36,8 +36,9 @@ class InView<Id extends string> {
 
 			return () => {
 				this.#targets.delete(element);
-				for (const observer of this.#observers.values())
+				for (const observer of this.#observers.values()) {
 					observer.unobserve(element);
+				}
 				this.#ids.delete(id);
 			};
 		};

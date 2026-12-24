@@ -74,10 +74,11 @@ const named = $derived.by(() => {
 
 $effect(() => {
 	const of = tab.repoPath;
-	if (of)
+	if (of) {
 		pathFromHome(of).then((shown) => {
 			displayed = { of, path: shown };
 		});
+	}
 });
 
 function showMenu(event: MouseEvent) {

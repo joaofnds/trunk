@@ -1,0 +1,18 @@
+<script lang="ts">
+	const { names, log }: { names: string[]; log: (text: string) => void } =
+		$props();
+
+	function first() {
+		if (names.length === 0) log("none");
+		else
+			log(names[0]);
+	}
+</script>
+
+<button
+	onclick={() => {
+		for (const name of names)
+			log(name);
+	}}>Log</button
+>
+<button onclick={first}>First</button>

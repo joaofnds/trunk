@@ -372,8 +372,9 @@ function showBlockMenu(event: MouseEvent, source: BlockSource) {
 }
 
 function commentOnSelection() {
-	if (selection.hunk)
+	if (selection.hunk) {
 		void comments.openOnLines(selection.hunk, selection.lines);
+	}
 }
 
 function commentOnFile() {
@@ -382,8 +383,9 @@ function commentOnFile() {
 
 async function readWhole(filePath: string): Promise<FileDiff | null> {
 	const settled = !load.loading && !load.payloadStale && load.error === null;
-	if (contentMode === "full" && settled)
+	if (contentMode === "full" && settled) {
 		return fileDiffs.find((file) => file.path === filePath) ?? null;
+	}
 	if (!onloadfullfile) return null;
 
 	try {
@@ -406,8 +408,9 @@ function changeLayoutMode(mode: LayoutMode) {
 
 function changeRenderMode(mode: RenderMode) {
 	jump.end();
-	if (mode !== diffPreferences.renderMode)
+	if (mode !== diffPreferences.renderMode) {
 		diffPreferences.changeRenderMode(mode);
+	}
 }
 
 function clearSelection() {
@@ -426,8 +429,9 @@ function letGo(): boolean {
 }
 
 function changeFile(action: StagingAction) {
-	if (shown.path)
+	if (shown.path) {
 		void staging.apply(action, { unit: "file", path: shown.path });
+	}
 }
 </script>
 

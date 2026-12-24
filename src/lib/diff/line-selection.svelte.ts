@@ -255,8 +255,9 @@ export class LineSelection {
 	// without a button is ignored and does not end the drag.
 	readonly #follow = (event: MouseEvent): void => {
 		const drag = this.#drag;
-		if (!drag || event.buttons !== 1 || !(event.target instanceof Element))
+		if (!drag || event.buttons !== 1 || !(event.target instanceof Element)) {
 			return;
+		}
 
 		const row = event.target.closest("[data-line-index]");
 		if (!(row instanceof HTMLElement)) return;
@@ -266,8 +267,9 @@ export class LineSelection {
 			linePath !== drag.start.path ||
 			Number(hunkIndex) !== drag.start.hunkIndex ||
 			Number(lineIndex) === this.anchor
-		)
+		) {
 			return;
+		}
 
 		this.#paintTo(drag, Number(lineIndex));
 	};

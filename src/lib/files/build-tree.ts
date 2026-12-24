@@ -53,8 +53,9 @@ function directoryMatches(file: FilteredFile, directory: string) {
 		!file.old_path ||
 		splitFilePath(filePathText(file.old_path, file.old_path_bytes))
 			.directory !== directory
-	)
+	) {
 		return match?.path;
+	}
 
 	return [...match.path, ...match.oldPath].sort((a, b) => a - b);
 }
@@ -90,11 +91,12 @@ class Directories {
 		directory: string,
 	): readonly GrowingDirectory[] {
 		const labels = directory ? directory.split("/") : [];
-		if (file.path_bytes)
+		if (file.path_bytes) {
 			return this.#chain(
 				labels,
 				rawDirectoryPaths(file.path, file.path_bytes, labels.length),
 			);
+		}
 
 		const known = this.#above.get(directory);
 		if (known) return known;
@@ -138,8 +140,9 @@ class Directories {
 		for (const node of above) {
 			const end = start + node.name.length;
 			for (const position of positions) {
-				if (position >= start && position <= end)
+				if (position >= start && position <= end) {
 					node.hits.add(position - start);
+				}
 			}
 			start = end + 1;
 		}
@@ -203,8 +206,9 @@ function chainFrom(directory: GrowingDirectory): GrowingDirectory[] {
 		let next: GrowingDirectory | undefined = directory;
 		next;
 		next = next.onlyDirectory
-	)
+	) {
 		chain.push(next);
+	}
 
 	return chain;
 }

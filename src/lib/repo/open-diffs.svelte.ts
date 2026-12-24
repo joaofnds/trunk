@@ -73,8 +73,9 @@ export class OpenDiffs implements DiffLoad {
 
 	get kind(): PanelDiffKind {
 		const { staging, current } = this.view.workingFiles;
-		if (this.#revision !== null || staging.selected?.kind === "conflicted")
+		if (this.#revision !== null || staging.selected?.kind === "conflicted") {
 			return "commit";
+		}
 		if (staging.selected !== null) return staging.selected.kind;
 
 		return current.selected === null ? "commit" : "current_file";
@@ -120,8 +121,9 @@ export class OpenDiffs implements DiffLoad {
 	get uncommittedLabel(): string | null {
 		if (this.shown?.kind === "working tree") return "Uncommitted changes";
 		if (this.shown?.kind === "current file") return "Current file";
-		if (this.shown?.kind === "commit" && this.commitDetail?.is_stash)
+		if (this.shown?.kind === "commit" && this.commitDetail?.is_stash) {
 			return "Stashed changes";
+		}
 
 		return null;
 	}
@@ -155,10 +157,12 @@ export class OpenDiffs implements DiffLoad {
 
 	async fullFile(path: FileKey): Promise<FileDiff | null> {
 		const options = this.view.options();
-		if (this.#revision?.path === path)
+		if (this.#revision?.path === path) {
 			return this.#revision.fullFile(path, options);
-		if (this.view.workingFiles.staging.selected?.path === path)
+		}
+		if (this.view.workingFiles.staging.selected?.path === path) {
 			return this.view.workingFiles.staging.fullFile(options);
+		}
 
 		return null;
 	}
@@ -191,7 +195,7 @@ export class OpenDiffs implements DiffLoad {
 	#shown(): ShownDiff | null {
 		const { comparison, commit } = this.view;
 		const { staging, current } = this.view.workingFiles;
-		if (comparison.diff.path !== null && comparison.requested !== null)
+		if (comparison.diff.path !== null && comparison.requested !== null) {
 			return {
 				kind: "comparison",
 				selection: {
@@ -200,12 +204,16 @@ export class OpenDiffs implements DiffLoad {
 				},
 				path: comparison.diff.path,
 			};
-		if (commit.diff.path !== null && commit.oid !== null)
+		}
+		if (commit.diff.path !== null && commit.oid !== null) {
 			return { kind: "commit", commit: commit.oid, path: commit.diff.path };
-		if (staging.selected !== null)
+		}
+		if (staging.selected !== null) {
 			return { kind: "working tree", selection: staging.selected };
-		if (current.selected !== null)
+		}
+		if (current.selected !== null) {
 			return { kind: "current file", path: current.selected.path };
+		}
 
 		return null;
 	}

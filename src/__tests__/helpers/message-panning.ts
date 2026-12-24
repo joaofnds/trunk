@@ -63,8 +63,9 @@ export function summaryShifts(container: HTMLElement): number[] {
 
 function shiftOf(summary: HTMLElement): number {
 	const text = summary.firstElementChild;
-	if (!(text instanceof HTMLElement))
+	if (!(text instanceof HTMLElement)) {
 		throw new Error(`no text box in "${summary.textContent}"`);
+	}
 
 	return 0 - Number.parseFloat(text.style.marginLeft);
 }

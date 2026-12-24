@@ -75,9 +75,11 @@ function changeQuery(value: string) {
 }
 
 function step(direction: number) {
-	if (total === 1 && match)
+	if (total === 1 && match) {
 		source?.revealSearchRow(match.row, avoidCoveringMatch);
-	else if (total > 1) ordinal = (index + direction + total) % total;
+	} else if (total > 1) {
+		ordinal = (index + direction + total) % total;
+	}
 }
 
 export function closeFind(): boolean {

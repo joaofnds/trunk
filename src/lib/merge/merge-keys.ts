@@ -38,8 +38,9 @@ export function onMergeKeys(view: MergeKeysView): void {
 			focusInEditable(document.activeElement) ||
 			keyInDialog(event) ||
 			!view.canStep(direction)
-		)
+		) {
 			return;
+		}
 
 		event.preventDefault();
 		view.step(direction);

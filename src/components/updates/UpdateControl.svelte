@@ -51,8 +51,9 @@ const percent = $derived(
 const label = $derived.by(() => {
 	if (waiting) return "Waiting to restart…";
 	if (checking) return "Checking for updates…";
-	if (downloading)
+	if (downloading) {
 		return `Downloading update${percent === null ? "…" : `: ${percent}%`}`;
+	}
 	if (ready) return `Restart to update to ${status?.version}`;
 	if (available) return `Download update ${status?.version}`;
 	return "Check for updates";

@@ -27,8 +27,9 @@ function redo(name: string, repoPath = "/repo"): RedoEntry {
 }
 
 beforeEach(() => {
-	for (const repoPath of ["/repo", "/a", "/b", "/other"])
+	for (const repoPath of ["/repo", "/a", "/b", "/other"]) {
 		emptyUndoHistory(repoPath);
+	}
 });
 
 describe("deletions", () => {

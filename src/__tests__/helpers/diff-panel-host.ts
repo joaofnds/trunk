@@ -20,8 +20,9 @@ export function diffPanelHost(): RepositoryReadHost {
 	stubLayout({ width: 900, height: 400 });
 	onTestFinished(restoreLayout);
 	const host = RepositoryReadHost.untilTestEnds();
-	for (const action of LINE_ACTIONS)
+	for (const action of LINE_ACTIONS) {
 		host.seedResponse(action, { file_still_changed: true });
+	}
 	host.accepts("get_draft", "save_draft", "delete_draft");
 	host.seedResponse("add_thread", "added");
 

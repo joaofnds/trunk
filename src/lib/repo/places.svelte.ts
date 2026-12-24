@@ -100,12 +100,16 @@ export class Places {
 	readonly uncover = (): void => {
 		const { history, navigation, review } = this.view;
 		const cover = this.#cover();
-		if (cover === "version") void history.backToDiff();
-		else if (cover === "comparison") navigation.closeComparison();
-		else if (review.open) {
+		if (cover === "version") {
+			void history.backToDiff();
+		} else if (cover === "comparison") {
+			navigation.closeComparison();
+		} else if (review.open) {
 			history.close();
 			review.session.showPanel();
-		} else this.view.closeDiff();
+		} else {
+			this.view.closeDiff();
+		}
 	};
 
 	readonly goTo = async (place: Place): Promise<boolean> => {

@@ -42,8 +42,9 @@ export function paneOf(request: PaneRequest): DiffPane {
 	if (request.superseded) return "loading";
 	if (holdsNothing(held) && !refreshing && !failed) return "placeholder";
 	if (request.emptyCommit) return "empty-commit";
-	if (request.renderMode === "rendered" && file && isMarkdownPath(file.path))
+	if (request.renderMode === "rendered" && file && isMarkdownPath(file.path)) {
 		return "rendered";
+	}
 	if (failed) return "error";
 	if (refreshing && !holdsContent(held)) return "loading";
 	if (hasNoDiff(request, file)) return "no-changes";

@@ -77,8 +77,9 @@ export class WorkingTree {
 		try {
 			await this.#reads.run();
 		} catch (error) {
-			if (!failedForNoConnection(error))
+			if (!failedForNoConnection(error)) {
 				reportErrorToast(error, "Failed to refresh status");
+			}
 		}
 	}
 
@@ -90,9 +91,11 @@ export class WorkingTree {
 		const others = (files: readonly FileStatus[]) =>
 			files.filter((listed) => fileKey(listed) !== path);
 		const moved = { ...status, [from]: others(status[from]) };
-		if (action === "stage") moved.staged = [...others(status.staged), file];
-		else if (action === "unstage")
+		if (action === "stage") {
+			moved.staged = [...others(status.staged), file];
+		} else if (action === "unstage") {
 			moved.unstaged = [...others(status.unstaged), file];
+		}
 
 		this.#show(moved);
 	}

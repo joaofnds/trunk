@@ -157,8 +157,9 @@ export class AppPage {
 			window.__trunkPending = 0;
 			window.__trunkOnEvent = (handler) => {
 				deliver = handler;
-				for (const [event, payload] of queued.splice(0))
+				for (const [event, payload] of queued.splice(0)) {
 					handler(event, payload);
+				}
 			};
 			window.__trunkDeliver = (event, payload) => {
 				if (deliver) deliver(event, payload);
@@ -220,13 +221,15 @@ export class AppPage {
 			...prefs,
 		};
 
-		for (const [key, value] of Object.entries(stored))
+		for (const [key, value] of Object.entries(stored)) {
 			await host.invoke("prefs_set", { key, value });
+		}
 	}
 
 	private currentHost(): HostClient {
-		if (this.host === null)
+		if (this.host === null) {
 			throw new Error("no host: capture a repository first");
+		}
 		return this.host;
 	}
 }

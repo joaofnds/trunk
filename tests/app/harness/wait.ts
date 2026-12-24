@@ -31,8 +31,9 @@ class Wait {
 	}
 
 	throwIfAbandoned(): void {
-		if (this.#abandoned)
+		if (this.#abandoned) {
 			throw new Error(`the test ended while waiting for ${this.description}`);
+		}
 	}
 }
 
@@ -103,10 +104,11 @@ async function poll<T>(
 		const value = condition();
 		if (value !== null) return value;
 
-		if (Date.now() > deadline)
+		if (Date.now() > deadline) {
 			throw new Error(
 				`timed out waiting for ${wait.description}${diagnostics()}\n\n${READING_A_TIMEOUT}`,
 			);
+		}
 
 		driveApplication?.(POLL_MS);
 		await delay(POLL_MS);

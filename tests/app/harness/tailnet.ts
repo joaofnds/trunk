@@ -262,9 +262,11 @@ export class Tailnet {
 		const exited = this.started.map(
 			(listener) =>
 				new Promise<void>((resolve) => {
-					if (listener.exitCode !== null || listener.signalCode !== null)
+					if (listener.exitCode !== null || listener.signalCode !== null) {
 						resolve();
-					else listener.once("exit", () => resolve());
+					} else {
+						listener.once("exit", () => resolve());
+					}
 				}),
 		);
 		for (const listener of this.started) requireStream(listener.stdin).end();
@@ -279,8 +281,9 @@ export class Tailnet {
 
 	private port(): number {
 		const address = this.serve.address();
-		if (address === null || typeof address === "string")
+		if (address === null || typeof address === "string") {
 			throw new Error("the stand-in for Serve does not listen");
+		}
 
 		return address.port;
 	}
@@ -421,8 +424,9 @@ export class Tailnet {
 			lines.on("line", (line) => {
 				const listening = /^listening on 127\.0\.0\.1:(\d+)$/.exec(line);
 				const began = /^session (\d+) began$/.exec(line);
-				if (listening)
+				if (listening) {
 					resolve({ process: listener, port: Number(listening[1]) });
+				}
 				if (began) this.sessions.push(Number(began[1]));
 			});
 			listener.once("exit", (code, signal) =>

@@ -41,8 +41,9 @@ export class RestoredApp extends StartupHarness {
 	}
 
 	savePreferences(preferences: Readonly<Record<string, unknown>>): void {
-		for (const [key, value] of Object.entries(preferences))
+		for (const [key, value] of Object.entries(preferences)) {
 			this.host.preferences.set(key, value);
+		}
 	}
 
 	/** Leaves the read of the preference `key` running until the test settles it. */

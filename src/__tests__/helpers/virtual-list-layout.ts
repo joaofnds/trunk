@@ -184,8 +184,9 @@ function measureByRole(
 ): Partial<LayoutBox> | undefined {
 	if (el.matches("[data-original-index]")) return { height: rowHeight, width };
 
-	if (el.matches(".virtual-list-items"))
+	if (el.matches(".virtual-list-items")) {
 		return { height: el.childElementCount * rowHeight, width };
+	}
 
 	if (el.matches(".virtual-list-viewport, .virtual-list-container")) {
 		return { height: viewportHeight, width };

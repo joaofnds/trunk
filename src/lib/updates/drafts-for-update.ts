@@ -55,8 +55,9 @@ function updateBlocker(
 	review: string | null,
 ): string | null {
 	if (savedCommit.error !== null) return savedCommit.error;
-	if (!savedCommit.loaded || !savedComment.loaded)
+	if (!savedCommit.loaded || !savedComment.loaded) {
 		return "Wait for saved drafts to finish loading before restarting.";
+	}
 
 	return (
 		savedComment.error ??

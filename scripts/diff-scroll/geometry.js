@@ -63,7 +63,9 @@
 			"word wrap control is unavailable",
 		);
 		if ((wrapButton.getAttribute("aria-pressed") === "true") !== wrap)
-			await drive.click({ role: "button", name: "Toggle word wrap" });
+			{
+await drive.click({ role: "button", name: "Toggle word wrap" });
+}
 
 		const root =
 			layout === "split"

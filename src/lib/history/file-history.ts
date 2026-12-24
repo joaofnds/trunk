@@ -54,8 +54,9 @@ const EVENTS = {
 } as const;
 
 export function changeEvent(change: Change): string | null {
-	if (change.kind !== "renamed" && change.kind !== "copied")
+	if (change.kind !== "renamed" && change.kind !== "copied") {
 		return EVENTS[change.kind];
+	}
 
 	const moved = change.kind === "renamed" ? "Renamed" : "Copied";
 	const event = `${moved} from ${displayPath(change.oldPath)}`;

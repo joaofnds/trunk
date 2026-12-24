@@ -66,8 +66,9 @@ export function reviewSections(review: ReviewContents): ReviewSection[] {
 		sections.addCommit(outsideTheReview(oid), threads);
 	}
 	for (const { commit, threads } of uncommitted) {
-		if (threads.length > 0)
+		if (threads.length > 0) {
 			sections.addToHead(group("uncommitted", commit, threads));
+		}
 	}
 	if (onFiles.length > 0) sections.addToHead(group("current", null, onFiles));
 
@@ -134,15 +135,17 @@ class SectionsBeingBuilt {
 	#branchAt(
 		key: string,
 	): Pick<ReviewSection, "branch" | "isHead" | "colorIndex"> {
-		if (key === NO_BRANCH)
+		if (key === NO_BRANCH) {
 			return { branch: null, isHead: false, colorIndex: null };
+		}
 
 		const lane = this.review.commits.find(
 			(commit) => commit.lane_ref?.name === key,
 		)?.lane_ref;
 		// The graph drew no commit of the checked-out branch.
-		if (!lane)
+		if (!lane) {
 			return { branch: this.review.headBranch, isHead: true, colorIndex: null };
+		}
 
 		return {
 			branch: lane.short_name,

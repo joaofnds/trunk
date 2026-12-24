@@ -98,8 +98,9 @@ export function folderKeys(
 	const returns = highlighted && returnMeaning(highlighted);
 	if (returns) keys.push([["↵"], returns]);
 	if (completesTo(highlighted)) keys.push([["⇥"], "complete"]);
-	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/")
+	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/") {
 		keys.push([["⌫"], "up"]);
+	}
 	keys.push([["⌘", "⇧", "."], "hidden folders"], [["esc"], "close"]);
 
 	return keys;

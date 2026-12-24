@@ -74,8 +74,9 @@ export class ReviewCursor {
 		this.#fromKeys = true;
 		this.card?.focus({ preventScroll: true });
 		void tick().then(() => {
-			if (this.view.visible() && this.isOn(thread))
+			if (this.view.visible() && this.isOn(thread)) {
 				this.card?.scrollIntoView({ block: "nearest" });
+			}
 		});
 	}
 }

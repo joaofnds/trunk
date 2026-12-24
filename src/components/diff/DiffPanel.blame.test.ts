@@ -308,11 +308,12 @@ describe("DiffPanel blame of a commit", () => {
 		/** Refuses a read that applies the ignore lists, and answers one that leaves
 		 *  them out. */
 		function refusingAList(args: Record<string, unknown>) {
-			if (args.ignoreLists === "applied")
+			if (args.ignoreLists === "applied") {
 				throw {
 					code: "blame_ignore_list",
 					message: REFUSAL,
 				} satisfies TrunkError;
+			}
 
 			return creditsReply(args, "Ana Lima");
 		}

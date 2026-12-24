@@ -85,13 +85,15 @@ export class PaneLayout {
 
 	/** Folds or opens the left pane of whichever view the window shows. */
 	collapseLeft(collapsed: boolean): void {
-		if (this.view.reviewing())
+		if (this.view.reviewing()) {
 			keep(
 				this.#reviewLeftCollapsed,
 				reviewLeftPaneCollapsedPreference,
 				collapsed,
 			);
-		else keep(this.#leftCollapsed, leftPaneCollapsedPreference, collapsed);
+		} else {
+			keep(this.#leftCollapsed, leftPaneCollapsedPreference, collapsed);
+		}
 	}
 
 	/** Folds or opens the detail pane. A review shows none, so nothing in one

@@ -62,8 +62,9 @@ export class WayBack {
 	back(): (() => void) | null {
 		const place = this.view.here();
 		const last = this.#behind.at(-1);
-		if (coversSince(place, { last: last?.place }))
+		if (coversSince(place, { last: last?.place })) {
 			return () => this.#uncover(place);
+		}
 
 		return last === undefined ? null : () => void this.#returnTo(last, place);
 	}

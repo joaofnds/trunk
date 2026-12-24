@@ -85,8 +85,9 @@ export class CatalogHarness {
 		const walk = await catalog.evaluateHandle((catalog) =>
 			window.__trunkFocus.watch(catalog),
 		);
-		if (!(await this.tabsBackRound(walk)))
+		if (!(await this.tabsBackRound(walk))) {
 			return [...rings, `Tab never came back round in ${MAX_TAB_STOPS} stops`];
+		}
 
 		return [
 			...rings,
@@ -99,8 +100,9 @@ export class CatalogHarness {
 
 	private async tabsBackRound(walk: JSHandle<FocusWalk>): Promise<boolean> {
 		for (let stop = 0; stop < MAX_TAB_STOPS; stop += TAB_STOPS_PER_CHECK) {
-			for (let press = 0; press < TAB_STOPS_PER_CHECK; press++)
+			for (let press = 0; press < TAB_STOPS_PER_CHECK; press++) {
 				await this.page.keyboard.press("Alt+Tab");
+			}
 			if (await walk.evaluate((walk) => walk.cameBackRound)) return true;
 		}
 

@@ -91,7 +91,9 @@ export function mountedRuns(
 		if (last && piece.start <= last.end) {
 			const end = Math.max(last.end, piece.end);
 			runs[runs.length - 1] = { start: last.start, end };
-		} else runs.push(piece);
+		} else {
+			runs.push(piece);
+		}
 	}
 
 	return runs;
@@ -112,14 +114,16 @@ export function rowsAndGaps(
 	const result: RowOrGap[] = [];
 	let reached = top;
 	for (const run of runs) {
-		if (run.start > reached)
+		if (run.start > reached) {
 			result.push({
 				kind: "gap",
 				key: `gap:${run.start}`,
 				height: offsets[run.start] - offsets[reached],
 			});
-		for (let row = run.start; row < run.end; row++)
+		}
+		for (let row = run.start; row < run.end; row++) {
 			result.push({ kind: "row", key: `row:${row}`, row });
+		}
 		reached = run.end;
 	}
 

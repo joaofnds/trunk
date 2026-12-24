@@ -106,8 +106,9 @@ function endsOf(selection: Selection): SelectedEnds | undefined {
 	const surface = closest(anchorCell ?? null, SURFACE);
 	const source = surface && sources.get(surface);
 	if (!anchorCell || !surface || !source) return;
-	if (closest(focusNode, SURFACE) !== surface || closest(focusNode, PROSE))
+	if (closest(focusNode, SURFACE) !== surface || closest(focusNode, PROSE)) {
 		return;
+	}
 
 	const side = anchorCell.dataset.codeLine ?? "";
 	const cells = Array.from(surface.querySelectorAll<HTMLElement>(CELL)).filter(

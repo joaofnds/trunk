@@ -46,11 +46,12 @@ export class CommitHashLookups {
 		this.#batch = undefined;
 
 		const resolved: ResolvedHashes = {};
-		for (let at = 0; at < hashes.length; at += LOOKUP_BATCH_SIZE)
+		for (let at = 0; at < hashes.length; at += LOOKUP_BATCH_SIZE) {
 			Object.assign(
 				resolved,
 				await this.lookup(hashes.slice(at, at + LOOKUP_BATCH_SIZE)),
 			);
+		}
 		return resolved;
 	}
 }

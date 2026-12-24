@@ -135,12 +135,13 @@ export class DiffTextDriver {
 
 	/** Turns word wrap on from the view's own control, as a reader does. */
 	async wrap() {
-		if (this.wrapControl === "more")
+		if (this.wrapControl === "more") {
 			await chooseFromMore(this.page, "Wrap lines", this.signal);
-		else
+		} else {
 			await this.page
 				.getByTitle("Toggle word wrap")
 				.click({ signal: this.signal });
+		}
 		await this.viewport
 			.locator(
 				"[data-code-line]:is(.whitespace-pre-wrap, .whitespace-break-spaces), .whitespace-pre-wrap [data-code-line]",
@@ -211,10 +212,12 @@ export class DiffTextDriver {
 				while (
 					scroller &&
 					!/auto|scroll/.test(getComputedStyle(scroller).overflowX)
-				)
+				) {
 					scroller = scroller.parentElement;
-				if (!surface || !scroller)
+				}
+				if (!surface || !scroller) {
 					throw new Error("The code surface has no scroller.");
+				}
 				return {
 					scrollWidth: scroller.scrollWidth,
 					surfaceWidth: Math.ceil(surface.getBoundingClientRect().width),
@@ -545,8 +548,9 @@ export class DiffTextDriver {
 				while (
 					scroller &&
 					!/auto|scroll/.test(getComputedStyle(scroller).overflowY)
-				)
+				) {
 					scroller = scroller.parentElement;
+				}
 				if (!scroller) throw new Error("The code has no scroller.");
 				scroller.scrollTop = scroller.scrollHeight;
 			},
@@ -607,10 +611,12 @@ export class DiffTextDriver {
 					covered.selectNodeContents(cell);
 					if (
 						covered.comparePoint(range.startContainer, range.startOffset) === 0
-					)
+					) {
 						covered.setStart(range.startContainer, range.startOffset);
-					if (covered.comparePoint(range.endContainer, range.endOffset) === 0)
+					}
+					if (covered.comparePoint(range.endContainer, range.endOffset) === 0) {
 						covered.setEnd(range.endContainer, range.endOffset);
+					}
 					const right = Math.max(
 						...Array.from(covered.getClientRects()).map((box) => box.right),
 					);
@@ -634,8 +640,9 @@ export class DiffTextDriver {
 				const node = selection?.anchorNode;
 				const element = node instanceof Element ? node : node?.parentElement;
 				const anchor = element?.closest<HTMLElement>("[data-code-line]");
-				if (!selection?.rangeCount || !anchor)
+				if (!selection?.rangeCount || !anchor) {
 					throw new Error("Nothing is selected in code.");
+				}
 
 				const range = selection.getRangeAt(0);
 				const lane = anchor.dataset.codeLine ?? "";
@@ -686,9 +693,11 @@ export class DiffTextDriver {
 				(cell) => {
 					const { top, height } = cell.getBoundingClientRect();
 					let right = cell.getBoundingClientRect().right;
-					for (let clip = cell.parentElement; clip; clip = clip.parentElement)
-						if (getComputedStyle(clip).overflowX !== "visible")
+					for (let clip = cell.parentElement; clip; clip = clip.parentElement) {
+						if (getComputedStyle(clip).overflowX !== "visible") {
 							right = Math.min(right, clip.getBoundingClientRect().right);
+						}
+					}
 					return {
 						x: Math.floor(right) - 6,
 						y: Math.floor(top + height / 2) - 1,
@@ -706,8 +715,9 @@ export class DiffTextDriver {
 	 *  machine paints a selection several frames after the drag that makes it, so
 	 *  no count of frames says it is on screen. */
 	async rowEndRepaints(line: string, side: string, before: Buffer) {
-		while (before.equals(await this.rowEnd(line, side)))
+		while (before.equals(await this.rowEnd(line, side))) {
 			this.signal.throwIfAborted();
+		}
 	}
 
 	/** The text a copy of the current selection puts on the clipboard. */

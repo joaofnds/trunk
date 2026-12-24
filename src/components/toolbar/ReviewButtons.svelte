@@ -44,8 +44,9 @@ const threadsLabel = $derived(
 function toggleReview(
 	event: MouseEvent & { currentTarget: HTMLButtonElement },
 ) {
-	if (!panelOpen && document.activeElement === event.currentTarget)
+	if (!panelOpen && document.activeElement === event.currentTarget) {
 		event.currentTarget.blur();
+	}
 
 	void emit(
 		reviewActive && !reviewPanelShowing ? "review-show-panel" : "review-toggle",

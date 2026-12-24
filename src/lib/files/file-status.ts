@@ -73,8 +73,9 @@ export function filesUnder<File extends FileStatus>(
 	const encoder = new TextEncoder();
 	const bytes = typeof folder === "string" ? encoder.encode(folder) : folder;
 	return files.filter((file) => {
-		if (typeof folder === "string" && !file.path_bytes)
+		if (typeof folder === "string" && !file.path_bytes) {
 			return file.path.startsWith(`${folder}/`);
+		}
 
 		const path = file.path_bytes ?? encoder.encode(file.path);
 		return (

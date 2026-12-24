@@ -124,9 +124,11 @@ export class CoalescedTask {
 	}
 
 	#fail(error: unknown): void {
-		if (this.#served.length > 0)
+		if (this.#served.length > 0) {
 			for (const waiter of this.#served) waiter.reject(error);
-		else if (!this.#disposed) this.onerror(error);
+		} else if (!this.#disposed) {
+			this.onerror(error);
+		}
 	}
 
 	#continue(): void {

@@ -21,8 +21,9 @@ export class RememberedLineAuthors implements LineAuthors {
 		this.#reads.set(key, read);
 
 		const oldest = this.#reads.keys().next().value;
-		if (this.#reads.size > this.#capacity && oldest !== undefined)
+		if (this.#reads.size > this.#capacity && oldest !== undefined) {
 			this.#reads.delete(oldest);
+		}
 
 		return read;
 	}

@@ -108,8 +108,9 @@ export class LiveFileDiff<File extends LiveFile> {
 	async fullFile(options: DiffRequestOptions): Promise<FileDiff | null> {
 		const file = this.#selected;
 		const repository = this.view.repository();
-		if (file === null || !this.view.reads(file) || repository === null)
+		if (file === null || !this.view.reads(file) || repository === null) {
 			return null;
+		}
 
 		const generation = this.#generation;
 
@@ -176,8 +177,9 @@ export class LiveFileDiff<File extends LiveFile> {
 	#fail(error: unknown, { cause, file }: LiveFileRead<File>) {
 		if (cause === "repository changed" && failedForNoConnection(error)) return;
 
-		if (cause === "opened")
+		if (cause === "opened") {
 			reportErrorToast(error, this.view.couldNotOpen(file));
+		}
 		if (!this.view.keepsLinesOnFailure) this.#files = [];
 		this.#error = errorMessage(error, "Failed to load diff");
 	}

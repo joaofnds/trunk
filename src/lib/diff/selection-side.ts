@@ -13,8 +13,9 @@ export function installSideLock(document: Document) {
 
 		for (const locked of document.querySelectorAll<HTMLElement>(
 			"[data-selecting-side]",
-		))
+		)) {
 			delete locked.dataset.selectingSide;
+		}
 
 		const target = event.target instanceof Element ? event.target : null;
 		const cell = target?.closest<HTMLElement>(CELL);

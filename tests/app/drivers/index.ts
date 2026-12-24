@@ -228,8 +228,9 @@ export class AppDriver implements AppClock {
 		src: string,
 	): Promise<{ mime?: string; bytes: readonly number[] }> {
 		const served = await this.imageAtRaw(src);
-		if (served.status !== 200)
+		if (served.status !== 200) {
 			throw new Error(`no image at ${src}: status ${served.status}`);
+		}
 
 		return { mime: served.headers["content-type"], bytes: served.bytes };
 	}

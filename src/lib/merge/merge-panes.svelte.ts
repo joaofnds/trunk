@@ -235,8 +235,9 @@ export class MergePanes {
 	}
 
 	#restore(position: MergePosition | undefined): void {
-		for (const side of [this.#elements.ours, this.#elements.theirs])
+		for (const side of [this.#elements.ours, this.#elements.theirs]) {
 			if (side) side.scrollLeft = position?.sourceLeft ?? 0;
+		}
 		if (!position) {
 			this.#goTo(0);
 			return;
@@ -291,9 +292,11 @@ export class MergePanes {
 		for (const pane of PANES) {
 			const element = this.#elements[pane];
 			if (!element || pane === except) continue;
-			if (pane !== "output") element.scrollTop = top;
-			else if (this.#outputMap)
+			if (pane !== "output") {
+				element.scrollTop = top;
+			} else if (this.#outputMap) {
 				element.scrollTop = this.#outputMap.toOutput(this.#reading, top);
+			}
 		}
 	}
 

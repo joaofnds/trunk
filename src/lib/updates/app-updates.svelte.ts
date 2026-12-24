@@ -156,8 +156,9 @@ export class AppUpdates {
 
 	download(version: string): void {
 		void this.#run(async () => {
-			if (this.#status?.eligible && this.#status.adopted)
+			if (this.#status?.eligible && this.#status.adopted) {
 				return updates.download(version);
+			}
 
 			await openUrl(releaseUrl(version));
 
@@ -199,8 +200,9 @@ export class AppUpdates {
 			version !== this.#confirming ||
 			this.#status?.phase !== "ready" ||
 			this.#status.version !== version
-		)
+		) {
 			return;
+		}
 
 		this.#confirming = null;
 		this.open = true;
@@ -221,8 +223,9 @@ export class AppUpdates {
 
 	#accept(status: UpdateStatus): void {
 		this.#status = status;
-		if (status.phase !== "ready" || status.version !== this.#confirming)
+		if (status.phase !== "ready" || status.version !== this.#confirming) {
 			this.#confirming = null;
+		}
 		if (status.phase === "recovery") this.open = true;
 	}
 
@@ -315,12 +318,14 @@ export class AppUpdates {
 			event.preventDefault();
 			event.stopImmediatePropagation();
 		};
-		for (const event of INPUT_EVENTS)
+		for (const event of INPUT_EVENTS) {
 			window.addEventListener(event, refuse, true);
+		}
 
 		return () => {
-			for (const event of INPUT_EVENTS)
+			for (const event of INPUT_EVENTS) {
 				window.removeEventListener(event, refuse, true);
+			}
 		};
 	}
 }

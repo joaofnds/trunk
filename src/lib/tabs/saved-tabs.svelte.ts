@@ -52,8 +52,9 @@ export class SavedTabs {
 
 			return true;
 		} catch (error) {
-			if (!this.#disposed)
+			if (!this.#disposed) {
 				this.#restoreError = errorMessage(error, "Unknown error");
+			}
 
 			return false;
 		}

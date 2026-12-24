@@ -17,8 +17,9 @@ export class Opened {
 			}
 		}
 
-		if (failures.length > 0)
+		if (failures.length > 0) {
 			throw new AggregateError(failures, "the visual harness did not close");
+		}
 	}
 }
 

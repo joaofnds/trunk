@@ -97,8 +97,9 @@ export class TabStates {
 
 	#newRemoteState(): RemoteState {
 		const remoteState = new RemoteState(() => {
-			for (const [tabId, state] of this.#states)
+			for (const [tabId, state] of this.#states) {
 				if (state.remoteState === remoteState) this.onfetched(tabId);
+			}
 		});
 
 		return remoteState;

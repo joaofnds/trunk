@@ -109,8 +109,9 @@ export class StripClosing {
 		this.#space = elements.end.getBoundingClientRect().width;
 		for (const slot of elements.slots()) {
 			const gap = pixels(getComputedStyle(slot).marginInlineStart);
-			if (gap && slot.dataset.slotKey)
+			if (gap && slot.dataset.slotKey) {
 				this.#gaps.set(slot.dataset.slotKey, gap);
+			}
 		}
 		for (const animation of settling) animation.cancel();
 	}
@@ -126,10 +127,12 @@ export class StripClosing {
 		const timing = { id: RELEASE_ID, duration, easing: "ease-out" };
 		for (const slot of elements.slots()) {
 			const gap = this.#gaps.get(slot.dataset.slotKey ?? "");
-			if (gap)
+			if (gap) {
 				slot.animate([{ marginInlineStart: `${gap}px`, offset: 0 }], timing);
-			if (slot.dataset.kind === "tab")
+			}
+			if (slot.dataset.kind === "tab") {
 				slot.animate([{ width: `${width}px`, offset: 0 }], timing);
+			}
 		}
 		elements.end.animate([{ width: `${this.#space}px`, offset: 0 }], timing);
 	}

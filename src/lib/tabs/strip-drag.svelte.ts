@@ -88,14 +88,19 @@ export class StripDrag {
 
 	press(event: PointerEvent) {
 		if (this.#press !== null || event.button !== 0 || !event.isPrimary) return;
-		if (this.view.slots().length < 2 || !(event.target instanceof Element))
+		if (this.view.slots().length < 2 || !(event.target instanceof Element)) {
 			return;
+		}
 		if (event.target.closest(".tab-close")) return;
 
 		const { elements, folds } = this.view;
 		const slot = event.target.closest<HTMLElement>("[data-slot-key]");
-		if (slot?.parentElement !== elements.bar || slot.dataset.kind === "closed")
+		if (
+			slot?.parentElement !== elements.bar ||
+			slot.dataset.kind === "closed"
+		) {
 			return;
+		}
 		const key = slot.dataset.slotKey;
 		if (key === undefined) return;
 
@@ -182,8 +187,9 @@ export class StripDrag {
 
 	/** Draws the drop again on the next frame. */
 	schedule() {
-		if (this.#dragging && this.#frame === null)
+		if (this.#dragging && this.#frame === null) {
 			this.#frame = this.scheduler.requestFrame((now) => this.#preview(now));
+		}
 	}
 
 	#followResizes() {

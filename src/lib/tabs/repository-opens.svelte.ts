@@ -151,8 +151,9 @@ export class RepositoryOpens {
 			!this.view.tabs.find(tabId) ||
 			this.view.frozen() ||
 			(picker && this.#picker !== picker)
-		)
+		) {
 			return;
+		}
 
 		const previous = this.#pending.get(tabId);
 		previous?.cancel();
@@ -205,13 +206,15 @@ export class RepositoryOpens {
 		const target = tabs.showing(path);
 		if (!target && this.#isHeldByDraft(tabId)) return;
 
-		if (!target || !tabs.repositories.isReady(target))
+		if (!target || !tabs.repositories.isReady(target)) {
 			await tabs.repositories.openForTab(target?.repoPath ?? path, (opened) =>
 				this.#show(tabId, request, opened),
 			);
-		else if (target.id !== tabId)
+		} else if (target.id !== tabId) {
 			this.#show(tabId, request, target.repoPath ?? path);
-		else if (tabs.activeId === tabId) this.view.revealActive();
+		} else if (tabs.activeId === tabId) {
+			this.view.revealActive();
+		}
 	}
 
 	#show(tabId: string, request: PendingOpen, path: string): void {
@@ -226,16 +229,17 @@ export class RepositoryOpens {
 	}
 
 	#report(tabId: string, request: PendingOpen, error: unknown): void {
-		if (request.picker)
+		if (request.picker) {
 			showToast(
 				`Could not open ${request.name}: ${errorMessage(error, "unknown error")}`,
 				"error",
 			);
-		else
+		} else {
 			this.view.tabs.states.of(tabId).openError = errorMessage(
 				error,
 				"Failed to open repository",
 			);
+		}
 	}
 
 	#isCurrent(tabId: string, request: PendingOpen): boolean {
@@ -274,8 +278,9 @@ export class RepositoryOpens {
 			request.cancel();
 			this.#pending.delete(tabId);
 		}
-		if (this.#picker && !live.has(this.#picker.tabId))
+		if (this.#picker && !live.has(this.#picker.tabId)) {
 			this.closePicker(this.#picker);
+		}
 	}
 
 	#remember(opened: Promise<RecentRepo | null>): void {

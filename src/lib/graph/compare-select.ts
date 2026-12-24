@@ -44,8 +44,9 @@ export function cmdClick(s: SelectionState, oid: string): SelectionState {
 	if (s.compare) {
 		const { baseOid, targetOid } = s.compare;
 		if (oid === baseOid) return { selectedOid: targetOid, compare: null };
-		if (oid === targetOid && baseOid !== null)
+		if (oid === targetOid && baseOid !== null) {
 			return { selectedOid: baseOid, compare: null };
+		}
 	}
 	if (s.selectedOid === null) return { selectedOid: oid, compare: null };
 	if (s.selectedOid === oid) return { selectedOid: null, compare: null };
@@ -71,8 +72,9 @@ export function shiftClick(
 	if (anchor === oid) return s;
 	const anchorIdx = displayOrder.indexOf(anchor);
 	const oidIdx = displayOrder.indexOf(oid);
-	if (anchorIdx === -1 || oidIdx === -1)
+	if (anchorIdx === -1 || oidIdx === -1) {
 		return { selectedOid: oid, compare: null };
+	}
 	const oldest = anchorIdx > oidIdx ? anchor : oid;
 	const newest = anchorIdx > oidIdx ? oid : anchor;
 	return {

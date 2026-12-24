@@ -157,9 +157,11 @@ export class LineCredit {
 
 	open(onopen: (author: LineAuthor) => void): void {
 		const answer = this.answer;
-		if (answer.status === "ready" && answer.change.commit !== null)
+		if (answer.status === "ready" && answer.change.commit !== null) {
 			onopen(answer.change);
-		else if (answer.status === "failed") void this.retry();
+		} else if (answer.status === "failed") {
+			void this.retry();
+		}
 	}
 
 	clear(): void {
@@ -192,8 +194,9 @@ export class LineCredit {
 		const chosen = { file, line, side, heard, ...place };
 		this.#chosen = chosen;
 		const found = this.#credits.at(chosen.version, chosen.number);
-		if (found?.status === "ready" || found?.status === "refused")
+		if (found?.status === "ready" || found?.status === "refused") {
 			return Promise.resolve();
+		}
 
 		return this.#read(chosen);
 	}

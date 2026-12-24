@@ -109,8 +109,9 @@ function parentLabel(
 	separator: string,
 ): ParentLabel {
 	let depth = 1;
-	while (depth < folders.length && sharesEnding(folders, others, depth))
+	while (depth < folders.length && sharesEnding(folders, others, depth)) {
 		depth++;
+	}
 
 	const [name, ...tail] = folders.slice(-depth);
 	const peers = others.map((parts) => parts.slice(-depth)[0] ?? "");

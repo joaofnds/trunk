@@ -26,8 +26,9 @@ function isTheStrip(element: Element): boolean {
 }
 
 async function scrolledTo(shown: Record<string, number>): Promise<void> {
-	for (const [name, ratio] of Object.entries(shown))
+	for (const [name, ratio] of Object.entries(shown)) {
 		FakeIntersectionObserver.reveal(itemOf(name), ratio);
+	}
 	await tick();
 }
 

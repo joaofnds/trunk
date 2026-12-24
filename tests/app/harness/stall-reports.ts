@@ -17,7 +17,8 @@ export function removeStaleStallReports(dir: string, now: number): void {
 		// Another worker sampling a stall at the same moment may remove it first.
 		const path = join(dir, name);
 		const written = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
-		if (written !== undefined && now - written > KEPT_MS)
+		if (written !== undefined && now - written > KEPT_MS) {
 			rmSync(path, { force: true });
+		}
 	}
 }

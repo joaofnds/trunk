@@ -30,8 +30,9 @@ export function caretColors(file: string): string[] {
 		? source.slice(ast.css.content.start, ast.css.content.end)
 		: "";
 	for (const [, value] of styles.matchAll(/caret-color\s*:\s*([^;}]+)/g)) {
-		if (value.trim() !== "var(--color-text)")
+		if (value.trim() !== "var(--color-text)") {
 			found.push(`caret-color: ${value.trim()}`);
+		}
 	}
 	return found;
 }

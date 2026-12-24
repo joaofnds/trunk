@@ -52,8 +52,9 @@ export function conflictNearest(
 		if (
 			Math.abs(headerCentres[i] - middle) <
 			Math.abs(headerCentres[best] - middle)
-		)
+		) {
 			best = i;
+		}
 	}
 	return best;
 }

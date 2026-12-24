@@ -47,10 +47,12 @@ function readTarget(target: SavedFields): ReviewComposerTarget {
 		"current_file",
 	]);
 
-	if (kind === "commit" && commitOid !== null)
+	if (kind === "commit" && commitOid !== null) {
 		return { context, kind, commitOid, filePath };
-	if (kind !== "commit" && commitOid === null)
+	}
+	if (kind !== "commit" && commitOid === null) {
 		return { context, kind, commitOid, filePath };
+	}
 
 	throw new Error(NO_TARGET);
 }
@@ -106,8 +108,13 @@ class SavedFields {
 	/** A line's number, which counts from 1. */
 	line(name: string): number {
 		const value = this.#fields[name];
-		if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1)
+		if (
+			typeof value !== "number" ||
+			!Number.isSafeInteger(value) ||
+			value < 1
+		) {
 			throw new Error(INVALID);
+		}
 
 		return value;
 	}

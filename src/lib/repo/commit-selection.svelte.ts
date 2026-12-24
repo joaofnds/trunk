@@ -80,8 +80,9 @@ export class CommitSelection<DetailPanel> {
 		$effect(() => this.#dropUnwantedRead());
 		$effect(() => {
 			const machine = this.#awaitedMachine;
-			if (machine === null || connections?.notConnected(machine) !== null)
+			if (machine === null || connections?.notConnected(machine) !== null) {
 				return;
+			}
 
 			untrack(() => this.#readAgain());
 		});
@@ -229,8 +230,9 @@ export class CommitSelection<DetailPanel> {
 			this.#oid = oid;
 			this.details.show(commit);
 			this.#DetailPanel = panel.default;
-			if (kept?.kind === "file" && keptDiff)
+			if (kept?.kind === "file" && keptDiff) {
 				this.diff.remember({ source: oid, path: kept.path }, keptDiff);
+			}
 
 			await this.#openAfterRead(kept);
 		} catch (error) {
@@ -239,8 +241,9 @@ export class CommitSelection<DetailPanel> {
 	}
 
 	#keptFile(files: Parameters<typeof resolveDiffTarget>[1]) {
-		if (this.#read?.opening !== undefined || this.#fileInView === null)
+		if (this.#read?.opening !== undefined || this.#fileInView === null) {
 			return null;
+		}
 
 		return resolveDiffTarget(this.#fileInView, files, this.view.treeView());
 	}

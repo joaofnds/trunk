@@ -95,8 +95,9 @@ describe("ThreadExcerpt", () => {
 			const first = lines[0]?.firstChild;
 			const last = lines[2]?.firstChild;
 			const selection = document.getSelection();
-			if (!first || !last || !selection)
+			if (!first || !last || !selection) {
 				throw new Error("No excerpt to select");
+			}
 
 			selection.setBaseAndExtent(first, 0, last, 1);
 

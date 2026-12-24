@@ -27,8 +27,9 @@ interface DetectionEntry {
 export function storedDetections(stored: unknown): Record<string, Detection> {
 	const detections: Record<string, Detection> = {};
 	for (const [repoPath, held] of Object.entries(savedRecord(stored))) {
-		if (isSavedRecord(held))
+		if (isSavedRecord(held)) {
 			detections[repoPath] = detectionFrom(held.detection);
+		}
 	}
 
 	return detections;

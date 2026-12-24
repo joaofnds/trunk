@@ -107,8 +107,9 @@ describe("FullFileView blame column", () => {
 			authors.seedAt(UNSTAGED.before, 10, BO);
 			authors.seedAt(UNSTAGED.before, 11, ANA);
 			authors.seedAt(UNSTAGED.after, 10, BO);
-			for (const line of [11, 12, 13])
+			for (const line of [11, 12, 13]) {
 				authors.seedAt(UNSTAGED.after, line, UNSTAGED_CHANGE);
+			}
 			unstaged = new BlameColumn({
 				authors,
 				sides: () => UNSTAGED,

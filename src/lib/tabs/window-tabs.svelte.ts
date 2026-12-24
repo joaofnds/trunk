@@ -160,8 +160,9 @@ export class WindowTabs {
 	}
 
 	activate(tabId: string): void {
-		if (tabId === this.activeId && !this.view.frozen())
+		if (tabId === this.activeId && !this.view.frozen()) {
 			this.view.revealActive();
+		}
 		this.#change(() => {
 			this.#arrangement.activeId = tabId;
 		});
@@ -219,15 +220,17 @@ export class WindowTabs {
 	closeUnopened(unopened: OpenRepositoryTab, error: unknown): void {
 		const tabId = unopened.id;
 		const tab = this.find(tabId);
-		if (tab?.repoPath !== unopened.repoPath || this.repositories.isReady(tab))
+		if (tab?.repoPath !== unopened.repoPath || this.repositories.isReady(tab)) {
 			return;
+		}
 
 		showToast(
 			`Closed the tab for ${tab.repoName} because it could not be opened: ${errorMessage(error, "unknown error")}`,
 			"error",
 		);
-		if (this.activeId === tabId && this.#openedOn === tabId)
+		if (this.activeId === tabId && this.#openedOn === tabId) {
 			this.#arrangement.activeId = firstShownBesides(this.strip, tabId) ?? "";
+		}
 		const group = groupOf(this.strip.groups, tabId);
 		if (!group) {
 			this.close(tabId);
@@ -236,8 +239,9 @@ export class WindowTabs {
 
 		const failed = this.#failedTabs.add(group, tab);
 		const next = closeFailed(this.strip, tabId, failed);
-		if (next.closed.some(({ id }) => id === group.id))
+		if (next.closed.some(({ id }) => id === group.id)) {
 			this.#failedTabs.forget(group.id);
+		}
 		this.#closeInto(tabId, next);
 	}
 
@@ -282,8 +286,9 @@ export class WindowTabs {
 			closeWholeGroup(this.strip, group),
 			activeAfterFold(this.strip, { groupId, activeId: this.activeId }),
 		);
-		if (!this.strip.groups.some(({ id }) => id === groupId))
+		if (!this.strip.groups.some(({ id }) => id === groupId)) {
 			this.#failedTabs.forget(groupId);
+		}
 	}
 
 	reopenGroup(groupId: string): void {
@@ -298,8 +303,9 @@ export class WindowTabs {
 			blank &&
 			!this.view.opening(blank.id) &&
 			!groupOf(this.strip.groups, blank.id)
-		)
+		) {
 			this.close(blank.id);
+		}
 	}
 
 	forgetGroup(groupId: string): void {
@@ -406,13 +412,15 @@ export class WindowTabs {
 		existing: TabInfo,
 		{ chosenFrom }: { readonly chosenFrom: TabInfo },
 	): void {
-		if (existing.repoPath)
+		if (existing.repoPath) {
 			this.repositories.opened({
 				id: existing.id,
 				repoPath: existing.repoPath,
 			});
-		if (this.activeId === chosenFrom.id)
+		}
+		if (this.activeId === chosenFrom.id) {
 			this.#arrangement.activeId = existing.id;
+		}
 		if (chosenFrom.repoPath) return;
 
 		this.#arrangement.put(removeTab(this.strip, chosenFrom.id));

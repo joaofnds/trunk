@@ -45,8 +45,9 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 
 function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
 	const open = workspace.stagingFile;
-	if (open?.path === path && open.kind === kind)
+	if (open?.path === path && open.kind === kind) {
 		staging.advanceFrom(path, kind);
+	}
 }
 </script>
 

@@ -48,8 +48,9 @@ export function threadPositionAt(row: Element, y: number) {
 	const block = body ? atY(body.children, y) : null;
 	const element = block ?? part ?? thread;
 	let entry = part?.dataset.threadEntry ?? null;
-	if (part && entry === null)
+	if (part && entry === null) {
 		entry = part.matches(COMPOSER) ? "composer" : "root";
+	}
 
 	const position: ThreadReadingPosition = {
 		threadId: thread.dataset.threadId,

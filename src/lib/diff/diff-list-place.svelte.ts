@@ -82,8 +82,9 @@ export class DiffListPlace {
 
 	/** Brings a control that took the focus into view. */
 	async followFocus(target: EventTarget | null): Promise<void> {
-		if (!(target instanceof HTMLElement) || !target.closest(MEASURED_ROW))
+		if (!(target instanceof HTMLElement) || !target.closest(MEASURED_ROW)) {
 			return;
+		}
 
 		this.#remember();
 		await this.#revealFocused(target);
@@ -92,8 +93,9 @@ export class DiffListPlace {
 	/** Keeps the control with the focus in view once the viewport resized. */
 	followResize(): void {
 		const active = this.#focused?.element;
-		if (active instanceof HTMLElement && active === document.activeElement)
+		if (active instanceof HTMLElement && active === document.activeElement) {
 			void this.#revealFocused(active);
+		}
 	}
 
 	/** Takes the focus off a control scrolled out of the rows drawn. */
@@ -104,8 +106,9 @@ export class DiffListPlace {
 			? active?.closest<HTMLElement>(MEASURED_ROW)
 			: null;
 		const index = row ? this.heights.indexOf(row) : undefined;
-		if (index !== undefined && (index < shown.start || index >= shown.end))
+		if (index !== undefined && (index < shown.start || index >= shown.end)) {
 			element?.focus({ preventScroll: true });
+		}
 	}
 
 	#remember(): void {
@@ -130,8 +133,9 @@ export class DiffListPlace {
 		}
 		if (focused) {
 			const box = focused.getBoundingClientRect();
-			if (box.bottom > top && box.top < top + this.viewport.height)
+			if (box.bottom > top && box.top < top + this.viewport.height) {
 				this.#focused = { element: focused, offset: top - box.top };
+			}
 		}
 	}
 
@@ -157,8 +161,9 @@ export class DiffListPlace {
 	/** Nothing while a scroll the list has not taken in yet is under way. */
 	#capture(): Anchor | null {
 		const { element, top } = this.viewport;
-		if (!element || !this.heights.ready || element.scrollTop !== top)
+		if (!element || !this.heights.ready || element.scrollTop !== top) {
 			return null;
+		}
 
 		const index = this.viewport.topIndex();
 		const focused =
@@ -180,8 +185,9 @@ export class DiffListPlace {
 		if (
 			anchored?.element instanceof HTMLElement &&
 			anchored.element === document.activeElement
-		)
+		) {
 			void this.#revealFocused(anchored.element);
+		}
 	}
 
 	async #revealFocused(target: HTMLElement): Promise<void> {
@@ -190,8 +196,9 @@ export class DiffListPlace {
 			target !== document.activeElement ||
 			!this.heights.ready ||
 			!this.viewport.rows?.contains(target)
-		)
+		) {
 			return;
+		}
 
 		this.heights.sync();
 		const top = this.viewport.placeOf(target);

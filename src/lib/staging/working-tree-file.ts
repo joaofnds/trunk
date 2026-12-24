@@ -29,10 +29,11 @@ export async function readStagingFileDiff(
 		{ path: repository, filePath: path, options },
 	);
 	// A new rename can land under an already-open ordinary filename.
-	if (files.some((file) => file.path_bytes || file.old_path_bytes))
+	if (files.some((file) => file.path_bytes || file.old_path_bytes)) {
 		throw new Error(
 			"Working-tree previews require UTF-8 filenames. Use the file list for whole-file changes.",
 		);
+	}
 
 	return files;
 }

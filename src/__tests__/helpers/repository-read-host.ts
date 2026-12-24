@@ -78,8 +78,9 @@ export class RepositoryReadHost implements HostChannel {
 		this.nextReplies.abandon();
 		const unanswered = Array.from(this.unanswered);
 		this.unanswered.clear();
-		if (unanswered.length > 0)
+		if (unanswered.length > 0) {
 			throw new Error(`No answer is seeded for ${unanswered.join(", ")}`);
+		}
 	}
 
 	reset(): void {
@@ -227,8 +228,9 @@ export class RepositoryReadHost implements HostChannel {
 		const answerer = this.answerers.get(cmd);
 		if (answerer) return answerer(args);
 
-		if (Object.hasOwn(EMPTY_REPOSITORY, cmd))
+		if (Object.hasOwn(EMPTY_REPOSITORY, cmd)) {
 			return EMPTY_REPOSITORY[cmd as keyof typeof EMPTY_REPOSITORY];
+		}
 
 		return this.machineAnswer(cmd, args);
 	}

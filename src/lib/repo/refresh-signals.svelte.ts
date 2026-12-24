@@ -113,8 +113,9 @@ export class RefreshSignals {
 			this.#sidebar += 1;
 		}
 
-		for (const read of this.view.readsAfter(event.paths))
+		for (const read of this.view.readsAfter(event.paths)) {
 			requestRepoChange(read, event);
+		}
 	}
 
 	#adoptWaitingRefs() {

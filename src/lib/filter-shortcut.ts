@@ -12,8 +12,9 @@ export function filterShortcut(node: HTMLElement, focus: () => void) {
 			event.defaultPrevented ||
 			focusInEditable(event.target instanceof Element ? event.target : null) ||
 			keyInDialog(event)
-		)
+		) {
 			return;
+		}
 
 		event.preventDefault();
 		focus();

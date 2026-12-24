@@ -69,26 +69,29 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 		draft === null ||
 		draft.text !== saved.text ||
 		!isDraftOn(draft, saved.captured)
-	)
+	) {
 		throw new Error(
 			"The saved update draft differs from the current draft. Both have been retained for recovery.",
 		);
+	}
 	await view.comments.refresh();
 	const reviewId = view.comments.activeReviewId;
-	if (reviewId !== saved.reviewId)
+	if (reviewId !== saved.reviewId) {
 		throw new Error(
 			"Switch back to the draft's original review and reopen this tab to recover it. The draft has been retained.",
 		);
+	}
 
 	await view.open(saved.target);
 	if (view.repository() === null) return;
 
 	await restoreReviewUpdateComposer(view.editors, saved, reviewId);
 	await tick();
-	if (!view.shows(saved.target, reviewId))
+	if (!view.shows(saved.target, reviewId)) {
 		throw new Error(
 			"The saved comment view could not open. The draft has been retained for recovery.",
 		);
+	}
 
 	await clearReviewUpdateSnapshot(repository);
 }

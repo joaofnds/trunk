@@ -59,8 +59,9 @@ export function renderedRows(
 		}
 
 		const { start, end } = afterLines(row);
-		if (folding && lastLine !== null)
+		if (folding && lastLine !== null) {
 			drawn.push({ kind: "hidden", lines: start - lastLine - 1 });
+		}
 		drawn.push({
 			kind: "row",
 			row,

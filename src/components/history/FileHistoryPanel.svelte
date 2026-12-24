@@ -36,10 +36,11 @@ const uncommittedRow = $derived(
  *  nothing else when the arrows step the list. */
 const news = $derived.by(() => {
 	const change = visit.chosenChange;
-	if (change === null)
+	if (change === null) {
 		return visit.onUncommitted && uncommittedRow !== null
 			? `${uncommittedRow}.`
 			: "";
+	}
 
 	const listed = `${visit.changes.length}${visit.more ? "+" : ""}`;
 	return `${change.summary}. ${displayPath(change.path)}. Version ${visit.chosen + 1} of ${listed}.`;

@@ -55,8 +55,9 @@ export class RebasePreview {
 		const menu = this.#host.contextMenu;
 		await fireEvent.contextMenu(commitRow(OLDEST.oid));
 		await waitFor(() => {
-			if (!menu.offers("Interactive Rebase..."))
+			if (!menu.offers("Interactive Rebase...")) {
 				throw new Error("the menu offers no interactive rebase");
+			}
 		});
 		menu.choose("Interactive Rebase...");
 	}

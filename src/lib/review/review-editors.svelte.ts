@@ -37,8 +37,9 @@ export class ThreadEditorSession {
 
 	keepReplies(replies: readonly Reply[]): void {
 		const edited = this.editingReplyId;
-		if (edited !== null && !replies.some(({ id }) => id === edited))
+		if (edited !== null && !replies.some(({ id }) => id === edited)) {
 			this.replyEdit.close();
+		}
 	}
 
 	close(): void {
@@ -137,9 +138,11 @@ export class ReviewEditorStore {
 		reviewId: ReviewId | null,
 	): ReviewComposerSession {
 		const wanted = [reviewId, target];
-		for (const [key, session] of this.#composers)
-			if (key !== JSON.stringify(wanted) && session.idle)
+		for (const [key, session] of this.#composers) {
+			if (key !== JSON.stringify(wanted) && session.idle) {
 				this.#composers.delete(key);
+			}
+		}
 
 		return entryFor(this.#composers, wanted, () => new ReviewComposerSession());
 	}
@@ -193,10 +196,12 @@ export class ReviewEditorStore {
 }
 
 function draftsBlocker(drafts: readonly Draft[]): string | null {
-	if (drafts.some((draft) => draft.sending !== null))
+	if (drafts.some((draft) => draft.sending !== null)) {
 		return "Wait for the review save to finish before restarting.";
-	if (drafts.some((draft) => draft.text.length > 0))
+	}
+	if (drafts.some((draft) => draft.text.length > 0)) {
 		return "Finish or cancel your review note, thread edit or reply before restarting.";
+	}
 
 	return null;
 }
@@ -204,12 +209,15 @@ function draftsBlocker(drafts: readonly Draft[]): string | null {
 function composersBlocker(
 	composers: readonly ReviewComposerSession[],
 ): string | null {
-	if (composers.length > 1)
+	if (composers.length > 1) {
 		return "Finish the multiple open comment drafts before restarting.";
-	if (composers.some((session) => session.submitting))
+	}
+	if (composers.some((session) => session.submitting)) {
 		return "Wait for the comment submission to finish.";
-	if (composers.some((session) => session.forUpdate() === null))
+	}
+	if (composers.some((session) => session.forUpdate() === null)) {
 		return "Finish this comment draft before restarting; its view cannot be restored yet.";
+	}
 
 	return null;
 }

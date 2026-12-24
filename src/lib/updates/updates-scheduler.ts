@@ -76,8 +76,9 @@ export class UpdateCheckScheduler {
 
 	private async run(): Promise<void> {
 		const epoch = this.epoch;
-		if (this.regularAt <= this.now())
+		if (this.regularAt <= this.now()) {
 			this.regularAt = this.now() + REGULAR_INTERVAL;
+		}
 		this.retryAt = null;
 		this.running = true;
 		try {

@@ -39,10 +39,12 @@ function signOf({ classList }: Element): "-" | "+" | " " {
 
 function markedText(block: Element): string {
 	const copy = block.cloneNode(true) as Element;
-	for (const word of copy.querySelectorAll(".md-word-delete"))
+	for (const word of copy.querySelectorAll(".md-word-delete")) {
 		word.replaceWith(`[-${word.textContent}-]`);
-	for (const word of copy.querySelectorAll(".md-word-add"))
+	}
+	for (const word of copy.querySelectorAll(".md-word-add")) {
 		word.replaceWith(`{+${word.textContent}+}`);
+	}
 
 	return copy.textContent?.trim() ?? "";
 }

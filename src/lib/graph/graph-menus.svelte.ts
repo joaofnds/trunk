@@ -82,9 +82,11 @@ export class GraphMenus {
 
 	readonly ofCommit = (event: MouseEvent, commit: GraphCommit): void => {
 		event.preventDefault();
-		if (!commit.is_stash) void showCommitMenu(commit, this.#commitView());
-		else if (this.#stashOids === null || this.#stashOids.has(commit.oid))
+		if (!commit.is_stash) {
+			void showCommitMenu(commit, this.#commitView());
+		} else if (this.#stashOids === null || this.#stashOids.has(commit.oid)) {
 			void showStashMenu(this.view.repository(), commit);
+		}
 	};
 
 	readonly ofRef = (event: MouseEvent, ref: GraphRef): void => {
@@ -141,8 +143,9 @@ export class GraphMenus {
 	async #readStashes(): Promise<void> {
 		const path = this.view.repository();
 		const oids = await stashesIn(path);
-		if (this.#onScreen && path === this.view.repository())
+		if (this.#onScreen && path === this.view.repository()) {
 			this.#stashOids = oids;
+		}
 	}
 }
 

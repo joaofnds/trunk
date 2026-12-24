@@ -21,9 +21,11 @@ export class CommitFormSession {
 
 	/** Writes into the message the form shows. */
 	write(written: Partial<CommitDraft>): void {
-		if (this.mode === "amend")
+		if (this.mode === "amend") {
 			this.amend.text = { ...this.amend.text, ...written };
-		else this.draft = { ...this.draft, ...written };
+		} else {
+			this.draft = { ...this.draft, ...written };
+		}
 	}
 
 	/** Takes what was sent out of the draft, except a field edited since. */

@@ -315,8 +315,9 @@ export class TabStripDriver {
 	resumeMotionAtNextPress(): Promise<void> {
 		return this.strip.evaluate((strip) => {
 			const resume = () => {
-				for (const motion of strip.getAnimations({ subtree: true }))
+				for (const motion of strip.getAnimations({ subtree: true })) {
 					motion.play();
+				}
 			};
 			window.addEventListener("pointerdown", resume, {
 				capture: true,
@@ -413,8 +414,9 @@ class HeldMotion {
 	/** Ends the motion that a later change did not already replace. */
 	async finish(): Promise<void> {
 		await this.motions.evaluate((motions) => {
-			for (const motion of motions)
+			for (const motion of motions) {
 				if (motion.playState !== "idle") motion.finish();
+			}
 		});
 		await this.nextFrame();
 	}

@@ -6,23 +6,31 @@
 		!viewport ||
 		document.querySelectorAll(".exact-virtual-viewport").length !== 1
 	)
-		throw Error("expected one diff viewport");
+		{
+throw Error("expected one diff viewport");
+}
 
 	if (
 		window.diffScrollStart < 0 ||
 		window.diffScrollStart > viewport.scrollHeight - viewport.clientHeight
 	)
-		throw Error("initial scroll position is outside the fixture");
+		{
+throw Error("initial scroll position is outside the fixture");
+}
 
 	viewport.scrollTop = window.diffScrollStart;
 	viewport.dispatchEvent(new Event("scroll"));
 	await new Promise(requestAnimationFrame);
 	await new Promise(requestAnimationFrame);
 	if (viewport.scrollHeight <= viewport.clientHeight)
-		throw Error("fixture does not overflow");
+		{
+throw Error("fixture does not overflow");
+}
 
 	if (!viewport.querySelector(".diff-line-add"))
-		throw Error("fixture has no added rows");
+		{
+throw Error("fixture has no added rows");
+}
 
 	const marker = document.createElement("div");
 	marker.id = "diff-scroll-marker";
@@ -65,8 +73,12 @@
 		while (low < high) {
 			const middle = Math.floor((low + high) / 2);
 			if (children[middle].getBoundingClientRect().bottom <= box.top)
-				low = middle + 1;
-			else high = middle;
+				{
+low = middle + 1;
+}
+			else {
+high = middle;
+}
 		}
 		const rows = [];
 		for (let index = low; index < children.length; index++) {
@@ -89,8 +101,10 @@
 		}
 		const seq = window.diffScrollSamples.length + 1;
 		for (let bit = 0; bit < 16; bit++)
-			marker.children[bit].style.backgroundColor =
+			{
+marker.children[bit].style.backgroundColor =
 				seq & (1 << bit) ? "white" : "black";
+}
 		window.diffScrollSamples.push({
 			seq,
 			t: time,
@@ -103,7 +117,9 @@
 			rows: rows.map((row) => [row.top, row.bottom]),
 		});
 		if (window.diffScrollSampling && seq < 1200)
-			frame = requestAnimationFrame(sample);
+			{
+frame = requestAnimationFrame(sample);
+}
 	};
 	await new Promise((time) =>
 		requestAnimationFrame((timestamp) => {

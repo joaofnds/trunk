@@ -44,8 +44,9 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 				"aria-readonly",
 				"aria-multiline",
 				"aria-label",
-			])
+			]) {
 				code.removeAttribute(name);
+			}
 		};
 	};
 }
@@ -105,8 +106,9 @@ export function splitCreditKeys(props: CreditKeyProps): Required<LineKeys> {
 		for (let row = 0; row < count; row++) {
 			for (const side of ["old", "new"] as const) {
 				const at = lineAt(row, side);
-				if (at && credit.isCurrent(at.file, at.line, at.side))
+				if (at && credit.isCurrent(at.file, at.line, at.side)) {
 					return { row, side: at.side };
+				}
 			}
 		}
 		return null;

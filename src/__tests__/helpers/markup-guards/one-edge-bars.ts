@@ -49,8 +49,9 @@ function framed(
 	let first = at;
 	while (first > 0 && listed(bars[first - 1], bars[first])) first -= 1;
 	let last = at;
-	while (last < bars.length - 1 && listed(bars[last], bars[last + 1]))
+	while (last < bars.length - 1 && listed(bars[last], bars[last + 1])) {
 		last += 1;
+	}
 
 	const edges = new Set(bars.slice(first, last + 1).map(edgeOf));
 	return Array.from(edges).some((edge) => edges.has(OPPOSITE[edge]));
@@ -96,8 +97,9 @@ export function oneEdgeClasses(source: string): string[] {
 	return elements.flatMap((element) => {
 		const drawn = element.attributes.flatMap((attribute) => {
 			if (attribute.type === "ClassDirective") return [attribute.name];
-			if (attribute.type === "Attribute" && attribute.name === "class")
+			if (attribute.type === "Attribute" && attribute.name === "class") {
 				return words(attribute.value, bindings);
+			}
 			return [];
 		});
 		const bare = drawn.map((word) => word.slice(word.lastIndexOf(":") + 1));

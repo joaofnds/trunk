@@ -27,8 +27,9 @@ export class ActiveRange {
 			this.#hovered !== null &&
 			event.pointerType !== "touch" &&
 			threadOf(event.target) === this.#hovered
-		)
+		) {
 			this.#lastInput = "pointer";
+		}
 	};
 
 	focusIn(target: EventTarget | null): void {
@@ -41,8 +42,9 @@ export class ActiveRange {
 	};
 
 	#hover(event: PointerEvent, target: EventTarget | null): void {
-		if (event.pointerType !== "touch")
+		if (event.pointerType !== "touch") {
 			this.#hovered = this.#threadWithin(target);
+		}
 	}
 
 	#threadWithin(target: EventTarget | null): string | null {

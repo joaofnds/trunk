@@ -19,9 +19,10 @@ export function mergeScrollLayouts(
 ): (taken: ReadonlySet<string>) => MergeScrollLayout {
 	const layouts = regions.map((region, index) => {
 		const source = new RegionSource(model, index);
-		if (region.type === "conflict")
+		if (region.type === "conflict") {
 			return (taken: ReadonlySet<string>) =>
 				conflictScroll(source, placesOf(region, index, taken, columns));
+		}
 
 		const fixed = contextScroll(source, region.mergedLines, columns);
 		return () => fixed;

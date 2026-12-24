@@ -64,8 +64,9 @@ export class CenterView {
 	#findRoute(): FindRoute | null {
 		if (!this.coversGraph) return "graph";
 		if (this.showsVersion) return "version";
-		if (this.showsRebase)
+		if (this.showsRebase) {
 			return this.parts.rebase.diff.path ? "rebase-diff" : "rebase-plan";
+		}
 
 		return this.showsReview ? null : "diff";
 	}

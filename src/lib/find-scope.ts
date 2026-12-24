@@ -15,13 +15,15 @@ export function findScope(open: () => void, dismiss?: () => boolean) {
 					event.defaultPrevented ||
 					event.isComposing ||
 					keyChord(event) !== "Escape"
-				)
+				) {
 					return;
+				}
 				if (
 					keyInDialog(event) ||
 					focusInEditable(node.ownerDocument.activeElement)
-				)
+				) {
 					return;
+				}
 				if (dismiss()) event.preventDefault();
 			});
 		return () => {

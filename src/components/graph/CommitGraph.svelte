@@ -160,7 +160,9 @@ function requestRead(task: CoalescedTask) {
 		void task
 			.run()
 			.catch((error: unknown) => console.error("Graph refresh failed", error));
-	} else task.request();
+	} else {
+		task.request();
+	}
 }
 
 const pages: GraphPages = new GraphPages({

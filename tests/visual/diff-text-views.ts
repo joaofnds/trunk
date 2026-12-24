@@ -105,8 +105,9 @@ const OPENERS: Readonly<Record<DiffTextView, Opener>> = {
 
 function lastCommitMessage(repo: RepoSpec): string {
 	const commit = repo.steps.findLast((step) => step.step === "commit");
-	if (commit?.step !== "commit")
+	if (commit?.step !== "commit") {
 		throw new Error("A commit view needs a repository that ends in a commit.");
+	}
 
 	return commit.message;
 }

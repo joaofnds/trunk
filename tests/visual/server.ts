@@ -25,10 +25,11 @@ export async function serve(): Promise<ViteDevServer> {
 	if (app === null) throw new Error("vite.config.ts did not load");
 	const plugins = app.config.plugins ?? [];
 	const served = plugins.filter((plugin) => !named(plugin, UNIT_TEST_PLUGIN));
-	if (served.length === plugins.length)
+	if (served.length === plugins.length) {
 		throw new Error(
 			`vite.config.ts no longer lists ${UNIT_TEST_PLUGIN}: serve its plugins unfiltered`,
 		);
+	}
 
 	const server = await createServer({
 		...app.config,
@@ -53,13 +54,19 @@ export async function serve(): Promise<ViteDevServer> {
 
 export function origin(vite: ViteDevServer): string {
 	const address = vite.httpServer?.address();
-	if (address === null || address === undefined || typeof address === "string")
+	if (
+		address === null ||
+		address === undefined ||
+		typeof address === "string"
+	) {
 		throw new Error("the Vite server is not listening on a port");
+	}
 	return `http://127.0.0.1:${address.port}`;
 }
 
 function named(plugin: PluginOption, name: string): boolean {
-	if (!plugin || Array.isArray(plugin) || plugin instanceof Promise)
+	if (!plugin || Array.isArray(plugin) || plugin instanceof Promise) {
 		return false;
+	}
 	return plugin.name === name;
 }

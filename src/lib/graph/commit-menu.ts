@@ -154,11 +154,12 @@ function reviewGroup(
 			}).catch((e: unknown) => reportErrorToast(e, "Failed to update review")),
 	};
 	const baseOid = rangeBase.oid;
-	if (baseOid === null)
+	if (baseOid === null) {
 		return [
 			membership,
 			{ text: "Set as review base", action: () => rangeBase.set(oid) },
 		];
+	}
 
 	return [
 		membership,

@@ -36,8 +36,9 @@ describe("RepoView file finder", () => {
 	beforeEach(() => new StoredReviews(host).seed("/repo", EMPTY_REVIEW));
 	afterEach(() => {
 		setUpdateFrozen(false);
-		for (const dialog of document.querySelectorAll("body > dialog"))
+		for (const dialog of document.querySelectorAll("body > dialog")) {
 			dialog.remove();
+		}
 	});
 	const file = loadedFile("notes", "file behind the finder");
 

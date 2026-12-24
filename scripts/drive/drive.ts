@@ -69,12 +69,14 @@ const { verb, words, options } = line;
 
 function instance(): Instance {
 	const dir = process.env.TRUNK_DRIVE_DIR;
-	if (!dir)
+	if (!dir) {
 		throw new UsageError("set TRUNK_DRIVE_DIR to the directory launch printed");
-	if (!existsSync(dir))
+	}
+	if (!existsSync(dir)) {
 		throw new UsageError(
 			`${dir} is gone: an instance removes it when it quits, and it quits after 15 minutes without a request`,
 		);
+	}
 
 	return new Instance(dir, DEADLINE_MS);
 }

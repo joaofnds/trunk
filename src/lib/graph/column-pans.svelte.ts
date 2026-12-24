@@ -98,8 +98,9 @@ export class ColumnPans {
 		this.#pans = [this.#graphPan(), this.#messagePan()];
 
 		$effect(() => {
-			if (this.#graphOffset > this.#graphRange)
+			if (this.#graphOffset > this.#graphRange) {
 				this.#graphOffset = this.#graphRange;
+			}
 		});
 		$effect(() => {
 			const viewport = this.view.viewport();
@@ -201,10 +202,11 @@ export class ColumnPans {
 	 *  moves them out of their cells, so whatever changes those summaries pulls
 	 *  the pan back to their end: a scroll, new rows, or a new width. */
 	#clampMessage() {
-		if (this.#messageOffset > 0)
+		if (this.#messageOffset > 0) {
 			this.#messageOffset = Math.min(
 				this.#messageOffset,
 				this.#messageOverrun(),
 			);
+		}
 	}
 }

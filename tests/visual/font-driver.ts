@@ -21,8 +21,9 @@ export function fonts(repo: RepoSpec): Scene<FontDriver> {
 	return async (app, signal) => {
 		await app.openRepository(repo, signal);
 		await app.page.evaluate((tokens) => {
-			for (const [token, family] of Object.entries(tokens))
+			for (const [token, family] of Object.entries(tokens)) {
 				document.documentElement.style.setProperty(token, family);
+			}
 		}, TOKENS);
 
 		return new FontDriver(app.page, signal);

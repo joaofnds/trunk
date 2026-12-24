@@ -8,10 +8,11 @@ export function eventsReachingDocument<T extends keyof DocumentEventMap>(
 	const seen: DocumentEventMap[T][] = [];
 	const listening = new AbortController();
 	onTestFinished(() => listening.abort());
-	for (const type of types)
+	for (const type of types) {
 		document.addEventListener(type, (event) => seen.push(event), {
 			signal: listening.signal,
 		});
+	}
 
 	return seen;
 }

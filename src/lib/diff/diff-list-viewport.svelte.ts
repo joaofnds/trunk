@@ -114,9 +114,11 @@ export class DiffListViewport {
 		// WebKit may already have scrolled while the rows drawn still cover the
 		// old place. Use the native position even when the row needs no scroll.
 		this.record(this.element.scrollTop);
-		if (top < this.#top) this.scrollTo(top);
-		else if (bottom > this.#top + this.#height)
+		if (top < this.#top) {
+			this.scrollTo(top);
+		} else if (bottom > this.#top + this.#height) {
 			this.scrollTo(Math.min(top, bottom - this.#height));
+		}
 	}
 
 	record(top: number): void {

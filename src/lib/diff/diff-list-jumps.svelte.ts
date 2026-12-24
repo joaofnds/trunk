@@ -25,8 +25,9 @@ export class DiffListJumps {
 	) {
 		$effect(() => {
 			const jump = this.#waiting;
-			if (jump && this.heights.ready)
+			if (jump && this.heights.ready) {
 				void tick().then(() => this.#arrive(jump));
+			}
 		});
 	}
 

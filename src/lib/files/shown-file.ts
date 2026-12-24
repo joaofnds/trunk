@@ -112,8 +112,9 @@ export function shownFileOf(
 }
 
 function keyOn(file: ChangedFile, side: LineSide): FileKey {
-	if (side === "old" && file.old_path !== null)
+	if (side === "old" && file.old_path !== null) {
 		return pathKey(file.old_path, file.old_path_bytes);
+	}
 
 	return fileKey(file);
 }

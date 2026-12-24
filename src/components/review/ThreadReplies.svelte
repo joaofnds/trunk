@@ -108,8 +108,9 @@ const earlierAuthors = $derived(
 );
 const disclosureLabel = $derived.by(() => {
 	const repliesOnly = earlierEntries.every((entry) => entry.kind === "reply");
-	if (expanded)
+	if (expanded) {
 		return repliesOnly ? "Hide earlier replies" : "Hide earlier activity";
+	}
 	return repliesOnly
 		? `Show ${earlierCount} earlier replies`
 		: `Show earlier activity (${earlierCount})`;
@@ -158,8 +159,9 @@ async function backToRecent() {
 	await tick();
 
 	const firstRecent = list?.firstElementChild;
-	if (firstRecent instanceof HTMLElement)
+	if (firstRecent instanceof HTMLElement) {
 		firstRecent.focus({ preventScroll: virtualized });
+	}
 }
 
 async function openReplyEdit(replyId: ReplyId, text: string) {

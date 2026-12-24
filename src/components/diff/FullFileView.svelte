@@ -83,8 +83,9 @@ const actionIndex = $derived(
 );
 
 function comment() {
-	if (selection.path !== null)
+	if (selection.path !== null) {
 		props.oncommentfullfile(selection.path, selection.lines);
+	}
 }
 
 function commentFromKeys(e: KeyboardEvent) {

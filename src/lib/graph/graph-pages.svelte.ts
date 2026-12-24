@@ -240,8 +240,9 @@ export class GraphPages {
 			offset: 0,
 			loaded,
 		});
-		if (response === null)
+		if (response === null) {
 			throw new Error("Only a page asked for through a commit can be missing");
+		}
 
 		return response;
 	}
@@ -287,8 +288,9 @@ export class GraphPages {
 			!this.#mounted ||
 			response.revision < newest ||
 			(response.revision === newest && readSequence !== this.#sequence)
-		)
+		) {
 			return;
+		}
 
 		const depth = this.#commits.length;
 		if (response.commits.length >= depth || !response.has_more) {

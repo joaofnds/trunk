@@ -101,8 +101,9 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 
 	static #place(target: Element, placement: Placement): void {
 		FakeIntersectionObserver.#placed.set(target, placement);
-		for (const observer of FakeIntersectionObserver.#live)
+		for (const observer of FakeIntersectionObserver.#live) {
 			observer.#deliver(target, placement);
+		}
 	}
 
 	#deliver(target: Element, placement: Placement): void {

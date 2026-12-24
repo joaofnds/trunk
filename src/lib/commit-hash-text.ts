@@ -39,11 +39,13 @@ export class CommitHashText {
 	show(resolved: ResolvedHashes): void {
 		for (const text of this.#texts) {
 			if (!this.element.contains(text.node)) continue;
-			if (text.hashes.every((hash) => this.#shown[hash] === resolved[hash]))
+			if (text.hashes.every((hash) => this.#shown[hash] === resolved[hash])) {
 				continue;
+			}
 
-			for (const [link, oid] of text.link(resolved))
+			for (const [link, oid] of text.link(resolved)) {
 				this.#commits.set(link, oid);
+			}
 		}
 		this.#shown = resolved;
 	}

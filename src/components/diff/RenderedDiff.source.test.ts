@@ -53,8 +53,9 @@ describe(RenderedDiff, () => {
 				onblockcontextmenu: (_event, source) => asked.push(source),
 			});
 
-			for (const copy of screen.getAllByText(text))
+			for (const copy of screen.getAllByText(text)) {
 				await fireEvent.contextMenu(copy);
+			}
 
 			return asked;
 		}

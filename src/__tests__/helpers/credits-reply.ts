@@ -10,12 +10,13 @@ export function creditsReply(
 ) {
 	const first = Number(args?.first);
 	const count = Number(args?.last) - first + 1;
-	if (author === null)
+	if (author === null) {
 		return {
 			status: "credited",
 			runs: [{ line: first, count, kind: "uncommitted", change }],
 			commits: {},
 		};
+	}
 
 	return {
 		status: "credited",

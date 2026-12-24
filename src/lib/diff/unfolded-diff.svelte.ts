@@ -25,8 +25,9 @@ export class UnfoldedDiff {
 		const context: HunkContext = new HunkContext(file, {
 			read,
 			onshift: (hunkIndex, { by }) => {
-				if (this.context === context)
+				if (this.context === context) {
 					this.view.onshift({ path: file.path, hunkIndex }, by);
+				}
 			},
 		});
 		return context;

@@ -62,7 +62,7 @@ export function stripSlots(
 		const label = labels.get(id);
 		const group = groups.get(id);
 		const shut = closed.get(id);
-		if (kind === "tab" && tab && label)
+		if (kind === "tab" && tab && label) {
 			slots.push({
 				kind,
 				id,
@@ -71,9 +71,9 @@ export function stripSlots(
 				label,
 				group: groupOf(strip.groups, id),
 			});
-		else if (kind === "chip" && group)
+		} else if (kind === "chip" && group) {
 			slots.push({ kind, id, key: chipKey(id), group });
-		else if (kind === "closed" && shut)
+		} else if (kind === "closed" && shut) {
 			slots.push({
 				kind,
 				id,
@@ -81,6 +81,7 @@ export function stripSlots(
 				closed: shut,
 				group: undefined,
 			});
+		}
 	}
 
 	return slots;

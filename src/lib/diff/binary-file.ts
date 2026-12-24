@@ -34,12 +34,15 @@ export function binarySummary(
 ): string {
 	const { status, old_size: before, new_size: after } = file;
 
-	if ((status === "Added" || status === "Untracked") && after !== null)
+	if ((status === "Added" || status === "Untracked") && after !== null) {
 		return `Binary file added, ${formatSize(after)}`;
-	if (status === "Deleted" && before !== null)
+	}
+	if (status === "Deleted" && before !== null) {
 		return `Binary file deleted, ${formatSize(before)}`;
-	if (before !== null && after !== null)
+	}
+	if (before !== null && after !== null) {
 		return `Binary file, ${formatSize(before)} → ${formatSize(after)}`;
+	}
 	const known = after ?? before;
 	return known === null ? "Binary file" : `Binary file, ${formatSize(known)}`;
 }

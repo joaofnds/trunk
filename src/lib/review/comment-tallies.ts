@@ -47,12 +47,13 @@ export function buildCommentTallies(
 		if (oid !== "") count(byCommit, oid, tone);
 		// A thread on uncommitted changes sits on a snapshot, which has no row.
 		if (isSnapshot(oid, snapshots)) count(byCommit, WIP_OID, tone);
-		if (anchor)
+		if (anchor) {
 			count(
 				byFile,
 				fileTallyKey({ commitOid: oid, filePath: anchor.file_path }),
 				tone,
 			);
+		}
 	}
 
 	return { byCommit, byFile, byCurrentFile };

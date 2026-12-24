@@ -178,10 +178,11 @@ export class VisualHarness {
 	/** A test that waited for a page would spend its own timeout waiting. */
 	private borrow(): AppPage {
 		const page = this.idle.pop();
-		if (!page)
+		if (!page) {
 			throw new Error(
 				"every page is taken: a concurrent suite needs CAPTURES_AT_ONCE pages",
 			);
+		}
 
 		return page;
 	}

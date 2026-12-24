@@ -167,8 +167,9 @@ function toggleGroup({ id, folded, members }: TabGroup) {
 }
 
 function transitionDuration(slot: Slot): number {
-	if (slot.kind !== "tab" || drag.dragging || closing.width !== undefined)
+	if (slot.kind !== "tab" || drag.dragging || closing.width !== undefined) {
 		return 0;
+	}
 	// Opening a group can also retire the selected member of another folded group.
 	if (folds.requested !== null) return folds.requested;
 

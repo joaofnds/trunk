@@ -314,13 +314,15 @@ export class MergeFile {
 		if (
 			error.code !== "conflict_changed" &&
 			error.code !== "merge_recovery_volume"
-		)
+		) {
 			return;
+		}
 
 		const refusal = { text: output, reason: error.message };
 		picks.refused(saved, { revision: saved.revision, ...refusal });
-		if (!this.#loading && this.#stillShows(saved))
+		if (!this.#loading && this.#stillShows(saved)) {
 			this.#offerDraft(saved, refusal);
+		}
 	}
 
 	#stillShows({ repo, path, revision }: OpenConflict): boolean {

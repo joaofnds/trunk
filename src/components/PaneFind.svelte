@@ -37,8 +37,9 @@ function changeQuery(value: string) {
 }
 
 function step(delta: number) {
-	if (results.length > 0)
+	if (results.length > 0) {
 		ordinal = (index + delta + results.length) % results.length;
+	}
 }
 
 export function closeFind(): boolean {

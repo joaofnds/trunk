@@ -71,8 +71,9 @@ function parseInvoke(
 	if (typeof parsed !== "object" || parsed === null) return null;
 	const { cmd, args } = parsed as { cmd?: unknown; args?: unknown };
 	if (typeof cmd !== "string") return null;
-	if (args !== undefined && (typeof args !== "object" || args === null))
+	if (args !== undefined && (typeof args !== "object" || args === null)) {
 		return null;
+	}
 	return { cmd, args: (args ?? {}) as Record<string, unknown> };
 }
 
@@ -85,14 +86,17 @@ export function createRouter({
 	return async (request) => {
 		if (request.token !== token) return json(403, { error: "forbidden" });
 
-		if (request.url === "/home" && request.method === "GET")
+		if (request.url === "/home" && request.method === "GET") {
 			return json(200, context);
+		}
 
-		if (request.url === "/events" && request.method === "GET")
+		if (request.url === "/events" && request.method === "GET") {
 			return json(200, events.take());
+		}
 
-		if (request.url === "/invoke" && request.method === "POST")
+		if (request.url === "/invoke" && request.method === "POST") {
 			return answer(request.body, invoke);
+		}
 
 		return json(404, { error: "no such route" });
 	};

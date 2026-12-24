@@ -51,16 +51,19 @@ export function itemAt(
 		const where = within ? ` in ${within}` : "";
 		throw new Error(`no menu item labelled "${label}" is showing${where}`);
 	}
-	if (!item.enabled)
+	if (!item.enabled) {
 		throw new Error(`the menu item labelled "${label}" is disabled`);
+	}
 
 	if (rest.length === 0) {
-		if (item.submenu)
+		if (item.submenu) {
 			throw new Error(`"${label}" opens a submenu; name one of its items too`);
+		}
 		return item;
 	}
-	if (!item.submenu)
+	if (!item.submenu) {
 		throw new Error(`"${label}" has no submenu to find "${rest[0]}" in`);
+	}
 
 	return itemAt(item.submenu, rest, label);
 }

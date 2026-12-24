@@ -143,8 +143,9 @@ export class FileHistoryVisit {
 		const { version, file } = this;
 		if (version === null) return false;
 		if (file === null) return this.#pressingFor(version);
-		if (file.commit === version.commit && file.path === version.path)
+		if (file.commit === version.commit && file.path === version.path) {
 			return true;
+		}
 
 		return this.chosenChange?.path === version.path;
 	}
@@ -250,8 +251,9 @@ export class FileHistoryVisit {
 		try {
 			before = await versionBefore(this.#histories, author, author.before);
 		} catch (e) {
-			if (!movedOn())
+			if (!movedOn()) {
 				reportErrorToast(e, "Could not read the file before this change");
+			}
 			return;
 		}
 		if (movedOn() || before === null) return;
@@ -391,12 +393,13 @@ export class FileHistoryVisit {
 	}
 
 	#visit(version: FileVersion): Promise<void> {
-		if (this.version === null && this.file !== null)
+		if (this.version === null && this.file !== null) {
 			this.#listedBefore = {
 				scope: this.file,
 				press: this.pressed,
 				diff: this.#diff,
 			};
+		}
 
 		return this.#reading.show(version);
 	}

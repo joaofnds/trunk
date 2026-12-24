@@ -70,8 +70,9 @@ export class RepoKeys {
 		// closes the diff open over it.
 		if (center.showsRebase) return this.#rebaseDiffClosed();
 		if (diffs.open) return this.view.closeDiff;
-		if (comparison.requested !== null)
+		if (comparison.requested !== null) {
 			return () => navigation.closeComparison();
+		}
 
 		return commit.requestedOid === null ? null : () => navigation.clear();
 	}
@@ -79,8 +80,9 @@ export class RepoKeys {
 	#chordKey(chord: string): (() => void) | null {
 		const { center, history } = this.view;
 		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) return this.#back();
-		if (chord === (onMac() ? "Meta+]" : "Alt+ArrowRight"))
+		if (chord === (onMac() ? "Meta+]" : "Alt+ArrowRight")) {
 			return this.#forward();
+		}
 		if (center.showsRebase || !history.shown) return null;
 		if (chord === "Ctrl+n") return () => void history.older();
 		if (chord === "Ctrl+p") return () => void history.newer();

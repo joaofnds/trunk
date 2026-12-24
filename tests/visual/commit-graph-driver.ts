@@ -127,12 +127,14 @@ function graphColumn(): {
 	);
 	const list = document.querySelector(".virtual-list-viewport");
 	const rows = document.querySelectorAll("[data-testid=commit-row]");
-	if (cell === null || list === null || rows.length === 0)
+	if (cell === null || list === null || rows.length === 0) {
 		throw new Error("the commit list or its graph column is not on the page");
-	if (list.scrollHeight > list.clientHeight)
+	}
+	if (list.scrollHeight > list.clientHeight) {
 		throw new Error(
 			"the commit list scrolls, so its last rows would go uncaptured: raise VIEWPORT's height",
 		);
+	}
 
 	const column = cell.getBoundingClientRect();
 	const first = rows[0].getBoundingClientRect();

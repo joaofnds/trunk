@@ -61,8 +61,9 @@ export function onReviewKeys(view: ReviewKeysView): void {
 	function act(chord: string, thread: Thread, event: KeyboardEvent) {
 		const state = STATES[chord];
 		if (state !== undefined) {
-			if (!event.repeat && thread.allowed_transitions.includes(state))
+			if (!event.repeat && thread.allowed_transitions.includes(state)) {
 				view.setState(thread, state);
+			}
 		} else if (chord === "Enter") {
 			if (!pressesAControl(document.activeElement)) view.open(thread);
 		} else if (chord === REVIEW_KEYS.reply) {

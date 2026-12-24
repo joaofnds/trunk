@@ -75,8 +75,9 @@ function dashSpans(
 			const [x0, y0, command, rx, ry, , largeArc, sweep, x1, y1] = subpath
 				.trim()
 				.split(" ");
-			if (command !== "A" || Number(rx) !== radius || Number(ry) !== radius)
+			if (command !== "A" || Number(rx) !== radius || Number(ry) !== radius) {
 				throw new Error(`not an arc of the ring: M ${subpath}`);
+			}
 			if (largeArc !== "0") throw new Error(`not the short arc: M ${subpath}`);
 			if (sweep !== "1") throw new Error(`not clockwise: M ${subpath}`);
 			return [along(Number(x0), Number(y0)), along(Number(x1), Number(y1))] as [

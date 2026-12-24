@@ -39,8 +39,9 @@ export class SeededGraph {
 	}
 
 	private refuseAnother(revision: unknown): void {
-		if (typeof revision !== "number" || revision === this.graph.revision)
+		if (typeof revision !== "number" || revision === this.graph.revision) {
 			return;
+		}
 
 		throw {
 			code: "graph_changed",
@@ -50,8 +51,9 @@ export class SeededGraph {
 
 	private span({ offset, loaded, through }: Record<string, unknown>) {
 		const from = Number(offset ?? 0);
-		if (typeof loaded === "number")
+		if (typeof loaded === "number") {
 			return { offset: 0, count: Math.max(loaded, PAGE) };
+		}
 
 		if (typeof through !== "string") return { offset: from, count: PAGE };
 

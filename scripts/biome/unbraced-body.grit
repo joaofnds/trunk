@@ -1,0 +1,33 @@
+language js(typescript)
+
+or {
+	JsIfStatement(consequent = $body) as $found where {
+		$body <: not JsBlockStatement(),
+		$found <: not r"^if [^\n]*(?:\n\s*else\b(?s:.*))?$"
+	},
+	JsElseClause(alternate = $body) as $found where {
+		$body <: not or { JsBlockStatement(), JsIfStatement() },
+		$found <: r"(?s).*\n.*"
+	},
+	JsIfStatement(consequent = JsBlockStatement(), else_clause = JsElseClause(alternate = $body)) as $found where {
+		$body <: or {
+			JsIfStatement(consequent = not JsBlockStatement()),
+			not or { JsBlockStatement(), JsIfStatement() }
+		}
+	},
+	JsIfStatement(consequent = $first, else_clause = JsElseClause(alternate = $body)) as $found where {
+		$first <: not JsBlockStatement(),
+		$body <: or { JsBlockStatement(), JsIfStatement(consequent = JsBlockStatement()) }
+	},
+	or {
+		JsForStatement(body = $body),
+		JsForInStatement(body = $body),
+		JsForOfStatement(body = $body),
+		JsWhileStatement(body = $body)
+	} as $found where {
+		$body <: not JsBlockStatement(),
+		$found <: r"(?s).*\n.*"
+	}
+} where {
+	register_diagnostic(span = $found, message = "A statement added under this body would look conditional and always run. Put braces on a body that is not on its statement's line, and on every branch once one has them.")
+}

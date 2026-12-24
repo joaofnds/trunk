@@ -361,8 +361,9 @@ async function settledScrolledOverlay(
  */
 function overlayRowHeight(svg: SVGSVGElement): number {
 	const centres = dots(svg).map(rowCentre);
-	if (centres.length < 2)
+	if (centres.length < 2) {
 		throw new Error("need two dots to measure the row gap");
+	}
 
 	const gaps = new Set(centres.slice(1).map((y, i) => y - centres[i]));
 	if (gaps.size !== 1) {

@@ -53,8 +53,9 @@ export class FileOpening {
 				});
 				return;
 			case "working tree":
-				if (await this.#showAlone(selection))
+				if (await this.#showAlone(selection)) {
 					await staging.open(diff.selection.path, diff.selection.kind);
+				}
 				return;
 			case "current file":
 				if (await this.#showAlone(selection)) await this.current(diff.path);
@@ -68,8 +69,9 @@ export class FileOpening {
 
 	readonly commented = async (target: ReviewComposerTarget): Promise<void> => {
 		const { context, kind, commitOid, filePath } = target;
-		if (context !== "normal" || !filePath)
+		if (context !== "normal" || !filePath) {
 			throw new Error("The saved comment view cannot be restored.");
+		}
 
 		const path = pathKey(filePath);
 		if (kind === "commit" && commitOid) {

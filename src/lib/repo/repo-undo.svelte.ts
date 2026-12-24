@@ -138,10 +138,11 @@ export class RepoUndo {
 		const now = await readUndoState(path);
 		this.#show(path, now);
 
-		if (deletionToUndo(path, now) !== null)
+		if (deletionToUndo(path, now) !== null) {
 			await undoDeletion(path, { seenHeadOid: now.headOid });
-		else if (now.canUndoCommit && shownHeadOid !== null)
+		} else if (now.canUndoCommit && shownHeadOid !== null) {
 			await this.#undoCommit(path, { expectedHeadOid: shownHeadOid });
+		}
 	}
 
 	get #moving(): boolean {

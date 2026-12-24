@@ -43,8 +43,9 @@ export class SelectedReview {
 	async load(reviewId: ReviewId): Promise<void> {
 		const request = { reviewId };
 		this.#latest = request;
-		if (this.#read?.readState !== "ready")
+		if (this.#read?.readState !== "ready") {
 			this.#read = { reviewId, readState: "pending" };
+		}
 		if (!this.#slots.tryEnter() && !(await this.#slots.waitForTurn())) return;
 
 		try {

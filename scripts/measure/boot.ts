@@ -86,8 +86,9 @@ class BridgeHost implements HostChannel {
 			headers: { "x-bridge-token": this.token },
 		});
 		const batch: BridgeEvent[] = await response.json();
-		for (const { event, payload } of batch)
+		for (const { event, payload } of batch) {
 			for (const handler of this.handlers) handler(event, payload);
+		}
 	}
 }
 

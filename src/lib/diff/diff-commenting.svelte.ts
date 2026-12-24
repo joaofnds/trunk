@@ -128,8 +128,9 @@ export class DiffCommenting {
 			const kind = target.kind === "staged" ? "index" : "workdir";
 			try {
 				const oid = await safeInvoke("ensure_review_snapshot", { path, kind });
-				if (target.kind === "unstaged" && session === this.session)
+				if (target.kind === "unstaged" && session === this.session) {
 					this.#snapshotOid = oid;
+				}
 
 				return oid;
 			} catch (error) {
@@ -161,8 +162,9 @@ export class DiffCommenting {
 	}
 
 	get currentFileLines(): CurrentFileLines | undefined {
-		if (this.view.kind() !== "current_file" || this.mode !== "full-file")
+		if (this.view.kind() !== "current_file" || this.mode !== "full-file") {
 			return undefined;
+		}
 		if (!this.captured) return undefined;
 
 		const { file_path, start_line, end_line } = this.captured.anchor;
@@ -260,8 +262,9 @@ export class DiffCommenting {
 			this.session.submitting ||
 			!selection.isIn(place) ||
 			selection.anchor === null
-		)
+		) {
 			return false;
+		}
 
 		const range = linesBetween(
 			selection.anchor,
@@ -289,8 +292,9 @@ export class DiffCommenting {
 			this.mode !== "full-file" ||
 			this.session.filePath !== path ||
 			this.session.submitting
-		)
+		) {
 			return;
+		}
 
 		this.session.openFullFile(
 			path,
@@ -320,8 +324,9 @@ export class DiffCommenting {
 		const path = this.view.repoPath();
 
 		const agreed = await askToDiscardComment();
-		if (!agreed || !isCurrent() || session.draft.revision !== revision)
+		if (!agreed || !isCurrent() || session.draft.revision !== revision) {
 			return false;
+		}
 
 		const discarded = await session.discardSaved(() => deleteDraft(path));
 		return discarded && isCurrent();

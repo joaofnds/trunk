@@ -48,8 +48,9 @@ export class StripFocus {
 
 	navigate(event: KeyboardEvent) {
 		const { target } = event;
-		if (!(target instanceof HTMLElement) || target.closest(".tab-close"))
+		if (!(target instanceof HTMLElement) || target.closest(".tab-close")) {
 			return;
+		}
 
 		const slots = this.view.elements.slots();
 		const index = slots.findIndex((each) => each.contains(target));
@@ -92,9 +93,11 @@ export class StripFocus {
 		if (!focused) return;
 		if (activeElement !== document.body && activeElement !== focused) return;
 
-		if (this.#followsSelection || !focused.isConnected)
+		if (this.#followsSelection || !focused.isConnected) {
 			this.view.elements.focusSelectedTab({ preventScroll: true });
-		else if (activeElement !== focused) focused.focus({ preventScroll: true });
+		} else if (activeElement !== focused) {
+			focused.focus({ preventScroll: true });
+		}
 	}
 }
 

@@ -109,8 +109,9 @@ let header = $state<HTMLElement | null>(null);
 /** Opens the menu of columns for a right-click on the header, and leaves any
  *  other to what it landed on. */
 export async function openMenu(event: MouseEvent) {
-	if (!(event.target instanceof Node) || !header?.contains(event.target))
+	if (!(event.target instanceof Node) || !header?.contains(event.target)) {
 		return;
+	}
 
 	event.preventDefault();
 	// What the columns show can change while the menu is open.

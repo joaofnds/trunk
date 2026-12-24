@@ -35,7 +35,9 @@ export function requestRepoChange(
 			.catch((error: unknown) =>
 				console.error("Repository refresh failed", error),
 			);
-	} else subscriber.invalidate(event);
+	} else {
+		subscriber.invalidate(event);
+	}
 }
 
 export function subscribeToRepoChanges(

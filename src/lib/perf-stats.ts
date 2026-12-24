@@ -56,8 +56,9 @@ interface PerfGroup {
  *  one it called most. */
 export function groupSamples(samples: readonly PerfSample[]): PerfGroup[] {
 	const byOperation = new Map<string, PerfSample[]>();
-	for (const sample of samples)
+	for (const sample of samples) {
 		appendToList(byOperation, `${sample.kind}\u0000${sample.name}`, sample);
+	}
 
 	return Array.from(byOperation.values())
 		.map((taken) => {

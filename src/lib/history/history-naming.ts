@@ -75,8 +75,9 @@ function scopeName(
 	visit: Pick<FileHistoryVisit, "pressed" | "reached">,
 	asked: Followed | null,
 ): string | null {
-	if (visit.pressed?.target.kind === "lines" && visit.reached !== undefined)
+	if (visit.pressed?.target.kind === "lines" && visit.reached !== undefined) {
 		return reachedName(visit.reached);
+	}
 
 	return asked?.lines === undefined ? null : linesName(asked.lines);
 }

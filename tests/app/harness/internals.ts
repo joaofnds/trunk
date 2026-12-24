@@ -164,8 +164,9 @@ export class TauriInternals {
 		// own `emit` verb, so it travels the real plugin and the real ACL. Without
 		// this route the toolbar's own buttons reject below with no Fake to answer
 		// them, and an unhandled rejection is all the test sees.
-		if (cmd === UNLISTEN || cmd === EMIT)
+		if (cmd === UNLISTEN || cmd === EMIT) {
 			return await this.host.invoke(cmd, args);
+		}
 		if (!cmd.startsWith("plugin:")) {
 			const heldReply = this.held.ofReply(record);
 			const result = await this.host.invoke(cmd, args);

@@ -63,9 +63,10 @@ $effect(() => {
 	const [origin, mark, line] = [track, box, row];
 	function place() {
 		roomy = line !== null && fits({ mark, drawn: line });
-		if (line !== null)
+		if (line !== null) {
 			top =
 				line.getBoundingClientRect().top - origin.getBoundingClientRect().top;
+		}
 	}
 
 	// The split view pans its code after the scroll event, so measuring during

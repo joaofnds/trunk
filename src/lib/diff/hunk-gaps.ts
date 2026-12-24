@@ -117,8 +117,9 @@ function startOfRun(lines: readonly DiffLine[], { from, to }: Stretch): number {
 	while (
 		start > from &&
 		(start === to || follows(lines[start - 1], lines[start]))
-	)
+	) {
 		start--;
+	}
 
 	return start;
 }

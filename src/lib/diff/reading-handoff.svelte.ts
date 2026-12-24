@@ -37,10 +37,11 @@ export class ReadingHandoff {
 		const subject = this.view.subject();
 		const sourceView = this.view.sourceView();
 		untrack(() => {
-			if (this.#opensAnother(subject))
+			if (this.#opensAnother(subject)) {
 				this.#anchor = this.view.openAt() ?? atTop();
-			else if (this.#sourceView !== null && sourceView !== this.#sourceView)
+			} else if (this.#sourceView !== null && sourceView !== this.#sourceView) {
 				this.#anchor = this.#readingPlace();
+			}
 
 			this.#subject = subject;
 			this.#sourceView = sourceView;

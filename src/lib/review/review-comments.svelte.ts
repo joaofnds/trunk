@@ -191,10 +191,11 @@ export class ReviewComments {
 		const selected = read?.reviewId === this.shownReviewId ? read : null;
 		if (selected?.readState === "pending") return unread("pending");
 
-		if (this.shownReviewId !== this.activeReviewId)
+		if (this.shownReviewId !== this.activeReviewId) {
 			return selected?.readState === "ready"
 				? { readState: "ready", ...selected.contents }
 				: unread(selected?.readState ?? "pending");
+		}
 
 		return this.#store.readState === "ready"
 			? { readState: "ready", threads: this.threads, commits: this.commits }
@@ -243,8 +244,9 @@ export class ReviewComments {
 			this.#store.failure !== null ||
 			this.#canonicalPath === null ||
 			this.#find(reviewId) === null
-		)
+		) {
 			return this.refresh();
+		}
 
 		if (reviewId !== this.activeReviewId) return this.#loadSelected(reviewId);
 
@@ -262,8 +264,9 @@ export class ReviewComments {
 			request: this.#selected.latestRequest,
 		};
 		this.#selected.retry();
-		if (this.#store.readState === "failed")
+		if (this.#store.readState === "failed") {
 			this.#store = { ...this.#store, readState: "pending" };
+		}
 
 		await this.#learnCanonicalPath();
 		if (this.#closed) return;
@@ -336,9 +339,11 @@ export class ReviewComments {
 	#settleOnActiveReview(start: SelectionAtStart): void {
 		const { latestRequest } = this.#selected;
 		const newer = latestRequest !== null && latestRequest !== start.request;
-		if (newer && latestRequest.reviewId === this.activeReviewId)
+		if (newer && latestRequest.reviewId === this.activeReviewId) {
 			this.#adoptSelectedAsActive();
-		else this.#selected.clear();
+		} else {
+			this.#selected.clear();
+		}
 	}
 
 	/** The list this refresh read predates the pick, so only a later one can say
@@ -355,8 +360,9 @@ export class ReviewComments {
 
 	#adoptSelectedAsActive(): void {
 		const { read } = this.#selected;
-		if (read?.readState !== "ready" || read.reviewId !== this.activeReviewId)
+		if (read?.readState !== "ready" || read.reviewId !== this.activeReviewId) {
 			return;
+		}
 
 		this.#store = {
 			...this.#store,

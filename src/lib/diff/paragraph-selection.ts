@@ -6,8 +6,9 @@
 export function installParagraphSelection(document: Document) {
 	function press(event: MouseEvent) {
 		if (event.detail !== 3 || event.button !== 0) return;
-		if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey)
+		if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
 			return;
+		}
 
 		const target = event.target instanceof Element ? event.target : null;
 		if (!target || !selectable(target) || editable(target)) return;
@@ -27,8 +28,9 @@ function paragraphOf(element: Element): Element {
 		inline(paragraph) &&
 		paragraph.parentElement &&
 		selectable(paragraph.parentElement)
-	)
+	) {
 		paragraph = paragraph.parentElement;
+	}
 	return paragraph;
 }
 

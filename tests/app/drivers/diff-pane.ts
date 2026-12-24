@@ -195,8 +195,9 @@ export class DiffPaneDriver {
 		await waitFor("the close-diff control", () =>
 			document.querySelector(CLOSE_DIFF),
 		);
-		if (document.activeElement instanceof HTMLElement)
+		if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();
+		}
 
 		document.body.dispatchEvent(
 			new KeyboardEvent("keydown", {

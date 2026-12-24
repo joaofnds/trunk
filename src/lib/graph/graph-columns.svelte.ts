@@ -183,8 +183,9 @@ export class GraphColumns {
 		const width = Math.max(this.floors[column], Math.min(ceiling, requested));
 		if (width === this.#widths[column]) return false;
 
-		if (!this.#userSized.has(column))
+		if (!this.#userSized.has(column)) {
 			this.#userSized = new Set([...this.#userSized, column]);
+		}
 		this.#sizedSinceMount.add(column);
 		this.#widths = { ...this.#widths, [column]: width };
 
@@ -216,8 +217,9 @@ export class GraphColumns {
 		});
 
 		const widths = { ...untrack(() => this.#widths), ...fits };
-		for (const column of this.#userSized)
+		for (const column of this.#userSized) {
 			widths[column] = Math.max(this.floors[column], widths[column]);
+		}
 
 		this.#widths = widths;
 	}
@@ -231,8 +233,9 @@ export class GraphColumns {
 					(column) => column in stored && !this.#sizedSinceMount.has(column),
 				);
 				const widths = { ...this.#widths };
-				for (const column of restored)
+				for (const column of restored) {
 					widths[column] = stored[column] ?? widths[column];
+				}
 
 				this.#widths = widths;
 				this.#userSized = new Set([...this.#userSized, ...restored]);
@@ -254,8 +257,9 @@ export class GraphColumns {
 			}
 
 			const widths: WidthsByColumn = {};
-			for (const column of this.#userSized)
+			for (const column of this.#userSized) {
 				widths[column] = this.#widths[column];
+			}
 
 			void saveUserWidths(this.view.repository(), widths).catch(reportUnsaved);
 		});

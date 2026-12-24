@@ -27,8 +27,9 @@ describe(StagingPanel, () => {
 
 		/** Presses `key` often enough to reach either limit. */
 		async function hold(key: string): Promise<void> {
-			for (let count = 0; count < 41; count++)
+			for (let count = 0; count < 41; count++) {
 				await fireEvent.keyDown(theHandle(), { key });
+			}
 		}
 
 		async function drag(from: number, to: number): Promise<void> {

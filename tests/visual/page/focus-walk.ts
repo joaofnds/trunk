@@ -32,8 +32,9 @@ export class FocusWalk {
 	}
 
 	static start(root: Element): FocusWalk {
-		if (document.activeElement instanceof HTMLElement)
+		if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();
+		}
 
 		const walk = new FocusWalk(root);
 		document.addEventListener("focusin", () =>
@@ -75,12 +76,14 @@ export class FocusWalk {
 	 *  the user types into shows its caret instead. */
 	private faultAt(focused: Element): string | undefined {
 		const drawn = this.changedAround(focused);
-		if (drawn.some(({ outlineStyle }) => outlineStyle === "auto"))
+		if (drawn.some(({ outlineStyle }) => outlineStyle === "auto")) {
 			return "draws the browser's ring";
+		}
 
 		const ringed = drawn.some((style) => this.isRing(style));
-		if (focused.matches(":read-write"))
+		if (focused.matches(":read-write")) {
 			return this.faultInField(focused, ringed);
+		}
 		if (ringed) return undefined;
 
 		const others = drawn.map(markOf).join("; ");
@@ -90,8 +93,9 @@ export class FocusWalk {
 	/** A field with a frame of its own steps the frame up to the edge a control
 	 *  draws. */
 	private faultInField(field: Element, ringed: boolean): string | undefined {
-		if (ringed)
+		if (ringed) {
 			return "rings a field the user types into, which shows the focus by its caret";
+		}
 
 		const framed = this.resting
 			.get(field)

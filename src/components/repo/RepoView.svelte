@@ -127,8 +127,9 @@ onMenuCommand({ event: "file-history-find", name: "File History" }, () => {
 });
 
 $effect(() => {
-	if (tabActive && review.open)
+	if (tabActive && review.open) {
 		props.onreviewpanelshowingchange(center.showsReview);
+	}
 });
 
 // The callback writes the state it is read from, so an effect that tracked it

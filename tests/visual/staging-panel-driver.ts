@@ -29,8 +29,9 @@ export function stagingPanel(
 		const path = await app.openRepository(repo, signal, {
 			prefs: { right_pane_width: width },
 		});
-		if (rebaseOnto !== undefined)
+		if (rebaseOnto !== undefined) {
 			await app.invoke("rebase_branch", { path, ontoBranch: rebaseOnto });
+		}
 
 		return new StagingPanelDriver(app, signal);
 	};

@@ -114,7 +114,7 @@ export async function branchRemoteMenuGroup(
 	if ((await listRemotes(repoPath)).length === 0) return [];
 
 	const enabled = remoteState.running === null;
-	if (!isHead)
+	if (!isHead) {
 		return [
 			{
 				text: `Push ${branch}`,
@@ -122,6 +122,7 @@ export async function branchRemoteMenuGroup(
 				action: () => pushBranch(repoPath, branch, remoteState),
 			},
 		];
+	}
 
 	return [
 		{

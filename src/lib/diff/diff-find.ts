@@ -44,6 +44,7 @@ function collectPair(
 	collect: Collect,
 ): void {
 	if (left) collect(left.line.content, { row, side: "old" });
-	if (right && right.line.origin !== "Context")
+	if (right && right.line.origin !== "Context") {
 		collect(right.line.content, { row, side: "new" });
+	}
 }

@@ -144,19 +144,21 @@ function sectionsOf(heights: readonly RowHeight[]): ListSection[] {
 	for (const [index, height] of heights.entries()) {
 		if (typeof height === "number") continue;
 
-		if (start < index)
+		if (start < index) {
 			sections.push({ kind: "run", key: `run:${previous}`, start, end: index });
+		}
 		sections.push({ kind: "measured", key: height, index });
 		start = index + 1;
 		previous = height;
 	}
-	if (sections.length > 0 && start < heights.length)
+	if (sections.length > 0 && start < heights.length) {
 		sections.push({
 			kind: "run",
 			key: `run:${previous}`,
 			start,
 			end: heights.length,
 		});
+	}
 
 	return sections;
 }

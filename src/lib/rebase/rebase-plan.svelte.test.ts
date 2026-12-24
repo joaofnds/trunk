@@ -25,8 +25,9 @@ describe("RebasePlan", () => {
 
 	/** Gives each commit its action, newest first as the plan lists them. */
 	function decide(...actions: readonly RebaseAction[]) {
-		for (const [index, action] of actions.entries())
+		for (const [index, action] of actions.entries()) {
 			plan.act(plan.items[index].oid, action);
+		}
 	}
 
 	it("hands git the commits oldest first", () => {

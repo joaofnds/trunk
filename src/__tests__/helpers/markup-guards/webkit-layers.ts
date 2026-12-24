@@ -192,8 +192,9 @@ function layeredElements(
 		if (element.type !== "Component") return marks;
 
 		const file = at.imports.get(element.name);
-		if (!file)
+		if (!file) {
 			return [...marks, `${where}, a component this guard cannot read`];
+		}
 		if (seen.has(file)) return marks;
 		seen.add(file);
 		const inner = drawing(file, read);

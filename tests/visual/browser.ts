@@ -24,9 +24,10 @@ export function newPage(browser: Browser): Promise<Page> {
 /** Playwright's own message for a missing browser installs every engine it
  *  ships. The suite needs WebKit alone, at the version this checkout pins. */
 async function launchWebKit(): Promise<Browser> {
-	if (!existsSync(webkit.executablePath()))
+	if (!existsSync(webkit.executablePath())) {
 		throw new Error(
 			"Playwright's WebKit is not installed. Install it once with: mise exec -- bunx playwright install webkit",
 		);
+	}
 	return webkit.launch();
 }

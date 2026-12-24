@@ -58,8 +58,9 @@ function lanesOffset(container: HTMLElement): number {
 	const transform =
 		container.querySelector(".overlay-paths")?.getAttribute("transform") ?? "";
 	const offset = /translate\((-?[\d.]+),/.exec(transform)?.[1];
-	if (offset === undefined)
+	if (offset === undefined) {
 		throw new Error(`no lanes offset in "${transform}"`);
+	}
 
 	return Number(offset);
 }

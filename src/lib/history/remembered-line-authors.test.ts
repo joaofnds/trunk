@@ -116,8 +116,9 @@ describe(RememberedLineAuthors, () => {
 
 	it("forgets the read asked for longest ago past its capacity", async () => {
 		const authors = remembered(2);
-		for (const path of ["a.ts", "b.ts", "a.ts", "c.ts"])
+		for (const path of ["a.ts", "b.ts", "a.ts", "c.ts"]) {
 			await authors.creditsOf(linesOf(path));
+		}
 
 		await authors.creditsOf(linesOf("a.ts"));
 		await authors.creditsOf(linesOf("b.ts"));

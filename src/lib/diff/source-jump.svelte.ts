@@ -75,7 +75,7 @@ export class SourceJump {
 	}
 
 	#hunkAt(line: number, side: Side) {
-		for (const { path, hunks } of this.view.files())
+		for (const { path, hunks } of this.view.files()) {
 			for (const [hunkIndex, hunk] of hunks.entries()) {
 				const [start, count] =
 					side === "Old"
@@ -89,6 +89,7 @@ export class SourceJump {
 				);
 				return { path, hunkIndex, lineIndex };
 			}
+		}
 
 		return null;
 	}

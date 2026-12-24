@@ -100,7 +100,9 @@ function splitTopLevel(s) {
 		if (ch === "," && depth === 0) {
 			parts.push(cur.trim());
 			cur = "";
-		} else cur += ch;
+		} else {
+cur += ch;
+}
 	}
 	if (cur.trim()) parts.push(cur.trim());
 	return parts;

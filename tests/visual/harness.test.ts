@@ -33,8 +33,9 @@ describe(SuiteHarness, () => {
 	afterEach(() => {
 		vi.unstubAllEnvs();
 		chmodSync(temporary, 0o700);
-		for (const pid of processesNaming(temporary))
+		for (const pid of processesNaming(temporary)) {
 			process.kill(Number(pid), "SIGKILL");
+		}
 		rmSync(temporary, { recursive: true, force: true });
 		rmSync(fixtures, { recursive: true, force: true });
 	});

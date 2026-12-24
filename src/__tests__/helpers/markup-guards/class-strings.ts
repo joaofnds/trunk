@@ -125,8 +125,9 @@ function product(
 	options: readonly string[],
 ): string[] {
 	const combined = prefixes.flatMap((p) => options.map((o) => p + o));
-	if (combined.length > 512)
+	if (combined.length > 512) {
 		throw new Error("class expression too wide to enumerate");
+	}
 	return combined;
 }
 

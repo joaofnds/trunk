@@ -159,10 +159,12 @@ function isSame(a: PlannedCommit, b: PlannedCommit): boolean {
 
 function problemIn(items: readonly PlannedCommit[]): PlanProblem | null {
 	const oldestKept = items.findLastIndex(({ action }) => action !== "drop");
-	if (oldestKept === -1)
+	if (oldestKept === -1) {
 		return { index: items.length - 1, message: "Cannot drop all commits" };
-	if (items[oldestKept].action === "squash")
+	}
+	if (items[oldestKept].action === "squash") {
 		return { index: oldestKept, message: "Cannot squash the first commit" };
+	}
 
 	return null;
 }

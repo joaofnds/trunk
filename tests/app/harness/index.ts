@@ -62,8 +62,9 @@ let running: Running | null = null;
  * the resolved `app_data_dir` isolate without a reset step.
  */
 export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
-	if (running)
+	if (running) {
 		throw new Error("an application is already running; teardown first");
+	}
 
 	await using undo = new AsyncDisposableStack();
 	const host = await HostClient.spawn({
@@ -178,10 +179,11 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 	await using _undo = running.undo;
 	running = null;
 	const waits = abandonWaits();
-	if (finished?.task.result?.state === "fail")
+	if (finished?.task.result?.state === "fail") {
 		process.stderr.write(
 			`the test was still waiting for: ${waits.join(", ") || "nothing"}\nthe application's latest commands and events, oldest first:\n${internals.describeTrail()}\n`,
 		);
+	}
 
 	await unmount(app);
 	dismissToasts();

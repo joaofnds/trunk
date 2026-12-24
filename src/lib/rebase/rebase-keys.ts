@@ -50,11 +50,12 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 		const action = ACTIONS[chord.replace(/^Shift\+(?=.$)/, "")];
 		if (action) return () => act(action);
 
-		if (chord === "ArrowUp" || chord === "ArrowDown")
+		if (chord === "ArrowUp" || chord === "ArrowDown") {
 			return () => {
 				plan.step(chord === "ArrowUp" ? -1 : 1);
 				view.reveal();
 			};
+		}
 		if (chord === "Shift+ArrowUp") return () => view.move(-1);
 		if (chord === "Shift+ArrowDown") return () => view.move(1);
 		if (chord === "Escape" && message.open) return () => message.cancel();
@@ -64,8 +65,9 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 
 	function press(event: KeyboardEvent) {
 		const { target } = event;
-		if (!(target instanceof Element) || !view.editor()?.contains(target))
+		if (!(target instanceof Element) || !view.editor()?.contains(target)) {
 			return;
+		}
 		if (view.held() || event.defaultPrevented) return;
 
 		if (view.messageDialog()?.contains(target)) {

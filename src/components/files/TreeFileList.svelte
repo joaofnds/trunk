@@ -123,8 +123,9 @@ async function trackTreeFocus(e: FocusEvent) {
 	if (previous instanceof Node && tree?.contains(previous)) return;
 
 	await tick();
-	if (list === tree && document.activeElement === tree)
+	if (list === tree && document.activeElement === tree) {
 		inSight.reveal(cursor.index);
+	}
 }
 
 function takeFocus() {

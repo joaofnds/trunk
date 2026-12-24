@@ -138,8 +138,9 @@ export class BlameColumn {
 			previous = credit;
 
 			if (credit === null) return { kind: "none" };
-			if (credit.kind === "refused")
+			if (credit.kind === "refused") {
 				return { kind: "refused", reason: credit.reason, starts: !continues };
+			}
 
 			const { change } = credit;
 			return continues
@@ -168,8 +169,9 @@ export class BlameColumn {
 
 		const { credits } = version;
 		const side = row.side;
-		if (credits.status === "refused")
+		if (credits.status === "refused") {
 			return { kind: "refused", reason: credits.reason, side };
+		}
 
 		const change = credits.changes[credited.line - version.first];
 		return change === undefined ? null : { kind: "change", change, side };

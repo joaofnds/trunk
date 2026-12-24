@@ -156,8 +156,9 @@ export class PaneSizing {
 	}
 
 	#setCollapsed(collapsed: boolean): void {
-		if (this.pane.collapsed() !== collapsed)
+		if (this.pane.collapsed() !== collapsed) {
 			this.pane.oncollapsedchange(collapsed);
+		}
 	}
 
 	#storeIfChangedFrom(width: number): void {

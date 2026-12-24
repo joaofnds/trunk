@@ -9,8 +9,9 @@ function revealOffset({
 	readonly visibleStart: number;
 	readonly visibleEnd: number;
 }): number {
-	if (start < visibleStart || end - start > visibleEnd - visibleStart)
+	if (start < visibleStart || end - start > visibleEnd - visibleStart) {
 		return start - visibleStart;
+	}
 
 	return Math.max(0, end - visibleEnd);
 }

@@ -62,10 +62,12 @@ export class FakeMenu implements TauriFake {
 	readonly resourceHandles: TauriFake = {
 		plugin: "resources",
 		answer: (command, args) => {
-			if (command !== "close")
+			if (command !== "close") {
 				throw new UnknownFakeCommand("resources", command);
-			if (!this.resources.delete(Number(args.rid)))
+			}
+			if (!this.resources.delete(Number(args.rid))) {
 				throw new Error("Unknown menu resource");
+			}
 		},
 		reset: () => this.reset(),
 	};

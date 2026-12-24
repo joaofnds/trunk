@@ -107,8 +107,9 @@ const closing = createOwnedTimer();
 
 function enterPill(pill: OverlayRefPill) {
 	closing.cancel();
-	if (pill.overflowCount > 0 || pill.truncatedLabel !== pill.label)
+	if (pill.overflowCount > 0 || pill.truncatedLabel !== pill.label) {
 		openPill = pill;
+	}
 }
 
 function leavePill() {

@@ -108,8 +108,9 @@ export class HiddenRefs {
 			await listeningOrClosed;
 			if (!this.#closed) await this.#layOutStored(stored);
 		} catch {
-			if (!this.#closed)
+			if (!this.#closed) {
 				showToast("Could not load which refs are hidden", "error");
+			}
 		} finally {
 			this.#early = null;
 			// The graph's first page waits on this, a failure included.
@@ -143,8 +144,9 @@ export class HiddenRefs {
 			try {
 				await this.#layOut(next);
 			} catch (e) {
-				if (this.#takeBack(next) && !this.#closed)
+				if (this.#takeBack(next) && !this.#closed) {
 					reportErrorToast(e, "Could not change which refs are hidden");
+				}
 				return;
 			}
 		}

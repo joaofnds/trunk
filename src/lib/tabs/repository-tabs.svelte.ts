@@ -72,11 +72,12 @@ export class RepositoryTabs {
 
 	restore(tabs: readonly RepositoryTab[]): void {
 		for (const tab of tabs) {
-			if (tab.repoPath)
+			if (tab.repoPath) {
 				this.sessions.set(
 					tab.id,
 					new RepositorySession({ id: tab.id, repoPath: tab.repoPath }),
 				);
+			}
 		}
 	}
 
@@ -125,8 +126,9 @@ export class RepositoryTabs {
 
 	update(tabs: readonly RepositoryTab[], activeId: string): void {
 		for (const [id, session] of this.sessions) {
-			if (!tabs.some((tab) => tab.id === id && tab.repoPath === session.path))
+			if (!tabs.some((tab) => tab.id === id && tab.repoPath === session.path)) {
 				this.sessions.delete(id);
+			}
 		}
 		this.activeId = activeId;
 		const active = this.sessions.get(activeId);
@@ -175,11 +177,12 @@ export class RepositoryTabs {
 				await this.openSession(session);
 				if (!session.ready || this.sessions.get(session.id) !== session) return;
 				this.releaseOpen(session);
-				if (!session.visited)
+				if (!session.visited) {
 					await this.lifecycle.loadUnvisitedBadge({
 						id: session.id,
 						repoPath: session.path,
 					});
+				}
 			} finally {
 				this.releaseOpen(session);
 			}
@@ -221,16 +224,18 @@ export class RepositoryTabs {
 			this.opening ||
 			this.backgroundRunning ||
 			this.timer !== undefined
-		)
+		) {
 			return;
+		}
 		const active = this.sessions.get(this.activeId);
 		if (active && !active.viewReady) return;
 		if (
 			!Array.from(this.sessions.values()).some(
 				(session) => !session.ready && !session.preparation,
 			)
-		)
+		) {
 			return;
+		}
 		// Yield after the foreground render and between repositories.
 		this.timer = this.scheduler.setTimeout(() => {
 			this.timer = undefined;

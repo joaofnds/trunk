@@ -59,8 +59,9 @@ export class RebaseMessage {
 		try {
 			given = await this.#messageOf(index);
 		} catch (e) {
-			if (opening === this.#openings)
+			if (opening === this.#openings) {
 				reportErrorToast(e, "Could not load the commit's message");
+			}
 			return;
 		}
 		const changed = this.#actionOf(commit.oid) !== commit.action;
@@ -101,8 +102,9 @@ export class RebaseMessage {
 	 *  user has since chosen in the plan. */
 	#putBack(): void {
 		const opened = this.#opened;
-		if (opened?.wasPick && this.#actionOf(opened.oid) === "reword")
+		if (opened?.wasPick && this.#actionOf(opened.oid) === "reword") {
 			this.view.plan.act(opened.oid, "pick");
+		}
 		this.#opened = null;
 	}
 

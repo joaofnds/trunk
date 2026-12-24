@@ -43,8 +43,9 @@ export async function restoreReviewUpdateComposer(
 	saved: ReviewUpdateComposer,
 	reviewId: ReviewId | null,
 ): Promise<void> {
-	if (!saved.target.filePath)
+	if (!saved.target.filePath) {
 		throw new Error("The saved comment file is missing.");
+	}
 	const session = editors.composer(saved.target, reviewId);
 	const opened =
 		saved.mode === "full-file"
@@ -55,10 +56,11 @@ export async function restoreReviewUpdateComposer(
 					saved.target,
 				)
 			: session.openDiff(saved.captured, reviewId, saved.target);
-	if (!opened)
+	if (!opened) {
 		throw new Error(
 			"Finish the open comment before restoring the saved draft.",
 		);
+	}
 	session.draft.text = saved.text;
 	await session.restoreDraft(async () => null);
 }

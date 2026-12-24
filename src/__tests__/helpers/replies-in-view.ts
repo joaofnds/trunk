@@ -46,8 +46,9 @@ export async function scrollDownTo(
 	bottom: number,
 	...elements: readonly HTMLElement[]
 ) {
-	for (const element of elements)
+	for (const element of elements) {
 		FakeIntersectionObserver.span(element, { top: 0, bottom });
+	}
 	await repliesShown();
 }
 

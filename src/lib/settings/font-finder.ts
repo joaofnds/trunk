@@ -47,8 +47,9 @@ export function createFontFinder(
 
 	return (query) => {
 		const typed = query.trim();
-		if (installed.length === 0 && typed !== "")
+		if (installed.length === 0 && typed !== "") {
 			return [fontChoice(role, typed)];
+		}
 
 		return finder.find(typed).map(({ item }) => item);
 	};

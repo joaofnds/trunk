@@ -30,8 +30,9 @@ export class VersionOnShow {
 
 	show(version: FileVersion): Promise<void> {
 		const current = this.#version;
-		if (current === null || !sameVersion(current, version))
+		if (current === null || !sameVersion(current, version)) {
 			this.#version = version;
+		}
 
 		return this.#commitFiles.list(version.commit);
 	}

@@ -128,8 +128,9 @@ async function take(step: SharingStep) {
 		trouble = done.left.length > 0 ? { step, causes: done.left } : null;
 	} catch (error) {
 		trouble = { step, causes: [errorMessage(error, NO_CAUSE)] };
-		if (step !== "read")
+		if (step !== "read") {
 			sharingState = await sharing.state().catch(() => sharingState);
+		}
 	} finally {
 		underway = null;
 	}
@@ -147,8 +148,9 @@ async function reread() {
 		sharingState = latest;
 		trouble = null;
 	} catch (error) {
-		if (before === started)
+		if (before === started) {
 			trouble = { step: "read", causes: [errorMessage(error, NO_CAUSE)] };
+		}
 	}
 }
 

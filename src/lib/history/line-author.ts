@@ -93,8 +93,9 @@ export function creditDetail(
 
 	const why = WHY_CREDITED[author.credit];
 	if (why !== null) lines.push(why);
-	if (author.boundary)
+	if (author.boundary) {
 		lines.push("History ends at this commit, so the line may be older.");
+	}
 
 	return lines.join("\n");
 }
@@ -205,8 +206,9 @@ export class GitLineAuthors implements LineAuthors {
 			ignoreLists,
 			detection,
 		}).catch((e: unknown) => {
-			if (isTrunkError(e) && e.code === "blame_ignore_list")
+			if (isTrunkError(e) && e.code === "blame_ignore_list") {
 				throw new IgnoreListRefused(e.message);
+			}
 			throw e;
 		});
 		if (credits.status === "refused") return credits;
@@ -230,8 +232,9 @@ function linesOf(
 	}
 
 	const commit = commits[run.commit];
-	if (commit === undefined)
+	if (commit === undefined) {
 		throw new Error(`git named no commit ${run.commit}`);
+	}
 
 	return Array.from({ length: run.count }, (_, offset) => ({
 		commit: run.commit,

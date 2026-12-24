@@ -43,8 +43,9 @@ export class UpdatePreparation {
 		this.running = true;
 		try {
 			this.refuseBlocked();
-			if (await this.unlessCancelled(this.host.settle()))
+			if (await this.unlessCancelled(this.host.settle())) {
 				await this.prepareAndInstall(version);
+			}
 		} finally {
 			this.running = false;
 		}
@@ -125,20 +126,22 @@ export class UpdatePreparation {
 		for (const result of results) {
 			if (result.status === "rejected") throw result.reason;
 		}
-		if (captures.length !== this.participants.size)
+		if (captures.length !== this.participants.size) {
 			throw new Error(
 				"Open editors changed while preparing the update. Try again.",
 			);
+		}
 		for (const { participant, capture } of captures) {
 			const current = participant.capture();
 			if (
 				!this.participants.has(participant) ||
 				current.blocker ||
 				current.generation !== capture.generation
-			)
+			) {
 				throw new Error(
 					"A draft changed while preparing the update. Try again.",
 				);
+			}
 		}
 
 		await this.host.install(version, permit);
@@ -159,10 +162,11 @@ export class UpdatePreparation {
 		const failures = cleanup.flatMap((result) =>
 			result.status === "rejected" ? [result.reason] : [],
 		);
-		if (failures.length > 0)
+		if (failures.length > 0) {
 			throw new AggregateError(
 				cause === null ? failures : [cause, ...failures],
 				"The update was stopped, but some recovery snapshots could not be cleared. You can keep working; draft recovery may need attention on the next launch.",
 			);
+		}
 	}
 }

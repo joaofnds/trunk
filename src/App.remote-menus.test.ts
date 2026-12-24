@@ -50,10 +50,12 @@ function sidebar() {
 }
 
 async function sidebarRow(name: string): Promise<Element> {
-	if (name === "fix")
+	if (name === "fix") {
 		await fireEvent.click(await sidebar().findByText("Remote (1)"));
-	if (name === "v1")
+	}
+	if (name === "v1") {
 		await fireEvent.click(await sidebar().findByText("Tags (1)"));
+	}
 	return sidebar().findByText(name);
 }
 

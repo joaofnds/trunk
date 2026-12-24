@@ -280,8 +280,9 @@ export class FileHistoryDriver {
 	 *  and waits until the history no longer lists. */
 	async escape(): Promise<void> {
 		await waitFor("the file's history", () => (this.listed() ? true : null));
-		if (document.activeElement instanceof HTMLElement)
+		if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();
+		}
 
 		document.body.dispatchEvent(
 			new KeyboardEvent("keydown", {

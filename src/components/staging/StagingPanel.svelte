@@ -140,8 +140,9 @@ export async function focusDraftSummary() {
 }
 
 function setFoldersExpanded(expanded: boolean) {
-	for (const section of mounted)
+	for (const section of mounted) {
 		section.preserveViewportForBulkChange(expanded);
+	}
 	lists.expansion.setAll(expanded);
 }
 </script>

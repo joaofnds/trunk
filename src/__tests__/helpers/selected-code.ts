@@ -39,8 +39,9 @@ function selectMarked({
 	const anchor = document.querySelector("[data-start]")?.firstChild;
 	const focus = document.querySelector("[data-end]")?.firstChild;
 	const selection = document.getSelection();
-	if (!anchor || !focus || !selection)
+	if (!anchor || !focus || !selection) {
 		throw new Error("Missing selection fixture");
+	}
 
 	if (backward) selection.setBaseAndExtent(focus, end, anchor, start);
 	else selection.setBaseAndExtent(anchor, start, focus, end);

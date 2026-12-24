@@ -92,9 +92,11 @@ export class StagingSelection {
 		// The last file of the unstaged or staged list stays open, and the status
 		// that follows the action carries it into the other list, or closes it when
 		// it left both. A resolved conflict has no other list to go to.
-		if (next !== null) void this.open(next, section);
-		else if (section === "conflicted" || this.#status === null)
+		if (next !== null) {
+			void this.open(next, section);
+		} else if (section === "conflicted" || this.#status === null) {
 			this.view.diff.close();
+		}
 	}
 
 	advanceFromResolved() {
@@ -115,8 +117,9 @@ export class StagingSelection {
 		return {
 			isCurrent,
 			complete: async (emptiedBy) => {
-				if (repository === null || repository !== this.view.repository())
+				if (repository === null || repository !== this.view.repository()) {
 					return;
+				}
 
 				this.view.onaction();
 				await this.#completeAction({

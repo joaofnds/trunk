@@ -51,9 +51,11 @@ export class MergeRows {
 		if (this.wraps) return 0;
 
 		let widest = 0;
-		for (const { oursLines, theirsLines } of this.#regions)
-			for (const lines of [oursLines, theirsLines])
+		for (const { oursLines, theirsLines } of this.#regions) {
+			for (const lines of [oursLines, theirsLines]) {
 				for (const line of lines) widest = Math.max(widest, columnsOf(line));
+			}
+		}
 		return widest;
 	});
 

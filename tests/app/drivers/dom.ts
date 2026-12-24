@@ -9,8 +9,9 @@ export function outsideInert(element: Element): boolean {
 		if (
 			node instanceof HTMLElement &&
 			(node.inert || node.hasAttribute("inert"))
-		)
+		) {
 			return false;
+		}
 	}
 	return true;
 }

@@ -64,8 +64,9 @@ export class MachineAnswers {
 			folder: named,
 		}).catch(failedWith);
 
-		if (named === "~" && folder.kind === "listed")
+		if (named === "~" && folder.kind === "listed") {
 			this.#homes.set(machine, folder.path);
+		}
 
 		return folder;
 	}

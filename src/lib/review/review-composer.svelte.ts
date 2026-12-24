@@ -256,8 +256,9 @@ export class ReviewComposerSession {
 			comment === null ||
 			comment.target.context !== "normal" ||
 			!comment.target.filePath
-		)
+		) {
 			return null;
+		}
 
 		const { target, captured, mode, reviewId } = comment;
 		return { target, captured, mode, reviewId, text: this.draft.text };

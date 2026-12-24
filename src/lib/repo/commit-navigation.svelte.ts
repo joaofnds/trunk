@@ -100,8 +100,9 @@ export class CommitNavigation {
 		const isCurrent = this.intent();
 
 		await selected;
-		if (!isCurrent() || commit.requestedOid !== oid || commit.oid !== oid)
+		if (!isCurrent() || commit.requestedOid !== oid || commit.oid !== oid) {
 			return;
+		}
 
 		await graph()?.scrollToOid(oid, isCurrent);
 	}
@@ -137,15 +138,19 @@ export class CommitNavigation {
 			selectedOid: this.view.commit.requestedOid,
 			compare: this.view.comparison.requested,
 		};
-		if (click === "compare") await this.show(cmdClick(current, oid));
-		else if (click === "range")
+		if (click === "compare") {
+			await this.show(cmdClick(current, oid));
+		} else if (click === "range") {
 			await this.show(
 				shiftClick(current, oid, this.#commitOids(), (child) =>
 					this.#firstParentOf(child),
 				),
 			);
-		else if (current.compare === null) await this.select(oid);
-		else await this.show(plainClick(current, oid));
+		} else if (current.compare === null) {
+			await this.select(oid);
+		} else {
+			await this.show(plainClick(current, oid));
+		}
 	}
 
 	async show({ selectedOid, compare }: SelectionState) {
@@ -153,8 +158,9 @@ export class CommitNavigation {
 		let selected: Promise<void> | undefined;
 		if (selectedOid === null) {
 			if (requestedOid !== null) this.clear();
-		} else if (selectedOid !== requestedOid)
+		} else if (selectedOid !== requestedOid) {
 			selected = this.select(selectedOid);
+		}
 
 		await Promise.all([selected, this.#compare(compare)]);
 	}

@@ -133,9 +133,11 @@ export class DiffAuthors implements ShownAuthors {
 
 	retryBlame(): void {
 		const { blame } = this;
-		if (blame?.status.kind === "failed" && blame.status.listRefused)
+		if (blame?.status.kind === "failed" && blame.status.listRefused) {
 			this.#leaveListsOut();
-		else if (blame?.file) void blame.open(blame.file);
+		} else if (blame?.file) {
+			void blame.open(blame.file);
+		}
 	}
 
 	#startOverOnNewSubject(): void {

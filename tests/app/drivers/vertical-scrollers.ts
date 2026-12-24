@@ -13,8 +13,9 @@ export function verticalScrollersAround(element: Element): Element[] {
 		let around = element.parentElement;
 		around;
 		around = around.parentElement
-	)
+	) {
 		if (scrollsVertically(around)) scrollers.push(around);
+	}
 
 	return scrollers;
 }

@@ -77,15 +77,18 @@ export function onWindowShortcuts(view: ShortcutsView): void {
 
 function commandFor(event: KeyboardEvent): Command | undefined {
 	const chord = keyChord(event);
-	if ((event.metaKey || event.ctrlKey) && keyInDialog(event))
+	if ((event.metaKey || event.ctrlKey) && keyInDialog(event)) {
 		return closesTab(chord) ? leaveOpen : undefined;
+	}
 
 	const place = TAB_CHORD.exec(chord)?.[1];
-	if (place)
+	if (place) {
 		return ({ tabs }) =>
 			tabs.activateAt(place === "9" ? tabs.all.length : Number(place));
-	if (focusInEditable(document.activeElement) && fieldTakes(chord))
+	}
+	if (focusInEditable(document.activeElement) && fieldTakes(chord)) {
 		return undefined;
+	}
 
 	return COMMANDS.get(chord);
 }

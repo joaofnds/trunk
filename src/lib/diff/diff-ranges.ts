@@ -83,8 +83,9 @@ function drawnRange(
 		const line = side === "Old" ? numbers?.oldLine : numbers?.newLine;
 		if (line == null) continue;
 		if (line !== expected) return null;
-		if (line === start)
+		if (line === start) {
 			return { thread, side, startRow: index, commentRow, overlaps: false };
+		}
 
 		expected--;
 	}

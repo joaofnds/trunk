@@ -54,17 +54,19 @@ export class LinearHistory {
 	}
 
 	private async undo(expectedHeadOid: string) {
-		if (expectedHeadOid !== this.tip)
+		if (expectedHeadOid !== this.tip) {
 			throw this.refuse(`undo from ${this.tip}`, {
 				code: "undo_stale",
 				message: "HEAD moved",
 			});
+		}
 
-		if (this.head === 0)
+		if (this.head === 0) {
 			throw this.refuse("undo of a root commit", {
 				code: "nothing_to_undo",
 				message: "Cannot undo the root commit",
 			});
+		}
 
 		const undone = this.tip;
 		this.head -= 1;
@@ -74,11 +76,12 @@ export class LinearHistory {
 	}
 
 	private async redo(undoneOid: string, expectedHeadOid: string) {
-		if (expectedHeadOid !== this.tip)
+		if (expectedHeadOid !== this.tip) {
 			throw this.refuse(`redo from ${this.tip}`, {
 				code: "redo_stale",
 				message: "HEAD moved",
 			});
+		}
 
 		this.head = this.commits.indexOf(undoneOid);
 		await this.announce();

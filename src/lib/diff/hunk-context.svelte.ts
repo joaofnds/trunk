@@ -62,10 +62,11 @@ export class HunkContext {
 		if (!more || disabled) return;
 
 		this.#gaps ??= await this.#readGaps(index);
-		if (this.#gaps)
+		if (this.#gaps) {
 			this.#show(index, {
 				count: Math.min(shown + more, this.#gaps[index].length),
 			});
+		}
 	}
 
 	collapse(index: number): void {

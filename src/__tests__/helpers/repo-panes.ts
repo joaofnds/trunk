@@ -72,8 +72,9 @@ export class RepoPanes {
 		...through: readonly number[]
 	): Promise<void> {
 		await fireEvent.mouseDown(this.divider(pane), { clientX: from });
-		for (const clientX of through)
+		for (const clientX of through) {
 			await fireEvent.mouseMove(window, { clientX });
+		}
 		await fireEvent.mouseUp(window);
 	}
 }

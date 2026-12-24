@@ -66,7 +66,7 @@ export class StagingMenus {
 			];
 		}
 
-		if (section === "staged")
+		if (section === "staged") {
 			return [
 				[
 					...this.#history(section, file),
@@ -74,6 +74,7 @@ export class StagingMenus {
 				],
 				[{ text: "Unstage File", action: () => actions.unstageFile(path) }],
 			];
+		}
 
 		return [
 			[...this.#history(section, file), ...this.#copies(path)],
@@ -93,10 +94,12 @@ export class StagingMenus {
 		const label = (verb: string) =>
 			lists.bulkLabel(verb, files.length, `${verb} All (${files.length})`);
 
-		if (section === "conflicted")
+		if (section === "conflicted") {
 			return [{ text: label("Resolve"), action: () => actions.resolve(files) }];
-		if (section === "staged")
+		}
+		if (section === "staged") {
 			return [{ text: label("Unstage"), action: () => actions.unstage(files) }];
+		}
 
 		return [
 			{ text: label("Stage"), action: () => actions.stage(files) },

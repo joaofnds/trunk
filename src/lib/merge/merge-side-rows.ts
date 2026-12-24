@@ -168,8 +168,9 @@ class RegionRows {
 
 		let slot = 0;
 		const pairs = pairedIndices(partners, this.#lines.theirs.length);
-		for (const [ours, theirs] of pairs)
+		for (const [ours, theirs] of pairs) {
 			yield this.#row("conflict-line", slot++, { ours, theirs });
+		}
 	}
 
 	whole(): Generator<MergeSideRow> {
@@ -187,8 +188,9 @@ class RegionRows {
 		from: number,
 		to: number,
 	): Generator<MergeSideRow> {
-		for (let slot = from; slot < to; slot++)
+		for (let slot = from; slot < to; slot++) {
 			yield this.#row(type, slot, { ours: slot, theirs: slot });
+		}
 	}
 
 	#gap({ head, tail, hidden }: Fold): MergeSideRow {

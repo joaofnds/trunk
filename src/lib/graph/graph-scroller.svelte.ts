@@ -138,8 +138,9 @@ export class GraphScroller {
 			if (newIndex < 0 || newIndex === held.index) return;
 
 			await tick();
-			if (!isCurrent() || !isUnmoved() || viewport.scrollTop !== held.top)
+			if (!isCurrent() || !isUnmoved() || viewport.scrollTop !== held.top) {
 				return;
+			}
 
 			this.showPlace(held);
 		};

@@ -33,8 +33,9 @@ export class AmendMessage {
 		if (read !== this.#latestRead || !this.showing()) return null;
 
 		this.#aimedAt = head.oid;
-		if (!this.edited)
+		if (!this.edited) {
 			this.#fill({ subject: head.subject, body: head.body ?? "" });
+		}
 		return head;
 	}
 

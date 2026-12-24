@@ -49,8 +49,9 @@ export class RepoDrafts {
 			},
 		});
 		void Promise.all([this.commit.restored, comment.finished]).then(() => {
-			if (view.repository() !== null)
+			if (view.repository() !== null) {
 				view.onrecovered(this.commit.error ?? comment.error);
+			}
 		});
 		keepDraftsThroughUpdate({
 			repository: () => view.repoPath,

@@ -163,8 +163,9 @@ export class StartupHarness {
 	 *  no attribute, so no selector can see it. */
 	frozen(): boolean {
 		const root = this.view?.container.firstElementChild;
-		if (!(root instanceof HTMLElement))
+		if (!(root instanceof HTMLElement)) {
 			throw new Error("the app is not mounted");
+		}
 		return root.inert;
 	}
 

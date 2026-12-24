@@ -17,8 +17,9 @@ const visible = $state<Record<number, boolean>>({});
 
 function watch(node: HTMLElement, key: number) {
 	observer ??= new IntersectionObserver((entries) => {
-		for (const entry of entries)
+		for (const entry of entries) {
 			subscribers.get(entry.target)?.(entry.isIntersecting);
+		}
 	});
 	subscribers.set(node, (show) => {
 		visible[key] = show;

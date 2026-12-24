@@ -155,8 +155,9 @@ export class VersionCredits {
 
 		const wanted = this.#wanted;
 		this.#wanted = null;
-		if (wanted !== null && this.at(wanted.span, wanted.line) === null)
+		if (wanted !== null && this.at(wanted.span, wanted.line) === null) {
 			return this.#withReadBefore(wanted.span);
+		}
 
 		const at = this.#ahead.findIndex((span) => !this.#holds(span));
 		const next = this.#ahead[at];
@@ -200,8 +201,9 @@ export class VersionCredits {
 		this.#reads.set(version, read);
 
 		const oldest = this.#reads.keys().next().value;
-		if (this.#reads.size > this.#capacity && oldest !== undefined)
+		if (this.#reads.size > this.#capacity && oldest !== undefined) {
 			this.#reads.delete(oldest);
+		}
 	}
 }
 

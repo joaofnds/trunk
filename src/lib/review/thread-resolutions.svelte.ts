@@ -97,8 +97,9 @@ export class ThreadResolutions {
 			if (read === this.#read) this.#all = all;
 		} catch (error) {
 			if (read !== this.#read) return;
-			if (this.view.visible()) this.view.onfailure(error);
-			else {
+			if (this.view.visible()) {
+				this.view.onfailure(error);
+			} else {
 				this.#asked = null;
 				this.#refsOwed = false;
 			}
@@ -135,7 +136,8 @@ export class ThreadResolutions {
 		const { shownReviewId, revision } = this.view.comments();
 		const current =
 			reviewId === shownReviewId && this.#asked?.revision === revision;
-		if (this.#refsOwed && this.view.visible() && current)
+		if (this.#refsOwed && this.view.visible() && current) {
 			void this.#readRefs(reviewId);
+		}
 	}
 }

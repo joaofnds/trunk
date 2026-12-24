@@ -48,8 +48,9 @@ export class ShownChangedFiles {
 
 	/** Opens the filter and writes `text` in it. */
 	async filterBy(text: string): Promise<void> {
-		if (!screen.queryByRole("textbox", { name: "Filter files" }))
+		if (!screen.queryByRole("textbox", { name: "Filter files" })) {
 			await fireEvent.click(this.filterTrigger);
+		}
 		await fireEvent.input(this.filter, { target: { value: text } });
 	}
 

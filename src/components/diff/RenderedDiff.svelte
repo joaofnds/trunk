@@ -106,8 +106,9 @@ $effect(() => {
 	if (diff === null || startAt === null || startAt === opened) return;
 
 	opened = startAt;
-	if (changes.viewport && startAt.renderedTop !== null)
+	if (changes.viewport && startAt.renderedTop !== null) {
 		changes.viewport.scrollTop = startAt.renderedTop;
+	}
 });
 
 export function scrollTop(): number {

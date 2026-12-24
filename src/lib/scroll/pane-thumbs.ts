@@ -31,8 +31,9 @@ export class PaneThumbs {
 
 	/** Repaints the thumbs whose place depends on where the pane scrolled. */
 	followPane(): void {
-		for (const thumb of this.#thumbs.values())
+		for (const thumb of this.#thumbs.values()) {
 			if (thumb.axis.movesWithPane) thumb.paint();
+		}
 	}
 
 	follow(event: PointerEvent): void {

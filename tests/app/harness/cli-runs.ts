@@ -14,10 +14,11 @@ export class CliRuns {
 		where: { env: NodeJS.ProcessEnv; cwd?: string },
 		onOutput?: (chunk: string) => void,
 	): Promise<string> {
-		if (this.ending.signal.aborted)
+		if (this.ending.signal.aborted) {
 			return Promise.reject(
 				new Error(`trunk ${args.join(" ")}: host shut down`),
 			);
+		}
 
 		return new Promise((resolve, reject) => {
 			const run = execFile(
@@ -29,13 +30,15 @@ export class CliRuns {
 					killSignal: "SIGKILL",
 				},
 				(error, stdout, stderr) => {
-					if (error)
+					if (error) {
 						reject(
 							new Error(`trunk ${args.join(" ")}: ${stderr || error.message}`, {
 								cause: error,
 							}),
 						);
-					else resolve(stdout);
+					} else {
+						resolve(stdout);
+					}
 				},
 			);
 			if (onOutput) run.stdout?.on("data", (chunk) => onOutput(String(chunk)));

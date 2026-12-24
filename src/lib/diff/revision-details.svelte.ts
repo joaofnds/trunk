@@ -124,8 +124,9 @@ export class RevisionDetails {
 					revision.kind === "commit" &&
 					shown.path === revision.path &&
 					shown.detail.oid === revision.detail.oid)
-			)
+			) {
 				this.#stat = stat;
+			}
 		});
 	}
 }

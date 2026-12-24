@@ -261,9 +261,11 @@ export class RepoWorkspace<DetailPanel> {
 	};
 
 	readonly followCommit = (oid: string): void => {
-		if (this.review.open || this.history.version !== null)
+		if (this.review.open || this.history.version !== null) {
 			this.showInGraph(oid);
-		else void this.navigation.jumpTo(oid);
+		} else {
+			void this.navigation.jumpTo(oid);
+		}
 	};
 
 	readonly closeDiff = (): void => {
@@ -307,8 +309,9 @@ export class RepoWorkspace<DetailPanel> {
 	}
 
 	#openDetailPane(): void {
-		if (this.view.rightPaneCollapsed)
+		if (this.view.rightPaneCollapsed) {
 			this.view.onrightpanecollapsedchange(false);
+		}
 	}
 
 	#repoReview(): RepoReview {
