@@ -40,11 +40,10 @@ export interface PerfSink {
 interface PerfOptions {
 	readonly sink: PerfSink;
 	readonly scheduler: Scheduler;
-	/** Buffered samples that force a write before the interval comes round. */
-	readonly batchSize?: number;
 }
 
-const DEFAULT_BATCH = 256;
+/** Buffered samples that force a write before the interval comes round. */
+const BATCH = 256;
 
 interface OpenSpan extends Observation {
 	readonly name: string;
@@ -103,8 +102,7 @@ class Recording {
 	private add(sample: PerfSample): void {
 		this.buffer.push(sample);
 
-		const { batchSize = DEFAULT_BATCH } = this.options;
-		if (this.buffer.length >= batchSize) void this.flush();
+		if (this.buffer.length >= BATCH) void this.flush();
 	}
 }
 

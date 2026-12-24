@@ -27,7 +27,7 @@ const MAX_ERRORS = 3;
  * happen, so it stays until clicked. An error already on screen is not shown
  * twice, and past `MAX_ERRORS` the oldest goes.
  */
-export function showToast(message: string, kind: ToastKind = "success"): void {
+export function showToast(message: string, kind: ToastKind): void {
 	const shown = flattenedKeepingLineBreaks(message);
 	if (kind === "success") {
 		showSuccess(shown);

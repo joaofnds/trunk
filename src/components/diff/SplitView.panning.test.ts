@@ -138,7 +138,7 @@ describe(SplitView, () => {
 			setLayout(mark, { left: -200, width: 24, height: 18 });
 			viewport.scrollLeft = 2000;
 
-			view.component.nav.revealSearchRow(0);
+			view.component.nav.revealSearchRow(0, () => {});
 			await tick();
 
 			expect(viewport.scrollLeft).toBe(40);

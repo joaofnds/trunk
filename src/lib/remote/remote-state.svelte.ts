@@ -30,7 +30,7 @@ export class RemoteState {
 	#autofetch = $state.raw<AutofetchReport>();
 	#closedTabName: string | null = null;
 
-	constructor(private readonly onfetched: () => void = () => {}) {}
+	constructor(private readonly onfetched: () => void) {}
 
 	get running(): RemoteOpKind | null {
 		return this.#running;

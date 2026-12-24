@@ -10,9 +10,6 @@ export interface DiffListHandle {
 	firstWholeIndex(): number;
 	verticalScrollRevision(): number;
 	revealIndex(index: number): void;
-	revealSearchRow(
-		index: number,
-		onrevealed?: (mark: HTMLElement) => void,
-	): void;
+	revealSearchRow(index: number, onrevealed: (mark: HTMLElement) => void): void;
 	scrollToIndex(index: number, onsettled?: () => void): void;
 }

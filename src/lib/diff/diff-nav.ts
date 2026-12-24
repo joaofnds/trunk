@@ -9,7 +9,7 @@ import type { DiffRow } from "./diff-rows.js";
  *  bound node. */
 export interface DiffNav {
 	searchRows(): readonly DiffRow[];
-	revealSearchRow(row: number, onrevealed?: (mark: HTMLElement) => void): void;
+	revealSearchRow(row: number, onrevealed: (mark: HTMLElement) => void): void;
 	isReady(): boolean;
 	ordinalOf(path: string, hunkIndex: number): number;
 	scrollToHunk(ordinal: number): void;

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
+import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import {
 	commitAt,
 	historyOf,
@@ -58,7 +59,7 @@ describe("a jump deep into the history", () => {
 		const refresh = host.holdNextReply("refresh_commit_graph");
 		await graph.rerender({ refreshSignal: 1 });
 		await refresh.entered;
-		await graph.component.scrollToOid(oidAt(700));
+		await jumpTo(graph.component, oidAt(700));
 		const top = viewport.scrollTop;
 		handedOn.length = 0;
 		const updated = HISTORY.map((commit) => ({
@@ -78,7 +79,7 @@ describe("a jump deep into the history", () => {
 	it("stays in view when a change of hidden refs replaces the graph", async () => {
 		const { graph, viewport } = await openPages();
 		followScrolls(viewport);
-		await graph.component.scrollToOid(oidAt(700));
+		await jumpTo(graph.component, oidAt(700));
 		const visible = HISTORY.filter((_, row) => row !== 1);
 		host.seedGraph(graphOf(visible, { revision: 2 }));
 
@@ -95,7 +96,7 @@ describe("a jump deep into the history", () => {
 		const cached = host.holdNextReply("get_commit_graph");
 		await graph.rerender({ cachedGraphRevision: 2 });
 		await cached.entered;
-		await graph.component.scrollToOid(oidAt(700));
+		await jumpTo(graph.component, oidAt(700));
 		const grown = [
 			commitAt(0, { tag: "new", in_head_chain: true }),
 			...HISTORY,
@@ -136,7 +137,7 @@ describe("a graph replaced by a newer one", () => {
 
 	it("finishes reading its rows while another refresh runs", async () => {
 		const { graph } = await openPages();
-		await graph.component.scrollToOid(oidAt(700));
+		await jumpTo(graph.component, oidAt(700));
 		const visible = graphOf(HISTORY.slice(1), { revision: 2 });
 		const depth = host.holdNextReply("get_commit_graph");
 		graph.component.showGraph(firstPage(visible.commits, 2));
@@ -152,7 +153,7 @@ describe("a graph replaced by a newer one", () => {
 
 	it("ends where the shorter history ends", async () => {
 		const { graph, handedOn } = await openPages();
-		await graph.component.scrollToOid(oidAt(240));
+		await jumpTo(graph.component, oidAt(240));
 		const shorter = graphOf(HISTORY.slice(0, PAGE), { revision: 2 });
 		host.seedGraph(shorter);
 		const reads = host.count("get_commit_graph");
@@ -203,8 +204,8 @@ describe("a jump to a commit the graph hides", () => {
 	it("reads nothing into the graph, however often it is asked for", async () => {
 		const { graph } = await openPages();
 
-		await graph.component.scrollToOid(HIDDEN);
-		await graph.component.scrollToOid(HIDDEN);
+		await jumpTo(graph.component, HIDDEN);
+		await jumpTo(graph.component, HIDDEN);
 
 		expect(graph.component.loadedRows()).toBe(PAGE);
 		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -214,10 +215,10 @@ describe("a jump to a commit the graph hides", () => {
 	it("leaves a jump to a visible commit to read its own page", async () => {
 		const { graph } = await openPages();
 		const page = host.holdNextReply("get_commit_graph");
-		const hidden = graph.component.scrollToOid(HIDDEN);
+		const hidden = jumpTo(graph.component, HIDDEN);
 		await page.entered;
 
-		const visible = graph.component.scrollToOid(oidAt(240));
+		const visible = jumpTo(graph.component, oidAt(240));
 		page.release(null);
 		await Promise.all([hidden, visible]);
 
@@ -232,7 +233,7 @@ describe("a jump to a commit the graph hides", () => {
 	it("leaves a scroll toward the end to read the next page", async () => {
 		const { graph, viewport } = await openPages();
 		const page = host.holdNextReply("get_commit_graph");
-		const jump = graph.component.scrollToOid(HIDDEN);
+		const jump = jumpTo(graph.component, HIDDEN);
 		await page.entered;
 		await fireEvent.scroll(viewport, {
 			target: { scrollTop: 160 * ROW_HEIGHT },
@@ -253,7 +254,7 @@ describe("a jump to a commit the graph hides", () => {
 	it("finds it once a replacement graph shows it", async () => {
 		const { graph } = await openPages();
 		const page = host.holdNextReply("get_commit_graph");
-		const jump = graph.component.scrollToOid(HIDDEN);
+		const jump = jumpTo(graph.component, HIDDEN);
 		await page.entered;
 		const shown = HISTORY.toSpliced(240, 0, { ...commitAt(0), oid: HIDDEN });
 		host.seedGraph(graphOf(shown, { revision: 2 }));

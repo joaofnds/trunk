@@ -24,7 +24,7 @@ export class CommitHashText {
 	 *  element shows it shortened. */
 	constructor(
 		private readonly element: HTMLElement,
-		fullHash?: string,
+		fullHash: string | undefined,
 	) {
 		this.#texts = hashedTexts(element, { fullHash });
 	}

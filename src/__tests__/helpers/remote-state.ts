@@ -23,8 +23,13 @@ export function keepRunning(
 	};
 }
 
+/** The remotes of a tab that has run nothing, whose fetches nobody hears of. */
+export function idleRemote(): RemoteState {
+	return new RemoteState(() => {});
+}
+
 export function remoteRunning(kind: RemoteOpKind): RemoteState {
-	const remoteState = new RemoteState();
+	const remoteState = idleRemote();
 	keepRunning(remoteState, kind);
 
 	return remoteState;

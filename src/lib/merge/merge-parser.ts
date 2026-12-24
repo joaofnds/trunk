@@ -209,7 +209,7 @@ export function outputLineStarts(text: string): number[] | null {
 export function toggleLine(
 	key: string,
 	takenLines: ReadonlySet<string>,
-	from = key,
+	from: string,
 ): Set<string> {
 	const result = new Set(takenLines);
 	const taking = !takenLines.has(key);

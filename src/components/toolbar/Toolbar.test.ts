@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import {
+	idleRemote,
 	keepRunning,
 	remoteRunning,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
 import Toolbar from "./Toolbar.svelte";
 
@@ -27,7 +27,7 @@ function showToolbar(overrides: Partial<ComponentProps<typeof Toolbar>> = {}) {
 	render(Toolbar, {
 		props: {
 			repoPath: "/test/repo",
-			remoteState: new RemoteState(),
+			remoteState: idleRemote(),
 			shownHeadOid: null,
 			reviewActive: false,
 			reviewPanelShowing: true,
@@ -89,7 +89,7 @@ describe("Toolbar", () => {
 	);
 
 	it("drops the busy mark once the operation ends", async () => {
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 		const end = keepRunning(remoteState, "push");
 		showToolbar({ remoteState });
 
@@ -123,7 +123,7 @@ describe("Toolbar", () => {
 describe("Toolbar remote failure feedback", () => {
 	it("records a failed push without an auto-dismissing toast", async () => {
 		host.refuses("git_push", { code: "non_fast_forward", message: "rejected" });
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 
 		showToolbar({ remoteState });
 		await fireEvent.click(screen.getByRole("button", { name: "Push" }));
@@ -138,7 +138,7 @@ describe("Toolbar remote failure feedback", () => {
 	});
 
 	it("still shows a success toast on a successful push", async () => {
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 
 		showToolbar({ remoteState });
 		await fireEvent.click(screen.getByRole("button", { name: "Push" }));

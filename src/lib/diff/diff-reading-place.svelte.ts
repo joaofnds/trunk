@@ -10,9 +10,15 @@ import type { DiffRowModel } from "./diff-rows.js";
 
 export interface ReadingAnchor {
 	readonly line: ReadingLine | null;
-	readonly thread?: ThreadReadingPosition | null | undefined;
+	readonly thread: ThreadReadingPosition | null;
 	/** How far down a rendered document is, which has no lines to name. */
-	readonly renderedTop?: number | null;
+	readonly renderedTop: number | null;
+}
+
+/** A new one each time, since a view tells one opening from the next by the
+ *  anchor's identity. */
+export function atTop(): ReadingAnchor {
+	return { line: null, thread: null, renderedTop: null };
 }
 
 interface ReadingPlaceView {

@@ -1,7 +1,10 @@
 <script lang="ts">
 import { loadOf } from "../../lib/diff/diff-load.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
+import {
+	atTop,
+	type ReadingAnchor,
+} from "../../lib/diff/diff-reading-place.svelte.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { VersionRead } from "../../lib/history/file-version.svelte.js";
@@ -48,7 +51,7 @@ const openAt = $derived.by((): ReadingAnchor | null => {
 	if (version.line === null) return null;
 
 	const path = displayPath(version.path);
-	return { line: { path, oldLine: null, newLine: version.line } };
+	return { ...atTop(), line: { path, oldLine: null, newLine: version.line } };
 });
 
 $effect(() => {

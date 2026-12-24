@@ -7,7 +7,7 @@ import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import { authorShowsName } from "../../lib/graph/column-widths.js";
 import type {
 	ComparedCommits,
-	SelectModifiers,
+	RowClick,
 } from "../../lib/graph/compare-select.js";
 import { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
@@ -46,7 +46,7 @@ interface Props {
 	repoPath: string;
 	remoteState: RemoteState;
 	headBranch: string | undefined;
-	oncommitselect: (oid: string, mods?: SelectModifiers) => void;
+	oncommitselect: (oid: string, click: RowClick) => void;
 	oncomparecommits: (commits: ComparedCommits) => void;
 	oncommitnavigate: (oid: string) => void;
 	onsearchleave: () => void;
@@ -297,7 +297,7 @@ function keepFocusOnList() {
 
 export function scrollToOid(
 	oid: string,
-	isStillRequested?: () => boolean,
+	isStillRequested: () => boolean,
 ): Promise<void> {
 	return scroller.toCommit(oid, isStillRequested);
 }
@@ -393,10 +393,10 @@ function handleSearchClose() {
 	containerRef?.focus();
 }
 
-function handleRowSelect(oid: string, mods?: SelectModifiers) {
+function handleRowSelect(oid: string, click: RowClick) {
 	scroller.claim();
 	if (oid === WIP_OID) onWipClick();
-	else oncommitselect(oid, mods);
+	else oncommitselect(oid, click);
 }
 
 function handleKeydown(e: KeyboardEvent) {

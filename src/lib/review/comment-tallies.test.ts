@@ -12,6 +12,7 @@ import {
 	fileTallyKey,
 	tallyInSubtree,
 } from "./comment-tallies.js";
+import { ALL_THREADS } from "./review-filter.js";
 
 const EMPTY_SNAPSHOTS: ReviewSnapshots = {
 	working_tree_snapshot: null,
@@ -88,7 +89,7 @@ describe("commitOidForComment", () => {
 
 describe(buildCommentTallies, () => {
 	it("counts nothing without comments", () => {
-		const tallies = buildCommentTallies([], EMPTY_SNAPSHOTS);
+		const tallies = buildCommentTallies([], EMPTY_SNAPSHOTS, ALL_THREADS);
 
 		expect(tallies).toEqual({
 			byCommit: new Map(),
@@ -111,6 +112,7 @@ describe(buildCommentTallies, () => {
 		const { byCommit, byFile } = buildCommentTallies(
 			[lineComment("c1", anchor("abc", "a.ts"))],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(byCommit.get("abc")).toEqual({ open: 1 });
@@ -123,6 +125,7 @@ describe(buildCommentTallies, () => {
 		const { byCommit, byFile } = buildCommentTallies(
 			[commitNote("n1", "abc")],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(byCommit.get("abc")).toEqual({ open: 1 });
@@ -137,6 +140,7 @@ describe(buildCommentTallies, () => {
 				commitNote("n1", "abc"),
 			],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(byCommit.get("abc")).toEqual({ open: 3 });
@@ -153,6 +157,7 @@ describe(buildCommentTallies, () => {
 				lineComment("c3", anchor("abc", "addressed.ts"), "addressed"),
 			],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(byCommit).toEqual(new Map([["abc", { open: 1, addressed: 2 }]]));
@@ -171,6 +176,7 @@ describe(buildCommentTallies, () => {
 				lineComment("c2", anchor("abc", "a.ts"), "done"),
 			],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(byCommit.get("abc")).toEqual({ open: 1 });
@@ -206,6 +212,7 @@ describe(buildCommentTallies, () => {
 					lineComment("c3", anchor("abc", "c.ts")),
 				],
 				snapshots,
+				ALL_THREADS,
 			);
 
 			expect(byCommit).toEqual(
@@ -222,6 +229,7 @@ describe(buildCommentTallies, () => {
 			const { byCommit } = buildCommentTallies(
 				[lineComment("c1", anchor("abc", "a.ts"))],
 				snapshots,
+				ALL_THREADS,
 			);
 
 			expect(byCommit.has("__wip__")).toBe(false);
@@ -237,6 +245,7 @@ describe(buildCommentTallies, () => {
 					currentFileComment("c", "src/addressed.ts", "addressed"),
 				],
 				EMPTY_SNAPSHOTS,
+				ALL_THREADS,
 			);
 
 			expect(byCurrentFile).toEqual(
@@ -251,6 +260,7 @@ describe(buildCommentTallies, () => {
 			const { byCurrentFile } = buildCommentTallies(
 				[currentFileComment("done", "a.ts", "done")],
 				EMPTY_SNAPSHOTS,
+				ALL_THREADS,
 			);
 
 			expect(byCurrentFile.has("a.ts")).toBe(false);
@@ -260,6 +270,7 @@ describe(buildCommentTallies, () => {
 			const { byCurrentFile } = buildCommentTallies(
 				[lineComment("x", anchor("abc", "src/a.ts")), commitNote("y", "abc")],
 				EMPTY_SNAPSHOTS,
+				ALL_THREADS,
 			);
 
 			expect(byCurrentFile.size).toBe(0);
@@ -272,6 +283,7 @@ describe(fileTalliesForOid, () => {
 		const { byFile } = buildCommentTallies(
 			[lineComment("c1", anchor("abc", "a.ts"))],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(fileTalliesForOid(byFile, null).size).toBe(0);
@@ -285,6 +297,7 @@ describe(fileTalliesForOid, () => {
 				lineComment("c3", anchor("xyz", "a.ts")),
 			],
 			EMPTY_SNAPSHOTS,
+			ALL_THREADS,
 		);
 
 		expect(fileTalliesForOid(byFile, "abc")).toEqual(

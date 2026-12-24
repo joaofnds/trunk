@@ -4,11 +4,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
-import { failRemote } from "../../__tests__/helpers/remote-state.js";
+import {
+	failRemote,
+	idleRemote,
+} from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { toasts } from "../../lib/toast.svelte.js";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
@@ -37,7 +40,7 @@ async function stateWith(
 	error: TrunkError,
 	kind: RemoteOpKind = "push",
 ): Promise<RemoteState> {
-	const rs = new RemoteState();
+	const rs = idleRemote();
 	await failRemote(rs, host, { kind, error });
 
 	return rs;
@@ -70,7 +73,7 @@ beforeEach(() => {
 describe("PushRecoveryPrompt", () => {
 	it("renders nothing when there is no error", () => {
 		const { container } = render(PushRecoveryPrompt, {
-			props: propsFor(new RemoteState()),
+			props: propsFor(idleRemote()),
 			context: clockContext(),
 		});
 		expect(container.textContent?.trim()).toBe("");
@@ -498,7 +501,7 @@ describe("PushRecoveryPrompt when the failed operation was not a push", () => {
 describe("PushRecoveryPrompt while the menu talks to the remote", () => {
 	it("keeps naming the failed pull after a push from a menu", async () => {
 		host.refuses("git_pull", err("no_upstream"));
-		const rs = new RemoteState();
+		const rs = idleRemote();
 		render(PushRecoveryPrompt, {
 			props: propsFor(rs),
 			context: clockContext(),
@@ -519,7 +522,7 @@ describe("PushRecoveryPrompt while the menu talks to the remote", () => {
 describe("PushRecoveryPrompt scoping and clearing", () => {
 	it("renders a surface only for the tab whose remote state carries the error (C17)", async () => {
 		const withError = await stateWith(err("non_fast_forward"));
-		const clean = new RemoteState();
+		const clean = idleRemote();
 
 		render(PushRecoveryPrompt, {
 			props: propsFor(withError),

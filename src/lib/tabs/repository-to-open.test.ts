@@ -12,7 +12,9 @@ describe("repositoryToOpen", () => {
 	it("opens a repository's root as chosen", async () => {
 		host.seedResponse("enclosing_repository", null);
 
-		expect(await repositoryToOpen("/code/trunk")).toBe("/code/trunk");
+		expect(await repositoryToOpen("/code/trunk", () => true)).toBe(
+			"/code/trunk",
+		);
 		expect(host.dialog.questions).toEqual([]);
 	});
 
@@ -20,7 +22,7 @@ describe("repositoryToOpen", () => {
 		host.seedResponse("enclosing_repository", "/code/trunk");
 		host.dialog.confirms();
 
-		const opened = await repositoryToOpen("/code/trunk/src");
+		const opened = await repositoryToOpen("/code/trunk/src", () => true);
 
 		expect(opened).toBe("/code/trunk");
 		expect(host.dialog.questions).toEqual([
@@ -33,7 +35,7 @@ describe("repositoryToOpen", () => {
 		host.seedResponse("enclosing_repository", "/code/trunk");
 		host.dialog.dismisses();
 
-		await repositoryToOpen("/code/trunk/a\u2028b");
+		await repositoryToOpen("/code/trunk/a\u2028b", () => true);
 
 		expect(host.dialog.questions).toEqual([
 			"/code/trunk/a\ufffdb is a folder inside the repository /code/trunk. Open that repository?",
@@ -44,6 +46,6 @@ describe("repositoryToOpen", () => {
 		host.seedResponse("enclosing_repository", "/code/trunk");
 		host.dialog.dismisses();
 
-		expect(await repositoryToOpen("/code/trunk/src")).toBeNull();
+		expect(await repositoryToOpen("/code/trunk/src", () => true)).toBeNull();
 	});
 });

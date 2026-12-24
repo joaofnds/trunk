@@ -82,7 +82,7 @@ describe(CommitRow, () => {
 
 			await fireEvent.click(screen.getByTestId("commit-row-summary"));
 
-			expect(asked).toEqual(["select abc1234567"]);
+			expect(asked).toEqual(["plain abc1234567"]);
 		});
 
 		it.each([
@@ -94,7 +94,7 @@ describe(CommitRow, () => {
 
 			await fireEvent.click(screen.getByRole("option"), { [key]: true });
 
-			expect(asked).toEqual([`select abc1234567 ${asks}`]);
+			expect(asked).toEqual([`${asks} abc1234567`]);
 		});
 	});
 

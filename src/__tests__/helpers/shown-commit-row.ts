@@ -34,11 +34,7 @@ export function showCommitRow(
 			columnVisibility: hidden
 				? { ...EVERY_COLUMN, [hidden]: false }
 				: EVERY_COLUMN,
-			onselect: (oid, how) => {
-				const compares = how?.compare ? " compare" : "";
-				const ranges = how?.range ? " range" : "";
-				asked.push(`select ${oid}${compares}${ranges}`);
-			},
+			onselect: (oid, click) => asked.push(`${click} ${oid}`),
 			oncontextmenu: (_, { oid }) => asked.push(`menu ${oid}`),
 			onenter: () => asked.push("enter"),
 			onleave: () => asked.push("leave"),

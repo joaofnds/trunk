@@ -28,7 +28,7 @@ async function copy({
 }): Promise<void> {
 	try {
 		await writeText(text);
-		showToast(`Copied ${shown}`);
+		showToast(`Copied ${shown}`, "success");
 	} catch (err) {
 		const message = err instanceof Error ? err.message : String(err);
 		showToast(`Failed to copy: ${message}`, "error");

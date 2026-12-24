@@ -18,6 +18,7 @@ import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { pressTo } from "../../__tests__/helpers/press-to.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import { VersionRead } from "../../lib/history/file-version.svelte.js";
@@ -185,7 +186,10 @@ describe("FileVersionView", () => {
 				diffPreferences: DiffPreferences.defaults(),
 				contentMode: "full",
 				oncontentmodechange: () => {},
-				resumeAt: { line: { path: RETRY.path, oldLine: null, newLine: 2500 } },
+				resumeAt: {
+					...atTop(),
+					line: { path: RETRY.path, oldLine: null, newLine: 2500 },
+				},
 				reviewFilter: "none",
 				keysActive: true,
 			},

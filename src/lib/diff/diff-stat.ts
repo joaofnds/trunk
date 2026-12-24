@@ -10,17 +10,19 @@
 //
 // The min-sliver guarantee (a nonzero side always renders visibly) lives in the
 // component as CSS min-width, not here — these are pure ratios.
-export function diffBarFractions(
-	{
-		insertions,
-		deletions,
-	}: { readonly insertions: number; readonly deletions: number },
-	cap = 1000,
-): { addFrac: number; delFrac: number } {
+const FULL_BAR_LINES = 1000;
+
+export function diffBarFractions({
+	insertions,
+	deletions,
+}: {
+	readonly insertions: number;
+	readonly deletions: number;
+}): { addFrac: number; delFrac: number } {
 	const total = insertions + deletions;
 	if (total === 0) return { addFrac: 0, delFrac: 0 };
 
-	const scale = Math.min(1, Math.log1p(total) / Math.log1p(cap));
+	const scale = Math.min(1, Math.log1p(total) / Math.log1p(FULL_BAR_LINES));
 	return {
 		addFrac: (scale * insertions) / total,
 		delFrac: (scale * deletions) / total,

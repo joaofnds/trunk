@@ -5,6 +5,7 @@ import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { columnWidth } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import {
 	commitAt,
 	oidAt,
@@ -89,7 +90,7 @@ describe("a rebuild after the user read a second page", () => {
 		);
 		const graph = openGraph({ refreshSignal: 0 });
 		await screen.findByText("commit 0");
-		await graph.component.scrollToOid(oidAt(PAGE));
+		await jumpTo(graph.component, oidAt(PAGE));
 		await repliesShown();
 
 		return graph;
@@ -185,7 +186,7 @@ describe("a newer graph in the cache", () => {
 			{ scheduler },
 		);
 		await screen.findByText("commit 0");
-		await graph.component.scrollToOid(oidAt(PAGE));
+		await jumpTo(graph.component, oidAt(PAGE));
 		await repliesShown();
 
 		return graph;

@@ -1,6 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { idleRemote } from "./remote-state.js";
 
 /** What the sidebar of `repoPath` takes from a tab with a clean working tree
  *  that has asked for no refresh. Nobody acts on what the sidebar asks for. */
@@ -9,7 +9,7 @@ export function sidebarOf(
 ): ComponentProps<typeof BranchSidebar> {
 	return {
 		repoPath,
-		remoteState: new RemoteState(),
+		remoteState: idleRemote(),
 		onrefreshed: () => {},
 		onrefschange: () => {},
 		onvisibilitychanged: () => {},

@@ -111,7 +111,7 @@ export function revealIndex(index: number): void {
 
 export function revealSearchRow(
 	index: number,
-	onrevealed?: (mark: HTMLElement) => void,
+	onrevealed: (mark: HTMLElement) => void,
 ): void {
 	jumps.revealMatch(index, onrevealed);
 }

@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { HeldRuns } from "../__tests__/helpers/held-runs.js";
-import { CoalescedTask } from "./coalesced-task.js";
-
-const DELAY_MS = 200;
+import { CoalescedTask, REPO_CHANGE_DELAY_MS } from "./coalesced-task.js";
 
 describe(CoalescedTask, () => {
 	let scheduler: FakeScheduler;
@@ -15,10 +13,9 @@ describe(CoalescedTask, () => {
 		scheduler = new FakeScheduler();
 		runs = new HeldRuns(scheduler);
 		errors = [];
-		task = new CoalescedTask(scheduler, runs.work, {
-			delayMs: DELAY_MS,
-			onError: (error) => errors.push(error),
-		});
+		task = new CoalescedTask(scheduler, runs.work, (error) =>
+			errors.push(error),
+		);
 	});
 
 	describe("invalidate", () => {
@@ -31,7 +28,7 @@ describe(CoalescedTask, () => {
 		it("runs once for one invalidation", async () => {
 			task.invalidate();
 			await runs.finish();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 			expect(runs.startedAt).toEqual([0]);
 		});
@@ -44,21 +41,25 @@ describe(CoalescedTask, () => {
 			task.invalidate();
 			scheduler.advanceBy(49);
 			task.invalidate();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
-			expect(runs.startedAt).toEqual([0, DELAY_MS]);
+			expect(runs.startedAt).toEqual([0, REPO_CHANGE_DELAY_MS]);
 		});
 
 		it("runs again at each deadline while invalidations continue", async () => {
 			task.invalidate();
 			await runs.finish();
 			task.invalidate();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 			await runs.finish();
 			task.invalidate();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
-			expect(runs.startedAt).toEqual([0, DELAY_MS, 2 * DELAY_MS]);
+			expect(runs.startedAt).toEqual([
+				0,
+				REPO_CHANGE_DELAY_MS,
+				2 * REPO_CHANGE_DELAY_MS,
+			]);
 		});
 
 		it("admits one catch-up run, the delay after a long run finishes", async () => {
@@ -68,11 +69,11 @@ describe(CoalescedTask, () => {
 			task.invalidate();
 
 			await runs.finish();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 			await runs.finish();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
-			expect(runs.startedAt).toEqual([0, 500 + DELAY_MS]);
+			expect(runs.startedAt).toEqual([0, 500 + REPO_CHANGE_DELAY_MS]);
 		});
 	});
 
@@ -94,7 +95,7 @@ describe(CoalescedTask, () => {
 			scheduler.advanceBy(50);
 
 			task.request();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 			expect(runs.startedAt).toEqual([0, 50]);
 		});
@@ -105,11 +106,11 @@ describe(CoalescedTask, () => {
 			task.request();
 
 			await runs.finish();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 			await runs.finish();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
-			expect(runs.startedAt).toEqual([0, DELAY_MS]);
+			expect(runs.startedAt).toEqual([0, REPO_CHANGE_DELAY_MS]);
 		});
 	});
 
@@ -162,9 +163,9 @@ describe(CoalescedTask, () => {
 			task.invalidate();
 
 			await runs.fail(failure);
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
-			expect(runs.startedAt).toEqual([0, DELAY_MS]);
+			expect(runs.startedAt).toEqual([0, REPO_CHANGE_DELAY_MS]);
 		});
 	});
 
@@ -175,7 +176,7 @@ describe(CoalescedTask, () => {
 			task.invalidate();
 
 			task.dispose();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 			expect(runs.startedAt).toEqual([0]);
 		});
@@ -186,7 +187,7 @@ describe(CoalescedTask, () => {
 
 			task.dispose();
 			await runs.finish();
-			scheduler.advanceBy(DELAY_MS);
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 			expect(runs.startedAt).toEqual([0]);
 		});

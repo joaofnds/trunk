@@ -3,8 +3,8 @@ import { BODY_CLAMP_LINES, bodyOverflows } from "./commit-body-clamp.js";
 
 describe("bodyOverflows", () => {
 	it("is false for a body with no text", () => {
-		expect(bodyOverflows(null)).toBe(false);
-		expect(bodyOverflows("")).toBe(false);
+		expect(bodyOverflows(null, undefined)).toBe(false);
+		expect(bodyOverflows("", undefined)).toBe(false);
 	});
 
 	it("is false for a body exactly at the clamp", () => {
@@ -12,7 +12,7 @@ describe("bodyOverflows", () => {
 			{ length: BODY_CLAMP_LINES },
 			(_, i) => `line ${i}`,
 		).join("\n");
-		expect(bodyOverflows(body)).toBe(false);
+		expect(bodyOverflows(body, undefined)).toBe(false);
 	});
 
 	it("is true one line past the clamp", () => {
@@ -20,7 +20,7 @@ describe("bodyOverflows", () => {
 			{ length: BODY_CLAMP_LINES + 1 },
 			(_, i) => `line ${i}`,
 		).join("\n");
-		expect(bodyOverflows(body)).toBe(true);
+		expect(bodyOverflows(body, undefined)).toBe(true);
 	});
 
 	it("uses the rendered height when the same paragraph wraps at a narrower width", () => {
@@ -30,6 +30,6 @@ describe("bodyOverflows", () => {
 	});
 
 	it("is false for a short single-line body", () => {
-		expect(bodyOverflows("a one line body")).toBe(false);
+		expect(bodyOverflows("a one line body", undefined)).toBe(false);
 	});
 });

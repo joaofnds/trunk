@@ -15,6 +15,7 @@ import {
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { PAGE } from "../../__tests__/helpers/graph-commits.js";
+import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import { graphOf, showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
@@ -230,7 +231,7 @@ describe("CommitGraph automatic ref updates", () => {
 		);
 		const secondStats = host.holdNextReply("get_commit_stats");
 		await view.rerender(showingCommit("oid-250"));
-		await view.component.scrollToOid("oid-250");
+		await jumpTo(view.component, "oid-250");
 		await fireEvent.scroll(graphViewport(view.container), {
 			target: { scrollTop: 250 * ROW_HEIGHT },
 		});
@@ -405,7 +406,7 @@ describe("CommitGraph automatic ref updates", () => {
 		});
 		const before = host.count("get_commit_stats");
 
-		const reached = view.component.scrollToOid("target-oid");
+		const reached = jumpTo(view.component, "target-oid");
 		expect(await page.entered).toEqual({
 			path: "/repo",
 			offset: 200,

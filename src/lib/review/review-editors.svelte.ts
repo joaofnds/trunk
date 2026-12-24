@@ -133,8 +133,8 @@ export class ReviewEditorStore {
 	/** Asking for one drops every other with nothing in it, so walking a
 	 *  history does not keep one for each commit passed. */
 	composer(
-		target: ReviewComposerTarget | null = null,
-		reviewId: ReviewId | null = null,
+		target: ReviewComposerTarget | null,
+		reviewId: ReviewId | null,
 	): ReviewComposerSession {
 		const wanted = [reviewId, target];
 		for (const [key, session] of this.#composers)

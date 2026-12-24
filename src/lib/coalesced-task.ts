@@ -7,11 +7,6 @@ interface Waiter {
 	readonly reject: (reason: unknown) => void;
 }
 
-interface CoalescedTaskOptions {
-	readonly delayMs?: number;
-	readonly onError?: (error: unknown) => void;
-}
-
 /**
  * Bounds an asynchronous reader to one active run and one pending rerun.
  * Invalidations are edge-triggered: the first after a quiet spell starts the
@@ -19,8 +14,6 @@ interface CoalescedTaskOptions {
  * instead of postponing it until the producer becomes quiet.
  */
 export class CoalescedTask {
-	readonly #delayMs: number;
-	readonly #onError: (error: unknown) => void;
 	#scheduled: number | null = null;
 	#finishedAt: number | null = null;
 	#running = false;
@@ -34,13 +27,9 @@ export class CoalescedTask {
 	constructor(
 		private readonly scheduler: Scheduler,
 		private readonly work: () => Promise<void>,
-		options: CoalescedTaskOptions = {},
-	) {
-		this.#delayMs = options.delayMs ?? REPO_CHANGE_DELAY_MS;
-		this.#onError =
-			options.onError ??
-			((error) => console.error("Coalesced task failed", error));
-	}
+		private readonly onerror = (error: unknown) =>
+			console.error("Coalesced task failed", error),
+	) {}
 
 	/** Starts work now when the delay has passed since the last run finished,
 	 *  otherwise once it has, and never moves that deadline. */
@@ -98,7 +87,9 @@ export class CoalescedTask {
 	#waitMs(): number {
 		if (this.#finishedAt === null) return 0;
 
-		return this.#finishedAt + this.#delayMs - this.scheduler.currentTimeMs();
+		return (
+			this.#finishedAt + REPO_CHANGE_DELAY_MS - this.scheduler.currentTimeMs()
+		);
 	}
 
 	#unschedule(): void {
@@ -135,7 +126,7 @@ export class CoalescedTask {
 	#fail(error: unknown): void {
 		if (this.#served.length > 0)
 			for (const waiter of this.#served) waiter.reject(error);
-		else if (!this.#disposed) this.#onError(error);
+		else if (!this.#disposed) this.onerror(error);
 	}
 
 	#continue(): void {

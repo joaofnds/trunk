@@ -5,6 +5,7 @@ import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
 import { fortyHunks, numberedHunk } from "../../__tests__/helpers/long-diff.js";
+import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import DiffViewer from "./DiffViewer.svelte";
 
@@ -125,7 +126,10 @@ describe(DiffViewer, () => {
 
 			await reader.given({
 				subject: "bbbb",
-				openAt: { line: { path: hunks.path, oldLine: null, newLine: 3003 } },
+				openAt: {
+					...atTop(),
+					line: { path: hunks.path, oldLine: null, newLine: 3003 },
+				},
 			});
 
 			expect(reader.top).toBe(line3003InHunks);

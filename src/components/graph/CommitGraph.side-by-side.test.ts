@@ -2,6 +2,7 @@ import { fireEvent } from "@testing-library/svelte";
 import { assert, beforeEach, describe, expect, it } from "vitest";
 import { TWO_COMMITS } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
@@ -55,7 +56,7 @@ describe("a graph beside one in a background tab", () => {
 		const { shown } = await openPair();
 		const scrolls = recordScrolls();
 
-		await shown.component.scrollToOid(TWO_COMMITS[1].oid);
+		await jumpTo(shown.component, TWO_COMMITS[1].oid);
 		await repliesShown();
 
 		expect(scrolls).not.toEqual([]);

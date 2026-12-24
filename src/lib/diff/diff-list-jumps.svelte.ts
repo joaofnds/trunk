@@ -40,7 +40,7 @@ export class DiffListJumps {
 
 	/** Shows the search's match in a row, which can be many wrapped lines below
 	 *  the row's top. */
-	revealMatch(index: number, onrevealed?: (mark: HTMLElement) => void): void {
+	revealMatch(index: number, onrevealed: (mark: HTMLElement) => void): void {
 		this.reveal(index, () => {
 			void tick().then(() => {
 				const mark =
@@ -50,7 +50,7 @@ export class DiffListJumps {
 				revealDiffMatch(mark);
 				// A second Find step can arrive before the native scroll event.
 				flushSync(() => this.viewport.follow());
-				onrevealed?.(mark);
+				onrevealed(mark);
 			});
 		});
 	}

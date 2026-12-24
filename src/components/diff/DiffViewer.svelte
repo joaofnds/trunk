@@ -124,7 +124,7 @@ export function readingPlace(): ReadingAnchor {
 
 	return {
 		line: lines?.readingLine() ?? null,
-		thread: lines?.readingThread(),
+		thread: lines?.readingThread() ?? null,
 		renderedTop: renderedView?.scrollTop() ?? null,
 	};
 }

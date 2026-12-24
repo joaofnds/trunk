@@ -6,12 +6,12 @@ import {
 } from "../../__tests__/helpers/git-names.js";
 import {
 	failRemote,
+	idleRemote,
 	remoteRunning,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../invoke.js";
-import { RemoteState } from "../remote/remote-state.svelte.js";
 import {
 	deleteRemoteBranch,
 	deleteTag,
@@ -41,7 +41,7 @@ describe("deleteRemoteBranch", () => {
 		const changed = await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(changed).toBe(true);
@@ -57,7 +57,7 @@ describe("deleteRemoteBranch", () => {
 	});
 
 	it("shows the delete as the tab's running push until the remote answers", async () => {
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 		const reply = host.holdNextReply("delete_remote_branch");
 
 		const deleting = deleteRemoteBranch(
@@ -109,7 +109,7 @@ describe("deleteRemoteBranch", () => {
 		const changed = await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(changed).toBe(false);
@@ -121,7 +121,7 @@ describe("deleteRemoteBranch", () => {
 		await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/a\u2028b" },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(host.dialog.questions[0]).toBe(
@@ -135,7 +135,7 @@ describe("deleteRemoteBranch", () => {
 		const changed = await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(changed).toBe(false);
@@ -154,7 +154,7 @@ describe("deleteRemoteBranch", () => {
 		const changed = await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(changed).toBe(false);
@@ -232,7 +232,7 @@ describe("pushBranch", () => {
 	};
 
 	it("pushes a branch that tracks a remote branch without asking", async () => {
-		await pushBranch("/repo", aBranchName("feature"), new RemoteState());
+		await pushBranch("/repo", aBranchName("feature"), idleRemote());
 
 		expect(host.dialog.questions).toEqual([]);
 		expect(host.sent("push_branch")).toEqual([
@@ -249,7 +249,7 @@ describe("pushBranch", () => {
 	it("asks before publishing a branch that tracks nothing", async () => {
 		host.refuses("push_branch", untracked);
 
-		await pushBranch("/repo", aBranchName("feature"), new RemoteState());
+		await pushBranch("/repo", aBranchName("feature"), idleRemote());
 
 		expect(host.dialog.questions).toEqual([
 			"feature does not track a branch on origin yet. Push it there and track it?",
@@ -260,7 +260,7 @@ describe("pushBranch", () => {
 	it("publishes the branch once the user agrees", async () => {
 		host.refuses("push_branch", untracked);
 
-		await pushBranch("/repo", aBranchName("feature"), new RemoteState());
+		await pushBranch("/repo", aBranchName("feature"), idleRemote());
 
 		expect(host.sent("publish_branch")).toEqual([
 			{
@@ -277,14 +277,14 @@ describe("pushBranch", () => {
 		host.refuses("push_branch", untracked);
 		host.dialog.dismisses();
 
-		await pushBranch("/repo", aBranchName("feature"), new RemoteState());
+		await pushBranch("/repo", aBranchName("feature"), idleRemote());
 
 		expect(host.sent("publish_branch")).toEqual([]);
 		expect(toastsShown()).toEqual([]);
 	});
 
 	it("keeps a standing push banner while it pushes another branch", async () => {
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 		const rejected: TrunkError = {
 			code: "non_fast_forward",
 			message: "rejected",
@@ -349,7 +349,7 @@ describe("renameBranch", () => {
 });
 
 describe("runTagAction", () => {
-	function pushTag(remoteState = new RemoteState()) {
+	function pushTag(remoteState = idleRemote()) {
 		return runTagAction(
 			"/repo",
 			aTagName("v1.0"),
@@ -371,7 +371,7 @@ describe("runTagAction", () => {
 	});
 
 	it("runs a tag push as the tab's running push", async () => {
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 		const reply = host.holdNextReply("push_tag");
 
 		const pushing = pushTag(remoteState);
@@ -411,7 +411,7 @@ describe("runTagAction", () => {
 			"/repo",
 			aTagName("v1.0"),
 			{ kind: "push", remote: aRemoteName("origin") },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(toastsShown()).toEqual([
@@ -428,7 +428,7 @@ describe("runTagAction", () => {
 			"/repo",
 			aTagName("v1.0"),
 			{ kind: "delete_remote", remote: aRemoteName("origin") },
-			new RemoteState(),
+			idleRemote(),
 		);
 	}
 
@@ -488,7 +488,7 @@ describe("runTagAction", () => {
 			"/repo",
 			aTagName("v1.0"),
 			{ kind: "delete_remote", remote: aRemoteName("origin") },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(host.requests).toEqual([]);
@@ -500,7 +500,7 @@ describe("runTagAction", () => {
 			"/repo",
 			aTagName("v1.0"),
 			{ kind: "delete" },
-			new RemoteState(),
+			idleRemote(),
 		);
 
 		expect(changed).toBe(true);

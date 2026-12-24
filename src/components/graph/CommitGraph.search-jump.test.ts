@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
+import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import {
 	commitAt,
 	historyOf,
@@ -58,7 +59,7 @@ describe("a match on a page that is not read yet", () => {
 	it("is scrolled to with the search closed when the user jumped to it another way", async () => {
 		const page = host.holdNextReply("get_commit_graph");
 		const tops = scrollTops();
-		void search.component.scrollToOid("unread");
+		void jumpTo(search.component, "unread");
 		await search.close();
 		await page.entered;
 
@@ -172,10 +173,10 @@ describe("a second jump while the first one's page is read", () => {
 	it("reads no more when that page holds its commit too", async () => {
 		const page = host.holdNextReply("get_commit_graph");
 		const tops = scrollTops();
-		const first = search.component.scrollToOid(oidAt(PAGE));
+		const first = jumpTo(search.component, oidAt(PAGE));
 		await page.entered;
 
-		const second = search.component.scrollToOid(oidAt(PAGE + 1));
+		const second = jumpTo(search.component, oidAt(PAGE + 1));
 		page.release(graphOf([commitAt(PAGE), commitAt(PAGE + 1)]));
 		await Promise.all([first, second]);
 

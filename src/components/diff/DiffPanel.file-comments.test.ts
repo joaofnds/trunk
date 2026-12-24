@@ -247,7 +247,7 @@ describe("DiffPanel comments on a file", () => {
 
 	it("blocks a retained composer after the active review changes", async () => {
 		const editorStore = new ReviewEditorStore();
-		const composerSession = editorStore.composer();
+		const composerSession = editorStore.composer(null, null);
 		const review = { activeReviewId: aReviewId("review-a"), composerSession };
 		let view = await showCommitDiff(review);
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
@@ -325,7 +325,7 @@ describe("DiffPanel comments on a file", () => {
 
 	it("hides a retained composer after the diff target changes", async () => {
 		const editorStore = new ReviewEditorStore();
-		const composerSession = editorStore.composer();
+		const composerSession = editorStore.composer(null, null);
 		const view = await showCommitDiff({
 			activeReviewId: aReviewId("review-a"),
 			composerSession,
@@ -354,8 +354,8 @@ describe("DiffPanel comments on a file", () => {
 			filePath: null,
 		};
 		const targetB = { ...targetA, commitOid: "other-commit" };
-		const sessionA = editorStore.composer(targetA);
-		const sessionB = editorStore.composer(targetB);
+		const sessionA = editorStore.composer(targetA, null);
+		const sessionB = editorStore.composer(targetB, null);
 		const submit = host.holdNextReply("add_thread");
 		const view = await showCommitDiff({
 			activeReviewId: aReviewId("review-a"),

@@ -63,12 +63,12 @@ export interface RepoWorkspaceView {
 	readonly onrightpanecollapsedchange: (collapsed: boolean) => void;
 	readonly onenterreview: () => void;
 	readonly onleavereview: () => void;
-	readonly ondirtychange?: (counts: UncommittedCounts) => void;
-	readonly onrecoveryready?: (error: string | null) => void;
+	readonly ondirtychange: (counts: UncommittedCounts) => void;
+	readonly onrecoveryready: (error: string | null) => void;
 }
 
 interface GraphView extends Searchable {
-	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;
+	scrollToOid(oid: string, isStillRequested: () => boolean): Promise<void>;
 	place(): GraphPlace | null;
 	showPlace(place: GraphPlace): void;
 	showGraph(graph: GraphResponse): void;
@@ -332,7 +332,7 @@ export class RepoWorkspace<DetailPanel> {
 		return new DirtyCounts({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
-			onchange: (counts) => this.view.ondirtychange?.(counts),
+			onchange: (counts) => this.view.ondirtychange(counts),
 		});
 	}
 
@@ -416,7 +416,7 @@ export class RepoWorkspace<DetailPanel> {
 			open: this.files.commented,
 			composerTarget: () =>
 				this.diffs.open && !this.diffs.error ? this.diffs.composerTarget : null,
-			onrecovered: (error) => this.view.onrecoveryready?.(error),
+			onrecovered: (error) => this.view.onrecoveryready(error),
 		});
 	}
 

@@ -8,7 +8,7 @@ import { pathFromHome } from "../path.js";
  *  when they decline. */
 export async function repositoryToOpen(
 	folder: string,
-	isCurrent = () => true,
+	isCurrent: () => boolean,
 ): Promise<string | null> {
 	const enclosing = await safeInvoke("enclosing_repository", {
 		path: folder,

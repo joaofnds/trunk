@@ -161,7 +161,7 @@ export class RepoUndo {
 		const refresh = new CoalescedTask(
 			this.scheduler,
 			async () => this.#show(path, await readUndoState(path)),
-			{ onError: () => this.#show(path, null) },
+			() => this.#show(path, null),
 		);
 		refresh.request();
 		const unsubscribe = subscribeToRepoChanges(path, refresh);
@@ -220,7 +220,7 @@ async function undoDeletion(
 			seenHeadOid,
 		});
 		pushRedo({ kind: "delete", deleted, headOid: seenHeadOid, repoPath: path });
-		showToast(`Restored branch ${named(deleted)}`);
+		showToast(`Restored branch ${named(deleted)}`, "success");
 	} catch (e) {
 		if (!refusedFor(UNDO_NEVER_LANDS, e)) reofferDeletion(path, deleted);
 		throw e;
@@ -245,7 +245,7 @@ async function take(entry: RedoEntry): Promise<void> {
 		expectedTip: entry.deleted.tip,
 	});
 	reofferDeletion(entry.repoPath, deleted);
-	showToast(deletedReport(deleted));
+	showToast(deletedReport(deleted), "success");
 }
 
 function refusedFor(

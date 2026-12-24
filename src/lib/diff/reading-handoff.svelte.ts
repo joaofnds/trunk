@@ -1,6 +1,6 @@
 import { untrack } from "svelte";
 import type { DiffNav } from "./diff-nav.js";
-import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
+import { atTop, type ReadingAnchor } from "./diff-reading-place.svelte.js";
 
 interface ReadingHandoffView {
 	/** What the diff is of, as one value. */
@@ -38,7 +38,7 @@ export class ReadingHandoff {
 		const sourceView = this.view.sourceView();
 		untrack(() => {
 			if (this.#opensAnother(subject))
-				this.#anchor = this.view.openAt() ?? { line: null };
+				this.#anchor = this.view.openAt() ?? atTop();
 			else if (this.#sourceView !== null && sourceView !== this.#sourceView)
 				this.#anchor = this.#readingPlace();
 
@@ -57,7 +57,8 @@ export class ReadingHandoff {
 		const outgoing = this.view.nav();
 		return {
 			line: outgoing?.readingLine() ?? null,
-			thread: outgoing?.readingThread(),
+			thread: outgoing?.readingThread() ?? null,
+			renderedTop: null,
 		};
 	}
 }

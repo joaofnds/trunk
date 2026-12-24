@@ -6,7 +6,7 @@ export interface AutofetchReport extends FetchReport {
 	readonly job_error?: string;
 }
 
-export function autofetchSummary(report?: AutofetchReport): string {
+export function autofetchSummary(report: AutofetchReport | undefined): string {
 	const lines = report ? linesOf(report) : [];
 	if (lines.length === 0) return "Pull";
 

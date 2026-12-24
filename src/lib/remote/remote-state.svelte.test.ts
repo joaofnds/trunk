@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	failRemote,
+	idleRemote,
 	remoteRunning,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -25,7 +26,7 @@ beforeEach(() => {
 
 describe(RemoteState, () => {
 	it("starts idle with nothing failed", () => {
-		const remoteState = new RemoteState();
+		const remoteState = idleRemote();
 
 		expect(remoteState.running).toBeNull();
 		expect(remoteState.failure).toBeNull();
@@ -39,7 +40,7 @@ describe(RemoteState, () => {
 			["git_pull", "pull"],
 			["git_fetch", "fetch"],
 		] as const)("shows %s as a running %s", async (command, kind) => {
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 			const reply = host.holdNextReply(command);
 
 			const running = remoteState.run(command, TO_ORIGIN, "done");
@@ -52,7 +53,7 @@ describe(RemoteState, () => {
 		});
 
 		it("clears a previous failure when a new operation starts", async () => {
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 			await failRemote(remoteState, host, { kind: "push", error: REJECTED });
 
 			await remoteState.run("git_pull", { path: "/repo" }, "done");
@@ -62,7 +63,7 @@ describe(RemoteState, () => {
 
 		it("keeps a failure that is not Trunk's own describable", async () => {
 			host.holdNextReply("git_pull").reject("a bare string, not a TrunkError");
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 
 			await remoteState.run("git_pull", { path: "/repo" }, "done");
 
@@ -75,7 +76,7 @@ describe(RemoteState, () => {
 			["git_fetch", "fetch"],
 		] as const)("reports a failed %s as a %s", async (command, kind) => {
 			host.refuses(command, REJECTED);
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 
 			await remoteState.run(command, TO_ORIGIN, "done");
 
@@ -105,7 +106,7 @@ describe(RemoteState, () => {
 
 		describe("when the tab closed meanwhile", () => {
 			it("names the repository of the operation that finished", async () => {
-				const remoteState = new RemoteState();
+				const remoteState = idleRemote();
 				remoteState.tabClosed("trunk");
 
 				await remoteState.run("git_push", { path: "/repo" }, "done");
@@ -119,7 +120,7 @@ describe(RemoteState, () => {
 			});
 
 			it("names the repository of the operation that failed", async () => {
-				const remoteState = new RemoteState();
+				const remoteState = idleRemote();
 				remoteState.tabClosed("trunk");
 
 				await failRemote(remoteState, host, { kind: "pull", error: REJECTED });
@@ -138,7 +139,7 @@ describe(RemoteState, () => {
 
 	describe("runAs", () => {
 		it("marks the tab busy with its operation until the operation ends", async () => {
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 
 			const during = await remoteState.runAs(
 				"push",
@@ -150,7 +151,7 @@ describe(RemoteState, () => {
 		});
 
 		it("drops the busy mark when the operation fails, and passes the failure on", async () => {
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 			const refused = { code: "push_declined", message: "no" };
 
 			await expect(
@@ -160,7 +161,7 @@ describe(RemoteState, () => {
 		});
 
 		it("leaves the failure standing, since only run reports there", async () => {
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 			await failRemote(remoteState, host, { kind: "push", error: REJECTED });
 
 			await remoteState.runAs("push", () => Promise.resolve());

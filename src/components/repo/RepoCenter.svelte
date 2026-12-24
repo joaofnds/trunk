@@ -110,7 +110,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				bind:this={workspace.graph}
 				{repoPath}
 				headBranch={workspace.headBranch}
-				oncommitselect={(oid, modifiers) => navigation.click(oid, modifiers)}
+				oncommitselect={(oid, click) => navigation.click(oid, click)}
 				oncomparecommits={(commits) => navigation.compareCommits(commits)}
 				oncommitnavigate={(oid) => navigation.select(oid)}
 				onsearchleave={() => workspace.wayBack.leave()}

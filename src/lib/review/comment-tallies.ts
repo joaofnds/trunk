@@ -2,12 +2,7 @@ import type { ReviewSnapshots, Thread } from "../command-replies.js";
 import type { TreeNode } from "../files/build-tree.js";
 import { WIP_OID } from "../graph/wip-row.js";
 import type { ReviewFilter, ReviewTally, ReviewTone } from "../types.js";
-import {
-	ALL_THREADS,
-	badgeToneForThread,
-	sumTallies,
-	tallyWith,
-} from "./review-filter.js";
+import { badgeToneForThread, sumTallies, tallyWith } from "./review-filter.js";
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 
@@ -36,7 +31,7 @@ export function fileTallyKey({
 export function buildCommentTallies(
 	comments: readonly Thread[],
 	snapshots: ReviewSnapshots,
-	filter: ReviewFilter = ALL_THREADS,
+	filter: ReviewFilter,
 ): CommentTallies {
 	const byCommit = new Map<string, ReviewTally>();
 	const byFile = new Map<string, ReviewTally>();

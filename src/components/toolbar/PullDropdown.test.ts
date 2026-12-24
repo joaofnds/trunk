@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { RemoteState } from "../../lib/remote/remote-state.svelte";
 import { toasts } from "../../lib/toast.svelte.js";
 import PullDropdown from "./PullDropdown.svelte";
 
@@ -17,7 +17,7 @@ describe("PullDropdown", () => {
 			props: {
 				repoPath: "/repo",
 				disabled,
-				remoteState: new RemoteState(),
+				remoteState: idleRemote(),
 				onpull,
 			},
 		});
@@ -149,7 +149,7 @@ describe("PullDropdown", () => {
 				code: "non_fast_forward",
 				message: "rejected",
 			});
-			const remoteState = new RemoteState();
+			const remoteState = idleRemote();
 
 			render(PullDropdown, {
 				props: {

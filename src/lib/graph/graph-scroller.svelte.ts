@@ -78,10 +78,7 @@ export class GraphScroller {
 	}
 
 	/** Centres the row of a commit, loading history until it is there. */
-	async toCommit(
-		oid: string,
-		isStillRequested: () => boolean = () => true,
-	): Promise<void> {
+	async toCommit(oid: string, isStillRequested: () => boolean): Promise<void> {
 		const isLatest = this.claim();
 		const isCurrent = () => this.#mounted && isLatest() && isStillRequested();
 		if (!isCurrent()) return;

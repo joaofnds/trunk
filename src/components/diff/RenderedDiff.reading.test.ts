@@ -13,6 +13,7 @@ import {
 } from "../../__tests__/helpers/rendered-diff.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
 import RenderedDiff from "./RenderedDiff.svelte";
 
 const READ = "render_markdown_diff";
@@ -42,7 +43,7 @@ describe(RenderedDiff, () => {
 	it("opens as far down as it is asked to, once it is read", async () => {
 		host.seedResponse(READ, documentReading("alpha"));
 
-		mountRendered({ startAt: { line: null, renderedTop: 240 } });
+		mountRendered({ startAt: { ...atTop(), renderedTop: 240 } });
 		await repliesShown();
 
 		const viewport = screen

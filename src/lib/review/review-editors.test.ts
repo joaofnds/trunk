@@ -288,7 +288,7 @@ describe("review editor store", () => {
 			cachedExcerpt: "+ kept line",
 			wholeFile: false,
 		};
-		const first = store.composer();
+		const first = store.composer(null, null);
 
 		first.openFullFile(
 			"src/main.ts",
@@ -298,7 +298,7 @@ describe("review editor store", () => {
 		);
 		first.draft.text = "unfinished diff comment";
 
-		const remounted = store.composer();
+		const remounted = store.composer(null, null);
 		expect(remounted).toBe(first);
 		expect(remounted.mode).toBe("full-file");
 		expect(remounted.filePath).toBe("src/main.ts");
@@ -309,7 +309,7 @@ describe("review editor store", () => {
 
 	it("does not retarget a dirty diff composer", () => {
 		const store = new ReviewEditorStore();
-		const session = store.composer();
+		const session = store.composer(null, null);
 		const capture = {
 			anchor: {
 				commit_oid: "commit-1",
@@ -342,7 +342,7 @@ describe("review editor store", () => {
 
 	it("scopes diff composers by navigation target", () => {
 		const store = new ReviewEditorStore();
-		const first = store.composer(diffTarget);
+		const first = store.composer(diffTarget, null);
 		first.openDiff(
 			{
 				anchor: {
@@ -359,13 +359,16 @@ describe("review editor store", () => {
 			aReviewId("review-a"),
 			diffTarget,
 		);
-		const second = store.composer({
-			...diffTarget,
-			commitOid: "commit-2",
-		});
+		const second = store.composer(
+			{
+				...diffTarget,
+				commitOid: "commit-2",
+			},
+			null,
+		);
 
 		expect(second).not.toBe(first);
-		expect(store.composer(diffTarget)).toBe(first);
+		expect(store.composer(diffTarget, null)).toBe(first);
 	});
 
 	it.each([
@@ -382,7 +385,7 @@ describe("review editor store", () => {
 		"keeps a draft reopened after $action across navigation",
 		async ({ end }) => {
 			const store = new ReviewEditorStore();
-			const first = store.composer(diffTarget);
+			const first = store.composer(diffTarget, null);
 			const capture = {
 				anchor: {
 					commit_oid: "commit-1",
@@ -402,8 +405,8 @@ describe("review editor store", () => {
 
 			first.openDiff(capture, aReviewId("review-a"), diffTarget);
 			first.draft.text = "reopened comment";
-			store.composer({ ...diffTarget, commitOid: "commit-2" });
-			const returned = store.composer(diffTarget);
+			store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
+			const returned = store.composer(diffTarget, null);
 
 			expect(returned.draft.text).toBe("reopened comment");
 			expect(returned.mode).toBe("diff");
@@ -413,13 +416,13 @@ describe("review editor store", () => {
 
 	it("keeps a composer that is submitting while the user navigates", () => {
 		const store = new ReviewEditorStore();
-		const first = store.composer(diffTarget);
+		const first = store.composer(diffTarget, null);
 		first.draft.text = "a comment";
 		void first.draft.send("hold", unsettled);
 
-		store.composer({ ...diffTarget, commitOid: "commit-2" });
+		store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
 
-		expect(store.composer(diffTarget)).toBe(first);
+		expect(store.composer(diffTarget, null)).toBe(first);
 		expect(first.busy).toBe("hold");
 	});
 
@@ -441,11 +444,11 @@ describe("review editor store", () => {
 
 	it("evicts unopened composer targets while navigating", () => {
 		const store = new ReviewEditorStore();
-		const first = store.composer(diffTarget);
+		const first = store.composer(diffTarget, null);
 
-		store.composer({ ...diffTarget, commitOid: "commit-2" });
+		store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
 
-		expect(store.composer(diffTarget)).not.toBe(first);
+		expect(store.composer(diffTarget, null)).not.toBe(first);
 	});
 });
 
@@ -533,10 +536,8 @@ describe("review update capture", () => {
 
 	it("blocks multiple retained composers instead of overwriting one draft row", () => {
 		const editors = new ReviewEditorStore();
-		editors.composer().draft.open("first");
-		editors
-			.composer(undefined, aReviewId("another-review"))
-			.draft.open("second");
+		editors.composer(null, null).draft.open("first");
+		editors.composer(null, aReviewId("another-review")).draft.open("second");
 
 		expect(editors.captureUpdate().blocker).toContain("multiple");
 	});

@@ -7,8 +7,8 @@ import {
 	type ComparePair,
 	cmdClick,
 	plainClick,
+	type RowClick,
 	type SelectionState,
-	type SelectModifiers,
 	shiftClick,
 } from "../graph/compare-select.js";
 import { isWipRow } from "../graph/wip-row.js";
@@ -22,7 +22,7 @@ import { computeCommitNav } from "./commitNav.js";
 import type { Comparison } from "./comparison.svelte.js";
 
 interface CommitGraphView {
-	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;
+	scrollToOid(oid: string, isStillRequested: () => boolean): Promise<void>;
 }
 
 interface CommitNavigationView {
@@ -132,13 +132,13 @@ export class CommitNavigation {
 		await this.jumpTo(oid);
 	}
 
-	async click(oid: string, modifiers?: SelectModifiers) {
+	async click(oid: string, click: RowClick) {
 		const current: SelectionState = {
 			selectedOid: this.view.commit.requestedOid,
 			compare: this.view.comparison.requested,
 		};
-		if (modifiers?.compare) await this.show(cmdClick(current, oid));
-		else if (modifiers?.range)
+		if (click === "compare") await this.show(cmdClick(current, oid));
+		else if (click === "range")
 			await this.show(
 				shiftClick(current, oid, this.#commitOids(), (child) =>
 					this.#firstParentOf(child),

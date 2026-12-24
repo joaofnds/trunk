@@ -3,11 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
+import { idleRemote } from "./remote-state.js";
 import { anUpdatePermit } from "./update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";
@@ -44,7 +44,7 @@ export class UpdateRepositoryHarness {
 			props: {
 				preparation: this.preparation,
 				repoPath: "/repo",
-				remoteState: new RemoteState(),
+				remoteState: idleRemote(),
 				leftPaneWidth: 200,
 				leftPaneCollapsed: false,
 				rightPaneWidth: 300,
@@ -59,6 +59,7 @@ export class UpdateRepositoryHarness {
 				onrightpanewidthchange: () => {},
 				onenterreview: () => {},
 				onleavereview: () => {},
+				ondirtychange: () => {},
 				onrecoveryready: (error: string | null) => {
 					this.recovered.push(error);
 					recovered(error);

@@ -92,7 +92,7 @@ export class VirtualizedDiff implements DiffNav {
 
 	revealSearchRow(
 		index: number,
-		onrevealed?: (mark: HTMLElement) => void,
+		onrevealed: (mark: HTMLElement) => void,
 	): void {
 		this.deps.list()?.revealSearchRow(index, onrevealed);
 	}

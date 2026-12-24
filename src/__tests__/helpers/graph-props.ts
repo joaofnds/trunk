@@ -1,6 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type CommitGraph from "../../components/graph/CommitGraph.svelte";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { idleRemote } from "./remote-state.js";
 import { noReviewCounts } from "./review-props.js";
 import { NOTHING_CHANGED } from "./wip-stats.js";
 
@@ -12,7 +12,7 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 		repoPath,
 		headBranch: undefined,
 		cachedGraphRevision: undefined,
-		remoteState: new RemoteState(),
+		remoteState: idleRemote(),
 		tabActive: true,
 		...noReviewCounts(),
 		onready: () => {},

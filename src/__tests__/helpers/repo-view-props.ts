@@ -3,8 +3,8 @@ import type RepoView from "../../components/repo/RepoView.svelte";
 import { repoPanels } from "../../components/repo/repo-panels.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
+import { idleRemote } from "./remote-state.js";
 
 type RepoViewProps = ComponentProps<typeof RepoView>;
 
@@ -19,7 +19,7 @@ export function repoViewProps(
 		panels: repoPanels,
 		repoPath: "/repo",
 		mergePicks: new MergePicksStore(),
-		remoteState: new RemoteState(),
+		remoteState: idleRemote(),
 		leftPaneWidth: 200,
 		leftPaneCollapsed: false,
 		reviewLeftPaneCollapsed: changed.leftPaneCollapsed ?? false,
@@ -33,6 +33,8 @@ export function repoViewProps(
 		contentMode: "hunk",
 		diffPreferences: DiffPreferences.defaults(),
 		onready: ignore,
+		ondirtychange: ignore,
+		onrecoveryready: ignore,
 		onthreadfilterchange: ignore,
 		oncontentmodechange: ignore,
 		onreviewpanelshowingchange: ignore,

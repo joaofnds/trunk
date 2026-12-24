@@ -36,18 +36,18 @@ describe("diffBarFractions", () => {
 	});
 
 	it("fills the whole track once total reaches the cap", () => {
-		const { addFrac, delFrac } = diffBarFractions(
-			{ insertions: 600, deletions: 600 },
-			1000,
-		);
+		const { addFrac, delFrac } = diffBarFractions({
+			insertions: 600,
+			deletions: 600,
+		});
 		expect(addFrac + delFrac).toBeCloseTo(1, 10);
 	});
 
 	it("never exceeds a full track beyond the cap", () => {
-		const { addFrac, delFrac } = diffBarFractions(
-			{ insertions: 40000, deletions: 0 },
-			1000,
-		);
+		const { addFrac, delFrac } = diffBarFractions({
+			insertions: 40000,
+			deletions: 0,
+		});
 		expect(addFrac).toBeLessThanOrEqual(1);
 		expect(addFrac + delFrac).toBeLessThanOrEqual(1 + 1e-9);
 	});

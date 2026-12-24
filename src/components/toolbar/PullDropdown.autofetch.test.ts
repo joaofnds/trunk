@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
+import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import type { FetchReport } from "../../lib/command-replies.js";
 import type { AutofetchReport } from "../../lib/remote/autofetch-status.js";
-import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import PullDropdown from "./PullDropdown.svelte";
 
 const checkedAt = 1_000_000;
@@ -85,7 +85,7 @@ describe("Pull automatic fetch status", () => {
 	])(
 		"associates the on-demand status $expected with Pull",
 		({ report, expected }) => {
-			const state = new RemoteState();
+			const state = idleRemote();
 			state.fetchedInBackground(report);
 			render(PullDropdown, {
 				props: {
@@ -103,7 +103,7 @@ describe("Pull automatic fetch status", () => {
 	);
 
 	it("keeps cancellation and metadata cleanup failure visible together", () => {
-		const state = new RemoteState();
+		const state = idleRemote();
 		state.fetchedInBackground({
 			...report("cancelled"),
 			remotes: [
@@ -134,7 +134,7 @@ describe("Pull automatic fetch status", () => {
 
 	it("updates an open tooltip and accessible status after a failed check", async () => {
 		const tooltips = TooltipPage.untilTestEnds();
-		const state = new RemoteState();
+		const state = idleRemote();
 		state.fetchedInBackground(report("unchanged"));
 		render(PullDropdown, {
 			props: {

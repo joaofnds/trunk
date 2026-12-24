@@ -193,8 +193,8 @@ describe("outputLineStarts", () => {
 
 describe("toggleLine", () => {
 	it("adds a key when absent and removes it when present", () => {
-		const afterAdd = toggleLine("ours-1-2", new Set());
-		const afterRemove = toggleLine("ours-1-2", afterAdd);
+		const afterAdd = toggleLine("ours-1-2", new Set(), "ours-1-2");
+		const afterRemove = toggleLine("ours-1-2", afterAdd, "ours-1-2");
 
 		expect(afterAdd.has("ours-1-2")).toBe(true);
 		expect(afterRemove.has("ours-1-2")).toBe(false);

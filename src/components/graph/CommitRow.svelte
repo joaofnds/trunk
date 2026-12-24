@@ -5,7 +5,7 @@ import type { DiffStat, GraphCommit } from "../../lib/command-replies.js";
 import { exactDate } from "../../lib/exact-date.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
-import type { SelectModifiers } from "../../lib/graph/compare-select.js";
+import { clickOf, type RowClick } from "../../lib/graph/compare-select.js";
 import {
 	COLUMN_PADDING_X,
 	TABLE_INSET_X,
@@ -24,7 +24,7 @@ import UncommittedSummary from "./UncommittedSummary.svelte";
 
 interface Props {
 	commit: GraphCommit;
-	onselect: (oid: string, mods?: SelectModifiers) => void;
+	onselect: (oid: string, click: RowClick) => void;
 	oncontextmenu: (e: MouseEvent, commit: GraphCommit) => void;
 	onenter: () => void;
 	onleave: () => void;
@@ -98,15 +98,11 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	class:ring-warning={isPendingBase}
 	class:search-dim={isSearchActive && unfilled}
 	style:padding-inline="{TABLE_INSET_X}px"
-	onclick={(e) =>
-		onselect(commit.oid, {
-			compare: e.metaKey || e.ctrlKey,
-			range: e.shiftKey,
-		})}
+	onclick={(e) => onselect(commit.oid, clickOf(e))}
 	onkeydown={(e) => {
 		if (e.key === "Enter" || e.key === " ") {
 			e.preventDefault();
-			onselect(commit.oid);
+			onselect(commit.oid, "plain");
 		}
 	}}
 	oncontextmenu={(e: MouseEvent) => {

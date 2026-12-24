@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import {
 	commitAt,
 	oidAt,
@@ -62,7 +63,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 			},
 		});
 		await screen.findByText("old commit 0");
-		void graph.component.scrollToOid(oidAt(PAGE, "old"));
+		void jumpTo(graph.component, oidAt(PAGE, "old"));
 		await pageTwo.entered;
 
 		return {
@@ -76,7 +77,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 	/** Whether the loaded list holds this commit. */
 	async function isLoaded(graph: OpenGraph, oid: string): Promise<boolean> {
 		const scrolls = recordScrolls();
-		await graph.component.scrollToOid(oid);
+		await jumpTo(graph.component, oid);
 		await repliesShown();
 
 		return scrolls.length > 0;
@@ -171,7 +172,7 @@ describe("looking for a commit that never arrives", () => {
 		});
 		const graph = await opened();
 
-		await graph.component.scrollToOid(MISSING);
+		await jumpTo(graph.component, MISSING);
 		await repliesShown();
 
 		expect(host.count("get_commit_graph") - 1).toBeLessThan(RUNAWAY);
@@ -185,7 +186,7 @@ describe("looking for a commit that never arrives", () => {
 		});
 		graph = await opened();
 
-		await graph.component.scrollToOid(MISSING);
+		await jumpTo(graph.component, MISSING);
 		await repliesShown();
 
 		expect(host.count("get_commit_graph") - 1).toBeLessThan(RUNAWAY);
@@ -197,7 +198,7 @@ describe("looking for a commit that never arrives", () => {
 		});
 		const graph = await opened();
 
-		await graph.component.scrollToOid(MISSING);
+		await jumpTo(graph.component, MISSING);
 		await repliesShown();
 
 		expect(screen.getByText("page unavailable")).toBeInTheDocument();
@@ -235,7 +236,7 @@ describe("reaching a commit deep in history", () => {
 		await repliesShown();
 		const before = host.count("get_commit_graph");
 		const scrolls = recordScrolls();
-		await graph.component.scrollToOid(oidAt(row));
+		await jumpTo(graph.component, oidAt(row));
 		await repliesShown();
 
 		return { reads: host.count("get_commit_graph") - before, scrolls };
@@ -275,7 +276,7 @@ describe("rows loaded page by page", () => {
 		});
 		await screen.findByText("commit 0");
 
-		await graph.component.scrollToOid(oidAt(PAGE));
+		await jumpTo(graph.component, oidAt(PAGE));
 		await repliesShown();
 
 		expect(shown).toHaveLength(2 * PAGE);
