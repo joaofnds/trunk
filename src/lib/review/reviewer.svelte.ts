@@ -3,12 +3,12 @@
 // reply anywhere under it shows the same face without being handed it.
 
 import { getContext, setContext } from "svelte";
+import { initials } from "../initials.js";
 import { safeInvoke } from "../invoke.js";
 
 interface Reviewer {
-	/** The first letters of the first and last words of the name, or null
-	 *  while the name is unknown or unset. */
-	readonly initials: string | null;
+	/** Empty while the name is unknown or unset. */
+	readonly initials: string;
 }
 
 /** The context key, exported for a test that renders under a known reviewer. */
@@ -22,29 +22,21 @@ export const REVIEWER = Symbol("reviewer");
  * Call during component initialisation.
  */
 export function provideSigningReviewer(repository: string): void {
-	let name = $state<string | null>(null);
+	let name = $state("");
 	void safeInvoke("get_user_name", { path: repository })
 		.then((signing) => {
-			name = signing ?? null;
+			name = signing ?? "";
 		})
 		.catch(() => {
-			name = null;
+			name = "";
 		});
 	setContext<Reviewer>(REVIEWER, {
 		get initials() {
-			return name === null ? null : initials(name);
+			return initials(name);
 		},
 	});
 }
 
 export function reviewer(): Reviewer | undefined {
 	return getContext<Reviewer | undefined>(REVIEWER);
-}
-
-export function initials(name: string): string | null {
-	const words = name.trim().split(/\s+/).filter(Boolean);
-	if (words.length === 0) return null;
-	const first = [...words[0]][0];
-	const last = words.length > 1 ? [...words[words.length - 1]][0] : "";
-	return (first + last).toUpperCase();
 }
