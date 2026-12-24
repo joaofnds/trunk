@@ -63,26 +63,26 @@ honest.
 
 | # | File | Symbol | Mutation | Verdict | Date |
 |---|---|---|---|---|---|
-| 1 | placement/lanes.rs | Lanes::find_free_column_near | `let right = target + delta;` → `let right = target * delta;` | killed | 2026-12-23 |
-| 2 | placement/lanes.rs | Lanes::find_free_column_near | `if delta <= target {` → `if delta > target {` | killed | 2026-12-23 |
-| 3 | placement/lanes.rs | Lanes::find_free_column_near | `let left = target - delta;` → `let left = target + delta;` | killed | 2026-12-23 |
-| 4 | placement/lanes.rs | Lanes::find_free_column_near | `let left = target - delta;` → `let left = target / delta;` | killed | 2026-12-23 |
-| 5 | placement/lanes.rs | Lanes::find_free_column_near | `if left >= min_col && self.slots[left].is_none() {` → `if left < min_col && self.slots[left].is_none() {` | killed | 2026-12-23 |
-| 6 | placement/lanes.rs | Lanes::find_free_column_near | `if left >= min_col && self.slots[left].is_none() {` → `if left >= min_col \|\| self.slots[left].is_none() {` | killed | 2026-12-23 |
+| 1 | placement/lanes.rs | Lanes::find_free_column_near | `let right = target + delta;` → `let right = target * delta;` | killed | 2026-12-24 |
+| 2 | placement/lanes.rs | Lanes::find_free_column_near | `if delta <= target {` → `if delta > target {` | killed | 2026-12-24 |
+| 3 | placement/lanes.rs | Lanes::find_free_column_near | `let left = target - delta;` → `let left = target + delta;` | killed | 2026-12-24 |
+| 4 | placement/lanes.rs | Lanes::find_free_column_near | `let left = target - delta;` → `let left = target / delta;` | killed | 2026-12-24 |
+| 5 | placement/lanes.rs | Lanes::find_free_column_near | `if left >= min_col && self.slots[left].is_none() {` → `if left < min_col && self.slots[left].is_none() {` | killed | 2026-12-24 |
+| 6 | placement/lanes.rs | Lanes::find_free_column_near | `if left >= min_col && self.slots[left].is_none() {` → `if left >= min_col \|\| self.slots[left].is_none() {` | killed | 2026-12-24 |
 | 7 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time <= nodes[b].committer_time` | killed | 2026-12-23 |
 | 8 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color -= 1;` | killed | 2026-12-23 |
 | 9 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |
 | 11 | placement.rs | can_inline off-chain disjunct | `\|p\| !head_chain.contains(&p) \|\| input.head_tip == Some(p)` → `\|p\| head_chain.contains(&p) \|\| input.head_tip == Some(p)` | killed | 2026-12-23 |
 | 17 | placement.rs | place/is_branch_tip | `is_root_commit \|\| self.lanes.is_free(col);` → `is_root_commit && self.lanes.is_free(col);` | killed | 2026-12-23 |
-| 18 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col == col {` | killed | 2026-12-23 |
-| 19 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col <= col {` | SURVIVES | 2026-12-23 |
+| 18 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col == col {` | killed | 2026-12-24 |
+| 19 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col <= col {` | SURVIVES | 2026-12-24 |
 | 20 | placement.rs | continue_lane same column | `if existing_col == col =>` → `if existing_col != col =>` | killed | 2026-12-23 |
 | 24 | placement.rs | min_col | `usize::from(!self.head_chain.is_empty())` → `usize::from(self.head_chain.is_empty())` | killed | 2026-12-23 |
 | 25 | placement/lanes.rs | Lanes::open_lane | `self.colors.insert(col, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(col, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |
-| 26 | placement.rs | merge_edge_type | `    if parent_col < col {` → `    if parent_col == col {` | killed | 2026-12-23 |
-| 27 | placement.rs | merge_edge_type | `    if parent_col < col {` → `    if parent_col > col {` | killed | 2026-12-23 |
-| 28 | placement.rs | merge_edge_type | `    if parent_col < col {` → `    if parent_col <= col {` | killed | 2026-12-23 |
-| 29 | placement.rs | merge_edge_type | `    } else if parent_col > col {` → `    } else if parent_col >= col {` | killed | 2026-12-23 |
+| 26 | placement.rs | descend merge edge | `let edge_type = if parent_col < col {` → `let edge_type = if parent_col == col {` | killed | 2026-12-24 |
+| 27 | placement.rs | descend merge edge | `let edge_type = if parent_col < col {` → `let edge_type = if parent_col > col {` | killed | 2026-12-24 |
+| 28 | placement.rs | descend merge edge | `let edge_type = if parent_col < col {` → `let edge_type = if parent_col <= col {` | killed | 2026-12-24 |
+| 29 | placement.rs | descend merge edge | `} else if parent_col > col {` → `} else if parent_col >= col {` | killed | 2026-12-24 |
 | 38 | graph.rs | tracked_upstream_oid | `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {` → `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {⏎    if true {⏎        return None;⏎    }` | killed | 2026-12-23 |
 | 39 | graph.rs | tracked_upstream_oid | `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {` → `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {⏎    if true {⏎        return Some(Default::default());⏎    }` | UNVIABLE | 2026-12-23 |
 | 40 | graph.rs | tracked_upstream_oid | `    if !head.is_branch() {` → `    if head.is_branch() {` | killed | 2026-12-23 |
