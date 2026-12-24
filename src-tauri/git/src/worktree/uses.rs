@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use git2::Repository;
 
 use super::read_lossy;
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 /// How a worktree uses a branch. Git refuses to delete a branch any worktree uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,10 +20,14 @@ pub enum BranchUse {
 /// The branches the worktree whose git directory is `git_dir` uses, each as the full ref
 /// name in the bytes git wrote, so a caller can match names exactly. `git_dir` is the common directory for the main
 /// worktree, or a linked worktree's admin entry.
-pub fn branches_used(git_dir: &Path) -> Vec<(BranchUse, Vec<u8>)> {
+///
+/// # Errors
+///
+/// Returns `io_error` when a file that would name one is there and will not read.
+pub fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkError> {
     let mut used = Vec::new();
 
-    if let Some(name) = read_trimmed(&git_dir.join("HEAD")).and_then(|head| {
+    if let Some(name) = read_trimmed(&git_dir.join("HEAD"))?.and_then(|head| {
         head.strip_prefix(b"ref:")
             .map(|name| name.trim_ascii().to_vec())
     }) {
@@ -31,31 +35,40 @@ pub fn branches_used(git_dir: &Path) -> Vec<(BranchUse, Vec<u8>)> {
     }
 
     for rebase in ["rebase-merge", "rebase-apply"] {
-        if let Some(name) = read_trimmed(&git_dir.join(rebase).join("head-name"))
+        if let Some(name) = read_trimmed(&git_dir.join(rebase).join("head-name"))?
             .filter(|name| name.starts_with(b"refs/"))
         {
             used.push((BranchUse::Rebasing, name));
         }
     }
 
-    if let Some(update_refs) = read_trimmed(&git_dir.join("rebase-merge").join("update-refs")) {
+    if let Some(update_refs) = read_trimmed(&git_dir.join("rebase-merge").join("update-refs"))? {
         // Each ref takes three lines: its name, then its oid before and after the rebase.
         for name in update_refs.split(|byte| *byte == b'\n').step_by(3) {
             used.push((BranchUse::MovedByRebase, name.trim_ascii().to_vec()));
         }
     }
 
-    if let Some(start) = read_trimmed(&git_dir.join("BISECT_START")) {
+    if let Some(start) = read_trimmed(&git_dir.join("BISECT_START"))? {
         used.push((BranchUse::Bisecting, [b"refs/heads/", &start[..]].concat()));
     }
 
-    used
+    Ok(used)
 }
 
-fn read_trimmed(path: &Path) -> Option<Vec<u8>> {
-    std::fs::read(path)
-        .ok()
-        .map(|bytes| bytes.trim_ascii().to_vec())
+/// What the file at `path` holds, or none when there is no such file.
+fn read_trimmed(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes.trim_ascii().to_vec())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(TrunkError::new(
+            Code::IoError,
+            format!(
+                "{}, which says what a worktree uses, will not read: {error}",
+                path.display()
+            ),
+        )),
+    }
 }
 
 pub struct LinkedWorktree {
@@ -100,7 +113,7 @@ pub fn users(repo: &Repository, target: &str) -> Result<Vec<User>, TrunkError> {
     let common = repo.commondir();
     let mut found = Vec::new();
 
-    let uses = uses_of(common, target);
+    let uses = uses_of(common, target)?;
     if !uses.is_empty()
         && let Some(workdir) = Repository::open(common)?.workdir()
     {
@@ -119,12 +132,12 @@ pub fn users(repo: &Repository, target: &str) -> Result<Vec<User>, TrunkError> {
         .filter_map(|name| name.ok().flatten())
     {
         let admin = common.join("worktrees").join(name);
-        let uses = uses_of(&admin, target);
+        let uses = uses_of(&admin, target)?;
         if uses.is_empty() {
             continue;
         }
 
-        if let Some(linked) = linked(name, admin) {
+        if let Some(linked) = linked(name, admin)? {
             found.push(User {
                 worktree: Worktree::Linked(linked),
                 uses,
@@ -135,30 +148,36 @@ pub fn users(repo: &Repository, target: &str) -> Result<Vec<User>, TrunkError> {
     Ok(found)
 }
 
-fn uses_of(git_dir: &Path, target: &str) -> Vec<BranchUse> {
-    branches_used(git_dir)
+fn uses_of(git_dir: &Path, target: &str) -> Result<Vec<BranchUse>, TrunkError> {
+    let uses = branches_used(git_dir)?
         .into_iter()
         .filter(|(_, name)| name.as_slice() == target.as_bytes())
         .map(|(how, _)| how)
-        .collect()
+        .collect();
+
+    Ok(uses)
 }
 
 /// The linked worktree `admin` describes, or none when it records no `.git` path.
-fn linked(name: &str, admin: PathBuf) -> Option<LinkedWorktree> {
-    let gitfile = recorded_gitfile(&admin)?;
-    let recorded = gitfile.parent()?;
+fn linked(name: &str, admin: PathBuf) -> Result<Option<LinkedWorktree>, TrunkError> {
+    let Some(gitfile) = recorded_gitfile(&admin)? else {
+        return Ok(None);
+    };
+    let Some(recorded) = gitfile.parent() else {
+        return Ok(None);
+    };
 
     let resolved = recorded.canonicalize();
     let missing = resolved.is_err();
     let root = resolved.unwrap_or_else(|_| resolve_what_exists(recorded));
 
-    Some(LinkedWorktree {
+    Ok(Some(LinkedWorktree {
         name: name.to_owned(),
         admin,
         gitfile,
         root,
         missing,
-    })
+    }))
 }
 
 /// `path` with its longest existing prefix resolved, as git names a worktree whose
@@ -172,8 +191,10 @@ fn resolve_what_exists(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
-fn recorded_gitfile(admin: &Path) -> Option<PathBuf> {
-    Some(admin.join(read_lossy(&admin.join("gitdir"))?.trim()))
+fn recorded_gitfile(admin: &Path) -> Result<Option<PathBuf>, TrunkError> {
+    let recorded = read_trimmed(&admin.join("gitdir"))?;
+
+    Ok(recorded.map(|path| admin.join(&*String::from_utf8_lossy(&path))))
 }
 
 /// Whether the recorded `.git` file names this admin entry, as git checks before it

@@ -4,6 +4,7 @@ mod refuses_and_changes_nothing;
 mod when_it_holds_work;
 
 use trunk_git::error::Code;
+use trunk_git::test_repo::HeldMode;
 use trunk_git::worktree::{BranchHold, Refusal, RemovalRisk, WorktreeRemoval};
 
 use crate::common::context::TestContext;
@@ -264,4 +265,38 @@ fn deletes_nothing_unasked_when_a_worktree_took_the_branch_after_the_question() 
 
     assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
     ctx.assert_branch_exists("wt-branch");
+}
+
+mod deletes_nothing_when_it_cannot_tell_what_a_worktree_uses {
+    use super::*;
+
+    #[track_caller]
+    fn assert_kept_while_unreadable(ctx: &TestContext, file: &str) {
+        let file = admin_dir(ctx, "wt").join(file);
+        let unreadable = HeldMode::new(&file, 0o000, 0o644);
+
+        let hold = ctx.branch_hold("wt-branch");
+        let deleted = ctx.delete_branch("wt-branch");
+        drop(unreadable);
+
+        assert_eq!(hold.unwrap_err().code, Code::IoError);
+        assert_eq!(deleted.unwrap_err().code, Code::IoError);
+        ctx.assert_branch_exists("wt-branch");
+    }
+
+    #[test]
+    fn because_its_head_will_not_read() {
+        let ctx = repo_with_branch("wt-branch");
+        ctx.add_linked_worktree("wt", "wt-branch");
+
+        assert_kept_while_unreadable(&ctx, "HEAD");
+    }
+
+    #[test]
+    fn because_the_record_of_its_folder_will_not_read() {
+        let ctx = repo_with_branch("wt-branch");
+        ctx.add_linked_worktree("wt", "wt-branch");
+
+        assert_kept_while_unreadable(&ctx, "gitdir");
+    }
 }

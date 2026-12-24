@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use git2::{Direction, Repository};
+use git2::{BranchType, Direction, Repository};
 
 use super::{fetch_error, unsupported};
 use crate::error::{Code, TrunkError};
@@ -20,14 +20,14 @@ pub(super) fn reject_checked_out_destinations(
     let mut branches = BTreeSet::new();
     let common = Repository::open(repo.commondir()).map_err(fetch_error)?;
     if !common.is_bare() {
-        collect_held_branches(repo.commondir(), &mut branches);
+        collect_held_branches(repo, repo.commondir(), &mut branches)?;
     }
     for name in &repo.worktrees().map_err(fetch_error)? {
         let name = name
             .map_err(fetch_error)?
             .ok_or_else(|| unsupported("worktree name is not UTF-8"))?;
         let admin = repo.commondir().join("worktrees").join(name);
-        collect_held_branches(&admin, &mut branches);
+        collect_held_branches(repo, &admin, &mut branches)?;
     }
     if remote
         .refspecs()
@@ -42,8 +42,36 @@ pub(super) fn reject_checked_out_destinations(
     Ok(())
 }
 
-fn collect_held_branches(admin: &Path, branches: &mut BTreeSet<String>) {
-    for (_, branch) in branches_used(admin) {
-        branches.insert(String::from_utf8_lossy(&branch).into_owned());
+/// Adds the branches the worktree of `admin` uses, which is every local one when what it
+/// uses will not read, since it may be any of them.
+fn collect_held_branches(
+    repo: &Repository,
+    admin: &Path,
+    held: &mut BTreeSet<String>,
+) -> Result<(), TrunkError> {
+    let Ok(used) = branches_used(admin) else {
+        return collect_local_branches(repo, held);
+    };
+
+    held.extend(used.iter().map(|(_, name)| lossy(name)));
+    Ok(())
+}
+
+fn collect_local_branches(
+    repo: &Repository,
+    held: &mut BTreeSet<String>,
+) -> Result<(), TrunkError> {
+    for branch in repo
+        .branches(Some(BranchType::Local))
+        .map_err(fetch_error)?
+    {
+        let (branch, _) = branch.map_err(fetch_error)?;
+        held.insert(lossy(branch.get().name_bytes()));
     }
+
+    Ok(())
+}
+
+fn lossy(name: &[u8]) -> String {
+    String::from_utf8_lossy(name).into_owned()
 }

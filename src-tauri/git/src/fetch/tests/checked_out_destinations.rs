@@ -1,5 +1,6 @@
 use super::fixtures::{FetchFixture, refusal, request_in};
 use crate::error::Code;
+use crate::test_repo::HeldMode;
 use std::fs;
 
 /// A fetch by force into `branch`, which a worktree holds, with a new commit to bring.
@@ -57,6 +58,16 @@ mod the_branch_of_a_linked_worktree {
         let fixture = FetchFixture::fetched();
         let linked = fixture.linked("held");
         fs::write(linked.path().join("HEAD"), "ref:refs/heads/held\n").unwrap();
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
+    fn is_refused_when_its_head_cannot_be_read() {
+        let fixture = FetchFixture::fetched();
+        let head = fixture.linked("held").path().join("HEAD");
+        let _unreadable = HeldMode::new(&head, 0o000, 0o644);
         fetching_into(&fixture, "held");
 
         assert_refused(&fixture, "held");
@@ -162,11 +173,9 @@ mod another_branch_is_fetched {
 
     #[test]
     fn while_the_head_of_a_linked_worktree_cannot_be_read() {
-        use std::os::unix::fs::PermissionsExt;
-
         let fixture = FetchFixture::fetched();
         let head = fixture.linked("sealed").path().join("HEAD");
-        fs::set_permissions(&head, fs::Permissions::from_mode(0o000)).unwrap();
+        let _unreadable = HeldMode::new(&head, 0o000, 0o644);
         let second = fixture.advance();
 
         fixture.fetch().unwrap();
