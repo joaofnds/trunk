@@ -58,3 +58,21 @@ describe("the credit of a line a review shows again", () => {
 		expect(await app.fileHistory.creditOf("EDITED")).toMatch(/^Test User, /);
 	});
 });
+
+describe("the credit of a line the review covers", () => {
+	afterEach(teardown);
+
+	it("leaves the page with its diff", async () => {
+		const app = await setup({ repo: EDITED });
+		await app.repo.open();
+		await app.staging.open();
+		await app.staging.openFile("a.txt");
+		await app.fileHistory.creditOf("EDITED");
+		const beforeReview = app.fileHistory.drawnCredits();
+
+		await app.review.openPanel();
+
+		expect(beforeReview).toEqual(["Unstaged"]);
+		expect(app.fileHistory.drawnCredits()).toEqual([]);
+	});
+});

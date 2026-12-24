@@ -139,7 +139,7 @@ $effect(() => {
 	user-select: none;
 }
 .row-credit.roomy {
-	visibility: visible;
+	visibility: inherit;
 }
 /* A drag over the code reaches the line under the name. */
 :global([data-code-selection]:active) .row-credit:not(:active) {

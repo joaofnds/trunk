@@ -233,6 +233,13 @@ export class FileHistoryDriver {
 		});
 	}
 
+	/** What each credit drawn on the page reads, a covered diff's included. */
+	drawnCredits(): string[] {
+		return [...document.querySelectorAll<HTMLElement>(CREDIT)]
+			.filter((credit) => getComputedStyle(credit).visibility === "visible")
+			.map((credit) => textOf(credit) ?? "");
+	}
+
 	/** Selects the line that reads `text` in the diff on screen from its
 	 *  gutter, then presses the history its selection offers. */
 	async historyOfLine(text: string): Promise<void> {
