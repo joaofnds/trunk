@@ -86,10 +86,6 @@ perf:
 perf-report over="":
     bun run scripts/perf-report.ts {{ if over == "" { "" } else { "--over " + over } }}
 
-# The machines review over mock Macs, no app around it: http://localhost:1430/src/prototype/machines/
-prototype:
-    bunx vite --port 1430 --strictPort
-
 # Production build
 build: target-sweep
     bun run tauri build
