@@ -139,16 +139,22 @@ Scope: root `package.json`, `bun.lock`, and code fallout under `src/`.
 4. Sync `AGENTS.md`'s Stack section with any version it names that changed —
    frontend *and* backend (it names git2, notify, tokio, Vite, TypeScript…).
    Stage each edit with the commit of the ecosystem that changed it.
-5. Commit per ecosystem, sequentially, staging only that ecosystem's paths:
+5. Refresh the Nix flake. Its nixpkgs supplies Rust and bun, and its npm hash
+   goes stale with `bun.lock` or a new bun. Run `nix flake update`, then
+   `nix build .#source --no-link --max-jobs 4 --cores 4`. On a hash mismatch,
+   copy the hash it prints into `outputHash` in `flake.nix` and build again.
+   Without `nix` on the PATH, flag the flake as stale.
+6. Commit per ecosystem, sequentially, staging only that ecosystem's paths:
    - `chore(deps): update github actions` — `.github/workflows/`
    - `chore(deps): update rust crates` — `src-tauri/`. `tauri.conf.json`
      must not appear in the diff; if it does, an agent violated its
      constraint — revert that file before committing.
    - `chore(deps): update frontend dependencies` — `package.json`,
      `bun.lock`, `src/`
+   - `chore(deps): update nix flake` — `flake.nix`, `flake.lock`
    Skip ecosystems with no changes. Commit directly to `main` — never create
    a branch.
-6. Leftover unstaged files after the last commit = a scoping bug; stop and
+7. Leftover unstaged files after the last commit = a scoping bug; stop and
    reconcile before reporting.
 
 ## Phase 4 — Report
