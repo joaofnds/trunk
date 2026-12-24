@@ -59,27 +59,33 @@ function declaredClasses(file: string): Set<string> {
 export function classOffences(file: string): string[] {
 	const declared = declaredClasses(file);
 	const { attributes, bindings } = drawnAttributes(file);
-	const vouched = (word: string) =>
-		declared.has(word) || NAMED_MARKER.test(word) || utility(word);
-	const offences = new Set<string>();
-	for (const attribute of attributes) {
-		if (attribute.type === "ClassDirective" && !vouched(attribute.name)) {
-			offences.add(`class:${attribute.name}`);
+	const offences = attributes.flatMap((attribute) => {
+		if (attribute.type === "ClassDirective") {
+			const { name } = attribute;
+			return vouchedFor(name, declared) ? [] : [`class:${name}`];
 		}
-		if (attribute.type !== "Attribute" || attribute.name !== "class") continue;
-		for (const word of words(attribute.value, bindings)) {
-			const shown = word.replaceAll(OPAQUE, UNREAD);
-			if (/\[|\(--/.test(word)) {
-				offences.add(`${shown} (an arbitrary value; declare a token)`);
-			} else if (word.includes(OPAQUE)) {
-				const prefix = word.slice(0, word.indexOf(OPAQUE));
-				if (prefix && ![...declared].some((name) => name.startsWith(prefix))) {
-					offences.add(`${shown} (no declared class starts with "${prefix}")`);
-				}
-			} else if (!vouched(word)) {
-				offences.add(word);
-			}
-		}
+		if (attribute.type !== "Attribute" || attribute.name !== "class") return [];
+
+		return words(attribute.value, bindings).flatMap((word) =>
+			wordOffences(word, declared),
+		);
+	});
+
+	return [...new Set(offences)];
+}
+
+const vouchedFor = (word: string, declared: Set<string>) =>
+	declared.has(word) || NAMED_MARKER.test(word) || utility(word);
+
+function wordOffences(word: string, declared: Set<string>): string[] {
+	const shown = word.replaceAll(OPAQUE, UNREAD);
+	if (/\[|\(--/.test(word)) {
+		return [`${shown} (an arbitrary value; declare a token)`];
 	}
-	return [...offences];
+	if (!word.includes(OPAQUE)) return vouchedFor(word, declared) ? [] : [word];
+
+	const prefix = word.slice(0, word.indexOf(OPAQUE));
+	return [...declared].some((name) => name.startsWith(prefix))
+		? []
+		: [`${shown} (no declared class starts with "${prefix}")`];
 }

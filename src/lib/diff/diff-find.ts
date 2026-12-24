@@ -12,21 +12,38 @@ interface DiffLocation {
 
 export type DiffMatch = DiffLocation & MatchRange;
 
+type Collect = (content: string, location: DiffLocation) => void;
+
 export function findDiffMatches(
 	rows: readonly DiffRow[],
 	query: string,
 ): FoundMatches<DiffMatch> {
 	return findLiteralMatches<DiffLocation>(query, (collect) => {
 		for (let row = 0; row < rows.length; row++) {
-			const entry = rows[row];
-			if (entry.kind === "line" && entry.line.origin !== "NoNewline") {
-				collect(entry.line.content, { row, side: "inline" });
-			} else if (entry.kind === "pair") {
-				const { left, right } = entry.row;
-				if (left) collect(left.line.content, { row, side: "old" });
-				if (right && right.line.origin !== "Context")
-					collect(right.line.content, { row, side: "new" });
-			}
+			const shown = rows[row];
+			if (shown.kind === "line") collectLine(shown, row, collect);
+			else if (shown.kind === "pair") collectPair(shown, row, collect);
 		}
 	});
+}
+
+function collectLine(
+	{ line }: Extract<DiffRow, { kind: "line" }>,
+	row: number,
+	collect: Collect,
+): void {
+	if (line.origin === "NoNewline") return;
+
+	collect(line.content, { row, side: "inline" });
+}
+
+/** Both halves of an unchanged row show the same text, so it is read once. */
+function collectPair(
+	{ row: { left, right } }: Extract<DiffRow, { kind: "pair" }>,
+	row: number,
+	collect: Collect,
+): void {
+	if (left) collect(left.line.content, { row, side: "old" });
+	if (right && right.line.origin !== "Context")
+		collect(right.line.content, { row, side: "new" });
 }

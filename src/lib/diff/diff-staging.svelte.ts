@@ -109,26 +109,27 @@ export class DiffStaging {
 		} catch (error) {
 			const code = isTrunkError(error) ? error.code : null;
 			if (code === "stale_hunk") {
-				const refreshed = isCurrent()
-					? " The diff now shows the file as it is."
-					: "";
 				dropLines();
-				showToast(
-					`${path} changed since its diff was shown, so nothing was done.${refreshed}`,
-					"error",
-				);
-			} else
-				reportWriteFailure(
-					this.view.connections,
-					this.view.repoPath(),
-					WRITES[action],
-					error,
-					`${VERBS[action]} ${unit} failed`,
-				);
+				showToast(refusedAsStale(path, isCurrent()), "error");
+			} else this.#reportFailure(action, unit, error);
 
 			if (code === "stale_hunk" || code === "file_conflicted")
 				await completion?.complete();
 		}
+	}
+
+	#reportFailure(
+		action: StagingAction,
+		unit: StagingTarget["unit"],
+		error: unknown,
+	): void {
+		reportWriteFailure(
+			this.view.connections,
+			this.view.repoPath(),
+			WRITES[action],
+			error,
+			`${VERBS[action]} ${unit} failed`,
+		);
 	}
 
 	/** What the command is told, taken as the action starts, because the diff
@@ -200,6 +201,11 @@ export class DiffStaging {
 	#fileAt(path: string): FileDiff | undefined {
 		return this.view.files().find((file) => file.path === path);
 	}
+}
+
+function refusedAsStale(path: string, onShow: boolean): string {
+	const refused = `${path} changed since its diff was shown, so nothing was done.`;
+	return onShow ? `${refused} The diff now shows the file as it is.` : refused;
 }
 
 function discarded({ path, unit }: StagingTarget, lines: number): string {

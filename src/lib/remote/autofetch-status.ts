@@ -1,5 +1,7 @@
 import type { FetchReport } from "../command-replies.js";
 
+type RemoteReport = FetchReport["remotes"][number];
+
 /** A fetch report, or what stands for one when the fetch never started. */
 export interface AutofetchReport extends FetchReport {
 	readonly job_error?: string;
@@ -7,34 +9,55 @@ export interface AutofetchReport extends FetchReport {
 
 /** Freshness stays available on demand, without a recurring notification. */
 export function autofetchSummary(report?: AutofetchReport): string {
-	if (!report) return "Pull";
-	if (report.remotes.length === 0 && !report.job_error && !report.graph_error)
-		return "Pull";
-	const lines = report.remotes.map((remote) => {
-		const checked =
-			remote.last_success_ms === null
-				? "not checked yet"
-				: `last checked ${new Date(remote.last_success_ms).toLocaleTimeString()}`;
-		let state = "";
-		if (remote.outcome === "unsupported")
-			state = `${remote.error_message ?? "automatic fetch unavailable for this configuration"}; use Fetch`;
-		else if (remote.outcome === "timed_out")
-			state = "automatic fetch timed out";
-		else if (remote.outcome === "cancelled")
-			state = "automatic fetch cancelled";
-		else if (remote.error_code || remote.outcome === "failed")
-			state = remote.error_message ?? "automatic fetch failed";
-		const retry =
-			remote.retry_at_ms === null
-				? ""
-				: `; retry after ${new Date(remote.retry_at_ms).toLocaleTimeString()}`;
-		const metadata = remote.metadata_error_code
-			? `; ${remote.metadata_error_message ?? "fetch metadata could not be restored"}`
-			: "";
-		return `${remote.remote}: ${state ? `${state}; ` : ""}${checked}${retry}${metadata}`;
-	});
+	const lines = report ? linesOf(report) : [];
+	if (lines.length === 0) return "Pull";
+
+	return `Pull\nAutomatic fetch\n${lines.join("\n")}`;
+}
+
+function linesOf(report: AutofetchReport): string[] {
+	const lines = report.remotes.map(remoteLine);
 	if (report.graph_error)
 		lines.push("The graph could not refresh; try refreshing the repository.");
 	if (report.job_error) lines.push(report.job_error);
-	return `Pull\nAutomatic fetch\n${lines.join("\n")}`;
+
+	return lines;
+}
+
+function remoteLine(remote: RemoteReport): string {
+	const parts = [
+		troubleOf(remote),
+		remote.last_success_ms === null
+			? "not checked yet"
+			: `last checked ${timeOf(remote.last_success_ms)}`,
+		remote.retry_at_ms === null
+			? ""
+			: `retry after ${timeOf(remote.retry_at_ms)}`,
+		remote.metadata_error_code
+			? (remote.metadata_error_message ??
+				"fetch metadata could not be restored")
+			: "",
+	];
+
+	return `${remote.remote}: ${parts.filter((part) => part !== "").join("; ")}`;
+}
+
+/** What kept the last fetch from finishing, or nothing where it did. */
+function troubleOf({ outcome, error_code, error_message }: RemoteReport) {
+	switch (outcome) {
+		case "unsupported":
+			return `${error_message ?? "automatic fetch unavailable for this configuration"}; use Fetch`;
+		case "timed_out":
+			return "automatic fetch timed out";
+		case "cancelled":
+			return "automatic fetch cancelled";
+		default:
+			return error_code || outcome === "failed"
+				? (error_message ?? "automatic fetch failed")
+				: "";
+	}
+}
+
+function timeOf(ms: number): string {
+	return new Date(ms).toLocaleTimeString();
 }

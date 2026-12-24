@@ -30,15 +30,7 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 		code.setAttribute("aria-label", "Code");
 
 		function handle(e: KeyboardEvent) {
-			if (e.target !== code) return;
-
-			const chord = keyChord(e);
-			if (chord === "ArrowDown") keys.step(1);
-			else if (chord === "ArrowUp") keys.step(-1);
-			else if (chord === "Enter") keys.open();
-			else if (chord === "ArrowLeft" && keys.toSide) keys.toSide("old");
-			else if (chord === "ArrowRight" && keys.toSide) keys.toSide("new");
-			else return;
+			if (e.target !== code || !take(keyChord(e), keys)) return;
 
 			e.preventDefault();
 			code.toggleAttribute("data-keyed", true);
@@ -62,6 +54,18 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 				code.removeAttribute(name);
 		};
 	};
+}
+
+/** Acts on `chord`, or returns false where the code has no use for it. */
+function take(chord: string, keys: LineKeys): boolean {
+	if (chord === "ArrowDown") keys.step(1);
+	else if (chord === "ArrowUp") keys.step(-1);
+	else if (chord === "Enter") keys.open();
+	else if (chord === "ArrowLeft" && keys.toSide) keys.toSide("old");
+	else if (chord === "ArrowRight" && keys.toSide) keys.toSide("new");
+	else return false;
+
+	return true;
 }
 
 /** Takes the mark of the keys off the code, for a pointer that has moved its

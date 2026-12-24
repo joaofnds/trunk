@@ -31,20 +31,27 @@ export function onCommentKeys(view: CommentEditorView) {
 	return (event: FieldEvent<KeyboardEvent>) => {
 		if (event.isComposing) return;
 
-		if (event.key === "Escape") {
-			event.preventDefault();
-			if (!view.underway) view.escape();
-		} else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-			event.preventDefault();
-			if (!view.submitDisabled && !view.underway) view.submit();
-		} else if (view.underway) {
-			return;
-		} else if (event.key === "Enter") {
-			startNextItem(event);
-		} else if (shortcutModifier(event) && !event.altKey) {
-			takeShortcut(event, view);
-		}
+		if (leaves(event) || submits(event)) event.preventDefault();
+		if (!view.underway) takeKey(event, view);
 	};
+}
+
+const leaves = (event: KeyboardEvent) => event.key === "Escape";
+const submits = (event: KeyboardEvent) =>
+	event.key === "Enter" && (event.metaKey || event.ctrlKey);
+
+function takeKey(
+	event: FieldEvent<KeyboardEvent>,
+	view: CommentEditorView,
+): void {
+	if (leaves(event)) view.escape();
+	else if (submits(event)) submit(view);
+	else if (event.key === "Enter") startNextItem(event);
+	else if (shortcutModifier(event) && !event.altKey) takeShortcut(event, view);
+}
+
+function submit(view: CommentEditorView): void {
+	if (!view.submitDisabled) view.submit();
 }
 
 /** Links the selected text where the reader pastes a URL over it. */

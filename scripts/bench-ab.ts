@@ -146,6 +146,15 @@ function compiledItsOwnCrates(side: Side, buildMessages: string): boolean {
 	return true;
 }
 
+/** `command` as the tools its folder's own mise.toml pins run it. */
+function pinned(...command: string[]): string[] {
+	return ["mise", "exec", "--", ...command];
+}
+
+function cargoBench(...args: string[]): string[] {
+	return pinned("cargo", "bench", ...BENCH_TARGETS, ...args);
+}
+
 function benchPass(side: Side, checkout: string): boolean {
 	const files = passFiles(output, side);
 	const criterionArgs = [
@@ -163,57 +172,26 @@ function benchPass(side: Side, checkout: string): boolean {
 	const passed =
 		run({ command: ["mise", "install"], cwd: checkout }) &&
 		run({
-			command: [
-				"mise",
-				"exec",
-				"--",
-				"cargo",
-				"clean",
-				"--workspace",
-				"--release",
-			],
+			command: pinned("cargo", "clean", "--workspace", "--release"),
 			cwd: workspace,
 		}) &&
 		run({
-			command: [
-				"mise",
-				"exec",
-				"--",
-				"cargo",
-				"bench",
-				...BENCH_TARGETS,
+			command: cargoBench(
 				"--no-run",
 				"--message-format",
 				"json-render-diagnostics",
-			],
+			),
 			cwd: workspace,
 			stdout: files.build,
 		}) &&
 		compiledItsOwnCrates(side, files.build) &&
 		run({
-			command: [
-				"mise",
-				"exec",
-				"--",
-				"cargo",
-				"bench",
-				...BENCH_TARGETS,
-				"--",
-				...criterionArgs,
-			],
+			command: cargoBench("--", ...criterionArgs),
 			cwd: workspace,
 			stdout: files.raw,
 		}) &&
 		run({
-			command: [
-				"mise",
-				"exec",
-				"--",
-				"bun",
-				"run",
-				"scripts/bench-gate.ts",
-				files.raw,
-			],
+			command: pinned("bun", "run", "scripts/bench-gate.ts", files.raw),
 			cwd: checkout,
 			stdout: files.normalized,
 		});

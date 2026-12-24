@@ -6,22 +6,25 @@
  */
 export function sameData(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
-	if (
-		typeof a !== "object" ||
-		typeof b !== "object" ||
-		a === null ||
-		b === null
-	)
-		return false;
-	if (Array.isArray(a)) {
-		if (!Array.isArray(b) || a.length !== b.length) return false;
-		for (let i = 0; i < a.length; i++) if (!sameData(a[i], b[i])) return false;
-		return true;
-	}
-	if (Array.isArray(b)) return false;
-	const left = a as Record<string, unknown>;
-	const right = b as Record<string, unknown>;
-	const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
-	for (const key of keys) if (!sameData(left[key], right[key])) return false;
+	if (Array.isArray(a) && Array.isArray(b)) return sameItems(a, b);
+	if (Array.isArray(a) || Array.isArray(b)) return false;
+
+	return hasFields(a) && hasFields(b) && sameFields(a, b);
+}
+
+function sameItems(a: readonly unknown[], b: readonly unknown[]): boolean {
+	return a.length === b.length && a.every((item, i) => sameData(item, b[i]));
+}
+
+type Fields = Readonly<Record<string, unknown>>;
+
+function hasFields(value: unknown): value is Fields {
+	return typeof value === "object" && value !== null;
+}
+
+function sameFields(a: Fields, b: Fields): boolean {
+	const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+	for (const key of keys) if (!sameData(a[key], b[key])) return false;
+
 	return true;
 }

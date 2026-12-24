@@ -70,18 +70,6 @@ export function aboutSharing(state: SharingState): string[] {
 	];
 }
 
-const RESTART: SharingFix = { label: "Restart", runs: "turn-on" };
-const FINISH: SharingFix = { label: "Finish Setup", runs: "turn-on" };
-const OPEN_LOGIN_ITEMS: SharingFix = {
-	label: "Open Login Items…",
-	runs: "open-login-items",
-};
-const COPY_COMMAND: SharingFix = {
-	label: "Copy Command",
-	runs: "copy-command",
-	command: UNMAP_COMMAND,
-};
-
 const FAILED: Record<Trouble["step"], string> = {
 	read: "Couldn't read how sharing stands.",
 	"turn-on": "Sharing couldn't turn on.",
@@ -93,9 +81,7 @@ const FAILED: Record<Trouble["step"], string> = {
  *  and its causes behind Details. */
 export function failed(trouble: Trouble): Standing {
 	return {
-		tone: "attention",
-		sentence: FAILED[trouble.step],
-		reasons: [],
+		...says("attention", FAILED[trouble.step]),
 		fix: { label: "Try Again", runs: trouble.step },
 		details: trouble.causes,
 	};
@@ -107,54 +93,31 @@ export function standing(
 	state: SharingState,
 	underway: SharingStep | null,
 ): Standing {
-	const plain = { reasons: [], fix: null, details: [] };
-	if (underway === "turn-on")
-		return { ...plain, tone: "busy", sentence: "Turning on…" };
-	if (underway === "turn-off")
-		return { ...plain, tone: "busy", sentence: "Turning off…" };
+	if (underway === "turn-on") return says("busy", "Turning on…");
+	if (underway === "turn-off") return says("busy", "Turning off…");
 
 	switch (state.kind) {
 		case "on":
-			return {
-				...plain,
-				tone: "on",
-				sentence:
-					state.machine === null
-						? "Your other Macs can open this Mac's repositories."
-						: `Your other Macs see this Mac as ${state.machine.name}.`,
-			};
+			return says(
+				"on",
+				state.machine === null
+					? "Your other Macs can open this Mac's repositories."
+					: `Your other Macs see this Mac as ${state.machine.name}.`,
+			);
 		case "off":
-			return { ...plain, tone: "off", sentence: "Sharing is off." };
+			return says("off", "Sharing is off.");
 		case "on-not-answering":
 			return {
-				...plain,
-				tone: "attention",
-				sentence:
-					"Trunk's background service stopped. Restarting it usually fixes this.",
-				fix: RESTART,
+				...STOPPED,
 				details: state.stopped === null ? [] : [asSentence(state.stopped)],
 			};
 		case "partly-on":
-			return {
-				...plain,
-				tone: "attention",
-				sentence:
-					"Setup stopped partway. Finish it, or turn sharing off to clear it.",
-				fix: FINISH,
-			};
+			return HALF_SET_UP;
 		case "turned-off-in-login-items":
-			return {
-				...plain,
-				tone: "attention",
-				sentence: "Trunk isn't allowed to run in the background.",
-				fix: OPEN_LOGIN_ITEMS,
-			};
+			return NOT_ALLOWED;
 		case "blocked-by-mapping":
 			return {
-				...plain,
-				tone: "attention",
-				sentence: "Another Tailscale Serve setup uses the port sharing needs.",
-				fix: COPY_COMMAND,
+				...PORT_MAPPED,
 				details: [
 					state.mapping === null
 						? `Tailscale Serve already maps port ${SHARING_PORT}.`
@@ -162,27 +125,59 @@ export function standing(
 				],
 			};
 		case "blocked-by-squatter":
-			if (state.squatter !== null) return held(state.squatter);
-			return {
-				...plain,
-				tone: "attention",
-				sentence: "Another program is using the port sharing needs.",
-			};
+			return state.squatter === null ? PORT_TAKEN : held(state.squatter);
 		case "unavailable":
 			return {
-				...plain,
-				tone: "attention",
-				sentence: "This Mac can't share.",
+				...says("attention", "This Mac can't share."),
 				reasons: state.reasons.map(asSentence),
 			};
 		case "other-system":
-			return {
-				...plain,
-				tone: "off",
-				sentence: "Sharing is available on macOS.",
-			};
+			return says("off", "Sharing is available on macOS.");
 	}
 }
+
+/** A standing of one sentence, with nothing to do and nothing behind it. */
+function says(tone: Standing["tone"], sentence: string): Standing {
+	return { tone, sentence, reasons: [], fix: null, details: [] };
+}
+
+const STOPPED: Standing = {
+	...says(
+		"attention",
+		"Trunk's background service stopped. Restarting it usually fixes this.",
+	),
+	fix: { label: "Restart", runs: "turn-on" },
+};
+
+const HALF_SET_UP: Standing = {
+	...says(
+		"attention",
+		"Setup stopped partway. Finish it, or turn sharing off to clear it.",
+	),
+	fix: { label: "Finish Setup", runs: "turn-on" },
+};
+
+const NOT_ALLOWED: Standing = {
+	...says("attention", "Trunk isn't allowed to run in the background."),
+	fix: { label: "Open Login Items…", runs: "open-login-items" },
+};
+
+const PORT_MAPPED: Standing = {
+	...says(
+		"attention",
+		"Another Tailscale Serve setup uses the port sharing needs.",
+	),
+	fix: {
+		label: "Copy Command",
+		runs: "copy-command",
+		command: UNMAP_COMMAND,
+	},
+};
+
+const PORT_TAKEN = says(
+	"attention",
+	"Another program is using the port sharing needs.",
+);
 
 /** How the port reads while the program at `path` holds it: its name in the
  *  sentence, and where it runs from behind Details when the path says more. */
@@ -190,10 +185,10 @@ function held(path: string): Standing {
 	const name = path.split("/").at(-1) || path;
 
 	return {
-		tone: "attention",
-		sentence: `Another program is using the port sharing needs: ${name}.`,
-		reasons: [],
-		fix: null,
+		...says(
+			"attention",
+			`Another program is using the port sharing needs: ${name}.`,
+		),
 		details: name === path ? [] : [`It runs from ${path}.`],
 	};
 }

@@ -163,32 +163,41 @@ function finishTree(
 	for (const node of nodes) {
 		if (node.type === "file") continue;
 
-		const positions: number[] = [];
-		let part = node;
-		let start = 0;
-		for (;;) {
-			const single = part.children.length === 1 ? part.children[0] : undefined;
-			const next = single?.type === "directory" ? single : undefined;
-			const hits = matched.get(part);
-			if (hits) for (const pos of hits) positions.push(start + pos);
-			if (!next) {
-				if (hits?.has(part.name.length)) node.name += "/";
-				break;
-			}
-
-			start = node.name.length + 1;
-			node.compressedParents ??= [];
-			node.compressedParents.push(part.path);
-			node.name += `/${next.name}`;
-			node.path = next.path;
-			node.children = next.children;
-			part = next;
-		}
+		const positions = joinOnlyDirectories(node, matched);
 		if (positions.length) node.positions = positions.sort((a, b) => a - b);
 		finishTree(node.children, ranked, matched);
 	}
 
 	if (!ranked) sortNodes(nodes);
+}
+
+/** Draws `node` and each directory that is all the one above it holds as one
+ *  row, and returns where in their joined name they were matched. */
+function joinOnlyDirectories(
+	node: DirectoryNode,
+	matched: Map<DirectoryNode, Set<number>>,
+): number[] {
+	const positions = [...(matched.get(node) ?? [])];
+	for (let next = onlyDirectoryIn(node); next; next = onlyDirectoryIn(next)) {
+		const start = node.name.length + 1;
+		for (const position of matched.get(next) ?? [])
+			positions.push(start + position);
+
+		node.compressedParents ??= [];
+		node.compressedParents.push(node.path);
+		node.name += `/${next.name}`;
+		node.path = next.path;
+		node.children = next.children;
+	}
+
+	const slash = node.name.length;
+	if (positions.includes(slash)) node.name += "/";
+	return positions;
+}
+
+function onlyDirectoryIn(node: DirectoryNode): DirectoryNode | undefined {
+	const [child, other] = node.children;
+	return other === undefined && child?.type === "directory" ? child : undefined;
 }
 
 const fileNameOrder = new Intl.Collator(undefined, { sensitivity: "base" });

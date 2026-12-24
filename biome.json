@@ -35,6 +35,13 @@
 		"enabled": true,
 		"rules": {
 			"preset": "recommended",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": "error",
+				"noExcessiveLinesPerFunction": {
+					"level": "error",
+					"options": { "maxLines": 50 }
+				}
+			},
 			"suspicious": {
 				"noImportCycles": {
 					"level": "error",
@@ -105,6 +112,16 @@
 				"rules": {
 					"style": {
 						"noRestrictedImports": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/*.test.ts", "src/__tests__/**", "tests/**"],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noExcessiveLinesPerFunction": "off"
 					}
 				}
 			}

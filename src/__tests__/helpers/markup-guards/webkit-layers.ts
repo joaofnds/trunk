@@ -126,51 +126,53 @@ function layerMarks(
 	attribute: AST.ElementLike["attributes"][number],
 	at: Drawing,
 ): string[] {
-	const layeredClass = (word: string) =>
-		at.layered.has(word) ||
-		globallyLayered.has(word) ||
-		layers(theme.candidatesToCss([word])[0] ?? "");
-
 	switch (attribute.type) {
 		case "ClassDirective":
-			return layeredClass(attribute.name) ? [`class:${attribute.name}`] : [];
-		case "StyleDirective": {
-			const value = isStatic(attribute.value)
-				? attribute.value.map((chunk) => chunk.data).join("")
-				: OPAQUE;
-			return layering(attribute.name, value) ? [`style:${attribute.name}`] : [];
-		}
-		case "TransitionDirective": {
-			const kind =
-				attribute.intro && attribute.outro
-					? "transition"
-					: attribute.intro
-						? "in"
-						: "out";
-			return [`${kind}:${attribute.name}`];
-		}
+			return layeredClass(attribute.name, at)
+				? [`class:${attribute.name}`]
+				: [];
+		case "StyleDirective":
+			return layering(attribute.name, styleValue(attribute))
+				? [`style:${attribute.name}`]
+				: [];
+		case "TransitionDirective":
+			return [`${transitionKind(attribute)}:${attribute.name}`];
 		case "AnimateDirective":
 			return [`animate:${attribute.name}`];
 		case "Attribute":
-			break;
+			return writtenMarks(attribute, at);
 		default:
 			return [];
 	}
+}
 
-	const written = texts(attribute.value, at.bindings);
+const layeredClass = (word: string, at: Drawing) =>
+	at.layered.has(word) ||
+	globallyLayered.has(word) ||
+	layers(theme.candidatesToCss([word])[0] ?? "");
+
+const styleValue = ({ value }: AST.StyleDirective) =>
+	isStatic(value) ? value.map((chunk) => chunk.data).join("") : OPAQUE;
+
+function transitionKind({ intro, outro }: AST.TransitionDirective): string {
+	if (intro && outro) return "transition";
+	return intro ? "in" : "out";
+}
+
+function writtenMarks({ name, value }: AST.Attribute, at: Drawing): string[] {
+	const written = texts(value, at.bindings);
 	const unread = written.some((text) => text.includes(OPAQUE));
-	if (attribute.name === "class") {
-		if (unread) return [`class=${UNREAD}`];
-		return words(attribute.value, at.bindings).filter(layeredClass);
+	switch (name) {
+		case "class":
+			return unread
+				? [`class=${UNREAD}`]
+				: words(value, at.bindings).filter((word) => layeredClass(word, at));
+		case "style":
+			if (unread) return [`style=${UNREAD}`];
+			return written.some(layers) ? ["style"] : [];
+		default:
+			return written.some((text) => layering(name, text)) ? [`${name}=`] : [];
 	}
-	if (attribute.name === "style") {
-		if (unread) return [`style=${UNREAD}`];
-		return written.some(layers) ? ["style"] : [];
-	}
-	if (!LAYERING.has(attribute.name.toLowerCase())) return [];
-	return unread || written.some((text) => layering(attribute.name, text))
-		? [`${attribute.name}=`]
-		: [];
 }
 
 /** Every mark on the given elements, and in every component among them, read

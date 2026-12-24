@@ -42,44 +42,51 @@ function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
 	return drawn === undefined ? null : `<input type="${drawn}">`;
 }
 
-/** What makes one element a control, as the tag would be written: a `role` or
- *  a `this` that can be a control's, or that the scope cannot enumerate. */
+/** What makes one element a control, as the tag would be written: a tag, a
+ *  `this` or a `role` that can be a control's, or that the scope cannot
+ *  enumerate. */
 function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
-	const marks: string[] = [];
-	if (element.type === "RegularElement" && RAW_TAGS.includes(element.name)) {
-		marks.push(`<${element.name}>`);
+	return [...tagMarks(element, bindings), ...roleMarks(element, bindings)];
+}
+
+function tagMarks(element: AST.ElementLike, bindings: Scope): string[] {
+	if (element.type === "SvelteElement") return thisMarks(element, bindings);
+	if (element.type !== "RegularElement") return [];
+	if (RAW_TAGS.includes(element.name)) return [`<${element.name}>`];
+	if (element.name !== "input") return [];
+
+	const mark = inputMark(element, bindings);
+	return mark ? [mark] : [];
+}
+
+function thisMarks(element: AST.SvelteElement, bindings: Scope): string[] {
+	const tags = literals(element.tag, bindings) ?? [OPAQUE];
+	const drawn = RAW_TAGS.filter((tag) => tags.includes(tag));
+	if (tags.some((tag) => tag.includes(OPAQUE))) drawn.unshift(UNREAD);
+	if (tags.includes("input") && inputMark(element, bindings)) {
+		drawn.push("input");
 	}
 
-	if (element.type === "RegularElement" && element.name === "input") {
-		const mark = inputMark(element, bindings);
-		if (mark) marks.push(mark);
-	}
+	return drawn.map((tag) =>
+		tag === UNREAD
+			? `<svelte:element this=${UNREAD}>`
+			: `<svelte:element this="${tag}">`,
+	);
+}
 
-	if (element.type === "SvelteElement") {
-		const tags = literals(element.tag, bindings) ?? [OPAQUE];
-		if (tags.some((tag) => tag.includes(OPAQUE))) {
-			marks.push(`<svelte:element this=${UNREAD}>`);
-		}
-		for (const tag of RAW_TAGS) {
-			if (tags.includes(tag)) marks.push(`<svelte:element this="${tag}">`);
-		}
-		if (tags.includes("input") && inputMark(element, bindings)) {
-			marks.push('<svelte:element this="input">');
-		}
-	}
-
-	for (const attribute of element.attributes) {
-		if (attribute.type !== "Attribute" || attribute.name !== "role") continue;
-		for (const role of words(attribute.value, bindings)) {
-			if (role.includes(OPAQUE)) {
-				marks.push(`<${element.name} role=${UNREAD}>`);
-			} else if (CONTROL_ROLES.includes(role)) {
-				marks.push(`<${element.name} role="${role}">`);
-			}
-		}
-	}
-
-	return marks;
+function roleMarks(element: AST.ElementLike, bindings: Scope): string[] {
+	return element.attributes
+		.flatMap((attribute) =>
+			attribute.type === "Attribute" && attribute.name === "role"
+				? words(attribute.value, bindings)
+				: [],
+		)
+		.filter((role) => role.includes(OPAQUE) || CONTROL_ROLES.includes(role))
+		.map((role) =>
+			role.includes(OPAQUE)
+				? `<${element.name} role=${UNREAD}>`
+				: `<${element.name} role="${role}">`,
+		);
 }
 
 /** A control written where a primitive should be: one of the raw tags, an

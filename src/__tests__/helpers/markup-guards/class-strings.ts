@@ -1,6 +1,10 @@
 import type { AST } from "svelte/compiler";
 
 type Expression = AST.ExpressionTag["expression"];
+type ExpressionOf<T extends Expression["type"]> = Extract<
+	Expression,
+	{ type: T }
+>;
 type Statement = AST.Script["content"]["body"][number];
 /** The component's own `const` bindings, so a class string a primitive keeps
  *  in its script is read where the markup spreads it. */
@@ -43,15 +47,8 @@ export function literals(node: Expression, bindings: Scope): string[] | null {
 	switch (node.type) {
 		case "Literal":
 			return [typeof node.value === "string" ? node.value : ""];
-		case "TemplateLiteral": {
-			let acc = [""];
-			node.quasis.forEach((quasi, i) => {
-				acc = acc.map((a) => a + (quasi.value.cooked ?? ""));
-				const expression = node.expressions[i];
-				if (expression) acc = product(acc, of(expression));
-			});
-			return acc;
-		}
+		case "TemplateLiteral":
+			return templateTexts(node, of);
 		case "BinaryExpression":
 			return node.operator === "+" && node.left.type !== "PrivateIdentifier"
 				? product(of(node.left), of(node.right))
@@ -67,31 +64,60 @@ export function literals(node: Expression, bindings: Scope): string[] | null {
 				element && element.type !== "SpreadElement" ? of(element) : [OPAQUE],
 			);
 		case "ObjectExpression":
-			return node.properties.map((property) => {
-				if (property.type !== "Property" || property.computed) return OPAQUE;
-				const key = property.key;
-				if (key.type === "Identifier") return key.name;
-				return key.type === "Literal" ? String(key.value) : OPAQUE;
-			});
+			return node.properties.map(keyText);
 		case "Identifier": {
 			if (node.name === "undefined") return [""];
 
 			const bound = bindings.get(node.name);
 			return bound ? literals(bound, bindings) : null;
 		}
-		case "MemberExpression": {
-			if (node.object.type !== "Identifier") return null;
-			const bound = bindings.get(node.object.name);
-			if (bound?.type !== "ObjectExpression") return null;
-			return bound.properties.flatMap((property) =>
-				property.type === "Property" && isExpression(property.value)
-					? of(property.value)
-					: [OPAQUE],
-			);
-		}
+		case "MemberExpression":
+			return node.object.type === "Identifier"
+				? heldTexts(bindings.get(node.object.name), of)
+				: null;
 		default:
 			return null;
 	}
+}
+
+type TextsOf = (node: Expression) => string[];
+
+function templateTexts(
+	{ quasis, expressions }: ExpressionOf<"TemplateLiteral">,
+	of: TextsOf,
+): string[] {
+	return quasis.reduce(
+		(written, quasi, i) => {
+			const longer = written.map((text) => text + (quasi.value.cooked ?? ""));
+			return i < expressions.length
+				? product(longer, of(expressions[i]))
+				: longer;
+		},
+		[""],
+	);
+}
+
+function keyText(
+	property: ExpressionOf<"ObjectExpression">["properties"][number],
+): string {
+	if (property.type !== "Property" || property.computed) return OPAQUE;
+
+	const { key } = property;
+	if (key.type === "Identifier") return key.name;
+	return key.type === "Literal" ? String(key.value) : OPAQUE;
+}
+
+function heldTexts(
+	object: Expression | undefined,
+	of: TextsOf,
+): string[] | null {
+	if (object?.type !== "ObjectExpression") return null;
+
+	return object.properties.flatMap((property) =>
+		property.type === "Property" && isExpression(property.value)
+			? of(property.value)
+			: [OPAQUE],
+	);
 }
 
 function product(prefixes: string[], options: string[]): string[] {

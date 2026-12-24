@@ -42,24 +42,25 @@ export function outputRegions(
 /** The line ending most of the file's lines carry, which typed output is saved
  *  with because a textarea hands back every line ending as a bare newline. */
 export function lineEndingOf(regions: readonly MergeRegion[]): "\r\n" | "\n" {
-	// A separator exists between consecutive entries of each source stream.
-	let breaks = 0;
-	let crlf = 0;
-	for (const side of ["oursLines", "theirsLines"] as const) {
-		let previous: string | undefined;
-		for (const region of regions) {
-			const lines =
-				region.type === "merged" ? region.mergedLines : region[side];
-			for (const line of lines) {
-				if (previous !== undefined) {
-					breaks++;
-					if (previous.endsWith("\r")) crlf++;
-				}
-				previous = line;
-			}
-		}
-	}
-	return crlf * 2 > breaks ? "\r\n" : "\n";
+	const broken = (["oursLines", "theirsLines"] as const).flatMap((side) =>
+		brokenLines(regions, side),
+	);
+	const crlf = broken.filter((line) => line.endsWith("\r")).length;
+
+	return crlf * 2 > broken.length ? "\r\n" : "\n";
+}
+
+/** The lines of one side of the file that a line ending follows, which is every
+ *  one but the last. */
+function brokenLines(
+	regions: readonly MergeRegion[],
+	side: "oursLines" | "theirsLines",
+): string[] {
+	return regions
+		.flatMap((region) =>
+			region.type === "merged" ? region.mergedLines : region[side],
+		)
+		.slice(0, -1);
 }
 
 /** The merged output text from regions and selection state. */

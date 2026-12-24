@@ -78,17 +78,24 @@ export function createRouter({
 		if (request.url === "/events" && request.method === "GET")
 			return json(200, events.splice(0, events.length));
 
-		if (request.url === "/invoke" && request.method === "POST") {
-			const call = parseInvoke(request.body);
-			if (call === null) return json(400, { error: "expected { cmd, args }" });
-			try {
-				const value = await invoke(call.cmd, call.args);
-				return json(200, { ok: true, value: value ?? null });
-			} catch (error) {
-				return json(200, { ok: false, error: String(error) });
-			}
-		}
+		if (request.url === "/invoke" && request.method === "POST")
+			return answer(request.body, invoke);
 
 		return json(404, { error: "no such route" });
 	};
+}
+
+async function answer(
+	body: string | undefined,
+	invoke: RouterOptions["invoke"],
+): Promise<Reply> {
+	const call = parseInvoke(body);
+	if (call === null) return json(400, { error: "expected { cmd, args }" });
+
+	try {
+		const value = await invoke(call.cmd, call.args);
+		return json(200, { ok: true, value: value ?? null });
+	} catch (error) {
+		return json(200, { ok: false, error: String(error) });
+	}
 }

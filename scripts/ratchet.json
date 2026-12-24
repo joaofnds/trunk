@@ -218,7 +218,7 @@
 		"src/lib/graph/lane-ref.test.ts": 2,
 		"src/lib/graph/overlay-paths.test.ts": 7,
 		"src/lib/graph/overlay-visible.test.ts": 3,
-		"src/lib/graph/ref-pill-data.test.ts": 7,
+		"src/lib/graph/ref-pill-data.test.ts": 6,
 		"src/lib/graph/saved-column-widths.test.ts": 1,
 		"src/lib/history/author-colors.test.ts": 1,
 		"src/lib/history/blame-column.svelte.test.ts": 3,

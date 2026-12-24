@@ -16,6 +16,13 @@ interface Change {
 	readonly after: string;
 }
 
+/** A place in the output and the same one in the field, which holds one
+ *  character where the output holds a carriage return and a newline. */
+interface Place {
+	readonly output: number;
+	readonly field: number;
+}
+
 /** The output after an edit. Only the edited range changes, so the lines
  *  around it keep the endings they had, in a file that mixes them too. */
 export function editedOutput({
@@ -26,34 +33,52 @@ export function editedOutput({
 }: OutputEdit): string {
 	if (ending === "\n" && !previous.includes("\r")) return value;
 
-	let from = 0;
-	let start = 0;
-	const prefixLimit = range ? Math.min(range.start, range.end) : value.length;
-	while (from < previous.length && start < prefixLimit) {
-		const cr = previous[from] === "\r";
-		if ((cr ? "\n" : previous[from]) !== value[start]) break;
-
-		from += cr && previous[from + 1] === "\n" ? 2 : 1;
-		start++;
-	}
-
-	let to = previous.length;
-	let end = value.length;
-	const suffixLimit = range?.end ?? start;
-	while (to > from && end > suffixLimit) {
-		const last = previous[to - 1];
-		if ((last === "\r" ? "\n" : last) !== value[end - 1]) break;
-
-		const crlf = last === "\n" && to - 1 > from && previous[to - 2] === "\r";
-		to -= crlf ? 2 : 1;
-		end--;
-	}
+	const startLimit = range ? Math.min(range.start, range.end) : value.length;
+	const start = sharedStart(previous, value, startLimit);
+	const end = sharedEnd(previous, value, {
+		output: start.output,
+		field: range?.end ?? start.field,
+	});
 
 	return (
-		previous.slice(0, from) +
-		value.slice(start, end).replaceAll("\n", ending) +
-		previous.slice(to)
+		previous.slice(0, start.output) +
+		value.slice(start.field, end.field).replaceAll("\n", ending) +
+		previous.slice(end.output)
 	);
+}
+
+/** Where the text both begin with ends, no further than `limit` in the field. */
+function sharedStart(previous: string, value: string, limit: number): Place {
+	let output = 0;
+	let field = 0;
+	while (output < previous.length && field < limit) {
+		const cr = previous[output] === "\r";
+		if ((cr ? "\n" : previous[output]) !== value[field]) break;
+
+		output += cr && previous[output + 1] === "\n" ? 2 : 1;
+		field++;
+	}
+
+	return { output, field };
+}
+
+/** Where the text both end with begins, no earlier than `limit`. */
+function sharedEnd(previous: string, value: string, limit: Place): Place {
+	let output = previous.length;
+	let field = value.length;
+	while (output > limit.output && field > limit.field) {
+		const last = previous[output - 1];
+		if ((last === "\r" ? "\n" : last) !== value[field - 1]) break;
+
+		const crlf =
+			last === "\n" &&
+			output - 1 > limit.output &&
+			previous[output - 2] === "\r";
+		output -= crlf ? 2 : 1;
+		field--;
+	}
+
+	return { output, field };
 }
 
 /** Reads each edit of one output, undo and redo among them. The field undoes

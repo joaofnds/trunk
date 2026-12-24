@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import type { GraphCommit, RefLabel } from "../command-replies.js";
 import type { OverlayNode } from "../types.js";
 import {
@@ -42,44 +43,8 @@ function makeNode(
 	};
 }
 
-/** Minimal GraphCommit factory */
-function makeCommit(
-	overrides: Partial<GraphCommit> & { refs?: RefLabel[] },
-): GraphCommit {
-	return {
-		oid: overrides.oid ?? "abc123",
-		short_oid: overrides.short_oid ?? "abc",
-		summary: overrides.summary ?? "test commit",
-		body: overrides.body ?? null,
-		author_name: overrides.author_name ?? "Test",
-		author_email: overrides.author_email ?? "test@test.com",
-		author_timestamp: overrides.author_timestamp ?? 0,
-		parent_oids: overrides.parent_oids ?? [],
-		column: overrides.column ?? 0,
-		color_index: overrides.color_index ?? 0,
-		edges: overrides.edges ?? [],
-		refs: overrides.refs ?? [],
-		is_head: overrides.is_head ?? false,
-		is_merge: overrides.is_merge ?? false,
-		is_branch_tip: overrides.is_branch_tip ?? false,
-		is_stash: overrides.is_stash ?? false,
-		in_head_chain: overrides.in_head_chain ?? false,
-		lane_ref: overrides.lane_ref ?? null,
-	};
-}
-
-/** Minimal RefLabel factory */
-function makeRef(
-	overrides: Partial<RefLabel> & { short_name: string },
-): RefLabel {
-	return {
-		name: overrides.name ?? overrides.short_name,
-		short_name: overrides.short_name,
-		ref_type: overrides.ref_type ?? "LocalBranch",
-		is_head: overrides.is_head ?? false,
-		color_index: overrides.color_index ?? 0,
-	};
-}
+const aCommit = (overrides: Partial<GraphCommit> = {}) =>
+	makeCommit({ oid: "abc123", ...overrides });
 
 describe("sortRefs", () => {
 	it.each(REF_ORDER_CASES)("orders the refs when $when", ({ refs, order }) => {
@@ -112,7 +77,7 @@ describe("sortRefs", () => {
 describe("buildRefPills", () => {
 	it("returns empty array for nodes with no refs", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs: [] })];
+		const commits = [aCommit({ refs: [] })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result).toEqual([]);
 	});
@@ -120,7 +85,7 @@ describe("buildRefPills", () => {
 	it("skips WIP nodes", () => {
 		const nodes = [makeNode({ x: 0, y: 0, isWip: true })];
 		const commits = [
-			makeCommit({ refs: [makeRef({ short_name: "main", is_head: true })] }),
+			aCommit({ refs: [makeRef({ short_name: "main", is_head: true })] }),
 		];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result).toEqual([]);
@@ -129,7 +94,7 @@ describe("buildRefPills", () => {
 	it("skips stash nodes", () => {
 		const nodes = [makeNode({ x: 0, y: 0, isStash: true })];
 		const commits = [
-			makeCommit({
+			aCommit({
 				refs: [makeRef({ short_name: "stash@{0}", ref_type: "Stash" })],
 			}),
 		];
@@ -140,7 +105,7 @@ describe("buildRefPills", () => {
 	it("single ref produces pill with correct x, y, width, height", () => {
 		const ref = makeRef({ short_name: "main", is_head: true });
 		const nodes = [makeNode({ x: 1, y: 0, colorIndex: 2 })];
-		const commits = [makeCommit({ refs: [ref], color_index: 2 })];
+		const commits = [aCommit({ refs: [ref], color_index: 2 })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result).toHaveLength(1);
 
@@ -155,7 +120,7 @@ describe("buildRefPills", () => {
 	it("HEAD branch pill has isHead=true", () => {
 		const ref = makeRef({ short_name: "main", is_head: true });
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs: [ref] })];
+		const commits = [aCommit({ refs: [ref] })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result[0].isHead).toBe(true);
 	});
@@ -167,7 +132,7 @@ describe("buildRefPills", () => {
 			makeRef({ short_name: "v1.0", ref_type: "Tag" }),
 		];
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs })];
+		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result[0].overflowCount).toBe(2);
 	});
@@ -178,7 +143,7 @@ describe("buildRefPills", () => {
 			makeRef({ short_name: "main", is_head: true }),
 		];
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs })];
+		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		// After sort: main (HEAD) first, origin/main second
 		expect(result[0].allRefs[0].short_name).toBe("main");
@@ -191,7 +156,7 @@ describe("buildRefPills", () => {
 			makeRef({ short_name: "origin/feature", ref_type: "RemoteBranch" }),
 		];
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs })];
+		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result[0].isRemoteOnly).toBe(true);
 	});
@@ -202,7 +167,7 @@ describe("buildRefPills", () => {
 			makeRef({ short_name: "origin/main", ref_type: "RemoteBranch" }),
 		];
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs })];
+		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		// Primary pill is "main" (LocalBranch, sorted first) — not remote-only
 		expect(result[0].isRemoteOnly).toBe(false);
@@ -211,7 +176,7 @@ describe("buildRefPills", () => {
 	it("marks no other branch's pill as the HEAD", () => {
 		const refs = [makeRef({ short_name: "feature" })];
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs })];
+		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result[0].isHead).toBe(false);
 	});
@@ -220,10 +185,10 @@ describe("buildRefPills", () => {
 		const ref = makeRef({ short_name: "main", is_head: true });
 		const nodes = [makeNode({ x: 2, y: 3, colorIndex: 5 })];
 		const commits = [
-			makeCommit({}),
-			makeCommit({}),
-			makeCommit({}), // filler
-			makeCommit({ refs: [ref], color_index: 5 }),
+			aCommit(),
+			aCommit(),
+			aCommit(), // filler
+			aCommit({ refs: [ref], color_index: 5 }),
 		];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		expect(result[0].dotCx).toBe(cx(2));
@@ -235,7 +200,7 @@ describe("buildRefPills", () => {
 		// refColumnWidth = 68 leaves 26px of label, "longbranchname" = 14 chars * 7 = 98px
 		const ref = makeRef({ short_name: "longbranchname", is_head: true });
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs: [ref] })];
+		const commits = [aCommit({ refs: [ref] })];
 		const result = buildRefPills(nodes, commits, columnOf(68));
 		expect(result[0].truncatedLabel).toBe("l…e");
 	});
@@ -243,7 +208,7 @@ describe("buildRefPills", () => {
 	it("pill width = textWidth + PILL_PADDING_X*2 + ICON_WIDTH + ICON_GAP for branches", () => {
 		const ref = makeRef({ short_name: "dev", is_head: true });
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs: [ref] })];
+		const commits = [aCommit({ refs: [ref] })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		// "dev" = 3*7 = 21px text + ICON_WIDTH + ICON_GAP for all ref types
 		expect(result[0].width).toBe(
@@ -254,7 +219,7 @@ describe("buildRefPills", () => {
 	it("pill width includes ICON_WIDTH + ICON_GAP for Tag refs", () => {
 		const ref = makeRef({ short_name: "v1.0", ref_type: "Tag" });
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs: [ref] })];
+		const commits = [aCommit({ refs: [ref] })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		// "v1.0" = 4*7 = 28px text + ICON_WIDTH + ICON_GAP + PILL_PADDING_X*2
 		expect(result[0].width).toBe(
@@ -265,7 +230,7 @@ describe("buildRefPills", () => {
 	it("pill width includes ICON_WIDTH + ICON_GAP for Stash refs", () => {
 		const ref = makeRef({ short_name: "stash@{0}", ref_type: "Stash" });
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [makeCommit({ refs: [ref] })];
+		const commits = [aCommit({ refs: [ref] })];
 		// Note: stash nodes are skipped (isStash=true), but a non-stash node
 		// might have a stash-type ref in edge cases
 		const result = buildRefPills(nodes, commits, columnOf(200));
@@ -278,12 +243,7 @@ describe("buildRefPills", () => {
 	it("indexes commits by the node's row, not by position in the array", () => {
 		const ref = makeRef({ short_name: "main" });
 		const nodes = [makeNode({ x: 0, y: 3 })];
-		const commits = [
-			makeCommit({}),
-			makeCommit({}),
-			makeCommit({}),
-			makeCommit({ refs: [ref] }),
-		];
+		const commits = [aCommit(), aCommit(), aCommit(), aCommit({ refs: [ref] })];
 
 		const result = buildRefPills(nodes, commits, columnOf(200));
 
@@ -299,7 +259,7 @@ describe("buildRefPills at a column with no room for a label", () => {
 		2 * COLUMN_PADDING_X + 2 * PILL_PADDING_X + ICON_WIDTH + dotInset;
 
 	it("draws the pill as its icon alone, capsule whole", () => {
-		const commits = [makeCommit({ refs: [makeRef({ short_name: "main" })] })];
+		const commits = [aCommit({ refs: [makeRef({ short_name: "main" })] })];
 
 		const [pill] = buildRefPills(
 			[makeNode({ x: 0, y: 0 })],

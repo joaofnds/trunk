@@ -41,23 +41,27 @@ function numberIn(value: AST.Attribute["value"]): number | null {
  *  stroke, so one set of sizes keeps rows that should match matching. */
 export function offScaleGlyphs(source: string): string[] {
 	const ast = parse(source, { modern: true });
-	const found: string[] = [];
-	for (const element of descendants(ast.fragment, "Component")) {
-		if (!isElement(element) || NOT_GLYPHS.has(element.name)) continue;
-		for (const attribute of element.attributes) {
-			if (attribute.type !== "Attribute") continue;
+
+	return descendants(ast.fragment, "Component")
+		.filter(isElement)
+		.filter((element) => !NOT_GLYPHS.has(element.name))
+		.flatMap((element) => {
 			const at = `at line ${lineOf(source, element)}`;
-			if (attribute.name === "strokeWidth") {
-				found.push(`<${element.name} strokeWidth> ${at}`);
-			}
-			if (attribute.name !== "size") continue;
-			const size = numberIn(attribute.value);
-			if (size !== null && !ICON_SIZES.has(size)) {
-				found.push(`<${element.name} size={${size}}> ${at}`);
-			}
-		}
-	}
-	return found;
+			return element.attributes
+				.flatMap(offScaleMarks)
+				.map((mark) => `<${element.name} ${mark}> ${at}`);
+		});
+}
+
+function offScaleMarks(
+	attribute: AST.ElementLike["attributes"][number],
+): string[] {
+	if (attribute.type !== "Attribute") return [];
+	if (attribute.name === "strokeWidth") return ["strokeWidth"];
+	if (attribute.name !== "size") return [];
+
+	const size = numberIn(attribute.value);
+	return size === null || ICON_SIZES.has(size) ? [] : [`size={${size}}`];
 }
 
 const FOLD_GLYPHS = new Set([

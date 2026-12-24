@@ -20,6 +20,12 @@ interface GraphDiffStatsView {
 	readonly request: (task: CoalescedTask) => void;
 }
 
+/** A run of the loaded commits to read the stats of. */
+interface Batch {
+	readonly offset: number;
+	readonly oids: readonly string[];
+}
+
 /** How many lines each commit on screen, and the working tree, add and delete.
  *  Nothing is read while the Diff column is hidden, its stored visibility is
  *  still unknown, or another tab is in front. */
@@ -115,29 +121,35 @@ export class GraphDiffStats {
 			if (!batch) return;
 
 			for (const oid of batch.oids) this.#attempted.add(oid);
-			const revision = this.view.pages.revision;
-			try {
-				const stats = await safeInvoke("get_commit_stats", {
-					path: this.view.repository(),
-					offset: batch.offset,
-					count: batch.oids.length,
-					revision,
-				});
-				if (!this.#mounted || revision !== this.view.pages.revision) return;
-
-				this.#commits = new Map([...this.#commits, ...Object.entries(stats)]);
-			} catch (error) {
-				if (!this.#mounted) return;
-				if (!isTrunkError(error) || error.code !== "graph_changed") throw error;
-
-				this.view.pages.requestCatchUp();
+			const { revision } = this.view.pages;
+			const stats = await this.#read(batch, revision);
+			if (!stats || !this.#mounted || revision !== this.view.pages.revision)
 				return;
-			}
+
+			this.#commits = new Map([...this.#commits, ...Object.entries(stats)]);
+		}
+	}
+
+	/** The stats of `batch`, or undefined where the graph has moved on from
+	 *  `revision` or closed. */
+	async #read(batch: Batch, revision: number) {
+		try {
+			return await safeInvoke("get_commit_stats", {
+				path: this.view.repository(),
+				offset: batch.offset,
+				count: batch.oids.length,
+				revision,
+			});
+		} catch (error) {
+			if (!this.#mounted) return;
+			if (!isTrunkError(error) || error.code !== "graph_changed") throw error;
+
+			this.view.pages.requestCatchUp();
 		}
 	}
 
 	/** The first run of rows on screen whose stats nobody has asked for. */
-	#nextBatch(): { offset: number; oids: string[] } | undefined {
+	#nextBatch(): Batch | undefined {
 		const { commits } = this.view.pages;
 		const wipRows = this.view.wipLeads() ? 1 : 0;
 		const end = Math.min(commits.length, this.#rendered.end - wipRows);

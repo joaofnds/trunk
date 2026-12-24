@@ -169,40 +169,55 @@ export function indexFileThreads(
 }
 
 function threadsBetweenHunks(
-	anchors: ThreadEnd[],
+	ends: ThreadEnd[],
 	hunks: readonly DiffHunk[],
 ): Map<number, Thread[]> {
 	const gaps = new Map<number, Thread[]>();
-	if (!anchors.length) return gaps;
-
-	const unseen = { Old: new Set<number>(), New: new Set<number>() };
-	for (const { side, end } of anchors) unseen[side].add(end);
-
-	for (const hunk of hunks) {
-		for (const line of hunk.lines) {
-			if (line.old_lineno !== null) unseen.Old.delete(line.old_lineno);
-			if (line.new_lineno !== null) unseen.New.delete(line.new_lineno);
-			if (!unseen.Old.size && !unseen.New.size) return gaps;
-		}
-	}
+	const hidden = endsNoHunkShows(ends, hunks);
 
 	// In end-line order each side can advance independently past hunks that
 	// precede the thread or have no lines on that side. Slot k precedes hunk k.
 	const next = { Old: 0, New: 0 };
-	for (const { thread, side, end } of anchors.sort((a, b) => a.end - b.end)) {
-		if (!unseen[side].has(end)) continue;
-
-		while (next[side] < hunks.length) {
-			const first = firstNumberOn(hunks[next[side]], side);
-			if (first !== null && first > end) break;
-
-			next[side]++;
-		}
-
+	for (const { thread, side, end } of hidden.sort((a, b) => a.end - b.end)) {
+		next[side] = hunkPast(hunks, next[side], { side, line: end });
 		addThread(gaps, next[side], thread);
 	}
 
 	return gaps;
+}
+
+function endsNoHunkShows(
+	ends: ThreadEnd[],
+	hunks: readonly DiffHunk[],
+): ThreadEnd[] {
+	const unseen = { Old: new Set<number>(), New: new Set<number>() };
+	for (const { side, end } of ends) unseen[side].add(end);
+
+	for (const hunk of hunks) {
+		for (const line of hunk.lines) {
+			if (unseen.Old.size === 0 && unseen.New.size === 0) return [];
+
+			if (line.old_lineno !== null) unseen.Old.delete(line.old_lineno);
+			if (line.new_lineno !== null) unseen.New.delete(line.new_lineno);
+		}
+	}
+
+	return ends.filter(({ side, end }) => unseen[side].has(end));
+}
+
+/** The first hunk from `start` on that begins past `line` on its side, or the
+ *  number of hunks where none does. */
+function hunkPast(
+	hunks: readonly DiffHunk[],
+	start: number,
+	{ side, line }: { readonly side: Side; readonly line: number },
+): number {
+	for (let index = start; index < hunks.length; index++) {
+		const first = firstNumberOn(hunks[index], side);
+		if (first !== null && first > line) return index;
+	}
+
+	return hunks.length;
 }
 
 function firstNumberOn(hunk: DiffHunk, side: Side): number | null {
