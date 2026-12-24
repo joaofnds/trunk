@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FileDiff } from "../../lib/command-replies.js";
+import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { added, changedFile, hunkWith, unchanged } from "./changed-file.js";
 import {
@@ -22,9 +23,10 @@ const twoAdded = changedFile([
 	]),
 ]);
 
-type CreditedLayoutProps = CreditedCode["props"] & {
+interface CreditedLayoutProps {
+	readonly authors: ShownAuthors;
 	readonly fileDiffs: readonly FileDiff[];
-};
+}
 
 /** What naming the author of the reader's line does, in whichever layout shows
  *  the code. `show` mounts that layout. */
@@ -41,7 +43,7 @@ export function describeLineCredit(
 		beforeEach(() => {
 			code = CreditedCode.untilTestEnds();
 			code.authors.seed(11, ana);
-			show({ ...code.props, fileDiffs: [twoAdded] });
+			show({ authors: code.shown, fileDiffs: [twoAdded] });
 		});
 
 		it("names who last changed the line clicked", async () => {
@@ -109,7 +111,7 @@ export function describeLineCredit(
 	});
 
 	it("gives the code no stop in the Tab order while the credit is off", () => {
-		show({ ...CreditedCode.turnedOff().props, fileDiffs: [twoAdded] });
+		show({ authors: CreditedCode.turnedOff().shown, fileDiffs: [twoAdded] });
 
 		expect(focusableCode()).toBeNull();
 	});

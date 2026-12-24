@@ -52,16 +52,16 @@ const numbers = $derived.by((): LineNumber[] => {
 	/>
 {/snippet}
 
-{#if given.blame?.file}
+{#if given.authors.blame?.file}
 	<div class="blamed-row">
 		<BlameCell
-			column={given.blame}
+			column={given.authors.blame}
 			cell={layout.blameAt(index)}
 			names="full"
 			atTop={index === layout.topRow}
 			width={layout.view.blameW}
-			onopen={given.onopencredit}
-			onbefore={given.onopenbefore}
+			onopen={given.authors.open}
+			onbefore={given.authors.openBefore}
 		/>
 		{@render code()}
 	</div>

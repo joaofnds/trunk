@@ -31,6 +31,13 @@ import type { DiffRowModel } from "./diff-rows.js";
 import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
+export interface ShownAuthors {
+	readonly credit: LineCredit | null;
+	readonly blame: BlameColumn | null;
+	readonly open: (author: LineAuthor) => void;
+	readonly openBefore?: (author: LineAuthor) => void;
+}
+
 export interface DiffLayoutProps {
 	readonly fileDiffs: readonly FileDiff[];
 	readonly diffKind: PanelDiffKind;
@@ -44,10 +51,7 @@ export interface DiffLayoutProps {
 	readonly composer: DiffComposer | null;
 	readonly startAt: ReadingAnchor | null;
 	readonly folds: ThreadFolds;
-	readonly credit: LineCredit | null;
-	readonly onopencredit: (author: LineAuthor) => void;
-	readonly onopenbefore?: (author: LineAuthor) => void;
-	readonly blame: BlameColumn | null;
+	readonly authors: ShownAuthors;
 }
 
 export interface ShownRows {
@@ -113,12 +117,12 @@ function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
 	};
 }
 
-function showsBlame({ blame }: DiffLayoutProps): boolean {
-	return blame?.file != null;
+function showsBlame({ authors }: DiffLayoutProps): boolean {
+	return authors.blame?.file != null;
 }
 
 function topRowOf({ given, list }: DiffLayout): number {
-	return given.blame?.file ? (list?.firstWholeIndex() ?? 0) : 0;
+	return given.authors.blame?.file ? (list?.firstWholeIndex() ?? 0) : 0;
 }
 
 function inFile(
@@ -135,7 +139,7 @@ export function isCredited(
 	row: number,
 	half: LineSide,
 ): boolean {
-	const { credit } = layout.given;
+	const { credit } = layout.given.authors;
 	const at = credit && layout.lineAt(row, half);
 
 	return at ? credit.isCurrent(at.file, at.line, at.side) : false;
@@ -159,7 +163,7 @@ export class InlineDiff implements DiffLayout {
 			}),
 	);
 	readonly #blamed = $derived.by((): readonly BlameCell[] => {
-		const { blame } = this.given;
+		const { blame } = this.given.authors;
 		return blame?.file
 			? blame.cells(inlineShownLines(this.model.rows, blame.file.path))
 			: [];
@@ -221,7 +225,7 @@ export class SplitDiff implements DiffLayout {
 		return metrics ? this.#geometry.maxRightPx(metrics) : 0;
 	});
 	readonly #blamed = $derived.by(() => {
-		const { blame } = this.given;
+		const { blame } = this.given.authors;
 		if (!blame?.file) return null;
 
 		const lines = splitShownLines(this.model.rows, blame.file.path);

@@ -259,6 +259,8 @@ const authors = new DiffAuthors({
 		!(commitDetail?.is_stash === true && compareBaseOid == null),
 	headCommit: () => headCommit,
 	refreshToken: () => refreshToken,
+	open: openCredit,
+	openBefore: () => onopenbefore && openBefore,
 });
 const jump = new SourceJump({
 	subject: () => shown.subject,
@@ -522,10 +524,7 @@ function changeFile(action: StagingAction) {
 		selectionActions={actions.place}
 		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}
-		credit={authors.credit}
-		onopencredit={openCredit}
-		blame={authors.blame}
-		onopenbefore={onopenbefore && openBefore}
+		{authors}
 		{repoPath}
 		{takesComments}
 		{reviewFilter}

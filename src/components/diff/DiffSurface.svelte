@@ -27,11 +27,13 @@ interface Props {
 let { layout, row }: Props = $props();
 
 const { given, view } = $derived(layout);
-const credit = $derived(given.credit?.enabled ? given.credit : null);
+const credit = $derived(
+	given.authors.credit?.enabled ? given.authors.credit : null,
+);
 const blameInset = $derived(layout.split ? undefined : view.blameW);
 
 const creditEnd = $derived(
-	layout.split && given.credit?.chosenLine?.side === "old"
+	layout.split && given.authors.credit?.chosenLine?.side === "old"
 		? "calc(100cqi - var(--split-half) + var(--space-2))"
 		: "var(--space-2)",
 );
@@ -47,12 +49,12 @@ function lineAt(index: number, half: string) {
 
 function creditRow(index: number, half: string) {
 	const at = lineAt(index, half);
-	if (at) void given.credit?.choose(at.file, at.line, at.side);
+	if (at) void given.authors.credit?.choose(at.file, at.line, at.side);
 }
 
 function pointAtRow(index: number, half: string) {
 	const at = lineAt(index, half);
-	if (at) void given.credit?.point(at.file, at.line, at.side);
+	if (at) void given.authors.credit?.point(at.file, at.line, at.side);
 }
 </script>
 
@@ -88,14 +90,14 @@ function pointAtRow(index: number, half: string) {
 {/snippet}
 
 {#snippet over(rowTops: ArrayLike<number>)}
-	{#if given.credit}
+	{#if given.authors.credit}
 		<RowCredit
-			credit={given.credit}
+			credit={given.authors.credit}
 			row={layout.creditedRow.element}
 			{rowTops}
 			end={creditEnd}
-			onopen={given.onopencredit}
-			onbefore={given.onopenbefore}
+			onopen={given.authors.open}
+			onbefore={given.authors.openBefore}
 		/>
 	{/if}
 {/snippet}
@@ -134,7 +136,7 @@ function pointAtRow(index: number, half: string) {
 				lineAt: (index, half) => layout.lineAt(index, half),
 				topRow: () => layout.list?.topIndex() ?? 0,
 				reveal: (index) => layout.list?.revealIndex(index),
-				onopen: given.onopencredit,
+				onopen: given.authors.open,
 			}),
 		)}
 	bind:this={view.pane.element}

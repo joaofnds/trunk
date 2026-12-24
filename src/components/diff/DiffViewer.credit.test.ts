@@ -32,7 +32,7 @@ describe(DiffViewer, () => {
 				const code = CreditedCode.untilTestEnds();
 				code.authors.seed(1, ana);
 				await showDiffViewer({
-					...code.props,
+					authors: code.shown,
 					fileDiffs: [
 						changedFile(
 							[hunkWith("@@ -0,0 +1 @@", [added("Read me first", 1)])],

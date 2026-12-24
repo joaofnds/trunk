@@ -6,6 +6,7 @@ import type {
 	Thread,
 } from "../../lib/command-replies.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
+import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import {
 	type HeldDiff,
@@ -23,9 +24,6 @@ import type { SelectedLines } from "../../lib/diff/line-selection.svelte.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
-import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
-import type { LineAuthor } from "../../lib/history/line-author.js";
-import type { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import {
 	type DiffComposer,
@@ -93,10 +91,7 @@ interface Props {
 	selectionActions: SelectionActionsPlace | null;
 	linesHistory: LinesHistory;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
-	credit: LineCredit | null;
-	onopencredit: (author: LineAuthor) => void;
-	onopenbefore?: (author: LineAuthor) => void;
-	blame: BlameColumn | null;
+	authors: ShownAuthors;
 	fullFileView?: FullFileView | null;
 	renderedView?: RenderedDiff | null;
 	refreshToken: number;
@@ -140,10 +135,7 @@ let {
 	selectionActions,
 	linesHistory,
 	onblockcontextmenu,
-	credit,
-	onopencredit,
-	onopenbefore,
-	blame,
+	authors,
 	fullFileView = $bindable(null),
 	renderedView = $bindable(null),
 	refreshToken,
@@ -293,10 +285,7 @@ const inlineComposer = $derived(
 				{collapsedFiles}
 				{onfilecollapsetoggle}
 				{selectionActions}
-				{credit}
-				{onopencredit}
-				{onopenbefore}
-				{blame}
+				{authors}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}
@@ -308,10 +297,7 @@ const inlineComposer = $derived(
 			<FullFileView
 				{activeMatch}
 				{folds}
-				{credit}
-				{onopencredit}
-				{onopenbefore}
-				{blame}
+				{authors}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
@@ -346,10 +332,7 @@ const inlineComposer = $derived(
 				{collapsedFiles}
 				{onfilecollapsetoggle}
 				{selectionActions}
-				{credit}
-				{onopencredit}
-				{onopenbefore}
-				{blame}
+				{authors}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}

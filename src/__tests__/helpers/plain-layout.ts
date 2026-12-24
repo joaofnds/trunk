@@ -1,3 +1,11 @@
+import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
+
+export const noAuthors: ShownAuthors = {
+	credit: null,
+	blame: null,
+	open: () => {},
+};
+
 /** What a layout of a diff's source is given while no comment, search, credit
  *  or blame is on show. */
 export const plainLayout = {
@@ -5,7 +13,5 @@ export const plainLayout = {
 	viewComments: [],
 	composer: null,
 	startAt: null,
-	credit: null,
-	onopencredit: () => {},
-	blame: null,
+	authors: noAuthors,
 };

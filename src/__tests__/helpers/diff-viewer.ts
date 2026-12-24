@@ -10,6 +10,7 @@ import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { nothingDrawn } from "./nothing-drawn.js";
+import { noAuthors } from "./plain-layout.js";
 import { repliesShown } from "./replies-shown.js";
 import { commentingDiff } from "./review-props.js";
 
@@ -38,8 +39,7 @@ function diffViewerProps(
 		collapsedFiles: new Set(),
 		onfilecollapsetoggle: () => {},
 		selectionActions: null,
-		credit: null,
-		onopencredit: () => {},
+		authors: noAuthors,
 		sides: sidesOf({ kind: "unstaged", commit: null }),
 		subject: "",
 		repoPath: "/repo",
@@ -55,7 +55,6 @@ function diffViewerProps(
 		onextendcomment: () => {},
 		linesHistory: () => null,
 		onblockcontextmenu: () => {},
-		blame: null,
 		refreshToken: 0,
 		...overrides,
 	};

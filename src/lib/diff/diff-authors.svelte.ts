@@ -4,10 +4,11 @@ import type { FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { DiffSides } from "../files/diff-sides.js";
 import { BlameColumn } from "../history/blame-column.svelte.js";
-import { GitLineAuthors } from "../history/line-author.js";
+import { GitLineAuthors, type LineAuthor } from "../history/line-author.js";
 import { LineCredit } from "../history/line-credit.svelte.js";
 import { RememberedLineAuthors } from "../history/remembered-line-authors.js";
 import { UnstagedChanges } from "../staging/unstaged-changes.svelte.js";
+import type { ShownAuthors } from "./diff-layout.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
 
 const VERSIONS_KEPT = 20;
@@ -25,12 +26,14 @@ interface DiffAuthorsView {
 	showsChanges(): boolean;
 	headCommit(): string | null;
 	refreshToken(): number;
+	open(author: LineAuthor): void;
+	openBefore(): ((author: LineAuthor) => void) | undefined;
 }
 
 /** What it reads of the view goes through deriveds, since a host that hands
  *  its props through one object signals all of them when any moves, and a
  *  derived passes a change on only when its value changed. */
-export class DiffAuthors {
+export class DiffAuthors implements ShownAuthors {
 	readonly #repo = $derived.by(() => this.view.repoPath());
 	readonly #showsChanges = $derived.by(() => this.view.showsChanges());
 	readonly #subject = $derived.by(() => this.view.subject());
@@ -110,6 +113,14 @@ export class DiffAuthors {
 		this.#rereadOnNewAuthors();
 		this.#showBlameColumn();
 		this.#readAhead();
+	}
+
+	get open(): (author: LineAuthor) => void {
+		return this.view.open;
+	}
+
+	get openBefore(): ((author: LineAuthor) => void) | undefined {
+		return this.view.openBefore();
 	}
 
 	get detection(): Detection {

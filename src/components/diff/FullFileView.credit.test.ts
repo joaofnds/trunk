@@ -16,6 +16,7 @@ import {
 } from "../../__tests__/helpers/full-file-props.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
+import { noAuthors } from "../../__tests__/helpers/plain-layout.js";
 import {
 	drawTextAt,
 	forgetTextBoxes,
@@ -66,7 +67,7 @@ describe("FullFileView blame column", () => {
 
 	it("names who last changed a run once, at its first line", () => {
 		render(FullFileView, {
-			props: fullFileProps({ blame }),
+			props: fullFileProps({ authors: { ...noAuthors, blame } }),
 			context: clockContext(),
 		});
 
@@ -78,8 +79,11 @@ describe("FullFileView blame column", () => {
 		const opened: LineAuthor[] = [];
 		render(FullFileView, {
 			props: fullFileProps({
-				blame,
-				onopencredit: (author: LineAuthor) => opened.push(author),
+				authors: {
+					...noAuthors,
+					blame,
+					open: (author) => opened.push(author),
+				},
 			}),
 			context: clockContext(),
 		});
@@ -115,7 +119,7 @@ describe("FullFileView blame column", () => {
 
 		it("names a run the unstaged change wrote by that change alone", () => {
 			render(FullFileView, {
-				props: fullFileProps({ blame: unstaged }),
+				props: fullFileProps({ authors: { ...noAuthors, blame: unstaged } }),
 				context: clockContext(),
 			});
 
@@ -135,7 +139,7 @@ describe("FullFileView blame column", () => {
 			});
 			await filtered.open(modifiedFile);
 			render(FullFileView, {
-				props: fullFileProps({ blame: filtered }),
+				props: fullFileProps({ authors: { ...noAuthors, blame: filtered } }),
 				context: clockContext(),
 			});
 
@@ -144,7 +148,7 @@ describe("FullFileView blame column", () => {
 
 		it("offers nothing to open on a run no commit holds yet", () => {
 			render(FullFileView, {
-				props: fullFileProps({ blame: unstaged }),
+				props: fullFileProps({ authors: { ...noAuthors, blame: unstaged } }),
 				context: clockContext(),
 			});
 
@@ -169,7 +173,7 @@ describe("FullFileView blame column", () => {
 		await skipping.open(modifiedFile);
 
 		render(FullFileView, {
-			props: fullFileProps({ blame: skipping }),
+			props: fullFileProps({ authors: { ...noAuthors, blame: skipping } }),
 			context: clockContext(),
 		});
 
@@ -178,7 +182,7 @@ describe("FullFileView blame column", () => {
 
 	it("draws no column once it closes", async () => {
 		render(FullFileView, {
-			props: fullFileProps({ blame }),
+			props: fullFileProps({ authors: { ...noAuthors, blame } }),
 			context: clockContext(),
 		});
 
@@ -204,7 +208,7 @@ describe(FullFileView, () => {
 			credit: "passed_over_ignored",
 		});
 		render(FullFileView, {
-			props: fullFileProps(code.props),
+			props: fullFileProps({ authors: code.shown }),
 			context: clockContext(),
 		});
 

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
+import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import { LineCredit } from "../../lib/history/line-credit.svelte.js";
@@ -38,13 +39,14 @@ export class CreditedCode {
 	}
 
 	/** What a layout is given to show the credit. */
-	get props() {
+	get shown(): ShownAuthors {
 		return {
 			credit: this.#credit,
-			onopencredit: (author: LineAuthor) => {
+			blame: null,
+			open: (author) => {
 				this.opened.push(author);
 			},
-			onopenbefore: (author: LineAuthor) => {
+			openBefore: (author) => {
 				this.openedBefore.push(author);
 			},
 		};

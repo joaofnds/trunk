@@ -32,7 +32,7 @@ describe(SplitView, () => {
 		beforeEach(() => {
 			code = CreditedCode.untilTestEnds();
 			code.authors.seed(10, ana);
-			showSideBySide(code.props);
+			showSideBySide({ authors: code.shown });
 		});
 
 		it("reads the lines shown of the commit before the change for the old half", async () => {

@@ -84,16 +84,16 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 {#snippet blameBetween(index: number)}
 	{@const cells = layout.blameAt(index)}
 	<div class="blame-between">
-		{#if props.blame}
+		{#if props.authors.blame}
 			{#each cells as cell, column (column)}
 				<BlameCell
-					column={props.blame}
+					column={props.authors.blame}
 					{cell}
 					names={cells.length === 1 ? "dated" : "disc"}
 					atTop={index === layout.topRow}
 					width="calc({layout.view.blameW} / {cells.length})"
-					onopen={props.onopencredit}
-					onbefore={props.onopenbefore}
+					onopen={props.authors.open}
+					onbefore={props.authors.openBefore}
 				/>
 			{/each}
 		{/if}
@@ -112,7 +112,7 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 			class:run-flash={layout.view.flashLit(index)}
 		>
 			{@render half(item, index, "old", actionsOn === "Old")}
-			{#if props.blame?.file}
+			{#if props.authors.blame?.file}
 				{@render blameBetween(index)}
 			{/if}
 			{@render half(item, index, "new", actionsOn === "New")}

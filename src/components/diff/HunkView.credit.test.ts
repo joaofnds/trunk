@@ -48,7 +48,7 @@ describe(HunkView, () => {
 		});
 
 		it("reads every line the diff shows of its commit at once", async () => {
-			showInline({ ...code.props, fileDiffs: [oneAdded] });
+			showInline({ authors: code.shown, fileDiffs: [oneAdded] });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -65,7 +65,7 @@ describe(HunkView, () => {
 
 		it("names a change no commit holds yet, with nothing to open", async () => {
 			code.authors.seed(11, { commit: null, change: "staged" });
-			showInline(code.props);
+			showInline({ authors: code.shown });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -74,7 +74,7 @@ describe(HunkView, () => {
 
 		it("says why where no line of the file can be credited", async () => {
 			code.authors.refuse(COMMIT_SIDES.after, "tooLarge");
-			showInline(code.props);
+			showInline({ authors: code.shown });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -84,7 +84,7 @@ describe(HunkView, () => {
 		it("is left out where the code reaches under it", async () => {
 			// The pane's stand-in puts every box, the credit's included, at the top left.
 			drawTextAt([{ left: 0, right: 900, top: 0, bottom: 16 }]);
-			showInline(code.props);
+			showInline({ authors: code.shown });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -99,7 +99,7 @@ describe(HunkView, () => {
 					? [{ left: 0, right: 900, top: 0, bottom: 16 }]
 					: [],
 			);
-			showInline(code.props);
+			showInline({ authors: code.shown });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -107,7 +107,7 @@ describe(HunkView, () => {
 		});
 
 		it("leaves the row holding the selection's actions to them", async () => {
-			showInline({ ...code.props, ...selecting([3]) });
+			showInline({ authors: code.shown, ...selecting([3]) });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -116,7 +116,7 @@ describe(HunkView, () => {
 
 		describe("from the keyboard", () => {
 			it("starts at the first line in view on Down", async () => {
-				showInline({ ...code.props, fileDiffs: [long] });
+				showInline({ authors: code.shown, fileDiffs: [long] });
 				await scrollRowsTo(topOf(1000));
 
 				await pressInCode("ArrowDown");
@@ -125,7 +125,7 @@ describe(HunkView, () => {
 			});
 
 			it("stays on the first line when Up finds none above", async () => {
-				showInline(code.props);
+				showInline({ authors: code.shown });
 				await clickCode(screen.getByText("context before"));
 
 				await pressInCode("ArrowUp");
@@ -138,7 +138,7 @@ describe(HunkView, () => {
 					numberedHunk(1, 2),
 					numberedHunk(20, 21),
 				]);
-				showInline({ ...code.props, fileDiffs: [twoHunks] });
+				showInline({ authors: code.shown, fileDiffs: [twoHunks] });
 				await clickCode(screen.getByText("line 20"));
 
 				await pressInCode("ArrowUp");
@@ -153,7 +153,7 @@ describe(HunkView, () => {
 						removed("removed one", 11),
 					]),
 				]);
-				showInline({ ...code.props, fileDiffs: [oneRemoved] });
+				showInline({ authors: code.shown, fileDiffs: [oneRemoved] });
 				await clickCode(screen.getByText("context before"));
 
 				await pressInCode("ArrowDown");
@@ -162,7 +162,7 @@ describe(HunkView, () => {
 			});
 
 			it("scrolls the line it moves to back into view", async () => {
-				showInline({ ...code.props, fileDiffs: [long] });
+				showInline({ authors: code.shown, fileDiffs: [long] });
 				await clickCode(screen.getByText("line 1"));
 				await scrollRowsTo(topOf(2001));
 
@@ -174,7 +174,7 @@ describe(HunkView, () => {
 			it.each(["ArrowLeft", "ArrowRight"])(
 				"leaves %s to the browser, which scrolls the code sideways",
 				async (key) => {
-					showInline(code.props);
+					showInline({ authors: code.shown });
 					await clickCode(screen.getByText("context before"));
 
 					const leftToBrowser = await pressInCode(key);
