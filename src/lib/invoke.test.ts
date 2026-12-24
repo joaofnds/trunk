@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakePerfSink } from "../__tests__/helpers/fake-perf-sink.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { type CommandName, safeInvoke } from "./invoke.js";
@@ -94,7 +95,7 @@ describe("safeInvoke instrumentation", () => {
 
 	it("times every command under its own name, with no edit at the call site", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: new FakeScheduler() });
 		host.accepts("commit_stat");
 
 		await safeInvoke("commit_stat", { path: "/repo", oid: "abc" });
@@ -105,7 +106,7 @@ describe("safeInvoke instrumentation", () => {
 
 	it("times a command that failed, so a slow error is not invisible", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: new FakeScheduler() });
 		refuse("commit_stat", "boom");
 
 		await expect(

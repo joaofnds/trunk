@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakePerfSink } from "../__tests__/helpers/fake-perf-sink.js";
 import {
 	disablePerf,
@@ -10,18 +11,10 @@ import {
 	span,
 } from "./perf.js";
 
-/** A clock the test advances, so a duration is a stated number rather than
- *  whatever the machine took. */
-function fakeClock(): { now: () => number; advance: (ms: number) => void } {
-	let t = 1000;
-	return {
-		now: () => t,
-		advance: (ms) => {
-			t += ms;
-		},
-	};
-}
-
+let clock: FakeScheduler;
+beforeEach(() => {
+	clock = new FakeScheduler();
+});
 afterEach(disablePerf);
 
 describe("perf", () => {
@@ -40,7 +33,7 @@ describe("perf", () => {
 
 	it("writes a recorded duration through the sink on flush", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		record("open-diff", 12.5);
 		await flushPerf();
@@ -52,10 +45,9 @@ describe("perf", () => {
 
 	it("times a span against the injected clock", async () => {
 		const sink = new FakePerfSink();
-		const clock = fakeClock();
-		enablePerf({ sink, now: clock.now, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
-		await span("open-diff", () => clock.advance(30));
+		await span("open-diff", () => clock.advanceBy(30));
 		await flushPerf();
 
 		expect(sink.samples()[0]).toEqual({
@@ -67,12 +59,11 @@ describe("perf", () => {
 
 	it("records a span that threw, and rethrows", async () => {
 		const sink = new FakePerfSink();
-		const clock = fakeClock();
-		enablePerf({ sink, now: clock.now, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		await expect(
 			span("open-diff", () => {
-				clock.advance(7);
+				clock.advanceBy(7);
 				throw new Error("boom");
 			}),
 		).rejects.toThrow("boom");
@@ -87,7 +78,7 @@ describe("perf", () => {
 
 	it("attributes a frame gap to the span that was open", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		await span("open-diff", () => recordFrameGap(150));
 		await flushPerf();
@@ -96,9 +87,24 @@ describe("perf", () => {
 		expect(gap).toEqual({ name: "open-diff", ms: 150, kind: "frame-gap" });
 	});
 
+	it("attributes a frame gap to the span still open once an overlapping one ends", async () => {
+		const sink = new FakePerfSink();
+		enablePerf({ sink, scheduler: clock });
+		const { promise: read, resolve: answer } = Promise.withResolvers<void>();
+
+		const refreshed = span("refresh", () => read);
+		void span("open-diff", () => new Promise(() => {}));
+		answer();
+		await refreshed;
+		recordFrameGap(150);
+		await flushPerf();
+
+		expect(sink.samples().at(-1)?.name).toBe("open-diff");
+	});
+
 	it("attributes a frame gap outside any span to idle", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		recordFrameGap(20);
 		await flushPerf();
@@ -112,7 +118,7 @@ describe("perf", () => {
 
 	it("writes each sample once across repeated flushes", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		record("open-diff", 1);
 		await flushPerf();
@@ -123,11 +129,10 @@ describe("perf", () => {
 
 	it("times a synchronous measure against the injected clock", async () => {
 		const sink = new FakePerfSink();
-		const clock = fakeClock();
-		enablePerf({ sink, now: clock.now, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		const value = measure("build-rows", () => {
-			clock.advance(14);
+			clock.advanceBy(14);
 			return "rows";
 		});
 		await flushPerf();
@@ -146,7 +151,7 @@ describe("perf", () => {
 
 	it("attributes a frame gap to an open synchronous measure", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		measure("build-rows", () => recordFrameGap(90));
 		await flushPerf();
@@ -160,7 +165,7 @@ describe("perf", () => {
 
 	it("carries the attributes a span recorded against it", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		await span("diff.openCommitFile", (observation) => {
 			observation.attr("path", "src/huge.ts");
@@ -176,7 +181,7 @@ describe("perf", () => {
 
 	it("keeps the attributes of a span that threw", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		await expect(
 			span("diff.openCommitFile", (observation) => {
@@ -191,7 +196,7 @@ describe("perf", () => {
 
 	it("carries the attributes a synchronous measure recorded", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		measure("diff.buildRows", (observation) => observation.attr("rows", 12));
 		await flushPerf();
@@ -201,7 +206,7 @@ describe("perf", () => {
 
 	it("leaves a sample with no attributes free of an empty bag", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		measure("diff.buildRows", () => "rows");
 		await flushPerf();
@@ -211,7 +216,7 @@ describe("perf", () => {
 
 	it("takes attributes on a directly recorded duration", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		record("diff.render", 4, { rows: 25 });
 		await flushPerf();
@@ -230,18 +235,17 @@ describe("perf", () => {
 
 	it("stamps every sample with the wall clock", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
-		const before = Date.now();
 		record("open-diff", 1);
 		await flushPerf();
 
-		expect(sink.raw()[0].at).toBeGreaterThanOrEqual(before);
+		expect(sink.raw()[0].at).toBe(clock.wallTimeMs());
 	});
 
 	it("stops recording once instrumentation is turned off", async () => {
 		const sink = new FakePerfSink();
-		enablePerf({ sink, frames: false });
+		enablePerf({ sink, scheduler: clock });
 
 		disablePerf();
 		record("open-diff", 1);

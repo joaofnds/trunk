@@ -1,3 +1,4 @@
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	type Attrs,
 	disablePerf,
@@ -17,7 +18,7 @@ export async function measurementsOf(
 			for (const line of lines) samples.push(JSON.parse(line));
 		},
 	};
-	enablePerf({ sink, frames: false });
+	enablePerf({ sink, scheduler: new FakeScheduler() });
 
 	try {
 		await work();

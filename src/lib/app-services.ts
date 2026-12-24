@@ -7,7 +7,7 @@ export function startAppServices(): () => void {
 	const untrackScroll = trackScrollActivity(realScheduler);
 	const untrackTooltips = trackTooltips(realScheduler);
 
-	void startPerfSession();
+	void startPerfSession(realScheduler);
 
 	return () => {
 		untrackScroll();

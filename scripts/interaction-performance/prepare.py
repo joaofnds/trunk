@@ -7,9 +7,10 @@ import subprocess
 
 PROBE = '''
 import { enablePerf } from "./lib/perf.js";
+import { realScheduler as probeScheduler } from "./lib/scheduler.js";
 const interactionSamples: unknown[] = [];
 Object.assign(window, { interactionSamples });
-enablePerf({ frames: false, batchSize: 1, sink: { async write(lines) {
+enablePerf({ scheduler: probeScheduler, batchSize: 1, sink: { async write(lines) {
     interactionSamples.push(...lines.map(line => JSON.parse(line)));
 } } });
 '''

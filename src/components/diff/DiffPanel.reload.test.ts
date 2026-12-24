@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -8,12 +10,7 @@ import {
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import {
-	disablePerf,
-	enablePerf,
-	flushPerf,
-	type PerfSample,
-} from "../../lib/perf.js";
+import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
 import DiffPanel from "./DiffPanel.svelte";
 
 describe("DiffPanel", () => {
@@ -51,21 +48,13 @@ describe("DiffPanel", () => {
 			const header = screen.getByRole("button", { name: file.path });
 			await fireEvent.click(header);
 			expect(header).toHaveAttribute("aria-expanded", "false");
-			const samples: PerfSample[] = [];
-			enablePerf({
-				frames: false,
-				now: () => 0,
-				sink: {
-					async write(lines) {
-						samples.push(...lines.map((line) => JSON.parse(line)));
-					},
-				},
-			});
+			const sink = new FakePerfSink();
+			enablePerf({ sink, scheduler: new FakeScheduler() });
 
 			await view.rerender({ fileDiffs: [{ ...file, new_size: 8 }] });
 			await flushPerf();
 
-			const builds = samples.filter(({ name }) => name === "diff.buildRows");
+			const builds = sink.names().filter((name) => name === "diff.buildRows");
 			expect(screen.getByText("Binary file, 8 bytes")).toBeVisible();
 			expect(builds).toHaveLength(1);
 		},

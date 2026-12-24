@@ -41,6 +41,12 @@ export class FakeScheduler implements Scheduler {
 		this.startedAt += elapsedMs;
 	}
 
+	/** Holds the page's thread, so time passes and no timer that comes due fires
+	 *  before the next advance. */
+	stall(elapsedMs: number): void {
+		this.currentTime += elapsedMs;
+	}
+
 	/** How many timers the application is currently waiting on. */
 	get pending(): number {
 		return this.armed.length;
@@ -122,7 +128,7 @@ export class FakeScheduler implements Scheduler {
 				.filter((timer) => timer.at <= until)
 				.sort((left, right) => left.at - right.at)[0];
 			if (!next) break;
-			this.currentTime = next.at;
+			this.currentTime = Math.max(this.currentTime, next.at);
 			this.armed = this.armed.filter((timer) => timer.handle !== next.handle);
 			next.callback();
 		}

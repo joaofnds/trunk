@@ -9,6 +9,8 @@
  * them into distributions, so a better statistic never needs a new run.
  */
 
+import type { Scheduler } from "./scheduler.js";
+
 export type SampleKind = "span" | "frame-gap";
 
 /** Dimensions of one measurement: the file it was about, how many rows it
@@ -37,47 +39,91 @@ export interface PerfSink {
 
 interface PerfOptions {
 	readonly sink: PerfSink;
-	/** Injected so a test states a duration instead of measuring the machine. */
-	readonly now?: () => number;
+	readonly scheduler: Scheduler;
 	/** Buffered samples that force a write before the interval comes round. */
 	readonly batchSize?: number;
-	/** Sample frame gaps off requestAnimationFrame. Off in tests, which call
-	 *  `recordFrameGap` directly so a gap is a stated number. */
-	readonly frames?: boolean;
 }
 
 const DEFAULT_BATCH = 256;
 
-let sink: PerfSink | null = null;
-let clock: () => number = () => performance.now();
-let batchSize = DEFAULT_BATCH;
-let buffer: PerfSample[] = [];
-let openSpans: string[] = [];
-let frameTimer: number | null = null;
+interface OpenSpan extends Observation {
+	readonly name: string;
+	close(): void;
+}
+
+/** What one stretch with instrumentation on measured and has not written yet. */
+class Recording {
+	private readonly openSpans = new Set<OpenSpan>();
+	private buffer: PerfSample[] = [];
+
+	constructor(private readonly options: PerfOptions) {}
+
+	open(name: string): OpenSpan {
+		const startedMs = this.options.scheduler.currentTimeMs();
+		const attrs: Attrs = {};
+		const opened: OpenSpan = {
+			name,
+			attr: (key, value) => {
+				attrs[key] = value;
+			},
+			close: () => {
+				this.openSpans.delete(opened);
+				const ms = this.options.scheduler.currentTimeMs() - startedMs;
+				this.addSpan(name, ms, attrs);
+			},
+		};
+		this.openSpans.add(opened);
+
+		return opened;
+	}
+
+	addSpan(name: string, ms: number, attrs: Attrs): void {
+		const about = Object.keys(attrs).length > 0 ? { attrs } : {};
+		this.add({ name, ms, kind: "span", at: this.now(), ...about });
+	}
+
+	addFrameGap(ms: number): void {
+		const name = [...this.openSpans].at(-1)?.name ?? "idle";
+		this.add({ name, ms, kind: "frame-gap", at: this.now() });
+	}
+
+	async flush(): Promise<void> {
+		if (this.buffer.length === 0) return;
+
+		const batch = this.buffer;
+		this.buffer = [];
+
+		await this.options.sink.write(batch.map((it) => JSON.stringify(it)));
+	}
+
+	private now(): number {
+		return this.options.scheduler.wallTimeMs();
+	}
+
+	private add(sample: PerfSample): void {
+		this.buffer.push(sample);
+
+		const { batchSize = DEFAULT_BATCH } = this.options;
+		if (this.buffer.length >= batchSize) void this.flush();
+	}
+}
+
+let recording: Recording | null = null;
 
 export function perfEnabled(): boolean {
-	return sink !== null;
+	return recording !== null;
 }
 
 export function enablePerf(options: PerfOptions): void {
-	sink = options.sink;
-	clock = options.now ?? (() => performance.now());
-	batchSize = options.batchSize ?? DEFAULT_BATCH;
-	buffer = [];
-	openSpans = [];
-
-	if (options.frames ?? true) startFrameSampler();
+	recording = new Recording(options);
 }
 
 export function disablePerf(): void {
-	stopFrameSampler();
-	sink = null;
-	buffer = [];
-	openSpans = [];
+	recording = null;
 }
 
-export function record(name: string, ms: number, attrs?: Attrs): void {
-	push({ name, ms, kind: "span", at: Date.now(), ...(attrs && { attrs }) });
+export function record(name: string, ms: number, attrs: Attrs = {}): void {
+	recording?.addSpan(name, ms, attrs);
 }
 
 /** A frame gap belongs to whatever the app was doing when it stalled, so it is
@@ -85,30 +131,24 @@ export function record(name: string, ms: number, attrs?: Attrs): void {
  *  attribute to the most recently opened one, which is a naming approximation,
  *  never a timing one. */
 export function recordFrameGap(ms: number): void {
-	push({
-		name: openSpans[openSpans.length - 1] ?? "idle",
-		ms,
-		kind: "frame-gap",
-		at: Date.now(),
-	});
+	recording?.addFrameGap(ms);
 }
 
+const NO_OBSERVATION: Observation = { attr: () => {} };
+
 /** The synchronous half of `span`, for a computation that has to return its
- *  value directly — a derived value, a render pass. */
+ *  value directly, such as a derived value or a render pass. */
 export function measure<T>(
 	name: string,
 	fn: (observation: Observation) => T,
 ): T {
-	if (sink === null) return fn(NO_OBSERVATION);
+	if (!recording) return fn(NO_OBSERVATION);
 
-	const collected: Attrs = {};
-	const started = clock();
-	openSpans.push(name);
+	const opened = recording.open(name);
 	try {
-		return fn(collector(collected));
+		return fn(opened);
 	} finally {
-		openSpans.pop();
-		record(name, clock() - started, bagOrNothing(collected));
+		opened.close();
 	}
 }
 
@@ -116,66 +156,16 @@ export async function span<T>(
 	name: string,
 	fn: (observation: Observation) => T | Promise<T>,
 ): Promise<T> {
-	if (sink === null) return await fn(NO_OBSERVATION);
+	if (!recording) return await fn(NO_OBSERVATION);
 
-	const collected: Attrs = {};
-	const started = clock();
-	openSpans.push(name);
+	const opened = recording.open(name);
 	try {
-		return await fn(collector(collected));
+		return await fn(opened);
 	} finally {
-		openSpans.pop();
-		record(name, clock() - started, bagOrNothing(collected));
+		opened.close();
 	}
 }
 
 export async function flushPerf(): Promise<void> {
-	const target = sink;
-	if (target === null || buffer.length === 0) return;
-
-	const batch = buffer;
-	buffer = [];
-
-	await target.write(batch.map((sample) => JSON.stringify(sample)));
-}
-
-const NO_OBSERVATION: Observation = { attr: () => {} };
-
-function collector(into: Attrs): Observation {
-	return {
-		attr(key, value) {
-			into[key] = value;
-		},
-	};
-}
-
-function bagOrNothing(collected: Attrs): Attrs | undefined {
-	return Object.keys(collected).length > 0 ? collected : undefined;
-}
-
-function push(sample: PerfSample): void {
-	if (sink === null) return;
-
-	buffer.push(sample);
-	if (buffer.length >= batchSize) void flushPerf();
-}
-
-function startFrameSampler(): void {
-	if (typeof requestAnimationFrame !== "function") return;
-
-	let last = performance.now();
-	const tick = (t: number) => {
-		recordFrameGap(t - last);
-		last = t;
-		if (sink !== null) frameTimer = requestAnimationFrame(tick);
-	};
-
-	frameTimer = requestAnimationFrame(tick);
-}
-
-function stopFrameSampler(): void {
-	if (frameTimer !== null && typeof cancelAnimationFrame === "function") {
-		cancelAnimationFrame(frameTimer);
-	}
-	frameTimer = null;
+	await recording?.flush();
 }

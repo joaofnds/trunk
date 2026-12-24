@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CommitHistory } from "../../__tests__/helpers/commit-history.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
+import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	clickCommit,
@@ -10,12 +11,6 @@ import {
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import {
-	disablePerf,
-	enablePerf,
-	flushPerf,
-	type PerfSample,
-} from "../../lib/perf.js";
 
 const UNREADABLE: TrunkError = { code: "git_error", message: "read failed" };
 
@@ -43,27 +38,17 @@ describe("a commit file's diff", () => {
 	});
 
 	it("is timed by its path, its length and whether it shows the whole file", async () => {
-		const samples: PerfSample[] = [];
-		enablePerf({
-			frames: false,
-			sink: {
-				async write(lines) {
-					samples.push(...lines.map((line) => JSON.parse(line)));
-				},
-			},
-		});
 		const history = await CommitHistory.open(host, { first: ["notes"] });
 
-		await history.openFile("notes", "first");
-		await flushPerf();
-		disablePerf();
-
-		expect(samples).toContainEqual(
-			expect.objectContaining({
-				name: "diff.openCommitFile",
-				attrs: { path: "notes.txt", lines: 1, fullFile: "false" },
-			}),
+		const measurements = await measurementsOf(() =>
+			history.openFile("notes", "first"),
 		);
+
+		expect(measurements.get("diff.openCommitFile")).toEqual({
+			path: "notes.txt",
+			lines: 1,
+			fullFile: "false",
+		});
 	});
 
 	it("shows the mode chosen last when the earlier one is read after it", async () => {
