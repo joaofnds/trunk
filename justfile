@@ -60,6 +60,8 @@ drive-build: target-sweep
     TAURI_CONFIG="$(cat tauri.drive.conf.json)" cargo build --manifest-path {{manifest}} --target-dir "{{target}}/drive-build" --bin trunk --features drive,tauri/custom-protocol
     rm -f "{{target}}/debug/trunk-drive"
     cp "{{target}}/drive-build/debug/trunk" "{{target}}/debug/trunk-drive"
+    # WebKit keeps folders under the binary's signing name, which the linker makes new with each build.
+    codesign --force --sign - --identifier com.joaofnds.trunk.drive "{{target}}/debug/trunk-drive"
 
 # Start two drive instances on copies of a fixture repository, read their commit rows back through
 # the socket, commit through one's form and check the other's files are untouched, check the page
