@@ -1,5 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type ReviewPanel from "../../components/review/ReviewPanel.svelte";
+import type { ReviewId, Thread } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
@@ -16,9 +17,29 @@ export function noReviewCounts() {
 	};
 }
 
-/** A commit surface that shows every thread and counts none. */
-export function uncountedReview() {
-	return { ...noReviewCounts(), reviewFilter: ALL_THREADS };
+/** A commit's pane while the repository holds no review. */
+export function commitOutsideReview() {
+	return {
+		...noReviewCounts(),
+		...freshCommitEditors(),
+		reviewFilter: ALL_THREADS,
+		reviewComments: { threads: [], activeReview: null },
+		activeReviewId: null,
+	};
+}
+
+/** Editors of a commit's notes that hold no unfinished text. */
+export function freshCommitEditors() {
+	const editors = new ReviewEditorStore();
+
+	return {
+		editorSessionForThread: (thread: Thread) =>
+			editors.thread(thread.review_id, "commit-notes", thread.id),
+		editorDraftFor: (
+			reviewId: ReviewId | null,
+			labels: { readonly surface: string; readonly target: string },
+		) => editors.draft(reviewId, labels),
+	};
 }
 
 type ReviewPanelProps = ComponentProps<typeof ReviewPanel>;

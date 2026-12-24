@@ -164,10 +164,15 @@ export interface OutputSeam {
 	readonly line: number;
 }
 
+export interface OutputLayout {
+	readonly sources: readonly OutputSource[] | null;
+	readonly seams: readonly OutputSeam[];
+}
+
 export function outputLayout(
 	regions: readonly MergeRegion[],
 	takenLines: ReadonlySet<string>,
-): { sources: readonly OutputSource[]; seams: readonly OutputSeam[] } {
+): OutputLayout {
 	const sources: OutputSource[] = [];
 	const seams: OutputSeam[] = [];
 	regions.forEach((region, i) => {

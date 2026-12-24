@@ -23,6 +23,7 @@ export function showFileList(
 			onfileclick: (path) => asked.push(`open ${path}`),
 			onfilecontextmenu: (_, path) => asked.push(`menu ${path}`),
 			selectedPath: null,
+			commentTallies: new Map(),
 			...props,
 		},
 	});

@@ -18,6 +18,10 @@ export function diffProps(
 		...commentingDiff,
 		fileDiffs: [testDiff],
 		commitDetail: null,
+		selectedPath: null,
+		diffKind: "commit",
+		repoPath: "/repo",
+		keysActive: true,
 		onclose: () => {},
 		...overrides,
 	};

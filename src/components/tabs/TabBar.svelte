@@ -66,7 +66,7 @@ interface Props {
 	/** Asks for a closed group's menu, which a right-click on its chip opens. */
 	onclosedmenu: (groupId: string, event: MouseEvent) => void;
 	/** The group whose editor is open, which a right-click on its chip opens. */
-	editing?: string | null;
+	editing: string | null;
 }
 
 let {
@@ -87,7 +87,7 @@ let {
 	onclosegroup,
 	onreopen,
 	onclosedmenu,
-	editing = $bindable(null),
+	editing = $bindable(),
 }: Props = $props();
 
 const OPEN_BLANK_MS = 150;

@@ -24,7 +24,7 @@ let {
 	ontreeviewtoggle,
 	repoPath,
 	onfilehistory,
-	commentTallies,
+	commentTallies = new Map(),
 	fill = false,
 	basis,
 }: {
@@ -33,9 +33,9 @@ let {
 	selectedFile: string | null;
 	onfileselect: (path: FileKey) => void;
 	treeViewEnabled: boolean;
-	ontreeviewtoggle?: () => void;
+	ontreeviewtoggle: () => void;
 	repoPath: string;
-	onfilehistory?: (file: FileStatus) => void;
+	onfilehistory: ((file: FileStatus) => void) | undefined;
 	commentTallies?: TallyMap;
 	fill?: boolean;
 	basis?: Snippet;

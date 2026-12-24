@@ -1,32 +1,19 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 
-let {
-	label,
-	children,
-	header = false,
-}: { label: string; children: Snippet; header?: boolean } = $props();
+let { label, children }: { label: string; children: Snippet } = $props();
 </script>
 
 <fieldset
-	class={[
-		"inline-flex min-w-0 shrink-0 items-center gap-1 whitespace-nowrap",
-		header && "header relative isolate ps-2 pe-1",
-	]}
+	class="relative isolate inline-flex min-w-0 shrink-0 items-center gap-1 whitespace-nowrap ps-2 pe-1"
 	aria-label="{label} actions"
 >
-	<span
-		class={[
-			"text-small font-medium",
-			header ? "text-text" : "px-1 text-text-muted",
-		]}
-		>{label}</span
-	>
+	<span class="text-small font-medium text-text">{label}</span>
 	{@render children()}
 </fieldset>
 
 <style>
-.header::before {
+fieldset::before {
 	content: "";
 	position: absolute;
 	inset-block: calc((var(--control-base-h) - var(--control-sm-h)) / 2);

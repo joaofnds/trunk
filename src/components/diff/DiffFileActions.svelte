@@ -33,7 +33,7 @@ const stagingBlocked = $derived(
 );
 </script>
 
-<DiffActionGroup label="File" header>
+<DiffActionGroup label="File">
 	{#if takesComments}
 		<DiffActionButton
 			action="comment"

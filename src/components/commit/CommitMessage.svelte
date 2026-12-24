@@ -14,7 +14,7 @@ interface Props {
 	body: string | null;
 	/** Read by the clamp below, so selecting another commit re-clamps. */
 	oid: string;
-	match?: MessageMatch;
+	match: MessageMatch | undefined;
 	onfind: () => void;
 	onclosefind: () => boolean;
 }

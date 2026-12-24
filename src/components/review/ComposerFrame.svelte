@@ -19,7 +19,7 @@ interface Props {
 	submitLabel: string;
 	submitDisabled: boolean;
 	onsubmit: () => void;
-	onhold?: () => void;
+	onhold: (() => void) | undefined;
 	oncancel: () => void;
 	oninput?: () => void;
 	onescape?: () => void;

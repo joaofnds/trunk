@@ -3,7 +3,7 @@ import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import { copyText } from "../../lib/clipboard.js";
 import type { ReviewId, Thread } from "../../lib/command-replies.js";
-import { Draft, type SendAction } from "../../lib/draft.svelte.js";
+import type { Draft, SendAction } from "../../lib/draft.svelte.js";
 import {
 	addCommitThread,
 	deleteThread,
@@ -26,8 +26,8 @@ interface Props {
 	reviewFilter: ReviewFilter;
 	activeReviewId: ReviewId | null;
 	batchHeld: boolean;
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	editorDraftFor?: (
+	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
+	editorDraftFor: (
 		reviewId: ReviewId | null,
 		labels: { readonly surface: string; readonly target: string },
 	) => Draft;
@@ -46,12 +46,11 @@ let {
 
 const visibleNotes = $derived(filterThreads(notes, reviewFilter));
 
-const localDraft = new Draft();
 const draft = $derived(
-	editorDraftFor?.(activeReviewId, {
+	editorDraftFor(activeReviewId, {
 		surface: "commit-note",
 		target: commitOid,
-	}) ?? localDraft,
+	}),
 );
 
 function openAddNote() {

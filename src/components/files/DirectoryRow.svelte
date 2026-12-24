@@ -22,9 +22,9 @@ interface Props {
 	filtering: boolean;
 	ontoggle: () => void;
 	actionLabel: string;
-	onaction?: () => void;
-	oncontextmenu?: (e: MouseEvent) => void;
-	commentTallies?: TallyMap;
+	onaction: (() => void) | undefined;
+	oncontextmenu: ((e: MouseEvent) => void) | undefined;
+	commentTallies: TallyMap;
 	isLoading: boolean;
 }
 
@@ -45,9 +45,7 @@ let {
 let fileCount = $derived(countFiles(node.children));
 
 // The files of an open directory show their own counts.
-let commentTally = $derived(
-	commentTallies ? tallyInSubtree(node.children, commentTallies) : null,
-);
+let commentTally = $derived(tallyInSubtree(node.children, commentTallies));
 
 // WebKit leaves a clicked button unfocused, and the focus is what sends Enter
 // and Space to this directory instead of to the list's cursor.

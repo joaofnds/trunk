@@ -2,6 +2,7 @@
 import { onMount } from "svelte";
 import RecentReposPicker from "./components/picker/RecentReposPicker.svelte";
 import RepoView from "./components/repo/RepoView.svelte";
+import { repoPanels } from "./components/repo/repo-panels.js";
 import SettingsDialog from "./components/settings/SettingsDialog.svelte";
 import Toast from "./components/Toast.svelte";
 import TabBar from "./components/tabs/TabBar.svelte";
@@ -187,6 +188,7 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 						{#key tab.repoPath}
 							{@const tabState = tabs.states.of(tab.id)}
 							<RepoView
+								panels={repoPanels}
 								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
 								remoteState={tabState.remoteState}

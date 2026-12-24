@@ -27,6 +27,7 @@ function diffViewerProps(
 		contentMode: "hunk",
 		preferences: preferencesWith({}),
 		renderMode: "source",
+		activeMatch: null,
 		fileDiffs: [],
 		commitDetail: null,
 		selectedPath: overrides.fileDiffs?.[0]?.path ?? "README.md",

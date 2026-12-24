@@ -77,7 +77,7 @@ interface GraphView extends Searchable {
 }
 
 interface DiffView extends Searchable {
-	readingPlace(): ReadingAnchor;
+	readingPlace(): ReadingAnchor | null;
 	jumpToThread(thread: Thread, line: number, side: Side): void;
 }
 

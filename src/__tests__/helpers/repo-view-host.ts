@@ -77,7 +77,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		if (options.panels === undefined) await loadPanels();
 		const view = render(RepoView, {
 			props: repoViewProps({
-				panels: options.panels,
+				panels: options.panels ?? repoPanels,
 				repoPath: options.repoPath ?? "/repo",
 				diffPreferences: this.diffPreferences,
 				rightPaneCollapsed: options.rightPaneCollapsed ?? false,

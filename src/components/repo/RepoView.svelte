@@ -31,10 +31,10 @@ import type { CommitDetailContext, DiffContext } from "./pane-context.js";
 import RepoCenter from "./RepoCenter.svelte";
 import RepoDetailPane from "./RepoDetailPane.svelte";
 import RepoSidebar from "./RepoSidebar.svelte";
-import { repoPanels } from "./repo-panels.js";
+import type { repoPanels } from "./repo-panels.js";
 
 interface Props extends RepoWorkspaceView {
-	panels?: typeof repoPanels;
+	panels: typeof repoPanels;
 	remoteState: RemoteState;
 	leftPaneWidth: number;
 	leftPaneCollapsed: boolean;
@@ -58,9 +58,8 @@ interface Props extends RepoWorkspaceView {
 }
 
 const props: Props = $props();
-const { repoPath, tabActive, mergePicks, remoteState, onready } =
+const { panels, repoPath, tabActive, mergePicks, remoteState, onready } =
 	$derived(props);
-const panels = $derived(props.panels ?? repoPanels);
 
 // `props` stays live, so the workspace reads each prop as it is now.
 const workspace = untrack(() => new RepoWorkspace(props, panels.CommitDetail));

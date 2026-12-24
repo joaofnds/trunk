@@ -21,7 +21,7 @@ import ChangedFileList from "../files/ChangedFileList.svelte";
 interface Props {
 	/** Left/old side of the compare; null is the empty tree (root-based range). */
 	base: CommitDetail | null;
-	repoPath?: string;
+	repoPath: string;
 	/** Presses for the history of a file the list shows. */
 	onfilehistory: (file: FileStatus) => void;
 	/** Right/new side of the compare. */
@@ -33,13 +33,13 @@ interface Props {
 	onfileselect: (path: FileKey) => void;
 	onswap: () => void;
 	onclose: () => void;
-	treeViewEnabled?: boolean;
-	ontreeviewtoggle?: () => void;
+	treeViewEnabled: boolean;
+	ontreeviewtoggle: () => void;
 }
 
 let {
 	base,
-	repoPath = "",
+	repoPath,
 	onfilehistory,
 	target,
 	fileDiffs,
@@ -48,7 +48,7 @@ let {
 	onfileselect,
 	onswap,
 	onclose,
-	treeViewEnabled = false,
+	treeViewEnabled,
 	ontreeviewtoggle,
 }: Props = $props();
 

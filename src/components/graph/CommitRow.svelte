@@ -37,12 +37,12 @@ interface Props {
 	inSession: boolean;
 	isPendingBase: boolean;
 	commentTally: ReviewTally | null;
-	wipMessage?: string;
-	wipStats?: WipStats;
-	onfocusdraftsummary?: () => void;
+	wipMessage: string;
+	wipStats: WipStats;
+	onfocusdraftsummary: () => void;
 	draftSummaryFocused: boolean;
 	/** Undefined until it is counted. Zeros are a real empty or binary commit. */
-	diffStat?: DiffStat;
+	diffStat: DiffStat | undefined;
 	messageScrollX: number;
 }
 
@@ -61,7 +61,7 @@ let {
 	inSession,
 	isPendingBase,
 	commentTally,
-	wipMessage = "",
+	wipMessage,
 	wipStats,
 	onfocusdraftsummary,
 	draftSummaryFocused,

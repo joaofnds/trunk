@@ -20,6 +20,7 @@ export class ShownPicker {
 	closes = 0;
 	readonly #view = render(RecentReposPicker, {
 		props: {
+			openingName: undefined,
 			onpick: (...[repository]: Parameters<PickerProps["onpick"]>) => {
 				this.picked.push(repository ?? "choose");
 			},

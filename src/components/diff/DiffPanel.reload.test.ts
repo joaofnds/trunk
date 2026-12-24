@@ -30,6 +30,10 @@ describe("DiffPanel", () => {
 					...commentingDiff,
 					fileDiffs: [file],
 					commitDetail: null,
+					selectedPath: null,
+					diffKind: "commit",
+					repoPath: "/repo",
+					keysActive: true,
 					contentMode: "hunk",
 					load: loadWith({}),
 					diffPreferences: new DiffPreferences({

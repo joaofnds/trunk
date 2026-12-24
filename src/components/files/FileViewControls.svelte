@@ -17,7 +17,7 @@ let {
 	expansion: DirectoryExpansion;
 	onsetexpanded: (expanded: boolean) => void;
 	onbulkkeydown: (event: KeyboardEvent) => void;
-	onviewtoggle?: () => void;
+	onviewtoggle: () => void;
 } = $props();
 
 const shouldExpand = $derived(expansion !== "expanded");
@@ -26,45 +26,41 @@ const bulkLabel = $derived(
 );
 </script>
 
-{#if treeMode || onviewtoggle}
-	<div class="flex shrink-0 gap-1">
+<div class="flex shrink-0 gap-1">
+	{#if treeMode}
+		<Button
+			icon
+			size="sm"
+			variant="ghost"
+			tabindex={0}
+			aria-label={bulkLabel}
+			tooltip={bulkLabel}
+			disabled={expansion === "empty"}
+			onclick={() => onsetexpanded(shouldExpand)}
+			onkeydown={onbulkkeydown}
+		>
+			{#if shouldExpand}
+				<ChevronsUpDown size={14} />
+			{:else}
+				<ChevronsDownUp size={14} />
+			{/if}
+		</Button>
+	{/if}
+	<Button
+		icon
+		size="sm"
+		variant="ghost"
+		tabindex={0}
+		role="switch"
+		aria-checked={treeMode}
+		aria-label={treeMode ? "Switch to list view" : "Switch to tree view"}
+		title={treeMode ? "List view" : "Tree view"}
+		onclick={onviewtoggle}
+	>
 		{#if treeMode}
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				tabindex={0}
-				aria-label={bulkLabel}
-				tooltip={bulkLabel}
-				disabled={expansion === "empty"}
-				onclick={() => onsetexpanded(shouldExpand)}
-				onkeydown={onbulkkeydown}
-			>
-				{#if shouldExpand}
-					<ChevronsUpDown size={14} />
-				{:else}
-					<ChevronsDownUp size={14} />
-				{/if}
-			</Button>
+			<FolderTree size={14} />
+		{:else}
+			<List size={14} />
 		{/if}
-		{#if onviewtoggle}
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				tabindex={0}
-				role="switch"
-				aria-checked={treeMode}
-				aria-label={treeMode ? "Switch to list view" : "Switch to tree view"}
-				title={treeMode ? "List view" : "Tree view"}
-				onclick={onviewtoggle}
-			>
-				{#if treeMode}
-					<FolderTree size={14} />
-				{:else}
-					<List size={14} />
-				{/if}
-			</Button>
-		{/if}
-	</div>
-{/if}
+	</Button>
+</div>

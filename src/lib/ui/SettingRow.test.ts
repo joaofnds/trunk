@@ -15,7 +15,7 @@ const leading = createRawSnippet(() => ({
 
 describe("SettingRow", () => {
 	it("sets its label in the strong text with its detail under it, muted", () => {
-		render(SettingRow, { props: { label: "Share", detail } });
+		render(SettingRow, { props: { label: "Share", detail, control } });
 
 		expect(screen.getByText("Share")).toHaveClass("text-text-strong");
 		expect(screen.getByText("What it does").parentElement).toHaveClass(
@@ -47,14 +47,16 @@ describe("SettingRow", () => {
 
 	it("reads a leading glyph before its label", () => {
 		const { container } = render(SettingRow, {
-			props: { label: "Share", leading },
+			props: { label: "Share", leading, control },
 		});
 
 		expect(container).toHaveTextContent(/Glyph\s*Share/);
 	});
 
 	it("pads only above and below, leaving its inset from the edges to the group", () => {
-		const { container } = render(SettingRow, { props: { label: "Share" } });
+		const { container } = render(SettingRow, {
+			props: { label: "Share", control },
+		});
 
 		expect(container.firstElementChild).toHaveClass("py-3");
 		expect(container.firstElementChild?.className).not.toMatch(/\b(?:mx|px)-/);

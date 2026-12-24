@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
+import { freshCommitEditors } from "../../__tests__/helpers/review-props.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { ReviewId } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
@@ -26,6 +27,7 @@ function renderNotes(
 			commitOid,
 			activeReviewId: null,
 			batchHeld: false,
+			...freshCommitEditors(),
 			...overrides,
 		},
 		context: clockContext(),

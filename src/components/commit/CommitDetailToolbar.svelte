@@ -17,7 +17,7 @@ interface Props {
 	nav: CommitNav | null;
 	/** Where the chevrons and the keys step from. */
 	navigationNav?: CommitNav | null;
-	onnavigate?: (oid: string) => void;
+	onnavigate: ((oid: string) => void) | undefined;
 	/** False while the review panel holds the center, whose J and K move between threads. */
 	pagerKeys: boolean;
 	/** Controls drawn between the SHA and the pager. */

@@ -20,13 +20,13 @@ interface Props {
 	wordWrap: boolean;
 	showInvisibles: boolean;
 	wrapColumns: number;
-	element?: HTMLElement;
+	element: HTMLElement | undefined;
 	/** The side each newline-separated line of the text was taken from, or
-	 *  null for text git merged. Unset, as while the output is typed, no line
-	 *  is marked. */
-	sources?: readonly OutputSource[] | null;
+	 *  null for text git merged. Null in place of the list, as while the output
+	 *  is typed, marks no line. */
+	sources: readonly OutputSource[] | null;
 	/** Where each conflict nothing is taken from sits, by the same lines. */
-	seams?: readonly OutputSeam[];
+	seams: readonly OutputSeam[];
 	/** The choices drawn at one seam, over the output's trailing edge. */
 	chooser: { region: number; content: Snippet<[number]> } | null;
 	oninput: (event: Event, previousStart?: number) => void;
@@ -42,8 +42,8 @@ let {
 	showInvisibles,
 	wrapColumns = $bindable(),
 	element = $bindable(),
-	sources = null,
-	seams = [],
+	sources,
+	seams,
 	chooser,
 	oninput,
 	onscroll,

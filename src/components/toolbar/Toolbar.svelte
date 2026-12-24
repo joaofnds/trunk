@@ -25,17 +25,17 @@ interface Props {
 	shownHeadOid: string | null;
 	reviewActive: boolean;
 	/** Whether the review panel is on show, and not a diff opened from it. */
-	reviewPanelShowing?: boolean;
+	reviewPanelShowing: boolean;
 	/** Hides review threads in the graph and the diff. The review panel keeps
 	 *  them. */
-	reviewThreadsHidden?: boolean;
+	reviewThreadsHidden: boolean;
 	/** The comments in the view on show. */
-	viewCommentCount?: number;
+	viewCommentCount: number;
 	/** The comments in the whole review. */
-	reviewCommentCount?: number;
-	viewCommentTone?: ReviewTone | null;
-	reviewCommentTone?: ReviewTone | null;
-	onreviewthreadshiddenchange?: (hidden: boolean) => void;
+	reviewCommentCount: number;
+	viewCommentTone: ReviewTone | null;
+	reviewCommentTone: ReviewTone | null;
+	onreviewthreadshiddenchange: (hidden: boolean) => void;
 }
 
 let {
@@ -43,12 +43,12 @@ let {
 	remoteState,
 	shownHeadOid,
 	reviewActive,
-	reviewPanelShowing = true,
-	reviewThreadsHidden = false,
-	viewCommentCount = 0,
-	reviewCommentCount = 0,
-	viewCommentTone = null,
-	reviewCommentTone = null,
+	reviewPanelShowing,
+	reviewThreadsHidden,
+	viewCommentCount,
+	reviewCommentCount,
+	viewCommentTone,
+	reviewCommentTone,
 	onreviewthreadshiddenchange,
 }: Props = $props();
 const pushing = $derived(remoteState.running === "push");

@@ -8,7 +8,7 @@ interface Props {
 	/** A glyph before the label. */
 	leading?: Snippet;
 	/** The control or the value at the trailing edge, level with the label. */
-	control?: Snippet;
+	control: Snippet;
 	/** How the setting stands, under the label and the control, across the row. */
 	status?: Snippet;
 }

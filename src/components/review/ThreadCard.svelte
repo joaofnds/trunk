@@ -45,7 +45,7 @@ interface Props {
 	focused?: boolean;
 	cursorShown?: boolean;
 	onfocusrequest?: () => void;
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
+	editorSessionForThread: ((thread: Thread) => ThreadEditorSession) | undefined;
 	unread?: boolean;
 	folds?: ThreadFolds;
 	searchQuery?: string;

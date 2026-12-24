@@ -18,10 +18,10 @@ interface Props {
 	/** The action under way, or null while none is. */
 	busy: CommentAction | null;
 	previewing: boolean;
-	hint?: Snippet;
+	hint: Snippet | undefined;
 	ontogglepreview: () => void;
 	oncancel: () => void;
-	onhold?: () => void;
+	onhold: (() => void) | undefined;
 	onsubmit: () => void;
 }
 

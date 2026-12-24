@@ -36,9 +36,8 @@ interface Props {
 		dirPath: FileKey,
 	) => void;
 	selectedPath: string | null;
-	/** path → review-comment count for this list's OID. Empty (default) hides
-	 *  all badges, which is how the toggle/active gate reaches the rows. */
-	commentTallies?: TallyMap;
+	/** The review comments on each file, by its path. */
+	commentTallies: TallyMap;
 }
 
 let {
@@ -246,7 +245,7 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 					onfilecontextmenu(undefined, row.node.path, row.node.file)}
 				depth={treeMode ? row.depth : 0}
 				selected={isMarked(i, row)}
-				commentTally={commentTallies?.get(row.node.path) ?? null}
+				commentTally={commentTallies.get(row.node.path) ?? null}
 			/>
 		{/if}
 	{/each}

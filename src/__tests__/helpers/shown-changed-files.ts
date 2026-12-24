@@ -18,6 +18,8 @@ export class ShownChangedFiles {
 				stat: null,
 				selectedFile: null,
 				treeViewEnabled: true,
+				ontreeviewtoggle: () => {},
+				onfilehistory: undefined,
 				repoPath: "/repo",
 				onfileselect: (path) => this.opened.push(path),
 				...props,

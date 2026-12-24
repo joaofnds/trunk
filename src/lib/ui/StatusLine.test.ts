@@ -48,7 +48,7 @@ describe("StatusLine", () => {
 	});
 
 	it("keeps its status region, empty, while it says nothing", () => {
-		render(StatusLine, { props: {} });
+		render(StatusLine, { props: { tone: undefined, children: undefined } });
 
 		expect(screen.getByRole("status")).toBeEmptyDOMElement();
 	});

@@ -39,7 +39,7 @@ import StagingSection from "./StagingSection.svelte";
 interface Props {
 	repoPath: string;
 	mergePicks: MergePicksStore;
-	currentBranch?: string;
+	currentBranch: string | undefined;
 	commitFormSession: CommitFormSession;
 	selected: StagingFile | null;
 	treeViewEnabled: boolean;

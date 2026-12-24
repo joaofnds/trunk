@@ -5,7 +5,7 @@ import type { CommitDetail } from "../../lib/command-replies.js";
 import { changedFile } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
-import { uncountedReview } from "./review-props.js";
+import { commitOutsideReview } from "./review-props.js";
 
 type CommitDetailProps = ComponentProps<typeof CommitDetailPane>;
 
@@ -42,7 +42,7 @@ export class ShownCommitDetail {
 	private constructor(props: Partial<CommitDetailProps>) {
 		this.#view = render(CommitDetailPane, {
 			props: {
-				...uncountedReview(),
+				...commitOutsideReview(),
 				commitDetail: aCommitDetail(),
 				fileDiffs: [
 					changedFile([], "src/main.ts"),
@@ -50,6 +50,8 @@ export class ShownCommitDetail {
 				],
 				selectedFile: null,
 				repoPath: "/repo",
+				treeViewEnabled: false,
+				ontreeviewtoggle: () => {},
 				onfileselect: () => {},
 				onclose: () => {
 					this.closes += 1;

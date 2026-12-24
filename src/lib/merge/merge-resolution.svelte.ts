@@ -6,6 +6,7 @@ import {
 	getConflictIndices,
 	isUnresolved,
 	lineEndingOf,
+	type OutputLayout,
 	outputLayout,
 	outputRegions,
 	sideProgress,
@@ -16,6 +17,8 @@ import {
 } from "./merge-parser.js";
 import type { MergePicks } from "./merge-picks.js";
 import type { MergeSide } from "./merge-side-rows.js";
+
+const UNMARKED: OutputLayout = { sources: null, seams: [] };
 
 interface MergeResolutionView {
 	/** The regions of the file on show. */
@@ -59,8 +62,8 @@ export class MergeResolution {
 
 	/** The side each line of the output came from. Typed output no longer
 	 *  follows what is taken, so nothing in it is marked. */
-	readonly layout: ReturnType<typeof outputLayout> | null = $derived.by(() =>
-		this.typed ? null : outputLayout(this.view.regions(), this.#taken),
+	readonly layout: OutputLayout = $derived.by(() =>
+		this.typed ? UNMARKED : outputLayout(this.view.regions(), this.#taken),
 	);
 
 	readonly #ending = $derived.by(() => lineEndingOf(this.view.regions()));

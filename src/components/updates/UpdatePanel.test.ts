@@ -29,6 +29,7 @@ function mount(
 			waiting,
 			busy: false,
 			error: null,
+			retry: undefined,
 			confirmVersion,
 			onconfirm: (version: string) => calls.push(`confirm:${version}`),
 			onconfirmcancel: () => calls.push("confirm-cancel"),

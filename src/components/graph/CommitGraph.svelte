@@ -45,7 +45,7 @@ interface Props {
 	onready: () => void;
 	repoPath: string;
 	remoteState: RemoteState;
-	headBranch?: string;
+	headBranch: string | undefined;
 	oncommitselect: (oid: string, mods?: SelectModifiers) => void;
 	oncomparecommits: (commits: ComparedCommits) => void;
 	oncommitnavigate: (oid: string) => void;
@@ -65,7 +65,7 @@ interface Props {
 	consumedRefreshSignal: number;
 	onrefreshconsumed: (generation: number) => void;
 	wipRefreshSignal: number;
-	cachedGraphRevision?: number;
+	cachedGraphRevision: number | undefined;
 	refreshImmediately: boolean;
 	selectedCommitOid: string | null;
 	/** The commit the user chose last, which runs ahead of `selectedCommitOid`
@@ -545,12 +545,10 @@ $effect(() => {
 						inSession={reviewOids.has(commit.oid)}
 						isPendingBase={menus.rangeBase === commit.oid}
 						commentTally={commentTallies.get(commit.oid) ?? null}
-						wipMessage={isWipRow(commit) ? wipMessage : undefined}
-						wipStats={isWipRow(commit) ? wipStats : undefined}
-						onfocusdraftsummary={isWipRow(commit)
-							? onFocusDraftSummary
-							: undefined}
-						draftSummaryFocused={isWipRow(commit) && draftSummaryFocused}
+						{wipMessage}
+						{wipStats}
+						onfocusdraftsummary={onFocusDraftSummary}
+						{draftSummaryFocused}
 						diffStat={isWipRow(commit) ? stats.worktree : stats.of(commit.oid)}
 						messageScrollX={pans.messageOffset}
 					/>

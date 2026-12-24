@@ -6,7 +6,7 @@ import { plural } from "../../lib/plural.js";
 
 interface Props {
 	/** Undefined until it is worked out. */
-	stat?: DiffStat;
+	stat: DiffStat | undefined;
 }
 
 let { stat }: Props = $props();

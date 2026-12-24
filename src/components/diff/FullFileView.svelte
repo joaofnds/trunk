@@ -54,6 +54,11 @@ const selection = new FullFileSelection({
 	onextend: (path, lines) => props.onextendcomment(path, lines),
 });
 
+$effect(() => {
+	void props.fileDiffs;
+	selection.clear();
+});
+
 // An allowlist, not a denylist: a diff kind the store cannot anchor a thread
 // against must not gain the affordance by being forgotten here.
 const kindTakesComments = $derived(

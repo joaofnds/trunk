@@ -17,7 +17,7 @@ interface Props {
 	grip: LineGrip | null;
 	mark: LineMark;
 	/** The selection's actions, on the line that holds them. */
-	actions?: Snippet;
+	actions: Snippet | undefined;
 	/** Whether the line is lit as part of the run a jump landed on. */
 	lit?: boolean;
 }

@@ -12,11 +12,11 @@ interface Props {
 	/** The commit draft's subject, empty while it has none. */
 	summary: string;
 	/** How many files hold each kind of change. */
-	stats?: WipStats;
+	stats: WipStats;
 	/** Whether the draft's Summary field has the focus. */
 	draftFocused: boolean;
 	/** Asks for the draft's Summary field. */
-	onedit?: () => void;
+	onedit: () => void;
 	onfocus: () => void;
 }
 
@@ -28,7 +28,7 @@ const PLACEHOLDER = "// WIP";
 const label = $derived(`${summary || PLACEHOLDER}, edit commit summary`);
 const badges = $derived(
 	WIP_BADGE_ORDER.flatMap(({ key, status }) => {
-		const count = stats?.[key] ?? 0;
+		const count = stats[key];
 		return count > 0 ? [{ ...STATUS_BADGES[status], count }] : [];
 	}),
 );
@@ -45,7 +45,7 @@ const badges = $derived(
 			onfocus={() => onfocus()}
 			onclick={(e) => {
 				e.stopPropagation();
-				onedit?.();
+				onedit();
 			}}
 			><span class="flex items-center gap-2 min-w-0 overflow-hidden"
 				><span

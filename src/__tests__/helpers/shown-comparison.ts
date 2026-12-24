@@ -19,6 +19,9 @@ export function showComparison(
 	const asked: string[] = [];
 	render(ComparePanel, {
 		props: {
+			repoPath: "/repo",
+			treeViewEnabled: false,
+			ontreeviewtoggle: () => {},
 			base,
 			target,
 			fileDiffs: [changedFile([], "src/main.ts")],

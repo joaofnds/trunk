@@ -25,6 +25,7 @@ export function showReplies(overrides: Partial<ThreadRepliesProps> = {}) {
 			searchQuery: "",
 			editorSession: new ThreadEditorSession(),
 			virtualized: false,
+			visibility: undefined,
 			composer: nothingDrawn,
 			...overrides,
 		},

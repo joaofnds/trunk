@@ -20,7 +20,7 @@ interface Props {
 	reviewCommentCount: number;
 	viewCommentTone: ReviewTone | null;
 	reviewCommentTone: ReviewTone | null;
-	onreviewthreadshiddenchange?: (hidden: boolean) => void;
+	onreviewthreadshiddenchange: (hidden: boolean) => void;
 }
 
 let {

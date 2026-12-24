@@ -6,6 +6,7 @@ import type { GraphCommit } from "../../lib/command-replies.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
+import { NOTHING_CHANGED } from "./wip-stats.js";
 
 const EVERY_COLUMN: ColumnVisibility = {
 	ref: true,
@@ -51,6 +52,9 @@ export function showCommitRow(
 			isPendingBase: false,
 			commentTally: null,
 			draftSummaryFocused: false,
+			wipMessage: "",
+			wipStats: NOTHING_CHANGED,
+			diffStat: undefined,
 			messageScrollX: 0,
 			...props,
 		},

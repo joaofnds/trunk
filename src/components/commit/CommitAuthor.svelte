@@ -16,7 +16,7 @@ interface Props {
 	parentOids: readonly string[];
 	/** Empty when the commit is a tip, or when nav has not loaded. */
 	childOids: readonly string[];
-	onjump?: (oid: string) => void;
+	onjump: ((oid: string) => void) | undefined;
 }
 
 let {

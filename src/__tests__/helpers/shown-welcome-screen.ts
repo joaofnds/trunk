@@ -13,6 +13,8 @@ export async function showWelcomeScreen(
 	const asked: unknown[] = [];
 	render(WelcomeScreen, {
 		props: {
+			opening: null,
+			error: null,
 			onopen: (...[repository]: Parameters<WelcomeProps["onopen"]>) =>
 				asked.push(repository ?? "choose"),
 			...props,

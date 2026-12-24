@@ -16,11 +16,11 @@ import StatusLine from "../lib/ui/StatusLine.svelte";
 interface Props {
 	/** A missing choice opens the native folder chooser. */
 	onopen: (choice?: RecentRepo) => void;
-	opening?: Opening | null;
-	error?: string | null;
+	opening: Opening | null;
+	error: string | null;
 }
 
-let { onopen, opening = null, error = null }: Props = $props();
+let { onopen, opening, error }: Props = $props();
 
 let openRow: HTMLDivElement;
 

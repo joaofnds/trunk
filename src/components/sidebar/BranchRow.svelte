@@ -14,16 +14,16 @@ interface Props {
 	isHead: boolean;
 	isLoading: boolean;
 	/** Whether checking it out was refused to keep uncommitted changes. */
-	refused?: boolean;
-	ahead?: number;
-	behind?: number;
+	refused: boolean;
+	ahead: number;
+	behind: number;
 	onclick: () => void;
-	ondblclick?: () => void;
+	ondblclick: (() => void) | undefined;
 	oncontextmenu: (e: MouseEvent) => void;
 	/** Whether this ref is hidden from the graph. */
 	hidden: boolean;
-	/** Omitted by a row that cannot be hidden, such as HEAD's own branch. */
-	ontogglevisibility?: () => void;
+	/** Undefined for a row that cannot be hidden, such as HEAD's own branch. */
+	ontogglevisibility: (() => void) | undefined;
 }
 
 let {
@@ -31,9 +31,9 @@ let {
 	kind,
 	isHead,
 	isLoading,
-	refused = false,
-	ahead = 0,
-	behind = 0,
+	refused,
+	ahead,
+	behind,
 	onclick,
 	ondblclick,
 	oncontextmenu,

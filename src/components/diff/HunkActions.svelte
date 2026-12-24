@@ -55,13 +55,11 @@ function partLabel(lines: number): string {
 {/snippet}
 
 {#if canComment && (!canChange || commentScope !== changeScope)}
-	<DiffActionGroup label={commentScope} header>
-		{@render comment()}
-	</DiffActionGroup>
+	<DiffActionGroup label={commentScope}> {@render comment()} </DiffActionGroup>
 {/if}
 
 {#if canChange}
-	<DiffActionGroup label={changeScope} header>
+	<DiffActionGroup label={changeScope}>
 		{#if canComment && commentScope === changeScope}
 			{@render comment()}
 		{/if}

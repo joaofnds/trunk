@@ -26,8 +26,8 @@ import ComposerFrame from "../review/ComposerFrame.svelte";
 
 interface Props {
 	captured: ReviewComposerCapture;
-	currentFile?: CurrentFileLines;
-	resolveCommitOid?: () => Promise<string | null>;
+	currentFile: CurrentFileLines | undefined;
+	resolveCommitOid: (() => Promise<string | null>) | undefined;
 	repoPath: string;
 	onclose: () => void;
 	extendable: boolean;

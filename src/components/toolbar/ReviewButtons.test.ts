@@ -24,6 +24,7 @@ function showReviewButtons(
 			reviewCommentCount: 0,
 			viewCommentTone: null,
 			reviewCommentTone: null,
+			onreviewthreadshiddenchange: () => {},
 			...overrides,
 		},
 	});

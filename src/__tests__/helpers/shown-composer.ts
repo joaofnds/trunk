@@ -76,6 +76,8 @@ export class ShownComposer {
 			originatingReviewId: null,
 			activeReviewId: null,
 			activeReview: null,
+			currentFile: undefined,
+			resolveCommitOid: undefined,
 			...overrides,
 		};
 		this.#view = this.#mount();

@@ -1,23 +1,16 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { describe, expect, it } from "vitest";
-import type { WipStats } from "../../lib/types.js";
+import { NOTHING_CHANGED } from "../../__tests__/helpers/wip-stats.js";
 import UncommittedSummary from "./UncommittedSummary.svelte";
 
 describe(UncommittedSummary, () => {
-	const nothingChanged: WipStats = {
-		modified: 0,
-		new: 0,
-		deleted: 0,
-		renamed: 0,
-		typechange: 0,
-		conflicted: 0,
-	};
-
 	function show(props: Partial<ComponentProps<typeof UncommittedSummary>>) {
 		render(UncommittedSummary, {
 			summary: "",
 			draftFocused: false,
+			stats: NOTHING_CHANGED,
+			onedit: () => {},
 			onfocus: () => {},
 			...props,
 		});
@@ -98,7 +91,7 @@ describe(UncommittedSummary, () => {
 
 	describe("its file counts", () => {
 		it("count each kind of change that has files", () => {
-			show({ stats: { ...nothingChanged, modified: 5, new: 1, deleted: 2 } });
+			show({ stats: { ...NOTHING_CHANGED, modified: 5, new: 1, deleted: 2 } });
 
 			expect(
 				screen.getAllByText(/^[A-Z!] \d+$/).map((count) => count.textContent),
@@ -106,13 +99,13 @@ describe(UncommittedSummary, () => {
 		});
 
 		it("stay outside the label", () => {
-			show({ stats: { ...nothingChanged, modified: 2 } });
+			show({ stats: { ...NOTHING_CHANGED, modified: 2 } });
 
 			expect(label()).not.toHaveTextContent("M 2");
 		});
 
-		it("are absent until they are worked out", () => {
-			show({ stats: undefined });
+		it("are absent while no file is counted", () => {
+			show({ stats: NOTHING_CHANGED });
 
 			expect(screen.queryAllByText(/^[A-Z!] \d+$/)).toEqual([]);
 		});

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { flushSync, type Snippet } from "svelte";
+import { flushSync } from "svelte";
 import type {
 	CommitDetail,
 	FileDiff,
@@ -67,20 +67,17 @@ import CommentComposer from "./CommentComposer.svelte";
 import DiffFind from "./DiffFind.svelte";
 import DiffToolbar from "./DiffToolbar.svelte";
 import DiffViewer from "./DiffViewer.svelte";
-import type FullFileView from "./FullFileView.svelte";
-import type RenderedDiff from "./RenderedDiff.svelte";
 
 interface Props {
 	fileDiffs: readonly FileDiff[];
 	commitDetail: CommitDetail | null;
 	compareBaseOid?: string | null;
-	selectedPath?: FileKey | null;
+	selectedPath: FileKey | null;
 	openAt?: ReadingAnchor | null;
 	onclose: () => void;
 	backLabel?: string | null;
-	lead?: Snippet;
-	diffKind?: PanelDiffKind;
-	repoPath?: string;
+	diffKind: PanelDiffKind;
+	repoPath: string;
 	onstagingaction?: (
 		filePath: string,
 		side: StagingSide,
@@ -102,7 +99,7 @@ interface Props {
 	emptyCommit?: boolean;
 	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
 	 *  a diff the user cannot see. */
-	keysActive?: boolean;
+	keysActive: boolean;
 	onopencredit?: (author: LineAuthor, shown: ShownFile) => void;
 	onopenbefore?: (author: LineAuthor, shown: ShownFile) => void;
 	onfilehistory?: (shown: ShownFile) => void;
@@ -117,13 +114,12 @@ let {
 	fileDiffs: sourceFiles,
 	commitDetail,
 	compareBaseOid,
-	selectedPath: selectedKey = null,
+	selectedPath: selectedKey,
 	openAt = null,
 	onclose,
 	backLabel = null,
-	lead,
-	diffKind = "commit",
-	repoPath = "",
+	diffKind,
+	repoPath,
 	onstagingaction,
 	diffPreferences,
 	contentMode,
@@ -139,7 +135,7 @@ let {
 	composerSession,
 	composerTarget,
 	refreshToken = 0,
-	keysActive = true,
+	keysActive,
 	emptyCommit = false,
 	onopencredit,
 	onopenbefore,
@@ -151,8 +147,6 @@ let {
 let panel: HTMLDivElement;
 let find = $state<DiffFind | null>(null);
 let viewer = $state<DiffViewer | null>(null);
-let renderedView = $state<RenderedDiff | null>(null);
-let fullFileView = $state<FullFileView | null>(null);
 const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
 
 const collapsed = new CollapsedFiles(() => sourceFiles);
@@ -322,24 +316,15 @@ onDiffKeys({
 		commentOnSelection();
 		return true;
 	},
-	step: (direction) => (nav ?? renderedView)?.step(direction),
-});
-
-$effect(() => {
-	void fileDiffs;
-	fullFileView?.clearSelection();
+	step: (direction) => viewer?.step(direction),
 });
 
 export function openFind() {
 	find?.openFind();
 }
 
-export function readingPlace(): ReadingAnchor {
-	return {
-		line: nav?.readingLine() ?? null,
-		thread: nav?.readingThread(),
-		renderedTop: renderedView?.scrollTop() ?? null,
-	};
+export function readingPlace(): ReadingAnchor | null {
+	return viewer?.readingPlace() ?? null;
 }
 
 export function jumpToThread(thread: Thread, line: number, side: Side) {
@@ -427,13 +412,12 @@ function changeRenderMode(mode: RenderMode) {
 
 function clearSelection() {
 	selection.clear();
-	fullFileView?.clearSelection();
+	viewer?.clearSelection();
 }
 
 function letGo(): boolean {
 	const { credit, blame } = authors;
-	if (selection.lines.size > 0 || fullFileView?.hasSelection())
-		clearSelection();
+	if (selection.lines.size > 0 || viewer?.hasSelection()) clearSelection();
 	else if (credit?.chosenLine) credit.clear();
 	else if (blame?.file) diffPreferences.changeBlameColumn(false);
 	else return false;
@@ -499,10 +483,9 @@ function changeFile(action: StagingAction) {
 	{#if authors.credit}
 		<span class="sr-only" aria-live="polite">{authors.credit.news}</span>
 	{/if}
-	{@render lead?.()}
 	<DiffViewer
 		bind:this={viewer}
-		activeMatch={find?.currentMatch()}
+		activeMatch={find?.currentMatch() ?? null}
 		{keysActive}
 		contentMode={effectiveContentMode}
 		preferences={diffPreferences}
@@ -518,7 +501,6 @@ function changeFile(action: StagingAction) {
 		{load}
 		{hunks}
 		{collapsed}
-		bind:renderedView
 		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}
 		{authors}
@@ -529,7 +511,6 @@ function changeFile(action: StagingAction) {
 		oncommentfullfile={(path, lines) => comments.openInWholeFile(path, lines)}
 		onextendcomment={(path, lines) => comments.stretchInWholeFile(path, lines)}
 		composer={diffComposer}
-		bind:fullFileView
 	>
 		<DiffFind
 			bind:this={find}
@@ -537,7 +518,7 @@ function changeFile(action: StagingAction) {
 			source={nav}
 			subject={shown.subject}
 			enabled={keysActive &&
-				!renderedView &&
+				!viewer?.showsDocument() &&
 				!emptyCommit &&
 				load.error === null &&
 				(load.loading ||

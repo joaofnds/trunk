@@ -37,7 +37,7 @@ interface Props {
 	editorSession: ThreadEditorSession;
 	virtualized: boolean;
 	composer: Snippet;
-	visibility?: ReviewVisibility;
+	visibility: ReviewVisibility | undefined;
 }
 
 let {

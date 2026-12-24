@@ -27,6 +27,7 @@ export class ShownSettings {
 	readonly #view = render(SettingsDialog, {
 		props: {
 			focused: true,
+			diffPreferences: null,
 			onclose: () => {
 				this.closes += 1;
 			},

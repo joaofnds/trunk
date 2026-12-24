@@ -15,7 +15,7 @@ import PickerKeys from "./PickerKeys.svelte";
 import PickerList from "./PickerList.svelte";
 
 interface Props {
-	openingName?: string;
+	openingName: string | undefined;
 	onpick: (choice?: RecentRepo) => void;
 	onclose: () => void;
 }

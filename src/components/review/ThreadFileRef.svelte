@@ -13,7 +13,7 @@ interface Props {
 	/** The code is gone, so the reference to it recedes. */
 	dimmed: boolean;
 	jumpable: boolean;
-	onjump?: (thread: Thread) => void;
+	onjump: ((thread: Thread) => void) | undefined;
 }
 
 let { thread, location, dimmed, jumpable, onjump }: Props = $props();

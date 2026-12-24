@@ -13,7 +13,7 @@ import VisibilityIcon from "./VisibilityIcon.svelte";
 interface Props {
 	label: string;
 	count: number;
-	filteredFrom?: number;
+	filteredFrom: number | undefined;
 	filterQuery: string;
 	expanded: boolean;
 	ontoggle: () => void;
@@ -25,7 +25,7 @@ interface Props {
 	 * contradict them. Pass nothing when the section does not offer a toggle.
 	 */
 	groupState: GroupState;
-	ontogglevisibility?: () => void;
+	ontogglevisibility: (() => void) | undefined;
 	children: Snippet;
 }
 

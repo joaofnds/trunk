@@ -4,11 +4,11 @@ import StatusDot, { type StatusDotTone } from "./StatusDot.svelte";
 
 interface Props {
 	/** How the thing it reports on stands, drawn as the dot before the sentence. */
-	tone?: StatusDotTone;
+	tone: StatusDotTone | undefined;
 	/** The one sentence saying how it stands. Without one it says nothing, and
 	 *  keeps its status region mounted, empty and out of the layout, so the next
 	 *  sentence it says is read out as a change. */
-	children?: Snippet;
+	children: Snippet | undefined;
 	/** What it says beyond the sentence, under it: reasons, the raw cause. */
 	more?: Snippet;
 	/** The one step that brings it back, at the trailing edge. */

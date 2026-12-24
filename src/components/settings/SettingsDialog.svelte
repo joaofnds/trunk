@@ -26,11 +26,11 @@ interface Props {
 	 *  as after turning the listener on in Login Items. */
 	focused: boolean;
 	/** The diff settings every tab shares, once they are read. */
-	diffPreferences?: DiffPreferences | null;
+	diffPreferences: DiffPreferences | null;
 	onclose(): void;
 }
 
-let { focused, diffPreferences = null, onclose }: Props = $props();
+let { focused, diffPreferences, onclose }: Props = $props();
 
 /** Each section of Settings, with the line its header carries. */
 const SECTIONS = [

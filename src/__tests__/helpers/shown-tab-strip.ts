@@ -52,6 +52,7 @@ export class ShownTabStrip {
 		this.#view = render(TabBar, {
 			props: {
 				activeTabId: props.tabs[0].id,
+				editing: null,
 				groups: [],
 				closed: [],
 				machines: [],

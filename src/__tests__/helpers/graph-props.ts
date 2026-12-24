@@ -2,6 +2,7 @@ import type { ComponentProps } from "svelte";
 import type CommitGraph from "../../components/graph/CommitGraph.svelte";
 import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { noReviewCounts } from "./review-props.js";
+import { NOTHING_CHANGED } from "./wip-stats.js";
 
 /** What the graph of `repoPath` takes from the tab on screen, with a clean
  *  working tree, no commit selected and no review, and a sidebar and listeners
@@ -9,6 +10,8 @@ import { noReviewCounts } from "./review-props.js";
 export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 	return {
 		repoPath,
+		headBranch: undefined,
+		cachedGraphRevision: undefined,
 		remoteState: new RemoteState(),
 		tabActive: true,
 		...noReviewCounts(),
@@ -21,14 +24,7 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 		oncommitschange: () => {},
 		wipCount: 0,
 		wipMessage: "",
-		wipStats: {
-			modified: 0,
-			new: 0,
-			deleted: 0,
-			renamed: 0,
-			typechange: 0,
-			conflicted: 0,
-		},
+		wipStats: NOTHING_CHANGED,
 		onWipClick: () => {},
 		onFocusDraftSummary: () => {},
 		draftSummaryFocused: false,

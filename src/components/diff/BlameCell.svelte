@@ -26,7 +26,7 @@ interface Props {
 	atTop: boolean;
 	width: string;
 	onopen: (author: LineAuthor) => void;
-	onbefore?: (author: LineAuthor) => void;
+	onbefore: ((author: LineAuthor) => void) | undefined;
 }
 
 let { column, cell, names, atTop, width, onopen, onbefore }: Props = $props();

@@ -28,4 +28,5 @@ provideReviewVisibility(untrack(() => visibility));
 	onedit={async () => true}
 	ondelete={() => {}}
 	confirmDelete={true}
+	editorSessionForThread={undefined}
 />

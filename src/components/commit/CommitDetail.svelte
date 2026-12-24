@@ -41,23 +41,23 @@ interface Props {
 	selectedFile: string | null;
 	onfileselect: (path: FileKey) => void;
 	onclose: () => void;
-	repoPath?: string;
+	repoPath: string;
 	onfilehistory?: (file: FileStatus) => void;
 	oncompareparent?: (parentOid: string) => void;
 	scrollPlaces?: ScrollPlaces;
-	treeViewEnabled?: boolean;
-	ontreeviewtoggle?: () => void;
+	treeViewEnabled: boolean;
+	ontreeviewtoggle: () => void;
 	nav?: CommitNav | null;
 	navigationNav?: CommitNav | null;
 	onnavigate?: (oid: string) => void;
 	onjump?: (oid: string) => void;
 	pagerKeys?: boolean;
-	reviewComments?: ReviewComments;
+	reviewComments: Pick<ReviewComments, "threads" | "activeReview">;
 	reviewFilter: ReviewFilter;
 	commentTallies: TallyMap;
-	activeReviewId?: ReviewId | null;
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	editorDraftFor?: (
+	activeReviewId: ReviewId | null;
+	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
+	editorDraftFor: (
 		reviewId: ReviewId | null,
 		labels: { readonly surface: string; readonly target: string },
 	) => Draft;
@@ -70,11 +70,11 @@ let {
 	selectedFile,
 	onfileselect,
 	onclose,
-	repoPath = "",
+	repoPath,
 	onfilehistory,
 	oncompareparent,
 	scrollPlaces = new ScrollPlaces(),
-	treeViewEnabled = false,
+	treeViewEnabled,
 	ontreeviewtoggle,
 	nav = null,
 	navigationNav = nav,
@@ -84,7 +84,7 @@ let {
 	reviewComments,
 	reviewFilter,
 	commentTallies,
-	activeReviewId = null,
+	activeReviewId,
 	editorSessionForThread,
 	editorDraftFor,
 }: Props = $props();
@@ -109,7 +109,7 @@ let fileCommentTallies = $derived(
 );
 
 let commitNotes = $derived(
-	(reviewComments?.threads ?? []).filter(
+	reviewComments.threads.filter(
 		(t) => t.anchor === null && t.commit_oid === commitDetail.oid,
 	),
 );
@@ -204,7 +204,7 @@ const laterParents = $derived(
 			commitOid={commitDetail.oid}
 			{reviewFilter}
 			{activeReviewId}
-			batchHeld={(reviewComments?.activeReview?.pending_count ?? 0) > 0}
+			batchHeld={(reviewComments.activeReview?.pending_count ?? 0) > 0}
 			{editorSessionForThread}
 			{editorDraftFor}
 		/>

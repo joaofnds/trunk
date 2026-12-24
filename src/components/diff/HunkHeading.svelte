@@ -8,7 +8,7 @@ import Button from "../../lib/ui/Button.svelte";
 interface Props {
 	header: string;
 	index: number;
-	context?: HunkContext;
+	context: HunkContext | undefined;
 }
 
 let { header, index, context }: Props = $props();

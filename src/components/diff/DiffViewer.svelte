@@ -37,7 +37,7 @@ import SplitView from "./SplitView.svelte";
 
 interface Props {
 	children: Snippet;
-	activeMatch?: DiffMatch | null;
+	activeMatch: DiffMatch | null;
 	contentMode: ContentMode;
 	preferences: DiffPreferences;
 	renderMode: RenderMode;
@@ -68,14 +68,12 @@ interface Props {
 	linesHistory: LinesHistory;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 	authors: ShownAuthors;
-	fullFileView?: FullFileView | null;
-	renderedView?: RenderedDiff | null;
 	refreshToken: number;
 }
 
 let {
 	children,
-	activeMatch = null,
+	activeMatch,
 	contentMode,
 	preferences,
 	renderMode,
@@ -100,16 +98,43 @@ let {
 	linesHistory,
 	onblockcontextmenu,
 	authors,
-	fullFileView = $bindable(null),
-	renderedView = $bindable(null),
 	refreshToken,
 }: Props = $props();
 
 let hunkView = $state<HunkView | null>(null);
+let fullFileView = $state<FullFileView | null>(null);
 let splitView = $state<SplitView | null>(null);
+let renderedView = $state<RenderedDiff | null>(null);
 
 export function nav(): DiffNav | null {
 	return (hunkView ?? fullFileView ?? splitView)?.nav ?? null;
+}
+
+/** Whether it shows a file as the document it renders to, which has no lines. */
+export function showsDocument(): boolean {
+	return renderedView !== null;
+}
+
+export function step(direction: 1 | -1) {
+	(nav() ?? renderedView)?.step(direction);
+}
+
+export function readingPlace(): ReadingAnchor {
+	const lines = nav();
+
+	return {
+		line: lines?.readingLine() ?? null,
+		thread: lines?.readingThread(),
+		renderedTop: renderedView?.scrollTop() ?? null,
+	};
+}
+
+export function hasSelection(): boolean {
+	return fullFileView?.hasSelection() ?? false;
+}
+
+export function clearSelection() {
+	fullFileView?.clearSelection();
 }
 
 const held = $derived<HeldDiff>({

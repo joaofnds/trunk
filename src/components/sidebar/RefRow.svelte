@@ -17,9 +17,9 @@ interface Props {
 const {
 	ref,
 	name = ref.shown,
-	refused,
-	ahead,
-	behind,
+	refused = false,
+	ahead = 0,
+	behind = 0,
 	hidden,
 	actions,
 }: Props = $props();

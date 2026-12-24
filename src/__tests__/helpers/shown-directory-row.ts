@@ -37,6 +37,7 @@ export function showDirectoryRow(
 			filtering: false,
 			actionLabel: "",
 			isLoading: false,
+			commentTallies: new Map(),
 			ontoggle: () => asked.push("fold"),
 			onaction: () => asked.push("act"),
 			oncontextmenu: () => asked.push("menu"),

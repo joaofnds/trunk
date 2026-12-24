@@ -251,10 +251,9 @@ for (const side of ["add", "delete"]) {
 	check(`${side} gutter sign`, `var(--color-diff-${side})`, PAGE, { layers, target: 3 });
 	check(`${side} active gutter number`, "var(--color-text-strong)", PAGE, { layers });
 }
-const actionGroup = paintOf(diffActionGroup, ".header::before", "background");
+const actionGroup = paintOf(diffActionGroup, "fieldset::before", "background");
 const actionHover = paintOf(button, ".compact-header", "--color-hover");
 check("header scope label", "var(--color-text)", actionGroup);
-check("selected lines scope label", "var(--color-text-muted)", "var(--color-surface-raised)");
 for (const [action, tone] of [["Comment", "accent"], ["Discard", "danger"], ["Stage", "success"], ["Unstage", "warning"]]) {
 	const glyph = `var(--color-${tone})`;
 	check(`${action} on its group`, glyph, actionGroup, { target: 3 });

@@ -7,11 +7,11 @@ import TextField from "../lib/ui/TextField.svelte";
 
 let {
 	label,
-	query = $bindable(""),
+	query = $bindable(),
 	open = $bindable(false),
 }: {
 	label: string;
-	query?: string;
+	query: string;
 	open?: boolean;
 } = $props();
 

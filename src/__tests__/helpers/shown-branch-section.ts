@@ -13,14 +13,15 @@ export function showBranchSection(
 		props: {
 			label: "Branches",
 			filterQuery: "",
+			filteredFrom: undefined,
 			groupState: "none",
 			count: 3,
 			expanded: false,
 			ontoggle: () => asked.push("fold"),
 			oncreate: () => asked.push("create"),
-			...(props.groupState && {
-				ontogglevisibility: () => asked.push("visibility"),
-			}),
+			ontogglevisibility: props.groupState
+				? () => asked.push("visibility")
+				: undefined,
 			children: nothingDrawn,
 			...props,
 		},

@@ -51,6 +51,7 @@ export function threadCardProps(
 		ondelete: () => {},
 		confirmDelete: true,
 		variant: "panel",
+		editorSessionForThread: undefined,
 		...overrides,
 	};
 }

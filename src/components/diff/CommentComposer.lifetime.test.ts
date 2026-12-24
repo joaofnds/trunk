@@ -72,6 +72,8 @@ describe("composer operation lifetime", () => {
 			originatingReviewId: null,
 			activeReviewId: null,
 			activeReview: null,
+			currentFile: undefined,
+			resolveCommitOid: undefined,
 			onclose: () => session.close(),
 		};
 	}
@@ -293,6 +295,7 @@ describe("composer operation lifetime", () => {
 			activeReviewId: null,
 			activeReview: null,
 			contentMode: "full" as const,
+			keysActive: true,
 			onclose: () => {},
 		};
 		const view = render(DiffPanel, {

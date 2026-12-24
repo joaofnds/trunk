@@ -12,7 +12,7 @@ import LinkButton from "../../lib/ui/LinkButton.svelte";
 interface Props {
 	thread: Thread;
 	jumpable: boolean;
-	onjump?: (thread: Thread) => void;
+	onjump: ((thread: Thread) => void) | undefined;
 }
 
 let { thread, jumpable, onjump }: Props = $props();

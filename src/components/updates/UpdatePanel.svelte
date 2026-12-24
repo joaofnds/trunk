@@ -13,7 +13,7 @@ interface Props {
 	waiting: boolean;
 	error: string | null;
 	confirmVersion: string | null;
-	retry?: { label: string; run(): void };
+	retry: { label: string; run(): void } | undefined;
 	onclose(): void;
 	onenable(): void;
 	oncheck(): void;
