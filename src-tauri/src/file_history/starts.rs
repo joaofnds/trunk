@@ -7,7 +7,8 @@ use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::{display_git_path, git_path};
-use trunk_git::history_start::{HistoryStart, at_head, commits_below, file_history_starts};
+use trunk_git::history_start::HistoryStart;
+use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts};
 use trunk_git::shown_file::{ShownFile, version_of};
 
 use super::page::Page;

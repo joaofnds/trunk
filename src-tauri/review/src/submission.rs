@@ -127,7 +127,7 @@ pub fn submit_on_current_file(
         cached_excerpt: Some(pin.block.clone()),
         target: Target::CurrentFile {
             pin,
-            scope: comment.selection.scope(),
+            scope: comment.selection.into(),
         },
         delivery: comment.delivery,
     };

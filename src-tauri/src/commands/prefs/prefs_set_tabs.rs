@@ -3,8 +3,8 @@ use tauri::ipc::{Invoke, InvokeBody, InvokeError, InvokeMessage};
 use tauri::{Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 
-use super::resolve_data_dir;
 use crate::activity::Activity;
+use crate::data_folder;
 use crate::preferences::{Preferences, TabSave};
 
 /// Accept at IPC dispatch so restore and exit see the lease even if the worker
@@ -20,7 +20,7 @@ pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
 
     let app = invoke.message.webview_ref().app_handle().clone();
     let worker = activity.spawn_blocking(move || {
-        let data_dir = resolve_data_dir(&app)?;
+        let data_dir = data_folder::of(&app)?;
         app.state::<Preferences>().save_tabs(&data_dir, save)
     });
     invoke.resolver.respond_async(async move {

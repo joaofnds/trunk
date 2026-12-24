@@ -5,8 +5,9 @@ use trunk_git::error::TrunkError;
 
 use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diffs};
 use super::side_content::SideContent;
-use super::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, LinePairing};
+use super::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
 use crate::syntax;
+use crate::word_spans::LinePairing;
 
 pub use cache::CurrentSourceCache;
 

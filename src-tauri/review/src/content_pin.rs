@@ -7,8 +7,6 @@ use trunk_git::blob_reader::{
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
-use crate::target::Scope;
-
 /// Where a current-file thread is anchored: the block of the working-tree file
 /// the user selected, and which occurrence of it they picked.
 ///
@@ -38,15 +36,6 @@ pub enum Selection {
         start: u32,
         end: u32,
     },
-}
-
-impl Selection {
-    pub(crate) const fn scope(self) -> Scope {
-        match self {
-            Self::WholeFile => Scope::WholeFile,
-            Self::Lines { .. } => Scope::Lines,
-        }
-    }
 }
 
 /// The content pin for `selection` in the tracked file at `file_path`, as the working

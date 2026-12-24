@@ -1,6 +1,6 @@
 //! The native View menu owns the choice shown by all file labels.
 use crate::activity::{Activity, ActivityState};
-use crate::commands::resolve_data_dir;
+use crate::data_folder;
 use crate::preferences::Preferences;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -155,7 +155,7 @@ impl<R: Runtime> Choices<R> {
 }
 
 fn saved_style<R: Runtime>(app: &AppHandle<R>) -> Style {
-    resolve_data_dir(app)
+    data_folder::of(app)
         .and_then(|dir| Style::load(&dir, &app.state::<Preferences>()))
         .unwrap_or_else(|error| {
             eprintln!("could not load file label style: {error}");
@@ -214,8 +214,8 @@ pub fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
 fn write_choices<R: Runtime>(app: &AppHandle<R>, choices: &Arc<Choices<R>>, mut save: Save) {
     let labels = app.state::<FileLabels>();
     loop {
-        let result = resolve_data_dir(app)
-            .and_then(|dir| save.style.save(&dir, &app.state::<Preferences>()));
+        let result =
+            data_folder::of(app).and_then(|dir| save.style.save(&dir, &app.state::<Preferences>()));
         let revision = save.revision;
         let rollback = result.err().map(|error| {
             eprintln!("could not save file label style: {error}");

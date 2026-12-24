@@ -1,6 +1,7 @@
 //! The application, apart from the runtime it runs on: its plugins, its window's hooks,
 //! the state its commands read and the commands themselves.
 
+mod served;
 mod setup;
 
 use std::sync::Mutex;
@@ -8,6 +9,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 use trunk_git::environment::Environment;
 
+pub use served::served;
 pub use setup::{set_up, start_repository_services};
 
 use crate::background_fetch::BackgroundFetch;
@@ -19,7 +21,9 @@ use crate::state::{
 use crate::traffic_lights::{self, TrafficLights};
 use crate::updates::{self, ReleaseSource};
 use crate::watcher::WatcherState;
-use crate::{activity, asset, blame, commands, file_labels, machines, navigation, preferences};
+use crate::{
+    activity, asset_protocol, blame, commands, file_labels, machines, navigation, preferences,
+};
 
 /// The whole application except the runtime it runs on and two plugins: plugins, the
 /// asset protocol, the window and menu setup, every managed state and the command list.
@@ -114,7 +118,7 @@ fn shell<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
             let app = ctx.app_handle().clone();
             let uri = request.uri().to_string();
             tauri::async_runtime::spawn_blocking(move || {
-                responder.respond(asset::serve_trunk_asset(&app, &uri));
+                responder.respond(asset_protocol::serve_trunk_asset(&app, &uri));
             });
         })
         // Live resize is handled flicker-free by the NSWindowDidResize observer

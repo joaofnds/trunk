@@ -1,11 +1,11 @@
 use git2::{Delta, Oid, Repository};
 
-use super::HistoryStart;
 use crate::diff::DiffRequestOptions;
+use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
 use crate::git_path::git_path;
 use crate::head;
-use crate::renames::{Sides, paired_diff};
+use crate::history_start::HistoryStart;
 
 /// HEAD, with the path the file `commit` holds at `path` has there, or `None` where
 /// HEAD is `commit` or names none.

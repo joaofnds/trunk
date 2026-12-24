@@ -6,6 +6,7 @@
 
 mod binary;
 mod chain;
+pub mod starts;
 #[cfg(test)]
 pub(crate) mod test_sides;
 pub(crate) mod under_index;

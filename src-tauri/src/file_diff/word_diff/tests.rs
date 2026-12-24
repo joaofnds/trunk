@@ -1,4 +1,5 @@
 use super::*;
+use crate::word_spans::WordSpan;
 use std::time::Instant;
 
 fn del(content: &str) -> DiffLine {

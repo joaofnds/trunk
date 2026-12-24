@@ -2,7 +2,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
 
-use super::resolve_data_dir;
+use crate::data_folder;
 use crate::preferences::Preferences;
 
 /// # Errors
@@ -14,7 +14,7 @@ pub async fn prefs_get<R: Runtime>(
     key: String,
     app: AppHandle<R>,
 ) -> Result<Option<Value>, TrunkError> {
-    let data_dir = resolve_data_dir(&app)?;
+    let data_dir = data_folder::of(&app)?;
 
     activity
         .run_blocking(move || app.state::<Preferences>().get(&data_dir, &key))

@@ -25,7 +25,7 @@ impl WordDiffDeadline {
         self.0
     }
 
-    pub(super) fn is_past(&self) -> bool {
+    pub(crate) fn is_past(&self) -> bool {
         Instant::now() >= self.0
     }
 }

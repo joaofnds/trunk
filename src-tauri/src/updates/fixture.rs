@@ -83,12 +83,9 @@ impl PersistenceFixture {
             ]))
             .build(context)
             .unwrap();
+        assert_eq!(crate::data_folder::of(app.handle()).unwrap(), isolated);
         assert_eq!(
-            crate::commands::resolve_data_dir(app.handle()).unwrap(),
-            isolated
-        );
-        assert_eq!(
-            crate::commands::store_data_dir(app.handle()).unwrap(),
+            crate::data_folder::of_reviews(app.handle()).unwrap(),
             isolated
         );
 

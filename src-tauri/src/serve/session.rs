@@ -7,20 +7,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use trunk_git::environment::Environment;
-
 use super::gate::Gate;
 use super::lines::Lines;
 use super::output::Output;
 use super::wire;
-use crate::application::{Backend, start_repository_services};
-use crate::background_fetch::BackgroundFetch;
-use crate::commands::registry;
-use crate::headless::{self, Headless};
+use crate::headless::Headless;
 use crate::idle::Idle;
-use crate::traffic_lights::TrafficLights;
-use crate::updates::ReleaseSource;
-use crate::watcher::WatcherState;
 use reader::Reader;
 
 /// The bounds a session keeps. The first message states the ones a viewer has to
@@ -100,28 +92,6 @@ impl Application {
     pub fn starting(mut self, start: impl FnOnce(&Headless) + Send + 'static) -> Self {
         self.start = Box::new(start);
         self
-    }
-
-    /// Trunk's repository commands and the requests about this machine, with the
-    /// services a repository needs beside them.
-    #[must_use]
-    pub fn repository(environment: Environment) -> Self {
-        Self::new(registry::SERVED, move || {
-            let backend = Backend {
-                environment,
-                watcher: WatcherState::default(),
-                traffic_lights: TrafficLights::disabled(),
-                background_fetch: BackgroundFetch::default(),
-                releases: ReleaseSource::default(),
-            };
-
-            Headless::boot(
-                backend
-                    .manage_on(headless::builder())
-                    .invoke_handler(crate::commands::registry::served),
-            )
-        })
-        .starting(|headless| start_repository_services(headless.app()))
     }
 }
 

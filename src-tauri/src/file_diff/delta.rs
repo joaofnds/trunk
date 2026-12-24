@@ -4,8 +4,9 @@ use trunk_git::git_path::display_git_path;
 
 use super::highlighting::enrich_file_diffs;
 use super::side_content::{SideContent, highlighting_sources};
-use super::{DiffHunk, DiffLine, DiffStatus, FileDiff, LinePairing};
+use super::{DiffHunk, DiffLine, DiffStatus, FileDiff};
 use crate::shown_hunk::hunk_fingerprint;
+use crate::word_spans::LinePairing;
 
 /// The delta → hunkless `FileDiff` mapping every diff walk starts from, so the
 /// file list, the hunk views and the metadata-only listings describe a file alike.

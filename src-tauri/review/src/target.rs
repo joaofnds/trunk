@@ -1,7 +1,7 @@
 //! What a thread is about.
 
 use crate::anchor::Anchor;
-use crate::content_pin::ContentPin;
+use crate::content_pin::{ContentPin, Selection};
 
 /// The one thing a thread is about.
 #[derive(Debug, Clone)]
@@ -32,6 +32,15 @@ impl Scope {
             Self::WholeFile
         } else {
             Self::Lines
+        }
+    }
+}
+
+impl From<Selection> for Scope {
+    fn from(selection: Selection) -> Self {
+        match selection {
+            Selection::WholeFile => Self::WholeFile,
+            Selection::Lines { .. } => Self::Lines,
         }
     }
 }

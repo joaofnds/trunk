@@ -3,9 +3,10 @@ use std::collections::{BTreeSet, HashMap};
 
 use self::opening::Source;
 use super::side_content::SideContent;
+use super::word_diff::compute_word_spans_for_hunk;
 use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
 use crate::syntax::SyntaxToken;
-use crate::word_spans::{WordDiffDeadline, compute_word_spans_for_hunk};
+use crate::word_spans::WordDiffDeadline;
 use crate::{parallel, syntax};
 
 mod opening;

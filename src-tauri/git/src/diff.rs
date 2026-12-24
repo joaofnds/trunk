@@ -7,12 +7,13 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 use crate::head;
-use crate::renames::{Sides, paired_diff};
 use crate::working_tree_diff::index_to_working_tree;
 
 mod hunk;
+pub mod renames;
 
 pub use hunk::{Hunk, Line, Origin, PatchFile, hunks_of};
+use renames::{Sides, paired_diff};
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

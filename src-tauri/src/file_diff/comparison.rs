@@ -1,7 +1,7 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::diff::renames::{Sides, paired_diff};
 use trunk_git::error::TrunkError;
-use trunk_git::renames::{Sides, paired_diff};
 
 use super::FileDiff;
 use super::delta::{DiffSource, diff_one_file, file_metadata_list};

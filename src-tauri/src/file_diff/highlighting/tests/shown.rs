@@ -1,6 +1,7 @@
 use crate::file_diff::highlighting::enrich_file_diffs;
 use crate::file_diff::side_content::SideContent;
-use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, LinePairing};
+use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
+use crate::word_spans::LinePairing;
 
 pub fn deleted(lineno: u32, content: &str) -> DiffLine {
     line(DiffOrigin::Delete, (Some(lineno), None), content)

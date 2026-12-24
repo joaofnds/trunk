@@ -111,7 +111,7 @@ pub fn enable<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<UpdateSta
     let path = coordinator.installed()?.path.clone();
     let previous = coordinator.record.adopted_for.take();
     coordinator.record.adopted_for = enabled.then_some(path);
-    let saved = crate::commands::resolve_data_dir(app)
+    let saved = crate::data_folder::of(app)
         .and_then(|data_dir| record::save(&data_dir, &coordinator.record));
     if let Err(error) = saved {
         coordinator.record.adopted_for = previous;

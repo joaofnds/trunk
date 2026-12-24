@@ -1,6 +1,6 @@
-//! Word-level emphasis for diff hunks.
+//! Word-level emphasis for lines that replaced others.
 //!
-//! Each delete run and the add run that follows it are diffed as two whole
+//! The deleted lines and the added ones are diffed as two whole
 //! texts (the way git --word-diff, delta, and VS Code do), so an edit that
 //! reflows lines still emphasizes only the words that changed.
 
@@ -9,18 +9,35 @@ mod deadline;
 mod edit;
 mod refinement;
 
-use crate::file_diff::{DiffLine, DiffOrigin, LinePairing};
 pub(crate) use deadline::WORD_DIFF_BUDGET;
 pub use deadline::WordDiffDeadline;
-use refinement::Replacement;
-use serde::Serialize;
-use std::ops::Range;
+pub(crate) use refinement::Replacement;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, Default)]
 pub struct WordSpan {
     pub start: u32,
     pub end: u32,
     pub emphasized: bool,
+}
+
+/// How the split view should seat a changed line relative to the other side, decided by
+/// the run-level word diff.
+///
+/// `Partner` names the hunk-line index of the homologous opposite-side line; `Alone` is
+/// a line the word diff decided has no counterpart; `Unknown` means no word diff ran
+/// over the line's run. The verdict is per run: a run the word diff skipped is all
+/// `Unknown` and the view pairs it positionally, as before the word diff existed.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LinePairing {
+    Partner {
+        line: u32,
+    },
+    Alone,
+    #[default]
+    Unknown,
 }
 
 /// A run's worth of old or new text may not be word-diffed past these bounds:
@@ -37,88 +54,12 @@ pub struct HunkWordDiff {
 }
 
 impl HunkWordDiff {
-    fn of_plain_lines(count: usize) -> Self {
+    pub(crate) fn of_plain_lines(count: usize) -> Self {
         Self {
             spans: vec![Vec::new(); count],
             pairing: vec![LinePairing::Unknown; count],
         }
     }
-}
-
-/// Word-diff all Delete/Add runs within a hunk, spending no refinement time past
-/// `deadline`.
-///
-/// Both result Vecs are parallel to `lines`. The diff that marks the words also
-/// decides the pairing. Positional per-line pairing emphasized nearly everything on
-/// reflowed prose and seated unrelated lines side by side.
-#[must_use]
-pub fn compute_word_spans_for_hunk(
-    lines: &[DiffLine],
-    deadline: &WordDiffDeadline,
-) -> HunkWordDiff {
-    let mut result = HunkWordDiff::of_plain_lines(lines.len());
-    let mut at = 0;
-
-    while at < lines.len() {
-        let deleted = run_of(DiffOrigin::Delete, lines, at);
-        // The marker annotates the delete above it, so it sits between the two
-        // runs of a replacement. Ending the run at it would strand both sides.
-        let marker = lines
-            .get(deleted.end)
-            .filter(|line| !deleted.is_empty() && line.origin == DiffOrigin::NoNewline);
-        let added = run_of(
-            DiffOrigin::Add,
-            lines,
-            deleted.end + usize::from(marker.is_some()),
-        );
-        at = added.end.max(at + 1);
-
-        if deleted.is_empty() || added.is_empty() {
-            result.pairing[deleted].fill(LinePairing::Alone);
-            result.pairing[added].fill(LinePairing::Alone);
-        } else {
-            emphasize(lines, deleted, added, deadline, &mut result);
-        }
-    }
-
-    result
-}
-
-/// The lines of one origin that follow each other from `start` on.
-fn run_of(origin: DiffOrigin, lines: &[DiffLine], start: usize) -> Range<usize> {
-    let length = lines[start..]
-        .iter()
-        .take_while(|line| line.origin == origin)
-        .count();
-
-    start..start + length
-}
-
-fn emphasize(
-    lines: &[DiffLine],
-    deleted: Range<usize>,
-    added: Range<usize>,
-    deadline: &WordDiffDeadline,
-    result: &mut HunkWordDiff,
-) {
-    let contents = |run: Range<usize>| -> Vec<&str> {
-        lines[run]
-            .iter()
-            .map(|line| line.content.as_str())
-            .collect()
-    };
-    let replacement = Replacement {
-        old_start: deleted.start,
-        new_start: added.start,
-        old: contents(deleted),
-        new: contents(added),
-    };
-    let lengths = replacement.lines().map(str::len);
-    if deadline.is_past() || !worth_refining(lengths) {
-        return;
-    }
-
-    replacement.refine(deadline, result);
 }
 
 /// Refine the two line sequences the merge editor actually displays, which carry no
@@ -145,7 +86,7 @@ pub(crate) fn for_conflict(
     Some(result)
 }
 
-fn worth_refining(lengths: impl Iterator<Item = usize>) -> bool {
+pub(crate) fn worth_refining(lengths: impl Iterator<Item = usize>) -> bool {
     let mut bytes = 0;
     for length in lengths {
         bytes += length;
@@ -156,6 +97,3 @@ fn worth_refining(lengths: impl Iterator<Item = usize>) -> bool {
 
     true
 }
-
-#[cfg(test)]
-mod tests;

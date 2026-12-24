@@ -1,4 +1,4 @@
-use trunk_lib::file_diff::LinePairing;
+use trunk_lib::word_spans::LinePairing;
 
 use crate::common::context::TestContext;
 

@@ -1,8 +1,7 @@
 //! Presentation spans for the exact lines shown in the merge editor.
 
-use crate::file_diff::LinePairing;
 use crate::syntax::{self, MergedSpan};
-use crate::word_spans::{self, WordDiffDeadline, WordSpan};
+use crate::word_spans::{self, LinePairing, WordDiffDeadline, WordSpan};
 use serde::Serialize;
 use std::time::Instant;
 use syntect::easy::HighlightLines;

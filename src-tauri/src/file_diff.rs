@@ -6,6 +6,7 @@ mod current_file;
 mod delta;
 mod highlighting;
 mod side_content;
+mod word_diff;
 mod working_tree;
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +15,7 @@ use trunk_git::status::Change;
 use ts_rs::TS;
 
 use crate::syntax::MergedSpan;
+use crate::word_spans::LinePairing;
 
 pub use commit::{commit_file, commit_files, file_version};
 pub use comparison::Comparison;
@@ -42,24 +44,6 @@ impl From<Origin> for DiffOrigin {
             Origin::Context => Self::Context,
         }
     }
-}
-
-/// How the split view should seat a changed line relative to the other side, decided by
-/// the run-level word diff.
-///
-/// `Partner` names the hunk-line index of the homologous opposite-side line; `Alone` is
-/// a line the word diff decided has no counterpart; `Unknown` means no word diff ran
-/// over the line's run. The verdict is per run: a run the word diff skipped is all
-/// `Unknown` and the view pairs it positionally, as before the word diff existed.
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum LinePairing {
-    Partner {
-        line: u32,
-    },
-    Alone,
-    #[default]
-    Unknown,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]

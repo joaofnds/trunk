@@ -3,7 +3,7 @@
 use tauri::{Emitter, Manager};
 use trunk_git::environment::Environment;
 
-use crate::{activity, commands, menu, sharing, shell_env, traffic_lights, updates};
+use crate::{activity, commands, data_folder, menu, sharing, shell_env, traffic_lights, updates};
 
 /// Read the update record, build the app menu, start the repository's services, and
 /// place the traffic lights.
@@ -37,7 +37,7 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
     let Ok(_activity) = activity::Activity::for_app(app.handle()) else {
         return;
     };
-    match commands::store_data_dir(app.handle()) {
+    match data_folder::of_reviews(app.handle()) {
         Ok(data_dir) => {
             let handle = app.handle().clone();
             app.manage(trunk_review::reviewdb::poll::spawn(&data_dir, move || {

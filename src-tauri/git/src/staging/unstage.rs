@@ -5,12 +5,12 @@ use git2::{Delta, Diff, Index, Repository};
 
 use super::paths::{ensure_no_conflicts, index_path_conflict};
 use crate::diff::DiffRequestOptions;
+use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
 use crate::git_path::selected_paths;
 use crate::head;
 use crate::index_change::change_index;
 use crate::index_entry::index_entry;
-use crate::renames::{Sides, paired_diff};
 
 /// Puts back in the index what HEAD holds for each path in `file_paths`, or leaves the
 /// path out on a branch with no commit yet, in one index write.

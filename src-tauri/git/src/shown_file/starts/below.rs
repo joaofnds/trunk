@@ -1,9 +1,9 @@
 use git2::{Delta, Diff, Oid, Repository};
 
-use super::HistoryStart;
 use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::TrunkError;
 use crate::head;
+use crate::history_start::HistoryStart;
 use crate::shown_file::ShownFile;
 use crate::shown_file::under_index::{commits_under_index, index_over};
 

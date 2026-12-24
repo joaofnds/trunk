@@ -141,7 +141,7 @@ fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
 }
 
 fn record_intent<R: Runtime>(app: &AppHandle<R>, candidate: &Candidate) -> Result<(), TrunkError> {
-    let data_dir = crate::commands::resolve_data_dir(app)?;
+    let data_dir = crate::data_folder::of(app)?;
     let mut coordinator = UpdateState::of(app);
     coordinator.record.intent = Some(Intent {
         from_version: coordinator.status.current_version.clone(),

@@ -23,6 +23,7 @@ mod history;
 mod host;
 mod interactive_rebase;
 mod machines;
+mod module_layering;
 mod not_open_contract;
 mod operation_state;
 mod remote;

@@ -7,7 +7,7 @@ use trunk_review::reviewdb::{Store, minted};
 
 use crate::activity::Activity;
 use crate::commands::on_repository::blocking;
-use crate::commands::store_data_dir;
+use crate::data_folder;
 use crate::state::{OpenRepos, RepoState, ReviewStoreState};
 
 /// One repository's reviews, as a command reaches them from the async runtime.
@@ -39,7 +39,7 @@ impl<R: Runtime> RepoReviews<R> {
         repo: PathBuf,
     ) -> Result<Self, TrunkError> {
         let slot = app.state::<ReviewStoreState>().0.clone_handle();
-        let data_dir = store_data_dir(app)?;
+        let data_dir = data_folder::of_reviews(app)?;
         let store = blocking(activity, move || open_cached(&slot, &data_dir)).await?;
 
         Ok(Self {

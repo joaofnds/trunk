@@ -69,10 +69,15 @@ impl Mode {
 }
 
 /// Serve standard input and output until the session ends, or listen until told to
-/// end, and return the process exit code.
+/// end, and return the process exit code. `application` builds what a session on standard
+/// input answers with.
 #[cfg(unix)]
 #[must_use]
-pub fn run(arguments: &[String], environment: Environment) -> i32 {
+pub fn run(
+    arguments: &[String],
+    environment: Environment,
+    application: fn(Environment) -> Application,
+) -> i32 {
     let Some(mode) = Mode::of(arguments) else {
         eprintln!("usage: trunk serve [--port <port>]");
         return 2;
@@ -88,10 +93,12 @@ pub fn run(arguments: &[String], environment: Environment) -> i32 {
     };
 
     match mode {
-        Mode::Standard => standard_streams::serve(&home, environment).unwrap_or_else(|error| {
-            eprintln!("trunk serve: {error}");
-            1
-        }),
+        Mode::Standard => {
+            standard_streams::serve(&home, application(environment)).unwrap_or_else(|error| {
+                eprintln!("trunk serve: {error}");
+                1
+            })
+        }
         Mode::Listen(port) => listen_for_viewers(port, &environment),
     }
 }
@@ -138,7 +145,11 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
 /// The server ends on a signal, and that is not built for this platform.
 #[cfg(not(unix))]
 #[must_use]
-pub fn run(_arguments: &[String], _environment: Environment) -> i32 {
+pub fn run(
+    _arguments: &[String],
+    _environment: Environment,
+    _application: fn(Environment) -> Application,
+) -> i32 {
     eprintln!("trunk serve is not supported on this platform yet");
     1
 }

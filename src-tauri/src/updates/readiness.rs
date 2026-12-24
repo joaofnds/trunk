@@ -42,7 +42,7 @@ pub fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, TrunkError>
         return Ok(coordinator.emit(app));
     }
 
-    let data_dir = crate::commands::resolve_data_dir(app)?;
+    let data_dir = crate::data_folder::of(app)?;
     coordinator.record.intent = None;
     if let Err(error) = record::save(&data_dir, &coordinator.record) {
         coordinator.record.intent = Some(intent);
@@ -68,7 +68,7 @@ fn matches_intent(version: &str, target: Option<&str>, intent: &Intent) -> bool 
 }
 
 pub(super) fn check_saved_data<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
-    let prefs = crate::commands::resolve_data_dir(app)?.join("trunk-prefs.json");
+    let prefs = crate::data_folder::of(app)?.join("trunk-prefs.json");
     if prefs.exists() {
         let bytes =
             std::fs::read(&prefs).map_err(|_| unreadable("Saved preferences could not be read"))?;
@@ -76,7 +76,7 @@ pub(super) fn check_saved_data<R: Runtime>(app: &AppHandle<R>) -> Result<(), Tru
             .map_err(|_| unreadable("Saved preferences could not be verified"))?;
     }
 
-    let reviews = crate::commands::store_data_dir(app)?;
+    let reviews = crate::data_folder::of_reviews(app)?;
     trunk_review::reviewdb::verify_readable(&reviews)
         .map_err(|_| unreadable("The saved review database could not be verified"))
 }

@@ -4,9 +4,9 @@ use git2::{Diff, Index, Oid, Repository};
 
 use crate::commit_id::CommitId;
 use crate::diff::DiffRequestOptions;
+use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
 use crate::head;
-use crate::renames::{Sides, paired_diff};
 
 /// HEAD, then each commit a merge in progress brings in.
 pub(crate) fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {

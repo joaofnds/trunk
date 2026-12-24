@@ -2,11 +2,13 @@ pub mod activity;
 mod app_identity;
 mod application;
 mod asset;
+mod asset_protocol;
 pub mod background_fetch;
 mod blame;
 mod boundary;
 pub mod cli;
 pub mod commands;
+mod data_folder;
 mod desktop;
 pub mod diff_stat;
 #[cfg(feature = "drive")]
@@ -59,7 +61,7 @@ pub mod watcher;
 pub mod word_spans;
 
 pub use application::{Backend, configure};
-pub use asset::serve_trunk_asset;
+pub use asset_protocol::serve_trunk_asset;
 pub use trunk_git::ref_state;
 pub use updates::{ReleaseSource, resume_after_update};
 
@@ -95,7 +97,9 @@ pub fn run() {
 
     match launch::Launch::of(&args) {
         launch::Launch::Cli(cli_args) => std::process::exit(cli::run(cli_args, &environment)),
-        launch::Launch::Serve(arguments) => std::process::exit(serve::run(arguments, environment)),
+        launch::Launch::Serve(arguments) => {
+            std::process::exit(serve::run(arguments, environment, application::served))
+        }
         launch::Launch::Gui => desktop::run(environment),
     }
 }

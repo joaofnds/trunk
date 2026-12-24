@@ -30,7 +30,7 @@ fn read_installation<R: Runtime>(
     coordinator: &mut Coordinator,
 ) -> Result<(), TrunkError> {
     let registry = feed::installed_policies()?;
-    coordinator.record = record::load(&crate::commands::resolve_data_dir(app)?)?;
+    coordinator.record = record::load(&crate::data_folder::of(app)?)?;
     coordinator.installation = installation::installation(&app.state::<Environment>())
         .filter(|Installation { target, .. }| registry.targets.contains_key(target));
     coordinator.status.eligible = coordinator.installation.is_some();

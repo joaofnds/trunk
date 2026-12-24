@@ -4,12 +4,10 @@ use std::io::BufWriter;
 use std::os::fd::{AsFd, AsRawFd};
 use std::sync::Arc;
 
-use trunk_git::environment::Environment;
-
 use super::session::{Application, Limits, Pace, Session};
 use super::signals::Signals;
 
-pub(super) fn serve(home: &str, environment: Environment) -> std::io::Result<i32> {
+pub(super) fn serve(home: &str, application: Application) -> std::io::Result<i32> {
     let (input, output) = keep_the_wire_from_children()?;
     let signals = Signals::listen()?;
     let session = Arc::new(Session::start(
@@ -18,7 +16,7 @@ pub(super) fn serve(home: &str, environment: Environment) -> std::io::Result<i32
         home,
         &Limits::SHIPPED,
         Pace::every(Limits::SHIPPED.beat),
-        Application::repository(environment),
+        application,
     )?);
     signals.end(Arc::clone(&session));
     let code = session.wait();

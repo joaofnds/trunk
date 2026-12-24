@@ -61,7 +61,7 @@ both.
 
 ## One definition, not one per caller
 
-`paired_diff` in `git/src/renames.rs` builds a diff and pairs it, and nothing else
+`paired_diff` in `git/src/diff/renames.rs` builds a diff and pairs it, and nothing else
 calls `find_similar`, so every surface that shows, counts or lists a diff pairs
 renames the same way. The staged side of the file list reads it too. It used to take
 the pairs libgit2's own status makes, which stop at `diff.renameLimit` sources and
