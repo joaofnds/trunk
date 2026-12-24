@@ -1,4 +1,4 @@
-use super::deadline::WordDiffDeadline;
+use super::budget::WordDiffDeadline;
 use super::edit::{Edit, EditedLine};
 use super::{HunkWordDiff, LinePairing};
 use similar::{DiffOp, DiffTag, TextDiff};

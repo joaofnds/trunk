@@ -1,6 +1,6 @@
 //! Which deleted line became which added one.
 
-use super::deadline::WordDiffDeadline;
+use super::budget::WordDiffDeadline;
 use std::collections::HashMap;
 
 /// The most entries the score table may have, which is 64 KiB of them.

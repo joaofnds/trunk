@@ -1,7 +1,6 @@
 use crate::syntax::{self, MergedSpan};
-use crate::word_spans::{self, LinePairing, WordDiffDeadline, WordSpan};
+use crate::word_spans::{self, LinePairing, WordDiffBudget, WordSpan};
 use serde::Serialize;
-use std::time::Instant;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
 use ts_rs::TS;
@@ -90,12 +89,13 @@ pub(crate) fn text(file_path: &str, text: &str) -> Option<MergeLineSpans> {
     Some(pane.spans)
 }
 
-pub(super) fn sides(file_path: &str, regions: &[MergeRegion]) -> MergePresentation {
+pub(super) fn sides(
+    file_path: &str,
+    regions: &[MergeRegion],
+    mut budget: WordDiffBudget<'_>,
+) -> MergePresentation {
     let mut ours = Pane::new(file_path);
     let mut theirs = Pane::new(file_path);
-    // Only word refinement spends this budget. Parsing context between conflicts must
-    // not starve the next comparison.
-    let mut remaining = word_spans::WORD_DIFF_BUDGET;
     let mut conflict_partners = MergePartners::new();
     for (index, region) in regions.iter().enumerate() {
         match region {
@@ -111,10 +111,8 @@ pub(super) fn sides(file_path: &str, regions: &[MergeRegion]) -> MergePresentati
                 ours_lines,
                 theirs_lines,
             } => {
-                let start = Instant::now();
-                let deadline = WordDiffDeadline::at(start + remaining);
-                let words = word_spans::for_conflict(ours_lines, theirs_lines, &deadline);
-                remaining = remaining.saturating_sub(start.elapsed());
+                let words = budget
+                    .spend(|deadline| word_spans::for_conflict(ours_lines, theirs_lines, deadline));
                 let spans = words.as_ref().map_or(&[][..], |diff| diff.spans.as_slice());
                 let (old, new) = spans.split_at(ours_lines.len().min(spans.len()));
                 ours.region(ours_lines, old);

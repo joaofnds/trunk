@@ -1,7 +1,7 @@
 //! The words one edit changed, and the rules that keep their marks readable.
 
 use super::alignment::align;
-use super::deadline::WordDiffDeadline;
+use super::budget::WordDiffDeadline;
 use crate::word_spans::WordSpan;
 use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 

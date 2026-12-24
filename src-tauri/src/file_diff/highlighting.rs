@@ -6,7 +6,7 @@ use super::side_content::SideContent;
 use super::word_diff::compute_word_spans_for_hunk;
 use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
 use crate::syntax::SyntaxToken;
-use crate::word_spans::WordDiffDeadline;
+use crate::word_spans::WordDiffBudget;
 use crate::{parallel, syntax};
 
 mod opening;
@@ -24,19 +24,18 @@ const SYNTAX_LOOKBACK_LINES: u32 = 150;
 /// stream, which is not either file version's real content.
 pub fn enrich_file_diffs(file_diffs: &mut [FileDiff], sides: &[SideContent]) {
     for (file, side) in file_diffs.iter_mut().zip(sides) {
-        enrich(file, side);
+        enrich(file, side, WordDiffBudget::for_a_file());
     }
 }
 
-fn enrich(file: &mut FileDiff, side: &SideContent) {
+fn enrich(file: &mut FileDiff, side: &SideContent, mut budget: WordDiffBudget<'_>) {
     let old = side.old.as_deref().map(String::from_utf8_lossy);
     let new = side.new.as_deref().map(String::from_utf8_lossy);
     let sources = Sources { old, new };
     let lines = sources.highlight(&file.hunks, syntax::extension_from_path(&file.path));
 
-    let deadline = WordDiffDeadline::for_a_file();
     for hunk in &mut file.hunks {
-        let word_diff = compute_word_spans_for_hunk(&hunk.lines, &deadline);
+        let word_diff = budget.spend(|deadline| compute_word_spans_for_hunk(&hunk.lines, deadline));
         for (i, line) in hunk.lines.iter_mut().enumerate() {
             line.pairing = word_diff.pairing[i];
             let words = &word_diff.spans[i];

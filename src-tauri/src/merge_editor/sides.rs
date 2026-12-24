@@ -10,6 +10,7 @@ use super::conflict::{
 };
 use super::highlighting::{self, MergePresentation};
 use super::label::{current_label, incoming_label, is_whole_side};
+use crate::word_spans::WordDiffBudget;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct MergeSides {
@@ -71,7 +72,9 @@ impl MergeSides {
                 .map_err(|error| unreadable(file_path, error))?
         };
         let presentation = match purpose {
-            MergeReadPurpose::Editor => highlighting::sides(file_path, &regions),
+            MergeReadPurpose::Editor => {
+                highlighting::sides(file_path, &regions, WordDiffBudget::for_a_file())
+            }
             MergeReadPurpose::Resolution => {
                 require_a_conflict_block(&regions)?;
                 MergePresentation::default()

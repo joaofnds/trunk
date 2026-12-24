@@ -3,12 +3,15 @@
 //! emphasizes only the words that changed.
 
 mod alignment;
-mod deadline;
+mod budget;
 mod edit;
 mod refinement;
 
-pub(crate) use deadline::WORD_DIFF_BUDGET;
-pub(crate) use deadline::WordDiffDeadline;
+#[cfg(test)]
+pub(crate) use budget::WORD_DIFF_BUDGET;
+#[cfg(test)]
+pub(crate) use budget::tests::fake_clock::FakeClock;
+pub(crate) use budget::{WordDiffBudget, WordDiffDeadline};
 pub(crate) use refinement::Replacement;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
