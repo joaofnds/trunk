@@ -6,6 +6,8 @@
 //! checks.
 use std::path::{Path, PathBuf};
 
+use crate::shipped_code::workspace_crate_roots;
+
 /// A fenced block inside a doc comment, and the attributes on its opening fence.
 struct Fence {
     file: PathBuf,
@@ -104,26 +106,13 @@ fn rust_sources(root: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The root package and every crate directory beside it, found by their manifests, so
-/// a crate added next to the others is scanned without editing this file.
-fn workspace_crate_roots(manifest: &Path) -> Vec<PathBuf> {
-    let mut roots = vec![manifest.to_path_buf()];
-    for entry in std::fs::read_dir(manifest).expect("read the workspace directory") {
-        let path = entry.expect("a directory entry").path();
-        if path.join("Cargo.toml").is_file() {
-            roots.push(path);
-        }
-    }
-    roots
-}
-
 #[test]
 fn no_doc_comment_carries_a_runnable_example() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut sources = Vec::new();
     // Every crate in the workspace: a doctest in any of them is one `--doc` would
     // have run and nextest will not.
-    for crate_root in workspace_crate_roots(manifest) {
+    for crate_root in workspace_crate_roots() {
         rust_sources(&crate_root.join("src"), &mut sources);
     }
     assert!(

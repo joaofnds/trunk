@@ -1,9 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::{Item, ItemMod};
+
+use crate::shipped_code::{file_of, is_test_only, items_of};
 
 /// The modules at the root of a crate, each with the others its code names. Code only
 /// tests build is left out.
@@ -156,47 +158,9 @@ fn is_comma(token: &TokenTree) -> bool {
     matches!(token, TokenTree::Punct(punct) if punct.as_char() == ',')
 }
 
-fn items_of(file: &Path) -> Vec<Item> {
-    let source = std::fs::read_to_string(file).unwrap_or_else(|error| {
-        panic!("{} cannot be read: {error}", file.display());
-    });
-
-    syn::parse_file(&source).unwrap().items
-}
-
-fn file_of(module: &ItemMod, folder: &Path) -> PathBuf {
-    folder.join(format!("{}.rs", module.ident))
-}
-
 fn shipped_modules(items: &[Item]) -> impl Iterator<Item = &ItemMod> {
     items.iter().filter_map(|item| match item {
         Item::Mod(module) if !is_test_only(item) => Some(module),
         _ => None,
     })
-}
-
-/// Whether only a test build compiles `item`.
-fn is_test_only(item: &Item) -> bool {
-    attributes_of(item).iter().any(|attribute| {
-        let written = attribute
-            .meta
-            .to_token_stream()
-            .to_string()
-            .replace(' ', "");
-
-        written == "cfg(test)" || written.starts_with("cfg(all(test,")
-    })
-}
-
-fn attributes_of(item: &Item) -> &[syn::Attribute] {
-    match item {
-        Item::Const(item) => &item.attrs,
-        Item::Fn(item) => &item.attrs,
-        Item::Impl(item) => &item.attrs,
-        Item::Macro(item) => &item.attrs,
-        Item::Mod(item) => &item.attrs,
-        Item::Struct(item) => &item.attrs,
-        Item::Use(item) => &item.attrs,
-        _ => &[],
-    }
 }
