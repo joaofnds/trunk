@@ -153,13 +153,11 @@ jobs:
 
   # ── Heavy checks ──
 
-  cargo-clippy:
-    name: Clippy
+  clippy-linux:
+    name: Linux Clippy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install system dependencies
-        uses: ./.github/actions/linux-build-deps
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
           version: 2026.11.5
@@ -168,11 +166,7 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: just clippy
-      # The configuration that ships: --all-targets above turns `test-util` on
-      # everywhere through the dev-dependencies, so this is the only job that
-      # compiles the feature-off build.
-      - run: just clippy-shipped
+      - run: just clippy-linux
 
   clippy-windows:
     name: Windows Clippy
@@ -236,6 +230,7 @@ jobs:
       # The Linux jobs cfg out macos_traffic_lights and the macOS shell_env
       # branches entirely; this is the only job that compiles them.
       - run: just clippy
+      - run: just clippy-shipped
       # Before cargo-test, whose writes leave fseventsd behind (justfile,
       # file_event_tests).
       - run: just cargo-test-file-events
