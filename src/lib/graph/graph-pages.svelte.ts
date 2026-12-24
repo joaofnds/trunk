@@ -49,7 +49,7 @@ export class GraphPages {
 	// Rows arrive laid out and are never edited in place, so each change replaces
 	// the list. Deep state would wrap every row in a proxy, and each append re-reads
 	// every loaded row through those proxies in the lane, path and pill passes.
-	#commits = $state.raw<GraphCommit[]>([]);
+	#commits = $state.raw<readonly GraphCommit[]>([]);
 	#laneCount = $state(1);
 	#hasMore = $state(true);
 	#pending = $state.raw<PageRequest>();
@@ -83,7 +83,7 @@ export class GraphPages {
 		});
 	}
 
-	get commits(): GraphCommit[] {
+	get commits(): readonly GraphCommit[] {
 		return this.#commits;
 	}
 

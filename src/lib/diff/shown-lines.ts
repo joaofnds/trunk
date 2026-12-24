@@ -1,3 +1,4 @@
+import type { PairedRow } from "../files/line-pairs.js";
 import { inlineSide } from "../files/shown-file.js";
 import type { ShownLine } from "../history/blame-column.svelte.js";
 import type { DiffRow } from "./diff-rows.js";
@@ -14,26 +15,39 @@ export function inlineShownLines(
 }
 
 export interface SplitShownLines {
-	readonly unchanged: (ShownLine | null)[];
-	readonly old: (ShownLine | null)[];
-	readonly new: (ShownLine | null)[];
+	readonly unchanged: readonly (ShownLine | null)[];
+	readonly old: readonly (ShownLine | null)[];
+	readonly new: readonly (ShownLine | null)[];
 }
 
 export function splitShownLines(
 	rows: readonly DiffRow[],
 	path: string,
 ): SplitShownLines {
-	const shown: SplitShownLines = { unchanged: [], old: [], new: [] };
-	for (const row of rows) {
-		const pair = row.kind === "pair" && row.path === path ? row.row : null;
-		const before = pair?.left?.line;
-		const after = pair?.right?.line;
-		const unchanged = after?.origin === "Context";
+	const pairs = rows.map((row) =>
+		row.kind === "pair" && row.path === path ? shownPair(row.row) : NO_PAIR,
+	);
 
-		shown.unchanged.push(unchanged ? { line: after, side: "new" } : null);
-		shown.old.push(before && !unchanged ? { line: before, side: "old" } : null);
-		shown.new.push(after && !unchanged ? { line: after, side: "new" } : null);
-	}
+	return {
+		unchanged: pairs.map((pair) => pair.unchanged),
+		old: pairs.map((pair) => pair.old),
+		new: pairs.map((pair) => pair.new),
+	};
+}
 
-	return shown;
+interface ShownPair {
+	readonly unchanged: ShownLine | null;
+	readonly old: ShownLine | null;
+	readonly new: ShownLine | null;
+}
+
+const NO_PAIR: ShownPair = { unchanged: null, old: null, new: null };
+
+function shownPair({ left, right }: PairedRow): ShownPair {
+	const before: ShownLine | null = left && { line: left.line, side: "old" };
+	const after: ShownLine | null = right && { line: right.line, side: "new" };
+
+	return right?.line.origin === "Context"
+		? { ...NO_PAIR, unchanged: after }
+		: { ...NO_PAIR, old: before, new: after };
 }

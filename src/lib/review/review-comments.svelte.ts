@@ -33,8 +33,8 @@ type RefreshScope = "full" | "refs";
 
 interface ShownRead {
 	readonly readState: ReviewReadState;
-	readonly threads: Thread[];
-	readonly commits: SessionCommit[];
+	readonly threads: readonly Thread[];
+	readonly commits: readonly SessionCommit[];
 }
 
 interface SelectionAtStart {
@@ -45,7 +45,7 @@ interface SelectionAtStart {
 /** A read that fails says nothing about the reviews, so what an earlier one
  *  found stays. */
 interface StoreContents {
-	readonly reviews: Review[];
+	readonly reviews: readonly Review[];
 	readonly active: ReviewContents | null;
 	readonly snapshots: ReviewSnapshots;
 	readonly readState: ReviewReadState;
@@ -66,13 +66,15 @@ export class ReviewComments {
 	#revision = $state(0);
 	#revisionScope = $state<RefreshScope>("full");
 
-	readonly threads: Thread[] = $derived(this.#store.active?.threads ?? []);
+	readonly threads: readonly Thread[] = $derived(
+		this.#store.active?.threads ?? [],
+	);
 	readonly threadsAuthoritative = $derived(this.#store.readState === "ready");
 	readonly reviews = $derived(this.#store.reviews);
 	readonly activeReviewId = $derived(this.#store.active?.review_id ?? null);
 	readonly activeReview = $derived(this.#find(this.activeReviewId));
 	readonly snapshots = $derived(this.#store.snapshots);
-	readonly commits: SessionCommit[] = $derived(
+	readonly commits: readonly SessionCommit[] = $derived(
 		this.#store.active?.commits ?? [],
 	);
 	readonly oids: ReadonlySet<string> = $derived(
@@ -117,11 +119,11 @@ export class ReviewComments {
 		this.#staleness.checkSoon();
 	}
 
-	get shownThreads(): Thread[] {
+	get shownThreads(): readonly Thread[] {
 		return this.#shown.threads;
 	}
 
-	get shownCommits(): SessionCommit[] {
+	get shownCommits(): readonly SessionCommit[] {
 		return this.#shown.commits;
 	}
 
@@ -130,7 +132,7 @@ export class ReviewComments {
 	}
 
 	/** An unresolved pick never draws another review's threads. */
-	get diffThreads(): Thread[] {
+	get diffThreads(): readonly Thread[] {
 		return this.shownReviewId === this.activeReviewId
 			? this.threads
 			: this.#shown.threads;

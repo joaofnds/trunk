@@ -30,7 +30,7 @@ export type FileKey = string & { readonly [keyed]: true };
 
 // Git forbids NUL in paths, so ordinary names keep their existing key even
 // when they spell exactly the same text as another name's byte escapes.
-export function pathKey(path: string, bytes?: number[]): FileKey {
+export function pathKey(path: string, bytes?: readonly number[]): FileKey {
 	return (bytes ? `${path}\0${JSON.stringify(bytes)}` : path) as FileKey;
 }
 
@@ -41,7 +41,7 @@ export function fileKey(
 }
 
 export function atEitherPath(
-	files: FileDiff[],
+	files: readonly FileDiff[],
 	key: FileKey,
 ): FileDiff | undefined {
 	return (

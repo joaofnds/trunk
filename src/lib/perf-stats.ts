@@ -1,3 +1,4 @@
+import { appendToList } from "./append-to-list.js";
 import type { PerfSample, SampleKind } from "./perf.js";
 
 /** Distribution of one operation's durations, in milliseconds. Pure: the report
@@ -54,28 +55,17 @@ export interface PerfGroup {
  *  the operation to look at is the one the session spent longest in, not the
  *  one it called most. */
 export function groupSamples(samples: readonly PerfSample[]): PerfGroup[] {
-	const byKey = new Map<
-		string,
-		{ name: string; kind: SampleKind; ms: number[] }
-	>();
+	const byOperation = new Map<string, PerfSample[]>();
+	for (const sample of samples)
+		appendToList(byOperation, `${sample.kind}\u0000${sample.name}`, sample);
 
-	for (const sample of samples) {
-		const key = `${sample.kind}\u0000${sample.name}`;
-		const group = byKey.get(key) ?? {
-			name: sample.name,
-			kind: sample.kind,
-			ms: [],
-		};
-		group.ms.push(sample.ms);
-		byKey.set(key, group);
-	}
+	return [...byOperation.values()]
+		.map((taken) => {
+			const [{ name, kind }] = taken;
+			const ms = taken.map((sample) => sample.ms);
+			const total = ms.reduce((sum, value) => sum + value, 0);
 
-	return [...byKey.values()]
-		.map((group) => ({
-			name: group.name,
-			kind: group.kind,
-			total: group.ms.reduce((sum, value) => sum + value, 0),
-			summary: summarize(group.ms),
-		}))
+			return { name, kind, total, summary: summarize(ms) };
+		})
 		.sort((a, b) => b.total - a.total);
 }

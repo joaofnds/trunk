@@ -20,7 +20,7 @@ import ComposerFrame from "../review/ComposerFrame.svelte";
 import ThreadCard from "../review/ThreadCard.svelte";
 
 interface Props {
-	notes: Thread[];
+	notes: readonly Thread[];
 	repoPath: string;
 	commitOid: string;
 	reviewFilter: ReviewFilter;

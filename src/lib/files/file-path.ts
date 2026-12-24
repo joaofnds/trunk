@@ -13,7 +13,7 @@ const gitNameDecoder = new TextDecoder("utf-8", {
 	ignoreBOM: true,
 });
 
-export function decodeGitName(bytes: number[]): string | undefined {
+export function decodeGitName(bytes: readonly number[]): string | undefined {
 	try {
 		return gitNameDecoder.decode(Uint8Array.from(bytes));
 	} catch {
@@ -23,7 +23,7 @@ export function decodeGitName(bytes: number[]): string | undefined {
 
 /** The Rust boundary escapes the whole path if any byte is invalid.
  * Show each valid component as the user knows it and keep escapes on the rest. */
-export function filePathText(path: string, bytes?: number[]): string {
+export function filePathText(path: string, bytes?: readonly number[]): string {
 	if (!bytes) return path;
 	let start = 0;
 	return path

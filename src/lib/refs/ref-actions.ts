@@ -56,7 +56,9 @@ export async function deleteTag(
 	return true;
 }
 
-export async function listRemotes(repoPath: string): Promise<RemoteName[]> {
+export async function listRemotes(
+	repoPath: string,
+): Promise<readonly RemoteName[]> {
 	try {
 		return await safeInvoke("list_remotes", { path: repoPath });
 	} catch (e) {

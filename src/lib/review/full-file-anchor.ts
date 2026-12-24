@@ -52,7 +52,7 @@ export function buildFullFileAnchor(
 	return { anchor, cachedExcerpt };
 }
 
-function buildExcerpt(survivors: DiffLine[]): string {
+function buildExcerpt(survivors: readonly DiffLine[]): string {
 	const parts: string[] = [];
 
 	for (let i = 0; i < survivors.length; i++) {

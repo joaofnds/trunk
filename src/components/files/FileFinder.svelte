@@ -16,7 +16,7 @@ import FindPalette from "../FindPalette.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 
 interface Props {
-	files: TrackedFile[] | null;
+	files: readonly TrackedFile[] | null;
 	purpose: FinderPurpose;
 	commentTallies: TallyMap;
 	onselect: (path: string) => void;

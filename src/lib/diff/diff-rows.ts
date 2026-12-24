@@ -51,7 +51,7 @@ export interface CommentRow {
 	readonly hunkIndex: number;
 	readonly lineIndex: number;
 	readonly flatIndex: number;
-	readonly threads: Thread[];
+	readonly threads: readonly Thread[];
 	readonly attachedRanges?: ReadonlyMap<string, AttachedRange>;
 }
 
@@ -78,15 +78,15 @@ export interface HunkNavEntry {
 }
 
 export interface DiffRowModel {
-	readonly rows: DiffRow[];
+	readonly rows: readonly DiffRow[];
 	readonly rangeEdges: ReadonlyMap<number, RangeEdge>;
 	readonly rangeAttachments: ReadonlyMap<string, AttachedRange>;
-	readonly hunkNav: HunkNavEntry[];
+	readonly hunkNav: readonly HunkNavEntry[];
 	readonly gutterChars: number;
 	/** Reserved on every line whether or not a thread shows, so showing or
 	 *  hiding threads never moves the code. */
 	readonly markerChars: number;
-	readonly columns: number[];
+	readonly columns: readonly number[];
 }
 
 export function lineNumbersOf(row: DiffRow): LineNumbers | null {

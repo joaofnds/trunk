@@ -129,7 +129,9 @@ export class LineSelection {
 
 	/** The selection's hunk as the diff shows it, or null when nothing was
 	 *  selected in one. */
-	get shown(): (HunkPlace & { file: FileDiff; lines: DiffLine[] }) | null {
+	get shown():
+		| (HunkPlace & { file: FileDiff; lines: readonly DiffLine[] })
+		| null {
 		const { hunk } = this;
 		const file = this.view.files().find(({ path }) => path === hunk?.path);
 		const lines = hunk && file?.hunks[hunk.hunkIndex]?.lines;

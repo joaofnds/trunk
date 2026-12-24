@@ -42,7 +42,7 @@ interface Props {
 	snapshots: ReviewSnapshots;
 	onselect: (path: FileKey, section: StagingSection) => void;
 	onfile: (path: FileKey) => void;
-	onfolder: (files: FileStatus[]) => void;
+	onfolder: (files: readonly FileStatus[]) => void;
 	actions: Snippet<[count: number]>;
 }
 

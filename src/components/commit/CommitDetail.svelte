@@ -36,7 +36,7 @@ import CommitNotes from "./CommitNotes.svelte";
 interface Props {
 	commitDetail: CommitDetail;
 	stat?: DiffStat | null;
-	fileDiffs: FileDiff[];
+	fileDiffs: readonly FileDiff[];
 	selectedFile: string | null;
 	onfileselect: (path: FileKey) => void;
 	onclose: () => void;

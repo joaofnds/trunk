@@ -34,7 +34,7 @@ function readFile({
 	});
 }
 
-function reversedPath(files: FileDiff[], path: FileKey | null) {
+function reversedPath(files: readonly FileDiff[], path: FileKey | null) {
 	if (path === null) return null;
 
 	const file = atEitherPath(files, path);

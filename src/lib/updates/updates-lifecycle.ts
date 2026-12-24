@@ -115,7 +115,7 @@ export class UpdatePreparation {
 	private async flushAndInstall(
 		version: string,
 		permit: UpdatePermit,
-		captures: Capture[],
+		captures: readonly Capture[],
 	): Promise<void> {
 		const results = await Promise.allSettled(
 			captures.map(({ capture }) =>
@@ -146,7 +146,7 @@ export class UpdatePreparation {
 
 	private async stop(
 		permit: UpdatePermit,
-		captures: Capture[],
+		captures: readonly Capture[],
 		cause: unknown,
 	): Promise<void> {
 		await this.host.abort(permit);

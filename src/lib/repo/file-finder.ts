@@ -6,7 +6,7 @@ import { createPathFilter } from "../files/path-filter.js";
 export type FinderPurpose = "comment" | "history";
 
 /** The review picker groups changed files first, then ranks each group by query. */
-export function createFileFinder(files: TrackedFile[]) {
+export function createFileFinder(files: readonly TrackedFile[]) {
 	const sorted = files.toSorted((a, b) => a.path.localeCompare(b.path));
 	const changed = createPathFilter(sorted.filter((file) => file.changed));
 	const unchanged = createPathFilter(sorted.filter((file) => !file.changed));

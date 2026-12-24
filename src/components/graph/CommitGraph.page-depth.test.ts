@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 async function openPages() {
-	const handedOn: { rows: GraphCommit[]; atEnd: boolean }[] = [];
+	const handedOn: { rows: readonly GraphCommit[]; atEnd: boolean }[] = [];
 	const graph = openGraph({
 		refreshSignal: 0,
 		oncommitschange: (rows, hasMore) =>
@@ -48,7 +48,7 @@ function lastPageAsked() {
 }
 
 /** The first page of `rows`, as `revision` of the repository has it. */
-function firstPage(rows: GraphCommit[], revision: number) {
+function firstPage(rows: readonly GraphCommit[], revision: number) {
 	return graphOf(rows.slice(0, PAGE), { revision });
 }
 

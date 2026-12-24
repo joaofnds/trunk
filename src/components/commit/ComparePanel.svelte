@@ -26,7 +26,7 @@ interface Props {
 	onfilehistory: (file: FileStatus) => void;
 	/** Right/new side of the compare. */
 	target: CommitDetail;
-	fileDiffs: FileDiff[];
+	fileDiffs: readonly FileDiff[];
 	/** Whole-compare totals; null while they load (the bar shows counts only). */
 	stat: DiffStat | null;
 	selectedFile: string | null;

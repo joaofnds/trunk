@@ -79,7 +79,7 @@ export class RebasePreview {
 		};
 	}
 
-	commentsIn(threads: Thread[], snapshots: ReviewSnapshots): Thread[] {
+	commentsIn(threads: readonly Thread[], snapshots: ReviewSnapshots): Thread[] {
 		if (this.diff.path === null) return [];
 
 		return commentsForView(

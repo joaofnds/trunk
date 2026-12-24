@@ -75,7 +75,7 @@ interface DriveHooks {
 	key(combo: string): void;
 	list(role: string): string[];
 	menu(): Promise<readonly ShownItem[]>;
-	choose(...path: string[]): Promise<void>;
+	choose(...path: readonly string[]): Promise<void>;
 	picker(): Promise<OpenDialogOptions>;
 	pick(path: string): void;
 	dismissPicker(): void;
@@ -207,7 +207,7 @@ async function menu(): Promise<readonly ShownItem[]> {
 
 /** Picks an item the way a user does, by the label they read on it and on
  *  each submenu that leads to it. */
-async function choose(...path: string[]): Promise<void> {
+async function choose(...path: readonly string[]): Promise<void> {
 	const item = itemAt(await showing.next(WAIT_DEADLINE_MS), path);
 	if (!item.action)
 		throw new Error(`the menu item labelled "${item.label}" has no action`);

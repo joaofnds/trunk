@@ -17,7 +17,7 @@ interface WorkingTreeView {
 	onstatus(status: WorkingTreeStatus): void;
 }
 
-const NO_FILES: FileStatus[] = [];
+const NO_FILES: readonly FileStatus[] = [];
 
 export class WorkingTree {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
@@ -69,7 +69,7 @@ export class WorkingTree {
 		return this.files("conflicted").length === 0;
 	}
 
-	files(section: StagingSection): FileStatus[] {
+	files(section: StagingSection): readonly FileStatus[] {
 		return this.#status?.[section] ?? NO_FILES;
 	}
 
@@ -87,7 +87,7 @@ export class WorkingTree {
 		const file = status?.[from].find((listed) => fileKey(listed) === path);
 		if (!status || !file) return;
 
-		const others = (files: FileStatus[]) =>
+		const others = (files: readonly FileStatus[]) =>
 			files.filter((listed) => fileKey(listed) !== path);
 		const moved = { ...status, [from]: others(status[from]) };
 		if (action === "stage") moved.staged = [...others(status.staged), file];

@@ -18,7 +18,7 @@ import type {
 } from "./working-tree-file.js";
 
 export interface StagingList {
-	filteredFiles(section: StagingSection): FileStatus[] | undefined;
+	filteredFiles(section: StagingSection): readonly FileStatus[] | undefined;
 	optimisticMove(
 		path: FileKey,
 		from: StagingSection,

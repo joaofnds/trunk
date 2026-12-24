@@ -27,7 +27,7 @@ export function removeRecentRepo(removed: string): Promise<void> {
 }
 
 function changeRecentRepos(
-	change: (repos: RecentRepo[]) => RecentRepo[],
+	change: (repos: readonly RecentRepo[]) => readonly RecentRepo[],
 ): Promise<void> {
 	return updatePreference(RECENT_REPOS_KEY, (saved) =>
 		change(recentRepos(saved)),

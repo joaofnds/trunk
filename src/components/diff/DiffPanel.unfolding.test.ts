@@ -22,9 +22,11 @@ beforeEach(() => {
 });
 
 describe("DiffPanel lines unfolded above a hunk", () => {
-	const file = shiftDiffLines(testDiff, 2);
-
-	file.hunks[0].header = "@@ -3,3 +3,4 @@";
+	const shifted = shiftDiffLines(testDiff, 2);
+	const file: FileDiff = {
+		...shifted,
+		hunks: [{ ...shifted.hunks[0], header: "@@ -3,3 +3,4 @@" }],
+	};
 
 	const full = {
 		...testDiff,

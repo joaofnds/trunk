@@ -1,3 +1,4 @@
+import { appendToList } from "../append-to-list.js";
 import type {
 	DiffHunk,
 	DiffLine,
@@ -25,7 +26,7 @@ export function resolveViewOid(view: ViewDescriptor): string | null {
 }
 
 export function commentsForView(
-	comments: Thread[],
+	comments: readonly Thread[],
 	view: ViewDescriptor,
 	filePath: string,
 ): Thread[] {
@@ -72,12 +73,6 @@ export function rangeOn(
 	return { start: resolved, end: resolved + (pin.end_line - pin.start_line) };
 }
 
-function addThread<Key>(groups: Map<Key, Thread[]>, key: Key, thread: Thread) {
-	const group = groups.get(key);
-	if (group) group.push(thread);
-	else groups.set(key, [thread]);
-}
-
 export function threadsByFile(
 	threads: readonly Thread[],
 	filter: ReviewFilter,
@@ -87,7 +82,7 @@ export function threadsByFile(
 		if (!threadMatchesFilter(thread, filter)) continue;
 
 		const path = threadLocation(thread)?.path;
-		if (path !== undefined) addThread(byPath, path, thread);
+		if (path !== undefined) appendToList(byPath, path, thread);
 	}
 
 	return byPath;
@@ -100,7 +95,7 @@ class ThreadsByLine {
 	};
 
 	add(side: Side, line: number, thread: Thread) {
-		addThread(this.#lines[side], line, thread);
+		appendToList(this.#lines[side], line, thread);
 	}
 
 	on(side: Side, line: number | null): Thread[] {
@@ -126,10 +121,10 @@ interface ThreadEnd {
 }
 
 export interface FileThreads {
-	readonly wholeFile: Thread[];
+	readonly wholeFile: readonly Thread[];
 	readonly starts: ThreadsByLine;
 	readonly ends: ThreadsByLine;
-	readonly gaps: ReadonlyMap<number, Thread[]>;
+	readonly gaps: ReadonlyMap<number, readonly Thread[]>;
 }
 
 export function indexFileThreads(
@@ -160,7 +155,7 @@ export function indexFileThreads(
 }
 
 function threadsBetweenHunks(
-	ends: ThreadEnd[],
+	ends: readonly ThreadEnd[],
 	hunks: readonly DiffHunk[],
 ): Map<number, Thread[]> {
 	const gaps = new Map<number, Thread[]>();
@@ -171,14 +166,14 @@ function threadsBetweenHunks(
 	const next = { Old: 0, New: 0 };
 	for (const { thread, side, end } of hidden.sort((a, b) => a.end - b.end)) {
 		next[side] = hunkPast(hunks, next[side], { side, line: end });
-		addThread(gaps, next[side], thread);
+		appendToList(gaps, next[side], thread);
 	}
 
 	return gaps;
 }
 
 function endsNoHunkShows(
-	ends: ThreadEnd[],
+	ends: readonly ThreadEnd[],
 	hunks: readonly DiffHunk[],
 ): ThreadEnd[] {
 	const unseen = { Old: new Set<number>(), New: new Set<number>() };

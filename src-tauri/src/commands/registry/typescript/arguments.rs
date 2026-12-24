@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use super::commands::{Parameter, as_the_window_writes};
+use super::read_only::read_only;
 use super::replies::replies;
 use super::{Add, KIND, Types, assert_holds, by_signature, declared, names_a_window_sends};
 use crate::activity::UpdatePermit;
@@ -115,7 +116,7 @@ fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String
                 ""
             };
             format!(
-                "{}{optional}: {}",
+                "readonly {}{optional}: {}",
                 as_the_window_writes(&parameter.name),
                 types.name_of(&parameter.written, command)
             )
@@ -135,7 +136,7 @@ fn sent_by_a_window(types: &Types) -> BTreeMap<&'static str, String> {
         })
         .collect();
     // Dispatched by hand, so it has no signature to read.
-    sent.insert("prefs_set_tabs", TabSave::inline(&types.config));
+    sent.insert("prefs_set_tabs", read_only(&TabSave::inline(&types.config)));
 
     sent
 }
@@ -157,12 +158,11 @@ fn written_from_the_rust_commands() -> String {
 
     written.push_str("\nexport interface CommandArguments {\n");
     for (command, sent) in sent_by_a_window(&arguments) {
-        writeln!(written, "\t{command}: {sent};").unwrap();
+        writeln!(written, "\treadonly {command}: {sent};").unwrap();
     }
     written.push_str("}\n");
 
-    // The window sends lists it goes on holding, so it may send one it cannot change.
-    written.replace("Array<", "ReadonlyArray<")
+    written
 }
 
 #[test]

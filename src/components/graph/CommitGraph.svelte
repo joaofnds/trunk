@@ -47,7 +47,10 @@ interface Props {
 	oncommitnavigate: (oid: string) => void;
 	onsearchleave: () => void;
 	snapshotNavigationIntent: () => () => boolean;
-	oncommitschange: (displayItems: GraphCommit[], hasMore: boolean) => void;
+	oncommitschange: (
+		displayItems: readonly GraphCommit[],
+		hasMore: boolean,
+	) => void;
 	wipCount: number;
 	wipMessage: string;
 	wipStats: WipStats;

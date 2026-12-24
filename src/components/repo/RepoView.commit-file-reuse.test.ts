@@ -123,16 +123,13 @@ describe("RepoView commit file reuse", () => {
 
 	it("preserves syntax highlighting and word emphasis when returning to a file", async () => {
 		await mountCommit();
-		const highlighted = file("f.ts", "TOKEN");
-		highlighted.hunks[0].lines[0].spans = [
-			{
-				start: 0,
-				end: 5,
-				syntax_class: "syn-keyword",
-				emphasized: true,
-			},
+		const spans = [
+			{ start: 0, end: 5, syntax_class: "syn-keyword", emphasized: true },
 		];
-		host.seedResponse("diff_commit_file", [highlighted]);
+		const highlighted = hunkWith("@@ -1 +1 @@", [
+			{ ...added("TOKEN", 1), spans },
+		]);
+		host.seedResponse("diff_commit_file", [changedFile([highlighted], "f.ts")]);
 		await selectFile("f.ts");
 		expect(await screen.findByText("TOKEN")).toHaveClass(
 			"syn-keyword",

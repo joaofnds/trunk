@@ -7,7 +7,7 @@ import type { RevisionFileRequest } from "./revision-diff.svelte.js";
 interface Revision {
 	readonly path: string;
 	readonly detail: CommitDetail;
-	readonly files: FileDiff[];
+	readonly files: readonly FileDiff[];
 }
 
 interface LoadedCommit extends Revision {
@@ -46,7 +46,7 @@ export function readCommitFile({
 	source,
 	path,
 	options,
-}: RevisionFileRequest<string>): Promise<FileDiff[]> {
+}: RevisionFileRequest<string>): Promise<readonly FileDiff[]> {
 	return safeInvoke("diff_commit_file", {
 		path: repository,
 		oid: source,

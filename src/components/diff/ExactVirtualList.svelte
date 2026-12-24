@@ -18,12 +18,12 @@ import {
 } from "../../lib/virtual-window.js";
 
 interface Props {
-	items: TItem[];
+	items: readonly TItem[];
 	rangeEdgeAt: (
 		index: number,
 		activeThreadId: string | null,
 	) => RangeEdge | undefined;
-	heights: RowHeight[];
+	heights: readonly RowHeight[];
 	/** CSS width of the scrollable content, computed rather than measured. */
 	contentWidth: string;
 	/** Space after the last row, for what hangs below it. */

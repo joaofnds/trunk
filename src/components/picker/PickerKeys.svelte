@@ -6,7 +6,7 @@ let {
 	keys,
 }: {
 	/** The keys pressed together, and what they do. */
-	keys: [string[], string][];
+	keys: readonly [readonly string[], string][];
 } = $props();
 </script>
 

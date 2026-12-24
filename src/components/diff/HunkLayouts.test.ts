@@ -68,8 +68,10 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		});
 
 		it("selects its line after the reader scrolled to it", async () => {
-			const { lines } = numberedHunk(1, 3000);
-			lines[2500] = added("far down", 2501);
+			const lines = numberedHunk(1, 3000).lines.with(
+				2500,
+				added("far down", 2501),
+			);
 			const selection = new FakeSelectedLines();
 			show({
 				fileDiffs: [changedFile([hunkWith("@@ -1,3000 +1,3000 @@", lines)])],

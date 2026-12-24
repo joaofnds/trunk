@@ -72,7 +72,7 @@ export class RepoReview {
 
 	/** The pick of a shown review outlives review mode, so outside it a diff
 	 *  shows the active review's. */
-	get diffThreads(): Thread[] {
+	get diffThreads(): readonly Thread[] {
 		return this.open ? this.comments.diffThreads : this.comments.threads;
 	}
 
@@ -88,7 +88,7 @@ export class RepoReview {
 		return this.editors.composer(target, this.comments.activeReviewId);
 	}
 
-	notesOn(oid: string): Thread[] {
+	notesOn(oid: string): readonly Thread[] {
 		return this.comments.threads.filter(
 			({ anchor, commit_oid }) => anchor === null && commit_oid === oid,
 		);

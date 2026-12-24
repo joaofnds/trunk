@@ -21,7 +21,7 @@ import RebaseToolbar from "./RebaseToolbar.svelte";
 
 interface Props {
 	repoPath: string;
-	commits: RebaseTodoItem[];
+	commits: readonly RebaseTodoItem[];
 	branchName: string;
 	base: RebaseBase;
 	onclose: () => void;

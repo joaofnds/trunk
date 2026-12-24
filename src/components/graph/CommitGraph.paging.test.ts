@@ -51,7 +51,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 	/** Opens the graph's first page and asks for the second, which the test holds,
 	 *  along with the request that would follow it. */
 	async function openWithPageTwoPending() {
-		let shown: GraphCommit[] = [];
+		let shown: readonly GraphCommit[] = [];
 		host.seedResponse("get_commit_graph", graphOf(pageFrom(0, OLD)));
 		const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
 		const retry = host.holdNextReply("get_commit_graph", isPageTwo);
@@ -262,7 +262,7 @@ describe("reaching a commit deep in history", () => {
 describe("rows loaded page by page", () => {
 	it("are the rows the backend sent, not copies of them", async () => {
 		const served: GraphCommit[] = [];
-		let shown: GraphCommit[] = [];
+		let shown: readonly GraphCommit[] = [];
 		host.answers("get_commit_graph", ({ offset }) => {
 			const page = pageFrom(Number(offset ?? 0));
 			served.push(...page);

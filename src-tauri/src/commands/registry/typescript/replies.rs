@@ -178,7 +178,7 @@ fn written_from_the_rust_types() -> String {
     written.push_str("\nexport interface CommandReplies {\n");
     for (command, reply) in replies_a_window_reads() {
         let name = replies.name_of(&reply, command);
-        writeln!(written, "\t{command}: {name};").unwrap();
+        writeln!(written, "\treadonly {command}: {name};").unwrap();
     }
     written.push_str("}\n");
 

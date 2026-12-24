@@ -103,7 +103,7 @@ function placeOf(
 }
 
 /** Marks the ranges that share a row, given in the order they start. */
-function withOverlaps(ranges: AttachedRange[]): AttachedRange[] {
+function withOverlaps(ranges: readonly AttachedRange[]): AttachedRange[] {
 	const overlapping = new Set<AttachedRange>();
 	// The range that ends furthest down is the one the next can still reach,
 	// whichever side of a split view either is on.

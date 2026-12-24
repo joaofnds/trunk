@@ -126,7 +126,7 @@ export class RepoWorkspace<DetailPanel> {
 			this.review.comments.snapshots,
 		),
 	);
-	readonly commentsInFront: Thread[] = $derived.by(() =>
+	readonly commentsInFront: readonly Thread[] = $derived.by(() =>
 		this.#commentsInFront(),
 	);
 
@@ -293,7 +293,7 @@ export class RepoWorkspace<DetailPanel> {
 		else this.followCommit(oid);
 	};
 
-	#commentsInFront(): Thread[] {
+	#commentsInFront(): readonly Thread[] {
 		if (this.comparison.requested) return [];
 		if (this.center.showsRebase) {
 			const { diff, shownDetail } = this.rebase;

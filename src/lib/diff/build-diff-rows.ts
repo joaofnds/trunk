@@ -24,7 +24,7 @@ import { MARKER_CHARS, markerFor } from "./line-marker.js";
 
 export interface BuildOptions {
 	readonly content: ContentMode;
-	readonly comments: Thread[];
+	readonly comments: readonly Thread[];
 	readonly reviewFilter: ReviewFilter;
 	readonly collapsed: ReadonlySet<string>;
 	readonly fileHeaders: boolean;
@@ -37,14 +37,14 @@ export function buildInlineRows(
 	files: readonly FileDiff[],
 	options: BuildOptions,
 ): DiffRowModel {
-	return buildRows(files, options, { columnCount: 1, drawHunk: drawLines });
+	return buildRows(files, options, { columnCount: 1, rowsOf: linesOf });
 }
 
 export function buildSplitRows(
 	files: readonly FileDiff[],
 	options: BuildOptions,
 ): DiffRowModel {
-	return buildRows(files, options, { columnCount: 2, drawHunk: drawPairs });
+	return buildRows(files, options, { columnCount: 2, rowsOf: pairsOf });
 }
 
 export function countLines(files: readonly FileDiff[]): number {
@@ -57,12 +57,10 @@ export function countLines(files: readonly FileDiff[]): number {
 
 interface CodeLayout {
 	readonly columnCount: number;
-	drawHunk(hunk: DiffHunk, at: HunkSpot): void;
+	readonly rowsOf: (hunk: DiffHunk, at: HunkSpot) => Iterable<DiffRow>;
 }
 
 interface HunkSpot {
-	readonly rows: DiffRow[];
-	readonly widest: number[];
 	readonly path: string;
 	readonly hunkIndex: number;
 	readonly linesBefore: number;
@@ -82,7 +80,7 @@ class RowsBeingBuilt {
 		this.#widest = new Array<number>(layout.columnCount).fill(0);
 	}
 
-	addFile(file: FileDiff, comments: Thread[]): void {
+	addFile(file: FileDiff, comments: readonly Thread[]): void {
 		const { path, hunks } = file;
 		const collapsed = this.options.collapsed.has(path);
 		if (this.options.fileHeaders) {
@@ -126,17 +124,24 @@ class RowsBeingBuilt {
 				this.#rows.push({ kind: "hunk-header", path, hunkIndex, header });
 			}
 
-			this.layout.drawHunk(hunk, {
-				rows: this.#rows,
-				widest: this.#widest,
-				path,
-				hunkIndex,
-				linesBefore,
-				threads,
-				options: this.options,
-			});
+			const { options } = this;
+			const at = { path, hunkIndex, linesBefore, threads, options };
+			for (const row of this.layout.rowsOf(hunk, at)) this.#addCode(row);
 			linesBefore += hunk.lines.length;
 		}
+	}
+
+	#addCode(row: DiffRow): void {
+		this.#rows.push(row);
+		if (row.kind === "line") this.#widen(0, row.columns);
+		if (row.kind === "pair") {
+			this.#widen(0, row.leftColumns);
+			this.#widen(1, row.rightColumns);
+		}
+	}
+
+	#widen(side: number, columns: number): void {
+		this.#widest[side] = Math.max(this.#widest[side], columns);
 	}
 }
 
@@ -154,30 +159,27 @@ function buildRows(
 	return built.model(String(largestLineNumber(files, options)).length + 1);
 }
 
-function drawLines(hunk: DiffHunk, at: HunkSpot): void {
-	const { rows, widest, path, hunkIndex, linesBefore, threads } = at;
+function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
+	const { path, hunkIndex, linesBefore, threads } = at;
 
 	for (const [lineIndex, line] of hunk.lines.entries()) {
-		const columns = columnsOf(line, at.options);
-		widest[0] = Math.max(widest[0], columns);
-
 		const numbers = { oldLine: line.old_lineno, newLine: line.new_lineno };
-		rows.push({
+		yield {
 			kind: "line",
 			path,
 			hunkIndex,
 			lineIndex,
 			flatIndex: linesBefore + lineIndex,
 			line,
-			columns,
+			columns: columnsOf(line, at.options),
 			marker: markerFor(threads.starts.across(numbers)),
-		});
-		drawUnderLine(at, lineIndex, numbers);
+		};
+		yield* rowsUnder(lineIndex, numbers, at);
 	}
 }
 
-function drawPairs(hunk: DiffHunk, at: HunkSpot): void {
-	const { rows, widest, path, hunkIndex, threads } = at;
+function* pairsOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
+	const { path, hunkIndex, threads } = at;
 
 	for (const row of pairLines(hunk.lines)) {
 		const { left, right } = row;
@@ -186,35 +188,30 @@ function drawPairs(hunk: DiffHunk, at: HunkSpot): void {
 		const anchor = right ?? left;
 		if (!anchor) continue;
 
-		const leftColumns = left ? columnsOf(left.line, at.options) : 0;
-		const rightColumns = right ? columnsOf(right.line, at.options) : 0;
-		widest[0] = Math.max(widest[0], leftColumns);
-		widest[1] = Math.max(widest[1], rightColumns);
-
 		const oldLine = left?.line.old_lineno ?? null;
 		const newLine = right?.line.new_lineno ?? null;
-		rows.push({
+		yield {
 			kind: "pair",
 			path,
 			hunkIndex,
 			row,
-			leftColumns,
-			rightColumns,
+			leftColumns: left ? columnsOf(left.line, at.options) : 0,
+			rightColumns: right ? columnsOf(right.line, at.options) : 0,
 			markerLeft: markerFor(threads.starts.on("Old", oldLine)),
 			markerRight: markerFor(threads.starts.on("New", newLine)),
-		});
-		drawUnderLine(at, anchor.lineIndex, { oldLine, newLine });
+		};
+		yield* rowsUnder(anchor.lineIndex, { oldLine, newLine }, at);
 	}
 }
 
-function drawUnderLine(
-	{ rows, path, hunkIndex, linesBefore, threads, options }: HunkSpot,
+function* rowsUnder(
 	lineIndex: number,
 	numbers: LineNumbers,
-): void {
+	{ path, hunkIndex, linesBefore, threads, options }: HunkSpot,
+): Generator<DiffRow> {
 	const ending = threads.ends.across(numbers);
 	if (ending.length > 0) {
-		rows.push({
+		yield {
 			kind: "comment",
 			key: commentKey("line", path, hunkIndex, lineIndex),
 			path,
@@ -222,17 +219,17 @@ function drawUnderLine(
 			lineIndex,
 			flatIndex: linesBefore + lineIndex,
 			threads: ending,
-		});
+		};
 	}
 
 	if (options.composer && composerSitsUnder(options.composer, path, numbers)) {
-		rows.push({ kind: "composer", path, hunkIndex });
+		yield { kind: "composer", path, hunkIndex };
 	}
 }
 
 function rowsAboveFile(
 	file: FileDiff,
-	threads: Thread[],
+	threads: readonly Thread[],
 	composer: ComposerPlace | null,
 ): DiffRow[] {
 	const { path } = file;
@@ -262,7 +259,7 @@ function gapRows(
 
 const FIRST_LINE = { hunkIndex: 0, lineIndex: 0, flatIndex: 0 } as const;
 
-function commentKey(...place: (string | number)[]): string {
+function commentKey(...place: readonly (string | number)[]): string {
 	return `comment:${JSON.stringify(place)}`;
 }
 

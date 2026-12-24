@@ -6,15 +6,15 @@ import type { WorkingTree } from "./working-tree.svelte.js";
 import type { StagingSection } from "./working-tree-file.js";
 
 interface StagingListView {
-	files(): FileStatus[];
+	files(): readonly FileStatus[];
 	query(): string;
 }
 
 export class StagingList {
 	open = $state(true);
-	readonly files: FileStatus[] = $derived.by(() => this.view.files());
+	readonly files: readonly FileStatus[] = $derived.by(() => this.view.files());
 	readonly #filter = $derived.by(() => createPathFilter(this.files));
-	readonly matches: FilteredFile[] = $derived.by(() =>
+	readonly matches: readonly FilteredFile[] = $derived.by(() =>
 		this.#filter(this.view.query()),
 	);
 
@@ -23,7 +23,7 @@ export class StagingList {
 		private readonly view: StagingListView,
 	) {}
 
-	under(directory: FileKey): FilteredFile[] {
+	under(directory: FileKey): readonly FilteredFile[] {
 		return filesUnder(this.matches, directory);
 	}
 }

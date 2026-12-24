@@ -46,7 +46,7 @@ export function cmdClick(s: SelectionState, oid: string): SelectionState {
 export function shiftClick(
 	s: SelectionState,
 	oid: string,
-	displayOrder: string[],
+	displayOrder: readonly string[],
 	firstParentOf: (oid: string) => string | null,
 ): SelectionState {
 	const anchor = s.selectedOid;

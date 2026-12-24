@@ -8,7 +8,7 @@ export interface CommitNav {
 	readonly hasMore: boolean; // true if older commits exist but aren't loaded yet
 	readonly newerOid: string | null; // adjacent commit toward HEAD (up); null at top
 	readonly olderOid: string | null; // adjacent commit toward root (down); null at loaded tail
-	readonly childOids: string[]; // loaded commits whose parent_oids include this commit
+	readonly childOids: readonly string[]; // loaded commits whose parent_oids include this commit
 }
 
 export type ContentMode = "hunk" | "full";
@@ -60,8 +60,8 @@ export interface OverlayConnection {
 }
 
 export interface OverlayGraphData {
-	readonly nodes: OverlayNode[];
-	readonly connections: OverlayConnection[];
+	readonly nodes: readonly OverlayNode[];
+	readonly connections: readonly OverlayConnection[];
 	readonly maxColumns: number;
 }
 
@@ -89,7 +89,7 @@ export interface OverlayRefPill {
 	readonly overflowCount: number; // 0 = no badge, >0 = "+N" badge
 	/** The hovered row's lane name: a real pill, drawn dimmed. */
 	readonly isGhost?: boolean;
-	readonly allRefs: RefLabel[]; // all refs on this commit (for hover expansion)
+	readonly allRefs: readonly RefLabel[]; // all refs on this commit (for hover expansion)
 	readonly dotCx: number; // target commit dot X coordinate
 	readonly dotCy: number; // target commit dot Y coordinate
 	readonly commitColorIndex: number; // commit's lane color for connector line

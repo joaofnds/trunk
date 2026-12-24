@@ -1,3 +1,4 @@
+import { appendToList } from "../append-to-list.js";
 import type { SessionCommit, Thread } from "../command-replies.js";
 import { shortOid } from "../short-oid.js";
 import { commitOidForComment } from "./comment-tallies.js";
@@ -5,7 +6,7 @@ import { threadLocation } from "./thread-location.js";
 
 export interface ReviewFile {
 	readonly path: string;
-	readonly threads: Thread[];
+	readonly threads: readonly Thread[];
 }
 
 /**
@@ -20,10 +21,10 @@ export interface ReviewGroup {
 	readonly kind: ReviewGroupKind;
 	/** Null only for `current`. */
 	readonly commit: SessionCommit | null;
-	readonly notes: Thread[];
-	readonly files: ReviewFile[];
+	readonly notes: readonly Thread[];
+	readonly files: readonly ReviewFile[];
 	/** Notes, then each file's threads, in the order the panel shows them. */
-	readonly threads: Thread[];
+	readonly threads: readonly Thread[];
 }
 
 export interface ReviewSection {
@@ -33,7 +34,7 @@ export interface ReviewSection {
 	readonly isHead: boolean;
 	/** The branch's lane colour; null when the graph drew none of its commits. */
 	readonly colorIndex: number | null;
-	readonly groups: ReviewGroup[];
+	readonly groups: readonly ReviewGroup[];
 }
 
 const NO_BRANCH = "";
@@ -79,21 +80,18 @@ function gathered(threads: readonly Thread[]) {
 	const byCommit = new Map<string, Thread[]>();
 	for (const thread of threads) {
 		if (thread.content_pin) onFiles.push(thread);
-		else append(byCommit, commitOidForComment(thread), thread);
+		else appendToList(byCommit, commitOidForComment(thread), thread);
 	}
 
 	return { onFiles, byCommit };
 }
 
-function append<T>(lists: Map<string, T[]>, key: string, item: T): void {
-	const list = lists.get(key);
-	if (list) list.push(item);
-	else lists.set(key, [item]);
-}
-
 /** Takes a commit's threads out, leaving those on commits the review does not
  *  hold. */
-function take(byCommit: Map<string, Thread[]>, { oid }: SessionCommit) {
+function take(
+	byCommit: Map<string, readonly Thread[]>,
+	{ oid }: SessionCommit,
+) {
 	const threads = byCommit.get(oid) ?? [];
 	byCommit.delete(oid);
 
@@ -101,37 +99,26 @@ function take(byCommit: Map<string, Thread[]>, { oid }: SessionCommit) {
 }
 
 class SectionsBeingBuilt {
-	readonly #sections = new Map<string, ReviewSection>();
+	readonly #groups = new Map<string, ReviewGroup[]>();
 
 	constructor(private readonly review: ReviewContents) {}
 
-	addCommit(commit: SessionCommit, threads: Thread[]): void {
+	addCommit(commit: SessionCommit, threads: readonly Thread[]): void {
 		const kind = commit.exists ? "commit" : "gone";
-		this.#at(commit.lane_ref?.name ?? NO_BRANCH).groups.push(
-			group(kind, commit, threads),
-		);
+		const branch = commit.lane_ref?.name ?? NO_BRANCH;
+		appendToList(this.#groups, branch, group(kind, commit, threads));
 	}
 
 	/** Adds a group to the section of the checked-out branch. */
 	addToHead(added: ReviewGroup): void {
-		this.#at(this.#headKey()).groups.push(added);
+		appendToList(this.#groups, this.#headKey(), added);
 	}
 
 	/** The sections, with the one on no branch last. */
 	inOrder(): ReviewSection[] {
-		return [...this.#sections.values()].sort(
-			(a, b) => Number(a.branch === null) - Number(b.branch === null),
-		);
-	}
-
-	#at(key: string): ReviewSection {
-		const known = this.#sections.get(key);
-		if (known) return known;
-
-		const section = { key, ...this.#branchAt(key), groups: [] };
-		this.#sections.set(key, section);
-
-		return section;
+		return [...this.#groups]
+			.map(([key, groups]) => ({ key, ...this.#branchAt(key), groups }))
+			.sort((a, b) => Number(a.branch === null) - Number(b.branch === null));
 	}
 
 	#headKey(): string {
@@ -182,7 +169,7 @@ function outsideTheReview(oid: string): SessionCommit {
 function group(
 	kind: ReviewGroupKind,
 	commit: SessionCommit | null,
-	threads: Thread[],
+	threads: readonly Thread[],
 ): ReviewGroup {
 	const notes = threads.filter((t) => t.anchor === null && !t.content_pin);
 	const files = byFile(threads.filter((t) => !notes.includes(t)));
@@ -197,10 +184,10 @@ function group(
 	};
 }
 
-function byFile(threads: Thread[]): ReviewFile[] {
+function byFile(threads: readonly Thread[]): ReviewFile[] {
 	const files = new Map<string, Thread[]>();
 	for (const thread of threads) {
-		append(files, threadLocation(thread)?.path ?? "", thread);
+		appendToList(files, threadLocation(thread)?.path ?? "", thread);
 	}
 
 	return [...files].map(([path, list]) => ({

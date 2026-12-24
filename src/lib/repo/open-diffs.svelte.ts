@@ -66,7 +66,7 @@ export class OpenDiffs {
 		return this.path !== null || this.view.commit.fileInView !== null;
 	}
 
-	get files(): FileDiff[] {
+	get files(): readonly FileDiff[] {
 		return this.#revision?.shown ?? this.#live.files;
 	}
 
@@ -146,7 +146,10 @@ export class OpenDiffs {
 		);
 	}
 
-	commentsIn(threads: Thread[], snapshots: ReviewSnapshots): Thread[] {
+	commentsIn(
+		threads: readonly Thread[],
+		snapshots: ReviewSnapshots,
+	): readonly Thread[] {
 		if (this.path === null || this.compared) return [];
 
 		return commentsForView(

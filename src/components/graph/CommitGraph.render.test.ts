@@ -31,9 +31,13 @@ import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
 
 /** The fixture with its first ref renamed, to give the page a ref of that length. */
 function withFirstRefNamed(fixture: LayoutExport, name: string): LayoutExport {
-	const commits = structuredClone(fixture.layout.commits);
-	const [ref] = commits.flatMap((commit) => commit.refs);
-	ref.short_name = name;
+	const first = fixture.layout.commits.flatMap((commit) => commit.refs).at(0);
+	const commits = fixture.layout.commits.map((commit) => ({
+		...commit,
+		refs: commit.refs.map((ref) =>
+			ref === first ? { ...ref, short_name: name } : ref,
+		),
+	}));
 
 	return { ...fixture, layout: { ...fixture.layout, commits } };
 }

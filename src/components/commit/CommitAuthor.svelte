@@ -13,9 +13,9 @@ interface Props {
 	authorEmail: string;
 	/** Seconds since the epoch, as git stores it. */
 	authorTimestamp: number;
-	parentOids: string[];
+	parentOids: readonly string[];
 	/** Empty when the commit is a tip, or when nav has not loaded. */
-	childOids: string[];
+	childOids: readonly string[];
 	onjump?: (oid: string) => void;
 }
 

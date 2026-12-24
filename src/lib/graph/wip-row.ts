@@ -63,7 +63,7 @@ function makeWipItem(col: number, colorIdx: number): GraphCommit {
  * `is_head`: a detached HEAD (mid-rebase, or after checking out a sha) carries
  * no `is_head` row and the WIP row would land in lane 0, away from its own work.
  */
-export function withWipRow(commits: GraphCommit[]): GraphCommit[] {
+export function withWipRow(commits: readonly GraphCommit[]): GraphCommit[] {
 	const headCommit = commits.find((c) => c.in_head_chain);
 
 	return [

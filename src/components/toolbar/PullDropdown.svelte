@@ -34,7 +34,7 @@ interface PullOption {
 	readonly action: () => Promise<void>;
 }
 
-const options: PullOption[] = [
+const options: readonly PullOption[] = [
 	{
 		label: "Fetch",
 		action: () =>

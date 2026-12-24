@@ -12,7 +12,7 @@ let _toasts = $state<Toast[]>([]);
 let _nextId = 0;
 
 export const toasts = {
-	get items(): Toast[] {
+	get items(): readonly Toast[] {
 		return _toasts;
 	},
 };

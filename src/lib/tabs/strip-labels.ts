@@ -105,7 +105,7 @@ function parentLabels(
  *  separator tells /services/api from /work/services/api at the root. */
 function parentLabel(
 	folders: readonly string[],
-	others: readonly string[][],
+	others: readonly (readonly string[])[],
 	separator: string,
 ): ParentLabel {
 	let depth = 1;
@@ -123,7 +123,7 @@ function parentLabel(
 
 function sharesEnding(
 	folders: readonly string[],
-	others: readonly string[][],
+	others: readonly (readonly string[])[],
 	depth: number,
 ): boolean {
 	const ending = folders.slice(-depth).join("/");

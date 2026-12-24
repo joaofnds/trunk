@@ -17,7 +17,7 @@ import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";
 
 interface Props {
-	files: FilteredFile[];
+	files: readonly FilteredFile[];
 	treeMode: boolean;
 	sharedExpansion?: FileTreeExpansion;
 	filterQuery?: string;

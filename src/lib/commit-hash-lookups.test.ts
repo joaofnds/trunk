@@ -3,10 +3,10 @@ import { CommitHashLookups } from "./commit-hash-lookups.js";
 
 describe(CommitHashLookups, () => {
 	class RecordedLookups {
-		readonly asked: string[][] = [];
+		readonly asked: (readonly string[])[] = [];
 		failing = false;
 
-		readonly lookup = async (hashes: string[]) => {
+		readonly lookup = async (hashes: readonly string[]) => {
 			this.asked.push(hashes);
 			if (this.failing) throw new Error("repository busy");
 

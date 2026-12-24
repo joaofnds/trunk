@@ -96,24 +96,29 @@ function rowsInContext(
 			(line) => line >= start - contextLines && line <= end + contextLines,
 		);
 	});
-	keepHeadings(rows, kept);
 
-	return kept;
+	return withHeadings(rows, kept);
 }
 
 /** Keeps the heading over any kept row, so a long edited section still says
  *  which one it is (João, 2026-09-07). */
-function keepHeadings(rows: readonly DiffRow[], kept: boolean[]) {
+function withHeadings(
+	rows: readonly DiffRow[],
+	kept: readonly boolean[],
+): boolean[] {
+	const shown = [...kept];
 	let sectionKept = false;
 	for (let at = rows.length - 1; at >= 0; at--) {
 		const row = rows[at];
 		if (row.kind === "unchanged" && row.blockKind === "heading") {
-			kept[at] ||= sectionKept;
+			shown[at] ||= sectionKept;
 			sectionKept = false;
-		} else if (kept[at]) {
+		} else if (shown[at]) {
 			sectionKept = true;
 		}
 	}
+
+	return shown;
 }
 
 /** The lines a row holds in the new file. A removed one holds none, so it

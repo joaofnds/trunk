@@ -22,7 +22,7 @@ export async function readStagingFileDiff(
 	repository: string,
 	{ path, kind }: StagingFile,
 	options: DiffRequestOptions,
-): Promise<FileDiff[]> {
+): Promise<readonly FileDiff[]> {
 	const files = await safeInvoke(
 		kind === "unstaged" ? "diff_unstaged" : "diff_staged",
 		{ path: repository, filePath: path, options },
@@ -43,7 +43,7 @@ export interface CurrentFile {
 export function readCurrentFile(
 	repository: string,
 	{ path }: CurrentFile,
-): Promise<FileDiff[]> {
+): Promise<readonly FileDiff[]> {
 	return safeInvoke("open_current_file", {
 		path: repository,
 		filePath: path,

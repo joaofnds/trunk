@@ -36,7 +36,7 @@ interface RecentEntry {
 	readonly parent: string;
 }
 
-let recents = $state.raw<RecentEntry[]>([]);
+let recents = $state.raw<readonly RecentEntry[]>([]);
 
 // Storage is uncapped (the picker shows full history); the dashboard intentionally
 // shows only the most recent few to keep the welcome screen compact.

@@ -31,7 +31,7 @@ import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 export interface DiffLayoutProps {
-	readonly fileDiffs: FileDiff[];
+	readonly fileDiffs: readonly FileDiff[];
 	readonly diffKind: PanelDiffKind;
 	readonly repoPath: string;
 	readonly activeMatch: DiffMatch | null;
@@ -39,7 +39,7 @@ export interface DiffLayoutProps {
 	readonly wordWrap: boolean;
 	readonly takesComments: boolean;
 	readonly reviewFilter: ReviewFilter;
-	readonly viewComments: Thread[];
+	readonly viewComments: readonly Thread[];
 	readonly editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	readonly composer: DiffComposer | null;
 	readonly startAt: ReadingAnchor | null;
@@ -158,7 +158,7 @@ export class InlineDiff implements DiffLayout {
 				blameColumn: showsBlame(this.given),
 			}),
 	);
-	readonly #blamed = $derived.by((): BlameCell[] => {
+	readonly #blamed = $derived.by((): readonly BlameCell[] => {
 		const { blame } = this.given;
 		return blame?.file
 			? blame.cells(inlineShownLines(this.model.rows, blame.file.path))
@@ -258,7 +258,7 @@ export class SplitDiff implements DiffLayout {
 		return inFile(this, item.path, cell && { line: cell.line, side: half });
 	}
 
-	blameAt(row: number): BlameCell[] {
+	blameAt(row: number): readonly BlameCell[] {
 		const blamed = this.#blamed;
 		const unchanged = this.lineAt(row, "new")?.line.origin === "Context";
 		const columns = unchanged

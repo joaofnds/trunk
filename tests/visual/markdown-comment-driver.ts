@@ -36,7 +36,7 @@ export function markdownDiff(
 export class MarkdownCommentDriver {
 	constructor(
 		private readonly page: Page,
-		readonly threads: () => Promise<Thread[]>,
+		readonly threads: () => Promise<readonly Thread[]>,
 		private readonly signal: AbortSignal,
 	) {}
 

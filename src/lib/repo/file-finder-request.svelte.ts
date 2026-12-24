@@ -12,7 +12,7 @@ interface FinderReview {
 interface FinderRequest {
 	readonly repository: string;
 	readonly purpose: FinderPurpose;
-	readonly files: TrackedFile[] | null;
+	readonly files: readonly TrackedFile[] | null;
 }
 
 interface FinderView {

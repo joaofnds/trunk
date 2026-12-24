@@ -57,7 +57,7 @@ interface Props {
 	contextLines: number;
 	layoutMode: LayoutMode;
 	renderMode: RenderMode;
-	fileDiffs: FileDiff[];
+	fileDiffs: readonly FileDiff[];
 	commitDetail: CommitDetail | null;
 	sides: DiffSides;
 	subject: string;
@@ -87,7 +87,7 @@ interface Props {
 	repoPath: string;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
-	viewComments: Thread[];
+	viewComments: readonly Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	composer: DiffComposer | null;
 	folds: ThreadFolds;

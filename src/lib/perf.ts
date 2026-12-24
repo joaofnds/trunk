@@ -32,7 +32,7 @@ export interface Observation {
 }
 
 export interface PerfSink {
-	write(lines: string[]): Promise<void>;
+	write(lines: readonly string[]): Promise<void>;
 }
 
 export interface PerfOptions {

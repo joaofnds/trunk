@@ -14,7 +14,7 @@ import {
 import type { FilteredFile } from "./path-filter.js";
 
 interface FileListRowsView {
-	files(): FilteredFile[];
+	files(): readonly FilteredFile[];
 	/** Whether the files are drawn in their folders. */
 	treeMode(): boolean;
 	expansion(): FileTreeExpansion;

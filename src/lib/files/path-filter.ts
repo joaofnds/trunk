@@ -50,7 +50,7 @@ function basenameOffset<T>({
 		: Number.MAX_SAFE_INTEGER;
 }
 
-function pathIndex<T extends PathEntry>(files: T[]) {
+function pathIndex<T extends PathEntry>(files: readonly T[]) {
 	const names: Candidate<T>[] = [];
 	for (const file of files) {
 		names.push(
@@ -87,7 +87,7 @@ let segmenter: Intl.Segmenter | undefined;
  *  widened to each whole grapheme a matched rune belongs to. */
 export function displayPositions(
 	text: string,
-	positions: Set<number>,
+	positions: ReadonlySet<number>,
 ): number[] {
 	const ordered = [...positions].sort((a, b) => a - b);
 	if (!/[^ -~]/.test(text) || ordered.length === 0) return ordered;
@@ -110,8 +110,8 @@ export function displayPositions(
 }
 
 export function createPathFilter<T extends PathEntry>(
-	files: T[],
-): (query: string) => Filtered<T>[] {
+	files: readonly T[],
+): (query: string) => readonly Filtered<T>[] {
 	let index: ReturnType<typeof pathIndex<T>> | undefined;
 	return (query) => {
 		if (/^ *$/.test(query)) return files;

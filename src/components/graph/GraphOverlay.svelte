@@ -28,7 +28,7 @@ import RefPillFullName from "./RefPillFullName.svelte";
 import RefPillList from "./RefPillList.svelte";
 
 interface Props {
-	rows: GraphCommit[];
+	rows: readonly GraphCommit[];
 	laneCount: number;
 	columns: GraphColumns;
 	pans: ColumnPans;

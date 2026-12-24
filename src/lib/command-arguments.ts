@@ -13,216 +13,216 @@ export type Detection = {
 /**
  * Changes that only changed whitespace (`-w`).
  */
-ignoreWhitespace: boolean, 
+readonly ignoreWhitespace: boolean, 
 /**
  * Lines moved or copied within the file (`-M`).
  */
-moves: boolean, 
+readonly moves: boolean, 
 /**
  * Lines moved or copied from other files the same commit changed (`-C`).
  */
-copies: boolean, };
+readonly copies: boolean, };
 
-export type DiffRequestOptions = { contextLines: number, ignoreWhitespace: boolean, showFullFile: boolean, };
+export type DiffRequestOptions = { readonly contextLines: number, readonly ignoreWhitespace: boolean, readonly showFullFile: boolean, };
 
 export type GitPath = string | ReadonlyArray<number>;
 
 export type IgnoreLists = "applied" | "leftOut";
 
-export type MergeBaseSelection = { ordinal: number, ours: ReadonlyArray<string>, theirs: ReadonlyArray<string>, };
+export type MergeBaseSelection = { readonly ordinal: number, readonly ours: ReadonlyArray<string>, readonly theirs: ReadonlyArray<string>, };
 
 export type MergeReadPurpose = "editor" | "resolution";
 
-export type NewMessage = { subject: string, body: string | null, };
+export type NewMessage = { readonly subject: string, readonly body: string | null, };
 
 export type PullStrategy = "ff" | "ff-only" | "rebase";
 
 export type RebaseAction = "pick" | "reword" | "squash" | "drop";
 
-export type RebasePreviewTarget = { "kind": "commit", oid: CommitId, } | { "kind": "branch", refName: string, };
+export type RebasePreviewTarget = { readonly "kind": "commit", readonly oid: CommitId, } | { readonly "kind": "branch", readonly refName: string, };
 
-export type RebaseTodoAction = { oid: CommitId, action: RebaseAction, newMessage: string | null, };
+export type RebaseTodoAction = { readonly oid: CommitId, readonly action: RebaseAction, readonly newMessage: string | null, };
 
 export type RefVisibility = { 
 /**
  * Full ref names, as `RefLabel::name` carries them.
  */
-hiddenRefs: ReadonlyArray<string>, 
+readonly hiddenRefs: ReadonlyArray<string>, 
 /**
  * Stash commit OIDs in hex. A stash has no stable name, so it is keyed by its commit.
  */
-hiddenStashes: ReadonlyArray<string>, };
+readonly hiddenStashes: ReadonlyArray<string>, };
 
 export type ResetMode = "soft" | "mixed" | "hard";
 
-export type RevSpec = { "type": "workingTree" } | { "type": "index" } | { "type": "head" } | { "type": "empty" } | { "type": "commit", oid: CommitId, };
+export type RevSpec = { readonly "type": "workingTree" } | { readonly "type": "index" } | { readonly "type": "head" } | { readonly "type": "empty" } | { readonly "type": "commit", readonly oid: CommitId, };
 
-export type ShownHunk = { old_start: number, fingerprint: string, };
+export type ShownHunk = { readonly old_start: number, readonly fingerprint: string, };
 
 export type SnapshotKind = "workdir" | "index";
 
 export type TagName = string & { readonly [kind]: "TagName" };
 
-export type WorktreeRemoval = { name: string, path: string, go_ahead: boolean, };
+export type WorktreeRemoval = { readonly name: string, readonly path: string, readonly go_ahead: boolean, };
 
 export interface CommandArguments {
-	add_commit_thread: { path: string; commitOid: CommitId; text: string; delivery: Delivery };
-	add_current_file_thread: { path: string; filePath: string; startLine: number; endLine: number; text: string; delivery: Delivery; wholeFile: boolean };
-	add_reply: { path: string; threadId: ThreadId; text: string; delivery: Delivery };
-	add_review_commit: { path: string; oid: CommitId };
-	add_thread: { path: string; text: string; anchor: Anchor; cachedExcerpt: string; delivery: Delivery; wholeFile: boolean };
-	amend_commit: { path: string; message?: NewMessage | null; expectedHeadOid: CommitId };
-	archive_review: { path: string; reviewId: ReviewId };
-	branch_hold: { path: string; branchName: BranchName };
-	cancel_remote_op: { path: string };
-	canonical_repo_path: { path: string };
-	check_undo_available: { path: string };
-	checkout_branch: { path: string; branchName: BranchName };
-	checkout_commit: { path: string; oid: CommitId };
-	checkout_remote_branch: { path: string; remoteRef: string };
-	cherry_pick: { path: string; oid: CommitId };
-	cherry_pick_abort: { path: string };
-	cherry_pick_continue: { path: string; message?: string | null };
-	close_repo: { path: string };
-	commit_stat: { path: string; oid: CommitId };
-	commits_only_on_branch: { path: string; branchName: BranchName };
-	compare_stat: { path: string; baseOid?: CommitId | null; targetOid: CommitId };
-	create_branch: { path: string; name: string; fromOid?: CommitId | null };
-	create_commit: { path: string; subject: string; body?: string | null };
-	create_review: { path: string; title?: string | null };
-	create_tag: { path: string; oid: CommitId; tagName: string; message: string };
-	delete_branch: { path: string; branchName: BranchName; worktree?: WorktreeRemoval | null };
-	delete_draft: { path: string };
-	delete_remote_branch: { path: string; branchName: string };
-	delete_remote_tag: { path: string; remote: RemoteName; tagName: TagName };
-	delete_reply: { path: string; id: ReplyId };
-	delete_review: { path: string; reviewId: ReviewId };
-	delete_tag: { path: string; tagName: TagName };
-	delete_thread: { path: string; id: ThreadId };
-	diff_commit_file: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
-	diff_compare_file: { path: string; baseOid?: CommitId | null; targetOid: CommitId; filePath: GitPath; options: DiffRequestOptions };
-	diff_staged: { path: string; filePath: string; options: DiffRequestOptions };
-	diff_unstaged: { path: string; filePath: string; options: DiffRequestOptions };
-	discard_all: { path: string; filePaths: ReadonlyArray<GitPath> };
-	discard_file: { path: string; filePath: GitPath };
-	discard_files: { path: string; filePaths: ReadonlyArray<GitPath> };
-	discard_hunk: { path: string; filePath: string; hunk: ShownHunk; options?: DiffRequestOptions | null };
-	discard_lines: { path: string; filePath: string; hunk: ShownHunk; lineIndices: ReadonlyArray<number>; options?: DiffRequestOptions | null };
-	edit_reply: { path: string; id: ReplyId; text: string };
-	edit_thread: { path: string; id: ThreadId; text: string };
-	enclosing_repository: { path: string };
-	ensure_review_snapshot: { path: string; kind: SnapshotKind };
-	fast_forward_to: { path: string; targetOid: CommitId };
-	file_history: { path: string; commit: CommitId; filePath: GitPath; skip: number };
-	file_history_starts: { path: string; side: RevSpec; filePath: GitPath };
-	file_version: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
-	force_close_repo: { path: string };
-	generate_review_doc: { path: string; reviewId: ReviewId; threadIds: ReadonlyArray<ThreadId> };
-	get_commit_detail: { path: string; oid: CommitId };
-	get_commit_graph: { path: string; offset: number; loaded?: number | null; through?: CommitId | null; revision?: number | null };
-	get_commit_stats: { path: string; offset: number; count?: number | null; revision?: number | null };
-	get_dirty_counts: { path: string };
-	get_draft: { path: string };
-	get_head_commit_message: { path: string };
-	get_merge_base: { path: string; filePath: string; baseOid: string; selection?: MergeBaseSelection | null };
-	get_merge_message: { path: string };
-	get_merge_sides: { path: string; filePath: string; purpose?: MergeReadPurpose | null };
-	get_operation_state: { path: string };
-	get_push_target: { path: string };
-	get_rebase_todo: { path: string; target: RebasePreviewTarget };
-	get_status: { path: string };
-	get_user_name: { path: string };
-	get_wip_diff_stats: { path: string };
-	git_fetch: { path: string };
-	git_fetch_background: { path: string; intervalMs?: number | null };
-	git_pull: { path: string; strategy?: PullStrategy | null };
-	git_push: { path: string };
-	git_push_force: { path: string; remote: RemoteName; branch: BranchName };
-	git_push_publish: { path: string; remote: RemoteName; branch: BranchName };
-	head_oid: { path: string };
-	highlight_merge_output: { filePath: string; text: string };
-	history_press: { path: string; side: RevSpec; filePath: GitPath; first: number; last: number; ignoreWhitespace: boolean; shownId?: string | null };
-	line_credits: { path: string; side: RevSpec; filePath: GitPath; first: number; last: number; ignoreWhitespace: boolean; shownId?: string | null; ignoreLists: IgnoreLists; detection: Detection };
-	line_history: { path: string; commit: CommitId; filePath: GitPath; lines: LineSpan; skip: number };
-	list_commit_files: { path: string; oid: CommitId };
-	list_compare_files: { path: string; baseOid?: CommitId | null; targetOid: CommitId };
-	list_refs: { path: string };
-	list_remotes: { path: string };
-	list_stashes: { path: string };
-	list_tracked_files: { path: string };
-	machine_folder: { machine: string; folder?: string | null };
-	machine_recent_repositories: { machine: string };
-	mark_conflicts_resolved: { path: string; files: ReadonlyArray<ConfirmedFile> };
-	mark_replies_seen: { path: string; ids: ReadonlyArray<ReplyId> };
-	merge_abort: { path: string };
-	merge_branch_begin: { path: string; branch: string };
-	merge_continue: { path: string; message?: string | null };
-	open_current_file: { path: string; filePath: string };
-	open_repo: { path: string };
-	perf_append: { lines: ReadonlyArray<string> };
-	prefs_get: { key: string };
-	prefs_set: { key: string; value: unknown };
-	prefs_set_tabs: { writer: number, revision: number, tabs: unknown, tabGroups: unknown, activeTabId: string, };
-	prepare_mark_resolved: { path: string; filePaths: ReadonlyArray<string> };
-	publish_branch: { path: string; branch: BranchName };
-	push_branch: { path: string; branch: BranchName };
-	push_tag: { path: string; remote: RemoteName; tagName: TagName };
-	read_review: { path: string; reviewId: ReviewId };
-	read_reviews: { path: string };
-	rebase_abort: { path: string };
-	rebase_branch: { path: string; ontoBranch: string };
-	rebase_continue: { path: string; message?: string | null };
-	rebase_skip: { path: string };
-	reconnect_machine: { machine: string };
-	redo_branch_delete: { path: string; branchName: BranchName; expectedTip: CommitId };
-	redo_commit: { path: string; undoneOid: CommitId; expectedHeadOid: CommitId; expectedRepoPath: string };
-	refresh_commit_graph: { path: string; loaded: number; shownRevision?: number | null };
-	refresh_thread_ref_staleness: { path: string };
-	refresh_thread_staleness: { path: string };
-	remove_review_commit: { path: string; oid: CommitId };
-	rename_branch: { path: string; oldName: BranchName; newName: string };
-	rename_review: { path: string; reviewId: ReviewId; title: string };
-	render_comment_preview: { text: string };
-	render_markdown_diff: { path: string; assetRepo: string; filePath: string; oldPath?: string | null; beforeRev: RevSpec; afterRev: RevSpec; ignoreWhitespace: boolean; contextLines: number };
-	reset_to_commit: { path: string; oid: CommitId; mode: ResetMode };
-	resolve_commit_hashes: { path: string; hashes: ReadonlyArray<string> };
-	resolve_ref: { path: string; refName: string };
-	resolve_thread_refs: { path: string; reviewId?: ReviewId | null };
-	resolve_threads: { path: string; reviewId?: ReviewId | null };
-	restore_branch: { path: string; deletion: number; seenHeadOid?: CommitId | null };
-	revert_abort: { path: string };
-	revert_commit_begin: { path: string; oid: CommitId };
-	revert_continue: { path: string; message?: string | null };
-	save_draft: { path: string; text: string; anchor?: Anchor | null; wholeFile: boolean };
-	save_merge_result: { path: string; filePath: string; content: string; expectedRevision: string };
-	search_commits: { path: string; query: string; revision: number };
-	seed_review_range: { path: string; baseOid: CommitId; tipOid: CommitId };
-	send_review: { path: string; reviewId: ReviewId };
-	set_active_review: { path: string; reviewId: ReviewId };
-	set_ref_visibility: { path: string; visibility: RefVisibility; loaded: number };
-	set_thread_state: { path: string; id: ThreadId; next: ThreadState };
-	set_traffic_light_zoom: { zoom: number };
-	stage_all: { path: string };
-	stage_file: { path: string; filePath: GitPath };
-	stage_files: { path: string; filePaths: ReadonlyArray<GitPath> };
-	stage_hunk: { path: string; filePath: string; hunk: ShownHunk; options?: DiffRequestOptions | null };
-	stage_lines: { path: string; filePath: string; hunk: ShownHunk; lineIndices: ReadonlyArray<number>; options?: DiffRequestOptions | null };
-	start_interactive_rebase: { path: string; source: RebaseSource; baseOid?: CommitId | null; todoItems: ReadonlyArray<RebaseTodoAction> };
-	stash_apply: { path: string; oid: CommitId };
-	stash_drop: { path: string; oid: CommitId };
-	stash_pop: { path: string; oid: CommitId };
-	stash_save: { path: string; message: string };
-	unarchive_review: { path: string; reviewId: ReviewId };
-	undo_commit: { path: string; expectedHeadOid: CommitId };
-	unstage_all: { path: string };
-	unstage_file: { path: string; filePath: GitPath };
-	unstage_files: { path: string; filePaths: ReadonlyArray<GitPath> };
-	unstage_hunk: { path: string; filePath: string; hunk: ShownHunk; options?: DiffRequestOptions | null };
-	unstage_lines: { path: string; filePath: string; hunk: ShownHunk; lineIndices: ReadonlyArray<number>; options?: DiffRequestOptions | null };
-	updates_abort: { token: UpdatePermit };
-	updates_download: { version: string };
-	updates_drained: { token: UpdatePermit };
-	updates_enable: { enabled: boolean };
-	updates_install: { version: string; token: UpdatePermit };
-	updates_prepare: { version: string };
+	readonly add_commit_thread: { readonly path: string; readonly commitOid: CommitId; readonly text: string; readonly delivery: Delivery };
+	readonly add_current_file_thread: { readonly path: string; readonly filePath: string; readonly startLine: number; readonly endLine: number; readonly text: string; readonly delivery: Delivery; readonly wholeFile: boolean };
+	readonly add_reply: { readonly path: string; readonly threadId: ThreadId; readonly text: string; readonly delivery: Delivery };
+	readonly add_review_commit: { readonly path: string; readonly oid: CommitId };
+	readonly add_thread: { readonly path: string; readonly text: string; readonly anchor: Anchor; readonly cachedExcerpt: string; readonly delivery: Delivery; readonly wholeFile: boolean };
+	readonly amend_commit: { readonly path: string; readonly message?: NewMessage | null; readonly expectedHeadOid: CommitId };
+	readonly archive_review: { readonly path: string; readonly reviewId: ReviewId };
+	readonly branch_hold: { readonly path: string; readonly branchName: BranchName };
+	readonly cancel_remote_op: { readonly path: string };
+	readonly canonical_repo_path: { readonly path: string };
+	readonly check_undo_available: { readonly path: string };
+	readonly checkout_branch: { readonly path: string; readonly branchName: BranchName };
+	readonly checkout_commit: { readonly path: string; readonly oid: CommitId };
+	readonly checkout_remote_branch: { readonly path: string; readonly remoteRef: string };
+	readonly cherry_pick: { readonly path: string; readonly oid: CommitId };
+	readonly cherry_pick_abort: { readonly path: string };
+	readonly cherry_pick_continue: { readonly path: string; readonly message?: string | null };
+	readonly close_repo: { readonly path: string };
+	readonly commit_stat: { readonly path: string; readonly oid: CommitId };
+	readonly commits_only_on_branch: { readonly path: string; readonly branchName: BranchName };
+	readonly compare_stat: { readonly path: string; readonly baseOid?: CommitId | null; readonly targetOid: CommitId };
+	readonly create_branch: { readonly path: string; readonly name: string; readonly fromOid?: CommitId | null };
+	readonly create_commit: { readonly path: string; readonly subject: string; readonly body?: string | null };
+	readonly create_review: { readonly path: string; readonly title?: string | null };
+	readonly create_tag: { readonly path: string; readonly oid: CommitId; readonly tagName: string; readonly message: string };
+	readonly delete_branch: { readonly path: string; readonly branchName: BranchName; readonly worktree?: WorktreeRemoval | null };
+	readonly delete_draft: { readonly path: string };
+	readonly delete_remote_branch: { readonly path: string; readonly branchName: string };
+	readonly delete_remote_tag: { readonly path: string; readonly remote: RemoteName; readonly tagName: TagName };
+	readonly delete_reply: { readonly path: string; readonly id: ReplyId };
+	readonly delete_review: { readonly path: string; readonly reviewId: ReviewId };
+	readonly delete_tag: { readonly path: string; readonly tagName: TagName };
+	readonly delete_thread: { readonly path: string; readonly id: ThreadId };
+	readonly diff_commit_file: { readonly path: string; readonly oid: CommitId; readonly filePath: GitPath; readonly options: DiffRequestOptions };
+	readonly diff_compare_file: { readonly path: string; readonly baseOid?: CommitId | null; readonly targetOid: CommitId; readonly filePath: GitPath; readonly options: DiffRequestOptions };
+	readonly diff_staged: { readonly path: string; readonly filePath: string; readonly options: DiffRequestOptions };
+	readonly diff_unstaged: { readonly path: string; readonly filePath: string; readonly options: DiffRequestOptions };
+	readonly discard_all: { readonly path: string; readonly filePaths: ReadonlyArray<GitPath> };
+	readonly discard_file: { readonly path: string; readonly filePath: GitPath };
+	readonly discard_files: { readonly path: string; readonly filePaths: ReadonlyArray<GitPath> };
+	readonly discard_hunk: { readonly path: string; readonly filePath: string; readonly hunk: ShownHunk; readonly options?: DiffRequestOptions | null };
+	readonly discard_lines: { readonly path: string; readonly filePath: string; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options?: DiffRequestOptions | null };
+	readonly edit_reply: { readonly path: string; readonly id: ReplyId; readonly text: string };
+	readonly edit_thread: { readonly path: string; readonly id: ThreadId; readonly text: string };
+	readonly enclosing_repository: { readonly path: string };
+	readonly ensure_review_snapshot: { readonly path: string; readonly kind: SnapshotKind };
+	readonly fast_forward_to: { readonly path: string; readonly targetOid: CommitId };
+	readonly file_history: { readonly path: string; readonly commit: CommitId; readonly filePath: GitPath; readonly skip: number };
+	readonly file_history_starts: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath };
+	readonly file_version: { readonly path: string; readonly oid: CommitId; readonly filePath: GitPath; readonly options: DiffRequestOptions };
+	readonly force_close_repo: { readonly path: string };
+	readonly generate_review_doc: { readonly path: string; readonly reviewId: ReviewId; readonly threadIds: ReadonlyArray<ThreadId> };
+	readonly get_commit_detail: { readonly path: string; readonly oid: CommitId };
+	readonly get_commit_graph: { readonly path: string; readonly offset: number; readonly loaded?: number | null; readonly through?: CommitId | null; readonly revision?: number | null };
+	readonly get_commit_stats: { readonly path: string; readonly offset: number; readonly count?: number | null; readonly revision?: number | null };
+	readonly get_dirty_counts: { readonly path: string };
+	readonly get_draft: { readonly path: string };
+	readonly get_head_commit_message: { readonly path: string };
+	readonly get_merge_base: { readonly path: string; readonly filePath: string; readonly baseOid: string; readonly selection?: MergeBaseSelection | null };
+	readonly get_merge_message: { readonly path: string };
+	readonly get_merge_sides: { readonly path: string; readonly filePath: string; readonly purpose?: MergeReadPurpose | null };
+	readonly get_operation_state: { readonly path: string };
+	readonly get_push_target: { readonly path: string };
+	readonly get_rebase_todo: { readonly path: string; readonly target: RebasePreviewTarget };
+	readonly get_status: { readonly path: string };
+	readonly get_user_name: { readonly path: string };
+	readonly get_wip_diff_stats: { readonly path: string };
+	readonly git_fetch: { readonly path: string };
+	readonly git_fetch_background: { readonly path: string; readonly intervalMs?: number | null };
+	readonly git_pull: { readonly path: string; readonly strategy?: PullStrategy | null };
+	readonly git_push: { readonly path: string };
+	readonly git_push_force: { readonly path: string; readonly remote: RemoteName; readonly branch: BranchName };
+	readonly git_push_publish: { readonly path: string; readonly remote: RemoteName; readonly branch: BranchName };
+	readonly head_oid: { readonly path: string };
+	readonly highlight_merge_output: { readonly filePath: string; readonly text: string };
+	readonly history_press: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: string | null };
+	readonly line_credits: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: string | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
+	readonly line_history: { readonly path: string; readonly commit: CommitId; readonly filePath: GitPath; readonly lines: LineSpan; readonly skip: number };
+	readonly list_commit_files: { readonly path: string; readonly oid: CommitId };
+	readonly list_compare_files: { readonly path: string; readonly baseOid?: CommitId | null; readonly targetOid: CommitId };
+	readonly list_refs: { readonly path: string };
+	readonly list_remotes: { readonly path: string };
+	readonly list_stashes: { readonly path: string };
+	readonly list_tracked_files: { readonly path: string };
+	readonly machine_folder: { readonly machine: string; readonly folder?: string | null };
+	readonly machine_recent_repositories: { readonly machine: string };
+	readonly mark_conflicts_resolved: { readonly path: string; readonly files: ReadonlyArray<ConfirmedFile> };
+	readonly mark_replies_seen: { readonly path: string; readonly ids: ReadonlyArray<ReplyId> };
+	readonly merge_abort: { readonly path: string };
+	readonly merge_branch_begin: { readonly path: string; readonly branch: string };
+	readonly merge_continue: { readonly path: string; readonly message?: string | null };
+	readonly open_current_file: { readonly path: string; readonly filePath: string };
+	readonly open_repo: { readonly path: string };
+	readonly perf_append: { readonly lines: ReadonlyArray<string> };
+	readonly prefs_get: { readonly key: string };
+	readonly prefs_set: { readonly key: string; readonly value: unknown };
+	readonly prefs_set_tabs: { readonly writer: number, readonly revision: number, readonly tabs: unknown, readonly tabGroups: unknown, readonly activeTabId: string, };
+	readonly prepare_mark_resolved: { readonly path: string; readonly filePaths: ReadonlyArray<string> };
+	readonly publish_branch: { readonly path: string; readonly branch: BranchName };
+	readonly push_branch: { readonly path: string; readonly branch: BranchName };
+	readonly push_tag: { readonly path: string; readonly remote: RemoteName; readonly tagName: TagName };
+	readonly read_review: { readonly path: string; readonly reviewId: ReviewId };
+	readonly read_reviews: { readonly path: string };
+	readonly rebase_abort: { readonly path: string };
+	readonly rebase_branch: { readonly path: string; readonly ontoBranch: string };
+	readonly rebase_continue: { readonly path: string; readonly message?: string | null };
+	readonly rebase_skip: { readonly path: string };
+	readonly reconnect_machine: { readonly machine: string };
+	readonly redo_branch_delete: { readonly path: string; readonly branchName: BranchName; readonly expectedTip: CommitId };
+	readonly redo_commit: { readonly path: string; readonly undoneOid: CommitId; readonly expectedHeadOid: CommitId; readonly expectedRepoPath: string };
+	readonly refresh_commit_graph: { readonly path: string; readonly loaded: number; readonly shownRevision?: number | null };
+	readonly refresh_thread_ref_staleness: { readonly path: string };
+	readonly refresh_thread_staleness: { readonly path: string };
+	readonly remove_review_commit: { readonly path: string; readonly oid: CommitId };
+	readonly rename_branch: { readonly path: string; readonly oldName: BranchName; readonly newName: string };
+	readonly rename_review: { readonly path: string; readonly reviewId: ReviewId; readonly title: string };
+	readonly render_comment_preview: { readonly text: string };
+	readonly render_markdown_diff: { readonly path: string; readonly assetRepo: string; readonly filePath: string; readonly oldPath?: string | null; readonly beforeRev: RevSpec; readonly afterRev: RevSpec; readonly ignoreWhitespace: boolean; readonly contextLines: number };
+	readonly reset_to_commit: { readonly path: string; readonly oid: CommitId; readonly mode: ResetMode };
+	readonly resolve_commit_hashes: { readonly path: string; readonly hashes: ReadonlyArray<string> };
+	readonly resolve_ref: { readonly path: string; readonly refName: string };
+	readonly resolve_thread_refs: { readonly path: string; readonly reviewId?: ReviewId | null };
+	readonly resolve_threads: { readonly path: string; readonly reviewId?: ReviewId | null };
+	readonly restore_branch: { readonly path: string; readonly deletion: number; readonly seenHeadOid?: CommitId | null };
+	readonly revert_abort: { readonly path: string };
+	readonly revert_commit_begin: { readonly path: string; readonly oid: CommitId };
+	readonly revert_continue: { readonly path: string; readonly message?: string | null };
+	readonly save_draft: { readonly path: string; readonly text: string; readonly anchor?: Anchor | null; readonly wholeFile: boolean };
+	readonly save_merge_result: { readonly path: string; readonly filePath: string; readonly content: string; readonly expectedRevision: string };
+	readonly search_commits: { readonly path: string; readonly query: string; readonly revision: number };
+	readonly seed_review_range: { readonly path: string; readonly baseOid: CommitId; readonly tipOid: CommitId };
+	readonly send_review: { readonly path: string; readonly reviewId: ReviewId };
+	readonly set_active_review: { readonly path: string; readonly reviewId: ReviewId };
+	readonly set_ref_visibility: { readonly path: string; readonly visibility: RefVisibility; readonly loaded: number };
+	readonly set_thread_state: { readonly path: string; readonly id: ThreadId; readonly next: ThreadState };
+	readonly set_traffic_light_zoom: { readonly zoom: number };
+	readonly stage_all: { readonly path: string };
+	readonly stage_file: { readonly path: string; readonly filePath: GitPath };
+	readonly stage_files: { readonly path: string; readonly filePaths: ReadonlyArray<GitPath> };
+	readonly stage_hunk: { readonly path: string; readonly filePath: string; readonly hunk: ShownHunk; readonly options?: DiffRequestOptions | null };
+	readonly stage_lines: { readonly path: string; readonly filePath: string; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options?: DiffRequestOptions | null };
+	readonly start_interactive_rebase: { readonly path: string; readonly source: RebaseSource; readonly baseOid?: CommitId | null; readonly todoItems: ReadonlyArray<RebaseTodoAction> };
+	readonly stash_apply: { readonly path: string; readonly oid: CommitId };
+	readonly stash_drop: { readonly path: string; readonly oid: CommitId };
+	readonly stash_pop: { readonly path: string; readonly oid: CommitId };
+	readonly stash_save: { readonly path: string; readonly message: string };
+	readonly unarchive_review: { readonly path: string; readonly reviewId: ReviewId };
+	readonly undo_commit: { readonly path: string; readonly expectedHeadOid: CommitId };
+	readonly unstage_all: { readonly path: string };
+	readonly unstage_file: { readonly path: string; readonly filePath: GitPath };
+	readonly unstage_files: { readonly path: string; readonly filePaths: ReadonlyArray<GitPath> };
+	readonly unstage_hunk: { readonly path: string; readonly filePath: string; readonly hunk: ShownHunk; readonly options?: DiffRequestOptions | null };
+	readonly unstage_lines: { readonly path: string; readonly filePath: string; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options?: DiffRequestOptions | null };
+	readonly updates_abort: { readonly token: UpdatePermit };
+	readonly updates_download: { readonly version: string };
+	readonly updates_drained: { readonly token: UpdatePermit };
+	readonly updates_enable: { readonly enabled: boolean };
+	readonly updates_install: { readonly version: string; readonly token: UpdatePermit };
+	readonly updates_prepare: { readonly version: string };
 }

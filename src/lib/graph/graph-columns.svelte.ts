@@ -57,7 +57,7 @@ function contentWidths(commits: readonly GraphCommit[]): ContentWidths {
 
 interface GraphColumnsView {
 	readonly repository: () => string;
-	readonly commits: () => GraphCommit[];
+	readonly commits: () => readonly GraphCommit[];
 	readonly laneCount: () => number;
 	/** The width the rows lay their cells out in, 0 until the list is measured. */
 	readonly rowWidth: () => number;

@@ -16,7 +16,7 @@ import type { GraphCommit, RefLabel } from "../command-replies.js";
  * The WIP row has no lane of its own to name.
  */
 export function laneRefForRow(
-	commits: GraphCommit[],
+	commits: readonly GraphCommit[],
 	row: number,
 ): RefLabel | undefined {
 	return commits[row]?.lane_ref ?? undefined;

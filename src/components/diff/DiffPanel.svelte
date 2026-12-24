@@ -67,7 +67,7 @@ import type FullFileView from "./FullFileView.svelte";
 import type RenderedDiff from "./RenderedDiff.svelte";
 
 interface Props {
-	fileDiffs: FileDiff[];
+	fileDiffs: readonly FileDiff[];
 	commitDetail: CommitDetail | null;
 	compareBaseOid?: string | null;
 	selectedPath?: FileKey | null;
@@ -94,7 +94,7 @@ interface Props {
 	reviewFilter: ReviewFilter;
 	activeReviewId?: ReviewId | null;
 	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
-	viewComments?: Thread[];
+	viewComments?: readonly Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	composerSession?: ReviewComposerSession;
 	composerTarget?: ReviewComposerTarget;
@@ -347,7 +347,7 @@ function openBefore(author: LineAuthor) {
 	if (shown.version) onopenbefore?.(author, shown.version);
 }
 
-async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
+async function showMore(anchor: DOMRect, toggles: readonly ViewToggle[]) {
 	const { blame, detection } = authors;
 	try {
 		await showDiffViewMenu({

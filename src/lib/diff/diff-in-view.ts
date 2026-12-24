@@ -17,7 +17,7 @@ export type DiffTarget =
  */
 export function resolveDiffTarget(
 	remembered: FileKey | null,
-	files: FileDiff[],
+	files: readonly FileDiff[],
 	treeViewEnabled: boolean,
 ): DiffTarget {
 	if (files.length === 0) return { kind: "empty" };

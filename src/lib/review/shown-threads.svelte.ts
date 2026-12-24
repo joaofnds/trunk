@@ -25,8 +25,8 @@ import { threadLocation } from "./thread-location.js";
 
 interface ShownThreadsView {
 	reviewId(): ReviewId | null;
-	threads(): Thread[];
-	commits(): SessionCommit[];
+	threads(): readonly Thread[];
+	commits(): readonly SessionCommit[];
 	headBranch(): string | null;
 	filter(): ThreadFilter;
 	onfilter(filter: ThreadFilter): void;
@@ -43,7 +43,7 @@ export class ShownThreads {
 		query: () => this.#query,
 	});
 
-	readonly #found: Thread[] = $derived.by(() => {
+	readonly #found: readonly Thread[] = $derived.by(() => {
 		const query = this.#query;
 		const threads = this.view.threads();
 		return query
@@ -51,7 +51,7 @@ export class ShownThreads {
 			: threads;
 	});
 
-	readonly matching: Thread[] = $derived.by(() =>
+	readonly matching: readonly Thread[] = $derived.by(() =>
 		filterThreads(this.#found, this.view.filter()),
 	);
 
@@ -59,7 +59,7 @@ export class ShownThreads {
 		() => new Set(this.matching.map(({ id }) => id)),
 	);
 
-	readonly sections: ReviewSection[] = $derived.by(() =>
+	readonly sections: readonly ReviewSection[] = $derived.by(() =>
 		reviewSections({
 			threads: this.view.threads(),
 			commits: this.view.commits(),

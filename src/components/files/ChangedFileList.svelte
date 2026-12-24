@@ -28,7 +28,7 @@ let {
 	fill = false,
 	basis,
 }: {
-	fileDiffs: FileDiff[];
+	fileDiffs: readonly FileDiff[];
 	stat: DiffStat | null;
 	selectedFile: string | null;
 	onfileselect: (path: FileKey) => void;

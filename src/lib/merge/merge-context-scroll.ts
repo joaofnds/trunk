@@ -1,3 +1,4 @@
+import { appendToList } from "../append-to-list.js";
 import { buildOffsets } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 import {
@@ -113,11 +114,8 @@ function placesByText(
 	end: number,
 ): Map<string, number[]> {
 	const places = new Map<string, number[]>();
-	for (let i = start; i < end; i++) {
-		const same = places.get(lines[i]);
-		if (same) same.push(i);
-		else places.set(lines[i], [i]);
-	}
+	for (let i = start; i < end; i++) appendToList(places, lines[i], i);
+
 	return places;
 }
 

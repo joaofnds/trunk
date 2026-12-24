@@ -5,7 +5,7 @@ export interface RepoChanged {
 	readonly repo: string;
 	/** Empty is an unscoped change. Refs-only publications reach only
 	 *  subscribers that include refs. */
-	readonly paths: string[];
+	readonly paths: readonly string[];
 	readonly refs_only?: boolean;
 	readonly graph_revision?: number;
 	readonly command_completed?: boolean;

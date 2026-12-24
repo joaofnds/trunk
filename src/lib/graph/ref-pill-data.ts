@@ -65,7 +65,7 @@ export function overflowBadgeWidth(count: number): number {
  * in, with the rest folded into its badge.
  */
 export function rowPill(refs: readonly RefLabel[]): {
-	sorted: RefLabel[];
+	sorted: readonly RefLabel[];
 	primary: RefLabel;
 	font: TextFont;
 } {

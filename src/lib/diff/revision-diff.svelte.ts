@@ -26,7 +26,9 @@ interface RevisionView<Source> {
 	readonly repository: () => string | null;
 	readonly source: () => Source | null;
 	readonly files: () => readonly FileDiff[];
-	readonly read: (request: RevisionFileRequest<Source>) => Promise<FileDiff[]>;
+	readonly read: (
+		request: RevisionFileRequest<Source>,
+	) => Promise<readonly FileDiff[]>;
 	readonly onError?: (error: unknown) => void;
 }
 
@@ -195,7 +197,7 @@ export class RevisionDiff<Source> {
 }
 
 export async function fileFromCurrentRead(
-	request: Promise<FileDiff[]>,
+	request: Promise<readonly FileDiff[]>,
 	filePath: FileKey,
 	requestIsCurrent: () => boolean,
 ): Promise<FileDiff | null> {

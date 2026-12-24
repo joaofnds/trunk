@@ -9,7 +9,7 @@ import { Signal } from "./drive-signal.js";
 
 /** What the dialog plugin's open command hands back: a path, a list of them
  *  for a multiple selection, or null when the user cancels. */
-export type OpenAnswer = string | string[] | null;
+export type OpenAnswer = string | readonly string[] | null;
 
 interface Showing {
 	readonly options: OpenDialogOptions;

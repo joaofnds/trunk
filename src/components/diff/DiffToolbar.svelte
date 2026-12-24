@@ -40,7 +40,7 @@ interface Props {
 	blame: Pick<BlameColumn, "file" | "status"> | null;
 	onblameretry: () => void;
 	fileHistory: FileHistoryToggle | null;
-	onmore: (anchor: DOMRect, toggles: ViewToggle[]) => void;
+	onmore: (anchor: DOMRect, toggles: readonly ViewToggle[]) => void;
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
 	oncommentfile: () => void;

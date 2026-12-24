@@ -6,6 +6,7 @@ mod arguments;
 )]
 mod commands;
 mod left_out;
+mod read_only;
 mod replies;
 
 use std::any::TypeId;
@@ -15,6 +16,7 @@ use std::path::Path;
 use ts_rs::{Config, TS, TypeVisitor};
 
 use self::commands::{Declared, command_sites};
+use self::read_only::read_only;
 use super::{app, repository};
 
 /// Set by `just command-types`, never by an ordinary test recipe.
@@ -54,7 +56,9 @@ impl Types {
     fn add<T: TS + 'static>(&mut self, written: &str) {
         self.visit::<T>();
         let written = unqualified(&written.replace(' ', ""));
-        let taken = self.names.insert(written, T::name(&self.config));
+        let taken = self
+            .names
+            .insert(written, read_only(&T::name(&self.config)));
         assert!(taken.is_none(), "{}", shared_name(&T::name(&self.config)));
     }
 
@@ -101,7 +105,7 @@ fn declaration<T: TS + ?Sized>(config: &Config) -> String {
     let name = T::ident(config);
     let written = T::decl(config);
     if written != format!("type {name} = string;") || STILL_ANY_TEXT.contains(&name.as_str()) {
-        return written;
+        return read_only(&written);
     }
 
     format!("type {name} = string & {{ readonly [kind]: \"{name}\" }};")

@@ -13,7 +13,7 @@ interface RefreshSignalsView {
 	readonly active: () => boolean;
 	readonly onrefresh: () => void;
 	readonly onserverreplaced: () => void;
-	readonly readsAfter: (paths: readonly string[]) => CoalescedTask[];
+	readonly readsAfter: (paths: readonly string[]) => readonly CoalescedTask[];
 }
 
 export class RefreshSignals {

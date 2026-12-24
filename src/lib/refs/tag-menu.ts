@@ -47,7 +47,7 @@ export function tagMenuEntriesOf(
 }
 
 export async function popupTagMenu(
-	groups: TagMenuEntry[][],
+	groups: readonly (readonly TagMenuEntry[])[],
 	pick: (action: TagAction) => void | Promise<void>,
 ): Promise<void> {
 	await popupMenu(

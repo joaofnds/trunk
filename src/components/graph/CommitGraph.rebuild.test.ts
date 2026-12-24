@@ -150,7 +150,7 @@ describe("a newer graph in the cache", () => {
 	const SELECTED = oidAt(0);
 
 	let scheduler: FakeScheduler;
-	let shown: GraphCommit[];
+	let shown: readonly GraphCommit[];
 	let selections: string[];
 
 	beforeEach(() => {

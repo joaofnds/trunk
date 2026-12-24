@@ -11,7 +11,7 @@ const COLORS = DECLARED.filter((name) => name.startsWith("--color-"));
 const LANES = DECLARED.filter((name) => /^--lane-\d$/.test(name));
 const SPACES = DECLARED.filter((name) => /^--space-\d$/.test(name));
 
-const VARIANTS: ButtonVariant[] = [
+const VARIANTS: readonly ButtonVariant[] = [
 	"primary",
 	"secondary",
 	"ghost",
@@ -21,8 +21,8 @@ const VARIANTS: ButtonVariant[] = [
 	"warning",
 	"incoming",
 ];
-const SIZES: ButtonSize[] = ["xs", "sm", "base", "md", "lg"];
-const TONES: RowActionTone[] = [
+const SIZES: readonly ButtonSize[] = ["xs", "sm", "base", "md", "lg"];
+const TONES: readonly RowActionTone[] = [
 	"subtle",
 	"muted",
 	"text",
@@ -36,11 +36,17 @@ const REPOS = ["trunk", "dotfiles"];
 const STRATEGIES = ["Fetch", "Fast-forward only", "Pull (rebase)"];
 const PARENTS = ["a1b2c3d", "e4f5a6b"];
 const MODES = ["Commit", "Amend", "Stash"];
-const LIST_ROWS: RowVariant[] = ["inset", "flush", "entry", "item", "parent"];
-const BAR_ROWS: RowVariant[] = ["header", "band"];
-const FRAMED_ROWS: RowVariant[] = ["title", "divider", "fill"];
-const ROW_TONES: RowTone[] = ["plain", "muted", "current"];
-const ROW_REVEALS: RowReveal[] = ["hover", "fade", "pointer"];
+const LIST_ROWS: readonly RowVariant[] = [
+	"inset",
+	"flush",
+	"entry",
+	"item",
+	"parent",
+];
+const BAR_ROWS: readonly RowVariant[] = ["header", "band"];
+const FRAMED_ROWS: readonly RowVariant[] = ["title", "divider", "fill"];
+const ROW_TONES: readonly RowTone[] = ["plain", "muted", "current"];
+const ROW_REVEALS: readonly RowReveal[] = ["hover", "fade", "pointer"];
 const BRANCHES = ["main", "release", "feature/login"];
 const LINES = [12, 13, 14];
 const PANE_WIDTH = 240;

@@ -31,7 +31,7 @@ export interface LiveFileView<File extends LiveFile> {
 		repository: string,
 		file: File,
 		options: DiffRequestOptions,
-	) => Promise<FileDiff[]>;
+	) => Promise<readonly FileDiff[]>;
 	readonly reads: (file: File) => boolean;
 	readonly couldNotOpen: (file: File) => string;
 	readonly keepsLinesOnFailure: boolean;
@@ -41,7 +41,7 @@ export interface LiveFileView<File extends LiveFile> {
  *  no two reads of the same file in flight. */
 export class LiveFileDiff<File extends LiveFile> {
 	#selected = $state.raw<File | null>(null);
-	#files = $state.raw<FileDiff[]>([]);
+	#files = $state.raw<readonly FileDiff[]>([]);
 	#loading = $state(false);
 	#error = $state<string | null>(null);
 	#mode = $state<ContentMode | null>(null);
@@ -164,7 +164,7 @@ export class LiveFileDiff<File extends LiveFile> {
 		}
 	}
 
-	#show(files: FileDiff[], options: DiffRequestOptions) {
+	#show(files: readonly FileDiff[], options: DiffRequestOptions) {
 		// A fresh array, even of identical data, resets the pane's selection and
 		// folds. Every index write reads the open file again, so only a real change
 		// may replace it.
