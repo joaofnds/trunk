@@ -2,7 +2,7 @@
   const probe = window.interactionProbe;
   const beforeCalls = probe.calls.length;
   const beforeFrames = probe.frames.length;
-  const row = [...document.querySelectorAll('[data-testid=commit-row]')].find(x => x.textContent.includes(summary));
+  const row = Array.from(document.querySelectorAll('[data-testid=commit-row]')).find(x => x.textContent.includes(summary));
   if (!row) throw new Error('target row missing');
   const start = performance.now();
   row.click();

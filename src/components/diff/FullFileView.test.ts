@@ -93,10 +93,10 @@ describe("FullFileView", () => {
 			context: clockContext(),
 		});
 
-		const numbers = [
-			...document.querySelectorAll(".diff-line[data-flat-index]"),
-		].map((row) =>
-			[...row.querySelectorAll(".gutter-num")].map((n) => n.textContent),
+		const numbers = Array.from(
+			document.querySelectorAll(".diff-line[data-flat-index]"),
+		).map((row) =>
+			Array.from(row.querySelectorAll(".gutter-num")).map((n) => n.textContent),
 		);
 		expect(numbers).toEqual([["1"], ["2"]]);
 	});
@@ -287,7 +287,7 @@ describe("FullFileView whitespace", () => {
 				context: clockContext(),
 			});
 
-			const trailing = [...document.querySelectorAll(".trailing-ws")];
+			const trailing = Array.from(document.querySelectorAll(".trailing-ws"));
 
 			expect(trailing.map((mark) => mark.textContent)).toEqual(["··"]);
 		},

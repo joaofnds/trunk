@@ -33,7 +33,7 @@ export class FileFinderDriver {
 
 	/** Accessible option names, best match first, including change and comment indicators. */
 	rows(): string[] {
-		return [...document.querySelectorAll<HTMLElement>(FINDER_ROW)].map(
+		return Array.from(document.querySelectorAll<HTMLElement>(FINDER_ROW)).map(
 			(row) => row.getAttribute("aria-label") ?? "",
 		);
 	}

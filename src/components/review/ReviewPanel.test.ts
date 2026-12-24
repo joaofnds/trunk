@@ -119,7 +119,7 @@ describe("the commits of a review", () => {
 		const { container } = await host.open();
 
 		expect(
-			[...container.querySelectorAll(".comment-card-text")].map(
+			Array.from(container.querySelectorAll(".comment-card-text")).map(
 				(text) => text.textContent,
 			),
 		).toEqual([

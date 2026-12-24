@@ -14,7 +14,7 @@ const SYMBOL = /[\u25A0-\u27BF]/gu;
 export function typedSymbols(source: string): string[] {
 	const blanked = withoutComments(source);
 
-	return [...blanked.matchAll(SYMBOL)].map((match) => {
+	return Array.from(blanked.matchAll(SYMBOL)).map((match) => {
 		const line = lineAt(blanked, match.index);
 		return `"${match[0]}" at line ${line}`;
 	});
@@ -105,7 +105,7 @@ export function handDrawnFolds(source: string): string[] {
 		.filter((block) => {
 			const drawn = glyphsIn(block.consequent);
 			const otherwise = glyphsIn(block.alternate);
-			return [...drawn].some(
+			return Array.from(drawn).some(
 				(glyph) => otherwise.size > 0 && !otherwise.has(glyph),
 			);
 		})

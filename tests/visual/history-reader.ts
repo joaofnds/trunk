@@ -85,9 +85,9 @@ export class HistoryReader {
 	topLine(): Promise<string | null> {
 		return this.code.evaluate((viewport) => {
 			const { top } = viewport.getBoundingClientRect();
-			const line = [
-				...viewport.querySelectorAll<HTMLElement>(".diff-line"),
-			].find((drawn) => drawn.getBoundingClientRect().bottom > top);
+			const line = Array.from(
+				viewport.querySelectorAll<HTMLElement>(".diff-line"),
+			).find((drawn) => drawn.getBoundingClientRect().bottom > top);
 
 			return line?.querySelector(".diff-line-content")?.textContent ?? null;
 		});

@@ -71,8 +71,8 @@ export function compare(sides: {
 	return {
 		rows,
 		regressions: rows.filter(exceeds),
-		baseOnly: [...base.keys()].filter((name) => !head.has(name)),
-		headOnly: [...head.keys()].filter((name) => !base.has(name)),
+		baseOnly: Array.from(base.keys()).filter((name) => !head.has(name)),
+		headOnly: Array.from(head.keys()).filter((name) => !base.has(name)),
 	};
 }
 

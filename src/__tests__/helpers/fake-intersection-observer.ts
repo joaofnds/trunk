@@ -94,7 +94,7 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 
 	/** Whether any live observer watches `target`. */
 	static observes(target: Element): boolean {
-		return [...FakeIntersectionObserver.#live].some((observer) =>
+		return Array.from(FakeIntersectionObserver.#live).some((observer) =>
 			observer.#observed.has(target),
 		);
 	}

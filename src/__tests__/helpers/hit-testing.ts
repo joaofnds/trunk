@@ -16,7 +16,7 @@ export function drawAt(
 		},
 	});
 	document.elementFromPoint = (x, y) =>
-		[...document.body.querySelectorAll("*")]
+		Array.from(document.body.querySelectorAll("*"))
 			.filter((element) => {
 				const box = element.getBoundingClientRect();
 				return x >= box.left && x < box.right && y >= box.top && y < box.bottom;

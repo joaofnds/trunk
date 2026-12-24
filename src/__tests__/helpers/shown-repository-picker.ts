@@ -55,9 +55,9 @@ export function optionNames(): string[] {
 
 /** The stretches of the option `name` that a search marks. */
 export function markedIn(name: RegExp): (string | null)[] {
-	return [...screen.getByRole("option", { name }).querySelectorAll("mark")].map(
-		(mark) => mark.textContent,
-	);
+	return Array.from(
+		screen.getByRole("option", { name }).querySelectorAll("mark"),
+	).map((mark) => mark.textContent);
 }
 
 /** Clicks the option `name` and waits for what it leads to. */

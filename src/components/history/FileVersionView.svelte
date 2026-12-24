@@ -39,7 +39,7 @@ let {
 }: Props = $props();
 
 let panel = $state<DiffPanel | null>(null);
-const files = $derived(read.content ? [...read.content.files] : []);
+const files = $derived(read.content ? read.content.files : []);
 const load = loadOf({
 	read: () => read,
 	contentMode: () => contentMode,

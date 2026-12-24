@@ -21,9 +21,9 @@ const classicStartup: Plugin = {
 			if (!chunk) return html;
 
 			// Vite puts even an IIFE entry in a module script in the head.
-			const entry = [
-				...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g),
-			].find((script) => script[1].endsWith(`/${chunk.fileName}`));
+			const entry = Array.from(
+				html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g),
+			).find((script) => script[1].endsWith(`/${chunk.fileName}`));
 			if (!entry) throw new Error("Missing production entry script");
 
 			return {

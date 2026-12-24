@@ -34,7 +34,10 @@ import { buildRefPills } from "./ref-pill-data.js";
 // screen, and as the date rule depends on. No canvas, no jsdom.
 const WIDE_GLYPH = /[0-9mwMW]/;
 function measure(text: string): number {
-	return [...text].reduce((w, ch) => w + (WIDE_GLYPH.test(ch) ? 10 : 6), 0);
+	return Array.from(text).reduce(
+		(w, ch) => w + (WIDE_GLYPH.test(ch) ? 10 : 6),
+		0,
+	);
 }
 
 const PADDING = 2 * COLUMN_PADDING_X;

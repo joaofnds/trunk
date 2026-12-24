@@ -58,7 +58,7 @@ function summariesOnScreen(viewport: HTMLElement): HTMLElement[] {
 		"[data-message-summary]",
 	);
 
-	return [...mounted].filter((summary) => {
+	return Array.from(mounted).filter((summary) => {
 		const row = summary.getBoundingClientRect();
 		return row.bottom > top && row.top < bottom;
 	});

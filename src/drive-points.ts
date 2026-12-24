@@ -139,7 +139,7 @@ function scrolledTo(element: HTMLElement): Point | null {
 
 function pointOn(element: HTMLElement): Point | null {
 	const labels =
-		element instanceof HTMLInputElement ? [...(element.labels ?? [])] : [];
+		element instanceof HTMLInputElement ? Array.from(element.labels ?? []) : [];
 
 	for (const face of [element, ...labels]) {
 		const met = spreadOver(face.getBoundingClientRect()).find((point) =>
@@ -220,7 +220,9 @@ function whatHides(hit: Element | null): string {
 
 /** The boxes a stretch of text is drawn in, one a line. */
 function boxesOf(range: Range): DOMRect[] {
-	const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
+	const boxes = Array.from(range.getClientRects()).filter(
+		(box) => box.width > 0,
+	);
 	if (boxes.length === 0) {
 		throw new NotYet(`the text "${range}" is not drawn`);
 	}

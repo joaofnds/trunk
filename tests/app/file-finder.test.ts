@@ -85,7 +85,9 @@ describe("reaching a file no pending change touches", () => {
 
 		// The review panel stays mounted, hidden, under the diff, and a hidden
 		// control offers nothing.
-		const commentButtons = [...document.querySelectorAll("button")].filter(
+		const commentButtons = Array.from(
+			document.querySelectorAll("button"),
+		).filter(
 			(button) =>
 				button.closest("[hidden]") === null &&
 				/comment/i.test(button.textContent ?? ""),

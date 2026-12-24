@@ -156,9 +156,9 @@ function isLength(value: string): boolean {
 
 describe("tokens.css lengths", () => {
 	const unit = tokens.match(/^\t--u: (\d+)px;$/m)?.[1];
-	const lengths = [
-		...tokens.matchAll(/^\t(--[\w-]+): calc\((\d+) \* var\(--u\)\);$/gm),
-	];
+	const lengths = Array.from(
+		tokens.matchAll(/^\t(--[\w-]+): calc\((\d+) \* var\(--u\)\);$/gm),
+	);
 
 	function multiple(name: string) {
 		return Number(lengths.find(([, token]) => token === name)?.[2]);
@@ -183,7 +183,7 @@ describe("tokens.css lengths", () => {
 	 *  Whitespace inside the value is collapsed so a wrapped calc() compares the
 	 *  same as an unwrapped one. */
 	function declarations(): [string, string, string][] {
-		return [...tokens.matchAll(/^\t(--[\w-]+):\s([^;]+);/gm)].map(
+		return Array.from(tokens.matchAll(/^\t(--[\w-]+):\s([^;]+);/gm)).map(
 			([line, name, value]) => [
 				line,
 				name,
@@ -277,7 +277,7 @@ describe("tokens.css type scale", () => {
 	);
 
 	it("declares no text step outside the scale", () => {
-		const steps = [...tokens.matchAll(/^\t(--text-[\w-]+):/gm)].map(
+		const steps = Array.from(tokens.matchAll(/^\t(--text-[\w-]+):/gm)).map(
 			([, n]) => n,
 		);
 
@@ -424,11 +424,11 @@ describe("rendered markdown word marks", () => {
 	/* The word-mark wash must not reach an image-only mark by any route: no
 	   later rule may set one back onto it. */
 	it("never washes an image-only mark with a word-mark token", () => {
-		const imageRules = [
-			...css.matchAll(
+		const imageRules = Array.from(
+			css.matchAll(
 				/\.md-word-(?:add|delete):has\(> img:only-child\)[^{]*\{([^}]*)\}/g,
 			),
-		].map((m) => m[1]);
+		).map((m) => m[1]);
 
 		expect(imageRules.length).toBeGreaterThan(0);
 		expect(imageRules.join("\n")).not.toMatch(/--color-md-word/);

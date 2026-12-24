@@ -167,9 +167,11 @@ export class ReviewEditorStore {
 	captureUpdate(): ReviewUpdateCapture {
 		const drafts = [
 			...this.#drafts.values(),
-			...[...this.#threads.values()].flatMap(({ editors }) => editors.drafts),
+			...Array.from(this.#threads.values()).flatMap(
+				({ editors }) => editors.drafts,
+			),
 		];
-		const composers = [...this.#composers.values()].filter(
+		const composers = Array.from(this.#composers.values()).filter(
 			(session) => session.draft.text.length > 0 || session.submitting,
 		);
 		const generation = JSON.stringify([

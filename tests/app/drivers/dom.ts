@@ -23,7 +23,7 @@ export interface CommentBadge {
 /** The semantic tone a pill is drawn in, or null when it has none. */
 export function toneOf(pill: Element): string | null {
 	return (
-		[...pill.classList]
+		Array.from(pill.classList)
 			.find((name) => name.startsWith("tone-"))
 			?.slice("tone-".length) ?? null
 	);
@@ -33,11 +33,11 @@ export function toneOf(pill: Element): string | null {
  *  badge split by state reads as its total in its most urgent tone, the first
  *  pill. */
 export function commentBadgeIn(owner: HTMLElement | null): CommentBadge | null {
-	const pills = [
-		...(owner
+	const pills = Array.from(
+		owner
 			?.querySelector(".comment-badge")
-			?.querySelectorAll<HTMLElement>(".comment-badge-pill") ?? []),
-	];
+			?.querySelectorAll<HTMLElement>(".comment-badge-pill") ?? [],
+	);
 	if (pills.length === 0) return null;
 
 	const tone = toneOf(pills[0]);
@@ -127,7 +127,9 @@ export function visible(element: HTMLElement): boolean {
 export function visibleElement<T extends HTMLElement>(
 	selector: string,
 ): T | null {
-	return [...document.querySelectorAll<T>(selector)].find(visible) ?? null;
+	return (
+		Array.from(document.querySelectorAll<T>(selector)).find(visible) ?? null
+	);
 }
 
 /** The first control on screen that matches `selector`, or null while it is
@@ -146,8 +148,8 @@ export function enabledIn(
 ): HTMLButtonElement | null {
 	if (!container) return null;
 
-	const action = [...container.querySelectorAll("button")].find((button) =>
-		accessibleName(button).startsWith(label),
+	const action = Array.from(container.querySelectorAll("button")).find(
+		(button) => accessibleName(button).startsWith(label),
 	);
 
 	return action && !action.disabled ? action : null;

@@ -15,7 +15,7 @@ export class MessageEditorDriver {
 	/** Saves the message as offered. */
 	async save(): Promise<void> {
 		const dialog = await this.dialog();
-		const button = [...dialog.querySelectorAll("button")].find(
+		const button = Array.from(dialog.querySelectorAll("button")).find(
 			(candidate) => candidate.textContent?.trim() === "Save",
 		);
 		if (!button) throw new Error("the message editor offers no Save");

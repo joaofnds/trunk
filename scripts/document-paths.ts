@@ -17,7 +17,7 @@ export function currentDocuments(): string[] {
 /** The files `document` names that are not there, by a path from the repository's root
  *  or from a crate's. */
 export function missingFilesNamedIn(document: string): string[] {
-	return [...readFileSync(document, "utf8").matchAll(QUOTED_PATH)]
+	return Array.from(readFileSync(document, "utf8").matchAll(QUOTED_PATH))
 		.map(([, path]) => path)
 		.filter(
 			(path) =>

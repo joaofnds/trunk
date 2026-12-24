@@ -174,9 +174,9 @@ describe("CommitGraph", () => {
 		it("keeps the +N badge inside the Branch/Tag column's padding", async () => {
 			const { svg } = await mountGraph(loadExport("lane-10-two-remotes"));
 
-			const [badge] = [...svg.querySelectorAll(".overlay-pills rect")].filter(
-				(rect) => Number(rect.getAttribute("height")) === BADGE_HEIGHT,
-			);
+			const [badge] = Array.from(
+				svg.querySelectorAll(".overlay-pills rect"),
+			).filter((rect) => Number(rect.getAttribute("height")) === BADGE_HEIGHT);
 			const right =
 				Number(badge.getAttribute("x")) + Number(badge.getAttribute("width"));
 

@@ -193,11 +193,11 @@ export class HostClient {
 	 */
 	describeOutstanding(): string {
 		const now = Date.now();
-		const invokes = [...this.entered].map(
+		const invokes = Array.from(this.entered).map(
 			({ cmd, startedAt }) =>
 				`  invoke ${cmd}, outstanding ${now - startedAt}ms`,
 		);
-		const requests = [...this.pending.entries()].map(
+		const requests = Array.from(this.pending.entries()).map(
 			([id, { label, startedAt }]) =>
 				`  request #${id} ${label}, outstanding ${now - startedAt}ms`,
 		);

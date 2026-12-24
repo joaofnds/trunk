@@ -160,9 +160,8 @@ describe(FileRow, () => {
 		const NATIVE = "scripts/drive/native.ts";
 		const NATIVE_MATCH = [8, 9, 10, 14, 15, 17];
 
-		const marks = (title: string) => [
-			...screen.getByTitle(title).querySelectorAll("mark"),
-		];
+		const marks = (title: string) =>
+			Array.from(screen.getByTitle(title).querySelectorAll("mark"));
 
 		const markedIn = (title: string) =>
 			marks(title).map((mark) => mark.textContent);

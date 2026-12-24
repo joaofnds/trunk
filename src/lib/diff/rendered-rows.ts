@@ -106,7 +106,7 @@ function withHeadings(
 	rows: readonly DiffRow[],
 	kept: readonly boolean[],
 ): boolean[] {
-	const shown = [...kept];
+	const shown = Array.from(kept);
 	let sectionKept = false;
 	for (let at = rows.length - 1; at >= 0; at--) {
 		const row = rows[at];

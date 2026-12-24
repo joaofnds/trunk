@@ -50,7 +50,7 @@ const action = $derived(`${group.folded ? "Expand" : "Collapse"} ${label}`);
 
 /** How each machine of the group that cannot be reached stands. */
 const standings = $derived(
-	[...machinesOf(group)].flatMap((name) => {
+	Array.from(machinesOf(group)).flatMap((name) => {
 		const standing = connections?.standingOf(name);
 		return standing ? [{ name, standing }] : [];
 	}),

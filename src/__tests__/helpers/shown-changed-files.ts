@@ -14,7 +14,7 @@ export class ShownChangedFiles {
 	constructor(files: readonly FileDiff[], props: Partial<ListProps> = {}) {
 		this.#view = render(ChangedFileList, {
 			props: {
-				fileDiffs: [...files],
+				fileDiffs: Array.from(files),
 				stat: null,
 				selectedFile: null,
 				treeViewEnabled: true,
@@ -75,5 +75,7 @@ export function renamedFrom(oldPath: string, path: string): FileDiff {
 
 /** The stretches of `element` that a filter marks. */
 export function marksIn(element: Element): (string | null)[] {
-	return [...element.querySelectorAll("mark")].map((mark) => mark.textContent);
+	return Array.from(element.querySelectorAll("mark")).map(
+		(mark) => mark.textContent,
+	);
 }

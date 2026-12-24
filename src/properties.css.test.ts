@@ -27,7 +27,7 @@ interface Registration {
 }
 
 function registrations(css: string): Registration[] {
-	return [...css.matchAll(/@property (--[\w-]+) \{([^}]*)\}/g)].map(
+	return Array.from(css.matchAll(/@property (--[\w-]+) \{([^}]*)\}/g)).map(
 		([, name, body]) => ({ name, body }),
 	);
 }
@@ -79,12 +79,12 @@ describe("properties.css", () => {
 	it("holds or a stylesheet declares every property read, since a browser drops a declaration that reads any other without a word", () => {
 		const styles = all.replace(/\/\*[\s\S]*?\*\//g, "");
 		const declared = new Set(
-			[...styles.matchAll(/(?:^|[\s;{"])(--[\w-]+)\s*:/gm)].map(
+			Array.from(styles.matchAll(/(?:^|[\s;{"])(--[\w-]+)\s*:/gm)).map(
 				([, name]) => name,
 			),
 		);
 
-		const read = [...styles.matchAll(/var\(\s*(--[\w-]+)\s*[,)]/g)].map(
+		const read = Array.from(styles.matchAll(/var\(\s*(--[\w-]+)\s*[,)]/g)).map(
 			([, name]) => name,
 		);
 
@@ -95,11 +95,11 @@ describe("properties.css", () => {
 	});
 
 	it("registers every property a component hands off through a style:-- directive", () => {
-		const handedOff = [...all.matchAll(/style:(--[\w-]+)=/g)].map(
+		const handedOff = Array.from(all.matchAll(/style:(--[\w-]+)=/g)).map(
 			([, name]) => name,
 		);
 
-		const unregistered = [...new Set(handedOff)].filter(
+		const unregistered = Array.from(new Set(handedOff)).filter(
 			(name) => !names.has(name),
 		);
 

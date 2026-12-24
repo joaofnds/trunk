@@ -235,7 +235,7 @@ export class FileHistoryDriver {
 
 	/** What each credit drawn on the page reads, a covered diff's included. */
 	drawnCredits(): string[] {
-		return [...document.querySelectorAll<HTMLElement>(CREDIT)]
+		return Array.from(document.querySelectorAll<HTMLElement>(CREDIT))
 			.filter((credit) => getComputedStyle(credit).visibility === "visible")
 			.map((credit) => textOf(credit) ?? "");
 	}
@@ -388,7 +388,9 @@ export class FileHistoryDriver {
 }
 
 function shown<E extends Element = Element>(selector: string): E[] {
-	return [...document.querySelectorAll<E>(selector)].filter(outsideInert);
+	return Array.from(document.querySelectorAll<E>(selector)).filter(
+		outsideInert,
+	);
 }
 
 function textOf(element: Element | null): string | null {

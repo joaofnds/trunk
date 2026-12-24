@@ -61,7 +61,7 @@ export class PaneThumbs {
 	}
 
 	get #dragged(): boolean {
-		return [...this.#thumbs.values()].some((thumb) => thumb.dragged);
+		return Array.from(this.#thumbs.values()).some((thumb) => thumb.dragged);
 	}
 
 	#show(key: "vertical" | "horizontal" | Pan, axis: () => ScrollAxis): void {

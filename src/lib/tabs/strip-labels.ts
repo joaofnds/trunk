@@ -91,7 +91,7 @@ function parentLabels(
 		if (parents.size < 2) continue;
 
 		for (const [path, folders] of parents) {
-			const others = [...parents]
+			const others = Array.from(parents)
 				.filter(([other]) => other !== path)
 				.map(([, parts]) => parts);
 			labels.set(path, parentLabel(folders, others, repositorySeparator(path)));
@@ -191,6 +191,9 @@ function bothEnds(name: string, peers: readonly string[]): string {
 	const similar = peers.filter((peer) => ends(peer) === label);
 	if (similar.length === 0) return label;
 
-	const position = [...new Set([...similar, name])].sort().indexOf(name) + 1;
+	const position =
+		Array.from(new Set([...similar, name]))
+			.sort()
+			.indexOf(name) + 1;
 	return `${label}·${position}`;
 }

@@ -117,7 +117,7 @@ describe("DiffPanel comments on a file", () => {
 
 	/** The comment box and the lines of the diff, in the order they appear. */
 	function composerAndLines(): string[] {
-		return [...document.querySelectorAll(".composer-row, .diff-line")]
+		return Array.from(document.querySelectorAll(".composer-row, .diff-line"))
 			.filter((el) => !el.classList.contains("metrics-probe"))
 			.map((el) => (el.classList.contains("diff-line") ? "line" : "composer"));
 	}

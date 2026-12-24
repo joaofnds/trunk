@@ -145,7 +145,7 @@ export function shownSpans(
 		}
 	}
 
-	return [...spans.values()];
+	return Array.from(spans.values());
 }
 
 function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {

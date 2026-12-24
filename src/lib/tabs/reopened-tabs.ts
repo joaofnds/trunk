@@ -29,5 +29,5 @@ export function reopenedTabs(
 		if (!open) fresh.push(tab);
 	}
 
-	return { tabs: [...reopened.values()], fresh };
+	return { tabs: Array.from(reopened.values()), fresh };
 }

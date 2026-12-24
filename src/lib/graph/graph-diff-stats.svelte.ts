@@ -72,7 +72,7 @@ export class GraphDiffStats {
 	keepOnly(commits: readonly GraphCommit[]): void {
 		const loaded = new Set(commits.map((commit) => commit.oid));
 		this.#commits = new Map(
-			[...this.#commits].filter(([oid]) => loaded.has(oid)),
+			Array.from(this.#commits).filter(([oid]) => loaded.has(oid)),
 		);
 		this.#attempted = new Set();
 	}

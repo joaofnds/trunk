@@ -58,7 +58,7 @@ describe(ReviewComments, () => {
 
 			const comments = await repo.open();
 
-			expect([...comments.oids]).toEqual(["abc"]);
+			expect(Array.from(comments.oids)).toEqual(["abc"]);
 		});
 
 		it("empties everything for a repo with no reviews at all", async () => {

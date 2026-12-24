@@ -69,7 +69,7 @@ async function remoteEntriesOn(target: Element, labels: readonly string[]) {
 	await fireEvent.contextMenu(target);
 	await waitFor(() =>
 		expect(host.contextMenu.items().map(({ label }) => label)).toEqual(
-			expect.arrayContaining([...labels]),
+			expect.arrayContaining(Array.from(labels)),
 		),
 	);
 	return host.contextMenu.items().filter(({ label }) => labels.includes(label));
@@ -88,7 +88,10 @@ describe("while a push runs", () => {
 		async (_, row, labels) => {
 			await openAppWhilePushing();
 
-			const entries = await remoteEntriesOn(await sidebarRow(row), [...labels]);
+			const entries = await remoteEntriesOn(
+				await sidebarRow(row),
+				Array.from(labels),
+			);
 
 			expect(entries).toEqual(
 				labels.map((label) => ({ label, enabled: false })),
@@ -103,7 +106,7 @@ describe("while a push runs", () => {
 
 			const entries = await remoteEntriesOn(
 				await graphPill(pill === "fix" ? "origin/fix" : pill),
-				[...labels],
+				Array.from(labels),
 			);
 
 			expect(entries).toEqual(

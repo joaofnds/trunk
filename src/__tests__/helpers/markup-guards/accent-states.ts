@@ -62,11 +62,11 @@ export function accentStateRules(text: string): string[] {
 	const css = withoutComments(styles?.join("") ?? text);
 	const at = (index: number) => lineAt(css, index);
 
-	return [...css.matchAll(RULE)].flatMap((rule) => {
+	return Array.from(css.matchAll(RULE)).flatMap((rule) => {
 		const selector = rule[1].replace(/\s+/g, " ").trim();
 		if (!STATE_SELECTOR.test(selector)) return [];
 		const body = (rule.index ?? 0) + rule[0].indexOf("{") + 1;
-		return [...rule[2].matchAll(DECLARATION)]
+		return Array.from(rule[2].matchAll(DECLARATION))
 			.filter(
 				([, property, value]) =>
 					!property.startsWith("outline") && ACCENT_VAR.test(value),

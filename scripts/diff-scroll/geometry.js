@@ -183,7 +183,7 @@
 			expectedMax,
 			`${label} maximum scroll`,
 		);
-		const rows = [...view.querySelector(".exact-virtual-rows").children];
+		const rows = Array.from(view.querySelector(".exact-virtual-rows").children);
 		check(
 			rows.length <= 3 * Math.ceil(view.clientHeight / metrics.rowHeight) + 6,
 			`${label} mounted ${rows.length} rows`,
@@ -201,9 +201,7 @@
 			Math.min(bottom, top + totalHeight - view.scrollTop) - edge,
 		);
 		check(gap <= 1, `${label} has a ${gap}px vertical coverage gap`);
-		const visible = [
-			...view.querySelectorAll(".exact-virtual-rows .diff-line-add"),
-		].filter((row) => {
+		const visible = Array.from(view.querySelectorAll(".exact-virtual-rows .diff-line-add")).filter((row) => {
 			const rect = row.getBoundingClientRect();
 			return rect.bottom > top && rect.top < bottom;
 		});
@@ -281,7 +279,7 @@
 		await drive.until(
 			"document.querySelectorAll('.exact-virtual-rows .in-selection').length === 4",
 		);
-		const selected = [...viewport().querySelectorAll(".in-selection")];
+		const selected = Array.from(viewport().querySelectorAll(".in-selection"));
 		check(
 			selected.every((row, offset) => indexOf(row) === start + offset),
 			"selected the wrong fixture lines",

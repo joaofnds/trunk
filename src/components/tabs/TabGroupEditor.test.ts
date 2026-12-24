@@ -65,7 +65,7 @@ describe("TabGroupEditor", () => {
 		renderEditor();
 
 		const colors = screen.getByRole("group", { name: "Color" });
-		const names = [...colors.querySelectorAll("button")].map((swatch) =>
+		const names = Array.from(colors.querySelectorAll("button")).map((swatch) =>
 			swatch.getAttribute("aria-label"),
 		);
 

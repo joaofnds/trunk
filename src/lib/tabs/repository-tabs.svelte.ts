@@ -226,7 +226,7 @@ export class RepositoryTabs {
 		const active = this.sessions.get(this.activeId);
 		if (active && !active.viewReady) return;
 		if (
-			![...this.sessions.values()].some(
+			!Array.from(this.sessions.values()).some(
 				(session) => !session.ready && !session.preparation,
 			)
 		)
@@ -241,7 +241,7 @@ export class RepositoryTabs {
 	private async prepareNext(): Promise<void> {
 		const active = this.sessions.get(this.activeId);
 		if (this.disposed || (active && !active.viewReady)) return;
-		const next = [...this.sessions.values()].find(
+		const next = Array.from(this.sessions.values()).find(
 			(session) => !session.ready && !session.preparation,
 		);
 		if (!next) return;

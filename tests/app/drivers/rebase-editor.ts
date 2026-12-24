@@ -146,7 +146,7 @@ export class RebaseEditorDriver {
 
 	private async openRows(): Promise<HTMLElement[]> {
 		return await waitFor("the rebase editor's rows", () => {
-			const rows = [...document.querySelectorAll<HTMLElement>(ROW)];
+			const rows = Array.from(document.querySelectorAll<HTMLElement>(ROW));
 			return rows.length > 0 ? rows : null;
 		});
 	}

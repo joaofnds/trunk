@@ -63,7 +63,7 @@ export class MergePicksStore {
 
 	draftPaths(repo: string): string[] {
 		const prefix = keyOf({ repo, path: "" });
-		return [...this.#drafts]
+		return Array.from(this.#drafts)
 			.filter((key) => key.startsWith(prefix))
 			.map((key) => key.slice(prefix.length));
 	}

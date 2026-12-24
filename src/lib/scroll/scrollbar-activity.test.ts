@@ -30,9 +30,9 @@ function thumbFor(el: HTMLElement): HTMLDivElement | null {
 	const rect = el.getBoundingClientRect();
 	const expectedRight = `${window.innerWidth - rect.right + 3}px`;
 	return (
-		[...document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`)].find(
-			(thumb) => thumb.style.right === expectedRight,
-		) ?? null
+		Array.from(
+			document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`),
+		).find((thumb) => thumb.style.right === expectedRight) ?? null
 	);
 }
 
@@ -74,9 +74,9 @@ function sidewaysThumbFor(el: HTMLElement): HTMLDivElement | null {
 	const rect = el.getBoundingClientRect();
 	const expectedBottom = `${window.innerHeight - rect.bottom + 3}px`;
 	return (
-		[...document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`)].find(
-			(thumb) => thumb.style.bottom === expectedBottom,
-		) ?? null
+		Array.from(
+			document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`),
+		).find((thumb) => thumb.style.bottom === expectedBottom) ?? null
 	);
 }
 

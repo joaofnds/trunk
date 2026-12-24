@@ -214,7 +214,7 @@ function hitsAlong(chain: readonly GrowingDirectory[]): number[] {
 	const positions = chain.flatMap(({ name, hits }) => {
 		const start = reached;
 		reached += name.length + 1;
-		return [...hits].map((hit) => start + hit);
+		return Array.from(hits).map((hit) => start + hit);
 	});
 
 	return positions.sort((a, b) => a - b);

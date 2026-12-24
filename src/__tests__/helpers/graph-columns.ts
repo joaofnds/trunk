@@ -51,7 +51,7 @@ export function headerCell(
 	container: HTMLElement,
 	column: string,
 ): HTMLElement {
-	const cells = [...columnHeader(container).children];
+	const cells = Array.from(columnHeader(container).children);
 	const cell = cells.find((c) => c.getAttribute("data-column") === column);
 	if (!(cell instanceof HTMLElement)) {
 		const found = cells.map((c) => c.getAttribute("data-column")).join(", ");

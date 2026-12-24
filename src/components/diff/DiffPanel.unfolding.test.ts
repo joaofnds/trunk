@@ -106,7 +106,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 			reads.push(file.path);
 			return full;
 		});
-		const readBefore = [...reads];
+		const readBefore = Array.from(reads);
 		await expand();
 		await press("Collapse unchanged lines");
 

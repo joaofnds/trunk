@@ -27,11 +27,9 @@ export function commitsSaying(
 }
 
 export function summariesIn(container: HTMLElement): HTMLElement[] {
-	return [
-		...container.querySelectorAll<HTMLElement>(
-			"[data-testid=commit-row-summary]",
-		),
-	];
+	return Array.from(
+		container.querySelectorAll<HTMLElement>("[data-testid=commit-row-summary]"),
+	);
 }
 
 /** Lays out what jsdom does not: the Message column `width` wide, each row showing

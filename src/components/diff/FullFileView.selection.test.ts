@@ -31,8 +31,8 @@ function commentAction(): HTMLElement | null {
 }
 
 function selectedLines(): (string | undefined)[] {
-	return [...document.querySelectorAll(".diff-line.in-selection")].map((row) =>
-		row.querySelector(".diff-line-content")?.textContent.trim(),
+	return Array.from(document.querySelectorAll(".diff-line.in-selection")).map(
+		(row) => row.querySelector(".diff-line-content")?.textContent.trim(),
 	);
 }
 
@@ -43,7 +43,7 @@ function lineRecorder() {
 	return {
 		recorded,
 		record: (path: string, lines: ReadonlySet<number>) => {
-			recorded.push({ path, lines: [...lines].sort((a, b) => a - b) });
+			recorded.push({ path, lines: Array.from(lines).sort((a, b) => a - b) });
 		},
 	};
 }

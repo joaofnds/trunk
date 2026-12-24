@@ -459,7 +459,7 @@ describe("DiffPanel blame of a commit", () => {
 		await screen.findAllByRole("button", { name: RUN });
 
 		const reads = host.sent("line_credits").map((args) => JSON.stringify(args));
-		expect(reads).toEqual([...new Set(reads)]);
+		expect(reads).toEqual(Array.from(new Set(reads)));
 	});
 
 	describe("the blame column of the split layout", () => {
@@ -486,15 +486,15 @@ describe("DiffPanel blame of a commit", () => {
 
 		/** Who the column names on each row that shows a line, in order. */
 		function namedByRow(): string[][] {
-			return [...document.querySelectorAll<HTMLElement>(".split-row")].map(
-				(row) =>
-					within(row)
-						.queryAllByRole("button", { name: ANY_RUN })
-						.map(
-							(run) =>
-								run.getAttribute("aria-label")?.match(/\. (\w+ \w+),/)?.[1] ??
-								"",
-						),
+			return Array.from(
+				document.querySelectorAll<HTMLElement>(".split-row"),
+			).map((row) =>
+				within(row)
+					.queryAllByRole("button", { name: ANY_RUN })
+					.map(
+						(run) =>
+							run.getAttribute("aria-label")?.match(/\. (\w+ \w+),/)?.[1] ?? "",
+					),
 			);
 		}
 

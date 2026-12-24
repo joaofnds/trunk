@@ -95,5 +95,5 @@ export function workspaceBuildOf(messages: string): WorkspaceBuild {
 		(artifact.fresh ? reused : compiled).add(artifact.packageId);
 	}
 
-	return { compiled: [...compiled], reused: [...reused] };
+	return { compiled: Array.from(compiled), reused: Array.from(reused) };
 }

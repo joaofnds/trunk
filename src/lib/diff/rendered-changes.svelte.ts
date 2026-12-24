@@ -39,7 +39,7 @@ export class RenderedChanges {
 
 		// The columns of a side by side view mount apart from each other, so the
 		// blocks can arrive out of order.
-		const changes = [...this.#blocks].sort(([a], [b]) => a - b);
+		const changes = Array.from(this.#blocks).sort(([a], [b]) => a - b);
 		const origin =
 			pane.getBoundingClientRect().top + pane.clientTop - pane.scrollTop;
 		const stops = changes.map(

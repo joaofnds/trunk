@@ -30,6 +30,6 @@ export class Signal {
 
 	/** Lets every current wait go. */
 	release(): void {
-		for (const release of [...this.#waiting]) release();
+		for (const release of this.#waiting) release();
 	}
 }

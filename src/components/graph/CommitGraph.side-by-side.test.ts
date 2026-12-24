@@ -71,11 +71,13 @@ describe("a graph beside one in a background tab", () => {
 // clips away another tab's rails, and no amount of scrolling brings them back.
 describe("a graph's clip paths", () => {
 	function declaredIn(container: HTMLElement): string[] {
-		return [...container.querySelectorAll("clipPath")].map(({ id }) => id);
+		return Array.from(container.querySelectorAll("clipPath")).map(
+			({ id }) => id,
+		);
 	}
 
 	function namedIn(container: HTMLElement): string[] {
-		return [...container.querySelectorAll("[clip-path]")].map(
+		return Array.from(container.querySelectorAll("[clip-path]")).map(
 			(node) => node.getAttribute("clip-path")?.slice(5, -1) ?? "",
 		);
 	}

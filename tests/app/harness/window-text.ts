@@ -4,7 +4,7 @@ const SAID = '[role="status"], [role="alert"]';
  *  that expired. A command the host answered with a failure leaves nothing
  *  outstanding, so only the window tells what became of it. */
 export function describeWindow(): string {
-	const said = [...document.querySelectorAll<HTMLElement>(SAID)]
+	const said = Array.from(document.querySelectorAll<HTMLElement>(SAID))
 		.map((element) => element.textContent?.replace(/\s+/g, " ").trim() ?? "")
 		.filter((text) => text !== "");
 

@@ -79,7 +79,7 @@ export class StripFolds {
 
 	/** Stops every tab where it is, and returns what lets them go on. */
 	pause(): () => void {
-		const paused = [...this.#tabs]
+		const paused = Array.from(this.#tabs)
 			.flatMap((tab) => tab.getAnimations())
 			.filter(({ playState }) => playState === "running");
 		for (const animation of paused) animation.pause();

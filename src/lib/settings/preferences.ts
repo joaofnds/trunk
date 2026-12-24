@@ -106,7 +106,7 @@ export async function flushPreferencesForUpdate(
 	permit: UpdatePermit,
 ): Promise<void> {
 	await Promise.all(unfinished.map((settled) => settled()));
-	await Promise.allSettled([...writing]);
+	await Promise.allSettled(writing);
 
 	for (const [key, value] of new Map(latest)) {
 		await savePreferenceForUpdate(key, value, permit);

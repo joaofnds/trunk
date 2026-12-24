@@ -81,9 +81,9 @@ function measureLayout(editor: Element) {
 
 	const bounds = editor.getBoundingClientRect();
 	const toolbar = rect('[aria-label="Merge file controls"]');
-	const buttons = [
-		...editor.querySelectorAll('[aria-label="Merge file controls"] button'),
-	];
+	const buttons = Array.from(
+		editor.querySelectorAll('[aria-label="Merge file controls"] button'),
+	);
 	let previousRight = Math.max(toolbar.left, bounds.left, 0);
 	const clippedOrOverlappingControls = buttons.filter((button) => {
 		const box = button.getBoundingClientRect();

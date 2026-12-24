@@ -93,7 +93,7 @@ export class HunkContext {
 	}
 
 	#show(index: number, { count }: { readonly count: number }): void {
-		const next = [...this.#shown];
+		const next = Array.from(this.#shown);
 		next[index] = count;
 		this.view.onshift(index, { by: count - this.offset(index) });
 		this.#shown = next;

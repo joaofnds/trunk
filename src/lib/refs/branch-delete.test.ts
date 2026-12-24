@@ -198,7 +198,7 @@ describe("deletePrompt", () => {
 			expect(
 				deletePrompt(
 					aBranchName("topic"),
-					{ kind: "refuse", paths: [...paths], reason },
+					{ kind: "refuse", paths: Array.from(paths), reason },
 					0,
 				),
 			).toEqual({ kind: "refuse", message });

@@ -48,7 +48,7 @@ export class AutofetchScheduler {
 		for (const path of this.dueAt.keys()) {
 			if (!paths.has(path)) this.close(path);
 		}
-		const added = [...paths].filter((path) => !this.dueAt.has(path));
+		const added = Array.from(paths).filter((path) => !this.dueAt.has(path));
 		const started = this.scheduler.currentTimeMs();
 		for (const [index, path] of added.entries()) {
 			this.dueAt.set(
@@ -117,7 +117,7 @@ export class AutofetchScheduler {
 		if (this.disposed || this.running || !this.focused || this.manualBusy)
 			return;
 		const now = this.scheduler.currentTimeMs();
-		const overdue = [...this.dueAt]
+		const overdue = Array.from(this.dueAt)
 			.filter(([, due]) => due <= now)
 			.sort(([, left], [, right]) => left - right);
 		const oldest = overdue[0];

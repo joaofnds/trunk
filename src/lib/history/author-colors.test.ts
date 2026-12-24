@@ -44,11 +44,11 @@ describe("authorColors", () => {
 	});
 
 	it("spreads the authors of a larger file evenly over the colors", () => {
-		const colors = [...authorColors(team(AUTHOR_COLORS * 2)).values()];
+		const colors = Array.from(authorColors(team(AUTHOR_COLORS * 2)).values());
 
 		const wearers = Map.groupBy(colors, (color) => color);
 
-		expect([...wearers.values()].map(({ length }) => length)).toEqual(
+		expect(Array.from(wearers.values()).map(({ length }) => length)).toEqual(
 			Array.from({ length: AUTHOR_COLORS }, () => 2),
 		);
 	});

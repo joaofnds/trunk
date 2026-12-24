@@ -69,7 +69,7 @@ export class ThreadCardsDriver {
 	excerpt(): string[] {
 		const lines = cards()[0]?.querySelectorAll<HTMLElement>(EXCERPT_LINE) ?? [];
 
-		return [...lines].map(textOf);
+		return Array.from(lines).map(textOf);
 	}
 
 	/** The state each thread card shows, topmost first, as the wire names it. */
@@ -89,8 +89,9 @@ export class ThreadCardsDriver {
 
 	/** How many comments and replies on the visible cards are marked Pending. */
 	pendingCount(): number {
-		return cards().flatMap((card) => [...card.querySelectorAll(PENDING_PILL)])
-			.length;
+		return cards().flatMap((card) =>
+			Array.from(card.querySelectorAll(PENDING_PILL)),
+		).length;
 	}
 
 	/** What the topmost thread card offers the user. */
@@ -98,7 +99,7 @@ export class ThreadCardsDriver {
 		const card = cards()[0];
 		if (!card) return [];
 
-		return [...card.querySelectorAll<HTMLElement>(CARD_ACTION)].map(
+		return Array.from(card.querySelectorAll<HTMLElement>(CARD_ACTION)).map(
 			accessibleName,
 		);
 	}
@@ -146,9 +147,9 @@ export class ThreadCardsDriver {
 			`the reply reading ${text}`,
 			() =>
 				cards()
-					.flatMap((card) => [
-						...card.querySelectorAll<HTMLElement>(REPLY_BODY),
-					])
+					.flatMap((card) =>
+						Array.from(card.querySelectorAll<HTMLElement>(REPLY_BODY)),
+					)
 					.find((reply) => textOf(reply) === text) ?? null,
 		);
 		const reply = body.closest("li");
@@ -191,13 +192,13 @@ export class ThreadCardsDriver {
 	}
 
 	replies(): string[] {
-		return [
-			...(cards()[0]?.querySelectorAll<HTMLElement>(REPLY_BODY) ?? []),
-		].map(textOf);
+		return Array.from(
+			cards()[0]?.querySelectorAll<HTMLElement>(REPLY_BODY) ?? [],
+		).map(textOf);
 	}
 
 	commentLinks(): string[] {
-		return [...(cards()[0]?.querySelectorAll("a") ?? [])].map(textOf);
+		return Array.from(cards()[0]?.querySelectorAll("a") ?? []).map(textOf);
 	}
 
 	async openCommitLink(hash: string): Promise<void> {
@@ -213,7 +214,7 @@ export class ThreadCardsDriver {
 		return waitFor(
 			`a link on commit hash ${hash}`,
 			() =>
-				[...(cards()[0]?.querySelectorAll("a") ?? [])].find(
+				Array.from(cards()[0]?.querySelectorAll("a") ?? []).find(
 					(link) => textOf(link) === hash,
 				) ?? null,
 		);
@@ -278,7 +279,9 @@ export class ThreadCardsDriver {
 
 /** The thread cards on screen, topmost first. */
 function cards(): HTMLElement[] {
-	return [...document.querySelectorAll<HTMLElement>(CARD)].filter(visible);
+	return Array.from(document.querySelectorAll<HTMLElement>(CARD)).filter(
+		visible,
+	);
 }
 
 /** The state a card shows, as the wire names it. */

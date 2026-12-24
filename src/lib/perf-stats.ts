@@ -59,7 +59,7 @@ export function groupSamples(samples: readonly PerfSample[]): PerfGroup[] {
 	for (const sample of samples)
 		appendToList(byOperation, `${sample.kind}\u0000${sample.name}`, sample);
 
-	return [...byOperation.values()]
+	return Array.from(byOperation.values())
 		.map((taken) => {
 			const [{ name, kind }] = taken;
 			const ms = taken.map((sample) => sample.ms);

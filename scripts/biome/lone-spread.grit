@@ -1,0 +1,6 @@
+language js(typescript)
+
+JsArrayExpression(elements = $elements) as $copy where {
+	$elements <: [JsSpread()],
+	register_diagnostic(span = $copy, message = "A reader has to work out what a spread with nothing beside it is for. Copy or convert with Array.from.")
+}

@@ -13,9 +13,9 @@ const tokens = stylesheet("tokens.css");
 const theme = stylesheet("theme.css");
 
 function declared(css: string, prefix: string): string[] {
-	return [...css.matchAll(new RegExp(`^\\t(${prefix}[\\w-]+):`, "gm"))].map(
-		([, name]) => name,
-	);
+	return Array.from(
+		css.matchAll(new RegExp(`^\\t(${prefix}[\\w-]+):`, "gm")),
+	).map(([, name]) => name);
 }
 
 function syntaxColor(name: string) {
@@ -34,11 +34,9 @@ function syntaxColor(name: string) {
 
 function mapped(namespace: string): Map<string, string> {
 	return new Map(
-		[
-			...theme.matchAll(
-				new RegExp(`^\\t(${namespace}[\\w-]+): ([^;]+);`, "gm"),
-			),
-		].map(([, name, value]) => [name, value]),
+		Array.from(
+			theme.matchAll(new RegExp(`^\\t(${namespace}[\\w-]+): ([^;]+);`, "gm")),
+		).map(([, name, value]) => [name, value]),
 	);
 }
 
@@ -66,7 +64,7 @@ describe("theme.css", () => {
 	});
 
 	it("writes no literal, only a var() over a token", () => {
-		const values = [...theme.matchAll(/^\t--[\w-]+: ([^;]+);/gm)].map(
+		const values = Array.from(theme.matchAll(/^\t--[\w-]+: ([^;]+);/gm)).map(
 			([, value]) => value,
 		);
 
@@ -76,13 +74,13 @@ describe("theme.css", () => {
 	it("maps every color role", () => {
 		const roles = declared(tokens, "--color-");
 
-		expect([...mapped("--color-").keys()]).toEqual(roles);
+		expect(Array.from(mapped("--color-").keys())).toEqual(roles);
 	});
 
 	it("maps every spacing step", () => {
 		const steps = declared(tokens, "--space-");
 
-		expect([...mapped("--spacing-").values()]).toEqual(
+		expect(Array.from(mapped("--spacing-").values())).toEqual(
 			expect.arrayContaining(steps.map((s) => `var(${s})`)),
 		);
 	});
@@ -92,7 +90,7 @@ describe("theme.css", () => {
 			/-h$|^--target-min$/.test(name),
 		);
 
-		expect([...mapped("--spacing-").values()]).toEqual(
+		expect(Array.from(mapped("--spacing-").values())).toEqual(
 			expect.arrayContaining(heights.map((h) => `var(${h})`)),
 		);
 	});
@@ -100,7 +98,7 @@ describe("theme.css", () => {
 	it("maps every text step with its line height", () => {
 		const steps = declared(tokens, "--text-");
 
-		expect([...mapped("--text-").entries()]).toEqual(
+		expect(Array.from(mapped("--text-").entries())).toEqual(
 			steps.map((s) => [s, `var(${s})`]),
 		);
 	});

@@ -92,7 +92,7 @@ export class GraphColumns {
 	readonly graphWidth = $derived(this.visible.graph ? this.#widths.graph : 0);
 	readonly tableMinWidth = $derived(tableMinWidth(this.#widths, this.visible));
 	readonly #userWidth = $derived(
-		[...this.#userSized]
+		Array.from(this.#userSized)
 			.filter((column) => this.visible[column])
 			.reduce((total, column) => total + this.#widths[column], 0),
 	);

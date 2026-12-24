@@ -36,7 +36,9 @@ export function createFontFinder(
 		undefined,
 		...inOrder(role, installed).map(({ name }) => name),
 	]);
-	const choices = [...families].map((family) => fontChoice(role, family));
+	const choices = Array.from(families).map((family) =>
+		fontChoice(role, family),
+	);
 	const finder = new Fzf(choices, {
 		selector: ({ label }) => label,
 		match: extendedMatch,

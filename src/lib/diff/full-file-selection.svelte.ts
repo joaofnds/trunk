@@ -69,7 +69,7 @@ export class FullFileSelection {
 
 	/** The selected lines themselves. */
 	get content(): DiffLine[] {
-		return [...this.lines].map((index) => this.#fileLines[index]);
+		return Array.from(this.lines).map((index) => this.#fileLines[index]);
 	}
 
 	has(path: string, index: number): boolean {

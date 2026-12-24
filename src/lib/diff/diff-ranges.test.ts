@@ -32,7 +32,7 @@ function inlineRanges(comments: readonly Thread[]): DiffRowModel {
 
 /** The rows an edge is drawn on while `activeThread` is the active one. */
 function edgeRows(model: DiffRowModel, activeThread: string | null): number[] {
-	return [...model.rows.keys()].filter((index) =>
+	return Array.from(model.rows.keys()).filter((index) =>
 		rangeEdgeAt(model, index, activeThread),
 	);
 }
@@ -252,12 +252,15 @@ describe("ranges on both sides of the same pairs", () => {
 	it("hang from the one comment row they end on", () => {
 		const [sameEnd] = rowsOf(model, "comment");
 
-		expect([...(sameEnd.attachedRanges?.keys() ?? [])]).toEqual(["new", "old"]);
+		expect(Array.from(sameEnd.attachedRanges?.keys() ?? [])).toEqual([
+			"new",
+			"old",
+		]);
 	});
 
 	it("all overlap, the one that starts inside them included", () => {
 		expect(
-			[...model.rangeAttachments.values()].map((range) => [
+			Array.from(model.rangeAttachments.values()).map((range) => [
 				range.thread.id,
 				range.overlaps,
 			]),

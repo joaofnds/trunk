@@ -13,7 +13,7 @@ export class PageRequests {
 	describe(): string {
 		if (this.unanswered.size === 0) return "no page request outstanding";
 
-		const lines = [...this.unanswered].map(
+		const lines = Array.from(this.unanswered).map(
 			(request) => `  ${request.method()} ${request.url()}`,
 		);
 		return `${lines.length} page request(s) outstanding:\n${lines.join("\n")}`;

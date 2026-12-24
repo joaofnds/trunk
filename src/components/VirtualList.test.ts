@@ -56,9 +56,9 @@ async function scrollTo(container: Element, top: number): Promise<void> {
 }
 
 function mountedRows(container: Element): { first: number; last: number } {
-	const indexes = [
-		...container.querySelectorAll<HTMLElement>("[data-original-index]"),
-	].map((row) => Number(row.dataset.originalIndex));
+	const indexes = Array.from(
+		container.querySelectorAll<HTMLElement>("[data-original-index]"),
+	).map((row) => Number(row.dataset.originalIndex));
 
 	return { first: indexes[0], last: indexes[indexes.length - 1] };
 }

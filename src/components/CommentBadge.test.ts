@@ -5,7 +5,7 @@ import CommentBadge from "./CommentBadge.svelte";
 
 function pillsOf(tally: ReviewTally): Element[] {
 	const { container } = render(CommentBadge, { props: { tally } });
-	return [...container.querySelectorAll(".comment-badge-pill")];
+	return Array.from(container.querySelectorAll(".comment-badge-pill"));
 }
 
 describe("CommentBadge", () => {

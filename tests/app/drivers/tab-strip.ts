@@ -9,11 +9,11 @@ export function tabStrip(): HTMLElement {
 /** The strip's tabs and chips as it draws them, a chip by its name. */
 export function strip(): string[] {
 	const list = tabStrip();
-	return [
-		...list.querySelectorAll<HTMLElement>(
+	return Array.from(
+		list.querySelectorAll<HTMLElement>(
 			'[role="tab"], [data-kind="chip"] > button, [data-kind="closed"] > button',
 		),
-	].map((item) =>
+	).map((item) =>
 		item.role === "tab"
 			? (item.textContent?.trim() ?? "")
 			: `[${item.getAttribute("aria-label")}]`,

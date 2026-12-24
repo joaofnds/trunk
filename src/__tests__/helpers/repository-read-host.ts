@@ -76,7 +76,7 @@ export class RepositoryReadHost implements HostChannel {
 	dispose(): void {
 		this.transport.uninstall();
 		this.nextReplies.abandon();
-		const unanswered = [...this.unanswered];
+		const unanswered = Array.from(this.unanswered);
 		this.unanswered.clear();
 		if (unanswered.length > 0)
 			throw new Error(`No answer is seeded for ${unanswered.join(", ")}`);

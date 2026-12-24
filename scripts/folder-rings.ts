@@ -32,7 +32,9 @@ export function importsIn(
 	{ source }: { readonly source: string },
 ): FileImport[] {
 	const code = path.endsWith(".svelte")
-		? [...source.matchAll(SVELTE_SCRIPT)].map(([, script]) => script).join("\n")
+		? Array.from(source.matchAll(SVELTE_SCRIPT))
+				.map(([, script]) => script)
+				.join("\n")
 		: source;
 
 	return ts
@@ -50,9 +52,13 @@ export function importsIn(
 export function ringsBetweenFolders(imports: readonly FileImport[]): string[] {
 	const folders = importsBetweenFolders(imports);
 
-	return [...folders]
+	return Array.from(folders)
 		.flatMap(([from, others]) =>
-			[...others].map(([to, files]) => ({ from, to, files: [...files] })),
+			Array.from(others).map(([to, files]) => ({
+				from,
+				to,
+				files: Array.from(files),
+			})),
 		)
 		.filter(({ from, to }) => leads(folders, { from: to, to: from }))
 		.sort((one, other) => one.files.length - other.files.length)

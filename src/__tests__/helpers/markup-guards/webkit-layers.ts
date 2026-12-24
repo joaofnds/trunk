@@ -49,7 +49,7 @@ const layering = (property: string, value: string) =>
 	!INERT.has(value.trim().toLowerCase());
 
 const layers = (css: string) =>
-	[...css.matchAll(DECLARATION)].some(([, property, value]) =>
+	Array.from(css.matchAll(DECLARATION)).some(([, property, value]) =>
 		layering(property, value),
 	);
 

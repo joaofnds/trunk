@@ -237,7 +237,9 @@ export class StagingActions {
 		}
 		await this.view.tree.refresh();
 		const done = new Set<string>(paths);
-		this.#busy = new Set([...this.#busy].filter((path) => !done.has(path)));
+		this.#busy = new Set(
+			Array.from(this.#busy).filter((path) => !done.has(path)),
+		);
 	}
 }
 

@@ -57,7 +57,7 @@ const SMALLER_CONTROLS = new Set([
 
 function barTokens(): string[] {
 	const css = readFileSync(join(root, "tokens.css"), "utf8");
-	const chrome = [...css.matchAll(/^\t(--[\w-]*h): /gm)]
+	const chrome = Array.from(css.matchAll(/^\t(--[\w-]*h): /gm))
 		.map(([, name]) => name)
 		.filter((name) => !SMALLER_CONTROLS.has(name));
 	const diffRows = Object.keys(FIXED_ROW_HEIGHT_VARS);
@@ -157,7 +157,7 @@ describe("spacing scale", () => {
 			}
 		}
 
-		expect([...new Set(raw)]).toEqual([]);
+		expect(Array.from(new Set(raw))).toEqual([]);
 	});
 
 	it("hides no declaration behind a comment the browser will not parse", () => {
@@ -173,7 +173,7 @@ describe("spacing scale", () => {
 			}
 		}
 
-		expect([...new Set(raw)]).toEqual([]);
+		expect(Array.from(new Set(raw))).toEqual([]);
 	});
 
 	it("reaches for no Tailwind radius step beside the token", () => {

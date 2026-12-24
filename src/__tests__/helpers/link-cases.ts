@@ -57,7 +57,7 @@ function commitOf(commit: CaseCommit): GraphCommit {
 		oid,
 		column,
 		color_index: color,
-		parent_oids: [...parents],
+		parent_oids: Array.from(parents),
 		is_merge: parents.length > 1,
 		is_stash: commit.isStash ?? false,
 		in_head_chain: commit.inHeadChain ?? false,

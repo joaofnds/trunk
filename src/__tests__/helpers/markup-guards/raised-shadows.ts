@@ -11,7 +11,7 @@ const RAISED_SHADOW =
 export function raisedShadows(source: string): string[] {
 	const blanked = withoutComments(source);
 
-	return [...blanked.matchAll(RAISED_SHADOW)].map((match) => {
+	return Array.from(blanked.matchAll(RAISED_SHADOW)).map((match) => {
 		const line = lineAt(blanked, match.index);
 		return `${match[0]} at line ${line}`;
 	});

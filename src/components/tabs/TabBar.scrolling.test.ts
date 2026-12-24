@@ -105,7 +105,7 @@ describe(TabBar, () => {
 
 			await scrolledTo(shown);
 
-			const fades = [...list.classList].filter((name) =>
+			const fades = Array.from(list.classList).filter((name) =>
 				name.startsWith("fade-"),
 			);
 			expect(fades).toEqual([fade]);

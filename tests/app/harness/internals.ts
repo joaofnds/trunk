@@ -215,7 +215,7 @@ export class TauriInternals {
 	 */
 	async registrationsSettled(): Promise<void> {
 		while (this.registering.size > 0) {
-			await Promise.allSettled([...this.registering]);
+			await Promise.allSettled(Array.from(this.registering));
 		}
 	}
 
@@ -276,7 +276,7 @@ export class TauriInternals {
 	private deliver(event: string, payload: unknown): void {
 		if (this.closed) return;
 
-		const heard = [...this.listeners.values()].filter(
+		const heard = Array.from(this.listeners.values()).filter(
 			(listener) => listener.event === event,
 		).length;
 		this.record(

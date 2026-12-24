@@ -10,7 +10,7 @@ export const AUTHOR_COLORS = 8;
 export function authorColors(
 	names: Iterable<string>,
 ): ReadonlyMap<string, number> {
-	const authors = [...new Set(names)].sort();
+	const authors = Array.from(new Set(names)).sort();
 	const colors = new Map<string, number>();
 	const wearers = Array.from({ length: AUTHOR_COLORS }, () => 0);
 	const give = (name: string, color: number) => {

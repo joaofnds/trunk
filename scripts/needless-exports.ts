@@ -8,14 +8,14 @@ const EXPORTED =
 export function needlessExports(
 	sources: ReadonlyMap<string, string>,
 ): string[] {
-	const code = [...sources].map(([path, source]) => ({
+	const code = Array.from(sources).map(([path, source]) => ({
 		path,
 		code: source.replace(COMMENT, ""),
 	}));
 	const filesNaming = countFilesByName(code.map((file) => file.code));
 
 	return code.flatMap((file) =>
-		[...file.code.matchAll(EXPORTED)]
+		Array.from(file.code.matchAll(EXPORTED))
 			.filter(([, name]) => filesNaming.get(name) === 1)
 			.map(([, name]) => `${file.path} exports ${name}`),
 	);

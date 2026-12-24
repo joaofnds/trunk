@@ -44,17 +44,17 @@ class FontSettingsDriver {
 	labelRoom(): Promise<{ label: string; spare: number }[]> {
 		return this.page.locator(".overlay-pills").evaluate(
 			(pills) =>
-				[...pills.querySelectorAll<HTMLElement>("foreignObject > span")].map(
-					(span) => {
-						const text = document.createRange();
-						text.selectNodeContents(span);
-						const room = span.getBoundingClientRect().width;
-						return {
-							label: span.textContent ?? "",
-							spare: Math.floor(room - text.getBoundingClientRect().width),
-						};
-					},
-				),
+				Array.from(
+					pills.querySelectorAll<HTMLElement>("foreignObject > span"),
+				).map((span) => {
+					const text = document.createRange();
+					text.selectNodeContents(span);
+					const room = span.getBoundingClientRect().width;
+					return {
+						label: span.textContent ?? "",
+						spare: Math.floor(room - text.getBoundingClientRect().width),
+					};
+				}),
 			undefined,
 			{ signal: this.signal },
 		);
@@ -71,7 +71,9 @@ class FontSettingsDriver {
 	roomPastLastLine(): Promise<number> {
 		return this.page.locator(".exact-virtual-content").evaluate(
 			(content) => {
-				const last = [...content.querySelectorAll("[data-code-line]")].at(-1);
+				const last = Array.from(
+					content.querySelectorAll("[data-code-line]"),
+				).at(-1);
 				if (!last) throw new Error("The open diff shows no line.");
 
 				return Math.round(

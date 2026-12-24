@@ -30,7 +30,7 @@ export class CommitHashText {
 	}
 
 	get hashes(): string[] {
-		return [...new Set(this.#texts.flatMap((text) => text.hashes))];
+		return Array.from(new Set(this.#texts.flatMap((text) => text.hashes)));
 	}
 
 	/** Links each hash to its commit and unlinks the ones without one. A link
@@ -90,7 +90,7 @@ class HashedText {
 		}
 		if (links.size === 0) return links;
 
-		this.#inserted = [...before.childNodes];
+		this.#inserted = Array.from(before.childNodes);
 		this.node.data = this.#original.slice(end);
 		this.node.before(before);
 		return links;

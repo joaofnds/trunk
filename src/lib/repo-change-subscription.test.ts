@@ -123,7 +123,7 @@ describe("subscribeToRepoChanges", () => {
 			listenerSettled: () => reports.push("settled"),
 		});
 		await registration.entered;
-		const beforeRegistration = [...reports];
+		const beforeRegistration = Array.from(reports);
 
 		registration.release(1);
 

@@ -32,7 +32,7 @@ function sharedPositions(shift: number) {
 
 	const positions = new Set(match.path);
 	for (const position of match.oldPath) positions.add(position + shift);
-	return [...positions].sort((a, b) => a - b);
+	return Array.from(positions).sort((a, b) => a - b);
 }
 
 let namePositions = $derived(

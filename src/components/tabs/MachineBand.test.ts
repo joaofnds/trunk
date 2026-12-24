@@ -74,7 +74,7 @@ function dot(): Element | null | undefined {
 }
 
 function lines(): string[] {
-	return [...(region()?.querySelectorAll("p") ?? [])].map(
+	return Array.from(region()?.querySelectorAll("p") ?? []).map(
 		(line) => line.textContent ?? "",
 	);
 }

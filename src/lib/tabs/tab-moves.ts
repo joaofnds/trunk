@@ -154,7 +154,7 @@ function stepPast<T extends Identified>(
 }
 
 function swapAt<E>(items: readonly E[], one: number, other: number): E[] {
-	const swapped = [...items];
+	const swapped = Array.from(items);
 	swapped[one] = items[other];
 	swapped[other] = items[one];
 	return swapped;

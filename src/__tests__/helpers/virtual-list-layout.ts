@@ -124,7 +124,9 @@ function installReportingResizeObserver(): void {
 			this.#scheduled = true;
 			queueMicrotask(() => {
 				this.#scheduled = false;
-				const batch = [...this.#pending].filter((el) => this.#targets.has(el));
+				const batch = Array.from(this.#pending).filter((el) =>
+					this.#targets.has(el),
+				);
 				this.#pending.clear();
 				if (batch.length === 0) return;
 

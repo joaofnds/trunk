@@ -55,7 +55,7 @@ export function driveWaitsWith(source: WaitDriver | null): void {
  * no reason of its own.
  */
 export function abandonWaits(): string[] {
-	const left = [...going];
+	const left = Array.from(going);
 	for (const wait of left) wait.abandon();
 	going.clear();
 

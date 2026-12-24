@@ -2,7 +2,7 @@ import { tick } from "svelte";
 import { FakeIntersectionObserver } from "./fake-intersection-observer.js";
 
 function firstObserved(parent: Element): Element | undefined {
-	return [...parent.querySelectorAll("span")].find((span) =>
+	return Array.from(parent.querySelectorAll("span")).find((span) =>
 		FakeIntersectionObserver.observes(span),
 	);
 }

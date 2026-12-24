@@ -22,11 +22,11 @@ export class StripElements {
 
 	/** Every slot but the ones on their way out. */
 	slots(): HTMLElement[] {
-		return [
-			...this.bar.querySelectorAll<HTMLElement>(
+		return Array.from(
+			this.bar.querySelectorAll<HTMLElement>(
 				":scope > [data-slot-key]:not([inert])",
 			),
-		];
+		);
 	}
 
 	tab(tabId: string): HTMLElement | null {

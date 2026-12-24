@@ -29,8 +29,8 @@ const section = (t) => rows.push(`\n== ${t} ==`);
 function paintOf(source, selector, property) {
 	const rule = new RegExp(`^\\s*${RegExp.escape(selector)}\\s*\\{([^}]+)\\}`, "gmu");
 	const declaration = new RegExp(`^\\s*${property}:\\s*([^;]+);`, "gmu");
-	const paint = [...source.matchAll(rule)]
-		.flatMap(([, body]) => [...body.matchAll(declaration)])
+	const paint = Array.from(source.matchAll(rule))
+		.flatMap(([, body]) => Array.from(body.matchAll(declaration)))
 		.at(-1)?.[1];
 	if (!paint) throw new Error(`Missing ${property} in ${selector}.`);
 	return paint.replace(/\s+/gu, " ").trim();

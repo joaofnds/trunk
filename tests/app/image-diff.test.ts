@@ -55,7 +55,7 @@ describe("the diff of a binary file", () => {
 				"x-content-type-options": "nosniff",
 				"content-security-policy": "script-src 'none'; sandbox",
 			},
-			bytes: [...Buffer.from("PNG\u0000abcd")],
+			bytes: Array.from(Buffer.from("PNG\u0000abcd")),
 		});
 	});
 

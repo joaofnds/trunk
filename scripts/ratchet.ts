@@ -108,7 +108,9 @@ export function isProduction(path: string): boolean {
 }
 
 export function breaches(held: Counts, recorded: Counts): string[] {
-	const paths = [...new Set([...Object.keys(held), ...Object.keys(recorded)])];
+	const paths = Array.from(
+		new Set([...Object.keys(held), ...Object.keys(recorded)]),
+	);
 
 	return paths.sort().flatMap((path) => {
 		const now = held[path] ?? 0;

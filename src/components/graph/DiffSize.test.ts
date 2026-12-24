@@ -85,7 +85,9 @@ describe(DiffSize, () => {
 		});
 
 		const drawn = screen.getByTestId("diff-stat").children;
-		expect([...drawn].map(({ className }) => className)).toEqual(["sr-only"]);
+		expect(Array.from(drawn).map(({ className }) => className)).toEqual([
+			"sr-only",
+		]);
 	});
 
 	it("holds the place of a size not worked out yet", () => {

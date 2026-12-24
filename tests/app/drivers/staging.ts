@@ -147,7 +147,9 @@ export class StagingDriver {
 	hunkHeaders(): string[] {
 		const headers = document.querySelectorAll<HTMLElement>(HUNK_HEADER);
 
-		return [...headers].map((header) => header.textContent?.trim() ?? "");
+		return Array.from(headers).map(
+			(header) => header.textContent?.trim() ?? "",
+		);
 	}
 
 	/** The files the panel is showing as unstaged, topmost first. */
@@ -251,7 +253,7 @@ export class StagingDriver {
 	/** The actions that change the selected lines, by accessible name. */
 	lineActions(): string[] {
 		return toolbars().flatMap((toolbar) =>
-			[...toolbar.querySelectorAll("button")]
+			Array.from(toolbar.querySelectorAll("button"))
 				.map((action) => action.getAttribute("aria-label") ?? "")
 				.filter((label) =>
 					/^(Discard|Stage|Unstage) Lines \(\d+\)$/.test(label),
@@ -263,7 +265,7 @@ export class StagingDriver {
 	 *  file, by accessible name, leaving out a diff mounted out of reach under
 	 *  another. */
 	stagingActions(): string[] {
-		return [...document.querySelectorAll(STAGING_ACTION)]
+		return Array.from(document.querySelectorAll(STAGING_ACTION))
 			.filter(outsideInert)
 			.map((action) => action.getAttribute("aria-label") ?? "")
 			.filter((label) => /^(Discard|Stage|Unstage) /.test(label));
@@ -305,7 +307,7 @@ export class StagingDriver {
 		);
 		if (!panel) return null;
 
-		return [...panel.querySelectorAll("button")].map(
+		return Array.from(panel.querySelectorAll("button")).map(
 			(action) => action.textContent?.trim() ?? "",
 		);
 	}
@@ -334,7 +336,7 @@ export class StagingDriver {
 		const tab = await waitFor(
 			"the Amend tab",
 			() =>
-				[...document.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+				Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).find(
 					(candidate) => candidate.textContent?.trim() === "Amend",
 				) ?? null,
 		);
@@ -367,7 +369,7 @@ export class StagingDriver {
 function contentsOf(selector: string): string[] {
 	const rows = document.querySelectorAll<HTMLElement>(selector);
 
-	return [...rows].map((row) => row.textContent?.trim() ?? "");
+	return Array.from(rows).map((row) => row.textContent?.trim() ?? "");
 }
 
 /**
@@ -379,11 +381,11 @@ function contentsOf(selector: string): string[] {
 function filesIn(section: string): string[] {
 	const rows = document.querySelectorAll<HTMLElement>(`${section} ${FILE_ROW}`);
 
-	return [...rows].map(textOf);
+	return Array.from(rows).map(textOf);
 }
 
 function toolbars(): HTMLElement[] {
-	return [...document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR)];
+	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR));
 }
 
 /** The action wherever a toolbar is offering it. A line selection lives in one

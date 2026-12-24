@@ -79,7 +79,10 @@ export class DiffTextDriver {
 					starts[lane].add(left);
 				}
 				return Object.fromEntries(
-					Object.entries(starts).map(([lane, lefts]) => [lane, [...lefts]]),
+					Object.entries(starts).map(([lane, lefts]) => [
+						lane,
+						Array.from(lefts),
+					]),
 				);
 			},
 			undefined,
@@ -98,9 +101,9 @@ export class DiffTextDriver {
 				const token = getComputedStyle(swatch).fontFamily;
 				swatch.remove();
 
-				const cells = [...viewport.querySelectorAll("[data-code-line]")];
+				const cells = Array.from(viewport.querySelectorAll("[data-code-line]"));
 				const families = cells.map((cell) => getComputedStyle(cell).fontFamily);
-				return { drawn: [...new Set(families)], token };
+				return { drawn: Array.from(new Set(families)), token };
 			},
 			undefined,
 			{ signal: this.signal },
@@ -114,7 +117,7 @@ export class DiffTextDriver {
 	linesWithoutFullHeightBox(): Promise<string[]> {
 		return this.viewport.evaluate(
 			(viewport) =>
-				[...viewport.querySelectorAll<HTMLElement>("[data-code-line]")]
+				Array.from(viewport.querySelectorAll<HTMLElement>("[data-code-line]"))
 					.filter((cell) => {
 						const box = getComputedStyle(cell, "::before");
 						return (
@@ -155,14 +158,16 @@ export class DiffTextDriver {
 	}> {
 		return this.viewport.evaluate(
 			(viewport) => {
-				const cells = [...viewport.querySelectorAll("[data-code-line]")];
+				const cells = Array.from(viewport.querySelectorAll("[data-code-line]"));
 				const wrapped = cells.filter((cell) => {
 					const mark = cell.querySelector(".line-end");
 					if (!mark) throw new Error("A code cell has no line-break mark.");
 					const text = document.createRange();
 					text.selectNodeContents(cell);
 					text.setEndBefore(mark);
-					const boxes = [...text.getClientRects()].filter((box) => box.width);
+					const boxes = Array.from(text.getClientRects()).filter(
+						(box) => box.width,
+					);
 					const last = boxes.at(-1);
 					if (!last) return false;
 					const markTop = mark.getClientRects()[0]?.top ?? last.top;
@@ -182,7 +187,7 @@ export class DiffTextDriver {
 	linesCut(): Promise<string[]> {
 		return this.viewport.evaluate(
 			(viewport) =>
-				[...viewport.querySelectorAll<HTMLElement>("[data-code-line]")]
+				Array.from(viewport.querySelectorAll<HTMLElement>("[data-code-line]"))
 					.filter((cell) =>
 						[cell, ...cell.querySelectorAll<HTMLElement>("*")].some(
 							(box) =>
@@ -229,7 +234,9 @@ export class DiffTextDriver {
 				text.selectNodeContents(cell);
 				const lineEnd = cell.querySelector(".line-end");
 				if (lineEnd) text.setEndBefore(lineEnd);
-				const rects = [...text.getClientRects()].filter((rect) => rect.width);
+				const rects = Array.from(text.getClientRects()).filter(
+					(rect) => rect.width,
+				);
 				const right = Math.max(...rects.map((rect) => rect.right));
 				const { top, height } = cell.getBoundingClientRect();
 				return { x: right + beyond, y: top + height / 2 };
@@ -290,9 +297,9 @@ export class DiffTextDriver {
 		return this.authorName().evaluate(
 			(name) => {
 				const box = name.getBoundingClientRect();
-				const holder = [
-					...document.querySelectorAll<HTMLElement>("[data-code-line]"),
-				].find((cell) => {
+				const holder = Array.from(
+					document.querySelectorAll<HTMLElement>("[data-code-line]"),
+				).find((cell) => {
 					const row = cell.closest(".diff-line")?.getBoundingClientRect();
 					return (
 						row &&
@@ -605,7 +612,7 @@ export class DiffTextDriver {
 					if (covered.comparePoint(range.endContainer, range.endOffset) === 0)
 						covered.setEnd(range.endContainer, range.endOffset);
 					const right = Math.max(
-						...[...covered.getClientRects()].map((box) => box.right),
+						...Array.from(covered.getClientRects()).map((box) => box.right),
 					);
 					return {
 						line: cell.textContent?.replace(/\s+$/, "") ?? "",

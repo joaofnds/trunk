@@ -23,7 +23,7 @@ export class RecentPickerDriver {
 	/** What each option the recent picker lists reads, its words joined by
 	 *  single spaces. */
 	options(): string[] {
-		return [...document.querySelectorAll(OPTION)].map(textOf);
+		return Array.from(document.querySelectorAll(OPTION)).map(textOf);
 	}
 
 	/** Chooses the recent picker's option that starts with `words`, once the
@@ -32,8 +32,8 @@ export class RecentPickerDriver {
 		const option = await this.clock.elapseUntil(
 			`the option ${words}`,
 			() =>
-				[...document.querySelectorAll<HTMLElement>(OPTION)].find((shown) =>
-					textOf(shown).startsWith(words),
+				Array.from(document.querySelectorAll<HTMLElement>(OPTION)).find(
+					(shown) => textOf(shown).startsWith(words),
 				) ?? null,
 		);
 

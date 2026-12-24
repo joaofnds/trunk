@@ -2,24 +2,24 @@
  *  sign of its tint: `- ` removed, `+ ` added, `  ` neither. A word struck out
  *  inside a block reads `[-word-]`, and one put in reads `{+word+}`. */
 export function drawnBlocks(within: ParentNode): string[] {
-	return [...within.querySelectorAll(".rendered-block")].map(drawnBlock);
+	return Array.from(within.querySelectorAll(".rendered-block")).map(drawnBlock);
 }
 
 /** The blocks whose whole background is tinted. */
 export function washedBlocks(within: ParentNode): string[] {
-	return [
-		...within.querySelectorAll(
+	return Array.from(
+		within.querySelectorAll(
 			".rendered-block:is(.md-added, .md-removed):not(.no-wash)",
 		),
-	].map(drawnBlock);
+	).map(drawnBlock);
 }
 
 /** Each stretch of a side-by-side diff between two folds, as its columns of
  *  cells. A cell with no block to show is null. */
 export function drawnColumns(within: ParentNode): (string | null)[][][] {
-	return [...within.querySelectorAll(".split-columns")].map((stretch) =>
-		[...stretch.querySelectorAll(".split-column")].map((column) =>
-			[...column.querySelectorAll(".split-cell")].map(
+	return Array.from(within.querySelectorAll(".split-columns")).map((stretch) =>
+		Array.from(stretch.querySelectorAll(".split-column")).map((column) =>
+			Array.from(column.querySelectorAll(".split-cell")).map(
 				(cell) => drawnBlocks(cell)[0] ?? null,
 			),
 		),

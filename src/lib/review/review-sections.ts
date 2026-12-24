@@ -116,7 +116,7 @@ class SectionsBeingBuilt {
 
 	/** The sections, with the one on no branch last. */
 	inOrder(): ReviewSection[] {
-		return [...this.#groups]
+		return Array.from(this.#groups)
 			.map(([key, groups]) => ({ key, ...this.#branchAt(key), groups }))
 			.sort((a, b) => Number(a.branch === null) - Number(b.branch === null));
 	}
@@ -190,7 +190,7 @@ function byFile(threads: readonly Thread[]): ReviewFile[] {
 		appendToList(files, threadLocation(thread)?.path ?? "", thread);
 	}
 
-	return [...files].map(([path, list]) => ({
+	return Array.from(files).map(([path, list]) => ({
 		path,
 		threads: list.toSorted((a, b) => startLine(a) - startLine(b)),
 	}));

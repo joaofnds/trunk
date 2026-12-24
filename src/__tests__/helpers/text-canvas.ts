@@ -6,7 +6,7 @@ export const INSTALLED_FAMILY = "Installed Wide";
 /** Per-glyph rather than uniform, so two equal-length strings can measure
  *  differently, as they do in a proportional font. */
 export function stubTextWidth(text: string): number {
-	return [...text].reduce(
+	return Array.from(text).reduce(
 		(width, glyph) => width + (WIDE_GLYPH.test(glyph) ? 10 : 6),
 		0,
 	);

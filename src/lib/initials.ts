@@ -12,5 +12,5 @@ export function initials(name: string): string {
 
 /** An index would take half of an emoji or a letter stored as two code units. */
 function firstCharacter(word: string): string {
-	return [...word][0];
+	return Array.from(word)[0];
 }

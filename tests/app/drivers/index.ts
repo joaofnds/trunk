@@ -167,9 +167,9 @@ export class AppDriver implements AppClock {
 	/** The name of each tab in the tab bar, in order, as assistive tech reads
 	 *  it: a tab on another machine is named for the machine too. */
 	tabNames(): string[] {
-		return [...document.querySelectorAll<HTMLElement>('[role="tab"]')].map(
-			(tab) => tab.getAttribute("aria-label") ?? textOf(tab),
-		);
+		return Array.from(
+			document.querySelectorAll<HTMLElement>('[role="tab"]'),
+		).map((tab) => tab.getAttribute("aria-label") ?? textOf(tab));
 	}
 
 	/** Adds a tab with no repository in it, beside the ones open, and shows it. */
@@ -236,7 +236,7 @@ export class AppDriver implements AppClock {
 
 	/** Everything the application is telling the user right now, oldest first. */
 	toasts(): string[] {
-		return [...document.querySelectorAll<HTMLElement>(TOAST)].map(
+		return Array.from(document.querySelectorAll<HTMLElement>(TOAST)).map(
 			(toast) => toast.textContent?.trim() ?? "",
 		);
 	}

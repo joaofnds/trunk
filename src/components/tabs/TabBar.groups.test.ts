@@ -26,7 +26,7 @@ function labelsIn({ list }: ShownTabStrip): string[] {
 	const items = list.querySelectorAll<HTMLElement>(
 		'[role="tab"], button[aria-expanded]',
 	);
-	return [...items].map(
+	return Array.from(items).map(
 		(item) => item.getAttribute("aria-label") ?? item.textContent?.trim() ?? "",
 	);
 }

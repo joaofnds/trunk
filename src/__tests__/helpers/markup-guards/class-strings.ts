@@ -150,13 +150,13 @@ export function texts(value: Chunks, bindings: Scope): string[] {
  *  OPAQUE has a part the parser cannot see past, and its static prefix is all
  *  that is known of it. */
 export function words(value: Chunks, bindings: Scope): string[] {
-	return [
-		...new Set(
+	return Array.from(
+		new Set(
 			texts(value, bindings)
 				.flatMap((s) => s.split(/\s+/))
 				.filter(Boolean),
 		),
-	];
+	);
 }
 
 export const UNREAD = "{…}";

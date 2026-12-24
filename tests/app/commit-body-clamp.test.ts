@@ -32,7 +32,9 @@ function body(): HTMLElement | null {
 }
 
 function toggle(): HTMLButtonElement | null {
-	const buttons = [...document.querySelectorAll<HTMLButtonElement>("button")];
+	const buttons = Array.from(
+		document.querySelectorAll<HTMLButtonElement>("button"),
+	);
 	return (
 		buttons.find((b) =>
 			/^Show (more|less)$/.test(b.textContent?.trim() ?? ""),

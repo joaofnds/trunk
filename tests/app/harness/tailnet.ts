@@ -179,7 +179,7 @@ export class Tailnet {
 	/** The process of each session a Trunk on another machine began, running or
 	 *  ended. */
 	servers(): number[] {
-		return [...this.sessions];
+		return Array.from(this.sessions);
 	}
 
 	/** Ends each of those sessions still running, the way a crash does, and
@@ -216,7 +216,10 @@ export class Tailnet {
 
 	/** How many requests a machine signed `late` holds now. */
 	holding(): number {
-		return [...this.held.values()].reduce((sum, held) => sum + held.length, 0);
+		return Array.from(this.held.values()).reduce(
+			(sum, held) => sum + held.length,
+			0,
+		);
 	}
 
 	/** The number of each connection never answered, still open or closed,

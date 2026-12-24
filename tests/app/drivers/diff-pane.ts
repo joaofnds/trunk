@@ -38,9 +38,9 @@ export class DiffPaneDriver {
 	}
 
 	wrapsLine(text: string): boolean {
-		return [
-			...document.querySelectorAll(".diff-line-content.whitespace-pre-wrap"),
-		].some((line) => shownText(line) === text);
+		return Array.from(
+			document.querySelectorAll(".diff-line-content.whitespace-pre-wrap"),
+		).some((line) => shownText(line) === text);
 	}
 
 	/** The content of every unchanged row in the pane, topmost first. A
@@ -141,7 +141,7 @@ export class DiffPaneDriver {
 			`.hunk-view :is(${COMMENT_ROW}, ${HUNK_HEADER}, ${DIFF_LINE})`,
 		);
 
-		return [...rows]
+		return Array.from(rows)
 			.filter((row) => !row.closest(METRICS_PROBE))
 			.map((row) => {
 				if (row.matches(COMMENT_ROW)) return "comment";
@@ -158,7 +158,7 @@ export class DiffPaneDriver {
 			`:is(.hunk-view, .split-view, .full-file) ${COMMENT_ROW}`,
 		);
 
-		return [...rows]
+		return Array.from(rows)
 			.filter((row) => !row.closest(METRICS_PROBE))
 			.map((row) => row.textContent ?? "");
 	}
@@ -259,7 +259,7 @@ export class DiffPaneDriver {
 		const button = await waitFor(
 			"the offer to show whitespace changes",
 			() =>
-				[...document.querySelectorAll<HTMLButtonElement>("button")].find(
+				Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
 					(candidate) =>
 						candidate.textContent?.trim() === "Show whitespace changes",
 				) ?? null,
@@ -274,11 +274,11 @@ export class DiffPaneDriver {
 		const block = await waitFor(
 			`the rendered block ${text}`,
 			() =>
-				[
-					...document.querySelectorAll<HTMLElement>(
+				Array.from(
+					document.querySelectorAll<HTMLElement>(
 						".rendered-diff .rendered-block",
 					),
-				].find((candidate) => candidate.textContent?.trim() === text) ?? null,
+				).find((candidate) => candidate.textContent?.trim() === text) ?? null,
 		);
 
 		await openContextMenu(block, this.menu, text);
@@ -302,7 +302,7 @@ export class DiffPaneDriver {
 			".rendered-diff .rendered-block:not(.md-added):not(.md-removed)",
 		);
 
-		return [...blocks]
+		return Array.from(blocks)
 			.filter((block) => !block.querySelector(".md-word-delete, .md-word-add"))
 			.map((block) => (block.textContent ?? "").trim());
 	}
@@ -346,11 +346,11 @@ export class DiffPaneDriver {
 	 *  they render rather than what they say: a list note must draw no bullet,
 	 *  a table note's cell must span the row. */
 	renderedFoldNoteElements(): HTMLElement[] {
-		return [
-			...document.querySelectorAll<HTMLElement>(
+		return Array.from(
+			document.querySelectorAll<HTMLElement>(
 				".rendered-diff .rendered-fold-note",
 			),
-		];
+		);
 	}
 
 	/** The reflow/reasoning note the frontend draws under a block whose two
@@ -361,11 +361,11 @@ export class DiffPaneDriver {
 
 	/** The rendered blocks still carrying the full background wash. */
 	renderedWashed(): Element[] {
-		return [
-			...document.querySelectorAll(
+		return Array.from(
+			document.querySelectorAll(
 				".rendered-diff .md-removed:not(.no-wash), .rendered-diff .md-added:not(.no-wash)",
 			),
-		];
+		);
 	}
 
 	/** Every tinted list item, as its text and whether it is a direct child of
@@ -374,11 +374,11 @@ export class DiffPaneDriver {
 	 *  bullet. jsdom lays nothing out, so this reports the structure the CSS
 	 *  keys on, not the painted geometry. */
 	renderedTintedItems(): { text: string; outermost: boolean }[] {
-		return [
-			...document.querySelectorAll<HTMLElement>(
+		return Array.from(
+			document.querySelectorAll<HTMLElement>(
 				".rendered-diff li.md-added, .rendered-diff li.md-removed",
 			),
-		].map((li) => ({
+		).map((li) => ({
 			text: li.textContent?.trim() ?? "",
 			outermost: Boolean(
 				li.parentElement?.parentElement?.classList.contains("markdown-body"),
@@ -389,7 +389,7 @@ export class DiffPaneDriver {
 	/** Each side an image diff shows, left to right: its caption as one line and
 	 *  the address the picture is read from. */
 	imageSides(): { caption: string; src: string }[] {
-		return [...document.querySelectorAll<HTMLElement>(IMAGE_SIDE)].map(
+		return Array.from(document.querySelectorAll<HTMLElement>(IMAGE_SIDE)).map(
 			(side) => ({
 				caption: textOf(side.querySelector("figcaption")),
 				src: side.querySelector("img")?.getAttribute("src") ?? "",
@@ -401,7 +401,7 @@ export class DiffPaneDriver {
 	renderedImages(): string[] {
 		const images = document.querySelectorAll(`${RENDERED_VIEW} img`);
 
-		return [...images].map((image) => image.getAttribute("src") ?? "");
+		return Array.from(images).map((image) => image.getAttribute("src") ?? "");
 	}
 
 	/** What the pane says in place of a binary file's lines. */
@@ -420,13 +420,15 @@ function shownText(cell: Element): string {
 function textsOf(selector: string): string[] {
 	const blocks = document.querySelectorAll<HTMLElement>(selector);
 
-	return [...blocks].map((block) => block.textContent?.trim() ?? "");
+	return Array.from(blocks).map((block) => block.textContent?.trim() ?? "");
 }
 
 /** A tag and its classes with the Svelte scope hash removed, so an assertion
  *  failure names the element as its component does. */
 function describe(el: Element): string {
-	const classes = [...el.classList].filter((c) => !c.startsWith("svelte-"));
+	const classes = Array.from(el.classList).filter(
+		(c) => !c.startsWith("svelte-"),
+	);
 	return classes.length > 0
 		? `${el.tagName.toLowerCase()}.${classes.join(".")}`
 		: el.tagName.toLowerCase();

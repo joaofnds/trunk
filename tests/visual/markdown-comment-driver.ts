@@ -62,7 +62,7 @@ export class MarkdownCommentDriver {
 
 					const rowBox = row.getBoundingClientRect();
 					const background = getComputedStyle(group, "::before");
-					const buttons = [...group.querySelectorAll("button")];
+					const buttons = Array.from(group.querySelectorAll("button"));
 					const boxes = buttons.map((button) => button.getBoundingClientRect());
 					const last = boxes.at(-1);
 					if (!last) throw new Error("Action group has no buttons");
@@ -187,12 +187,12 @@ export class MarkdownCommentDriver {
 	splitRows() {
 		return this.markdown.evaluate((viewport) => {
 			const rowsOf = (side: "left" | "right") =>
-				[...viewport.querySelectorAll(`.split-cell[data-side="${side}"]`)].map(
-					(cell) => {
-						const { top, height } = cell.getBoundingClientRect();
-						return { top, height };
-					},
-				);
+				Array.from(
+					viewport.querySelectorAll(`.split-cell[data-side="${side}"]`),
+				).map((cell) => {
+					const { top, height } = cell.getBoundingClientRect();
+					return { top, height };
+				});
 			return { left: rowsOf("left"), right: rowsOf("right") };
 		});
 	}
@@ -222,9 +222,9 @@ export class MarkdownCommentDriver {
 			(field, { afterText, beforeText }) => {
 				const viewport = field.closest(".rendered-diff");
 				const card = field.closest("fieldset")?.getBoundingClientRect();
-				const blocks = [
-					...(viewport?.querySelectorAll(".rendered-block") ?? []),
-				];
+				const blocks = Array.from(
+					viewport?.querySelectorAll(".rendered-block") ?? [],
+				);
 				const after = blocks.find((block) =>
 					block.textContent?.includes(afterText),
 				);
@@ -333,9 +333,9 @@ export class MarkdownCommentDriver {
 
 	wrapsActionsWithoutClipping() {
 		return this.editor.evaluate((field) => {
-			const buttons = [
-				...(field.closest("fieldset")?.querySelectorAll("footer button") ?? []),
-			];
+			const buttons = Array.from(
+				field.closest("fieldset")?.querySelectorAll("footer button") ?? [],
+			);
 			const fits = buttons.every(
 				(button) =>
 					button.scrollHeight <= button.clientHeight &&
@@ -345,7 +345,8 @@ export class MarkdownCommentDriver {
 				const label = document.createRange();
 				label.selectNodeContents(button);
 				return (
-					new Set([...label.getClientRects()].map((rect) => rect.top)).size > 1
+					new Set(Array.from(label.getClientRects()).map((rect) => rect.top))
+						.size > 1
 				);
 			});
 			return fits && wraps;

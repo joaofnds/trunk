@@ -53,7 +53,7 @@ function framed(
 		last += 1;
 
 	const edges = new Set(bars.slice(first, last + 1).map(edgeOf));
-	return [...edges].some((edge) => edges.has(OPPOSITE[edge]));
+	return Array.from(edges).some((edge) => edges.has(OPPOSITE[edge]));
 }
 
 /** Every rule or shadow in a stylesheet or a component's text that marks a
@@ -63,7 +63,7 @@ export function oneEdgeRules(text: string): string[] {
 	const blanked = withoutComments(text);
 	const at = (index: number) => lineAt(blanked, index);
 
-	const bars = [...blanked.matchAll(INSET_LAYER)].filter(
+	const bars = Array.from(blanked.matchAll(INSET_LAYER)).filter(
 		([, x, y, spread, color]) =>
 			[x, y].filter((offset) => !isZero(offset)).length === 1 &&
 			spread.trim().split(/\s+/).filter(Boolean).every(isZero) &&
@@ -75,7 +75,7 @@ export function oneEdgeRules(text: string): string[] {
 			(match) =>
 				`inset ${match[1]} ${match[2]} ${match[4].replace(/\s+/g, " ")} at line ${at(match.index)}`,
 		);
-	const borders = [...blanked.matchAll(SIDE_BORDER)]
+	const borders = Array.from(blanked.matchAll(SIDE_BORDER))
 		.filter(([, value]) => STATE_HUE.test(value))
 		.map(
 			(match) =>

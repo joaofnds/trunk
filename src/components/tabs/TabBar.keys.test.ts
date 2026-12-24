@@ -76,7 +76,7 @@ describe(TabBar, () => {
 		}
 
 		function stopsIn({ list }: ShownTabStrip): HTMLElement[] {
-			return [...list.querySelectorAll("button")].filter(
+			return Array.from(list.querySelectorAll("button")).filter(
 				({ tabIndex }) => tabIndex === 0,
 			);
 		}

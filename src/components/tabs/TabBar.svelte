@@ -112,7 +112,7 @@ const machineOfGroup = $derived(
 );
 const labels = $derived(labelTabs(strip, machineOfGroup));
 const anyQualified = $derived(
-	[...labels.values()].some(({ parent, machine }) => parent || machine),
+	Array.from(labels.values()).some(({ parent, machine }) => parent || machine),
 );
 const slots = $derived(stripSlots(strip, activeTabId, labels));
 const layout = $derived(slotLayout(slots));

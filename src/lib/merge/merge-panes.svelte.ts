@@ -210,7 +210,7 @@ export class MergePanes {
 		return {
 			conflict: this.#conflict,
 			fullFile: rows.wholeFile,
-			expanded: [...rows.unfolded],
+			expanded: Array.from(rows.unfolded),
 			sourceTop: ours?.scrollTop ?? 0,
 			sourceLeft: ours?.scrollLeft ?? 0,
 			outputTop: output.scrollTop,

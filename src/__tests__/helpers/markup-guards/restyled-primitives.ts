@@ -81,7 +81,7 @@ export function restyledPrimitives(source: string): string[] {
 		.filter(isRule)
 		.flatMap((rule) =>
 			restyles(source, rule, (subject) =>
-				[...subject.matchAll(GLOBAL)].some(([, inner]) =>
+				Array.from(subject.matchAll(GLOBAL)).some(([, inner]) =>
 					PRIMITIVE_ELEMENT.test(inner),
 				),
 			),

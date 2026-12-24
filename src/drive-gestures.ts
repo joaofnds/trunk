@@ -89,7 +89,9 @@ export function nameOf(element: Element): string {
 
 	if (isField(element)) {
 		const labels = collapse(
-			[...(element.labels ?? [])].map((l) => l.textContent).join(" "),
+			Array.from(element.labels ?? [])
+				.map((l) => l.textContent)
+				.join(" "),
 		);
 		if (labels) return labels;
 		const placeholder = collapse(element.getAttribute("placeholder"));
@@ -108,7 +110,7 @@ function announcedText(node: Node): string {
 	if (node instanceof Element && isHiddenItself(node)) return "";
 	if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
 
-	return [...node.childNodes].map(announcedText).join("");
+	return Array.from(node.childNodes).map(announcedText).join("");
 }
 
 function isHiddenItself(element: Element): boolean {
@@ -129,7 +131,7 @@ function isShown(element: Element): boolean {
 }
 
 function shownWithRole(role: string, root: Element = document.body): Element[] {
-	return [...root.querySelectorAll("*")].filter(
+	return Array.from(root.querySelectorAll("*")).filter(
 		(element) => roleOf(element) === role && isShown(element),
 	);
 }

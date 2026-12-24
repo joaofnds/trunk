@@ -97,13 +97,15 @@ function setExpanded(value: boolean) {
 const visibleEntries = $derived(
 	expanded ? timeline : timeline.slice(earlierCount),
 );
-const earlierAuthors = $derived([
-	...new Set(
-		earlierEntries.flatMap((entry) =>
-			entry.kind === "reply" ? [entry.reply.channel] : [],
+const earlierAuthors = $derived(
+	Array.from(
+		new Set(
+			earlierEntries.flatMap((entry) =>
+				entry.kind === "reply" ? [entry.reply.channel] : [],
+			),
 		),
 	),
-]);
+);
 const disclosureLabel = $derived.by(() => {
 	const repliesOnly = earlierEntries.every((entry) => entry.kind === "reply");
 	if (expanded)

@@ -30,7 +30,7 @@ export function withHidden(
 		else next.delete(member);
 	}
 
-	return [...next];
+	return Array.from(next);
 }
 
 /**

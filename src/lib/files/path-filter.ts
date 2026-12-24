@@ -89,7 +89,7 @@ export function displayPositions(
 	text: string,
 	positions: ReadonlySet<number>,
 ): number[] {
-	const ordered = [...positions].sort((a, b) => a - b);
+	const ordered = Array.from(positions).sort((a, b) => a - b);
 	if (!/[^ -~]/.test(text) || ordered.length === 0) return ordered;
 
 	// fzf returns rune positions. A displayed grapheme can span several
@@ -127,6 +127,6 @@ export function createPathFilter<T extends PathEntry>(
 			});
 		}
 
-		return [...matches].map(([file, match]) => ({ ...file, match }));
+		return Array.from(matches).map(([file, match]) => ({ ...file, match }));
 	};
 }

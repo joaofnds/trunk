@@ -26,7 +26,7 @@ export class DiffSelectionActions {
 		if (comments.mode === "diff" || !shown || selection.lines.size === 0)
 			return null;
 
-		const places = [...selection.lines];
+		const places = Array.from(selection.lines);
 		const lines = places.map((i) => shown.lines[i]);
 		const commentCount = this.#commentCount(shown.file, lines);
 		const history = this.linesHistory(shown.file, lines);

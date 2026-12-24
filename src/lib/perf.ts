@@ -82,7 +82,7 @@ class Recording {
 	}
 
 	addFrameGap(ms: number): void {
-		const name = [...this.openSpans].at(-1)?.name ?? "idle";
+		const name = Array.from(this.openSpans).at(-1)?.name ?? "idle";
 		this.add({ name, ms, kind: "frame-gap", at: this.now() });
 	}
 

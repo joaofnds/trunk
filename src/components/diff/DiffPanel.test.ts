@@ -287,7 +287,7 @@ describe("DiffPanel showing a whole file", () => {
 
 describe("DiffPanel in the split layout", () => {
 	function rowsShown() {
-		return [...document.querySelectorAll(".split-row")];
+		return Array.from(document.querySelectorAll(".split-row"));
 	}
 
 	beforeEach(() => {

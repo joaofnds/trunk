@@ -116,9 +116,9 @@ function fileHistory(repo: RepoSpec): Scene<Locator> {
 /** The renamed version's subject, how much of it is cut off, and whether the
  *  rename is named under it. */
 function measureRenamed(history: Element) {
-	const event = [
-		...history.querySelectorAll('[data-testid="file-change-event"]'),
-	].find((found) => found.textContent?.startsWith("Renamed"));
+	const event = Array.from(
+		history.querySelectorAll('[data-testid="file-change-event"]'),
+	).find((found) => found.textContent?.startsWith("Renamed"));
 	const subject = event?.parentElement?.querySelector(
 		'[data-testid="file-change-summary"]',
 	);
@@ -161,14 +161,14 @@ function measureLines(history: Element) {
 		return Math.round(offset / box.height);
 	}
 
-	const name = [...history.querySelectorAll("span")].find(
+	const name = Array.from(history.querySelectorAll("span")).find(
 		(span) => span.textContent === "retry.ts",
 	);
 	if (!name) throw new Error("Missing the file's name in its history");
 	const close = find(history, 'button[aria-label="Close file history"]');
-	const versions = [...history.querySelectorAll('[role="option"]')].filter(
-		(option) => option.querySelector("time") !== null,
-	);
+	const versions = Array.from(
+		history.querySelectorAll('[role="option"]'),
+	).filter((option) => option.querySelector("time") !== null);
 
 	return {
 		header: linesBelow(close, name),

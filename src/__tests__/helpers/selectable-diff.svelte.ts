@@ -55,7 +55,7 @@ export class SelectableDiff {
 
 	/** The selected lines in the order the hunk shows them. */
 	get lines(): readonly number[] {
-		return [...this.selection.lines].sort((a, b) => a - b);
+		return Array.from(this.selection.lines).sort((a, b) => a - b);
 	}
 
 	/** Shows another version of the file in place of this one. */

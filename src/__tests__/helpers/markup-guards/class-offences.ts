@@ -16,7 +16,7 @@ const NAMED_MARKER = /^(?:group|peer)\/[a-z][a-z-]*$/;
 /** A class a script or test reaches for by selector is a hook, styled or not. */
 const SELECTOR = /["'`](?:[^"'`]*[\s>,(+~])?\.(-?[a-zA-Z_][\w-]*)/g;
 const selected = (source: string) =>
-	[...source.matchAll(SELECTOR)].map(([, name]) => name);
+	Array.from(source.matchAll(SELECTOR)).map(([, name]) => name);
 
 const hooks = new Set(
 	[
@@ -26,7 +26,7 @@ const hooks = new Set(
 );
 const globalClasses = new Set(
 	files(root, ".css").flatMap((file) =>
-		[...stripped(file).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map(
+		Array.from(stripped(file).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)).map(
 			([, name]) => name,
 		),
 	),
@@ -71,7 +71,7 @@ export function classOffences(file: string): string[] {
 		);
 	});
 
-	return [...new Set(offences)];
+	return Array.from(new Set(offences));
 }
 
 const vouchedFor = (word: string, declared: Set<string>) =>
@@ -85,7 +85,7 @@ function wordOffences(word: string, declared: Set<string>): string[] {
 	if (!word.includes(OPAQUE)) return vouchedFor(word, declared) ? [] : [word];
 
 	const prefix = word.slice(0, word.indexOf(OPAQUE));
-	return [...declared].some((name) => name.startsWith(prefix))
+	return Array.from(declared).some((name) => name.startsWith(prefix))
 		? []
 		: [`${shown} (no declared class starts with "${prefix}")`];
 }

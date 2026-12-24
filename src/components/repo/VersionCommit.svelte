@@ -20,7 +20,7 @@ const { commitDetail, history, panels, detailContext, onjump }: Props =
 	$props();
 
 const listed = $derived(history.changedFiles);
-const files = $derived(listed?.status === "ready" ? [...listed.files] : []);
+const files = $derived(listed?.status === "ready" ? listed.files : []);
 </script>
 
 {#if listed?.status === "failed"}

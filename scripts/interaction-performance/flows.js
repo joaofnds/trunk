@@ -3,7 +3,7 @@
 
   const shown = element => element instanceof HTMLElement &&
     getComputedStyle(element).visibility !== "hidden" && element.getClientRects().length > 0;
-  const all = selector => [...document.querySelectorAll(selector)].filter(shown);
+  const all = selector => Array.from(document.querySelectorAll(selector)).filter(shown);
   const one = selector => {
     const matches = all(selector);
     if (matches.length !== 1) throw new Error(`${selector}: expected one visible element, found ${matches.length}`);
@@ -38,7 +38,7 @@
   const diffPath = element => element?.dataset.path === undefined
     ? element?.textContent.trim() : displayedPath(element);
   const showsFile = (row, path) => row.dataset.path === undefined
-    ? [...row.querySelectorAll("span")].some(span => span.textContent.trim() === path)
+    ? Array.from(row.querySelectorAll("span")).some(span => span.textContent.trim() === path)
     : displayedPath(row) === path;
   const file = (section, path) => {
     const matches = all(`${section} [data-testid="staging-file"]`).filter(row => showsFile(row, path));
@@ -104,8 +104,8 @@
   const treeReady = expected => ["staged", "unstaged"].every(kind => {
     const rows = all(`[data-testid="staging-${kind}-section"] [role="treeitem"][aria-expanded]`);
     return rows.length === expected[kind].length && expected[kind].every(({ name, count }) =>
-      rows.some(row => [...row.querySelectorAll("span")].some(span => span.textContent.trim() === name) &&
-        [...row.querySelectorAll("span")].some(span => span.textContent.trim() === `(${count})`)));
+      rows.some(row => Array.from(row.querySelectorAll("span")).some(span => span.textContent.trim() === name) &&
+        Array.from(row.querySelectorAll("span")).some(span => span.textContent.trim() === `(${count})`)));
   });
   const pathReady = path => all('[data-testid="diff-path"]').some(element => diffPath(element) === path);
   const contentReady = text => all(".diff-line-content").some(element => element.textContent.includes(text));
@@ -251,7 +251,7 @@
       case "ref-navigate":
         action = () => {
           const matches = all('[data-testid="branch-sidebar"] button').filter(element =>
-            [...element.querySelectorAll("span")].some(span => span.textContent.trim() === spec.ref));
+            Array.from(element.querySelectorAll("span")).some(span => span.textContent.trim() === spec.ref));
           if (matches.length !== 1) throw new Error(`ref button unavailable: ${spec.ref}`);
 
           matches[0].addEventListener("click", event => deliveries.push({ at: performance.now(), ref: spec.ref,
@@ -444,7 +444,7 @@
       case "unstage-directory":
         action = () => {
           const rows = all(`[data-testid="staging-${spec.kind}-section"] [role="treeitem"][aria-expanded]`)
-            .filter(row => [...row.querySelectorAll("span")].some(span => span.textContent.trim() === spec.directory));
+            .filter(row => Array.from(row.querySelectorAll("span")).some(span => span.textContent.trim() === spec.directory));
           if (rows.length !== 1) throw new Error(`directory row unavailable: ${spec.directory}`);
           const target = rows[0].closest(".row")?.querySelector(`[aria-label="${spec.button}"]`);
           if (!(target instanceof HTMLButtonElement) || target.disabled) throw new Error(`directory action unavailable: ${spec.button}`);

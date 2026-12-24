@@ -48,9 +48,9 @@ export class CommentComposerDriver {
 	 *  which is the gesture that arms the full-file Comment affordance. */
 	async selectLine(lineno: number): Promise<void> {
 		const gutter = await waitFor(`line ${lineno} in the pane`, () => {
-			const lines = [
-				...document.querySelectorAll<HTMLElement>(SELECTABLE_LINE),
-			];
+			const lines = Array.from(
+				document.querySelectorAll<HTMLElement>(SELECTABLE_LINE),
+			);
 			return lines[lineno - 1] ?? null;
 		});
 
@@ -62,7 +62,9 @@ export class CommentComposerDriver {
 		const gutter = await waitFor(
 			`new line ${lineno} in the pane`,
 			() =>
-				[...document.querySelectorAll<HTMLElement>(SELECTABLE_LINE)].find(
+				Array.from(
+					document.querySelectorAll<HTMLElement>(SELECTABLE_LINE),
+				).find(
 					(line) =>
 						line
 							.querySelectorAll<HTMLElement>(".gutter-num")[1]
@@ -152,12 +154,12 @@ export class CommentComposerDriver {
 }
 
 function toolbars(): HTMLElement[] {
-	return [...document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR)];
+	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR));
 }
 
 function selectionCommentButton(): HTMLButtonElement | null {
 	return (
-		[...document.querySelectorAll("button")].find(
+		Array.from(document.querySelectorAll("button")).find(
 			(button) =>
 				/^Comment on \d+ lines?$/.test(textOf(button)) && visible(button),
 		) ?? null

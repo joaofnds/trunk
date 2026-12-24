@@ -366,10 +366,10 @@ function overlayRowHeight(svg: SVGSVGElement): number {
 
 	const gaps = new Set(centres.slice(1).map((y, i) => y - centres[i]));
 	if (gaps.size !== 1) {
-		throw new Error(`dots are unevenly spaced: ${[...gaps].join(", ")}`);
+		throw new Error(`dots are unevenly spaced: ${Array.from(gaps).join(", ")}`);
 	}
 
-	return [...gaps][0];
+	return Array.from(gaps)[0];
 }
 
 /**
@@ -419,7 +419,7 @@ function rowCentre(dot: Element): number {
  * a path for the WIP row.
  */
 export function dots(svg: SVGSVGElement): Element[] {
-	return [...(svg.querySelector(".overlay-dots")?.children ?? [])];
+	return Array.from(svg.querySelector(".overlay-dots")?.children ?? []);
 }
 
 /** The attributes that tell the four node shapes apart, and nothing else. */
@@ -434,9 +434,9 @@ export function shapeOf(dot: Element) {
 
 /** Every ref pill's rendered text, in document order, overflow badges included. */
 export function pillTexts(svg: SVGSVGElement): string[] {
-	return [...svg.querySelectorAll(".overlay-pills foreignObject > span")].map(
-		(label) => label.textContent?.trim() ?? "",
-	);
+	return Array.from(
+		svg.querySelectorAll(".overlay-pills foreignObject > span"),
+	).map((label) => label.textContent?.trim() ?? "");
 }
 
 /** Where the lanes start: the Branch/Tag column's width plus the list's gutter. */
@@ -448,9 +448,9 @@ export function laneOffset(svg: SVGSVGElement): number {
 }
 
 export function dashedPaths(svg: SVGSVGElement): Element[] {
-	return [
-		...svg.querySelectorAll('.overlay-paths path[stroke-dasharray="3 3"]'),
-	];
+	return Array.from(
+		svg.querySelectorAll('.overlay-paths path[stroke-dasharray="3 3"]'),
+	);
 }
 
 /**
@@ -473,7 +473,7 @@ function serializeInto(
 	isRoot: boolean,
 ): void {
 	const indent = "  ".repeat(depth);
-	const attributes = [...element.attributes]
+	const attributes = Array.from(element.attributes)
 		.map((attribute) => `${attribute.name}="${attribute.value}"`)
 		.sort()
 		.join(" ");

@@ -62,16 +62,16 @@ export class ShownMergeOutput {
 	}
 
 	get lines(): HTMLElement[] {
-		return [
-			...this.#view.container.querySelectorAll<HTMLElement>(".output-line"),
-		];
+		return Array.from(
+			this.#view.container.querySelectorAll<HTMLElement>(".output-line"),
+		);
 	}
 
 	/** Each seam's conflict and how far down it is drawn. */
 	get seams(): { region: number; top: string }[] {
-		return [
-			...this.#view.container.querySelectorAll<HTMLElement>("[data-seam]"),
-		].map((seam) => ({
+		return Array.from(
+			this.#view.container.querySelectorAll<HTMLElement>("[data-seam]"),
+		).map((seam) => ({
 			region: Number(seam.dataset.seam),
 			top: seam.style.top,
 		}));
@@ -79,14 +79,14 @@ export class ShownMergeOutput {
 
 	/** The whitespace marks painted, in order. */
 	get glyphs(): (string | null)[] {
-		return [...this.painted.querySelectorAll("[data-glyph]")].map((mark) =>
-			mark.getAttribute("data-glyph"),
+		return Array.from(this.painted.querySelectorAll("[data-glyph]")).map(
+			(mark) => mark.getAttribute("data-glyph"),
 		);
 	}
 
 	/** What is painted in the syntax color `name`. */
 	inSyntax(name: string): (string | null)[] {
-		return [...this.painted.querySelectorAll(`.syn-${name}`)].map(
+		return Array.from(this.painted.querySelectorAll(`.syn-${name}`)).map(
 			(span) => span.textContent,
 		);
 	}
@@ -110,7 +110,7 @@ export function syntaxSpan(name: string, start: number, end: number) {
 
 /** The classes that inset an element's text. */
 export function insetOf(element: Element): string[] {
-	return [...element.classList]
+	return Array.from(element.classList)
 		.filter((name) => /^p[xytrbl]?-/.test(name))
 		.sort();
 }

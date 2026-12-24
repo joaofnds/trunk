@@ -51,11 +51,11 @@ export class RemoteDriver {
 		const button = await waitFor(
 			"the prompt's enabled Pull",
 			() =>
-				[
-					...document.querySelectorAll<HTMLButtonElement>(
+				Array.from(
+					document.querySelectorAll<HTMLButtonElement>(
 						`${RECOVERY_SURFACE} button`,
 					),
-				].find((action) => textOf(action) === "Pull" && !action.disabled) ??
+				).find((action) => textOf(action) === "Pull" && !action.disabled) ??
 				null,
 		);
 
@@ -72,8 +72,8 @@ export class RemoteDriver {
 		const surface = document.querySelector(RECOVERY_SURFACE);
 		if (!surface) return null;
 
-		const actions = [...surface.querySelectorAll("button")].map((action) =>
-			textOf(action),
+		const actions = Array.from(surface.querySelectorAll("button")).map(
+			(action) => textOf(action),
 		);
 		if (!actions.includes(FORCE_PUSH)) return null;
 

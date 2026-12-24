@@ -83,7 +83,9 @@ function dismiss() {
 	if (!hadKeys || !region) return;
 
 	const band = region;
-	const next = [...document.querySelectorAll<HTMLElement>(CONTROLS)].find(
+	const next = Array.from(
+		document.querySelectorAll<HTMLElement>(CONTROLS),
+	).find(
 		(control) =>
 			!band.contains(control) &&
 			band.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,

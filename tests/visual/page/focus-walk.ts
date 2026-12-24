@@ -44,7 +44,7 @@ export class FocusWalk {
 
 	/** Each control that takes the focus from the keyboard and never got it. */
 	unreached(): string[] {
-		return [...this.root.querySelectorAll<HTMLElement>(CONTROLS)]
+		return Array.from(this.root.querySelectorAll<HTMLElement>(CONTROLS))
 			.filter(
 				(element) =>
 					element.tabIndex >= 0 &&

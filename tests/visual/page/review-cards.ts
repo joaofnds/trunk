@@ -69,9 +69,9 @@ export function edgeMeetsCard(card: Element, lines: number): boolean {
  *  and whether there is more history than fits. */
 export function readTail(viewport: Element, latest: string) {
 	const surface = viewport.querySelector(".exact-virtual-surface");
-	const reply = [...viewport.querySelectorAll(".thread-reply-text")].find(
-		(message) => message.textContent?.trim() === latest,
-	);
+	const reply = Array.from(
+		viewport.querySelectorAll(".thread-reply-text"),
+	).find((message) => message.textContent?.trim() === latest);
 	const composer = viewport.querySelector('textarea[aria-label="Reply"]');
 	const isReachable = (target: Element | null | undefined) =>
 		target != null &&

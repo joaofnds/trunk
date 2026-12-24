@@ -49,7 +49,7 @@ export function repliesInOrder(count: number): Reply[] {
 
 /** What happened to the thread, one line of text for each entry drawn. */
 export function shownEntries(container: Element): (string | undefined)[] {
-	return [...container.querySelectorAll(".thread-replies > li")].map((entry) =>
-		entry.textContent?.replace(/\s+/g, " ").trim(),
+	return Array.from(container.querySelectorAll(".thread-replies > li")).map(
+		(entry) => entry.textContent?.replace(/\s+/g, " ").trim(),
 	);
 }

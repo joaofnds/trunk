@@ -167,7 +167,10 @@
 		},
 		{
 			"includes": ["**/*.ts", "**/*.svelte", "!scripts/biome/__fixtures__/**"],
-			"plugins": ["./scripts/biome/readonly-members.grit"]
+			"plugins": [
+				"./scripts/biome/lone-spread.grit",
+				"./scripts/biome/readonly-members.grit"
+			]
 		},
 		{
 			"includes": [

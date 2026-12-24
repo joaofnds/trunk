@@ -410,7 +410,7 @@ describe("DiffPanel hunk navigation", () => {
 				await fireEvent.keyDown(window, { key: "]" });
 				await tick();
 
-				const lit = [...container.querySelectorAll(".run-flash")].map(
+				const lit = Array.from(container.querySelectorAll(".run-flash")).map(
 					(row) => row.textContent ?? "",
 				);
 				expect(lit.join(" ")).toMatch(/delta[\s\S]*epsilon/);

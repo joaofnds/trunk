@@ -35,7 +35,7 @@ describe(TabBar, () => {
 			isDirty: (id) => id === "other",
 		});
 
-		const dots = [...list.querySelectorAll(".dirty-dot")];
+		const dots = Array.from(list.querySelectorAll(".dirty-dot"));
 
 		expect(dots.map((dot) => dot.parentElement)).toEqual([
 			closeOf("other").closest(".tab-slot"),

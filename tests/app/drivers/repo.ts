@@ -239,7 +239,7 @@ export class RepoDriver {
 	commitFiles(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(FILE_ROW);
 
-		return [...rows].map(textOf);
+		return Array.from(rows).map(textOf);
 	}
 
 	/** The review count pill on one graph commit, or null when filtering hides it. */
@@ -279,11 +279,11 @@ export class RepoDriver {
 		const link = await waitFor(
 			"the link to the commit's parent",
 			() =>
-				[
-					...document.querySelectorAll<HTMLElement>(
+				Array.from(
+					document.querySelectorAll<HTMLElement>(
 						'[data-testid="commit-detail"] [title^="Go to parent"]',
 					),
-				].find(outsideInert) ?? null,
+				).find(outsideInert) ?? null,
 		);
 		link.click();
 	}
@@ -357,7 +357,7 @@ export class RepoDriver {
 			`${COMMIT_ROW} ${COMMIT_SHA}`,
 		);
 
-		return [...shas].map((sha) => sha.textContent?.trim() ?? "");
+		return Array.from(shas).map((sha) => sha.textContent?.trim() ?? "");
 	}
 
 	/**
@@ -368,7 +368,7 @@ export class RepoDriver {
 	refPills(): string[] {
 		const labels = document.querySelectorAll<SVGElement>(REF_PILL);
 
-		return [...labels]
+		return Array.from(labels)
 			.map((label) => label.textContent?.trim() ?? "")
 			.filter((label) => !OVERFLOW_BADGE.test(label));
 	}
@@ -408,7 +408,7 @@ export class RepoDriver {
 		const list = document.querySelector(HOVERED_REFS);
 		if (!list) return null;
 
-		return [...list.querySelectorAll(HOVERED_REF)].map(
+		return Array.from(list.querySelectorAll(HOVERED_REF)).map(
 			(ref) => ref.textContent?.trim() ?? "",
 		);
 	}
@@ -428,7 +428,7 @@ export class RepoDriver {
 
 		found(
 			`${name} in the open list of refs`,
-			[...refs].find((ref) => ref.textContent?.trim() === name) ?? null,
+			Array.from(refs).find((ref) => ref.textContent?.trim() === name) ?? null,
 		).focus();
 	}
 
@@ -570,13 +570,13 @@ export class RepoDriver {
 	}
 
 	private rows(): HTMLElement[] {
-		return [...document.querySelectorAll<HTMLElement>(COMMIT_SUMMARY)];
+		return Array.from(document.querySelectorAll<HTMLElement>(COMMIT_SUMMARY));
 	}
 }
 
 function recentEntry(path: string): HTMLElement | null {
 	return (
-		[...document.querySelectorAll<HTMLButtonElement>(RECENT_ENTRY)].find(
+		Array.from(document.querySelectorAll<HTMLButtonElement>(RECENT_ENTRY)).find(
 			(button) => button.title === path,
 		) ?? null
 	);
@@ -598,7 +598,9 @@ function refHitArea(name: string): HTMLButtonElement | null {
 	const areas = document.querySelectorAll<HTMLButtonElement>(REF_HIT_AREA);
 
 	return (
-		[...areas].find((area) => area.getAttribute("aria-label") === name) ?? null
+		Array.from(areas).find(
+			(area) => area.getAttribute("aria-label") === name,
+		) ?? null
 	);
 }
 
@@ -606,7 +608,7 @@ function overflowBadge(label: string): HTMLButtonElement | null {
 	const areas = document.querySelectorAll<HTMLButtonElement>(REF_HIT_AREA);
 
 	return (
-		[...areas].find((area) =>
+		Array.from(areas).find((area) =>
 			area.getAttribute("aria-label")?.startsWith(`${label} and `),
 		) ?? null
 	);

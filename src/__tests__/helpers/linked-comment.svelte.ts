@@ -35,9 +35,9 @@ export class LinkedComment {
 	}
 
 	get links(): HTMLAnchorElement[] {
-		return [
-			...this.node.querySelectorAll<HTMLAnchorElement>("a.review-commit-link"),
-		];
+		return Array.from(
+			this.node.querySelectorAll<HTMLAnchorElement>("a.review-commit-link"),
+		);
 	}
 
 	get linkedTexts(): (string | null)[] {

@@ -21,11 +21,11 @@ interface ComponentSource {
 export function needlessOptions(
 	sources: ReadonlyMap<string, string>,
 ): string[] {
-	const parsed = [...sources].map(([path, source]) => ({
+	const parsed = Array.from(sources).map(([path, source]) => ({
 		path,
 		ast: parse(source, { modern: true }),
 	}));
-	const paths = [...sources.keys()];
+	const paths = Array.from(sources.keys());
 	const drawings = parsed.flatMap((source) => drawingsIn(source, paths));
 
 	return parsed.flatMap(({ path, ast }) => {

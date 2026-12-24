@@ -33,8 +33,8 @@ export class ConnectionBandDriver {
 		const says = textOf(band?.querySelector('[role="status"]'));
 		if (!band || says === "") return null;
 
-		const lines = [...band.querySelectorAll("p")].map(textOf);
-		const offers = [...band.querySelectorAll("button")].map(textOf);
+		const lines = Array.from(band.querySelectorAll("p")).map(textOf);
+		const offers = Array.from(band.querySelectorAll("button")).map(textOf);
 
 		return { says, lines, offers };
 	}
@@ -74,7 +74,7 @@ export class ConnectionBandDriver {
 		const button = await waitFor(
 			`the band's ${label} button`,
 			() =>
-				[...(shownBand()?.querySelectorAll("button") ?? [])].find(
+				Array.from(shownBand()?.querySelectorAll("button") ?? []).find(
 					(button) => textOf(button) === label,
 				) ?? null,
 		);
@@ -87,6 +87,8 @@ export class ConnectionBandDriver {
  *  repository mounted, and an inactive tab's is inert. */
 function shownBand(): HTMLElement | null {
 	return (
-		[...document.querySelectorAll<HTMLElement>(BAND)].find(outsideInert) ?? null
+		Array.from(document.querySelectorAll<HTMLElement>(BAND)).find(
+			outsideInert,
+		) ?? null
 	);
 }

@@ -96,7 +96,10 @@ export class DiffListHeights {
 	 *  already changed a row. */
 	sync(): void {
 		const changes = this.#changes(
-			[...this.#rows].map((row) => [row, row.getBoundingClientRect().height]),
+			Array.from(this.#rows).map((row) => [
+				row,
+				row.getBoundingClientRect().height,
+			]),
 		);
 		if (changes.length > 0) flushSync(() => this.#publish(changes));
 	}

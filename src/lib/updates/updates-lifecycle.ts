@@ -100,7 +100,7 @@ export class UpdatePreparation {
 	}
 
 	private capture(): Capture[] {
-		const captures = [...this.participants].map((participant) => ({
+		const captures = Array.from(this.participants).map((participant) => ({
 			participant,
 			capture: participant.capture(),
 		}));

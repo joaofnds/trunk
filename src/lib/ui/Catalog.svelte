@@ -4,7 +4,7 @@ import type { ButtonSize, ButtonVariant } from "./Button.svelte";
 import type { RowReveal, RowTone, RowVariant } from "./Row.svelte";
 import type { RowActionTone } from "./RowAction.svelte";
 
-const DECLARED = [...tokens.matchAll(/^\t(--[\w-]+):/gm)].map(
+const DECLARED = Array.from(tokens.matchAll(/^\t(--[\w-]+):/gm)).map(
 	([, name]) => name,
 );
 const COLORS = DECLARED.filter((name) => name.startsWith("--color-"));

@@ -57,7 +57,7 @@ export class BlameColumn {
 	#pointed = $state.raw<string | null>(null);
 	readonly #colors = $derived(
 		authorColors(
-			[...(this.#read?.values() ?? [])].flatMap(({ credits }) =>
+			Array.from(this.#read?.values() ?? []).flatMap(({ credits }) =>
 				credits.status === "credited" ? authorsOf(credits.changes) : [],
 			),
 		),

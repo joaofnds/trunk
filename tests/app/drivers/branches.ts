@@ -132,7 +132,7 @@ export class BranchesDriver {
 				document.querySelectorAll<HTMLButtonElement>(SECTION_VISIBILITY);
 
 			return (
-				[...buttons].find((b) =>
+				Array.from(buttons).find((b) =>
 					b.getAttribute("aria-label")?.includes(`all ${label} refs`),
 				) ?? null
 			);

@@ -145,7 +145,9 @@ describe("the numbers of a history longer than the window", () => {
 		);
 
 		return (
-			Math.max(...[...rows].map((row) => Number(row.dataset.originalIndex))) + 1
+			Math.max(
+				...Array.from(rows).map((row) => Number(row.dataset.originalIndex)),
+			) + 1
 		);
 	}
 

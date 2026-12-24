@@ -118,7 +118,7 @@ describe("the fake scheduler", () => {
 		});
 
 		scheduler.drawFrame();
-		const first = [...drawnAt];
+		const first = Array.from(drawnAt);
 		scheduler.drawFrame();
 
 		expect(first).toEqual([16]);

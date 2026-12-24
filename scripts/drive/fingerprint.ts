@@ -24,7 +24,7 @@ export function changedBetween(
 	before: Map<string, string>,
 	after: Map<string, string>,
 ): string[] {
-	return [...new Set([...before.keys(), ...after.keys()])].filter(
+	return Array.from(new Set([...before.keys(), ...after.keys()])).filter(
 		(path) => before.get(path) !== after.get(path),
 	);
 }

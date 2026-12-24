@@ -104,7 +104,7 @@ class Hold implements HeldCall {
 }
 
 function first(holds: ReadonlySet<Hold>, call: InvokeRecord): Hold | undefined {
-	return [...holds].find((hold) => hold.covers(call));
+	return Array.from(holds).find((hold) => hold.covers(call));
 }
 
 function taken(holds: Set<Hold>, call: InvokeRecord): Hold | undefined {

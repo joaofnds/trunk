@@ -95,7 +95,7 @@ export class LineSelection {
 	 *  unchanged lines, which staging leaves alone. */
 	readonly changes: readonly number[] = $derived.by(() => {
 		const shown = this.shown?.lines ?? [];
-		return [...this.lines].filter((i) => shown[i] && isChange(shown[i]));
+		return Array.from(this.lines).filter((i) => shown[i] && isChange(shown[i]));
 	});
 
 	constructor(private readonly view: LineSelectionView) {
@@ -168,7 +168,11 @@ export class LineSelection {
 		const { hunk, lines, anchor } = this.#selected;
 		this.#selected = {
 			hunk,
-			lines: new Set([...lines].map((i) => i + by).filter((i) => i >= 0)),
+			lines: new Set(
+				Array.from(lines)
+					.map((i) => i + by)
+					.filter((i) => i >= 0),
+			),
 			anchor: anchor === null || anchor + by < 0 ? null : anchor + by,
 		};
 	}

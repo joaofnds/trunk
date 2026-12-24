@@ -55,7 +55,7 @@ export class UnstagedChanges {
 	}
 
 	#keepOnly(paths: ReadonlySet<string>): void {
-		const kept = [...this.#changes].filter(([path]) => paths.has(path));
+		const kept = Array.from(this.#changes).filter(([path]) => paths.has(path));
 		if (kept.length < this.#changes.size) this.#changes = new Map(kept);
 	}
 }

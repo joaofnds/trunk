@@ -258,11 +258,11 @@ describe("App", () => {
 		]);
 		const { container } = render(App, { context: clockContext() });
 		const shownCommitList = () =>
-			[
-				...container.querySelectorAll<HTMLElement>(
+			Array.from(
+				container.querySelectorAll<HTMLElement>(
 					'[role="listbox"][aria-multiselectable="true"]',
 				),
-			].find((list) => !list.closest(".invisible"));
+			).find((list) => !list.closest(".invisible"));
 		await waitFor(() => expect(shownCommitList()).toBeDefined());
 		const left = shownCommitList();
 		left?.focus();

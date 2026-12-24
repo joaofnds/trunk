@@ -90,7 +90,7 @@ export class TabStates {
 
 	/** Whether any tab runs a push, pull or fetch the user started. */
 	get remoteBusy(): boolean {
-		return [...this.#states.values()].some(
+		return Array.from(this.#states.values()).some(
 			({ remoteState }) => remoteState.running !== null,
 		);
 	}

@@ -29,7 +29,7 @@ const TURNS = /\brotate\b/;
  *  turns the app's one spinner, `animate-spin` from `src/app.css`, so a second
  *  spin is a second look for the same state. */
 export function spinningKeyframes(css: string): string[] {
-	return [...css.matchAll(KEYFRAMES)]
+	return Array.from(css.matchAll(KEYFRAMES))
 		.filter(([, , body]) => TURNS.test(body))
 		.map(([, name]) => name);
 }

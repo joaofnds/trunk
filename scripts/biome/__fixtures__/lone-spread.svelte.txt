@@ -1,0 +1,10 @@
+<script lang="ts">
+	const { names }: { names: ReadonlySet<string> } = $props();
+
+	const sorted = $derived([...names].sort());
+</script>
+
+<p>{sorted.join(", ")}</p>
+{#each [...names] as name (name)}
+	<p>{name}</p>
+{/each}

@@ -51,7 +51,7 @@ export function contentsOf({
 	return {
 		review_id: review.id,
 		threads: threads.map((thread) => ({ ...thread, review_id: review.id })),
-		commits: [...commits],
+		commits: Array.from(commits),
 	};
 }
 

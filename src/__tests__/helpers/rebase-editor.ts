@@ -67,7 +67,7 @@ export class OpenRebaseEditor {
 		this.container = render(RebaseEditor, {
 			props: {
 				repoPath: "/test/repo",
-				commits: [...commits],
+				commits: Array.from(commits),
 				branchName: "feature/login",
 				base,
 				onclose,
@@ -79,9 +79,9 @@ export class OpenRebaseEditor {
 	}
 
 	get rows(): readonly HTMLElement[] {
-		return [
-			...this.container.querySelectorAll<HTMLElement>("[data-rebase-row]"),
-		];
+		return Array.from(
+			this.container.querySelectorAll<HTMLElement>("[data-rebase-row]"),
+		);
 	}
 
 	row(index: number): HTMLElement {
