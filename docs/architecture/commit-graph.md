@@ -178,14 +178,13 @@ which draws the edges and says which columns are free.
 
 | Variable | Type | Purpose |
 |---|---|---|
-| `slots` | `Vec<LaneSlot>` | `slots[col] = Some((oid, dashed))` means col is tracking oid's chain (waiting for that commit to be processed). `None` = lane is free. |
+| `slots` | `Vec<Option<Awaited>>` | `slots[col] = Some(Awaited { commit, dashed })` means col is tracking `commit`'s chain (waiting for that commit to be processed). `None` = lane is free. |
 | `pending_parents` | `OidMap<usize>` | `pending_parents[oid] = col` means a child already reserved column `col` for `oid`. When `oid` is processed in Phase 1, it reads this to get its column. |
 | `colors` | `HashMap<usize, usize>` | Maps column → color index. Set when a branch first enters a column, removed when the branch terminates. |
 | `next_color` | `usize` | Monotonically incrementing color counter. Color 0 is reserved for HEAD's own first-parent chain. The HEAD lane's upward extension takes a colour of its own unless it is the tracked upstream. |
 
-`slots` is a `Vec<LaneSlot>` where `LaneSlot = Option<(Oid, bool)>` (`placement/lanes.rs`).
-The `bool` is the dashed flag, set by whichever commit takes the lane — `true` for a stash,
-`false` otherwise. There is no separate `stash_lanes` or `reserved_cols` set; `4a9f15e`
+Whichever commit takes a lane sets the `dashed` flag of its `Awaited` (`placement/lanes.rs`),
+`true` for a stash and `false` otherwise. There is no separate `stash_lanes` or `reserved_cols` set; `4a9f15e`
 removed the last of them in favour of carrying the flag on the lane.
 
 ### HEAD lane pre-reservation

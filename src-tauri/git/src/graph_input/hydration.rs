@@ -49,7 +49,7 @@ fn row(source: &GraphSource, assigned: &placement::Layout, oid: Oid) -> GraphCom
         author_name: facts.author_name.clone(),
         author_email: facts.author_email.clone(),
         author_timestamp: facts.author_timestamp,
-        parent_oids: shown_parents(parents, is_stash)
+        parent_oids: placement::drawn_parents(parents, is_stash)
             .iter()
             .map(Oid::to_string)
             .collect(),
@@ -69,16 +69,6 @@ fn row(source: &GraphSource, assigned: &placement::Layout, oid: Oid) -> GraphCom
             color_index,
             ..label
         }),
-    }
-}
-
-/// A stash's own parent, the commit it was made on. Its others hold its index and its
-/// untracked files, and are no rows of the graph.
-fn shown_parents(parents: &[Oid], is_stash: bool) -> &[Oid] {
-    if is_stash {
-        &parents[..parents.len().min(1)]
-    } else {
-        parents
     }
 }
 

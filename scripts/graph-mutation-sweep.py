@@ -219,9 +219,9 @@ MUTATIONS = [
     (66, E, "rows_above absent tip",
      "        return &input.oids;",
      "        return &[];"),
-    (67, P, "descend stash parents",
-     "            &commit_parents[..commit_parents.len().min(1)]",
-     "            &commit_parents[..commit_parents.len().min(2)]"),
+    (67, P, "drawn_parents",
+     "        &parents[..parents.len().min(1)]",
+     "        &parents[..parents.len().min(2)]"),
 ]
 
 # The graph suites alone. Never `just check`: seconds against minutes, and no other suite

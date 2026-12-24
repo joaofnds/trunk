@@ -6,11 +6,13 @@ use git2::Oid;
 
 use crate::types::{EdgeType, GraphEdge};
 
-/// The commit a lane is waiting for, and whether the lane is drawn dashed.
-///
-/// The commit that takes the lane sets the flag, so a stash's line down to its parent is
-/// dashed and every other line is solid.
-type LaneSlot = Option<(Oid, bool)>;
+/// What a lane runs down to. The commit that takes the lane says how it is drawn, so a
+/// stash's line down to its parent is dashed and every other line is solid.
+#[derive(Clone, Copy)]
+pub(super) struct Awaited {
+    pub(super) commit: Oid,
+    pub(super) dashed: bool,
+}
 
 /// Where a new lane would sit best, and the first column it may take. Column 0 belongs to
 /// the HEAD lane, which `head_lane_extension` may widen past HEAD's own ancestry; anything
@@ -21,7 +23,7 @@ pub(super) struct Preference {
 }
 
 pub(super) struct Lanes {
-    slots: Vec<LaneSlot>,
+    slots: Vec<Option<Awaited>>,
     colors: HashMap<usize, usize>,
     /// The commit that opened the lane each column holds now. It is written wherever
     /// `colors` takes a new colour, so a column one branch freed and another took names
@@ -152,8 +154,8 @@ impl Lanes {
         self.slots[col].is_none()
     }
 
-    pub(super) fn occupy(&mut self, col: usize, awaited: Oid, dashed: bool) {
-        self.slots[col] = Some((awaited, dashed));
+    pub(super) fn occupy(&mut self, col: usize, awaited: Awaited) {
+        self.slots[col] = Some(awaited);
     }
 
     pub(super) fn free(&mut self, col: usize) {
@@ -173,11 +175,11 @@ impl Lanes {
         let mut edges: Vec<GraphEdge> = Vec::new();
         let mut fork_in_cols: Vec<usize> = Vec::new();
         for (other_col, slot) in self.slots.iter().enumerate() {
-            let Some(&(occupant, dashed)) = slot.as_ref().filter(|_| other_col != col) else {
+            let Some(Awaited { commit, dashed }) = slot.filter(|_| other_col != col) else {
                 continue;
             };
 
-            if occupant != oid {
+            if commit != oid {
                 edges.push(self.straight_edge(other_col, dashed));
                 continue;
             }

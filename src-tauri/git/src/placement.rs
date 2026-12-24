@@ -15,7 +15,7 @@ mod head_lane;
 mod lanes;
 
 use head_lane::{head_chain, head_lane_extension};
-use lanes::{Lanes, Preference};
+use lanes::{Awaited, Lanes, Preference};
 
 /// Everything lane assignment reads.
 ///
@@ -224,14 +224,7 @@ impl<'a> LaneWalk<'a> {
         is_stash: bool,
         edges: &mut Vec<GraphEdge>,
     ) {
-        // A stash has 2 or 3 parents and is no merge: past the first they hold its index and
-        // untracked files, which the graph never draws.
-        let parents: &[Oid] = if is_stash {
-            &commit_parents[..commit_parents.len().min(1)]
-        } else {
-            commit_parents
-        };
-
+        let parents = drawn_parents(commit_parents, is_stash);
         let Some((&first_parent, merged_parents)) = parents.split_first() else {
             return;
         };
@@ -269,7 +262,13 @@ impl<'a> LaneWalk<'a> {
                 col
             }
         };
-        self.lanes.occupy(col, parent_oid, is_stash);
+        self.lanes.occupy(
+            col,
+            Awaited {
+                commit: parent_oid,
+                dashed: is_stash,
+            },
+        );
 
         self.lanes.straight_edge(edge_col, is_stash)
     }
@@ -282,10 +281,26 @@ impl<'a> LaneWalk<'a> {
         }
 
         let c = self.free_column_near(col);
-        self.lanes.occupy(c, parent_oid, false);
+        self.lanes.occupy(
+            c,
+            Awaited {
+                commit: parent_oid,
+                dashed: false,
+            },
+        );
         self.pending_parents.insert(parent_oid, c);
         self.lanes.open_lane(c, Some(parent_oid));
         c
+    }
+}
+
+/// The parents the graph draws a line to. A stash's past the first hold its index and its
+/// untracked files, and are no rows of the graph.
+pub(crate) fn drawn_parents(parents: &[Oid], is_stash: bool) -> &[Oid] {
+    if is_stash {
+        &parents[..parents.len().min(1)]
+    } else {
+        parents
     }
 }
 
