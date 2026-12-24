@@ -50,11 +50,11 @@
 						"paths": {
 							"@tauri-apps/api/event": {
 								"allowImportNames": ["emit"],
-								"message": "Hear app events through $lib/app-event, which removes a listener whose component closes while it is still being registered."
+								"message": "Hear app events through src/lib/app-event, which removes a listener whose component closes while it is still being registered."
 							},
-							"@tauri-apps/api/menu": "Build menus through $lib/native-menu, which keeps a ref name from changing how its label reads.",
-							"@tauri-apps/plugin-clipboard-manager": "Copy through $lib/clipboard, which tells the user when the clipboard refuses the write.",
-							"@tauri-apps/plugin-dialog": "Open dialogs through $lib/dialog, which holds a restart until the user answers and keeps a file or ref name from adding lines to the question."
+							"@tauri-apps/api/menu": "Build menus through src/lib/native-menu, which keeps a ref name from changing how its label reads.",
+							"@tauri-apps/plugin-clipboard-manager": "Copy through src/lib/clipboard, which tells the user when the clipboard refuses the write.",
+							"@tauri-apps/plugin-dialog": "Open dialogs through src/lib/dialog, which holds a restart until the user answers and keeps a file or ref name from adding lines to the question."
 						}
 					}
 				}
@@ -82,9 +82,9 @@
 								"paths": {
 									"@tauri-apps/api/event": {
 										"allowImportNames": ["emit"],
-										"message": "Hear app events through $lib/app-event, which removes a listener whose component closes while it is still being registered."
+										"message": "Hear app events through src/lib/app-event, which removes a listener whose component closes while it is still being registered."
 									},
-									"@tauri-apps/plugin-clipboard-manager": "Copy through $lib/clipboard, which tells the user when the clipboard refuses the write."
+									"@tauri-apps/plugin-clipboard-manager": "Copy through src/lib/clipboard, which tells the user when the clipboard refuses the write."
 								}
 							}
 						}

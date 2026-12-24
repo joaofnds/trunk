@@ -9,8 +9,8 @@ import type {
 	RefLabel,
 	RemoteBranchInfo,
 	StashEntry,
-} from "$lib/command-replies";
-import type { DiffRow } from "$lib/diff/diff-rows";
+} from "../../lib/command-replies.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
 
 export function makeCommit(
 	overrides: Partial<GraphCommit> & { oid: string },

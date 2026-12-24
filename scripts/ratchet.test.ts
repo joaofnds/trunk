@@ -15,7 +15,7 @@ describe("moduleMocksIn", () => {
 	it("counts each module a test replaces, its own or a package's", () => {
 		const source = `
 			vi.mock("../lib/invoke.js", async () => ({}));
-			vi.doMock(import("$lib/toast.svelte.js"));
+			vi.doMock(import("../lib/toast.svelte.js"));
 			vi.mock("@tauri-apps/api/core", () => ({}));
 		`;
 

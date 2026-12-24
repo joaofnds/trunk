@@ -31,7 +31,7 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	joined?: boolean;
 	/** Lets a standalone text label wrap and the button grow with it. */
 	wrap?: boolean;
-	/** The visual tooltip from `$lib/tooltip`, under the trigger after its delay. */
+	/** The visual tooltip from `src/lib/tooltip.ts`, under the trigger after its delay. */
 	tooltip?: string;
 	/** Its action is under way: it keeps its look, turns the app's spinner in
 	 *  place of its glyph, or before its label, and ignores presses. */

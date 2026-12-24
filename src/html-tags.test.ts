@@ -42,9 +42,7 @@ function binds(pattern: unknown, name: string): boolean {
 function importsMarkup(file: string, script: unknown): boolean {
 	return nodes(script, "ImportDeclaration").some((declaration) => {
 		const source = String((declaration.source as Node).value);
-		const path = source.startsWith("$lib/")
-			? join(root, "lib", source.slice("$lib/".length))
-			: resolve(dirname(file), source);
+		const path = resolve(dirname(file), source);
 		const specifiers = declaration.specifiers as Node[];
 
 		return (
@@ -140,12 +138,6 @@ const plant = join(root, "components", "Plant.svelte");
 describe("html tags", () => {
 	it("passes a {@html} that injects markup", () => {
 		const source = `${imported}<div>{@html markup(row.html)}</div>`;
-
-		expect(bareHtmlTags(plant, source)).toEqual([]);
-	});
-
-	it("passes markup imported through $lib", () => {
-		const source = `<script>import { markup } from "$lib/markup.js";</script>\n<div>{@html markup(row.html)}</div>`;
 
 		expect(bareHtmlTags(plant, source)).toEqual([]);
 	});

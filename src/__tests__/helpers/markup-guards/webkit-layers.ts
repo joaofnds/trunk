@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { type AST, parse } from "svelte/compiler";
 import {
 	OPAQUE,
@@ -92,13 +92,9 @@ function importedComponents(file: string, ast: AST.Root): Map<string, string> {
 	for (const statement of statements) {
 		if (statement.type !== "ImportDeclaration") continue;
 		const from = String(statement.source.value);
-		if (!from.endsWith(".svelte")) continue;
-		const path = from.startsWith("$lib/")
-			? join(root, "lib", from.slice("$lib/".length))
-			: from.startsWith(".")
-				? resolve(dirname(file), from)
-				: null;
-		if (!path) continue;
+		if (!from.startsWith(".") || !from.endsWith(".svelte")) continue;
+
+		const path = resolve(dirname(file), from);
 		for (const specifier of statement.specifiers) {
 			if (specifier.type === "ImportDefaultSpecifier") {
 				imports.set(specifier.local.name, path);
