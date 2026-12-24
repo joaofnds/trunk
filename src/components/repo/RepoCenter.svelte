@@ -70,7 +70,6 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 					{#snippet children(ReviewPanel)}
 						<ReviewPanel
 							{repoPath}
-							session={review.session}
 							reviewComments={review.comments}
 							{threadFilter}
 							{onthreadfilterchange}

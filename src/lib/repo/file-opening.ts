@@ -1,7 +1,7 @@
 import { type FileKey, pathKey } from "../files/file-status.js";
 import type { SelectionState } from "../graph/compare-select.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
-import type { ReviewSessionManager } from "../review/review-session.svelte.js";
+import type { ReviewSession } from "../review/review-session.svelte.js";
 import type { StagingSelection } from "../staging/staging-selection.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
@@ -15,7 +15,7 @@ interface FileOpeningView {
 	readonly comparison: Comparison;
 	readonly staging: StagingSelection;
 	readonly workingFiles: OpenWorkingFiles;
-	readonly session: ReviewSessionManager;
+	readonly session: ReviewSession;
 	readonly onopencurrent: () => void;
 }
 
@@ -28,7 +28,7 @@ export class FileOpening {
 		this.view.onopencurrent();
 		const read = this.view.workingFiles.current.open({ path });
 		this.#closeDiffsOverCurrent();
-		if (session.state.reviewActive) session.showDiff();
+		session.showDiff();
 
 		await read;
 	};

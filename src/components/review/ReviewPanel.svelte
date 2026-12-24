@@ -1,5 +1,4 @@
 <script lang="ts">
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
 import type { ReviewId, Thread, ThreadId } from "../../lib/command-replies.js";
 import { errorMessage } from "../../lib/error-report.js";
@@ -7,6 +6,7 @@ import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../../lib/machines/no-connection.js";
 import { plural } from "../../lib/plural.js";
 import { CommitNote } from "../../lib/repo/commit-note.svelte.js";
+import { copyThreads } from "../../lib/review/review-actions.js";
 import {
 	deleteThread,
 	editThread,
@@ -27,7 +27,6 @@ import type {
 	ReviewFile,
 	ReviewGroup,
 } from "../../lib/review/review-sections.js";
-import type { ReviewSessionManager } from "../../lib/review/review-session.svelte.js";
 import {
 	provideReviewVisibility,
 	ReviewVisibility,
@@ -48,7 +47,6 @@ import ThreadCard from "./ThreadCard.svelte";
 
 interface Props {
 	repoPath: string;
-	session: ReviewSessionManager;
 	reviewComments: ReviewComments;
 	onJump: (thread: Thread) => void;
 	onJumpToCommit: (commitOid: string) => void;
@@ -73,7 +71,6 @@ interface Props {
 
 let {
 	repoPath,
-	session,
 	reviewComments,
 	onJump,
 	onJumpToCommit,
@@ -224,20 +221,11 @@ function openFile(group: ReviewGroup, file: ReviewFile) {
 	if (first) jump(first);
 }
 
-async function copyThreads() {
+async function copyShown() {
 	if (!reviewId) return;
 
-	const copied = reviewId;
 	const ids = threads.toCopy.map(({ id }) => id);
-	try {
-		await writeText(await session.generate(repoPath, copied, ids));
-		showToast(
-			`Copied ${plural(ids.length, "thread")} from ${copied} as an agent prompt`,
-			"success",
-		);
-	} catch (e) {
-		showToast(`Failed to copy: ${errorMessage(e, "unknown error")}`, "error");
-	}
+	await copyThreads(repoPath, reviewId, ids);
 }
 </script>
 
@@ -304,7 +292,7 @@ async function copyThreads() {
 		{threads}
 		hasThreads={all.length > 0}
 		unreadCount={unread.count}
-		oncopy={copyThreads}
+		oncopy={copyShown}
 		{oncommentonfile}
 		bind:this={header}
 	/>

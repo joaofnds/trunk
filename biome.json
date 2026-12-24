@@ -114,7 +114,6 @@
 			"includes": [
 				"src/lib/app-event.ts",
 				"src/lib/clipboard.ts",
-				"src/components/review/ReviewPanel.svelte",
 				"**/*.test.ts",
 				"src/__tests__/**",
 				"tests/**"

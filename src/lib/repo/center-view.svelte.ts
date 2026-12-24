@@ -32,8 +32,7 @@ export class CenterView {
 	/** Whether the review has the center. It keeps it until a file opens. */
 	readonly showsReview = $derived.by(() => {
 		const { review, diffs } = this.parts;
-		const showsDiff =
-			review.session.state.rightPaneMode === "diff" && diffs.open;
+		const showsDiff = review.session.showsDiff && diffs.open;
 
 		return review.open && !showsDiff;
 	});

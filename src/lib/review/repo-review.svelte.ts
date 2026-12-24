@@ -11,7 +11,7 @@ import {
 	type ReviewEditorHost,
 	ReviewEditorStore,
 } from "./review-editors.svelte.js";
-import { createReviewSession } from "./review-session.svelte.js";
+import { ReviewSession } from "./review-session.svelte.js";
 import { provideSigningReviewer } from "./reviewer.svelte.js";
 
 interface RepoReviewView {
@@ -23,7 +23,7 @@ interface RepoReviewView {
 }
 
 export class RepoReview {
-	readonly session = createReviewSession();
+	readonly session = new ReviewSession();
 	#entered = $state(false);
 	#windowReviewed: boolean;
 	#asked: boolean | null = null;
@@ -61,7 +61,7 @@ export class RepoReview {
 	}
 
 	get open(): boolean {
-		return this.session.state.reviewActive;
+		return this.session.active;
 	}
 
 	/** The panel stays mounted once shown, so the reader comes back to it as
@@ -120,7 +120,10 @@ export class RepoReview {
 
 		untrack(() => {
 			if (toggled && !asked) this.view.ontoggle(reviews);
-			if (this.open !== reviews) this.session.setReviewActive(reviews);
+			if (this.open === reviews) return;
+
+			if (reviews) this.session.enter();
+			else this.session.leave();
 			this.#entered ||= reviews;
 		});
 	}

@@ -1,10 +1,7 @@
 import type { Side, Thread } from "../command-replies.js";
 import { type FileKey, pathKey } from "../files/file-status.js";
-import {
-	type ReviewJump,
-	type ReviewSessionManager,
-	reviewJumpFor,
-} from "../review/review-session.svelte.js";
+import { type ReviewJump, reviewJumpFor } from "../review/review-jump.js";
+import type { ReviewSession } from "../review/review-session.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 
@@ -15,7 +12,7 @@ interface JumpableDiff {
 interface ReviewJumpsView {
 	readonly navigation: CommitNavigation;
 	readonly commit: CommitSelection<unknown>;
-	readonly session: ReviewSessionManager;
+	readonly session: ReviewSession;
 	readonly openCurrentFile: (path: FileKey) => Promise<void>;
 	readonly openPath: () => string | null;
 	readonly diff: () => JumpableDiff | null;
@@ -77,10 +74,7 @@ export class ReviewJumps {
 	}
 
 	#wanted(thread: Thread): boolean {
-		return (
-			this.view.session.state.rightPaneMode === "diff" &&
-			this.view.reviewShown(thread)
-		);
+		return this.view.session.showsDiff && this.view.reviewShown(thread);
 	}
 
 	#land() {

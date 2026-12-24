@@ -1,6 +1,8 @@
-import type { ReviewId } from "../command-replies.js";
+import { copyText } from "../clipboard.js";
+import type { ReviewId, ThreadId } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
+import { plural } from "../plural.js";
 import { showToast } from "../toast.svelte.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 
@@ -87,5 +89,23 @@ export async function sendReview(
 	} catch (e) {
 		const reason = errorMessage(e, "unknown error");
 		showToast(`Failed to send review: ${reason}`, "error");
+	}
+}
+
+export async function copyThreads(
+	repoPath: string,
+	reviewId: ReviewId,
+	threadIds: readonly ThreadId[],
+): Promise<void> {
+	const threads = plural(threadIds.length, "thread");
+	try {
+		const prompt = await safeInvoke("generate_review_doc", {
+			path: repoPath,
+			reviewId,
+			threadIds,
+		});
+		await copyText(prompt, `${threads} from ${reviewId} as an agent prompt`);
+	} catch (e) {
+		showToast(`Failed to copy: ${errorMessage(e, "unknown error")}`, "error");
 	}
 }

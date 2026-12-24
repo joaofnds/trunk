@@ -474,8 +474,7 @@ export class RepoWorkspace<DetailPanel> {
 			onland: () => this.#workingFiles.staging.close(),
 			onopenfile: (path) => {
 				this.#workingFiles.current.close();
-				if (this.review.open && this.commit.diff.path !== path)
-					this.review.session.showDiff();
+				if (this.commit.diff.path !== path) this.review.session.showDiff();
 			},
 		});
 	}
@@ -506,7 +505,7 @@ export class RepoWorkspace<DetailPanel> {
 			recount: () => this.dirtyCounts.refresh.run(),
 			onopen: () => {
 				this.navigation.cancelPress();
-				if (this.review.open) this.review.session.showDiff();
+				this.review.session.showDiff();
 			},
 			onaction: () => this.history.localWorkChanged(),
 			onreload: () => this.#workingFiles.readRenderedAgain(),

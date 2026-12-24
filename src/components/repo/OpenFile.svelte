@@ -23,7 +23,7 @@ const conflicted = $derived(
 
 function close() {
 	workspace.closeDiff();
-	if (review.open) review.session.showPanel();
+	review.session.showPanel();
 }
 </script>
 
