@@ -133,8 +133,6 @@ function showContextMenu(
 		files={matches}
 		filterQuery={query}
 		treeMode={treeViewEnabled}
-		actionLabel=""
-		onfileaction={() => {}}
 		onfileclick={onfileselect}
 		selectedPath={selectedFile}
 		onfilecontextmenu={showContextMenu}

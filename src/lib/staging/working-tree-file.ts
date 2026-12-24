@@ -5,7 +5,8 @@ import { safeInvoke } from "../invoke.js";
 
 export type StagingSection = "unstaged" | "staged" | "conflicted";
 
-export type StagingAction = "stage" | "unstage" | "discard";
+export type IndexAction = "stage" | "unstage";
+export type StagingAction = IndexAction | "discard";
 export type StagingSide = Exclude<StagingSection, "conflicted">;
 
 export interface StagingActionCompletion {

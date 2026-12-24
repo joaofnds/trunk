@@ -1,23 +1,19 @@
 <script lang="ts">
-import Minus from "@lucide/svelte/icons/minus";
-import Plus from "@lucide/svelte/icons/plus";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import { filePathText } from "../../lib/files/file-path.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
 import { STATUS_BADGES } from "../../lib/files/status-badges.js";
-import { singleClick } from "../../lib/single-click.js";
 import type { ReviewTally } from "../../lib/types.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
-import RowAction from "../../lib/ui/RowAction.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
+import StageButton, { type RowStaging } from "./StageButton.svelte";
 
 interface Props {
 	file: FilteredFile;
 	role: RowRole;
 	isLoading: boolean;
-	actionLabel: string;
-	onaction: () => void;
+	staging: RowStaging | undefined;
 	onclick: () => void;
 	onfocus: () => void;
 	oncontextmenu: (e: MouseEvent) => void;
@@ -30,8 +26,7 @@ let {
 	file,
 	role,
 	isLoading,
-	actionLabel,
-	onaction,
+	staging,
 	onclick,
 	onfocus,
 	oncontextmenu,
@@ -55,19 +50,9 @@ function openMenu(e: MouseEvent) {
 </script>
 
 {#snippet action()}
-	<RowAction
-		size="compact"
-		tone={actionLabel === "+" ? "success" : "warning"}
-		onclick={(e: MouseEvent) => singleClick(e, onaction)}
-		oncontextmenu={openMenu}
-		aria-label={actionLabel === "+" ? "Stage file" : "Unstage file"}
-	>
-		{#if actionLabel === "+"}
-			<Plus size={12} />
-		{:else}
-			<Minus size={12} />
-		{/if}
-	</RowAction>
+	{#if staging}
+		<StageButton {staging} what="file" oncontextmenu={openMenu} />
+	{/if}
 {/snippet}
 
 <Row
@@ -84,7 +69,7 @@ function openMenu(e: MouseEvent) {
 	onclick={() => onclick()}
 	onfocus={() => onfocus()}
 	oncontextmenu={openMenu}
-	actions={!isLoading && actionLabel ? action : undefined}
+	actions={staging && !isLoading ? action : undefined}
 >
 	<span
 		class="shrink-0 inline-flex items-center justify-center size-4 rounded font-mono font-semibold text-caption leading-none"

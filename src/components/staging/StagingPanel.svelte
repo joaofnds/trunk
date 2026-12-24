@@ -236,7 +236,7 @@ function setFoldersExpanded(expanded: boolean) {
 					label="Conflicted files"
 					compactNoun={compact ? "conflict" : undefined}
 					grows={conflicted.open && staged.open}
-					actionSign="+"
+					rowAction="stage"
 					onfile={(path) => actions.resolveFile(path)}
 					onfolder={(files) => actions.resolve(files)}
 					actions={conflictedActions}
@@ -249,7 +249,7 @@ function setFoldersExpanded(expanded: boolean) {
 					list={unstaged}
 					label="Unstaged files"
 					grows={unstaged.open && staged.open}
-					actionSign="+"
+					rowAction="stage"
 					onfile={(path) => actions.stageFile(path)}
 					onfolder={(files) => actions.stage(files)}
 					actions={unstagedActions}
@@ -261,7 +261,7 @@ function setFoldersExpanded(expanded: boolean) {
 				list={staged}
 				label={merging || rebasing ? "Resolved files" : "Staged files"}
 				grows={staged.open && unstaged.open}
-				actionSign="−"
+				rowAction="unstage"
 				onfile={(path) => actions.unstageFile(path)}
 				onfolder={(files) => actions.unstage(files)}
 				actions={stagedActions}

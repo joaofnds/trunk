@@ -17,8 +17,7 @@ export function showFileRow(
 		props: {
 			file: makeFile("README.md"),
 			role: "option",
-			actionLabel: "+",
-			onaction: () => asked.push("act"),
+			staging: { action: "stage", run: () => asked.push("act") },
 			onclick: () => asked.push("open"),
 			oncontextmenu: () => asked.push("menu"),
 			onfocus: () => {},

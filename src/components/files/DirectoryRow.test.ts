@@ -57,7 +57,7 @@ describe(DirectoryRow, () => {
 
 	describe("its action", () => {
 		it("runs without folding the directory", async () => {
-			const asked = showDirectoryRow({ actionLabel: "+" });
+			const asked = showDirectoryRow();
 
 			await press("Stage directory");
 
@@ -65,7 +65,7 @@ describe(DirectoryRow, () => {
 		});
 
 		it("runs once on a double click", async () => {
-			const asked = showDirectoryRow({ actionLabel: "+" });
+			const asked = showDirectoryRow();
 
 			await fireEvent.click(action(), { detail: 1 });
 			await fireEvent.click(action(), { detail: 2 });
@@ -74,7 +74,7 @@ describe(DirectoryRow, () => {
 		});
 
 		it("opens the row's menu too", async () => {
-			const asked = showDirectoryRow({ actionLabel: "+" });
+			const asked = showDirectoryRow();
 
 			const onRow = await fireEvent.contextMenu(row());
 			const onAction = await fireEvent.contextMenu(action());
@@ -84,12 +84,9 @@ describe(DirectoryRow, () => {
 		});
 
 		it.each([
-			["a list with no action", { actionLabel: "" }],
-			[
-				"a list that acts on files only",
-				{ actionLabel: "+", onaction: undefined },
-			],
-		])("is not offered in %s", (_, props) => {
+			["a busy directory", { isLoading: true }],
+			["a list that stages nothing", { staging: undefined }],
+		])("is not offered on %s", (_, props) => {
 			showDirectoryRow(props);
 
 			expect(screen.queryByRole("button")).toBeNull();

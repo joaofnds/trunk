@@ -18,6 +18,7 @@ import {
 import type { StagingList } from "../../lib/staging/staging-lists.svelte.js";
 import type { StagingMenus } from "../../lib/staging/staging-menus.js";
 import type {
+	IndexAction,
 	StagingFile,
 	StagingSection,
 } from "../../lib/staging/working-tree-file.js";
@@ -34,7 +35,7 @@ interface Props {
 	treeMode: boolean;
 	expansion: FileTreeExpansion;
 	grows: boolean;
-	actionSign: "+" | "−";
+	rowAction: IndexAction;
 	busy: ReadonlySet<string>;
 	selected: StagingFile | null;
 	menus: StagingMenus;
@@ -54,7 +55,7 @@ const {
 	treeMode,
 	expansion,
 	grows,
-	actionSign,
+	rowAction,
 	busy,
 	selected,
 	menus,
@@ -139,13 +140,15 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 			files={list.matches}
 			{treeMode}
 			sharedExpansion={expansion}
-			actionLabel={actionSign}
+			staging={{
+				action: rowAction,
+				onfile,
+				onfolder: (folder) => onfolder(list.under(folder)),
+			}}
 			loadingFiles={busy}
-			onfileaction={onfile}
 			onfileclick={(path) => onselect(path, section)}
 			onfilecontextmenu={(anchor, _path, file) =>
 				menus.openFile(section, file, anchor)}
-			ondirectoryaction={(directory) => onfolder(list.under(directory))}
 			ondirectorycontextmenu={(anchor, directory) =>
 				menus.openFolder(section, directory, anchor)}
 			selectedPath={selected?.kind === section ? selected.path : null}

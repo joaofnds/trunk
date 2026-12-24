@@ -285,7 +285,7 @@ describe(FileRow, () => {
 
 		it.each([
 			["a loading file", { isLoading: true }],
-			["a list with no action", { actionLabel: "" }],
+			["a list that stages nothing", { staging: undefined }],
 		])("is not offered on %s", (_, props) => {
 			showFileRow(props);
 

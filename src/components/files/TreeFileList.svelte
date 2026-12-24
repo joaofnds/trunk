@@ -13,24 +13,29 @@ import {
 import type { FlatRow } from "../../lib/files/flatten-tree.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
+import type { IndexAction } from "../../lib/staging/working-tree-file.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";
+
+interface ListStaging {
+	readonly action: IndexAction;
+	readonly onfile: (path: FileKey) => void;
+	readonly onfolder: (path: FileKey) => void;
+}
 
 interface Props {
 	files: readonly FilteredFile[];
 	treeMode: boolean;
 	sharedExpansion?: FileTreeExpansion;
 	filterQuery?: string;
-	actionLabel: string;
+	staging?: ListStaging;
 	loadingFiles?: ReadonlySet<string>;
-	onfileaction: (path: FileKey) => void;
 	onfileclick: (path: FileKey) => void;
 	onfilecontextmenu: (
 		anchor: DOMRect | undefined,
 		path: FileKey,
 		status: FileStatus,
 	) => void;
-	ondirectoryaction?: (dirPath: FileKey) => void;
 	ondirectorycontextmenu?: (
 		anchor: DOMRect | undefined,
 		dirPath: FileKey,
@@ -45,12 +50,10 @@ let {
 	treeMode,
 	sharedExpansion,
 	filterQuery = "",
-	actionLabel,
+	staging,
 	loadingFiles,
-	onfileaction,
 	onfileclick,
 	onfilecontextmenu,
-	ondirectoryaction,
 	ondirectorycontextmenu,
 	selectedPath,
 	commentTallies,
@@ -219,10 +222,10 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 					cursor.place(i);
 					toggle(row.node);
 				}}
-				actionLabel={ondirectoryaction ? actionLabel : ""}
-				onaction={ondirectoryaction
-					? () => ondirectoryaction(row.node.path)
-					: undefined}
+				staging={staging && {
+					action: staging.action,
+					run: () => staging.onfolder(row.node.path),
+				}}
 				oncontextmenu={ondirectorycontextmenu
 					? () => ondirectorycontextmenu(undefined, row.node.path)
 					: undefined}
@@ -233,9 +236,11 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 			<FileRow
 				file={row.node.file}
 				role={treeMode ? "treeitem" : "option"}
-				{actionLabel}
+				staging={staging && {
+					action: staging.action,
+					run: () => staging.onfile(row.node.path),
+				}}
 				isLoading={loadingFiles?.has(row.node.path) ?? false}
-				onaction={() => onfileaction(row.node.path)}
 				onclick={() => {
 					cursor.place(i);
 					onfileclick(row.node.path);

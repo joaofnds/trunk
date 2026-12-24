@@ -112,6 +112,15 @@ describe(TreeFileList, () => {
 			expect(asked).toEqual(["stage src/a.ts"]);
 		});
 
+		it("stages a directory from its action without folding it", async () => {
+			const { asked } = showFileList(["src/a.ts"], { treeMode: true });
+
+			await press("Stage directory");
+
+			expect(asked).toEqual(["stage src/"]);
+			expect(directoryNamed("src")).toHaveAttribute("aria-expanded", "true");
+		});
+
 		it.each([
 			["withholds", "a file in it", "src/a.ts", 0],
 			["offers", "a file outside it", "README.md", 1],
@@ -119,7 +128,6 @@ describe(TreeFileList, () => {
 			showFileList(["src/a.ts", "src/b.ts", "README.md"], {
 				treeMode: true,
 				loadingFiles: new Set([busy]),
-				ondirectoryaction: () => {},
 			});
 
 			expect(

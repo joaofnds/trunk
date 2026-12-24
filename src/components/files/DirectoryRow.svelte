@@ -1,18 +1,15 @@
 <script lang="ts">
-import Minus from "@lucide/svelte/icons/minus";
-import Plus from "@lucide/svelte/icons/plus";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { countFiles } from "../../lib/files/build-tree.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import { tallyInSubtree } from "../../lib/review/comment-tallies.js";
-import { singleClick } from "../../lib/single-click.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
-import RowAction from "../../lib/ui/RowAction.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import PathMatchText from "./PathMatchText.svelte";
+import StageButton, { type RowStaging } from "./StageButton.svelte";
 
 interface Props {
 	node: DirectoryNode;
@@ -21,8 +18,7 @@ interface Props {
 	selected: boolean;
 	filtering: boolean;
 	ontoggle: () => void;
-	actionLabel: string;
-	onaction: (() => void) | undefined;
+	staging: RowStaging | undefined;
 	oncontextmenu: ((e: MouseEvent) => void) | undefined;
 	commentTallies: TallyMap;
 	isLoading: boolean;
@@ -35,8 +31,7 @@ let {
 	selected,
 	filtering,
 	ontoggle,
-	actionLabel,
-	onaction,
+	staging,
 	oncontextmenu,
 	commentTallies,
 	isLoading,
@@ -63,19 +58,9 @@ function openMenu(e: MouseEvent) {
 </script>
 
 {#snippet action()}
-	<RowAction
-		size="compact"
-		tone={actionLabel === "+" ? "success" : "warning"}
-		onclick={(e: MouseEvent) => singleClick(e, () => onaction?.())}
-		oncontextmenu={openMenu}
-		aria-label={actionLabel === "+" ? "Stage directory" : "Unstage directory"}
-	>
-		{#if actionLabel === "+"}
-			<Plus size={12} />
-		{:else}
-			<Minus size={12} />
-		{/if}
-	</RowAction>
+	{#if staging}
+		<StageButton {staging} what="directory" oncontextmenu={openMenu} />
+	{/if}
 {/snippet}
 
 <Row
@@ -89,7 +74,7 @@ function openMenu(e: MouseEvent) {
 	aria-level={depth + 1}
 	onclick={toggle}
 	oncontextmenu={openMenu}
-	actions={!isLoading && actionLabel && onaction ? action : undefined}
+	actions={staging && !isLoading ? action : undefined}
 	reveal="pointer"
 >
 	<span class="inline-flex items-center text-text-muted w-3 min-w-3">

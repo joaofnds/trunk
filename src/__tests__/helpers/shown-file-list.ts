@@ -18,8 +18,11 @@ export function showFileList(
 		props: {
 			files: paths.map((path) => makeFile(path)),
 			treeMode: false,
-			actionLabel: "+",
-			onfileaction: (path) => asked.push(`stage ${path}`),
+			staging: {
+				action: "stage",
+				onfile: (path) => asked.push(`stage ${path}`),
+				onfolder: (path) => asked.push(`stage ${path}/`),
+			},
 			onfileclick: (path) => asked.push(`open ${path}`),
 			onfilecontextmenu: (_, path) => asked.push(`menu ${path}`),
 			selectedPath: null,

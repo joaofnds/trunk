@@ -22,7 +22,7 @@ export function directoryOf(count: number, name = "src"): DirectoryNode {
 	};
 }
 
-/** The folded row of `src`, at the top of a tree, which offers no action, and
+/** The folded row of `src`, at the top of a tree whose files can be staged, and
  *  what it asked for. */
 export function showDirectoryRow(
 	props: Partial<ComponentProps<typeof DirectoryRow>> = {},
@@ -35,11 +35,10 @@ export function showDirectoryRow(
 			expanded: false,
 			selected: false,
 			filtering: false,
-			actionLabel: "",
+			staging: { action: "stage", run: () => asked.push("act") },
 			isLoading: false,
 			commentTallies: new Map(),
 			ontoggle: () => asked.push("fold"),
-			onaction: () => asked.push("act"),
 			oncontextmenu: () => asked.push("menu"),
 			...props,
 		},
