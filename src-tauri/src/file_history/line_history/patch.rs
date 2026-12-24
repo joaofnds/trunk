@@ -30,9 +30,9 @@ impl Patch {
             } else if let Some(hunk) = hunks.last_mut() {
                 hunk.read(line)?;
             } else if let Some(field) = line.strip_prefix(b"--- ") {
-                old_path = Some(side_path(field, b"a/")?);
+                old_path = Some(Side::Old.path(field)?);
             } else if let Some(field) = line.strip_prefix(b"+++ ") {
-                new_path = Some(side_path(field, b"b/")?);
+                new_path = Some(Side::New.path(field)?);
             }
         }
 
@@ -117,20 +117,35 @@ fn new_side(header: &[u8]) -> Result<(u32, usize), TrunkError> {
     ))
 }
 
-/// The path one side of a patch names after its `prefix`, or None for `/dev/null`.
-///
-/// Git ends a path holding a space with a tab, and quotes one holding a byte that needs
-/// an escape, prefix and all.
-fn side_path(field: &[u8], prefix: &[u8]) -> Result<Option<Vec<u8>>, TrunkError> {
-    if field == b"/dev/null" {
-        return Ok(None);
+#[derive(Clone, Copy)]
+enum Side {
+    Old,
+    New,
+}
+
+impl Side {
+    const fn prefix(self) -> &'static [u8] {
+        match self {
+            Self::Old => b"a/",
+            Self::New => b"b/",
+        }
     }
 
-    let field = field.strip_suffix(b"\t").unwrap_or(field);
-    let named = unquote(field).map_err(malformed)?;
-    let path = named
-        .strip_prefix(prefix)
-        .ok_or_else(|| malformed("a patch names a path without its side's prefix"))?;
+    /// The path this side of a patch names in `field`, or None for `/dev/null`.
+    ///
+    /// Git ends a path holding a space with a tab, and quotes one holding a byte that
+    /// needs an escape, prefix and all.
+    fn path(self, field: &[u8]) -> Result<Option<Vec<u8>>, TrunkError> {
+        if field == b"/dev/null" {
+            return Ok(None);
+        }
 
-    Ok(Some(path.to_vec()))
+        let field = field.strip_suffix(b"\t").unwrap_or(field);
+        let named = unquote(field).map_err(malformed)?;
+        let path = named
+            .strip_prefix(self.prefix())
+            .ok_or_else(|| malformed("a patch names a path without its side's prefix"))?;
+
+        Ok(Some(path.to_vec()))
+    }
 }

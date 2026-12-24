@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 use trunk_git::error::Code;
 
-use serde_json::json;
+use serde_json::{Map, json};
 use tauri::ipc::InvokeBody;
 
 use super::connection::{Connection, rejection};
@@ -203,7 +203,15 @@ fn a_question_on_a_machine_without_tailscale_is_refused_as_unavailable() {
         Deadline::told_by(drop),
     );
 
-    let asked = machines.ask("delta", "recent_repositories", Map::new(), |_| {}, |_| {});
+    let asked = machines.ask(
+        Question {
+            machine: "delta",
+            command: "recent_repositories",
+            arguments: Map::new(),
+        },
+        |_| {},
+        |_| {},
+    );
 
     assert_eq!(asked, Err(Refused::Unavailable));
 }

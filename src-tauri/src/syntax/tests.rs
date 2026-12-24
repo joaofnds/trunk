@@ -1,7 +1,9 @@
 use super::*;
 
 fn tokens_of(line: &str, extension: &str) -> Vec<SyntaxToken> {
-    let mut highlighter = create_highlighter(extension).expect("a grammar covers the extension");
+    let mut highlighter = Extension(extension)
+        .highlighter()
+        .expect("a grammar covers the extension");
 
     highlight_line_with(&mut highlighter, line)
 }
@@ -134,15 +136,15 @@ mod an_extension {
 
     #[test]
     fn no_grammar_knows_has_no_highlighter() {
-        assert!(create_highlighter("xyz999").is_none());
-        assert!(!can_highlight_extension("xyz999"));
+        assert!(Extension("xyz999").highlighter().is_none());
+        assert!(!Extension("xyz999").has_highlighter());
     }
 
     #[test]
     fn of_markdown_has_no_highlighter() {
         assert!(
             MARKDOWN_GRAMMAR_NAMES
-                .map(create_highlighter)
+                .map(|name| Extension(name).highlighter())
                 .iter()
                 .all(Option::is_none)
         );
@@ -150,17 +152,17 @@ mod an_extension {
 
     #[test]
     fn of_markdown_in_capitals_has_no_highlighter() {
-        assert!(create_highlighter("MD").is_none());
+        assert!(Extension("MD").highlighter().is_none());
     }
 
     #[test]
     fn is_what_follows_the_last_dot_of_a_file_name() {
-        assert_eq!(extension_from_path("src/lib/types.test.ts"), "ts");
+        assert_eq!(Extension::of("src/lib/types.test.ts"), Extension("ts"));
     }
 
     #[test]
     fn is_empty_for_a_name_without_one() {
-        assert_eq!(extension_from_path("noext"), "");
+        assert_eq!(Extension::of("noext"), Extension(""));
     }
 }
 
@@ -168,8 +170,9 @@ mod merged_spans_of_real_grammar_output {
     use super::*;
 
     fn cover_each_line_of(snippet: &str, extension: &str) {
-        let mut highlighter =
-            create_highlighter(extension).expect("a grammar covers the extension");
+        let mut highlighter = Extension(extension)
+            .highlighter()
+            .expect("a grammar covers the extension");
         for line in snippet.lines().filter(|line| !line.is_empty()) {
             let tokens = highlight_line_with(&mut highlighter, line);
             let length = u32::try_from(line.len()).expect("a short line");

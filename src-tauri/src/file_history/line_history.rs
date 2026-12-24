@@ -55,7 +55,11 @@ pub(crate) async fn line_history(
 
     let output = run_log(git, &boundary).await?;
 
-    let (changes, more) = query.page.of(parse_line_log(&output, &query.start.path)?);
+    let log = LineLog {
+        path: &query.start.path,
+        records: &output,
+    };
+    let (changes, more) = query.page.of(log.changes()?);
     Ok(LineHistory { changes, more })
 }
 
@@ -94,35 +98,41 @@ pub(crate) struct RangeLine {
     pub changed: bool,
 }
 
-/// Reads the records `git log -L` prints for [`FORMAT`] when the history starts at
-/// `path`.
-///
-/// After its fields, each commit holds the patch git prints for the lines, or no
-/// patch where a merge changed them while joining its parents. Such a merge keeps the
-/// path the commit read before it held the lines under.
-pub(crate) fn parse_line_log(output: &[u8], path: &[u8]) -> Result<Vec<LineChange>, TrunkError> {
-    let mut changes = Vec::new();
-    let mut carried = path.to_vec();
-    let mut rest = output;
+/// What `git log -L` printed for [`FORMAT`].
+struct LineLog<'a> {
+    /// The file's path at the commit the history starts at.
+    path: &'a [u8],
+    records: &'a [u8],
+}
 
-    while !rest.is_empty() {
-        let fields;
-        (fields, rest) = read_fields(rest)?;
-        let end = rest
-            .windows(2)
-            .position(|pair| pair == b"\n\x1e")
-            .map_or(rest.len(), |at| at + 1);
-        let body;
-        (body, rest) = rest.split_at(end);
+impl LineLog<'_> {
+    /// After its fields, each commit holds the patch git prints for the lines, or no
+    /// patch where a merge changed them while joining its parents. Such a merge keeps the
+    /// path the commit read before it held the lines under.
+    fn changes(&self) -> Result<Vec<LineChange>, TrunkError> {
+        let mut changes = Vec::new();
+        let mut carried = self.path.to_vec();
+        let mut rest = self.records;
 
-        let change = line_change(fields, &carried, Patch::parse(body)?)?;
-        if let Some(earlier) = change.earlier_path {
-            carried = earlier;
+        while !rest.is_empty() {
+            let fields;
+            (fields, rest) = read_fields(rest)?;
+            let end = rest
+                .windows(2)
+                .position(|pair| pair == b"\n\x1e")
+                .map_or(rest.len(), |at| at + 1);
+            let body;
+            (body, rest) = rest.split_at(end);
+
+            let change = line_change(fields, &carried, Patch::parse(body)?)?;
+            if let Some(earlier) = change.earlier_path {
+                carried = earlier;
+            }
+            changes.push(change.change);
         }
-        changes.push(change.change);
-    }
 
-    Ok(changes)
+        Ok(changes)
+    }
 }
 
 /// A commit's change to the lines, and the path the lines had before it where the

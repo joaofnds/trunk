@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
-use super::{Answer, Name, Refused, Unreached};
+use super::{Answer, Name, Question, Refused, Unreached};
 
 /// What a machine says of one of its folders, as the window shows it.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
@@ -87,14 +87,18 @@ impl Folder {
         let Ok(answered) = serde_json::from_value::<Answered>(answer) else {
             return not_understood();
         };
-        let Some(name) = Name::answered_by(machine, &answered.path) else {
+        let folder = Name {
+            machine,
+            path: &answered.path,
+        };
+        let Some(name) = folder.checked() else {
             return not_understood();
         };
 
         let mut entries: Vec<Entry> = answered
             .entries
             .iter()
-            .filter_map(|subfolder| entry(machine, &answered.path, subfolder))
+            .filter_map(|subfolder| entry(&folder, subfolder))
             .collect();
         entries.sort_by(|a, b| {
             b.modified
@@ -126,18 +130,21 @@ impl Folder {
 /// The most subfolders the window takes from one folder, the newest ones.
 const MOST: usize = 5000;
 
-/// `subfolder` of the folder at `path` on `machine`, `None` when it is no subfolder a
-/// repository there can be: a name that is empty, `.` or `..`, holds a `/`, or makes
-/// a path the window does not take.
-fn entry(machine: &str, path: &str, subfolder: &Value) -> Option<Entry> {
+/// `subfolder` of `folder`, `None` when it is no subfolder a repository there can be: a
+/// name that is empty, `.` or `..`, holds a `/`, or makes a path the window does not take.
+fn entry(folder: &Name<'_>, subfolder: &Value) -> Option<Entry> {
     let subfolder = Subfolder::deserialize(subfolder).ok()?;
     if matches!(subfolder.name.as_str(), "" | "." | "..") || subfolder.name.contains('/') {
         return None;
     }
-    let path = format!("{}/{}", path.trim_end_matches('/'), subfolder.name);
+    let path = format!("{}/{}", folder.path.trim_end_matches('/'), subfolder.name);
+    let name = Name {
+        machine: folder.machine,
+        path: &path,
+    };
 
     Some(Entry {
-        name: Name::answered_by(machine, &path)?,
+        name: name.checked()?,
         path,
         repository: subfolder.repository,
         hidden: subfolder.hidden,
@@ -163,7 +170,14 @@ pub(crate) async fn machine_folder<R: Runtime>(
             if let Some(folder) = folder {
                 arguments.insert("folder".into(), Value::String(folder));
             }
-            let answered = asked_and_answered(&app, &machine, "folder_entries", arguments);
+            let answered = asked_and_answered(
+                &app,
+                Question {
+                    machine: &machine,
+                    command: "folder_entries",
+                    arguments,
+                },
+            );
             Ok(match answered {
                 Err(refused) => Folder::refused(refused),
                 Ok(None) => Folder::Failed {

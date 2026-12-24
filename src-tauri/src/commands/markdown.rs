@@ -9,6 +9,7 @@ mod comments;
 mod diff;
 mod diff_cache;
 mod diff_request;
+mod document;
 mod front_matter;
 mod legibility;
 mod rendering;

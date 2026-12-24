@@ -15,7 +15,7 @@ pub(crate) fn render_comment_text(text: &str) -> Markup {
     let mut options = build_options();
     options.render.hardbreaks = true;
     options.extension.front_matter_delimiter = None;
-    render_html(text, &options, &|_| None)
+    render_html(text, &options)
 }
 
 /// A comment's text as its card will show it, for the editor's preview.

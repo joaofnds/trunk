@@ -137,20 +137,9 @@ pub(crate) fn diff_markdown_blocks(
 ) -> MarkdownDiff {
     let (before_text, before_line_rewrite) = prepare_diff_source(before_md);
     let (after_text, after_line_rewrite) = prepare_diff_source(after_md);
-    let asset_repo = &request.asset_repo;
     let blocks = Sides {
-        before: extract_blocks(
-            &before_text,
-            asset_repo,
-            request.before_path(),
-            &request.before_rev,
-        ),
-        after: extract_blocks(
-            &after_text,
-            asset_repo,
-            &request.file_path,
-            &request.after_rev,
-        ),
+        before: extract_blocks(&before_text, request.before()),
+        after: extract_blocks(&after_text, request.after()),
     };
 
     let lines = if request.ignore_whitespace {

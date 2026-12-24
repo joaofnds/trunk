@@ -30,18 +30,34 @@ fn keep_the_wire_from_children() -> std::io::Result<(std::fs::File, std::fs::Fil
     let input = std::io::stdin().as_fd().try_clone_to_owned()?;
     let output = std::io::stdout().as_fd().try_clone_to_owned()?;
     let nothing = std::fs::File::open("/dev/null")?;
-    replace_descriptor(libc::STDIN_FILENO, nothing.as_raw_fd())?;
-    replace_descriptor(libc::STDOUT_FILENO, libc::STDERR_FILENO)?;
+    Redirection {
+        descriptor: libc::STDIN_FILENO,
+        to: nothing.as_raw_fd(),
+    }
+    .make()?;
+    Redirection {
+        descriptor: libc::STDOUT_FILENO,
+        to: libc::STDERR_FILENO,
+    }
+    .make()?;
 
     Ok((input.into(), output.into()))
 }
 
-fn replace_descriptor(replaced: libc::c_int, with: libc::c_int) -> std::io::Result<()> {
-    // SAFETY: both are open descriptors of this process, and nothing holds `replaced`
-    // as an owned descriptor that would close it twice.
-    if unsafe { libc::dup2(with, replaced) } < 0 {
-        return Err(std::io::Error::last_os_error());
-    }
+/// What is read from or written to `descriptor` goes to the file `to` is open on.
+struct Redirection {
+    descriptor: libc::c_int,
+    to: libc::c_int,
+}
 
-    Ok(())
+impl Redirection {
+    fn make(self) -> std::io::Result<()> {
+        // SAFETY: both are open descriptors of this process, and nothing holds
+        // `descriptor` as an owned one that would close it twice.
+        if unsafe { libc::dup2(self.to, self.descriptor) } < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+
+        Ok(())
+    }
 }

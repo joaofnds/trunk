@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::PROGRAM;
 use crate::serve::secret::Secret;
-use crate::sharing::agent::{self, TARGET};
+use crate::sharing::agent::{self, Job, TARGET};
 use crate::sharing::host::{Host, Places};
 
 pub(in crate::sharing) struct Home {
@@ -43,7 +43,11 @@ impl Home {
         std::fs::create_dir_all(self.places.plist.parent().unwrap()).unwrap();
         std::fs::write(
             &self.places.plist,
-            agent::written(program, &self.places.data),
+            Job {
+                program,
+                ..self.places.job()
+            }
+            .plist(),
         )
         .unwrap();
         self

@@ -1,3 +1,5 @@
+use crate::merge_editor::index::IndexWorkspace;
+
 #[test]
 fn failing_to_open_a_new_index_directory_removes_it() {
     let root = tempfile::tempdir().unwrap();
@@ -30,7 +32,7 @@ fn serializing_the_index_follows_the_open_directory_across_a_rename() {
     let moved = repo.path().join("moved");
     let mut replacement = None;
 
-    super::super::publish_index(&repo, &index_path, |index| {
+    let update = |index: &mut git2::Index| {
         let workspace = std::fs::read_dir(repo.path())
             .unwrap()
             .flatten()
@@ -49,8 +51,11 @@ fn serializing_the_index_follows_the_open_directory_across_a_rename() {
         replacement = Some(replacement_index);
         index.remove_path(file)?;
         Ok(())
-    })
-    .unwrap();
+    };
+    IndexWorkspace::beside(&index_path)
+        .unwrap()
+        .publish(&repo, update)
+        .unwrap();
 
     assert!(git2::Index::open(&index_path).unwrap().is_empty());
     assert_eq!(std::fs::read(replacement.unwrap()).unwrap(), b"replacement");

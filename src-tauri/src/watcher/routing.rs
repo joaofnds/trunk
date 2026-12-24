@@ -7,13 +7,12 @@ use trunk_watch::git_dirs::{GitDirs, PathKind};
 use trunk_watch::roots::root_forms;
 
 use super::ref_reconciliation::{RefReconciliation, RefReconciliations};
-use super::repo_changed::{RepoChanged, publish_worktree_change};
+use super::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_change};
 use crate::activity::Activity;
 
 /// Tells the subscribers of one repository what each batch of changes was to it.
 pub(super) struct ChangeRouter<R: Runtime> {
-    repository: PathBuf,
-    roots: Vec<PathBuf>,
+    repository: WatchedRepository,
     common: PathBuf,
     app: AppHandle<R>,
     reconciliations: RefReconciliations,
@@ -27,8 +26,10 @@ impl<R: Runtime> ChangeRouter<R> {
         reconciliations: RefReconciliations,
     ) -> Self {
         Self {
-            repository: repository.to_owned(),
-            roots: root_forms(repository),
+            repository: WatchedRepository {
+                path: repository.to_owned(),
+                root_forms: root_forms(repository),
+            },
             common: git.common().to_owned(),
             app,
             reconciliations,
@@ -49,10 +50,10 @@ impl<R: Runtime> ChangeRouter<R> {
 
     fn change_of(&self, batch: Batch) -> RepoChanged {
         match batch {
-            Batch::Unscoped => RepoChanged::whole_repo(self.repository.to_string_lossy()),
+            Batch::Unscoped => RepoChanged::whole_repo(self.repository.path.to_string_lossy()),
             Batch::Paths(paths) => {
                 let changed: Vec<PathBuf> = paths.into_iter().map(|(path, _)| path).collect();
-                RepoChanged::scoped_to(&self.repository, &self.roots, &changed)
+                RepoChanged::scoped_to(&self.repository, &changed)
             }
         }
     }
@@ -60,7 +61,7 @@ impl<R: Runtime> ChangeRouter<R> {
     /// Starts reconciling the graph with the refs, unless a reconciliation already running
     /// will read them again.
     fn reconcile_refs(&self, activity: Activity) -> Option<JoinHandle<()>> {
-        let repo = self.repository.to_string_lossy().to_string();
+        let repo = self.repository.path.to_string_lossy().to_string();
         if !self.reconciliations.begin(&repo) {
             return None;
         }

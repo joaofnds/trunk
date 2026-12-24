@@ -4,7 +4,9 @@ use std::fmt::Write as _;
 use super::commands::{Parameter, as_the_window_writes};
 use super::read_only::read_only;
 use super::replies::replies;
-use super::{Add, KIND, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use super::{
+    Add, GeneratedFile, KIND, TypeUse, Types, by_signature, declared, names_a_window_sends,
+};
 use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
 use crate::file_history::press::LineSpan;
@@ -118,7 +120,10 @@ fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String
             format!(
                 "readonly {}{optional}: {}",
                 as_the_window_writes(&parameter.name),
-                types.name_of(&parameter.written, command)
+                types.name_of(TypeUse {
+                    command,
+                    written: &parameter.written,
+                })
             )
         })
         .collect();
@@ -167,5 +172,10 @@ fn written_from_the_rust_commands() -> String {
 
 #[test]
 fn the_frontend_sends_every_command_the_arguments_it_takes() {
-    assert_holds("command-arguments.ts", &written_from_the_rust_commands());
+    let file = GeneratedFile {
+        name: "command-arguments.ts",
+        contents: written_from_the_rust_commands(),
+    };
+
+    file.assert_is_current();
 }

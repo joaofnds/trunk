@@ -7,7 +7,7 @@ use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{
     check_text_sides, conflict_marker_size, git_merges_text, merge_revision, sides_with_text,
 };
-use super::index::{index_lock, index_workspace, stage_entry, stage_error, write_index};
+use super::index::{IndexWorkspace, index_lock, stage_entry, stage_error};
 
 /// What the user settled on, tied to the working file and index stages it was built from.
 #[derive(Clone, Copy)]
@@ -39,7 +39,7 @@ pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Resul
             return Err(WorkingTreeEdit::changed());
         }
 
-        let workspace = index_workspace(&index_path)?;
+        let workspace = IndexWorkspace::beside(&index_path)?;
         working.replace(repo, approved)?;
         Ok((
             revision_of(repo, file_path, approved, &conflict)?,
@@ -52,7 +52,7 @@ pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Resul
         content: approved,
         revision: &written,
     };
-    file.stage(repo, &index_path, workspace.as_ref())
+    file.stage(repo, &workspace)
         .map_err(|error| file.explain(workdir, error))
 }
 
@@ -84,9 +84,9 @@ impl WrittenFile<'_> {
     fn stage(
         &self,
         repo: &git2::Repository,
-        index_path: &Path,
-        workspace: &Path,
+        workspace: &IndexWorkspace<'_>,
     ) -> Result<(), TrunkError> {
+        let index_path = workspace.index;
         let conversions = CleanConversions::read(repo, index_path, [self.path])?;
         let id = clean_blob(repo, index_path, self.path, self.content)?;
 
@@ -99,7 +99,7 @@ impl WrittenFile<'_> {
             }
 
             let mode = mode_to_stage(repo, &working, &conflict, self.path)?;
-            write_index(repo, index_path, workspace, |index| {
+            workspace.publish(repo, |index| {
                 stage_entry(index, self.path, Some((id, mode)))
             })
         })

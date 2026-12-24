@@ -5,7 +5,7 @@ use self::opening::Source;
 use super::side_content::SideContent;
 use super::word_diff::compute_word_spans_for_hunk;
 use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
-use crate::syntax::SyntaxToken;
+use crate::syntax::{Extension, SyntaxToken};
 use crate::word_spans::WordDiffBudget;
 use crate::{parallel, syntax};
 
@@ -32,7 +32,7 @@ fn enrich(file: &mut FileDiff, side: &SideContent, mut budget: WordDiffBudget<'_
     let old = side.old.as_deref().map(String::from_utf8_lossy);
     let new = side.new.as_deref().map(String::from_utf8_lossy);
     let sources = Sources { old, new };
-    let lines = sources.highlight(&file.hunks, syntax::extension_from_path(&file.path));
+    let lines = sources.highlight(&file.hunks, Extension::of(&file.path));
 
     for hunk in &mut file.hunks {
         let word_diff = budget.spend(|deadline| compute_word_spans_for_hunk(&hunk.lines, deadline));
@@ -83,7 +83,11 @@ impl Sources<'_> {
         }
     }
 
-    fn highlight(&self, hunks: &[DiffHunk], ext: &str) -> HashMap<SourceLine, ParsedLine<'_>> {
+    fn highlight(
+        &self,
+        hunks: &[DiffHunk],
+        ext: Extension<'_>,
+    ) -> HashMap<SourceLine, ParsedLine<'_>> {
         let mut old_lines = BTreeSet::new();
         let mut new_lines = BTreeSet::new();
         for line in hunks.iter().flat_map(|hunk| &hunk.lines) {
@@ -119,7 +123,7 @@ struct Window<'text, 'needed> {
 
 fn windows_of<'text, 'needed>(
     text: &'text str,
-    ext: &str,
+    ext: Extension<'_>,
     needed: &'needed BTreeSet<u32>,
     side: fn(u32) -> SourceLine,
 ) -> Vec<Window<'text, 'needed>> {
@@ -155,8 +159,8 @@ fn windows_of<'text, 'needed>(
 impl<'text> Window<'text, '_> {
     /// Every line is parsed for the state it leaves the next one, and only the needed
     /// ones are kept.
-    fn parse(&self, ext: &str) -> Vec<(SourceLine, ParsedLine<'text>)> {
-        let Some(mut highlighter) = syntax::create_highlighter(ext) else {
+    fn parse(&self, ext: Extension<'_>) -> Vec<(SourceLine, ParsedLine<'text>)> {
+        let Some(mut highlighter) = ext.highlighter() else {
             return Vec::new();
         };
         for line in &self.openings {

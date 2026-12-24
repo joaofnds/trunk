@@ -104,7 +104,7 @@ fn write_files(places: &Places, secret: &Secret) -> Result<(), TrunkError> {
         })?;
     }
 
-    std::fs::write(&places.plist, agent::written(&places.program, &places.data))
+    std::fs::write(&places.plist, places.job().plist())
         .map_err(|error| unwritten(format!("The launch agent could not be written: {error}")))?;
 
     remove_if_there(&places.last_exit).map_err(|error| {

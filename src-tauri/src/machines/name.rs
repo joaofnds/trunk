@@ -21,15 +21,16 @@ impl<'a> Name<'a> {
         Some(Self { machine, path })
     }
 
-    /// The name of `path`, which `machine` answered, `None` when it is no path a
+    /// The name as text, `None` when the path, which the machine answered, is none a
     /// repository there can have: not absolute, too long, holding a control
     /// character, or naming another machine once it follows the machine's name.
     #[must_use]
-    pub(crate) fn answered_by(machine: &str, path: &str) -> Option<String> {
+    pub(crate) fn checked(&self) -> Option<String> {
+        let Self { machine, path } = *self;
         if !path.starts_with('/') || path.len() > LONGEST || path.chars().any(char::is_control) {
             return None;
         }
-        let name = Name { machine, path }.to_string();
+        let name = self.to_string();
         let read = Name::parse(&name)?;
 
         (read.machine == machine && read.path == path).then_some(name)

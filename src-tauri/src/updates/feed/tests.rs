@@ -9,16 +9,24 @@ fn feed() -> Value {
     }}})
 }
 
+fn policy() -> TargetPolicy {
+    TargetPolicy {
+        public_key: "unused".into(),
+        minimum_os_version: "13.0".into(),
+        acceptance_record: "unused".into(),
+    }
+}
+
 fn assert_refused_with(path: &str, value: Value) {
     let mut changed = feed();
     *changed.pointer_mut(path).unwrap() = value;
 
-    assert!(artifact(&changed, "darwin-aarch64", "13.0").is_err());
+    assert!(artifact(&changed, "darwin-aarch64", &policy()).is_err());
 }
 
 #[test]
 fn a_stable_release_for_this_machine_is_accepted() {
-    assert!(artifact(&feed(), "darwin-aarch64", "13.0").is_ok());
+    assert!(artifact(&feed(), "darwin-aarch64", &policy()).is_ok());
 }
 
 #[test]

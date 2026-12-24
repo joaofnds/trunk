@@ -10,6 +10,15 @@ fn record(commit: &str, patch: &str) -> String {
     )
 }
 
+fn changes_in(records: &str) -> Result<Vec<LineChange>, TrunkError> {
+    let log = LineLog {
+        path: b"retry.ts",
+        records: records.as_bytes(),
+    };
+
+    log.changes()
+}
+
 const EDIT: &str = "\ndiff --git a/retry.ts b/retry.ts\nindex 1..2 100644\n--- a/retry.ts\n+++ b/retry.ts\n@@ -2,1 +2,1 @@ fn\n-max\n+MAX\n";
 
 #[test]
@@ -17,7 +26,7 @@ fn a_merge_that_changed_the_lines_while_joining_keeps_the_path_read_before_it() 
     let rename = "\ndiff --git a/old.ts b/retry.ts\nindex 1..2 100644\n--- a/old.ts\n+++ b/retry.ts\n@@ -2,1 +2,1 @@\n-max\n+MAX\n";
     let output = record(LEO, rename) + &record(MIA, "");
 
-    let changes = parse_line_log(output.as_bytes(), b"retry.ts").unwrap();
+    let changes = changes_in(&output).unwrap();
 
     let merge = &changes[1];
     assert_eq!(
@@ -34,7 +43,7 @@ fn a_merge_that_changed_the_lines_while_joining_keeps_the_path_read_before_it() 
 fn a_hunk_line_git_does_not_print_is_refused() {
     let output = record(LEO, &EDIT.replace("+MAX\n", "+MAX\n?MAX\n"));
 
-    let error = parse_line_log(output.as_bytes(), b"retry.ts").unwrap_err();
+    let error = changes_in(&output).unwrap_err();
 
     assert_eq!(error.code, Code::FileHistoryOutput);
 }
@@ -43,7 +52,7 @@ fn a_hunk_line_git_does_not_print_is_refused() {
 fn a_hunk_header_that_leaves_out_a_count_of_one_reads_one_line() {
     let output = record(LEO, &EDIT.replace("@@ -2,1 +2,1 @@", "@@ -2 +2 @@"));
 
-    let changes = parse_line_log(output.as_bytes(), b"retry.ts").unwrap();
+    let changes = changes_in(&output).unwrap();
 
     assert_eq!(
         changes[0].ranges,
@@ -61,7 +70,7 @@ fn a_hunk_header_that_leaves_out_a_count_of_one_reads_one_line() {
 fn a_hunk_shorter_than_its_header_counts_is_refused() {
     let output = record(LEO, &EDIT.replace("+2,1", "+2,2"));
 
-    let error = parse_line_log(output.as_bytes(), b"retry.ts").unwrap_err();
+    let error = changes_in(&output).unwrap_err();
 
     assert_eq!(error.code, Code::FileHistoryOutput);
 }
@@ -70,7 +79,7 @@ fn a_hunk_shorter_than_its_header_counts_is_refused() {
 fn a_patch_naming_only_one_side_is_refused() {
     let output = record(LEO, &EDIT.replace("--- a/retry.ts\n", ""));
 
-    let error = parse_line_log(output.as_bytes(), b"retry.ts").unwrap_err();
+    let error = changes_in(&output).unwrap_err();
 
     assert_eq!(error.code, Code::FileHistoryOutput);
 }

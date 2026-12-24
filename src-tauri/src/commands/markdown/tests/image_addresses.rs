@@ -1,30 +1,18 @@
-use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, file_rows};
-use crate::commands::markdown::rendering::{
-    build_image_rewrite, build_options, has_url_scheme, render_html, resolve_relative,
-};
+use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, diff_rows, file_rows};
+use crate::commands::markdown::document::{Document, has_url_scheme};
 use crate::commands::markdown::{DiffRow, MarkdownDiffRequest, diff_markdown_blocks};
 use std::fs;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::test_repo::fixture;
 
 #[test]
-fn a_local_image_is_rendered_at_the_address_it_is_given() {
-    let html = render_html("![alt](img/logo.png)", &build_options(), &|url| {
-        Some(format!("trunk-asset://head/{url}"))
-    });
+fn a_remote_image_keeps_its_own_address() {
+    let rows = diff_rows("", "![alt](https://example.com/x.png)\n");
 
-    assert_has(&html, r#"src="trunk-asset://head/img/logo.png""#);
-}
-
-#[test]
-fn an_image_that_is_given_no_address_keeps_its_own() {
-    let html = render_html(
-        "![alt](https://example.com/x.png)",
-        &build_options(),
-        &|_| None,
-    );
-
-    assert_has(&html, r#"src="https://example.com/x.png""#);
+    let [DiffRow::Added { html, .. }] = rows.as_slice() else {
+        panic!("one added row: {rows:?}");
+    };
+    assert_has(html, r#"src="https://example.com/x.png""#);
 }
 
 #[test]
@@ -63,11 +51,19 @@ fn each_side_of_a_moved_document_finds_its_images_beside_it() {
     assert_has(&paragraph.after, "path=new%2Fimg%2Flogo.png");
 }
 
+const fn at_head(path: &str) -> Document<'_> {
+    Document {
+        repo: "/repo",
+        path,
+        rev: &RevSpec::Head,
+    }
+}
+
 mod the_address_of_an_image {
     use super::*;
 
     fn address(url: &str) -> Option<String> {
-        build_image_rewrite("/repo", "docs/README.md", &RevSpec::Head)(url)
+        at_head("docs/README.md").image_address(url)
     }
 
     #[test]
@@ -89,30 +85,33 @@ mod the_address_of_an_image {
     }
 }
 
-mod a_relative_path {
+mod the_path_of_an_image {
     use super::*;
 
     #[test]
     fn starts_at_the_document() {
         assert_eq!(
-            resolve_relative("docs", "img/logo.png"),
+            at_head("docs/README.md").path_of("img/logo.png"),
             "docs/img/logo.png"
         );
     }
 
     #[test]
     fn climbs_out_of_the_document_folder() {
-        assert_eq!(resolve_relative("docs", "../assets/x.png"), "assets/x.png");
+        assert_eq!(
+            at_head("docs/README.md").path_of("../assets/x.png"),
+            "assets/x.png"
+        );
     }
 
     #[test]
     fn stays_as_written_beside_a_document_at_the_root() {
-        assert_eq!(resolve_relative("", "logo.png"), "logo.png");
+        assert_eq!(at_head("README.md").path_of("logo.png"), "logo.png");
     }
 
     #[test]
     fn starts_at_the_repository_root_after_a_slash() {
-        assert_eq!(resolve_relative("docs", "/root.png"), "root.png");
+        assert_eq!(at_head("docs/README.md").path_of("/root.png"), "root.png");
     }
 }
 

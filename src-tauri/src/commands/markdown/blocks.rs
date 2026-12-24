@@ -1,10 +1,10 @@
 //! A document cut into its top-level blocks.
 
+use super::document::Document;
 use super::legibility::shows_nothing;
-use super::rendering::{apply_image_rewrite, build_image_rewrite, build_options, format_node};
+use super::rendering::{build_options, format_node};
 use crate::markup::Markup;
 use comrak::nodes::{AstNode, NodeValue};
-use trunk_git::blob_reader::RevSpec;
 
 /// A top-level block reduced to what the diff needs.
 pub(super) struct Block {
@@ -57,18 +57,13 @@ pub(super) struct Leaf {
 /// Front matter is already rewritten into a table in `markdown`, the text the
 /// caller line-diffs, so blocks and lines share one numbering. Front matter that
 /// would not rewrite is left out.
-pub(super) fn extract_blocks(
-    markdown: &str,
-    asset_repo: &str,
-    file_path: &str,
-    rev: &RevSpec,
-) -> Vec<Block> {
+pub(super) fn extract_blocks(markdown: &str, document: Document<'_>) -> Vec<Block> {
     let arena = comrak::Arena::new();
     let plain = build_options();
     let mut annotated = build_options();
     annotated.render.sourcepos = true;
     let root = comrak::parse_document(&arena, markdown, &plain);
-    apply_image_rewrite(root, &build_image_rewrite(asset_repo, file_path, rev));
+    document.address_images(root);
     let source = Source {
         lines: markdown.lines().collect(),
         plain,
@@ -97,7 +92,7 @@ impl Source<'_> {
 
         Block {
             kind: kind(node).to_owned(),
-            html: shown(&raw_html, &source),
+            html: shown(Markup::sanitized(&raw_html), &source),
             source,
             content: leaf_parent(node).map_or_else(
                 || Content::Whole { raw_html },
@@ -135,12 +130,11 @@ fn kind<'n>(node: &'n AstNode<'n>) -> &'static str {
     node.data.borrow().value.xml_node_name()
 }
 
-/// What the block puts on screen. Raw HTML sanitizes away to nothing, so a
-/// `<details>` section shows its source instead of reaching the reader blank. The
-/// source is judged by its own characters, since an element's name is the very
-/// content to show.
-fn shown(raw_html: &str, source: &str) -> Markup {
-    let rendered = Markup::sanitized(raw_html);
+/// What a block that renders as `rendered` puts on screen. Raw HTML sanitizes away to
+/// nothing, so a `<details>` section shows its source instead of reaching the reader
+/// blank. The source is judged by its own characters, since an element's name is the
+/// very content to show.
+fn shown(rendered: Markup, source: &str) -> Markup {
     if shows_nothing(&rendered) && !source.trim().is_empty() {
         return Markup::sanitized(&as_code(source));
     }

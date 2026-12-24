@@ -1,5 +1,13 @@
 use super::*;
 
+/// The repository at `/repo`, whose events are reported under that path.
+fn repository() -> WatchedRepository {
+    WatchedRepository {
+        path: PathBuf::from("/repo"),
+        root_forms: vec![PathBuf::from("/repo")],
+    }
+}
+
 #[test]
 fn an_unscoped_change_names_no_path() {
     let payload = RepoChanged::whole_repo("/repo");
@@ -11,8 +19,7 @@ fn an_unscoped_change_names_no_path() {
 #[test]
 fn a_scoped_change_names_each_path_relative_to_the_repository() {
     let payload = RepoChanged::scoped_to(
-        Path::new("/repo"),
-        &[PathBuf::from("/repo")],
+        &repository(),
         &[
             PathBuf::from("/repo/src/main.rs"),
             PathBuf::from("/repo/README.md"),
@@ -25,8 +32,7 @@ fn a_scoped_change_names_each_path_relative_to_the_repository() {
 #[test]
 fn a_path_repeated_in_one_batch_is_named_once() {
     let payload = RepoChanged::scoped_to(
-        Path::new("/repo"),
-        &[PathBuf::from("/repo")],
+        &repository(),
         &[PathBuf::from("/repo/a.txt"), PathBuf::from("/repo/a.txt")],
     );
 
@@ -36,8 +42,7 @@ fn a_path_repeated_in_one_batch_is_named_once() {
 #[test]
 fn a_path_outside_the_repository_leaves_the_change_unscoped() {
     let payload = RepoChanged::scoped_to(
-        Path::new("/repo"),
-        &[PathBuf::from("/repo")],
+        &repository(),
         &[
             PathBuf::from("/repo/a.txt"),
             PathBuf::from("/elsewhere/b.txt"),
@@ -52,11 +57,13 @@ fn a_path_outside_the_repository_leaves_the_change_unscoped() {
 #[test]
 fn a_path_reported_under_the_resolved_root_is_still_named() {
     let payload = RepoChanged::scoped_to(
-        Path::new("/var/repo"),
-        &[
-            PathBuf::from("/var/repo"),
-            PathBuf::from("/private/var/repo"),
-        ],
+        &WatchedRepository {
+            path: PathBuf::from("/var/repo"),
+            root_forms: vec![
+                PathBuf::from("/var/repo"),
+                PathBuf::from("/private/var/repo"),
+            ],
+        },
         &[PathBuf::from("/private/var/repo/a.txt")],
     );
 
@@ -69,18 +76,14 @@ fn a_path_reported_under_the_resolved_root_is_still_named() {
 // condition an empty batch is, so it takes the same answer.
 #[test]
 fn the_repository_root_itself_leaves_the_change_unscoped() {
-    let payload = RepoChanged::scoped_to(
-        Path::new("/repo"),
-        &[PathBuf::from("/repo")],
-        &[PathBuf::from("/repo")],
-    );
+    let payload = RepoChanged::scoped_to(&repository(), &[PathBuf::from("/repo")]);
 
     assert_eq!(payload, RepoChanged::whole_repo("/repo"));
 }
 
 #[test]
 fn an_empty_batch_leaves_the_change_unscoped() {
-    let payload = RepoChanged::scoped_to(Path::new("/repo"), &[PathBuf::from("/repo")], &[]);
+    let payload = RepoChanged::scoped_to(&repository(), &[]);
 
     assert_eq!(payload, RepoChanged::whole_repo("/repo"));
 }

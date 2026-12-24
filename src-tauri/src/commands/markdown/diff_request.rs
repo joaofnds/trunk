@@ -1,5 +1,7 @@
 use trunk_git::blob_reader::RevSpec;
 
+use super::document::Document;
+
 /// Which diff a window asks for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct MarkdownDiffRequest {
@@ -22,8 +24,20 @@ pub(crate) struct MarkdownDiffRequest {
 }
 
 impl MarkdownDiffRequest {
-    pub(super) fn before_path(&self) -> &str {
-        self.old_path.as_deref().unwrap_or(&self.file_path)
+    pub(super) fn before(&self) -> Document<'_> {
+        Document {
+            repo: &self.asset_repo,
+            path: self.old_path.as_deref().unwrap_or(&self.file_path),
+            rev: &self.before_rev,
+        }
+    }
+
+    pub(super) fn after(&self) -> Document<'_> {
+        Document {
+            repo: &self.asset_repo,
+            path: &self.file_path,
+            rev: &self.after_rev,
+        }
     }
 
     /// Whether both sides are commits, so the same request always has the same

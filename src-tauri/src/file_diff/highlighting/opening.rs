@@ -6,6 +6,8 @@
 
 use std::ops::Range;
 
+use crate::syntax::Extension;
+
 /// Files that begin as markup and hold another language only after the tag that opens it.
 const MARKUP_FIRST: [&str; 7] = ["astro", "htm", "html", "php", "svelte", "vue", "xhtml"];
 
@@ -24,13 +26,17 @@ const BLOCKS: [(&str, &str); 5] = [
 /// that spans lines begins.
 pub(super) struct Source<'lines, 'text> {
     lines: &'lines [&'text str],
-    ext: &'lines str,
+    ext: Extension<'lines>,
     /// For each line that starts inside a string or comment, the line that opened it.
     opened_at: Vec<Option<usize>>,
 }
 
 impl<'lines, 'text> Source<'lines, 'text> {
-    pub(super) fn new(lines: &'lines [&'text str], ext: &'lines str, last_start: usize) -> Self {
+    pub(super) fn new(
+        lines: &'lines [&'text str],
+        ext: Extension<'lines>,
+        last_start: usize,
+    ) -> Self {
         let read = lines.len().min(last_start + 1);
         Self {
             lines,
@@ -51,7 +57,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
             .copied()
             .flatten()
             .filter(|&line| line >= tag.end);
-        openings.extend(self.enclosing(tag.end, block.unwrap_or(start)));
+        openings.extend(self.enclosing(tag.end..block.unwrap_or(start)));
         openings.extend(block.map(|line| self.lines[line]));
         openings
     }
@@ -59,7 +65,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
     /// The tag that opened the language `start` is in. It is empty when that is markup, or when
     /// the file never embeds another language, and ends where the language begins.
     fn language_tag(&self, start: usize) -> Range<usize> {
-        if !MARKUP_FIRST.contains(&self.ext) {
+        if !self.ext.is_one_of(&MARKUP_FIRST) {
             return 0..0;
         }
 
@@ -80,18 +86,18 @@ impl<'lines, 'text> Source<'lines, 'text> {
         tag..tag + length
     }
 
-    /// The lines from `top` down that `start` is nested in, by indentation. A line that closes
+    /// The lines `above` that the line after them is nested in, by indentation. A line that closes
     /// one part of a construct and opens the next, `} else {` or the `): Result {` that ends a
     /// parameter list, brings the line its construct began on. So does a closing tag.
-    fn enclosing(&self, top: usize, start: usize) -> Vec<&'text str> {
-        let Some(first) = self.lines[start..].iter().find(|line| !is_blank(line)) else {
+    fn enclosing(&self, above: Range<usize>) -> Vec<&'text str> {
+        let Some(first) = self.lines[above.end..].iter().find(|line| !is_blank(line)) else {
             return Vec::new();
         };
         let mut indent = indent_of(first);
         let mut continues = is_continuation(first);
 
         let mut enclosing = Vec::new();
-        for index in (top..start).rev() {
+        for index in above.rev() {
             if indent == 0 && !continues {
                 break;
             }

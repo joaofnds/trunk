@@ -23,8 +23,11 @@ pub(crate) async fn download<R: Runtime>(
         usize::try_from(MAX_ARTIFACT_BYTES).expect("an artifact fits in memory"),
         cancel,
         |downloaded, total| {
-            let total = total.unwrap_or(candidate.artifact.size);
-            report(&app, &gate, downloaded, total);
+            let progress = Progress {
+                downloaded,
+                total: total.unwrap_or(candidate.artifact.size),
+            };
+            report(&app, &gate, progress);
         },
     )
     .await
@@ -74,11 +77,11 @@ fn begin<R: Runtime>(
     Ok((cancel, candidate))
 }
 
-fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, downloaded: u64, total: u64) {
+fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, progress: Progress) {
     let mut coordinator = UpdateState::of(app);
-    coordinator.status.downloaded = downloaded;
-    coordinator.status.total = Some(total);
-    if gate.admit(downloaded, total).is_some() {
+    coordinator.status.downloaded = progress.downloaded;
+    coordinator.status.total = Some(progress.total);
+    if gate.admit(progress).is_some() {
         coordinator.emit(app);
     }
 }
@@ -100,6 +103,13 @@ fn verified(candidate: &Candidate, bytes: Vec<u8>) -> Result<Vec<u8>, TrunkError
     Ok(bytes)
 }
 
+/// How many bytes of a download have arrived.
+#[derive(Clone, Copy)]
+struct Progress {
+    downloaded: u64,
+    total: u64,
+}
+
 /// Lets a download's progress through when the whole percent the update panel
 /// shows for it changes, so a download sends about a hundred updates rather
 /// than one for every chunk the network hands over.
@@ -112,9 +122,9 @@ impl Default for ProgressGate {
 }
 
 impl ProgressGate {
-    /// The percent to show for `downloaded` of `total`, rounded as the panel
-    /// rounds it, or `None` when the panel already shows it.
-    fn admit(&self, downloaded: u64, total: u64) -> Option<u64> {
+    /// The percent to show, rounded as the panel rounds it, or `None` when the panel
+    /// already shows it.
+    fn admit(&self, Progress { downloaded, total }: Progress) -> Option<u64> {
         let percent = if total == 0 {
             0
         } else {

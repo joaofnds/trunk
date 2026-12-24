@@ -5,7 +5,11 @@ macro_rules! refused {
         $(
             #[test]
             fn $name() {
-                let refusal = Folders::new($home.into(), $data.into()).unwrap_err();
+                let refusal = Folders::try_from(Named {
+                    home: $home.into(),
+                    data: $data.into(),
+                })
+                .unwrap_err();
 
                 assert_eq!(refusal, $why);
             }

@@ -2,7 +2,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Update, Updater, UpdaterBuilder, UpdaterExt};
 use trunk_git::error::{Code, TrunkError};
-use trunk_update_release::{MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetRegistry};
+use trunk_update_release::{MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetPolicy, TargetRegistry};
 
 use super::{
     installation,
@@ -41,15 +41,15 @@ pub(super) async fn discover<R: Runtime>(
         .targets
         .get(target)
         .ok_or_else(installation::unsupported)?;
-    let artifact = artifact(&raw, target, &policy.minimum_os_version)?;
-    let update = configured_updater(app, target, &policy.public_key)?
+    let artifact = artifact(&raw, target, policy)?;
+    let update = configured_updater(app, target, policy)?
         .restore_update(raw)
         .map_err(|_| untrusted("The update feed is invalid for this installation"))?;
 
     Ok(update.map(|update| Candidate { update, artifact }))
 }
 
-fn artifact(raw: &Value, target: &str, baseline: &str) -> Result<Artifact, TrunkError> {
+fn artifact(raw: &Value, target: &str, policy: &TargetPolicy) -> Result<Artifact, TrunkError> {
     let fail = || untrusted("The release metadata does not match the installed update policy");
     let version = raw["version"].as_str().ok_or_else(fail)?;
     let parsed = semver::Version::parse(version).map_err(|_| fail())?;
@@ -62,7 +62,7 @@ fn artifact(raw: &Value, target: &str, baseline: &str) -> Result<Artifact, Trunk
     if !parsed.pre.is_empty()
         || !parsed.build.is_empty()
         || parsed.to_string() != version
-        || artifact["minimumOsVersion"].as_str() != Some(baseline)
+        || artifact["minimumOsVersion"].as_str() != Some(policy.minimum_os_version.as_str())
         || size == 0
         || size > MAX_ARTIFACT_BYTES
         || hash.len() != 64
@@ -84,11 +84,11 @@ fn artifact(raw: &Value, target: &str, baseline: &str) -> Result<Artifact, Trunk
 pub(super) fn configured_updater<R: Runtime>(
     app: &AppHandle<R>,
     target: &str,
-    key: &str,
+    policy: &TargetPolicy,
 ) -> Result<Updater, TrunkError> {
     app.updater_builder()
         .target(target)
-        .pubkey(key)
+        .pubkey(&policy.public_key)
         .endpoints(vec![FEED.parse().expect("static release URL")])
         .and_then(UpdaterBuilder::build)
         .map_err(|_| untrusted("Could not initialize the updater"))

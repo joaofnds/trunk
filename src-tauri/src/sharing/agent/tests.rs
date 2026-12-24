@@ -2,7 +2,22 @@ use super::*;
 
 const INSTALLED: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
 
-const STORE: &str = "/Users/ada/store";
+fn job() -> Job<'static> {
+    Job {
+        program: Path::new(INSTALLED),
+        data: Path::new("/Users/ada/store"),
+    }
+}
+
+/// Why the released Trunk at `program` may not share from Ada's Mac.
+fn refusal(program: &str) -> Option<String> {
+    let trunk = Trunk {
+        program: Path::new(program),
+        identifier: RELEASED,
+    };
+
+    trunk.refusal_to_share(Path::new("/Users/ada"))
+}
 
 #[test]
 fn the_plist_runs_the_listener_on_its_port_and_again_only_when_it_fails_reading_the_guis_data_folder()
@@ -28,18 +43,14 @@ fn the_plist_runs_the_listener_on_its_port_and_again_only_when_it_fails_reading_
     )
     .unwrap();
 
-    let agent: plist::Value =
-        plist::from_bytes(&written(Path::new(INSTALLED), Path::new(STORE))).unwrap();
+    let agent: plist::Value = plist::from_bytes(&job().plist()).unwrap();
 
     assert_eq!(agent, expected);
 }
 
 #[test]
 fn the_program_a_plist_runs_reads_back() {
-    assert_eq!(
-        program_of(&written(Path::new(INSTALLED), Path::new(STORE))),
-        Some(PathBuf::from(INSTALLED))
-    );
+    assert_eq!(program_of(&job().plist()), Some(PathBuf::from(INSTALLED)));
     assert_eq!(program_of(b"not a plist"), None);
 }
 
@@ -53,23 +64,16 @@ fn the_plist_lives_among_the_accounts_launch_agents() {
 
 #[test]
 fn the_released_trunk_in_either_applications_folder_shares() {
-    let home = Path::new("/Users/ada");
-
-    assert_eq!(refusal_to_share(Path::new(INSTALLED), home, RELEASED), None);
+    assert_eq!(refusal(INSTALLED), None);
     assert_eq!(
-        refusal_to_share(
-            Path::new("/Users/ada/Applications/Trunk.app/Contents/MacOS/trunk"),
-            home,
-            RELEASED
-        ),
+        refusal("/Users/ada/Applications/Trunk.app/Contents/MacOS/trunk"),
         None
     );
 }
 
-/// Whether the released Trunk at `executable` is refused for where it runs from.
-fn refused_where_it_runs(executable: &str) -> bool {
-    refusal_to_share(Path::new(executable), Path::new("/Users/ada"), RELEASED).as_deref()
-        == Some("Trunk is not installed in Applications")
+/// Whether the released Trunk at `program` is refused for where it runs from.
+fn refused_where_it_runs(program: &str) -> bool {
+    refusal(program).as_deref() == Some("Trunk is not installed in Applications")
 }
 
 #[test]
@@ -102,11 +106,12 @@ fn a_trunk_built_in_a_checkout_does_not_share() {
 
 #[test]
 fn a_build_under_another_identifier_does_not_share() {
-    let refused = refusal_to_share(
-        Path::new(INSTALLED),
-        Path::new("/Users/ada"),
-        "com.joaofnds.trunk.dev",
-    );
+    let trunk = Trunk {
+        program: Path::new(INSTALLED),
+        identifier: "com.joaofnds.trunk.dev",
+    };
+
+    let refused = trunk.refusal_to_share(Path::new("/Users/ada"));
 
     assert!(refused.is_some_and(|why| why.contains("com.joaofnds.trunk.dev")));
 }

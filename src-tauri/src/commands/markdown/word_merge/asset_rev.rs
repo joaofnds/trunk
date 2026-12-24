@@ -14,40 +14,11 @@ use crate::asset;
 /// still differ by their file name, which is the invariant
 /// `strip_asset_rev_blanks_only_the_rev_and_leaves_other_text` pins.
 ///
-/// The match is anchored on the whole prefix `build_image_rewrite` emits, up to
+/// The match is anchored on the whole prefix [`asset::Asset::url`] writes, up to
 /// and including `rev=`, because `rev=` on its own is ordinary prose in a Git
 /// tool's documentation (`--rev=main`, `prev=`). Matching it loose made a real
 /// edit compare equal and put an unmarked row on screen.
 pub(crate) fn strip_asset_rev(text: &str) -> String {
-    /// Where a URL stops: the attribute quote, the tag end, or whitespace. A
-    /// query param separator does not end the URL, only the value before it.
-    fn url_end(s: &str) -> usize {
-        s.find(|c: char| c == '"' || c == '\'' || c == '>' || c.is_whitespace())
-            .unwrap_or(s.len())
-    }
-
-    /// Rewrite one param's value in place, keeping the tail `keep` returns.
-    /// `&` is `&amp;` once the URL is an HTML attribute, so accept both.
-    fn rewrite_param(url: &str, name: &str, keep: impl Fn(&str) -> usize) -> Option<String> {
-        for sep in [format!("&amp;{name}="), format!("&{name}=")] {
-            let Some(at) = url.find(&sep) else {
-                continue;
-            };
-            let value_at = at + sep.len();
-            let value_len = url[value_at..].find('&').unwrap_or(url.len() - value_at);
-            let value = &url[value_at..value_at + value_len];
-
-            return Some(format!(
-                "{}{}{}",
-                &url[..value_at],
-                &value[keep(value)..],
-                &url[value_at + value_len..]
-            ));
-        }
-
-        None
-    }
-
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find(asset::URL_START) {
@@ -55,16 +26,57 @@ pub(crate) fn strip_asset_rev(text: &str) -> String {
         let url = &rest[at..at + url_end(&rest[at..])];
         rest = &rest[at + url.len()..];
 
-        let blanked = rewrite_param(url, "rev", str::len);
+        let blanked = Param::Rev.blanked_in(url);
         let url = blanked.as_deref().unwrap_or(url);
-        // The path's directory is everything up to the last encoded separator.
-        let named = rewrite_param(url, "path", |value| {
-            value.rfind("%2F").map_or(0, |slash| slash + "%2F".len())
-        });
+        let named = Param::Path.blanked_in(url);
 
         out.push_str(named.as_deref().unwrap_or(url));
     }
     out.push_str(rest);
 
     out
+}
+
+/// Where a URL stops: the attribute quote, the tag end, or whitespace. A
+/// query param separator does not end the URL, only the value before it.
+fn url_end(text: &str) -> usize {
+    text.find(|c: char| c == '"' || c == '\'' || c == '>' || c.is_whitespace())
+        .unwrap_or(text.len())
+}
+
+#[derive(Clone, Copy)]
+enum Param {
+    Rev,
+    Path,
+}
+
+impl Param {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Rev => "rev",
+            Self::Path => "path",
+        }
+    }
+
+    /// The end of `value` that says what the image shows.
+    fn kept(self, value: &str) -> &str {
+        match self {
+            Self::Rev => "",
+            Self::Path => value.rsplit("%2F").next().unwrap_or(value),
+        }
+    }
+
+    /// `url` with this param's value cut to what is kept of it, or `None` where it
+    /// holds no such param. `&` is `&amp;` once the URL is an HTML attribute, so both
+    /// are accepted.
+    fn blanked_in(self, url: &str) -> Option<String> {
+        let name = self.name();
+        let value_at = [format!("&amp;{name}="), format!("&{name}=")]
+            .iter()
+            .find_map(|separator| Some(url.find(separator)? + separator.len()))?;
+        let (before, rest) = url.split_at(value_at);
+        let (value, after) = rest.split_at(rest.find('&').unwrap_or(rest.len()));
+
+        Some(format!("{before}{}{after}", self.kept(value)))
+    }
 }

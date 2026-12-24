@@ -138,8 +138,7 @@ fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
         Target::CurrentFile { pin, .. } => (Some(pin.file_path.as_str()), false),
         Target::Commit(_) | Target::None => (None, false),
     };
-    let mut highlighter =
-        path.and_then(|p| syntax::create_highlighter(syntax::extension_from_path(p)));
+    let mut highlighter = path.and_then(|path| syntax::Extension::of(path).highlighter());
     excerpt
         .split('\n')
         .map(|line| {

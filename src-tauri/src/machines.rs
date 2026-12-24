@@ -16,6 +16,7 @@ mod macs;
 mod name;
 mod notice;
 mod open_repositories;
+mod question;
 mod reach;
 mod reached;
 mod recent;
@@ -26,7 +27,7 @@ mod window;
 
 use std::sync::{Arc, mpsc};
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use connections::{Connections, Route};
 use notice::Tell;
@@ -38,6 +39,7 @@ pub(crate) use folder::*;
 pub(crate) use macs::*;
 pub(crate) use name::Name;
 pub use notice::{Change, Notice};
+pub use question::Question;
 pub use reach::{Settings, Unreached};
 pub(crate) use recent::*;
 pub(crate) use reconnect::*;
@@ -63,9 +65,8 @@ impl Machines {
         }
     }
 
-    /// Send `command` with `arguments` to `machine`, a question about the machine
-    /// itself, which acts on no repository, and hand `answered` what comes back. It
-    /// connects as `send` does, and the connection it makes keeps no repository open.
+    /// Ask `question`, and hand `answered` what comes back. It connects as `send`
+    /// does, and the connection it makes keeps no repository open.
     ///
     /// # Errors
     ///
@@ -77,16 +78,14 @@ impl Machines {
     /// Panics when a lock on the connections is poisoned.
     pub fn ask(
         &self,
-        machine: &str,
-        command: &str,
-        arguments: Map<String, Value>,
+        question: Question<'_>,
         tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) -> Result<(), Refused> {
         let tell = Tell::new(tell);
-        let connection = self.connections.connection_to(machine, &tell);
+        let connection = self.connections.connection_to(question.machine, &tell);
 
-        connection?.send(command, arguments, Box::new(answered));
+        connection?.send(question.command, question.arguments, Box::new(answered));
         Ok(())
     }
 

@@ -19,7 +19,7 @@ fn only_the_account_a_person_signs_in_to_counts() {
 #[test]
 fn an_account_with_a_password_counts_though_it_is_hidden_below_500() {
     let mut records = this_macs();
-    records.push(record("hidden", "499", SHADOW_HASH));
+    records.push(record("hidden", 499, SHADOW_HASH));
 
     let counted = counted(&printed_records(&records)).unwrap();
 
@@ -29,7 +29,7 @@ fn an_account_with_a_password_counts_though_it_is_hidden_below_500() {
 #[test]
 fn an_account_at_500_or_above_counts_with_no_password() {
     let mut records = this_macs();
-    records.push(record("ada", "502", None));
+    records.push(record("ada", 502, None));
 
     assert_eq!(
         named(&counted(&printed_records(&records)).unwrap()),
@@ -47,7 +47,7 @@ fn the_guest_account_counts_when_the_login_window_offers_it() {
 #[test]
 fn a_guest_account_macos_already_lists_counts_once() {
     let mut records = this_macs();
-    records.push(record(GUEST, "501502", None));
+    records.push(record(GUEST, 501_502, None));
 
     let counted = counted(&printed_records(&records)).unwrap();
 
@@ -57,7 +57,7 @@ fn a_guest_account_macos_already_lists_counts_once() {
 #[test]
 fn an_account_two_records_name_counts_once() {
     let mut records = this_macs();
-    records.push(record("joao", "501", SHADOW_HASH));
+    records.push(record("joao", 501, SHADOW_HASH));
 
     assert_eq!(
         named(&counted(&printed_records(&records)).unwrap()),

@@ -388,10 +388,9 @@ async fn a_partial_clone_reads_no_history_it_would_have_to_fetch() {
         &by("Leo", 200),
         "Wait",
     );
-    let clone = tempfile::tempdir().unwrap();
-    crate::boundary::testing::blobless_clone(source.path(), clone.path());
+    let clone = crate::boundary::testing::blobless_clone(source.path());
     // The checkout fetched HEAD's file, so only the older text is missing.
-    let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1", "retry.ts");
+    let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
 
     let error = history_at_head_result(clone.path(), "retry.ts", 1, 1)
         .await

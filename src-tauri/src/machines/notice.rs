@@ -30,11 +30,11 @@ impl Notice {
         })
     }
 
-    /// The server of the repository at `path` on `machine` was replaced. Anything
-    /// in it may have changed while it had none.
-    pub(super) fn server_replaced(machine: &str, path: &str) -> Self {
+    /// The server of `repository` was replaced. Anything in it may have changed while
+    /// it had none.
+    pub(super) fn server_replaced(repository: &Name<'_>) -> Self {
         Self::Repository(Change {
-            change: RepoChanged::whole_repo(Name { machine, path }.to_string()),
+            change: RepoChanged::whole_repo(repository.to_string()),
             server_replaced: true,
         })
     }

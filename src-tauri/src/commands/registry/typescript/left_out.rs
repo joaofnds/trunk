@@ -27,14 +27,14 @@ impl PromisedFields {
         attributes: &[syn::Attribute],
         fields: impl Iterator<Item = &'ast syn::Field>,
     ) {
-        if !says(attributes, "derive", "TS") {
+        if !DERIVES_TS.is_among(attributes) {
             return;
         }
 
         self.0.extend(
             fields
-                .filter(|field| says(&field.attrs, "serde", "skip_serializing_if"))
-                .filter(|field| !says(&field.attrs, "ts", "optional"))
+                .filter(|field| LEFT_OUT_BY_SERDE.is_among(&field.attrs))
+                .filter(|field| !OPTIONAL_TO_TS.is_among(&field.attrs))
                 .filter_map(|field| field.ident.as_ref())
                 .map(|name| format!("{owner}.{name}")),
         );
@@ -52,12 +52,35 @@ impl<'ast> Visit<'ast> for PromisedFields {
     }
 }
 
-fn says(attributes: &[syn::Attribute], name: &str, word: &str) -> bool {
-    attributes
-        .iter()
-        .filter(|attribute| attribute.path().is_ident(name))
-        .filter_map(|attribute| attribute.meta.require_list().ok())
-        .any(|list| mentions(list.tokens.clone(), word) > 0)
+/// A word written inside an attribute, as `optional` is in `#[ts(optional)]`.
+struct Written {
+    attribute: &'static str,
+    word: &'static str,
+}
+
+const DERIVES_TS: Written = Written {
+    attribute: "derive",
+    word: "TS",
+};
+
+const LEFT_OUT_BY_SERDE: Written = Written {
+    attribute: "serde",
+    word: "skip_serializing_if",
+};
+
+const OPTIONAL_TO_TS: Written = Written {
+    attribute: "ts",
+    word: "optional",
+};
+
+impl Written {
+    fn is_among(&self, attributes: &[syn::Attribute]) -> bool {
+        attributes
+            .iter()
+            .filter(|attribute| attribute.path().is_ident(self.attribute))
+            .filter_map(|attribute| attribute.meta.require_list().ok())
+            .any(|list| mentions(list.tokens.clone(), self.word) > 0)
+    }
 }
 
 #[test]

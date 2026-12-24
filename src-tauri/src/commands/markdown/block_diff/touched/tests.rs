@@ -1,10 +1,18 @@
 use super::super::super::blocks::{Block, extract_blocks};
+use super::super::super::document::Document;
 use super::super::lines::LineDiff;
 use super::counterparts;
 use trunk_git::blob_reader::RevSpec;
 
 fn blocks_of(markdown: &str) -> Vec<Block> {
-    extract_blocks(markdown, "/r", "d.md", &RevSpec::Head)
+    extract_blocks(
+        markdown,
+        Document {
+            repo: "/r",
+            path: "d.md",
+            rev: &RevSpec::Head,
+        },
+    )
 }
 
 fn counterparts_of(before: &str, after: &str) -> Vec<(usize, usize)> {

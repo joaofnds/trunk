@@ -34,60 +34,70 @@ pub(super) fn index_lock(
     Ok(lock)
 }
 
-pub(super) fn publish_index(
-    repo: &git2::Repository,
-    index_path: &Path,
-    update: impl FnOnce(&mut git2::Index) -> Result<(), TrunkError>,
-) -> Result<(), TrunkError> {
-    let workspace = index_workspace(index_path)?;
-    write_index(repo, index_path, workspace.as_ref(), update)
+#[cfg(target_os = "macos")]
+type Directory = workspace::Workspace;
+#[cfg(not(target_os = "macos"))]
+type Directory = tempfile::TempDir;
+
+/// A private directory beside an index, which its next version is written in.
+pub(super) struct IndexWorkspace<'a> {
+    pub(super) index: &'a Path,
+    directory: Directory,
 }
 
-pub(super) fn write_index(
-    repo: &git2::Repository,
-    index_path: &Path,
-    directory: &Path,
-    update: impl FnOnce(&mut git2::Index) -> Result<(), TrunkError>,
-) -> Result<(), TrunkError> {
-    let shadow = directory.join("index");
-    let mut source = File::open(index_path).map_err(stage_error)?;
-    let metadata = source.metadata().map_err(stage_error)?;
-    {
-        let mut copy = File::create_new(&shadow).map_err(stage_error)?;
-        io::copy(&mut source, &mut copy).map_err(stage_error)?;
-        copy.set_modified(metadata.modified().map_err(stage_error)?)
-            .map_err(stage_error)?;
-    }
-    // An index belongs to one repository, and the shadow is gone once this returns, so the
-    // caller's repository keeps the index it has.
-    let owner = git2::Repository::open(repo.path())?;
-    let mut index = git2::Index::open(&shadow)?;
-    owner.set_index(&mut index)?;
-    update(&mut index)?;
-    index.write().map_err(stage_error)?;
-
-    #[cfg(target_os = "macos")]
-    {
-        // libgit2 replaces the shadow on write, so apply the original index access rules now.
-        let serialized = File::options()
-            .write(true)
-            .open(&shadow)
-            .map_err(stage_error)?;
-        trunk_git::macos_metadata::copy_file_access(trunk_git::macos_metadata::AccessCopy {
-            from: &source,
-            to: &serialized,
+impl<'a> IndexWorkspace<'a> {
+    pub(super) fn beside(index: &'a Path) -> Result<Self, TrunkError> {
+        Ok(Self {
+            index,
+            directory: private_directory_beside(index)?,
         })
-        .map_err(stage_error)?;
     }
-    #[cfg(not(target_os = "macos"))]
-    std::fs::set_permissions(&shadow, metadata.permissions()).map_err(stage_error)?;
-    std::fs::rename(shadow, index_path).map_err(stage_error)
+
+    pub(super) fn publish(
+        &self,
+        repo: &git2::Repository,
+        update: impl FnOnce(&mut git2::Index) -> Result<(), TrunkError>,
+    ) -> Result<(), TrunkError> {
+        let shadow = AsRef::<Path>::as_ref(&self.directory).join("index");
+        let mut source = File::open(self.index).map_err(stage_error)?;
+        let metadata = source.metadata().map_err(stage_error)?;
+        {
+            let mut copy = File::create_new(&shadow).map_err(stage_error)?;
+            io::copy(&mut source, &mut copy).map_err(stage_error)?;
+            copy.set_modified(metadata.modified().map_err(stage_error)?)
+                .map_err(stage_error)?;
+        }
+        // An index belongs to one repository, and the shadow is gone once this returns, so the
+        // caller's repository keeps the index it has.
+        let owner = git2::Repository::open(repo.path())?;
+        let mut index = git2::Index::open(&shadow)?;
+        owner.set_index(&mut index)?;
+        update(&mut index)?;
+        index.write().map_err(stage_error)?;
+
+        #[cfg(target_os = "macos")]
+        {
+            // libgit2 replaces the shadow on write, so apply the original index access rules now.
+            let serialized = File::options()
+                .write(true)
+                .open(&shadow)
+                .map_err(stage_error)?;
+            trunk_git::macos_metadata::copy_file_access(trunk_git::macos_metadata::AccessCopy {
+                from: &source,
+                to: &serialized,
+            })
+            .map_err(stage_error)?;
+        }
+        #[cfg(not(target_os = "macos"))]
+        std::fs::set_permissions(&shadow, metadata.permissions()).map_err(stage_error)?;
+        std::fs::rename(shadow, self.index).map_err(stage_error)
+    }
 }
 
-pub(super) fn index_workspace(index_path: &Path) -> Result<impl AsRef<Path>, TrunkError> {
+fn private_directory_beside(index: &Path) -> Result<Directory, TrunkError> {
     #[cfg(target_os = "macos")]
     {
-        workspace::Workspace::new(index_path).map_err(stage_error)
+        workspace::Workspace::new(index).map_err(stage_error)
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -98,7 +108,7 @@ pub(super) fn index_workspace(index_path: &Path) -> Result<impl AsRef<Path>, Tru
             use std::os::unix::fs::PermissionsExt;
             builder.permissions(std::fs::Permissions::from_mode(0o700));
         }
-        let parent = index_path
+        let parent = index
             .parent()
             .ok_or_else(|| stage_error("Missing index directory."))?;
         builder.tempdir_in(parent).map_err(stage_error)

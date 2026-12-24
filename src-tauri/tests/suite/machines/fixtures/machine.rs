@@ -5,7 +5,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
-use trunk_lib::machines::{Answer, AssetRequest, Machines, Notice, Refused, Request, Settings};
+use trunk_lib::machines::{
+    Answer, AssetRequest, Machines, Notice, Question, Refused, Request, Settings,
+};
 
 use crate::common::deadlines::Deadlines;
 use crate::common::program::write_program;
@@ -133,9 +135,11 @@ impl Delta {
         let connecting = one_connection_at_a_time();
         let (answered, answers) = mpsc::channel();
         let asked = self.machines.ask(
-            "delta",
-            command,
-            serde_json::Map::new(),
+            Question {
+                machine: "delta",
+                command,
+                arguments: serde_json::Map::new(),
+            },
             self.telling(),
             move |answer| {
                 let _ = answered.send(answer);

@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use super::*;
-use crate::sharing::folders::Folders;
+use crate::sharing::agent::Job;
+use crate::sharing::folders::{Folders, Named};
 use crate::sharing::host::places;
 
 fn installed(home: &Path) -> Places {
@@ -10,9 +11,22 @@ fn installed(home: &Path) -> Places {
     std::fs::write(&program, "").unwrap();
     std::fs::create_dir_all(agent::plist_path(home).parent().unwrap()).unwrap();
 
-    let folders = Folders::new(home.to_owned(), home.join("data")).unwrap();
+    let folders = Folders::try_from(Named {
+        home: home.to_owned(),
+        data: home.join("data"),
+    })
+    .unwrap();
 
     places(crate::app_identity::RELEASED, program, &folders)
+}
+
+fn plist_running(program: &Path, places: &Places) -> Vec<u8> {
+    let job = Job {
+        program,
+        ..places.job()
+    };
+
+    job.plist()
 }
 
 #[test]
@@ -20,7 +34,7 @@ fn a_plist_naming_a_program_that_is_gone_is_pointed_at_this_trunk() {
     let home = tempfile::tempdir().unwrap();
     let places = installed(home.path());
     let gone = home.path().join("Old.app/Contents/MacOS/trunk");
-    std::fs::write(&places.plist, agent::written(&gone, &places.data)).unwrap();
+    std::fs::write(&places.plist, plist_running(&gone, &places)).unwrap();
 
     assert!(repair(&places).unwrap());
 
@@ -35,7 +49,7 @@ fn a_plist_naming_a_program_still_there_is_left_alone() {
     let other = home.path().join("Other.app/Contents/MacOS/trunk");
     std::fs::create_dir_all(other.parent().unwrap()).unwrap();
     std::fs::write(&other, "").unwrap();
-    std::fs::write(&places.plist, agent::written(&other, &places.data)).unwrap();
+    std::fs::write(&places.plist, plist_running(&other, &places)).unwrap();
 
     assert!(!repair(&places).unwrap());
 
@@ -58,7 +72,7 @@ fn a_trunk_that_may_not_share_rewrites_no_plist() {
     let mut places = installed(home.path());
     places.cannot_share = Some("Trunk is not installed in Applications".into());
     let gone = home.path().join("Old.app/Contents/MacOS/trunk");
-    std::fs::write(&places.plist, agent::written(&gone, &places.data)).unwrap();
+    std::fs::write(&places.plist, plist_running(&gone, &places)).unwrap();
 
     assert!(!repair(&places).unwrap());
 

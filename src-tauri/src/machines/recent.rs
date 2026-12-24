@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
-use super::{Answer, Name, Refused, Unreached};
+use super::{Answer, Name, Question, Refused, Unreached};
 
 /// What a machine says of the repositories it lists as recent, as the window shows it.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
@@ -90,7 +90,7 @@ fn repository(machine: &str, entry: &Value) -> Option<Repository> {
     let path = entry.as_str()?;
 
     Some(Repository {
-        name: Name::answered_by(machine, path)?,
+        name: Name { machine, path }.checked()?,
         path: path.into(),
     })
 }
@@ -107,7 +107,14 @@ pub(crate) async fn machine_recent_repositories<R: Runtime>(
 ) -> Result<Recent, TrunkError> {
     activity
         .run_blocking(move || {
-            let answered = asked_and_answered(&app, &machine, "recent_repositories", Map::new());
+            let answered = asked_and_answered(
+                &app,
+                Question {
+                    machine: &machine,
+                    command: "recent_repositories",
+                    arguments: Map::new(),
+                },
+            );
             Ok(match answered {
                 Err(refused) => Recent::refused(refused),
                 Ok(None) => Recent::Failed {

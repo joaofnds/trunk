@@ -170,7 +170,10 @@ fn a_refusal_of_an_unreadable_line_names_no_request() {
 
 #[test]
 fn an_event_splices_its_payload_unchanged() {
-    let message = event("repo-changed", r#"{"path":"/r","kind":"worktree"}"#);
+    let message = event(Event {
+        name: "repo-changed",
+        payload: r#"{"path":"/r","kind":"worktree"}"#,
+    });
 
     assert_eq!(
         message,

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -20,6 +20,19 @@ pub struct RepoChanged {
     pub refs_only: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub command_completed: bool,
+}
+
+/// A repository whose files are watched, and the forms of its root a reported path may
+/// carry.
+///
+/// They are the watched path and its canonical form, because `notify` reports through
+/// resolved symlinks: on macOS a repository under `/var/...` is reported under
+/// `/private/var/...`, and stripping only the watched path would leave every event
+/// unscoped.
+#[derive(Clone)]
+pub struct WatchedRepository {
+    pub path: PathBuf,
+    pub root_forms: Vec<PathBuf>,
 }
 
 impl RepoChanged {
@@ -61,22 +74,20 @@ impl RepoChanged {
         }
     }
 
-    /// A change confined to `changed`. A path outside `repo`, or one that cannot
-    /// be made relative to it, leaves the payload unscoped rather than naming a
+    /// A change confined to `changed`. A path outside `repository`, or one that
+    /// cannot be made relative to it, leaves the payload unscoped rather than naming a
     /// file no subscriber can match.
-    ///
-    /// `roots` are the forms of the repository root a reported path may carry.
-    /// The watcher passes the watched path and its canonical form, because
-    /// `notify` reports through resolved symlinks: on macOS a repository under
-    /// `/var/...` is reported under `/private/var/...`, and stripping only the
-    /// watched path would leave every event unscoped.
     #[must_use]
-    pub fn scoped_to(repo: &Path, roots: &[PathBuf], changed: &[PathBuf]) -> Self {
-        let repo_string = repo.to_string_lossy().to_string();
+    pub fn scoped_to(repository: &WatchedRepository, changed: &[PathBuf]) -> Self {
+        let repo_string = repository.path.to_string_lossy().to_string();
         let mut paths = Vec::with_capacity(changed.len());
 
         for path in changed {
-            let Some(relative) = roots.iter().find_map(|root| path.strip_prefix(root).ok()) else {
+            let Some(relative) = repository
+                .root_forms
+                .iter()
+                .find_map(|root| path.strip_prefix(root).ok())
+            else {
                 return Self::whole_repo(repo_string);
             };
 

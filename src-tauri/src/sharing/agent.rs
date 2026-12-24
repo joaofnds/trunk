@@ -45,53 +45,64 @@ pub(crate) fn plist_path(home: &Path) -> PathBuf {
         .join(format!("{LABEL}.plist"))
 }
 
-/// The plist that runs `program` as the listener, keeping its files and store in
-/// `data`, the folder the Trunk that turned sharing on wrote its secret to.
-///
-/// launchd starts it each time it is loaded, at login among them, and again when it
-/// exits with a failure, such as a crash, no more often than every ten seconds. A
-/// listener that stops on purpose, told to or because the Mac may not share, exits
-/// 0, and launchd leaves it stopped, so a reason that holds cannot loop.
-#[must_use]
-pub(crate) fn written(program: &Path, data: &Path) -> Vec<u8> {
-    let mut agent = plist::Dictionary::new();
-    agent.insert("Label".into(), LABEL.into());
-    agent.insert(
-        "ProgramArguments".into(),
-        plist::Value::Array(vec![
-            program.display().to_string().into(),
-            "serve".into(),
-            "--port".into(),
-            LISTENER_PORT.to_string().into(),
-        ]),
-    );
-    agent.insert("RunAtLoad".into(), true.into());
-    let mut keep_alive = plist::Dictionary::new();
-    keep_alive.insert("SuccessfulExit".into(), false.into());
-    agent.insert("KeepAlive".into(), keep_alive.into());
-    // With none, launchd throttles the job's CPU and I/O, and a viewer waits on
-    // every command it runs.
-    agent.insert("ProcessType".into(), "Interactive".into());
-    agent.insert("ExitTimeOut".into(), TIME_FOR_SESSIONS.as_secs().into());
-    agent.insert(
-        "AssociatedBundleIdentifiers".into(),
-        plist::Value::Array(vec![RELEASED.into()]),
-    );
-    agent.insert("StandardOutPath".into(), "/dev/null".into());
-    agent.insert("StandardErrorPath".into(), "/dev/null".into());
-    let mut environment = plist::Dictionary::new();
-    environment.insert("TRUNK_DATA_DIR".into(), data.display().to_string().into());
-    agent.insert("EnvironmentVariables".into(), environment.into());
-
-    let mut written = Vec::new();
-    plist::Value::Dictionary(agent)
-        .to_writer_xml(&mut written)
-        .expect("a plist of strings, numbers and booleans writes to memory");
-    written
+/// The job launchd runs the listener as.
+pub(crate) struct Job<'a> {
+    pub program: &'a Path,
+    /// The folder the listener keeps its files and store in, which the Trunk that turned
+    /// sharing on wrote its secret to.
+    pub data: &'a Path,
 }
 
-/// The program the plist `written` runs, or `None` when it is no plist this module
-/// writes.
+impl Job<'_> {
+    /// The plist of the launch agent.
+    ///
+    /// launchd starts it each time it is loaded, at login among them, and again when it
+    /// exits with a failure, such as a crash, no more often than every ten seconds. A
+    /// listener that stops on purpose, told to or because the Mac may not share, exits
+    /// 0, and launchd leaves it stopped, so a reason that holds cannot loop.
+    #[must_use]
+    pub(crate) fn plist(&self) -> Vec<u8> {
+        let mut agent = plist::Dictionary::new();
+        agent.insert("Label".into(), LABEL.into());
+        agent.insert(
+            "ProgramArguments".into(),
+            plist::Value::Array(vec![
+                self.program.display().to_string().into(),
+                "serve".into(),
+                "--port".into(),
+                LISTENER_PORT.to_string().into(),
+            ]),
+        );
+        agent.insert("RunAtLoad".into(), true.into());
+        let mut keep_alive = plist::Dictionary::new();
+        keep_alive.insert("SuccessfulExit".into(), false.into());
+        agent.insert("KeepAlive".into(), keep_alive.into());
+        // With none, launchd throttles the job's CPU and I/O, and a viewer waits on
+        // every command it runs.
+        agent.insert("ProcessType".into(), "Interactive".into());
+        agent.insert("ExitTimeOut".into(), TIME_FOR_SESSIONS.as_secs().into());
+        agent.insert(
+            "AssociatedBundleIdentifiers".into(),
+            plist::Value::Array(vec![RELEASED.into()]),
+        );
+        agent.insert("StandardOutPath".into(), "/dev/null".into());
+        agent.insert("StandardErrorPath".into(), "/dev/null".into());
+        let mut environment = plist::Dictionary::new();
+        environment.insert(
+            "TRUNK_DATA_DIR".into(),
+            self.data.display().to_string().into(),
+        );
+        agent.insert("EnvironmentVariables".into(), environment.into());
+
+        let mut written = Vec::new();
+        plist::Value::Dictionary(agent)
+            .to_writer_xml(&mut written)
+            .expect("a plist of strings, numbers and booleans writes to memory");
+        written
+    }
+}
+
+/// The program the plist `written` runs, or `None` when it is no plist a [`Job`] writes.
 #[must_use]
 pub(crate) fn program_of(written: &[u8]) -> Option<PathBuf> {
     let agent: plist::Value = plist::from_bytes(written).ok()?;
@@ -100,29 +111,41 @@ pub(crate) fn program_of(written: &[u8]) -> Option<PathBuf> {
     Some(arguments.first()?.as_string()?.into())
 }
 
-/// Why the Trunk at `executable`, built under `identifier`, may not share, in words
-/// a user is shown, or `None` when it may.
-///
-/// Only the released Trunk installed in `/Applications`, or in `Applications` under
-/// `home`, shares. A Trunk run from anywhere else, such as a disk image or a build
-/// folder, would leave a launch agent naming a program that goes away.
-#[must_use]
-pub(crate) fn refusal_to_share(executable: &Path, home: &Path, identifier: &str) -> Option<String> {
-    if identifier != RELEASED {
-        return Some(format!(
-            "this build of Trunk ({identifier}) is not the released one, which alone shares"
-        ));
-    }
-    let bundle = executable.ancestors().find(|ancestor| {
-        ancestor
-            .extension()
-            .is_some_and(|extension| extension == "app")
-    });
-    let in_applications = bundle.and_then(Path::parent).is_some_and(|folder| {
-        folder == Path::new("/Applications") || folder == home.join("Applications")
-    });
+/// A Trunk that may share or not.
+pub(crate) struct Trunk<'a> {
+    pub program: &'a Path,
+    /// The identifier it was built under.
+    pub identifier: &'a str,
+}
 
-    (!in_applications).then(|| "Trunk is not installed in Applications".to_owned())
+impl Trunk<'_> {
+    /// Why it may not share, in words a user is shown, or `None` when it may.
+    ///
+    /// Only the released Trunk installed in `/Applications`, or in `Applications` under
+    /// `home`, shares. A Trunk run from anywhere else, such as a disk image or a build
+    /// folder, would leave a launch agent naming a program that goes away.
+    #[must_use]
+    pub(crate) fn refusal_to_share(&self, home: &Path) -> Option<String> {
+        let Self {
+            program,
+            identifier,
+        } = *self;
+        if identifier != RELEASED {
+            return Some(format!(
+                "this build of Trunk ({identifier}) is not the released one, which alone shares"
+            ));
+        }
+        let bundle = program.ancestors().find(|ancestor| {
+            ancestor
+                .extension()
+                .is_some_and(|extension| extension == "app")
+        });
+        let in_applications = bundle.and_then(Path::parent).is_some_and(|folder| {
+            folder == Path::new("/Applications") || folder == home.join("Applications")
+        });
+
+        (!in_applications).then(|| "Trunk is not installed in Applications".to_owned())
+    }
 }
 
 #[cfg(test)]

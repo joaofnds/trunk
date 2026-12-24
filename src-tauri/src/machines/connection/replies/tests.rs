@@ -13,7 +13,10 @@ use crate::serve::wire;
 
 /// The line a server pushes for an event named `name` that carries `payload`.
 fn pushed(name: &str, payload: &RepoChanged) -> String {
-    wire::event(name, &serde_json::to_string(payload).unwrap())
+    wire::event(wire::Event {
+        name,
+        payload: &serde_json::to_string(payload).unwrap(),
+    })
 }
 
 /// A link with one request of each kind waiting, and what each is answered with.
@@ -270,7 +273,10 @@ macro_rules! drops_the_app_event {
             #[test]
             fn $name() {
                 let link = Mutex::new(Link::over(Written::default()));
-                let event = wire::event($event, "null");
+                let event = wire::event(wire::Event {
+                    name: $event,
+                    payload: "null",
+                });
                 let heard = Mutex::new(Vec::new());
 
                 deliver(

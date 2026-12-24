@@ -25,6 +25,12 @@ const GRACE_FOR_A_TRY: Duration = Duration::from_secs(2);
 /// closed or that left the network does, and which no close ever ends.
 const SILENT_BEATS: u32 = 3;
 
+/// How long after a try at connecting began its grace runs out, and it has had its time.
+struct Allowed {
+    grace: Duration,
+    time: Duration,
+}
+
 /// What a try at connecting is told through that its grace has run out.
 pub type OutOfGrace = Box<dyn FnOnce() + Send>;
 
@@ -103,12 +109,16 @@ impl Deadline {
     /// with nothing arriving.
     #[must_use]
     pub(crate) fn by_the_clock() -> Self {
-        Self::after(GRACE_FOR_A_TRY, TIME_FOR_A_TRY).and_silence_told_by(listen_by_the_clock)
+        Self::after(Allowed {
+            grace: GRACE_FOR_A_TRY,
+            time: TIME_FOR_A_TRY,
+        })
+        .and_silence_told_by(listen_by_the_clock)
     }
 
     /// Each try is out of grace `grace` of the machine's clock after it began, and
     /// is given up `time` after it began.
-    fn after(grace: Duration, time: Duration) -> Self {
+    fn after(Allowed { grace, time }: Allowed) -> Self {
         Self::told_by(move |timed| {
             std::thread::Builder::new()
                 .name("machine-deadline".into())

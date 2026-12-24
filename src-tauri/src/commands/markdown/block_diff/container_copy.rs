@@ -236,12 +236,13 @@ fn element_of(html: &str, leaf: &Leaf, from: usize) -> Option<Range<usize>> {
     let opening = format!("<{} data-sourcepos=\"{}\"", leaf.tag, leaf.sourcepos);
     let start = from + html[from..].find(&opening)?;
 
-    Some(start..start + element_length(&html[start..], leaf.tag)?)
+    Some(start..start + element_length(&html[start..], leaf)?)
 }
 
-/// How far the element `html` opens with runs, past any of the same tag inside it.
-fn element_length(html: &str, tag: &str) -> Option<usize> {
-    let (open, close) = (format!("<{tag}"), format!("</{tag}>"));
+/// How far the element `leaf` renders as runs from where `html` opens with it, past any
+/// of the same tag inside it.
+fn element_length(html: &str, leaf: &Leaf) -> Option<usize> {
+    let (open, close) = (format!("<{}", leaf.tag), format!("</{}>", leaf.tag));
     let mut depth = 0usize;
     let mut at = 0;
     loop {

@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
-use super::{Add, KIND, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use super::{
+    Add, GeneratedFile, KIND, TypeUse, Types, by_signature, declared, names_a_window_sends,
+};
 use crate::activity::UpdatePermit;
 use crate::background_fetch::FetchReport;
 use crate::blame::line_credit::LineCredits;
@@ -177,7 +179,10 @@ fn written_from_the_rust_types() -> String {
 
     written.push_str("\nexport interface CommandReplies {\n");
     for (command, reply) in replies_a_window_reads() {
-        let name = replies.name_of(&reply, command);
+        let name = replies.name_of(TypeUse {
+            command,
+            written: &reply,
+        });
         writeln!(written, "\treadonly {command}: {name};").unwrap();
     }
     written.push_str("}\n");
@@ -201,5 +206,10 @@ fn write_states(written: &mut String, name: &str, holds: impl Fn(ThreadState) ->
 
 #[test]
 fn the_frontend_reads_every_reply_as_its_command_answers_it() {
-    assert_holds("command-replies.ts", &written_from_the_rust_types());
+    let file = GeneratedFile {
+        name: "command-replies.ts",
+        contents: written_from_the_rust_types(),
+    };
+
+    file.assert_is_current();
 }

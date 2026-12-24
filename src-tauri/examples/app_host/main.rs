@@ -34,7 +34,7 @@ use trunk_git::environment::Environment;
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::traffic_lights::TrafficLights;
-use trunk_lib::watcher::{RepoChanged, WatcherState, publish_worktree_change};
+use trunk_lib::watcher::{RepoChanged, WatchedRepository, WatcherState, publish_worktree_change};
 
 const LISTEN_COMMAND: &str = "plugin:event|listen";
 
@@ -109,6 +109,17 @@ fn boot(connecting: &Deadlines) -> Headless {
     Headless::boot(builder).expect("boot the application on the mock runtime")
 }
 
+fn changed(repo: &str, paths: &[String]) -> RepoChanged {
+    let root = PathBuf::from(repo);
+    let changed: Vec<PathBuf> = paths.iter().map(|path| root.join(path)).collect();
+    let repository = WatchedRepository {
+        root_forms: vec![root.clone()],
+        path: root,
+    };
+
+    RepoChanged::scoped_to(&repository, &changed)
+}
+
 fn serve(
     request: Request,
     host: &Headless,
@@ -139,13 +150,8 @@ fn serve(
         }
 
         Request::WorktreeChange { repo, paths, .. } => {
-            let root = PathBuf::from(&repo);
-            let changed: Vec<PathBuf> = paths.iter().map(|path| root.join(path)).collect();
-            publish_worktree_change(
-                host.app().handle(),
-                RepoChanged::scoped_to(&root, std::slice::from_ref(&root), &changed),
-            )
-            .map_err(|e| format!("emit repo-changed: {e}"))?;
+            publish_worktree_change(host.app().handle(), changed(&repo, &paths))
+                .map_err(|e| format!("emit repo-changed: {e}"))?;
             Ok(Ok(Value::Null))
         }
 

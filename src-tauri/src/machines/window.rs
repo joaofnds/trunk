@@ -2,11 +2,11 @@
 
 use std::sync::mpsc;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use tauri::ipc::InvokeResolver;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use super::{Answer, AssetRequest, Machines, Notice, Refused, Request};
+use super::{Answer, AssetRequest, Machines, Notice, Question, Refused, Request};
 
 /// What tells the window of `app` each thing the machines have to say about a
 /// repository it has open there.
@@ -62,17 +62,15 @@ pub(crate) fn forward<R: Runtime>(
     });
 }
 
-/// What `machine` answered `command`, asked with `arguments`, once it answers: `None`
-/// when the connection ended first, and why it was not asked when it was not.
+/// What the machine answered `question`, once it answers: `None` when the connection
+/// ended first, and why it was not asked when it was not.
 pub(super) fn asked_and_answered<R: Runtime>(
     app: &AppHandle<R>,
-    machine: &str,
-    command: &str,
-    arguments: Map<String, Value>,
+    question: Question<'_>,
 ) -> Result<Option<Answer>, Refused> {
     let (answered, answer) = mpsc::channel();
     app.state::<Machines>()
-        .ask(machine, command, arguments, telling(app), move |answer| {
+        .ask(question, telling(app), move |answer| {
             let _ = answered.send(answer);
         })?;
 

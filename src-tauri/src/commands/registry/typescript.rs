@@ -31,6 +31,12 @@ struct Types {
     imported: BTreeSet<String>,
 }
 
+/// A type as the declaration of `command` writes it.
+struct TypeUse<'a> {
+    command: &'a str,
+    written: &'a str,
+}
+
 impl Types {
     fn naming(names: &[(&str, &str)]) -> Self {
         Self {
@@ -62,7 +68,7 @@ impl Types {
         assert!(taken.is_none(), "{}", shared_name(&T::name(&self.config)));
     }
 
-    fn name_of(&self, written: &str, command: &str) -> &str {
+    fn name_of(&self, TypeUse { command, written }: TypeUse<'_>) -> &str {
         self.names.get(&unqualified(written)).unwrap_or_else(|| {
             panic!("{command} is written with `{written}`, which the list of its file leaves out")
         })
@@ -178,18 +184,27 @@ fn write_requested() -> bool {
     std::env::var_os(WRITE_VAR).is_some()
 }
 
-fn assert_holds(file: &str, written: &str) {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../src/lib")
-        .join(file);
-    if write_requested() {
-        std::fs::write(&path, written).unwrap();
-    }
+/// A file under `src/lib` written from the Rust types.
+struct GeneratedFile {
+    name: &'static str,
+    contents: String,
+}
 
-    assert!(
-        std::fs::read_to_string(&path).unwrap() == written,
-        "src/lib/{file} no longer matches the Rust types: run `just command-types` and fix what stops compiling"
-    );
+impl GeneratedFile {
+    fn assert_is_current(&self) {
+        let Self { name, contents } = self;
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/lib")
+            .join(name);
+        if write_requested() {
+            std::fs::write(&path, contents).unwrap();
+        }
+
+        assert!(
+            std::fs::read_to_string(&path).unwrap() == *contents,
+            "src/lib/{name} no longer matches the Rust types: run `just command-types` and fix what stops compiling"
+        );
+    }
 }
 
 #[test]

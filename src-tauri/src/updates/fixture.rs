@@ -2,7 +2,9 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::json;
 use tauri::Manager;
+use tauri_plugin_updater::Update;
 use trunk_git::environment::Environment;
+use trunk_update_release::TargetPolicy;
 
 use super::{
     UpdateState,
@@ -32,15 +34,7 @@ pub(super) fn prepared_app() -> tauri::App<tauri::test::MockRuntime> {
         ))
         .build(context)
         .unwrap();
-    let update = configured_updater(app.handle(), "darwin-aarch64", PUBLIC_KEY)
-        .unwrap()
-        .restore_update(json!({"version":"2.0.0","platforms":{"darwin-aarch64":{
-            "url":"https://github.com/joaofnds/trunk/releases/download/v2.0.0/test.app.tar.gz",
-            "signature":SIGNATURE
-        }}}))
-        .unwrap()
-        .unwrap();
-    update.verify(b"test").unwrap();
+    let update = signed_update(&app);
     {
         let mut coordinator = UpdateState::of(app.handle());
         coordinator.status.eligible = true;
@@ -61,6 +55,26 @@ pub(super) fn prepared_app() -> tauri::App<tauri::test::MockRuntime> {
         coordinator.settle(None);
     }
     app
+}
+
+/// The release `2.0.0`, whose artifact holds `test`, as the feed offers it.
+fn signed_update(app: &tauri::App<tauri::test::MockRuntime>) -> Update {
+    let policy = TargetPolicy {
+        public_key: PUBLIC_KEY.into(),
+        minimum_os_version: "13.0".into(),
+        acceptance_record: "unused".into(),
+    };
+    let update = configured_updater(app.handle(), "darwin-aarch64", &policy)
+        .unwrap()
+        .restore_update(json!({"version":"2.0.0","platforms":{"darwin-aarch64":{
+            "url":"https://github.com/joaofnds/trunk/releases/download/v2.0.0/test.app.tar.gz",
+            "signature":SIGNATURE
+        }}}))
+        .unwrap()
+        .unwrap();
+    update.verify(b"test").unwrap();
+
+    update
 }
 
 pub(super) struct PersistenceFixture {

@@ -2,7 +2,10 @@ use super::*;
 
 #[test]
 fn a_try_is_told_its_grace_ran_out_and_then_given_up_as_the_clock_says() {
-    let deadline = Deadline::after(Duration::from_millis(1), Duration::from_millis(2));
+    let deadline = Deadline::after(Allowed {
+        grace: Duration::from_millis(1),
+        time: Duration::from_millis(2),
+    });
     let (told, passed) = std::sync::mpsc::channel();
     let given_up = told.clone();
 

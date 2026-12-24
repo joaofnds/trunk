@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{conflict_entry, conflict_marker_size, merge_revision};
-use super::index::{index_lock, publish_index, stage_entry};
+use super::index::{IndexWorkspace, index_lock, stage_entry};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
@@ -75,7 +75,7 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
         for file in files {
             Snapshot::validate(repo, file)?;
         }
-        publish_index(repo, &index_path, |index| {
+        IndexWorkspace::beside(&index_path)?.publish(repo, |index| {
             for (file, object) in files.iter().zip(objects) {
                 stage_entry(index, &file.path, object)?;
             }

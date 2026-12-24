@@ -4,7 +4,7 @@ use super::Account;
 
 /// A record as dscl prints it, with `authority` as its one authentication
 /// authority, or none.
-pub(super) fn record(name: &str, uid: &str, authority: Option<&str>) -> String {
+pub(super) fn record(name: &str, uid: i64, authority: Option<&str>) -> String {
     let authority = authority.map_or_else(String::new, |authority| {
             format!(
                 "<key>dsAttrTypeStandard:AuthenticationAuthority</key><array><string>{authority}</string><string>;SecureToken;</string></array>"
@@ -28,10 +28,10 @@ pub(super) const SHADOW_HASH: Option<&str> =
 
 pub(super) fn this_macs() -> Vec<String> {
     vec![
-        record("joaofnds", "501", SHADOW_HASH),
-        record("_nixbld1", "351", None),
-        record("nobody", "-2", None),
-        record("root", "0", Some(";DisabledUser;")),
+        record("joaofnds", 501, SHADOW_HASH),
+        record("_nixbld1", 351, None),
+        record("nobody", -2, None),
+        record("root", 0, Some(";DisabledUser;")),
     ]
 }
 

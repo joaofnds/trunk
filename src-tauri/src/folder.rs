@@ -45,7 +45,7 @@ impl Folder {
         let found: Vec<_> = read.collect::<Result<_, _>>().map_err(unread)?;
         let entries = found
             .iter()
-            .filter_map(|found| entry(found, &folder, &asked_about))
+            .filter_map(|found| entry(found, &asked_about))
             .collect();
 
         Ok(Self {
@@ -78,14 +78,13 @@ const ASKED_ABOUT: [&str; 4] = [
     "Library/Mobile Documents",
 ];
 
-/// `found` in `folder` as an entry of the folder being browsed, `None` when it is no
-/// folder. A link is never looked into. One that leads into a folder macOS asks
-/// about is listed as it stands, with its own times, and not followed until the
-/// user goes into it.
-fn entry(found: &std::fs::DirEntry, folder: &Path, asked_about: &[PathBuf]) -> Option<Entry> {
+/// `found` as an entry of the folder being browsed, `None` when it is no folder. A link
+/// is never looked into. One that leads into a folder macOS asks about is listed as it
+/// stands, with its own times, and not followed until the user goes into it.
+fn entry(found: &std::fs::DirEntry, asked_about: &[PathBuf]) -> Option<Entry> {
     let path = found.path();
     let linked = found.file_type().ok()?.is_symlink();
-    let metadata = if linked && leads_into(&path, folder, asked_about) {
+    let metadata = if linked && leads_into(&path, asked_about) {
         std::fs::symlink_metadata(&path).ok()?
     } else {
         let metadata = std::fs::metadata(&path).ok()?;
@@ -108,11 +107,11 @@ fn entry(found: &std::fs::DirEntry, folder: &Path, asked_about: &[PathBuf]) -> O
     })
 }
 
-/// Whether the link at `link`, in `folder`, leads into one of `asked_about`, told
-/// from what the link says alone, since following it would look inside. Letter case
-/// is ignored, as the Mac's file system ignores it.
-fn leads_into(link: &Path, folder: &Path, asked_about: &[PathBuf]) -> bool {
-    let Ok(target) = std::fs::read_link(link) else {
+/// Whether the link at `link` leads into one of `asked_about`, told from what the link
+/// says alone, since following it would look inside. Letter case is ignored, as the Mac's
+/// file system ignores it.
+fn leads_into(link: &Path, asked_about: &[PathBuf]) -> bool {
+    let (Some(folder), Ok(target)) = (link.parent(), std::fs::read_link(link)) else {
         return false;
     };
     let mut led: Vec<String> = Vec::new();

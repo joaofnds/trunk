@@ -206,8 +206,14 @@ pub(crate) fn raw(id: u64, length: usize, mime: &str) -> String {
     encoded(&json!({ "id": id, "bytes": length, "mime": mime }))
 }
 
-/// An event the backend emitted. `payload` is the event's own JSON, spliced as it is.
-pub(crate) fn event(name: &str, payload: &str) -> String {
+/// An event the backend emitted.
+pub(crate) struct Event<'a> {
+    pub name: &'a str,
+    /// The event's own JSON, spliced as it is.
+    pub payload: &'a str,
+}
+
+pub(crate) fn event(Event { name, payload }: Event<'_>) -> String {
     format!(r#"{{"event":{},"payload":{payload}}}"#, encoded(&name))
 }
 

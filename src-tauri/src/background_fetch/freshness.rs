@@ -73,8 +73,7 @@ impl Freshness {
             self.unsupported_config = None;
         } else if outcome == Outcome::Unsupported {
             self.unsupported_config = Some(config);
-            self.retry =
-                now.saturating_add(self.retry_delay(MAX_BACKOFF_MS.max(interval), interval, now));
+            self.retry = now.saturating_add(self.retry_delay(MAX_BACKOFF_MS.max(interval)));
         } else if outcome != Outcome::Cancelled {
             self.unsupported_config = None;
             self.failures = self.failures.saturating_add(1);
@@ -82,7 +81,7 @@ impl Freshness {
             let ceiling = interval
                 .saturating_mul(factor)
                 .min(MAX_BACKOFF_MS.max(interval));
-            self.retry = now.saturating_add(self.retry_delay(ceiling, interval, now));
+            self.retry = now.saturating_add(self.retry_delay(ceiling));
         }
     }
 
@@ -107,10 +106,10 @@ impl Freshness {
         self.manual_fresh_until = now.saturating_add(interval);
     }
 
-    fn retry_delay(&self, ceiling: u64, interval: u64, now: u64) -> u64 {
-        let floor = ceiling.saturating_sub(ceiling / 5).max(interval);
+    fn retry_delay(&self, ceiling: u64) -> u64 {
+        let floor = ceiling.saturating_sub(ceiling / 5).max(self.interval);
         let spread = ceiling - floor;
-        floor + self.jitter.hash_one((now, self.failures)) % (spread + 1)
+        floor + self.jitter.hash_one((self.attempt, self.failures)) % (spread + 1)
     }
 
     pub(super) fn response(&self, remote: &str, outcome: Outcome) -> RemoteOutcome {

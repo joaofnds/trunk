@@ -1,10 +1,15 @@
 use super::*;
+use crate::sharing::folders::Named;
 
 #[test]
 fn the_listeners_files_are_kept_in_the_data_folder_given() {
     let home = tempfile::tempdir().unwrap();
     let data = tempfile::tempdir().unwrap();
-    let folders = Folders::new(home.path().to_owned(), data.path().to_owned()).unwrap();
+    let folders = Folders::try_from(Named {
+        home: home.path().to_owned(),
+        data: data.path().to_owned(),
+    })
+    .unwrap();
 
     let shared = places(
         crate::app_identity::RELEASED,

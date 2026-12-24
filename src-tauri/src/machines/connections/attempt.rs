@@ -3,11 +3,11 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, PoisonError};
 
 use super::Connections;
-use crate::machines::Settings;
 use crate::machines::connection::{Connection, Reported};
 use crate::machines::notice::{Notice, Tell};
 use crate::machines::open_repositories::{Hidden, OpenRepositories, reopen};
 use crate::machines::reached::{Locked, Reached, Trying};
+use crate::machines::{Name, Settings};
 
 /// A try at connecting to a machine, which is being tried until this is over. A
 /// try that stops in a panic is over too, so nothing waits for ever for it. It
@@ -160,7 +160,10 @@ impl Connections {
         let replaces_a_server = !opened.is_empty();
         for (path, hidden) in opened {
             reopen(&connection, &path, hidden);
-            tell(Notice::server_replaced(machine, &path));
+            tell(Notice::server_replaced(&Name {
+                machine,
+                path: &path,
+            }));
         }
         if replaces_a_server {
             tell(Notice::Reviews);

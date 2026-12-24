@@ -172,7 +172,10 @@ fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
     for name in events::REPOSITORY {
         let output = Arc::clone(output);
         headless.app().listen_any(*name, move |event| {
-            output.event(wire::event(name, event.payload()));
+            output.event(wire::event(wire::Event {
+                name,
+                payload: event.payload(),
+            }));
         });
     }
 }

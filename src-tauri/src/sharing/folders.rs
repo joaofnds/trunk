@@ -8,7 +8,15 @@ pub(crate) fn folders(environment: &Environment) -> Result<Folders, TrunkError> 
     let home = environment.path("HOME").ok_or_else(no_home)?;
     let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)?;
 
-    Folders::new(home, data)
+    Folders::try_from(Named { home, data })
+}
+
+/// The folders an environment names, which may be relative.
+pub(crate) struct Named {
+    /// The account's home.
+    pub home: PathBuf,
+    /// The released Trunk's data folder.
+    pub data: PathBuf,
 }
 
 /// The folders sharing keeps its files in, both absolute, since the plist hands the
@@ -21,9 +29,10 @@ pub(crate) struct Folders {
     pub(super) data: PathBuf,
 }
 
-impl Folders {
-    /// Sharing's folders: the account's `home` and the released Trunk's `data`.
-    pub(crate) fn new(home: PathBuf, data: PathBuf) -> Result<Self, TrunkError> {
+impl TryFrom<Named> for Folders {
+    type Error = TrunkError;
+
+    fn try_from(Named { home, data }: Named) -> Result<Self, TrunkError> {
         if !home.is_absolute() {
             return Err(no_home());
         }

@@ -26,7 +26,7 @@ pub(crate) fn repair(places: &Places) -> std::io::Result<bool> {
         return Ok(false);
     }
 
-    std::fs::write(&places.plist, agent::written(&places.program, &places.data))?;
+    std::fs::write(&places.plist, places.job().plist())?;
     Ok(true)
 }
 

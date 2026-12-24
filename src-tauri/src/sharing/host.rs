@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use trunk_git::error::{Code, TrunkError};
 
-use super::agent;
+use super::agent::{self, Job, Trunk};
 use super::folders::Folders;
 
 /// The system Trunk runs on, as far as sharing goes.
@@ -56,6 +56,16 @@ pub(crate) fn host(
     Ok(Host::Mac(Box::new(places(identifier, program, &folders))))
 }
 
+impl Places {
+    /// The job the launch agent runs once this Trunk turns sharing on.
+    pub(super) fn job(&self) -> Job<'_> {
+        Job {
+            program: &self.program,
+            data: &self.data,
+        }
+    }
+}
+
 /// Where the Trunk built under `identifier`, running as `program`, keeps sharing's
 /// files in `folders`, and whether it may share.
 #[must_use]
@@ -66,7 +76,11 @@ pub(crate) fn places(identifier: &str, program: PathBuf, folders: &Folders) -> P
         last_exit: crate::serve::last_exit::within(&folders.data),
         refusals: crate::serve::refusals::within(&folders.data),
         secret: crate::serve::secret::within(&folders.data),
-        cannot_share: agent::refusal_to_share(&program, &folders.home, identifier),
+        cannot_share: Trunk {
+            program: &program,
+            identifier,
+        }
+        .refusal_to_share(&folders.home),
         program,
     }
 }
