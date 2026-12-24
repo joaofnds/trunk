@@ -6,7 +6,7 @@ import MergeEditor from "../../components/merge/MergeEditor.svelte";
 import type { MergeSides } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
+import { clockContext } from "./clock-context.js";
 import { makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -61,7 +61,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 				onresolved: () => {},
 				...props,
 			},
-			context: new Map([[SCHEDULER, this.scheduler]]),
+			context: clockContext(this.scheduler),
 		});
 		this.#view = view;
 		await repliesShown();

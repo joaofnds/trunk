@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -45,6 +46,7 @@ describe("DiffPanel", () => {
 					oncontentmodechange: () => {},
 					onclose: () => {},
 				},
+				context: clockContext(),
 			});
 			const header = screen.getByRole("button", { name: file.path });
 			await fireEvent.click(header);

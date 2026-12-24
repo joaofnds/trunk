@@ -6,6 +6,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	answerBlame,
@@ -212,7 +213,10 @@ describe("DiffPanel blame of the working tree", () => {
 		it("reads the change once while a parent hands down the same props", async () => {
 			answerWhole(null);
 			const props = wholeProps();
-			const { rerender } = render(DiffPanel, { props });
+			const { rerender } = render(DiffPanel, {
+				props,
+				context: clockContext(),
+			});
 			await flushPrefs();
 
 			await rerender(props);
@@ -244,7 +248,7 @@ describe("DiffPanel blame of the working tree", () => {
 				message: "index locked",
 			});
 
-			render(DiffPanel, { props: wholeProps() });
+			render(DiffPanel, { props: wholeProps(), context: clockContext() });
 
 			await waitFor(() =>
 				expect(toastsShown()).toEqual([
@@ -268,7 +272,7 @@ describe("DiffPanel blame of the working tree", () => {
 
 		it("lets the keys move the credit through its code", () => {
 			answerWhole(null);
-			render(DiffPanel, { props: wholeProps() });
+			render(DiffPanel, { props: wholeProps(), context: clockContext() });
 
 			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
 		});

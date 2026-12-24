@@ -14,8 +14,8 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import App from "../../App.svelte";
 import type { CommandName } from "../../lib/invoke.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -56,7 +56,7 @@ export class StartupHarness {
 	}
 
 	start(): void {
-		this.view = render(App, { context: new Map([[SCHEDULER, this.clock]]) });
+		this.view = render(App, { context: clockContext(this.clock) });
 	}
 
 	/** Starts the app and waits for the history of the repository on screen. */

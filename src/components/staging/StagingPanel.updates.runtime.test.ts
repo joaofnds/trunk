@@ -1,11 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import UpdateStagingHarness from "../../__tests__/helpers/update-staging-harness.svelte";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 
@@ -44,7 +43,7 @@ async function openPausedRebase(message: string) {
 	});
 	render(UpdateStagingHarness, {
 		props: { preparation },
-		context: new Map([[SCHEDULER, new FakeScheduler()]]),
+		context: clockContext(),
 	});
 	await screen.findByPlaceholderText("Commit message summary");
 	await tick();

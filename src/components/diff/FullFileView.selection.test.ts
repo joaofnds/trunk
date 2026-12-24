@@ -5,6 +5,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { composerOn } from "../../__tests__/helpers/open-composer.js";
@@ -52,13 +53,13 @@ async function dragOver(text: string, buttons = 1): Promise<void> {
 
 describe("FullFileView line selection", () => {
 	it("offers no comment while nothing is selected", () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		expect(commentAction()).toBeNull();
 	});
 
 	it("selects the line whose number is clicked", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		await fireEvent.click(numberOf("added one"));
 
@@ -66,13 +67,13 @@ describe("FullFileView line selection", () => {
 	});
 
 	it("names the line a number selects", () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		expect(numberOf("added one")).toHaveAccessibleName("Select added line 11");
 	});
 
 	it("gives a removed line no number to select it by", () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		expect(
 			within(rowOf("removed one")).queryByRole("button"),
@@ -80,7 +81,7 @@ describe("FullFileView line selection", () => {
 	});
 
 	it("keeps the webview from selecting text on a press", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		const proceeds = await fireEvent.mouseDown(numberOf("added one"));
 
@@ -91,6 +92,7 @@ describe("FullFileView line selection", () => {
 		const { recorded, record } = lineRecorder();
 		render(FullFileView, {
 			props: fullFileProps({ oncommentfullfile: record }),
+			context: clockContext(),
 		});
 
 		await fireEvent.mouseDown(numberOf("added one"));
@@ -103,7 +105,7 @@ describe("FullFileView line selection", () => {
 
 	// WebKit reports no held button on the hovers a scroll causes mid-drag.
 	it("keeps the drag alive across a hover that reports no held button", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		await fireEvent.mouseDown(numberOf("added one"));
 		await dragOver("added two", 0);
@@ -113,7 +115,7 @@ describe("FullFileView line selection", () => {
 	});
 
 	it("leaves the selection alone on a hover that reports no held button", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		await fireEvent.mouseDown(numberOf("added one"));
 		await dragOver("added two", 0);
@@ -122,7 +124,7 @@ describe("FullFileView line selection", () => {
 	});
 
 	it("stops a drag at the last line before a removed one", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		await fireEvent.mouseDown(numberOf("added one"));
 		await dragOver("removed one");
@@ -131,7 +133,7 @@ describe("FullFileView line selection", () => {
 	});
 
 	it("follows the pointer no further once the button is released", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		await fireEvent.mouseDown(numberOf("added one"));
 		await fireEvent.mouseUp(window);
@@ -158,7 +160,10 @@ describe("FullFileView line selection", () => {
 		}
 
 		it("extends a selection past the lines a scroll took off screen", async () => {
-			render(FullFileView, { props: fullFileProps({ fileDiffs: [longFile] }) });
+			render(FullFileView, {
+				props: fullFileProps({ fileDiffs: [longFile] }),
+				context: clockContext(),
+			});
 
 			await fireEvent.click(numberOf("line 10"));
 			await scrollToLine(2500);
@@ -168,7 +173,10 @@ describe("FullFileView line selection", () => {
 		});
 
 		it("drags a selection past the lines a scroll took off screen", async () => {
-			render(FullFileView, { props: fullFileProps({ fileDiffs: [longFile] }) });
+			render(FullFileView, {
+				props: fullFileProps({ fileDiffs: [longFile] }),
+				context: clockContext(),
+			});
 
 			await fireEvent.mouseDown(numberOf("line 10"));
 			await scrollToLine(2500);
@@ -183,7 +191,10 @@ describe("FullFileView comment on the selection", () => {
 	it.each(["commit", "unstaged", "current_file"] as const)(
 		"is offered in a %s diff",
 		async (diffKind) => {
-			render(FullFileView, { props: fullFileProps({ diffKind }) });
+			render(FullFileView, {
+				props: fullFileProps({ diffKind }),
+				context: clockContext(),
+			});
 
 			await fireEvent.click(numberOf("added one"));
 
@@ -192,7 +203,10 @@ describe("FullFileView comment on the selection", () => {
 	);
 
 	it("is offered while review threads are hidden", async () => {
-		render(FullFileView, { props: fullFileProps({ reviewFilter: "none" }) });
+		render(FullFileView, {
+			props: fullFileProps({ reviewFilter: "none" }),
+			context: clockContext(),
+		});
 
 		await fireEvent.click(numberOf("added one"));
 
@@ -200,7 +214,10 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("is withheld in a staged diff", async () => {
-		render(FullFileView, { props: fullFileProps({ diffKind: "staged" }) });
+		render(FullFileView, {
+			props: fullFileProps({ diffKind: "staged" }),
+			context: clockContext(),
+		});
 
 		await fireEvent.click(numberOf("added one"));
 
@@ -208,7 +225,10 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("is withheld where the diff takes no comments", async () => {
-		render(FullFileView, { props: fullFileProps({ takesComments: false }) });
+		render(FullFileView, {
+			props: fullFileProps({ takesComments: false }),
+			context: clockContext(),
+		});
 
 		await fireEvent.click(numberOf("added one"));
 
@@ -220,6 +240,7 @@ describe("FullFileView comment on the selection", () => {
 			props: fullFileProps({
 				composer: composerOn(11),
 			}),
+			context: clockContext(),
 		});
 
 		await fireEvent.click(numberOf("added one"));
@@ -228,7 +249,7 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("is offered as soon as a press starts a selection", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		await fireEvent.mouseDown(numberOf("added one"));
 
@@ -236,7 +257,7 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("counts the lines of the new file a selection covers", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 		await fireEvent.click(numberOf("added one"));
 
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
@@ -245,7 +266,7 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("sits on the last line selected", async () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 		await fireEvent.click(numberOf("added one"));
 
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
@@ -257,6 +278,7 @@ describe("FullFileView comment on the selection", () => {
 		const { recorded, record } = lineRecorder();
 		render(FullFileView, {
 			props: fullFileProps({ oncommentfullfile: record }),
+			context: clockContext(),
 		});
 		await fireEvent.click(numberOf("added one"));
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
@@ -270,7 +292,10 @@ describe("FullFileView comment on the selection", () => {
 
 	it("follows a selection extended while it is being written", async () => {
 		const { recorded, record } = lineRecorder();
-		render(FullFileView, { props: fullFileProps({ onextendcomment: record }) });
+		render(FullFileView, {
+			props: fullFileProps({ onextendcomment: record }),
+			context: clockContext(),
+		});
 
 		await fireEvent.click(numberOf("added one"));
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
@@ -283,6 +308,7 @@ describe("FullFileView comment on the selection", () => {
 			const { recorded, record } = lineRecorder();
 			render(FullFileView, {
 				props: fullFileProps({ oncommentfullfile: record }),
+				context: clockContext(),
 			});
 			await fireEvent.click(numberOf("added one"));
 
@@ -295,6 +321,7 @@ describe("FullFileView comment on the selection", () => {
 			const { recorded, record } = lineRecorder();
 			render(FullFileView, {
 				props: fullFileProps({ oncommentfullfile: record, keysActive: false }),
+				context: clockContext(),
 			});
 			await fireEvent.click(numberOf("added one"));
 
@@ -307,6 +334,7 @@ describe("FullFileView comment on the selection", () => {
 			const { recorded, record } = lineRecorder();
 			render(FullFileView, {
 				props: fullFileProps({ oncommentfullfile: record }),
+				context: clockContext(),
 			});
 
 			await fireEvent.keyDown(window, { key: "c" });
@@ -318,6 +346,7 @@ describe("FullFileView comment on the selection", () => {
 			const { recorded, record } = lineRecorder();
 			render(FullFileView, {
 				props: fullFileProps({ oncommentfullfile: record }),
+				context: clockContext(),
 			});
 			await fireEvent.mouseDown(numberOf("added one"));
 

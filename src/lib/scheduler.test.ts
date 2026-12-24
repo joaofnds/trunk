@@ -1,4 +1,6 @@
+import { render } from "@testing-library/svelte";
 import { afterEach, expect, it, vi } from "vitest";
+import Toast from "../components/Toast.svelte";
 import { realScheduler } from "./scheduler.js";
 
 afterEach(() => vi.useRealTimers());
@@ -22,4 +24,10 @@ it("fires the retained callback and cancels the removed callback", () => {
 	vi.advanceTimersByTime(20);
 
 	expect(fired).toEqual(["retained"]);
+});
+
+it("refuses a component that nobody handed a scheduler", () => {
+	expect(() => render(Toast)).toThrow(
+		"Nothing handed this component a scheduler.",
+	);
 });

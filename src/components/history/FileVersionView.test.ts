@@ -5,6 +5,7 @@ import {
 	added,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	aFileChange,
 	FakeFileHistories,
@@ -67,6 +68,7 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 			reviewFilter: "none",
 			keysActive: true,
 		},
+		context: clockContext(),
 	});
 }
 
@@ -125,6 +127,7 @@ describe("FileVersionView", () => {
 				reviewFilter: "none",
 				keysActive: true,
 			},
+			context: clockContext(),
 		});
 
 		expect(await screen.findAllByText("row 3003")).not.toHaveLength(0);
@@ -186,6 +189,7 @@ describe("FileVersionView", () => {
 				reviewFilter: "none",
 				keysActive: true,
 			},
+			context: clockContext(),
 		});
 
 		expect(await screen.findAllByText("row 2500")).not.toHaveLength(0);

@@ -12,6 +12,7 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	makeBranch,
 	makeRemoteBranch,
@@ -25,7 +26,6 @@ import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
 import { visibilityJobsSettled } from "../../lib/refs/ref-visibility-jobs.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import { isStashing } from "../../lib/staging/stash-actions.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 
@@ -68,6 +68,7 @@ describe("BranchSidebar branch creation", () => {
 		host.seedResponse("list_refs", refs("main"));
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 	});
 
@@ -127,6 +128,7 @@ describe("BranchSidebar stash creation", () => {
 		save = host.holdNextReply("stash_save");
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 	});
 
@@ -187,6 +189,7 @@ describe("BranchSidebar remote grouping", () => {
 			host.seedResponse("checkout_remote_branch", "team/topic");
 			render(BranchSidebar, {
 				props: sidebarOf("/repo"),
+				context: clockContext(),
 			});
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Remote (1)" }),
@@ -213,6 +216,7 @@ describe("BranchSidebar remote grouping", () => {
 		});
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 		const section = await screen.findByRole("button", { name: "Remote (1)" });
 		section.focus();
@@ -239,6 +243,7 @@ describe("BranchSidebar remote grouping", () => {
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Remote (2)"));
 		await fireEvent.input(
@@ -272,6 +277,7 @@ describe("BranchSidebar remote grouping", () => {
 		});
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 
 		await fireEvent.click(
@@ -317,7 +323,7 @@ describe("BranchSidebar ref navigation", () => {
 				...sidebarOf("/repo"),
 				onrefnavigate: (ref) => navigated.push(ref),
 			},
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await fireEvent.click(await screen.findByText("Remote (2)"));
 		await fireEvent.click(screen.getByText("Tags (1)"));
@@ -360,6 +366,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 				onrefnavigate: (ref) => navigated.push(ref),
 				onopenrebaseeditor: (target) => previews.push(target),
 			},
+			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Remote (2)"));
 	});
@@ -461,6 +468,7 @@ describe("BranchSidebar ref menus", () => {
 		host.seedResponse("checkout_remote_branch", "topic");
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 	});
 
@@ -540,6 +548,7 @@ describe("BranchSidebar ref visibility", () => {
 				...sidebarOf("/repo"),
 				onvisibilitychanged: (graph) => displayed.push(graph.revision),
 			},
+			context: clockContext(),
 		});
 
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
@@ -566,6 +575,7 @@ describe("BranchSidebar ref visibility", () => {
 		const hide = host.holdNextReply("set_ref_visibility");
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
@@ -587,6 +597,7 @@ describe("BranchSidebar ref visibility", () => {
 				...sidebarOf("/repo"),
 				onvisibilitychanged: (graph) => displayed.push(graph.revision),
 			},
+			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
 		await hide.entered;
@@ -608,6 +619,7 @@ describe("BranchSidebar ref visibility", () => {
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 		await read.entered;
 
@@ -631,6 +643,7 @@ describe("BranchSidebar ref visibility", () => {
 				...sidebarOf("/repo"),
 				onvisibilityresolved: ready.resolve,
 			},
+			context: clockContext(),
 		});
 		await read.entered;
 
@@ -650,6 +663,7 @@ describe("BranchSidebar ref visibility", () => {
 				...sidebarOf("/repo"),
 				repoListenerSettled: false,
 			},
+			context: clockContext(),
 		});
 		await screen.findByLabelText("Show topic");
 		const ready = Promise.withResolvers<void>();
@@ -660,6 +674,7 @@ describe("BranchSidebar ref visibility", () => {
 				...sidebarOf("/repo"),
 				onvisibilityresolved: ready.resolve,
 			},
+			context: clockContext(),
 		});
 		await ready.promise;
 
@@ -672,6 +687,7 @@ describe("BranchSidebar ref visibility", () => {
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
+			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
 		await rejected.entered;
@@ -695,6 +711,7 @@ describe("BranchSidebar ref visibility", () => {
 		async (filter, label, emptyMessages) => {
 			render(BranchSidebar, {
 				props: sidebarOf("/repo"),
+				context: clockContext(),
 			});
 			await screen.findByLabelText("Hide topic");
 
@@ -719,7 +736,7 @@ describe("BranchSidebar when its refs cannot be read", () => {
 	it("keeps the refs it read last", async () => {
 		host.seedResponse("list_refs", refs("main"));
 		render(SidebarRefreshHarness, {
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await screen.findByText("main");
 		const failing = host.holdNextReply("list_refs");
@@ -743,7 +760,7 @@ describe("BranchSidebar when its refs were never read", () => {
 		host.refuses("list_refs", { code: "io_error", message: "disk not ready" });
 
 		render(SidebarRefreshHarness, {
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await repliesShown();
 
@@ -757,7 +774,7 @@ describe("BranchSidebar when its refs were never read", () => {
 		});
 
 		render(SidebarRefreshHarness, {
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await repliesShown();
 
@@ -769,7 +786,7 @@ describe("BranchSidebar completed commands", () => {
 	it("updates refs after a busy read without advancing the refresh timer", async () => {
 		host.seedResponse("list_refs", refs("initial"));
 		render(SidebarRefreshHarness, {
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await screen.findByText("initial");
 		const first = host.holdNextReply("list_refs");

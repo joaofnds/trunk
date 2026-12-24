@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	holdTooltips,
 	tooltipOver,
@@ -34,6 +35,7 @@ function showToolbar(overrides: Partial<ComponentProps<typeof Toolbar>> = {}) {
 			reviewActive: false,
 			...overrides,
 		},
+		context: clockContext(),
 	});
 }
 

@@ -2,18 +2,18 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../__tests__/helpers/clock-context.js";
 import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
-import { SCHEDULER } from "../lib/scheduler.js";
 import { showToast, toasts } from "../lib/toast.svelte.js";
 import Toast from "./Toast.svelte";
 
 function showToasts(): FakeScheduler {
 	const scheduler = new FakeScheduler();
-	render(Toast, { context: new Map([[SCHEDULER, scheduler]]) });
+	render(Toast, { context: clockContext(scheduler) });
 
 	return scheduler;
 }
@@ -42,20 +42,20 @@ describe("Toast", () => {
 	});
 
 	it("renders nothing when no toasts", () => {
-		render(Toast);
+		render(Toast, { context: clockContext() });
 		expect(screen.queryByRole("status")).toBeNull();
 	});
 
 	it("renders toast message with role=status", () => {
 		showToast("Hello", "success");
-		render(Toast);
+		render(Toast, { context: clockContext() });
 		const status = screen.getByRole("status");
 		expect(status).toHaveTextContent("Hello");
 	});
 
 	it("renders error toast message", () => {
 		showToast("Fail", "error");
-		render(Toast);
+		render(Toast, { context: clockContext() });
 		const status = screen.getByRole("status");
 		expect(status).toHaveTextContent("Fail");
 	});
@@ -64,14 +64,14 @@ describe("Toast", () => {
 		const said = "hook declined\nfatal: The pre-rebase hook refused to rebase.";
 		showToast(said, "error");
 
-		render(Toast);
+		render(Toast, { context: clockContext() });
 
 		expect(screen.getByRole("button").textContent).toBe(said);
 	});
 
 	it("exposes the dismiss action as a focusable control named for the message", () => {
 		showToast("Dismiss me", "success");
-		render(Toast);
+		render(Toast, { context: clockContext() });
 
 		const dismiss = screen.getByRole("button", { name: "Dismiss me" });
 		dismiss.focus();
@@ -83,7 +83,7 @@ describe("Toast", () => {
 		"dismisses a %s toast when it is clicked",
 		async (kind) => {
 			showToast("Dismiss me", kind);
-			render(Toast);
+			render(Toast, { context: clockContext() });
 
 			await fireEvent.click(screen.getByRole("button", { name: "Dismiss me" }));
 
@@ -98,14 +98,14 @@ describe("Toast", () => {
 		["error", "bg-toast-error-bg"],
 	] as const)("paints the %s kind in its own tone", (kind, surface) => {
 		showToast("Toned", kind);
-		render(Toast);
+		render(Toast, { context: clockContext() });
 
 		expect(screen.getByRole("button", { name: "Toned" })).toHaveClass(surface);
 	});
 
 	it("lets the pointer reach a toast while the stack passes it through", () => {
 		showToast("Reach me", "success");
-		render(Toast);
+		render(Toast, { context: clockContext() });
 
 		expect(screen.getByRole("status")).toHaveClass("pointer-events-auto");
 	});
@@ -113,7 +113,7 @@ describe("Toast", () => {
 	it("brings the clipped earlier notification into focus without dismissing it", async () => {
 		showToast("Earlier", "error");
 		showToast("Latest", "error");
-		render(Toast);
+		render(Toast, { context: clockContext() });
 		const firstCard = screen.getAllByRole("status")[0];
 		const viewport = firstCard.parentElement?.parentElement;
 		if (!viewport) throw new Error("Missing notification viewport");
@@ -138,7 +138,7 @@ describe("Toast", () => {
 	it("renders multiple toasts", () => {
 		showToast("First", "success");
 		showToast("Second", "error");
-		render(Toast);
+		render(Toast, { context: clockContext() });
 		const statuses = screen.getAllByRole("status");
 		expect(statuses).toHaveLength(2);
 		expect(statuses[0]).toHaveTextContent("First");

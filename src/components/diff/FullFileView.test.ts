@@ -7,6 +7,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
@@ -75,6 +76,7 @@ describe("FullFileView", () => {
 	it("draws no line of a file with no changes", () => {
 		render(FullFileView, {
 			props: fullFileProps({ fileDiffs: [changedFile([])] }),
+			context: clockContext(),
 		});
 
 		expect(document.querySelectorAll("[data-flat-index]")).toHaveLength(0);
@@ -86,6 +88,7 @@ describe("FullFileView", () => {
 				diffKind: "current_file",
 				fileDiffs: [changedFile([numberedHunk(1, 2)])],
 			}),
+			context: clockContext(),
 		});
 
 		const numbers = [
@@ -101,6 +104,7 @@ describe("FullFileView", () => {
 			props: fullFileProps({
 				fileDiffs: [changedFile([numberedHunk(1, 5000)])],
 			}),
+			context: clockContext(),
 		});
 
 		expect(document.querySelectorAll(".diff-line").length).toBeLessThan(200);
@@ -108,7 +112,7 @@ describe("FullFileView", () => {
 
 	it("measures what building the rows and their heights was about", async () => {
 		const measurements = await measurementsOf(() =>
-			render(FullFileView, { props: fullFileProps() }),
+			render(FullFileView, { props: fullFileProps(), context: clockContext() }),
 		);
 
 		expect(measurements.get("diff.buildRows")).toEqual({ lines: 5 });
@@ -119,7 +123,10 @@ describe("FullFileView", () => {
 	});
 
 	describeInlineThread((thread) =>
-		render(FullFileView, { props: fullFileProps({ viewComments: [thread] }) }),
+		render(FullFileView, {
+			props: fullFileProps({ viewComments: [thread] }),
+			context: clockContext(),
+		}),
 	);
 });
 
@@ -129,13 +136,14 @@ describe("FullFileView sizes", () => {
 
 		const { component } = render(FullFileView, {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			context: clockContext(),
 		});
 
 		expect(component.nav.isReady()).toBe(false);
 	});
 
 	it("sizes the content from the column arithmetic plus the row chrome", () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		// Three marker columns for the add control, three gutter columns for
 		// line 13 plus one, twice, and 14 columns for "context before", at the
@@ -144,7 +152,10 @@ describe("FullFileView sizes", () => {
 	});
 
 	it("gives the content the pane's own width when rows wrap", () => {
-		render(FullFileView, { props: fullFileProps({ wordWrap: true }) });
+		render(FullFileView, {
+			props: fullFileProps({ wordWrap: true }),
+			context: clockContext(),
+		});
 
 		expect(contentStyle()).toContain("width: 100%");
 	});
@@ -160,20 +171,26 @@ describe("FullFileView sizes", () => {
 				el.textContent?.startsWith("W") ? { width: 1200 } : undefined,
 		});
 
-		render(FullFileView, { props: fullFileProps({ wordWrap: true }) });
+		render(FullFileView, {
+			props: fullFileProps({ wordWrap: true }),
+			context: clockContext(),
+		});
 
 		expect(firstLine()).toHaveClass("whitespace-pre");
 		expect(firstLine()).not.toHaveClass("whitespace-pre-wrap");
 	});
 
 	it("breaks a wrapped row at the column limit rather than at a space", () => {
-		render(FullFileView, { props: fullFileProps({ wordWrap: true }) });
+		render(FullFileView, {
+			props: fullFileProps({ wordWrap: true }),
+			context: clockContext(),
+		});
 
 		expect(firstLine()).toHaveClass("whitespace-pre-wrap", "break-all");
 	});
 
 	it("leaves word breaking alone when rows do not wrap", () => {
-		render(FullFileView, { props: fullFileProps() });
+		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		expect(firstLine()).toHaveClass("break-normal");
 	});
@@ -195,6 +212,7 @@ describe("FullFileView sizes", () => {
 				wordWrap: true,
 				diffKind: "staged",
 			}),
+			context: clockContext(),
 		});
 		// 9px per character over a 900px pane leaves 87 columns beside the marker
 		// column, so 174 columns is two 18px lines and row 5 starts at 180px.
@@ -212,6 +230,7 @@ describe("FullFileView sizes", () => {
 		const pane = resizablePane();
 		render(FullFileView, {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			context: clockContext(),
 		});
 
 		await pane.narrowTo(450, 900);
@@ -233,6 +252,7 @@ describe("FullFileView whitespace", () => {
 				fileDiffs: [oneAddedLine("\t x")],
 				showInvisibles: true,
 			}),
+			context: clockContext(),
 		});
 
 		expect(document.querySelector(".invisible-char")).toHaveTextContent("→·");
@@ -252,6 +272,7 @@ describe("FullFileView whitespace", () => {
 					fileDiffs: [oneAddedLine(" a b  \n", spans)],
 					showInvisibles: true,
 				}),
+				context: clockContext(),
 			});
 
 			const trailing = [...document.querySelectorAll(".trailing-ws")];
@@ -265,6 +286,7 @@ describe("FullFileView thread marker", () => {
 	it("counts the threads hanging on a line beside its numbers", () => {
 		render(FullFileView, {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			context: clockContext(),
 		});
 
 		expect(markerColumnOn("added one")).toHaveTextContent("1");
@@ -273,6 +295,7 @@ describe("FullFileView thread marker", () => {
 	it("keeps the column empty on a line no thread hangs on, so the code stays aligned", () => {
 		render(FullFileView, {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			context: clockContext(),
 		});
 
 		expect(markerColumnOn("added two")).toHaveTextContent(/^$/);
@@ -281,6 +304,7 @@ describe("FullFileView thread marker", () => {
 	it("holds a thread's card at the pane's left edge while the code pans", () => {
 		render(FullFileView, {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			context: clockContext(),
 		});
 
 		const row = document.querySelector(".exact-virtual-rows .comment-row");
@@ -291,7 +315,10 @@ describe("FullFileView thread marker", () => {
 	it.each(["commit", "unstaged", "staged", "current_file"] as const)(
 		"reserves the column on every line of a %s diff",
 		(diffKind) => {
-			render(FullFileView, { props: fullFileProps({ diffKind }) });
+			render(FullFileView, {
+				props: fullFileProps({ diffKind }),
+				context: clockContext(),
+			});
 
 			expect(document.querySelectorAll(".thread-marker-cell")).toHaveLength(
 				document.querySelectorAll(".diff-line:not(.metrics-probe)").length,
@@ -306,6 +333,7 @@ describe("FullFileView thread marker", () => {
 				viewComments: [threadOnAddedOne],
 				reviewFilter: "none",
 			}),
+			context: clockContext(),
 		});
 
 		expect(markerColumnOn("added one")).toBeInTheDocument();
@@ -318,6 +346,7 @@ describe("FullFileView composer", () => {
 			props: fullFileProps({
 				composer: composerOn(10),
 			}),
+			context: clockContext(),
 		});
 
 		const row = screen.getByText(COMPOSER_TEXT).closest(".composer-row");
@@ -329,7 +358,7 @@ describe("FullFileView composer", () => {
 		const props = fullFileProps({
 			fileDiffs: [changedFile([numberedHunk(1, 3000)])],
 		});
-		const view = render(FullFileView, { props });
+		const view = render(FullFileView, { props, context: clockContext() });
 
 		await view.rerender({
 			...props,

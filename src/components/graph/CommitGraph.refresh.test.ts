@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { commitAt } from "../../__tests__/helpers/graph-pages.js";
 import GraphRefreshHarness from "../../__tests__/helpers/graph-refresh-harness.svelte";
@@ -9,7 +9,6 @@ import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 
 let host: RepositoryReadHost;
 
@@ -32,7 +31,7 @@ function graphAt(revision: number) {
 function openPane(props: ComponentProps<typeof GraphRefreshHarness> = {}) {
 	return render(GraphRefreshHarness, {
 		props,
-		context: new Map([[SCHEDULER, new FakeScheduler()]]),
+		context: clockContext(),
 	});
 }
 

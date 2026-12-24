@@ -8,10 +8,8 @@
  * same-origin with it, and every request carries the run's token — which the
  * page can read only because Vite serves it from the bridge's own directory.
  */
-import { mount } from "svelte";
-import App from "../../src/App.svelte";
-import "../../src/app.css";
 import { startAppServices } from "../../src/lib/app-services.js";
+import { mountApp } from "../../src/mount-app.js";
 import { FakeClipboard } from "../../tests/app/fakes/clipboard.js";
 import { FakeDialog } from "../../tests/app/fakes/dialog.js";
 import { FakeMenu } from "../../tests/app/fakes/menu.js";
@@ -116,4 +114,4 @@ internals.install();
 
 startAppServices();
 
-mount(App, { target: document.getElementById("app") as HTMLElement });
+mountApp();

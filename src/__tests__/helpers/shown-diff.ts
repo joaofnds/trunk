@@ -1,10 +1,12 @@
 import { setImmediate as settled } from "node:timers/promises";
 import { render } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	DiffPreferences,
 	type DiffSettings,
 } from "../../lib/diff/diff-preferences.svelte.js";
+import { clockContext } from "./clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { nonMergeCommit, testDiff } from "./diff-panel-files.js";
 import { commentingDiff } from "./review-props.js";
@@ -26,8 +28,14 @@ export function diffProps(
 }
 
 /** Shows a diff, and settles once its panel is on screen. */
-export async function showDiff(overrides: Partial<DiffPanelProps> = {}) {
-	const shown = render(DiffPanel, { props: diffProps(overrides) });
+export async function showDiff(
+	overrides: Partial<DiffPanelProps> = {},
+	clock = new FakeScheduler(),
+) {
+	const shown = render(DiffPanel, {
+		props: diffProps(overrides),
+		context: clockContext(clock),
+	});
 	await flushPrefs();
 
 	return shown;

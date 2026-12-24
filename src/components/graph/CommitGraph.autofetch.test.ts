@@ -12,13 +12,13 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { graphOf, showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import CommitGraph from "./CommitGraph.svelte";
 
 let host: RepositoryReadHost;
@@ -64,7 +64,7 @@ function mountGraph(
 			cachedGraphRevision,
 			...gates,
 		},
-		context: new Map([[SCHEDULER, clock]]),
+		context: clockContext(clock),
 	});
 }
 
@@ -91,7 +91,7 @@ describe("CommitGraph before its first page", () => {
 				wipCount: 2,
 				visibilityResolved: false,
 			},
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await tick();
 		const rowsBeforeThePage = screen.queryAllByTestId("commit-row-summary");

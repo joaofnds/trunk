@@ -13,12 +13,12 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../tests/app/harness/dom.js";
+import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
 import type { FetchReport } from "./lib/command-replies.js";
-import { SCHEDULER } from "./lib/scheduler.js";
 
 const fetched: FetchReport = {
 	outcome: "unchanged",
@@ -58,7 +58,7 @@ afterEach(() => {
 /** The restored repository's toolbar, without waiting for its graph, which
  *  waits on the view's repo-changed listener. */
 async function restoreToolbar() {
-	const view = render(App, { context: new Map([[SCHEDULER, clock]]) });
+	const view = render(App, { context: clockContext(clock) });
 	await waitFor(() =>
 		expect(screen.getByRole("button", { name: "Pull options" })).toBeEnabled(),
 	);

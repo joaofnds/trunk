@@ -4,6 +4,7 @@ import { onTestFinished } from "vitest";
 import type { UncommittedChangeKind } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
+import { clockContext } from "./clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { creditsReply } from "./credits-reply.js";
 import { nonMergeCommit } from "./diff-panel-files.js";
@@ -55,7 +56,10 @@ export function creditedCommitProps(
 }
 
 export function renderCreditedCommit(overrides: Partial<DiffPanelProps> = {}) {
-	return render(DiffPanel, { props: creditedCommitProps(overrides) });
+	return render(DiffPanel, {
+		props: creditedCommitProps(overrides),
+		context: clockContext(),
+	});
 }
 
 export function creditedChangeProps(
@@ -65,7 +69,10 @@ export function creditedChangeProps(
 }
 
 export function renderCreditedChanges(diffKind: "staged" | "unstaged") {
-	return render(DiffPanel, { props: creditedChangeProps(diffKind) });
+	return render(DiffPanel, {
+		props: creditedChangeProps(diffKind),
+		context: clockContext(),
+	});
 }
 
 /** Mounts the panel with HEAD at `HEAD`, where setting `headCommit` on what it
@@ -79,7 +86,11 @@ export function mountAtHead(props: DiffPanelProps) {
 export function mountReactive(props: DiffPanelProps) {
 	const shown = reactiveProps(props);
 	const target = document.body.appendChild(document.createElement("div"));
-	const app = mount(DiffPanel, { target, props: shown });
+	const app = mount(DiffPanel, {
+		target,
+		props: shown,
+		context: clockContext(),
+	});
 	onTestFinished(() => {
 		unmount(app);
 		target.remove();

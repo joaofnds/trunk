@@ -1,5 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
@@ -113,7 +114,9 @@ describe("App", () => {
 		});
 
 		it("collapses the right pane on Cmd+K and leaves a mid-history selection where it is", async () => {
-			const { container, findAllByTestId } = render(App);
+			const { container, findAllByTestId } = render(App, {
+				context: clockContext(),
+			});
 			const rows = await findAllByTestId("commit-row");
 			await fireEvent.click(rows[1]);
 			await waitFor(() => expect(commitDetailsRequested()).toEqual(["oid-2"]));
@@ -135,7 +138,9 @@ describe("App", () => {
 					.spyOn(navigator, "platform", "get")
 					.mockReturnValue("MacIntel");
 				onTestFinished(() => platform.mockRestore());
-				const { container, findAllByTestId } = render(App);
+				const { container, findAllByTestId } = render(App, {
+					context: clockContext(),
+				});
 				await findAllByTestId("commit-row");
 				const field = document.createElement("textarea");
 				container.append(field);
@@ -162,7 +167,9 @@ describe("App", () => {
 				.spyOn(navigator, "platform", "get")
 				.mockReturnValue(os);
 			onTestFinished(() => platform.mockRestore());
-			const { container, findAllByTestId } = render(App);
+			const { container, findAllByTestId } = render(App, {
+				context: clockContext(),
+			});
 			await findAllByTestId("commit-row");
 			const field = document.createElement("textarea");
 			container.append(field);
@@ -182,7 +189,9 @@ describe("App", () => {
 				.spyOn(navigator, "platform", "get")
 				.mockReturnValue("MacIntel");
 			onTestFinished(() => platform.mockRestore());
-			const { container, findAllByTestId } = render(App);
+			const { container, findAllByTestId } = render(App, {
+				context: clockContext(),
+			});
 			await findAllByTestId("commit-row");
 
 			window.dispatchEvent(
@@ -195,7 +204,9 @@ describe("App", () => {
 		});
 
 		it("collapses the left pane on Cmd+J and leaves a mid-history selection where it is", async () => {
-			const { container, findAllByTestId } = render(App);
+			const { container, findAllByTestId } = render(App, {
+				context: clockContext(),
+			});
 			const rows = await findAllByTestId("commit-row");
 			await fireEvent.click(rows[1]);
 			await waitFor(() => expect(commitDetailsRequested()).toEqual(["oid-2"]));
@@ -222,7 +233,7 @@ describe("App", () => {
 		host.preferences.set("column_widths", { ref: 200 });
 		host.preferences.set("resized_columns", ["ref"]);
 
-		render(App);
+		render(App, { context: clockContext() });
 
 		await waitFor(() =>
 			expect(host.preferences.get(`column_user_widths:${REPO_B}`)).toEqual({
@@ -235,7 +246,7 @@ describe("App", () => {
 		host.preferences.set("column_widths", { ref: 200 });
 		host.preferences.set("resized_columns", ["ref"]);
 
-		const { container } = render(App);
+		const { container } = render(App, { context: clockContext() });
 
 		await waitFor(() => expect(refHeaderWidth(container)).toBe("200px"));
 	});
@@ -245,7 +256,7 @@ describe("App", () => {
 			{ id: "tab-1", repoPath: REPO_A, repoName: "A" },
 			{ id: "tab-2", repoPath: REPO_B, repoName: "B" },
 		]);
-		const { container } = render(App);
+		const { container } = render(App, { context: clockContext() });
 		const shownCommitList = () =>
 			[
 				...container.querySelectorAll<HTMLElement>(
@@ -269,7 +280,7 @@ describe("App", () => {
 	});
 
 	it("loads the new repository's graph when a tab swaps repositories in place", async () => {
-		const { getByText } = render(App);
+		const { getByText } = render(App, { context: clockContext() });
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_A));
 
 		window.dispatchEvent(
@@ -288,7 +299,9 @@ describe("App", () => {
 			head_oid: "a-parent",
 			undone_oid: "a-head",
 		});
-		const { getByLabelText, getByText } = render(App);
+		const { getByLabelText, getByText } = render(App, {
+			context: clockContext(),
+		});
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_A));
 
 		const undo = await waitFor(() => getByLabelText("Undo"));
@@ -311,7 +324,9 @@ describe("App", () => {
 	it("leaves the incoming repository's remote controls usable after swapping mid-pull", async () => {
 		host.holdNextReply("git_pull");
 
-		const { getByLabelText, getByText } = render(App);
+		const { getByLabelText, getByText } = render(App, {
+			context: clockContext(),
+		});
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_A));
 
 		const pull = await waitFor(() => getByLabelText("Pull"));

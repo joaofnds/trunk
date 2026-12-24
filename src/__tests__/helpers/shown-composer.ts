@@ -7,8 +7,8 @@ import {
 	type ReviewComposerCapture,
 	ReviewComposerSession,
 } from "../../lib/review/review-composer.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import { PATH } from "./changed-file.js";
+import { clockContext } from "./clock-context.js";
 import { press } from "./press-button.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -134,7 +134,7 @@ export class ShownComposer {
 	#mount(): ReturnType<typeof render> {
 		return render(CommentComposer, {
 			props: this.#props,
-			context: new Map([[SCHEDULER, this.#scheduler]]),
+			context: clockContext(this.#scheduler),
 		});
 	}
 }

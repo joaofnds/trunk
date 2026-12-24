@@ -14,6 +14,7 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { DraftHost } from "../../__tests__/helpers/draft-host.js";
 import {
@@ -30,7 +31,6 @@ import type {
 } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import CommentComposer from "./CommentComposer.svelte";
 
 const anchor: Anchor = {
@@ -78,7 +78,7 @@ describe("composer operation lifetime", () => {
 	function mount(p = props()) {
 		return render(CommentComposer, {
 			props: p,
-			context: new Map([[SCHEDULER, scheduler]]),
+			context: clockContext(scheduler),
 		});
 	}
 
@@ -297,7 +297,7 @@ describe("composer operation lifetime", () => {
 		};
 		const view = render(DiffPanel, {
 			props: p,
-			context: new Map([[SCHEDULER, scheduler]]),
+			context: clockContext(scheduler),
 		});
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Comment File" }),

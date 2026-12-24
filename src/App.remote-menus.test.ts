@@ -7,16 +7,15 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../tests/app/harness/dom.js";
 import { seedBranchesAndTags } from "./__tests__/helpers/branches-and-tags.js";
+import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
 import App from "./App.svelte";
-import { SCHEDULER } from "./lib/scheduler.js";
 
 let host: RepositoryReadHost;
 
@@ -39,7 +38,7 @@ afterEach(() => {
 });
 
 async function openAppWhilePushing(): Promise<void> {
-	render(App, { context: new Map([[SCHEDULER, new FakeScheduler()]]) });
+	render(App, { context: clockContext() });
 	await screen.findAllByText("on main");
 	host.holdNextReply("git_push");
 	await fireEvent.click(screen.getByRole("button", { name: "Push" }));
@@ -115,7 +114,7 @@ describe("while a push runs", () => {
 });
 
 async function openApp(): Promise<void> {
-	render(App, { context: new Map([[SCHEDULER, new FakeScheduler()]]) });
+	render(App, { context: clockContext() });
 	await screen.findAllByText("on main");
 }
 

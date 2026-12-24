@@ -4,7 +4,8 @@ import { onTestFinished } from "vitest";
 import RenderedDiff from "../../components/diff/RenderedDiff.svelte";
 import type { DiffRow, MarkdownDiff } from "../../lib/command-replies.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
-import { SCHEDULER, type Scheduler } from "../../lib/scheduler.js";
+import type { Scheduler } from "../../lib/scheduler.js";
+import { clockContext } from "./clock-context.js";
 import { reactiveProps } from "./reactive-props.svelte.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
@@ -53,7 +54,10 @@ export async function showRendered(
 	overrides: Partial<RenderedDiffProps> = {},
 ) {
 	host.seedResponse("render_markdown_diff", document);
-	const shown = render(RenderedDiff, { props: renderedDiffProps(overrides) });
+	const shown = render(RenderedDiff, {
+		props: renderedDiffProps(overrides),
+		context: clockContext(),
+	});
 	await repliesShown();
 
 	return shown;
@@ -71,7 +75,7 @@ export function mountRendered(
 	const view = mount(RenderedDiff, {
 		target,
 		props,
-		context: new Map(scheduler ? [[SCHEDULER, scheduler]] : []),
+		context: clockContext(scheduler),
 	});
 	onTestFinished(async () => {
 		await unmount(view);

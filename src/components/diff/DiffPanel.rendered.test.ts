@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	clampScrollTop,
@@ -243,6 +244,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				repoPath: "/repo",
 				selectedPath: pathKey("README.md"),
 			}),
+			context: clockContext(),
 		});
 		const viewport = (await screen.findByText(block)).closest<HTMLElement>(
 			".rendered-diff",
@@ -409,6 +411,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				selectedPath: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
+			context: clockContext(),
 		});
 		await fireEvent.contextMenu(await screen.findByText("long paragraph"));
 		await menuOffers(host, "Show in source");
@@ -444,6 +447,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				selectedPath: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
+			context: clockContext(),
 		});
 		await fireEvent.contextMenu(await screen.findByText("gone paragraph"));
 		await menuOffers(host, "Show in source");

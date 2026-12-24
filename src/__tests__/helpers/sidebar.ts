@@ -3,7 +3,7 @@ import type { ComponentProps } from "svelte";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
 import type { RefsResponse } from "../../lib/command-replies.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
+import { clockContext } from "./clock-context.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { sidebarOf } from "./sidebar-props.js";
 
@@ -36,7 +36,7 @@ export class Sidebar {
 				...sidebarOf("/test/repo"),
 				...props,
 			},
-			context: scheduler ? new Map([[SCHEDULER, scheduler]]) : undefined,
+			context: clockContext(scheduler),
 		});
 	}
 

@@ -6,6 +6,7 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { reviewPanelProps } from "../../__tests__/helpers/review-props.js";
@@ -20,7 +21,7 @@ import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type { CommentResolution, Review } from "../../lib/command-replies.js";
 import { invokesSettled, type TrunkError } from "../../lib/invoke.js";
 import { ReviewComments } from "../../lib/review/review-comments.svelte.js";
-import { realScheduler, SCHEDULER } from "../../lib/scheduler.js";
+import { realScheduler } from "../../lib/scheduler.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 const anchor = aThread({
@@ -101,7 +102,7 @@ async function mountPanel() {
 	const props = reviewPanelProps({ reviewComments: manager });
 	const view = render(ReviewPanel, {
 		props,
-		context: new Map([[SCHEDULER, clock]]),
+		context: clockContext(clock),
 	});
 	await screen.findByText("Commit gone");
 	await screen.findByText("Code gone");

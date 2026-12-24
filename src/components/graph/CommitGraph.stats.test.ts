@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
@@ -17,7 +18,6 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 
 /** The most rows one request for the numbers of the Diff column asks about. */
 const BATCH = 32;
@@ -229,7 +229,7 @@ describe("the numbers of a history longer than the window", () => {
 		const nextFrame = drawFramesByHand();
 		const { container } = render(GraphRefreshHarness, {
 			props: { withWip: true },
-			context: new Map([[SCHEDULER, clock]]),
+			context: clockContext(clock),
 		});
 		await screen.findByText("commit 0");
 		await nextFrame();

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	CreditedCode,
 	clickCode,
@@ -64,7 +65,10 @@ describe("FullFileView blame column", () => {
 	afterEach(forgetTextBoxes);
 
 	it("names who last changed a run once, at its first line", () => {
-		render(FullFileView, { props: fullFileProps({ blame }) });
+		render(FullFileView, {
+			props: fullFileProps({ blame }),
+			context: clockContext(),
+		});
 
 		expect(screen.getAllByText("Bo Chen")).toHaveLength(1);
 		expect(screen.getAllByText("Ana Lima")).toHaveLength(3);
@@ -77,6 +81,7 @@ describe("FullFileView blame column", () => {
 				blame,
 				onopencredit: (author: LineAuthor) => opened.push(author),
 			}),
+			context: clockContext(),
 		});
 
 		const [first] = screen.getAllByRole("button", { name: RUN });
@@ -109,7 +114,10 @@ describe("FullFileView blame column", () => {
 		});
 
 		it("names a run the unstaged change wrote by that change alone", () => {
-			render(FullFileView, { props: fullFileProps({ blame: unstaged }) });
+			render(FullFileView, {
+				props: fullFileProps({ blame: unstaged }),
+				context: clockContext(),
+			});
 
 			const [run] = screen.getAllByText("Unstaged");
 			expect(run.parentElement).toHaveTextContent(/^Unstaged$/);
@@ -126,13 +134,19 @@ describe("FullFileView blame column", () => {
 				ignoreWhitespace: () => false,
 			});
 			await filtered.open(modifiedFile);
-			render(FullFileView, { props: fullFileProps({ blame: filtered }) });
+			render(FullFileView, {
+				props: fullFileProps({ blame: filtered }),
+				context: clockContext(),
+			});
 
 			expect(screen.getAllByText("Filtered file")).toHaveLength(2);
 		});
 
 		it("offers nothing to open on a run no commit holds yet", () => {
-			render(FullFileView, { props: fullFileProps({ blame: unstaged }) });
+			render(FullFileView, {
+				props: fullFileProps({ blame: unstaged }),
+				context: clockContext(),
+			});
 
 			expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2);
 		});
@@ -154,13 +168,19 @@ describe("FullFileView blame column", () => {
 		});
 		await skipping.open(modifiedFile);
 
-		render(FullFileView, { props: fullFileProps({ blame: skipping }) });
+		render(FullFileView, {
+			props: fullFileProps({ blame: skipping }),
+			context: clockContext(),
+		});
 
 		expect(document.querySelectorAll(".lucide-eye-off")).toHaveLength(4);
 	});
 
 	it("draws no column once it closes", async () => {
-		render(FullFileView, { props: fullFileProps({ blame }) });
+		render(FullFileView, {
+			props: fullFileProps({ blame }),
+			context: clockContext(),
+		});
 
 		blame.close();
 		await tick();
@@ -171,7 +191,10 @@ describe("FullFileView blame column", () => {
 
 describe(FullFileView, () => {
 	describeLineCredit((props) =>
-		render(FullFileView, { props: fullFileProps(props) }),
+		render(FullFileView, {
+			props: fullFileProps(props),
+			context: clockContext(),
+		}),
 	);
 
 	it("marks a credit that passed over an ignored commit", async () => {
@@ -180,7 +203,10 @@ describe(FullFileView, () => {
 			...aLineAuthor("Ana Lima"),
 			credit: "passed_over_ignored",
 		});
-		render(FullFileView, { props: fullFileProps(code.props) });
+		render(FullFileView, {
+			props: fullFileProps(code.props),
+			context: clockContext(),
+		});
 
 		await clickCode(screen.getByText("added one"));
 

@@ -6,7 +6,9 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	clampScrollTop,
@@ -38,6 +40,7 @@ beforeEach(() => {
 
 describe("DiffPanel hunk navigation", () => {
 	function renderNav(viewComments: readonly Thread[] = [], keysActive = true) {
+		const clock = new FakeScheduler();
 		const result = render(DiffPanel, {
 			props: diffProps({
 				fileDiffs: [navDiff],
@@ -47,8 +50,9 @@ describe("DiffPanel hunk navigation", () => {
 				viewComments,
 				keysActive,
 			}),
+			context: clockContext(clock),
 		});
-		return { ...result, ready: flushPrefs() };
+		return { ...result, clock, ready: flushPrefs() };
 	}
 
 	const overlappingAnchor = {
@@ -278,12 +282,8 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("steps from the source viewport after it scrolls away and back to a clamped jump", async () => {
-		vi.useFakeTimers();
-		onTestFinished(() => {
-			vi.useRealTimers();
-		});
 		stubLayout({ width: 900, height: 116, replace: true });
-		const { container, ready } = renderNav();
+		const { container, clock, ready } = renderNav();
 		await ready;
 		const viewport = viewportOf(container);
 		const content = viewport.querySelector<HTMLElement>(
@@ -305,7 +305,7 @@ describe("DiffPanel hunk navigation", () => {
 			"2 / 2",
 		);
 		expect(lastHeader).toHaveClass("hunk-highlight");
-		vi.advanceTimersByTime(600);
+		clock.flush();
 		await tick();
 		expect(lastHeader).not.toHaveClass("hunk-highlight");
 		await fireEvent.scroll(viewport, { target: { scrollTop: bottom - 1 } });
@@ -359,15 +359,19 @@ describe("DiffPanel hunk navigation", () => {
 	describe("with the whole file shown", () => {
 		async function renderWhole(layout: "inline" | "split") {
 			host.preferences.set("diff_layout_mode", layout);
-			const result = await showDiff({
-				fileDiffs: [navDiff],
-				diffKind: "unstaged",
-				contentMode: "full",
-				repoPath: "/repo",
-				selectedPath: pathKey("src/main.ts"),
-				keysActive: true,
-			});
-			return result;
+			const clock = new FakeScheduler();
+			const result = await showDiff(
+				{
+					fileDiffs: [navDiff],
+					diffKind: "unstaged",
+					contentMode: "full",
+					repoPath: "/repo",
+					selectedPath: pathKey("src/main.ts"),
+					keysActive: true,
+				},
+				clock,
+			);
+			return { ...result, clock };
 		}
 
 		it.each(["inline", "split"] as const)(
@@ -401,25 +405,21 @@ describe("DiffPanel hunk navigation", () => {
 		it.each(["inline", "split"] as const)(
 			"flashes the %s view's run of changed lines on ] and clears it when the flash ends",
 			async (layout) => {
-				const { container } = await renderWhole(layout);
-				vi.useFakeTimers();
-				try {
-					await fireEvent.keyDown(window, { key: "]" });
-					await tick();
+				const { container, clock } = await renderWhole(layout);
 
-					const lit = [...container.querySelectorAll(".run-flash")].map(
-						(row) => row.textContent ?? "",
-					);
-					expect(lit.join(" ")).toMatch(/delta[\s\S]*epsilon/);
-					expect(lit.join(" ")).not.toContain("gamma");
+				await fireEvent.keyDown(window, { key: "]" });
+				await tick();
 
-					vi.advanceTimersByTime(600);
-					await tick();
+				const lit = [...container.querySelectorAll(".run-flash")].map(
+					(row) => row.textContent ?? "",
+				);
+				expect(lit.join(" ")).toMatch(/delta[\s\S]*epsilon/);
+				expect(lit.join(" ")).not.toContain("gamma");
 
-					expect(container.querySelectorAll(".run-flash")).toHaveLength(0);
-				} finally {
-					vi.useRealTimers();
-				}
+				clock.flush();
+				await tick();
+
+				expect(container.querySelectorAll(".run-flash")).toHaveLength(0);
 			},
 		);
 
@@ -525,29 +525,21 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("flashes the target hunk's header row and clears it when the flash ends", async () => {
-		const { ready } = renderNav();
+		const { clock, ready } = renderNav();
 		await ready;
 
-		vi.useFakeTimers();
-		try {
-			await fireEvent.keyDown(window, { key: "]" });
-			await tick();
+		await fireEvent.keyDown(window, { key: "]" });
+		await tick();
 
-			const toolbar = screen
-				.getByText("@@ -10,3 +10,2 @@")
-				.closest(".hunk-toolbar");
-			expect(toolbar?.className).toContain("hunk-highlight");
+		const header = screen
+			.getByText("@@ -10,3 +10,2 @@")
+			.closest(".hunk-toolbar");
+		expect(header).toHaveClass("hunk-highlight");
 
-			vi.advanceTimersByTime(600);
-			await tick();
+		clock.flush();
+		await tick();
 
-			expect(
-				screen.getByText("@@ -10,3 +10,2 @@").closest(".hunk-toolbar")
-					?.className,
-			).not.toContain("hunk-highlight");
-		} finally {
-			vi.useRealTimers();
-		}
+		expect(header).not.toHaveClass("hunk-highlight");
 	});
 
 	describe("when a jump lands on a done thread", () => {

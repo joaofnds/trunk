@@ -12,11 +12,11 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeBranch, makeCommit } from "../../__tests__/helpers/factories.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { RefsResponse } from "../../lib/command-replies.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
@@ -64,7 +64,7 @@ async function mountRepo(tabActive: boolean) {
 		props: repoViewProps({
 			tabActive,
 		}),
-		context: new Map([[SCHEDULER, clock]]),
+		context: clockContext(clock),
 	});
 	await screen.findByText("initial commit");
 	await waitFor(() =>

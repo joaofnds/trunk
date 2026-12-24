@@ -4,10 +4,10 @@ import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
+import { clockContext } from "./clock-context.js";
 import { anUpdatePermit } from "./update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";
@@ -64,7 +64,7 @@ export class UpdateRepositoryHarness {
 					recovered(error);
 				},
 			},
-			context: new Map([[SCHEDULER, this.clock]]),
+			context: clockContext(this.clock),
 		});
 	}
 

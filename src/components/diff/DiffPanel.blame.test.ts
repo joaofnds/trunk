@@ -7,6 +7,7 @@ import {
 } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	answerBlame,
@@ -579,6 +580,7 @@ describe("DiffPanel blame of a commit", () => {
 	it("reads who wrote the file's lines again as its diff reloads", async () => {
 		const { rerender } = render(DiffPanel, {
 			props: creditedChangeProps("unstaged"),
+			context: clockContext(),
 		});
 		await waitFor(() => expect(host.count("line_credits")).toBe(2));
 

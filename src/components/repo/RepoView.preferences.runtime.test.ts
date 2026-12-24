@@ -6,16 +6,15 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { PreferencesHost } from "../../__tests__/helpers/preferences-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
 let host: PreferencesHost;
@@ -251,7 +250,7 @@ function mountRepository(repoPath: string, tabActive: boolean) {
 			repoPath,
 			tabActive,
 		}),
-		context: new Map([[SCHEDULER, new FakeScheduler()]]),
+		context: clockContext(),
 	});
 }
 

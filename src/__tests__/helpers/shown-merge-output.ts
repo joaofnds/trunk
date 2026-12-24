@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import MergeOutput from "../../components/merge/MergeOutput.svelte";
-import { SCHEDULER } from "../../lib/scheduler.js";
+import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 
 type OutputProps = Partial<ComponentProps<typeof MergeOutput>>;
@@ -29,7 +29,7 @@ export class ShownMergeOutput {
 				onscroll: () => {},
 				...props,
 			},
-			context: new Map([[SCHEDULER, this.#scheduler]]),
+			context: clockContext(this.#scheduler),
 		});
 	}
 

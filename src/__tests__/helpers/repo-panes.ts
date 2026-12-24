@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import RepoView from "../../components/repo/RepoView.svelte";
+import { clockContext } from "./clock-context.js";
 import { repoViewProps } from "./repo-view-props.js";
 
 export type Pane = "sidebar" | "detail pane";
@@ -33,6 +34,7 @@ export class RepoPanes {
 					void view.rerender({ rightPaneCollapsed: collapsed });
 				},
 			}),
+			context: clockContext(),
 		});
 	}
 

@@ -7,6 +7,7 @@ import {
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
@@ -72,7 +73,10 @@ function mount(overrides: Partial<HostProps> = {}) {
 		},
 		...overrides,
 	};
-	const rendered = render(VirtualizedDiffHost, { props });
+	const rendered = render(VirtualizedDiffHost, {
+		props,
+		context: clockContext(),
+	});
 	return { ...rendered, props, vd };
 }
 

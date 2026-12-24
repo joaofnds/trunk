@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { aParagraph } from "../../__tests__/helpers/markdown-rows.js";
 import {
 	aDocument,
@@ -30,7 +31,10 @@ describe(RenderedDiff, () => {
 	it("says why the document cannot be read", async () => {
 		host.refuses(READ, { code: "git_error", message: "README.md is binary" });
 
-		render(RenderedDiff, { props: renderedDiffProps() });
+		render(RenderedDiff, {
+			props: renderedDiffProps(),
+			context: clockContext(),
+		});
 
 		expect(await screen.findByText("README.md is binary")).toBeVisible();
 	});

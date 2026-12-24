@@ -6,7 +6,6 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	installDomPolyfills,
 	restoreDomPolyfills,
@@ -16,13 +15,13 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
@@ -87,7 +86,7 @@ async function mountCommit() {
 		props: repoViewProps({
 			diffPreferences,
 		}),
-		context: new Map([[SCHEDULER, new FakeScheduler()]]),
+		context: clockContext(),
 	});
 	await fireEvent.click((await screen.findAllByTestId("commit-row"))[0]);
 	await screen.findByTestId("commit-detail");

@@ -4,6 +4,7 @@ import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
 import { sidesOf } from "../../lib/files/diff-sides.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
+import { clockContext } from "./clock-context.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
@@ -69,7 +70,10 @@ function diffViewerProps(
 export async function showDiffViewer(overrides: Partial<DiffViewerProps> = {}) {
 	stubLayout({ width: 900, height: 600 });
 	onTestFinished(restoreLayout);
-	const shown = render(DiffViewer, { props: diffViewerProps(overrides) });
+	const shown = render(DiffViewer, {
+		props: diffViewerProps(overrides),
+		context: clockContext(),
+	});
 	await repliesShown();
 
 	return shown;

@@ -13,6 +13,7 @@ import {
 	removed,
 	unchanged,
 } from "./changed-file.js";
+import { clockContext } from "./clock-context.js";
 import { viewportOf } from "./diff-lines.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
@@ -56,7 +57,10 @@ function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
  *  pane 900 by 400. */
 export function showInline(overrides: Partial<HunkLayoutProps> = {}) {
 	givePaneABox();
-	return render(HunkView, { props: hunkLayoutProps(overrides) });
+	return render(HunkView, {
+		props: hunkLayoutProps(overrides),
+		context: clockContext(),
+	});
 }
 
 /** The same change with its two sides beside each other. */
@@ -67,6 +71,7 @@ export function showSideBySide({
 	givePaneABox();
 	return render(SplitView, {
 		props: { ...hunkLayoutProps(overrides), contentMode },
+		context: clockContext(),
 	});
 }
 

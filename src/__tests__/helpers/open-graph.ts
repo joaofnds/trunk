@@ -1,11 +1,8 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import CommitGraph from "../../components/graph/CommitGraph.svelte";
-import {
-	realScheduler,
-	SCHEDULER,
-	type Scheduler,
-} from "../../lib/scheduler.js";
+import type { Scheduler } from "../../lib/scheduler.js";
+import { clockContext } from "./clock-context.js";
 import { graphOf } from "./graph-props.js";
 import { reactiveProps } from "./reactive-props.svelte.js";
 
@@ -13,7 +10,7 @@ import { reactiveProps } from "./reactive-props.svelte.js";
  *  change to the `props` it returns reaches the graph as a parent's would. */
 export function openGraph(
 	given: Partial<ComponentProps<typeof CommitGraph>> = {},
-	{ scheduler = realScheduler }: { scheduler?: Scheduler } = {},
+	{ scheduler }: { scheduler?: Scheduler } = {},
 ) {
 	const props = reactiveProps<ComponentProps<typeof CommitGraph>>({
 		...graphOf("/test/repo"),
@@ -21,7 +18,7 @@ export function openGraph(
 	});
 	const rendered = render(CommitGraph, {
 		props,
-		context: new Map([[SCHEDULER, scheduler]]),
+		context: clockContext(scheduler),
 	});
 
 	return { ...rendered, props };

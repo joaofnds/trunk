@@ -1,5 +1,6 @@
 import { fireEvent, render, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import {
@@ -57,6 +58,7 @@ describe("DiffPanel settings shared between open diffs", () => {
 				selectedPath: pathKey(path),
 				diffPreferences,
 			}),
+			context: clockContext(),
 		});
 	}
 

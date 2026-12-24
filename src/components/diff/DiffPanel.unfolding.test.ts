@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { unchanged } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { pressLine } from "../../__tests__/helpers/diff-lines.js";
 import {
@@ -60,6 +61,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 				repoPath: "/repo",
 				onloadfullfile: load,
 			}),
+			context: clockContext(),
 		});
 	}
 

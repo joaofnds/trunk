@@ -4,10 +4,8 @@
  * host never listens on a port, so nothing but this page can reach its command
  * set, the destructive commands included.
  */
-import { mount } from "svelte";
-import App from "../../../src/App.svelte";
-import "../../../src/app.css";
 import { startAppServices } from "../../../src/lib/app-services.js";
+import { mountApp } from "../../../src/mount-app.js";
 import { FakeClipboard } from "../../app/fakes/clipboard.js";
 import { FakeDialog } from "../../app/fakes/dialog.js";
 import { FakeMenu } from "../../app/fakes/menu.js";
@@ -71,4 +69,4 @@ internals.install();
 
 startAppServices();
 
-mount(App, { target: document.getElementById("app") as HTMLElement });
+mountApp();

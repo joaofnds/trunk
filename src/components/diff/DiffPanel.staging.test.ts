@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { rowOf, selectLines } from "../../__tests__/helpers/diff-lines.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
@@ -230,6 +231,7 @@ describe("DiffPanel staging", () => {
 				render(DiffPanel, {
 					props: diffProps({ diffKind, repoPath: onDelta }),
 					context: new Map<symbol, unknown>([
+						...clockContext(),
 						[MACHINE_CONNECTIONS, connections],
 					]),
 				});
@@ -258,7 +260,10 @@ describe("DiffPanel staging", () => {
 			});
 			render(DiffPanel, {
 				props: diffProps({ diffKind: "unstaged", repoPath: onDelta }),
-				context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
+				context: new Map<symbol, unknown>([
+					...clockContext(),
+					[MACHINE_CONNECTIONS, connections],
+				]),
 			});
 			await flushPrefs();
 

@@ -7,17 +7,16 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../tests/app/harness/dom.js";
+import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
 import App from "./App.svelte";
 import type { CommandName } from "./lib/invoke.js";
-import { SCHEDULER } from "./lib/scheduler.js";
 import { toasts } from "./lib/toast.svelte.js";
 
 let host: RepositoryReadHost;
@@ -48,7 +47,7 @@ afterEach(() => {
 });
 
 async function openApp(): Promise<void> {
-	render(App, { context: new Map([[SCHEDULER, new FakeScheduler()]]) });
+	render(App, { context: clockContext() });
 	await screen.findAllByText("head commit");
 }
 

@@ -5,6 +5,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
@@ -125,7 +126,10 @@ describe("DiffPanel", () => {
 		"shows %s multi-file diff headings in %s style",
 		async (layoutMode, style, renamed, unmoved) => {
 			render(DiffPanel, {
-				context: new Map([[FILE_LABEL_STYLE, { current: style }]]),
+				context: new Map<symbol, unknown>([
+					...clockContext(),
+					[FILE_LABEL_STYLE, { current: style }],
+				]),
 				props: diffProps({
 					diffPreferences: preferencesWith({ layoutMode }),
 					fileDiffs: [

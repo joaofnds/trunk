@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -10,7 +11,6 @@ import {
 } from "../../__tests__/helpers/undo-buttons.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import { pendingRedo, pushRedo } from "../../lib/refs/undo-redo.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
 
 let host: RepositoryReadHost;
@@ -182,7 +182,7 @@ describe("the Undo button", () => {
 
 		render(UndoRedoButtons, {
 			props: { repoPath: "/test/repo", shownHeadOid: null },
-			context: new Map([[SCHEDULER, scheduler]]),
+			context: clockContext(scheduler),
 		});
 		await waitFor(() => expect(host.count("check_undo_available")).toBe(1));
 

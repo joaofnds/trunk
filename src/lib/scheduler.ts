@@ -1,9 +1,5 @@
 import { getContext } from "svelte";
 
-/** The timer calls a component makes, as a dependency it can be handed instead
- *  of reaching for the global. A test installs a fake through `mount`'s context
- *  option and advances the component's debounces deliberately, rather than
- *  waiting out a window longer than they are. */
 export interface Scheduler {
 	setTimeout(
 		callback: () => void,
@@ -31,5 +27,8 @@ export const realScheduler: Scheduler = {
 };
 
 export function getScheduler(): Scheduler {
-	return getContext<Scheduler | undefined>(SCHEDULER) ?? realScheduler;
+	const scheduler = getContext<Scheduler | undefined>(SCHEDULER);
+	if (!scheduler) throw new Error("Nothing handed this component a scheduler.");
+
+	return scheduler;
 }
