@@ -5,7 +5,3 @@ export interface TabInfo {
 	/** The placeholder created when no repository or requested blank tab remains. */
 	readonly fallback?: true;
 }
-
-export function createTabId(): string {
-	return crypto.randomUUID();
-}

@@ -26,7 +26,7 @@ import { WindowZoom } from "./lib/settings/window-zoom.svelte.js";
 import { RepositoryOpens } from "./lib/tabs/repository-opens.svelte.js";
 import { TabAutofetch } from "./lib/tabs/tab-autofetch.svelte.js";
 import { showClosedGroupMenu, showTabMenu } from "./lib/tabs/tab-menus.js";
-import { createTabId, type TabInfo } from "./lib/tabs/tab-types.js";
+import type { TabInfo } from "./lib/tabs/tab-types.js";
 import { WindowTabs } from "./lib/tabs/window-tabs.svelte.js";
 import { showToast } from "./lib/toast.svelte.js";
 import Button from "./lib/ui/Button.svelte";
@@ -45,6 +45,7 @@ onMount(() => void copyLegacyUserWidthsOnce());
 const scheduler = getScheduler();
 provideMinuteClock();
 const updates = new AppUpdates({
+	random: Math.random,
 	startupReady: () =>
 		tabs.restored &&
 		viewSettings.loaded &&
@@ -61,7 +62,7 @@ const frozen = () => updates.frozen;
 const revealActive = () => tabBar?.revealActive();
 const tabs: WindowTabs = new WindowTabs({
 	scheduler,
-	newId: createTabId,
+	newId: () => crypto.randomUUID(),
 	frozen,
 	revealActive,
 	drawable: () => viewSettings.loaded,

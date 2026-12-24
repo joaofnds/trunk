@@ -285,7 +285,6 @@
 		"src/lib/updates/updates-context.test.ts": 1,
 		"src/lib/updates/updates-lifecycle.test.ts": 1,
 		"src/lib/updates/updates-pending-calls.test.ts": 2,
-		"src/lib/updates/updates-scheduler.test.ts": 2,
 		"src/lib/virtual-window.test.ts": 1,
 		"src/properties.css.test.ts": 2,
 		"src/spacing-scale.test.ts": 4,

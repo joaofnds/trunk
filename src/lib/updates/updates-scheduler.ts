@@ -1,7 +1,15 @@
 import type { OwnedTimer } from "../owned-timer.js";
+import type { Scheduler } from "../scheduler.js";
 
 const REGULAR_INTERVAL = 4 * 60 * 60_000;
 const RETRY_BUDGET = 3;
+
+interface UpdateChecks {
+	readonly timer: OwnedTimer;
+	readonly clock: Pick<Scheduler, "currentTimeMs">;
+	readonly random: () => number;
+	readonly check: () => Promise<void>;
+}
 
 /** One owned timer serves independent regular and bounded retry deadlines. */
 export class UpdateCheckScheduler {
@@ -13,14 +21,15 @@ export class UpdateCheckScheduler {
 	private running = false;
 	private epoch = 0;
 
-	constructor(
-		private readonly timer: OwnedTimer,
-		private readonly now: () => number,
-		private readonly random: () => number,
-		private readonly check: () => Promise<void>,
-	) {}
+	constructor(private readonly checks: UpdateChecks) {}
 
-	update(enabled: boolean, paused: boolean): void {
+	update({
+		enabled,
+		paused,
+	}: {
+		readonly enabled: boolean;
+		readonly paused: boolean;
+	}): void {
 		if (enabled !== this.enabled) {
 			this.enabled = enabled;
 			this.epoch += 1;
@@ -48,14 +57,21 @@ export class UpdateCheckScheduler {
 		this.arm();
 	}
 
+	private now(): number {
+		return this.checks.clock.currentTimeMs();
+	}
+
 	private arm(): void {
-		this.timer.cancel();
+		this.checks.timer.cancel();
 		if (!this.enabled || this.pausedAt !== null || this.running) return;
 		const next = Math.min(
 			this.regularAt,
 			this.retryAt ?? Number.POSITIVE_INFINITY,
 		);
-		this.timer.arm(() => void this.run(), Math.max(0, next - this.now()));
+		this.checks.timer.arm(
+			() => void this.run(),
+			Math.max(0, next - this.now()),
+		);
 	}
 
 	private async run(): Promise<void> {
@@ -65,7 +81,7 @@ export class UpdateCheckScheduler {
 		this.retryAt = null;
 		this.running = true;
 		try {
-			await this.check();
+			await this.checks.check();
 			if (epoch === this.epoch) this.retries = 0;
 		} catch {
 			if (epoch === this.epoch && this.retries < RETRY_BUDGET) {
@@ -73,7 +89,7 @@ export class UpdateCheckScheduler {
 				this.retries += 1;
 				this.retryAt =
 					(this.pausedAt ?? this.now()) +
-					Math.round(delay * (0.8 + this.random() * 0.4));
+					Math.round(delay * (0.8 + this.checks.random() * 0.4));
 			}
 		} finally {
 			this.running = false;

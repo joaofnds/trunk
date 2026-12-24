@@ -16,6 +16,7 @@ import { UpdatePreparation } from "./updates-lifecycle.js";
 import { UpdateCheckScheduler } from "./updates-scheduler.js";
 
 interface UpdatesView {
+	readonly random: () => number;
 	startupReady(): boolean;
 }
 
@@ -70,12 +71,12 @@ export class AppUpdates {
 
 	constructor(view: UpdatesView) {
 		const clock = getScheduler();
-		this.#checks = new UpdateCheckScheduler(
-			createOwnedTimer({ background: true }),
-			() => clock.currentTimeMs(),
-			Math.random,
-			() => this.#checkQuietly(),
-		);
+		this.#checks = new UpdateCheckScheduler({
+			timer: createOwnedTimer({ background: true }),
+			clock,
+			random: view.random,
+			check: () => this.#checkQuietly(),
+		});
 		this.preparation = new UpdatePreparation({
 			prepare: updates.prepare,
 			drained: updates.drained,
@@ -94,10 +95,10 @@ export class AppUpdates {
 		onAppEvent("updates-open", () => this.#openFromMenu());
 		onMount(() => void this.#start("status"));
 		$effect(() => {
-			this.#checks.update(
-				this.#status !== null,
-				this.#frozen || this.#busy || this.#isIn(HOLDS_CHECKS),
-			);
+			this.#checks.update({
+				enabled: this.#status !== null,
+				paused: this.#frozen || this.#busy || this.#isIn(HOLDS_CHECKS),
+			});
 		});
 		let verified = false;
 		$effect(() => {
@@ -108,7 +109,7 @@ export class AppUpdates {
 		});
 		$effect(() => this.#refuseInputWhileFrozen());
 		onDestroy(() => {
-			this.#checks.update(false, false);
+			this.#checks.update({ enabled: false, paused: false });
 			setUpdateFrozen(false);
 		});
 	}
