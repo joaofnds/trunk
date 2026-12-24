@@ -254,7 +254,7 @@ that the old `walk_commits` carried.
 |---|---|---|---|
 | `head_chain`'s cycle guard | 5 | `placement/head_lane.rs`, `head_chain` | Pinned by `a_cycle_below_the_head_tip_is_fatal`. The relational mutants shift the bound by one and may still be unpinned |
 | `head_lane_extension`'s cycle guard | 5 | `placement/head_lane.rs`, `head_lane_extension` | Proved unreachable above. Equivalent, and conditionally so |
-| `first_parent_path_to`'s cycle guard | 5 | `placement/head_lane.rs`, `first_parent_path_to` | Pinned by `a_cycle_above_the_tracked_upstream_is_fatal`, with the same relational caveat |
+| `path_from_upstream`'s cycle guard | 5 | `placement/head_lane.rs`, `path_from_upstream` | Pinned by `a_cycle_above_the_tracked_upstream_is_fatal`, with the same relational caveat |
 | `parent_list`'s malformed-input panic | 2 | `placement.rs`, `parent_list` | Pinned by `a_walk_member_the_parent_map_does_not_describe_is_fatal` |
 | `head_chain`'s whole-function return | 2 | `placement/head_lane.rs`, `head_chain` | Returning an empty set drops the column-0 pre-reservation, which many goldens would catch |
 | `assign_lanes`'s whole-function return | 1 | `placement.rs`, `assign_lanes` | Returning a default layout blanks every golden |

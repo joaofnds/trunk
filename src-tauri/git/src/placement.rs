@@ -15,7 +15,7 @@ mod head_lane;
 mod lanes;
 
 use head_lane::{head_chain, head_lane_extension};
-use lanes::Lanes;
+use lanes::{Lanes, Preference};
 
 /// Everything lane assignment reads.
 ///
@@ -164,9 +164,7 @@ impl<'a> LaneWalk<'a> {
             return c;
         }
 
-        let min_col = self.min_col();
-        let target = parent_col.unwrap_or(0).max(min_col);
-        let c = self.lanes.find_free_column_near(target, min_col);
+        let c = self.free_column_near(parent_col.unwrap_or(0));
         self.lanes.open_lane(c, (!is_stash).then_some(oid));
         c
     }
@@ -189,6 +187,15 @@ impl<'a> LaneWalk<'a> {
             && (head_lane_ext.is_empty() || ext_tip == parent_oid)
             && parent_oid.is_some_and(|p| !head_chain.contains(&p) || input.head_tip == Some(p))
             && self.lanes.is_free(parent_col)
+    }
+
+    fn free_column_near(&mut self, col: usize) -> usize {
+        let min_col = self.min_col();
+
+        self.lanes.find_free_column_near(Preference {
+            target: col.max(min_col),
+            min_col,
+        })
     }
 
     /// The first column a lane that is not HEAD's may take.
@@ -232,8 +239,20 @@ impl<'a> LaneWalk<'a> {
         edges.push(self.continue_lane(col, first_parent, is_stash));
         for &merged_parent in merged_parents {
             let parent_col = self.column_of_merged_parent(col, merged_parent);
-            let edge_type = merge_edge_type(col, parent_col);
-            edges.push(self.lanes.crossing_edge(edge_type, col, parent_col, false));
+            let edge_type = if parent_col < col {
+                EdgeType::MergeLeft
+            } else if parent_col > col {
+                EdgeType::MergeRight
+            } else {
+                EdgeType::Straight
+            };
+            edges.push(GraphEdge {
+                from_column: col,
+                to_column: parent_col,
+                edge_type,
+                color_index: self.lanes.drawn_color(parent_col),
+                dashed: false,
+            });
         }
     }
 
@@ -262,23 +281,11 @@ impl<'a> LaneWalk<'a> {
             return reserved;
         }
 
-        let min_col = self.min_col();
-        let target = col.max(min_col);
-        let c = self.lanes.find_free_column_near(target, min_col);
+        let c = self.free_column_near(col);
         self.lanes.occupy(c, parent_oid, false);
         self.pending_parents.insert(parent_oid, c);
         self.lanes.open_lane(c, Some(parent_oid));
         c
-    }
-}
-
-const fn merge_edge_type(col: usize, parent_col: usize) -> EdgeType {
-    if parent_col < col {
-        EdgeType::MergeLeft
-    } else if parent_col > col {
-        EdgeType::MergeRight
-    } else {
-        EdgeType::Straight
     }
 }
 

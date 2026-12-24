@@ -12,6 +12,14 @@ use crate::types::{EdgeType, GraphEdge};
 /// dashed and every other line is solid.
 type LaneSlot = Option<(Oid, bool)>;
 
+/// Where a new lane would sit best, and the first column it may take. Column 0 belongs to
+/// the HEAD lane, which `head_lane_extension` may widen past HEAD's own ancestry; anything
+/// that lane does not claim is placed from column 1 up.
+pub(super) struct Preference {
+    pub(super) target: usize,
+    pub(super) min_col: usize,
+}
+
 pub(super) struct Lanes {
     slots: Vec<LaneSlot>,
     colors: HashMap<usize, usize>,
@@ -61,13 +69,13 @@ impl Lanes {
     }
 
     /// Find a free column nearest to `target`, spiraling outward (±1, ±2, …).
-    /// Inspired by gitamine's `insertCommit` proximity search — keeps branches
+    /// Inspired by gitamine's `insertCommit` proximity search, which keeps branches
     /// compact by placing new lanes near related commits instead of at the first
     /// globally-available slot.
-    /// `min_col` prevents placement below a minimum column index. Column 0 belongs to the HEAD
-    /// lane, which `head_lane_extension` may widen past HEAD's own ancestry; anything that lane
-    /// does not claim is placed from column 1 up.
-    pub(super) fn find_free_column_near(&mut self, target: usize, min_col: usize) -> usize {
+    pub(super) fn find_free_column_near(
+        &mut self,
+        Preference { target, min_col }: Preference,
+    ) -> usize {
         // Try target column first
         if target >= min_col {
             if target >= self.slots.len() {
@@ -180,7 +188,13 @@ impl Lanes {
             } else {
                 EdgeType::ForkRight
             };
-            edges.push(self.crossing_edge(edge_type, col, other_col, dashed));
+            edges.push(GraphEdge {
+                from_column: col,
+                to_column: other_col,
+                edge_type,
+                color_index: self.drawn_color(other_col),
+                dashed,
+            });
         }
 
         for fork_in_col in fork_in_cols {
@@ -193,23 +207,17 @@ impl Lanes {
 
     /// The edge that carries the lane at `col` straight down through a row.
     pub(super) fn straight_edge(&self, col: usize, dashed: bool) -> GraphEdge {
-        self.crossing_edge(EdgeType::Straight, col, col, dashed)
-    }
-
-    /// An edge out of the row's column into the lane at `to_column`, in that lane's colour.
-    pub(super) fn crossing_edge(
-        &self,
-        edge_type: EdgeType,
-        from_column: usize,
-        to_column: usize,
-        dashed: bool,
-    ) -> GraphEdge {
         GraphEdge {
-            from_column,
-            to_column,
-            edge_type,
-            color_index: self.color(to_column).unwrap_or(to_column),
+            from_column: col,
+            to_column: col,
+            edge_type: EdgeType::Straight,
+            color_index: self.drawn_color(col),
             dashed,
         }
+    }
+
+    /// The colour an edge into the lane at `col` is drawn in.
+    pub(super) fn drawn_color(&self, col: usize) -> usize {
+        self.color(col).unwrap_or(col)
     }
 }

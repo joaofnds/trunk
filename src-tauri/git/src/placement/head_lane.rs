@@ -51,8 +51,7 @@ pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
         return (Vec::new(), false);
     };
 
-    if let Some(upstream) = input.tracked_upstream
-        && let Some(path) = first_parent_path_to(&input.parents, upstream, head_tip)
+    if let Some(path) = path_from_upstream(input, head_tip)
         && !path.is_empty()
         && !path.iter().any(|o| input.stashes.contains(o))
     {
@@ -99,22 +98,22 @@ fn rows_above(input: &PlacementInput, head_tip: Oid) -> &[Oid] {
     &input.oids[..row]
 }
 
-/// The first-parent commits between `from` and `target`, newest first, or `None` when
-/// `from` does not reach `target` by first parent at all.
-fn first_parent_path_to(parents: &OidMap<Vec<Oid>>, from: Oid, target: Oid) -> Option<Vec<Oid>> {
+/// The first-parent commits between HEAD's tracked upstream and `head_tip`, newest first,
+/// or `None` when no upstream reaches `head_tip` by first parent.
+fn path_from_upstream(input: &PlacementInput, head_tip: Oid) -> Option<Vec<Oid>> {
     let mut path = Vec::new();
-    let mut current = from;
+    let mut current = input.tracked_upstream?;
     let mut steps = 0usize;
     loop {
-        if current == target {
+        if current == head_tip {
             return Some(path);
         }
 
-        let &next = parents.get(&current)?.first()?;
+        let &next = input.parents.get(&current)?.first()?;
 
         steps += 1;
         assert!(
-            steps <= parents.len(),
+            steps <= input.parents.len(),
             "placement: cycle in parent map at {current}"
         );
         path.push(current);
