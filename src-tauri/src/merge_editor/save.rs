@@ -4,9 +4,7 @@ use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::{Code, TrunkError};
 
 use super::clean::{CleanConversions, clean_blob};
-use super::conflict::{
-    check_text_sides, conflict_marker_size, git_merges_text, merge_revision, sides_with_text,
-};
+use super::conflict::{MergeAttributes, check_text_sides, merge_revision, sides_with_text};
 use super::index::{IndexWorkspace, index_lock, stage_entry, stage_error};
 
 /// What the user settled on, tied to the working file and index stages it was built from.
@@ -151,8 +149,7 @@ fn revision_of(
     Ok(merge_revision(
         working,
         conflict,
-        conflict_marker_size(repo, path)?,
-        git_merges_text(repo, path)?,
+        MergeAttributes::read(repo, path)?,
     )?)
 }
 

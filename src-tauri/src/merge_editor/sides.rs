@@ -5,8 +5,8 @@ use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::conflict::{
-    binary_conflict, conflict_entry, conflict_marker_size, git_merges_text, merge_revision,
-    read_working_file, sides_with_text, text_side,
+    MergeAttributes, binary_conflict, conflict_entry, merge_revision, read_working_file,
+    sides_with_text, text_side,
 };
 use super::highlighting::{self, MergePresentation};
 use super::label::{current_label, incoming_label, is_whole_side};
@@ -62,13 +62,12 @@ impl MergeSides {
             theirs: text_side(&their_blob, file_path)?,
         };
         let working = read_working_text(repo, file_path)?;
-        let marker_size = conflict_marker_size(repo, file_path)?;
-        let merges_text = git_merges_text(repo, file_path)?;
+        let attributes = MergeAttributes::read(repo, file_path)?;
 
-        let regions = if working == sides.ours && !merges_text {
+        let regions = if working == sides.ours && !attributes.merges_text {
             conflicted_file::unmerged_regions(sides)?
         } else {
-            conflicted_file::regions(sides, &working, marker_size)
+            conflicted_file::regions(sides, &working, attributes.marker_size)
                 .map_err(|error| unreadable(file_path, error))?
         };
         let presentation = match purpose {
@@ -83,7 +82,7 @@ impl MergeSides {
 
         Ok(Self {
             presentation,
-            revision: merge_revision(working.as_bytes(), &conflict, marker_size, merges_text)?,
+            revision: merge_revision(working.as_bytes(), &conflict, attributes)?,
             base_oid: displayable_base(&conflict),
             current_label: is_whole_side(regions.iter().map(MergeRegion::ours), sides.ours)
                 .then(|| current_label(repo, our))

@@ -118,13 +118,26 @@ pub(super) fn read_working_file(
     })
 }
 
-/// Whether git merges the file's text, which it does unless its `merge` attribute is
-/// unset or names the binary driver. A file git does not merge is left as the current
-/// side, with no markers.
-pub(super) fn git_merges_text(
-    repo: &git2::Repository,
-    file_path: &str,
-) -> Result<bool, TrunkError> {
+/// What the file's git attributes say about merging it.
+#[derive(Clone, Copy)]
+pub(super) struct MergeAttributes {
+    pub(super) marker_size: usize,
+    /// Git merges the file's text unless its `merge` attribute is unset or names the
+    /// binary driver. A file git does not merge is left as the current side, with no
+    /// markers.
+    pub(super) merges_text: bool,
+}
+
+impl MergeAttributes {
+    pub(super) fn read(repo: &git2::Repository, file_path: &str) -> Result<Self, TrunkError> {
+        Ok(Self {
+            marker_size: conflict_marker_size(repo, file_path)?,
+            merges_text: merges_text(repo, file_path)?,
+        })
+    }
+}
+
+fn merges_text(repo: &git2::Repository, file_path: &str) -> Result<bool, TrunkError> {
     let merge = repo.get_attr(
         std::path::Path::new(file_path),
         "merge",
@@ -157,11 +170,10 @@ pub(super) fn conflict_marker_size(
 pub(super) fn merge_revision(
     working: &[u8],
     conflict: &git2::IndexConflict,
-    marker_size: usize,
-    merges_text: bool,
+    attributes: MergeAttributes,
 ) -> Result<String, git2::Error> {
-    let mut stages = marker_size.to_be_bytes().to_vec();
-    stages.push(u8::from(merges_text));
+    let mut stages = attributes.marker_size.to_be_bytes().to_vec();
+    stages.push(u8::from(attributes.merges_text));
     for entry in [&conflict.ancestor, &conflict.our, &conflict.their] {
         if let Some(entry) = entry {
             stages.extend(entry.mode.to_be_bytes());

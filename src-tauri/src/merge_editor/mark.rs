@@ -6,7 +6,7 @@ use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::clean::{CleanConversions, clean_blob};
-use super::conflict::{conflict_entry, conflict_marker_size, merge_revision};
+use super::conflict::{MergeAttributes, conflict_entry, merge_revision};
 use super::index::{IndexWorkspace, index_lock, stage_entry};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -95,8 +95,8 @@ impl Snapshot {
     fn read(repo: &git2::Repository, path: &str) -> Result<Self, TrunkError> {
         let conflict = conflict_entry(repo, path)?;
         let working = ResolutionFile::read(repo, path)?;
-        let marker_size = conflict_marker_size(repo, path)?;
-        let content_revision = merge_revision(&working.bytes, &conflict, marker_size, true)?;
+        let attributes = MergeAttributes::read(repo, path)?;
+        let content_revision = merge_revision(&working.bytes, &conflict, attributes)?;
         let current_mode = conflict
             .our
             .as_ref()
@@ -127,7 +127,7 @@ impl Snapshot {
             && !blob_reader::is_binary(&working.bytes)
             && conflicted_file::holds_conflict(
                 &String::from_utf8_lossy(&working.bytes),
-                marker_size,
+                attributes.marker_size,
             );
 
         Ok(Self {
