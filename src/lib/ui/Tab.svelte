@@ -26,12 +26,12 @@ type Framing =
 type Props = Omit<HTMLButtonAttributes, "class" | "style" | "role"> &
 	Framing & {
 		/** Whether this is the tab its tablist has open. */
-		readonly selected?: boolean;
+		readonly selected: boolean;
 	};
 
 let {
 	variant = "strip",
-	selected = false,
+	selected,
 	type = "button",
 	tabindex,
 	children,

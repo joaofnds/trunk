@@ -60,9 +60,33 @@ function optionalProps(ast: AST.Root): string[] {
 }
 
 function declaredProps(ast: AST.Root): Node[] {
-	return descendants(ast.instance?.content, "TSInterfaceDeclaration")
-		.filter(({ id }) => (id as Node).name === "Props")
-		.flatMap(({ body }) => (body as { readonly body: Node[] }).body);
+	const script = ast.instance?.content;
+
+	return [
+		...descendants(script, "TSInterfaceDeclaration")
+			.filter(isProps)
+			.flatMap(({ body }) => (body as { readonly body: Node[] }).body),
+		...descendants(script, "TSTypeAliasDeclaration")
+			.filter(isProps)
+			.flatMap(({ typeAnnotation }) => ownMembers(typeAnnotation as Node)),
+	];
+}
+
+function isProps({ id }: Node): boolean {
+	return (id as Node).name === "Props";
+}
+
+/** The members a type spells out itself, on its own or beside the types it
+ *  joins. */
+function ownMembers(type: Node): Node[] {
+	switch (type.type) {
+		case "TSTypeLiteral":
+			return type.members as Node[];
+		case "TSIntersectionType":
+			return (type.types as Node[]).flatMap(ownMembers);
+		default:
+			return [];
+	}
 }
 
 /** The props of a component that types its `$props()` where it reads them. */

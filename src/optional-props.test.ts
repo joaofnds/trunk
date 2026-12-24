@@ -43,12 +43,15 @@ describe("needlessOptions", () => {
 		]);
 	});
 
-	it("reads props typed where they are taken apart", () => {
+	it.each([
+		["where they are taken apart", "const { tone }: { tone?: string }"],
+		[
+			"in an alias beside the attributes they add to",
+			"type Props = HTMLAttributes & { tone?: string };\nconst { tone }: Props",
+		],
+	])("reads props typed %s", (_, typed) => {
 		const sources = new Map([
-			[
-				"Row.svelte",
-				'<script lang="ts">const { tone }: { tone?: string } = $props();</script>',
-			],
+			["Row.svelte", `<script lang="ts">${typed} = $props();</script>`],
 			["List.svelte", importingRow("<Row />")],
 		]);
 
