@@ -255,8 +255,10 @@ export class RepoWorkspace {
 	openFoundFile(found: string, purpose: FinderPurpose): void {
 		const path = pathKey(found);
 		if (this.diffs.open && !this.center.showsReview) this.wayBack.leave();
-		if (purpose === "history")
+		if (purpose === "history") {
+			this.history.close();
 			this.openFileHistory({ side: { type: "workingTree" }, path });
+		}
 		void this.files.current(path);
 	}
 

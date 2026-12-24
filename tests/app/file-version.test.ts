@@ -185,3 +185,19 @@ it("offers no staging on a version chosen from a draft's history", async () => {
 
 	expect(app.staging.stagingActions()).toEqual([]);
 });
+
+it("makes way for the file picked from File History", async () => {
+	const app = await setup({ repo: WITH_ITS_TEST });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+
+	await app.events.fileHistoryChosen();
+	await app.fileHistory.findFile("math-util.test");
+	await app.fileHistory.listsHistoryOf("src/math-util.test.ts");
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.test.ts");
+});
