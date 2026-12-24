@@ -35,7 +35,10 @@ pub fn stage_paths(
     let workdir = repo
         .workdir()
         .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stage in a bare repository"))?;
-    let paths = selected_paths(file_paths)?;
+    let paths = selected_paths(file_paths)?
+        .into_iter()
+        .map(index_name)
+        .collect();
 
     change_index(repo, |index| {
         ensure_no_conflicts(index, &paths)?;
@@ -52,10 +55,8 @@ pub fn stage_paths(
             }
             // An ordinary directory in place of a tracked file is that
             // file's deletion. libgit2 stages a Git submodule at a directory.
-            match index.add_path(path) {
-                Err(error) if error.code() == git2::ErrorCode::Directory => {
-                    index.remove_path(path)?;
-                }
+            match add_path(index, path) {
+                Err(error) if error.code == Code::GitDirectory => index.remove_path(path)?,
                 result => result?,
             }
         }
@@ -65,6 +66,35 @@ pub fn stage_paths(
         }
 
         Ok(())
+    })
+}
+
+/// The name the index holds `path` under. A status names a repository nested in this one
+/// with a slash at the end, which the index refuses.
+pub(super) fn index_name(path: &Path) -> &Path {
+    path.components().as_path()
+}
+
+/// Adds what the working tree holds at `path` to `index`: a file, a link, or the commit a
+/// nested repository is at.
+///
+/// # Errors
+///
+/// Returns `stage_failed` for a nested repository with no commit, `git_directory` for an
+/// ordinary directory, and the git error when the file will not read.
+pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError> {
+    index.add_path(path).map_err(|error| {
+        if error.code() == git2::ErrorCode::UnbornBranch {
+            return TrunkError::new(
+                Code::StageFailed,
+                format!(
+                    "{} is a Git repository with no commits yet, so there is nothing in it to stage. Commit in it first, or add it to .gitignore.",
+                    display_git_path(path.as_os_str().as_encoded_bytes()).0
+                ),
+            );
+        }
+
+        error.into()
     })
 }
 

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use git2::{Index, IndexAddOption, Repository};
 
-use super::paths::change_index;
+use super::paths::{add_path, change_index, index_name};
 use super::user_converted;
 use crate::error::TrunkError;
 use crate::sparse_checkout;
@@ -40,10 +40,16 @@ fn add_what_libgit2_converts(
     let conflicted = conflicted_paths(index)?;
     let left_out = sparse_checkout::left_out(index);
     let mut user_converted = Vec::new();
+    let mut nested_repositories = Vec::new();
     let mut unreadable = None;
     let mut choose = |file: &Path, _: &[u8]| {
         let name = file.as_os_str().as_encoded_bytes();
         if conflicted.contains(name) || left_out.contains(name) {
+            return SKIP;
+        }
+        // libgit2 offers a repository nested in this one under a name it then refuses.
+        if name.ends_with(b"/") {
+            nested_repositories.push(file.to_path_buf());
             return SKIP;
         }
 
@@ -70,6 +76,10 @@ fn add_what_libgit2_converts(
     }
     added?;
 
+    for nested in nested_repositories {
+        add_path(index, index_name(&nested))?;
+    }
+
     Ok(user_converted)
 }
 
@@ -88,3 +98,6 @@ fn conflicted_paths(index: &Index) -> Result<HashSet<Vec<u8>>, TrunkError> {
 
     Ok(paths)
 }
+
+#[cfg(test)]
+mod tests;
