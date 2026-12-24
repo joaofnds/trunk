@@ -15,7 +15,13 @@ export interface Repositories {
 }
 
 /** Writes the repositories under `work`, `other` as a copy of `fixture`. */
-export function seedRepositories(work: string, fixture: string): Repositories {
+export function seedRepositories({
+	work,
+	fixture,
+}: {
+	readonly work: string;
+	readonly fixture: string;
+}): Repositories {
 	const repo = join(work, "repo");
 	const worktree = join(work, "worktree");
 	const other = join(work, "other");
@@ -23,17 +29,17 @@ export function seedRepositories(work: string, fixture: string): Repositories {
 	git(work, "init", "--quiet", "--initial-branch=main", repo);
 	writeFileSync(join(repo, "f"), "a\n");
 	git(repo, "add", "f");
-	commit(repo, "base");
+	commit(repo, { message: "base" });
 	git(repo, "branch", "feature");
 	git(repo, "branch", "spare");
 	writeFileSync(join(repo, "f"), "b\n");
 	git(repo, "add", "f");
-	commit(repo, "main one");
+	commit(repo, { message: "main one" });
 
 	git(repo, "worktree", "add", "--quiet", worktree, "feature");
 	writeFileSync(join(worktree, "g"), "c\n");
 	git(worktree, "add", "g");
-	commit(worktree, "feature one");
+	commit(worktree, { message: "feature one" });
 	stopInARebase(worktree);
 
 	cpSync(fixture, other, { recursive: true });
@@ -49,7 +55,7 @@ export function git(cwd: string, ...args: readonly string[]): string {
  *  passphrase prompt would draw on the operator's screen. */
 const UNSIGNED = ["-c", "commit.gpgsign=false"];
 
-function commit(repo: string, message: string): void {
+function commit(repo: string, { message }: { readonly message: string }): void {
 	git(repo, ...UNSIGNED, "commit", "--quiet", "-m", message);
 }
 

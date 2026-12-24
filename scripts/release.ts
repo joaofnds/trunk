@@ -53,7 +53,13 @@ export function releaseBaseline(
 	);
 }
 
-export function requireIncrement(current: string, next: string): void {
+export function requireIncrement({
+	current,
+	next,
+}: {
+	readonly current: string;
+	readonly next: string;
+}): void {
 	requireVersionShape(next);
 	if (order(next, current) <= 0) {
 		throw new ReleaseError(
@@ -62,7 +68,10 @@ export function requireIncrement(current: string, next: string): void {
 	}
 }
 
-function bumpJsonVersion(contents: string, version: string): string {
+function bumpJsonVersion(
+	contents: string,
+	{ version }: { readonly version: string },
+): string {
 	const trailingNewline = contents.endsWith("\n");
 	const indent = contents.includes("\t") ? "\t" : 2;
 	const parsed = JSON.parse(contents);
@@ -71,17 +80,26 @@ function bumpJsonVersion(contents: string, version: string): string {
 	return trailingNewline ? `${bumped}\n` : bumped;
 }
 
-export function bumpTauriConf(contents: string, version: string): string {
-	return bumpJsonVersion(contents, version);
+export function bumpTauriConf(
+	contents: string,
+	{ version }: { readonly version: string },
+): string {
+	return bumpJsonVersion(contents, { version });
 }
 
-export function bumpPackageJson(contents: string, version: string): string {
-	return bumpJsonVersion(contents, version);
+export function bumpPackageJson(
+	contents: string,
+	{ version }: { readonly version: string },
+): string {
+	return bumpJsonVersion(contents, { version });
 }
 
 const CARGO_VERSION_LINE = /^version = "[^"]*"$/m;
 
-export function bumpCargoToml(contents: string, version: string): string {
+export function bumpCargoToml(
+	contents: string,
+	{ version }: { readonly version: string },
+): string {
 	if (!CARGO_VERSION_LINE.test(contents)) {
 		throw new ReleaseError("no [package] version line found in Cargo.toml");
 	}
@@ -96,7 +114,10 @@ export function bumpCargoToml(contents: string, version: string): string {
 // same commit as Cargo.toml or the sync doesn't survive `just check`.
 const TRUNK_LOCK_ENTRY = /(\[\[package\]\]\nname = "trunk"\nversion = )"[^"]*"/;
 
-export function bumpCargoLock(contents: string, version: string): string {
+export function bumpCargoLock(
+	contents: string,
+	{ version }: { readonly version: string },
+): string {
 	if (!TRUNK_LOCK_ENTRY.test(contents)) {
 		throw new ReleaseError(
 			'no [[package]] entry named "trunk" found in Cargo.lock',
@@ -113,7 +134,13 @@ export function bumpCargoLock(contents: string, version: string): string {
 // The release skill used to compute this by hand from `git tag --sort=-v:refname`
 // on every release, which put the one calculation that can push a backwards tag
 // in prose rather than under test.
-export function nextVersion(baseline: string, level: string): string {
+export function nextVersion({
+	baseline,
+	level,
+}: {
+	readonly baseline: string;
+	readonly level: string;
+}): string {
 	requireVersionShape(baseline);
 
 	const [major, minor, patch] = parts(baseline);

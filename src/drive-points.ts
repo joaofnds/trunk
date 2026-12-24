@@ -119,7 +119,7 @@ const INSIDE = 1;
 const NEAREST = { block: "nearest", inline: "nearest" } as const;
 
 function shown(target: Target): HTMLElement {
-	const element = findByRole(target.role, target.name, target);
+	const element = findByRole(target);
 	if (!element) throw new NotYet(`${described(target)} does not show`);
 
 	return element;

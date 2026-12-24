@@ -46,15 +46,14 @@ const expected = gitLog(bystander).sort();
 await driveScenario(
 	{ logger, work, deadlineMs: DEADLINE_MS },
 	async ({ launch }) => {
-		const committer = await launch(binary, committing);
-		const watcher = await launch(binary, bystander);
+		const committer = await launch({ binary, repo: committing });
+		const watcher = await launch({ binary, repo: bystander });
 
 		const shown = (await watcher.commitRows()).sort();
-		check(
-			JSON.stringify(shown) === JSON.stringify(expected),
-			`the graph shows ${shown.length} commits`,
-			`expected ${JSON.stringify(expected)}\nshown    ${JSON.stringify(shown)}`,
-		);
+		check(JSON.stringify(shown) === JSON.stringify(expected), {
+			ok: `the graph shows ${shown.length} commits`,
+			failure: `expected ${JSON.stringify(expected)}\nshown    ${JSON.stringify(shown)}`,
+		});
 		await committer.commitRows();
 		const before = fingerprint(bystander, join(watcher.dir, "data"));
 		const ownBefore = fingerprint(join(committer.dir, "data"));
@@ -62,20 +61,18 @@ await driveScenario(
 		await commitThroughTheForm(committer);
 
 		const logged = gitLog(committing)[0];
-		check(
-			logged === SUMMARY,
-			"the commit typed and pressed through the form is in git log",
-			`git log's newest commit is "${logged}"`,
-		);
+		check(logged === SUMMARY, {
+			ok: "the commit typed and pressed through the form is in git log",
+			failure: `git log's newest commit is "${logged}"`,
+		});
 		const changed = changedBetween(
 			before,
 			fingerprint(bystander, join(watcher.dir, "data")),
 		);
-		check(
-			changed.length === 0,
-			`the other instance's ${before.size} repository, prefs and review store files are unchanged`,
-			`changed under the other instance: ${changed.join(", ")}`,
-		);
+		check(changed.length === 0, {
+			ok: `the other instance's ${before.size} repository, prefs and review store files are unchanged`,
+			failure: `changed under the other instance: ${changed.join(", ")}`,
+		});
 		// Not a check: whether the committing instance wrote its own prefs or review
 		// store says whether the line above could have caught a write to the wrong one.
 		const own = changedBetween(
@@ -117,11 +114,10 @@ async function drawsWhileCovered(instance: Instance): Promise<void> {
 	if (!isDrawing(drawing)) {
 		throw new Error(`drawing answered ${JSON.stringify(drawing)}`);
 	}
-	check(
-		drawing.whileCovered,
-		"the page is set to keep drawing while other windows cover it",
-		`the page stops drawing while covered, so transitions stall (${instance.dir}/app.log says why)`,
-	);
+	check(drawing.whileCovered, {
+		ok: "the page is set to keep drawing while other windows cover it",
+		failure: `the page stops drawing while covered, so transitions stall (${instance.dir}/app.log says why)`,
+	});
 
 	const framed = await instance
 		.evaluate(
@@ -134,11 +130,10 @@ async function drawsWhileCovered(instance: Instance): Promise<void> {
 	const where = drawing.covered
 		? "while other windows cover it"
 		: "while part of it shows, which says nothing about a covered page";
-	check(
-		framed,
-		`the page runs an animation frame ${where}`,
-		`the page ran no animation frame ${where}`,
-	);
+	check(framed, {
+		ok: `the page runs an animation frame ${where}`,
+		failure: `the page ran no animation frame ${where}`,
+	});
 }
 
 function isDrawing(
@@ -161,11 +156,10 @@ async function showsTheUi(instance: Instance): Promise<void> {
 	const path = join(instance.dir, "window.png");
 	await instance.request({ op: "snapshot", path });
 	const colours = await coloursIn(instance, readFileSync(path));
-	check(
-		colours >= 16,
-		`the snapshot shows the interface (${colours} colours)`,
-		`the snapshot at ${path} has ${colours} colours, so it is not the interface`,
-	);
+	check(colours >= 16, {
+		ok: `the snapshot shows the interface (${colours} colours)`,
+		failure: `the snapshot at ${path} has ${colours} colours, so it is not the interface`,
+	});
 }
 
 /** How many colours `png` holds, as the page decodes it. */

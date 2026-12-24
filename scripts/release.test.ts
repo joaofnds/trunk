@@ -21,46 +21,59 @@ describe("currentVersion", () => {
 
 describe("requireIncrement", () => {
 	it("accepts a version strictly greater than the current one", () => {
-		expect(() => requireIncrement("0.44.0", "0.45.0")).not.toThrow();
+		expect(() =>
+			requireIncrement({ current: "0.44.0", next: "0.45.0" }),
+		).not.toThrow();
 	});
 
 	it("orders numerically rather than lexicographically", () => {
-		expect(() => requireIncrement("0.9.0", "0.10.0")).not.toThrow();
+		expect(() =>
+			requireIncrement({ current: "0.9.0", next: "0.10.0" }),
+		).not.toThrow();
 	});
 
 	it("rejects a version equal to the current one", () => {
-		expect(() => requireIncrement("0.44.0", "0.44.0")).toThrowError(
+		expect(() =>
+			requireIncrement({ current: "0.44.0", next: "0.44.0" }),
+		).toThrowError(
 			new ReleaseError("0.44.0 is not greater than the current version 0.44.0"),
 		);
 	});
 
 	it("rejects a version lower than the current one", () => {
-		expect(() => requireIncrement("0.44.0", "0.43.0")).toThrowError(
+		expect(() =>
+			requireIncrement({ current: "0.44.0", next: "0.43.0" }),
+		).toThrowError(
 			new ReleaseError("0.43.0 is not greater than the current version 0.44.0"),
 		);
 	});
 
 	it("rejects a non-numeric version instead of silently accepting it", () => {
-		expect(() => requireIncrement("0.44.0", "not-a-version")).toThrowError(
+		expect(() =>
+			requireIncrement({ current: "0.44.0", next: "not-a-version" }),
+		).toThrowError(
 			new ReleaseError('"not-a-version" is not a valid x.y.z version'),
 		);
 	});
 
 	it("rejects a version with a non-numeric patch segment", () => {
-		expect(() => requireIncrement("1.0.0", "1.0.0foo")).toThrowError(
-			new ReleaseError('"1.0.0foo" is not a valid x.y.z version'),
-		);
+		expect(() =>
+			requireIncrement({ current: "1.0.0", next: "1.0.0foo" }),
+		).toThrowError(new ReleaseError('"1.0.0foo" is not a valid x.y.z version'));
 	});
 
 	it("rejects a version with too few segments", () => {
-		expect(() => requireIncrement("0.44.0", "0.44")).toThrowError(
-			new ReleaseError('"0.44" is not a valid x.y.z version'),
-		);
+		expect(() =>
+			requireIncrement({ current: "0.44.0", next: "0.44" }),
+		).toThrowError(new ReleaseError('"0.44" is not a valid x.y.z version'));
 	});
 
 	it("rejects a version carrying shell metacharacters", () => {
 		expect(() =>
-			requireIncrement("0.44.0", '1.0.0"; touch pwned; echo "'),
+			requireIncrement({
+				current: "0.44.0",
+				next: '1.0.0"; touch pwned; echo "',
+			}),
 		).toThrowError(
 			new ReleaseError(
 				'"1.0.0"; touch pwned; echo "" is not a valid x.y.z version',
@@ -77,7 +90,7 @@ describe("bumpTauriConf", () => {
 			2,
 		);
 
-		const bumped = bumpTauriConf(contents, "0.45.0");
+		const bumped = bumpTauriConf(contents, { version: "0.45.0" });
 
 		expect(JSON.parse(bumped)).toEqual({
 			productName: "Trunk",
@@ -89,7 +102,9 @@ describe("bumpTauriConf", () => {
 	it("keeps a trailing newline when the source has one", () => {
 		const contents = `${JSON.stringify({ version: "0.12.8" }, null, 2)}\n`;
 
-		expect(bumpTauriConf(contents, "0.45.0").endsWith("\n")).toBe(true);
+		expect(bumpTauriConf(contents, { version: "0.45.0" }).endsWith("\n")).toBe(
+			true,
+		);
 	});
 });
 
@@ -101,7 +116,7 @@ describe("bumpPackageJson", () => {
 			"\t",
 		);
 
-		const bumped = bumpPackageJson(contents, "0.45.0");
+		const bumped = bumpPackageJson(contents, { version: "0.45.0" });
 
 		expect(JSON.parse(bumped)).toEqual({
 			name: "trunk",
@@ -117,7 +132,9 @@ describe("bumpPackageJson", () => {
 			"\t",
 		);
 
-		expect(bumpPackageJson(contents, "0.45.0")).toContain('\t"version"');
+		expect(bumpPackageJson(contents, { version: "0.45.0" })).toContain(
+			'\t"version"',
+		);
 	});
 });
 
@@ -134,7 +151,7 @@ describe("bumpCargoToml", () => {
 			"",
 		].join("\n");
 
-		const bumped = bumpCargoToml(contents, "0.45.0");
+		const bumped = bumpCargoToml(contents, { version: "0.45.0" });
 
 		expect(bumped).toContain('version = "0.45.0"');
 		expect(bumped).toContain('tauri = { version = "2", features = [] }');
@@ -149,7 +166,7 @@ describe("bumpCargoToml", () => {
 			"",
 		].join("\n");
 
-		const bumped = bumpCargoToml(contents, "9.9.9$&$`$'");
+		const bumped = bumpCargoToml(contents, { version: "9.9.9$&$`$'" });
 
 		expect(bumped).toContain('version = "9.9.9$&$`$\'"');
 	});
@@ -157,7 +174,7 @@ describe("bumpCargoToml", () => {
 	it("throws when no package version line is found", () => {
 		const contents = "[dependencies]\n";
 
-		expect(() => bumpCargoToml(contents, "0.45.0")).toThrowError(
+		expect(() => bumpCargoToml(contents, { version: "0.45.0" })).toThrowError(
 			new ReleaseError("no [package] version line found in Cargo.toml"),
 		);
 	});
@@ -183,7 +200,7 @@ describe("bumpCargoLock", () => {
 			"",
 		].join("\n");
 
-		const bumped = bumpCargoLock(contents, "0.45.0");
+		const bumped = bumpCargoLock(contents, { version: "0.45.0" });
 
 		expect(bumped).toContain(
 			["[[package]]", 'name = "trunk"', 'version = "0.45.0"'].join("\n"),
@@ -200,7 +217,7 @@ describe("bumpCargoLock", () => {
 			"",
 		].join("\n");
 
-		const bumped = bumpCargoLock(contents, "9.9.9$1$2");
+		const bumped = bumpCargoLock(contents, { version: "9.9.9$1$2" });
 
 		expect(bumped).toContain('version = "9.9.9$1$2"');
 	});
@@ -208,7 +225,7 @@ describe("bumpCargoLock", () => {
 	it("throws when no trunk package entry is found", () => {
 		const contents = '[[package]]\nname = "tauri"\nversion = "2.9.1"\n';
 
-		expect(() => bumpCargoLock(contents, "0.45.0")).toThrowError(
+		expect(() => bumpCargoLock(contents, { version: "0.45.0" })).toThrowError(
 			new ReleaseError(
 				'no [[package]] entry named "trunk" found in Cargo.lock',
 			),
@@ -244,7 +261,9 @@ describe("releaseBaseline", () => {
 	it("refuses a version below the newest tag once used as the baseline", () => {
 		const baseline = releaseBaseline("0.12.8", ["v0.44.0"]);
 
-		expect(() => requireIncrement(baseline, "0.30.5")).toThrowError(
+		expect(() =>
+			requireIncrement({ current: baseline, next: "0.30.5" }),
+		).toThrowError(
 			new ReleaseError("0.30.5 is not greater than the current version 0.44.0"),
 		);
 	});
@@ -252,19 +271,21 @@ describe("releaseBaseline", () => {
 
 describe("nextVersion", () => {
 	it("increments the patch segment for a patch bump", () => {
-		expect(nextVersion("0.47.4", "patch")).toBe("0.47.5");
+		expect(nextVersion({ baseline: "0.47.4", level: "patch" })).toBe("0.47.5");
 	});
 
 	it("increments the minor segment and resets the patch for a minor bump", () => {
-		expect(nextVersion("0.47.4", "minor")).toBe("0.48.0");
+		expect(nextVersion({ baseline: "0.47.4", level: "minor" })).toBe("0.48.0");
 	});
 
 	it("increments the major segment and resets the rest for a major bump", () => {
-		expect(nextVersion("0.47.4", "major")).toBe("1.0.0");
+		expect(nextVersion({ baseline: "0.47.4", level: "major" })).toBe("1.0.0");
 	});
 
 	it("rejects a bump level it does not recognize", () => {
-		expect(() => nextVersion("0.47.4", "moderate")).toThrowError(
+		expect(() =>
+			nextVersion({ baseline: "0.47.4", level: "moderate" }),
+		).toThrowError(
 			new ReleaseError(
 				'"moderate" is not a bump level; expected major, minor or patch',
 			),
@@ -272,8 +293,8 @@ describe("nextVersion", () => {
 	});
 
 	it("rejects a baseline that is not a plain x.y.z version", () => {
-		expect(() => nextVersion("v0.47.4", "patch")).toThrowError(
-			new ReleaseError('"v0.47.4" is not a valid x.y.z version'),
-		);
+		expect(() =>
+			nextVersion({ baseline: "v0.47.4", level: "patch" }),
+		).toThrowError(new ReleaseError('"v0.47.4" is not a valid x.y.z version'));
 	});
 });

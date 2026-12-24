@@ -22,7 +22,7 @@ describe("findByRole", () => {
 		document.body.innerHTML =
 			"<button>Cancel</button><button> Commit </button>";
 
-		const found = findByRole("button", "Commit");
+		const found = findByRole({ role: "button", name: "Commit" });
 
 		expect(found?.textContent).toBe(" Commit ");
 	});
@@ -31,7 +31,10 @@ describe("findByRole", () => {
 		document.body.innerHTML =
 			'<input type="text" placeholder="Summary (required)"><textarea placeholder="Description (optional)"></textarea>';
 
-		const found = findByRole("textbox", "Description (optional)");
+		const found = findByRole({
+			role: "textbox",
+			name: "Description (optional)",
+		});
 
 		expect(found?.tagName).toBe("TEXTAREA");
 	});
@@ -40,41 +43,49 @@ describe("findByRole", () => {
 		document.body.innerHTML =
 			'<button aria-label="Stage all changes">+</button>';
 
-		expect(findByRole("button", "Stage all changes")).not.toBeNull();
-		expect(findByRole("button", "+")).toBeNull();
+		expect(
+			findByRole({ role: "button", name: "Stage all changes" }),
+		).not.toBeNull();
+		expect(findByRole({ role: "button", name: "+" })).toBeNull();
 	});
 
 	it("names a field by the label that points at it", () => {
 		document.body.innerHTML =
 			'<label for="branch">Branch name</label><input id="branch">';
 
-		expect(findByRole("textbox", "Branch name")?.id).toBe("branch");
+		expect(findByRole({ role: "textbox", name: "Branch name" })?.id).toBe(
+			"branch",
+		);
 	});
 
 	it("reads an explicit role over the element's own", () => {
 		document.body.innerHTML = '<button role="tab">Commit</button>';
 
-		expect(findByRole("tab", "Commit")).not.toBeNull();
-		expect(findByRole("button", "Commit")).toBeNull();
+		expect(findByRole({ role: "tab", name: "Commit" })).not.toBeNull();
+		expect(findByRole({ role: "button", name: "Commit" })).toBeNull();
 	});
 
 	it("leaves text a screen reader skips out of the name", () => {
 		document.body.innerHTML =
 			'<div role="option">new two <span aria-hidden="true">QF</span> 669d4d8</div>';
 
-		expect(findByRole("option", "new two 669d4d8")).not.toBeNull();
+		expect(
+			findByRole({ role: "option", name: "new two 669d4d8" }),
+		).not.toBeNull();
 	});
 
 	it("collapses runs of whitespace in a name", () => {
 		document.body.innerHTML = "<button>Fast-forward\n\t <b>old</b></button>";
 
-		expect(findByRole("button", "Fast-forward old")).not.toBeNull();
+		expect(
+			findByRole({ role: "button", name: "Fast-forward old" }),
+		).not.toBeNull();
 	});
 
 	it("returns null while no control matches, so a caller can wait", () => {
 		document.body.innerHTML = "<button>Commit</button>";
 
-		expect(findByRole("button", "Push")).toBeNull();
+		expect(findByRole({ role: "button", name: "Push" })).toBeNull();
 	});
 
 	describe("when a control is hidden", () => {
@@ -95,7 +106,7 @@ describe("findByRole", () => {
 		])("skips one hidden by %s", (_how, markup) => {
 			document.body.innerHTML = markup;
 
-			expect(findByRole("button", "Commit")).toBeNull();
+			expect(findByRole({ role: "button", name: "Commit" })).toBeNull();
 		});
 	});
 
@@ -103,7 +114,9 @@ describe("findByRole", () => {
 		it("refuses to pick one", () => {
 			document.body.innerHTML = "<button>OK</button><button>OK</button>";
 
-			expect(() => findByRole("button", "OK")).toThrow(AmbiguousControl);
+			expect(() => findByRole({ role: "button", name: "OK" })).toThrow(
+				AmbiguousControl,
+			);
 		});
 	});
 
@@ -112,7 +125,11 @@ describe("findByRole", () => {
 			document.body.innerHTML =
 				'<div role="option">add total 2m ago</div><div role="option">drop total 3m ago</div>';
 
-			const found = findByRole("option", "add total", { starting: true });
+			const found = findByRole({
+				role: "option",
+				name: "add total",
+				starting: true,
+			});
 
 			expect(found?.textContent).toBe("add total 2m ago");
 		});
@@ -121,9 +138,9 @@ describe("findByRole", () => {
 			document.body.innerHTML =
 				"<button>Stage file</button><button>Stage hunk</button>";
 
-			expect(() => findByRole("button", "Stage", { starting: true })).toThrow(
-				AmbiguousControl,
-			);
+			expect(() =>
+				findByRole({ role: "button", name: "Stage", starting: true }),
+			).toThrow(AmbiguousControl);
 		});
 	});
 
@@ -132,7 +149,9 @@ describe("findByRole", () => {
 			document.body.innerHTML =
 				'<aside><button id="row">feature</button></aside><div role="listbox"><button>feature</button></div>';
 
-			const found = findByRole("button", "feature", {
+			const found = findByRole({
+				role: "button",
+				name: "feature",
 				within: "complementary",
 			});
 
@@ -144,7 +163,7 @@ describe("findByRole", () => {
 				"<nav><button>feature</button></nav><nav><button>main</button></nav>";
 
 			expect(() =>
-				findByRole("button", "feature", { within: "navigation" }),
+				findByRole({ role: "button", name: "feature", within: "navigation" }),
 			).toThrow(new AmbiguousControl("2 shown navigations to look within"));
 		});
 
@@ -152,7 +171,9 @@ describe("findByRole", () => {
 			document.body.innerHTML =
 				'<aside hidden><button>feature</button></aside><aside><button id="row">feature</button></aside>';
 
-			const found = findByRole("button", "feature", {
+			const found = findByRole({
+				role: "button",
+				name: "feature",
 				within: "complementary",
 			});
 
@@ -163,7 +184,11 @@ describe("findByRole", () => {
 			document.body.innerHTML = "<button>feature</button>";
 
 			expect(
-				findByRole("button", "feature", { within: "complementary" }),
+				findByRole({
+					role: "button",
+					name: "feature",
+					within: "complementary",
+				}),
 			).toBeNull();
 		});
 	});
@@ -176,7 +201,7 @@ describe("findByRole", () => {
 	])("reads an %s as the %s role", (tag, role, markup) => {
 		document.body.innerHTML = markup;
 
-		expect(findByRole(role, "Branches")?.tagName).toBe(tag);
+		expect(findByRole({ role, name: "Branches" })?.tagName).toBe(tag);
 	});
 });
 
@@ -192,7 +217,7 @@ describe("namesOf", () => {
 describe("rightClick", () => {
 	it("sends the events a secondary click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>main</button>";
-		const row = findByRole("button", "main") as HTMLElement;
+		const row = findByRole({ role: "button", name: "main" }) as HTMLElement;
 		const seen = eventsReachingDocument([
 			"pointerdown",
 			"mousedown",
@@ -214,7 +239,7 @@ describe("rightClick", () => {
 
 	it("lets the app replace the browser's own menu", () => {
 		document.body.innerHTML = "<button>main</button>";
-		const row = findByRole("button", "main") as HTMLElement;
+		const row = findByRole({ role: "button", name: "main" }) as HTMLElement;
 		let replaced = false;
 		row.addEventListener("contextmenu", (event) => {
 			event.preventDefault();
@@ -230,7 +255,10 @@ describe("rightClick", () => {
 describe("click", () => {
 	it("sends the events a pointer click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>Commit</button>";
-		const button = findByRole("button", "Commit") as HTMLElement;
+		const button = findByRole({
+			role: "button",
+			name: "Commit",
+		}) as HTMLElement;
 		const seen = eventsReachingDocument([
 			"pointerdown",
 			"mousedown",
@@ -252,7 +280,10 @@ describe("click", () => {
 
 	it("focuses the control, as a pointer press does", () => {
 		document.body.innerHTML = "<button>Commit</button>";
-		const button = findByRole("button", "Commit") as HTMLElement;
+		const button = findByRole({
+			role: "button",
+			name: "Commit",
+		}) as HTMLElement;
 
 		click(button);
 
@@ -262,8 +293,14 @@ describe("click", () => {
 	it("leaves focus where it was when the press's default is cancelled", () => {
 		document.body.innerHTML =
 			'<input aria-label="Summary"><button>Commit</button>';
-		const field = findByRole("textbox", "Summary") as HTMLElement;
-		const button = findByRole("button", "Commit") as HTMLElement;
+		const field = findByRole({
+			role: "textbox",
+			name: "Summary",
+		}) as HTMLElement;
+		const button = findByRole({
+			role: "button",
+			name: "Commit",
+		}) as HTMLElement;
 		button.addEventListener("mousedown", (event) => event.preventDefault());
 		field.focus();
 
@@ -303,10 +340,12 @@ describe(control, () => {
 	it("resolves once the control it waits for is enabled", async () => {
 		document.body.innerHTML = "<button disabled>Commit</button>";
 		let settled = false;
-		const waiting = control("button", "Commit", limit).then((found) => {
-			settled = true;
-			return found;
-		});
+		const waiting = control({ role: "button", name: "Commit" }, limit).then(
+			(found) => {
+				settled = true;
+				return found;
+			},
+		);
 		await setImmediate();
 		const stillWaiting = !settled;
 
@@ -318,7 +357,7 @@ describe(control, () => {
 
 	describe("when the control never shows", () => {
 		it("rejects naming the control it waited for", async () => {
-			const waiting = control("button", "Push", limit);
+			const waiting = control({ role: "button", name: "Push" }, limit);
 
 			clock.advanceBy(1_000);
 

@@ -44,10 +44,16 @@ export function lint(plugins: readonly string[], file: string): Finding[] {
 		}),
 	);
 
-	return findings(dir, linted(dir, file));
+	return findings({ configDir: dir, file: linted({ dir, file }) });
 }
 
-function linted(dir: string, file: string): string {
+function linted({
+	dir,
+	file,
+}: {
+	readonly dir: string;
+	readonly file: string;
+}): string {
 	if (!file.endsWith(".svelte.txt")) return file;
 
 	const component = join(dir, "component.svelte");
@@ -56,7 +62,13 @@ function linted(dir: string, file: string): string {
 	return component;
 }
 
-function findings(configDir: string, file: string): Finding[] {
+function findings({
+	configDir,
+	file,
+}: {
+	readonly configDir: string;
+	readonly file: string;
+}): Finding[] {
 	const run = spawnSync(
 		biome,
 		["lint", "--config-path", configDir, "--reporter=json", file],

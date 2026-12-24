@@ -43,7 +43,7 @@ try {
 		tags,
 	);
 
-	console.log(nextVersion(baseline, level));
+	console.log(nextVersion({ baseline, level }));
 } catch (error) {
 	if (error instanceof ReleaseError) {
 		console.error(`release: ${error.message}`);

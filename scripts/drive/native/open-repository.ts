@@ -14,11 +14,10 @@ export async function openAnotherRepository(
 		within: "dialog",
 	});
 	const asked = await app.hook("picker");
-	check(
-		JSON.stringify(asked) === '{"directory":true,"multiple":false}',
-		"Open Repository opens a folder picker for one directory",
-		`the picker opened with ${JSON.stringify(asked)}`,
-	);
+	check(JSON.stringify(asked) === '{"directory":true,"multiple":false}', {
+		ok: "Open Repository opens a folder picker for one directory",
+		failure: `the picker opened with ${JSON.stringify(asked)}`,
+	});
 	await app.hook("pick", other);
 
 	const expected = gitLog(other).sort();
@@ -31,9 +30,8 @@ export async function openAnotherRepository(
 		})()`,
 		)
 		.catch(() => app.commitRows());
-	check(
-		JSON.stringify(shown) === JSON.stringify(expected),
-		`Open Repository answered with ${other} shows its ${expected.length} commits`,
-		`the graph shows ${JSON.stringify(shown)}, not ${JSON.stringify(expected)}`,
-	);
+	check(JSON.stringify(shown) === JSON.stringify(expected), {
+		ok: `Open Repository answered with ${other} shows its ${expected.length} commits`,
+		failure: `the graph shows ${JSON.stringify(shown)}, not ${JSON.stringify(expected)}`,
+	});
 }

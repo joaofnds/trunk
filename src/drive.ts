@@ -62,7 +62,7 @@ const HEARD = "trunk-drive:heard";
 interface DriveHooks {
 	run(id: number, expression: string): Promise<void>;
 	until(expression: string): Promise<unknown>;
-	click(role: string, name: string, within?: string): Promise<void>;
+	click(target: Target): Promise<void>;
 	context(target: Target): Promise<void>;
 	pointOver(target: Target): Promise<Point>;
 	pointToPress(target: Target): Promise<Point>;
@@ -108,16 +108,12 @@ function until(expression: string): Promise<unknown> {
 	return waitFor(expression, compile(expression), PAGE_WAIT);
 }
 
-async function clickControl(
-	role: string,
-	name: string,
-	within?: string,
-): Promise<void> {
-	click(await control(role, name, PAGE_WAIT, { within }));
+async function clickControl(target: Target): Promise<void> {
+	click(await control(target, PAGE_WAIT));
 }
 
 async function rightClickControl(target: Target): Promise<void> {
-	rightClick(await control(target.role, target.name, PAGE_WAIT, target));
+	rightClick(await control(target, PAGE_WAIT));
 }
 
 /** Drops what is selected first, since a press on selected text starts dragging

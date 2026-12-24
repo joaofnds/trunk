@@ -21,11 +21,16 @@ const SVELTE_SCRIPT = /<script\b[^>]*>(.*?)<\/script>/gs;
 export function importsUnder(root: string): FileImport[] {
 	return readdirSync(root, { recursive: true, encoding: "utf8" })
 		.filter((path) => /\.(ts|svelte)$/.test(path) && !path.endsWith(".test.ts"))
-		.flatMap((path) => importsIn(path, readFileSync(join(root, path), "utf8")));
+		.flatMap((path) =>
+			importsIn(path, { source: readFileSync(join(root, path), "utf8") }),
+		);
 }
 
 /** What the file at `path` imports by a relative path, types included. */
-export function importsIn(path: string, source: string): FileImport[] {
+export function importsIn(
+	path: string,
+	{ source }: { readonly source: string },
+): FileImport[] {
 	const code = path.endsWith(".svelte")
 		? [...source.matchAll(SVELTE_SCRIPT)].map(([, script]) => script).join("\n")
 		: source;
@@ -73,12 +78,12 @@ function folderOf(path: string): string {
 	return path.split("/")[0].replace(/\.js$/, ".ts");
 }
 
-/** Whether following imports from `start` arrives at `end`. */
-function leads(folders: FolderImports, start: string, end: string): boolean {
-	const reached = new Set([start]);
+/** Whether following imports from `from` arrives at `to`. */
+function leads(folders: FolderImports, from: string, to: string): boolean {
+	const reached = new Set([from]);
 	for (const folder of reached) {
 		for (const next of folders.get(folder)?.keys() ?? []) reached.add(next);
 	}
 
-	return reached.has(end);
+	return reached.has(to);
 }

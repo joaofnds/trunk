@@ -11,29 +11,26 @@ export async function resizeAndLeave(app: Instance): Promise<void> {
 	const size = await app.until(
 		`innerWidth === ${asked.width} && [innerWidth, innerHeight].join(" by ")`,
 	);
-	check(
-		size === "900 by 620",
-		"the page is as large as the window was made",
-		`the page is ${size}`,
-	);
+	check(size === "900 by 620", {
+		ok: "the page is as large as the window was made",
+		failure: `the page is ${size}`,
+	});
 	const tooSmall = await refusalOf(
 		app.request({ op: "resize", width: 100, height: 100 }),
 	);
-	check(
-		/^the window is never smaller than/.test(tooSmall),
-		"a size below the window's least is refused",
-		`a size of 100 by 100 answered: ${tooSmall}`,
-	);
+	check(/^the window is never smaller than/.test(tooSmall), {
+		ok: "a size below the window's least is refused",
+		failure: `a size of 100 by 100 answered: ${tooSmall}`,
+	});
 
 	await app.request({ op: "active", active: false });
 	const left = await app.evaluate("document.hasFocus()");
 	await app.request({ op: "active", active: true });
 	const back = await app.evaluate("document.hasFocus()");
-	check(
-		left === false && back === true,
-		"the page loses the focus while another app has it, and gets it back",
-		`the page's focus was ${left} while away and ${back} once back`,
-	);
+	check(left === false && back === true, {
+		ok: "the page loses the focus while another app has it, and gets it back",
+		failure: `the page's focus was ${left} while away and ${back} once back`,
+	});
 }
 
 /** Quit and started again, the app comes back to the repository it was on. */
@@ -46,7 +43,9 @@ export async function comeBackAfterARestart(
 	const shown = await app.commitRows();
 	check(
 		gitLog(other).every((summary) => shown.includes(summary)),
-		"the app started again shows the repository it was last on",
-		`the app started again shows ${JSON.stringify(shown)}`,
+		{
+			ok: "the app started again shows the repository it was last on",
+			failure: `the app started again shows ${JSON.stringify(shown)}`,
+		},
 	);
 }

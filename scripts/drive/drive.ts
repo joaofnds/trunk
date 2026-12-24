@@ -114,8 +114,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	launch: async () => {
 		const [binary, repo] = words;
 		const launched = await launch(
-			resolve(binary),
-			repository(repo),
+			{ binary: resolve(binary), repo: repository(repo) },
 			DEADLINE_MS,
 		);
 

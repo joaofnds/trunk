@@ -55,15 +55,15 @@
 		const contentSwitch = content === "hunk" ? "Show hunks" : "Show full file";
 		const layoutSwitch =
 			layout === "inline" ? "Inline view" : "Side-by-side view";
-		if (button(contentSwitch)) await drive.click("button", contentSwitch);
-		if (button(layoutSwitch)) await drive.click("button", layoutSwitch);
+		if (button(contentSwitch)) await drive.click({ role: "button", name: contentSwitch });
+		if (button(layoutSwitch)) await drive.click({ role: "button", name: layoutSwitch });
 		const wrapButton = button("Toggle word wrap");
 		check(
 			wrapButton && !wrapButton.disabled,
 			"word wrap control is unavailable",
 		);
 		if ((wrapButton.getAttribute("aria-pressed") === "true") !== wrap)
-			await drive.click("button", "Toggle word wrap");
+			await drive.click({ role: "button", name: "Toggle word wrap" });
 
 		const root =
 			layout === "split"

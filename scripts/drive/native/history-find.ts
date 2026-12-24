@@ -11,11 +11,10 @@ export async function findFromTheMenuBar(app: Instance): Promise<void> {
 
 	await app.request({ op: "menu-bar", path: ["Edit", "Find"] });
 
-	check(
-		before === "false",
-		"the history search bar is closed before Edit > Find is chosen",
-		"the history search bar was open before Edit > Find was chosen",
-	);
+	check(before === "false", {
+		ok: "the history search bar is closed before Edit > Find is chosen",
+		failure: "the history search bar was open before Edit > Find was chosen",
+	});
 	await app.until(`${SEARCHING} || null`);
 	console.log("ok: Edit > Find from the menu bar opens the history search bar");
 
@@ -41,9 +40,8 @@ async function refuses(
 ): Promise<void> {
 	const answer = await refusalOf(app.request({ op: "menu-bar", path }));
 
-	check(
-		answer === refusal,
-		`choosing ${path.join(" > ")} from the menu bar is refused: ${refusal}`,
-		`choosing ${path.join(" > ")} answered: ${answer}`,
-	);
+	check(answer === refusal, {
+		ok: `choosing ${path.join(" > ")} from the menu bar is refused: ${refusal}`,
+		failure: `choosing ${path.join(" > ")} answered: ${answer}`,
+	});
 }

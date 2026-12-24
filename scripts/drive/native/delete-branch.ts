@@ -10,14 +10,16 @@ export async function deleteBranches(
 	app: Instance,
 	{ repo, worktree }: Repositories,
 ): Promise<void> {
-	await refuseTheRebasingBranch(app, repo, realpathSync(worktree));
+	await refuseTheRebasingBranch(app, {
+		repo,
+		worktree: realpathSync(worktree),
+	});
 	await cancelTheSpareBranch(app, repo);
 }
 
 async function refuseTheRebasingBranch(
 	app: Instance,
-	repo: string,
-	worktree: string,
+	{ repo, worktree }: { readonly repo: string; readonly worktree: string },
 ): Promise<void> {
 	await chooseDelete(app, "feature");
 
@@ -25,11 +27,10 @@ async function refuseTheRebasingBranch(
 	await app.until(
 		`[...document.querySelectorAll('[role="status"]')].some(node => node.textContent.includes(${JSON.stringify(refusal)}))`,
 	);
-	check(
-		holds(repo, "feature"),
-		"Delete identifies the rebasing worktree and leaves its branch",
-		"Delete removed the branch held by the rebase",
-	);
+	check(holds(repo, { branch: "feature" }), {
+		ok: "Delete identifies the rebasing worktree and leaves its branch",
+		failure: "Delete removed the branch held by the rebase",
+	});
 }
 
 async function cancelTheSpareBranch(
@@ -42,15 +43,16 @@ async function cancelTheSpareBranch(
 	check(
 		dialog.texts.some((text) => text.includes("spare")) &&
 			dialog.buttons.includes("Delete"),
-		"Delete asks for confirmation for the unheld branch",
-		`the dialog showed ${JSON.stringify(dialog)}`,
+		{
+			ok: "Delete asks for confirmation for the unheld branch",
+			failure: `the dialog showed ${JSON.stringify(dialog)}`,
+		},
 	);
 	await app.request({ op: "press", button: "Cancel" });
-	check(
-		holds(repo, "spare"),
-		"Cancel leaves the branch in place",
-		"Cancel removed the spare branch",
-	);
+	check(holds(repo, { branch: "spare" }), {
+		ok: "Cancel leaves the branch in place",
+		failure: "Cancel removed the spare branch",
+	});
 }
 
 async function chooseDelete(app: Instance, branch: string): Promise<void> {
@@ -62,7 +64,7 @@ async function chooseDelete(app: Instance, branch: string): Promise<void> {
 	await app.hook("choose", "Delete");
 }
 
-function holds(repo: string, branch: string): boolean {
+function holds(repo: string, { branch }: { readonly branch: string }): boolean {
 	return git(repo, "branch", "--list", branch) !== "";
 }
 

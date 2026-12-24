@@ -43,20 +43,23 @@ try {
 	})
 		.split("\n")
 		.filter(Boolean);
-	requireIncrement(releaseBaseline(currentVersion(tauriConf), tags), version);
+	requireIncrement({
+		current: releaseBaseline(currentVersion(tauriConf), tags),
+		next: version,
+	});
 
-	writeFileSync(TAURI_CONF, bumpTauriConf(tauriConf, version));
+	writeFileSync(TAURI_CONF, bumpTauriConf(tauriConf, { version }));
 	writeFileSync(
 		PACKAGE_JSON,
-		bumpPackageJson(readFileSync(PACKAGE_JSON, "utf8"), version),
+		bumpPackageJson(readFileSync(PACKAGE_JSON, "utf8"), { version }),
 	);
 	writeFileSync(
 		CARGO_TOML,
-		bumpCargoToml(readFileSync(CARGO_TOML, "utf8"), version),
+		bumpCargoToml(readFileSync(CARGO_TOML, "utf8"), { version }),
 	);
 	writeFileSync(
 		CARGO_LOCK,
-		bumpCargoLock(readFileSync(CARGO_LOCK, "utf8"), version),
+		bumpCargoLock(readFileSync(CARGO_LOCK, "utf8"), { version }),
 	);
 } catch (error) {
 	if (error instanceof ReleaseError) {

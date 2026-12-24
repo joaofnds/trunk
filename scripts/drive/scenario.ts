@@ -7,7 +7,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import type { Instance } from "./client.js";
-import { launch, pidOf, relaunch } from "./launch.js";
+import { type Launch, launch, pidOf, relaunch } from "./launch.js";
 
 interface Run {
 	/** The activation logger (activations.swift). */
@@ -20,7 +20,7 @@ interface Run {
 
 /** Starts the drive instances that the scenario quits and checks at its end. */
 interface Apps {
-	launch(binary: string, repo: string): Promise<Instance>;
+	launch(app: Launch): Promise<Instance>;
 	relaunch(running: Instance, binary: string): Promise<Instance>;
 }
 
@@ -41,8 +41,8 @@ export async function driveScenario(
 	const pids: string[] = [];
 	try {
 		await body({
-			launch: async (binary, repo) => {
-				const instance = await launch(binary, repo, deadlineMs);
+			launch: async (app) => {
+				const instance = await launch(app, deadlineMs);
 				instances.push(instance);
 				pids.push(pidOf(instance));
 				return instance;
@@ -70,11 +70,10 @@ export async function driveScenario(
 	}
 
 	const activated = activatedAmong(activations.lines, pids);
-	check(
-		pids.length > 0 && activated.length === 0,
-		`none of the ${pids.length} instances became active (${activations.lines.length - 1} other activations)`,
-		`of the instances launched (pids ${pids.join(", ")}), these became active: ${activated.join("; ")}\nlaunched at ${launching}, quit sent at ${quitting}\n${activations.lines.join("\n")}`,
-	);
+	check(pids.length > 0 && activated.length === 0, {
+		ok: `none of the ${pids.length} instances became active (${activations.lines.length - 1} other activations)`,
+		failure: `of the instances launched (pids ${pids.join(", ")}), these became active: ${activated.join("; ")}\nlaunched at ${launching}, quit sent at ${quitting}\n${activations.lines.join("\n")}`,
+	});
 
 	if (process.exitCode === 1) {
 		console.error(
@@ -100,7 +99,10 @@ export function gitLog(repo: string): string[] {
 
 /** Prints the outcome and marks the run failed when `passed` is false, without
  *  exiting, so the instances are still quit. */
-export function check(passed: boolean, ok: string, failure: string): void {
+export function check(
+	passed: boolean,
+	{ ok, failure }: { readonly ok: string; readonly failure: string },
+): void {
 	if (passed) {
 		console.log(`ok: ${ok}`);
 		return;

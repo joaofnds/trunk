@@ -48,11 +48,10 @@ async function dragTheLineNumbers(app: Instance): Promise<void> {
 	const selected = await app.until(
 		`[...${DIFF}.querySelectorAll(".in-selection")].map((row) => row.dataset.lineIndex).join(" ")`,
 	);
-	check(
-		selected === "1 2 3 4",
-		"a drag down three line numbers selects the four lines it passes",
-		`the drag selected the lines at ${selected}, not 1 2 3 4`,
-	);
+	check(selected === "1 2 3 4", {
+		ok: "a drag down three line numbers selects the four lines it passes",
+		failure: `the drag selected the lines at ${selected}, not 1 2 3 4`,
+	});
 }
 
 async function copyFromTheCode(app: Instance): Promise<void> {
@@ -60,22 +59,20 @@ async function copyFromTheCode(app: Instance): Promise<void> {
 	await app.key("Meta+c");
 
 	const copied = await app.request({ op: "clipboard" });
-	check(
-		/^row-6\.\s+row-7\.$/.test(String(copied)),
-		"Cmd+C copies the code dragged over to the instance's own clipboard",
-		`the instance's clipboard holds ${JSON.stringify(copied)}`,
-	);
+	check(/^row-6\.\s+row-7\.$/.test(String(copied)), {
+		ok: "Cmd+C copies the code dragged over to the instance's own clipboard",
+		failure: `the instance's clipboard holds ${JSON.stringify(copied)}`,
+	});
 }
 
 async function turnTheWheel(app: Instance): Promise<void> {
 	await app.scroll({ role: "text", name: "row-6." }, { dx: 0, dy: 500 });
 
 	const scrolled = await app.evaluate(`${DIFF}.scrollTop`);
-	check(
-		scrolled === 500,
-		"the wheel scrolls the diff under the pointer by 500 pixels",
-		`the wheel left the diff at ${scrolled}, not 500`,
-	);
+	check(scrolled === 500, {
+		ok: "the wheel scrolls the diff under the pointer by 500 pixels",
+		failure: `the wheel left the diff at ${scrolled}, not 500`,
+	});
 }
 
 /** A link in rendered markdown, clicked with either button, is kept for the
@@ -93,10 +90,9 @@ export async function openALink(
 	await app.click(link, { button: "middle" });
 
 	const opened = await app.hook("links");
-	check(
-		JSON.stringify(opened) === JSON.stringify([LINK, LINK]),
-		"a click and a middle click on a link each ask for its address",
-		`the app asked to open ${JSON.stringify(opened)}`,
-	);
+	check(JSON.stringify(opened) === JSON.stringify([LINK, LINK]), {
+		ok: "a click and a middle click on a link each ask for its address",
+		failure: `the app asked to open ${JSON.stringify(opened)}`,
+	});
 	await app.click({ role: "button", name: "Close diff" });
 }

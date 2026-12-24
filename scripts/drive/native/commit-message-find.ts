@@ -60,9 +60,8 @@ async function checkNothingIsClipped(app: Instance): Promise<void> {
 			[rect.left + 1, rect.right - 1].every(x => sha.contains(document.elementFromPoint(x, y)));
 	})()`);
 
-	check(
-		fits === true,
-		"the narrow commit pane shows the query and complete SHA",
-		"the query or SHA is clipped at the detail pane minimum",
-	);
+	check(fits === true, {
+		ok: "the narrow commit pane shows the query and complete SHA",
+		failure: "the query or SHA is clipped at the detail pane minimum",
+	});
 }

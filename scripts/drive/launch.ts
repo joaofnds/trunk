@@ -36,6 +36,12 @@ export function preferencesOpening(repo: string) {
 	};
 }
 
+/** The app to start, and the repository it opens. */
+export interface Launch {
+	readonly binary: string;
+	readonly repo: string;
+}
+
 /**
  * Starts the drive binary on `repo` in its own directory, created 0700 by
  * mkdtemp, and resolves once its socket accepts connections. The instance's prefs and
@@ -43,8 +49,7 @@ export function preferencesOpening(repo: string) {
  * keeps is read or written.
  */
 export async function launch(
-	binary: string,
-	repo: string,
+	{ binary, repo }: Launch,
 	deadlineMs: number,
 ): Promise<Instance> {
 	const dir = mkdtempSync(join(tmpdir(), "trunk-drive-"));
@@ -55,7 +60,7 @@ export async function launch(
 		JSON.stringify(preferencesOpening(repo)),
 	);
 
-	return start(binary, dir, deadlineMs);
+	return start({ binary, dir }, deadlineMs);
 }
 
 /**
@@ -74,7 +79,7 @@ export async function relaunch(
 	// It would say the next instance is ready before that one binds its socket.
 	rmSync(listening);
 
-	return start(binary, running.dir, deadlineMs);
+	return start({ binary, dir: running.dir }, deadlineMs);
 }
 
 /** The process the instance runs in, as it last announced. */
@@ -83,8 +88,7 @@ export function pidOf(instance: Instance): string {
 }
 
 async function start(
-	binary: string,
-	dir: string,
+	{ binary, dir }: { readonly binary: string; readonly dir: string },
 	deadlineMs: number,
 ): Promise<Instance> {
 	const log = openSync(join(dir, "app.log"), "a");

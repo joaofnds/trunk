@@ -169,13 +169,13 @@ export function landmark(within: string): Element | null {
 	return landmarks[0] ?? null;
 }
 
-/** The one shown control with `role` named `name`, or null while there is
- *  none. */
-export function findByRole(
-	role: string,
-	name: string,
-	{ within, starting }: Scope = {},
-): HTMLElement | null {
+/** The one shown control `target` names, or null while there is none. */
+export function findByRole({
+	role,
+	name,
+	within,
+	starting,
+}: Target): HTMLElement | null {
 	const root = within ? landmark(within) : document.body;
 	if (!root) return null;
 
@@ -249,15 +249,13 @@ export function waitFor<T>(
 
 /** The control a user would operate, once it shows and is enabled. */
 export function control(
-	role: string,
-	name: string,
+	target: Target,
 	limit: WaitLimit,
-	scope: Scope = {},
 ): Promise<HTMLElement> {
 	return waitFor(
-		`${described({ role, name, ...scope })} to show enabled`,
+		`${described(target)} to show enabled`,
 		() => {
-			const found = findByRole(role, name, scope);
+			const found = findByRole(target);
 			return found && isEnabled(found) ? found : null;
 		},
 		limit,

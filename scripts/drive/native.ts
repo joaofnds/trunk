@@ -35,12 +35,12 @@ if (!binary || !fixture || !logger) {
 }
 
 const work = mkdtempSync(join(tmpdir(), "trunk-drive-native-"));
-const repositories = seedRepositories(work, fixture);
+const repositories = seedRepositories({ work, fixture });
 
 await driveScenario(
 	{ logger, work, deadlineMs: DEADLINE_MS },
 	async ({ launch, relaunch }) => {
-		const app = await launch(binary, repositories.repo);
+		const app = await launch({ binary, repo: repositories.repo });
 		await app.until(
 			`window.__trunkDrive.list("button").includes("Commit") || null`,
 		);

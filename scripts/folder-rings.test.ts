@@ -95,7 +95,7 @@ describe(importsIn, () => {
 		],
 		["a type read from an import", `let rows: import("../diff/rows.js").Rows;`],
 	])("reads %s", (_, source) => {
-		expect(importsIn("repo/view.ts", source)).toEqual([
+		expect(importsIn("repo/view.ts", { source })).toEqual([
 			{ importer: "repo/view.ts", imported: "diff/rows.js" },
 		]);
 	});
@@ -107,7 +107,7 @@ describe(importsIn, () => {
 			<p>import { hidden } from "../review/hidden.js";</p>
 		`;
 
-		expect(importsIn("repo/View.svelte", source)).toEqual([
+		expect(importsIn("repo/View.svelte", { source })).toEqual([
 			{ importer: "repo/View.svelte", imported: "diff/rows.js" },
 			{ importer: "repo/View.svelte", imported: "repo/Line.svelte" },
 		]);
@@ -119,6 +119,6 @@ describe(importsIn, () => {
 			import { invoke } from "../../lib/invoke.js";
 		`;
 
-		expect(importsIn("repo/view.ts", source)).toEqual([]);
+		expect(importsIn("repo/view.ts", { source })).toEqual([]);
 	});
 });

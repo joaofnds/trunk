@@ -49,11 +49,10 @@ async function checkFindMovesNothing(app: Instance): Promise<void> {
 	await app.until('document.activeElement.placeholder === "Find in diff…"');
 
 	const after = await app.evaluate(geometry);
-	check(
-		before === after,
-		"opening Find preserves the scrolled diff viewport",
-		`opening Find changed [top, height, scrollTop] from ${before} to ${after}`,
-	);
+	check(before === after, {
+		ok: "opening Find preserves the scrolled diff viewport",
+		failure: `opening Find changed [top, height, scrollTop] from ${before} to ${after}`,
+	});
 }
 
 async function checkTheFieldIsInTheDiff(app: Instance): Promise<void> {
@@ -63,11 +62,10 @@ async function checkTheFieldIsInTheDiff(app: Instance): Promise<void> {
 		return rect.left >= view.left && rect.right <= view.right && rect.top >= view.top && rect.bottom <= view.bottom;
 	})()`);
 
-	check(
-		overCode === true,
-		"the Find field floats within the diff",
-		"the Find field is outside the diff",
-	);
+	check(overCode === true, {
+		ok: "the Find field floats within the diff",
+		failure: "the Find field is outside the diff",
+	});
 }
 
 async function checkBothMatchesShow(app: Instance): Promise<void> {
