@@ -28,7 +28,7 @@ interface Props extends DiffLayoutProps {
 	linesHistory: LinesHistory;
 }
 
-type LineRow = Extract<DiffRow, { kind: "line" }>;
+type LineRow = Extract<DiffRow, { readonly kind: "line" }>;
 
 const props: Props = $props();
 

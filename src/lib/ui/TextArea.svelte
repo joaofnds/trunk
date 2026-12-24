@@ -11,22 +11,22 @@ import type { HTMLTextareaAttributes } from "svelte/elements";
 import { FIELD_DISABLED, FIELD_FOCUS, FIELD_FRAME } from "./TextField.svelte";
 
 type Shared = Omit<HTMLTextareaAttributes, "class" | "style" | "value"> & {
-	value?: string;
-	ref?: HTMLTextAreaElement | null;
+	readonly value?: string;
+	readonly ref?: HTMLTextAreaElement | null;
 	/** Takes the height of the box its caller sizes, with no resize handle. */
-	fill?: boolean;
+	readonly fill?: boolean;
 };
 
 type Code = Shared & {
-	variant: "code";
+	readonly variant: "code";
 	/** The caller paints the text under the area, so the area shows only its
 	 *  caret and its selection. */
-	painted?: boolean;
+	readonly painted?: boolean;
 };
 
 type Prose = Shared & {
-	variant?: "field" | "bare";
-	painted?: never;
+	readonly variant?: "field" | "bare";
+	readonly painted?: never;
 };
 
 type Props = Code | Prose;

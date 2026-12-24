@@ -3,7 +3,7 @@ import type { Scheduler } from "../scheduler.js";
 import type { TabInfo } from "./tab-types.js";
 
 type RepositoryTab = Pick<TabInfo, "id" | "repoPath">;
-type OpenRepositoryTab = RepositoryTab & { repoPath: string };
+type OpenRepositoryTab = RepositoryTab & { readonly repoPath: string };
 
 export function repositoryPathKey(path: string): string;
 export function repositoryPathKey(path: string | null): string | null;

@@ -1,9 +1,9 @@
 import { pageFonts } from "./settings/page-fonts.svelte.js";
 
 export interface RowMetrics {
-	charWidthPx: number;
-	lineHeightPx: number;
-	monospace: boolean;
+	readonly charWidthPx: number;
+	readonly lineHeightPx: number;
+	readonly monospace: boolean;
 }
 
 const PROBE_RUN = 100;

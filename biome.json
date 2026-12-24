@@ -143,7 +143,8 @@
 			"includes": ["src/**", "!**/*.test.ts", "!src/__tests__/**"],
 			"plugins": [
 				"./scripts/biome/html-sinks.grit",
-				"./scripts/biome/empty-catch.grit"
+				"./scripts/biome/empty-catch.grit",
+				"./scripts/biome/readonly-members.grit"
 			]
 		},
 		{

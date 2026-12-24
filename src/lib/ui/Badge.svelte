@@ -5,17 +5,17 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 type Tone = "plain" | "muted";
 
 interface ButtonBadge extends Omit<HTMLButtonAttributes, "class" | "style"> {
-	variant?: "button";
+	readonly variant?: "button";
 	/** `muted` for a count, `plain` for an id or a SHA. */
-	tone?: Tone;
+	readonly tone?: Tone;
 }
 
 interface LabelBadge {
-	variant: "label";
-	tone?: Tone;
-	title?: string;
-	type?: never;
-	children: Snippet;
+	readonly variant: "label";
+	readonly tone?: Tone;
+	readonly title?: string;
+	readonly type?: never;
+	readonly children: Snippet;
 }
 
 let {

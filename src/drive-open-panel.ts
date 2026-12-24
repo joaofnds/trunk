@@ -12,8 +12,8 @@ import { Signal } from "./drive-signal.js";
 export type OpenAnswer = string | string[] | null;
 
 interface Showing {
-	options: OpenDialogOptions;
-	settle: (answer: OpenAnswer) => void;
+	readonly options: OpenDialogOptions;
+	readonly settle: (answer: OpenAnswer) => void;
 }
 
 export class OpenPanel {

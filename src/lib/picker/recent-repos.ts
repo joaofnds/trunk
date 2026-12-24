@@ -2,8 +2,8 @@ import { readPreference, updatePreference } from "../settings/preferences.js";
 import { savedEntries, savedRecord } from "../settings/saved-values.js";
 
 export interface RecentRepo {
-	name: string;
-	path: string;
+	readonly name: string;
+	readonly path: string;
 }
 
 export const RECENT_REPOS_KEY = "recent_repos";

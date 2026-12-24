@@ -27,8 +27,8 @@ export function codeText(source: CodeText): Attachment<HTMLElement> {
 /** A place in a side's text. A column one past the row's text stands after
  *  its line break. */
 interface Point {
-	row: number;
-	column: number;
+	readonly row: number;
+	readonly column: number;
 }
 
 function closest(node: Node | null, selector: string) {
@@ -88,11 +88,11 @@ function before(a: Point, b: Point) {
 /** Where a selection made in a code surface starts and ends on the side it
  *  starts on, in reading order. */
 interface SelectedEnds {
-	surface: HTMLElement;
-	source: CodeText;
-	side: string;
-	start: Point;
-	end: Point;
+	readonly surface: HTMLElement;
+	readonly source: CodeText;
+	readonly side: string;
+	readonly start: Point;
+	readonly end: Point;
 }
 
 /** The ends of `selection` in the rows of the code surface it starts in.

@@ -10,9 +10,9 @@ export function isWipRow(row: { readonly oid: string }): boolean {
 
 /** A repository's uncommitted paths, by the part of the status they sit in. */
 export interface UncommittedCounts {
-	staged: number;
-	unstaged: number;
-	conflicted: number;
+	readonly staged: number;
+	readonly unstaged: number;
+	readonly conflicted: number;
 }
 
 /** How many uncommitted paths the WIP row and the tab's dirty dot stand for. */

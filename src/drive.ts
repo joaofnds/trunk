@@ -69,7 +69,7 @@ interface DriveHooks {
 		from: string,
 		to: string,
 		scope: Scope,
-	): Promise<{ from: Point; to: Point }>;
+	): Promise<{ readonly from: Point; readonly to: Point }>;
 	focusField(target: Target): Promise<void>;
 	links(): readonly string[];
 	key(combo: string): void;
@@ -183,7 +183,7 @@ addEventListener(
 );
 
 type AskedItem = NonNullable<MenuOptions["items"]>[number];
-type NamedItem = Extract<AskedItem, { text: string }>;
+type NamedItem = Extract<AskedItem, { readonly text: string }>;
 
 /** The items the app asked for, separators and the system's own items dropped,
  *  since neither is anything the app chose to offer. */

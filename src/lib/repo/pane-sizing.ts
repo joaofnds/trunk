@@ -2,25 +2,25 @@ import { followDrag } from "../pointer-drag.js";
 
 export interface PaneSizingOptions {
 	/** Which of the pane's edges its splitter sits on, so which way widens it. */
-	splitterEdge: "left" | "right";
+	readonly splitterEdge: "left" | "right";
 	/** The narrowest the pane is drawn open: narrower, it collapses. */
-	floor: () => number;
+	readonly floor: () => number;
 	/** The widest the pane may go, which the room beside it can lower. */
-	max: () => number;
+	readonly max: () => number;
 	/** The width the user gave the pane. */
-	width: () => number;
+	readonly width: () => number;
 	/** The width the layout draws the open pane at, which the room can narrow. */
-	drawn: () => number;
-	collapsed: () => boolean;
+	readonly drawn: () => number;
+	readonly collapsed: () => boolean;
 	/** Runs before a drag or a step first changes a width, so every pane can adopt its drawn width. */
-	beforeresize: () => void;
-	onwidthchange: (width: number) => void;
-	oncollapsedchange: (collapsed: boolean) => void;
+	readonly beforeresize: () => void;
+	readonly onwidthchange: (width: number) => void;
+	readonly oncollapsedchange: (collapsed: boolean) => void;
 	/**
 	 * Saves the width the user gave the pane: once a resize of it that changed
 	 * the width ends, or when a resize of another pane adopts its drawn width.
 	 */
-	store: (width: number) => void;
+	readonly store: (width: number) => void;
 }
 
 /** A run of narrowing steps, and the width the pane had before the first. */

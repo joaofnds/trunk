@@ -14,9 +14,9 @@ import type { RecentRepo } from "./recent-repos.js";
  *  Mac's recent repositories, or the folders on a Mac, as the path in the
  *  field names them. */
 export type PickerView =
-	| { kind: "all" }
-	| { kind: "machine"; machine: string }
-	| { kind: "folder"; machine: string };
+	| { readonly kind: "all" }
+	| { readonly kind: "machine"; readonly machine: string }
+	| { readonly kind: "folder"; readonly machine: string };
 
 /** A recent repository, with the path the picker shows for it. */
 export interface ShownRepository {
@@ -29,19 +29,26 @@ export interface ShownRepository {
 /** What the user can pick, or go to, in the list. */
 export type PickerChoice =
 	/** A recent repository, with where the search's letters are in its path. */
-	| (ShownRepository & { kind: "repository"; marks: readonly number[] })
-	| { kind: "mac"; mac: Mac }
-	| { kind: "browse"; machine: string }
+	| (ShownRepository & {
+			readonly kind: "repository";
+			readonly marks: readonly number[];
+	  })
+	| { readonly kind: "mac"; readonly mac: Mac }
+	| { readonly kind: "browse"; readonly machine: string }
 	/** The folder listed, which is a repository the window opens as `name`. */
-	| { kind: "here"; name: string }
-	| { kind: "up"; path: string }
+	| { readonly kind: "here"; readonly name: string }
+	| { readonly kind: "up"; readonly path: string }
 	/** A subfolder, with where the filter's letters are in its name. */
-	| { kind: "entry"; entry: EntryThere; marks: readonly number[] };
+	| {
+			readonly kind: "entry";
+			readonly entry: EntryThere;
+			readonly marks: readonly number[];
+	  };
 
 export type PickerItem =
 	| PickerChoice
-	| { kind: "section"; label: string }
-	| { kind: "notice"; text: string };
+	| { readonly kind: "section"; readonly label: string }
+	| { readonly kind: "notice"; readonly text: string };
 
 export function isChoice(item: PickerItem): item is PickerChoice {
 	return item.kind !== "section" && item.kind !== "notice";

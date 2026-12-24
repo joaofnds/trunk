@@ -6,13 +6,13 @@ import { folderName } from "../path.js";
 import { plural } from "../plural.js";
 import type { PickerItem } from "./recent-picker-items.js";
 
-type ListedFolder = Extract<FolderThere, { kind: "listed" }>;
+type ListedFolder = Extract<FolderThere, { readonly kind: "listed" }>;
 
 /** The path a folder field holds: the folder it names, as typed, and what
  *  follows its last slash, which filters that folder's subfolders. */
 export interface FieldPath {
-	folder: string;
-	filter: string;
+	readonly folder: string;
+	readonly filter: string;
 }
 
 /** What the folder field's `value` names, `null` where it starts from neither

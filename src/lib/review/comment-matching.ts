@@ -12,9 +12,9 @@ import { threadMatchesFilter } from "./review-filter.js";
 import { threadLocation } from "./thread-location.js";
 
 export interface ViewDescriptor {
-	kind: DiffKind;
-	commitOid: string | null;
-	snapshots: ReviewSnapshots;
+	readonly kind: DiffKind;
+	readonly commitOid: string | null;
+	readonly snapshots: ReviewSnapshots;
 }
 
 export function resolveViewOid(view: ViewDescriptor): string | null {

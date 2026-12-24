@@ -24,38 +24,38 @@ type Shared = Omit<
 	HTMLInputAttributes,
 	"class" | "style" | "size" | "value" | "type"
 > & {
-	value?: string;
-	type?: TextFieldType;
-	ref?: HTMLInputElement | null;
+	readonly value?: string;
+	readonly type?: TextFieldType;
+	readonly ref?: HTMLInputElement | null;
 };
 
 type Field = Shared & {
-	variant?: "field";
-	size?: TextFieldSize;
+	readonly variant?: "field";
+	readonly size?: TextFieldSize;
 	/** A 12px glyph before the text, inside the field's frame. */
-	leading?: Snippet;
+	readonly leading?: Snippet;
 	/** A short mark after the text, inside the field's frame, as a character
 	 *  count. The text stops short of the room it keeps for it. */
-	trailing?: Snippet;
+	readonly trailing?: Snippet;
 	/** Sets the text in the text font, for a line of a message rather than a
 	 *  name or a filter. */
-	prose?: boolean;
+	readonly prose?: boolean;
 };
 
 type Title = Shared & {
-	variant: "title";
-	size?: TextFieldSize;
-	leading?: never;
-	trailing?: never;
-	prose?: never;
+	readonly variant: "title";
+	readonly size?: TextFieldSize;
+	readonly leading?: never;
+	readonly trailing?: never;
+	readonly prose?: never;
 };
 
 type Unframed = Shared & {
-	variant: "palette" | "bare";
-	size?: never;
-	leading?: never;
-	trailing?: never;
-	prose?: never;
+	readonly variant: "palette" | "bare";
+	readonly size?: never;
+	readonly leading?: never;
+	readonly trailing?: never;
+	readonly prose?: never;
 };
 
 type Props = Field | Title | Unframed;

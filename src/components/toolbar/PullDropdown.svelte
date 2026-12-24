@@ -30,8 +30,8 @@ const pullTooltip = $derived.by(() => {
 });
 
 interface PullOption {
-	label: string;
-	action: () => Promise<void>;
+	readonly label: string;
+	readonly action: () => Promise<void>;
 }
 
 const options: PullOption[] = [

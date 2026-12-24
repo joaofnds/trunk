@@ -17,12 +17,12 @@ export type SampleKind = "span" | "frame-gap";
 export type Attrs = Record<string, string | number>;
 
 export interface PerfSample {
-	name: string;
-	ms: number;
-	kind: SampleKind;
+	readonly name: string;
+	readonly ms: number;
+	readonly kind: SampleKind;
 	/** Wall clock at the end of the measurement, for correlating with a session. */
-	at: number;
-	attrs?: Attrs;
+	readonly at: number;
+	readonly attrs?: Attrs;
 }
 
 /** Handed to a span's body so it can name what the measurement was about,
@@ -36,14 +36,14 @@ export interface PerfSink {
 }
 
 export interface PerfOptions {
-	sink: PerfSink;
+	readonly sink: PerfSink;
 	/** Injected so a test states a duration instead of measuring the machine. */
-	now?: () => number;
+	readonly now?: () => number;
 	/** Buffered samples that force a write before the interval comes round. */
-	batchSize?: number;
+	readonly batchSize?: number;
 	/** Sample frame gaps off requestAnimationFrame. Off in tests, which call
 	 *  `recordFrameGap` directly so a gap is a stated number. */
-	frames?: boolean;
+	readonly frames?: boolean;
 }
 
 const DEFAULT_BATCH = 256;

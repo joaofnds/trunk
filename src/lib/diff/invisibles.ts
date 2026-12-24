@@ -4,10 +4,10 @@
  *  The diff shows the glyph as its text; the merge editor keeps the real
  *  whitespace and floats the glyph over it. */
 export interface InvisibleSegment {
-	text: string;
-	glyph: string;
-	isInvisible: boolean;
-	isTrailing: boolean;
+	readonly text: string;
+	readonly glyph: string;
+	readonly isInvisible: boolean;
+	readonly isTrailing: boolean;
 }
 
 /**

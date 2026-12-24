@@ -84,12 +84,12 @@ export interface SideLine {
 }
 
 interface CreditKeyProps {
-	credit: LineCredit;
-	rowCount: () => number;
-	lineAt: (row: number, half: LineSide) => SideLine | undefined;
-	topRow: () => number;
-	reveal: (row: number) => void;
-	onopen: (author: LineAuthor) => void;
+	readonly credit: LineCredit;
+	readonly rowCount: () => number;
+	readonly lineAt: (row: number, half: LineSide) => SideLine | undefined;
+	readonly topRow: () => number;
+	readonly reveal: (row: number) => void;
+	readonly onopen: (author: LineAuthor) => void;
 }
 
 export function inlineCreditKeys(props: CreditKeyProps): LineKeys {

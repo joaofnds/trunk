@@ -17,7 +17,7 @@ export const PAN_EVENT = "scrollbar-activity:pan";
 
 declare global {
 	interface DocumentEventMap {
-		[PAN_EVENT]: CustomEvent<Pan>;
+		readonly [PAN_EVENT]: CustomEvent<Pan>;
 	}
 }
 

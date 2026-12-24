@@ -1,11 +1,11 @@
 export interface VirtualWindow {
 	/** First row index to render, inclusive. */
-	start: number;
+	readonly start: number;
 	/** Last row index to render, exclusive. */
-	end: number;
+	readonly end: number;
 	/** Distance from the top of the content to the top of row `start`. */
-	offsetTop: number;
-	totalHeight: number;
+	readonly offsetTop: number;
+	readonly totalHeight: number;
 }
 
 /** Cumulative row tops. `offsets[i]` is the top of row `i`, so row `i` occupies
@@ -77,8 +77,8 @@ export function windowFor(
 
 /** A run of consecutive rows, `start` inclusive and `end` exclusive. */
 export interface RowRun {
-	start: number;
-	end: number;
+	readonly start: number;
+	readonly end: number;
 }
 
 /** The runs of rows to mount from `from` to `to`, top to bottom: the window's,
@@ -111,8 +111,8 @@ export function mountedRuns(
 
 /** A row to draw, or the room of the rows left out between two of them. */
 export type RowOrGap =
-	| { kind: "row"; key: string; row: number }
-	| { kind: "gap"; key: string; height: number };
+	| { readonly kind: "row"; readonly key: string; readonly row: number }
+	| { readonly kind: "gap"; readonly key: string; readonly height: number };
 
 /** The rows of `runs` in order, each run after a gap as tall as the rows between
  *  it and what comes before it, counted from row `top`. */

@@ -8,7 +8,7 @@ import {
 } from "./merge-region-scroll.js";
 import type { MergeSide, MergeSideRow } from "./merge-side-rows.js";
 
-type ConflictRegion = Extract<MergeRegion, { type: "conflict" }>;
+type ConflictRegion = Extract<MergeRegion, { readonly type: "conflict" }>;
 
 interface OutputPlace {
 	readonly top: number;

@@ -38,7 +38,7 @@ interface CommitSelectionView<DetailPanel> {
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 	readonly treeView: () => boolean;
-	readonly loadDetailPanel: () => Promise<{ default: DetailPanel }>;
+	readonly loadDetailPanel: () => Promise<{ readonly default: DetailPanel }>;
 	readonly onland: () => void;
 	readonly onopenfile: (path: FileKey) => void;
 }

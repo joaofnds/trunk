@@ -15,21 +15,25 @@ export const MERGE_SIDE_NAME = {
 } as const;
 
 export interface SideLine {
-	text: string;
-	lineNum: number;
-	key: string;
+	readonly text: string;
+	readonly lineNum: number;
+	readonly key: string;
 }
 
 export type MergeSideRow = {
-	regionIdx: number;
-	slot: number;
-	conflictNum: number;
-	ours?: SideLine;
-	theirs?: SideLine;
-	height: number;
+	readonly regionIdx: number;
+	readonly slot: number;
+	readonly conflictNum: number;
+	readonly ours?: SideLine;
+	readonly theirs?: SideLine;
+	readonly height: number;
 } & (
-	| { type: "gap"; hidden: number; hiddenBySide: Record<MergeSide, number> }
-	| { type: "context" | "conflict-header" | "conflict-line" }
+	| {
+			readonly type: "gap";
+			readonly hidden: number;
+			readonly hiddenBySide: Record<MergeSide, number>;
+	  }
+	| { readonly type: "context" | "conflict-header" | "conflict-line" }
 );
 
 /** The region lists end with one more entry, where the last region ends. */

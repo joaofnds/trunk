@@ -3,14 +3,14 @@ import type { PerfSample, SampleKind } from "./perf.js";
 /** Distribution of one operation's durations, in milliseconds. Pure: the report
  *  script and any in-app display read the same numbers from the same code. */
 export interface Summary {
-	count: number;
-	mean: number;
-	min: number;
-	p50: number;
-	p90: number;
-	p95: number;
-	p99: number;
-	max: number;
+	readonly count: number;
+	readonly mean: number;
+	readonly min: number;
+	readonly p50: number;
+	readonly p90: number;
+	readonly p95: number;
+	readonly p99: number;
+	readonly max: number;
 }
 
 export function summarize(samples: readonly number[]): Summary {
@@ -43,11 +43,11 @@ function percentile(sorted: readonly number[], p: number): number {
 }
 
 export interface PerfGroup {
-	name: string;
-	kind: SampleKind;
+	readonly name: string;
+	readonly kind: SampleKind;
 	/** Milliseconds this operation accounted for across the session. */
-	total: number;
-	summary: Summary;
+	readonly total: number;
+	readonly summary: Summary;
 }
 
 /** One row per operation, worst first. Total time rather than count, because

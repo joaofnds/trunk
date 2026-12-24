@@ -3,9 +3,9 @@ import { flattenedKeepingLineBreaks } from "./display-text.js";
 export type ToastKind = "success" | "error";
 
 export interface Toast {
-	id: number;
-	message: string;
-	kind: ToastKind;
+	readonly id: number;
+	readonly message: string;
+	readonly kind: ToastKind;
 }
 
 let _toasts = $state<Toast[]>([]);

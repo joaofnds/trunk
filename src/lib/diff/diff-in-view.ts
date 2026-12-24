@@ -6,7 +6,9 @@ import {
 	toFileStatusList,
 } from "../files/file-status.js";
 
-export type DiffTarget = { kind: "file"; path: FileKey } | { kind: "empty" };
+export type DiffTarget =
+	| { readonly kind: "file"; readonly path: FileKey }
+	| { readonly kind: "empty" };
 
 /**
  * Decide which file (if any) diff-in-view navigation should land on for a

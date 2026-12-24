@@ -24,7 +24,7 @@ interface Props extends HunkLayoutProps {
 	contentMode: ContentMode;
 }
 
-type PairRow = Extract<DiffRow, { kind: "pair" }>;
+type PairRow = Extract<DiffRow, { readonly kind: "pair" }>;
 
 const props: Props = $props();
 

@@ -8,8 +8,13 @@ export type RowHeight = number | string;
 /** A stretch of the list. Rows of a known height are drawn a window at a time,
  *  and each measured row stays on the page. */
 export type ListSection =
-	| { kind: "run"; key: string; start: number; end: number }
-	| { kind: "measured"; key: string; index: number };
+	| {
+			readonly kind: "run";
+			readonly key: string;
+			readonly start: number;
+			readonly end: number;
+	  }
+	| { readonly kind: "measured"; readonly key: string; readonly index: number };
 
 interface HeightsView {
 	heights(): readonly RowHeight[];

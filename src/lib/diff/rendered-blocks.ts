@@ -4,7 +4,7 @@ import type { Markup } from "../markup.js";
 import type { ContentMode } from "../types.js";
 import type { RenderedRow } from "./rendered-rows.js";
 
-type ChangedRow = Extract<DiffRow, { kind: "changed" }>;
+type ChangedRow = Extract<DiffRow, { readonly kind: "changed" }>;
 
 /** One block of the rendered document, as one column or the single stream
  *  draws it. */

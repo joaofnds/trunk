@@ -4,17 +4,17 @@
 // key's plain behavior stands.
 
 export interface FieldState {
-	value: string;
-	selectionStart: number;
-	selectionEnd: number;
+	readonly value: string;
+	readonly selectionStart: number;
+	readonly selectionEnd: number;
 }
 
 export interface TextEdit {
-	start: number;
-	end: number;
-	text: string;
-	selectionStart: number;
-	selectionEnd: number;
+	readonly start: number;
+	readonly end: number;
+	readonly text: string;
+	readonly selectionStart: number;
+	readonly selectionEnd: number;
 }
 
 const LIST_ITEM = /^(\s*)(?:([-*+])|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?/;

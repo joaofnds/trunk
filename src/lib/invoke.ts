@@ -48,7 +48,7 @@ function isUpdateCommand(cmd: CommandName): boolean {
 type WindowErrorCode = "delete_refused" | "unknown_error" | "update_preparing";
 
 export interface TrunkError extends Omit<CommandError, "code"> {
-	code: ErrorCode | WindowErrorCode;
+	readonly code: ErrorCode | WindowErrorCode;
 }
 
 export function isTrunkError(e: unknown): e is TrunkError {

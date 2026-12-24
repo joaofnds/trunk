@@ -7,20 +7,20 @@ import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface ButtonChip extends Omit<HTMLButtonAttributes, "class" | "style"> {
-	variant?: "button";
+	readonly variant?: "button";
 	/** `accent` for the chip a row leads with; `neutral` for the ones beside it;
 	 *  `lane` for a ref drawn in its graph lane's colour, read from `--lane`;
 	 *  `lane-hollow` for the same chip with no fill, for a thing kept aside. */
-	tone?: ChipTone;
-	truncate?: boolean;
+	readonly tone?: ChipTone;
+	readonly truncate?: boolean;
 }
 
 interface LabelChip {
-	variant: "label";
-	tone?: ChipTone;
-	truncate?: boolean;
-	type?: never;
-	children: Snippet;
+	readonly variant: "label";
+	readonly tone?: ChipTone;
+	readonly truncate?: boolean;
+	readonly type?: never;
+	readonly children: Snippet;
 }
 
 let {

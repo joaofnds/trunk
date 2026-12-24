@@ -19,11 +19,11 @@ export type SidePaneView = "main" | "review" | "rebase";
 
 /** A side pane's width and collapse, as the user set them and as they are kept. */
 export interface SidePane {
-	width: () => number;
-	collapsed: () => boolean;
-	onwidthchange: (width: number) => void;
-	oncollapsedchange: (collapsed: boolean) => void;
-	store: (width: number) => void;
+	readonly width: () => number;
+	readonly collapsed: () => boolean;
+	readonly onwidthchange: (width: number) => void;
+	readonly oncollapsedchange: (collapsed: boolean) => void;
+	readonly store: (width: number) => void;
 }
 
 /**

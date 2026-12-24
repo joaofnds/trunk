@@ -12,29 +12,29 @@ import type {
 /** The line the selection's actions sit on, which of them the selection
  *  takes, and whether the press that is making the selection is still held. */
 export interface SelectionActionsPlace extends HunkPlace {
-	lineIndex: number;
+	readonly lineIndex: number;
 	/** The lines a comment on the selection covers, or null where the
 	 *  selection takes no comment. */
-	commentCount: number | null;
+	readonly commentCount: number | null;
 	/** Presses for the selected lines' history, or null where the diff lists
 	 *  none. */
-	history: (() => void) | null;
+	readonly history: (() => void) | null;
 	/** The press that is making the selection is still held. */
-	held: boolean;
+	readonly held: boolean;
 }
 
 /** What a layout whose hunks can be staged and commented on is given. */
 export interface HunkLayoutProps extends DiffLayoutProps {
-	context?: HunkContext;
-	selectedPath: string | null;
-	hunkCommands: HunkCommands;
+	readonly context?: HunkContext;
+	readonly selectedPath: string | null;
+	readonly hunkCommands: HunkCommands;
 	/** The lines selected in one of the hunks. */
-	selection: SelectedLines;
+	readonly selection: SelectedLines;
 	/** Where the selection's actions sit, or null while it shows none. */
-	selectionActions: SelectionActionsPlace | null;
-	isMerge: boolean;
-	collapsedFiles: Set<string>;
-	onfilecollapsetoggle: (path: string) => void;
+	readonly selectionActions: SelectionActionsPlace | null;
+	readonly isMerge: boolean;
+	readonly collapsedFiles: Set<string>;
+	readonly onfilecollapsetoggle: (path: string) => void;
 }
 
 /** The rows such a layout shows. Each file has a header bar only while several

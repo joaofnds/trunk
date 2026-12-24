@@ -31,23 +31,23 @@ import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 export interface DiffLayoutProps {
-	fileDiffs: FileDiff[];
-	diffKind: PanelDiffKind;
-	repoPath: string;
-	activeMatch: DiffMatch | null;
-	showInvisibles: boolean;
-	wordWrap: boolean;
-	takesComments: boolean;
-	reviewFilter: ReviewFilter;
-	viewComments: Thread[];
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	composer: DiffComposer | null;
-	startAt: ReadingAnchor | null;
-	folds: ThreadFolds;
-	credit: LineCredit | null;
-	onopencredit: (author: LineAuthor) => void;
-	onopenbefore?: (author: LineAuthor) => void;
-	blame: BlameColumn | null;
+	readonly fileDiffs: FileDiff[];
+	readonly diffKind: PanelDiffKind;
+	readonly repoPath: string;
+	readonly activeMatch: DiffMatch | null;
+	readonly showInvisibles: boolean;
+	readonly wordWrap: boolean;
+	readonly takesComments: boolean;
+	readonly reviewFilter: ReviewFilter;
+	readonly viewComments: Thread[];
+	readonly editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
+	readonly composer: DiffComposer | null;
+	readonly startAt: ReadingAnchor | null;
+	readonly folds: ThreadFolds;
+	readonly credit: LineCredit | null;
+	readonly onopencredit: (author: LineAuthor) => void;
+	readonly onopenbefore?: (author: LineAuthor) => void;
+	readonly blame: BlameColumn | null;
 }
 
 export interface ShownRows {

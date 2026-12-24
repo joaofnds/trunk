@@ -1,0 +1,15 @@
+<script lang="ts">
+interface Props {
+	oid: string;
+	onselect: (picked: { oid: string }) => void;
+}
+
+interface Row {
+	oid: string; // mutable
+}
+
+let { oid, onselect }: Props = $props();
+const row: Row = $derived({ oid });
+</script>
+
+<button onclick={() => onselect(row)}>{oid}</button>

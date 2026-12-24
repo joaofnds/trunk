@@ -5,16 +5,16 @@ interface ButtonRadio
 	extends Omit<HTMLButtonAttributes, "class" | "style" | "aria-pressed"> {
 	/** `swatch` is the same control filled with the color an ancestor hands
 	 *  it through `--lane`, for a choice among colors. */
-	variant?: "button" | "swatch";
+	readonly variant?: "button" | "swatch";
 	/** Whether this is the one of its set that is chosen. */
-	checked: boolean;
+	readonly checked: boolean;
 }
 
 interface MarkRadio {
 	/** The same mark drawn as decoration, for a legend that explains it. */
-	variant: "mark";
-	checked: boolean;
-	type?: never;
+	readonly variant: "mark";
+	readonly checked: boolean;
+	readonly type?: never;
 }
 
 let {

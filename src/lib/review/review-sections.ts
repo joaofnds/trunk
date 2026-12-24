@@ -4,8 +4,8 @@ import { commitOidForComment } from "./comment-tallies.js";
 import { threadLocation } from "./thread-location.js";
 
 export interface ReviewFile {
-	path: string;
-	threads: Thread[];
+	readonly path: string;
+	readonly threads: Thread[];
 }
 
 /**
@@ -16,24 +16,24 @@ export interface ReviewFile {
 export type ReviewGroupKind = "commit" | "gone" | "uncommitted" | "current";
 
 export interface ReviewGroup {
-	key: string;
-	kind: ReviewGroupKind;
+	readonly key: string;
+	readonly kind: ReviewGroupKind;
 	/** Null only for `current`. */
-	commit: SessionCommit | null;
-	notes: Thread[];
-	files: ReviewFile[];
+	readonly commit: SessionCommit | null;
+	readonly notes: Thread[];
+	readonly files: ReviewFile[];
 	/** Notes, then each file's threads, in the order the panel shows them. */
-	threads: Thread[];
+	readonly threads: Thread[];
 }
 
 export interface ReviewSection {
-	key: string;
+	readonly key: string;
 	/** The branch the section's commits sit on; null is "not on any branch". */
-	branch: string | null;
-	isHead: boolean;
+	readonly branch: string | null;
+	readonly isHead: boolean;
 	/** The branch's lane colour; null when the graph drew none of its commits. */
-	colorIndex: number | null;
-	groups: ReviewGroup[];
+	readonly colorIndex: number | null;
+	readonly groups: ReviewGroup[];
 }
 
 const NO_BRANCH = "";

@@ -4,8 +4,8 @@ import { type MenuAction, popupMenu } from "../native-menu.js";
 
 /** One "copy this path" entry in a file row's context menu. */
 export interface PathMenuEntry {
-	text: string;
-	value: string;
+	readonly text: string;
+	readonly value: string;
 }
 
 /**

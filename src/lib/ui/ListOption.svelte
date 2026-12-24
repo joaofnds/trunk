@@ -12,24 +12,24 @@ interface Shared
 		"class" | "style" | "role" | "aria-selected"
 	> {
 	/** `row` lays its children on one line; `stack` puts each on its own. */
-	layout?: ListOptionLayout;
+	readonly layout?: ListOptionLayout;
 }
 
 interface Option extends Shared {
-	role?: "option";
+	readonly role?: "option";
 	/** Whether the list's cursor is on it. */
-	selected?: boolean;
+	readonly selected?: boolean;
 	/** What marks the selected one: `selection` paints it like a selected row,
 	 *  `hover` like a hovered one. */
-	highlight?: ListOptionHighlight;
+	readonly highlight?: ListOptionHighlight;
 }
 
 /** A row in a menu of actions. A menu has no cursor, so it takes no selected
  *  state and lifts in the hover fill under the pointer instead. */
 interface MenuItem extends Shared {
-	role: "menuitem";
-	selected?: never;
-	highlight?: never;
+	readonly role: "menuitem";
+	readonly selected?: never;
+	readonly highlight?: never;
 }
 
 type Props = Option | MenuItem;

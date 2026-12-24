@@ -17,14 +17,14 @@ const connections = machineConnections();
  *  offers, Retry while the machine cannot be reached and Dismiss for a note
  *  that stays once it can. */
 interface Said {
-	tone: StatusDotTone;
-	says: string;
+	readonly tone: StatusDotTone;
+	readonly says: string;
 	/** What it says before what comes next: why the last try at connecting
 	 *  failed, as a sentence, when it says, or under a note, that a try asked
 	 *  for is under way. */
-	reason: string | null;
-	next: string;
-	offers: "retry" | "dismiss";
+	readonly reason: string | null;
+	readonly next: string;
+	readonly offers: "retry" | "dismiss";
 }
 
 const machine = $derived(machineOf(repoPath));

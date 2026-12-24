@@ -5,45 +5,54 @@ import type { LineMarker } from "./line-marker.js";
 
 export type DiffRow =
 	| {
-			kind: "file-header";
-			path: string;
-			oldPath: string | null;
-			collapsed: boolean;
+			readonly kind: "file-header";
+			readonly path: string;
+			readonly oldPath: string | null;
+			readonly collapsed: boolean;
 	  }
-	| { kind: "binary"; path: string; text: string }
-	| { kind: "hunk-header"; path: string; hunkIndex: number; header: string }
+	| { readonly kind: "binary"; readonly path: string; readonly text: string }
 	| {
-			kind: "line";
-			path: string;
-			hunkIndex: number;
-			lineIndex: number;
-			flatIndex: number;
-			line: DiffLine;
-			columns: number;
-			marker: LineMarker | null;
+			readonly kind: "hunk-header";
+			readonly path: string;
+			readonly hunkIndex: number;
+			readonly header: string;
 	  }
 	| {
-			kind: "pair";
-			path: string;
-			hunkIndex: number;
-			row: PairedRow;
-			leftColumns: number;
-			rightColumns: number;
-			markerLeft: LineMarker | null;
-			markerRight: LineMarker | null;
+			readonly kind: "line";
+			readonly path: string;
+			readonly hunkIndex: number;
+			readonly lineIndex: number;
+			readonly flatIndex: number;
+			readonly line: DiffLine;
+			readonly columns: number;
+			readonly marker: LineMarker | null;
+	  }
+	| {
+			readonly kind: "pair";
+			readonly path: string;
+			readonly hunkIndex: number;
+			readonly row: PairedRow;
+			readonly leftColumns: number;
+			readonly rightColumns: number;
+			readonly markerLeft: LineMarker | null;
+			readonly markerRight: LineMarker | null;
 	  }
 	| CommentRow
-	| { kind: "composer"; path: string; hunkIndex: number };
+	| {
+			readonly kind: "composer";
+			readonly path: string;
+			readonly hunkIndex: number;
+	  };
 
 export interface CommentRow {
-	kind: "comment";
-	key: string;
-	path: string;
-	hunkIndex: number;
-	lineIndex: number;
-	flatIndex: number;
-	threads: Thread[];
-	attachedRanges?: ReadonlyMap<string, AttachedRange>;
+	readonly kind: "comment";
+	readonly key: string;
+	readonly path: string;
+	readonly hunkIndex: number;
+	readonly lineIndex: number;
+	readonly flatIndex: number;
+	readonly threads: Thread[];
+	readonly attachedRanges?: ReadonlyMap<string, AttachedRange>;
 }
 
 export interface AttachedRange {
@@ -63,21 +72,21 @@ export interface RangeEdge {
 /** `[` and `]` step through every hunk of every rendered file in order, so a
  *  hunk-indexed array would collide across files. */
 export interface HunkNavEntry {
-	path: string;
-	hunkIndex: number;
-	rowIndex: number;
+	readonly path: string;
+	readonly hunkIndex: number;
+	readonly rowIndex: number;
 }
 
 export interface DiffRowModel {
-	rows: DiffRow[];
-	rangeEdges: ReadonlyMap<number, RangeEdge>;
-	rangeAttachments: ReadonlyMap<string, AttachedRange>;
-	hunkNav: HunkNavEntry[];
-	gutterChars: number;
+	readonly rows: DiffRow[];
+	readonly rangeEdges: ReadonlyMap<number, RangeEdge>;
+	readonly rangeAttachments: ReadonlyMap<string, AttachedRange>;
+	readonly hunkNav: HunkNavEntry[];
+	readonly gutterChars: number;
 	/** Reserved on every line whether or not a thread shows, so showing or
 	 *  hiding threads never moves the code. */
-	markerChars: number;
-	columns: number[];
+	readonly markerChars: number;
+	readonly columns: number[];
 }
 
 export function lineNumbersOf(row: DiffRow): LineNumbers | null {

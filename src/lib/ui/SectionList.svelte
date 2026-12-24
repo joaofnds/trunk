@@ -4,7 +4,7 @@ import type { Component } from "svelte";
 export interface ListedSection {
 	readonly id: string;
 	readonly name: string;
-	readonly icon: Component<{ size?: number; class?: string }>;
+	readonly icon: Component<{ readonly size?: number; readonly class?: string }>;
 }
 </script>
 

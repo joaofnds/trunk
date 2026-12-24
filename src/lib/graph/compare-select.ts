@@ -3,20 +3,20 @@
 // contributes its changes.
 
 export interface SelectModifiers {
-	compare?: boolean;
-	range?: boolean;
+	readonly compare?: boolean;
+	readonly range?: boolean;
 }
 
 export interface ComparePair {
 	/** `null` means the empty tree, for a range rooted at a root commit. */
-	baseOid: string | null;
-	targetOid: string;
-	picked: [string, string];
+	readonly baseOid: string | null;
+	readonly targetOid: string;
+	readonly picked: [string, string];
 }
 
 export interface SelectionState {
-	selectedOid: string | null;
-	compare: ComparePair | null;
+	readonly selectedOid: string | null;
+	readonly compare: ComparePair | null;
 }
 
 export function plainClick(_s: SelectionState, oid: string): SelectionState {

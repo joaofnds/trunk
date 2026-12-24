@@ -2,20 +2,20 @@ import { subscribeToAppEvent } from "./app-event.js";
 
 /** `src-tauri/src/watcher/repo_changed.rs` */
 export interface RepoChanged {
-	repo: string;
+	readonly repo: string;
 	/** Empty is an unscoped change. Refs-only publications reach only
 	 *  subscribers that include refs. */
-	paths: string[];
-	refs_only?: boolean;
-	graph_revision?: number;
-	command_completed?: boolean;
+	readonly paths: string[];
+	readonly refs_only?: boolean;
+	readonly graph_revision?: number;
+	readonly command_completed?: boolean;
 	/** The server that took the ended one's place numbers its graphs from its
 	 *  own start, so a revision held from before orders nothing. */
-	server_replaced?: boolean;
+	readonly server_replaced?: boolean;
 }
 
 export interface RepoChangeSubscriber {
-	includeRefs?: boolean;
+	readonly includeRefs?: boolean;
 	invalidate(event: RepoChanged): void;
 	run?(): Promise<void>;
 	/** A read made before this can miss a change reported between the read and

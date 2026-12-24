@@ -12,10 +12,10 @@ export function reviewTitle(review: Pick<Review, "id" | "title">): string {
 }
 
 export interface TitleRun {
-	text: string;
+	readonly text: string;
 	// WebKit breaks a line after a date's hyphen, which leaves `2026-09-` on one
 	// line and `08` on the next. A whole run is drawn where no line may break.
-	whole: boolean;
+	readonly whole: boolean;
 }
 
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/g;

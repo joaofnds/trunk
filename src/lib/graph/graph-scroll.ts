@@ -1,7 +1,7 @@
 /** The scroll offset that centres row `index` in a viewport `viewportHeight` tall. */
 export interface RowGeometry {
-	rowHeight: number;
-	viewportHeight: number;
+	readonly rowHeight: number;
+	readonly viewportHeight: number;
 }
 
 export function centredRowTop(

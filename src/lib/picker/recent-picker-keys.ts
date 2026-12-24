@@ -10,27 +10,27 @@ import type { PickerChoice } from "./recent-picker-items.js";
  */
 
 export type PickerAction =
-	| { kind: "highlight-down" }
-	| { kind: "highlight-up" }
-	| { kind: "pick" }
-	| { kind: "close" }
+	| { readonly kind: "highlight-down" }
+	| { readonly kind: "highlight-up" }
+	| { readonly kind: "pick" }
+	| { readonly kind: "close" }
 	/** Back from the view on show: out of a folder, a Mac, or the picker. */
-	| { kind: "back" }
+	| { readonly kind: "back" }
 	/** Complete the folder field to the highlighted subfolder. */
-	| { kind: "complete" }
+	| { readonly kind: "complete" }
 	/** Show the hidden folders, or hide them again. */
-	| { kind: "toggle-hidden" }
-	| { kind: "ignore" };
+	| { readonly kind: "toggle-hidden" }
+	| { readonly kind: "ignore" };
 
 export interface PickerKeyContext {
-	key: string;
-	queryEmpty: boolean;
+	readonly key: string;
+	readonly queryEmpty: boolean;
 	/** Whether an input method is composing the text the key belongs to. */
-	composing: boolean;
-	command: boolean;
-	shift: boolean;
+	readonly composing: boolean;
+	readonly command: boolean;
+	readonly shift: boolean;
 	/** Whether Tab has a highlighted subfolder to complete the field to. */
-	completes: boolean;
+	readonly completes: boolean;
 }
 
 const IGNORE: PickerKeyResult = {
@@ -39,8 +39,8 @@ const IGNORE: PickerKeyResult = {
 };
 
 export interface PickerKeyResult {
-	action: PickerAction;
-	preventDefault: boolean;
+	readonly action: PickerAction;
+	readonly preventDefault: boolean;
 }
 
 export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {

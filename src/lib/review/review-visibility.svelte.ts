@@ -6,8 +6,8 @@ import type { ReplyId, ThreadId } from "../command-replies.js";
 export type TopInset = (element: Element) => number;
 
 interface Root {
-	element: HTMLElement;
-	topInsetOf: TopInset;
+	readonly element: HTMLElement;
+	readonly topInsetOf: TopInset;
 }
 
 class InView<Id extends string> {

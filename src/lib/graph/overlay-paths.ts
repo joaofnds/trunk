@@ -8,10 +8,10 @@ import type {
 import { DASH, DEFAULT_GRAPH_SETTINGS } from "./graph-constants.js";
 
 export interface PathContext {
-	cx: (col: number) => number;
-	cy: (row: number) => number;
-	R: number;
-	dotRadius: number;
+	readonly cx: (col: number) => number;
+	readonly cy: (row: number) => number;
+	readonly R: number;
+	readonly dotRadius: number;
 }
 
 export function makePathContext(s: GraphDisplaySettings): PathContext {

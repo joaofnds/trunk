@@ -6,16 +6,16 @@ import type { DeletedBranch } from "../command-replies.js";
  *  pointed at another one without remounting and two clones share every oid. */
 export type RedoEntry =
 	| {
-			kind: "commit";
-			undoneOid: string;
-			headOid: string;
-			repoPath: string;
+			readonly kind: "commit";
+			readonly undoneOid: string;
+			readonly headOid: string;
+			readonly repoPath: string;
 	  }
 	| {
-			kind: "delete";
-			deleted: DeletedBranch;
-			headOid: string | null;
-			repoPath: string;
+			readonly kind: "delete";
+			readonly deleted: DeletedBranch;
+			readonly headOid: string | null;
+			readonly repoPath: string;
 	  };
 
 function historyPerRepository<T>() {

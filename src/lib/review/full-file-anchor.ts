@@ -2,8 +2,8 @@ import type { Anchor, DiffLine, FileDiff } from "../command-replies.js";
 import { lineText, sourceLineRange } from "./diff-anchor.js";
 
 export interface FullFileAnchorResult {
-	anchor: Anchor;
-	cachedExcerpt: string;
+	readonly anchor: Anchor;
+	readonly cachedExcerpt: string;
 }
 
 const GAP_MARKER = (count: number): string => `… ${count} lines unchanged …`;

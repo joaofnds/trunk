@@ -25,9 +25,9 @@ const LABELS: Record<Exclude<ThreadPill, "orphaned"> | ReviewState, string> = {
 import StateGlyph from "./StateGlyph.svelte";
 
 type Props =
-	| { state: Exclude<ThreadPill, "orphaned"> }
-	| { state: "orphaned"; reason: string }
-	| { review: ReviewState };
+	| { readonly state: Exclude<ThreadPill, "orphaned"> }
+	| { readonly state: "orphaned"; readonly reason: string }
+	| { readonly review: ReviewState };
 
 let props: Props = $props();
 

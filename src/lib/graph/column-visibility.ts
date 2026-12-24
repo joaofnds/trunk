@@ -4,13 +4,13 @@ import { SharedPreference } from "../settings/shared-preference.js";
 
 /** The graph's columns, each shown or hidden. */
 export interface ColumnVisibility {
-	ref: boolean;
-	graph: boolean;
-	message: boolean;
-	diff: boolean;
-	author: boolean;
-	date: boolean;
-	sha: boolean;
+	readonly ref: boolean;
+	readonly graph: boolean;
+	readonly message: boolean;
+	readonly diff: boolean;
+	readonly author: boolean;
+	readonly date: boolean;
+	readonly sha: boolean;
 }
 
 export const EVERY_COLUMN_SHOWN: ColumnVisibility = {

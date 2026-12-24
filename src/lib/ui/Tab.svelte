@@ -10,23 +10,23 @@ type Framing =
 	| {
 			/** One segment of a TabStrip, an equal share of its track, with
 			 *  a fill and frame while selected. */
-			variant?: "strip";
-			trailing?: never;
+			readonly variant?: "strip";
+			readonly trailing?: never;
 	  }
 	| {
 			/** The target of a tab its caller frames and paints as a grid, whose
 			 *  one cell it fills. */
-			variant: "framed";
+			readonly variant: "framed";
 			/** The control laid over the tab's trailing edge, in the room the tab
 			 *  keeps clear after its label: one `xs` control, beside the tab and
 			 *  never inside it. */
-			trailing: Snippet;
+			readonly trailing: Snippet;
 	  };
 
 type Props = Omit<HTMLButtonAttributes, "class" | "style" | "role"> &
 	Framing & {
 		/** Whether this is the tab its tablist has open. */
-		selected?: boolean;
+		readonly selected?: boolean;
 	};
 
 let {

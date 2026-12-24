@@ -3,10 +3,10 @@ import type { Scheduler } from "../scheduler.js";
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 interface OpenRepositories {
-	paths: readonly string[];
-	activePath: string | null;
-	focused: boolean;
-	manualBusy: boolean;
+	readonly paths: readonly string[];
+	readonly activePath: string | null;
+	readonly focused: boolean;
+	readonly manualBusy: boolean;
 }
 
 /** One completion-based queue for every open repository. The backend additionally

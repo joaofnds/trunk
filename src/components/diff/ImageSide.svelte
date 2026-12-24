@@ -11,8 +11,13 @@ interface Props {
 let { label, url, size }: Props = $props();
 
 type Drawn =
-	| { kind: "measured"; url: string; width: number; height: number }
-	| { kind: "failed"; url: string };
+	| {
+			readonly kind: "measured";
+			readonly url: string;
+			readonly width: number;
+			readonly height: number;
+	  }
+	| { readonly kind: "failed"; readonly url: string };
 
 let drawn = $state<Drawn | null>(null);
 

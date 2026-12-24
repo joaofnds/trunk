@@ -27,39 +27,39 @@ interface Shared
 	 *  the one over its leading edge, all moving left and right; `bar` is the
 	 *  strip across a panel, between two parts stacked in it, moving up and
 	 *  down. */
-	variant: SplitterVariant;
+	readonly variant: SplitterVariant;
 }
 
 interface Moving extends Shared {
-	fixed?: false;
-	"aria-label": string;
+	readonly fixed?: false;
+	readonly "aria-label": string;
 	/** The size in pixels of what it resizes, and the limits that size moves
 	 *  between. Leave `max` unset where nothing caps it. */
-	value: number;
-	min: number;
-	max?: number;
+	readonly value: number;
+	readonly min: number;
+	readonly max?: number;
 	/** An arrow key moved it by this many pixels along its axis, positive to
 	 *  the right or down. The caller resizes through the limits its drag has. */
-	onstep: (delta: number) => void;
-	ontoggle?: never;
+	readonly onstep: (delta: number) => void;
+	readonly ontoggle?: never;
 }
 
 /** A pane's strip that can also close the pane it resizes. */
 interface ClosingPane extends Omit<Moving, "variant" | "ontoggle"> {
-	variant: "pane";
+	readonly variant: "pane";
 	/** Enter closes the pane, or reopens it at the width it had. */
-	ontoggle: () => void;
+	readonly ontoggle: () => void;
 }
 
 /** The same strip where nothing can be resized for now: a line between two
  *  parts, and no control. */
 interface Fixed extends Shared {
-	fixed: true;
-	value?: never;
-	min?: never;
-	max?: never;
-	onstep?: never;
-	ontoggle?: never;
+	readonly fixed: true;
+	readonly value?: never;
+	readonly min?: never;
+	readonly max?: never;
+	readonly onstep?: never;
+	readonly ontoggle?: never;
 }
 
 type Props = ClosingPane | Moving | Fixed;

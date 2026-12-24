@@ -12,43 +12,43 @@ import Button from "./Button.svelte";
 interface Common
 	extends Omit<HTMLDialogAttributes, "class" | "style" | "open"> {
 	/** The heading the dialog is named by for assistive tech. */
-	title: string;
-	children: Snippet;
+	readonly title: string;
+	readonly children: Snippet;
 }
 
 interface Modal extends Common {
 	/** Centred over the app, which turns inert behind it. */
-	variant?: "modal";
+	readonly variant?: "modal";
 	/** How wide the box may grow before its content wraps. */
-	size?: DialogSize;
-	onclose?: never;
-	sidebar?: never;
+	readonly size?: DialogSize;
+	readonly onclose?: never;
+	readonly sidebar?: never;
 }
 
 interface Anchored extends Omit<Common, "oncancel"> {
 	/** Fills the width of the box its caller places; what is around it stays live. */
-	variant: "anchored";
-	size?: never;
-	onclose?: never;
-	sidebar?: never;
+	readonly variant: "anchored";
+	readonly size?: never;
+	readonly onclose?: never;
+	readonly sidebar?: never;
 }
 
 interface Palette extends Common {
-	variant: "palette";
-	size?: never;
-	onclose?: never;
-	sidebar?: never;
+	readonly variant: "palette";
+	readonly size?: never;
+	readonly onclose?: never;
+	readonly sidebar?: never;
 }
 
 interface Window extends Omit<Common, "oncancel"> {
 	/** One size whatever it holds, centred over the app, which turns inert
 	 *  behind it, with a title bar that closes it. */
-	variant: "window";
-	size?: never;
+	readonly variant: "window";
+	readonly size?: never;
 	/** Asks to close it, from the title bar's button or from Escape. */
 	onclose(): void;
 	/** A column at its leading edge, as a window's list of sections. */
-	sidebar?: Snippet;
+	readonly sidebar?: Snippet;
 }
 
 type Props = Modal | Anchored | Palette | Window;

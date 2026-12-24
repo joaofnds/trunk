@@ -3,9 +3,9 @@ import type { WipStats } from "../types.js";
 import BADGES from "./status-badges.json";
 
 export interface StatusBadge {
-	letter: string;
-	color: string;
-	title: string;
+	readonly letter: string;
+	readonly color: string;
+	readonly title: string;
 }
 
 // The terminal app's tests read the same table, so both apps mark a status alike.

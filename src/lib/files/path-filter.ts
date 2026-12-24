@@ -3,24 +3,24 @@ import type { FileStatus } from "../command-replies.js";
 import { filePathText } from "./file-path.js";
 
 export interface PathMatch {
-	path: readonly number[];
-	oldPath: readonly number[];
+	readonly path: readonly number[];
+	readonly oldPath: readonly number[];
 }
 
 const NO_MATCH: PathMatch = { path: [], oldPath: [] };
 
 type PathEntry = Pick<FileStatus, "path" | "path_bytes" | "old_path_bytes"> & {
-	old_path?: string | null;
+	readonly old_path?: string | null;
 };
-type Filtered<T> = T & { match?: PathMatch };
+type Filtered<T> = T & { readonly match?: PathMatch };
 export type FilteredFile = Filtered<FileStatus>;
 
 interface Candidate<T> {
-	file: T;
-	side: keyof PathMatch;
-	path: string;
-	lastSlash: number;
-	length: number;
+	readonly file: T;
+	readonly side: keyof PathMatch;
+	readonly path: string;
+	readonly lastSlash: number;
+	readonly length: number;
 }
 
 function candidate<T>(

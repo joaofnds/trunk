@@ -13,12 +13,12 @@ import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { isWipRow } from "./wip-row.js";
 
 export interface ColumnWidths {
-	ref: number;
-	graph: number;
-	diff: number;
-	author: number;
-	date: number;
-	sha: number;
+	readonly ref: number;
+	readonly graph: number;
+	readonly diff: number;
+	readonly author: number;
+	readonly date: number;
+	readonly sha: number;
 	// message is flex-1, no fixed width
 }
 
@@ -259,20 +259,20 @@ const YIELD_ORDER: readonly (keyof ColumnWidths)[] = [
 
 export interface BudgetRequest {
 	/** What each column's fit asks for, before its cap. */
-	wanted: ColumnWidths;
+	readonly wanted: ColumnWidths;
 	/** The columns the app lays out: shown, and not carrying a user width. */
-	fitted: readonly (keyof ColumnWidths)[];
+	readonly fitted: readonly (keyof ColumnWidths)[];
 	/** The width the row lays its cells out in, 0 while the list is unmeasured. */
-	rowWidth: number;
+	readonly rowWidth: number;
 	/** The part of the row the fits may not use: user widths and Message's floor. */
-	reserved: number;
+	readonly reserved: number;
 	/**
 	 * What Message holds before Author's name gives way, counted against the
 	 * fits alone: a user width never moves Author, so the edge of a column
 	 * dragged into Message stays under the pointer.
 	 */
-	messageFit: number;
-	floors: ColumnFloors;
+	readonly messageFit: number;
+	readonly floors: ColumnFloors;
 }
 
 /**

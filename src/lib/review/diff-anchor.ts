@@ -8,8 +8,8 @@ import type {
 } from "../command-replies.js";
 
 export interface DiffAnchorResult {
-	anchor: Anchor;
-	cachedExcerpt: string;
+	readonly anchor: Anchor;
+	readonly cachedExcerpt: string;
 }
 
 /** A renamed file anchors to its new path, and a range of unchanged lines to

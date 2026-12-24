@@ -31,9 +31,9 @@ function cancelOpening() {
 }
 
 interface RecentEntry {
-	repo: RecentRepo;
+	readonly repo: RecentRepo;
 	/** The folder it sits in, as the user reads it. */
-	parent: string;
+	readonly parent: string;
 }
 
 let recents = $state.raw<RecentEntry[]>([]);

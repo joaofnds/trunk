@@ -1,0 +1,12 @@
+language js(typescript)
+
+TsPropertySignatureTypeMember() as $member where {
+	$member <: not r"(?s)^readonly\s.*",
+	$member <: or {
+		within TsInterfaceDeclaration(),
+		within TsTypeAliasDeclaration()
+	},
+	$member <: not within TsInterfaceDeclaration(id = r"^Props$"),
+	$member <: not within TsGlobalDeclaration(),
+	register_diagnostic(span = $member, message = "A record is a value. Mark the member readonly and replace the record where it changes, or give the state a class of its own that owns the change.")
+}

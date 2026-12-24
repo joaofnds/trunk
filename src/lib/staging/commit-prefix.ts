@@ -2,10 +2,10 @@
  *  not start with a `type(scope)?!?:` header, in which case `rest` is the whole
  *  summary unchanged. */
 export interface ParsedSummary {
-	prefix: string | null;
-	scope: string | null;
-	bang: string | null;
-	rest: string;
+	readonly prefix: string | null;
+	readonly scope: string | null;
+	readonly bang: string | null;
+	readonly rest: string;
 }
 
 const CONVENTIONAL = /^(\w+)(\([^)]+\))?(!?):\s*(.*)$/;

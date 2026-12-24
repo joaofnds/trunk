@@ -9,7 +9,7 @@ import type { DiffSides } from "./diff-sides.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
 
 export interface ShownFile {
-	readonly side: Exclude<RevSpec, { type: "empty" }>;
+	readonly side: Exclude<RevSpec, { readonly type: "empty" }>;
 	readonly path: FileKey;
 }
 
@@ -40,7 +40,7 @@ export function inlineSide(line: DiffLine): LineSide {
 }
 
 export interface CreditedLine {
-	readonly rev: Exclude<RevSpec, { type: "empty" }>;
+	readonly rev: Exclude<RevSpec, { readonly type: "empty" }>;
 	readonly path: FileKey;
 	readonly shownId: string | null;
 	readonly line: number;

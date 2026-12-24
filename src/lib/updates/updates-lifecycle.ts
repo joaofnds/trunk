@@ -22,8 +22,8 @@ export interface PreparationHost {
 }
 
 interface Capture {
-	participant: UpdateParticipant;
-	capture: UpdateCapture;
+	readonly participant: UpdateParticipant;
+	readonly capture: UpdateCapture;
 }
 
 export class UpdatePreparation {

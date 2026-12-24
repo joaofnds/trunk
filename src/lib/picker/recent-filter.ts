@@ -4,14 +4,14 @@ import { displayPositions } from "../files/path-filter.js";
 /** A recent repository the search matched, with where the search's letters
  *  are in the path it shows. */
 export interface RecentMatch<T> {
-	repo: T;
-	marks: readonly number[];
+	readonly repo: T;
+	readonly marks: readonly number[];
 }
 
 interface Shown<T> {
-	repo: T;
-	path: string;
-	lastSlash: number;
+	readonly repo: T;
+	readonly path: string;
+	readonly lastSlash: number;
 }
 
 /** How far into the repository's own folder name the match starts, so a

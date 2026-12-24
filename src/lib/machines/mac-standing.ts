@@ -11,14 +11,14 @@ import type { StatusDotTone } from "../ui/StatusDot.svelte";
 
 /** How a Mac stands, as its row shows it. */
 export interface Standing {
-	label: string;
-	tone: StatusDotTone;
+	readonly label: string;
+	readonly tone: StatusDotTone;
 	/** What the user does about it, or what else there is to know. */
-	advice?: string;
+	readonly advice?: string;
 	/** Whether choosing it lists its repositories. */
-	sharing: boolean;
+	readonly sharing: boolean;
 	/** Whether choosing it tries to connect again. */
-	reconnects?: boolean;
+	readonly reconnects?: boolean;
 }
 
 /** What each reason a Mac could not be reached reads as, and what to do. The
