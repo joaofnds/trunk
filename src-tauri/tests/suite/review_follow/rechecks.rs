@@ -21,7 +21,6 @@ fn a_thread_written_on_a_commit_that_already_left_the_graph_follows_on_the_next_
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = commented_then_pulled_with_rebase(&ctx, &store);
     let review = ctx.review();
-    review.publish_graph();
     review.wait_for_background_work();
     let late = comment_on(&store, &ctx, &written_on, 4);
 
@@ -39,10 +38,9 @@ fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = commented_then_pulled_with_rebase(&ctx, &store);
     let review = ctx.review();
-    review.publish_graph();
     review.wait_for_background_work();
     let late = comment_on(&store, &ctx, &written_on, 4);
-    let announced = review.reviews_changed_events();
+    let announced = review.announcements();
 
     review.refresh_ref_staleness().unwrap();
 
@@ -60,10 +58,9 @@ fn a_follow_decided_on_a_graph_older_than_the_published_one_moves_nothing() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let review = ctx.review();
-    review.publish_graph();
     let before_the_pull = review.published_graph();
     commented_then_pulled_with_rebase(&ctx, &store);
-    review.publish_graph();
+    review.refresh_graph();
     review.wait_for_background_work();
 
     let moved = review.follow_against(&store, &before_the_pull);
@@ -86,7 +83,6 @@ fn a_follow_that_fails_still_lets_the_recheck_clear_a_stale_marker() {
     );
     git(&ctx, &["pull", "--rebase", "--quiet"]);
     let review = ctx.review();
-    review.publish_graph();
 
     review.refresh_staleness().unwrap();
 

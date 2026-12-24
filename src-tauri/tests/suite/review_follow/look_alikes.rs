@@ -66,7 +66,6 @@ fn a_commit_only_a_hidden_branch_reaches_keeps_its_threads_beside_its_cherry_pic
     let id = comment_on(&store, &ctx, &on_side, 4);
     let review = ctx.review();
     review.hide_ref("refs/heads/side");
-    review.publish_graph();
 
     review.refresh_staleness().unwrap();
 

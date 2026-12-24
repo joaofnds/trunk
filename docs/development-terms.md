@@ -55,7 +55,7 @@ frontend addresses a repository by to where it lives on disk. Commands take a sn
 rather than holding the lock across their work, so a repository closed mid-command still
 resolves. The window is the command's own duration. Asking it for a repository it does not
 hold is the `not_open` error every command seam owes the frontend, pinned at each seam by
-`not_open_contract.rs`.
+`tests/suite/host/repositories_not_open.rs`.
 
 **Remote operation registry**: identity-based reservations for fetch, pull and push,
 acquired before spawning a process and held through its exit and graph reconciliation.

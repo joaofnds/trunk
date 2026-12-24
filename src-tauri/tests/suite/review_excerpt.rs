@@ -22,7 +22,7 @@ fn colours_each_excerpt_line_past_its_gutter() {
     driver
         .add_thread(
             "a comment",
-            anchor_in("src/main.rs"),
+            &anchor_in("src/main.rs"),
             "+let x = 1;\n fn y() {}",
         )
         .expect("add_thread should write the thread");
@@ -53,7 +53,7 @@ fn leaves_an_excerpt_uncoloured_when_its_language_is_unknown() {
     let ctx = TestContext::new_empty();
     let driver = ctx.review();
     driver
-        .add_thread("a comment", anchor_in("notes.unknownext"), "+plain words")
+        .add_thread("a comment", &anchor_in("notes.unknownext"), "+plain words")
         .expect("add_thread should write the thread");
 
     let threads = driver.threads();

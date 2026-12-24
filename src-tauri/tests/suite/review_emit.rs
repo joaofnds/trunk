@@ -2,6 +2,7 @@
 //! so a command that forgets the emit is a silently stale panel.
 
 use crate::common::context::TestContext;
+use crate::review_driver::ReviewDriver;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::reviewdb::ids::ReplyId;
 
@@ -22,9 +23,9 @@ fn add_thread_fires_reviews_changed() {
     let driver = ctx.review();
 
     driver
-        .add_thread("a comment", anchor(), "")
+        .add_thread("a comment", &anchor(), "")
         .expect("add_thread should write the thread");
-    let fired = driver.fired_reviews_changed();
+    let fired = driver.has_announced();
     drop(driver);
 
     assert!(fired, "reviews-changed did not fire");
@@ -36,24 +37,24 @@ fn add_reply_fires_reviews_changed() {
     let driver = ctx.review();
 
     driver
-        .add_thread("a comment", anchor(), "")
+        .add_thread("a comment", &anchor(), "")
         .expect("add_thread should write the thread");
     let threads = driver.threads();
     let thread_id = &threads.first().expect("thread should exist").id;
-    driver.reset_fired();
+    driver.forget_announcements();
 
     driver
         .add_reply(thread_id, "a reply")
         .expect("add_reply should write the reply");
-    let fired = driver.fired_reviews_changed();
+    let fired = driver.has_announced();
     drop(driver);
 
     assert!(fired, "reviews-changed did not fire for add_reply");
 }
 
-fn thread_with_agent_reply(driver: &crate::common::drivers::review::ReviewDriver<'_>) -> ReplyId {
+fn thread_with_agent_reply(driver: &ReviewDriver<'_>) -> ReplyId {
     driver
-        .add_thread("a comment", anchor(), "")
+        .add_thread("a comment", &anchor(), "")
         .expect("add_thread should write the thread");
     let threads = driver.threads();
     let thread_id = &threads.first().expect("thread should exist").id;
@@ -66,12 +67,12 @@ fn marking_an_unseen_reply_seen_fires_reviews_changed() {
     let ctx = TestContext::new_empty();
     let driver = ctx.review();
     let reply_id = thread_with_agent_reply(&driver);
-    driver.reset_fired();
+    driver.forget_announcements();
 
     driver
         .mark_replies_seen(&[reply_id])
         .expect("mark_replies_seen should write");
-    let fired = driver.fired_reviews_changed();
+    let fired = driver.has_announced();
     drop(driver);
 
     assert!(fired, "reviews-changed did not fire for mark_replies_seen");
@@ -83,10 +84,10 @@ fn marking_a_seen_reply_seen_again_stays_silent() {
     let driver = ctx.review();
     let ids = [thread_with_agent_reply(&driver)];
     driver.mark_replies_seen(&ids).expect("first mark");
-    driver.reset_fired();
+    driver.forget_announcements();
 
     driver.mark_replies_seen(&ids).expect("second mark");
-    let fired = driver.fired_reviews_changed();
+    let fired = driver.has_announced();
     drop(driver);
 
     assert!(

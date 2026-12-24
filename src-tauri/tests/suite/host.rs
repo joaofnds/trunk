@@ -8,4 +8,5 @@ mod fixtures;
 mod graph_reads;
 mod handlers;
 mod installations;
+mod repositories_not_open;
 mod update_preparation;

@@ -36,11 +36,10 @@ fn opening_the_repository_after_a_pull_with_rebase_in_a_terminal_moves_its_threa
     let id = comment_on(&store, &ctx, &written_on, 4);
     git(&ctx, &["pull", "--rebase", "--quiet"]);
     let replayed = git(&ctx, &["rev-parse", "HEAD"]);
-    let review = ctx.review();
-    review.unregister();
-    let announced = review.reviews_changed_events();
+    let review = ctx.review_before_opening();
+    let announced = review.announcements();
 
-    review.publish_graph();
+    review.open();
 
     announced
         .recv_timeout(ANNOUNCE_TIMEOUT)
@@ -56,14 +55,13 @@ fn a_pull_with_rebase_in_a_terminal_moves_the_threads_of_an_open_repository_on_i
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let review = ctx.review();
-    review.publish_graph();
     let written_on = git(&ctx, &["rev-parse", "HEAD"]);
     let id = comment_on(&store, &ctx, &written_on, 4);
     git(&ctx, &["pull", "--rebase", "--quiet"]);
     let replayed = git(&ctx, &["rev-parse", "HEAD"]);
-    let announced = review.reviews_changed_events();
+    let announced = review.announcements();
 
-    review.publish_graph();
+    review.refresh_graph();
 
     announced
         .recv_timeout(ANNOUNCE_TIMEOUT)

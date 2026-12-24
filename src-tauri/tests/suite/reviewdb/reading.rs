@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 
 use trunk_git::error::Code;
-use trunk_lib::commands::review::ReviewContents;
 use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{self, Store};
 use trunk_review::submission::submit;
 
 use crate::common::context::TestContext;
+use crate::review_driver::ReviewContents;
 use crate::reviewdb::fixtures::anchored_threads::a_diff_thread_on;
 use crate::reviewdb::fixtures::comments::submission;
 use crate::reviewdb::fixtures::stored::only_review;
@@ -62,7 +62,6 @@ mod every_review {
     fn a_repository_with_none_has_no_active_one() {
         let (ctx, _store, _) = a_commit();
         let driver = ctx.review();
-        driver.publish_graph();
 
         let read = driver.read_reviews().unwrap();
 
@@ -75,7 +74,6 @@ mod every_review {
         let (ctx, store, canonical) = a_commit();
         submit(&store, &canonical, a_diff_thread_on(&head(&ctx)), 1_000).unwrap();
         let driver = ctx.review();
-        driver.publish_graph();
 
         let read = driver.read_reviews().unwrap();
 
@@ -90,7 +88,6 @@ mod every_review {
         let (ctx, store, _) = a_commit();
         let (_, active) = a_review_left_for_another(&ctx, &store);
         let driver = ctx.review();
-        driver.publish_graph();
 
         let read = driver.read_reviews().unwrap();
 
@@ -109,9 +106,8 @@ mod one_review {
         let (ctx, store, _) = a_commit();
         let (left, _) = a_review_left_for_another(&ctx, &store);
         let driver = ctx.review();
-        driver.publish_graph();
 
-        let read = driver.read_review(left.clone()).unwrap();
+        let read = driver.read_review(&left).unwrap();
 
         assert_eq!(read.review_id, left);
         assert_eq!(comments(&read), ["about the fetched commit"]);
@@ -125,9 +121,8 @@ mod one_review {
         submit(&store, &elsewhere, submission("private"), 1_000).unwrap();
         let theirs = only_review(&store, &elsewhere).id;
         let driver = ctx.review();
-        driver.publish_graph();
 
-        let refused = driver.read_review(theirs).unwrap_err();
+        let refused = driver.read_review(&theirs).unwrap_err();
 
         assert_eq!(refused.code, Code::NotFound);
     }

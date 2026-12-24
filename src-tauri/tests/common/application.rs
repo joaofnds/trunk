@@ -44,6 +44,11 @@ impl ApplicationHarness {
         }
     }
 
+    pub fn with_environment(mut self, environment: Environment) -> Self {
+        self.environment = environment;
+        self
+    }
+
     pub fn with_watcher(mut self, watcher: WatcherState) -> Self {
         self.watcher = watcher;
         self
