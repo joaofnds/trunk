@@ -73,7 +73,7 @@ export class GraphMenus {
 		this.#form = null;
 	};
 
-	submitForm(values: Record<string, string>): void {
+	submitForm(values: Readonly<Record<string, string>>): void {
 		const form = this.#form;
 		this.#form = null;
 		void form?.onsubmit(values);

@@ -75,7 +75,7 @@ function handleBranch() {
 	branchDialogOpen = true;
 }
 
-async function handleBranchCreate(values: Record<string, string>) {
+async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 	branchDialogOpen = false;
 	const name = values.name?.trim();
 	if (!name) return;

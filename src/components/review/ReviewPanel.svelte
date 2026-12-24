@@ -35,6 +35,7 @@ import { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import { ThreadResolutions } from "../../lib/review/thread-resolutions.svelte.js";
 import { UnreadReplies } from "../../lib/review/unread-replies.svelte.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
+import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { showToast } from "../../lib/toast.svelte.js";
 import type { ThreadFilter } from "../../lib/types.js";
 import Keycap from "../../lib/ui/Keycap.svelte";
@@ -112,12 +113,12 @@ const cursor = new ReviewCursor({
 	body: () => body,
 	visible: () => visible,
 });
-const scrollTops = new Map<string, number>();
+const scrollPlaces = new ScrollPlaces();
 const scroll = new RememberedScroll({
 	shown: () => reviewId,
 	ready: () => shown && reviewComments.shownReadState === "ready",
 	scroller: () => body,
-	tops: () => scrollTops,
+	places: () => scrollPlaces,
 });
 const note = new CommitNote({
 	repoPath: () => repoPath,

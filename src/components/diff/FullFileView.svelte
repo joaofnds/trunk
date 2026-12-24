@@ -20,10 +20,16 @@ interface Props extends DiffLayoutProps {
 	keysActive: boolean;
 	/** Comments on the selected lines, by their places in the file's lines
 	 *  flattened out of its hunks. */
-	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
+	oncommentfullfile: (
+		filePath: string,
+		selectedIndices: ReadonlySet<number>,
+	) => void;
 	/** A shift-click stretched the selection to these lines, which the comment
 	 *  being written follows. */
-	onextendcomment: (filePath: string, selectedIndices: Set<number>) => void;
+	onextendcomment: (
+		filePath: string,
+		selectedIndices: ReadonlySet<number>,
+	) => void;
 	/** Lists the commits that changed the selected lines. */
 	linesHistory: LinesHistory;
 }

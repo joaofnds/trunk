@@ -9,47 +9,48 @@ export interface TextFont {
 
 export type MeasureText = (text: string, font: TextFont) => number;
 
-interface FontMeasurements {
-	readonly canvasFont: string;
-	readonly widths: Map<string, number>;
+class FontWidths {
+	readonly #widths = new Map<string, number>();
+
+	constructor(private readonly canvasFont: string) {}
+
+	of(text: string): number {
+		const known = this.#widths.get(text);
+		if (known !== undefined) return known;
+
+		context ??= createContext();
+		context.font = this.canvasFont;
+		const { width } = context.measureText(text);
+		this.#widths.set(text, width);
+
+		return width;
+	}
 }
 
 let context: CanvasRenderingContext2D | undefined;
-const measurements = new Map<TextFont, FontMeasurements>();
+const widthsByFont = new Map<TextFont, FontWidths>();
 let measuredFonts = pageFonts();
 
 /** The width the page draws the text at, kept until the page's fonts change. */
 export function measureTextWidth(text: string, font: TextFont): number {
-	const { canvasFont, widths } = measurementsIn(font);
-	const measured = widths.get(text);
-	if (measured !== undefined) return measured;
-
-	context ??= createContext();
-	context.font = canvasFont;
-	const { width } = context.measureText(text);
-	widths.set(text, width);
-
-	return width;
+	return widthsIn(font).of(text);
 }
 
-function measurementsIn(font: TextFont): FontMeasurements {
+function widthsIn(font: TextFont): FontWidths {
 	const fonts = pageFonts();
 	if (fonts !== measuredFonts) {
-		measurements.clear();
+		widthsByFont.clear();
 		measuredFonts = fonts;
 	}
 
-	const known = measurements.get(font);
+	const known = widthsByFont.get(font);
 	if (known) return known;
 
 	const family = getComputedStyle(document.documentElement).getPropertyValue(
 		`--font-${font.family}`,
 	);
-	const started = {
-		canvasFont: `${font.weight} ${font.sizePx}px ${family}`,
-		widths: new Map<string, number>(),
-	};
-	measurements.set(font, started);
+	const started = new FontWidths(`${font.weight} ${font.sizePx}px ${family}`);
+	widthsByFont.set(font, started);
 
 	return started;
 }

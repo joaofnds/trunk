@@ -5,6 +5,15 @@ export interface Commit {
 	}[];
 	"quoted name"?: string; // mutable
 	readonlyish: boolean; // mutable
+	readonly refs: string[]; // mutable
+	readonly lanes: readonly number[][]; // mutable
+	readonly notes: (string | null)[] | null; // mutable
+	readonly byLane: Map<number, string>; // mutable
+	readonly hidden?: Set<string>; // mutable
+	readonly widths: Record<string, number>; // mutable
+	readonly files: Array<string>; // mutable
+	readonly folds: ReadonlyMap<string, Set<number>>; // mutable
+	readonly onmove: (lanes: Set<number>) => void; // mutable
 }
 
 export type Row = Commit & {

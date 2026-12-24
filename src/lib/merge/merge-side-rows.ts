@@ -31,7 +31,7 @@ export type MergeSideRow = {
 	| {
 			readonly type: "gap";
 			readonly hidden: number;
-			readonly hiddenBySide: Record<MergeSide, number>;
+			readonly hiddenBySide: Readonly<Record<MergeSide, number>>;
 	  }
 	| { readonly type: "context" | "conflict-header" | "conflict-line" }
 );

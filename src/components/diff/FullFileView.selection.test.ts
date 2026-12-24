@@ -40,7 +40,7 @@ function lineRecorder() {
 
 	return {
 		recorded,
-		record: (path: string, lines: Set<number>) => {
+		record: (path: string, lines: ReadonlySet<number>) => {
 			recorded.push({ path, lines: [...lines].sort((a, b) => a - b) });
 		},
 	};

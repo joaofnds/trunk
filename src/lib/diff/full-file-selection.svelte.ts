@@ -4,7 +4,7 @@ import type { DiffLine, FileDiff } from "../command-replies.js";
 interface FullFileSelectionView {
 	files(): readonly FileDiff[];
 	/** A shift-press stretched the selection to these lines. */
-	onextend(path: string, lines: Set<number>): void;
+	onextend(path: string, lines: ReadonlySet<number>): void;
 }
 
 /** A run of a file's lines, by their places in the file's lines flattened out
@@ -31,7 +31,7 @@ export class FullFileSelection {
 	#run = $state.raw<Run | null>(null);
 	#held = $state(false);
 
-	readonly lines: Set<number> = $derived(linesOf(this.#run));
+	readonly lines: ReadonlySet<number> = $derived(linesOf(this.#run));
 	readonly file = $derived.by(() =>
 		this.view.files().find(({ path }) => path === this.#run?.path),
 	);

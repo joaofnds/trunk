@@ -12,5 +12,7 @@ export interface FormRequest {
 	readonly title: string;
 	readonly confirmLabel: string;
 	readonly fields: readonly FormField[];
-	readonly onsubmit: (values: Record<string, string>) => Promise<void>;
+	readonly onsubmit: (
+		values: Readonly<Record<string, string>>,
+	) => Promise<void>;
 }

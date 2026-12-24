@@ -16,6 +16,7 @@ import { failedForNoConnection } from "../machines/no-connection.js";
 import { machineOf } from "../path.js";
 import { span } from "../perf.js";
 import type { Scheduler } from "../scheduler.js";
+import { ScrollPlaces } from "../scroll/scroll-places.js";
 
 /** A read that is over sooner shows no sign of loading, so a repository on
  *  this machine does not flash one at every press. */
@@ -48,7 +49,7 @@ interface CommitSelectionView<DetailPanel> {
 export class CommitSelection<DetailPanel> {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
-	readonly scrollTops = new Map<string, number>();
+	readonly scrollPlaces = new ScrollPlaces();
 	#oid = $state<string | null>(null);
 	#requestedOid = $state<string | null>(null);
 	#DetailPanel = $state.raw<DetailPanel | null>(null);

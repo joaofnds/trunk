@@ -23,6 +23,7 @@ import {
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
+import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { shortOid } from "../../lib/short-oid.js";
 import type { CommitNav, ReviewFilter } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -43,7 +44,7 @@ interface Props {
 	repoPath?: string;
 	onfilehistory?: (file: FileStatus) => void;
 	oncompareparent?: (parentOid: string) => void;
-	scrollTops?: Map<string, number>;
+	scrollPlaces?: ScrollPlaces;
 	treeViewEnabled?: boolean;
 	ontreeviewtoggle?: () => void;
 	nav?: CommitNav | null;
@@ -73,7 +74,7 @@ let {
 	repoPath = "",
 	onfilehistory,
 	oncompareparent,
-	scrollTops = new Map(),
+	scrollPlaces = new ScrollPlaces(),
 	treeViewEnabled = false,
 	ontreeviewtoggle,
 	nav = null,
@@ -97,7 +98,7 @@ const scroll = new RememberedScroll({
 	shown: () => commitDetail.oid,
 	ready: () => true,
 	scroller: () => scroller,
-	tops: () => scrollTops,
+	places: () => scrollPlaces,
 });
 
 function openMessageFind() {

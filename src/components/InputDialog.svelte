@@ -9,7 +9,7 @@ import { registerUpdateBlocker } from "../lib/updates/updates-context.js";
 interface Props {
 	title: string;
 	fields: readonly FormField[];
-	onsubmit: (values: Record<string, string>) => void;
+	onsubmit: (values: Readonly<Record<string, string>>) => void;
 	oncancel: () => void;
 	confirmLabel: string;
 }

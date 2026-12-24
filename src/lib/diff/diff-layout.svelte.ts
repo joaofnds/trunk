@@ -52,7 +52,7 @@ export interface DiffLayoutProps {
 
 export interface ShownRows {
 	readonly content: ContentMode;
-	readonly collapsed: Set<string>;
+	readonly collapsed: ReadonlySet<string>;
 	readonly fileHeaders: boolean;
 }
 

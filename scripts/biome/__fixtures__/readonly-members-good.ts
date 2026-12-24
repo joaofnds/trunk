@@ -3,6 +3,11 @@ export interface Commit {
 	readonly parents: readonly { readonly lane: number }[];
 	readonly "quoted name"?: string;
 	readonly [lane: number]: string;
+	readonly refs: ReadonlyArray<string>;
+	readonly byLane: ReadonlyMap<number, ReadonlySet<string>>;
+	readonly widths: Readonly<Record<string, number>>;
+	readonly onhide: (hidden: ReadonlySet<string>) => Set<string>;
+	readonly tips: () => string[];
 	hydrate(): void;
 }
 

@@ -33,7 +33,7 @@ export interface HunkLayoutProps extends DiffLayoutProps {
 	/** Where the selection's actions sit, or null while it shows none. */
 	readonly selectionActions: SelectionActionsPlace | null;
 	readonly isMerge: boolean;
-	readonly collapsedFiles: Set<string>;
+	readonly collapsedFiles: ReadonlySet<string>;
 	readonly onfilecollapsetoggle: (path: string) => void;
 }
 

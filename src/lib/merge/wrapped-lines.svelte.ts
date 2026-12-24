@@ -10,10 +10,22 @@ interface WrappedLinesView {
 	readLayout(): void;
 }
 
-interface WatchedLine {
-	readonly key: string;
-	readonly estimate: number;
-	readonly heights: Map<string, number>;
+class WatchedLine {
+	constructor(
+		private readonly line: { readonly key: string; readonly estimate: number },
+		private readonly heights: Map<string, number>,
+	) {}
+
+	/** Keeps the line's height, or says it is the one already known. */
+	keep(height: number): boolean {
+		const { key, estimate } = this.line;
+		if ((this.heights.get(key) ?? estimate) === height) return false;
+
+		if (height === estimate) this.heights.delete(key);
+		else this.heights.set(key, height);
+
+		return true;
+	}
 }
 
 /** The heights the browser gives wrapped lines where they differ from the
@@ -51,11 +63,11 @@ export class WrappedLines {
 			const columns = this.view.columns();
 			if (!columns) return;
 
-			this.#watched.set(cell, {
-				key,
-				estimate: mergeLineHeight(text, columns),
-				heights: this.#heights,
-			});
+			const estimate = mergeLineHeight(text, columns);
+			this.#watched.set(
+				cell,
+				new WatchedLine({ key, estimate }, this.#heights),
+			);
 			this.#observer ??= new ResizeObserver((entries) => this.#read(entries));
 			this.#observer.observe(cell);
 
@@ -71,16 +83,10 @@ export class WrappedLines {
 		if (changed.length > 0) this.#measurement++;
 	}
 
-	/** Keeps a cell's height, or says it is the one already known. */
 	#keep({ target, contentRect }: ResizeObserverEntry): boolean {
 		const line = this.#watched.get(target);
 		if (!line || !target.isConnected) return false;
 
-		const height = Math.max(MERGE_LINE_HEIGHT, contentRect.height);
-		if ((line.heights.get(line.key) ?? line.estimate) === height) return false;
-
-		if (height === line.estimate) line.heights.delete(line.key);
-		else line.heights.set(line.key, height);
-		return true;
+		return line.keep(Math.max(MERGE_LINE_HEIGHT, contentRect.height));
 	}
 }

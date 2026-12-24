@@ -82,7 +82,7 @@ interface Props {
 	selection: SelectedLines;
 	isMerge: boolean;
 	keysActive: boolean;
-	collapsedFiles: Set<string>;
+	collapsedFiles: ReadonlySet<string>;
 	onfilecollapsetoggle: (path: string) => void;
 	repoPath: string;
 	takesComments: boolean;
@@ -91,8 +91,14 @@ interface Props {
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	composer: DiffComposer | null;
 	folds: ThreadFolds;
-	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
-	onextendcomment: (filePath: string, selectedIndices: Set<number>) => void;
+	oncommentfullfile: (
+		filePath: string,
+		selectedIndices: ReadonlySet<number>,
+	) => void;
+	onextendcomment: (
+		filePath: string,
+		selectedIndices: ReadonlySet<number>,
+	) => void;
 	selectionActions: SelectionActionsPlace | null;
 	linesHistory: LinesHistory;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;

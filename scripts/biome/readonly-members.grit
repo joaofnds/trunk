@@ -1,12 +1,29 @@
 language js(typescript)
 
-TsPropertySignatureTypeMember() as $member where {
-	$member <: not r"(?s)^readonly\s.*",
-	$member <: or {
+or {
+	TsPropertySignatureTypeMember() as $found where {
+		$found <: not r"(?s)^readonly\s.*",
+		$found <: not within TsInterfaceDeclaration(id = r"^Props$"),
+		$message = "A record is a value. Mark the member readonly and replace the record where it changes, or give the state a class of its own that owns the change."
+	},
+	or {
+		TsArrayType() as $found where {
+			$found <: not within TsTypeOperatorType(ty = $found)
+		},
+		TsReferenceType(name = or { `Array`, `Map`, `Set` }) as $found,
+		TsReferenceType(name = `Record`) as $found where {
+			$found <: not within TsReferenceType(name = `Readonly`)
+		}
+	} where {
+		$found <: within TsPropertySignatureTypeMember(),
+		$found <: not within TsFunctionType(return_type = contains $found),
+		$message = "Whoever reads this member can change the collection in place. Write readonly T[], ReadonlyMap, ReadonlySet or Readonly<Record>, or give the state a class of its own that owns the change."
+	}
+} where {
+	$found <: or {
 		within TsInterfaceDeclaration(),
 		within TsTypeAliasDeclaration()
 	},
-	$member <: not within TsInterfaceDeclaration(id = r"^Props$"),
-	$member <: not within TsGlobalDeclaration(),
-	register_diagnostic(span = $member, message = "A record is a value. Mark the member readonly and replace the record where it changes, or give the state a class of its own that owns the change.")
+	$found <: not within TsGlobalDeclaration(),
+	register_diagnostic(span = $found, message = $message)
 }

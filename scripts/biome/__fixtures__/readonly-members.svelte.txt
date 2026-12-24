@@ -1,6 +1,7 @@
 <script lang="ts">
 interface Props {
 	oid: string;
+	parents: string[]; // mutable
 	onselect: (picked: { oid: string }) => void;
 }
 

@@ -131,7 +131,10 @@ function onSearchKeydown(event: KeyboardEvent) {
 	search = "";
 }
 
-function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
+function submitForm(
+	{ onsubmit }: FormRequest,
+	values: Readonly<Record<string, string>>,
+) {
 	actions.form = null;
 	void onsubmit(values);
 }
