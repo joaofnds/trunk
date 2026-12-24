@@ -235,8 +235,13 @@ export class StagingActions {
 		this.#busy = new Set([...this.#busy, ...paths]);
 		try {
 			await change();
-		} catch (e) {
-			reportWriteFailure(this.#connections, this.repo, write, e, failure);
+		} catch (rejection) {
+			reportWriteFailure(this.#connections, {
+				repoPath: this.repo,
+				write,
+				rejection,
+				fallback: failure,
+			});
 		}
 		await this.view.tree.refresh();
 		const done = new Set<string>(paths);

@@ -34,6 +34,12 @@ export interface MachineMemory {
 	readonly placed: readonly string[];
 }
 
+/** A strip, and what Trunk remembers of the machines' groups in it. */
+export interface RememberedStrip<T extends Identified> {
+	readonly strip: TabStrip<T>;
+	readonly memory: MachineMemory;
+}
+
 export const NO_MACHINES: MachineMemory = {
 	groups: [],
 	ungrouped: [],
@@ -58,8 +64,7 @@ export interface Opening {
  *  which is made, reopened or joined, or out of the group of the machine it
  *  showed before, unless the user's arrangement says it stays. */
 export function machinePlacement<T extends Identified>(
-	strip: TabStrip<T>,
-	memory: MachineMemory,
+	{ strip, memory }: RememberedStrip<T>,
 	tabId: string,
 	opening: Opening,
 ): Placement {
@@ -95,15 +100,15 @@ export function machinePlacement<T extends Identified>(
 /** Carries out a placement. A reopen joins the group, so the caller reopens
  *  the closed group first. */
 export function placeOnMachine<T extends Identified>(
-	strip: TabStrip<T>,
-	memory: MachineMemory,
+	from: RememberedStrip<T>,
 	tabId: string,
 	placement: Placement,
 	newGroupId: () => string,
-): { strip: TabStrip<T>; memory: MachineMemory } {
+): RememberedStrip<T> {
+	const { strip, memory } = from;
 	switch (placement.kind) {
 		case "stay":
-			return { strip, memory };
+			return from;
 		case "leave":
 			return { strip: removeFromGroup(strip, tabId), memory };
 		case "join":
@@ -113,29 +118,30 @@ export function placeOnMachine<T extends Identified>(
 				memory,
 			};
 		case "make":
-			return makeGroup(strip, memory, tabId, placement.machine, newGroupId());
+			return makeGroup(from, tabId, {
+				machine: placement.machine,
+				group: newGroupId(),
+			});
 	}
 }
 
 function makeGroup<T extends Identified>(
-	strip: TabStrip<T>,
-	memory: MachineMemory,
+	{ strip, memory }: RememberedStrip<T>,
 	tabId: string,
-	machine: string,
-	groupId: string,
-): { strip: TabStrip<T>; memory: MachineMemory } {
+	{ machine, group }: Omit<MachineGroup, "color">,
+): RememberedStrip<T> {
 	const kept = memory.groups.find((entry) => entry.machine === machine);
 	const others = memory.groups.filter((entry) => entry.machine !== machine);
 	const color =
 		kept?.color ??
 		newGroupColor(removeFromGroup(strip, tabId), rememberedColors(memory));
-	const made = addToNewGroup(strip, tabId, groupId, []);
+	const made = addToNewGroup(strip, tabId, group, []);
 
 	return {
-		strip: recolorGroup(renameGroup(made, groupId, machine), groupId, color),
+		strip: recolorGroup(renameGroup(made, group, machine), group, color),
 		memory: {
 			...memory,
-			groups: [...others, { machine, group: groupId, color }],
+			groups: [...others, { machine, group, color }],
 		},
 	};
 }
@@ -154,7 +160,10 @@ export function noteArranged<
 	for (const { id, repoPath } of after.tabs) {
 		if (repoPath === null) continue;
 
-		noted = noteMoved(noted, before, after, id, repoPath);
+		noted = noteMoved(noted, repoPath, {
+			from: groupOf(before.groups, id)?.id,
+			to: groupOf(after.groups, id)?.id,
+		});
 	}
 	for (const { id, color } of after.groups) {
 		noted = noteRecolored(noted, id, color);
@@ -163,22 +172,24 @@ export function noteArranged<
 	return noted;
 }
 
-function noteMoved<T extends Identified>(
+/** The group a tab was in and the one it is in now, undefined for none. */
+interface Move {
+	readonly from: string | undefined;
+	readonly to: string | undefined;
+}
+
+function noteMoved(
 	memory: MachineMemory,
-	before: TabStrip<T>,
-	after: TabStrip<T>,
-	tabId: string,
 	path: string,
+	{ from, to }: Move,
 ): MachineMemory {
 	const machine = machineOf(path);
-	const was = groupOf(before.groups, tabId)?.id;
-	const is = groupOf(after.groups, tabId)?.id;
-	if (machine === null || was === is) return memory;
+	if (machine === null || from === to) return memory;
 	if (memory.ungrouped.includes(machine)) return memory;
 
 	const own = memory.groups.find((entry) => entry.machine === machine);
 	const rest = memory.placed.filter((placed) => placed !== path);
-	const placed = own !== undefined && is === own.group ? rest : [...rest, path];
+	const placed = own !== undefined && to === own.group ? rest : [...rest, path];
 
 	return { ...memory, placed };
 }
@@ -222,27 +233,20 @@ export function rememberedColors(memory: MachineMemory): LaneColor[] {
 export function gatherMachines<
 	T extends Identified & { readonly repoPath: string | null },
 >(
-	strip: TabStrip<T>,
-	memory: MachineMemory,
+	ungathered: RememberedStrip<T>,
 	grouping: boolean,
 	newGroupId: () => string,
-): { strip: TabStrip<T>; memory: MachineMemory } {
-	let gathered = { strip, memory };
-	for (const { id, repoPath } of strip.tabs) {
+): RememberedStrip<T> {
+	let gathered = ungathered;
+	for (const { id, repoPath } of ungathered.strip.tabs) {
 		if (repoPath === null) continue;
 		if (groupOf(gathered.strip.groups, id) !== undefined) continue;
 
-		const placement = machinePlacement(gathered.strip, gathered.memory, id, {
+		const placement = machinePlacement(gathered, id, {
 			path: repoPath,
 			grouping,
 		});
-		gathered = placeOnMachine(
-			gathered.strip,
-			gathered.memory,
-			id,
-			placement,
-			newGroupId,
-		);
+		gathered = placeOnMachine(gathered, id, placement, newGroupId);
 	}
 
 	return gathered;

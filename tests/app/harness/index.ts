@@ -102,7 +102,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	undo.defer(startAppServices());
 	const app = mountApp(root, scheduler);
 	running = { internals, root, app, scheduler, undo: undo.move() };
-	return new AppDriver(host, internals, fakes, scheduler, repoPath);
+	return new AppDriver(host, internals, { ...fakes, scheduler }, repoPath);
 }
 
 function mountApp(

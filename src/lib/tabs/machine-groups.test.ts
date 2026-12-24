@@ -74,7 +74,7 @@ describe("machinePlacement", () => {
 	it("makes a group for a machine that has none", () => {
 		const strip = stripOf({ a: on("delta", "atlas") });
 
-		const placement = machinePlacement(strip, NO_MACHINES, "a", {
+		const placement = machinePlacement({ strip, memory: NO_MACHINES }, "a", {
 			path: on("delta", "atlas"),
 			grouping: true,
 		});
@@ -88,7 +88,7 @@ describe("machinePlacement", () => {
 			group("delta-tabs", ["a"]),
 		);
 
-		const placement = machinePlacement(strip, delta, "b", {
+		const placement = machinePlacement({ strip, memory: delta }, "b", {
 			path: on("delta", "web"),
 			grouping: true,
 		});
@@ -103,7 +103,7 @@ describe("machinePlacement", () => {
 		);
 		const strip = closeGroup(open, "delta-tabs");
 
-		const placement = machinePlacement(strip, delta, "b", {
+		const placement = machinePlacement({ strip, memory: delta }, "b", {
 			path: on("delta", "web"),
 			grouping: true,
 		});
@@ -121,7 +121,7 @@ describe("machinePlacement", () => {
 		);
 		const strip = forgetGroup(closeGroup(open, "delta-tabs"), "delta-tabs");
 
-		const placement = machinePlacement(strip, delta, "b", {
+		const placement = machinePlacement({ strip, memory: delta }, "b", {
 			path: on("delta", "web"),
 			grouping: true,
 		});
@@ -135,7 +135,7 @@ describe("machinePlacement", () => {
 			group("delta-tabs", ["a"]),
 		);
 
-		const placement = machinePlacement(strip, delta, "a", {
+		const placement = machinePlacement({ strip, memory: delta }, "a", {
 			path: on("delta", "web"),
 			grouping: true,
 		});
@@ -146,7 +146,7 @@ describe("machinePlacement", () => {
 	it("leaves a repository on this machine where it opened", () => {
 		const strip = stripOf({ a: "/home/me/atlas" });
 
-		const placement = machinePlacement(strip, delta, "a", {
+		const placement = machinePlacement({ strip, memory: delta }, "a", {
 			path: "/home/me/atlas",
 			grouping: true,
 		});
@@ -160,7 +160,7 @@ describe("machinePlacement", () => {
 			group("project", ["a"]),
 		);
 
-		const placement = machinePlacement(strip, delta, "a", {
+		const placement = machinePlacement({ strip, memory: delta }, "a", {
 			path: on("delta", "atlas"),
 			grouping: true,
 		});
@@ -175,7 +175,7 @@ describe("machinePlacement", () => {
 		);
 
 		it("takes a repository on this machine out of the group", () => {
-			const placement = machinePlacement(strip, delta, "a", {
+			const placement = machinePlacement({ strip, memory: delta }, "a", {
 				path: "/home/me/atlas",
 				grouping: true,
 			});
@@ -184,7 +184,7 @@ describe("machinePlacement", () => {
 		});
 
 		it("moves a repository on another machine to that machine's group", () => {
-			const placement = machinePlacement(strip, delta, "a", {
+			const placement = machinePlacement({ strip, memory: delta }, "a", {
 				path: on("echo", "atlas"),
 				grouping: true,
 			});
@@ -193,7 +193,7 @@ describe("machinePlacement", () => {
 		});
 
 		it("takes it out of the group with grouping off", () => {
-			const placement = machinePlacement(strip, delta, "a", {
+			const placement = machinePlacement({ strip, memory: delta }, "a", {
 				path: on("echo", "atlas"),
 				grouping: false,
 			});
@@ -206,7 +206,7 @@ describe("machinePlacement", () => {
 		const strip = stripOf({ a: on("delta", "atlas") });
 
 		it("leaves the tab where it opened with grouping off", () => {
-			const placement = machinePlacement(strip, NO_MACHINES, "a", {
+			const placement = machinePlacement({ strip, memory: NO_MACHINES }, "a", {
 				path: on("delta", "atlas"),
 				grouping: false,
 			});
@@ -217,7 +217,7 @@ describe("machinePlacement", () => {
 		it("leaves the tab where it opened for a machine the user ungrouped", () => {
 			const memory = { ...delta, ungrouped: ["delta"] };
 
-			const placement = machinePlacement(strip, memory, "a", {
+			const placement = machinePlacement({ strip, memory }, "a", {
 				path: on("delta", "atlas"),
 				grouping: true,
 			});
@@ -228,7 +228,7 @@ describe("machinePlacement", () => {
 		it("leaves a repository the user placed outside its machine's group", () => {
 			const memory = { ...delta, placed: [on("delta", "atlas")] };
 
-			const placement = machinePlacement(strip, memory, "a", {
+			const placement = machinePlacement({ strip, memory }, "a", {
 				path: on("delta", "atlas"),
 				grouping: true,
 			});
@@ -243,8 +243,7 @@ describe("placeOnMachine", () => {
 		const strip = stripOf({ x: "/home/me/x", a: on("delta", "atlas") });
 
 		const placed = placeOnMachine(
-			strip,
-			NO_MACHINES,
+			{ strip, memory: NO_MACHINES },
 			"a",
 			{ kind: "make", machine: "delta" },
 			() => "g1",
@@ -266,8 +265,7 @@ describe("placeOnMachine", () => {
 		const memory = remembering({ echo: { group: "gone", color: 1 } });
 
 		const placed = placeOnMachine(
-			strip,
-			memory,
+			{ strip, memory },
 			"a",
 			{ kind: "make", machine: "delta" },
 			() => "g1",
@@ -281,8 +279,7 @@ describe("placeOnMachine", () => {
 		const memory = remembering({ delta: { group: "gone", color: 5 } });
 
 		const placed = placeOnMachine(
-			strip,
-			memory,
+			{ strip, memory },
 			"a",
 			{ kind: "make", machine: "delta" },
 			() => "g1",
@@ -308,8 +305,7 @@ describe("placeOnMachine", () => {
 		);
 
 		const placed = placeOnMachine(
-			strip,
-			NO_MACHINES,
+			{ strip, memory: NO_MACHINES },
 			"b",
 			{ kind: "join", group: "delta-tabs" },
 			() => "unused",
@@ -328,8 +324,7 @@ describe("placeOnMachine", () => {
 		);
 
 		const placed = placeOnMachine(
-			strip,
-			NO_MACHINES,
+			{ strip, memory: NO_MACHINES },
 			"b",
 			{ kind: "leave" },
 			() => "unused",
@@ -469,7 +464,11 @@ describe("gatherMachines", () => {
 			d2: on("delta", "api"),
 		});
 
-		const gathered = gatherMachines(strip, NO_MACHINES, true, ids());
+		const gathered = gatherMachines(
+			{ strip, memory: NO_MACHINES },
+			true,
+			ids(),
+		);
 
 		expect(order(gathered.strip)).toEqual(["l", "d1", "d2", "e1"]);
 		expect(gathered.strip.groups).toEqual([
@@ -494,7 +493,11 @@ describe("gatherMachines", () => {
 			group("project", ["d1"], 4),
 		);
 
-		const gathered = gatherMachines(strip, NO_MACHINES, true, ids());
+		const gathered = gatherMachines(
+			{ strip, memory: NO_MACHINES },
+			true,
+			ids(),
+		);
 
 		expect(gathered.strip.groups).toEqual([
 			group("project", ["d1"], 4),
@@ -505,7 +508,11 @@ describe("gatherMachines", () => {
 	it("gathers nothing with grouping off", () => {
 		const strip = stripOf({ d1: on("delta", "atlas") });
 
-		const gathered = gatherMachines(strip, NO_MACHINES, false, ids());
+		const gathered = gatherMachines(
+			{ strip, memory: NO_MACHINES },
+			false,
+			ids(),
+		);
 
 		expect(gathered).toEqual({ strip, memory: NO_MACHINES });
 	});

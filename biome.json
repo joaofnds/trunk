@@ -37,6 +37,7 @@
 			"preset": "recommended",
 			"complexity": {
 				"noExcessiveCognitiveComplexity": "error",
+				"useMaxParams": "error",
 				"noExcessiveLinesPerFunction": {
 					"level": "error",
 					"options": { "maxLines": 50 }

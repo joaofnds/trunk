@@ -81,7 +81,10 @@ const pillColumn = $derived({
 });
 const pills = $derived(buildRefPills(graph.nodes, rows, pillColumn));
 const visible = $derived(
-	getVisibleOverlayElements(paths, graph.nodes, firstRow, lastRow, pills),
+	getVisibleOverlayElements(
+		{ paths, dots: graph.nodes, pills },
+		{ first: firstRow, last: lastRow },
+	),
 );
 
 const band = $derived(

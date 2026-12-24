@@ -83,7 +83,8 @@ export function columnsUpTo(
 	for (let i = 0; i < text.length; i++) {
 		const code = text.charCodeAt(i);
 		const pair = pairsWith(code, text.charCodeAt(i + 1));
-		const width = widthOf(text, i, code, columns, tabSize, invisibles);
+		const tabWidth = invisibles ? 1 : tabSize - (columns % tabSize);
+		const width = widthOf(text, i, tabWidth);
 		if (columns + width > limit) return units;
 
 		columns += width;
@@ -97,18 +98,9 @@ export function columnsUpTo(
 /** The width rule, in one place. `displayColumns` inlines its fast path in the
  *  loop instead of calling this: over a 90,000-line file the extra read per
  *  character is measurable, and that pass runs on every rebuild. */
-function widthOf(
-	text: string,
-	index: number,
-	code: number,
-	atColumn: number,
-	tabSize: number,
-	invisibles: boolean,
-): number {
-	if (code === TAB) {
-		if (invisibles) return 1;
-		return tabSize - (atColumn % tabSize);
-	}
+function widthOf(text: string, index: number, tabWidth: number): number {
+	const code = text.charCodeAt(index);
+	if (code === TAB) return tabWidth;
 	if (code < 0x300) return 1;
 
 	return wideWidthAt(text, index);

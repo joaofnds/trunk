@@ -7,7 +7,10 @@ import type {
 	OverlayRefPill,
 } from "../types.js";
 import { buildOverlayPaths } from "./overlay-paths.js";
-import { getVisibleOverlayElements } from "./overlay-visible.js";
+import {
+	getVisibleOverlayElements,
+	type OverlayElements,
+} from "./overlay-visible.js";
 
 /** Factory: minimal OverlayPath with minRow/maxRow */
 function makePath(overrides: {
@@ -43,22 +46,30 @@ function makeNode(overrides: {
 	};
 }
 
+const NOTHING: OverlayElements = { paths: [], dots: [], pills: [] };
+
 describe("getVisibleOverlayElements", () => {
 	describe("empty input", () => {
 		it("returns empty paths, dots, pills for empty input", () => {
-			const result = getVisibleOverlayElements([], [], 0, 10);
+			const result = getVisibleOverlayElements(NOTHING, { first: 0, last: 10 });
 			expect(result).toEqual({ paths: [], dots: [], pills: [] });
 		});
 
 		it("returns empty dots when only nodes are empty", () => {
 			const path = makePath({ minRow: 5, maxRow: 10 });
-			const result = getVisibleOverlayElements([path], [], 5, 10);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 5, last: 10 },
+			);
 			expect(result.dots).toEqual([]);
 		});
 
 		it("returns empty paths when only paths are empty", () => {
 			const node = makeNode({ y: 5 });
-			const result = getVisibleOverlayElements([], [node], 5, 10);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, dots: [node] },
+				{ first: 5, last: 10 },
+			);
 			expect(result.paths).toEqual([]);
 		});
 	});
@@ -66,37 +77,55 @@ describe("getVisibleOverlayElements", () => {
 	describe("path visibility (range intersection)", () => {
 		it("path spanning rows 0-10 is included when visible range is [3, 8]", () => {
 			const path = makePath({ minRow: 0, maxRow: 10 });
-			const result = getVisibleOverlayElements([path], [], 3, 8);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 3, last: 8 },
+			);
 			expect(result.paths).toHaveLength(1);
 		});
 
 		it("path spanning rows 0-10 is excluded when visible range is [15, 20]", () => {
 			const path = makePath({ minRow: 0, maxRow: 10 });
-			const result = getVisibleOverlayElements([path], [], 15, 20);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 15, last: 20 },
+			);
 			expect(result.paths).toHaveLength(0);
 		});
 
 		it("path spanning rows 0-100 is included when visible range is [30, 60]", () => {
 			const path = makePath({ minRow: 0, maxRow: 100 });
-			const result = getVisibleOverlayElements([path], [], 30, 60);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 30, last: 60 },
+			);
 			expect(result.paths).toHaveLength(1);
 		});
 
 		it("path entirely before visible range is excluded", () => {
 			const path = makePath({ minRow: 0, maxRow: 5 });
-			const result = getVisibleOverlayElements([path], [], 10, 20);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 10, last: 20 },
+			);
 			expect(result.paths).toHaveLength(0);
 		});
 
-		it("path exactly at viewport boundary (maxRow === startRow) is included", () => {
+		it("path exactly at viewport boundary (maxRow === first) is included", () => {
 			const path = makePath({ minRow: 0, maxRow: 10 });
-			const result = getVisibleOverlayElements([path], [], 10, 20);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 10, last: 20 },
+			);
 			expect(result.paths).toHaveLength(1);
 		});
 
-		it("path exactly at viewport boundary (minRow === endRow) is included", () => {
+		it("path exactly at viewport boundary (minRow === last) is included", () => {
 			const path = makePath({ minRow: 10, maxRow: 20 });
-			const result = getVisibleOverlayElements([path], [], 0, 10);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths: [path] },
+				{ first: 0, last: 10 },
+			);
 			expect(result.paths).toHaveLength(1);
 		});
 
@@ -106,7 +135,10 @@ describe("getVisibleOverlayElements", () => {
 				makePath({ minRow: 3, maxRow: 10 }),
 				makePath({ minRow: 7, maxRow: 15 }),
 			];
-			const result = getVisibleOverlayElements(paths, [], 4, 8);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths },
+				{ first: 4, last: 8 },
+			);
 			expect(result.paths).toHaveLength(3);
 		});
 
@@ -125,7 +157,10 @@ describe("getVisibleOverlayElements", () => {
 				maxColumns: 2,
 			});
 
-			const result = getVisibleOverlayElements(paths, [], 1, 30);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths },
+				{ first: 1, last: 30 },
+			);
 
 			expect(result.paths).toHaveLength(1);
 		});
@@ -137,7 +172,10 @@ describe("getVisibleOverlayElements", () => {
 				makePath({ minRow: 3, maxRow: 3 }), // excluded
 				makePath({ minRow: 12, maxRow: 12 }), // included
 			];
-			const result = getVisibleOverlayElements(paths, [], 10, 15);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, paths },
+				{ first: 10, last: 15 },
+			);
 			expect(result.paths).toHaveLength(2);
 		});
 	});
@@ -145,25 +183,37 @@ describe("getVisibleOverlayElements", () => {
 	describe("node (dot) visibility", () => {
 		it("node at row 5 is included when visible range is [3, 8]", () => {
 			const node = makeNode({ y: 5 });
-			const result = getVisibleOverlayElements([], [node], 3, 8);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, dots: [node] },
+				{ first: 3, last: 8 },
+			);
 			expect(result.dots).toHaveLength(1);
 		});
 
 		it("node at row 5 is excluded when visible range is [10, 20]", () => {
 			const node = makeNode({ y: 5 });
-			const result = getVisibleOverlayElements([], [node], 10, 20);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, dots: [node] },
+				{ first: 10, last: 20 },
+			);
 			expect(result.dots).toHaveLength(0);
 		});
 
-		it("node at startRow is included", () => {
+		it("node at the first row is included", () => {
 			const node = makeNode({ y: 10 });
-			const result = getVisibleOverlayElements([], [node], 10, 20);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, dots: [node] },
+				{ first: 10, last: 20 },
+			);
 			expect(result.dots).toHaveLength(1);
 		});
 
-		it("node at endRow is included", () => {
+		it("node at the last row is included", () => {
 			const node = makeNode({ y: 20 });
-			const result = getVisibleOverlayElements([], [node], 10, 20);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, dots: [node] },
+				{ first: 10, last: 20 },
+			);
 			expect(result.dots).toHaveLength(1);
 		});
 	});
@@ -196,20 +246,21 @@ describe("getVisibleOverlayElements", () => {
 
 		it("pills filtered correctly by rowIndex range", () => {
 			const pills = [makePill(2), makePill(5), makePill(8), makePill(12)];
-			const result = getVisibleOverlayElements([], [], 4, 9, pills);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, pills },
+				{ first: 4, last: 9 },
+			);
 			expect(result.pills).toHaveLength(2);
 			expect(result.pills.map((p) => p.rowIndex)).toEqual([5, 8]);
 		});
 
 		it("pills at boundary rows are included", () => {
 			const pills = [makePill(5), makePill(10)];
-			const result = getVisibleOverlayElements([], [], 5, 10, pills);
+			const result = getVisibleOverlayElements(
+				{ ...NOTHING, pills },
+				{ first: 5, last: 10 },
+			);
 			expect(result.pills).toHaveLength(2);
-		});
-
-		it("pills parameter defaults to empty array", () => {
-			const result = getVisibleOverlayElements([], [], 0, 10);
-			expect(result.pills).toEqual([]);
 		});
 	});
 });

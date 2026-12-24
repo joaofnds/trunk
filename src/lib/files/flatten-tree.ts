@@ -27,38 +27,35 @@ export type FlatRow = FlatFileRow | FlatDirRow;
 export function flattenTree(
 	nodes: TreeNode[],
 	expanded: ReadonlySet<string>,
-	depth: number = 0,
-	parentPath: string | null = null,
 ): FlatRow[] {
-	const result: FlatRow[] = [];
-	appendRows(nodes, expanded, depth, parentPath, result);
-	return result;
-}
+	const rows: FlatRow[] = [];
 
-function appendRows(
-	nodes: TreeNode[],
-	expanded: ReadonlySet<string>,
-	depth: number,
-	parentPath: string | null,
-	result: FlatRow[],
-): void {
-	for (const node of nodes) {
-		if (node.type === "directory") {
+	function append(
+		children: TreeNode[],
+		depth: number,
+		parentPath: string | null,
+	): void {
+		for (const node of children) {
+			if (node.type === "file") {
+				rows.push({ type: "file", depth, node, parentPath });
+				continue;
+			}
+
 			const isExpanded = expanded.has(node.path);
-			result.push({
+			rows.push({
 				type: "directory",
 				depth,
 				node,
 				expanded: isExpanded,
 				parentPath,
 			});
-			if (isExpanded) {
-				appendRows(node.children, expanded, depth + 1, node.path, result);
-			}
-		} else {
-			result.push({ type: "file", depth, node, parentPath });
+			if (isExpanded) append(node.children, depth + 1, node.path);
 		}
 	}
+
+	append(nodes, 0, null);
+
+	return rows;
 }
 
 /**

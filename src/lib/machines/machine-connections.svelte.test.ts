@@ -330,11 +330,23 @@ describe("reportWriteFailure", () => {
 		code: "connection_ended",
 		message: "The connection to delta ended before it answered.",
 	};
+	const LOST_COMMIT = {
+		repoPath: ATLAS,
+		write: COMMIT,
+		rejection: ENDED,
+		fallback: "Commit failed",
+	};
+	const LOST_STAGE = {
+		repoPath: ATLAS,
+		write: STAGING,
+		rejection: ENDED,
+		fallback: "Stage failed",
+	};
 
 	it("holds a write whose connection ended as unconfirmed in its repository, with no toast", () => {
 		const { connections } = fixture();
 
-		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(connections, LOST_COMMIT);
 
 		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
 		expect(toasts.items).toEqual([]);
@@ -343,7 +355,7 @@ describe("reportWriteFailure", () => {
 	it("holds it for that repository alone", () => {
 		const { connections } = fixture();
 
-		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(connections, LOST_COMMIT);
 
 		expect(
 			connections.unconfirmedWrite("tailnet://delta/home/me/beacon"),
@@ -352,7 +364,7 @@ describe("reportWriteFailure", () => {
 
 	it("keeps it once the machine is connected again", () => {
 		const { connections } = fixture();
-		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(connections, LOST_COMMIT);
 
 		connections.heard({
 			machine: "delta",
@@ -366,25 +378,25 @@ describe("reportWriteFailure", () => {
 
 	it("keeps a commit's note when a later stage's connection ends too", () => {
 		const { connections } = fixture();
-		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(connections, LOST_COMMIT);
 
-		reportWriteFailure(connections, ATLAS, STAGING, ENDED, "Stage failed");
+		reportWriteFailure(connections, LOST_STAGE);
 
 		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
 	});
 
 	it("names the commit over a stage's earlier note", () => {
 		const { connections } = fixture();
-		reportWriteFailure(connections, ATLAS, STAGING, ENDED, "Stage failed");
+		reportWriteFailure(connections, LOST_STAGE);
 
-		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(connections, LOST_COMMIT);
 
 		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
 	});
 
 	it("lets it go once dismissed", () => {
 		const { connections } = fixture();
-		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(connections, LOST_COMMIT);
 
 		connections.dismissUnconfirmed(ATLAS);
 
@@ -395,14 +407,14 @@ describe("reportWriteFailure", () => {
 		const { connections } = fixture();
 		const refused = { code: "git_error", message: "nothing to commit" };
 
-		reportWriteFailure(connections, ATLAS, COMMIT, refused, "Commit failed");
+		reportWriteFailure(connections, { ...LOST_COMMIT, rejection: refused });
 
 		expect(messagesShown()).toEqual(["nothing to commit"]);
 		expect(connections.unconfirmedWrite(ATLAS)).toBeNull();
 	});
 
 	it("shows the toast where no connections are provided", () => {
-		reportWriteFailure(undefined, ATLAS, COMMIT, ENDED, "Commit failed");
+		reportWriteFailure(undefined, LOST_COMMIT);
 
 		expect(messagesShown()).toEqual([
 			"The connection to delta ended before it answered.",

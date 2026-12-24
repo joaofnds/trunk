@@ -47,6 +47,7 @@ const FAILED_OPEN = '[role="alert"]';
 const OPENING = '[data-testid="welcome-screen"] [role="status"]';
 
 export interface Fakes {
+	scheduler: FakeScheduler;
 	window: FakeWindow;
 	webview: FakeWebview;
 	path: FakePath;
@@ -116,7 +117,6 @@ export class AppDriver implements AppClock {
 		private readonly host: HostClient,
 		private readonly internals: TauriInternals,
 		fakes: Fakes,
-		scheduler: FakeScheduler,
 		repoPath: string,
 	) {
 		this.home = host.home;
@@ -152,7 +152,7 @@ export class AppDriver implements AppClock {
 		this.window = fakes.window;
 		this.webview = fakes.webview;
 		this.path = fakes.path;
-		this.scheduler = scheduler;
+		this.scheduler = fakes.scheduler;
 	}
 
 	/** Opens the repository `name` names the way the user does, through the

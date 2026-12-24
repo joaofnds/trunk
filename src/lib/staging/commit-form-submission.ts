@@ -125,10 +125,13 @@ export class CommitFormSubmission {
 		reportErrorToast({ ...refusal, message }, "Amend failed");
 	}
 
-	#reportFailure(write: Write, failure: unknown, fallback: string): void {
-		const { connections } = this.view;
-		const path = this.view.repository();
-		reportWriteFailure(connections, path, write, failure, fallback);
+	#reportFailure(write: Write, rejection: unknown, fallback: string): void {
+		reportWriteFailure(this.view.connections, {
+			repoPath: this.view.repository(),
+			write,
+			rejection,
+			fallback,
+		});
 	}
 }
 

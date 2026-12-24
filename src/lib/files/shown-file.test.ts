@@ -7,7 +7,6 @@ import {
 	inlineSide,
 	selectedLines,
 	shownFileOf,
-	shownLinesOf,
 } from "./shown-file.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -184,48 +183,6 @@ describe("creditedLine", () => {
 	});
 });
 
-describe("shownLinesOf", () => {
-	it("names lines of the version after the change by the file's path and the id the diff drew", () => {
-		const drawn = file({ old_id: "01d0", new_id: "2e30" });
-
-		expect(
-			shownLinesOf(COMMIT_DIFF, drawn, "new", { first: 3, last: 5 }, true),
-		).toEqual({
-			side: COMMIT_DIFF.after,
-			path: "src/backoff.ts",
-			lines: { first: 3, last: 5 },
-			shownId: "2e30",
-			ignoreWhitespace: true,
-		});
-	});
-
-	it("names lines of the version before the change by the path the file had there", () => {
-		const renamed = file({
-			status: "Renamed",
-			old_path: "src/retry.ts",
-			old_id: "01d0",
-		});
-
-		expect(
-			shownLinesOf(COMMIT_DIFF, renamed, "old", { first: 2, last: 2 }, false),
-		).toEqual({
-			side: COMMIT_DIFF.before,
-			path: "src/retry.ts",
-			lines: { first: 2, last: 2 },
-			shownId: "01d0",
-			ignoreWhitespace: false,
-		});
-	});
-
-	it("names nothing on a side that shows no file", () => {
-		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
-
-		expect(
-			shownLinesOf(rootDiff, file(), "old", { first: 1, last: 1 }, false),
-		).toBeNull();
-	});
-});
-
 describe("selectedLines", () => {
 	it("names the lines selected after the change where any is there", () => {
 		const selected = [
@@ -233,20 +190,39 @@ describe("selectedLines", () => {
 			line("Add", null, 4),
 			line("Context", 5, 5),
 		];
+		const drawn = file({ old_id: "01d0", new_id: "2e30" });
 
-		expect(selectedLines(COMMIT_DIFF, file(), selected, false)).toMatchObject({
+		expect(selectedLines(COMMIT_DIFF, drawn, selected, true)).toEqual({
 			side: COMMIT_DIFF.after,
+			path: "src/backoff.ts",
 			lines: { first: 4, last: 5 },
+			shownId: "2e30",
+			ignoreWhitespace: true,
 		});
 	});
 
 	it("names the lines selected before the change where only removed lines are selected", () => {
 		const selected = [line("Delete", 7, null), line("Delete", 8, null)];
-
-		expect(selectedLines(COMMIT_DIFF, file(), selected, false)).toMatchObject({
-			side: COMMIT_DIFF.before,
-			lines: { first: 7, last: 8 },
+		const renamed = file({
+			status: "Renamed",
+			old_path: "src/retry.ts",
+			old_id: "01d0",
 		});
+
+		expect(selectedLines(COMMIT_DIFF, renamed, selected, false)).toEqual({
+			side: COMMIT_DIFF.before,
+			path: "src/retry.ts",
+			lines: { first: 7, last: 8 },
+			shownId: "01d0",
+			ignoreWhitespace: false,
+		});
+	});
+
+	it("names nothing on a side that shows no file", () => {
+		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
+		const selected = [line("Delete", 1, null)];
+
+		expect(selectedLines(rootDiff, file(), selected, false)).toBeNull();
 	});
 
 	it("names nothing where no line selected is a line of the file", () => {

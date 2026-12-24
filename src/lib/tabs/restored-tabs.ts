@@ -40,7 +40,7 @@ export function restoredTabs(
 	});
 	const placed =
 		saved.machines === undefined
-			? gatherMachines(strip, NO_MACHINES, grouping, createTabId)
+			? gatherMachines({ strip, memory: NO_MACHINES }, grouping, createTabId)
 			: { strip, memory: saved.machines };
 	const { tabs } = placed.strip;
 	const active = tabs.find(({ id }) => id === saved.activeTabId) ?? tabs[0];

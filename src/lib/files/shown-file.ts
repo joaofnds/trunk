@@ -72,26 +72,10 @@ export function creditedLine(
 	return { rev, path: keyOn(file, side), shownId, line: number };
 }
 
-/** Lines `lines` of the file `side` of a diff shows, or null where that side
- *  shows no file. */
-export function shownLinesOf(
-	sides: DiffSides,
-	file: FileDiff,
-	side: LineSide,
-	lines: LineSpan,
-	ignoreWhitespace: boolean,
-): ShownLines | null {
-	const rev = side === "old" ? sides.before : sides.after;
-	if (rev.type === "empty") return null;
-
-	const shownId = side === "old" ? file.old_id : file.new_id;
-	const path = keyOn(file, side);
-	return { side: rev, path, lines, shownId, ignoreWhitespace };
-}
-
 /** The lines `selected` covers, on the side after the change where any of
  *  them is there, and otherwise on the side before it, which holds only the
- *  lines the change removed. Null where no line selected is a line of the file. */
+ *  lines the change removed. Null where no line selected is a line of the file,
+ *  or that side shows no file. */
 export function selectedLines(
 	sides: DiffSides,
 	file: FileDiff,
@@ -101,10 +85,16 @@ export function selectedLines(
 	const after = numbersOn(selected, "new");
 	const side = after.length > 0 ? "new" : "old";
 	const numbers = after.length > 0 ? after : numbersOn(selected, "old");
-	if (numbers.length === 0) return null;
+	const rev = side === "old" ? sides.before : sides.after;
+	if (numbers.length === 0 || rev.type === "empty") return null;
 
-	const lines = { first: Math.min(...numbers), last: Math.max(...numbers) };
-	return shownLinesOf(sides, file, side, lines, ignoreWhitespace);
+	return {
+		side: rev,
+		path: keyOn(file, side),
+		lines: { first: Math.min(...numbers), last: Math.max(...numbers) },
+		shownId: side === "old" ? file.old_id : file.new_id,
+		ignoreWhitespace,
+	};
 }
 
 function numbersOn(lines: readonly DiffLine[], side: LineSide): number[] {

@@ -120,11 +120,5 @@ async function codeIn(
 ): Promise<DiffTextDriver> {
 	await viewport.locator("[data-code-line]").first().waitFor({ signal });
 
-	return new DiffTextDriver(
-		app.page,
-		viewport,
-		signal,
-		(event) => app.emit(event),
-		wrapControl,
-	);
+	return new DiffTextDriver(app, viewport, signal, wrapControl);
 }

@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import type { AppPage } from "./app-page.js";
 import { chooseFromMore } from "./more-menu.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
 
@@ -6,20 +7,23 @@ export type DiffTextView = "inline" | "split" | "file" | "commit";
 
 /** Reads and drives the code text of the diff open in `viewport`. */
 export class DiffTextDriver {
+	private readonly page: Page;
+
 	constructor(
-		private readonly page: Page,
+		private readonly app: AppPage,
 		private readonly viewport: Locator,
 		private readonly signal: AbortSignal,
-		private readonly emit: (event: string) => Promise<void>,
 		/** Where the view's word wrap is turned on: the diff toolbar's More
 		 *  menu, or the toggle the merge editor shows beside its sides. */
 		private readonly wrapControl: "more" | "toggle" = "more",
-	) {}
+	) {
+		this.page = app.page;
+	}
 
 	/** Moves the app's window to the background, or brings it back, the way
 	 *  the OS reports it to the app. */
 	windowFocus(focused: boolean) {
-		return this.emit(focused ? "tauri://focus" : "tauri://blur");
+		return this.app.emit(focused ? "tauri://focus" : "tauri://blur");
 	}
 
 	/** Resolves, with the color, once the selection's fill is the one `token`

@@ -25,7 +25,17 @@ export async function clickAndHoldTabs(
 /** How long each motion stopped halfway lasts, in milliseconds. */
 type HeldMotions = Map<Animation, number>;
 
+/** The strip a group is in, and the chip and the slot that head the group. */
+interface GroupParts {
+	readonly strip: Element;
+	readonly chip: Element;
+	readonly head: Element;
+}
+
 class GroupToggle {
+	private readonly strip: Element;
+	private readonly chip: Element;
+	private readonly head: Element;
 	private readonly expanding: boolean;
 	private readonly still = matchMedia(
 		"(prefers-reduced-motion: reduce)",
@@ -33,12 +43,13 @@ class GroupToggle {
 	private readonly held: HeldMotions = new Map();
 
 	private constructor(
-		private readonly strip: Element,
-		private readonly chip: Element,
-		private readonly head: Element,
+		{ strip, chip, head }: GroupParts,
 		private readonly neighbor: Element,
 		private readonly movingTabs: number,
 	) {
+		this.strip = strip;
+		this.chip = chip;
+		this.head = head;
 		this.expanding = chip.getAttribute("aria-expanded") === "false";
 	}
 
@@ -49,7 +60,7 @@ class GroupToggle {
 		if (!strip || !chip || !head)
 			throw new Error("The group and the tab beside it must be visible.");
 
-		return new GroupToggle(strip, chip, head, neighbor, movingTabs);
+		return new GroupToggle({ strip, chip, head }, neighbor, movingTabs);
 	}
 
 	async measure() {

@@ -37,16 +37,15 @@ function band(repoPath = ON_DELTA) {
 	}
 
 	function commitEnded(onRepository = repoPath) {
-		reportWriteFailure(
-			connections,
-			onRepository,
-			COMMIT,
-			{
+		reportWriteFailure(connections, {
+			repoPath: onRepository,
+			write: COMMIT,
+			rejection: {
 				code: "connection_ended",
 				message: "The connection to delta ended before it answered.",
 			},
-			"Commit failed",
-		);
+			fallback: "Commit failed",
+		});
 		flushSync();
 	}
 

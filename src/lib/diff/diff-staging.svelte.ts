@@ -121,15 +121,14 @@ export class DiffStaging {
 	#reportFailure(
 		action: StagingAction,
 		unit: StagingTarget["unit"],
-		error: unknown,
+		rejection: unknown,
 	): void {
-		reportWriteFailure(
-			this.view.connections,
-			this.view.repoPath(),
-			WRITES[action],
-			error,
-			`${VERBS[action]} ${unit} failed`,
-		);
+		reportWriteFailure(this.view.connections, {
+			repoPath: this.view.repoPath(),
+			write: WRITES[action],
+			rejection,
+			fallback: `${VERBS[action]} ${unit} failed`,
+		});
 	}
 
 	/** What the command is told, taken as the action starts, because the diff

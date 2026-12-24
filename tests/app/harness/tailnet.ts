@@ -72,6 +72,12 @@ const SOURCE_HEADER = "x-forwarded-for";
  *  where a connection from it comes from. */
 const THIS_MACHINES_ADDRESS = "100.64.0.1";
 
+/** Where the tailnet's files are, and the certificate made of them. */
+interface TailnetFiles {
+	readonly directory: string;
+	readonly certificate: tls.SecureContext;
+}
+
 /**
  * The other machines on this machine's tailnet, every one of them this machine
  * too. A connection to a machine reaches a stand-in for its Tailscale Serve, which
@@ -102,10 +108,9 @@ export class Tailnet {
 	private said = "";
 
 	private constructor(
-		private readonly directory: string,
+		private readonly files: TailnetFiles,
 		private readonly otherMachine: NodeJS.ProcessEnv,
 		private readonly reachedAs: ReachedAs,
-		private readonly certificate: tls.SecureContext,
 		private readonly serve: net.Server,
 	) {
 		serve.on("connection", (socket) => this.take(socket));
@@ -126,7 +131,12 @@ export class Tailnet {
 		const serve = net.createServer();
 		await new Promise<void>((resolve) => serve.listen(0, "127.0.0.1", resolve));
 
-		return new Tailnet(directory, otherMachine, reachedAs, certificate, serve);
+		return new Tailnet(
+			{ directory, certificate },
+			otherMachine,
+			reachedAs,
+			serve,
+		);
 	}
 
 	/** What makes the application reach the machines of this tailnet. */
@@ -137,7 +147,7 @@ export class Tailnet {
 			TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
 			TAILSCALE_STAND_IN_STATUS: own,
 			TRUNK_TAILNET_AT: `127.0.0.1:${this.port()}`,
-			TRUNK_TAILNET_ROOT: join(this.directory, "root.pem"),
+			TRUNK_TAILNET_ROOT: join(this.files.directory, "root.pem"),
 		};
 	}
 
@@ -269,7 +279,7 @@ export class Tailnet {
 				} else if (sign === "connecting") {
 					this.neverAnswers(machine, socket);
 				} else {
-					greet(null, this.certificate);
+					greet(null, this.files.certificate);
 				}
 			},
 		});
@@ -408,7 +418,7 @@ export class Tailnet {
 	/** Writes the accounts every machine has, one a person signs in to, as dscl
 	 *  prints them, and returns where. */
 	private accounts(): string {
-		const path = join(this.directory, "accounts.plist");
+		const path = join(this.files.directory, "accounts.plist");
 		writeAccounts(path, ["ada"]);
 
 		return path;
@@ -418,7 +428,7 @@ export class Tailnet {
 	 *  every other machine a Mac signed in as the owner and online, MagicDNS on
 	 *  and HTTPS certificates allowed, and returns where. */
 	private status(machine: string, signedIn: ReachedAs): string {
-		const path = join(this.directory, `${machine}.json`);
+		const path = join(this.files.directory, `${machine}.json`);
 		const login = LOGINS[signedIn];
 		const user =
 			login === null ? {} : { [USER_IDS[signedIn]]: { LoginName: login } };

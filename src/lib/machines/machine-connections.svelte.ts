@@ -124,18 +124,24 @@ export function unconfirmed(
 	};
 }
 
+/** A write to the repository at `repoPath` that was rejected, and what to say of
+ *  it where the rejection carries no message of its own. */
+export interface FailedWrite {
+	readonly repoPath: string;
+	readonly write: Write;
+	readonly rejection: unknown;
+	readonly fallback: string;
+}
+
 /**
- * Reports `write` to the repository at `repoPath`, which failed with
- * `rejection`. One whose connection ended before it was answered is held over
- * the repository as unconfirmed, since the machine may have made it and a toast
- * saying it failed would be wrong; any other failure is a toast.
+ * Reports a write that failed. One whose connection ended before it was
+ * answered is held over the repository as unconfirmed, since the machine may
+ * have made it and a toast saying it failed would be wrong; any other failure
+ * is a toast.
  */
 export function reportWriteFailure(
 	connections: MachineConnections | undefined,
-	repoPath: string,
-	write: Write,
-	rejection: unknown,
-	fallback: string,
+	{ repoPath, write, rejection, fallback }: FailedWrite,
 ): void {
 	const ended =
 		isTrunkError(rejection) && rejection.code === "connection_ended";

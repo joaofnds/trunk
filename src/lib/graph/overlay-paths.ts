@@ -163,22 +163,25 @@ export function wipMarkerPath(cx: number, cy: number, r: number): string {
 	const dashCount = Math.round(circumference / (2 * DASH));
 	const dash = circumference / (2 * dashCount);
 
+	const ring = { cx, cy, r };
 	const arcs: string[] = [];
 	for (let i = 0; i < dashCount; i++) {
-		arcs.push(ringArc(cx, cy, r, 2 * i * dash, (2 * i + 1) * dash));
+		arcs.push(ringArc(ring, 2 * i * dash, dash));
 	}
 	return arcs.join(" ");
 }
 
-/** A short clockwise arc of the ring between two distances along it from its rightmost point. */
-function ringArc(
-	cx: number,
-	cy: number,
-	r: number,
-	from: number,
-	to: number,
-): string {
-	return `M ${ringPoint(cx, cy, r, from)} A ${r} ${r} 0 0 1 ${ringPoint(cx, cy, r, to)}`;
+interface Ring {
+	readonly cx: number;
+	readonly cy: number;
+	readonly r: number;
+}
+
+/** A short clockwise arc of the ring, `length` long, from a distance along it
+ *  from its rightmost point. */
+function ringArc(ring: Ring, from: number, length: number): string {
+	const { r } = ring;
+	return `M ${ringPoint(ring, from)} A ${r} ${r} 0 0 1 ${ringPoint(ring, from + length)}`;
 }
 
 /**
@@ -186,7 +189,7 @@ function ringArc(
  * thousandth of a pixel. The render goldens hold these coordinates, and the last
  * digits of `Math.cos` and `Math.sin` differ between JavaScript runtimes.
  */
-function ringPoint(cx: number, cy: number, r: number, along: number): string {
+function ringPoint({ cx, cy, r }: Ring, along: number): string {
 	const x = cx + r * Math.cos(along / r);
 	const y = cy + r * Math.sin(along / r);
 	return `${Math.round(x * 1000) / 1000} ${Math.round(y * 1000) / 1000}`;

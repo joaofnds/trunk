@@ -8,6 +8,7 @@ import {
 	noteUngrouped,
 	type Placement,
 	placeOnMachine,
+	type RememberedStrip,
 	rememberedColors,
 } from "./machine-groups.js";
 import { activeAfterFold } from "./next-active-tab.js";
@@ -146,7 +147,7 @@ export class TabArrangement {
 
 	/** Where the machines' groups say a repository opening in a tab goes. */
 	placementOf(tabId: string, path: string): Placement {
-		return machinePlacement(this.strip, this.#machines, tabId, {
+		return machinePlacement(this.#remembered, tabId, {
 			path,
 			grouping: this.#groupsMachines,
 		});
@@ -156,8 +157,7 @@ export class TabArrangement {
 	 *  say it goes. */
 	place(tabId: string, path: string): void {
 		const { strip, memory } = placeOnMachine(
-			this.strip,
-			this.#machines,
+			this.#remembered,
 			tabId,
 			this.placementOf(tabId, path),
 			createTabId,
@@ -177,6 +177,10 @@ export class TabArrangement {
 			machines: this.#machines,
 			activeTabId: this.activeId,
 		};
+	}
+
+	get #remembered(): RememberedStrip<TabInfo> {
+		return { strip: this.strip, memory: this.#machines };
 	}
 
 	/** A group folded with the selected tab in it, for want of another to show,
