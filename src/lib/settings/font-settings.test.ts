@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -104,6 +105,7 @@ describe("font settings", () => {
 });
 
 async function relaunch(): Promise<void> {
+	await setImmediate();
 	setPageFonts({});
 	await loadFonts();
 }

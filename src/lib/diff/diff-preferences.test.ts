@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import type { Detection } from "../command-arguments.js";
@@ -32,6 +33,7 @@ describe("DiffPreferences", () => {
 		before.changeShowInvisibles(true);
 		before.changeWordWrap(true);
 		before.changeLineCredit(false);
+		await setImmediate();
 
 		expect(await DiffPreferences.load()).toMatchObject({
 			layoutMode: "split",
@@ -72,10 +74,27 @@ describe("DiffPreferences", () => {
 
 		it("holds at the next launch", async () => {
 			DiffPreferences.defaults().changeBlameDetection("/a", WITH_MOVES);
+			await setImmediate();
 
 			const relaunched = await DiffPreferences.load();
 
 			expect(relaunched.blameDetection("/a")).toEqual(WITH_MOVES);
+		});
+
+		it("holds in every other repository when set after the settings could not be read", async () => {
+			DiffPreferences.defaults().changeBlameDetection("/b", WITH_MOVES);
+			await setImmediate();
+			preferences.failNextRead();
+			const unread = await DiffPreferences.load();
+
+			unread.changeBlameDetection("/a", WITH_MOVES);
+			await setImmediate();
+
+			const relaunched = await DiffPreferences.load();
+			expect([
+				relaunched.blameDetection("/a"),
+				relaunched.blameDetection("/b"),
+			]).toEqual([WITH_MOVES, WITH_MOVES]);
 		});
 	});
 

@@ -3,13 +3,12 @@ import type {
 	DiffRequestOptions,
 	IgnoreLists,
 } from "../command-arguments.js";
-import { PLAIN_DETECTION, storedDetections } from "../history/blame-options.js";
+import { PLAIN_DETECTION } from "../history/blame-options.js";
 import {
-	type Preference,
-	preference,
-	readPreference,
-	savePreference,
-} from "../settings/preferences.js";
+	readBlameDetections,
+	saveBlameDetection,
+} from "../history/saved-blame-detections.js";
+import { preference } from "../settings/preferences.js";
 import { savedBoolean, savedOption } from "../settings/saved-values.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, LayoutMode, RenderMode } from "../types.js";
@@ -40,7 +39,6 @@ const DEFAULT_SETTINGS: DiffSettings = {
 };
 
 const LINES_IN_A_FILE = 0xffff_ffff;
-const BLAME_OPTIONS_KEY = "blame_options";
 
 // The rendered view starts off, since a reader opens a diff to see its lines.
 const renderModePreference = preference(
@@ -70,24 +68,6 @@ const wordWrapPreference = preference("diff_word_wrap", (saved) =>
 const lineCreditPreference = preference("diff_line_credit", (saved) =>
 	savedBoolean(saved, DEFAULT_SETTINGS.lineCredit),
 );
-/** What blame looks past in each repository, beside which another version may
- *  keep more of its options. */
-const blameDetectionsPreference: Preference<
-	Readonly<Record<string, Detection>>
-> = {
-	read: async () => storedDetections(await readPreference(BLAME_OPTIONS_KEY)),
-	save: (detections) =>
-		savePreference(
-			BLAME_OPTIONS_KEY,
-			Object.fromEntries(
-				Object.entries(detections).map(([repoPath, detection]) => [
-					repoPath,
-					{ detection },
-				]),
-			),
-		),
-};
-
 /**
  * How diffs are shown, one set for the whole app: a setting changed in any
  * tab's diff holds in every open tab at once, and is saved for the next launch.
@@ -140,7 +120,7 @@ export class DiffPreferences {
 				showInvisiblesPreference.read(),
 				wordWrapPreference.read(),
 				lineCreditPreference.read(),
-				blameDetectionsPreference.read(),
+				readBlameDetections(),
 			]);
 
 			return new DiffPreferences({
@@ -253,7 +233,7 @@ export class DiffPreferences {
 			...this.#blameDetections,
 			[repoPath]: detection,
 		};
-		save(blameDetectionsPreference.save(this.#blameDetections));
+		save(saveBlameDetection(repoPath, detection));
 	}
 
 	leaveIgnoreListsOut(repoPath: string): void {

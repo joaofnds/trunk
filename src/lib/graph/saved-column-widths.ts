@@ -23,9 +23,7 @@ import {
 
 const COPIED_KEY = "column_user_widths_copied";
 
-// Two saves made a moment apart, a drag's and then a double-click's, could
-// otherwise land in either order and bring back the width the double-click gave
-// up, and a graph mounting right after a drag would miss the width it saved.
+// A graph mounting right after a drag would otherwise miss the width it saved.
 const layouts = new WorkQueue();
 finishBeforeUpdate(() => layouts.settled());
 

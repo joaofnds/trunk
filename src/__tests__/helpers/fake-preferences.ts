@@ -14,6 +14,7 @@ export class FakePreferences {
 	readonly calls: { command: string; permit: unknown }[] = [];
 	#beforeWrite: ((key: string) => Promise<void>) | null = null;
 	#beforeRead: Promise<void> | null = null;
+	#nextReadFails = false;
 
 	/** Answers every command the window sends until the test ends. */
 	static install(): FakePreferences {
@@ -35,6 +36,10 @@ export class FakePreferences {
 			case "prefs_get":
 				this.calls.push({ command, permit: args.__updatePermit });
 				await this.#beforeRead;
+				if (this.#nextReadFails) {
+					this.#nextReadFails = false;
+					throw JSON.stringify({ code: "io_error", message: "unreadable" });
+				}
 				return this.saved.get(key) ?? null;
 			case "prefs_set":
 				this.calls.push({ command, permit: args.__updatePermit });
@@ -70,6 +75,11 @@ export class FakePreferences {
 		this.#beforeRead = held.promise;
 
 		return held.resolve;
+	}
+
+	/** Refuses the next read, whichever preference it is for. */
+	failNextRead(): void {
+		this.#nextReadFails = true;
 	}
 
 	/** Refuses the next write to `key`. */

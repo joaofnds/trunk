@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
@@ -116,9 +117,11 @@ describe("RebaseEditor columns", () => {
 		it("save nothing for a key that finds them at their limit", async () => {
 			await open();
 			await press("SHA", "ArrowLeft", 5);
+			await setImmediate();
 			const before = saved(WIDTHS).length;
 
 			await press("SHA", "ArrowLeft");
+			await setImmediate();
 
 			expect(saved(WIDTHS)).toHaveLength(before);
 		});
