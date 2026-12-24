@@ -10,10 +10,16 @@ import {
 	type Scope,
 } from "./drive-gestures.js";
 
+/** The first text of a stretch of the page, and the one it ends with. */
+export interface TextSpan {
+	readonly from: string;
+	readonly to: string;
+}
+
 /** The stretch of the page from the one place that shows `from` to the end of
  *  the first `to` at or after it. The text may run over several elements, as
  *  highlighted code does. */
-export function rangeOf(from: string, to: string, { within }: Scope): Range {
+export function rangeOf({ from, to }: TextSpan, { within }: Scope): Range {
 	const root = within ? landmark(within) : document.body;
 	const nodes = root ? shownText(root) : [];
 	const text = nodes.map((node) => node.data).join("");

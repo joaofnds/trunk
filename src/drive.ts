@@ -52,6 +52,7 @@ import {
 	selectionEnds,
 } from "./drive-points.js";
 import { settled } from "./drive-settle.js";
+import type { TextSpan } from "./drive-text.js";
 import { PAGE_WAIT } from "./drive-wait-limit.js";
 import { realScheduler } from "./lib/scheduler.js";
 
@@ -68,8 +69,7 @@ interface DriveHooks {
 	pointToPress(target: Target): Promise<Point>;
 	pointToDrag(target: Target): Promise<Point>;
 	selection(
-		from: string,
-		to: string,
+		span: TextSpan,
 		scope: Scope,
 	): Promise<{ readonly from: Point; readonly to: Point }>;
 	focusField(target: Target): Promise<void>;
@@ -118,9 +118,9 @@ async function rightClickControl(target: Target): Promise<void> {
 
 /** Drops what is selected first, since a press on selected text starts dragging
  *  it. */
-function selection(from: string, to: string, scope: Scope) {
+function selection(span: TextSpan, scope: Scope) {
 	getSelection()?.removeAllRanges();
-	return settled(() => selectionEnds(from, to, scope), PAGE_WAIT);
+	return settled(() => selectionEnds(span, scope), PAGE_WAIT);
 }
 
 /** Puts the caret at the end of the target's text. */

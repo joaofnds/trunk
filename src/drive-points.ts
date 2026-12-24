@@ -14,7 +14,7 @@ import {
 	type Scope,
 	type Target,
 } from "./drive-gestures.js";
-import { rangeOf } from "./drive-text.js";
+import { rangeOf, type TextSpan } from "./drive-text.js";
 
 /** CSS pixels from the page's top left. */
 export interface Point {
@@ -75,11 +75,10 @@ export function pointToDrag(target: Target): Point {
 /** Both ends of a selection from the start of the text `from` to the end of the
  *  first text `to` at or after it. */
 export function selectionEnds(
-	from: string,
-	to: string,
+	span: TextSpan,
 	scope: Scope,
 ): { from: Point; to: Point } {
-	const range = rangeOf(from, to, scope);
+	const range = rangeOf(span, scope);
 	range.startContainer.parentElement?.scrollIntoView(NEAREST);
 
 	const boxes = boxesOf(range);
@@ -126,7 +125,7 @@ function shown(target: Target): HTMLElement {
 }
 
 function pointOnText(target: Target): Point {
-	const range = rangeOf(target.name, target.name, target);
+	const range = rangeOf({ from: target.name, to: target.name }, target);
 	range.startContainer.parentElement?.scrollIntoView(NEAREST);
 
 	const [box] = boxesOf(range);

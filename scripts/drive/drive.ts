@@ -141,7 +141,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	context: () => instance().hook("context", target()),
 	drag: () => instance().drag(target(), { ...distance(), held: options.held }),
 	scroll: () => instance().scroll(target(), distance()),
-	select: () => instance().select(words[0], words[1], options),
+	select: () => instance().select({ from: words[0], to: words[1] }, options),
 	type: () => instance().type(target(), words[2]),
 	key: request(1, () => ({ op: "key", combo: words[0] })),
 	list: hook("list", 1),

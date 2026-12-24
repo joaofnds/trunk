@@ -208,14 +208,20 @@ export function toggleLine(
 ): Set<string> {
 	const result = new Set(takenLines);
 	const taking = !takenLines.has(key);
-	for (const line of keysBetween(from, key)) {
+	for (const line of keysBetween({ from, to: key })) {
 		if (taking) result.add(line);
 		else result.delete(line);
 	}
 	return result;
 }
 
-function keysBetween(from: string, to: string): string[] {
+function keysBetween({
+	from,
+	to,
+}: {
+	readonly from: string;
+	readonly to: string;
+}): string[] {
 	const [side, region, line] = to.split("-");
 	const [fromSide, fromRegion, fromLine] = from.split("-");
 	if (from === to || side !== fromSide || region !== fromRegion) return [to];

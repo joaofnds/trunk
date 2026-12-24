@@ -130,8 +130,11 @@ export class Instance {
 
 	/** Selects the page's text from the start of `from` to the end of `to`, by
 	 *  dragging over it. */
-	async select(from: string, to: string, scope: Scope = {}): Promise<void> {
-		const ends = (await this.hook("selection", from, to, scope)) as {
+	async select(
+		span: { readonly from: string; readonly to: string },
+		scope: Scope = {},
+	): Promise<void> {
+		const ends = (await this.hook("selection", span, scope)) as {
 			from: Point;
 			to: Point;
 		};

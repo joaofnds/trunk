@@ -2,6 +2,6 @@ language js(typescript)
 
 or { JsParameters(), JsConstructorParameters() } as $list where {
 	$list <: r"(?s)^\(\s*(?:.*,\s*)?(?:(?:private|protected|public|readonly)\s+)*\w+\??:\s*string(?:\s*\|\s*(?:null|undefined))*,\s*(?:(?:private|protected|public|readonly)\s+)*\w+\??:\s*string(?:\s*\|\s*(?:null|undefined))*\s*(?:,.*)?\)$",
-	$list <: not r"(?s)^\(\s*(?:.*,\s*)?(?:from: string,\s*to: string|a: string,\s*b: string)\s*(?:,.*)?\)$",
+	$list <: not r"(?s)^\(\s*(?:.*,\s*)?a: string,\s*b: string\s*(?:,.*)?\)$",
 	register_diagnostic(span = $list, message = "A call that swaps these two texts still compiles. Take them in one object, so each call names them, or give each a type of its own.")
 }

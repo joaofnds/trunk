@@ -54,7 +54,7 @@ export function ringsBetweenFolders(imports: readonly FileImport[]): string[] {
 		.flatMap(([from, others]) =>
 			[...others].map(([to, files]) => ({ from, to, files: [...files] })),
 		)
-		.filter(({ from, to }) => leads(folders, to, from))
+		.filter(({ from, to }) => leads(folders, { from: to, to: from }))
 		.sort((one, other) => one.files.length - other.files.length)
 		.map(({ from, to, files }) => `${from} -> ${to} in ${files.join(", ")}`);
 }
@@ -79,7 +79,10 @@ function folderOf(path: string): string {
 }
 
 /** Whether following imports from `from` arrives at `to`. */
-function leads(folders: FolderImports, from: string, to: string): boolean {
+function leads(
+	folders: FolderImports,
+	{ from, to }: { readonly from: string; readonly to: string },
+): boolean {
 	const reached = new Set([from]);
 	for (const folder of reached) {
 		for (const next of folders.get(folder)?.keys() ?? []) reached.add(next);

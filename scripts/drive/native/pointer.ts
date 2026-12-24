@@ -55,7 +55,7 @@ async function dragTheLineNumbers(app: Instance): Promise<void> {
 }
 
 async function copyFromTheCode(app: Instance): Promise<void> {
-	await app.select("row-6.", "row-7.");
+	await app.select({ from: "row-6.", to: "row-7." });
 	await app.key("Meta+c");
 
 	const copied = await app.request({ op: "clipboard" });
