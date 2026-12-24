@@ -9,12 +9,10 @@ import type { CommitDetailContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
-	/** The commit a file's version on show comes from, once it is read. */
 	commitDetail: CommitDetail | null;
 	history: FileHistoryVisit;
 	panels: typeof repoPanels;
 	detailContext: CommitDetailContext;
-	/** Follows a link to a parent, which leaves the version. */
 	onjump: (oid: string) => void;
 }
 

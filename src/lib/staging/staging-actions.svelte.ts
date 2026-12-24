@@ -27,13 +27,11 @@ interface StagingActionsView {
 	readonly tree: WorkingTree;
 	readonly lists: StagingLists;
 	readonly conflicts: ConflictedFiles;
-	/** Told that an action takes a file off the list it was in. */
 	onadvance(path: FileKey, from: StagingSection): void;
 }
 
-/** What the panel does to its files. Each is busy from the press until the
- *  status is read back, so the press shows it was taken and no other action on
- *  the file races it. Construct during component initialisation. */
+/** A file is busy from the press until the status is read back, so no other
+ *  action on it races this one. */
 export class StagingActions {
 	#busy = $state.raw<ReadonlySet<string>>(new Set());
 	readonly #connections = machineConnections();
@@ -43,7 +41,6 @@ export class StagingActions {
 		private readonly view: StagingActionsView,
 	) {}
 
-	/** The keys of the files an action is under way on. */
 	get busy(): ReadonlySet<string> {
 		return this.#busy;
 	}
@@ -90,7 +87,6 @@ export class StagingActions {
 		);
 	}
 
-	/** Stages every file the filter leaves. */
 	stageAll(): Promise<void> {
 		const { lists } = this.view;
 		const { matches } = lists.unstaged;
@@ -101,7 +97,6 @@ export class StagingActions {
 		);
 	}
 
-	/** Unstages every file the filter leaves. */
 	unstageAll(): Promise<void> {
 		const { lists } = this.view;
 		const { matches } = lists.staged;
@@ -169,7 +164,6 @@ export class StagingActions {
 		});
 	}
 
-	/** Discards every unstaged file the filter leaves. */
 	async discardAll(): Promise<void> {
 		const { lists } = this.view;
 		const files = lists.unstaged.matches;
@@ -200,7 +194,6 @@ export class StagingActions {
 		});
 	}
 
-	/** Stages one conflicted file as its working copy resolves it. */
 	resolveFile(path: FileKey): Promise<void> {
 		return this.#change([path], STAGING, "Stage failed", async () => {
 			const { conflicts, tree } = this.view;
@@ -211,7 +204,6 @@ export class StagingActions {
 		});
 	}
 
-	/** Stages conflicted files as their working copies resolve them. */
 	resolve(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
 		return this.#change(paths, STAGING, "Resolution failed", () =>

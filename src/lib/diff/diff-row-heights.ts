@@ -2,20 +2,16 @@ import { BAR_HEIGHT, UNIT } from "../chrome-heights.js";
 import { type RowMetrics, rowHeightFor } from "../row-metrics.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
 
-/** Heights the fixed row shapes declare rather than discover. Each row's own
- *  CSS sets its height from the matching custom property below, so the height
- *  function and the rendered row cannot disagree: a toolbar change that alters
- *  a row's height has to change this number. */
+/** Each row's own CSS sets its height from the matching custom property
+ *  below, so a toolbar change that alters a row's height has to change this
+ *  number. */
 export const FIXED_ROW_HEIGHTS = {
 	fileHeader: BAR_HEIGHT,
 	hunkHeader: BAR_HEIGHT,
 	binary: 8 * UNIT,
-	/** The composer card and the row's padding around it. The card fills the
-	 *  row, so its text area takes whatever the header and actions leave. */
 	composer: 41 * UNIT,
 } as const;
 
-/** The custom properties the rows read, declared from the same numbers. */
 export const FIXED_ROW_HEIGHT_VARS = {
 	"--diff-file-header-height": `${FIXED_ROW_HEIGHTS.fileHeader}px`,
 	"--diff-hunk-header-height": `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
@@ -23,16 +19,14 @@ export const FIXED_ROW_HEIGHT_VARS = {
 	"--diff-composer-row-height": `${FIXED_ROW_HEIGHTS.composer}px`,
 } as const;
 
-/** How the code is set: its font, the columns a line has before it wraps, and
- *  whether it wraps at all. */
 export interface CodeSetting {
 	readonly metrics: RowMetrics;
 	readonly availableColumns: number;
 	readonly wrap: boolean;
 }
 
-/** Code and chrome have computed heights. Each comment group has a key tied
- *  to its anchor so changes to the cards leave the measured row mounted. */
+/** Each comment group has a key tied to its anchor so changes to the cards
+ *  leave the measured row mounted. */
 export function rowHeights(
 	model: DiffRowModel,
 	setting: CodeSetting,

@@ -48,30 +48,22 @@ import { RepoKeys } from "./repo-keys.js";
 import { ReviewJumps } from "./review-jump.svelte.js";
 import { WayBack } from "./way-back.js";
 
-/** What a repository's tab takes from the window. */
 export interface RepoWorkspaceView {
 	readonly repoPath: string;
 	readonly mergePicks: MergePicksStore;
-	/** Whether this is the tab on screen. Visited tabs stay mounted, so the
-	 *  window's events need it to tell them apart. */
+	/** Visited tabs stay mounted, so the window's events need this to tell
+	 *  them apart. */
 	readonly tabActive: boolean;
-	/** Whether the window is in review mode. A tab joins when it becomes active. */
 	readonly reviewActive: boolean;
-	/** Hides review threads from the graph and the diff. */
 	readonly reviewThreadsHidden: boolean;
-	/** The review panel always shows what it picks, and the graph and the diff do
-	 *  unless threads are hidden. */
 	readonly threadFilter: ThreadFilter;
 	readonly contentMode: ContentMode;
 	readonly diffPreferences: DiffPreferences;
 	readonly rightPaneCollapsed: boolean;
 	readonly onrightpanecollapsedchange: (collapsed: boolean) => void;
-	/** Puts the window in review mode, for the way back to the review. */
 	readonly onenterreview: () => void;
-	/** Review mode hides the graph, so showing a commit there means leaving it. */
 	readonly onleavereview: () => void;
 	readonly ondirtychange?: (counts: UncommittedCounts) => void;
-	/** Told once what an update interrupted is back, or why it is not. */
 	readonly onrecoveryready?: (error: string | null) => void;
 }
 
@@ -90,7 +82,6 @@ interface DiffView extends Searchable {
 }
 
 interface VersionView extends Searchable {
-	/** Null while the version's lines are not drawn. */
 	readingPlace(): ReadingAnchor | null;
 }
 
@@ -99,55 +90,42 @@ interface StagingView extends StagingList {
 }
 
 interface RebaseView {
-	/** What a Find searches, or null while its code still loads. */
 	findTarget(): Searchable | null;
 }
 
-/**
- * Everything open in one repository's tab, and how opening one thing moves the
- * others. Construct during component initialisation.
- */
 export class RepoWorkspace<DetailPanel> {
-	// The views on screen, each null while it is not drawn or its code still
-	// loads.
 	graph = $state<GraphView | null>(null);
 	diffView = $state<DiffView | null>(null);
 	versionView = $state<VersionView | null>(null);
 	stagingPanel = $state<StagingView | null>(null);
 	rebaseView = $state<RebaseView | null>(null);
 
-	/** The pane that lists the reviews. */
 	reviewList = $state<HTMLElement | null>(null);
 
-	/** The branch HEAD is on, undefined while it is detached or unread. */
 	headBranch = $state<string>();
-	/** Whether the refs the user hid are known. The graph's first page waits for
-	 *  that, so it never paints a hidden ref first. */
+	/** The graph's first page waits for this, so it never paints a hidden ref
+	 *  first. */
 	hiddenRefsKnown = $state(false);
 	readonly #scheduler = getScheduler();
 	readonly #treeView = fromStore(treeViewPreference);
 	#gone = false;
 
-	/** What the graph and the diff show of the review. */
 	readonly reviewFilter = $derived.by<ReviewFilter>(() =>
 		this.view.reviewThreadsHidden ? "none" : this.view.threadFilter,
 	);
 
-	/** The comments on the diff the center shows. */
 	readonly diffComments = $derived.by(() =>
 		this.diffs.commentsIn(
 			this.review.diffThreads,
 			this.review.comments.snapshots,
 		),
 	);
-	/** The comments on the diff open over the rebase plan. */
 	readonly rebaseComments = $derived.by(() =>
 		this.rebase.commentsIn(
 			this.review.comments.threads,
 			this.review.comments.snapshots,
 		),
 	);
-	/** The comments on what the user is looking at. */
 	readonly commentsInFront: Thread[] = $derived.by(() =>
 		this.#commentsInFront(),
 	);
@@ -158,11 +136,9 @@ export class RepoWorkspace<DetailPanel> {
 	readonly drafts: RepoDrafts;
 	readonly finder: FileFinderRequest;
 	readonly history: FileHistoryVisit;
-	/** The version of a file the reader stepped to in its history. */
 	readonly version: VersionRead;
 	readonly places: Places;
 	readonly wayBack: WayBack;
-	/** The commit chosen in the graph. */
 	readonly commit: CommitSelection<DetailPanel>;
 	readonly comparison: Comparison;
 	readonly navigation: CommitNavigation;
@@ -214,17 +190,14 @@ export class RepoWorkspace<DetailPanel> {
 		onDestroy(() => this.#dispose());
 	}
 
-	/** The working tree's open file, or null when the center shows none. */
 	get stagingFile(): StagingFile | null {
 		return this.#workingFiles.staging.selected;
 	}
 
-	/** Grows each time the rendered Markdown has to be read again. */
 	get renderedReads(): number {
 		return this.#workingFiles.renderedReads;
 	}
 
-	/** Whether the file lists draw folders. */
 	get treeView(): boolean {
 		return this.#treeView.current.value;
 	}
@@ -238,11 +211,9 @@ export class RepoWorkspace<DetailPanel> {
 			});
 	};
 
-	/** What every read of a diff asks for. */
 	readonly diffOptions = (): DiffRequestOptions =>
 		this.view.diffPreferences.requestOptions(this.view.contentMode);
 
-	/** Whether the diff on show takes a new comment. */
 	takesComments(diff: { compare: boolean; reviewMode: boolean }): boolean {
 		return diffTakesComments({
 			...diff,
@@ -272,7 +243,6 @@ export class RepoWorkspace<DetailPanel> {
 		this.openHistory({ kind: "file", shown });
 	};
 
-	/** The diff toolbar's history of its file, which a second press closes. */
 	readonly toggleFileHistory = (shown: ShownFile): void => {
 		if (this.showsHistoryOf(shown)) this.history.close();
 		else this.openFileHistory(shown);
@@ -281,7 +251,6 @@ export class RepoWorkspace<DetailPanel> {
 	readonly showsHistoryOf = (shown: ShownFile): boolean =>
 		this.history.presses({ kind: "file", shown });
 
-	/** Shows a commit in the graph, from a view that would go on covering it. */
 	readonly showInGraph = (oid: string): void => {
 		this.wayBack.leave();
 		this.navigation.cancelPress();
@@ -291,22 +260,18 @@ export class RepoWorkspace<DetailPanel> {
 		else void this.navigation.goTo(oid);
 	};
 
-	/** Follows a link to a commit from a comment, the review panel or a version's
-	 *  commit. From a diff outside the review, the diff follows to that commit. */
 	readonly followCommit = (oid: string): void => {
 		if (this.review.open || this.history.version !== null)
 			this.showInGraph(oid);
 		else void this.navigation.jumpTo(oid);
 	};
 
-	/** Closes the diff on show, and the history read from it. */
 	readonly closeDiff = (): void => {
 		this.navigation.cancelPress();
 		this.diffs.close();
 		this.history.close();
 	};
 
-	/** Shows the uncommitted changes. */
 	readonly showUncommitted = (): void => {
 		if (this.comparison.requested !== null) this.comparison.close();
 		this.navigation.clear();
@@ -319,11 +284,9 @@ export class RepoWorkspace<DetailPanel> {
 		await this.stagingPanel?.focusDraftSummary();
 	};
 
-	/** The repository on show, or null once its view is gone. */
 	readonly #repository = (): string | null =>
 		this.#gone ? null : this.view.repoPath;
 
-	/** Goes to the commit a hash in a comment names. */
 	readonly #followLink = (oid: string): void => {
 		if (!this.view.tabActive) return;
 		if (this.center.showsRebase) void this.rebase.focus(oid);
@@ -457,7 +420,6 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
-	/** A version shows its commit in the detail pane, as a chosen commit does. */
 	#showVersionCommits(): void {
 		$effect(() => {
 			if (this.history.version === null) return;
@@ -512,7 +474,6 @@ export class RepoWorkspace<DetailPanel> {
 			onland: () => this.#workingFiles.staging.close(),
 			onopenfile: (path) => {
 				this.#workingFiles.current.close();
-				// The review makes way for the file pressed.
 				if (this.review.open && this.commit.diff.path !== path)
 					this.review.session.showDiff();
 			},
@@ -527,8 +488,6 @@ export class RepoWorkspace<DetailPanel> {
 			options: this.diffOptions,
 			graph: () => this.graph,
 			onselect: () => {
-				// Review mode has no detail pane to open, and its panel makes way for
-				// the commit pressed.
 				if (this.review.open) this.review.session.showDiff();
 				else this.#openDetailPane();
 			},
@@ -547,7 +506,6 @@ export class RepoWorkspace<DetailPanel> {
 			recount: () => this.dirtyCounts.refresh.run(),
 			onopen: () => {
 				this.navigation.cancelPress();
-				// The review panel covers even the file already open.
 				if (this.review.open) this.review.session.showDiff();
 			},
 			onaction: () => this.history.localWorkChanged(),
@@ -624,8 +582,8 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
-	/** Every tab shares the content mode and the diff settings, so a change made
-	 *  in one reads the diffs open in each again, the hidden ones too. */
+	/** Every tab shares the diff settings, so a change made in one reads the
+	 *  diffs open in each again. */
 	#followDiffOptions(): void {
 		let read = untrack(this.diffOptions);
 		$effect(() => {

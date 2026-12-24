@@ -1,25 +1,3 @@
-/**
- * Pure capture-time adapter for the full-file-at-commit view: translates a line
- * selection over the flat full-file line list into a stable source-coordinate
- * `Anchor` plus a plain-content `cachedExcerpt`.
- *
- * Sibling of `buildDiffAnchor`, deliberately divergent:
- * - Operates on the flat list `file.hunks.flatMap(h => h.lines)`, not a single
- *   hunk — the full-file view is one continuous document with no hunk boundaries.
- * - `side` is the constant "New" and `source` is the constant "FullFile": the
- *   full-file frame is "the file AS IT EXISTS at the commit", so coordinates are
- *   absolute 1-based blob line numbers on the new side only.
- * - The range covers only new-side lines; lines with no new-side number (the
- *   removed lines) are excluded from both the range and the excerpt.
- * - `cachedExcerpt` is plain code content (each line's text, less its newline), with
- *   NO diff prefix characters, since the review document renders it
- *   language-fenced, not diff-fenced.
- * - A selection straddling a dropped region keeps a correct monotonic range and
- *   inserts a "… N lines unchanged …" marker at the gap.
- *
- * All functions are pure: no IPC, no mutation of inputs, no Svelte.
- */
-
 import type { Anchor, DiffLine, FileDiff } from "../command-replies.js";
 import { lineText, sourceLineRange } from "./diff-anchor.js";
 
@@ -31,22 +9,13 @@ export interface FullFileAnchorResult {
 const GAP_MARKER = (count: number): string => `… ${count} lines unchanged …`;
 const GAP_PATTERN = /^… (\d+) lines unchanged …$/;
 
-/** How many lines an excerpt line marks as skipped, or null for a code line. */
 export function gapLength(line: string): number | null {
 	const match = GAP_PATTERN.exec(line);
 	return match === null ? null : Number(match[1]);
 }
 
-/**
- * The flat indices (into `file.hunks.flatMap(h => h.lines)`) of every new-side
- * line in the file — i.e. each line that survives on the new side (new_lineno !=
- * null). Used to synthesize a whole-file selection when commenting on an entire
- * file without first picking lines: feeding this set to `buildFullFileAnchor`
- * yields a New-side range spanning all the file's changes. An
- * empty result means the file is pure-deletion (no new side), which the caller
- * treats as the deferred Old-side case — same convention as the diff path's
- * resolveSide guard.
- */
+/** Empty for a file that only lost lines, which has no new side to anchor
+ *  to. */
 export function fileSelectableIndices(file: FileDiff): Set<number> {
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const indices = new Set<number>();
@@ -56,10 +25,6 @@ export function fileSelectableIndices(file: FileDiff): Set<number> {
 	return indices;
 }
 
-/**
- * Build the source-coordinate anchor and plain-content excerpt for a selection
- * of line indices into the file's flat line list.
- */
 export function buildFullFileAnchor(
 	commitOid: string,
 	file: FileDiff,
@@ -68,8 +33,8 @@ export function buildFullFileAnchor(
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
 
-	// Keep only new-side lines (the removed lines carry no new-side number and are
-	// excluded from both the range and the excerpt).
+	// The removed lines carry no new-side number, so they leave both the range and the
+	// excerpt.
 	const survivors = orderedIndices
 		.map((i) => allLines[i])
 		.filter((l): l is DiffLine => l.new_lineno !== null);
@@ -87,11 +52,6 @@ export function buildFullFileAnchor(
 	return { anchor, cachedExcerpt };
 }
 
-/**
- * Join the surviving new-side lines' text by newline, inserting a
- * "… N lines unchanged …" marker wherever consecutive survivors skip new-side
- * line numbers (a dropped region). N = the skipped count = (next - prev - 1).
- */
 function buildExcerpt(survivors: DiffLine[]): string {
 	const parts: string[] = [];
 

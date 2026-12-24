@@ -27,14 +27,12 @@ export interface BuildOptions {
 	readonly comments: Thread[];
 	readonly reviewFilter: ReviewFilter;
 	readonly collapsed: ReadonlySet<string>;
-	/** Whether the view shows a per-file header bar, as the multi-file views do. */
 	readonly fileHeaders: boolean;
 	readonly tabSize: number;
 	readonly invisibles: boolean;
 	readonly composer: ComposerPlace | null;
 }
 
-/** One row per line. */
 export function buildInlineRows(
 	files: readonly FileDiff[],
 	options: BuildOptions,
@@ -42,7 +40,6 @@ export function buildInlineRows(
 	return buildRows(files, options, { columnCount: 1, drawHunk: drawLines });
 }
 
-/** One row per pair of lines, the old side's beside the new side's. */
 export function buildSplitRows(
 	files: readonly FileDiff[],
 	options: BuildOptions,
@@ -58,27 +55,21 @@ export function countLines(files: readonly FileDiff[]): number {
 	);
 }
 
-/** What the layouts do differently: how many columns of code they draw, and
- *  the rows they make of a hunk's lines. */
 interface CodeLayout {
 	readonly columnCount: number;
 	drawHunk(hunk: DiffHunk, at: HunkSpot): void;
 }
 
-/** Where a hunk's rows go, and what is drawn among them. */
 interface HunkSpot {
 	readonly rows: DiffRow[];
-	/** The widest content drawn so far in each column. */
 	readonly widest: number[];
 	readonly path: string;
 	readonly hunkIndex: number;
-	/** How many of the file's lines come before the hunk. */
 	readonly linesBefore: number;
 	readonly threads: FileThreads;
 	readonly options: BuildOptions;
 }
 
-/** A diff's rows as they are laid down, file after file. */
 class RowsBeingBuilt {
 	readonly #rows: DiffRow[] = [];
 	readonly #hunkNav: HunkNavEntry[] = [];
@@ -216,8 +207,6 @@ function drawPairs(hunk: DiffHunk, at: HunkSpot): void {
 	}
 }
 
-/** What hangs under a line just drawn: the threads that end on it, then a
- *  composer for a new one. */
 function drawUnderLine(
 	{ rows, path, hunkIndex, linesBefore, threads, options }: HunkSpot,
 	lineIndex: number,
@@ -259,8 +248,6 @@ function rowsAboveFile(
 	return rows;
 }
 
-/** The threads on lines the diff leaves out just before the hunk at
- *  `hunkIndex`, or after the last hunk when that is one past it. */
 function gapRows(
 	path: string,
 	hunkIndex: number,
@@ -273,7 +260,6 @@ function gapRows(
 	return [{ kind: "comment", key, path, ...FIRST_LINE, threads }];
 }
 
-/** A comment row that hangs under no line takes the first line's indices. */
 const FIRST_LINE = { hunkIndex: 0, lineIndex: 0, flatIndex: 0 } as const;
 
 function commentKey(...place: (string | number)[]): string {

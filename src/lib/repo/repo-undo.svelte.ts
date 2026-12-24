@@ -19,10 +19,9 @@ import { subscribeToRepoChanges } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 import { clearErrorToasts, showToast } from "../toast.svelte.js";
 
-// A branch made since under the same name, or a commit the repository no
-// longer has, refuses every later try too, so the entry goes rather than staying
-// on offer to fail the same way. A redo delete meets the same once a worktree
-// checks the branch out, rebases it or bisects from it, which is a new action on it.
+// A branch made since under the same name, or a commit the repository no longer has,
+// refuses every later try too, so the entry goes rather than staying on offer to fail
+// the same way.
 const UNDO_NEVER_LANDS = new Set<TrunkError["code"]>([
 	"branch_exists",
 	"restore_missing",
@@ -39,30 +38,21 @@ const REDO_NEVER_LANDS: Record<RedoEntry["kind"], Set<TrunkError["code"]>> = {
 
 interface RepoUndoView {
 	repoPath(): string;
-	/** The commit the graph shows as HEAD, or null before it has shown one. Undo
-	 *  takes back this commit and no other. */
 	shownHeadOid(): string | null;
 }
 
-/** Where a repository is, which decides what Undo takes back in it. */
 interface UndoState {
 	readonly canUndoCommit: boolean;
 	readonly headOid: string | null;
 }
 
-/**
- * What Undo and Redo do in the repository on show. Construct during component
- * initialisation.
- *
- * An undo or redo moves HEAD, and the next one is decided against where it
- * lands. A second Undo pressed meanwhile would undo a second commit, and a Redo
- * would meet the old position, be refused, and bury the commit just undone.
- */
+/** An undo or redo moves HEAD, and the next one is decided against where it
+ *  lands. A second Undo pressed meanwhile would undo a second commit, and a
+ *  Redo would meet the old position, be refused, and bury the commit just
+ *  undone. */
 export class RepoUndo {
-	/** Read again whenever the repository changes. A pending redo names the
-	 *  position it belongs on, and offering it anywhere else would move the branch
-	 *  off history the user made since. Null while where HEAD is is not known, when
-	 *  nothing is offered. */
+	/** A pending redo names the position it belongs on, and offering it
+	 *  anywhere else would move the branch off history the user made since. */
 	#state = $state.raw<UndoState | null>(null);
 	/** Each repository is held on its own, since the view follows the active
 	 *  tab. */
@@ -164,8 +154,6 @@ export class RepoUndo {
 		}
 	}
 
-	/** Reads the state of the repository at `path` now and at each change to it,
-	 *  until the returned stop is called. */
 	#follow(path: string): () => void {
 		const refresh = new CoalescedTask(
 			this.scheduler,

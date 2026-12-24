@@ -10,14 +10,11 @@ export type OpenMessageEditor = (
 
 interface Integration {
 	readonly repoPath: string;
-	/** The branch checked out, or undefined while HEAD is detached. */
 	readonly head: string | undefined;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly onDone?: () => Promise<void> | void;
 }
 
-/** What brings `ref` and the checked-out branch together, or nothing while HEAD
- *  is detached. */
 export function integrationEntries(
 	{ shown, refName }: MenuRef,
 	{ repoPath, head, openMessageEditor, onDone }: Integration,

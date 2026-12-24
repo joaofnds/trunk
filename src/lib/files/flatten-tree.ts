@@ -17,13 +17,6 @@ export interface FlatDirRow {
 
 export type FlatRow = FlatFileRow | FlatDirRow;
 
-/**
- * Flatten a nested TreeNode[] into a flat array of rows, honoring the expanded set.
- *
- * - Collapsed directories appear as a single row with expanded: false
- * - Expanded directories show their children at depth + 1
- * - Order is preserved from the input (directories before files per buildTree)
- */
 export function flattenTree(
 	nodes: TreeNode[],
 	expanded: ReadonlySet<string>,
@@ -58,9 +51,6 @@ export function flattenTree(
 	return rows;
 }
 
-/**
- * Collect directory paths, visiting descendants even if a parent is excluded.
- */
 export function collectDirPaths(
 	nodes: TreeNode[],
 	include?: (node: DirectoryNode) => boolean,

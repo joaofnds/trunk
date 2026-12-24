@@ -25,29 +25,17 @@ import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 
 interface Props {
-	/** What the comment is about, taken once as the composer opens. */
 	captured: ReviewComposerCapture;
-	/** What the comment is about in place of an anchor, on a file opened whole. */
 	currentFile?: CurrentFileLines;
-	/** Finds the commit the comment points at, at submit so that opening the
-	 *  composer waits for no snapshot. Null leaves the draft unsent. */
 	resolveCommitOid?: () => Promise<string | null>;
 	repoPath: string;
 	onclose: () => void;
-	/** Whether the host stretches the range on a shift-click on a line number. */
 	extendable: boolean;
 	placement: ComposerPlacement;
-	/** Whether the view behind the editor takes comments. A draft kept from one
-	 *  that did stays, and cannot be submitted. */
 	canSubmit: boolean;
-	/** The review active when this composer was opened. */
 	originatingReviewId: ReviewId | null;
-	/** The review currently active in the host. */
 	activeReviewId: ReviewId | null;
-	/** The draft and its submission, which outlive the composer. */
 	composerSession: ReviewComposerSession;
-	/** The active review's id, title and held count, null while the host has
-	 *  not read them. */
 	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
 }
 
@@ -137,8 +125,6 @@ async function submit(action: SendAction) {
 	if (await composerSession.draft.send(action, add)) close();
 }
 
-/** Adds the comment to what it is about now, wherever the view moves while it
- *  is on its way. */
 function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 	const session = composerSession;
 	const path = repoPath;
@@ -167,8 +153,6 @@ function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 	};
 }
 
-// Cancelling abandons the draft, so the row goes with it — otherwise the next
-// composer reopens with text the user already chose to discard.
 async function cancel() {
 	const close = onclose;
 	const path = repoPath;

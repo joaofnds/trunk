@@ -4,9 +4,6 @@ import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 
-// What the reviews list and the shown review's header both do to a review. A
-// failure lands in a toast, since neither surface has a place to show one.
-
 export async function activateReview(
 	repoPath: string,
 	reviewId: ReviewId,
@@ -66,7 +63,6 @@ export async function deleteReview(
 	}
 }
 
-// A blank title keeps the one the review has.
 export async function renameReview(
 	repoPath: string,
 	reviewId: ReviewId,
@@ -81,7 +77,6 @@ export async function renameReview(
 	}
 }
 
-/** Hands the comments held in a review to the agent. */
 export async function sendReview(
 	repoPath: string,
 	reviewId: ReviewId,

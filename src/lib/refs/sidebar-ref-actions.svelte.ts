@@ -9,27 +9,20 @@ import type { BranchRef, ListedRef } from "./shown-ref.js";
 
 interface SidebarRefActionsView {
 	readonly remoteState: RemoteState;
-	/** The branch checked out, or undefined while HEAD is detached. */
 	readonly head: string | undefined;
 	readonly search: string;
-	/** Whether the working tree has changes, once that is known. */
 	readonly dirty: boolean | undefined;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly goTo: (refNameOrOid: string) => void;
-	/** Shows the refs an action has changed. */
 	readonly onchanged: () => Promise<void>;
 }
 
-/** What the sidebar's rows do with their refs. */
 export class SidebarRefActions {
 	readonly #path: string;
 	readonly #view: SidebarRefActionsView;
-	/** The full name of the ref being checked out. */
 	#checkingOut = $state<string | null>(null);
-	/** The full name of the ref whose checkout would have overwritten changes. */
 	#refused = $state<string | null>(null);
-	/** A form a menu entry has put in front of the user. */
 	form = $state.raw<FormRequest | null>(null);
 	#closed = false;
 
@@ -73,7 +66,6 @@ export class SidebarRefActions {
 		this.#checkingOut = null;
 	}
 
-	/** Creates a branch at HEAD and checks it out. Answers whether it did. */
 	async createBranch(name: string): Promise<boolean> {
 		const created =
 			(await createBranch(this.#path, { name })) === "checked-out";

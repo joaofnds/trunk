@@ -34,9 +34,6 @@ export interface ReviewSessionManager {
 	setReviewActive(active: boolean): void;
 	showPanel(): void;
 	showDiff(): void;
-	// Calls the `generate_review_doc` IPC and returns the markdown of the
-	// threads `threadIds` names. State is untouched; the caller composes the
-	// result (e.g. writeText for clipboard). Rejection propagates verbatim.
 	generate(
 		repoPath: string,
 		reviewId: ReviewId,
@@ -54,10 +51,8 @@ export function createReviewSession(): ReviewSessionManager {
 		state,
 		setReviewActive(active: boolean) {
 			state.reviewActive = active;
-			// Entering review always lands on the panel, never a stale 'diff' from a
-			// prior session in the same window lifetime. The Toolbar
-			// Review button reflects panel-vs-diff, so a stale 'diff' would make the
-			// freshly-opened panel look inactive.
+			// Entering review always lands on the panel. A stale 'diff' would make it look
+			// inactive in the toolbar.
 			if (active) state.rightPaneMode = "panel";
 		},
 		async generate(

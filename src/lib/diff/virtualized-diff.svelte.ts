@@ -36,9 +36,6 @@ export interface VirtualizedDiffDeps {
 	readonly content: () => ContentMode;
 }
 
-/** What every layout of a diff draws its rows with: their heights and widths in
- *  the pane, where the reader is in them, and the jumps between them. Construct
- *  during component initialisation. */
 export class VirtualizedDiff implements DiffNav {
 	readonly pane = new MeasuredPane((update) => this.#resizeRows(update));
 	readonly #model = $derived.by(() => this.deps.model());
@@ -58,27 +55,24 @@ export class VirtualizedDiff implements DiffNav {
 			(!this.wrapActive || this.availableColumns > 0),
 	);
 	readonly heights: (number | string)[] = $derived.by(() => this.#heights());
-	/** A wrapped diff never pans. */
 	readonly contentWidth: string = $derived.by(() => {
 		const { metrics } = this.pane;
 		return this.wrapActive || !metrics
 			? "100%"
 			: this.#geometry.contentWidth(metrics);
 	});
-	/** The tab stop a line's break mark reaches, past the widest line. */
 	readonly codeTabStop: number = $derived(
 		lineEndTabStop(Math.max(0, ...this.#model.columns)),
 	);
 	readonly gutterW: string = $derived(`${this.#model.gutterChars}ch`);
 	readonly markerW: string = $derived(`${this.#model.markerChars}ch`);
-	/** The blame column's width, in pixels since it draws in the app's font. */
 	readonly blameW: string = $derived.by(() => {
 		const { metrics } = this.pane;
 		return `${metrics ? this.#geometry.blameWidthPx(metrics) : 0}px`;
 	});
-	/** Where the open composer was last scrolled to. It names the place rather
-	 *  than holding the object, which is rebuilt whenever its owner re-derives, so
-	 *  a reader who scrolled away from an open composer is not pulled back. */
+	/** It names the place rather than holding the object, which is rebuilt
+	 *  whenever its owner re-derives, so a reader who scrolled away from an
+	 *  open composer is not pulled back. */
 	#revealedComposer: string | null = null;
 	readonly #reading: DiffReadingPlace;
 	readonly #stepper: DiffStepper;
@@ -166,7 +160,6 @@ export class VirtualizedDiff implements DiffNav {
 		this.#stepper.step(direction);
 	}
 
-	/** Whether row `index` is lit by the flash of the last jump. */
 	flashLit(index: number): boolean {
 		return this.#stepper.lit(index);
 	}
@@ -194,8 +187,6 @@ export class VirtualizedDiff implements DiffNav {
 		});
 	}
 
-	/** Changes something the wrapped rows take their heights from, and holds the
-	 *  reader's place while the rows change under them. */
 	#resizeRows(update: () => void): void {
 		const list = this.deps.list();
 		if (this.wrapActive && list) list.preservePosition(update);

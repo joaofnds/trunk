@@ -20,15 +20,12 @@ import RebaseRow from "./RebaseRow.svelte";
 import RebaseToolbar from "./RebaseToolbar.svelte";
 
 interface Props {
-	/** The repository it rebases, for as long as it is mounted. */
 	repoPath: string;
-	/** The commits to replay, oldest first. */
 	commits: RebaseTodoItem[];
 	branchName: string;
 	base: RebaseBase;
 	onclose: () => void;
 	onstart: (steps: readonly RebaseStep[]) => Promise<void>;
-	/** Told the commit the cursor is on. */
 	onfocuschange: (oid: string) => void;
 }
 
@@ -62,7 +59,6 @@ const message = new RebaseMessage(
 	{
 		plan,
 		held: () => running,
-		// The editor's controls take the keys with them when they go.
 		onclose: () => focusCurrent(),
 	},
 );
@@ -83,8 +79,8 @@ registerUpdateBlocker(
 	() => "Finish or cancel the rebase editor before restarting.",
 );
 
-// Finding only moves the reading position. Selecting a row reads its files
-// and stats, so that waits until the reader leaves Find.
+// Selecting a row reads its files and stats, so that waits until the reader leaves
+// Find.
 $effect(() => {
 	if (found)
 		list
@@ -268,7 +264,6 @@ function reorderable(node: HTMLElement) {
 	opacity: 0.9;
 }
 
-/* It hangs from its row, over the rows below, which stay where they are. */
 .message {
 	position: absolute;
 	top: 100%;

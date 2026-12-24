@@ -10,8 +10,6 @@ import { RememberedLineAuthors } from "../history/remembered-line-authors.js";
 import { UnstagedChanges } from "../staging/unstaged-changes.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
 
-/** How many versions of files keep who wrote their lines, for a reader
- *  returning to one. */
 const VERSIONS_KEPT = 20;
 
 const NO_FILES: readonly FileDiff[] = [];
@@ -20,30 +18,18 @@ interface DiffAuthorsView {
 	preferences(): DiffPreferences;
 	repoPath(): string;
 	kind(): PanelDiffKind;
-	/** What the diff is of, as one value. */
 	subject(): string;
-	/** The files as they were loaded. */
 	files(): readonly FileDiff[];
-	/** The file on show, or undefined when the diff shows several. */
 	selected(): FileDiff | undefined;
 	sides(): DiffSides;
-	/** Whether the diff leads to the change that last touched a line, which is
-	 *  what crediting one is for. */
 	showsChanges(): boolean;
-	/** The commit HEAD names. */
 	headCommit(): string | null;
-	/** Moves with every write to the repository. */
 	refreshToken(): number;
 }
 
-/**
- * Who last changed the lines a diff shows: the credit of the line the reader is
- * on, and the blame column. Construct during component initialisation.
- *
- * What it reads of the view goes through deriveds, since a host that hands its
- * props through one object signals all of them when any moves, and a derived
- * passes a change on only when its value changed.
- */
+/** What it reads of the view goes through deriveds, since a host that hands
+ *  its props through one object signals all of them when any moves, and a
+ *  derived passes a change on only when its value changed. */
 export class DiffAuthors {
 	readonly #repo = $derived.by(() => this.view.repoPath());
 	readonly #showsChanges = $derived.by(() => this.view.showsChanges());
@@ -73,8 +59,6 @@ export class DiffAuthors {
 		),
 	);
 
-	/** The credit of the line the reader is on, or null where the diff credits
-	 *  none. */
 	readonly credit = $derived.by(() => {
 		if (!this.#showsChanges) return null;
 
@@ -88,7 +72,6 @@ export class DiffAuthors {
 		});
 	});
 
-	/** The blame column, or null where the diff offers none. */
 	readonly blame = $derived.by(() => {
 		if (!this.#showsChanges) return null;
 
@@ -99,8 +82,6 @@ export class DiffAuthors {
 		});
 	});
 
-	/** The file the blame column credits: the one on show, or, where the diff
-	 *  shows several, the one holding the line the reader chose. */
 	readonly #blamedFile = $derived.by(
 		() => this.view.selected() ?? this.credit?.chosenLine?.file,
 	);
@@ -139,8 +120,6 @@ export class DiffAuthors {
 		this.view.preferences().changeBlameDetection(this.#repo, detection);
 	}
 
-	/** Reads the blame column again after it failed, without the ignore lists
-	 *  where git refused one. */
 	retryBlame(): void {
 		const { blame } = this;
 		if (blame?.status.kind === "failed" && blame.status.listRefused)
@@ -180,8 +159,6 @@ export class DiffAuthors {
 		});
 	}
 
-	/** The column is one choice for every diff, so the toolbar of any other can
-	 *  open or close it here. */
 	#showBlameColumn(): void {
 		$effect(() => {
 			const column = this.blame;
@@ -196,8 +173,6 @@ export class DiffAuthors {
 		});
 	}
 
-	/** The credit answers the first line the reader points at as soon as they
-	 *  do, so the file is read before they get there. */
 	#readAhead(): void {
 		$effect(() => {
 			const file = this.#fileToReadAhead;

@@ -12,14 +12,9 @@ import type { Comparison } from "./comparison.svelte.js";
 import type { FileOpening } from "./file-opening.js";
 import type { OpenDiffs, ShownDiff } from "./open-diffs.svelte.js";
 
-/** What lies over the commit on show, topmost first: a version of a file, a
- *  file's diff, or a comparison. The review panel lies over all of them. */
 export type Cover = "version" | "diff" | "comparison";
 
-/** What a repository's tab showed at one moment, and where each part of it was
- *  scrolled. */
 export interface Place {
-	/** What review mode showed, or null outside it. */
 	readonly review: "panel" | "code" | null;
 	readonly cover: Cover | null;
 	readonly selection: SelectionState;
@@ -49,19 +44,13 @@ interface PlacesView {
 	readonly files: FileOpening;
 	readonly review: RepoReview;
 	readonly showsReview: () => boolean;
-	/** Each view on screen, or null while it is not drawn. */
 	readonly graph: () => GraphView | null;
 	readonly diff: () => ReadableView | null;
 	readonly version: () => ReadableView | null;
-	/** Closes the diff on show, and the history read from it. */
 	readonly closeDiff: () => void;
 }
 
-/** Reads where the reader is in a repository's tab, and shows such a place again
- *  as they left it. Construct during component initialisation. */
 export class Places {
-	/** The place last returned to. Its diff and its version open where they
-	 *  were left. */
 	#returned = $state.raw<Place | null>(null);
 	#returning = $state(false);
 
@@ -73,7 +62,6 @@ export class Places {
 		});
 	}
 
-	/** Where the version on show opens, when it is the one returned to. */
 	get versionAt(): ReadingAnchor | null {
 		const returned = this.#returned;
 		return returned !== null &&
@@ -82,7 +70,6 @@ export class Places {
 			: null;
 	}
 
-	/** Where the diff on show opens, when it is the one returned to. */
 	get diffAt(): ReadingAnchor | null {
 		const returned = this.#returned;
 		return returned !== null && returned.diffName === this.view.diffs.name
@@ -110,8 +97,6 @@ export class Places {
 		};
 	};
 
-	/** Closes what covers the place the reader is in, the topmost first. A diff
-	 *  over the review stays open under its panel. */
 	readonly uncover = (): void => {
 		const { history, navigation, review } = this.view;
 		const cover = this.#cover();
@@ -123,8 +108,6 @@ export class Places {
 		} else this.view.closeDiff();
 	};
 
-	/** Shows `place` again, and answers whether it is on show, which it is not
-	 *  where the reader went elsewhere meanwhile. */
 	readonly goTo = async (place: Place): Promise<boolean> => {
 		const { navigation, review } = this.view;
 		// A commit still being read would open its diff over what is shown here.

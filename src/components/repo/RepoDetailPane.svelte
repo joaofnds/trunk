@@ -24,7 +24,6 @@ interface Props {
 	panels: typeof repoPanels;
 	detailContext: CommitDetailContext;
 	onopenmessageeditor: OpenMessageEditor;
-	/** Told whether the user is typing the subject of the next commit. */
 	ondraftsummaryfocuschange: (focused: boolean) => void;
 }
 
@@ -44,7 +43,6 @@ const {
 const { center, review, staging } = $derived(workspace);
 const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 
-/** Opens the next file once `path` has left the list it was opened from. */
 function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
 	const open = workspace.stagingFile;
 	if (open?.path === path && open.kind === kind)

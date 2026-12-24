@@ -20,13 +20,11 @@ import ComposerFrame from "../review/ComposerFrame.svelte";
 import ThreadCard from "../review/ThreadCard.svelte";
 
 interface Props {
-	/** Whole-commit notes (anchor === null) for this commit, already filtered. */
 	notes: Thread[];
 	repoPath: string;
 	commitOid: string;
 	reviewFilter: ReviewFilter;
 	activeReviewId: ReviewId | null;
-	/** Whether the active review holds a batch, which a new note joins. */
 	batchHeld: boolean;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
@@ -146,7 +144,6 @@ async function saveNote(action: SendAction) {
 </div>
 
 <style>
-/* Commit-level notes block — whole-commit review comments. */
 .commit-notes {
 	display: flex;
 	flex-direction: column;
@@ -156,8 +153,7 @@ async function saveNote(action: SendAction) {
 	align-items: center;
 	gap: var(--space-2);
 	height: var(--bar-h);
-	/* .commit-notes is a flex column, which would otherwise shrink this bar
-       below the height it declares. */
+	/* The flex column would shrink this bar below the height it declares. */
 	flex-shrink: 0;
 	box-shadow: inset 0 -1px 0 var(--color-border);
 	padding: 0 var(--space-3);

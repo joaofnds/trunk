@@ -37,25 +37,20 @@ import StagingHeader from "./StagingHeader.svelte";
 import StagingSection from "./StagingSection.svelte";
 
 interface Props {
-	/** The repository it stages, for as long as it is mounted. */
 	repoPath: string;
 	mergePicks: MergePicksStore;
-	/** The branch checked out, or undefined while there is none. */
 	currentBranch?: string;
 	commitFormSession: CommitFormSession;
-	/** The file whose diff is open, whichever list it was opened from. */
 	selected: StagingFile | null;
 	treeViewEnabled: boolean;
 	snapshots: ReviewSnapshots;
 	commentTallies: TallyMap;
 	onfileselect: (path: FileKey, section: Section) => void;
-	/** Told that an action takes a file off the list it was in. */
 	onfileadvance: (path: FileKey, section: Section) => void;
 	onstatuschange: (status: WorkingTreeStatus) => void;
 	ondraftsummaryfocuschange: (focused: boolean) => void;
 	ontreeviewtoggle: () => void;
 	onopenmessageeditor: OpenMessageEditor;
-	/** Presses for the history of a file on the side its diff names. */
 	onfilehistory: (shown: ShownFile) => void;
 }
 
@@ -123,7 +118,6 @@ const expansion = $derived(
 	combinedExpansion(mounted.map((section) => section.directoryExpansion())),
 );
 
-/** The files `section` lists, or undefined while they are being read. */
 export function filteredFiles(section: Section) {
 	return tree.known ? lists[section].matches : undefined;
 }
@@ -140,8 +134,7 @@ export function refreshStatusOrReport(): Promise<void> {
 	return tree.refresh();
 }
 
-/** Focuses the commit draft's Summary. A merge or a rebase in progress shows
- *  no commit form, so there is nothing to focus then. */
+/** A merge or a rebase in progress shows no commit form. */
 export async function focusDraftSummary() {
 	await commitForm?.focusDraftSummary();
 }
@@ -234,8 +227,6 @@ function setFoldersExpanded(expanded: boolean) {
 			<OperationBanner {operation} {stopped} {resolved} />
 		{/if}
 
-		<!-- The staged list shares the height with the open list above it. With
-		     either folded the open one takes what its files need. -->
 		<div class="flex-1 flex flex-col overflow-hidden min-h-0">
 			{#if lists.showsConflicted}
 				<StagingSection

@@ -37,16 +37,12 @@ export interface RebaseStep {
 }
 
 interface RebasePreviewView {
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 	readonly onopen: () => void;
-	/** The rebase ran, so the commits the graph and its panes name are gone. */
 	readonly onrewritten: () => void;
 }
 
-/** The interactive rebase being planned: the commits it will replay, and the
- *  one the plan's focused row shows with a file of it. */
 export class RebasePreview {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
@@ -69,7 +65,6 @@ export class RebasePreview {
 		return this.#previewed;
 	}
 
-	/** The focused commit, unless the user closed its details. */
 	get shownDetail(): CommitDetail | null {
 		return this.#detailDismissed ? null : this.details.detail;
 	}
@@ -84,7 +79,6 @@ export class RebasePreview {
 		};
 	}
 
-	/** The comments of `threads` on the file on show. */
 	commentsIn(threads: Thread[], snapshots: ReviewSnapshots): Thread[] {
 		if (this.diff.path === null) return [];
 

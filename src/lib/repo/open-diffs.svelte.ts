@@ -14,7 +14,6 @@ import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 
-/** The diff the center shows, by what opens it again. */
 export type ShownDiff =
 	| {
 			readonly kind: "comparison";
@@ -33,11 +32,6 @@ interface OpenDiffsView {
 	readonly options: () => DiffRequestOptions;
 }
 
-/**
- * The files open in the center, one from each place a file opens from, and the
- * one of them on show: a comparison's covers a commit's, which covers one of the
- * working tree's. Closing one shows the next again.
- */
 export class OpenDiffs {
 	readonly #revision = $derived.by(() => {
 		const { comparison, commit } = this.view;
@@ -52,7 +46,6 @@ export class OpenDiffs {
 	});
 	readonly #source = $derived(this.#revision ?? this.#live);
 	readonly shown = $derived.by(() => this.#shown());
-	/** Tells one diff from another, whatever it holds. */
 	readonly name = $derived(
 		this.shown === null ? null : JSON.stringify(this.shown),
 	);
@@ -63,14 +56,12 @@ export class OpenDiffs {
 		return this.view.comparison.diff.path !== null;
 	}
 
-	/** The new-side path of the file on show. A comment on the old side of a
-	 *  rename matches by it too, or shows in the review panel alone. */
+	/** A comment on the old side of a rename matches by the new-side path too,
+	 *  or shows in the review panel alone. */
 	get path(): FileKey | null {
 		return this.#revision?.path ?? this.#live.selected?.path ?? null;
 	}
 
-	/** Whether the center shows a diff, the gap while the next commit is read and
-	 *  a commit with no file included. */
 	get open(): boolean {
 		return this.path !== null || this.view.commit.fileInView !== null;
 	}
@@ -96,9 +87,9 @@ export class OpenDiffs {
 		return this.#source.loading;
 	}
 
-	/** Whether the lines held answer another content mode than the one asked for.
-	 *  They are the wrong shape rather than merely old, so the viewer hides them
-	 *  through the fetch. A current file is always whole, so it never waits. */
+	/** The lines are the wrong shape rather than merely old, so the viewer
+	 *  hides them through the fetch. A current file is always whole, so it
+	 *  never waits. */
 	get payloadStale(): boolean {
 		return (
 			(this.#revision !== null ||
@@ -108,9 +99,6 @@ export class OpenDiffs {
 		);
 	}
 
-	/** Whether the details pane speaks of a newer commit than the diff on show,
-	 *  since the read of that commit has gone on for long enough to say so. The
-	 *  diff then says it is loading as well. */
 	get superseded(): boolean {
 		const { commit } = this.view;
 
@@ -133,7 +121,6 @@ export class OpenDiffs {
 			: undefined;
 	}
 
-	/** What the diff on show holds that no commit does, as its history names it. */
 	get uncommittedLabel(): string | null {
 		if (this.shown?.kind === "working tree") return "Uncommitted changes";
 		if (this.shown?.kind === "current file") return "Current file";
@@ -159,7 +146,6 @@ export class OpenDiffs {
 		);
 	}
 
-	/** The comments of `threads` on the file on show. A comparison takes none. */
 	commentsIn(threads: Thread[], snapshots: ReviewSnapshots): Thread[] {
 		if (this.path === null || this.compared) return [];
 
@@ -174,7 +160,6 @@ export class OpenDiffs {
 		);
 	}
 
-	/** The file on show read whole, for a comment on all of it. */
 	async fullFile(path: FileKey): Promise<FileDiff | null> {
 		const options = this.view.options();
 		if (this.#revision?.path === path)
@@ -195,15 +180,14 @@ export class OpenDiffs {
 		else current.close();
 	}
 
-	/** Reads the diff on show again. */
 	async retry() {
 		const revision = this.#revision;
 		if (revision === null || revision.path === null) await this.#live.reload();
 		else await revision.reload(revision.path, this.view.options());
 	}
 
-	/** Reads every open diff `options` change. Closing a comparison reveals the
-	 *  file underneath without another selection, so that file needs them too. */
+	/** Closing a comparison reveals the file underneath without another
+	 *  selection, so that file needs `options` too. */
 	reloadAll(options: DiffRequestOptions) {
 		const { comparison, commit, workingFiles } = this.view;
 		for (const diff of [comparison.diff, commit.diff])

@@ -16,15 +16,12 @@ interface FileOpeningView {
 	readonly staging: StagingSelection;
 	readonly workingFiles: OpenWorkingFiles;
 	readonly session: ReviewSessionManager;
-	/** Told that a current file is about to open. */
 	readonly onopencurrent: () => void;
 }
 
-/** Opens a file in the center by what names it, wherever that file comes from. */
 export class FileOpening {
 	constructor(private readonly view: FileOpeningView) {}
 
-	/** Opens `path` as the working tree holds it. */
 	readonly current = async (path: FileKey): Promise<void> => {
 		const { navigation, session } = this.view;
 		navigation.cancelPress();
@@ -36,8 +33,6 @@ export class FileOpening {
 		await read;
 	};
 
-	/** Opens a diff the reader left, with the commit or comparison selected then,
-	 *  or that selection alone where no diff was open. */
 	async again(
 		diff: ShownDiff | null,
 		selection: SelectionState,
@@ -66,13 +61,11 @@ export class FileOpening {
 		}
 	}
 
-	/** Closes every open diff, so none shows from under another. */
 	closeAll(): void {
 		this.#closeDiffsOverCurrent();
 		this.view.workingFiles.current.close();
 	}
 
-	/** Opens the file a saved comment was being written on. */
 	readonly commented = async (target: ReviewComposerTarget): Promise<void> => {
 		const { context, kind, commitOid, filePath } = target;
 		if (context !== "normal" || !filePath)
@@ -89,8 +82,6 @@ export class FileOpening {
 		}
 	};
 
-	/** Selects what `selection` holds with no diff open, and answers whether
-	 *  nothing else was pressed meanwhile. */
 	async #showAlone(selection: SelectionState): Promise<boolean> {
 		const { navigation } = this.view;
 		this.closeAll();

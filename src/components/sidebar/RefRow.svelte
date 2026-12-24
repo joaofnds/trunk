@@ -6,7 +6,6 @@ import BranchRow from "./BranchRow.svelte";
 
 interface Props {
 	ref: ListedRef;
-	/** What the row calls it, where its section already says part of the name. */
 	name?: string;
 	refused?: boolean;
 	ahead?: number;

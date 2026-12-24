@@ -3,9 +3,7 @@ import type { ReviewId, Thread } from "../command-replies.js";
 import { isSettled } from "./review-filter.js";
 
 interface ReviewFoldsView {
-	/** The review whose blocks fold. */
 	reviewId(): ReviewId | null;
-	/** The text the reader searches for, or "" while they do not. */
 	query(): string;
 }
 
@@ -14,12 +12,9 @@ interface Press {
 	readonly folded: boolean;
 }
 
-/** Which commits and files of a review are folded, each by a key of its own. A
- *  block whose threads are all settled when it first shows starts folded, and
- *  one the reader settles stays open under them. A thread reopened there, or a
- *  new one, unfolds it, and a press on its bar holds only until such a change.
- *  A search opens every block and folds of its own, so clearing it brings the
- *  review back as it was folded. */
+/** A block whose threads are all settled when it first shows starts folded,
+ *  and one the reader settles stays open under them. A search folds of its
+ *  own, so clearing it brings the review back as it was folded. */
 export class ReviewFolds {
 	readonly #presses = new SvelteMap<string, Press>();
 	// Not state, since it is written while the bars render, once a key.

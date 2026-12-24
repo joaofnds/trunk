@@ -30,7 +30,6 @@ import type { DiffRowModel } from "./diff-rows.js";
 import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
-/** What every layout of a diff's source is given. */
 export interface DiffLayoutProps {
 	fileDiffs: FileDiff[];
 	diffKind: PanelDiffKind;
@@ -42,45 +41,29 @@ export interface DiffLayoutProps {
 	reviewFilter: ReviewFilter;
 	viewComments: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	/** The open comment composer, drawn under the line its comment ends on. */
 	composer: DiffComposer | null;
-	/** Where the viewport opens after a subject or mode change. */
 	startAt: ReadingAnchor | null;
-	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
-	/** Who last changed the line the reader clicks, or null where the diff
-	 *  credits no line. */
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
-	/** Who last changed each line of one file, or null where the diff offers no
-	 *  column. */
 	blame: BlameColumn | null;
 }
 
-/** Which of the files' lines a layout shows, and which headers. */
 export interface ShownRows {
 	readonly content: ContentMode;
 	readonly collapsed: Set<string>;
 	readonly fileHeaders: boolean;
 }
 
-/** The rows a layout made of a diff, for the surface that draws them. */
 export interface DiffLayout {
 	readonly given: DiffLayoutProps;
-	/** Whether each side of the change has a column of its own. */
 	readonly split: boolean;
 	readonly model: DiffRowModel;
 	readonly view: VirtualizedDiff;
-	/** The mounted row the reader's credit is drawn over. */
 	readonly creditedRow: CreditedRow;
-	/** The mounted list, which the surface binds. */
 	list: DiffListHandle | null;
-	/** The first row the reader sees whole, which names its run's author even
-	 *  where the run started above it. */
 	readonly topRow: number;
-	/** The line a row shows on one half. A layout with one column shows its line
-	 *  whichever half is asked for. */
 	lineAt(row: number, half: LineSide): SideLine | undefined;
 }
 
@@ -145,8 +128,6 @@ function inFile(
 	return shown && file ? { file, ...shown } : undefined;
 }
 
-/** Whether the line a row shows on one half is the one the reader's credit is
- *  on. */
 export function isCredited(
 	layout: DiffLayout,
 	row: number,
@@ -158,8 +139,6 @@ export function isCredited(
 	return at ? credit.isCurrent(at.file, at.line, at.side) : false;
 }
 
-/** A diff with each line on a row of its own. Construct during component
- *  initialisation. */
 export class InlineDiff implements DiffLayout {
 	readonly split = false;
 	readonly view: VirtualizedDiff;
@@ -184,8 +163,6 @@ export class InlineDiff implements DiffLayout {
 			: [];
 	});
 
-	/** `numberColumns` is two for a change, the old number and the new, and one
-	 *  for a file shown whole, whose numbers agree. */
 	constructor(
 		readonly given: DiffLayoutProps,
 		private readonly shown: () => ShownRows,
@@ -207,14 +184,11 @@ export class InlineDiff implements DiffLayout {
 		});
 	}
 
-	/** What the blame column shows beside a row. */
 	blameAt(row: number): BlameCell {
 		return this.#blamed[row] ?? NO_CELL;
 	}
 }
 
-/** A diff with the old text on the left of each row and the new text on the
- *  right. Construct during component initialisation. */
 export class SplitDiff implements DiffLayout {
 	readonly split = true;
 	readonly view: VirtualizedDiff;
@@ -228,7 +202,6 @@ export class SplitDiff implements DiffLayout {
 	readonly #geometry = $derived.by(
 		() => new SplitRowGeometry(this.model, showsBlame(this.given)),
 	);
-	/** How far each half pans, so its widest line shows to its end. */
 	readonly maxLeftPx: number = $derived.by(() => {
 		const { metrics } = this.view.pane;
 		return metrics ? this.#geometry.maxLeftPx(metrics) : 0;
@@ -267,9 +240,6 @@ export class SplitDiff implements DiffLayout {
 		return inFile(this, item.path, cell && { line: cell.line, side: half });
 	}
 
-	/** What the blame column shows between the halves of a row: one cell where
-	 *  both halves show the same text, and otherwise the old text's before the
-	 *  new text's. */
 	blameAt(row: number): BlameCell[] {
 		const blamed = this.#blamed;
 		const unchanged = this.lineAt(row, "new")?.line.origin === "Context";

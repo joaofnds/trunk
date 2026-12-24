@@ -11,14 +11,11 @@ import type { ReviewComments } from "./review-comments.svelte.js";
 interface ThreadResolutionsView {
 	comments(): ReviewComments;
 	repoPath(): string;
-	/** Whether the panel is on screen. Finding the code reads a blob per
-	 *  thread, so a hidden panel waits. */
+	/** Finding the code reads a blob per thread, so a hidden panel waits. */
 	visible(): boolean;
-	/** Hears that the code could not be looked for. */
 	onfailure(error: unknown): void;
 }
 
-/** One answer to look for: a review as one refresh left it. */
 interface Question {
 	readonly reviewId: ReviewId | null;
 	readonly revision: number;
@@ -32,19 +29,14 @@ const REASONS: Record<OrphanReason, string> = {
 	Unreadable: "code unreadable",
 };
 
-/** Whether the code each thread of the shown review points at can still be
- *  found. Construct during component initialisation. */
 export class ThreadResolutions {
 	#all = $state.raw<readonly CommentResolution[]>([]);
 	readonly #byId = $derived.by(
 		() => new Map(this.#all.map((resolution) => [resolution.id, resolution])),
 	);
-	/** What was last asked, or null when it has to be asked again. */
 	#asked: Question | null = null;
-	/** Counts the reads, so a slow one never lands on top of a newer one. */
 	#read = 0;
 	#readingAll = false;
-	/** Whether only the refs still have to be looked up again. */
 	#refsOwed = false;
 
 	constructor(private readonly view: ThreadResolutionsView) {
@@ -61,14 +53,11 @@ export class ThreadResolutions {
 		return this.#byId.get(thread.id)?.resolvable === false;
 	}
 
-	/** Why the code of a thread cannot be found, or null when it can. */
 	orphanLabel(thread: Thread): string | null {
 		const reason = this.#byId.get(thread.id)?.reason ?? null;
 		return this.isOrphan(thread) && reason !== null ? REASONS[reason] : null;
 	}
 
-	/** Whether there is code to jump to. A thread on lines has some, of a
-	 *  commit or of a file as it stands. */
 	isJumpable(thread: Thread): boolean {
 		const onLines = thread.anchor !== null || thread.content_pin !== null;
 		return onLines && !this.isOrphan(thread);
@@ -142,8 +131,6 @@ export class ThreadResolutions {
 		}
 	}
 
-	/** Reads the refs that moved while everything was being read, unless the
-	 *  panel has since gone on to ask something else. */
 	#settleRefs(reviewId: ReviewId | null): void {
 		const { shownReviewId, revision } = this.view.comments();
 		const current =

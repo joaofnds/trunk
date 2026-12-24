@@ -36,21 +36,15 @@ interface Props {
 	onlayoutmodechange: (mode: LayoutMode) => void;
 	onrendermodechange: (mode: RenderMode) => void;
 	takesComments: boolean;
-	/** The selected file's threads the badge counts, by state. */
 	commentTally: ReviewTally | null;
-	/** Who last changed each line, or null where the diff cannot show it. */
 	blame: Pick<BlameColumn, "file" | "status"> | null;
 	onblameretry: () => void;
 	fileHistory: FileHistoryToggle | null;
-	/** Offers `toggles` and the blame options in the More menu below
-	 *  `anchor`, the button's box. */
 	onmore: (anchor: DOMRect, toggles: ViewToggle[]) => void;
-	/** Whether a staging action is under way. */
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
 	oncommentfile: () => void;
 	onclose: () => void;
-	/** Names the view the diff covers, where closing it returns to. */
 	backLabel: string | null;
 }
 
@@ -97,7 +91,6 @@ const paged = $derived(
 	position !== null && position.total >= (contentMode === "hunk" ? 2 : 1),
 );
 
-// Keep the back label until the observer reports a narrow pane.
 let toolbarWidth = $state(Number.POSITIVE_INFINITY);
 const compactBack = $derived(toolbarWidth < 488);
 
@@ -285,8 +278,6 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 	}
 }
 
-/* Below two rows' usable width, scroll the controls instead of pushing the
-   diff and its comment editor out of a short pane. */
 @container diff-toolbar (max-width: 272px) {
 	.toolbar {
 		overflow-x: auto;

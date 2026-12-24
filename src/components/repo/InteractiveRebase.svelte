@@ -23,7 +23,6 @@ interface Props {
 	diffOptions: () => DiffRequestOptions;
 	detailPane: DrawnPane;
 	detailPaneCollapsed: boolean;
-	/** What this diff takes from the window, as each diff in it does. */
 	diffContext: Pick<
 		ComponentProps<typeof DiffPanel>,
 		| "activeReview"
@@ -61,7 +60,6 @@ const file = $derived(diff.path);
 let plan = $state<Searchable | null>(null);
 let diffPanel = $state<Searchable | null>(null);
 
-/** The view a Find here searches, or null while its code still loads. */
 export function findTarget(): Searchable | null {
 	return file === null ? plan : diffPanel;
 }

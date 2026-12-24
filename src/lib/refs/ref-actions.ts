@@ -16,8 +16,6 @@ import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import type { TagAction } from "./tag-menu.js";
 
-// Each resolves whether a ref changed, so the caller knows to read the refs again.
-
 export async function deleteRemoteBranch(
 	repoPath: string,
 	branchName: string,
@@ -64,7 +62,6 @@ export async function deleteTag(
 	return true;
 }
 
-/** The repository's remotes. When they cannot be read, says so and answers none. */
 export async function listRemotes(repoPath: string): Promise<RemoteName[]> {
 	try {
 		return await safeInvoke("list_remotes", { path: repoPath });
@@ -77,7 +74,6 @@ export async function listRemotes(repoPath: string): Promise<RemoteName[]> {
 	}
 }
 
-/** Runs a tag menu entry. Resolves whether a ref here changed. */
 export async function runTagAction(
 	repoPath: string,
 	tagName: TagName,
@@ -113,12 +109,6 @@ export async function runTagAction(
 	return false;
 }
 
-/**
- * The group of a local branch's context menu that talks to a remote, empty in a
- * repository without remotes. The checked-out branch
- * pulls and pushes as the toolbar does, recovery prompt included. Any other branch
- * pushes on its own. While a remote operation runs, they are off.
- */
 export async function branchRemoteMenuGroup(
 	repoPath: string,
 	branch: BranchName,
@@ -151,10 +141,6 @@ export async function branchRemoteMenuGroup(
 	];
 }
 
-/**
- * Pushes a branch, checked out or not, without the checked-out branch's recovery
- * prompt. One that tracks nothing is published only once the user agrees.
- */
 export async function pushBranch(
 	repoPath: string,
 	branch: BranchName,
@@ -186,7 +172,6 @@ async function agreesToPublish(untracked: string): Promise<boolean> {
 	}
 }
 
-/** Each change a menu makes on a remote. */
 type RemoteChange =
 	| "push_tag"
 	| "delete_remote_tag"
@@ -197,7 +182,6 @@ type Outcome =
 	| { readonly ok: true }
 	| { readonly ok: false; readonly error: unknown };
 
-/** Runs `command` as the tab's push, leaving the recovery prompt as it stands. */
 async function onRemote<Change extends RemoteChange>(
 	remoteState: RemoteState,
 	command: Change,
@@ -224,7 +208,6 @@ function report(outcome: Outcome, done: string): void {
 	);
 }
 
-/** Renames branch `from` to `to`, trimmed. Typing nothing new changes nothing. */
 export async function renameBranch(
 	repoPath: string,
 	rename: { from: BranchName; to: string },

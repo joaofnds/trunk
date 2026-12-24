@@ -23,10 +23,7 @@ import HitArea from "../../lib/ui/HitArea.svelte";
 
 interface Props {
 	pill: OverlayRefPill;
-	/** Where the commit's dot is drawn, or undefined while the Graph column is
-	 *  hidden and no line reaches it. */
 	dotX: number | undefined;
-	/** The clip that keeps the pill inside the Branch/Tag column. */
 	clip: string;
 	pointer: RefPointer;
 	onenter: () => void;
@@ -54,7 +51,6 @@ const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
 
 const ref = $derived(refOfPill(pill));
 
-/** How strongly the pill's lines and its fill draw. */
 function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 	if (isGhost) return { line: 0.45, fill: 0.06 };
 	if (isRemoteOnly) return { line: 0.67, fill: 0.1 };
@@ -63,8 +59,6 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 }
 </script>
 
-<!-- What joins the pill to its badge and to its dot. The badge sits between the
-     two lines with none behind it, so it reads as solid yet stays connected. -->
 {#snippet connector(from: number, to: number, toY: number)}
 	<line
 		x1={from}
@@ -157,8 +151,6 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 		</foreignObject>
 	{/if}
 
-	<!-- The pointer's targets, over everything the pill draws. A ghost pill has
-       none, since it names a lane and not a ref on its row. -->
 	{#if !pill.isGhost}
 		<foreignObject x={pill.x} y={top} width={pill.width} height={PILL_HEIGHT}>
 			<HitArea
@@ -194,8 +186,6 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 </g>
 
 <style>
-/* A connector to a branch that is not HEAD is drawn a shade darker than its
-   lane, so the checked-out branch's connector is the one that stands out. */
 .non-head {
 	filter: brightness(0.75);
 }

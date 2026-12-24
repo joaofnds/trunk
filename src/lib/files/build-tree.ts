@@ -35,9 +35,8 @@ function directoryMatches(file: FilteredFile, directory: string) {
 	return [...match.path, ...match.oldPath].sort((a, b) => a - b);
 }
 
-/** Insert files in input order so each directory inherits the rank of its
- *  first matching descendant. Unfiltered trees use the normal alphabetical
- *  directory-first order. */
+/** Files go in as given so each directory inherits the rank of its first
+ *  matching descendant. */
 export function buildTree(files: FilteredFile[]): TreeNode[] {
 	const directories = new Directories();
 	for (const file of files) directories.insert(file);
@@ -50,14 +49,10 @@ export function buildTree(files: FilteredFile[]): TreeNode[] {
 	return directories.roots;
 }
 
-/** The directories of a tree still being built, each found again by its path. */
 class Directories {
 	readonly roots: TreeNode[] = [];
-	/** Where in its own name, or the slash after it, each directory was
-	 *  matched. */
 	readonly matched = new Map<DirectoryNode, Set<number>>();
 	readonly #byPath = new Map<string, DirectoryNode>();
-	/** The directories above every file in a directory, outermost first. */
 	readonly #above = new Map<string, DirectoryNode[]>();
 
 	insert(file: FilteredFile): void {
@@ -97,8 +92,6 @@ class Directories {
 		});
 	}
 
-	/** The directory at `path`, added to `siblings` when this is the first file
-	 *  under it. */
 	#directory(path: FileKey, name: string, siblings: TreeNode[]): DirectoryNode {
 		const known = this.#byPath.get(path);
 		if (known) return known;
@@ -109,8 +102,6 @@ class Directories {
 		return node;
 	}
 
-	/** Keeps on each directory of `above` the `positions` that fall on its name,
-	 *  out of those matched in all their names joined by slashes. */
 	#match(above: DirectoryNode[], positions: readonly number[]): void {
 		let start = 0;
 		for (const node of above) {
@@ -127,7 +118,6 @@ class Directories {
 	}
 }
 
-/** The path of each directory `labels` leads through, outermost first. */
 function directoryPaths(labels: string[]): FileKey[] {
 	let path = "";
 	return labels.map((label) => {
@@ -136,8 +126,8 @@ function directoryPaths(labels: string[]): FileKey[] {
 	});
 }
 
-/** The same for a file whose path is not UTF-8, since two directories can read
- *  alike and only their bytes tell them apart. */
+/** Two directories whose paths are not UTF-8 can read alike, and only their
+ *  bytes tell them apart. */
 function rawDirectoryPaths(
 	path: string,
 	bytes: readonly number[],
@@ -171,8 +161,6 @@ function finishTree(
 	if (!ranked) sortNodes(nodes);
 }
 
-/** Draws `node` and each directory that is all the one above it holds as one
- *  row, and returns where in their joined name they were matched. */
 function joinOnlyDirectories(
 	node: DirectoryNode,
 	matched: Map<DirectoryNode, Set<number>>,
@@ -202,10 +190,6 @@ function onlyDirectoryIn(node: DirectoryNode): DirectoryNode | undefined {
 
 const fileNameOrder = new Intl.Collator(undefined, { sensitivity: "base" });
 
-/**
- * Sort nodes: directories before files,
- * alphabetically case-insensitive within each group.
- */
 function sortNodes(nodes: TreeNode[]): void {
 	nodes.sort((a, b) => {
 		if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
@@ -213,10 +197,6 @@ function sortNodes(nodes: TreeNode[]): void {
 	});
 }
 
-/**
- * Count the total number of files (recursively) within a tree node array.
- * Counts only file nodes, not directory nodes.
- */
 export function countFiles(nodes: TreeNode[]): number {
 	let count = 0;
 	for (const node of nodes) {
@@ -229,9 +209,6 @@ export function countFiles(nodes: TreeNode[]): number {
 	return count;
 }
 
-/**
- * Collect all file paths recursively from a tree node array.
- */
 export function collectFilePaths(nodes: TreeNode[]): FileKey[] {
 	const paths: FileKey[] = [];
 	for (const node of nodes) {

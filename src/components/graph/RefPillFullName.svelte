@@ -30,7 +30,6 @@ const ref = $derived(refOfPill(pill));
 const RefIcon = $derived(REF_ICONS[pill.refType]);
 </script>
 
-<!-- The pill again, as wide as the name its column cut short. -->
 <div
 	role="menu"
 	tabindex="-1"

@@ -1,19 +1,3 @@
-/**
- * Pure capture-time adapter: translates an in-memory diff line selection into
- * a stable source-coordinate `Anchor` plus a diff-format `cachedExcerpt`.
- *
- * All functions are pure (no side effects, no IPC, no mutation of inputs) and
- * fully tested. The diff comment composer imports `buildDiffAnchor`
- * to turn a user's line selection into the payload for the `add_comment`
- * command, which stays a dumb writer.
- *
- * Two outputs diverge on purpose:
- * - `anchor.start_line..end_line` is min..max over the chosen side's line
- *   numbers, so dropped Delete lines never widen a New-side range.
- * - `cachedExcerpt` is built over the contiguous min..max INDEX span of the
- *   selection, so dropped `-` lines and in-between context still appear.
- */
-
 import type {
 	Anchor,
 	DiffHunk,
@@ -28,12 +12,8 @@ export interface DiffAnchorResult {
 	cachedExcerpt: string;
 }
 
-/**
- * Resolve the anchor side. File status wins over the selected origins:
- * Added -> New, Deleted -> Old, Renamed -> New (the new path).
- * For every other status, derive from origins: any Add -> New,
- * else any Delete -> Old, else New, where a range of unchanged lines anchors.
- */
+/** A renamed file anchors to its new path, and a range of unchanged lines to
+ *  the new side. */
 export function resolveSide(
 	status: DiffStatus,
 	selected: readonly DiffLine[],
@@ -49,18 +29,10 @@ export function resolveSide(
 	return "New";
 }
 
-/**
- * A line's content without the newline libgit2 leaves on it, since an excerpt
- * joins its lines with one.
- */
 export function lineText(line: DiffLine): string {
 	return line.content.endsWith("\n") ? line.content.slice(0, -1) : line.content;
 }
 
-/**
- * Prefix a diff line by origin in standard diff format: `+`/`-`/space followed
- * by the original content (its own leading whitespace preserved).
- */
 function prefixLine(line: DiffLine): string {
 	const content = lineText(line);
 	if (line.origin === "Add") return `+${content}`;
@@ -68,14 +40,8 @@ function prefixLine(line: DiffLine): string {
 	return ` ${content}`;
 }
 
-/**
- * The set of line indices a hunk's grips select: every non-context line
- * (origin !== 'Context'). A comment's own range can also take context lines.
- * Used to synthesize a full-hunk selection when commenting on a whole hunk
- * without first picking individual lines. It includes Delete lines, so a
- * pure-deletion hunk still resolves to the Old side and trips the existing
- * New-side scope guard.
- */
+/** Includes Delete lines, so a pure-deletion hunk still resolves to the Old
+ *  side. */
 export function hunkSelectableIndices(hunk: DiffHunk): Set<number> {
 	const indices = new Set<number>();
 	hunk.lines.forEach((line, i) => {
@@ -91,10 +57,6 @@ export function sourceLineRange(side: Side, lines: readonly DiffLine[]) {
 	return { start_line: Math.min(...numbers), end_line: Math.max(...numbers) };
 }
 
-/**
- * Build the source-coordinate anchor and diff-format excerpt for a selection
- * of line indices within `file.hunks[hunkIndex]`.
- */
 export function buildDiffAnchor(
 	commitOid: string,
 	file: FileDiff,

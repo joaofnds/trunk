@@ -29,35 +29,24 @@ interface DiffStagingView {
 	readonly selection: LineSelection;
 	repoPath(): string;
 	kind(): PanelDiffKind;
-	/** The files as they were loaded, without the context shown around them. */
 	files(): readonly FileDiff[];
-	/** The unchanged lines shown around the hunks of the file on show. */
 	context(): HunkContext | undefined;
-	/** The options the diff on show was read with. */
 	options(): DiffRequestOptions;
-	/** Hears that an action starts on a file, and gives back who to tell of its
-	 *  end. */
 	onaction(
 		filePath: string,
 		side: StagingSide,
 	): StagingActionCompletion | undefined;
 }
 
-/** What a staging action takes: a whole file, one hunk of it, or the changes
- *  selected in one hunk. */
 type StagingTarget = { readonly path: string } & (
 	| { readonly unit: "file" }
 	| { readonly unit: "hunk" | "lines"; readonly hunkIndex: number }
 );
 
-/** The write each staging action sends, as the band names it when its
- *  connection ends before it is answered. */
 const WRITES = { stage: STAGING, unstage: UNSTAGING, discard: DISCARD };
 
 const VERBS = { stage: "Stage", unstage: "Unstage", discard: "Discard" };
 
-/** Stages, unstages and discards what a diff of the user's own changes shows,
- *  one action at a time. */
 export class DiffStaging {
 	#busy = $state(false);
 
@@ -131,8 +120,7 @@ export class DiffStaging {
 		});
 	}
 
-	/** What the command is told, taken as the action starts, because the diff
-	 *  can reload before it runs. */
+	/** Taken as the action starts, because the diff can reload before it runs. */
 	#argsFor(
 		target: StagingTarget,
 	): CommandArguments[`${StagingAction}_${StagingTarget["unit"]}`] {

@@ -12,19 +12,14 @@ import {
 
 interface OpenWorkingFilesView {
 	readonly scheduler: Scheduler;
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 }
 
-/** The files of the working tree that are open, and the reads that a change of
- *  the repository calls for in what shows them. */
 export class OpenWorkingFiles {
-	/** The file open from the staging panel. The merge editor reads a conflicted
-	 *  one. */
 	readonly staging: LiveFileDiff<StagingFile>;
-	/** The file the finder opened. One that has gone, or stopped being readable,
-	 *  drops its lines, so the user cannot select lines no longer in it. */
+	/** One that has gone, or stopped being readable, drops its lines, so the
+	 *  user cannot select lines no longer in it. */
 	readonly current: LiveFileDiff<CurrentFile>;
 	/** The rendered Markdown reads its file for itself, so a change of the
 	 *  repository has to tell it to. */
@@ -51,7 +46,6 @@ export class OpenWorkingFiles {
 		);
 	}
 
-	/** Grows each time the rendered Markdown has to be read again. */
 	get renderedReads(): number {
 		return this.#renderedReads;
 	}
@@ -60,7 +54,6 @@ export class OpenWorkingFiles {
 		this.#renderedReads += 1;
 	}
 
-	/** The reads that a change of `paths` calls for, for the caller to schedule. */
 	readsAfter(paths: readonly string[]): CoalescedTask[] {
 		if (!altersOpenFiles(paths, this.#paths())) return [];
 

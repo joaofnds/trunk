@@ -23,7 +23,6 @@ import {
 	VersionCredits,
 } from "./version-credits.svelte.js";
 
-/** What the credit of the reader's line holds now. */
 export type CreditAnswer =
 	| { readonly status: "none" }
 	| { readonly status: "loading" }
@@ -36,22 +35,14 @@ interface Chosen {
 	readonly file: FileDiff;
 	readonly line: DiffLine;
 	readonly side: LineSide;
-	/** Which version of which file holds the line. */
 	readonly version: CreditedVersion;
-	/** The line's number in that version. */
 	readonly number: number;
-	/** Whether a screen reader hears its credit, which a line the pointer only
-	 *  moves onto keeps quiet. */
 	readonly heard: boolean;
 }
 
-/**
- * The line the reader is on in a diff, and who last changed it. The first line
- * chosen in a version of a file reads every line the diff shows of that version
- * in one blame, so moving to another line answers at once, as an editor that
- * blames the whole file does. A file read ahead answers its first line at once
- * too. With the credit turned off nothing is read and no line is marked.
- */
+/** The first line chosen in a version of a file reads every line the diff
+ *  shows of that version in one blame, so moving to another line answers at
+ *  once. */
 export class LineCredit {
 	readonly #credits: VersionCredits;
 	readonly #enabled: () => boolean;
@@ -64,13 +55,8 @@ export class LineCredit {
 		authors: LineAuthors;
 		enabled: () => boolean;
 		sides: () => DiffSides;
-		/** Whether the diff ignores whitespace, which decides the lines an
-		 *  uncommitted change wrote. */
 		ignoreWhitespace: () => boolean;
-		/** How many versions' reads are kept for a reader returning to one. */
 		capacity: number;
-		/** Blames without the ignore lists, as a retry does where git refused
-		 *  one. */
 		leaveListsOut: () => void;
 	}) {
 		this.#credits = new VersionCredits(props);
@@ -80,7 +66,6 @@ export class LineCredit {
 		this.#leaveListsOut = props.leaveListsOut;
 	}
 
-	/** Whether this diff's lines can be credited and the reader has the credit on, so a line they move to is read. */
 	get enabled(): boolean {
 		return this.#enabled();
 	}
@@ -92,8 +77,6 @@ export class LineCredit {
 		return this.#credits.at(chosen.version, chosen.number) ?? LOADING;
 	}
 
-	/** The file of the reader's line, and the line's side and number in the
-	 *  version that side shows. */
 	get chosenLine(): {
 		file: FileDiff;
 		side: LineSide;
@@ -105,7 +88,6 @@ export class LineCredit {
 		return { file: chosen.file, side: chosen.side, number: chosen.number };
 	}
 
-	/** What a screen reader hears once the reader's line is read. */
 	get news(): string {
 		const chosen = this.#current();
 		const answer = this.answer;
@@ -124,7 +106,6 @@ export class LineCredit {
 		}
 	}
 
-	/** Whether `line`, shown on `side` of `file`, is the reader's line. */
 	isCurrent(file: FileDiff, line: DiffLine, side: LineSide): boolean {
 		const chosen = this.#current();
 		if (chosen === null || chosen.side !== side) return false;
@@ -137,23 +118,16 @@ export class LineCredit {
 		);
 	}
 
-	/** Makes `line`, shown on `side` of `file`, the reader's line, and settles
-	 *  once its author and any line chosen after it are read. */
 	choose(file: FileDiff, line: DiffLine, side: LineSide): Promise<void> {
 		return this.#choose({ file, line, side, heard: true });
 	}
 
-	/** Makes the line the pointer is on the reader's line, as `choose` does,
-	 *  without telling a screen reader, since that line follows the pointer
-	 *  rather than a choice. */
+	/** A screen reader is not told, since this line follows the pointer rather
+	 *  than a choice. */
 	point(file: FileDiff, line: DiffLine, side: LineSide): Promise<void> {
 		return this.#choose({ file, line, side, heard: false });
 	}
 
-	/** Reads who last changed every line the diff shows of `file` before the
-	 *  reader is on one, the version after the change first, in place of any other
-	 *  file still to read ahead. A line the reader chooses meanwhile is read before
-	 *  the rest. */
 	readAhead(file: FileDiff): Promise<void> {
 		if (!this.#enabled()) return Promise.resolve();
 
@@ -161,8 +135,6 @@ export class LineCredit {
 		return this.#credits.readAhead(spans.reverse());
 	}
 
-	/** Reads the reader's line again, as after a read that failed, or leaves
-	 *  the ignore lists out where git refused one. */
 	retry(): Promise<void> {
 		const chosen = this.#current();
 		if (chosen === null) return Promise.resolve();
@@ -176,9 +148,6 @@ export class LineCredit {
 		return this.#read(chosen);
 	}
 
-	/** Forgets every line read and reads the reader's line again, as once the
-	 *  way blame reads them, or where the versions a diff shows hold them,
-	 *  changes. */
 	reread(): Promise<void> {
 		this.#credits.forget();
 
@@ -186,9 +155,6 @@ export class LineCredit {
 		return chosen === null ? Promise.resolve() : this.#choose(chosen);
 	}
 
-	/** Opens the commit that last changed the reader's line, or reads it again
-	 *  where the read failed, as a press on its credit does. A change no commit
-	 *  holds, and a line no credit names, have nothing to open. */
 	open(onopen: (author: LineAuthor) => void): void {
 		const answer = this.answer;
 		if (answer.status === "ready" && answer.change.commit !== null)
@@ -200,8 +166,6 @@ export class LineCredit {
 		this.#chosen = null;
 	}
 
-	/** Forgets every line read and the reader's line, as once the files the diff
-	 *  shows change and what was read of them no longer holds. */
 	forget(): void {
 		this.clear();
 		this.#credits.forget();
@@ -234,8 +198,6 @@ export class LineCredit {
 		return this.#read(chosen);
 	}
 
-	/** Where `line` stands in the version its side shows, or null where no
-	 *  version holds it. */
 	#placeOf(
 		file: FileDiff,
 		line: DiffLine,
@@ -255,9 +217,8 @@ export class LineCredit {
 		};
 	}
 
-	/** Reads every line the diff shows of the chosen line's version and that
-	 *  line, as one run, since one blame of the run costs little more than a
-	 *  blame of the line. */
+	/** One run, since one blame of the run costs little more than a blame of
+	 *  the line. */
 	#read({ file, version, number }: Chosen): Promise<void> {
 		const key = versionKey(version.side, version.path);
 		const shown = shownSpans(
@@ -273,7 +234,6 @@ export class LineCredit {
 	}
 }
 
-/** Who last changed a line and when, or that no commit holds its change yet. */
 function lastChanged(change: LastChange): string {
 	if (change.commit === null) return uncommittedLabel(change).toLowerCase();
 

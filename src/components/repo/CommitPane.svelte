@@ -23,7 +23,6 @@ interface Props {
 	detailContext: CommitDetailContext;
 	pagerKeys: boolean;
 	onfilehistory: (shown: ShownFile) => void;
-	/** What the pane shows while no commit is chosen. */
 	children: Snippet;
 }
 
@@ -41,7 +40,6 @@ const {
 const details = $derived(commit.details);
 const compared = $derived(comparison.details);
 
-/** Opens the diff of a listed file, then its history beside that diff. */
 function pressCommitFileHistory(file: ChangedFile) {
 	const { detail } = details;
 	if (detail === null) return;

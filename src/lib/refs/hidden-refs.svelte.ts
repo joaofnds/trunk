@@ -17,28 +17,21 @@ import { getRefVisibility, setRefVisibility } from "./saved-ref-visibility.js";
 import type { ListedRef } from "./shown-ref.js";
 
 interface HiddenRefsView {
-	/** Whether the view hears the repository change. */
 	readonly listening: boolean;
-	/** How many rows the graph holds, so it is laid out again as deep. */
 	readonly loadedRows: () => number;
 	readonly onlaidout: (graph: GraphResponse) => void;
-	/** Runs once the stored set is read and laid out, or could not be. */
 	readonly onresolved: () => void;
 }
 
 type Edit = (current: RefVisibility) => RefVisibility;
 
-/** What the user has hidden from a repository's graph, as its sidebar shows and
- *  changes it. */
 export class HiddenRefs {
 	readonly #path: string;
 	readonly #view: HiddenRefsView;
 	#chosen = $state.raw<RefVisibility>(EVERYTHING_VISIBLE);
 	readonly #refs = $derived(new Set(this.#chosen.hiddenRefs));
 	readonly #stashes = $derived(new Set(this.#chosen.hiddenStashes));
-	/** What the graph was last laid out with. */
 	#laidOut = EVERYTHING_VISIBLE;
-	/** What the user changed before the stored set was read, to replay over it. */
 	#early: Edit[] | null = [];
 	#closed = false;
 
@@ -68,7 +61,6 @@ export class HiddenRefs {
 		return groupState(this.#refs, hideableNames(refs));
 	}
 
-	/** Hides the refs, or shows them once all of them are hidden. */
 	toggle(refs: readonly ListedRef[]): void {
 		const hidden = this.stateOf(refs) !== "all";
 		const names = hideableNames(refs);
@@ -87,7 +79,6 @@ export class HiddenRefs {
 		return groupState(this.#stashes, oidsOf(stashes));
 	}
 
-	/** Hides the stashes, or shows them once all of them are hidden. */
 	toggleStashes(stashes: readonly StashEntry[]): void {
 		const hidden = this.stateOfStashes(stashes) !== "all";
 		const oids = oidsOf(stashes);
@@ -143,7 +134,6 @@ export class HiddenRefs {
 		}
 	}
 
-	/** Lays the graph out with the last choice, and keeps it for next time. */
 	async #apply(): Promise<void> {
 		const next = this.#chosen;
 		if (!sameVisibility(next, this.#laidOut)) {
@@ -169,7 +159,6 @@ export class HiddenRefs {
 		if (!this.#closed) this.#view.onlaidout(graph);
 	}
 
-	/** Goes back to what the graph shows, unless the user has chosen again since. */
 	#takeBack(refused: RefVisibility): boolean {
 		if (this.#chosen !== refused) return false;
 

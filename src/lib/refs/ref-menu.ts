@@ -26,26 +26,21 @@ import type {
 } from "./shown-ref.js";
 import { popupTagMenu, tagMenuEntriesOf } from "./tag-menu.js";
 
-/** What the pointer does to a ref drawn in the graph. */
 export interface RefPointer {
 	readonly openMenu: (event: MouseEvent, ref: GraphRef) => void;
 	readonly checkOut: (event: MouseEvent, ref: BranchRef) => void;
-	/** Hands back the focus a press took, since the list holds the keys. */
 	readonly onfocus: () => void;
 }
 
 interface RefMenuView {
 	readonly repoPath: string;
-	/** The branch checked out, or undefined while HEAD is detached. */
 	readonly head: string | undefined;
 	readonly remoteState: RemoteState;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly ask: (form: FormRequest) => void;
 	readonly checkOut: (ref: BranchRef) => void;
-	/** Whether the view the menu opened from is still on screen. */
 	readonly onScreen: () => boolean;
-	/** Runs once an entry has changed a ref here. */
 	readonly onchanged?: () => Promise<void>;
 }
 
@@ -108,8 +103,6 @@ function checkoutGroup(ref: BranchRef, view: RefMenuView): MenuGroup {
 	return [{ text: `Checkout ${ref.shown}`, action: () => view.checkOut(ref) }];
 }
 
-/** What brings the ref and the checked-out branch together, or nothing while
- *  HEAD is detached. */
 function together(ref: BranchRef, view: RefMenuView): MenuGroup {
 	if (view.head === undefined) return [];
 
@@ -156,7 +149,6 @@ async function removeBranch(
 	}
 }
 
-/** Asks for a branch's new name. `onrenamed` runs once it has one. */
 function renameForm(
 	repoPath: string,
 	branch: BranchName,

@@ -4,13 +4,11 @@ import type { HistoryScope } from "./file-history.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";
 
-/** What a history is called for: a file or a block of its lines. */
 interface Followed {
 	readonly path: FileKey;
 	readonly lines?: LineSpan;
 }
 
-/** How a history is titled and how its reading is said to stand. */
 export interface HistoryWords {
 	readonly title: string;
 	readonly reading: string;
@@ -18,14 +16,9 @@ export interface HistoryWords {
 	readonly uncommitted: string;
 }
 
-/** How the pane names the history on show. */
 export interface HistoryNames extends HistoryWords {
-	/** The file followed, as a reader knows it, empty while none is. */
 	readonly path: string;
-	/** The part of the file followed at the commit a press reached, or what the
-	 *  reader asked about otherwise, or null for a whole file's history. */
 	readonly scope: string | null;
-	/** What the listed versions are of. */
 	readonly versions: string;
 }
 
@@ -61,8 +54,6 @@ export function historyNames(
 	};
 }
 
-/** What the reader pressed, while the history lists what the press reached,
- *  which is the whole file where only the place between two lines reached it. */
 function askedPart(
 	visit: Pick<FileHistoryVisit, "file" | "pressed" | "reached">,
 ): Followed | null {

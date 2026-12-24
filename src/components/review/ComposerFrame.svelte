@@ -8,30 +8,22 @@ import Keycap from "../../lib/ui/Keycap.svelte";
 import CommentEditor from "./CommentEditor.svelte";
 
 interface Props {
-	/** The icon and line naming what the comment is on. */
 	heading: Snippet;
-	/** The active review's id and title, null while the host has not read them. */
 	activeReview: Pick<Review, "id" | "title"> | null;
 	activeReviewId: ReviewId | null;
 	oncopyreviewid: (id: ReviewId) => void;
-	/** What the landing line calls the review a comment starts when none is active. */
 	newReviewName?: string;
 	placeholder: string;
 	text: string;
-	/** The action under way, absent while none is. */
 	busy: CommentAction | null;
 	submitLabel: string;
 	submitDisabled: boolean;
 	onsubmit: () => void;
-	/** Holds the comment in a new batch, offered while the review holds none. */
 	onhold?: () => void;
 	oncancel: () => void;
 	oninput?: () => void;
-	/** What Escape does in the text; nothing when absent. */
 	onescape?: () => void;
 	editorVariant?: "flush" | "fill" | "footer";
-	/** Whether a shift-click on a line number stretches the range, which the
-	 *  hint then says. */
 	extendHint?: boolean;
 }
 
@@ -59,10 +51,6 @@ const headingId = $props.id();
 const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 </script>
 
-<!--
-	A comment being written: what it is on, the review it lands in, the text, and
-	the way to submit or abandon it. The host owns what submitting writes.
--->
 <fieldset
 	class="comment-composer"
 	class:footer-composer={editorVariant === "footer"}
@@ -111,8 +99,6 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 </fieldset>
 
 <style>
-/* A composer reads as the one live card in the diff: an accent edge and a soft
-   accent ring set it apart from the threads around it. */
 .comment-composer {
 	display: flex;
 	min-width: 0;
@@ -128,8 +114,6 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	overflow: hidden;
 }
 
-/* In a narrow pane the landing line and the buttons wrap under what comes
-   before them rather than being cut off. */
 .composer-header {
 	display: flex;
 	flex-wrap: wrap;

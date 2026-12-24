@@ -37,14 +37,13 @@ interface ShownRead {
 	readonly commits: SessionCommit[];
 }
 
-/** Where the user's selection stood when a refresh began. */
 interface SelectionAtStart {
 	readonly choice: number;
 	readonly request: SelectedReviewRequest | null;
 }
 
-/** What the store answered last, which every reader of it shares. A read that fails
- *  says nothing about the reviews, so what an earlier one found stays. */
+/** A read that fails says nothing about the reviews, so what an earlier one
+ *  found stays. */
 interface StoreContents {
 	readonly reviews: Review[];
 	readonly active: ReviewContents | null;
@@ -61,40 +60,26 @@ const UNREAD_STORE: StoreContents = {
 	failure: null,
 };
 
-/**
- * A repository's reviews and their threads, held once for every surface that
- * shows them. Threads are a property of the code, not of which pane is open, so
- * one `reviews-changed` subscription and one read serve them all.
- */
 export class ReviewComments {
 	#store = $state.raw(UNREAD_STORE);
 	#selectedReviewId = $state<ReviewId | null>(null);
 	#revision = $state(0);
 	#revisionScope = $state<RefreshScope>("full");
 
-	/** Threads of the active review, where new comments land. */
 	readonly threads: Thread[] = $derived(this.#store.active?.threads ?? []);
-	/** Whether the store could say what `threads` are when it was last asked. */
 	readonly threadsAuthoritative = $derived(this.#store.readState === "ready");
-	/** Every review for this repo, with its derived state and thread count. */
 	readonly reviews = $derived(this.#store.reviews);
 	readonly activeReviewId = $derived(this.#store.active?.review_id ?? null);
-	/** The review new comments land in, or null while the list lacks it. */
 	readonly activeReview = $derived(this.#find(this.activeReviewId));
 	readonly snapshots = $derived(this.#store.snapshots);
-	/** The commits in the active review, in the order the backend returned them. */
 	readonly commits: SessionCommit[] = $derived(
 		this.#store.active?.commits ?? [],
 	);
-	/** Oids of the commits someone added, which drive the graph's in-review rail. */
 	readonly oids: ReadonlySet<string> = $derived(
 		new Set(this.commits.filter(({ picked }) => picked).map(({ oid }) => oid)),
 	);
-	/**
-	 * The review the panel shows: the last selection until a list read begun
-	 * with that selection proves it gone, else the active one. Selecting never
-	 * moves where new comments land.
-	 */
+	/** The last selection stands until a list read begun with that selection
+	 *  proves it gone. Selecting never moves where new comments land. */
 	readonly shownReviewId = $derived(
 		this.#selectedReviewId ?? this.activeReviewId,
 	);
@@ -106,10 +91,8 @@ export class ReviewComments {
 	readonly #staleness: ThreadStaleness;
 	readonly #reviewChanges: AppEventSubscription;
 	readonly #stopRepoChanges: () => void;
-	/** What the backend calls this repository in a `reviews-changed` event. */
 	#canonicalPath: string | null = null;
 	#closed = false;
-	/** Tells a review picked again from one that stayed picked. */
 	#choice = 0;
 	#picking: { reviewId: ReviewId; done: Promise<void> } | null = null;
 	#fullRefreshPending = true;
@@ -142,38 +125,27 @@ export class ReviewComments {
 		return this.#shown.commits;
 	}
 
-	/** Where the read behind shownThreads and shownCommits stands. Both are empty
-	 *  until it is ready. */
 	get shownReadState(): ReviewReadState {
 		return this.#shown.readState;
 	}
 
-	/**
-	 * The threads the review-mode diff draws: a picked review's once read, and
-	 * the active review's even when the last read failed. An unresolved
-	 * pick never draws another review's threads.
-	 */
+	/** An unresolved pick never draws another review's threads. */
 	get diffThreads(): Thread[] {
 		return this.shownReviewId === this.activeReviewId
 			? this.threads
 			: this.#shown.threads;
 	}
 
-	/** Advances once per refresh that lands its reads, so consumers can follow. */
 	get revision(): number {
 		return this.#revision;
 	}
 
-	/** Which repository inputs the accepted refresh changed. */
 	get revisionScope(): RefreshScope {
 		return this.#revisionScope;
 	}
 
-	/**
-	 * A read failure worth showing, else null. Nothing here toasts it, because
-	 * every open tab keeps one of these and would announce failures for tabs
-	 * nobody is looking at. Whoever is on screen decides.
-	 */
+	/** Nothing here toasts it, because every open tab keeps one of these and
+	 *  would announce failures for tabs nobody is looking at. */
 	get lastError(): string | null {
 		const failure = this.#store.failure ?? this.#selected.failure;
 
@@ -227,8 +199,9 @@ export class ReviewComments {
 			: unread(this.#store.readState);
 	}
 
-	/** A foreign commit the store poll cannot attribute comes without a path. An
-	 *  event that names one is dropped until this repository's own is known. */
+	/** A foreign commit the store poll cannot attribute comes without a path.
+	 *  An event that names one is dropped until this repository's own is
+	 *  known. */
 	#followReviews(): AppEventSubscription {
 		const subscription = subscribeToAppEvent<string | null>(
 			"reviews-changed",
@@ -327,7 +300,6 @@ export class ReviewComments {
 				: { ...read.found, readState: "ready", failure: null };
 	}
 
-	/** Keeps the selection true to what the store now holds. */
 	async #settleSelection(
 		read: StoreRead<RepositoryReviews>,
 		start: SelectionAtStart,
@@ -379,8 +351,6 @@ export class ReviewComments {
 		this.#adoptSelectedAsActive();
 	}
 
-	/** Shows what the picked review's own read found when that review is the
-	 *  active one by now. */
 	#adoptSelectedAsActive(): void {
 		const { read } = this.#selected;
 		if (read?.readState !== "ready" || read.reviewId !== this.activeReviewId)

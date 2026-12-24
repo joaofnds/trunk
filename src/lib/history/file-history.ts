@@ -15,31 +15,21 @@ import {
 import type { LineSpan, ShownFile, ShownLines } from "../files/shown-file.js";
 import { safeInvoke } from "../invoke.js";
 
-/** A file as one commit holds it. */
 export interface FileAtCommit {
 	readonly commit: string;
-	/** The file's path key in that commit. */
 	readonly path: FileKey;
 }
 
-/** What a history lists the changes to: a file as one commit holds it, from
- *  that commit back, and only the changes to the block of its `lines`, where
- *  it names them. */
 export interface HistoryScope extends FileAtCommit {
 	readonly lines?: LineSpan;
 }
 
-/** One line a line history follows, as a change left it. */
 export interface FollowedLine {
-	/** Where the line stood in the file the change left, numbered from 1. */
 	readonly number: number;
 	readonly text: string;
-	/** The change wrote this line, where it left the others as they were. */
 	readonly written: boolean;
 }
 
-/** What one commit did to the file. A renamed or copied file names, by path key,
- *  where it came from and whether its text changed as well. */
 export type Change =
 	| {
 			readonly kind:
@@ -63,8 +53,6 @@ const EVENTS = {
 	type_changed: "Type changed",
 } as const;
 
-/** What the commit did to the file, in words, or null for an edit to its text,
- *  which is what most commits do. */
 export function changeEvent(change: Change): string | null {
 	if (change.kind !== "renamed" && change.kind !== "copied")
 		return EVENTS[change.kind];
@@ -74,44 +62,33 @@ export function changeEvent(change: Change): string | null {
 	return change.edited ? `${event}, and edited` : event;
 }
 
-/** One commit that changed the file, who wrote it and when, and the path key the
- *  file had in that commit. */
 export interface FileChange {
 	readonly commit: string;
 	readonly summary: string;
 	readonly authorName: string;
-	/** The author date, in seconds since the epoch. */
 	readonly authorTime: number;
 	readonly path: FileKey;
 	readonly change: Change;
-	/** In the history of a run of the file's lines, those lines as the commit left
-	 *  them, none where a merge changed them while joining its parents. Null in the
-	 *  history of the whole file. */
+	/** None where a merge changed these lines while joining its parents, and
+	 *  null in the history of the whole file. */
 	readonly lines: readonly FollowedLine[] | null;
 }
 
-/** One uncommitted change a press passed through on its way to the commits. */
 export interface PressStep {
 	readonly change: UncommittedChangeKind;
 }
 
-/** A commit's file a press reached below every uncommitted change, with the
- *  block of its lines the pressed ones came from, from the first to the last,
- *  or null where only the place between two lines reached it. */
+/** Null where only the place between two lines reached this start. */
 export interface PressStart extends FileAtCommit {
 	readonly lines: LineSpan | null;
 }
 
-/** A file a history is read from, with the change of that history the shown
- *  commit made, or the newest one below a commit that left the file alone. Null
- *  where the side shown is no commit's. */
+/** Null where the side shown is no commit's, and the newest change below a
+ *  commit that left the file alone. */
 export interface FileStart extends FileAtCommit {
 	readonly change: string | null;
 }
 
-/** Where pressed lines came from: the uncommitted changes that wrote or
- *  replaced them, newest first, and the commits below those, or why no line of
- *  the file can be followed. */
 export type Pressed =
 	| {
 			readonly status: "pressed";
@@ -120,30 +97,19 @@ export type Pressed =
 	  }
 	| { readonly status: "refused"; readonly reason: OriginRefusal };
 
-/** A run of a file's changes, newest first, and whether older ones follow it. */
 export interface FileHistoryPage {
 	readonly changes: readonly FileChange[];
 	readonly more: boolean;
 }
 
-/** Where a file's history is read, and the files each commit in it changed. */
 export interface FileHistories {
-	/** The changes `scope` names from its commit back, after the `skip` newest. */
 	pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage>;
-	/** The files `commit` changed against its first parent, with no content read. */
 	filesOf(commit: string): Promise<readonly FileDiff[]>;
-	/** The hunks that take the file from how `base` held it, under its path there,
-	 *  to `file`, read with no context lines. None where its text reads the same. */
 	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
-	/** Where `shown` came from, through the uncommitted changes to the commits. */
 	press(shown: ShownLines): Promise<Pressed>;
-	/** The commits and paths the history of the file `shown` names starts from,
-	 *  none where nothing below it was ever committed. A commit's file starts from
-	 *  HEAD where HEAD's history holds it. */
 	fileStarts(shown: ShownFile): Promise<readonly FileStart[]>;
 }
 
-/** File histories as the user's own git follows them in the repository at `repoPath`. */
 export class GitFileHistories implements FileHistories {
 	readonly #repoPath: string;
 

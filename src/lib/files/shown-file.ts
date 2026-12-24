@@ -8,56 +8,44 @@ import type {
 import type { DiffSides } from "./diff-sides.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
 
-/** The file one side of a view shows, by its path key there. */
 export interface ShownFile {
 	readonly side: Exclude<RevSpec, { type: "empty" }>;
 	readonly path: FileKey;
 }
 
-/** A run of a file's lines, numbered from 1, the first and the last included. */
 export interface LineSpan {
 	readonly first: number;
 	readonly last: number;
 }
 
-/** A run of the lines one side of a view shows, with what the view drew them
- *  from: the id of the version drawn, where it knows it, so a file that changed
- *  since is refused rather than read, and whether its diffs ignore whitespace,
- *  which decides the lines an uncommitted change wrote. */
+/** `shownId` is the version the view drew, so a file that changed since is
+ *  refused rather than read. */
 export interface ShownLines extends ShownFile {
 	readonly lines: LineSpan;
 	readonly shownId: string | null;
 	readonly ignoreWhitespace: boolean;
 }
 
-/** The half of a diff a line is shown on: the version before or after it. */
 export type LineSide = "old" | "new";
 
-/** The numbers a line has on each side of the change. */
 export interface LineNumbers {
 	readonly oldLine: number | null;
 	readonly newLine: number | null;
 }
 
-/** The half a line of the unified layout belongs to. A removed line exists only
- *  before the change, and every other line is read after it. */
+/** A removed line exists only before the change, and every other line is
+ *  read after it. */
 export function inlineSide(line: DiffLine): LineSide {
 	return line.origin === "Delete" ? "old" : "new";
 }
 
-/** One line of the file one side of a diff shows, as the credit reads it. */
 export interface CreditedLine {
-	/** The version that side shows. */
 	readonly rev: Exclude<RevSpec, { type: "empty" }>;
-	/** The file's path key on that side. */
 	readonly path: FileKey;
-	/** The id of the version the diff drew on that side, where it knows it. */
 	readonly shownId: string | null;
 	readonly line: number;
 }
 
-/** `line` as `side` of `file` shows it, or null where that side shows no
- *  file or the line has no number there. */
 export function creditedLine(
 	sides: DiffSides,
 	file: FileDiff,
@@ -72,10 +60,8 @@ export function creditedLine(
 	return { rev, path: keyOn(file, side), shownId, line: number };
 }
 
-/** The lines `selected` covers, on the side after the change where any of
- *  them is there, and otherwise on the side before it, which holds only the
- *  lines the change removed. Null where no line selected is a line of the file,
- *  or that side shows no file. */
+/** On the side after the change where any selected line is there, and
+ *  otherwise before it, which then holds only lines the change removed. */
 export function selectedLines(
 	sides: DiffSides,
 	file: FileDiff,
@@ -104,18 +90,15 @@ function numbersOn(lines: readonly DiffLine[], side: LineSide): number[] {
 	});
 }
 
-/** A file as a diff or a file list names it: its path on each side, and how
- *  the change treated it. */
 export type ChangedFile = Pick<
 	FileDiff,
 	"path" | "path_bytes" | "old_path" | "old_path_bytes"
 > & { readonly status: DiffStatus | FileStatusType };
 
-/** The file whose history a diff of `sides` leads to, or null where its version
- *  is not known. A commit names a file it deleted itself, so the history lists
- *  the deletion. Any other diff names a deleted file before the change, because
- *  the version after it may never have held the file, as a comparison's target
- *  never does when only the base's line added it. */
+/** A commit names a file it deleted itself, so the history lists the
+ *  deletion. Any other diff names a deleted file before the change, because
+ *  the version after it may never have held the file, as a comparison's
+ *  target never does when only the base's line added it. */
 export function shownFileOf(
 	sides: DiffSides,
 	file: ChangedFile,
@@ -128,7 +111,6 @@ export function shownFileOf(
 	return { side: rev, path: keyOn(file, side) };
 }
 
-/** The path key `file` has on `side`. */
 function keyOn(file: ChangedFile, side: LineSide): FileKey {
 	if (side === "old" && file.old_path !== null)
 		return pathKey(file.old_path, file.old_path_bytes);
@@ -136,10 +118,8 @@ function keyOn(file: ChangedFile, side: LineSide): FileKey {
 	return fileKey(file);
 }
 
-/** For each version of the file that `file` shows lines from, the lines it
- *  shows, lowest to highest. Both halves can show lines from one version, as
- *  a file shown whole shows the working tree's on either side, and that
- *  version is read once. */
+/** Both halves can show lines from one version, as a file shown whole shows
+ *  the working tree's on either side, and that version is read once. */
 export function shownSpans(
 	sides: DiffSides,
 	file: FileDiff,
@@ -178,7 +158,6 @@ function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {
 	};
 }
 
-/** The key of the version of the file at `path` that `rev` holds. */
 export function versionKey(rev: ShownLines["side"], path: FileKey): string {
 	return JSON.stringify([rev, path]);
 }

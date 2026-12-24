@@ -11,25 +11,18 @@ import {
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 
-/** The threads each review badge in the window counts, by state. A commit's
- *  tally is the sum of its files' and its notes', since every badge reads the
- *  one projection. */
 export interface CommentTallies {
 	readonly byCommit: TallyMap;
-	/** Keyed by `fileTallyKey`. Leaves out notes, which sit on no file. */
 	readonly byFile: TallyMap;
-	/** Threads on a file's own content, which names no commit, by path. */
 	readonly byCurrentFile: TallyMap;
 }
 
-/** The commit a comment is located through: a line comment's anchor, or a
- *  note's own commit_oid. "" for a note with no commit (never keyed into a map). */
+/** "" for a note with no commit. */
 export function commitOidForComment(c: Thread): string {
 	if (c.anchor !== null) return c.anchor.commit_oid;
 	return c.commit_oid ?? "";
 }
 
-/** A file path can't contain NUL, so it's an unambiguous separator. */
 export function fileTallyKey(commitOid: string, filePath: string): string {
 	return `${commitOid}\0${filePath}`;
 }
@@ -59,8 +52,6 @@ export function buildCommentTallies(
 	return { byCommit, byFile, byCurrentFile };
 }
 
-/** The tallies of one commit's files, by path. Empty without a commit, as when
- *  no snapshot was taken yet. */
 export function fileTalliesForOid(
 	byFile: TallyMap,
 	oid: string | null,
@@ -75,8 +66,6 @@ export function fileTalliesForOid(
 	return result;
 }
 
-/** The tallies of every file under `nodes` summed, for a collapsed directory's
- *  badge. */
 export function tallyInSubtree(
 	nodes: TreeNode[],
 	perFileTallies: TallyMap,

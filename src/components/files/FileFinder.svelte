@@ -18,7 +18,6 @@ import FilePathLabel from "./FilePathLabel.svelte";
 interface Props {
 	files: TrackedFile[] | null;
 	purpose: FinderPurpose;
-	/** The current-file comments each path already carries. */
 	commentTallies: TallyMap;
 	onselect: (path: string) => void;
 	onclose: () => void;

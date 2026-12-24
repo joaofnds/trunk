@@ -12,8 +12,6 @@ import {
 	type ReviewUpdateComposer,
 } from "./review-composer.svelte.js";
 
-/** What the user is writing on a thread, and how much of it they have unfolded,
- *  on one surface. */
 export class ThreadEditorSession {
 	readonly rootEdit = new Draft();
 	readonly reply = new Draft();
@@ -37,7 +35,6 @@ export class ThreadEditorSession {
 		this.replyEdit.open(text);
 	}
 
-	/** Abandons the edit of a reply the thread no longer has. */
 	keepReplies(replies: readonly Reply[]): void {
 		const edited = this.editingReplyId;
 		if (edited !== null && !replies.some(({ id }) => id === edited))
@@ -50,17 +47,14 @@ export class ThreadEditorSession {
 	}
 }
 
-/** A mounted review surface whose same thread needs an independent editor. */
 export type ReviewEditorHost = "review-panel" | "commit-notes" | "diff";
 
-/** The note a surface is adding, each target keeping its own unfinished text. */
 export class ReviewNoteEditorSession {
 	#target = $state<string | null>(null);
 	readonly #idle = new Draft();
 
 	constructor(private readonly draftOn: (target: string) => Draft) {}
 
-	/** The commit the note is on, or null while none is being written. */
 	get target(): string | null {
 		return this.draft.editing ? this.#target : null;
 	}
@@ -76,7 +70,6 @@ export class ReviewNoteEditorSession {
 	}
 }
 
-/** A successful or failed snapshot of one active review's thread read. */
 export interface ReviewThreadSnapshot {
 	readonly reviewId: ReviewId | null;
 	readonly threads: readonly Thread[];
@@ -95,12 +88,8 @@ interface ThreadSession {
 	readonly editors: ThreadEditorSession;
 }
 
-/**
- * Everything a repository's tab has unfinished in its reviews. Each key names a
- * review, the thread's own for a thread and the active one for a composer or a
- * note, so a draft written in one review cannot be submitted into another after
- * the active review changes.
- */
+/** Each key names a review, so a draft written in one cannot be submitted
+ *  into another after the active review changes. */
 export class ReviewEditorStore {
 	readonly #threads = new Map<string, ThreadSession>();
 	readonly #drafts = new Map<string, Draft>();
@@ -138,8 +127,8 @@ export class ReviewEditorStore {
 		);
 	}
 
-	/** The composer for a diff. Asking for one drops every other with nothing in
-	 *  it, so walking a history does not keep one for each commit passed. */
+	/** Asking for one drops every other with nothing in it, so walking a
+	 *  history does not keep one for each commit passed. */
 	composer(
 		target: ReviewComposerTarget | null = null,
 		reviewId: ReviewId | null = null,
@@ -152,7 +141,6 @@ export class ReviewEditorStore {
 		return entryFor(this.#composers, wanted, () => new ReviewComposerSession());
 	}
 
-	/** Closes the editors of threads and replies that are gone from a review. */
 	reconcile({ reviewId, threads, authoritative }: ReviewThreadSnapshot): void {
 		if (!authoritative) return;
 
@@ -173,8 +161,6 @@ export class ReviewEditorStore {
 		}
 	}
 
-	/** What an update has to save before it restarts the app, and why it cannot
-	 *  restart now. */
 	captureUpdate(): ReviewUpdateCapture {
 		const drafts = [
 			...this.#drafts.values(),

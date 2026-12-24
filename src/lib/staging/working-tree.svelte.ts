@@ -14,21 +14,17 @@ import { getScheduler } from "../scheduler.js";
 import type { StagingAction, StagingSection } from "./working-tree-file.js";
 
 interface WorkingTreeView {
-	/** Told each status as it is read, and each move made ahead of a read. */
 	onstatus(status: WorkingTreeStatus): void;
 }
 
 const NO_FILES: FileStatus[] = [];
 
-/** What one repository's working tree and index hold against HEAD, and the
- *  operation git is stopped in, read again on every change. Construct during
- *  component initialisation. */
 export class WorkingTree {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
 	#operation = $state.raw<OperationInfo | null>(null);
 	#bare = $state(false);
-	/** Counts what replaced the status, so a read that began before the last of
-	 *  them does not put an older one back. */
+	/** A read that began before the last change does not put an older status
+	 *  back. */
 	#changes = 0;
 	#open = true;
 	readonly #reads = new CoalescedTask(getScheduler(), () => this.#read());
@@ -48,17 +44,14 @@ export class WorkingTree {
 		});
 	}
 
-	/** Whether a status was read. */
 	get known(): boolean {
 		return this.#status !== null;
 	}
 
-	/** Whether the repository has no working tree to stage from. */
 	get bare(): boolean {
 		return this.#bare;
 	}
 
-	/** The operation git is stopped in, or null while there is none. */
 	get operation(): OperationInfo | null {
 		const operation = this.#operation;
 		return operation?.op_type === "None" ? null : operation;
@@ -72,7 +65,6 @@ export class WorkingTree {
 		return this.operation?.op_type === "Rebase";
 	}
 
-	/** Whether no file is left in conflict. */
 	get resolved(): boolean {
 		return this.files("conflicted").length === 0;
 	}
@@ -81,7 +73,6 @@ export class WorkingTree {
 		return this.#status?.[section] ?? NO_FILES;
 	}
 
-	/** Reads it again, and reports a read that failed. */
 	async refresh(): Promise<void> {
 		try {
 			await this.#reads.run();
@@ -91,7 +82,6 @@ export class WorkingTree {
 		}
 	}
 
-	/** Moves a file as `action` will have, ahead of the read that says so. */
 	move(path: FileKey, from: StagingSection, action: StagingAction): void {
 		const status = this.#status;
 		const file = status?.[from].find((listed) => fileKey(listed) === path);
@@ -113,8 +103,8 @@ export class WorkingTree {
 		this.view.onstatus(status);
 	}
 
-	/** Shows the status and the operation at once, since the operation's banner
-	 *  sits above the files and would move them under a pointer already on one. */
+	/** At once, since the operation's banner sits above the files and would
+	 *  move them under a pointer already on one. */
 	async #read(): Promise<void> {
 		const change = this.#changes;
 		const [status, operation] = await Promise.allSettled([
@@ -136,7 +126,6 @@ export class WorkingTree {
 		this.#operation = operation.value;
 	}
 
-	/** The status, or null for a bare repository, which has none. */
 	async #readStatus(): Promise<WorkingTreeStatus | null> {
 		try {
 			return await safeInvoke("get_status", { path: this.repo });

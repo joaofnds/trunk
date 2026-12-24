@@ -1,20 +1,13 @@
-/**
- * Column counting for fixed-pitch diff rows. A source character is not a
- * display column: a tab advances to the next stop under Tailwind's global
- * `tab-size: 4`, an East Asian wide character takes two cells, a combining mark
- * takes none, and an astral character is two UTF-16 units but one cell.
- *
- * `invisibles` mirrors the diff's show-invisibles toggle, which renders a tab
- * through `.invisible-char { font-size: 0 }` plus a `::before` glyph — one cell
- * rather than a tab stop.
- */
+/** A source character is not a display column: a tab advances to the next
+ *  stop, an East Asian wide character takes two cells, a combining mark
+ *  takes none, and an astral character is two UTF-16 units but one cell.
+ *  `invisibles` renders a tab as one glyph, one cell rather than a tab stop. */
 
 /** Tailwind's preflight sets `tab-size: 4` on the page. */
 export const TAB_SIZE = 4;
 
 const COMBINING = /^[\p{Mn}\p{Me}]$/u;
 
-/** East Asian Wide and Fullwidth code point ranges. */
 const WIDE_RANGES: readonly (readonly [number, number])[] = [
 	[0x1100, 0x115f],
 	[0x2e80, 0x303e],
@@ -41,7 +34,6 @@ const LEAD_SURROGATE_END = 0xdbff;
 const TRAIL_SURROGATE_START = 0xdc00;
 const TRAIL_SURROGATE_END = 0xdfff;
 
-/** Columns the text occupies when laid out from column 0. */
 export function displayColumns(
 	text: string,
 	tabSize: number,
@@ -68,9 +60,6 @@ export function displayColumns(
 	return columns;
 }
 
-/** UTF-16 length of the longest prefix fitting in `limit` columns — what a wrap
- *  point needs. Never splits a surrogate pair, and never leaves a combining
- *  mark behind its base. */
 export function columnsUpTo(
 	text: string,
 	limit: number,
@@ -95,9 +84,9 @@ export function columnsUpTo(
 	return units;
 }
 
-/** The width rule, in one place. `displayColumns` inlines its fast path in the
- *  loop instead of calling this: over a 90,000-line file the extra read per
- *  character is measurable, and that pass runs on every rebuild. */
+/** `displayColumns` inlines the fast path in its loop instead of calling
+ *  this: over a 90,000-line file the extra read per character is measurable,
+ *  and that pass runs on every rebuild. */
 function widthOf(text: string, index: number, tabWidth: number): number {
 	const code = text.charCodeAt(index);
 	if (code === TAB) return tabWidth;
@@ -115,7 +104,6 @@ function wideWidthAt(text: string, index: number): number {
 	return isWide(codePoint) ? 2 : 1;
 }
 
-/** True only for a well-formed pair: a lone lead surrogate is one unit. */
 function pairsWith(code: number, next: number): boolean {
 	return (
 		code >= LEAD_SURROGATE_START &&

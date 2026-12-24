@@ -11,7 +11,6 @@ interface Props {
 	diffKind: PanelDiffKind;
 	takesComments: boolean;
 	ignoreWhitespace: boolean;
-	/** Whether a staging action is under way. */
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
 	oncomment: () => void;

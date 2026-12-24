@@ -17,7 +17,6 @@ interface Props {
 const { refs, pointer, onenter, onleave }: Props = $props();
 </script>
 
-<!-- Every ref of a commit whose pill has room for one. -->
 <Popover
 	role="menu"
 	tabindex={-1}

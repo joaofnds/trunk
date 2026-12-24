@@ -2,12 +2,10 @@ import type { FetchReport } from "../command-replies.js";
 
 type RemoteReport = FetchReport["remotes"][number];
 
-/** A fetch report, or what stands for one when the fetch never started. */
 export interface AutofetchReport extends FetchReport {
 	readonly job_error?: string;
 }
 
-/** Freshness stays available on demand, without a recurring notification. */
 export function autofetchSummary(report?: AutofetchReport): string {
 	const lines = report ? linesOf(report) : [];
 	if (lines.length === 0) return "Pull";
@@ -42,7 +40,6 @@ function remoteLine(remote: RemoteReport): string {
 	return `${remote.remote}: ${parts.filter((part) => part !== "").join("; ")}`;
 }
 
-/** What kept the last fetch from finishing, or nothing where it did. */
 function troubleOf({ outcome, error_code, error_message }: RemoteReport) {
 	switch (outcome) {
 		case "unsupported":

@@ -32,32 +32,18 @@ interface Props {
 	onfocus: () => void;
 	columnVisibility: ColumnVisibility;
 	selected: boolean;
-	/** True when this row's OID is in the search results */
 	isSearchMatch: boolean;
-	/** True when this row is the current navigated match */
 	isCurrentMatch: boolean;
-	/** True when any search is active (for dimming non-matches) */
 	isSearchActive: boolean;
-	/** True when this commit is in the active review session */
 	inSession: boolean;
-	/** True when this commit is the transient range-base highlight */
 	isPendingBase: boolean;
-	/** Review-comment count anchored to this commit (line comments + notes).
-	 *  Parent zeroes it to enforce the toggle/active gate; badge self-hides at 0. */
 	commentTally: ReviewTally | null;
-	/** The commit draft's subject, which the WIP row shows. Only set when isWip. */
 	wipMessage?: string;
-	/** File-status breakdown for the synthetic WIP row (only set when isWip). */
 	wipStats?: WipStats;
-	/** The WIP row's message labels the commit draft's Summary field: a click on
-	 *  it asks for that field in place of selecting the row. Only set when isWip. */
 	onfocusdraftsummary?: () => void;
-	/** True while the commit draft's Summary field has the focus. */
 	draftSummaryFocused: boolean;
-	/** Diff size for the Diff column. `undefined` = not yet computed (placeholder);
-	 *  a present value with zeros = a real empty/binary commit. */
+	/** Undefined until it is counted. Zeros are a real empty or binary commit. */
 	diffStat?: DiffStat;
-	/** How far the Message pan has moved the summary's text left, in px. */
 	messageScrollX: number;
 }
 
@@ -91,12 +77,9 @@ const dateLabel = $derived(
 const isWip = $derived(isWipRow(commit));
 const isStash = $derived(commit.is_stash);
 
-/** No selection or search match fills the row, so a review tint or the hover may. */
 const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 </script>
 
-<!-- Sized cells read their widths from the properties CommitGraph declares on the list
-     root; mounted outside it, every sized cell collapses to its content. -->
 <div
 	data-testid="commit-row"
 	role="option"
@@ -135,7 +118,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	onmouseleave={onleave}
 	{onfocus}
 >
-	<!-- Column 1: Branch/Tag refs spacer (SVG overlay handles rendering) -->
 	{#if columnVisibility.ref}
 		<div
 			data-column="ref"
@@ -144,7 +126,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		></div>
 	{/if}
 
-	<!-- Column 2: Graph -->
 	{#if columnVisibility.graph}
 		<div
 			data-column="graph"
@@ -153,7 +134,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		> </div>
 	{/if}
 
-	<!-- Column 3: Message (flex-1, always visible) + WIP file badges + trailing comment badge -->
 	<div
 		data-column="message"
 		class="flex-1 self-stretch flex items-center gap-2 overflow-hidden"
@@ -207,7 +187,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		<DiffSize stat={diffStat} />
 	{/if}
 
-	<!-- Column 5: Author -->
 	{#if columnVisibility.author}
 		<div
 			data-column="author"
@@ -230,7 +209,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		</div>
 	{/if}
 
-	<!-- Column 6: Date -->
 	{#if columnVisibility.date}
 		<div
 			data-column="date"
@@ -245,7 +223,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		</div>
 	{/if}
 
-	<!-- Column 7: SHA — click to copy the full oid (stops row select on click + keydown) -->
 	{#if columnVisibility.sha}
 		<div
 			data-column="sha"
@@ -271,7 +248,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 </div>
 
 <style>
-/* A row the open search did not match steps back so the matches read first. */
 .search-dim {
 	opacity: var(--opacity-search-dim);
 }

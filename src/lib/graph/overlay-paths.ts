@@ -7,11 +7,9 @@ import type {
 } from "../types.js";
 import { DASH, DEFAULT_GRAPH_SETTINGS } from "./graph-constants.js";
 
-/** Pre-computed coordinate helpers derived from display settings. */
 export interface PathContext {
 	cx: (col: number) => number;
 	cy: (row: number) => number;
-	/** Fixed corner radius for cubic bezier connections (= laneWidth / 2) */
 	R: number;
 	dotRadius: number;
 }
@@ -32,7 +30,6 @@ export function makePathContext(s: GraphDisplaySettings): PathContext {
  */
 const KAPPA = (4 * (Math.SQRT2 - 1)) / 3;
 
-/** Gap between path end and marker edge, one gap of the dashed strokes */
 const DASH_GAP = DASH;
 
 export function buildOverlayPaths(
@@ -51,19 +48,15 @@ export function buildOverlayPaths(
 	}));
 }
 
-/** A connection's two ends in pixels, and how to turn between them. */
 interface Route {
 	readonly childX: number;
 	readonly childY: number;
 	readonly parentX: number;
 	readonly parentY: number;
-	/** Which way the parent lies from the child: 1 for right and down. */
 	readonly columnSign: number;
 	readonly rowSign: number;
-	/** How far short of each centre the path stops. */
 	readonly childGap: number;
 	readonly parentGap: number;
-	/** The radius of the turn. */
 	readonly R: number;
 }
 
@@ -92,8 +85,8 @@ function pathOf(
 	return child?.isMerge ? mergePath(route) : forkPath(route);
 }
 
-/** The node a connection ends on, or undefined where it runs off the loaded page
- *  through a row whose own node sits in another column. Each row holds one node. */
+/** Undefined where the connection runs off the loaded page through a row
+ *  whose own node sits in another column. */
 function nodeAt(
 	nodeByRow: ReadonlyMap<number, OverlayNode>,
 	column: number,
@@ -115,7 +108,6 @@ function straightPath(route: Route): string {
 	return `M ${childX} ${childY + rowSign * childGap} V ${parentY - rowSign * parentGap}`;
 }
 
-/** Across to the parent's column, then along it to the parent. */
 function mergePath(route: Route): string {
 	const {
 		childX,
@@ -137,7 +129,6 @@ function mergePath(route: Route): string {
 	].join(" ");
 }
 
-/** Along the child's own column to the parent's row, then across to the parent. */
 function forkPath(route: Route): string {
 	const { childX, childY, parentX, parentY, columnSign, rowSign, R } = route;
 	return [
@@ -150,14 +141,10 @@ function forkPath(route: Route): string {
 	].join(" ");
 }
 
-/**
- * The WIP marker's dashed ring as one arc per dash, from its rightmost point,
- * clockwise. A dashed circle would leave the dashes to the platform's own
- * measure of the curve, which differs between platforms by enough to move
- * them a pixel, as CI's runner did. The dash is stretched or shrunk from
- * `DASH` so a whole number of dashes and gaps goes round, since a ring that
- * ends partway through a period leaves its last dash touching the first.
- */
+/** One arc per dash, since a dashed circle would leave the dashes to the
+ *  platform's own measure of the curve, which differs between platforms by
+ *  enough to move them a pixel. The dash is stretched or shrunk so a whole
+ *  number goes round, or the last would touch the first. */
 export function wipMarkerPath(cx: number, cy: number, r: number): string {
 	const circumference = 2 * Math.PI * r;
 	const dashCount = Math.round(circumference / (2 * DASH));
@@ -177,18 +164,14 @@ interface Ring {
 	readonly r: number;
 }
 
-/** A short clockwise arc of the ring, `length` long, from a distance along it
- *  from its rightmost point. */
 function ringArc(ring: Ring, from: number, length: number): string {
 	const { r } = ring;
 	return `M ${ringPoint(ring, from)} A ${r} ${r} 0 0 1 ${ringPoint(ring, from + length)}`;
 }
 
-/**
- * The point a distance along the ring from its rightmost point, clockwise, to a
- * thousandth of a pixel. The render goldens hold these coordinates, and the last
- * digits of `Math.cos` and `Math.sin` differ between JavaScript runtimes.
- */
+/** To a thousandth of a pixel, since the render goldens hold these
+ *  coordinates and the last digits of `Math.cos` and `Math.sin` differ
+ *  between JavaScript runtimes. */
 function ringPoint({ cx, cy, r }: Ring, along: number): string {
 	const x = cx + r * Math.cos(along / r);
 	const y = cy + r * Math.sin(along / r);

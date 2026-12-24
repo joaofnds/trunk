@@ -1,6 +1,4 @@
 <script lang="ts">
-// The comment a thread starts with, and the editor that rewrites it.
-
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
@@ -20,7 +18,6 @@ interface Props {
 	thread: Thread;
 	draft: Draft;
 	virtualized: boolean;
-	/** Resolves to whether the edit was saved, which ends the editing. */
 	onedit: (id: ThreadId, text: string) => Promise<boolean>;
 	ondelete: () => void;
 }

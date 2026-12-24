@@ -6,21 +6,15 @@ import type { LineCredit } from "../history/line-credit.svelte.js";
 import { keyChord } from "../keyboard.js";
 
 export interface LineKeys {
-	/** Moves the reader's line to the next line below (1) or above (-1). */
 	step(by: 1 | -1): void;
-	/** Acts on the reader's line. */
 	open(): void;
-	/** Moves the reader's line to one half of a split row. Without it, Left and
-	 *  Right scroll the code as they always did. */
 	toSide?(side: LineSide): void;
 }
 
-/** Makes the code one stop in the Tab order, read as read-only text, whose
- *  arrow keys move the reader's line. A control inside the code, such as a
- *  line-number grip, keeps its own keys. The code is marked `data-keyed` from a
- *  key it takes until the next pointer press, so its line can show where the
- *  keys are without marking a click. The role arrives with the stop, since a
- *  stop on an element with no role a reader can operate tells them nothing. */
+/** A control inside the code, such as a line-number grip, keeps its own
+ *  keys. The code is marked `data-keyed` only from a key to the next pointer
+ *  press, so a click shows no mark. The role arrives with the stop, since a
+ *  stop with no role tells a screen reader nothing. */
 export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 	return (code) => {
 		code.tabIndex = 0;
@@ -56,7 +50,6 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 	};
 }
 
-/** Acts on `chord`, or returns false where the code has no use for it. */
 function take(chord: string, keys: LineKeys): boolean {
 	if (chord === "ArrowDown") keys.step(1);
 	else if (chord === "ArrowUp") keys.step(-1);
@@ -68,13 +61,10 @@ function take(chord: string, keys: LineKeys): boolean {
 	return true;
 }
 
-/** Takes the mark of the keys off the code, for a pointer that has moved its
- *  line since. */
 export function forgetKeys(code: Element): void {
 	code.removeAttribute("data-keyed");
 }
 
-/** The first row from `start`, going down (1) or up (-1), that holds a line. */
 export function lineRowFrom(
 	start: number,
 	by: 1 | -1,
@@ -87,7 +77,6 @@ export function lineRowFrom(
 	return null;
 }
 
-/** A line a row of the code shows on one side, and the file it belongs to. */
 export interface SideLine {
 	readonly file: FileDiff;
 	readonly line: DiffLine;
@@ -97,26 +86,17 @@ export interface SideLine {
 interface CreditKeyProps {
 	credit: LineCredit;
 	rowCount: () => number;
-	/** The line a row shows on one half, or its one line whichever half is
-	 *  asked for where a view shows each line once. */
 	lineAt: (row: number, half: LineSide) => SideLine | undefined;
-	/** The row at the top of the code in view. */
 	topRow: () => number;
 	reveal: (row: number) => void;
 	onopen: (author: LineAuthor) => void;
 }
 
-/** The keys that move `credit` through a view showing each line once, as the
- *  unified and full-file views do. */
 export function inlineCreditKeys(props: CreditKeyProps): LineKeys {
 	const { step, open } = splitCreditKeys(props);
 	return { step, open };
 }
 
-/** The keys that move `credit` through a split view. Up and Down keep to the
- *  half the reader's line is in, passing rows that hold nothing there, and
- *  Left and Right cross to the other half of its row. With no line yet, a key
- *  starts on the first line in view, in the new half unless it names a half. */
 export function splitCreditKeys(props: CreditKeyProps): Required<LineKeys> {
 	const { credit, lineAt } = props;
 

@@ -1,9 +1,4 @@
 <script lang="ts">
-// The repo's reviews, one row each, in the left pane while review mode holds the
-// window. Pressing a row shows that review; the radio beside it makes it the
-// active one, where new comments land. Archived reviews fold under their own
-// heading at the foot.
-
 import Archive from "@lucide/svelte/icons/archive";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Plus from "@lucide/svelte/icons/plus";
@@ -279,11 +274,8 @@ registerUpdateBlocker(() =>
 </nav>
 
 <style>
-/* A review in the list: the radio that makes it active, beside the row that
-   shows it, and under both the delete confirmation when it is asked for. The
-   item paints the hover and the shown color across all three, and the row
-   paints none, since a second shade behind the row alone would ring the radio's
-   column in the first. */
+/* The item paints the hover and the shown color, since a second shade
+   behind the row alone would ring the radio's column in the first. */
 .review-item {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -293,8 +285,6 @@ registerUpdateBlocker(() =>
 	display: flex;
 	padding: var(--space-2) 0 0 var(--space-2);
 }
-/* The radio sits on the title's first line, and on the title field's middle
-   while the field replaces it. */
 .review-item-renaming {
 	align-items: center;
 }

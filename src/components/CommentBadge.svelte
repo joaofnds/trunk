@@ -1,10 +1,4 @@
 <script lang="ts">
-// A review-comment count at the trailing edge of a row: a message glyph and the
-// number, in the tone of the threads it counts. A count that holds threads in
-// more than one state splits into a pill per state, most urgent first, so open
-// work and work waiting on the reader read apart. Outlined rather than filled,
-// so it clears AAA on a selected row as well as a resting one. Hides
-// itself when the tally counts nothing, so no parent has to.
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import { plural } from "../lib/plural.js";
 import {

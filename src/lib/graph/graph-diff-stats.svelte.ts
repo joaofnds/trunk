@@ -6,7 +6,6 @@ import { getScheduler } from "../scheduler.js";
 import type { GraphColumns } from "./graph-columns.svelte.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 
-/** The most commits one read asks for. */
 const STATS_BATCH = 32;
 
 interface GraphDiffStatsView {
@@ -14,21 +13,15 @@ interface GraphDiffStatsView {
 	readonly pages: GraphPages;
 	readonly columns: GraphColumns;
 	readonly tabActive: () => boolean;
-	/** Whether the uncommitted changes lead the list. */
 	readonly wipLeads: () => boolean;
-	/** Starts a read nobody waits for. */
 	readonly request: (task: CoalescedTask) => void;
 }
 
-/** A run of the loaded commits to read the stats of. */
 interface Batch {
 	readonly offset: number;
 	readonly oids: readonly string[];
 }
 
-/** How many lines each commit on screen, and the working tree, add and delete.
- *  Nothing is read while the Diff column is hidden, its stored visibility is
- *  still unknown, or another tab is in front. */
 export class GraphDiffStats {
 	#commits = $state.raw<ReadonlyMap<string, DiffStat>>(new Map());
 	#worktree = $state<DiffStat>();
@@ -72,12 +65,10 @@ export class GraphDiffStats {
 		return this.#worktree;
 	}
 
-	/** Says which rows the list has mounted. */
 	render(start: number, end: number): void {
 		this.#rendered = { start, end };
 	}
 
-	/** Keeps what was read for `commits`, a commit's own stats never changing. */
 	keepOnly(commits: readonly GraphCommit[]): void {
 		const loaded = new Set(commits.map((commit) => commit.oid));
 		this.#commits = new Map(
@@ -86,7 +77,6 @@ export class GraphDiffStats {
 		this.#attempted = new Set();
 	}
 
-	/** Asks once more for what an earlier read failed to give. */
 	askAgain(): void {
 		this.#attempted = new Set();
 		if (this.#shown()) this.view.request(this.#commitsRead);
@@ -130,8 +120,6 @@ export class GraphDiffStats {
 		}
 	}
 
-	/** The stats of `batch`, or undefined where the graph has moved on from
-	 *  `revision` or closed. */
 	async #read(batch: Batch, revision: number) {
 		try {
 			return await safeInvoke("get_commit_stats", {
@@ -148,7 +136,6 @@ export class GraphDiffStats {
 		}
 	}
 
-	/** The first run of rows on screen whose stats nobody has asked for. */
 	#nextBatch(): Batch | undefined {
 		const { commits } = this.view.pages;
 		const wipRows = this.view.wipLeads() ? 1 : 0;

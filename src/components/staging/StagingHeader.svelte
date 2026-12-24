@@ -8,9 +8,7 @@ import ListFilter from "../ListFilter.svelte";
 
 interface Props {
 	lists: StagingLists;
-	/** The branch checked out, or undefined while there is none. */
 	branch: string | undefined;
-	/** Whether the panel is too narrow for the whole sentence. */
 	compact: boolean;
 	treeMode: boolean;
 	expansion: DirectoryExpansion;

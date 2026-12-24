@@ -18,7 +18,6 @@ export interface LocalBranch extends LocalBranchRef {
 }
 
 export interface RemoteBranch extends RemoteBranchRef {
-	/** The remote it is listed under, or "" when its name holds none. */
 	readonly remote: string;
 	readonly nameInRemote: string;
 }
@@ -46,7 +45,6 @@ export function refListOf(refs: RefsResponse): RefList {
 	};
 }
 
-/** The refs whose name holds the search, whatever its case. */
 export function matching(refs: RefList, search: string): RefList {
 	const query = search.toLowerCase();
 	const holds = (name: string) => name.toLowerCase().includes(query);
@@ -65,7 +63,6 @@ export function isEmpty({ local, remote, tags, stashes }: RefList): boolean {
 	return local.length + remote.length + tags.length + stashes.length === 0;
 }
 
-/** Each remote with its branches, numbered remotes first. */
 export function byRemote(
 	branches: readonly RemoteBranch[],
 ): [remote: string, branches: RemoteBranch[]][] {

@@ -22,12 +22,6 @@ interface UnfinishedWork {
 	readonly savedComment: ReviewDraftRecovery;
 }
 
-/**
- * Saves the commit message and the comment being written before an update
- * restarts the app, and holds the update while any of them could be lost.
- *
- * Call during component initialisation.
- */
 export function keepDraftsThroughUpdate(work: UnfinishedWork) {
 	registerUpdateParticipant({
 		capture: () => {

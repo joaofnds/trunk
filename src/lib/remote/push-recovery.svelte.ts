@@ -14,10 +14,8 @@ interface RecoveryTarget {
 	readonly branch: BranchName;
 }
 
-/** Why the push was refused, where its target tells the user a way on. */
 type PushRecoveryKind = "diverged" | "force_refused" | "publish";
 
-/** What a failed remote operation leaves the user to do. */
 type Recovery =
 	| ({ readonly kind: PushRecoveryKind } & RecoveryTarget)
 	| { readonly kind: "message"; readonly text: string };
@@ -25,22 +23,17 @@ type Recovery =
 interface PushRecoveryView {
 	repository(): string;
 	remote(): RemoteState;
-	/** Moves on every change to the repository. */
 	changes(): number;
 }
 
-/** The way out of the remote operation that failed last, for the banner to offer.
- *  Overwriting the remote is offered only for a push refused because the branches
- *  diverged, while no merge or rebase is under way and the push's target is known. */
 export class PushRecovery {
-	/** Where the failed push was going, as of the failure: a checkout while the banner
-	 *  is up must not relabel it. */
+	/** Where the push was going as it failed, since a checkout while the
+	 *  banner is up must not relabel it. */
 	#target = $state.raw<PushTarget | null>(null);
 	#operation = $state<"unknown" | "none" | "in_progress">("unknown");
 	readonly #reading: CoalescedTask;
 	#closed = false;
 
-	/** Null while nothing failed. */
 	readonly shown = $derived.by(() => this.#recovery());
 
 	constructor(
@@ -163,8 +156,8 @@ export class PushRecovery {
 	}
 }
 
-/** Whether a pull failed by stopping on a conflict, which is true only for as long as
- *  the merge or rebase it stopped in is under way. */
+/** True only for as long as the merge or rebase the pull stopped in is under
+ *  way. */
 function reportsAStop({ code }: TrunkError): boolean {
 	return code === "rebase_conflict" || code === "merge_conflict";
 }

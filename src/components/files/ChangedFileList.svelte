@@ -35,12 +35,9 @@ let {
 	treeViewEnabled: boolean;
 	ontreeviewtoggle?: () => void;
 	repoPath: string;
-	/** Presses for the history of a file the list shows. */
 	onfilehistory?: (file: FileStatus) => void;
 	commentTallies?: TallyMap;
 	fill?: boolean;
-	/** Says what the files changed against, under the count, where that is
-	 *  not plain, as for a merge. */
 	basis?: Snippet;
 } = $props();
 

@@ -6,11 +6,8 @@ import CreditLink from "./CreditLink.svelte";
 
 interface Props {
 	credit: LineCredit;
-	/** The row of the reader's line, or null while no row has room for its name. */
 	row: HTMLElement | null;
-	/** The place of every row's top, which moves whenever a row does. */
 	rowTops: ArrayLike<number>;
-	/** How far the name ends from the right edge of the pane. */
 	end: string;
 	onopen: (author: LineAuthor) => void;
 	onbefore?: (author: LineAuthor) => void;
@@ -23,7 +20,6 @@ let box = $state<HTMLElement | null>(null);
 let top = $state(0);
 let roomy = $state(false);
 
-/** Whether `mark` moved onto `drawn` stays inside it, clear of its code. */
 function fits(mark: HTMLElement, drawn: HTMLElement): boolean {
 	const code = drawn.querySelector("[data-code-line]");
 	if (!code) return false;

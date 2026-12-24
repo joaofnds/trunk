@@ -38,70 +38,46 @@ import GraphOverlay from "./GraphOverlay.svelte";
 import GraphSkeleton from "./GraphSkeleton.svelte";
 
 interface Props {
-	/** The initial page has settled and its rows or error have rendered. */
 	onready: () => void;
 	repoPath: string;
-	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
-	/** The checked-out branch, read from every ref, so it is known while HEAD's row
-	 *  is not yet loaded. Undefined while HEAD is detached and until the refs load. */
 	headBranch?: string;
 	oncommitselect: (oid: string, mods?: SelectModifiers) => void;
 	oncomparecommits: (baseOid: string, targetOid: string) => void;
 	oncommitnavigate: (oid: string) => void;
-	/** Told that a search is about to lead away from where the user started it. */
 	onsearchleave: () => void;
-	/** Captures parent navigation, including a ref lookup whose OID is still unknown. */
 	snapshotNavigationIntent: () => () => boolean;
-	// Reports the WIP-inclusive display list + pagination state whenever they
-	// change, so the parent can compute commit nav (pager + child chips) itself
-	// via computeCommitNav from the rows this graph last reported.
 	oncommitschange: (displayItems: GraphCommit[], hasMore: boolean) => void;
 	wipCount: number;
 	wipMessage: string;
 	wipStats: WipStats;
 	onWipClick: () => void;
-	/** The WIP row's message labels the commit draft's Summary field: a click
-	 *  on it asks for that field. */
 	onFocusDraftSummary: () => void;
-	/** True while the commit draft's Summary field has the focus. */
 	draftSummaryFocused: boolean;
 	refreshSignal: number;
-	/** Last notification captured successfully, retained by RepoView across pane changes. */
 	consumedRefreshSignal: number;
 	onrefreshconsumed: (generation: number) => void;
 	wipRefreshSignal: number;
 	cachedGraphRevision?: number;
 	refreshImmediately: boolean;
-	/** The commit whose details are shown. */
 	selectedCommitOid: string | null;
-	/** The commit the user chose last, which is the one above unless its details
-	 *  are still being read. Its row reads as selected, and the keys move from it. */
+	/** The commit the user chose last, which runs ahead of `selectedCommitOid`
+	 *  while its details are read. */
 	navigationCommitOid: string | null;
-	/** OIDs of the active compare's picked rows, highlighted like the selection. */
 	compareOids: ReadonlySet<string>;
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
 	onopenmessageeditor: (
 		defaultValue: string,
 		title: string,
 	) => Promise<string | null>;
-	/** Whether this graph owns the active tab's center pane. */
 	tabActive: boolean;
-	/** How many comments each commit's badge counts, the uncommitted changes under
-	 *  the WIP row's oid. Hidden threads count nothing. */
 	commentTallies: TallyMap;
-	/** The active review and the commits someone added to it. */
 	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
-	/** Whether BranchSidebar's stored-visibility read for this repo has resolved
-	 *  (and, if it hid anything, pushed to the backend). The first page load
-	 *  waits on this so it never paints against the backend's unfiltered
-	 *  default -- open_repo always builds its first graph with nothing hidden,
-	 *  since the backend has nothing stored for a path it has not seen yet. */
+	/** The first page waits for this, since open_repo builds its first graph
+	 *  with nothing hidden. */
 	visibilityResolved: boolean;
-	/** Whether the parent's `repo-changed` listener has finished registering.
-	 *  The first page waits on it, so a change reported before that page's read
-	 *  arrives as an unchecked page and one reported after it as an event, and
-	 *  none falls between the two. */
+	/** The first page waits for this, so no change falls between that page's
+	 *  read and the listener. */
 	repoListenerSettled: boolean;
 }
 
@@ -142,15 +118,10 @@ let {
 // Derived, so an update from the parent that changes neither flag starts no page.
 const pagesReadable = $derived(refVisibilityResolved && repoListenerSettled);
 const scheduler = getScheduler();
-// The staging panel shows the uncommitted changes while no commit is selected
-// and nothing is compared, and their row reads as selected then, until a commit
-// is chosen.
 const uncommittedChangesShown = $derived(
 	!navigationCommitOid && compareOids.size === 0,
 );
 
-/** Stand-ins for the rows of the first page, and under the loaded rows for the
- *  ones of the next. */
 const SKELETON_COUNT = 10;
 const PAGE_SKELETON_COUNT = 3;
 
@@ -158,15 +129,12 @@ let containerRef = $state<HTMLDivElement | null>(null);
 let header = $state<GraphHeader | null>(null);
 let listRef = $state<GraphList | null>(null);
 
-/** The virtual list's scroller, or null while the list is not mounted. */
 function listViewport(): HTMLElement | null {
 	return (
 		containerRef?.querySelector<HTMLElement>(".virtual-list-viewport") ?? null
 	);
 }
 
-// The column header and the rows scroll sideways as one. The viewport belongs to
-// the virtual list, so it is registered each time the list mounts.
 const syncTableScroll = createHorizontalScrollSync();
 
 $effect(() => {
@@ -212,7 +180,6 @@ const displayItems = $derived(
 	worktreeDirty ? withWipRow(pages.commits) : pages.commits,
 );
 
-/** The width the rows lay their cells out in, 0 until the list is measured. */
 let rowWidth = $state(0);
 
 $effect(() => {
@@ -287,11 +254,8 @@ const search = new GraphSearch(scheduler, {
 	},
 });
 let searchOpen = $state(false);
-/** Whether the open search already led to a match, so all its matches are one
- *  step to go back from. */
 let searchLed = false;
 
-/** The commits of the active review, which the rail follows. */
 const reviewOids = $derived(reviewComments.oids);
 
 const menus = new GraphMenus(scheduler, {
@@ -315,24 +279,18 @@ const refPointer: RefPointer = {
 	onfocus: keepFocusOnList,
 };
 
-// Reports the rows and whether more follow, so the parent can work out where
-// Next and Previous lead.
 $effect(() => {
 	oncommitschange(displayItems, pages.hasMore);
 });
 
-/** Row the pointer is over, for the lane's branch name. Naming a branch is a
- *  property of the hovered commit, so it needs no viewport state. */
 let hoveredRow = $state<number | null>(null);
 
-// A press on a row, a pill or a ref of the hover list would leave focus there.
-// A row unmounts once it scrolls out of the rendered window, taking focus and the
-// arrow keys with it, and a pill takes no key, so the list takes it.
+// A row unmounts once it scrolls out of the rendered window, taking focus and the arrow
+// keys with it.
 function keepFocusOnList() {
 	containerRef?.focus();
 }
 
-/** Shows a commit's row, loading history until it is there. */
 export function scrollToOid(
 	oid: string,
 	isStillRequested?: () => boolean,
@@ -340,29 +298,24 @@ export function scrollToOid(
 	return scroller.toCommit(oid, isStillRequested);
 }
 
-/** Where the list is scrolled, or null while it has no rows. */
 export function place(): GraphPlace | null {
 	return scroller.place();
 }
 
-/** Scrolls back to where `left` was read. */
 export function showPlace(left: GraphPlace): void {
 	scroller.showPlace(left);
 }
 
-/** How many rows are loaded, so a rebuild can answer with the same depth rather
- *  than replacing the list with page one. */
 export function loadedRows(): number {
 	return pages.commits.length;
 }
 
-/** Forgets the revision of the graph shown: the server that replaced the one that
- *  answered numbers its graphs from its own start. */
+/** The server that replaced the one that answered numbers its graphs from
+ *  its own start. */
 export function forgetRevision(): void {
 	pages.forgetRevision();
 }
 
-/** Adopts the prefix returned by a visibility change. */
 export function showGraph(response: GraphResponse): void {
 	pages.show(response);
 	stats.requestWorktree();
@@ -407,8 +360,7 @@ $effect(() => {
 	});
 });
 
-// A refresh signalled before the stored ref visibility is known waits for it, since
-// the graph it would read still shows the refs the user hid.
+// The graph read before then still shows the refs the user hid.
 $effect(() => {
 	if (!refVisibilityResolved) return;
 
@@ -453,8 +405,6 @@ function handleKeydown(e: KeyboardEvent) {
 	const items = displayItems;
 	if (items.length === 0) return;
 
-	// With no commit selected the staging panel shows the uncommitted changes, so
-	// their row, which leads the list, is where the keys start from.
 	const wipLeads = isWipRow(items[0]);
 	const currentIdx =
 		!navigationCommitOid && wipLeads
@@ -480,9 +430,8 @@ function handleKeydown(e: KeyboardEvent) {
 	void scroller.reveal(nextIdx, isLatest);
 }
 
-// Auto-focus the container on mount so keyboard nav works immediately, and again
-// when the list comes back from under a diff or another tab. A list another pane
-// covers takes no focus, which that pane's keys would otherwise lose.
+// A list another pane covers takes no focus, which that pane's keys would otherwise
+// lose.
 $effect(() => {
 	if (containerRef && tabActive) {
 		tick().then(() => {
@@ -526,7 +475,6 @@ $effect(() => {
 		}}
 	/>
 
-	<!-- Content area (grows to fill remaining space) -->
 	<div class="flex-1 overflow-hidden relative" onwheel={(e) => pans.pan(e)}>
 		{#if searchOpen}
 			<SearchBar
@@ -545,7 +493,6 @@ $effect(() => {
 		{#if pages.commits.length === 0 && (pages.loading || pages.awaitingFirst)}
 			<GraphSkeleton rows={SKELETON_COUNT} inset />
 		{:else if pages.commits.length === 0 && pages.error}
-			<!-- Initial load error -->
 			<div class="error-banner m-4 rounded px-4 py-3 text-body">
 				{pages.error}
 			</div>
@@ -607,12 +554,10 @@ $effect(() => {
 				{/snippet}
 			</VirtualList>
 
-			<!-- Mid-scroll skeleton (more commits loading) -->
 			{#if pages.loading && pages.commits.length > 0}
 				<GraphSkeleton rows={PAGE_SKELETON_COUNT} />
 			{/if}
 
-			<!-- Mid-scroll error + retry -->
 			{#if pages.error && pages.commits.length > 0}
 				<div class="flex items-center gap-3 px-4 py-2">
 					<span class="error-text text-body">{pages.error}</span>
@@ -635,8 +580,6 @@ $effect(() => {
 {/if}
 
 <style>
-/* Each sized column is one width, set on the list root and read here by the
-   header cell and the row cell alike, so neither can keep a width of its own. */
 [role="listbox"] :global([data-column="ref"]) {
 	width: var(--column-ref-width);
 }

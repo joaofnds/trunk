@@ -14,13 +14,11 @@ import FilePathLabel from "./FilePathLabel.svelte";
 
 interface Props {
 	file: FilteredFile;
-	/** `option` in a flat list, `treeitem` in a tree, whatever its depth. */
 	role: RowRole;
 	isLoading: boolean;
 	actionLabel: string;
 	onaction: () => void;
 	onclick: () => void;
-	/** Called when its button takes the focus, which the list takes back. */
 	onfocus: () => void;
 	oncontextmenu: (e: MouseEvent) => void;
 	depth: number;
@@ -88,7 +86,6 @@ function openMenu(e: MouseEvent) {
 	oncontextmenu={openMenu}
 	actions={!isLoading && actionLabel ? action : undefined}
 >
-	<!-- Status badge -->
 	<span
 		class="shrink-0 inline-flex items-center justify-center size-4 rounded font-mono font-semibold text-caption leading-none"
 		style:color={isLoading ? "var(--color-text-muted)" : badge.color}
@@ -111,6 +108,5 @@ function openMenu(e: MouseEvent) {
 		>
 	{/if}
 
-	<!-- Review-comment count for this file -->
 	<CommentBadge tally={commentTally} />
 </Row>

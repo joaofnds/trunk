@@ -15,27 +15,21 @@ import {
 } from "./review-update-snapshot.js";
 
 interface ReviewDraftRecoveryView {
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly comments: ReviewComments;
 	readonly editors: ReviewEditorStore;
-	/** Shows the file the draft was being written on. */
 	readonly open: (target: ReviewComposerTarget) => Promise<void>;
-	/** Whether the view shows the draft written on `target`. */
 	readonly shows: (
 		target: ReviewComposerTarget,
 		reviewId: ReviewId | null,
 	) => boolean;
 }
 
-/**
- * Reopens the comment an update interrupted, on the file it was being written
- * on. A draft that cannot be put back exactly stays saved, and `error` says why.
- */
+/** A draft that cannot be put back exactly stays saved, and `error` says
+ *  why. */
 export class ReviewDraftRecovery {
 	#loaded = $state(false);
 	#error = $state<string | null>(null);
-	/** Settles once the comment is open again, or reported lost. */
 	readonly finished: Promise<void>;
 
 	constructor(view: ReviewDraftRecoveryView) {

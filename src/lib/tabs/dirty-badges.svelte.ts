@@ -12,10 +12,7 @@ import type { TabInfo } from "./tab-types.js";
 
 interface DirtyBadgesView {
 	readonly scheduler: Scheduler;
-	/** Every repository a tab shows. */
 	paths(): readonly string[];
-	/** The tab on a repository whose view is not drawn, so nothing else counts
-	 *  its changes. */
 	undrawn(path: string): TabInfo | undefined;
 }
 
@@ -23,8 +20,6 @@ export function markDirty(tab: TabInfo, counts: UncommittedCounts): void {
 	tab.dirty = uncommittedCount(counts) > 0;
 }
 
-/** Keeps the dirty mark of each tab whose repository view is not drawn.
- *  Construct during component initialisation. */
 export class DirtyBadges {
 	readonly #refreshes = new Map<string, CoalescedTask>();
 
@@ -41,8 +36,6 @@ export class DirtyBadges {
 		onDestroy(() => this.#keepOnly(new Set()));
 	}
 
-	/** Counts a repository's changes for its tab's mark, which stays as it was
-	 *  when they cannot be counted. */
 	async read(path: string): Promise<void> {
 		if (!this.view.undrawn(path)) return;
 

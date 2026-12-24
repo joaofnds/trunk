@@ -44,8 +44,7 @@ let {
 
 let fileCount = $derived(countFiles(node.children));
 
-// Collapsed-only rollup: an expanded directory's comments already show on its
-// visible descendant rows, so showing a sum too would double-read.
+// The files of an open directory show their own counts.
 let commentTally = $derived(
 	commentTallies ? tallyInSubtree(node.children, commentTallies) : null,
 );

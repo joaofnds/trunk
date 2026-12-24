@@ -47,14 +47,9 @@ export function commentsForView(
 	);
 }
 
-/**
- * The inclusive line range a thread occupies on one side, or null when it does
- * not sit on that side at all.
- *
- * A pinned thread answers for "New" only. A current-file diff gives every line
- * the same number on both sides, so a side-blind range would return the thread
- * twice for one line and hand two rows the same key.
- */
+/** A pinned thread answers for "New" only. A current-file diff gives every
+ *  line the same number on both sides, so a side-blind range would return
+ *  the thread twice for one line and hand two rows the same key. */
 export function rangeOn(
 	thread: Thread,
 	side: Side,
@@ -130,17 +125,13 @@ interface ThreadEnd {
 	readonly end: number;
 }
 
-/** Where one file's threads are drawn. */
 export interface FileThreads {
 	readonly wholeFile: Thread[];
 	readonly starts: ThreadsByLine;
 	readonly ends: ThreadsByLine;
-	/** The threads whose last line no hunk shows, by the hunk they come before. */
 	readonly gaps: ReadonlyMap<number, Thread[]>;
 }
 
-/** The gutter marks a thread's first line. Its comment row follows the last
- * line of the range, or sits between hunks if that line is outside the diff. */
 export function indexFileThreads(
 	threads: readonly Thread[],
 	hunks: readonly DiffHunk[],
@@ -205,8 +196,6 @@ function endsNoHunkShows(
 	return ends.filter(({ side, end }) => unseen[side].has(end));
 }
 
-/** The first hunk from `start` on that begins past `line` on its side, or the
- *  number of hunks where none does. */
 function hunkPast(
 	hunks: readonly DiffHunk[],
 	start: number,

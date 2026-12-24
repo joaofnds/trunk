@@ -1,7 +1,4 @@
 <script lang="ts">
-// What every layout of a diff's source draws alike: the list of rows, the
-// comments and the composer between them, and the clicks, hovers and keys that
-// move the reader's credit from line to line.
 import type { Snippet } from "svelte";
 import { codeClicks } from "../../lib/diff/code-click.js";
 import { type CodeText, codeText } from "../../lib/diff/code-copy.js";
@@ -24,7 +21,6 @@ import { SELECTION_ACTIONS_CLEARANCE } from "./SelectionActions.svelte";
 
 interface Props {
 	layout: DiffLayout;
-	/** A line of code, a pair of them or a header, as the layout draws it. */
 	row: Snippet<[DiffRow, number]>;
 }
 
@@ -34,7 +30,6 @@ const { given, view } = $derived(layout);
 const credit = $derived(given.credit?.enabled ? given.credit : null);
 const blameInset = $derived(layout.split ? undefined : view.blameW);
 
-/** Where the credit ends, against the edge of the half its line is on. */
 const creditEnd = $derived(
 	layout.split && given.credit?.chosenLine?.side === "old"
 		? "calc(100cqi - var(--split-half) + var(--space-2))"
@@ -46,8 +41,6 @@ const codeOf: CodeText = (index, half) => {
 	return at && codeLine(at.line);
 };
 
-/** The line under a code cell, which names its half and names none in a layout
- *  with one column. */
 function lineAt(index: number, half: string) {
 	return layout.lineAt(index, half === "old" ? "old" : "new");
 }
@@ -174,8 +167,6 @@ function pointAtRow(index: number, half: string) {
 	inset: 0;
 }
 
-/* Pinned against the pan: one viewport wide and held at the scrollport's left
-   edge, so a wide file scrolling sideways leaves it where it is. */
 .pan-pinned {
 	position: sticky;
 	left: 0;
@@ -199,8 +190,6 @@ function pointAtRow(index: number, half: string) {
 	padding-inline-start: var(--space-2);
 }
 
-/* The composer row holds its declared height, and the card fills it, so the
-   height the row model counts is the height drawn. */
 .composer-row {
 	display: flex;
 	height: var(--diff-composer-row-height);

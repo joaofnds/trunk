@@ -27,35 +27,23 @@ interface CommitGraphView {
 interface CommitNavigationView {
 	readonly commit: CommitSelection<unknown>;
 	readonly comparison: Comparison;
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 	readonly graph: () => CommitGraphView | null;
-	/** Brings a pressed commit's pane into view. */
 	readonly onselect: () => void;
-	/** Brings a comparison's pane into view. */
 	readonly oncompare: () => void;
-	/** Told that a link or a list is about to lead to another commit. */
 	readonly onjump: () => void;
 }
 
 const FULL_OID = /^[0-9a-f]{40}$/i;
 
-/**
- * Moves the window between commits: the graph's clicks, the details pane's pager
- * and links, a ref of the sidebar, and the comparisons they make. Each move is
- * an intent, and what an earlier one was still doing stops at the next.
- */
 export class CommitNavigation {
 	#intent = 0;
-	// The rows the graph last reported, the same while a diff, the review panel or
-	// the rebase editor covers it. Raw, like the graph's own list: the rows are
-	// replaced, never edited, and a proxy on each would tax every walk over them.
+	// Raw, since the rows are replaced, never edited, and a proxy on each would tax every
+	// walk over them.
 	#rows = $state.raw<readonly GraphCommit[]>([]);
 	#hasMore = $state(false);
-	/** The commits before and after the one on show. */
 	readonly pager = $derived.by(() => this.#pagerAt(this.view.commit.oid));
-	/** The commits before and after the one pressed last. */
 	readonly requestedPager = $derived.by(() => {
 		const { oid, requestedOid } = this.view.commit;
 
@@ -64,7 +52,6 @@ export class CommitNavigation {
 	readonly compared: ReadonlySet<string> = $derived.by(
 		() => new Set(this.view.comparison.requested?.picked ?? []),
 	);
-	/** The topmost row of HEAD's chain, which is HEAD itself, detached or not. */
 	readonly headOid = $derived(
 		this.#rows.find((commit) => commit.in_head_chain)?.oid ?? null,
 	);
@@ -76,8 +63,6 @@ export class CommitNavigation {
 		this.#hasMore = hasMore;
 	}
 
-	/** Whether nothing moved the window since this was asked, for work that ends
-	 *  after a wait. */
 	intent(): () => boolean {
 		const intent = this.#intent;
 		const repository = this.view.repository();
@@ -88,7 +73,6 @@ export class CommitNavigation {
 			intent === this.#intent;
 	}
 
-	/** Drops a press whose commit is still being read. */
 	cancelPress() {
 		this.#intent += 1;
 		this.view.commit.cancel();
@@ -101,15 +85,14 @@ export class CommitNavigation {
 
 	async select(oid: string, opening?: CommitOpening) {
 		this.#intent += 1;
-		// A single commit replaces a comparison. `show` starts this read before it
-		// asks for its own comparison, so the one closed here is the old one.
+		// `show` starts this read before it asks for its own comparison, so the one closed
+		// here is the old one.
 		if (this.view.comparison.requested !== null) this.view.comparison.close();
 		this.view.onselect();
 
 		await this.view.commit.press(oid, opening);
 	}
 
-	/** Selects `oid` and centers the graph on it. */
 	async goTo(oid: string) {
 		const { commit, graph } = this.view;
 		const selected = this.select(oid);
@@ -122,14 +105,12 @@ export class CommitNavigation {
 		await graph()?.scrollToOid(oid, isCurrent);
 	}
 
-	/** Goes to the commit a link names, which the reader can go back from. */
 	async jumpTo(oid: string) {
 		if (oid !== this.view.commit.requestedOid) this.view.onjump();
 
 		await this.goTo(oid);
 	}
 
-	/** Goes to the commit a ref or a full oid, as a stash gives, names. */
 	async goToRef(name: string) {
 		const path = this.view.repository();
 		if (path === null) return;
@@ -150,8 +131,6 @@ export class CommitNavigation {
 		await this.jumpTo(oid);
 	}
 
-	/** A click on a row: alone it selects the commit and ends any comparison, and
-	 *  with a modifier it compares the commit with what is selected. */
 	async click(oid: string, modifiers?: SelectModifiers) {
 		const current: SelectionState = {
 			selectedOid: this.view.commit.requestedOid,
@@ -186,8 +165,7 @@ export class CommitNavigation {
 		});
 	}
 
-	/** Compares a merge with one of its parents. The merge stays selected, so
-	 *  closing the comparison returns to it. */
+	/** The merge stays selected, so closing the comparison returns to it. */
 	async compareParent(mergeOid: string, parentOid: string) {
 		await this.show({
 			selectedOid: mergeOid,
@@ -216,7 +194,6 @@ export class CommitNavigation {
 		return this.view.comparison.diff.open(path, this.view.options());
 	}
 
-	/** Shows `selection`, then the file `path` of its comparison. */
 	async showComparedFile(selection: SelectionState, path: FileKey) {
 		const shown = this.show(selection);
 		const isCurrent = this.intent();
@@ -230,8 +207,6 @@ export class CommitNavigation {
 		await this.view.commit.openFile(path);
 	}
 
-	/** Opens the file `path` names in the commit on show, on either side of a
-	 *  rename, and closes the diff when the commit has none. */
 	async openFileAt(path: FileKey) {
 		const { commit } = this.view;
 		const file = atEitherPath(commit.details.files, path);

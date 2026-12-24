@@ -3,8 +3,6 @@ import { safeInvoke } from "../invoke.js";
 import type { RepoChanged } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 
-/** Has the backend check, after the repository changes, whether its threads still
- *  sit on the code they were written on. */
 export class ThreadStaleness {
 	readonly #treeCheck: CoalescedTask;
 	readonly #refCheck: CoalescedTask;
@@ -21,7 +19,6 @@ export class ThreadStaleness {
 		this.#refCheck = new CoalescedTask(scheduler, () => this.#checkRefs());
 	}
 
-	/** Checks now, for a change the user is waiting on. */
 	check(): Promise<void> {
 		return this.#treeCheck.run();
 	}

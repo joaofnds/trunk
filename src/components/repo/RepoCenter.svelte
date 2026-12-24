@@ -22,7 +22,6 @@ interface Props {
 	windowFocused: boolean;
 	threadFilter: ThreadFilter;
 	onthreadfilterchange: (filter: ThreadFilter) => void;
-	/** Whether the user is typing the subject of the next commit. */
 	draftSummaryFocused: boolean;
 	onopenmessageeditor: OpenMessageEditor;
 	onready: () => void;

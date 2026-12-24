@@ -22,10 +22,6 @@ export function* pickedConflictLines(
 	}
 }
 
-/**
- * The merged output's lines, one list per region: the text git merged, and for
- * a conflict the lines taken from it, the current side's before the incoming.
- */
 export function outputRegions(
 	regions: readonly MergeRegion[],
 	takenLines: ReadonlySet<string>,
@@ -39,8 +35,8 @@ export function outputRegions(
 	});
 }
 
-/** The line ending most of the file's lines carry, which typed output is saved
- *  with because a textarea hands back every line ending as a bare newline. */
+/** Typed output is saved with this, because a textarea hands back every line
+ *  ending as a bare newline. */
 export function lineEndingOf(regions: readonly MergeRegion[]): "\r\n" | "\n" {
 	const broken = (["oursLines", "theirsLines"] as const).flatMap((side) =>
 		brokenLines(regions, side),
@@ -50,8 +46,6 @@ export function lineEndingOf(regions: readonly MergeRegion[]): "\r\n" | "\n" {
 	return crlf * 2 > broken.length ? "\r\n" : "\n";
 }
 
-/** The lines of one side of the file that a line ending follows, which is every
- *  one but the last. */
 function brokenLines(
 	regions: readonly MergeRegion[],
 	side: "oursLines" | "theirsLines",
@@ -63,7 +57,6 @@ function brokenLines(
 		.slice(0, -1);
 }
 
-/** The merged output text from regions and selection state. */
 export function computeOutput(
 	regions: readonly MergeRegion[],
 	takenLines: ReadonlySet<string>,
@@ -71,11 +64,8 @@ export function computeOutput(
 	return outputRegions(regions, takenLines).flat().join("\n");
 }
 
-/**
- * The selection keys of one side of a conflict: one per line, or a single
- * "{side}-{regionIdx}-none" key for a side that deleted the lines, so taking
- * the deletion is a choice the selection records.
- */
+/** A side that deleted the lines has a single key, so taking the deletion is
+ *  a choice the selection records. */
 function sideKeys(
 	side: "ours" | "theirs",
 	regionIdx: number,
@@ -87,7 +77,6 @@ function sideKeys(
 	return lines.map((_, j) => pickKey(side, regionIdx, j));
 }
 
-/** The keys of every line one side holds in the conflicts. */
 export function takeAll(
 	side: "ours" | "theirs",
 	regions: readonly MergeRegion[],
@@ -97,7 +86,6 @@ export function takeAll(
 	);
 }
 
-/** How many conflicts have nothing taken from either side. */
 export function countUnresolved(
 	regions: readonly MergeRegion[],
 	takenLines: ReadonlySet<string>,
@@ -118,13 +106,6 @@ export function isUnresolved(
 	].some((key) => takenLines.has(key));
 }
 
-/**
- * Toggle all lines from one side of a conflict region.
- *
- * If ALL lines from that side in that region are already taken,
- * remove them all (untoggle). Otherwise add them all (toggle on).
- * Returns a new Set (immutable update).
- */
 export function toggleHunk(
 	side: "ours" | "theirs",
 	regionIdx: number,
@@ -137,12 +118,10 @@ export function toggleHunk(
 	const result = new Set(takenLines);
 
 	if (allTaken) {
-		// Remove all
 		for (const k of keys) {
 			result.delete(k);
 		}
 	} else {
-		// Add all
 		for (const k of keys) {
 			result.add(k);
 		}
@@ -151,7 +130,6 @@ export function toggleHunk(
 	return result;
 }
 
-/** How many of one side's selection keys in a conflict are taken. */
 export function sideProgress(
 	side: "ours" | "theirs",
 	regionIdx: number,
@@ -165,8 +143,6 @@ export function sideProgress(
 	};
 }
 
-/** Take every line of both sides of a conflict, which the output writes with
- *  the current side's lines first. Returns a new Set. */
 export function takeBoth(
 	regionIdx: number,
 	regions: readonly MergeRegion[],
@@ -181,17 +157,11 @@ export function takeBoth(
 
 export type OutputSource = "ours" | "theirs" | null;
 
-/** Where an unresolved conflict sits in the output: before output line `line`
- *  (zero-based), which is one past the last line when it ends the file. */
 export interface OutputSeam {
 	readonly region: number;
 	readonly line: number;
 }
 
-/**
- * The side each output line was taken from, null for text git merged, and a
- * seam for each conflict nothing is taken from, which writes no line.
- */
 export function outputLayout(
 	regions: readonly MergeRegion[],
 	takenLines: ReadonlySet<string>,
@@ -213,12 +183,9 @@ export function outputLayout(
 	return { sources, seams };
 }
 
-/**
- * Where each of the text's newline-separated lines starts among the lines a
- * textarea shows, which also breaks a line at a carriage return that no
- * newline follows; one more entry gives the count. Null when every line
- * starts where the text says, which a carriage return closing it leaves true.
- */
+/** A textarea also breaks a line at a carriage return that no newline
+ *  follows. One more entry gives the count. Null when every line starts
+ *  where the text says. */
 export function outputLineStarts(text: string): number[] | null {
 	if (!/\r(?!\n|$)/.test(text)) return null;
 
@@ -232,10 +199,6 @@ export function outputLineStarts(text: string): number[] | null {
 	return starts;
 }
 
-/**
- * Takes a line that is not taken, or puts it back when it is, with every line
- * between it and `from` when that is on the same side of the same conflict.
- */
 export function toggleLine(
 	key: string,
 	takenLines: ReadonlySet<string>,
@@ -250,8 +213,6 @@ export function toggleLine(
 	return result;
 }
 
-/** The keys of the lines from one to another, in either order, or only the
- *  last when the two are not on one side of one conflict. */
 function keysBetween(from: string, to: string): string[] {
 	const [side, region, line] = to.split("-");
 	const [fromSide, fromRegion, fromLine] = from.split("-");
@@ -265,9 +226,6 @@ function keysBetween(from: string, to: string): string[] {
 	);
 }
 
-/**
- * Return indices of all conflict regions (for Prev/Next navigation).
- */
 export function getConflictIndices(regions: readonly MergeRegion[]): number[] {
 	return regions
 		.map((r, i) => (r.type === "conflict" ? i : -1))

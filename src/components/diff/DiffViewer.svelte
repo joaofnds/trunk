@@ -60,23 +60,17 @@ interface Props {
 	fileDiffs: FileDiff[];
 	commitDetail: CommitDetail | null;
 	sides: DiffSides;
-	/** What the diff is of, as one value. A view opens another subject at its
-	 *  top. */
 	subject: string;
 	selectedPath: string | null;
-	/** Where another file or commit opens, in place of its top. */
 	openAt: ReadingAnchor | null;
 	diffKind: PanelDiffKind;
 	emptyCommit: boolean;
 	loading: boolean;
-	/** The payload on screen answers a different content mode than the one asked
-	 *  for. Unlike `loading`, it means what is mounted is the wrong shape, so it
-	 *  comes down for the placeholder rather than staying up. */
+	/** Unlike `loading`, what is mounted is the wrong shape, so it comes down
+	 *  for the placeholder. */
 	payloadStale: boolean;
-	/** The window has come to speak of another commit than the one this pane
-	 *  shows, so whatever is mounted comes down for the placeholder: a rendered
-	 *  file, the sign of an empty commit and a failure to load as well, none of
-	 *  which a stale payload hides. */
+	/** Takes down what a stale payload leaves up as well: a rendered file, an
+	 *  empty commit's sign and a failure to load. */
 	superseded: boolean;
 	loadError: string | null;
 	onretry?: () => void;
@@ -85,10 +79,8 @@ interface Props {
 	onignorewhitespacechange: (ignore: boolean) => void;
 	showInvisibles: boolean;
 	wordWrap: boolean;
-	/** The lines selected in one of the hunks. */
 	selection: SelectedLines;
 	isMerge: boolean;
-	/** Whether the mounted view's window keys act, as for the panel holding it. */
 	keysActive: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
@@ -97,26 +89,16 @@ interface Props {
 	reviewFilter: ReviewFilter;
 	viewComments: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	/** The open comment composer, if any. */
 	composer: DiffComposer | null;
-	/** Which threads are folded, in every view and under the no-changes note. */
 	folds: ThreadFolds;
 	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
 	onextendcomment: (filePath: string, selectedIndices: Set<number>) => void;
-	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
-	/** Lists the commits that changed the lines selected in the whole file. */
 	linesHistory: LinesHistory;
-	/** Asks for the actions on the source lines a block of a rendered document
-	 *  shows, from its context menu. */
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
-	/** Who last changed the line the reader clicks, or null where the diff
-	 *  credits no line. */
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
-	/** Who last changed each line of one file, beside its line numbers, or
-	 *  null where the diff offers no column. */
 	blame: BlameColumn | null;
 	fullFileView?: FullFileView | null;
 	renderedView?: RenderedDiff | null;
@@ -178,7 +160,6 @@ let {
 let hunkView = $state<HunkView | null>(null);
 let splitView = $state<SplitView | null>(null);
 
-/** Moves around the mounted layout of the source, or null when none is. */
 export function nav(): DiffNav | null {
 	return (hunkView ?? fullFileView ?? splitView)?.nav ?? null;
 }
@@ -223,8 +204,6 @@ const threadsWithoutDiff = $derived(
 		: [],
 );
 
-// Source puts the composer below the last line of its range. Rendered Markdown
-// places it from its own block projection. Both can fall back to the footer.
 const inlineComposer = $derived(
 	composer !== null &&
 		isSourcePane(pane) &&
@@ -247,12 +226,9 @@ const inlineComposer = $derived(
 {/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">
-	<!-- Every view mounted here owns its own scroller, so this wrapper must never be
-	     one: two scrollers on the same axis give the wheel two places to go, and a
-	     reader who reaches the end of the inner one drags it up out of the window.
-	     `clip`, not `hidden`: a hidden overflow is still a scroll container that
-	     scrollIntoView and scroll chaining can move, and WebKit hands it a phantom
-	     scroll range the size of the rendered pane's content. -->
+	<!-- Never a scroller, since each view mounted here owns its own. `clip`,
+	     not `hidden`: scrollIntoView can still move a hidden overflow, and
+	     WebKit gives it a phantom scroll range. -->
 	<div
 		class="flex-1 overflow-clip min-h-0 relative @container overscroll-x-none"
 	>

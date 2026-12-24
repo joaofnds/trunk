@@ -10,8 +10,6 @@ import type { ContentMode } from "../types.js";
 import { modeFor } from "./loaded-diffs.js";
 import { fileFromCurrentRead } from "./revision-diff.svelte.js";
 
-/** Why the file is read: the user opened it, something the user did reads it
- *  again, or the repository changed under it, which nobody asked for. */
 type ReadCause = "opened" | "reloaded" | "repository changed";
 
 interface LiveFile {
@@ -34,27 +32,21 @@ export interface LiveFileView<File extends LiveFile> {
 		file: File,
 		options: DiffRequestOptions,
 	) => Promise<FileDiff[]>;
-	/** Whether `file` is read here, as a file another view reads is not. */
 	readonly reads: (file: File) => boolean;
-	/** What the notice says of a file that could not be opened. */
 	readonly couldNotOpen: (file: File) => string;
-	/** Whether a read that fails leaves the lines of the last one on show. */
 	readonly keepsLinesOnFailure: boolean;
 }
 
-/**
- * The diff of a file that can change while it is open, read again each time the
- * repository changes. Every read goes through one coalesced owner, so a burst of
- * changes puts no two reads of the same file in flight.
- */
+/** Every read goes through one coalesced owner, so a burst of changes puts
+ *  no two reads of the same file in flight. */
 export class LiveFileDiff<File extends LiveFile> {
 	#selected = $state.raw<File | null>(null);
 	#files = $state.raw<FileDiff[]>([]);
 	#loading = $state(false);
 	#error = $state<string | null>(null);
 	#mode = $state<ContentMode | null>(null);
-	// Each selection and each read the user asked for advances it, so a read in
-	// flight when they leave the file is dropped, even once they return to it.
+	// Each selection and each read the user asked for advances it, so a read in flight
+	// when they leave the file is dropped, even once they return to it.
 	#generation = 0;
 	#pending: LiveFileRead<File> | null = null;
 	readonly #reading: CoalescedTask;
@@ -83,7 +75,6 @@ export class LiveFileDiff<File extends LiveFile> {
 		return this.#mode;
 	}
 
-	/** Names `file` as the one on show, with nothing read of it yet. */
 	select(file: File | null) {
 		this.#generation += 1;
 		this.#pending = null;
@@ -108,8 +99,6 @@ export class LiveFileDiff<File extends LiveFile> {
 		await this.#readNow("reloaded", options);
 	}
 
-	/** The read a change in the repository calls for, for the caller to schedule,
-	 *  or null with no file open to read. */
 	readAfterChange(): CoalescedTask | null {
 		return this.#prepare("repository changed", this.view.options())
 			? this.#reading

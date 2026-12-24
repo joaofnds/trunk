@@ -15,12 +15,10 @@ import type { StagingSection, StagingSide } from "./working-tree-file.js";
 interface StagingMenusView {
 	readonly lists: StagingLists;
 	readonly actions: StagingActions;
-	/** Opens a file's diff. */
 	onselect(path: FileKey, section: StagingSection): void;
 	onfilehistory(shown: ShownFile): void;
 }
 
-/** The menus of the files and folders the panel lists. */
 export class StagingMenus {
 	constructor(
 		private readonly repo: string,
@@ -109,8 +107,7 @@ export class StagingMenus {
 		];
 	}
 
-	/** Offers the file's history beside its diff. A name the diff cannot show
-	 *  still lists its history. */
+	/** A name the diff cannot show still lists its history. */
 	#history(section: StagingSide, file: FileStatus): MenuGroup {
 		const sides = sidesOf({ kind: section, commit: null });
 		const shown = shownFileOf(sides, file, { ofCommit: false });

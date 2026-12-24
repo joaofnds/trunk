@@ -9,7 +9,6 @@ export const CONFLICT_HEADER_HEIGHT = BAR_HEIGHT + 1;
 
 export type MergeSide = "ours" | "theirs";
 
-/** What each side of a conflict is called: beside its lines, and in full. */
 export const MERGE_SIDE_NAME = {
 	ours: { short: "Current", long: "Current (Ours)" },
 	theirs: { short: "Incoming", long: "Incoming (Theirs)" },
@@ -33,20 +32,15 @@ export type MergeSideRow = {
 	| { type: "context" | "conflict-header" | "conflict-line" }
 );
 
-/** The rows the two sides draw, and where each region starts among them. The
- *  region lists end with one more entry, where the last region ends. */
+/** The region lists end with one more entry, where the last region ends. */
 export interface SideRows {
 	readonly rows: readonly MergeSideRow[];
-	/** The top of each row, and the bottom of the last. */
 	readonly offsets: Float64Array;
 	readonly regionRows: readonly number[];
 	readonly regionTops: readonly number[];
-	/** The folded part of each region that has one. */
 	readonly gaps: ReadonlyMap<number, SideGap>;
 }
 
-/** A folded part, with how many rows its region still shows before and after
- *  it. */
 export interface SideGap {
 	readonly row: number;
 	readonly head: number;
@@ -54,13 +48,9 @@ export interface SideGap {
 }
 
 export interface SideRowsView {
-	/** How many lines around a conflict stay when the rest is folded, or null
-	 *  while nothing is. */
 	readonly context: number | null;
-	/** The regions that stay whole while the rest is folded. */
 	readonly expanded: ReadonlySet<number>;
 	readonly wrapColumns: number;
-	/** The height of each line known to differ from its estimate. */
 	readonly measured: ReadonlyMap<string, number>;
 	readonly conflictPartners: MergeSides["conflict_partners"];
 }
@@ -118,7 +108,6 @@ export function buildMergeSideRows(
 	return { rows, offsets, regionRows, regionTops, gaps };
 }
 
-/** What is folded away of a region, or undefined for one that shows whole. */
 function foldOf(
 	regions: readonly MergeRegion[],
 	regionIdx: number,
@@ -144,7 +133,6 @@ function append(rows: MergeSideRow[], more: Iterable<MergeSideRow>): void {
 	for (const row of more) rows.push(row);
 }
 
-/** The rows of one region, with a line of each side on the same row. */
 class RegionRows {
 	readonly #lines: Readonly<Record<MergeSide, readonly string[]>>;
 	readonly #slots: number;

@@ -8,7 +8,6 @@ import {
 import { savedRecord } from "../settings/saved-values.js";
 import { WorkQueue } from "../work-queue.js";
 
-/** A commit message being written. */
 export interface CommitDraft {
 	subject: string;
 	body: string;
@@ -49,8 +48,6 @@ export function clearCommitDraft(repoPath: string): Promise<void> {
 	});
 }
 
-/** Saves the draft of a message under way as an update restarts the app, or
- *  clears it when nothing is written. */
 export function flushCommitDraftForUpdate(
 	repoPath: string,
 	draft: CommitDraft,

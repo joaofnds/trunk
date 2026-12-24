@@ -10,12 +10,8 @@ import {
 import { WrappedLines } from "./wrapped-lines.svelte.js";
 
 interface MergeRowsView {
-	/** The file on show, whose rows start folded and unmeasured again when it
-	 *  changes. */
 	sides(): MergeSides | undefined;
-	/** The index of each conflict among the file's regions. */
 	conflicts(): readonly number[];
-	/** How many lines around a conflict stay when the rest is folded. */
 	contextLines(): number;
 	wordWrap(): boolean;
 	showInvisibles(): boolean;
@@ -23,9 +19,6 @@ interface MergeRowsView {
 
 const PLAIN = /^[^\t\u0080-\uFFFF]*$/;
 
-/** The rows the two sides of a merge draw, each as tall on one side as on the
- *  other: what is folded away, where lines wrap and how tall that makes them.
- *  Construct during component initialisation. */
 export class MergeRows {
 	#wholeFile = $state(true);
 	#unfolded = $derived.by<ReadonlySet<number>>(() => {
@@ -41,13 +34,10 @@ export class MergeRows {
 		() => this.view.sides()?.regions ?? [],
 	);
 
-	/** Whether lines wrap, which needs a font whose characters are all as
-	 *  wide. */
 	readonly wraps: boolean = $derived.by(
 		() => this.view.wordWrap() && this.fixedPitch,
 	);
 
-	/** How many columns both sides wrap at, or 0 while lines do not wrap. */
 	readonly columns: number = $derived.by(() => {
 		const { ours, theirs } = this.#widths;
 		const character = this.#metrics?.charWidthPx;
@@ -56,8 +46,6 @@ export class MergeRows {
 		return Math.max(1, Math.floor(Math.min(ours, theirs) / character));
 	});
 
-	/** The widest line's columns, or 0 while lines wrap. Both sides pan as far
-	 *  as either needs. */
 	readonly widest: number = $derived.by(() => {
 		if (this.wraps) return 0;
 
@@ -78,7 +66,6 @@ export class MergeRows {
 		}),
 	);
 
-	/** The middle of each conflict's header from the top of the rows. */
 	readonly headerCentres: readonly number[] = $derived.by(() =>
 		this.view
 			.conflicts()
@@ -112,12 +99,10 @@ export class MergeRows {
 		return this.#wholeFile;
 	}
 
-	/** The gaps unfolded one at a time, by their regions. */
 	get unfolded(): ReadonlySet<number> {
 		return this.#unfolded;
 	}
 
-	/** Whether the font's characters are all as wide, as far as is known. */
 	get fixedPitch(): boolean {
 		return this.#metrics?.monospace ?? true;
 	}
@@ -130,7 +115,6 @@ export class MergeRows {
 		this.#unfolded = new Set([...this.#unfolded, region]);
 	}
 
-	/** Folds the file as the reader left it. */
 	restore(folds: {
 		readonly fullFile: boolean;
 		readonly expanded: readonly number[];
@@ -139,17 +123,14 @@ export class MergeRows {
 		this.#unfolded = new Set(folds.expanded);
 	}
 
-	/** Reads the font from an element that carries a row's styles. */
 	readonly probe: Attachment<HTMLElement> = (element) => {
 		this.#metrics = measureRowMetrics(element);
 	};
 
-	/** Hears how wide the code of a side is. */
 	resize(side: MergeSide, width: number): void {
 		this.#widths[side] = width;
 	}
 
-	/** A side's text at a row, as copy reads it. */
 	textOf(side: MergeSide): (row: number) => string | undefined {
 		return (row) => this.model.rows[row]?.[side]?.text.replace(/\r$/, "");
 	}

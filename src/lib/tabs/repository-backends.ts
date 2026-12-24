@@ -3,8 +3,6 @@ import { safeInvoke, trackPending } from "../invoke.js";
 import { visibilityJobsSettled } from "../refs/ref-visibility-jobs.js";
 import { savedRefVisibilitySettled } from "../refs/saved-ref-visibility.js";
 
-/** Opens and closes repositories in the backend, so that one still closing has
- *  closed before it opens again. */
 export class RepositoryBackends {
 	readonly #closing = new Map<string, Promise<void>>();
 

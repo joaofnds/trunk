@@ -25,22 +25,17 @@ import {
 import { repair } from "./tab-strip-repair.js";
 import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
 
-/** The window's tabs as the strip shows them: their order, the groups over
- *  them and the selected one. Construct during component initialisation. */
 export class TabArrangement {
 	activeId = $state("");
 	#tabs = $state<TabInfo[]>([]);
 	#groups = $state.raw<readonly TabGroup[]>([]);
 	#closed = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
 	#machines = $state.raw<MachineMemory>(NO_MACHINES);
-	/** Whether a repository on another machine joins that machine's group. */
 	#groupsMachines = $state(true);
-	/** The selected tab, while the user has folded away the group it is in and
+	/** The selected tab stays visible when the user folds away its group and
 	 *  no other tab is left to show. */
 	#keptVisible: string | null = null;
 
-	/** The tabs in their order and the groups over them, the groups kept true to
-	 *  the tabs: a closed tab leaves its group, and a group no tab is left in goes. */
 	readonly strip: TabStrip<TabInfo> = $derived(
 		repair({ tabs: this.#tabs, groups: this.#groups, closed: this.#closed }),
 	);
@@ -59,7 +54,6 @@ export class TabArrangement {
 		return this.#tabs;
 	}
 
-	/** The groups Trunk made for other machines. */
 	get machines(): MachineMemory["groups"] {
 		return this.#machines.groups;
 	}
@@ -68,7 +62,6 @@ export class TabArrangement {
 		return this.#tabs.find(({ id }) => id === tabId);
 	}
 
-	/** The tab a repository is open in, which is never more than one. */
 	showing(path: string): TabInfo | undefined {
 		const key = repositoryPathKey(path);
 		return this.#tabs.find((tab) => repositoryPathKey(tab.repoPath) === key);
@@ -84,21 +77,17 @@ export class TabArrangement {
 		this.#tabs = [...this.#tabs, tab];
 	}
 
-	/** Puts a strip in place that says nothing of where the user wants a tab. */
 	put({ tabs, groups, closed }: TabStrip<TabInfo>): void {
 		this.#tabs = [...tabs];
 		this.#groups = groups;
 		this.#closed = closed;
 	}
 
-	/** Puts in place a strip the user arranged, which the machines' groups then
-	 *  respect. */
 	arrange(next: TabStrip<TabInfo>): void {
 		this.#machines = noteArranged(this.#machines, this.strip, next);
 		this.put(next);
 	}
 
-	/** Puts a tab in a new group and returns the group. */
 	startGroup(tabId: string): string {
 		const groupId = createTabId();
 		const colors = rememberedColors(this.#machines);
@@ -112,8 +101,6 @@ export class TabArrangement {
 		this.arrange(ungroup(this.strip, groupId));
 	}
 
-	/** Folds a group's tabs away, selecting another tab when the selected one
-	 *  goes with them, or shows them again. */
 	fold(groupId: string): void {
 		const group = this.strip.groups.find(({ id }) => id === groupId);
 		if (!group) return;
@@ -126,8 +113,6 @@ export class TabArrangement {
 		if (next !== null) this.activeId = next;
 	}
 
-	/** Unfolds the group of a tab that becomes selected, and says whether it
-	 *  had to. */
 	unfoldSelected(): boolean {
 		const { strip, activeId } = this;
 		if (
@@ -145,7 +130,6 @@ export class TabArrangement {
 		return true;
 	}
 
-	/** Where the machines' groups say a repository opening in a tab goes. */
 	placementOf(tabId: string, path: string): Placement {
 		return machinePlacement(this.#remembered, tabId, {
 			path,
@@ -153,8 +137,6 @@ export class TabArrangement {
 		});
 	}
 
-	/** Moves a tab whose repository just opened to where the machines' groups
-	 *  say it goes. */
 	place(tabId: string, path: string): void {
 		const { strip, memory } = placeOnMachine(
 			this.#remembered,
@@ -183,8 +165,6 @@ export class TabArrangement {
 		return { strip: this.strip, memory: this.#machines };
 	}
 
-	/** A group folded with the selected tab in it, for want of another to show,
-	 *  unfolds with that tab selected. */
 	#activeAfterUnfold(group: TabGroup): string {
 		return this.#keptVisible && !group.members.includes(this.activeId)
 			? group.members[0]

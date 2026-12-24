@@ -6,14 +6,11 @@ import type {
 	HistoryScope,
 } from "./file-history.js";
 
-/** Where the read of a listed history stands. */
 export type HistoryStatus =
 	| { readonly status: "loading" }
 	| { readonly status: "ready" }
 	| { readonly status: "failed"; readonly message: string };
 
-/** A history as far as it is read: the changes listed for the file, or for a
- *  run of its lines, newest first, and whether older ones follow them. */
 export interface ListedHistory {
 	readonly scope: HistoryScope;
 	readonly changes: readonly FileChange[];
@@ -24,12 +21,10 @@ export interface ListedHistory {
 const LOADING: HistoryStatus = { status: "loading" };
 const NO_CHANGES: readonly FileChange[] = [];
 
-/** How many pages past the first the history reads to reach the change it was
- *  opened for. The backend lists a commit's file from HEAD only within them. */
+/** The backend lists a commit's file from HEAD only when it is within this
+ *  many pages. */
 const PAGES_TO_REACH = 10;
 
-/** The history on show, read page by page. A page read for one the reader has
- *  left is dropped. */
 export class HistoryListing {
 	readonly #histories: FileHistories;
 	#listed = $state.raw<ListedHistory | null>(null);
@@ -39,7 +34,6 @@ export class HistoryListing {
 		this.#histories = histories;
 	}
 
-	/** The history listed, or null while none is. */
 	get listed(): ListedHistory | null {
 		return this.#listed;
 	}
@@ -65,12 +59,10 @@ export class HistoryListing {
 		return listed !== null && sameScope(scope, listed);
 	}
 
-	/** Where the change `commit` made stands among those listed, or -1. */
 	indexOf(commit: string): number {
 		return this.changes.findIndex((change) => change.commit === commit);
 	}
 
-	/** Lists the changes `scope` names from its commit back. */
 	list(scope: HistoryScope): Promise<void> {
 		return this.#read({
 			scope,
@@ -80,7 +72,6 @@ export class HistoryListing {
 		});
 	}
 
-	/** Lists `scope`'s history, reading older pages until it lists `change`. */
 	async listDownTo(scope: HistoryScope, change: string): Promise<void> {
 		await this.list(scope);
 
@@ -92,7 +83,6 @@ export class HistoryListing {
 		}
 	}
 
-	/** Lists the changes older than the listed ones. */
 	loadOlder(): Promise<void> {
 		const listed = this.#listed;
 		if (listed === null || !listed.more) return Promise.resolve();
@@ -101,8 +91,6 @@ export class HistoryListing {
 		return this.#read(listed);
 	}
 
-	/** Shows a history listed before with the pages it held, and reads it again
-	 *  only where it had not been read. */
 	restore(listed: ListedHistory): Promise<void> {
 		if (listed.status.status !== "ready") return this.list(listed.scope);
 
@@ -119,7 +107,6 @@ export class HistoryListing {
 		return this.#reading;
 	}
 
-	/** Reads the page after the changes `listed` holds. */
 	async #readPage(listed: ListedHistory): Promise<void> {
 		const { scope, changes } = listed;
 		const reading: ListedHistory = { ...listed, status: LOADING };

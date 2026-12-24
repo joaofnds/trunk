@@ -11,11 +11,9 @@ import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 
 // The backend answers each of these writes with `reviews-changed`, so no caller
-// refetches the threads. Adding one creates the active review when the
-// repository has none, so no caller creates it first either.
+// refetches the threads. Adding a thread creates the active review when the repository
+// has none.
 
-/** Tells the user a write was refused, so its caller can leave the promise
- *  alone. Resolves to whether the write was saved. */
 async function reportRefusal(
 	action: () => Promise<void>,
 	fallback: string,
@@ -42,11 +40,9 @@ export async function deleteThread(
 interface NewThread {
 	readonly text: string;
 	readonly delivery: Delivery;
-	/** About the file rather than some of its lines. */
 	readonly wholeFile: boolean;
 }
 
-/** Comments on lines of a diff, storing the code they were read from. */
 export function addThread(
 	repoPath: string,
 	thread: NewThread & {
@@ -60,15 +56,14 @@ export function addThread(
 	);
 }
 
-/** Lines of a file opened whole. */
 export interface CurrentFileLines {
 	readonly filePath: string;
 	readonly startLine: number;
 	readonly endLine: number;
 }
 
-/** Comments on lines of a file as it is on disk. The backend reads the code
- *  itself, since a block sent from here could disagree with the file. */
+/** The backend reads the code itself, since a block sent from here could
+ *  disagree with the file. */
 export function addCurrentFileThread(
 	repoPath: string,
 	thread: NewThread & CurrentFileLines,
@@ -159,9 +154,8 @@ export async function setThreadState(
 	);
 }
 
-/// The draft the composer autosaves into. It has no review foreign key, so it
-/// survives a crash without stranding a review — and a cancelled composer has
-/// to clear it, or the next open reopens with text the user abandoned.
+/// The draft has no review foreign key, so it survives a crash without stranding a
+/// review, and a cancelled composer has to clear it.
 export async function saveDraft(
 	repoPath: string,
 	text: string,
@@ -185,7 +179,6 @@ export async function deleteDraft(repoPath: string): Promise<void> {
 	);
 }
 
-/** Asks whether to throw away the comment being written. */
 export async function askToDiscardComment(): Promise<boolean> {
 	return ask("Discard your unsaved comment?", {
 		title: "Discard Comment",

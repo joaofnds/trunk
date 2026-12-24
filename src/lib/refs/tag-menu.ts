@@ -1,7 +1,6 @@
 import type { RemoteName } from "../command-replies.js";
 import { popupMenu } from "../native-menu.js";
 
-/** What a tag's context menu entry does to the tag. */
 export type TagAction =
 	| { readonly kind: "push"; readonly remote: RemoteName }
 	| { readonly kind: "delete" }
@@ -13,12 +12,8 @@ export interface TagMenuEntry {
 	readonly enabled: boolean;
 }
 
-/**
- * A tag's context menu, as groups a separator divides: a push to each remote,
- * then the deletes. A local delete alone comes back with the next fetch from a
- * remote that still has the tag, so each remote gets a delete of its own.
- * While a remote operation runs, the entries that talk to a remote are off.
- */
+/** A local delete alone comes back with the next fetch from a remote that
+ *  still has the tag, so each remote gets a delete of its own. */
 export function tagMenuEntriesOf(
 	tag: string,
 	remotes: readonly RemoteName[],
@@ -51,7 +46,6 @@ export function tagMenuEntriesOf(
 	return [pushes, deletes];
 }
 
-/** Opens `groups` as a native context menu, calling `pick` with the chosen action. */
 export async function popupTagMenu(
 	groups: TagMenuEntry[][],
 	pick: (action: TagAction) => void | Promise<void>,

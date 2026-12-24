@@ -20,9 +20,7 @@ interface GraphMenusView {
 	readonly repository: () => string;
 	readonly remoteState: () => RemoteState;
 	readonly commits: () => readonly GraphCommit[];
-	/** The branch checked out, for while HEAD's row is not yet loaded. */
 	readonly headBranch: () => string | undefined;
-	/** The commit whose details are on show. */
 	readonly selected: () => string | null;
 	readonly inReview: (oid: string) => boolean;
 	readonly activeReview: () => string | null;
@@ -31,15 +29,8 @@ interface GraphMenusView {
 	readonly rebaseEditor: () => (target: RebasePreviewTarget) => void;
 }
 
-/**
- * The menus of the graph's commits, stashes and refs, and what they leave open:
- * a form to fill in, and the base of a range chosen for the review. Construct
- * during component initialisation.
- */
 export class GraphMenus {
-	/** Reads which commits are stashes the user can still act on. */
 	readonly stashes: CoalescedTask;
-	/** Null while they have not been read. */
 	#stashOids = $state.raw<ReadonlySet<string> | null>(null);
 	#form = $state.raw<FormRequest | null>(null);
 	#rangeBase = $state<string | null>(null);
@@ -70,12 +61,10 @@ export class GraphMenus {
 		});
 	}
 
-	/** The form in front of the user, or null while none is. */
 	get form(): FormRequest | null {
 		return this.#form;
 	}
 
-	/** The commit "Set as review base" chose, until its range is added. */
 	get rangeBase(): string | null {
 		return this.#rangeBase;
 	}
@@ -156,7 +145,6 @@ export class GraphMenus {
 	}
 }
 
-/** The stashes of a repository, or null when they cannot be read. */
 async function stashesIn(path: string): Promise<ReadonlySet<string> | null> {
 	try {
 		const stashes = await safeInvoke("list_stashes", { path });

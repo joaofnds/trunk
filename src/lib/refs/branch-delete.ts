@@ -32,18 +32,13 @@ export type DeleteOutcome =
 
 const TITLE = "Delete Branch";
 
-/** Codes after which the user's answer no longer fits the worktree: another one holds
- *  the branch, or it now holds work the question did not warn about. */
+/** Another worktree holds the branch, or it now holds work the question did
+ *  not warn about. */
 const ASK_AGAIN = new Set<TrunkError["code"]>([
 	"worktree_at_risk",
 	"worktree_changed",
 ]);
 
-/**
- * Asks before deleting `branchName` and deletes it once the user agrees,
- * removing the linked worktree that holds it when they agreed to that too.
- * Rejects with the reason when Trunk refuses or the delete fails.
- */
 export async function deleteBranch(
 	repoPath: string,
 	branchName: BranchName,
@@ -107,9 +102,8 @@ export function deletedReport(deleted: DeletedBranch): string {
 	return `Deleted branch ${forDisplay(deleted.name, MAX_PATH_CHARS)} (was ${shortOid(deleted.tip)})`;
 }
 
-/** `lost` counts the commits no other branch, tag or HEAD contains, which the
- *  delete would leave behind, or is null when they could not be counted. The count
- *  only informs the question, so the question is asked without it. */
+/** `lost` is null when the commits only this branch holds could not be
+ *  counted. The count only informs the question, so it is asked without it. */
 export function deletePrompt(
 	branchName: BranchName,
 	hold: BranchHold,

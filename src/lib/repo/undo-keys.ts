@@ -7,7 +7,6 @@ interface UndoKeysView {
 	redo(): Promise<void>;
 }
 
-/** Runs the undo and redo keys until the component being initialised is gone. */
 export function onUndoKeys(view: UndoKeysView): void {
 	function press(event: KeyboardEvent) {
 		const step = stepOf(keyChord(event));

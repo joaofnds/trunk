@@ -1,13 +1,11 @@
 import type { SharingState } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 
-/** The HTTPS port Serve maps to a sharing Mac's listener, as the backend's
- *  `serve::SERVE_PORT` is. */
+/** `serve::SERVE_PORT` in the backend. */
 export const SHARING_PORT = 47801;
 
-/** The command that removes a mapping of the sharing port that is not Trunk's:
- *  the port's root handler alone, the one sharing needs, since `off` without a
- *  path removes every handler the user has on the port. */
+/** The port's root handler alone, since `off` without a path removes every
+ *  handler the user has on the port. */
 export const UNMAP_COMMAND = `tailscale serve --https=${SHARING_PORT} --set-path=/ off`;
 
 export const sharing = {
@@ -17,14 +15,10 @@ export const sharing = {
 	openLoginItems: () => safeInvoke("sharing_open_login_items"),
 };
 
-/** Whether a state works, rests, needs the user, or is on its way. */
 export type SharingTone = "on" | "off" | "attention" | "busy";
 
-/** A step the Sharing section asks to be taken. */
 export type SharingStep = "read" | "turn-on" | "turn-off" | "open-login-items";
 
-/** The one fix the Sharing section offers beside its status: a step to take, or
- *  a command for the user to copy and run. */
 export type SharingFix =
 	| { readonly label: string; readonly runs: SharingStep }
 	| {
@@ -33,36 +27,27 @@ export type SharingFix =
 			readonly command: string;
 	  };
 
-/** What the Sharing section says about how sharing stands. */
 export interface Standing {
 	readonly tone: SharingTone;
-	/** One sentence saying what the state means for the user. */
 	readonly sentence: string;
-	/** Why this Mac cannot share, a sentence each. */
 	readonly reasons: readonly string[];
-	/** The step that brings the state back, where one does. */
 	readonly fix: SharingFix | null;
-	/** The raw cause, for the user who asks for it. */
 	readonly details: readonly string[];
 }
 
-/** A step of the Sharing section's that failed, and what failed in it. */
 export interface Trouble {
 	readonly step: SharingStep;
 	readonly causes: readonly string[];
 }
 
-/** What sharing does, under its switch while it is off. */
 export const WHAT_SHARING_DOES =
 	"For Macs signed in to Tailscale as you. Trunk doesn't need to be open here.";
 
-/** What turning sharing on costs, which the section keeps behind About. */
 const FINE_PRINT = [
 	"Sharing needs HTTPS certificates on your tailnet, which publishes its machine names in a public certificate log.",
 	"macOS asks before Trunk reads Documents, Desktop, Downloads or iCloud Drive. With nobody at this Mac to answer, opening a repository there waits or fails.",
 ] as const;
 
-/** What the section keeps behind About sharing for `state`. */
 export function aboutSharing(state: SharingState): string[] {
 	return [
 		...FINE_PRINT,
@@ -77,8 +62,6 @@ const FAILED: Record<Trouble["step"], string> = {
 	"open-login-items": "System Settings didn't open.",
 };
 
-/** How a failed step reads to the user: what failed, a step to try it again,
- *  and its causes behind Details. */
 export function failed(trouble: Trouble): Standing {
 	return {
 		...says("attention", FAILED[trouble.step]),
@@ -87,8 +70,6 @@ export function failed(trouble: Trouble): Standing {
 	};
 }
 
-/** How `state` reads to the user, or how a Turn On or a Turn Off reads while it
- *  is `underway`. */
 export function standing(
 	state: SharingState,
 	underway: SharingStep | null,
@@ -136,7 +117,6 @@ export function standing(
 	}
 }
 
-/** A standing of one sentence, with nothing to do and nothing behind it. */
 function says(tone: Standing["tone"], sentence: string): Standing {
 	return { tone, sentence, reasons: [], fix: null, details: [] };
 }
@@ -179,8 +159,6 @@ const PORT_TAKEN = says(
 	"Another program is using the port sharing needs.",
 );
 
-/** How the port reads while the program at `path` holds it: its name in the
- *  sentence, and where it runs from behind Details when the path says more. */
 function held(path: string): Standing {
 	const name = path.split("/").at(-1) || path;
 
@@ -193,7 +171,6 @@ function held(path: string): Standing {
 	};
 }
 
-/** `clause` as a sentence of its own. */
 function asSentence(clause: string): string {
 	return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`;
 }

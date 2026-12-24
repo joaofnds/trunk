@@ -24,7 +24,6 @@ let { place, diffKind, selection, takesComments, isMerge, commands }: Props =
 
 const selected = $derived(selection.isIn(place));
 const lineCount = $derived(selected ? selection.lines.size : 0);
-// Staging acts only on changed lines, and a comment's selection may hold none.
 const changeCount = $derived(selected ? selection.changes.length : 0);
 const commented = $derived<HunkPart>(lineCount > 0 ? "lines" : "hunk");
 const changed = $derived<HunkPart>(changeCount > 0 ? "lines" : "hunk");

@@ -65,8 +65,6 @@ export class Comparison {
 		});
 	}
 
-	// The graph highlights the requested pair immediately. File reads stay
-	// with the header and file list still on screen.
 	get requested() {
 		return this.#requested;
 	}

@@ -6,8 +6,6 @@ import type {
 import { Draft, type SendAction } from "../draft.svelte.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 
-/** What a comment editor's host has under way: sending or holding the
- *  comment from submit or Start a batch, or discarding it from Cancel. */
 export type CommentAction = SendAction | "cancel";
 
 export type ReviewComposerMode = "diff" | "full-file";
@@ -36,14 +34,11 @@ interface RebaseCommitComposerTarget {
 	readonly filePath: string | null;
 }
 
-/** The diff a comment is being written on. */
 export type ReviewComposerTarget =
 	| NormalCommitComposerTarget
 	| NormalWorkingComposerTarget
 	| RebaseCommitComposerTarget;
 
-/** The target of a comment on the diff of `filePath`, where only a commit's diff
- *  is between `commits`. */
 export function diffComposerTarget(
 	kind: PanelDiffKind,
 	filePath: string | null,
@@ -73,15 +68,12 @@ export function reviewComposerTargetsEqual(
 	);
 }
 
-/** The lines a comment is about, taken once as its composer opens. */
 export interface ReviewComposerCapture {
 	readonly anchor: Anchor;
 	readonly cachedExcerpt: string;
-	/** Opened on the whole file (Comment File) rather than on chosen lines. */
 	readonly wholeFile: boolean;
 }
 
-/** Whether a saved draft was written about the captured lines. */
 export function isDraftOn(
 	{ anchor, whole_file }: SavedDraft,
 	captured: ReviewComposerCapture,
@@ -97,7 +89,6 @@ export function isDraftOn(
 	);
 }
 
-/** An unfinished comment as an update stores it, to reopen after the restart. */
 export interface ReviewUpdateComposer {
 	readonly target: ReviewComposerTarget;
 	readonly captured: ReviewComposerCapture;
@@ -115,7 +106,6 @@ interface OpenComment {
 	readonly target: ReviewComposerTarget;
 }
 
-/** The comment being written on a diff, which outlives the panel showing it. */
 export class ReviewComposerSession {
 	readonly draft = new Draft();
 	#comment = $state.raw<OpenComment | null>(null);
@@ -137,7 +127,6 @@ export class ReviewComposerSession {
 		return this.#comment?.captured ?? null;
 	}
 
-	/** The review that was active when the comment was opened. */
 	get originatingReviewId(): ReviewId | null {
 		return this.#comment?.reviewId ?? null;
 	}
@@ -158,7 +147,6 @@ export class ReviewComposerSession {
 		return this.#comment === null && !this.draft.editing && !this.submitting;
 	}
 
-	/** Whether the saved draft has been read, or has failed to be. */
 	get restoreSettled(): boolean {
 		return this.#restoreSettled;
 	}
@@ -167,7 +155,6 @@ export class ReviewComposerSession {
 		return this.#autosavePending;
 	}
 
-	/** Says whether the comment opened, which text on another diff prevents. */
 	openDiff(
 		captured: ReviewComposerCapture,
 		reviewId: ReviewId | null,
@@ -182,7 +169,6 @@ export class ReviewComposerSession {
 		});
 	}
 
-	/** Says whether the comment opened, which text on another diff prevents. */
 	openFullFile(
 		filePath: string,
 		captured: ReviewComposerCapture,
@@ -215,8 +201,6 @@ export class ReviewComposerSession {
 		this.#comment = null;
 	}
 
-	/** Puts the saved text into a draft the user has not touched, once per
-	 *  session however many times its composer mounts. */
 	restoreDraft(read: () => Promise<string | null>): Promise<void> {
 		this.#restoration ??= this.#restore(read);
 		return this.#restoration;
@@ -245,14 +229,11 @@ export class ReviewComposerSession {
 		return this.#autosave;
 	}
 
-	/** Drops the save still to be made and waits for the one under way. */
 	settleAutosave(): Promise<void> {
 		this.#autosavePending = false;
 		return this.#autosave;
 	}
 
-	/** Removes the saved copy of the text once no save can bring it back.
-	 *  Resolves to whether the user left the text alone meanwhile. */
 	async discardSaved(remove: () => Promise<void>): Promise<boolean> {
 		const { revision } = this.draft;
 		await this.settleAutosave();
@@ -262,8 +243,6 @@ export class ReviewComposerSession {
 		return this.draft.revision === revision;
 	}
 
-	/** Abandons the text and its saved copy. Resolves to whether the draft
-	 *  closed, which text typed meanwhile prevents. */
 	async cancel(remove: () => Promise<void>): Promise<boolean> {
 		if (this.submitting) return false;
 
@@ -277,8 +256,6 @@ export class ReviewComposerSession {
 		}
 	}
 
-	/** The comment as an update stores it, or null when what it is written on
-	 *  cannot be reopened. */
 	forUpdate(): ReviewUpdateComposer | null {
 		const comment = this.#comment;
 		if (

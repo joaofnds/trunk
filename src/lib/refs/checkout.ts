@@ -7,11 +7,9 @@ import type { BranchRef } from "./shown-ref.js";
 export const CHECKOUT_CONFLICT_MESSAGE =
 	"Checking this out would overwrite your uncommitted changes. Commit them, or stage and stash them, first.";
 
-/** How a checkout ended. A conflict is a refusal to overwrite uncommitted
- *  changes, which leaves the repository as it was. */
+/** A conflict is a refusal to overwrite uncommitted changes, which leaves
+ *  the repository as it was. */
 export type CheckoutOutcome = "checked-out" | "conflict" | "failed";
-
-// Each tells the user how it ended, so a caller only decides what to show next.
 
 export function checkOutRef(
 	path: string,
@@ -33,8 +31,6 @@ function checkOutLocalBranch(
 	});
 }
 
-/** Checks out the local branch that follows the remote one, creating it when
- *  there is none. */
 function checkOutRemoteBranch(
 	path: string,
 	remoteRef: string,
@@ -55,7 +51,6 @@ export function checkOutDetached(
 	});
 }
 
-/** Starts a branch at a commit, or at HEAD when none is named, and checks it out. */
 export function createBranch(
 	path: string,
 	{ name, fromOid }: { name: string; fromOid?: string },
@@ -67,7 +62,6 @@ export function createBranch(
 	});
 }
 
-/** Runs `checkOut`, which answers what is checked out once it is done. */
 async function reported(
 	failure: string,
 	checkOut: () => Promise<string>,

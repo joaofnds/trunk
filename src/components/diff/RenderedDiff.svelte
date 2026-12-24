@@ -24,7 +24,6 @@ import RenderedSplit from "./RenderedSplit.svelte";
 interface Props {
 	layoutMode: "inline" | "split";
 	selectedPath: string;
-	/** What a renamed file was called, null for every other status. */
 	oldPath: string | null;
 	sides: DiffSides;
 	repoPath: string;
@@ -32,12 +31,9 @@ interface Props {
 	contextLines: number;
 	ignoreWhitespace: boolean;
 	wordWrap: boolean;
-	/** Where the document opens. Applied once per value. */
 	startAt: ReadingAnchor | null;
-	/** Changes whenever the repository did. */
 	refreshToken: number;
 	composer: (DiffComposer & { footer: Snippet<[DiffComposer["card"]]> }) | null;
-	/** Asks for the actions on a block's source lines, from its context menu. */
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
@@ -214,7 +210,6 @@ export function step(direction: 1 | -1) {
 	padding: var(--space-2) var(--space-4);
 	white-space: normal;
 }
-/* The code inside a block follows the word wrap toggle as its prose does. */
 .rendered-diff.wrap :global(.markdown-body pre code) {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;

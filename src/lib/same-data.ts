@@ -1,9 +1,4 @@
-/**
- * Whether two values decoded from the same JSON shape hold the same data:
- * equal primitives, arrays of equal items in order, and objects with the same
- * keys holding equal values. A key holding `undefined` counts as absent, the
- * way JSON drops it.
- */
+/** A key holding `undefined` counts as absent, the way JSON drops it. */
 export function sameData(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
 	if (Array.isArray(a) && Array.isArray(b)) return sameItems(a, b);

@@ -12,23 +12,15 @@ interface FinderReview {
 interface FinderRequest {
 	readonly repository: string;
 	readonly purpose: FinderPurpose;
-	/** Null until the repository's files are listed. */
 	readonly files: TrackedFile[] | null;
 }
 
 interface FinderView {
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly available: (purpose: FinderPurpose) => boolean;
-	/** The review a comment would go to, or null while it is still being read. */
 	readonly review: () => FinderReview | null;
 }
 
-/**
- * The file finder on show, which reaches a tracked file no pending change
- * touches. It closes when what it was opened for goes: the view it belongs to,
- * or the review the picked file would be commented in.
- */
 export class FileFinderRequest {
 	#request = $state.raw<FinderRequest | null>(null);
 	#review = $state.raw<FinderReview | null>(null);

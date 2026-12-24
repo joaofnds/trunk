@@ -15,7 +15,6 @@ type FieldEvent<E extends Event> = E & {
 };
 
 interface CommentEditorView {
-	/** Whether the comment is being sent or dropped, which holds its text still. */
 	readonly underway: boolean;
 	readonly submitDisabled: boolean;
 	readonly submit: () => void;
@@ -23,10 +22,6 @@ interface CommentEditorView {
 	readonly escape: () => void;
 }
 
-/** Reads the keys as GitHub's comment box does. Enter starts a new line, and a
- *  list goes on to its next item. Cmd+Enter submits, Cmd+B, I, E and K write
- *  bold, italic, code and a link, and Cmd+Shift+P shows the comment as it will
- *  render. */
 export function onCommentKeys(view: CommentEditorView) {
 	return (event: FieldEvent<KeyboardEvent>) => {
 		if (event.isComposing) return;
@@ -54,7 +49,6 @@ function submit(view: CommentEditorView): void {
 	if (!view.submitDisabled) view.submit();
 }
 
-/** Links the selected text where the reader pastes a URL over it. */
 export function onCommentPaste(view: Pick<CommentEditorView, "underway">) {
 	return (event: FieldEvent<ClipboardEvent>) => {
 		if (view.underway) return;

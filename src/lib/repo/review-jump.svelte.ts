@@ -17,13 +17,9 @@ interface ReviewJumpsView {
 	readonly commit: CommitSelection<unknown>;
 	readonly session: ReviewSessionManager;
 	readonly openCurrentFile: (path: FileKey) => Promise<void>;
-	/** The path of the diff in the center, or null while none is open. */
 	readonly openPath: () => string | null;
-	/** The view of that diff, or null while its code still loads. */
 	readonly diff: () => JumpableDiff | null;
-	/** Whether the review `thread` belongs to is on show. */
 	readonly reviewShown: (thread: Thread) => boolean;
-	/** Leaves review mode, which hides the graph. */
 	readonly leaveReview: () => Promise<void>;
 }
 
@@ -33,12 +29,6 @@ interface Landing {
 	readonly isCurrent: () => boolean;
 }
 
-/**
- * Goes from a thread of the review to the code it is about, or to its commit.
- *
- * Construct during component initialisation: it lands on the thread once the
- * diff it opened is drawn.
- */
 export class ReviewJumps {
 	#landing = $state.raw<Landing | null>(null);
 
@@ -62,7 +52,6 @@ export class ReviewJumps {
 		});
 	}
 
-	/** Shows `oid` in the graph, which review mode hides. */
 	async toCommit(oid: string) {
 		const { navigation, commit } = this.view;
 		navigation.cancelPress();

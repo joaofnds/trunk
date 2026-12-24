@@ -10,13 +10,10 @@ import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
 import { isUpdateFrozen } from "./update-freeze.js";
 
-/** Every command a window can send. */
 export type CommandName = keyof CommandReplies;
 
 type CommandWithArguments = keyof CommandArguments;
 
-/** A save an update waits for, which goes through while the update holds every other
- *  command back. */
 type SaveForUpdate =
 	| "prefs_get"
 	| "prefs_set"
@@ -25,8 +22,8 @@ type SaveForUpdate =
 
 const pendingWork = new Set<Promise<unknown>>();
 
-/** Resolve once no call is pending and the callers of the last ones have
- *  moved on, so a call their continuation makes is waited for too. */
+/** The callers of the last calls move on first, so a call their continuation
+ *  makes is waited for too. */
 export async function invokesSettled(scheduler: Scheduler): Promise<void> {
 	for (;;) {
 		await Promise.allSettled(pendingWork);
@@ -35,8 +32,6 @@ export async function invokesSettled(scheduler: Scheduler): Promise<void> {
 	}
 }
 
-/** Count work the user is waiting on, such as a confirm dialog, as pending
- *  until it settles, the way a backend call is. */
 export async function trackPending<T>(work: Promise<T>): Promise<T> {
 	pendingWork.add(work);
 	try {
@@ -50,16 +45,12 @@ function isUpdateCommand(cmd: CommandName): boolean {
 	return cmd.startsWith("updates_");
 }
 
-/** The failures the window raises itself, which no command answers with. */
 type WindowErrorCode = "delete_refused" | "unknown_error" | "update_preparing";
 
 export interface TrunkError extends Omit<CommandError, "code"> {
 	code: ErrorCode | WindowErrorCode;
 }
 
-// Type guard for the TrunkError shape thrown by safeInvoke (a plain object with
-// string `code` + `message`, NOT an Error subclass). Used in catch blocks to
-// surface `.message` and branch on `.code` without an unchecked `as` cast.
 export function isTrunkError(e: unknown): e is TrunkError {
 	return (
 		typeof e === "object" &&
@@ -71,8 +62,6 @@ export function isTrunkError(e: unknown): e is TrunkError {
 	);
 }
 
-// Every frontend->backend operation goes through here, so timing this one
-// function covers all of them without touching a call site.
 export async function safeInvoke<
 	Command extends Exclude<CommandName, CommandWithArguments>,
 >(cmd: Command): Promise<CommandReplies[Command]>;
@@ -96,7 +85,6 @@ export async function safeInvoke(
 	return trackPending(send(cmd, args));
 }
 
-/** Sends a save an update waits for, under the `permit` the update hands out. */
 export async function invokeForUpdate<Command extends SaveForUpdate>(
 	permit: UpdatePermit,
 	cmd: Command,

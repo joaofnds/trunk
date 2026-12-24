@@ -24,17 +24,10 @@ import Avatar from "../Avatar.svelte";
 interface Props {
 	column: BlameColumn;
 	cell: Cell;
-	/** How much of a run's author the cell has room for: the disc, the name and
-	 *  the age, the disc and the age, or the disc alone. */
 	names: "full" | "dated" | "disc";
-	/** Whether the row is the first the reader sees whole, which names its
-	 *  run's author even where the run started above it. */
 	atTop: boolean;
 	width: string;
-	/** Shows the change that last touched the run's lines. */
 	onopen: (author: LineAuthor) => void;
-	/** Shows the file as it stood just before that change. Without it the
-	 *  run's menu offers no way there. */
 	onbefore?: (author: LineAuthor) => void;
 }
 
@@ -83,8 +76,6 @@ const named = $derived(
 	{/if}
 {/snippet}
 
-<!-- What the cell says where no commit holds the run: `text`, after `mark` or
-     as `mark` alone where the cell has no room for words. -->
 {#snippet note(text: string, detail: string, mark: "ring" | "slash")}
 	<span
 		class="blame-label"
@@ -151,8 +142,6 @@ const named = $derived(
 </span>
 
 <style>
-/* Its width is counted in the row's columns, and it fills the row's height, so
-   a wrapped line's run reaches its last row. */
 .blame-cell {
 	display: flex;
 	flex: none;
@@ -166,8 +155,6 @@ const named = $derived(
 .run-start {
 	box-shadow: inset 0 1px 0 var(--color-border);
 }
-/* One line of the row's height, at the top of the cell however tall the row
-   wraps. */
 .blame-label {
 	display: flex;
 	align-self: flex-start;
@@ -210,7 +197,6 @@ const named = $derived(
 .blame-age + .blame-mark {
 	margin-left: 0;
 }
-/* The size of an author's disc, hollow, since nobody holds the line yet. */
 .blame-ring {
 	flex: none;
 	width: calc(4 * var(--u));
@@ -226,8 +212,6 @@ const named = $derived(
 	color: var(--color-text-muted);
 }
 
-/* Every run of the author under the pointer lights in their color, over its
-   whole extent, and the other authors' step back. */
 .pointed {
 	background: color-mix(in oklch, var(--author) 30%, transparent);
 }

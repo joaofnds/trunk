@@ -35,10 +35,9 @@ const {
 const { review, signals, history } = $derived(workspace);
 </script>
 
-<!-- Review mode puts the reviews where the branches were, and a file's history
-     goes where either was. The branches stay mounted under them, since the
-     graph's first page waits on their read, and the reviews stay mounted under
-     the history, so closing it returns to both as they were. -->
+<!-- The branches stay mounted under what covers them, since the graph's
+     first page waits on their read, and the reviews so that closing a
+     history returns to them as they were. -->
 <div
 	class="shrink-0 overflow-hidden grid"
 	style:width="{pane.width}px"

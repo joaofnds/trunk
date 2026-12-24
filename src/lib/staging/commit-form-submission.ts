@@ -15,16 +15,12 @@ import { saveStash } from "./stash-actions.js";
 interface CommitFormSubmissionView {
 	repository(): string;
 	session(): CommitFormSession;
-	/** Absent where the form is drawn without the app around it. */
 	readonly connections: MachineConnections | undefined;
 }
 
-/** Commits, amends or stashes what the commit form holds. */
 export class CommitFormSubmission {
 	constructor(private readonly view: CommitFormSubmissionView) {}
 
-	/** Does what the form's mode says, and returns the form to Commit once it is
-	 *  done. A failure is reported and leaves the form as it was. */
 	async send(): Promise<void> {
 		const session = this.view.session();
 		session.committing = true;
@@ -94,8 +90,6 @@ export class CommitFormSubmission {
 		return true;
 	}
 
-	/** Null when HEAD cannot be read, which it toasts: no amend was sent, so
-	 *  nothing says over the repository that one may have been made. */
 	async #amendTarget(): Promise<string | null> {
 		try {
 			return await this.view.session().amend.target(this.view.repository());
@@ -105,10 +99,9 @@ export class CommitFormSubmission {
 		}
 	}
 
-	/** HEAD is not the commit the amend was aimed at. The next Amend goes to the
-	 *  commit HEAD is now, and the toast names it, so it replaces only a commit
-	 *  the user was told about: under its own message when the text was not
-	 *  edited, or under the edits when it was. */
+	/** HEAD is not the commit the amend was aimed at. The next Amend goes to
+	 *  the commit the toast names, so it replaces only a commit the user was
+	 *  told about. */
 	async #aimAgain(refusal: TrunkError): Promise<void> {
 		const { amend } = this.view.session();
 		const { edited } = amend;
@@ -139,7 +132,6 @@ function trimmed({ subject, body }: CommitDraft) {
 	return { subject: subject.trim(), body: body.trim() || null };
 }
 
-/** Clears the subject that was sent, and leaves one typed since. */
 function clearSubject({ draft }: CommitFormSession, sent: string): void {
 	if (draft.subject === sent) draft.subject = "";
 }

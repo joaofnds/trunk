@@ -12,12 +12,11 @@ import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
 export interface RestoredTabs {
 	readonly strip: TabStrip<TabInfo>;
 	readonly machines: MachineMemory;
-	/** The tab to select, or null when no tab was saved. */
 	readonly activeId: string | null;
 }
 
-/** The tabs a saved session opens with. Tabs saved before machines had groups
- *  are gathered into them where `grouping` is on. */
+/** Tabs saved before machines had groups are gathered into them where
+ *  `grouping` is on. */
 export function restoredTabs(
 	saved: Omit<TabSession, "save" | "saveForUpdate">,
 	grouping: boolean,
@@ -52,8 +51,7 @@ export function restoredTabs(
 	};
 }
 
-/** Drops the repeats of a repository, which older versions could save in two
- *  tabs, keeping the selected tab of it over the first. */
+/** Older versions could save one repository in two tabs. */
 function onePerRepository(
 	tabs: readonly PersistedTab[],
 	activeId: string | null,

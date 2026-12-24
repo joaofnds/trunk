@@ -15,26 +15,18 @@ interface Identified {
 	readonly id: string;
 }
 
-/** The group Trunk made for a machine's repositories, and the color the
- *  machine keeps once that group is gone. */
 export interface MachineGroup {
 	readonly machine: string;
 	readonly group: string;
 	readonly color: LaneColor;
 }
 
-/** What Trunk remembers of the machines' groups and of the user's say over
- *  them. */
 export interface MachineMemory {
 	readonly groups: readonly MachineGroup[];
-	/** The machines whose group the user ungrouped, which get no group again. */
 	readonly ungrouped: readonly string[];
-	/** The repositories the user moved out of their machine's group, which
-	 *  open where they are put. */
 	readonly placed: readonly string[];
 }
 
-/** A strip, and what Trunk remembers of the machines' groups in it. */
 export interface RememberedStrip<T extends Identified> {
 	readonly strip: TabStrip<T>;
 	readonly memory: MachineMemory;
@@ -53,16 +45,12 @@ export type Placement =
 	| { readonly kind: "reopen"; readonly group: string }
 	| { readonly kind: "make"; readonly machine: string };
 
-/** A repository opening in a tab, and whether the setting that groups each
- *  machine's tabs is on. */
 export interface Opening {
 	readonly path: string;
 	readonly grouping: boolean;
 }
 
-/** Where a tab goes once a repository opens in it: into its machine's group,
- *  which is made, reopened or joined, or out of the group of the machine it
- *  showed before, unless the user's arrangement says it stays. */
+/** The user's arrangement outranks the machine's group. */
 export function machinePlacement<T extends Identified>(
 	{ strip, memory }: RememberedStrip<T>,
 	tabId: string,
@@ -97,8 +85,7 @@ export function machinePlacement<T extends Identified>(
 	return { kind: "make", machine };
 }
 
-/** Carries out a placement. A reopen joins the group, so the caller reopens
- *  the closed group first. */
+/** A reopen joins the group, so the caller reopens the closed group first. */
 export function placeOnMachine<T extends Identified>(
 	from: RememberedStrip<T>,
 	tabId: string,
@@ -146,9 +133,6 @@ function makeGroup<T extends Identified>(
 	};
 }
 
-/** Remembers what the user's arrangement says of the machines: a repository
- *  moved out of its machine's group stays out of it, one moved back ends that,
- *  and the color given a machine's group is the color the machine keeps. */
 export function noteArranged<
 	T extends Identified & { readonly repoPath: string | null },
 >(
@@ -172,7 +156,6 @@ export function noteArranged<
 	return noted;
 }
 
-/** The group a tab was in and the one it is in now, undefined for none. */
 interface Move {
 	readonly from: string | undefined;
 	readonly to: string | undefined;
@@ -194,7 +177,6 @@ function noteMoved(
 	return { ...memory, placed };
 }
 
-/** Stops Trunk making a group for a machine whose group the user ungrouped. */
 export function noteUngrouped(
 	memory: MachineMemory,
 	groupId: string,
@@ -227,9 +209,6 @@ export function rememberedColors(memory: MachineMemory): LaneColor[] {
 	return memory.groups.map(({ color }) => color);
 }
 
-/** Gathers the tabs of each machine's repositories that no group holds into
- *  that machine's group, made at the machine's first tab. It runs once, when
- *  no arrangement of the user's says otherwise. */
 export function gatherMachines<
 	T extends Identified & { readonly repoPath: string | null },
 >(

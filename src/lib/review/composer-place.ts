@@ -2,8 +2,6 @@ import type { Snippet } from "svelte";
 import type { FileDiff, Side } from "../command-replies.js";
 import type { LineNumbers } from "../files/shown-file.js";
 
-/** The lines an open comment composer is about. Its card sits under the last
- *  of them, or above the file's first line when it is about the whole file. */
 export interface ComposerPlace {
 	readonly path: string;
 	readonly side: Side;
@@ -14,13 +12,11 @@ export interface ComposerPlace {
 
 export type ComposerPlacement = "row" | "block" | "footer";
 
-/** An open draft and the source range it follows through the diff views. */
 export interface DiffComposer {
 	readonly place: ComposerPlace;
 	readonly card: Snippet<[ComposerPlacement]>;
 }
 
-/** Whether a line the views draw is the one the composer sits under. */
 export function diffHoldsComposer(
 	files: readonly FileDiff[],
 	place: ComposerPlace,
@@ -33,8 +29,6 @@ export function diffHoldsComposer(
 	);
 }
 
-/** Whether the composer is about the whole of `file`, which opens it above the
- *  file's first line. */
 export function composerOpensAbove(
 	place: ComposerPlace,
 	file: FileDiff,

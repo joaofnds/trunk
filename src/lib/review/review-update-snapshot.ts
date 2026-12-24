@@ -10,7 +10,6 @@ import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
 
 const snapshotKey = (repoPath: string) => `update_review_composer:${repoPath}`;
 
-/** The comment that was being written when an update restarted the app. */
 export async function getReviewUpdateSnapshot(
 	repoPath: string,
 ): Promise<ReviewUpdateComposer | null> {

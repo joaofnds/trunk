@@ -69,16 +69,11 @@ import type RenderedDiff from "./RenderedDiff.svelte";
 interface Props {
 	fileDiffs: FileDiff[];
 	commitDetail: CommitDetail | null;
-	/** What a comparison starts from, undefined outside one. */
 	compareBaseOid?: string | null;
 	selectedPath?: FileKey | null;
-	/** Where another file or commit opens, in place of its top. */
 	openAt?: ReadingAnchor | null;
 	onclose: () => void;
-	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
-	/** Drawn between the toolbar and the code, as the commit a version of a
-	 *  file comes from is. */
 	lead?: Snippet;
 	diffKind?: PanelDiffKind;
 	repoPath?: string;
@@ -90,20 +85,14 @@ interface Props {
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
 	loading?: boolean;
-	/** The payload on screen answers a different content mode than the one asked
-	 *  for, so the viewer hides it rather than keeping it up through the fetch. */
 	payloadStale?: boolean;
-	/** The window has come to speak of another commit than the one this panel
-	 *  shows, so the viewer hides whatever it holds until that commit arrives. */
 	superseded?: boolean;
 	loadError?: string | null;
 	onretry?: () => void;
 	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
-	/** The review a new comment lands in; null when submitting starts one. */
 	activeReviewId?: ReviewId | null;
-	/** The active review's id and title, for the composer to name. */
 	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
 	viewComments?: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
@@ -111,26 +100,16 @@ interface Props {
 	composerTarget?: ReviewComposerTarget;
 	refreshToken?: number;
 	emptyCommit?: boolean;
-	/** Whether this panel's tab is on screen. Visited tabs stay mounted, so a
-	 *  hidden panel's window keys would act on a diff the user cannot see. */
+	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
+	 *  a diff the user cannot see. */
 	keysActive?: boolean;
-	/** Shows the change that last touched a credited line, at that line, in the
-	 *  history of `shown`, the file the diff shows. Without it the diff credits
-	 *  no line. */
 	onopencredit?: (author: LineAuthor, shown: ShownFile) => void;
-	/** Shows the file as it stood just before the change that last touched a
-	 *  credited line. Without it the credit offers no way there. */
 	onopenbefore?: (author: LineAuthor, shown: ShownFile) => void;
-	/** Presses for the history of the file a side of the diff shows, or closes
-	 *  it while it is open. Without it the toolbar offers no history. */
 	onfilehistory?: (shown: ShownFile) => void;
-	/** Whether the history open is the one `shown` was pressed for. */
 	fileHistoryOpen?: (shown: ShownFile) => boolean;
-	/** Presses for the history of lines a side of the diff shows. Without it
-	 *  the selection offers no history. */
 	onlinehistory?: (target: PressTarget) => void;
-	/** The commit HEAD names. A commit moves what the index held into HEAD
-	 *  while the diff stays the same, so the credit reads again when it moves. */
+	/** A commit moves what the index held into HEAD while the diff stays the
+	 *  same, so the credit reads again when this moves. */
 	headCommit?: string | null;
 }
 
@@ -180,9 +159,6 @@ let renderedView = $state<RenderedDiff | null>(null);
 let fullFileView = $state<FullFileView | null>(null);
 const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
 
-// One fold state for as long as the diff stays open, so a thread the reader
-// folded, or a jump opened, stays that way across layouts, content modes and
-// files, and under the no-changes note, which has no view of its own.
 const folds = new ThreadFolds();
 let collapsedFiles = $derived.by(() => {
 	void sourceFiles;
@@ -197,10 +173,8 @@ const shown = new ShownDiff({
 	files: () => sourceFiles,
 	selectedKey: () => selectedKey,
 });
-// A current-file view is the whole file by definition: there is no diff to show
-// hunks of, so the user's hunk/full preference has nothing to choose between and
-// the selection gestures full-file mode carries are the only ones that apply.
-// The stored preference is left alone, so leaving this view restores it.
+// A current-file view has no hunks to choose. The stored preference is left alone, so
+// leaving this view restores it.
 const effectiveContentMode = $derived(
 	diffKind === "current_file" ? "full" : contentMode,
 );
@@ -272,8 +246,6 @@ const hunkCommands: HunkCommands = {
 	comment: (part, place) =>
 		part === "lines" ? commentOnSelection() : void comments.openOnHunk(place),
 };
-// A stash shown on its own is saved work the diff already names, so it leads to
-// no change.
 const authors = new DiffAuthors({
 	preferences: () => diffPreferences,
 	repoPath: () => repoPath,
@@ -304,7 +276,6 @@ const renderMode = $derived(
 const diffComposer = $derived<DiffComposer | null>(
 	comments.place && { place: comments.place, card: composerCard },
 );
-// The selected file's threads, counted by state for the badge in its header.
 const selectedFileTally = $derived(
 	shown.path === null
 		? null
@@ -349,8 +320,6 @@ export function openFind() {
 	find?.openFind();
 }
 
-/** Where the reader is, for a panel that shows the same diff again to open
- *  there. */
 export function readingPlace(): ReadingAnchor {
 	return {
 		line: nav?.readingLine() ?? null,
@@ -359,7 +328,6 @@ export function readingPlace(): ReadingAnchor {
 	};
 }
 
-/** Scrolls to a thread and opens it, since the reader asked to read it. */
 export function jumpToThread(thread: Thread, line: number, side: Side) {
 	flushSync(() => folds.open(thread));
 	jump.to({ line, side, threadId: thread.id });
@@ -379,8 +347,6 @@ function openBefore(author: LineAuthor) {
 	if (shown.version) onopenbefore?.(author, shown.version);
 }
 
-/** Shows the More menu: the view's `toggles`, and the blame options where the
- *  diff can blame. */
 async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
 	const { blame, detection } = authors;
 	try {
@@ -397,8 +363,6 @@ async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
 	}
 }
 
-/** Shows the actions on the source lines a block of a rendered document
- *  shows. */
 function showBlockMenu(event: MouseEvent, source: BlockSource) {
 	event.preventDefault();
 
@@ -451,8 +415,6 @@ function clearSelection() {
 	fullFileView?.clearSelection();
 }
 
-/** Lets go of the selected lines, or of the credited line, or of the blame
- *  column, whichever the reader has first. */
 function letGo(): boolean {
 	const { credit, blame } = authors;
 	if (selection.lines.size > 0 || fullFileView?.hasSelection())

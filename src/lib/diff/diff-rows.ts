@@ -1,11 +1,6 @@
-import type { LineNumbers } from "../files/shown-file.js";
-/**
- * The rows the diff views draw: a diff flattened into the one list a virtual
- * list renders.
- */
-
 import type { DiffLine, Side, Thread } from "../command-replies.js";
 import type { PairedRow } from "../files/line-pairs.js";
+import type { LineNumbers } from "../files/shown-file.js";
 import type { LineMarker } from "./line-marker.js";
 
 export type DiffRow =
@@ -24,7 +19,6 @@ export type DiffRow =
 			lineIndex: number;
 			flatIndex: number;
 			line: DiffLine;
-			/** Display columns the content occupies. */
 			columns: number;
 			marker: LineMarker | null;
 	  }
@@ -33,7 +27,6 @@ export type DiffRow =
 			path: string;
 			hunkIndex: number;
 			row: PairedRow;
-			/** Display columns each side's content occupies. */
 			leftColumns: number;
 			rightColumns: number;
 			markerLeft: LineMarker | null;
@@ -53,13 +46,11 @@ export interface CommentRow {
 	attachedRanges?: ReadonlyMap<string, AttachedRange>;
 }
 
-/** The rows a thread's lines take up, from its first line to its comment. */
 export interface AttachedRange {
 	readonly thread: Thread;
 	readonly side: Side;
 	readonly startRow: number;
 	readonly commentRow: number;
-	/** Whether another thread's range shares any of these rows. */
 	readonly overlaps: boolean;
 }
 
@@ -69,34 +60,26 @@ export interface RangeEdge {
 	readonly start: boolean;
 }
 
-/** One hunk's place in the rendered document. The sequence is an ordinal one,
- *  not a per-file index: `[` and `]` step through every hunk of every rendered
- *  file in order, so a hunk-indexed array would collide across files. */
+/** `[` and `]` step through every hunk of every rendered file in order, so a
+ *  hunk-indexed array would collide across files. */
 export interface HunkNavEntry {
 	path: string;
 	hunkIndex: number;
-	/** The hunk's header row in hunk mode, its first line row in full mode. */
 	rowIndex: number;
 }
 
 export interface DiffRowModel {
 	rows: DiffRow[];
-	/** The rows between a visible range’s first line and its comment. */
 	rangeEdges: ReadonlyMap<number, RangeEdge>;
-	/** Each drawn thread's range, by thread id. */
 	rangeAttachments: ReadonlyMap<string, AttachedRange>;
-	/** Every rendered hunk, in document order. */
 	hunkNav: HunkNavEntry[];
-	/** Digits of the largest line number, plus one. */
 	gutterChars: number;
-	/** Width of the thread-marker column, reserved on every line whether or not
-	 *  a thread shows, so showing or hiding threads never moves the code. */
+	/** Reserved on every line whether or not a thread shows, so showing or
+	 *  hiding threads never moves the code. */
 	markerChars: number;
-	/** Widest content per column, in display columns. */
 	columns: number[];
 }
 
-/** The numbers of the line a row draws, or null when it draws none. */
 export function lineNumbersOf(row: DiffRow): LineNumbers | null {
 	if (row.kind === "line") {
 		return { oldLine: row.line.old_lineno, newLine: row.line.new_lineno };

@@ -14,14 +14,12 @@ type SelectedReviewRead =
 			readonly contents: ReviewContents;
 	  };
 
-/** Which read of a selected review is the latest, compared by identity because
- *  the user can leave a review and come back to it while a read is out. */
+/** Compared by identity because the user can leave a review and come back to
+ *  it while a read is out. */
 export interface SelectedReviewRequest {
 	readonly reviewId: ReviewId;
 }
 
-/** The threads and commits of the review the user picked to look at, read apart
- *  from the active review's. */
 export class SelectedReview {
 	#read = $state.raw<SelectedReviewRead | null>(null);
 	#failure = $state.raw<ReadFailure | null>(null);
@@ -42,7 +40,6 @@ export class SelectedReview {
 		return this.#latest;
 	}
 
-	/** Reads the review, keeping what is shown until the answer replaces it. */
 	async load(reviewId: ReviewId): Promise<void> {
 		const request = { reviewId };
 		this.#latest = request;
@@ -60,7 +57,6 @@ export class SelectedReview {
 		}
 	}
 
-	/** A failed read shows as pending while the reads behind it run again. */
 	retry(): void {
 		if (this.#read?.readState !== "failed") return;
 
@@ -73,7 +69,6 @@ export class SelectedReview {
 		this.#failure = failure;
 	}
 
-	/** Drops what was read, and every answer still on its way. */
 	clear(): void {
 		this.#latest = null;
 		this.#read = null;

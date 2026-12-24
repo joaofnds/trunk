@@ -1,8 +1,4 @@
 <script lang="ts">
-// The orphan badge, the file-ref jump affordance, and the diff excerpt are
-// panel-context decorations. An inline card sits under the code it is on, so
-// it names its lines and its review in place of the file and the excerpt.
-
 import { flushSync } from "svelte";
 import type { ReplyId, Thread, ThreadId } from "../../lib/command-replies.js";
 import { ask } from "../../lib/dialog.js";
@@ -36,31 +32,20 @@ interface Props {
 	repoPath: string;
 	onedit: (id: ThreadId, text: string) => Promise<boolean>;
 	ondelete: (id: ThreadId) => void;
-	// When true (default) confirm before deleting (mirrors the panel); when false
-	// delete immediately (inline hosts).
 	confirmDelete: boolean;
-	// "panel" (default) for the center-pane review panel; "inline" for diff /
-	// commit-detail hosts, the compact card with no excerpt.
 	variant: "panel" | "inline";
 	virtualized?: boolean;
 	rangeAttached?: boolean;
 	split?: boolean;
-	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
 	orphaned?: boolean;
 	orphanLabel?: string | null;
-	// Under its file's header in the panel, the card names only the lines it
-	// covers, since the header already names the file.
 	scoped?: boolean;
-	// The thread the panel keys act on. A pointer press or focus on one of its
-	// controls makes this card the current thread.
 	focused?: boolean;
-	// Whether the focused card draws the cursor, which only the keys need.
 	cursorShown?: boolean;
 	onfocusrequest?: () => void;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	// The panel marks a thread whose agent answer the user has not been shown.
 	unread?: boolean;
 	folds?: ThreadFolds;
 	searchQuery?: string;
@@ -90,8 +75,7 @@ let {
 	searchQuery = "",
 }: Props = $props();
 
-// Only the panel shows a thread's replies to the user, so only its cards are
-// watched. A folded card draws no replies, so it counts as out of view.
+// A folded card draws no replies, so it counts as out of view.
 const panelVisibility = reviewVisibility();
 const visibility = $derived(variant === "panel" ? panelVisibility : undefined);
 
@@ -282,8 +266,6 @@ async function requestDeleteReply(replyId: ReplyId) {
 	font-family: var(--font-sans);
 	font-size: var(--text-callout);
 }
-/* The card takes the focus only to hold the keys, and the cursor edge is what
-   shows them where they are. */
 .comment-card:focus {
 	outline: none;
 }
@@ -310,7 +292,6 @@ async function requestDeleteReply(replyId: ReplyId) {
 .comment-card-open .comment-card-header {
 	box-shadow: var(--shadow-hairline);
 }
-/* A settled thread recedes: its header drops the tint an open one carries. */
 .comment-card-resolved .comment-card-header {
 	background: transparent;
 }

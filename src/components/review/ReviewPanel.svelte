@@ -49,19 +49,12 @@ import ThreadCard from "./ThreadCard.svelte";
 interface Props {
 	repoPath: string;
 	session: ReviewSessionManager;
-	/** The reviews and their threads, which outlive the panel. */
 	reviewComments: ReviewComments;
 	onJump: (thread: Thread) => void;
-	/** Shows a commit in the graph, which leaves the review. */
 	onJumpToCommit: (commitOid: string) => void;
-	/** Opens the file finder. */
 	oncommentonfile: () => void;
-	/** Opens a file's current content, where the threads on it live. */
 	onopenfile: (filePath: string) => void;
-	/** The branch checked out, or null while HEAD is detached. Uncommitted work
-	 *  and threads on current files belong to it. */
 	headBranch: string | null;
-	/** Which threads the app shows, shared with the diff and the graph. */
 	threadFilter: ThreadFilter;
 	onthreadfilterchange: (filter: ThreadFilter) => void;
 	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
@@ -69,16 +62,12 @@ interface Props {
 		reviewId: ReviewId | null,
 		surface: string,
 	) => ReviewNoteEditorSession;
-	/** Whether this panel answers the keys. Every tab keeps its own mounted. */
+	/** Every tab keeps its own panel mounted. */
 	keysActive: boolean;
-	/** Whether this is the tab in front, where a diff can cover the panel. */
 	tabActive: boolean;
-	/** False while a diff that a jump opened covers the panel. */
 	shown: boolean;
-	/** The list of reviews beside the panel, which leaves the keys to it. */
 	reviewList: HTMLElement | null;
-	/** Whether the app's window has the focus. A reply on screen in a window the
-	 *  user is not looking at stays unread. */
+	/** A reply on screen in a window the user is not looking at stays unread. */
 	windowFocused: boolean;
 }
 
@@ -181,16 +170,12 @@ onReviewKeys({
 	setState: (thread, state) => void setThreadState(repoPath, thread.id, state),
 });
 
-/** The branch and commit bars stick over every card, and a file's bar only
- *  inside its own block, so a note on a whole commit sits under two bars. */
 function stickyBarsAbove(element: Element): number {
 	return element.closest("[data-review-file]")
 		? 3 * BAR_HEIGHT
 		: 2 * BAR_HEIGHT;
 }
 
-/** Reads the commits again the first time the panel shows, since the graph the
- *  reader comes from may have moved on. */
 function refreshOnEntry() {
 	let refreshed = false;
 	$effect(() => {
@@ -201,9 +186,8 @@ function refreshOnEntry() {
 	});
 }
 
-/** Says once that the reviews cannot be read, and again if that comes back
- *  after a clean read. A refused store fails every read, and the poll reads on
- *  every change. */
+/** A refused store fails every read, and the poll reads on every change, so
+ *  a failure is said once. */
 function announceReadFailures() {
 	let announced: string | null = null;
 	$effect(() => {
@@ -224,7 +208,6 @@ function reportReadFailure(reason: unknown) {
 	showToast(`Failed to load review comments: ${detail}.`, "error");
 }
 
-/** Goes to a thread's code, which is the thread to come back to. */
 function jump(thread: Thread) {
 	cursor.place(thread);
 	focus.leaveForCode();
@@ -241,8 +224,6 @@ function openFile(group: ReviewGroup, file: ReviewFile) {
 	if (first) jump(first);
 }
 
-/** Copies the threads the panel shows, so the filter decides what the agent
- *  reads. */
 async function copyThreads() {
 	if (!reviewId) return;
 
@@ -375,8 +356,6 @@ async function copyThreads() {
 .keys {
 	border-top: 1px solid var(--color-border);
 }
-/* A card the keys move to stops below the branch, commit and file bars, not
-   under them. */
 .review-body {
 	scroll-padding-top: calc(3 * var(--bar-h));
 }

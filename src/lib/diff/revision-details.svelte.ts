@@ -83,9 +83,8 @@ function statisticsFor(revision: LoadedRevision) {
 	}).catch(() => null);
 }
 
-/** A pane keeps its visible files and details together while the next selection
- * loads. Totals belong to the displayed revision, even if a pending move is
- * cancelled or the same commit is selected again. */
+/** Totals belong to the displayed revision, even if a pending move is
+ *  cancelled or the same commit is selected again. */
 export class RevisionDetails {
 	#shown = $state.raw<LoadedRevision | null>(null);
 	#stat = $state.raw<DiffStat | null>(null);

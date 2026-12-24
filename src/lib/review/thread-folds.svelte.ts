@@ -7,13 +7,8 @@ interface Toggle {
 	readonly collapsed: boolean;
 }
 
-/**
- * Which review threads are folded to their header. A settled thread folds and
- * one that still needs the user opens, and a reader's toggle overrides that
- * only until the thread's state next moves, so marking a thread done always
- * folds it. A jump to a thread opens it the same way, since the reader asked
- * to read it.
- */
+/** A reader's toggle holds only until the thread's state next moves, so
+ *  marking a thread done always folds it. */
 export class ThreadFolds {
 	readonly #toggles = new SvelteMap<ThreadId, Toggle>();
 

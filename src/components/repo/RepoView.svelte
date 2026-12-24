@@ -33,34 +33,23 @@ import RepoSidebar from "./RepoSidebar.svelte";
 import { repoPanels } from "./repo-panels.js";
 
 interface Props extends RepoWorkspaceView {
-	/** How each view the tab draws on demand is loaded. */
 	panels?: typeof repoPanels;
 	remoteState: RemoteState;
 	leftPaneWidth: number;
 	leftPaneCollapsed: boolean;
 	reviewLeftPaneCollapsed: boolean;
 	rightPaneWidth: number;
-	/** Whether the window has focus, so the review panel can tell the user is
-	 *  looking at the replies it shows. */
 	windowFocused: boolean;
-	/** A view is drawn. */
 	onready: () => void;
-	/** Asks for another thread filter, from the panel's presets and counts. */
 	onthreadfilterchange: (filter: ThreadFilter) => void;
 	oncontentmodechange: (mode: ContentMode) => void;
-	/** Told whether the center shows the review panel or a diff over it, so the
-	 *  toolbar's Review button lights only for the panel. */
 	onreviewpanelshowingchange: (showing: boolean) => void;
-	/** Told what the toolbar's badges count: the comments on the view in front,
-	 *  and every comment of the active review. */
 	oncommentcountschange: (counts: {
 		view: number;
 		total: number;
 		viewTone: ReviewTone | null;
 		totalTone: ReviewTone | null;
 	}) => void;
-	/** Told the commit the graph shows as HEAD, or null before it shows one, so
-	 *  Undo takes back the commit the user sees. */
 	onshownheadchange: (oid: string | null) => void;
 	onleftpanecollapsedchange: (collapsed: boolean) => void;
 	onleftpanewidthchange: (width: number) => void;
@@ -162,8 +151,7 @@ $effect(() => {
 	untrack(() => props.onshownheadchange(oid));
 });
 
-// A close the merge drafts blocked says which. The warning goes once it no
-// longer lists the drafts there are.
+// The warning goes once it no longer lists the drafts there are.
 $effect(() => {
 	const reason = mergeDraftBlocker(
 		mergePicks,

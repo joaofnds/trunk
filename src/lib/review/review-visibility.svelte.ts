@@ -3,8 +3,6 @@ import type { Attachment } from "svelte/attachments";
 import { SvelteSet } from "svelte/reactivity";
 import type { ReplyId, ThreadId } from "../command-replies.js";
 
-/** How many pixels at the top of the root the sticky bars above `element`
- *  cover. */
 export type TopInset = (element: Element) => number;
 
 interface Root {
@@ -12,7 +10,6 @@ interface Root {
 	topInsetOf: TopInset;
 }
 
-/** The ids of the watched elements that show some of their area in a root. */
 class InView<Id extends string> {
 	readonly #ids = new SvelteSet<Id>();
 	readonly #targets = new Map<Element, Id>();
@@ -99,16 +96,12 @@ class InView<Id extends string> {
 	}
 }
 
-/**
- * Which thread cards and which agent replies the review panel shows inside its
- * scrolling body. The panel provides it to the cards it draws, so a card drawn
- * anywhere else, inline in a diff, is never watched and never marks a reply.
- */
+/** The panel provides this to the cards it draws, so a card drawn inline in
+ *  a diff is never watched and never marks a reply. */
 export class ReviewVisibility {
 	readonly cards = new InView<ThreadId>();
 	readonly replies = new InView<ReplyId>();
 
-	/** Watch inside `root`, each element below the sticky bars above it. */
 	connect(root: HTMLElement, topInsetOf: TopInset): () => void {
 		const cards = this.cards.connect(root, topInsetOf);
 		const replies = this.replies.connect(root, topInsetOf);

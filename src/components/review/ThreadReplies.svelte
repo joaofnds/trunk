@@ -31,15 +31,12 @@ interface Props {
 	searchQuery: string;
 	history: readonly StateChange[];
 	follows: readonly ThreadFollow[];
-	/** Resolves to whether the edit was saved, which ends the editing. */
 	onreplyedit: (id: ReplyId, text: string) => Promise<boolean>;
 	onreplydelete: (id: ReplyId) => void;
-	/** The thread is dismissed, so what its replies say recedes with it. */
 	dismissed: boolean;
 	editorSession: ThreadEditorSession;
 	virtualized: boolean;
 	composer: Snippet;
-	// Watches each unseen agent reply when the card is drawn in the review panel.
 	visibility?: ReviewVisibility;
 }
 

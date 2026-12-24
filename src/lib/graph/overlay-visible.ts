@@ -6,13 +6,11 @@ export interface OverlayElements {
 	readonly pills: readonly OverlayRefPill[];
 }
 
-/** The rows from `first` to `last`, both of them included. */
 export interface RowSpan {
 	readonly first: number;
 	readonly last: number;
 }
 
-/** The elements that draw anything in `rows`. */
 export function getVisibleOverlayElements(
 	{ paths, dots, pills }: OverlayElements,
 	{ first, last }: RowSpan,

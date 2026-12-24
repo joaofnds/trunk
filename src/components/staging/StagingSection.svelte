@@ -29,19 +29,13 @@ import TreeFileList from "../files/TreeFileList.svelte";
 interface Props {
 	list: StagingList;
 	label: string;
-	/** Names one of its files, in place of the label, where the panel is too
-	 *  narrow for both the label and the actions. */
 	compactNoun?: string;
-	/** Whether the text typed to filter the lists narrows this one. */
 	filtered: boolean;
 	treeMode: boolean;
 	expansion: FileTreeExpansion;
-	/** Whether it takes its share of the height the lists are given. */
 	grows: boolean;
-	/** The sign on each row's action. */
 	actionSign: "+" | "−";
 	busy: ReadonlySet<string>;
-	/** The file whose diff is open, whichever list it is in. */
 	selected: StagingFile | null;
 	menus: StagingMenus;
 	commentTallies: TallyMap;
@@ -49,7 +43,6 @@ interface Props {
 	onselect: (path: FileKey, section: StagingSection) => void;
 	onfile: (path: FileKey) => void;
 	onfolder: (files: FileStatus[]) => void;
-	/** The actions on every file the filter leaves, drawn while it leaves any. */
 	actions: Snippet<[count: number]>;
 }
 
@@ -79,7 +72,7 @@ const { section } = $derived(list);
 const shown = $derived(list.matches.length);
 const total = $derived(list.files.length);
 /** The oid the section's diff reads its comments by, so a badge never
- *  disagrees with the diff. A conflicted file has none, and takes none. */
+ *  disagrees with the diff. */
 const oid = $derived(
 	resolveViewOid({ kind: section, commitOid: null, snapshots }),
 );
@@ -91,7 +84,6 @@ const foldedExpansion = $derived.by((): DirectoryExpansion => {
 	return describeExpansion(folders, expansion.expandedPaths(nodes, folders));
 });
 
-/** How its folders stand, folded away or not. */
 export function directoryExpansion(): DirectoryExpansion {
 	return tree ? tree.directoryExpansion() : foldedExpansion;
 }

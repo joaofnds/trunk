@@ -7,7 +7,6 @@ import RefRow from "./RefRow.svelte";
 
 interface Props {
 	tags: readonly ListedRef[];
-	/** How many there are when the search leaves none out. */
 	total: number;
 	search: string;
 	hidden: HiddenRefs;

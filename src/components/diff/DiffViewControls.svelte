@@ -21,9 +21,7 @@ import BlameToggle from "./BlameToggle.svelte";
 interface Props {
 	shown: Pick<ShownDiff, "byteEscaped">;
 	diffKind: PanelDiffKind;
-	/** Whether the file can be read as a rendered document. */
 	markdown: boolean;
-	/** Whether the diff draws lines, which a binary file has none of. */
 	showsLines: boolean;
 	contentMode: ContentMode;
 	renderMode: RenderMode;

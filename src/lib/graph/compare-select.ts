@@ -1,28 +1,20 @@
-// Compare selection: the pure state machine behind picking two
-// commits in the graph and viewing the Base → Target diff between them.
-// Direction is selection order — the first pick is Base — except for a
-// shift-click range, which always compares parent(oldest) → newest so every
-// commit in the range contributes its changes (GitKraken behavior).
+// Direction is selection order, the first pick being Base, except for a shift-click
+// range, which always compares parent(oldest) → newest so every commit in the range
+// contributes its changes.
 
-/** Modifier keys on a commit-row click, as the compare gesture reads them. */
 export interface SelectModifiers {
-	/** Cmd/Ctrl: pair this commit with the anchor. */
 	compare?: boolean;
-	/** Shift: range-compare from the anchor to this commit. */
 	range?: boolean;
 }
 
 export interface ComparePair {
-	/** Left/old side. `null` means the empty tree (a range rooted at a root commit). */
+	/** `null` means the empty tree, for a range rooted at a root commit. */
 	baseOid: string | null;
-	/** Right/new side. */
 	targetOid: string;
-	/** The two graph rows the user picked, in click order — the highlight set. */
 	picked: [string, string];
 }
 
 export interface SelectionState {
-	/** The single-selection anchor; the first pick, and Base of a cmd-click pair. */
 	selectedOid: string | null;
 	compare: ComparePair | null;
 }
@@ -50,11 +42,7 @@ export function cmdClick(s: SelectionState, oid: string): SelectionState {
 	};
 }
 
-/**
- * Range compare between the anchor and the shift-clicked row. `displayOrder`
- * is the graph's row order, newest first; `firstParentOf` resolves a loaded
- * commit's first parent, `null` for a root.
- */
+/** `displayOrder` is newest first. */
 export function shiftClick(
 	s: SelectionState,
 	oid: string,
@@ -80,7 +68,6 @@ export function shiftClick(
 	};
 }
 
-/** Flip the diff direction. An empty-tree Base has no commit to become Target. */
 export function swapCompare(s: SelectionState): SelectionState {
 	if (!s.compare || s.compare.baseOid === null) return s;
 	return {

@@ -19,17 +19,13 @@ import { machineOf } from "../path.js";
 import { span } from "../perf.js";
 import type { Scheduler } from "../scheduler.js";
 
-/** How long the read of a pressed commit may go on before the details pane
- *  says it is loading that commit. A read that is over sooner shows no sign,
- *  so a repository on this machine does not flash one at every press. */
+/** A read that is over sooner shows no sign of loading, so a repository on
+ *  this machine does not flash one at every press. */
 export const COMMIT_READ_MOMENT_MS = 300;
 
-/** What a press opens once the commit it names is on show. */
 export interface CommitOpening {
 	readonly open: () => Promise<void>;
-	/** Whether what was pressed still wants the commit, asked while it is read. */
 	readonly wanted?: () => boolean;
-	/** Told of a press dropped because nothing wanted it any more. */
 	readonly ondropped?: () => void;
 }
 
@@ -41,39 +37,27 @@ interface CommitRead {
 
 interface CommitSelectionView<DetailPanel> {
 	readonly scheduler: Scheduler;
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 	readonly treeView: () => boolean;
 	readonly loadDetailPanel: () => Promise<{ default: DetailPanel }>;
-	/** Told that a newly read commit is about to replace what is on show. */
 	readonly onland: () => void;
-	/** Told that `path` of the commit is about to open. */
 	readonly onopenfile: (path: FileKey) => void;
 }
 
-/**
- * The commit chosen in the graph, with its details and the diff of one of its
- * files. A press names the commit at once, and what is on show stays until the
- * pressed commit is read whole, so the panes never mix two commits.
- *
- * Construct during component initialisation: it reads the machine connections
- * from context.
- */
+/** What is on show stays until the pressed commit is read whole, so the
+ *  panes never mix two commits. */
 export class CommitSelection<DetailPanel> {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
-	/** How far down the details of each commit were left. */
 	readonly scrollTops = new Map<string, number>();
 	#oid = $state<string | null>(null);
 	#requestedOid = $state<string | null>(null);
-	// What draws the details. A press reads it along with them, so the pane has
-	// one thing to wait for and one sign to wait behind.
 	#DetailPanel = $state.raw<DetailPanel | null>(null);
 	#fileInView = $state<FileKey | null>(null);
 	#empty = $state(false);
-	// Presses on the same commit share its read. The last press chooses what to
-	// open, including when the read resumes after a disconnect.
+	// Presses on the same commit share its read. The last press chooses what to open,
+	// including when the read resumes after a disconnect.
 	#read = $state.raw<CommitRead | null>(null);
 	#generation = 0;
 	#awaitedMachine = $state<string | null>(null);
@@ -104,26 +88,20 @@ export class CommitSelection<DetailPanel> {
 		});
 	}
 
-	/** The commit on show. */
 	get oid() {
 		return this.#oid;
 	}
 
-	/** The commit pressed last, which is on show once it is read. */
 	get requestedOid() {
 		return this.#requestedOid;
 	}
 
-	/** The pressed commit, once its read has gone on for long enough to say so. */
 	get loadingOid() {
 		const says = this.#overdue || this.#awaitedMachine !== null;
 
 		return this.#pending && says ? this.#requestedOid : null;
 	}
 
-	/** The machine the pressed commit's read waits for, once that read failed
-	 *  because the machine could not be reached or its connection ended first.
-	 *  The press stands, and is read again as soon as the machine is connected. */
 	get awaitedMachine() {
 		return this.#awaitedMachine;
 	}
@@ -132,14 +110,11 @@ export class CommitSelection<DetailPanel> {
 		return this.#DetailPanel;
 	}
 
-	/** The file opened last, which the next commit opens too when it has it.
-	 *  Null once the user closed the diff. */
 	get fileInView() {
 		return this.#fileInView;
 	}
 
-	/** Whether the commit on show has no file to keep the diff open on. It stays
-	 *  false while a commit is being read, whose files are not known yet. */
+	/** False while a commit is being read, whose files are not known yet. */
 	get empty() {
 		return this.#empty;
 	}
@@ -162,13 +137,10 @@ export class CommitSelection<DetailPanel> {
 		await this.#start(oid, opening);
 	}
 
-	/** Names `oid` as pressed before its read starts, so nothing shows another
-	 *  commit as the current one meanwhile. */
 	expect(oid: string) {
 		this.#requestedOid = oid;
 	}
 
-	/** Drops the press being read, and leaves the commit on show. */
 	cancel() {
 		this.#generation += 1;
 		this.#read = null;
@@ -267,7 +239,6 @@ export class CommitSelection<DetailPanel> {
 		}
 	}
 
-	/** What of this commit keeps the open diff open, when no press chose. */
 	#keptFile(files: Parameters<typeof resolveDiffTarget>[1]) {
 		if (this.#read?.opening !== undefined || this.#fileInView === null)
 			return null;
@@ -296,10 +267,10 @@ export class CommitSelection<DetailPanel> {
 		this.cancel();
 	}
 
-	/** Reads the diff the pressed commit will open before that commit is on show,
-	 *  so the pane goes from one commit's diff to the next and never shows a
-	 *  loading pane between them. A failed read yields null: the open that follows
-	 *  reads the file again and reports that failure. */
+	/** Read before the commit is on show, so the pane goes from one commit's
+	 *  diff to the next and never shows a loading pane between them. A failed
+	 *  read yields null: the open that follows reads the file again and
+	 *  reports that failure. */
 	async #readAhead(
 		repository: string,
 		source: string,

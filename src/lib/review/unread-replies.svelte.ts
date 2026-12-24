@@ -9,28 +9,21 @@ import { isUnread, unseenAgentReplies } from "./unread.js";
 
 interface UnreadRepliesView {
 	repoPath(): string;
-	/** Every thread of the review on show. */
 	threads(): readonly Thread[];
-	/** The threads on the page, unfolded and let through by the filters. */
 	shown(): readonly Thread[];
-	/** What of the page is inside the viewport. */
 	readonly visibility: ReviewVisibility;
-	/** Whether the user can be looking at the page. */
 	watched(): boolean;
 }
 
-/** Which threads hold a reply from the agent that the user has not seen, which
- *  only showing the reply clears. Construct during component
- *  initialisation. */
 export class UnreadReplies {
-	/** Every reply asked to be marked, so one that scrolls out and back before
-	 *  the store's refresh is not asked for twice. */
+	/** One that scrolls out and back before the store's refresh is not asked
+	 *  for twice. */
 	readonly #asked = new Set<ReplyId>();
-	/** The threads that keep their marker while they stay on screen, or it
-	 *  would vanish as the reader reached it. */
+	/** Threads keep their marker while they stay on screen, or it would vanish
+	 *  as the reader reached it. */
 	readonly #held = new SvelteSet<ThreadId>();
-	/** What the last mark was refused for. A refusal is a condition, so it is
-	 *  announced when it starts and not once per refresh. */
+	/** A refusal is a condition, so it is announced when it starts and not
+	 *  once per refresh. */
 	#failure: string | null = null;
 
 	readonly #unread: ReadonlySet<ThreadId> = $derived.by(
@@ -48,12 +41,10 @@ export class UnreadReplies {
 		$effect(() => this.#holdMarkers());
 	}
 
-	/** How many threads are unread, filtered or folded away included. */
 	get count(): number {
 		return this.#unread.size;
 	}
 
-	/** Whether a thread carries the unread marker. */
 	marks(thread: Thread): boolean {
 		return this.#unread.has(thread.id) || this.#held.has(thread.id);
 	}

@@ -79,9 +79,8 @@ updates.preparation.register({ capture: () => tabs.captureForUpdate() });
 let tabBar: ReturnType<typeof TabBar> | undefined;
 let settingsOpen = $state(false);
 
-// The repository views stack in one place, so their page order shows nothing.
-// Keeping it fixed when the strip reorders spares each view the move that would
-// drop its scroll offsets and the focus inside it.
+// Page order shows nothing here, since the views stack in one place. Moving a view when
+// the strip reorders would drop its scroll offsets and its focus.
 const tabViews = $derived(tabs.all.toSorted(byId));
 
 function byId(a: TabInfo, b: TabInfo): number {

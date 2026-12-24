@@ -1,7 +1,5 @@
 import { availableCharsFor, measureRowMetrics } from "../row-metrics.js";
 
-/** How many columns of `container`'s font fit across `area`, inside its
- *  padding. */
 export function columnsAcross(
 	area: HTMLElement,
 	container: HTMLElement,

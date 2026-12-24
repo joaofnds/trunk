@@ -23,12 +23,10 @@ export interface TabSession {
 	readonly tabs: PersistedTab[];
 	readonly groups: readonly TabGroup[];
 	readonly closed: readonly ClosedGroup<PersistedTab>[];
-	/** What was remembered of the machines' groups, or undefined when the tabs
-	 *  were saved by a version without machine groups. */
+	/** Undefined when the tabs were saved by a version without machine groups. */
 	readonly machines: MachineMemory | undefined;
 	readonly activeTabId: string | null;
 	save(snapshot: TabSnapshot): Promise<void>;
-	/** Saves while an update holds every other save back. */
 	saveForUpdate(snapshot: TabSnapshot, permit: UpdatePermit): Promise<void>;
 }
 
@@ -69,7 +67,6 @@ export async function openTabSession(): Promise<TabSession> {
 	};
 }
 
-/** Holds a save as pending until it lands, for the next session to wait for. */
 async function crossing(save: Promise<void>): Promise<void> {
 	pendingTabSaves.add(save);
 	try {

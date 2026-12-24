@@ -16,12 +16,9 @@ import { UpdatePreparation } from "./updates-lifecycle.js";
 import { UpdateCheckScheduler } from "./updates-scheduler.js";
 
 interface UpdatesView {
-	/** Whether everything the last run left open is back, so the version now
-	 *  running can be kept. */
 	startupReady(): boolean;
 }
 
-/** A startup step that failed, which the user can ask for again. */
 type StartupStep = "status" | "readiness";
 
 const STARTUP = {
@@ -59,12 +56,8 @@ const INPUT_EVENTS = [
 	"pointerdown",
 ];
 
-/** The window's part in updating the app: what it shows of an update, when it
- *  looks for one, and the restart that installs it. Construct during component
- *  initialisation. */
 export class AppUpdates {
 	readonly preparation: UpdatePreparation;
-	/** Whether the update panel is held open. */
 	open = $state(false);
 	readonly #checks: UpdateCheckScheduler;
 	#status = $state.raw<UpdateStatus | null>(null);
@@ -124,22 +117,18 @@ export class AppUpdates {
 		return this.#status;
 	}
 
-	/** Whether the update asked for last is still under way. */
 	get busy(): boolean {
 		return this.#busy;
 	}
 
-	/** Whether the window takes no input, because a restart is being prepared. */
 	get frozen(): boolean {
 		return this.#frozen;
 	}
 
-	/** Whether a restart waits on earlier work and can still be called off. */
 	get waiting(): boolean {
 		return this.#waiting;
 	}
 
-	/** The version whose restart waits for the user to confirm it. */
 	get confirming(): string | null {
 		return this.#confirming;
 	}
@@ -152,7 +141,6 @@ export class AppUpdates {
 		return this.#failedStep;
 	}
 
-	/** Whether the title bar offers the update control. */
 	get shown(): boolean {
 		return this.open || this.#frozen || this.#isIn(NEEDS_THE_USER);
 	}
@@ -165,8 +153,6 @@ export class AppUpdates {
 		void this.#run(() => updates.enable(true));
 	}
 
-	/** Downloads the version, or opens its release page in a copy of the app
-	 *  that cannot install one. */
 	download(version: string): void {
 		void this.#run(async () => {
 			if (this.#status?.eligible && this.#status.adopted)
@@ -223,7 +209,6 @@ export class AppUpdates {
 		});
 	}
 
-	/** Shows the user a failure that leaves the running version unverified. */
 	report(error: string): void {
 		this.#error = error;
 		this.open = true;
@@ -257,7 +242,6 @@ export class AppUpdates {
 		});
 	}
 
-	/** Runs what the user asked for, and opens the panel on what it says. */
 	async #run(action: () => Promise<UpdateStatus | undefined>): Promise<void> {
 		if (this.#busy) return;
 

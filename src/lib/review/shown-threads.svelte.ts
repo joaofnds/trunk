@@ -24,22 +24,15 @@ import {
 import { threadLocation } from "./thread-location.js";
 
 interface ShownThreadsView {
-	/** The review on show. */
 	reviewId(): ReviewId | null;
 	threads(): Thread[];
 	commits(): SessionCommit[];
-	/** The branch checked out, or null while none is. */
 	headBranch(): string | null;
-	/** Which threads the app shows, on every surface that shows any. */
 	filter(): ThreadFilter;
 	onfilter(filter: ThreadFilter): void;
 }
 
-/** Which of a review's threads the panel shows, narrowed by their state, by
- *  text and by what is folded, and the order it shows them in. */
 export class ShownThreads {
-	/** The text typed to search the threads by, dropped with the review it
-	 *  searched. */
 	text = $derived.by(() => {
 		void this.view.reviewId();
 		return "";
@@ -50,7 +43,6 @@ export class ShownThreads {
 		query: () => this.#query,
 	});
 
-	/** The threads the text finds, whatever their state. */
 	readonly #found: Thread[] = $derived.by(() => {
 		const query = this.#query;
 		const threads = this.view.threads();
@@ -59,7 +51,6 @@ export class ShownThreads {
 			: threads;
 	});
 
-	/** The threads the filters let through, folded away or not. */
 	readonly matching: Thread[] = $derived.by(() =>
 		filterThreads(this.#found, this.view.filter()),
 	);
@@ -76,7 +67,6 @@ export class ShownThreads {
 		}),
 	);
 
-	/** The threads on the page, from the top down. */
 	readonly inOrder: readonly Thread[] = $derived.by(() =>
 		this.sections
 			.flatMap(({ groups }) => groups)
@@ -90,15 +80,14 @@ export class ShownThreads {
 			.filter((thread) => this.shows(thread)),
 	);
 
-	/** The threads a copy takes. Folding narrows it only during a search, where
-	 *  it is how the reader picks among what was found. */
+	/** Folding narrows a copy only during a search, where it is how the reader
+	 *  picks among what was found. */
 	readonly toCopy: readonly Thread[] = $derived.by(() =>
 		this.searching ? this.inOrder : this.matching,
 	);
 
 	constructor(private readonly view: ShownThreadsView) {}
 
-	/** The text the threads are searched by, or "" while they are not. */
 	get query(): string {
 		return this.#query;
 	}
@@ -107,12 +96,10 @@ export class ShownThreads {
 		return this.#query !== "";
 	}
 
-	/** How many threads the filters keep off the page. */
 	get hiddenCount(): number {
 		return this.view.threads().length - this.matching.length;
 	}
 
-	/** The one-press filter in force, or null for any other. */
 	get preset(): ThreadPreset | null {
 		return presetOf(this.view.filter());
 	}
@@ -121,19 +108,17 @@ export class ShownThreads {
 		return this.#ids.has(thread.id);
 	}
 
-	/** How many of some threads the filters let through. */
 	count(threads: readonly Thread[]): number {
 		return threads.reduce((sum, thread) => sum + Number(this.shows(thread)), 0);
 	}
 
-	/** Whether the filters leave nothing of a block of threads. A commit nobody
-	 *  commented on yet stays for its Add note, except from a search. */
+	/** A commit nobody commented on yet stays for its Add note, except from a
+	 *  search. */
 	hides(threads: readonly Thread[]): boolean {
 		if (threads.length === 0) return this.searching;
 		return !threads.some((thread) => this.shows(thread));
 	}
 
-	/** How many threads the text finds in any of some states. */
 	countIn(states: readonly (ThreadState | "stale")[]): number {
 		return this.#found.filter(
 			({ state, stale }) =>
@@ -157,7 +142,6 @@ export class ShownThreads {
 		this.view.onfilter(filter);
 	}
 
-	/** Shows more: what the text hides first, then what the states hide. */
 	showMore(): void {
 		if (this.searching) this.text = "";
 		else this.view.onfilter(ALL_THREADS);
@@ -180,7 +164,7 @@ export class ShownThreads {
 	}
 }
 
-/** A file's own key, since one path can sit under several commits. */
+/** One path can sit under several commits. */
 function fileKey(group: ReviewGroup, file: ReviewFile): string {
 	return `${group.key}:${file.path}`;
 }

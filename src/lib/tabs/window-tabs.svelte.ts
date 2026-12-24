@@ -29,32 +29,22 @@ import { createTabId, type TabInfo } from "./tab-types.js";
 
 interface WindowTabsView {
 	readonly scheduler: Scheduler;
-	/** Whether the window takes no input. */
 	frozen(): boolean;
-	/** Whether the settings a repository is drawn under are known. */
 	drawable(): boolean;
-	/** Whether a repository the user chose is still opening in the tab. */
 	opening(tabId: string): boolean;
-	/** Scrolls the strip to the selected tab. */
 	revealActive(): void;
-	/** Hears that the repository a tab was restored with did not open. */
 	onunopened(tabId: string, path: string, error: unknown): void;
-	/** Hears that a fetch of every remote of a repository finished. */
 	onfetched(path: string): void;
 }
 
-/** The window's tabs and the repositories open in them, saved for the next
- *  launch as they change. Construct during component initialisation. */
 export class WindowTabs {
 	readonly states: TabStates;
 	readonly repositories: RepositoryTabs;
-	/** The group whose name and color are being edited in the strip. */
 	editingGroup = $state<string | null>(null);
 	readonly #arrangement = new TabArrangement();
 	readonly #backends = new RepositoryBackends();
 	readonly #failedTabs = new FailedGroupTabs();
 	readonly #saved = new SavedTabs(() => this.#arrangement.snapshot());
-	/** The tab the window opened on, until the user selects another. */
 	#openedOn: string | null = null;
 	#blankRequested = false;
 	#disposed = false;
@@ -99,7 +89,6 @@ export class WindowTabs {
 		return this.#arrangement.strip;
 	}
 
-	/** The groups Trunk made for other machines. */
 	get machines(): TabArrangement["machines"] {
 		return this.#arrangement.machines;
 	}
@@ -112,12 +101,10 @@ export class WindowTabs {
 		return this.find(this.activeId);
 	}
 
-	/** Every repository a tab shows. */
 	get paths(): readonly string[] {
 		return this.all.flatMap(({ repoPath }) => (repoPath ? [repoPath] : []));
 	}
 
-	/** Whether the tabs of the last run are back. */
 	get restored(): boolean {
 		return this.#saved.restored;
 	}
@@ -130,19 +117,14 @@ export class WindowTabs {
 		return this.#arrangement.find(tabId);
 	}
 
-	/** The tab a repository is open in, which is never more than one. */
 	showing(path: string): TabInfo | undefined {
 		return this.#arrangement.showing(path);
 	}
 
-	/** Whether the tab's repository is ready and has been selected once, so its
-	 *  view is on the page. */
 	isDrawn(tab: TabInfo): boolean {
 		return this.view.drawable() && this.repositories.wasVisited(tab);
 	}
 
-	/** Whether the tab has read back what the last run left unsaved in its
-	 *  repository. One not shown yet has nothing to read. */
 	isRecovered(tab: TabInfo): boolean {
 		if (!tab.repoPath) return true;
 
@@ -152,8 +134,6 @@ export class WindowTabs {
 		return tab.id !== this.activeId && !this.isDrawn(tab);
 	}
 
-	/** Whether unsaved merge output keeps the tab's repository open, which it
-	 *  tells the user. */
 	isHeldByDraft(tab: TabInfo): boolean {
 		if (!tab.repoPath) return false;
 
@@ -175,14 +155,11 @@ export class WindowTabs {
 		});
 	}
 
-	/** Selects the tab at a place in the strip counted from 1, or the last one
-	 *  when the strip has fewer. */
 	activateAt(place: number): void {
 		const tab = this.all[Math.min(place, this.all.length) - 1];
 		if (tab) this.activate(tab.id);
 	}
 
-	/** Selects the tab beside the selected one, around the ends of the strip. */
 	activateBeside(step: 1 | -1): void {
 		const count = this.all.length;
 		if (count === 0) return;
@@ -191,7 +168,6 @@ export class WindowTabs {
 		this.activate(this.all[(from + step + count) % count].id);
 	}
 
-	/** Selects the blank tab, adding one when there is none. */
 	add(): void {
 		if (this.view.frozen()) return;
 
@@ -209,7 +185,6 @@ export class WindowTabs {
 		this.#closeInto(tabId, removeTab(this.strip, tabId));
 	}
 
-	/** Closes a tab without waiting for what its repository still runs. */
 	forceClose(tabId: string): void {
 		this.#closeInto(tabId, removeTab(this.strip, tabId), ({ id, repoPath }) => {
 			this.states.forget(id);
@@ -226,7 +201,6 @@ export class WindowTabs {
 		this.#finishClose(closeKeepingGroups(this.strip, this.all), null);
 	}
 
-	/** Closes the tab whose repository was restored and did not open. */
 	closeUnopened(tabId: string, path: string, error: unknown): void {
 		const tab = this.find(tabId);
 		if (tab?.repoPath !== path || this.repositories.isReady(tab)) return;
@@ -250,8 +224,6 @@ export class WindowTabs {
 		this.#closeInto(tabId, next);
 	}
 
-	/** Shows a repository that has just opened in the tab it was chosen from, or
-	 *  selects the tab already showing it. */
 	show(tab: TabInfo, path: string, name: string): void {
 		const placement = this.#arrangement.placementOf(tab.id, path);
 		if (placement.kind === "reopen") this.#reopen(placement.group);
@@ -261,19 +233,16 @@ export class WindowTabs {
 		this.#saved.save();
 	}
 
-	/** Puts in place a strip the user arranged. */
 	arrange(next: TabStrip<TabInfo>): void {
 		this.#change(() => this.#arrangement.arrange(next));
 	}
 
-	/** Puts a tab in a group of its own and starts editing it. */
 	startGroup(tabId: string): void {
 		this.#change(() => {
 			this.editingGroup = this.#arrangement.startGroup(tabId);
 		});
 	}
 
-	/** Folds a group's tabs away or shows them again. */
 	fold(groupId: string): void {
 		this.#change(() => this.#arrangement.fold(groupId));
 	}
@@ -282,7 +251,6 @@ export class WindowTabs {
 		this.#change(() => this.#arrangement.ungroup(groupId));
 	}
 
-	/** Closes a group's tabs and keeps the group in the strip to reopen. */
 	closeGroup(groupId: string): void {
 		const group = this.strip.groups.find(({ id }) => id === groupId);
 		if (!group) return;
@@ -295,7 +263,6 @@ export class WindowTabs {
 			this.#failedTabs.forget(groupId);
 	}
 
-	/** Reopens a closed group and selects its first tab. */
 	reopenGroup(groupId: string): void {
 		const [first] = this.#reopen(groupId);
 		if (!first) return;
@@ -317,7 +284,6 @@ export class WindowTabs {
 		this.arrange(forgetGroup(this.strip, groupId));
 	}
 
-	/** Brings back the tabs of the last run, or says why it cannot. */
 	async restore(): Promise<void> {
 		const back = await this.#saved.restore((saved) => this.#putBack(saved));
 		if (!back) return;
@@ -326,12 +292,10 @@ export class WindowTabs {
 		else if (this.all.length === 0) this.#fallBack();
 	}
 
-	/** What a restart into an update has to save of the tabs. */
 	captureForUpdate(): UpdateCapture {
 		return this.#saved.captureForUpdate();
 	}
 
-	/** Makes a change the user asked for and saves it. */
 	#change(edit: () => void): void {
 		if (this.view.frozen()) return;
 
@@ -372,13 +336,11 @@ export class WindowTabs {
 		return id;
 	}
 
-	/** Selects a blank tab because no other tab is left to select. */
 	#fallBack(): void {
 		this.activate(this.#blank()?.id ?? this.#addBlank({ fallback: true }));
 	}
 
-	/** Closes one tab into the strip `next` leaves, selecting the tab Chromium
-	 *  would when it was the selected one. */
+	/** Selects the tab Chromium would. */
 	#closeInto(
 		tabId: string,
 		next: TabStrip<TabInfo>,
@@ -391,9 +353,6 @@ export class WindowTabs {
 		this.#finishClose(next, nextActive, release);
 	}
 
-	/** Puts in place the strip a close leaves and releases each tab it took away.
-	 *  The tab `nextActive` names is selected, and when the selected tab is gone
-	 *  with nothing named in its place, a new tab opens. */
 	#finishClose(
 		next: TabStrip<TabInfo>,
 		nextActive: string | null,
@@ -412,8 +371,8 @@ export class WindowTabs {
 		else this.#fallBack();
 	}
 
-	/** Drops a closed tab's state and closes its repository once no tab uses it,
-	 *  after the tab has left the DOM so no effect of its view runs on it. */
+	/** The repository closes after the tab has left the DOM, so no effect of
+	 *  its view runs on it. */
 	#release(tab: TabInfo): void {
 		this.states.drop(tab);
 		if (tab.repoPath) void this.repositories.closeUnused(tab.repoPath);
@@ -425,8 +384,6 @@ export class WindowTabs {
 		await this.#backends.close(path, "close_repo");
 	}
 
-	/** Selects the tab a repository is already open in, and closes the blank tab
-	 *  it was chosen from. */
 	#showIn(existing: TabInfo, chosenFrom: TabInfo): void {
 		if (existing.repoPath)
 			this.repositories.opened({
@@ -441,7 +398,6 @@ export class WindowTabs {
 		this.states.forget(chosenFrom.id);
 	}
 
-	/** Opens a repository in a tab in place of what the tab showed. */
 	#replace(tab: TabInfo, path: string, name: string): void {
 		const previous = tab.repoPath;
 		this.states.drop(tab);
@@ -454,8 +410,6 @@ export class WindowTabs {
 		if (previous) void this.repositories.closeUnused(previous);
 	}
 
-	/** Reopens a closed group's repositories under its name and color and returns
-	 *  its tabs, selecting none. */
 	#reopen(groupId: string): readonly TabInfo[] {
 		const group = this.strip.closed.find(({ id }) => id === groupId);
 		if (!group || this.view.frozen()) return [];

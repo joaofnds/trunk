@@ -13,8 +13,8 @@ const MOUSE_BACK = 3;
 const MOUSE_FORWARD = 4;
 
 interface RepoKeysView {
-	/** Whether the tab is on screen. The window's keys reach the hidden tabs
-	 *  too, since a visited tab stays mounted. */
+	/** A visited tab stays mounted, so the window's keys reach the hidden tabs
+	 *  too. */
 	readonly tabActive: () => boolean;
 	readonly center: CenterView;
 	readonly commit: CommitSelection<unknown>;
@@ -24,13 +24,9 @@ interface RepoKeysView {
 	readonly navigation: CommitNavigation;
 	readonly rebase: RebasePreview;
 	readonly wayBack: WayBack;
-	/** Closes the diff on show, and the history read from it. */
 	readonly closeDiff: () => void;
 }
 
-/** The keys and the mouse buttons that work wherever the focus is in a
- *  repository: Escape, back and forward, and the way through a file's
- *  history. */
 export class RepoKeys {
 	constructor(private readonly view: RepoKeysView) {}
 
@@ -61,7 +57,6 @@ export class RepoKeys {
 		run();
 	};
 
-	/** What an Escape closes, the topmost thing over the graph first. */
 	#closedByEscape(): (() => void) | null {
 		const { center, commit, comparison, diffs, history, navigation } =
 			this.view;
@@ -81,8 +76,6 @@ export class RepoKeys {
 		return commit.requestedOid === null ? null : () => navigation.clear();
 	}
 
-	/** Works wherever the focus is, so a click into the code leaves the keys
-	 *  working. */
 	#chordKey(chord: string): (() => void) | null {
 		const { center, history } = this.view;
 		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) return this.#back();
@@ -102,8 +95,8 @@ export class RepoKeys {
 		return null;
 	}
 
-	/** The rebase editor lies over every place, and going back from it would lose
-	 *  its plan, so there Back only closes the diff open over the plan. */
+	/** Going back from the rebase editor would lose its plan, so there Back
+	 *  only closes the diff open over it. */
 	#back(): (() => void) | null {
 		return this.view.center.showsRebase
 			? this.#rebaseDiffClosed()

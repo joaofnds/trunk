@@ -32,17 +32,14 @@ interface Props {
 	laneCount: number;
 	columns: GraphColumns;
 	pans: ColumnPans;
-	/** The height the list lays a row out in. At a page zoom other than 100%, it
-	 *  differs from the one the stylesheet asks for by a fraction of a pixel, which
-	 *  over thousands of rows would draw the graph away from them. */
+	/** At a page zoom other than 100%, this differs from the stylesheet's
+	 *  height by a fraction of a pixel, which over thousands of rows would
+	 *  draw the graph away from them. */
 	rowHeight: number;
 	height: number;
-	/** The rows the list has mounted, the last one included. */
 	firstRow: number;
 	lastRow: number;
-	/** The row the pointer is over, which gets its lane's branch named. */
 	hoveredRow: number | null;
-	/** Steps the drawing back so the rows a search matched read first. */
 	dimmed: boolean;
 	pointer: RefPointer;
 }
@@ -61,12 +58,9 @@ const {
 	pointer,
 }: Props = $props();
 
-/**
- * Every open repository keeps its graph mounted, hidden by visibility rather
- * than removed, so a definition named the same in two of them is one id twice in
- * one document, and the browser resolves a reference to whichever came first.
- * Counted rather than random, since the goldens compare the markup.
- */
+/** Every open repository keeps its graph mounted, so an id used in two of
+ *  them resolves to whichever came first. Counted rather than random, since
+ *  the goldens compare the markup. */
 const scope = `g${nextGraphInstanceId()}`;
 const HOVER_LINGER_MS = 50;
 
@@ -96,8 +90,6 @@ const band = $derived(
 );
 const bandX = $derived(columns.graphStart + COLUMN_PADDING_X);
 
-/** The hovered row's lane name, as a real ref pill so it renders through the
- *  pill path rather than a second lookalike. */
 const ghostPill = $derived.by(() => {
 	if (hoveredRow === null) return undefined;
 
@@ -112,7 +104,6 @@ const shownPills = $derived(
 	ghostPill ? [...visible.pills, ghostPill] : visible.pills,
 );
 
-/** The pill whose refs, or whose whole name, are laid over it. */
 let openPill = $state.raw<OverlayRefPill | null>(null);
 const closing = createOwnedTimer();
 
@@ -122,7 +113,6 @@ function enterPill(pill: OverlayRefPill) {
 		openPill = pill;
 }
 
-/** Leaves time to reach what the pill opened. */
 function leavePill() {
 	closing.arm(closePill, HOVER_LINGER_MS);
 }
@@ -147,8 +137,6 @@ function closePill() {
 		width={columns.graphStart + Math.max(columns.graphWidth, pans.lanesWidth)}
 		{height}
 	>
-		<!-- With the column hidden a row drops that cell and its message slides into
-         the band, so anything painted there would land on top of it. -->
 		{#if columns.visible.graph}
 			<GraphLanes
 				paths={visible.paths}

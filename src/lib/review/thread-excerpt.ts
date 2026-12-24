@@ -6,21 +6,17 @@ type LineKind = "add" | "del" | "context" | "plain" | "gap";
 
 interface ParsedLine {
 	readonly kind: LineKind;
-	/** The diff prefix, held apart from the code so a copy leaves it out. */
+	/** Held apart from the code so a copy leaves it out. */
 	readonly gutter: string;
 	readonly content: string;
-	/** How many lines a gap stands for. */
 	readonly skipped: number;
 }
 
-/** One row of the code a thread was written on. */
 export interface ExcerptLine extends ParsedLine {
 	readonly spans: readonly MergedSpan[];
 	readonly number: number | null;
 }
 
-/** The code a thread was written on, as it was then, or no lines for a thread
- *  that saved none. */
 export function threadExcerpt(thread: Thread): readonly ExcerptLine[] {
 	const location = threadLocation(thread);
 	if (location === null || !thread.cached_excerpt) return [];
@@ -40,8 +36,8 @@ export function threadExcerpt(thread: Thread): readonly ExcerptLine[] {
 	);
 }
 
-/** How many rows it takes to show `count` lines of code. An unchanged-lines
- *  marker is a row but stands for no line of the selection. */
+/** An unchanged-lines marker is a row but stands for no line of the
+ *  selection. */
 export function rowsHolding(
 	lines: readonly ExcerptLine[],
 	count: number,
@@ -84,8 +80,6 @@ function plainLine(content: string): ParsedLine {
 	return { kind: "plain", gutter: " ", content, skipped: 0 };
 }
 
-/** The anchored side's line numbers. A line only the other side holds has no
- *  number on this one, and a gap advances past the lines it stands for. */
 function lineNumbers(
 	lines: readonly ParsedLine[],
 	side: Side,
@@ -110,9 +104,9 @@ function lineNumbers(
 }
 
 /** The range bounds the selected lines, while a diff excerpt also holds the
- *  unselected lines between them. So the first numbered line is known only when
- *  an end of the excerpt is a numbered line, or when the numbered lines fill
- *  the range exactly. Otherwise no number is shown rather than a wrong one. */
+ *  unselected lines between them, so the first number is known only when an
+ *  end of the excerpt is numbered or the numbered lines fill the range
+ *  exactly. No number is shown rather than a wrong one. */
 function firstNumber(
 	lines: readonly ParsedLine[],
 	otherSide: LineKind,
@@ -129,8 +123,6 @@ function firstNumber(
 	return null;
 }
 
-/** Drops the indent every line shares, so a block deep in a function keeps its
- *  shape without spending the card's width on it. */
 function dedent(lines: readonly ExcerptLine[]): ExcerptLine[] {
 	const indents = lines
 		.filter((line) => line.kind !== "gap" && line.content.trim() !== "")
@@ -148,8 +140,6 @@ function dedent(lines: readonly ExcerptLine[]): ExcerptLine[] {
 	);
 }
 
-/** Moves each span back by the indent dropped before it, and drops a span that
- *  lies wholly inside that indent. */
 function shiftSpans(spans: readonly MergedSpan[], by: number): MergedSpan[] {
 	return spans
 		.map((span) => ({

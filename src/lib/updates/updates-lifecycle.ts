@@ -18,7 +18,6 @@ export interface PreparationHost {
 	abort(permit: UpdatePermit): Promise<unknown>;
 	freeze(frozen: boolean): void;
 	settle(): Promise<void>;
-	/** Whether the restart is still waiting on earlier work and can be called off. */
 	waiting(waiting: boolean): void;
 }
 
@@ -39,7 +38,6 @@ export class UpdatePreparation {
 		return () => this.participants.delete(participant);
 	}
 
-	/** Restart once the work running at the click has finished, unless cancelled first. */
 	async install(version: string): Promise<void> {
 		if (this.running) throw new Error("An update is already being prepared.");
 		this.running = true;
@@ -52,7 +50,6 @@ export class UpdatePreparation {
 		}
 	}
 
-	/** Call off a restart still waiting on earlier work. */
 	cancel(): void {
 		this.stopWaiting?.();
 	}
@@ -147,8 +144,6 @@ export class UpdatePreparation {
 		await this.host.install(version, permit);
 	}
 
-	/** Reopen Trunk after a preparation that will not install, and clear the
-	 *  recovery snapshots its flushes may have written. */
 	private async stop(
 		permit: UpdatePermit,
 		captures: Capture[],

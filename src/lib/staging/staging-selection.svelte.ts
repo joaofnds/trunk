@@ -18,7 +18,6 @@ import type {
 } from "./working-tree-file.js";
 
 export interface StagingList {
-	/** The files `section` lists, or undefined while they are being read. */
 	filteredFiles(section: StagingSection): FileStatus[] | undefined;
 	optimisticMove(
 		path: FileKey,
@@ -28,10 +27,8 @@ export interface StagingList {
 	refreshStatusOrReport(): Promise<void>;
 }
 
-/** The file on show from the lists, with what it is read into. */
 interface OpenStagingFile {
 	readonly selected: StagingFile | null;
-	/** Names `file` as the one on show, with nothing read of it yet. */
 	select(file: StagingFile): void;
 	open(file: StagingFile): Promise<void>;
 	reload(): Promise<void>;
@@ -41,33 +38,25 @@ interface OpenStagingFile {
 interface StagingSelectionView {
 	readonly diff: OpenStagingFile;
 	readonly mergePicks: MergePicksStore;
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly treeView: () => boolean;
 	readonly list: () => StagingList | null;
-	/** Counts the changed files again. */
 	readonly recount: () => Promise<void>;
-	/** Brings the file about to open into view. */
 	readonly onopen: () => void;
-	/** Told that an action changed the working tree. */
 	readonly onaction: () => void;
-	/** Told that an action left the open file open, which is about to be read. */
 	readonly onreload: () => void;
-	/** Whether the open file still holds the window, asked after a wait. */
 	readonly inFront: () => () => boolean;
 }
 
-/** The file opened from the staging panel, kept in step with its lists. */
 export class StagingSelection {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
-	/** The conflicted files with a merge draft that no list shows any more. */
 	readonly unlistedDrafts = $derived.by(() => this.#unlistedDrafts());
 
 	constructor(private readonly view: StagingSelectionView) {}
 
 	/** Every read of the status passes through here, the ones that follow an
-	 *  abort, a skip or a Continue included, so the open file is checked against
-	 *  each. */
+	 *  abort, a skip or a Continue included, so the open file is checked
+	 *  against each. */
 	follow(status: WorkingTreeStatus) {
 		// The first status is read beside the counts. Staging and discarding are
 		// not reported as a change of the repository, so without a recount the
@@ -98,7 +87,6 @@ export class StagingSelection {
 		await this.view.diff.open({ path, kind });
 	}
 
-	/** Opens the file listed after `path`, once an action takes it off the list. */
 	advanceFrom(path: FileKey, section: StagingSection) {
 		const next = this.#neighborOf(path, section);
 		// The last file of the unstaged or staged list stays open, and the status
@@ -147,7 +135,6 @@ export class StagingSelection {
 	}: {
 		readonly path: FileKey;
 		readonly side: StagingSide;
-		/** The action that left `path` nothing to show, which moves on from it. */
 		readonly emptiedBy: StagingAction | undefined;
 	}) {
 		const { diff } = this.view;
@@ -170,9 +157,8 @@ export class StagingSelection {
 		]);
 	}
 
-	// A bulk action, a commit or a terminal can move the open file out of the list
-	// it was opened from. An unstaged or staged file follows itself into the other
-	// list, and closes when it left both.
+	// A bulk action, a commit or a terminal can move the open file out of the list it was
+	// opened from.
 	#keepListed(status: WorkingTreeStatus) {
 		const { diff } = this.view;
 		const open = diff.selected;
@@ -214,8 +200,6 @@ export class StagingSelection {
 		return displayPath(path) === path && !listed?.old_path_bytes;
 	}
 
-	/** The file after `path` in the order the list draws, or the one before it at
-	 *  the end. */
 	#neighborOf(path: FileKey, section: StagingSection): FileKey | null {
 		if (this.#status === null) return null;
 
