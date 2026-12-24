@@ -257,12 +257,14 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise exec -- cargo test --manifest-path src-tauri/Cargo.toml --test test_current_file_links_windows
-      - run: mise exec -- cargo test --manifest-path src-tauri/Cargo.toml --test test_merge_editor save_merge_result_writes_and_stages -- --exact
+      # nextest fails a run that matches no test, where `cargo test` passes one.
+      - run: mise exec -- cargo nextest run --manifest-path src-tauri/Cargo.toml --test test_current_file_links_windows
+      - run: mise exec -- cargo nextest run --manifest-path src-tauri/Cargo.toml --test test_merge_editor -E "test(=saving::save_merge_result_writes_and_stages)"
 
   app-test:
     name: Application Harness
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install system dependencies
@@ -283,6 +285,7 @@ jobs:
   vitest:
     name: Vitest
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
