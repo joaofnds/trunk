@@ -18,7 +18,7 @@ import type {
 } from "../repo/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
 
-interface StagingList {
+export interface StagingList {
 	/** The files `section` lists, or undefined while they are being read. */
 	filteredFiles(section: StagingSection): FileStatus[] | undefined;
 	optimisticMove(

@@ -117,6 +117,10 @@
 			]
 		},
 		{
+			"includes": ["src/lib/**", "!**/*.test.ts"],
+			"plugins": ["./scripts/biome/lib-imports.grit"]
+		},
+		{
 			"includes": ["**/*.svelte"],
 			"linter": {
 				"rules": {

@@ -12,10 +12,10 @@ import VersionCommit from "../history/VersionCommit.svelte";
 import MergeDraftRecovery from "../merge/MergeDraftRecovery.svelte";
 import StagingPanel from "../staging/StagingPanel.svelte";
 import type { CommitDetailContext } from "./pane-context.js";
-import type { repoPanels } from "./repo-panels.js";
+import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 
 interface Props {
-	workspace: RepoWorkspace;
+	workspace: RepoWorkspace<CommitDetailPanel>;
 	repoPath: string;
 	mergePicks: MergePicksStore;
 	pane: DrawnPane;

@@ -1,16 +1,5 @@
-import {
-	type Component,
-	type ComponentProps,
-	onDestroy,
-	tick,
-	untrack,
-} from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 import { fromStore } from "svelte/store";
-import type CommitDetail from "../../components/commit/CommitDetail.svelte";
-import type FileVersionView from "../../components/history/FileVersionView.svelte";
-import type InteractiveRebase from "../../components/rebase/InteractiveRebase.svelte";
-import type { repoPanels } from "../../components/repo/repo-panels.js";
-import type StagingPanel from "../../components/staging/StagingPanel.svelte";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphResponse, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
@@ -34,7 +23,10 @@ import { diffTakesComments } from "../review/takes-comments.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
 import { treeViewPreference } from "../settings/shared-settings.js";
-import { StagingSelection } from "../staging/staging-selection.svelte.js";
+import {
+	type StagingList,
+	StagingSelection,
+} from "../staging/staging-selection.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, ReviewFilter, ThreadFilter } from "../types.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
@@ -45,7 +37,7 @@ import { DirtyCounts } from "./dirty-counts.svelte.js";
 import type { FinderPurpose } from "./file-finder.js";
 import { FileFinderRequest } from "./file-finder-request.svelte.js";
 import { FileOpening } from "./file-opening.js";
-import { FindRequest } from "./find-request.svelte.js";
+import { FindRequest, type Searchable } from "./find-request.svelte.js";
 import { OpenDiffs } from "./open-diffs.svelte.js";
 import { OpenWorkingFiles } from "./open-working-files.svelte.js";
 import { Places } from "./places.svelte.js";
@@ -83,8 +75,7 @@ export interface RepoWorkspaceView {
 	readonly onrecoveryready?: (error: string | null) => void;
 }
 
-interface GraphView {
-	openFind(): void;
+interface GraphView extends Searchable {
 	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;
 	place(): GraphPlace | null;
 	showPlace(place: GraphPlace): void;
@@ -93,26 +84,37 @@ interface GraphView {
 	forgetRevision(): void;
 }
 
-interface DiffView {
-	openFind(): void;
+interface DiffView extends Searchable {
 	readingPlace(): ReadingAnchor;
 	jumpToThread(thread: Thread, line: number, side: Side): void;
 }
 
-type CommitDetailPanel = Component<ComponentProps<typeof CommitDetail>>;
+interface VersionView extends Searchable {
+	/** Null while the version's lines are not drawn. */
+	readingPlace(): ReadingAnchor | null;
+}
+
+interface StagingView extends StagingList {
+	focusDraftSummary(): Promise<void>;
+}
+
+interface RebaseView {
+	/** What a Find searches, or null while its code still loads. */
+	findTarget(): Searchable | null;
+}
 
 /**
  * Everything open in one repository's tab, and how opening one thing moves the
  * others. Construct during component initialisation.
  */
-export class RepoWorkspace {
+export class RepoWorkspace<DetailPanel> {
 	// The views on screen, each null while it is not drawn or its code still
 	// loads.
 	graph = $state<GraphView | null>(null);
 	diffView = $state<DiffView | null>(null);
-	versionView = $state<ReturnType<typeof FileVersionView> | null>(null);
-	stagingPanel = $state<ReturnType<typeof StagingPanel> | null>(null);
-	rebaseView = $state<ReturnType<typeof InteractiveRebase> | null>(null);
+	versionView = $state<VersionView | null>(null);
+	stagingPanel = $state<StagingView | null>(null);
+	rebaseView = $state<RebaseView | null>(null);
 
 	/** The pane that lists the reviews. */
 	reviewList = $state<HTMLElement | null>(null);
@@ -161,7 +163,7 @@ export class RepoWorkspace {
 	readonly places: Places;
 	readonly wayBack: WayBack;
 	/** The commit chosen in the graph. */
-	readonly commit: CommitSelection<CommitDetailPanel>;
+	readonly commit: CommitSelection<DetailPanel>;
 	readonly comparison: Comparison;
 	readonly navigation: CommitNavigation;
 	readonly staging: StagingSelection;
@@ -176,7 +178,7 @@ export class RepoWorkspace {
 
 	constructor(
 		private readonly view: RepoWorkspaceView,
-		private readonly panels: Pick<typeof repoPanels, "CommitDetail">,
+		loadDetailPanel: () => Promise<{ default: DetailPanel }>,
 	) {
 		this.review = this.#repoReview();
 		this.signals = this.#followRepository();
@@ -187,7 +189,7 @@ export class RepoWorkspace {
 		this.version = new VersionRead({
 			versions: new GitFileVersions(view.repoPath),
 		});
-		this.commit = this.#commitSelection();
+		this.commit = this.#commitSelection(loadDetailPanel);
 		this.comparison = new Comparison(this.#repository, this.diffOptions);
 		this.navigation = this.#commitNavigation();
 		this.staging = this.#stagingSelection();
@@ -498,13 +500,15 @@ export class RepoWorkspace {
 		});
 	}
 
-	#commitSelection(): CommitSelection<CommitDetailPanel> {
+	#commitSelection(
+		loadDetailPanel: () => Promise<{ default: DetailPanel }>,
+	): CommitSelection<DetailPanel> {
 		return new CommitSelection({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
 			options: this.diffOptions,
 			treeView: () => this.treeView,
-			loadDetailPanel: () => this.panels.CommitDetail(),
+			loadDetailPanel,
 			onland: () => this.#workingFiles.staging.close(),
 			onopenfile: (path) => {
 				this.#workingFiles.current.close();

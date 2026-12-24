@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Component, ComponentProps, Snippet } from "svelte";
+import type { Snippet } from "svelte";
 import { sidesOf } from "../../lib/diff/diff-sides.js";
 import { fileKey } from "../../lib/files/file-status.js";
 import {
@@ -12,12 +12,11 @@ import type { CommitSelection } from "../../lib/repo/commit-selection.svelte.js"
 import type { Comparison } from "../../lib/repo/comparison.svelte.js";
 import LazyView from "../LazyView.svelte";
 import type { CommitDetailContext } from "../repo/pane-context.js";
-import type { repoPanels } from "../repo/repo-panels.js";
-import type CommitDetail from "./CommitDetail.svelte";
+import type { CommitDetailPanel, repoPanels } from "../repo/repo-panels.js";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
 
 interface Props {
-	commit: CommitSelection<Component<ComponentProps<typeof CommitDetail>>>;
+	commit: CommitSelection<CommitDetailPanel>;
 	comparison: Comparison;
 	navigation: CommitNavigation;
 	panels: typeof repoPanels;

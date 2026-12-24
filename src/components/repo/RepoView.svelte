@@ -73,7 +73,7 @@ const { repoPath, tabActive, mergePicks, remoteState, onready } =
 const panels = $derived(props.panels ?? repoPanels);
 
 // `props` stays live, so the workspace reads each prop as it is now.
-const workspace = untrack(() => new RepoWorkspace(props, panels));
+const workspace = untrack(() => new RepoWorkspace(props, panels.CommitDetail));
 const { center, keys, rebase, review } = workspace;
 
 let root: HTMLDivElement;

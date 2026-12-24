@@ -1,0 +1,9 @@
+language js
+
+or {
+	JsModuleSource() as $source,
+	`import($source)`
+} where {
+	$source <: r".*/components/.*",
+	register_diagnostic(span = $source, message = "src/lib does not know the components drawn from it. Name what the code here needs in an interface of its own, and let the component pass itself in.")
+}

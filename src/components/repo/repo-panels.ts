@@ -1,3 +1,8 @@
+import type { Component, ComponentProps } from "svelte";
+import type CommitDetail from "../commit/CommitDetail.svelte";
+
+export type CommitDetailPanel = Component<ComponentProps<typeof CommitDetail>>;
+
 export const repoPanels = {
 	CommitDetail: () => import("../commit/CommitDetail.svelte"),
 	ComparePanel: () => import("../commit/ComparePanel.svelte"),
