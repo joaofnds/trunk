@@ -6,12 +6,6 @@ import { errorMessage, reportErrorToast } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import type { MenuGroup } from "../native-menu.js";
 import { remoteErrorMessage } from "../remote/remote-error.js";
-import {
-	pullCheckedOut,
-	pushCheckedOut,
-	refusedWhileRunning,
-	whileRemoteRuns,
-} from "../remote/remote-op.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import type { TagAction } from "./tag-menu.js";
@@ -21,7 +15,7 @@ export async function deleteRemoteBranch(
 	branchName: string,
 	remoteState: RemoteState,
 ): Promise<boolean> {
-	if (refusedWhileRunning(remoteState)) return false;
+	if (remoteState.refusesAnother()) return false;
 	try {
 		const confirmed = await ask(
 			`Delete remote branch '${forDisplay(branchName)}'? This will remove it from the remote.`,
@@ -29,7 +23,7 @@ export async function deleteRemoteBranch(
 		);
 		if (!confirmed) return false;
 
-		await whileRemoteRuns(remoteState, "push", () =>
+		await remoteState.runAs("push", () =>
 			safeInvoke("delete_remote_branch", { path: repoPath, branchName }),
 		);
 	} catch (e) {
@@ -91,7 +85,7 @@ export async function runTagAction(
 		return false;
 	}
 
-	if (refusedWhileRunning(remoteState)) return false;
+	if (remoteState.refusesAnother()) return false;
 	try {
 		const confirmed = await ask(
 			`Delete tag '${forDisplay(tagName)}' from ${forDisplay(action.remote)}? This will remove it from the remote.`,
@@ -117,7 +111,7 @@ export async function branchRemoteMenuGroup(
 ): Promise<MenuGroup> {
 	if ((await listRemotes(repoPath)).length === 0) return [];
 
-	const enabled = !remoteState.isRunning;
+	const enabled = remoteState.running === null;
 	if (!isHead)
 		return [
 			{
@@ -131,12 +125,12 @@ export async function branchRemoteMenuGroup(
 		{
 			text: "Pull",
 			enabled,
-			action: () => pullCheckedOut(remoteState, repoPath),
+			action: () => remoteState.pull(repoPath),
 		},
 		{
 			text: "Push",
 			enabled,
-			action: () => pushCheckedOut(remoteState, repoPath),
+			action: () => remoteState.push(repoPath),
 		},
 	];
 }
@@ -188,7 +182,7 @@ async function onRemote<Change extends RemoteChange>(
 	args: CommandArguments[Change],
 ): Promise<Outcome> {
 	try {
-		await whileRemoteRuns(remoteState, "push", () => safeInvoke(command, args));
+		await remoteState.runAs("push", () => safeInvoke(command, args));
 		return { ok: true };
 	} catch (error) {
 		return { ok: false, error };

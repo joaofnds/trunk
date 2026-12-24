@@ -1,6 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type CommitGraph from "../../components/graph/CommitGraph.svelte";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { noReviewCounts } from "./review-props.js";
 
 /** What the graph of `repoPath` takes from the tab on screen, with a clean
@@ -9,7 +9,7 @@ import { noReviewCounts } from "./review-props.js";
 export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 	return {
 		repoPath,
-		remoteState: createRemoteState(),
+		remoteState: new RemoteState(),
 		tabActive: true,
 		...noReviewCounts(),
 		onready: () => {},

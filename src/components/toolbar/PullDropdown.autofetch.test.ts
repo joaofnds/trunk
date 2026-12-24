@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FetchReport } from "../../lib/command-replies.js";
 import type { AutofetchReport } from "../../lib/remote/autofetch-status.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import PullDropdown from "./PullDropdown.svelte";
 
@@ -91,8 +91,8 @@ describe("Pull automatic fetch status", () => {
 	])(
 		"associates the on-demand status $expected with Pull",
 		({ report, expected }) => {
-			const state = createRemoteState();
-			state.autofetch = report;
+			const state = new RemoteState();
+			state.fetchedInBackground(report);
 			render(PullDropdown, {
 				props: {
 					repoPath: "/repo",
@@ -109,8 +109,8 @@ describe("Pull automatic fetch status", () => {
 	);
 
 	it("keeps cancellation and metadata cleanup failure visible together", () => {
-		const state = createRemoteState();
-		state.autofetch = {
+		const state = new RemoteState();
+		state.fetchedInBackground({
 			...report("cancelled"),
 			remotes: [
 				{
@@ -119,7 +119,7 @@ describe("Pull automatic fetch status", () => {
 					metadata_error_message: "Fetch metadata could not be restored.",
 				},
 			],
-		};
+		});
 		render(PullDropdown, {
 			props: {
 				repoPath: "/repo",
@@ -140,8 +140,8 @@ describe("Pull automatic fetch status", () => {
 
 	it("updates an open tooltip and accessible status after a failed check", async () => {
 		vi.useFakeTimers();
-		const state = createRemoteState();
-		state.autofetch = report("unchanged");
+		const state = new RemoteState();
+		state.fetchedInBackground(report("unchanged"));
 		render(PullDropdown, {
 			props: {
 				repoPath: "/repo",
@@ -156,7 +156,7 @@ describe("Pull automatic fetch status", () => {
 		await tick();
 		const tooltip = document.querySelector(".tooltip-pop");
 
-		state.autofetch = report("failed", "automatic fetch failed");
+		state.fetchedInBackground(report("failed", "automatic fetch failed"));
 		await tick();
 
 		expect(tooltip).toHaveTextContent(

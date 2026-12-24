@@ -6,7 +6,6 @@ import { forDisplay } from "../display-text.js";
 import { safeInvoke, type TrunkError } from "../invoke.js";
 import type { Scheduler } from "../scheduler.js";
 import { remoteErrorMessage } from "./remote-error.js";
-import { runRemoteOp } from "./remote-op.js";
 import type { RemoteState } from "./remote-state.svelte.js";
 
 interface RecoveryTarget {
@@ -48,7 +47,7 @@ export class PushRecovery {
 
 		$effect(() => {
 			const path = view.repository();
-			if (view.remote().error !== null) return this.#readTarget(path);
+			if (view.remote().failure) return this.#readTarget(path);
 
 			this.#target = null;
 			this.#operation = "unknown";
@@ -57,30 +56,32 @@ export class PushRecovery {
 		$effect(() => {
 			view.repository();
 			view.changes();
-			if (view.remote().error !== null) untrack(() => this.#reading.request());
+			if (view.remote().failure) untrack(() => this.#reading.request());
 		});
 	}
 
 	dismiss(): void {
-		this.view.remote().error = null;
+		this.view.remote().dismissFailure();
 	}
 
 	pull(): Promise<void> {
-		return runRemoteOp(
-			this.view.remote(),
-			"git_pull",
-			{ path: this.view.repository() },
-			"Pulled. Push again to send your commits.",
-		);
+		return this.view
+			.remote()
+			.run(
+				"git_pull",
+				{ path: this.view.repository() },
+				"Pulled. Push again to send your commits.",
+			);
 	}
 
 	publish({ remote, branch }: RecoveryTarget): Promise<void> {
-		return runRemoteOp(
-			this.view.remote(),
-			"git_push_publish",
-			{ path: this.view.repository(), remote, branch },
-			`Pushed ${branch} to ${remote}/${branch}`,
-		);
+		return this.view
+			.remote()
+			.run(
+				"git_push_publish",
+				{ path: this.view.repository(), remote, branch },
+				`Pushed ${branch} to ${remote}/${branch}`,
+			);
 	}
 
 	async forcePush({ remote, branch }: RecoveryTarget): Promise<void> {
@@ -95,23 +96,28 @@ export class PushRecovery {
 		);
 		if (!confirmed) return;
 
-		await runRemoteOp(
-			this.view.remote(),
-			"git_push_force",
-			{ path: this.view.repository(), remote, branch },
-			"Force pushed successfully",
-		);
+		await this.view
+			.remote()
+			.run(
+				"git_push_force",
+				{ path: this.view.repository(), remote, branch },
+				"Force pushed successfully",
+			);
 	}
 
 	#recovery(): Recovery | null {
-		const { error, failedOp } = this.view.remote();
-		if (error === null) return null;
+		const { failure } = this.view.remote();
+		if (failure === null) return null;
 
-		const kind = failedOp === "push" ? this.#recoveryOf(error) : null;
+		const kind =
+			failure.kind === "push" ? this.#recoveryOf(failure.error) : null;
 		const { remote, branch } = this.#target ?? {};
 		return kind && remote && branch
 			? { kind, remote, branch }
-			: { kind: "message", text: remoteErrorMessage(error, failedOp) };
+			: {
+					kind: "message",
+					text: remoteErrorMessage(failure.error, failure.kind),
+				};
 	}
 
 	#recoveryOf(refused: TrunkError): PushRecoveryKind | null {
@@ -137,19 +143,19 @@ export class PushRecovery {
 
 	async #readOperation(): Promise<void> {
 		const path = this.view.repository();
-		const { error } = this.view.remote();
-		if (error === null) return;
+		const { failure } = this.view.remote();
+		if (failure === null) return;
 
 		const isCurrent = () =>
 			!this.#closed &&
 			this.view.repository() === path &&
-			this.view.remote().error === error;
+			this.view.remote().failure === failure;
 		try {
 			const { op_type } = await safeInvoke("get_operation_state", { path });
 			if (!isCurrent()) return;
 
 			this.#operation = op_type === "None" ? "none" : "in_progress";
-			if (op_type === "None" && reportsAStop(error)) this.dismiss();
+			if (op_type === "None" && reportsAStop(failure.error)) this.dismiss();
 		} catch {
 			if (isCurrent()) this.#operation = "unknown";
 		}

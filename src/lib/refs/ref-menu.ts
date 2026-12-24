@@ -92,7 +92,7 @@ function remoteBranchGroups(
 		[
 			{
 				text: "Delete",
-				enabled: !view.remoteState.isRunning,
+				enabled: view.remoteState.running === null,
 				action: () => removeRemoteBranch(ref.shown, view),
 			},
 		],
@@ -118,7 +118,7 @@ async function showTagMenu(
 ): Promise<void> {
 	const remotes = await listRemotes(repoPath);
 	await popupTagMenu(
-		tagMenuEntriesOf(tag, remotes, remoteState.isRunning),
+		tagMenuEntriesOf(tag, remotes, remoteState.running !== null),
 		async (action) => {
 			if (await runTagAction(repoPath, tag, action, remoteState))
 				await onchanged?.();

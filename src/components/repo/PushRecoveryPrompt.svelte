@@ -65,20 +65,20 @@ const shown = $derived(recovery.shown);
 						size="sm"
 						variant="primary"
 						onclick={() => recovery.pull()}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Pull</Button
 					>
 					<Button
 						size="sm"
 						variant="danger"
 						onclick={() => recovery.forcePush(shown)}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Force Push</Button
 					>
 					<Button
 						size="sm"
 						onclick={() => recovery.dismiss()}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Cancel</Button
 					>
 				</div>
@@ -92,13 +92,13 @@ const shown = $derived(recovery.shown);
 						size="sm"
 						variant="primary"
 						onclick={() => recovery.publish(shown)}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Push and Track</Button
 					>
 					<Button
 						size="sm"
 						onclick={() => recovery.dismiss()}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Cancel</Button
 					>
 				</div>
@@ -114,13 +114,13 @@ const shown = $derived(recovery.shown);
 						size="sm"
 						variant="primary"
 						onclick={() => recovery.pull()}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Pull</Button
 					>
 					<Button
 						size="sm"
 						onclick={() => recovery.dismiss()}
-						disabled={remoteState.isRunning}
+						disabled={remoteState.running !== null}
 						>Cancel</Button
 					>
 				</div>

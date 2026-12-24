@@ -4,7 +4,6 @@ import ArchiveRestore from "@lucide/svelte/icons/archive-restore";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import { createBranch } from "../../lib/refs/checkout.js";
-import { pullCheckedOut, pushCheckedOut } from "../../lib/remote/remote-op.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import {
 	isPopping,
@@ -52,18 +51,16 @@ let {
 	reviewCommentTone = null,
 	onreviewthreadshiddenchange,
 }: Props = $props();
-const pushing = $derived(
-	remoteState.isRunning && remoteState.lastOp === "push",
-);
+const pushing = $derived(remoteState.running === "push");
 
 let branchDialogOpen = $state(false);
 
 function handlePull() {
-	void pullCheckedOut(remoteState, repoPath);
+	void remoteState.pull(repoPath);
 }
 
 function handlePush() {
-	void pushCheckedOut(remoteState, repoPath);
+	void remoteState.push(repoPath);
 }
 
 function handleStash() {
@@ -120,14 +117,14 @@ async function handleBranchCreate(values: Record<string, string>) {
 	<div class="toolbar-group">
 		<PullDropdown
 			{repoPath}
-			disabled={remoteState.isRunning}
+			disabled={remoteState.running !== null}
 			{remoteState}
 			onpull={handlePull}
 		/>
 		<Button
 			icon
 			busy={pushing}
-			disabled={remoteState.isRunning && !pushing}
+			disabled={remoteState.running !== null && !pushing}
 			onclick={handlePush}
 			aria-label="Push"
 			tooltip={pushing ? "Pushing…" : "Push"}

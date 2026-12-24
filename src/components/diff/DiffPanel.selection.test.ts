@@ -26,7 +26,7 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import PullDropdown from "../toolbar/PullDropdown.svelte";
 
 let host: RepositoryReadHost;
@@ -310,7 +310,7 @@ describe("DiffPanel line selection", () => {
 			props: {
 				repoPath: "/repo",
 				disabled: false,
-				remoteState: createRemoteState(),
+				remoteState: new RemoteState(),
 				onpull: () => {},
 			},
 		});

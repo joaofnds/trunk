@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { pushOutlivingItsTab } from "../../__tests__/helpers/outliving-push.js";
+import { keepRunning } from "../../__tests__/helpers/remote-state.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { toasts } from "../toast.svelte.js";
 import { TabStates } from "./tab-states.svelte.js";
 import type { TabInfo } from "./tab-types.js";
 
@@ -17,12 +21,15 @@ function statesHearing() {
 }
 
 describe(TabStates, () => {
-	it("says which tab finished a fetch", () => {
+	it("says which tab finished a fetch", async () => {
+		RepositoryReadHost.untilTestEnds().accepts("git_fetch");
 		const { states, fetched } = statesHearing();
 		states.create("first");
 		states.create("second");
 
-		states.of("second").remoteState.fetchCompleted();
+		await states
+			.of("second")
+			.remoteState.run("git_fetch", { path: "/repo" }, "Fetched");
 
 		expect(fetched).toEqual(["second"]);
 	});
@@ -31,23 +38,44 @@ describe(TabStates, () => {
 		const { states } = statesHearing();
 		states.create(TRUNK.id, TRUNK.repoPath);
 		const running = states.of(TRUNK.id).remoteState;
-		running.isRunning = true;
+		keepRunning(running, "push");
 
 		states.drop(TRUNK);
-		expect(running.closedTabName).toBe("trunk");
 		states.create("second", "/repos/trunk/");
 
 		expect(states.of("second").remoteState).toBe(running);
-		expect(running.closedTabName).toBeNull();
 	});
 
-	it("starts afresh once the closed tab's operation has finished", () => {
+	describe("when a tab closes while its push runs", () => {
+		it("names the repository once the push finishes", async () => {
+			const { states } = statesHearing();
+			const succeed = await pushOutlivingItsTab(states);
+
+			await succeed();
+
+			expect(toasts.items).toMatchObject([
+				{ message: "The push from trunk finished after its tab closed." },
+			]);
+		});
+
+		it("says no more than usual once another tab shows the repository", async () => {
+			const { states } = statesHearing();
+			const succeed = await pushOutlivingItsTab(states);
+			states.create("second", "/repos/trunk/");
+
+			await succeed();
+
+			expect(toasts.items).toMatchObject([{ message: "Pushed successfully" }]);
+		});
+	});
+
+	it("starts afresh once the closed tab's operation has finished", async () => {
 		const { states } = statesHearing();
 		states.create(TRUNK.id, TRUNK.repoPath);
 		const finished = states.of(TRUNK.id).remoteState;
-		finished.isRunning = true;
+		const end = keepRunning(finished, "push");
 		states.drop(TRUNK);
-		finished.isRunning = false;
+		await end();
 
 		states.create("second", TRUNK.repoPath);
 
@@ -58,7 +86,7 @@ describe(TabStates, () => {
 		const { states } = statesHearing();
 		states.create(TRUNK.id, TRUNK.repoPath);
 		const running = states.of(TRUNK.id).remoteState;
-		running.isRunning = true;
+		keepRunning(running, "push");
 
 		states.forget(TRUNK.id);
 		states.create("second", TRUNK.repoPath);

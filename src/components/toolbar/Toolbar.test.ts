@@ -5,10 +5,14 @@ import {
 	holdTooltips,
 	tooltipOver,
 } from "../../__tests__/helpers/hovered-tooltip.js";
+import {
+	keepRunning,
+	remoteRunning,
+} from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
 import Toolbar from "./Toolbar.svelte";
 
@@ -25,7 +29,7 @@ function showToolbar(overrides: Partial<ComponentProps<typeof Toolbar>> = {}) {
 	render(Toolbar, {
 		props: {
 			repoPath: "/test/repo",
-			remoteState: createRemoteState(),
+			remoteState: new RemoteState(),
 			shownHeadOid: null,
 			reviewActive: false,
 			...overrides,
@@ -51,11 +55,7 @@ describe("Toolbar", () => {
 	] as const)(
 		"marks the button of a running %s busy and holds the other one disabled",
 		(op, busy, idle) => {
-			const remoteState = createRemoteState();
-			remoteState.isRunning = true;
-			remoteState.lastOp = op;
-
-			showToolbar({ remoteState });
+			showToolbar({ remoteState: remoteRunning(op) });
 
 			expect(screen.getByRole("button", { name: busy })).toHaveAttribute(
 				"aria-busy",
@@ -76,10 +76,7 @@ describe("Toolbar", () => {
 		"names a running %s in its button's tooltip",
 		async (op, button, tooltip) => {
 			holdTooltips();
-			const remoteState = createRemoteState();
-			remoteState.isRunning = true;
-			remoteState.lastOp = op;
-			showToolbar({ remoteState });
+			showToolbar({ remoteState: remoteRunning(op) });
 
 			const trigger = screen.getByRole("button", { name: button });
 			expect(await tooltipOver(trigger)).toBe(tooltip);
@@ -87,12 +84,11 @@ describe("Toolbar", () => {
 	);
 
 	it("drops the busy mark once the operation ends", async () => {
-		const remoteState = createRemoteState();
-		remoteState.isRunning = true;
-		remoteState.lastOp = "push";
+		const remoteState = new RemoteState();
+		const end = keepRunning(remoteState, "push");
 		showToolbar({ remoteState });
 
-		remoteState.isRunning = false;
+		await end();
 		await tick();
 
 		expect(screen.getByRole("button", { name: "Push" })).not.toHaveAttribute(
@@ -120,15 +116,15 @@ describe("Toolbar", () => {
 });
 
 describe("Toolbar remote failure feedback", () => {
-	it("records a failed push on remoteState.error without an auto-dismissing toast", async () => {
+	it("records a failed push without an auto-dismissing toast", async () => {
 		host.refuses("git_push", { code: "non_fast_forward", message: "rejected" });
-		const remoteState = createRemoteState();
+		const remoteState = new RemoteState();
 
 		showToolbar({ remoteState });
 		await fireEvent.click(screen.getByRole("button", { name: "Push" }));
 
 		await waitFor(() =>
-			expect(remoteState.error).toEqual({
+			expect(remoteState.failure?.error).toEqual({
 				code: "non_fast_forward",
 				message: "rejected",
 			}),
@@ -137,7 +133,7 @@ describe("Toolbar remote failure feedback", () => {
 	});
 
 	it("still shows a success toast on a successful push", async () => {
-		const remoteState = createRemoteState();
+		const remoteState = new RemoteState();
 
 		showToolbar({ remoteState });
 		await fireEvent.click(screen.getByRole("button", { name: "Push" }));
@@ -148,7 +144,7 @@ describe("Toolbar remote failure feedback", () => {
 				kind: "success",
 			}),
 		);
-		expect(remoteState.error).toBeNull();
+		expect(remoteState.failure).toBeNull();
 	});
 });
 

@@ -1,9 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 import { MergePicksStore } from "../merge/merge-picks.js";
-import {
-	createRemoteState,
-	type RemoteState,
-} from "../remote/remote-state.svelte.js";
+import { RemoteState } from "../remote/remote-state.svelte.js";
 import type { ReviewTone } from "../types.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { TabInfo } from "./tab-types.js";
@@ -67,9 +64,9 @@ export class TabStates {
 	drop({ id, repoPath, repoName }: TabInfo): void {
 		const remoteState = this.#states.get(id)?.remoteState;
 		this.#states.delete(id);
-		if (repoPath === null || !remoteState?.isRunning) return;
+		if (repoPath === null || !remoteState?.running) return;
 
-		remoteState.closedTabName = repoName;
+		remoteState.tabClosed(repoName);
 		this.#orphaned.set(repositoryPathKey(repoPath), remoteState);
 	}
 
@@ -81,12 +78,12 @@ export class TabStates {
 	/** Whether any tab runs a push, pull or fetch the user started. */
 	get remoteBusy(): boolean {
 		return [...this.#states.values()].some(
-			({ remoteState }) => remoteState.isRunning,
+			({ remoteState }) => remoteState.running !== null,
 		);
 	}
 
 	#newRemoteState(): RemoteState {
-		const remoteState = createRemoteState(() => {
+		const remoteState = new RemoteState(() => {
 			for (const [tabId, state] of this.#states)
 				if (state.remoteState === remoteState) this.onfetched(tabId);
 		});
@@ -100,9 +97,9 @@ export class TabStates {
 		const key = repositoryPathKey(repoPath);
 		const running = this.#orphaned.get(key);
 		this.#orphaned.delete(key);
-		if (!running?.isRunning) return null;
+		if (!running?.running) return null;
 
-		running.closedTabName = null;
+		running.tabReopened();
 
 		return running;
 	}

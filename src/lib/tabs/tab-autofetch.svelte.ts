@@ -74,7 +74,7 @@ export class TabAutofetch {
 				remotes: report.remotes.length,
 			});
 
-		remoteState.autofetch = report;
+		remoteState.fetchedInBackground(report);
 	}
 }
 

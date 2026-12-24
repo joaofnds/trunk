@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
@@ -44,7 +44,7 @@ export class UpdateRepositoryHarness {
 			props: {
 				preparation: this.preparation,
 				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				remoteState: new RemoteState(),
 				leftPaneWidth: 200,
 				leftPaneCollapsed: false,
 				rightPaneWidth: 300,

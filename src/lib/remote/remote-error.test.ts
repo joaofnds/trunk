@@ -87,18 +87,17 @@ describe("remoteErrorMessage", () => {
 	});
 
 	it("passes an unrecognised failure through unchanged", () => {
-		expect(remoteErrorMessage(err("remote_error", "ssh: no route"))).toBe(
-			"ssh: no route",
-		);
+		expect(
+			remoteErrorMessage(err("remote_error", "ssh: no route"), "fetch"),
+		).toBe("ssh: no route");
 	});
 
 	it.each([
 		["non_fast_forward", "fetch"],
 		["non_fast_forward", "pull"],
-		["non_fast_forward", null],
 		["push_lease_refused", "fetch"],
-	] as const)("does not blame a push for %s reported by %s", (code, lastOp) => {
-		expect(remoteErrorMessage(err(code), lastOp)).not.toContain("Push");
+	] as const)("does not blame a push for %s reported by %s", (code, kind) => {
+		expect(remoteErrorMessage(err(code), kind)).not.toContain("Push");
 	});
 
 	it("names the pull safety copy a stopped pull kept", () => {

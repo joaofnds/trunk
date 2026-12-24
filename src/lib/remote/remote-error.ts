@@ -1,11 +1,17 @@
 import type { TrunkError } from "../invoke.js";
-import type { RemoteOpKind } from "./remote-state.svelte.js";
+
+export type RemoteOpKind = "push" | "pull" | "fetch";
+
+export interface RemoteFailure {
+	readonly kind: RemoteOpKind;
+	readonly error: TrunkError;
+}
 
 export function remoteErrorMessage(
 	error: TrunkError,
-	lastOp: RemoteOpKind | null = null,
+	kind: RemoteOpKind,
 ): string {
-	const message = describeFailure(error, lastOp);
+	const message = describeFailure(error, kind);
 	const copy = describeSafetyCopy(error);
 	if (copy === undefined) return message;
 
@@ -26,16 +32,13 @@ function withoutLooseEnd(message: string): string {
 	return message.replace(/[:\s]+$/, "");
 }
 
-function describeFailure(
-	error: TrunkError,
-	lastOp: RemoteOpKind | null,
-): string {
+function describeFailure(error: TrunkError, kind: RemoteOpKind): string {
 	switch (error.code) {
 		case "auth_failure":
 			return "Authentication failed. Check your SSH key or credential helper";
 		case "non_fast_forward":
 		case "push_lease_refused":
-			return lastOp === "push"
+			return kind === "push"
 				? "Push rejected because the remote has commits you don’t have locally"
 				: "The remote has commits you don’t have locally";
 		case "tag_exists":

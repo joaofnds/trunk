@@ -3,7 +3,6 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import { focusInEditable } from "../../lib/keyboard.js";
 import { autofetchSummary } from "../../lib/remote/autofetch-status.js";
-import { runRemoteOp } from "../../lib/remote/remote-op.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
@@ -23,11 +22,11 @@ let open = $state(false);
 const statusId = $props.id();
 const fetchStatus = $derived(autofetchSummary(remoteState.autofetch));
 const pulling = $derived(
-	remoteState.isRunning && remoteState.lastOp !== "push",
+	remoteState.running === "pull" || remoteState.running === "fetch",
 );
 const pullTooltip = $derived.by(() => {
 	if (!pulling) return fetchStatus;
-	return remoteState.lastOp === "fetch" ? "Fetching…" : "Pulling…";
+	return remoteState.running === "fetch" ? "Fetching…" : "Pulling…";
 });
 
 interface PullOption {
@@ -39,18 +38,12 @@ const options: PullOption[] = [
 	{
 		label: "Fetch",
 		action: () =>
-			runRemoteOp(
-				remoteState,
-				"git_fetch",
-				{ path: repoPath },
-				"Fetched successfully",
-			),
+			remoteState.run("git_fetch", { path: repoPath }, "Fetched successfully"),
 	},
 	{
 		label: "Fast-forward if possible",
 		action: () =>
-			runRemoteOp(
-				remoteState,
+			remoteState.run(
 				"git_pull",
 				{ path: repoPath, strategy: "ff" },
 				"Pulled successfully",
@@ -59,8 +52,7 @@ const options: PullOption[] = [
 	{
 		label: "Fast-forward only",
 		action: () =>
-			runRemoteOp(
-				remoteState,
+			remoteState.run(
 				"git_pull",
 				{ path: repoPath, strategy: "ff-only" },
 				"Pulled successfully",
@@ -69,8 +61,7 @@ const options: PullOption[] = [
 	{
 		label: "Pull (rebase)",
 		action: () =>
-			runRemoteOp(
-				remoteState,
+			remoteState.run(
 				"git_pull",
 				{ path: repoPath, strategy: "rebase" },
 				"Pulled successfully (rebase)",
