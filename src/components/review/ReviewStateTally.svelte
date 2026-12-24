@@ -1,8 +1,6 @@
 <script lang="ts">
-import { fromAction } from "svelte/attachments";
 import { plural } from "../../lib/plural.js";
 import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
-import { tooltip } from "../../lib/tooltip.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import StateGlyph from "./StateGlyph.svelte";
 import { THREAD_LABELS } from "./StatePill.svelte";
@@ -32,11 +30,9 @@ const STATES = [
 					aria-pressed={on}
 					aria-label="{label} threads"
 					onclick={() => threads.toggleState(state)}
-					{@attach fromAction(
-						tooltip,
-						() =>
-							`${label}: ${plural(count, "thread")}. Click to ${on ? "hide" : "show"}.`,
-					)}
+					data-tooltip="{label}: {plural(count, "thread")}. Click to {on
+						? "hide"
+						: "show"}."
 				>
 					<span
 						class="inline-flex items-center gap-1 font-mono"

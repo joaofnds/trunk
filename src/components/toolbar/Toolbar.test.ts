@@ -2,10 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import {
 	keepRunning,
 	remoteRunning,
@@ -77,11 +74,10 @@ describe("Toolbar", () => {
 	] as const)(
 		"names a running %s in its button's tooltip",
 		async (op, button, tooltip) => {
-			holdTooltips();
 			showToolbar({ remoteState: remoteRunning(op) });
 
 			const trigger = screen.getByRole("button", { name: button });
-			expect(await tooltipOver(trigger)).toBe(tooltip);
+			expect(tooltipOver(trigger)).toBe(tooltip);
 		},
 	);
 

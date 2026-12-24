@@ -1,10 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aBranchName } from "../../__tests__/helpers/git-names.js";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
@@ -166,8 +163,7 @@ describe("undo of a branch delete", () => {
 		backend();
 		const { undo } = await showButtons();
 
-		holdTooltips();
-		expect(await tooltipOver(undo)).toBe("Undo delete of branch topic");
+		expect(tooltipOver(undo)).toBe("Undo delete of branch topic");
 	});
 
 	it("names the branch Redo will delete again", async () => {
@@ -177,8 +173,7 @@ describe("undo of a branch delete", () => {
 		await fireEvent.click(undo);
 		await waitFor(() => expect(redo).toBeEnabled());
 
-		holdTooltips();
-		expect(await tooltipOver(redo)).toBe("Redo delete of branch topic");
+		expect(tooltipOver(redo)).toBe("Redo delete of branch topic");
 	});
 
 	it("puts the branch back once when Undo is pressed twice", async () => {

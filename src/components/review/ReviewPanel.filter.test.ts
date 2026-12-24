@@ -1,9 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import {
 	COMMIT_B,
 	commitThread,
@@ -117,11 +114,7 @@ describe("the counts of each state", () => {
 
 	it("say what they count and what a press does", async () => {
 		await openUnder(NEEDS_ME);
-		holdTooltips();
-
-		expect(await tooltipOver(count("Done"))).toBe(
-			"Done: 1 thread. Click to show.",
-		);
+		expect(tooltipOver(count("Done"))).toBe("Done: 1 thread. Click to show.");
 	});
 });
 

@@ -31,7 +31,7 @@ trackpad, keyboard and `scrollTop` keeps working with no visible chrome at all.
 
 So the native chrome stays fully hidden and `scrollbar-thumb.ts` paints a `position:
 fixed` div appended to `<body>`, positioned from `getBoundingClientRect()`. The same
-technique `tooltip.ts` uses for its popup. The thumb never joins the scroller's own box, so
+technique `tooltip-popup.ts` uses for its popup. The thumb never joins the scroller's own box, so
 it can never affect that box's layout. Radix UI's ScrollArea and the OverlayScrollbars
 library both work this way: real native scroll, native chrome hidden, a separate overlay
 thumb kept in sync.

@@ -1,7 +1,14 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
+import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -13,7 +20,6 @@ import {
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
-import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import DiffToolbar from "./DiffToolbar.svelte";
 
 const MAIN = shownFile("src/main.rs");
@@ -385,26 +391,29 @@ describe("DiffToolbar toggles", () => {
 
 describe("DiffToolbar file staging", () => {
 	it("shows the staging tooltip again when an operation finishes", async () => {
-		vi.useFakeTimers();
-		try {
-			const props = {
-				...baseProps,
-				diffKind: "unstaged" as const,
-				staging: true,
-			};
-			const { rerender } = render(DiffToolbar, { props });
-			const stageFile = screen.getByRole("button", { name: "Stage File" });
+		const tooltips = TooltipPage.untilTestEnds();
+		const props = {
+			...baseProps,
+			diffKind: "unstaged" as const,
+			staging: true,
+		};
+		const { rerender } = render(DiffToolbar, { props });
+		await rerender({ ...props, staging: false });
 
-			await rerender({ ...props, staging: false });
-			await fireEvent.mouseEnter(stageFile);
-			vi.advanceTimersByTime(SHOW_DELAY_MS);
+		tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
 
-			expect(screen.getByText("Stage File")).toBeVisible();
-			await rerender(props);
-			expect(screen.queryByText("Stage File")).toBeNull();
-		} finally {
-			vi.useRealTimers();
-		}
+		expect(tooltips.text).toBe("Stage File");
+	});
+
+	it("hides the staging tooltip once an operation starts", async () => {
+		const tooltips = TooltipPage.untilTestEnds();
+		const props = { ...baseProps, diffKind: "unstaged" as const };
+		const { rerender } = render(DiffToolbar, { props });
+		tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
+
+		await rerender({ ...props, staging: true });
+
+		await waitFor(() => expect(tooltips.text).toBeNull());
 	});
 
 	it.each([

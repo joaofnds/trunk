@@ -1,141 +1,83 @@
-import { realScheduler, type Scheduler } from "./scheduler.js";
+import type { Scheduler } from "./scheduler.js";
 import { textOverrun } from "./text-overrun.js";
 import { TooltipPopup } from "./tooltip-popup.js";
 
 export const SHOW_DELAY_MS = 300;
 
-interface TooltipHandle {
-	update(next: string): void;
-	destroy(): void;
-}
-
-/** Shows a text beside an element while it is pointed at or focused, since the
- *  delay of the browser's own `title` cannot be shortened. The element's
- *  `aria-label` stays its accessible name. */
-export function tooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attach(node, text, {
-		delayMs: SHOW_DELAY_MS,
-		scheduler: realScheduler,
+/** The tooltip of one element, from when the reader reaches the element until
+ *  they leave it. */
+export class Tooltip {
+	readonly #attending = new AbortController();
+	readonly #textChanges = new MutationObserver(() => this.#refresh());
+	readonly #removals = new MutationObserver(() => {
+		if (!this.trigger.isConnected) this.end();
 	});
-}
-
-/** A tooltip that shows as the pointer enters, for a mark that names nothing
- *  until it is pointed at. */
-export function promptTooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attach(node, text, { delayMs: 0, scheduler: realScheduler });
-}
-
-/** A tooltip carrying a cell's full text, shown only while the cell cuts it. */
-export function cutTooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attach(node, text, {
-		delayMs: SHOW_DELAY_MS,
-		scheduler: realScheduler,
-		isWanted: () => textOverrun(node) > 0,
-	});
-}
-
-interface TooltipOptions {
-	readonly delayMs: number;
-	readonly scheduler: Scheduler;
-	readonly isWanted?: () => boolean;
-}
-
-/** Svelte calls an action's functions on their own, so they carry the tooltip
- *  with them. */
-function attach(
-	node: HTMLElement,
-	text: string,
-	options: TooltipOptions,
-): TooltipHandle {
-	const shown = new Tooltip(node, text, options);
-	return {
-		update: (next) => shown.update(next),
-		destroy: () => shown.destroy(),
-	};
-}
-
-class Tooltip {
-	readonly #attached = new AbortController();
 	#popup: TooltipPopup | null = null;
-	#pending: number | undefined;
-	/** Ends following the page while the reader is on the trigger, or null while
-	 *  they are elsewhere. */
-	#attending: AbortController | null = null;
+	readonly #pending: number;
 
 	constructor(
-		private readonly node: HTMLElement,
-		private text: string,
-		private readonly options: TooltipOptions,
+		private readonly trigger: HTMLElement,
+		private readonly scheduler: Scheduler,
+		private readonly onend: () => void,
 	) {
-		const { signal } = this.#attached;
-		const show = () => this.#scheduleShow();
-		const hide = () => this.#hide();
+		const { signal } = this.#attending;
+		const end = () => this.end();
+		trigger.addEventListener("mouseleave", (e) => this.#leave(e), { signal });
+		trigger.addEventListener("blur", end, { signal });
+		trigger.addEventListener("click", end, { signal });
+		trigger.addEventListener("keydown", (e) => this.#readReport(e), { signal });
 
-		node.addEventListener("mouseenter", show, { signal });
-		node.addEventListener("mouseleave", (e) => this.#leave(e), { signal });
-		node.addEventListener("focus", show, { signal });
-		node.addEventListener("blur", hide, { signal });
-		node.addEventListener("click", hide, { signal });
-		node.addEventListener("keydown", (e) => this.#readReport(e), { signal });
+		this.#pending = scheduler.setTimeout(
+			() => this.#show(),
+			this.#shows === "at-once" ? 0 : SHOW_DELAY_MS,
+		);
 	}
 
-	update(next: string): void {
-		this.text = next;
-		this.#refresh();
+	end(): void {
+		this.scheduler.clearTimeout(this.#pending);
+		this.#attending.abort();
+		this.#textChanges.disconnect();
+		this.#removals.disconnect();
+		this.#removePopup();
+		this.onend();
 	}
 
-	destroy(): void {
-		this.#hide();
-		this.#attached.abort();
-	}
-
-	#scheduleShow(): void {
-		this.#cancelShow();
-		const { delayMs, scheduler } = this.options;
-		if (delayMs === 0) this.#show();
-		else this.#pending = scheduler.setTimeout(() => this.#show(), delayMs);
-	}
-
-	#cancelShow(): void {
-		if (this.#pending !== undefined)
-			this.options.scheduler.clearTimeout(this.#pending);
-		this.#pending = undefined;
+	get #shows(): string | undefined {
+		return this.trigger.dataset.tooltipShows;
 	}
 
 	#show(): void {
-		this.#attending?.abort();
-		this.#attending = new AbortController();
+		if (!this.trigger.isConnected) {
+			this.end();
+			return;
+		}
+
 		const { signal } = this.#attending;
 		window.addEventListener("resize", () => this.#refresh(), { signal });
 		window.addEventListener("scroll", (event) => this.#followScroll(event), {
 			capture: true,
 			signal,
 		});
+		this.#textChanges.observe(this.trigger, {
+			attributeFilter: ["data-tooltip"],
+		});
+		this.#removals.observe(document.body, { childList: true, subtree: true });
+
 		this.#refresh();
 	}
 
-	#hide(): void {
-		this.#cancelShow();
-		this.#attending?.abort();
-		this.#attending = null;
-		this.#removePopup();
-	}
-
 	#refresh(): void {
-		if (!this.#attending) return;
-
-		const wanted = this.options.isWanted?.() ?? true;
-		if (!this.text.trim() || !wanted) {
+		const text = this.trigger.dataset.tooltip ?? "";
+		const fits = this.#shows === "when-cut" && textOverrun(this.trigger) <= 0;
+		if (!text.trim() || fits) {
 			this.#removePopup();
 			return;
 		}
 
-		this.#popup ??= new TooltipPopup(
-			this.options.scheduler,
-			this.node,
-			(event) => this.#leave(event),
+		this.#popup ??= new TooltipPopup(this.scheduler, this.trigger, (event) =>
+			this.#leave(event),
 		);
-		this.#popup.render(this.text);
+		this.#popup.render(text);
 	}
 
 	#removePopup(): void {
@@ -148,9 +90,9 @@ class Tooltip {
 	 *  float beside the pane with nothing under it. */
 	#followScroll(event: Event): void {
 		const pane = event.target;
-		if (!(pane instanceof Node) || !pane.contains(this.node)) return;
+		if (!(pane instanceof Node) || !pane.contains(this.trigger)) return;
 
-		if (pane instanceof Element && scrolledOut(this.node, pane)) this.#hide();
+		if (pane instanceof Element && scrolledOut(this.trigger, pane)) this.end();
 		else this.#popup?.place();
 	}
 
@@ -159,19 +101,19 @@ class Tooltip {
 		const entersReport =
 			this.#popup?.scrolls &&
 			next instanceof Node &&
-			(this.#popup.contains(next) || this.node.contains(next));
-		if (!entersReport) this.#hide();
+			(this.#popup.contains(next) || this.trigger.contains(next));
+		if (!entersReport) this.end();
 	}
 
 	#readReport(event: KeyboardEvent): void {
 		const modified =
 			event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-		if (modified || document.activeElement !== this.node) return;
+		if (modified || document.activeElement !== this.trigger) return;
 		if (!this.#popup?.scrolls) return;
 
 		if (event.key === "PageDown") this.#popup.scrollPage(1);
 		else if (event.key === "PageUp") this.#popup.scrollPage(-1);
-		else if (event.key === "Escape") this.#hide();
+		else if (event.key === "Escape") this.end();
 		else return;
 
 		event.preventDefault();

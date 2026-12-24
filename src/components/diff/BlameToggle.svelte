@@ -1,9 +1,7 @@
 <script lang="ts">
 import UsersRound from "@lucide/svelte/icons/users-round";
-import { fromAction } from "svelte/attachments";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import { retryOffer } from "../../lib/history/blame-options.js";
-import { tooltip } from "../../lib/tooltip.js";
 import Button from "../../lib/ui/Button.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 
@@ -37,7 +35,7 @@ const open = $derived(column.file !== null);
 		tone="muted"
 		aria-label="Could not read who last changed these lines: {failure.message}. {offer.action}."
 		onclick={onretry}
-		{@attach fromAction(tooltip, () => `${failure.message}\n${offer.hint}`)}
+		data-tooltip={`${failure.message}\n${offer.hint}`}
 		>{failure.listRefused
 			? "Ignore list unreadable"
 			: "Authors unknown"}</LinkButton

@@ -1,7 +1,6 @@
 <script lang="ts">
 import EyeOff from "@lucide/svelte/icons/eye-off";
 import StepBack from "@lucide/svelte/icons/step-back";
-import { fromAction } from "svelte/attachments";
 import { retryOffer } from "../../lib/history/blame-options.js";
 import {
 	creditDetail,
@@ -12,7 +11,6 @@ import {
 } from "../../lib/history/line-author.js";
 import type { CreditAnswer } from "../../lib/history/line-credit.svelte.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
-import { tooltip } from "../../lib/tooltip.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
 
@@ -52,7 +50,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 					". ",
 				)}"
 				onclick={() => onopen(change)}
-				{@attach fromAction(tooltip, () => detail)}
+				data-tooltip={detail}
 				>{creditLabel(change, clock.minute)}</LinkButton
 			>
 			{#if onbefore && change.before !== null}
@@ -61,7 +59,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 					size="compact"
 					aria-label="Show the file before this change"
 					onclick={() => onbefore(change)}
-					{@attach fromAction(tooltip, () => "Before this change")}
+					data-tooltip="Before this change"
 					><StepBack size={12} aria-hidden="true" /></RowAction
 				>
 			{/if}
@@ -70,7 +68,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 {:else if answer.status === "refused"}
 	<span
 		class="min-w-0 truncate text-text-muted"
-		{@attach fromAction(tooltip, () => refusalDetail(answer.reason))}
+		data-tooltip={refusalDetail(answer.reason)}
 		>{refusalLabel(answer.reason)}</span
 	>
 {:else if answer.status === "failed"}
@@ -80,7 +78,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 		truncate
 		aria-label="Could not read who last changed this line: {answer.message}. {offer.action}."
 		onclick={onretry}
-		{@attach fromAction(tooltip, () => `${answer.message}\n${offer.hint}`)}
+		data-tooltip={`${answer.message}\n${offer.hint}`}
 		>{answer.listRefused
 			? "Ignore list unreadable"
 			: "Author unknown"}</LinkButton

@@ -14,7 +14,6 @@ import { isWipRow } from "../../lib/graph/wip-row.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import { tallyTotal } from "../../lib/review/review-filter.js";
-import { cutTooltip, tooltip } from "../../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../../lib/types.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import Avatar from "../Avatar.svelte";
@@ -155,7 +154,8 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				data-testid="commit-row-summary"
 				data-message-summary
 				class="flex-1 overflow-hidden text-ellipsis whitespace-nowrap italic text-text-muted"
-				use:cutTooltip={commit.summary}
+				data-tooltip={commit.summary}
+				data-tooltip-shows="when-cut"
 				><span style:margin-left="{-messageScrollX}px"
 					>{commit.summary}</span
 				></span
@@ -165,7 +165,8 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				data-testid="commit-row-summary"
 				data-message-summary
 				class="flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
-				use:cutTooltip={commit.summary}
+				data-tooltip={commit.summary}
+				data-tooltip-shows="when-cut"
 				><span style:margin-left="{-messageScrollX}px"
 					><ConventionalSummary summary={commit.summary} /></span
 				></span
@@ -176,7 +177,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				class="shrink-0 text-text-muted"
 				role="img"
 				aria-label="In current review"
-				use:tooltip={"In current review"}
+				data-tooltip="In current review"
 			>
 				<MessageSquare size={12} aria-hidden="true" />
 			</span>
@@ -199,7 +200,8 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				<span
 					data-testid="commit-author"
 					class="flex items-center gap-2 min-w-0 w-full"
-					use:cutTooltip={commit.author_name}
+					data-tooltip={commit.author_name}
+					data-tooltip-shows="when-cut"
 					><Avatar name={commit.author_name} />
 					<span
 						data-author-name
@@ -218,7 +220,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 			style:padding="0 {COLUMN_PADDING_X}px"
 		>
 			{#if !isWip && !isStash}
-				<span data-testid="commit-date" use:exactDate={commit.author_timestamp}
+				<span data-testid="commit-date" {...exactDate(commit.author_timestamp)}
 					>{dateLabel}</span
 				>
 			{/if}

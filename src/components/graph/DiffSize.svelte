@@ -3,7 +3,6 @@ import type { DiffStat } from "../../lib/command-replies.js";
 import { diffBarFractions } from "../../lib/diff/diff-stat.js";
 import { COLUMN_PADDING_X } from "../../lib/graph/graph-constants.js";
 import { plural } from "../../lib/plural.js";
-import { tooltip } from "../../lib/tooltip.js";
 
 interface Props {
 	/** Undefined until it is worked out. */
@@ -29,7 +28,7 @@ const title = $derived(
 	data-column="diff"
 	class="flex-shrink-0 self-stretch flex items-center overflow-hidden"
 	style:padding="0 {COLUMN_PADDING_X}px"
-	use:tooltip={title}
+	data-tooltip={title}
 >
 	{#if stat && (bar.addFrac > 0 || bar.delFrac > 0)}
 		<!-- Each end segment rounds its own outer end, since WebKit does not

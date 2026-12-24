@@ -1,9 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import DiffSize from "./DiffSize.svelte";
 
 describe(DiffSize, () => {
@@ -40,10 +37,9 @@ describe(DiffSize, () => {
 	});
 
 	it("shows its counts in a tooltip", async () => {
-		holdTooltips();
 		render(DiffSize, { stat: both });
 
-		const tooltip = await tooltipOver(screen.getByTestId("diff-stat"));
+		const tooltip = tooltipOver(screen.getByTestId("diff-stat"));
 
 		expect(tooltip).toBe("+12 −3, 4 files changed");
 	});

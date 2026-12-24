@@ -274,7 +274,6 @@
 		"src/lib/tabs/tab-strip-repair.test.ts": 1,
 		"src/lib/tabs/tab-strip-runs.test.ts": 1,
 		"src/lib/text-measure.test.ts": 1,
-		"src/lib/tooltip.test.ts": 2,
 		"src/lib/ui/Dialog.test.ts": 2,
 		"src/lib/ui/Disclosure.test.ts": 4,
 		"src/lib/ui/FoldChevron.test.ts": 1,

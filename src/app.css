@@ -141,9 +141,7 @@ body {
 	}
 }
 
-/* Custom tooltip rendered by the `tooltip` action (src/lib/tooltip.ts). Appended
-   to <body> and positioned via fixed coordinates, so the styles live here rather
-   than in a component's scoped block. fg-1 on bg-2 is 13.17:1 (AAA). */
+/* The tooltip stands in <body>, where no component's scoped styles reach it. */
 .tooltip-pop {
 	position: fixed;
 	z-index: 1000;

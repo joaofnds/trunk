@@ -1,7 +1,6 @@
 <script lang="ts">
 import CircleSlash from "@lucide/svelte/icons/circle-slash";
 import EyeOff from "@lucide/svelte/icons/eye-off";
-import { fromAction } from "svelte/attachments";
 import type {
 	BlameColumn,
 	BlameCell as Cell,
@@ -17,7 +16,6 @@ import {
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
-import { promptTooltip } from "../../lib/tooltip.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 import Avatar from "../Avatar.svelte";
 
@@ -82,7 +80,8 @@ const named = $derived(
 	<span
 		class="blame-label"
 		class:alone={names === "disc"}
-		{@attach fromAction(promptTooltip, () => detail)}
+		data-tooltip={detail}
+		data-tooltip-shows="at-once"
 	>
 		{#if mark === "ring"}
 			<span class="blame-ring"></span>
@@ -135,7 +134,8 @@ const named = $derived(
 				oncontextmenu={(event) => showMenu(event, change)}
 				onpointerenter={() => column.point(change.name)}
 				onpointerleave={() => column.point(null)}
-				{@attach fromAction(promptTooltip, () => detail)}
+				data-tooltip={detail}
+				data-tooltip-shows="at-once"
 			>
 				{@render run(change)}
 			</HitArea>

@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import Button from "./Button.svelte";
 
 const label = createRawSnippet(() => ({ render: () => "<span>Save</span>" }));
@@ -263,9 +260,8 @@ describe("Button", () => {
 	});
 
 	it("shows its tooltip after the hover delay", async () => {
-		holdTooltips();
 		render(Button, { props: { tooltip: "Undo", children: label } });
 
-		expect(await tooltipOver(screen.getByRole("button"))).toBe("Undo");
+		expect(tooltipOver(screen.getByRole("button"))).toBe("Undo");
 	});
 });

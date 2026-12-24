@@ -2,10 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showCommitRow } from "../../__tests__/helpers/shown-commit-row.js";
 import {
@@ -218,7 +215,6 @@ describe(CommitRow, () => {
 		const summary = "feat(graph): a summary";
 
 		beforeEach(() => {
-			holdTooltips();
 			showCommitRow({ summary, is_stash });
 		});
 
@@ -230,14 +226,14 @@ describe(CommitRow, () => {
 			const cell = screen.getByTestId("commit-row-summary");
 			layOutText(cell, 400, 150);
 
-			expect(await tooltipOver(cell)).toBe(summary);
+			expect(tooltipOver(cell)).toBe(summary);
 		});
 
 		it("has no tooltip while it fits", async () => {
 			const cell = screen.getByTestId("commit-row-summary");
 			layOutText(cell, 150, 150);
 
-			expect(await tooltipOver(cell)).toBeNull();
+			expect(tooltipOver(cell)).toBeNull();
 		});
 	});
 
@@ -245,7 +241,6 @@ describe(CommitRow, () => {
 		const name = "Maximiliana Wolkenstein-Hartmann";
 
 		beforeEach(() => {
-			holdTooltips();
 			showCommitRow({ author_name: name });
 		});
 
@@ -257,14 +252,14 @@ describe(CommitRow, () => {
 			const author = screen.getByTestId("commit-author");
 			layOutText(author, 140, 26);
 
-			expect(await tooltipOver(author)).toBe(name);
+			expect(tooltipOver(author)).toBe(name);
 		});
 
 		it("has no tooltip while it fits", async () => {
 			const author = screen.getByTestId("commit-author");
 			layOutText(author, 140, 140);
 
-			expect(await tooltipOver(author)).toBeNull();
+			expect(tooltipOver(author)).toBeNull();
 		});
 
 		// The narrowest column has room for the avatar alone.
@@ -300,10 +295,9 @@ describe(CommitRow, () => {
 		});
 
 		it("shows the exact date in a tooltip", async () => {
-			holdTooltips();
 			showCommitRow({ author_timestamp });
 
-			const tooltip = await tooltipOver(screen.getByTestId("commit-date"));
+			const tooltip = tooltipOver(screen.getByTestId("commit-date"));
 
 			expect(tooltip).toBe(exactLabel(author_timestamp));
 		});

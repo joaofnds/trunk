@@ -70,7 +70,7 @@ const clock = getMinuteClock();
 			>
 			<span
 				class="text-text-subtle font-mono shrink-0"
-				use:exactDate={commit.author_timestamp}
+				{...exactDate(commit.author_timestamp)}
 				>{relativeLabel(commit.author_timestamp, clock.minute)}</span
 			>
 			<span class="flex-1"></span>

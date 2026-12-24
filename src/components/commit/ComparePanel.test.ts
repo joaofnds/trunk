@@ -1,9 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
@@ -95,12 +92,11 @@ describe(ComparePanel, () => {
 		});
 
 		it("names its exact date, and shows it on hover", async () => {
-			holdTooltips();
 			showComparison();
 			const exact = exactLabel(base.author_timestamp);
 			const [age] = screen.getAllByText(/ago$/);
 
-			const tooltip = await tooltipOver(age);
+			const tooltip = tooltipOver(age);
 
 			expect(age).toHaveAttribute("aria-label", exact);
 			expect(age).not.toHaveAttribute("title");

@@ -1,16 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import type { FetchReport } from "../../lib/command-replies.js";
 import type { AutofetchReport } from "../../lib/remote/autofetch-status.js";
 import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
-import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import PullDropdown from "./PullDropdown.svelte";
-
-afterEach(() => {
-	cleanup();
-	vi.useRealTimers();
-});
 
 const checkedAt = 1_000_000;
 const retryAt = 2_000_000;
@@ -139,7 +133,7 @@ describe("Pull automatic fetch status", () => {
 	});
 
 	it("updates an open tooltip and accessible status after a failed check", async () => {
-		vi.useFakeTimers();
+		const tooltips = TooltipPage.untilTestEnds();
 		const state = new RemoteState();
 		state.fetchedInBackground(report("unchanged"));
 		render(PullDropdown, {
@@ -151,16 +145,14 @@ describe("Pull automatic fetch status", () => {
 			},
 		});
 		const pull = screen.getByRole("button", { name: "Pull" });
-		await fireEvent.focus(pull);
-		vi.advanceTimersByTime(SHOW_DELAY_MS);
-		await tick();
-		const tooltip = document.querySelector(".tooltip-pop");
+		tooltips.focus(pull);
 
 		state.fetchedInBackground(report("failed", "automatic fetch failed"));
-		await tick();
 
-		expect(tooltip).toHaveTextContent(
-			`origin: automatic fetch failed; last checked ${checkedTime}; retry after ${retryTime}`,
+		await waitFor(() =>
+			expect(tooltips.tooltip).toHaveTextContent(
+				`origin: automatic fetch failed; last checked ${checkedTime}; retry after ${retryTime}`,
+			),
 		);
 		expect(pull).toHaveAccessibleDescription(
 			expect.stringContaining("automatic fetch failed"),

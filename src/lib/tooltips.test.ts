@@ -1,0 +1,373 @@
+import { waitFor } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	drawTall,
+	standAt,
+	TooltipPage,
+} from "../__tests__/helpers/hovered-tooltip.js";
+import {
+	layOutText,
+	restoreTextLayout,
+} from "../__tests__/helpers/text-layout.js";
+import { SHOW_DELAY_MS } from "./tooltip.js";
+import { trackTooltips } from "./tooltips.js";
+
+describe(trackTooltips, () => {
+	let page: TooltipPage;
+	beforeEach(() => {
+		page = TooltipPage.untilTestEnds();
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		document.body.replaceChildren();
+	});
+
+	it("shows the text of the element the pointer rests on", () => {
+		page.hover(page.put("Stash"));
+
+		expect(page.text).toBe("Stash");
+	});
+
+	it("shows nothing before the pointer has rested", () => {
+		page.enter(page.put("Stash"));
+		page.rest(SHOW_DELAY_MS - 1);
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("shows nothing when the pointer leaves before it has rested", () => {
+		const button = page.put("Stash");
+
+		page.enter(button);
+		page.leave(button);
+		page.rest();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("hides when the pointer leaves", () => {
+		const button = page.put("Stash");
+		page.hover(button);
+
+		page.leave(button);
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("shows the text of the focused element", () => {
+		page.focus(page.put("Stash"));
+
+		expect(page.text).toBe("Stash");
+	});
+
+	it("hides when the focus leaves", () => {
+		const button = page.put("Stash");
+		page.focus(button);
+
+		button.blur();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("hides when its element is clicked", () => {
+		const button = page.put("Stash");
+		page.hover(button);
+
+		button.click();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("shows again when the pointer comes back after a click", () => {
+		const button = page.put("Stash");
+		page.hover(button);
+		button.click();
+
+		page.hover(button);
+
+		expect(page.text).toBe("Stash");
+	});
+
+	it("shows one tooltip for an element both pointed at and focused", () => {
+		const button = page.put("Stash");
+
+		page.hover(button);
+		page.focus(button);
+
+		expect(document.querySelectorAll(".tooltip-pop")).toHaveLength(1);
+	});
+
+	it("hides when its element leaves the page", async () => {
+		const button = page.put("Stash");
+		page.hover(button);
+
+		button.remove();
+
+		await waitFor(() => expect(page.tooltip).toBeNull());
+	});
+
+	it("shows nothing for an element that left the page before the pointer had rested", () => {
+		const button = page.put("Stash");
+
+		page.enter(button);
+		button.remove();
+		page.rest();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("shows nothing once the page stops tracking", () => {
+		const button = page.put("Stash");
+		page.hover(button);
+
+		page.stop();
+		page.hover(button);
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("shows an element that asks for it at once as the pointer enters", () => {
+		page.enter(page.put("Ana Lima", "at-once"));
+		page.rest(0);
+
+		expect(page.text).toBe("Ana Lima");
+	});
+
+	describe("when the text changes", () => {
+		it("shows the text the element carries by then", () => {
+			const button = page.put("Stash");
+
+			page.enter(button);
+			button.dataset.tooltip = "Pop";
+			page.rest();
+
+			expect(page.text).toBe("Pop");
+		});
+
+		it("follows it while it shows", async () => {
+			const button = page.put("Pull");
+			page.hover(button);
+
+			button.dataset.tooltip = "Pulling…";
+
+			await waitFor(() => expect(page.text).toBe("Pulling…"));
+		});
+
+		it("shows a text that arrives while the pointer rests on an empty cell", async () => {
+			const cell = page.put("");
+			page.hover(cell);
+
+			cell.dataset.tooltip = "+1 −0, 1 file changed";
+
+			await waitFor(() => expect(page.text).toBe("+1 −0, 1 file changed"));
+		});
+
+		it("hides once the text is blank", async () => {
+			const button = page.put("Stash");
+			page.hover(button);
+
+			button.dataset.tooltip = "";
+
+			await waitFor(() => expect(page.tooltip).toBeNull());
+		});
+
+		it("breaks the lines of a report only while it has some", async () => {
+			const button = page.put("Pull\nbackup: fetch failed");
+			page.hover(button);
+			expect(page.tooltip).toHaveClass("tooltip-pop-multiline");
+
+			button.dataset.tooltip = "Pull";
+
+			await waitFor(() =>
+				expect(page.tooltip).not.toHaveClass("tooltip-pop-multiline"),
+			);
+		});
+	});
+
+	it("shows nothing for a blank text", () => {
+		page.hover(page.put("   "));
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	describe("where its element stands", () => {
+		it("follows it as a pane scrolls", () => {
+			const button = page.put("Stash");
+			const list = page.hold(button, "visible");
+			standAt(button, new DOMRect(20, 100, 24, 24));
+			page.focus(button);
+			expect(page.tooltip).toHaveStyle({ top: "130px" });
+
+			standAt(button, new DOMRect(20, 60, 24, 24));
+			list.dispatchEvent(new Event("scroll"));
+
+			expect(page.tooltip).toHaveStyle({ top: "90px" });
+		});
+
+		it("hides when a pane scrolls it out of view", () => {
+			const button = page.put("Stash");
+			const list = page.hold(button, "auto");
+			standAt(list, new DOMRect(0, 0, 200, 50));
+			standAt(button, new DOMRect(20, 10, 24, 24));
+			page.focus(button);
+
+			standAt(button, new DOMRect(20, 60, 24, 24));
+			list.dispatchEvent(new Event("scroll"));
+
+			expect(page.tooltip).toBeNull();
+		});
+
+		it("opens above it at the bottom of the window", () => {
+			drawTall(24);
+			const button = page.put("Stash");
+			standAt(button, new DOMRect(100, window.innerHeight - 28, 80, 28));
+
+			page.hover(button);
+
+			expect(page.tooltip).toHaveStyle({
+				top: `${window.innerHeight - 58}px`,
+			});
+		});
+
+		it("moves below it when a resize makes the room", () => {
+			drawTall(24);
+			const button = page.put("Stash");
+			standAt(button, new DOMRect(100, window.innerHeight - 28, 80, 28));
+			page.hover(button);
+
+			standAt(button, new DOMRect(100, 10, 80, 28));
+			window.dispatchEvent(new Event("resize"));
+
+			expect(page.tooltip).toHaveStyle({ top: "44px" });
+		});
+	});
+
+	describe("when the text is taller than the window", () => {
+		let button: HTMLButtonElement;
+		beforeEach(() => {
+			drawTall(window.innerHeight * 2);
+			button = page.put("a long report");
+		});
+
+		it("keeps the report inside the window", () => {
+			page.hover(button);
+
+			expect(page.tooltip).toHaveClass("tooltip-pop-scrollable");
+			const { top, maxHeight } = page.tooltip?.style ?? {};
+			expect(
+				Number.parseFloat(top ?? "") + Number.parseFloat(maxHeight ?? ""),
+			).toBeLessThanOrEqual(window.innerHeight);
+		});
+
+		it("stays while the pointer moves into it to scroll", () => {
+			page.hover(button);
+			const report = page.tooltip as HTMLElement;
+
+			page.leave(button, report);
+			report.dispatchEvent(new Event("scroll"));
+
+			expect(page.tooltip).toBe(report);
+		});
+
+		it("hides when the pointer leaves it", () => {
+			page.hover(button);
+			const report = page.tooltip as HTMLElement;
+			page.leave(button, report);
+
+			page.leave(report);
+
+			expect(page.tooltip).toBeNull();
+		});
+
+		it("pages with the keys while its button has the focus", () => {
+			page.focus(button);
+			const report = page.tooltip as HTMLElement;
+			Object.defineProperty(report, "clientHeight", { value: 120 });
+
+			const pages = ["PageDown", "PageDown", "PageUp"].map((key) => {
+				page.press(button, key);
+				return report.scrollTop;
+			});
+
+			expect(pages).toEqual([120, 240, 120]);
+		});
+
+		it("keeps the keys it reads from the page", () => {
+			page.focus(button);
+
+			expect(page.press(button, "PageDown").defaultPrevented).toBe(true);
+		});
+
+		it("hides on Escape and leaves the focus where it is", () => {
+			page.focus(button);
+
+			page.press(button, "Escape");
+
+			expect(page.tooltip).toBeNull();
+			expect(button).toHaveFocus();
+		});
+
+		it("leaves the keys to the page once it is gone", () => {
+			page.focus(button);
+			page.press(button, "Escape");
+
+			expect(page.press(button, "PageDown").defaultPrevented).toBe(false);
+		});
+	});
+
+	describe("for an element that asks for it when its text is cut", () => {
+		const summary = "feat: a summary too long for its column";
+		let cell: HTMLElement;
+		beforeEach(() => {
+			cell = page.put(summary, "when-cut");
+			cell.textContent = summary;
+		});
+		afterEach(restoreTextLayout);
+
+		it("shows the whole text while its box cuts it", () => {
+			layOutText(cell, 300, 120);
+
+			page.hover(cell);
+
+			expect(page.text).toBe(summary);
+		});
+
+		it("shows nothing while the text fits", () => {
+			layOutText(cell, 120, 120);
+
+			page.hover(cell);
+
+			expect(page.tooltip).toBeNull();
+		});
+
+		// A flex column's box is often a fraction of a pixel wide, and the text
+		// fits it with no ellipsis drawn.
+		it("shows nothing when the box is a fraction wider than clientWidth says", () => {
+			layOutText(cell, 150.3, 150.4);
+
+			page.hover(cell);
+
+			expect(page.tooltip).toBeNull();
+		});
+
+		it("hides when a resize makes the text fit", () => {
+			layOutText(cell, 300, 120);
+			page.hover(cell);
+
+			layOutText(cell, 300, 360);
+			window.dispatchEvent(new Event("resize"));
+
+			expect(page.tooltip).toBeNull();
+		});
+
+		it("comes back when a resize cuts the text again", () => {
+			layOutText(cell, 300, 360);
+			page.hover(cell);
+
+			layOutText(cell, 300, 120);
+			window.dispatchEvent(new Event("resize"));
+
+			expect(page.text).toBe(summary);
+		});
+	});
+});

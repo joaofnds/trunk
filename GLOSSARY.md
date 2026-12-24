@@ -340,7 +340,7 @@ rendered: the commit list's date column, the rebase editor, the compare panel.
 
 **Exact date**: the full local date and time behind a relative date, GitHub-style:
 medium date + long time with the GMT offset (e.g. `Aug 30, 2026, 6:07:23 PM GMT-3`),
-in the user's locale and timezone. Revealed on hover via the custom `tooltip` action
+in the user's locale and timezone. Revealed on hover in the app's own tooltip
 and carried as the trigger's `aria-label` for accessibility.
 
 ## Commit navigation

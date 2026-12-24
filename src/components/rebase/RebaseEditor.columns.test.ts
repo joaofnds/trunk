@@ -2,10 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	holdTooltips,
-	tooltipOver,
-} from "../../__tests__/helpers/hovered-tooltip.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import {
 	LOGIN,
@@ -397,11 +394,10 @@ describe("RebaseEditor date column", () => {
 	});
 
 	it("names the exact date and shows it on hover", async () => {
-		holdTooltips();
 		openAgedDays(0);
 		const date = screen.getByText("just now");
 
-		const tooltip = await tooltipOver(date);
+		const tooltip = tooltipOver(date);
 
 		const exact = exactLabel(nowInSeconds);
 		expect(tooltip).toBe(exact);

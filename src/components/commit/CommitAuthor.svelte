@@ -37,7 +37,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 		<div class="names">
 			<span class="name">{authorName}</span>
 			<span class="email">{authorEmail}</span>
-			<span class="date" use:exactDate={authorTimestamp}>{authorDate}</span>
+			<span class="date" {...exactDate(authorTimestamp)}>{authorDate}</span>
 		</div>
 	</div>
 	{#if parentOids.length > 0 || childOids.length > 0}

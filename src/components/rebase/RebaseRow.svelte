@@ -125,7 +125,7 @@ function press(event: KeyboardEvent) {
 			class="truncate text-text-muted"
 			style:padding="0 {COLUMN_PADDING_X}px"
 		>
-			<span class:line-through={dropped} use:exactDate={commit.authorTimestamp}
+			<span class:line-through={dropped} {...exactDate(commit.authorTimestamp)}
 				>{relativeLabel(commit.authorTimestamp, clock.minute)}</span
 			>
 		</div>

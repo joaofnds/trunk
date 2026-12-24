@@ -16,7 +16,6 @@ export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 <script lang="ts">
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
-import { tooltip as attachTooltip } from "../tooltip.js";
 
 type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	readonly size?: ButtonSize;
@@ -31,7 +30,7 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	readonly joined?: boolean;
 	/** Lets a standalone text label wrap and the button grow with it. */
 	readonly wrap?: boolean;
-	/** The visual tooltip from `src/lib/tooltip.ts`, under the trigger after its delay. */
+	/** The visual tooltip from `src/lib/tooltips.ts`, under the trigger after its delay. */
 	readonly tooltip?: string;
 	/** Its action is under way: it keeps its look, turns the app's spinner in
 	 *  place of its glyph, or before its label, and ignores presses. */
@@ -130,11 +129,6 @@ function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 
 	onclick?.(event);
 }
-
-function optionalTooltip(node: HTMLElement, text: string | undefined) {
-	if (text === undefined) return;
-	return attachTooltip(node, text);
-}
 </script>
 
 <button
@@ -156,7 +150,7 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 		icon ? ICON_WIDTHS[size] : SIZES[size],
 		cursor,
 	]}
-	use:optionalTooltip={tooltip}
+	data-tooltip={tooltip}
 	aria-busy={busy || undefined}
 	aria-disabled={busy || ariaDisabled}
 	{...rest}
