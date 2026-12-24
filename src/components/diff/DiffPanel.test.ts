@@ -1,25 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	changedFile,
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import {
-	diffProps,
-	flushPrefs,
-	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
+import { flushPrefs, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
@@ -116,69 +108,6 @@ describe("DiffPanel", () => {
 			expect(numbersBeside(lineOf(text))).toEqual(numbers);
 		},
 	);
-
-	it.each([
-		["inline", "filename-first", "before.ts → main.ts src", "guide.md docs"],
-		["split", "filename-first", "before.ts → main.ts src", "guide.md docs"],
-		["inline", "full-path", "src/before.ts → src/main.ts", "docs/guide.md"],
-		["split", "full-path", "src/before.ts → src/main.ts", "docs/guide.md"],
-	] as const)(
-		"shows %s multi-file diff headings in %s style",
-		async (layoutMode, style, renamed, unmoved) => {
-			render(DiffPanel, {
-				context: new Map<symbol, unknown>([
-					...clockContext(),
-					[FILE_LABEL_STYLE, { current: style }],
-				]),
-				props: diffProps({
-					diffPreferences: preferencesWith({ layoutMode }),
-					fileDiffs: [
-						{ ...testDiff, status: "Renamed", old_path: "src/before.ts" },
-						{ ...testDiff, path: "docs/guide.md", hunks: [] },
-					],
-					selectedPath: null,
-				}),
-			});
-			await flushPrefs();
-
-			expect(
-				screen.getByRole("button", { name: "src/before.ts → src/main.ts" }),
-			).toHaveTextContent(renamed);
-			expect(
-				screen.getByRole("button", { name: "docs/guide.md" }),
-			).toHaveTextContent(unmoved);
-		},
-	);
-
-	it.each(["inline", "split"] as const)(
-		"folds a file's rows away when its header is clicked in the %s layout",
-		async (layoutMode) => {
-			await showDiff({
-				diffPreferences: preferencesWith({ layoutMode }),
-				selectedPath: null,
-			});
-			const header = screen.getByRole("button", {
-				name: "src/main.ts",
-				expanded: true,
-			});
-
-			await fireEvent.click(header);
-
-			expect(header).toHaveAttribute("aria-expanded", "false");
-			expect(screen.queryByText("const y = 3;")).toBeNull();
-		},
-	);
-
-	it("shows a binary file's size on each side", async () => {
-		await showDiff({
-			fileDiffs: [binaryDiff],
-			selectedPath: null,
-		});
-
-		expect(
-			screen.getByText("Binary file, 1.2 KB → 3.4 KB"),
-		).toBeInTheDocument();
-	});
 
 	describe.each([
 		["Show full file"],
@@ -353,16 +282,6 @@ describe("DiffPanel scrolling sideways", () => {
 		expect(lineOf("const x = 2;").closest(".\\@container")).toHaveClass(
 			"overscroll-x-none",
 		);
-	});
-
-	it("keeps a file's header in view", async () => {
-		await showDiff({ selectedPath: null });
-
-		const header = screen
-			.getByRole("button", { name: "src/main.ts" })
-			.closest(".pan-pinned");
-
-		expect(header).toHaveStyle("position: sticky; left: 0");
 	});
 
 	it("colors a short line across the full width", async () => {

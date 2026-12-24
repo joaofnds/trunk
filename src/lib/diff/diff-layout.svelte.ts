@@ -50,12 +50,6 @@ export interface DiffLayoutProps {
 	readonly authors: ShownAuthors;
 }
 
-export interface ShownRows {
-	readonly content: ContentMode;
-	readonly collapsed: ReadonlySet<string>;
-	readonly fileHeaders: boolean;
-}
-
 export interface DiffLayout {
 	readonly given: DiffLayoutProps;
 	readonly split: boolean;
@@ -73,14 +67,14 @@ const NO_CELL: BlameCell = { kind: "none" };
 
 function modelOf(
 	{ fileDiffs, threads, preferences, composer }: DiffLayoutProps,
-	shown: ShownRows,
+	content: ContentMode,
 	build: typeof buildInlineRows,
 ): DiffRowModel {
 	const model = measure("diff.buildRows", (observation) => {
 		observation.attr("lines", countLines(fileDiffs));
 
 		return build(fileDiffs, {
-			...shown,
+			content,
 			comments: threads.all,
 			reviewFilter: threads.filter,
 			tabSize: TAB_SIZE,
@@ -94,7 +88,7 @@ function modelOf(
 		: attachRanges(model);
 }
 
-function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
+function viewDeps(layout: DiffLayout, content: () => ContentMode) {
 	const given = layout.given;
 
 	return {
@@ -103,7 +97,7 @@ function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
 		composer: () => given.composer?.place ?? null,
 		list: () => layout.list,
 		startAt: () => given.startAt,
-		content: () => shown().content,
+		content,
 	};
 }
 
@@ -139,7 +133,7 @@ export class InlineDiff implements DiffLayout {
 	readonly split = false;
 	readonly view: VirtualizedDiff;
 	readonly model = $derived.by(() =>
-		modelOf(this.given, this.shown(), buildInlineRows),
+		modelOf(this.given, this.content(), buildInlineRows),
 	);
 	readonly topRow: number = $derived(topRowOf(this));
 	readonly creditedRow = new CreditedRow();
@@ -161,11 +155,11 @@ export class InlineDiff implements DiffLayout {
 
 	constructor(
 		readonly given: DiffLayoutProps,
-		private readonly shown: () => ShownRows,
+		private readonly content: () => ContentMode,
 		readonly numberColumns: () => 1 | 2,
 	) {
 		this.view = new VirtualizedDiff({
-			...viewDeps(this, shown),
+			...viewDeps(this, content),
 			geometry: () => this.#geometry,
 		});
 	}
@@ -197,7 +191,7 @@ export class SplitDiff implements DiffLayout {
 	readonly split = true;
 	readonly view: VirtualizedDiff;
 	readonly model = $derived.by(() =>
-		modelOf(this.given, this.shown(), buildSplitRows),
+		modelOf(this.given, this.content(), buildSplitRows),
 	);
 	readonly topRow: number = $derived(topRowOf(this));
 	readonly creditedRow = new CreditedRow();
@@ -228,10 +222,10 @@ export class SplitDiff implements DiffLayout {
 
 	constructor(
 		readonly given: DiffLayoutProps,
-		private readonly shown: () => ShownRows,
+		private readonly content: () => ContentMode,
 	) {
 		this.view = new VirtualizedDiff({
-			...viewDeps(this, shown),
+			...viewDeps(this, content),
 			geometry: () => this.#geometry,
 		});
 	}

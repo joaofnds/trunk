@@ -106,9 +106,6 @@ function pointAtRow(index: number, half: string) {
 	style:--diff-flash-duration={FLASH_DURATION}
 	style:--blame-inset-old={blameInset}
 	style:--blame-inset-new={blameInset}
-	style:--diff-file-header-height={FIXED_ROW_HEIGHT_VARS[
-		"--diff-file-header-height"
-	]}
 	style:--diff-hunk-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-hunk-header-height"
 	]}

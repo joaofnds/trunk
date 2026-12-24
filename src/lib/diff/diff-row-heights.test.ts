@@ -131,7 +131,6 @@ describe("rowHeights", () => {
 			[binaryFile(), oneLine("x")],
 			rowOptions({
 				content: "hunk",
-				fileHeaders: true,
 				composer: {
 					path: PATH,
 					side: "New",
@@ -143,9 +142,7 @@ describe("rowHeights", () => {
 		);
 
 		expect(rowHeights(model, setting())).toEqual([
-			FIXED_ROW_HEIGHTS.fileHeader,
 			FIXED_ROW_HEIGHTS.binary,
-			FIXED_ROW_HEIGHTS.fileHeader,
 			FIXED_ROW_HEIGHTS.hunkHeader,
 			LINE,
 			FIXED_ROW_HEIGHTS.composer,

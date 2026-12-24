@@ -81,7 +81,6 @@ describe(findDiffMatches, () => {
 
 	it("skips headers, binary descriptions, and Git's missing-newline annotation", () => {
 		const rows: DiffRow[] = [
-			{ kind: "file-header", path: "needle", oldPath: null, collapsed: false },
 			{ kind: "hunk-header", path: "file.ts", hunkIndex: 0, header: "needle" },
 			{ kind: "binary", path: "file.ts", text: "needle" },
 			inline("needle", "NoNewline"),
@@ -91,7 +90,7 @@ describe(findDiffMatches, () => {
 		const matches = findDiffMatches(rows, "needle");
 
 		expect(matches.length).toBe(1);
-		expect(matches.at(0)).toEqual({ row: 4, side: "inline", start: 0, end: 6 });
+		expect(matches.at(0)).toEqual({ row: 3, side: "inline", start: 0, end: 6 });
 	});
 
 	it.each(["", "absent"])("returns no occurrences for query %j", (query) => {

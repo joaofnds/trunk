@@ -240,10 +240,9 @@ describe("tokens.css lengths", () => {
 		expect(multiple("--target-min") * UNIT).toBe(24);
 	});
 
-	it.each(["fileHeader", "hunkHeader"] as const)(
-		"uses the pane bar height for the diff's %s rows",
-		(header) => expect(FIXED_ROW_HEIGHTS[header]).toBe(BAR_HEIGHT),
-	);
+	it("uses the pane bar height for the diff's hunk headers", () => {
+		expect(FIXED_ROW_HEIGHTS.hunkHeader).toBe(BAR_HEIGHT);
+	});
 });
 
 /* The six macOS text styles Trunk's sizes cluster on, size over line height

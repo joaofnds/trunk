@@ -5,13 +5,12 @@ import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import {
 	type HunkLayoutProps,
-	hunkLayoutRows,
 	hunkLinePlace,
 } from "../../lib/diff/hunk-layout.js";
 import { hunkLineGrip } from "../../lib/diff/line-grip.js";
 import { lineMark } from "../../lib/diff/line-mark.js";
-import DiffHeaderRow from "./DiffHeaderRow.svelte";
 import DiffSurface from "./DiffSurface.svelte";
+import HunkHeaderRow from "./HunkHeaderRow.svelte";
 import InlineCodeRow from "./InlineCodeRow.svelte";
 import SelectionActions from "./SelectionActions.svelte";
 
@@ -19,7 +18,7 @@ const props: HunkLayoutProps = $props();
 
 const layout = new InlineDiff(
 	untrack(() => props),
-	() => hunkLayoutRows(props, "hunk"),
+	() => "hunk",
 	() => 2,
 );
 
@@ -61,8 +60,8 @@ function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 			)}
 			actions={held ? actions : undefined}
 		/>
-	{:else if item.kind === "hunk-header" || item.kind === "file-header"}
-		<DiffHeaderRow {item} view={props} lit={layout.view.flashLit(index)} />
+	{:else if item.kind === "hunk-header"}
+		<HunkHeaderRow {item} view={props} lit={layout.view.flashLit(index)} />
 	{/if}
 {/snippet}
 

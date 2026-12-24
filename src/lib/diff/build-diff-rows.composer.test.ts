@@ -87,18 +87,9 @@ describe("a composer on the whole file", () => {
 		{ name: "inline", build: buildInlineRows, code: "line" },
 		{ name: "side by side", build: buildSplitRows, code: "pair" },
 	])("opens above the file's first line, $name", ({ build, code }) => {
-		const model = build(
-			[twoHunks],
-			rowOptions({ fileHeaders: true, composer: onTheFile }),
-		);
+		const model = build([twoHunks], rowOptions({ composer: onTheFile }));
 
-		expect(shapesOf(model)).toEqual([
-			"file-header",
-			"composer",
-			code,
-			code,
-			code,
-		]);
+		expect(shapesOf(model)).toEqual(["composer", code, code, code]);
 	});
 
 	it("opens under the threads already on the file", () => {

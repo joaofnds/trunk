@@ -75,8 +75,6 @@ export function rowOptions(
 		content: "full",
 		comments: [],
 		reviewFilter: ALL_THREADS,
-		collapsed: new Set(),
-		fileHeaders: false,
 		tabSize: 4,
 		invisibles: false,
 		composer: null,

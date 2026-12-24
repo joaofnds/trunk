@@ -49,37 +49,16 @@ describe.each([
 		]);
 	});
 
-	it("draws a file header where the view shows one", () => {
-		const model = build([twoHunks], rowOptions({ fileHeaders: true }));
-
-		expect(model.rows[0]).toEqual({
-			kind: "file-header",
-			path: PATH,
-			oldPath: null,
-			collapsed: false,
-		});
-	});
-
-	it("draws only the header of a collapsed file", () => {
-		const model = build(
-			[twoHunks],
-			rowOptions({ fileHeaders: true, collapsed: new Set([PATH]) }),
-		);
+	it("draws a binary file as its size on each side", () => {
+		const model = build([binaryFile()], HUNKS);
 
 		expect(model.rows).toEqual([
-			{ kind: "file-header", path: PATH, oldPath: null, collapsed: true },
+			{
+				kind: "binary",
+				path: "assets/logo.png",
+				text: "Binary file, 6 bytes → 8 bytes",
+			},
 		]);
-	});
-
-	it("draws a binary file as its size on each side", () => {
-		const model = build([binaryFile()], rowOptions({ fileHeaders: true }));
-
-		expect(shapesOf(model)).toEqual(["file-header", "binary"]);
-		expect(model.rows[1]).toEqual({
-			kind: "binary",
-			path: "assets/logo.png",
-			text: "Binary file, 6 bytes → 8 bytes",
-		});
 	});
 
 	it("lists every hunk once in document order with its file", () => {
@@ -104,19 +83,6 @@ describe.each([
 		]);
 
 		expect(build([deep], FULL).gutterChars).toBe(5);
-	});
-
-	it("leaves a collapsed file's line numbers out of the gutter's size", () => {
-		const deep = changedFile([
-			hunkWith("@@ -1000 +1000 @@", [unchanged("x", 1000)]),
-		]);
-
-		const { gutterChars } = build(
-			[deep, otherFile],
-			rowOptions({ collapsed: new Set([PATH]) }),
-		);
-
-		expect(gutterChars).toBe(2);
 	});
 
 	it("sizes the gutter for a file with no lines at all", () => {

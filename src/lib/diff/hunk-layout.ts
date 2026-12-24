@@ -1,7 +1,5 @@
 import type { FileDiff } from "../command-replies.js";
-import type { ContentMode } from "../types.js";
-import type { CollapsedFiles } from "./collapsed-files.svelte.js";
-import type { DiffLayoutProps, ShownRows } from "./diff-layout.svelte.js";
+import type { DiffLayoutProps } from "./diff-layout.svelte.js";
 import type { HunkCommands } from "./hunk-commands.js";
 import type { HunkContext } from "./hunk-context.svelte.js";
 import type {
@@ -38,22 +36,7 @@ export interface DiffHunks {
 }
 
 export interface HunkLayoutProps extends DiffLayoutProps {
-	readonly selectedPath: string | null;
 	readonly hunks: DiffHunks;
-	readonly collapsed: CollapsedFiles;
-}
-
-/** The rows such a layout shows. Each file has a header bar only while several
- *  are shown, since the top bar already names a file shown alone. */
-export function hunkLayoutRows(
-	{ collapsed, selectedPath }: HunkLayoutProps,
-	content: ContentMode,
-): ShownRows {
-	return {
-		content,
-		collapsed: collapsed.paths,
-		fileHeaders: selectedPath === null,
-	};
 }
 
 /** A line of a hunk with the hunk's lines, as its files hold them now. */

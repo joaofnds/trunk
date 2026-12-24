@@ -9,7 +9,6 @@ import type {
 	Thread,
 } from "../../lib/command-replies.js";
 import { showBlockSourceMenu } from "../../lib/diff/block-source-menu.js";
-import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import { DiffAuthors } from "../../lib/diff/diff-authors.svelte.js";
 import { DiffCommenting } from "../../lib/diff/diff-commenting.svelte.js";
 import { onDiffKeys } from "../../lib/diff/diff-keys.js";
@@ -149,8 +148,6 @@ let panel: HTMLDivElement;
 let find = $state<DiffFind | null>(null);
 let viewer = $state<DiffViewer | null>(null);
 const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
-
-const collapsed = new CollapsedFiles(() => sourceFiles);
 
 const shown = new ShownDiff({
 	repoPath: () => repoPath,
@@ -504,7 +501,6 @@ function changeFile(action: StagingAction) {
 		{emptyCommit}
 		{load}
 		{hunks}
-		{collapsed}
 		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}
 		{authors}

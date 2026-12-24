@@ -65,17 +65,6 @@ describe("rowIndexForLine", () => {
 		},
 	);
 
-	it("finds no row for a line of a collapsed file", () => {
-		const model = buildInlineRows(
-			[twoHunks],
-			rowOptions({ collapsed: new Set([PATH]) }),
-		);
-
-		expect(
-			rowIndexForLine(model, { path: PATH, hunkIndex: 0, lineIndex: 0 }),
-		).toBe(-1);
-	});
-
 	it("finds no row for a line its hunk does not have", () => {
 		const model = buildInlineRows([twoHunks], HUNKS);
 

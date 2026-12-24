@@ -43,8 +43,6 @@ const buildOptions = $derived({
 	content: "full" as const,
 	comments,
 	reviewFilter: ALL_THREADS,
-	collapsed: new Set<string>(),
-	fileHeaders: false,
 	tabSize: TAB_SIZE,
 	invisibles: false,
 	composer: null,

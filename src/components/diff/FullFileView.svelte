@@ -38,11 +38,9 @@ type LineRow = Extract<DiffRow, { readonly kind: "line" }>;
 
 const props: Props = $props();
 
-const NONE_COLLAPSED = new Set<string>();
-
 const layout = new InlineDiff(
 	untrack(() => props),
-	() => ({ content: "full", collapsed: NONE_COLLAPSED, fileHeaders: false }),
+	() => "full",
 	// A file shown whole holds no change, so its old and new numbers agree.
 	() => (props.diffKind === "current_file" ? 1 : 2),
 );

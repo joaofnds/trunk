@@ -26,8 +26,6 @@ export interface BuildOptions {
 	readonly content: ContentMode;
 	readonly comments: readonly Thread[];
 	readonly reviewFilter: ReviewFilter;
-	readonly collapsed: ReadonlySet<string>;
-	readonly fileHeaders: boolean;
 	readonly tabSize: number;
 	readonly invisibles: boolean;
 	readonly composer: ComposerPlace | null;
@@ -82,13 +80,6 @@ class RowsBeingBuilt {
 
 	addFile(file: FileDiff, comments: readonly Thread[]): void {
 		const { path, hunks } = file;
-		const collapsed = this.options.collapsed.has(path);
-		if (this.options.fileHeaders) {
-			const oldPath = file.old_path;
-			this.#rows.push({ kind: "file-header", path, oldPath, collapsed });
-		}
-		if (collapsed) return;
-
 		if (file.is_binary) {
 			this.#rows.push({ kind: "binary", path, text: binarySummary(file) });
 			return;
@@ -165,7 +156,7 @@ function buildRows(
 		built.addFile(file, comments.get(file.path) ?? []);
 	}
 
-	return built.model(String(largestLineNumber(files, options)).length + 1);
+	return built.model(String(largestLineNumber(files)).length + 1);
 }
 
 function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
@@ -281,14 +272,9 @@ function columnsOf(line: DiffLine, options: BuildOptions): number {
 	return displayColumns(line.content, options);
 }
 
-function largestLineNumber(
-	files: readonly FileDiff[],
-	{ collapsed }: BuildOptions,
-): number {
+function largestLineNumber(files: readonly FileDiff[]): number {
 	let largest = 0;
-	for (const { path, hunks } of files) {
-		if (collapsed.has(path)) continue;
-
+	for (const { hunks } of files) {
 		for (const { lines } of hunks) {
 			for (const { old_lineno, new_lineno } of lines) {
 				largest = Math.max(largest, old_lineno ?? 0, new_lineno ?? 0);

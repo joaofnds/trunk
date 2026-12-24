@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
@@ -11,6 +11,7 @@ import {
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
 import DiffPanel from "./DiffPanel.svelte";
 
@@ -22,7 +23,7 @@ describe("DiffPanel", () => {
 	});
 
 	it.each(["inline", "split"] as const)(
-		"expands a collapsed file in a single row build on %s reload",
+		"builds the rows once when the file reloads in the %s layout",
 		async (layoutMode) => {
 			const file = { ...listedFile("data.bin"), is_binary: true, new_size: 5 };
 			const view = render(DiffPanel, {
@@ -30,7 +31,7 @@ describe("DiffPanel", () => {
 					...commentingDiff,
 					fileDiffs: [file],
 					commitDetail: null,
-					selectedPath: null,
+					selectedPath: pathKey(file.path),
 					diffKind: "commit",
 					repoPath: "/repo",
 					keysActive: true,
@@ -51,9 +52,6 @@ describe("DiffPanel", () => {
 				},
 				context: clockContext(),
 			});
-			const header = screen.getByRole("button", { name: file.path });
-			await fireEvent.click(header);
-			expect(header).toHaveAttribute("aria-expanded", "false");
 			const sink = new FakePerfSink();
 			enablePerf({ sink, scheduler: new FakeScheduler() });
 

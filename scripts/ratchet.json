@@ -38,7 +38,6 @@
 		"src/components/diff/CommentComposer.draft.test.ts": 1,
 		"src/components/diff/CommentComposer.lifetime.test.ts": 2,
 		"src/components/diff/CommentComposer.submitting.test.ts": 1,
-		"src/components/diff/DiffFileHeader.test.ts": 1,
 		"src/components/diff/DiffPanel.blame.test.ts": 7,
 		"src/components/diff/DiffPanel.file-comments.test.ts": 1,
 		"src/components/diff/DiffPanel.history.test.ts": 5,

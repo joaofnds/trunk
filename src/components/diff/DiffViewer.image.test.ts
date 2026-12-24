@@ -67,16 +67,6 @@ describe(DiffViewer, () => {
 				screen.getByRole("figure", { name: /^Current/ }),
 			).toHaveTextContent("3.4 KB");
 		});
-
-		it("keeps the binary row for it among all of a commit's files", async () => {
-			const { container } = await showDiffViewer({
-				selectedPath: null,
-				fileDiffs: [logo],
-			});
-
-			expect(container.querySelector(".binary-row")).not.toBeNull();
-			expect(imagesShown()).toEqual({});
-		});
 	});
 
 	it("shows the sizes of a binary file that is not an image", async () => {

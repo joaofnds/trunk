@@ -2,7 +2,6 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import HunkView from "../../components/diff/HunkView.svelte";
 import SplitView from "../../components/diff/SplitView.svelte";
-import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import type {
 	DiffHunks,
 	HunkLayoutProps,
@@ -43,11 +42,9 @@ function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 		...plainLayout,
 		threads: threadsWith({}),
 		fileDiffs: [rewritten],
-		selectedPath: PATH,
 		diffKind: "unstaged",
 		hunks: hunksWith({}),
 		preferences: preferencesWith({}),
-		collapsed: new CollapsedFiles(() => []),
 		repoPath: "/repo",
 		...overrides,
 	};

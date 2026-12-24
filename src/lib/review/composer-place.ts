@@ -20,12 +20,9 @@ export interface DiffComposer {
 export function diffHoldsComposer(
 	files: readonly FileDiff[],
 	place: ComposerPlace,
-	collapsed: ReadonlySet<string>,
 ): boolean {
 	return files.some(
-		(file) =>
-			!collapsed.has(file.path) &&
-			(composerOpensAbove(place, file) || composerSitsIn(place, file)),
+		(file) => composerOpensAbove(place, file) || composerSitsIn(place, file),
 	);
 }
 

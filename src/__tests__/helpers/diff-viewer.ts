@@ -2,7 +2,6 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
-import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import { sidesOf } from "../../lib/files/diff-sides.js";
 import { clockContext } from "./clock-context.js";
 import { hunksWith } from "./diff-hunks.js";
@@ -34,7 +33,6 @@ function diffViewerProps(
 		diffKind: "unstaged",
 		hunks: hunksWith({}),
 		keysActive: true,
-		collapsed: new CollapsedFiles(() => []),
 		authors: noAuthors,
 		sides: sidesOf({ kind: "unstaged", commit: null }),
 		subject: "",

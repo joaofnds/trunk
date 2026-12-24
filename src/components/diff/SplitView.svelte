@@ -7,7 +7,6 @@ import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import {
 	type HunkLayoutProps,
-	hunkLayoutRows,
 	hunkLinePlace,
 } from "../../lib/diff/hunk-layout.js";
 import { hunkLineGrip } from "../../lib/diff/line-grip.js";
@@ -16,8 +15,8 @@ import type { LineSide } from "../../lib/files/shown-file.js";
 import type { ContentMode } from "../../lib/types.js";
 import BlameCell from "./BlameCell.svelte";
 import CodeLine from "./CodeLine.svelte";
-import DiffHeaderRow from "./DiffHeaderRow.svelte";
 import DiffSurface from "./DiffSurface.svelte";
+import HunkHeaderRow from "./HunkHeaderRow.svelte";
 import SelectionActions from "./SelectionActions.svelte";
 
 interface Props extends HunkLayoutProps {
@@ -30,7 +29,7 @@ const props: Props = $props();
 
 const layout = new SplitDiff(
 	untrack(() => props),
-	() => hunkLayoutRows(props, props.contentMode),
+	() => props.contentMode,
 );
 
 export const nav: DiffNav = layout.view;
@@ -132,8 +131,8 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 				</div>
 			{/if}
 		</div>
-	{:else if item.kind === "hunk-header" || item.kind === "file-header"}
-		<DiffHeaderRow {item} view={props} lit={layout.view.flashLit(index)} />
+	{:else if item.kind === "hunk-header"}
+		<HunkHeaderRow {item} view={props} lit={layout.view.flashLit(index)} />
 	{/if}
 {/snippet}
 

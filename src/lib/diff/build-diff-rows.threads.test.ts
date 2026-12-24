@@ -286,18 +286,9 @@ describe("a whole-file thread", () => {
 	it.each(LAYOUTS)(
 		"hangs above the file's first line, $name",
 		({ build, code }) => {
-			const model = build(
-				[twoHunks],
-				rowOptions({ fileHeaders: true, comments: [onTheFile] }),
-			);
+			const model = build([twoHunks], rowOptions({ comments: [onTheFile] }));
 
-			expect(shapesOf(model)).toEqual([
-				"file-header",
-				["w1"],
-				code,
-				code,
-				code,
-			]);
+			expect(shapesOf(model)).toEqual([["w1"], code, code, code]);
 		},
 	);
 

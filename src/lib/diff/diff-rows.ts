@@ -4,12 +4,6 @@ import type { LineNumbers } from "../files/shown-file.js";
 import type { LineMarker } from "./line-marker.js";
 
 export type DiffRow =
-	| {
-			readonly kind: "file-header";
-			readonly path: string;
-			readonly oldPath: string | null;
-			readonly collapsed: boolean;
-	  }
 	| { readonly kind: "binary"; readonly path: string; readonly text: string }
 	| {
 			readonly kind: "hunk-header";

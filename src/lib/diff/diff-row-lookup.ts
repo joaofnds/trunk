@@ -61,7 +61,7 @@ export function rowIndexForLine(
 
 	for (let index = nav.rowIndex; index < rows.length; index++) {
 		const row = rows[index];
-		if (row.kind === "file-header" || row.kind === "binary") break;
+		if (row.kind === "binary") break;
 		if (row.path !== path || row.hunkIndex !== hunkIndex) break;
 		if (drawsLine(row, lineIndex)) return index;
 	}

@@ -1,14 +1,13 @@
 <script lang="ts">
-// The bar over a file or over one of its hunks. It stays put while a wide file
-// pans sideways, so its buttons never scroll out of reach.
+// The bar over a hunk. It stays put while a wide file pans sideways, so its
+// buttons never scroll out of reach.
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
-import DiffFileHeader from "./DiffFileHeader.svelte";
 import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";
 
 interface Props {
-	item: Extract<DiffRow, { kind: "file-header" | "hunk-header" }>;
+	item: Extract<DiffRow, { kind: "hunk-header" }>;
 	view: HunkLayoutProps;
 	/** Whether a jump just landed on the hunk. */
 	lit: boolean;
@@ -19,37 +18,25 @@ let { item, view, lit }: Props = $props();
 const context = $derived(view.hunks.context);
 </script>
 
-{#if item.kind === "file-header"}
-	<div class="pan-pinned">
-		<DiffFileHeader {item} ontoggle={(path) => view.collapsed.toggle(path)} />
-	</div>
-{:else}
-	<fieldset
-		class="hunk-toolbar pan-pinned"
-		class:hunk-highlight={lit}
-		aria-label="Actions for {item.header}"
-	>
-		<HunkHeading
-			header={item.header}
-			index={item.hunkIndex}
-			context={context?.file.path === item.path ? context : undefined}
-		/>
-		<HunkActions
-			place={item}
-			diffKind={view.diffKind}
-			takesComments={view.takesComments}
-			hunks={view.hunks}
-		/>
-	</fieldset>
-{/if}
+<fieldset
+	class="hunk-toolbar"
+	class:hunk-highlight={lit}
+	aria-label="Actions for {item.header}"
+>
+	<HunkHeading
+		header={item.header}
+		index={item.hunkIndex}
+		context={context?.file.path === item.path ? context : undefined}
+	/>
+	<HunkActions
+		place={item}
+		diffKind={view.diffKind}
+		takesComments={view.takesComments}
+		hunks={view.hunks}
+	/>
+</fieldset>
 
 <style>
-.pan-pinned {
-	position: sticky;
-	left: 0;
-	width: 100cqi;
-}
-
 /* The height is the declared token the row model computes offsets from, not
      whatever the button cluster happens to measure. */
 .hunk-toolbar {
@@ -58,7 +45,10 @@ const context = $derived(view.hunks.context);
 		var(--color-info) 6%,
 		var(--color-surface-raised)
 	);
+	position: sticky;
+	left: 0;
 	display: flex;
+	width: 100cqi;
 	min-inline-size: 0;
 	align-items: center;
 	gap: var(--space-2);

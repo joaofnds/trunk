@@ -6,14 +6,12 @@ import type { DiffRow, DiffRowModel } from "./diff-rows.js";
  *  below, so a toolbar change that alters a row's height has to change this
  *  number. */
 export const FIXED_ROW_HEIGHTS = {
-	fileHeader: BAR_HEIGHT,
 	hunkHeader: BAR_HEIGHT,
 	binary: 8 * UNIT,
 	composer: 41 * UNIT,
 } as const;
 
 export const FIXED_ROW_HEIGHT_VARS = {
-	"--diff-file-header-height": `${FIXED_ROW_HEIGHTS.fileHeader}px`,
 	"--diff-hunk-header-height": `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
 	"--diff-binary-row-height": `${FIXED_ROW_HEIGHTS.binary}px`,
 	"--diff-composer-row-height": `${FIXED_ROW_HEIGHTS.composer}px`,
@@ -44,8 +42,6 @@ function heightOf(row: DiffRow, setting: CodeSetting): number | string {
 			return row.key;
 		case "composer":
 			return FIXED_ROW_HEIGHTS.composer;
-		case "file-header":
-			return FIXED_ROW_HEIGHTS.fileHeader;
 		case "hunk-header":
 			return FIXED_ROW_HEIGHTS.hunkHeader;
 		case "binary":

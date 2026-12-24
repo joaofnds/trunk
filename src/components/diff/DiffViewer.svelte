@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
-import type { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffLoad } from "../../lib/diff/diff-load.js";
@@ -52,7 +51,6 @@ interface Props {
 	load: DiffLoad;
 	hunks: DiffHunks;
 	keysActive: boolean;
-	collapsed: CollapsedFiles;
 	repoPath: string;
 	takesComments: boolean;
 	threads: DiffThreads;
@@ -88,7 +86,6 @@ let {
 	load,
 	hunks,
 	keysActive,
-	collapsed,
 	repoPath,
 	takesComments,
 	threads,
@@ -169,7 +166,7 @@ const startAt = $derived(holdsContent(held) ? reading.anchor : null);
 const inlineComposer = $derived(
 	composer !== null &&
 		isSourcePane(pane) &&
-		diffHoldsComposer(fileDiffs, composer.place, collapsed.paths)
+		diffHoldsComposer(fileDiffs, composer.place)
 		? composer
 		: null,
 );
@@ -251,11 +248,9 @@ const inlineComposer = $derived(
 				bind:this={hunkView}
 				{startAt}
 				{fileDiffs}
-				{selectedPath}
 				{diffKind}
 				{preferences}
 				{hunks}
-				{collapsed}
 				{authors}
 				{repoPath}
 				{takesComments}
@@ -287,11 +282,9 @@ const inlineComposer = $derived(
 				{startAt}
 				{contentMode}
 				{fileDiffs}
-				{selectedPath}
 				{diffKind}
 				{preferences}
 				{hunks}
-				{collapsed}
 				{authors}
 				{repoPath}
 				{takesComments}

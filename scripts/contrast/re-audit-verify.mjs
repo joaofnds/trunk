@@ -238,7 +238,7 @@ check("Abort (banner info tint + danger-bg)", "var(--color-danger)", PANEL, { la
 check("plain danger label on bg-1", "var(--color-danger)", PANEL, { layers: ["var(--color-danger-bg)"] });
 
 section("Diff action glyphs at rest and under the pointer");
-const hunkHeader = readFileSync(new URL("../../src/components/diff/DiffHeaderRow.svelte", import.meta.url), "utf8");
+const hunkHeader = readFileSync(new URL("../../src/components/diff/HunkHeaderRow.svelte", import.meta.url), "utf8");
 const diffActionGroup = readFileSync(new URL("../../src/components/diff/DiffActionGroup.svelte", import.meta.url), "utf8");
 const button = readFileSync(new URL("../../src/lib/ui/Button.svelte", import.meta.url), "utf8");
 const hunkRow = paintOf(hunkHeader, ".hunk-toolbar", "background");
