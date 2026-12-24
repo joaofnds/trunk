@@ -64,7 +64,7 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 	}
 
 	function press(event: KeyboardEvent) {
-		const { target } = event;
+		const target = event.target;
 		if (!(target instanceof Element) || !view.editor()?.contains(target)) {
 			return;
 		}

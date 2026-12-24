@@ -184,6 +184,7 @@
 			],
 			"plugins": [
 				"./scripts/biome/awaited-argument.grit",
+				"./scripts/biome/one-field-pattern.grit",
 				"./scripts/biome/swappable-strings.grit"
 			]
 		},

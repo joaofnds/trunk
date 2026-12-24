@@ -346,7 +346,7 @@ export class FileHistoryVisit {
 		if (press.state.status === "failed") return press;
 
 		if (diff !== null) this.#diff = { name: diff, change: shown };
-		const { starts } = this.#press;
+		const starts = this.#press.starts;
 		if (starts.length !== 1) return press;
 
 		// A line history may never list the commit it was pressed on, so it is
@@ -372,10 +372,11 @@ export class FileHistoryVisit {
 		if (this.chosen >= 0) return visited;
 
 		const target: PressTarget = { kind: "file", shown };
-		const [press] = await Promise.all([
+		const answers = await Promise.all([
 			this.#pressFrom(diff, target, version.commit),
 			visited,
 		]);
+		const press = answers[0];
 		const stays =
 			press !== null &&
 			press === this.pressed &&

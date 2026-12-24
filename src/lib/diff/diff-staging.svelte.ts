@@ -73,7 +73,7 @@ export class DiffStaging {
 		target: StagingTarget,
 		side: StagingSide,
 	): Promise<void> {
-		const { selection } = this.view;
+		const selection = this.view.selection;
 		const { path, unit } = target;
 		const completion = this.view.onaction(path, side);
 		const isCurrent = () => completion?.isCurrent() ?? true;
@@ -128,7 +128,6 @@ export class DiffStaging {
 	#argsFor(
 		target: StagingTarget,
 	): CommandArguments[`${StagingAction}_${StagingTarget["unit"]}`] {
-		const { selection } = this.view;
 		const file = { path: this.view.repoPath(), filePath: target.path };
 		if (target.unit === "file") return file;
 
@@ -145,7 +144,7 @@ export class DiffStaging {
 
 		return {
 			...hunk,
-			lineIndices: selection.changes.map((i) => i - above),
+			lineIndices: this.view.selection.changes.map((i) => i - above),
 		};
 	}
 

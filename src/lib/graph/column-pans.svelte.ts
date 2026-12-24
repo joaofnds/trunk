@@ -143,7 +143,7 @@ export class ColumnPans {
 		const viewport = this.view.viewport();
 		if (!viewport) return;
 
-		const { left } = event.currentTarget.getBoundingClientRect();
+		const left = event.currentTarget.getBoundingClientRect().left;
 		const pointerX = event.clientX - left - TABLE_INSET_X + viewport.scrollLeft;
 		const column = this.#pans.find((pan) => pan.holds(pointerX));
 		if (!column) return;
@@ -160,7 +160,7 @@ export class ColumnPans {
 	}
 
 	#graphPan(): ColumnPan {
-		const { columns } = this.view;
+		const columns = this.view.columns;
 
 		return columnPan({
 			band: () => ({ start: columns.graphStart, width: columns.graphWidth }),

@@ -110,7 +110,7 @@ export class RepoKeys {
 	}
 
 	#rebaseDiffClosed(): (() => void) | null {
-		const { diff } = this.view.rebase;
+		const diff = this.view.rebase.diff;
 
 		return diff.path === null ? null : () => diff.close();
 	}

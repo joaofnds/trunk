@@ -112,16 +112,25 @@ function columns(row: DiffRow, contentMode: ContentMode) {
 }
 
 function soleBlock(row: Exclude<DiffRow, ChangedRow>): RenderedBlock {
-	const { html } = row;
 	switch (row.kind) {
 		case "unchanged":
-			return { tint: null, html, source: afterLines(row), wash: true };
+			return {
+				tint: null,
+				html: row.html,
+				source: afterLines(row),
+				wash: true,
+			};
 		case "added":
-			return { tint: "added", html, source: afterLines(row), wash: true };
+			return {
+				tint: "added",
+				html: row.html,
+				source: afterLines(row),
+				wash: true,
+			};
 		case "removed":
 			return {
 				tint: "removed",
-				html,
+				html: row.html,
 				source: { side: "old", first: row.beforeStart, last: row.beforeEnd },
 				wash: true,
 			};

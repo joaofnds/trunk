@@ -53,7 +53,7 @@ export class RenderedChanges {
 		);
 		if (ordinal < 0) return;
 
-		const [change] = changes[ordinal];
+		const change = changes[ordinal][0];
 		pane.scrollTop = stops[ordinal];
 		this.#flash.show(change, change + 1);
 		this.#lastJump = { ordinal, top: pane.scrollTop };

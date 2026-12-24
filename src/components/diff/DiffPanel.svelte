@@ -297,7 +297,7 @@ const selectedFileTally = $derived(
 const fileHistory = $derived.by((): FileHistoryToggle | null => {
 	if (!onfilehistory) return null;
 
-	const { version } = shown;
+	const version = shown.version;
 	return {
 		open: version !== null && fileHistoryOpen(version),
 		pending: version === null,

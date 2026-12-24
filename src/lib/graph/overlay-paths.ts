@@ -152,8 +152,7 @@ function ringArc(
 	ring: Ring,
 	{ from, length }: { readonly from: number; readonly length: number },
 ): string {
-	const { r } = ring;
-	return `M ${ringPoint(ring, from)} A ${r} ${r} 0 0 1 ${ringPoint(ring, from + length)}`;
+	return `M ${ringPoint(ring, from)} A ${ring.r} ${ring.r} 0 0 1 ${ringPoint(ring, from + length)}`;
 }
 
 /** To a thousandth of a pixel, since the render goldens hold these

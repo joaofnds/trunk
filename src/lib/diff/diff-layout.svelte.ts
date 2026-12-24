@@ -95,7 +95,7 @@ function modelOf(
 }
 
 function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
-	const { given } = layout;
+	const given = layout.given;
 
 	return {
 		model: () => layout.model,
@@ -129,7 +129,7 @@ export function isCredited(
 	row: number,
 	half: LineSide,
 ): boolean {
-	const { credit } = layout.given.authors;
+	const credit = layout.given.authors.credit;
 	const at = credit && layout.lineAt(row, half);
 
 	return at ? credit.isCurrent(at.file, at.line, at.side) : false;
@@ -153,7 +153,7 @@ export class InlineDiff implements DiffLayout {
 			}),
 	);
 	readonly #blamed = $derived.by((): readonly BlameCell[] => {
-		const { blame } = this.given.authors;
+		const blame = this.given.authors.blame;
 		return blame?.file
 			? blame.cells(inlineShownLines(this.model.rows, blame.file.path))
 			: [];
@@ -207,15 +207,15 @@ export class SplitDiff implements DiffLayout {
 		() => new SplitRowGeometry(this.model, showsBlame(this.given)),
 	);
 	readonly maxLeftPx: number = $derived.by(() => {
-		const { metrics } = this.view.pane;
+		const metrics = this.view.pane.metrics;
 		return metrics ? this.#geometry.maxLeftPx(metrics) : 0;
 	});
 	readonly maxRightPx: number = $derived.by(() => {
-		const { metrics } = this.view.pane;
+		const metrics = this.view.pane.metrics;
 		return metrics ? this.#geometry.maxRightPx(metrics) : 0;
 	});
 	readonly #blamed = $derived.by(() => {
-		const { blame } = this.given.authors;
+		const blame = this.given.authors.blame;
 		if (!blame?.file) return null;
 
 		const lines = splitShownLines(this.model.rows, blame.file.path);

@@ -34,8 +34,7 @@ export class CommitNote {
 	}
 
 	cancel(): void {
-		const { draft } = this.session;
-		if (draft.sending === null) draft.close();
+		if (this.session.draft.sending === null) this.session.draft.close();
 	}
 
 	submit(): Promise<void> {

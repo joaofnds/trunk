@@ -45,7 +45,7 @@ export class StagingMenus {
 	}
 
 	#ofFile(section: StagingSection, file: FileStatus): MenuGroup[] {
-		const { actions } = this.view;
+		const actions = this.view.actions;
 		const path = fileKey(file);
 		if (section === "conflicted") {
 			const enabled = file.can_take_sides === true;

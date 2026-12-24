@@ -111,7 +111,7 @@ export class GraphDiffStats {
 			if (!batch) return;
 
 			for (const oid of batch.oids) this.#attempted.add(oid);
-			const { revision } = this.view.pages;
+			const revision = this.view.pages.revision;
 			const stats = await this.#read(batch, revision);
 			if (!stats || !this.#mounted || revision !== this.view.pages.revision) {
 				return;
@@ -140,7 +140,7 @@ export class GraphDiffStats {
 	}
 
 	#nextBatch(): Batch | undefined {
-		const { commits } = this.view.pages;
+		const commits = this.view.pages.commits;
 		const wipRows = this.view.wipLeads() ? 1 : 0;
 		const end = Math.min(commits.length, this.#rendered.end - wipRows);
 		const isUnread = ({ oid }: GraphCommit) =>

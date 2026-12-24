@@ -40,7 +40,7 @@ function cancelEdit() {
 }
 
 async function saveEdit() {
-	const { id } = thread;
+	const id = thread.id;
 	await draft.send("submit", (text) => onedit(id, text));
 }
 </script>

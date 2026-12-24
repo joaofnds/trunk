@@ -203,7 +203,7 @@ export class RepositoryOpens {
 		path: string,
 	): Promise<void> {
 		request.machine = machineOf(path);
-		const { tabs } = this.view;
+		const tabs = this.view.tabs;
 		const target = tabs.showing(path);
 		if (!target && this.#isHeldByDraft(tabId)) return;
 
@@ -221,11 +221,10 @@ export class RepositoryOpens {
 	#show(tabId: string, request: PendingOpen, path: string): void {
 		if (!this.#isCurrent(tabId, request)) return;
 
-		const { tabs } = this.view;
 		// The user can edit Output or close the destination tab during the open.
-		if (!tabs.showing(path) && this.#isHeldByDraft(tabId)) return;
+		if (!this.view.tabs.showing(path) && this.#isHeldByDraft(tabId)) return;
 
-		tabs.show(tabId, { path, name: request.name });
+		this.view.tabs.show(tabId, { path, name: request.name });
 		request.succeed(path);
 	}
 

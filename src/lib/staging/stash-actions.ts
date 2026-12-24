@@ -63,7 +63,8 @@ export async function popLatestStash(repoPath: string): Promise<boolean> {
 
 	poppingIn.add(repoPath);
 	try {
-		const [latest] = await safeInvoke("list_stashes", { path: repoPath });
+		const stashes = await safeInvoke("list_stashes", { path: repoPath });
+		const latest = stashes.at(0);
 		if (latest) return await popStash(repoPath, { oid: latest.oid });
 
 		showToast("No stash to pop", "error");

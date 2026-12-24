@@ -22,7 +22,7 @@ interface SelectionActionsView {
 export class DiffSelectionActions {
 	readonly place: SelectionActionsPlace | null = $derived.by(() => {
 		const { selection, comments } = this.view;
-		const { shown } = selection;
+		const shown = selection.shown;
 		if (comments.mode === "diff" || !shown || selection.lines.size === 0) {
 			return null;
 		}

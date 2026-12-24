@@ -390,7 +390,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		<Plus size={14} />
 	</Button>
 	{#if edited}
-		{@const { id } = edited}
+		{@const id = edited.id}
 		<GroupEditorPopover
 			group={edited}
 			{elements}

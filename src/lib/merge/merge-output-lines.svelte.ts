@@ -71,13 +71,12 @@ export class OutputLines {
 	/** How far from the first line's top each conflict's seam sits. */
 	readonly seamTops: ReadonlyMap<number, number> = $derived.by(() => {
 		const tops = new Map<number, number>();
-		const { seams } = this.#view;
-		if (seams.length === 0) return tops;
+		if (this.#view.seams.length === 0) return tops;
 
 		const lines = this.painted ?? this.shown.split("\n");
 		let top = 0;
 		let next = 0;
-		for (const seam of seams) {
+		for (const seam of this.#view.seams) {
 			const line = this.#starts?.[seam.line] ?? seam.line;
 			while (next < line && next < lines.length) {
 				top += this.heights[next] ?? this.#heightOf(lines[next]);

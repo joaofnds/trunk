@@ -45,7 +45,7 @@ export class DiffListPlace {
 
 	/** Returns to a place in a conversation, unless it is no longer listed. */
 	restoreThread(position: ThreadReadingPosition): boolean {
-		const { rows } = this.viewport;
+		const rows = this.viewport.rows;
 		const target = rows && threadPositionTarget(rows, position);
 		if (!target) return false;
 
@@ -68,7 +68,7 @@ export class DiffListPlace {
 	/** Runs `update`, which moves the rows once they are drawn again. */
 	keepThrough(update: () => void): void {
 		const anchor = this.#capture();
-		const { revision } = this.viewport;
+		const revision = this.viewport.revision;
 		update();
 		if (!anchor) return;
 
@@ -115,7 +115,7 @@ export class DiffListPlace {
 		this.#reading = null;
 		this.#focused = null;
 		this.#thread = null;
-		const { element } = this.viewport;
+		const element = this.viewport.element;
 		if (!element || !this.heights.ready || !this.heights.measuring) return;
 
 		const row = this.#measuredRowAtTop();

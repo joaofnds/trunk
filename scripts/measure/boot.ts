@@ -96,7 +96,7 @@ class BridgeHost implements HostChannel {
    plain-text import — rather than fetched, which would come back transformed
    into a module with a sourcemap comment appended. */
 const runToken = rawToken.trim();
-const { home }: BridgeContext = await fetch(`${BRIDGE}/home`, {
+const context: BridgeContext = await fetch(`${BRIDGE}/home`, {
 	headers: { "x-bridge-token": runToken },
 }).then((r) => r.json());
 
@@ -105,7 +105,7 @@ const internals = new TauriInternals(host);
 internals.route([
 	new FakeWindow(),
 	new FakeWebview(),
-	new FakePath(home),
+	new FakePath(context.home),
 	new FakeMenu(internals),
 	new FakeDialog(),
 	new FakeClipboard(),

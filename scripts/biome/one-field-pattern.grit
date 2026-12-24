@@ -1,0 +1,10 @@
+language js(typescript)
+
+or {
+	JsVariableDeclarator(id = JsObjectBindingPattern(properties = [$only]), initializer = JsInitializerClause(expression = $value)),
+	JsVariableDeclarator(id = JsArrayBindingPattern(elements = [$only]), initializer = JsInitializerClause(expression = $value))
+} as $found where {
+	$only <: not or { JsObjectBindingPatternRest(), JsArrayBindingPatternRestElement() },
+	$value <: not r"^\$props\(\)$",
+	register_diagnostic(span = $found, message = "A pattern that takes one value hides where it comes from. Read the field from its object or the entry from its list.")
+}

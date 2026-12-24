@@ -33,7 +33,7 @@ export class TabAutofetch {
 				.then((ms) => this.#schedule.setInterval(ms));
 		});
 		$effect(() => {
-			const { tabs } = view;
+			const tabs = view.tabs;
 			const paths = tabs.all.flatMap((tab) =>
 				tab.repoPath && tabs.repositories.isReady(tab) ? [tab.repoPath] : [],
 			);
@@ -57,7 +57,7 @@ export class TabAutofetch {
 		const tab = this.view.tabs.showing(path);
 		if (!tab || this.view.restarting()) return;
 
-		const { remoteState } = this.view.tabs.states.of(tab.id);
+		const remoteState = this.view.tabs.states.of(tab.id).remoteState;
 		const report = await fetchInBackground(path, intervalMs).catch(
 			(): AutofetchReport => ({
 				outcome: "failed",

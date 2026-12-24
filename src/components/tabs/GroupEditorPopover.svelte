@@ -53,9 +53,9 @@ function underChip(node: HTMLElement) {
 
 	position();
 	const watching = new AbortController();
-	const { signal } = watching;
-	elements.bar.addEventListener("scroll", position, { signal });
-	window.addEventListener("resize", position, { signal });
+	const until = { signal: watching.signal };
+	elements.bar.addEventListener("scroll", position, until);
+	window.addEventListener("resize", position, until);
 	return () => watching.abort();
 }
 

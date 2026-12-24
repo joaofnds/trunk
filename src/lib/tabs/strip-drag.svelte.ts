@@ -145,14 +145,14 @@ export class StripDrag {
 		const press = this.#press;
 		if (press?.pointerId !== event.pointerId) return;
 
-		const { source } = this;
+		const source = this.source;
 		if (source === undefined || event.button !== 0) {
 			this.clear();
 			return;
 		}
 
 		const { elements, slots, strip, onarrange } = this.view;
-		const { groups } = strip();
+		const groups = strip().groups;
 		const { landing, group, trailing } = projectDrop(
 			{ slots: slots(), groups, geometry: elements.geometry() },
 			{ source, at: pointOf(event), grabOffset: press.grabOffset },
@@ -194,10 +194,9 @@ export class StripDrag {
 
 	#followResizes() {
 		void this.view.slots();
-		const { elements } = this.view;
 		const observer = new ResizeObserver(() => this.schedule());
-		observer.observe(elements.bar);
-		for (const slot of elements.slots()) observer.observe(slot);
+		observer.observe(this.view.elements.bar);
+		for (const slot of this.view.elements.slots()) observer.observe(slot);
 		this.schedule();
 
 		return () => observer.disconnect();
@@ -208,7 +207,7 @@ export class StripDrag {
 		const press = this.#press;
 		if (!press?.at) return;
 
-		const { source } = this;
+		const source = this.source;
 		if (source === undefined) {
 			this.clear();
 			return;
@@ -241,7 +240,7 @@ export class StripDrag {
 		readonly speed: number;
 		readonly now: number;
 	}): number {
-		const { bar } = this.view.elements;
+		const bar = this.view.elements.bar;
 		const limit = this.view.elements.scrollLimit();
 		const before = bar.scrollLeft;
 		if (speed !== 0) {

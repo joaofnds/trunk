@@ -279,13 +279,13 @@ export class CommitSelection<DetailPanel> {
 	): Promise<LoadedDiff | null> {
 		const options = this.view.options();
 		try {
-			const [diff] = await readCommitFile({
+			const files = await readCommitFile({
 				repository,
 				...file,
 				options,
 			});
 
-			return { diff, options };
+			return { diff: files[0], options };
 		} catch {
 			return null;
 		}
@@ -299,7 +299,7 @@ export class CommitSelection<DetailPanel> {
 	#watchPendingRead() {
 		if (!this.#pending) return;
 
-		const { scheduler } = this.view;
+		const scheduler = this.view.scheduler;
 		const moment = scheduler.setTimeout(() => {
 			this.#overdue = true;
 		}, COMMIT_READ_MOMENT_MS);

@@ -24,7 +24,7 @@ interface Props {
 
 let { layout, item, index, grip, mark, actions, lit = false }: Props = $props();
 
-const { given } = $derived(layout);
+const given = $derived(layout.given);
 const numbers = $derived.by((): LineNumber[] => {
 	const { old_lineno, new_lineno } = item.line;
 

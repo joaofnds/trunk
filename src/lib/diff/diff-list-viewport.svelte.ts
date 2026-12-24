@@ -143,7 +143,7 @@ export class DiffListViewport {
 	}
 
 	#followSize(): (() => void) | undefined {
-		const { element } = this;
+		const element = this.element;
 		if (!element) return undefined;
 
 		const measure = () => {

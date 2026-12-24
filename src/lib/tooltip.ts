@@ -20,7 +20,7 @@ export class Tooltip {
 		private readonly scheduler: Scheduler,
 		private readonly onend: () => void,
 	) {
-		const { signal } = this.#attending;
+		const signal = this.#attending.signal;
 		const end = () => this.end();
 		trigger.addEventListener("mouseleave", (e) => this.#leave(e), { signal });
 		trigger.addEventListener("blur", end, { signal });
@@ -52,11 +52,12 @@ export class Tooltip {
 			return;
 		}
 
-		const { signal } = this.#attending;
-		window.addEventListener("resize", () => this.#refresh(), { signal });
+		window.addEventListener("resize", () => this.#refresh(), {
+			signal: this.#attending.signal,
+		});
 		window.addEventListener("scroll", (event) => this.#followScroll(event), {
 			capture: true,
-			signal,
+			signal: this.#attending.signal,
 		});
 		this.#textChanges.observe(this.trigger, {
 			attributeFilter: ["data-tooltip"],

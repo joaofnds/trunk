@@ -58,7 +58,7 @@ const jumps = new DiffListJumps(heights, viewport, () => items);
 const held = new HeldRows(() => viewport.rows);
 const range = new ActiveRange(() => viewport.element);
 
-const { sections } = $derived(heights);
+const sections = $derived(heights.sections);
 const runs = $derived(
 	mountedRuns(viewport.shown, held.indexes, 0, items.length),
 );

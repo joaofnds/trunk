@@ -140,7 +140,7 @@ export class StagingSelection {
 		readonly side: StagingSide;
 		readonly emptiedBy: StagingAction | undefined;
 	}) {
-		const { diff } = this.view;
+		const diff = this.view.diff;
 		const list = this.view.list();
 		let reload: Promise<void> | undefined;
 		if (emptiedBy !== undefined) {
@@ -163,7 +163,7 @@ export class StagingSelection {
 	// A bulk action, a commit or a terminal can move the open file out of the list it was
 	// opened from.
 	#keepListed(status: WorkingTreeStatus) {
-		const { diff } = this.view;
+		const diff = this.view.diff;
 		const open = diff.selected;
 		if (open === null) return;
 
@@ -187,13 +187,13 @@ export class StagingSelection {
 	}
 
 	#holdsDraft(path: FileKey): boolean {
-		const { mergePicks } = this.view;
 		const repo = this.view.repository();
 		if (repo === null) return false;
 
 		const place = { repo, path };
 		return (
-			mergePicks.draftText(place) !== undefined || mergePicks.isSaving(place)
+			this.view.mergePicks.draftText(place) !== undefined ||
+			this.view.mergePicks.isSaving(place)
 		);
 	}
 
@@ -221,7 +221,7 @@ export class StagingSelection {
 		const repo = this.view.repository();
 		if (repo === null || this.#status === null) return [];
 
-		const { mergePicks } = this.view;
+		const mergePicks = this.view.mergePicks;
 		const conflicted = new Set(
 			this.#status.conflicted.map((file) => file.path),
 		);

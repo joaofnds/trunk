@@ -183,10 +183,10 @@ export class RevisionDiff<Source> {
 		this.#loading = true;
 
 		try {
-			const [diff] = await this.view.read(read.request);
+			const files = await this.view.read(read.request);
 			if (!read.current()) return;
 
-			const loaded = { diff, options: { ...options } };
+			const loaded = { diff: files[0], options: { ...options } };
 			this.remember(read.request, loaded);
 			this.#loading = false;
 

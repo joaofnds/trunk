@@ -22,10 +22,9 @@ export function createHorizontalScrollSync() {
 			if (echo === node.scrollLeft) return;
 
 			syncing = true;
-			const { scrollLeft } = node;
 			for (const col of cols) {
 				if (col === node) continue;
-				col.scrollLeft = scrollLeft;
+				col.scrollLeft = node.scrollLeft;
 				written.set(col, col.scrollLeft);
 			}
 			syncing = false;

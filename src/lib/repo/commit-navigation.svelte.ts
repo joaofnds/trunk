@@ -154,7 +154,7 @@ export class CommitNavigation {
 	}
 
 	async show({ selectedOid, compare }: SelectionState) {
-		const { requestedOid } = this.view.commit;
+		const requestedOid = this.view.commit.requestedOid;
 		let selected: Promise<void> | undefined;
 		if (selectedOid === null) {
 			if (requestedOid !== null) this.clear();
@@ -221,7 +221,7 @@ export class CommitNavigation {
 	}
 
 	async openFileAt(path: FileKey) {
-		const { commit } = this.view;
+		const commit = this.view.commit;
 		const file = atEitherPath(commit.details.files, path);
 		if (!file || commit.oid === null) {
 			commit.closeFile();
@@ -232,14 +232,13 @@ export class CommitNavigation {
 	}
 
 	#compare(pair: ComparePair | null) {
-		const { comparison } = this.view;
-		if (pair === comparison.requested) return;
+		if (pair === this.view.comparison.requested) return;
 		if (pair === null) return this.closeComparison();
 
 		this.#intent += 1;
 		this.view.oncompare();
 
-		return comparison.select(pair);
+		return this.view.comparison.select(pair);
 	}
 
 	#pagerAt(oid: string | null): CommitNav | null {

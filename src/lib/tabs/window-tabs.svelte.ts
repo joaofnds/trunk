@@ -140,7 +140,7 @@ export class WindowTabs {
 	isRecovered(tab: TabInfo): boolean {
 		if (!tab.repoPath) return true;
 
-		const { recovery } = this.states.of(tab.id);
+		const recovery = this.states.of(tab.id).recovery;
 		if (recovery) return recovery.error === null;
 
 		return tab.id !== this.activeId && !this.isDrawn(tab);
@@ -292,7 +292,7 @@ export class WindowTabs {
 	}
 
 	reopenGroup(groupId: string): void {
-		const [first] = this.#reopen(groupId);
+		const first = this.#reopen(groupId).at(0);
 		if (!first) return;
 
 		this.activate(first.id);
@@ -341,7 +341,7 @@ export class WindowTabs {
 
 	#openSelected(): void {
 		const tabs = this.all.map(({ id, repoPath }) => ({ id, repoPath }));
-		const { activeId } = this;
+		const activeId = this.activeId;
 		if (this.#openedOn !== activeId) this.#openedOn = null;
 
 		untrack(() => this.repositories.update(tabs, activeId));

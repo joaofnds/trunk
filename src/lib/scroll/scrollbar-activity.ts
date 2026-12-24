@@ -18,7 +18,7 @@ class ScrollActivity {
 	readonly #listening = new AbortController();
 
 	constructor(private readonly scheduler: Scheduler) {
-		const { signal } = this.#listening;
+		const signal = this.#listening.signal;
 		const captured = { capture: true, signal };
 		const release = () => {
 			for (const pane of this.#panes.values()) pane.release();
@@ -90,7 +90,7 @@ class ScrollActivity {
 
 /** Whether the user can scroll this pane sideways, rather than only a script. */
 function scrollsSideways(el: HTMLElement): boolean {
-	const { overflowX } = getComputedStyle(el);
+	const overflowX = getComputedStyle(el).overflowX;
 	return overflowX === "auto" || overflowX === "scroll";
 }
 

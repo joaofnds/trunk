@@ -75,7 +75,7 @@ export class DiffListJumps {
 
 	#land({ items, index, to, onsettled }: Jump): void {
 		const row = Math.max(0, Math.min(index, items.length - 1));
-		const { offsets } = this.heights;
+		const offsets = this.heights.offsets;
 		if (to === "top") this.viewport.scrollTo(offsets[row]);
 		else this.viewport.reveal(offsets[row], offsets[row + 1]);
 

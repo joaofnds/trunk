@@ -132,7 +132,7 @@ export class DiffAuthors implements ShownAuthors {
 	}
 
 	retryBlame(): void {
-		const { blame } = this;
+		const blame = this.blame;
 		if (blame?.status.kind === "failed" && blame.status.listRefused) {
 			this.#leaveListsOut();
 		} else if (blame?.file) {

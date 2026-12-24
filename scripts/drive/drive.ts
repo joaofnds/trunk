@@ -124,9 +124,9 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	},
 	relaunch: async () => {
 		exactly(line, 1);
-		const { dir } = await relaunch(instance(), resolve(words[0]), DEADLINE_MS);
+		const next = await relaunch(instance(), resolve(words[0]), DEADLINE_MS);
 
-		return dir;
+		return next.dir;
 	},
 	ping: async () => {
 		const started = performance.now();

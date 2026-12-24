@@ -34,7 +34,7 @@ export class UnfoldedDiff {
 	});
 
 	readonly files: readonly FileDiff[] = $derived.by(() => {
-		const { context } = this;
+		const context = this.context;
 		const files = this.view.files();
 		if (!context || context.expanded === context.file) return files;
 

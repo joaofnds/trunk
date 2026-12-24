@@ -69,7 +69,7 @@ const {
 
 let tree = $state<TreeFileList>();
 
-const { section } = $derived(list);
+const section = $derived(list.section);
 const shown = $derived(list.matches.length);
 const total = $derived(list.files.length);
 /** The oid the section's diff reads its comments by, so a badge never

@@ -36,7 +36,7 @@ const unresolved = $derived(resolution.unresolved);
 /** The conflict whose choices ride its place in the output: the one the reader
  *  is at, or the first one left. */
 const offered = $derived.by(() => {
-	const { seams } = resolution.layout;
+	const seams = resolution.layout.seams;
 	const here = seams.find(({ region }) => region === panes.region);
 	return (here ?? seams[0])?.region;
 });

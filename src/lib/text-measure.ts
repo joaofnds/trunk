@@ -20,7 +20,7 @@ class FontWidths {
 
 		context ??= createContext();
 		context.font = this.canvasFont;
-		const { width } = context.measureText(text);
+		const width = context.measureText(text).width;
 		this.#widths.set(text, width);
 
 		return width;

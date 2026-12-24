@@ -31,7 +31,7 @@ export class StripFocus {
 	}
 
 	enter(event: FocusEvent) {
-		const { target } = event;
+		const target = event.target;
 		if (!(target instanceof HTMLElement)) return;
 
 		const slot = target.closest<HTMLElement>(".strip-slot");
@@ -47,7 +47,7 @@ export class StripFocus {
 	}
 
 	navigate(event: KeyboardEvent) {
-		const { target } = event;
+		const target = event.target;
 		if (!(target instanceof HTMLElement) || target.closest(".tab-close")) {
 			return;
 		}
@@ -72,7 +72,7 @@ export class StripFocus {
 	 *  can stay on screen on its way out after it has left the strip. */
 	#beforeSlotsChange() {
 		const slots = this.view.slots();
-		const { activeElement } = document;
+		const activeElement = document.activeElement;
 		this.#focused =
 			activeElement instanceof HTMLElement &&
 			activeElement.closest('[role="tablist"]') === this.view.elements.bar
@@ -89,7 +89,7 @@ export class StripFocus {
 	#afterSlotsChange() {
 		void this.view.slots();
 		const focused = this.#focused;
-		const { activeElement } = document;
+		const activeElement = document.activeElement;
 		if (!focused) return;
 		if (activeElement !== document.body && activeElement !== focused) return;
 

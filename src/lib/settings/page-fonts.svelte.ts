@@ -24,9 +24,9 @@ export function pageFonts(): PageFonts {
 }
 
 export function setPageFonts(fonts: PageFonts): void {
-	const { style } = document.documentElement;
+	const style = document.documentElement.style;
 	for (const role of ["interface", "text", "monospace"] as const) {
-		const { token } = TOKENS[role];
+		const token = TOKENS[role].token;
 		const family = fonts[role];
 
 		if (family === undefined) style.removeProperty(token);
@@ -39,7 +39,7 @@ export function setPageFonts(fonts: PageFonts): void {
 /** The CSS families that draw `role` in `family`, or in its default when it is
  *  undefined. */
 export function fontStack(role: FontRole, family: string | undefined): string {
-	const { fallback } = TOKENS[role];
+	const fallback = TOKENS[role].fallback;
 
 	return family === undefined ? fallback : `${quoted(family)}, ${fallback}`;
 }

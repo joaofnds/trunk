@@ -123,7 +123,7 @@ const label = $derived.by(() => {
 			{@render name()}
 			<span class="flex-1"></span>
 			{#if group.kind === "commit" && group.commit}
-				{@const { oid } = group.commit}
+				{@const oid = group.commit.oid}
 				<span class="pointer-events-auto flex">
 					<Button
 						size="sm"

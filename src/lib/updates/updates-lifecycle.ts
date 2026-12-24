@@ -57,7 +57,7 @@ export class UpdatePreparation {
 
 	private refuseBlocked(): void {
 		for (const participant of this.participants) {
-			const { blocker } = participant.capture();
+			const blocker = participant.capture().blocker;
 			if (blocker) throw new Error(blocker);
 		}
 	}

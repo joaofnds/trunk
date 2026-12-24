@@ -1,0 +1,12 @@
+<script lang="ts">
+	const { log }: { log: { type: string } } = $props();
+
+	const { type } = $derived(log);
+</script>
+
+<button
+	onclick={() => {
+		const { length } = type;
+		console.log(length);
+	}}>{type}</button
+>

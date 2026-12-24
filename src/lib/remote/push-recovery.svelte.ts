@@ -106,7 +106,7 @@ export class PushRecovery {
 	}
 
 	#recovery(): Recovery | null {
-		const { failure } = this.view.remote();
+		const failure = this.view.remote().failure;
 		if (failure === null) return null;
 
 		const kind =
@@ -143,7 +143,7 @@ export class PushRecovery {
 
 	async #readOperation(): Promise<void> {
 		const path = this.view.repository();
-		const { failure } = this.view.remote();
+		const failure = this.view.remote().failure;
 		if (failure === null) return;
 
 		const isCurrent = () =>
@@ -151,11 +151,12 @@ export class PushRecovery {
 			this.view.repository() === path &&
 			this.view.remote().failure === failure;
 		try {
-			const { op_type } = await safeInvoke("get_operation_state", { path });
+			const operation = await safeInvoke("get_operation_state", { path });
 			if (!isCurrent()) return;
 
-			this.#operation = op_type === "None" ? "none" : "in_progress";
-			if (op_type === "None" && reportsAStop(failure.error)) this.dismiss();
+			const idle = operation.op_type === "None";
+			this.#operation = idle ? "none" : "in_progress";
+			if (idle && reportsAStop(failure.error)) this.dismiss();
 		} catch {
 			if (isCurrent()) this.#operation = "unknown";
 		}

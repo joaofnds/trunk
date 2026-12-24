@@ -95,7 +95,7 @@ const foldLabel = $derived(
 
 function openPathMenu(event: MouseEvent) {
 	event.preventDefault();
-	const { open } = file;
+	const open = file.open;
 	if (!open || file.loading) return;
 
 	const fromKeyboard = event.type === "click" && event.detail === 0;
@@ -205,7 +205,7 @@ function openPathMenu(event: MouseEvent) {
 		</div>
 	{:else}
 		{@const { path, sides } = file.shown}
-		{@const { showInvisibles } = diffPreferences}
+		{@const showInvisibles = diffPreferences.showInvisibles}
 		{@render controls(path)}
 		<div class="merge-sources flex flex-1 min-h-0">
 			<MergeSourceSide

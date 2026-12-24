@@ -85,10 +85,9 @@ export class FileOpening {
 	};
 
 	async #showAlone(selection: SelectionState): Promise<boolean> {
-		const { navigation } = this.view;
 		this.closeAll();
-		const shown = navigation.show(selection);
-		const isCurrent = navigation.intent();
+		const shown = this.view.navigation.show(selection);
+		const isCurrent = this.view.navigation.intent();
 		await shown;
 
 		return isCurrent();

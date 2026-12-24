@@ -67,7 +67,7 @@ export class DiffReadingPlace {
 			if (list !== this.view.list() || start !== this.view.startAt()) return;
 			if (start.thread && list.restoreThread(start.thread)) return;
 
-			const { line } = start;
+			const line = start.line;
 			const index = line ? rowIndexForReadingLine(this.view.model(), line) : 0;
 			if (index >= 0) list.scrollToIndex(index);
 		});

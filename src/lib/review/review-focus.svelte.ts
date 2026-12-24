@@ -83,7 +83,7 @@ export class ReviewFocus {
 		}
 
 		this.#editor = null;
-		const { card } = this.view.cursor;
+		const card = this.view.cursor.card;
 		(card ?? this.view.panel())?.focus({ preventScroll: true });
 		if (reveals) card?.scrollIntoView({ block: "nearest" });
 	}

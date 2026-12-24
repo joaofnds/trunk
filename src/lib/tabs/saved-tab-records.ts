@@ -82,11 +82,10 @@ function readGroup(value: unknown): TabGroup[] {
 function readClosedGroup(value: unknown): ClosedGroup<TabInfo>[] {
 	const saved = savedRecord(value);
 	const label = readLabel(saved);
-	const { after } = saved;
 	if (label === null) return [];
-	if (after !== null && typeof after !== "string") return [];
+	if (saved.after !== null && typeof saved.after !== "string") return [];
 
-	return [{ ...label, after, tabs: readSavedTabs(saved.tabs) }];
+	return [{ ...label, after: saved.after, tabs: readSavedTabs(saved.tabs) }];
 }
 
 function readMachine(value: unknown): MachineGroup[] {

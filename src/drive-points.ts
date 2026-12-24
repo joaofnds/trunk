@@ -128,8 +128,8 @@ function pointOnText(target: Target): Point {
 	const range = rangeOf({ from: target.name, to: target.name }, target);
 	range.startContainer.parentElement?.scrollIntoView(NEAREST);
 
-	const [box] = boxesOf(range);
-	return over(range.startContainer, middleOf(box));
+	const boxes = boxesOf(range);
+	return over(range.startContainer, middleOf(boxes[0]));
 }
 
 function scrolledTo(element: HTMLElement): Point | null {

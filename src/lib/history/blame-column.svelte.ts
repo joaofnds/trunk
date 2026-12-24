@@ -142,10 +142,9 @@ export class BlameColumn {
 				return { kind: "refused", reason: credit.reason, starts: !continues };
 			}
 
-			const { change } = credit;
 			return continues
-				? { kind: "continued", change }
-				: { kind: "start", change };
+				? { kind: "continued", change: credit.change }
+				: { kind: "start", change: credit.change };
 		});
 	}
 
@@ -167,13 +166,12 @@ export class BlameColumn {
 		const version = read.get(versionKey(credited.rev, credited.path));
 		if (version === undefined) return null;
 
-		const { credits } = version;
 		const side = row.side;
-		if (credits.status === "refused") {
-			return { kind: "refused", reason: credits.reason, side };
+		if (version.credits.status === "refused") {
+			return { kind: "refused", reason: version.credits.reason, side };
 		}
 
-		const change = credits.changes[credited.line - version.first];
+		const change = version.credits.changes[credited.line - version.first];
 		return change === undefined ? null : { kind: "change", change, side };
 	}
 }
@@ -206,6 +204,5 @@ function sameRun(previous: Credit, next: Credit): boolean {
 function creditKey(credit: Credit): string {
 	if (credit.kind === "refused") return `refused:${credit.reason}`;
 
-	const { change } = credit;
-	return change.commit ?? change.change;
+	return credit.change.commit ?? credit.change.change;
 }

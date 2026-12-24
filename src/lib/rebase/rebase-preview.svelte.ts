@@ -180,7 +180,7 @@ export class RebasePreview {
 		const isCurrent = () =>
 			path === this.view.repository() && previewed === this.#previewed;
 		try {
-			const { kind } = await safeInvoke("start_interactive_rebase", {
+			const outcome = await safeInvoke("start_interactive_rebase", {
 				path,
 				source: previewed.todo.source,
 				baseOid: previewed.todo.base_oid,
@@ -190,7 +190,7 @@ export class RebasePreview {
 
 			this.close();
 			this.view.onrewritten();
-			if (kind === "stopped") {
+			if (outcome.kind === "stopped") {
 				showToast("Rebase stopped. Resolve it in the staging panel", "error");
 			}
 		} catch (error) {

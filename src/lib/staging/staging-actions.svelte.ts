@@ -88,9 +88,8 @@ export class StagingActions {
 	}
 
 	stageAll(): Promise<void> {
-		const { lists } = this.view;
-		const { matches } = lists.unstaged;
-		if (lists.query) return this.stage(matches);
+		const matches = this.view.lists.unstaged.matches;
+		if (this.view.lists.query) return this.stage(matches);
 
 		return this.#change(matches.map(fileKey), STAGING, "Stage all failed", () =>
 			safeInvoke("stage_all", { path: this.repo }),
@@ -98,9 +97,8 @@ export class StagingActions {
 	}
 
 	unstageAll(): Promise<void> {
-		const { lists } = this.view;
-		const { matches } = lists.staged;
-		if (lists.query) return this.unstage(matches);
+		const matches = this.view.lists.staged.matches;
+		if (this.view.lists.query) return this.unstage(matches);
 
 		return this.#change(
 			matches.map(fileKey),
@@ -141,16 +139,15 @@ export class StagingActions {
 		directory: FileKey,
 		files: readonly FileStatus[],
 	): Promise<void> {
-		const { lists } = this.view;
 		const name = `${displayPath(directory)}/`;
 		const count = plural(files.length, "file");
-		const scope = lists.query
+		const scope = this.view.lists.query
 			? `changes to the ${count} matching the filter in ${name}`
 			: `all changes in ${name} (${count})`;
 		const agreed = await ask(`Discard ${scope}? ${cannotBeUndone(files)}`, {
 			title: "Discard Directory Changes",
 			kind: "warning",
-			okLabel: lists.bulkLabel("Discard", files.length, "Discard"),
+			okLabel: this.view.lists.bulkLabel("Discard", files.length, "Discard"),
 		});
 		if (!agreed) return;
 
@@ -165,7 +162,7 @@ export class StagingActions {
 	}
 
 	async discardAll(): Promise<void> {
-		const { lists } = this.view;
+		const lists = this.view.lists;
 		const files = lists.unstaged.matches;
 		const filtered = lists.query !== "";
 		const count = plural(files.length, "file");

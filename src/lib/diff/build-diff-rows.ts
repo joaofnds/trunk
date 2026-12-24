@@ -120,12 +120,21 @@ class RowsBeingBuilt {
 			this.#rows.push(...gapRows(path, hunkIndex, threads.gaps));
 			this.#hunkNav.push({ path, hunkIndex, rowIndex: this.#rows.length });
 			if (this.options.content === "hunk") {
-				const { header } = hunk;
-				this.#rows.push({ kind: "hunk-header", path, hunkIndex, header });
+				this.#rows.push({
+					kind: "hunk-header",
+					path,
+					hunkIndex,
+					header: hunk.header,
+				});
 			}
 
-			const { options } = this;
-			const at = { path, hunkIndex, linesBefore, threads, options };
+			const at = {
+				path,
+				hunkIndex,
+				linesBefore,
+				threads,
+				options: this.options,
+			};
 			for (const row of this.layout.rowsOf(hunk, at)) this.#addCode(row);
 			linesBefore += hunk.lines.length;
 		}
@@ -232,14 +241,19 @@ function rowsAboveFile(
 	threads: readonly Thread[],
 	composer: ComposerPlace | null,
 ): DiffRow[] {
-	const { path } = file;
 	const rows: DiffRow[] = [];
 	if (threads.length > 0) {
-		const key = commentKey("file", path);
-		rows.push({ kind: "comment", key, path, ...FIRST_LINE, threads });
+		const key = commentKey("file", file.path);
+		rows.push({
+			kind: "comment",
+			key,
+			path: file.path,
+			...FIRST_LINE,
+			threads,
+		});
 	}
 	if (composer && composerOpensAbove(composer, file)) {
-		rows.push({ kind: "composer", path, hunkIndex: 0 });
+		rows.push({ kind: "composer", path: file.path, hunkIndex: 0 });
 	}
 
 	return rows;

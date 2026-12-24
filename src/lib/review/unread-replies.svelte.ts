@@ -52,7 +52,7 @@ export class UnreadReplies {
 	#markSeen(): void {
 		if (!this.view.watched()) return;
 
-		const { replies } = this.view.visibility;
+		const replies = this.view.visibility.replies;
 		const ids = this.view
 			.shown()
 			.flatMap(unseenAgentReplies)

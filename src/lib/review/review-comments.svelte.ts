@@ -187,7 +187,7 @@ export class ReviewComments {
 	}
 
 	#shownRead(): ShownRead {
-		const { read } = this.#selected;
+		const read = this.#selected.read;
 		const selected = read?.reviewId === this.shownReviewId ? read : null;
 		if (selected?.readState === "pending") return unread("pending");
 
@@ -337,7 +337,7 @@ export class ReviewComments {
 	/** A read of the picked review that began after this refresh did is newer than
 	 *  what the refresh read for the same review. */
 	#settleOnActiveReview(start: SelectionAtStart): void {
-		const { latestRequest } = this.#selected;
+		const latestRequest = this.#selected.latestRequest;
 		const newer = latestRequest !== null && latestRequest !== start.request;
 		if (newer && latestRequest.reviewId === this.activeReviewId) {
 			this.#adoptSelectedAsActive();
@@ -359,7 +359,7 @@ export class ReviewComments {
 	}
 
 	#adoptSelectedAsActive(): void {
-		const { read } = this.#selected;
+		const read = this.#selected.read;
 		if (read?.readState !== "ready" || read.reviewId !== this.activeReviewId) {
 			return;
 		}

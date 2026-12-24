@@ -86,7 +86,7 @@ export class Comparison {
 	swap(selectedOid: string | null) {
 		const compare =
 			this.#pending?.kind === "swap" ? this.#pending.pair : this.details.pair;
-		const { compare: pair } = swapCompare({ selectedOid, compare });
+		const pair = swapCompare({ selectedOid, compare }).compare;
 		if (!pair || pair === compare) return;
 
 		return this.#load({ kind: "swap", pair });
@@ -147,14 +147,14 @@ export class Comparison {
 	async #readReversed(loaded: LoadedComparison, path: FileKey) {
 		const options = this.options();
 		try {
-			const [diff] = await readFile({
+			const files = await readFile({
 				repository: loaded.path,
 				source: loaded.pair,
 				path,
 				options,
 			});
 
-			return { diff, options };
+			return { diff: files[0], options };
 		} catch (error) {
 			return { error: errorMessage(error, "Failed to load diff") };
 		}

@@ -62,7 +62,7 @@ export function groupSamples(samples: readonly PerfSample[]): PerfGroup[] {
 
 	return Array.from(byOperation.values())
 		.map((taken) => {
-			const [{ name, kind }] = taken;
+			const { name, kind } = taken[0];
 			const ms = taken.map((sample) => sample.ms);
 			const total = ms.reduce((sum, value) => sum + value, 0);
 

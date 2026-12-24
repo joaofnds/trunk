@@ -49,8 +49,8 @@ export async function popupMenu(
 	groups: readonly MenuGroup[],
 	at?: LogicalPosition,
 ): Promise<void> {
-	const { Menu } = await import("@tauri-apps/api/menu");
-	const menu = await Menu.new({ items: nativeEntries(groups) });
+	const menus = await import("@tauri-apps/api/menu");
+	const menu = await menus.Menu.new({ items: nativeEntries(groups) });
 	try {
 		await menu.popup(at);
 	} finally {

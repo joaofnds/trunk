@@ -100,9 +100,8 @@ export class RebasePlan {
 	move(from: number, to: number): void {
 		if (to < 0 || to >= this.#items.length) return;
 
-		const items = Array.from(this.#items);
-		const [moved] = items.splice(from, 1);
-		this.#items = items.toSpliced(to, 0, moved);
+		const others = this.#items.toSpliced(from, 1);
+		this.#items = others.toSpliced(to, 0, this.#items[from]);
 		this.#cursor = to;
 	}
 

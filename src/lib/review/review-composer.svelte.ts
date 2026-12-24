@@ -229,7 +229,7 @@ export class ReviewComposerSession {
 	}
 
 	async discardSaved(remove: () => Promise<void>): Promise<boolean> {
-		const { revision } = this.draft;
+		const revision = this.draft.revision;
 		await this.settleAutosave();
 		if (this.draft.revision !== revision) return false;
 

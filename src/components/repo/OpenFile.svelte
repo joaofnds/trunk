@@ -28,7 +28,7 @@ function close() {
 </script>
 
 {#if conflicted}
-	{@const { path } = conflicted}
+	{@const path = conflicted.path}
 	<LazyView
 		active={!center.showsReview}
 		{onready}

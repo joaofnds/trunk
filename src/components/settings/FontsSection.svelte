@@ -58,7 +58,7 @@ const installed = listFonts().catch((): readonly FontFamily[] => {
 
 <SettingsGroup>
 	{#each FONTS as font (font.role)}
-		{@const { label } = fontChoice(font.role, pageFonts()[font.role])}
+		{@const label = fontChoice(font.role, pageFonts()[font.role]).label}
 		<SettingRow label={font.name}>
 			{#snippet detail()}
 				{font.draws}

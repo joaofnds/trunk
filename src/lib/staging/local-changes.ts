@@ -11,10 +11,10 @@ export async function unstagedChangeOf({
 	readonly repo: string;
 	readonly path: string;
 }): Promise<FileDiff | null> {
-	const [change] = await safeInvoke("diff_unstaged", {
+	const files = await safeInvoke("diff_unstaged", {
 		path: repo,
 		filePath: path,
 		options: { contextLines: 0, ignoreWhitespace: false, showFullFile: false },
 	});
-	return change ?? null;
+	return files.at(0) ?? null;
 }

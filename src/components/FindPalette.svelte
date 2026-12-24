@@ -202,7 +202,7 @@ function revealSelection() {
 	if (!listEl) return;
 
 	const top = selectedIndex * rowHeight;
-	const { scrollTop: openTop } = listEl;
+	const openTop = listEl.scrollTop;
 	listEl.scrollTop += distanceInto({
 		open: { top: openTop, bottom: openTop + viewportHeight },
 		row: { top, bottom: top + rowHeight },

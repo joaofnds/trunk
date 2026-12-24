@@ -132,7 +132,7 @@ export class LineSelection {
 	get shown():
 		| (HunkPlace & { file: FileDiff; lines: readonly DiffLine[] })
 		| null {
-		const { hunk } = this;
+		const hunk = this.hunk;
 		const file = this.view.files().find(({ path }) => path === hunk?.path);
 		const lines = hunk && file?.hunks[hunk.hunkIndex]?.lines;
 
@@ -140,7 +140,7 @@ export class LineSelection {
 	}
 
 	isIn(place: HunkPlace): boolean {
-		const { hunk } = this;
+		const hunk = this.hunk;
 		return hunk?.path === place.path && hunk.hunkIndex === place.hunkIndex;
 	}
 

@@ -315,7 +315,7 @@ export class RepoWorkspace<DetailPanel> {
 	}
 
 	#repoReview(): RepoReview {
-		const { view } = this;
+		const view = this.view;
 		return new RepoReview(view.repoPath, this.#scheduler, {
 			tabActive: () => view.tabActive,
 			windowReviews: () => view.reviewActive,
@@ -448,7 +448,7 @@ export class RepoWorkspace<DetailPanel> {
 	}
 
 	#fileFinder(): FileFinderRequest {
-		const { comments } = this.review;
+		const comments = this.review.comments;
 		return new FileFinderRequest({
 			repository: this.#repository,
 			available: (purpose) =>
@@ -537,7 +537,7 @@ export class RepoWorkspace<DetailPanel> {
 	}
 
 	#jumpsFromReview(): ReviewJumps {
-		const { review } = this;
+		const review = this.review;
 		return new ReviewJumps(this.#scheduler, {
 			navigation: this.navigation,
 			commit: this.commit,

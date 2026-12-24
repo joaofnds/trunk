@@ -67,7 +67,7 @@ export function rowPill(refs: readonly RefLabel[]): {
 	font: TextFont;
 } {
 	const sorted = sortRefs(refs);
-	const [primary] = sorted;
+	const primary = sorted[0];
 
 	return {
 		sorted,

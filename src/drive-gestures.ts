@@ -190,7 +190,7 @@ export function findByRole({
 			`${matches.length} shown ${role}s are named "${name}"`,
 		);
 	}
-	const [match] = matches;
+	const match = matches[0];
 	return match instanceof HTMLElement ? match : null;
 }
 

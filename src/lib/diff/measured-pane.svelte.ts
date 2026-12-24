@@ -32,7 +32,7 @@ export class MeasuredPane {
 	}
 
 	#followWidth(): (() => void) | undefined {
-		const { element } = this;
+		const element = this.element;
 		if (!element) return undefined;
 
 		this.#widthPx = element.clientWidth;

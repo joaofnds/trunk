@@ -33,7 +33,7 @@ export function dropTab<T extends Identified>(
 	const moved = strip.tabs.find(({ id }) => id === tabId);
 	if (moved === undefined) return strip;
 
-	const { previous } = gap;
+	const previous = gap.previous;
 	const own = groupOf(strip.groups, tabId);
 	const alone = own?.members.length === 1;
 	if (alone && previous?.kind === "chip" && previous.id === own.id) {
@@ -70,7 +70,7 @@ export function dropGroup<T extends Identified>(
 	const group = strip.groups.find(({ id }) => id === groupId);
 	if (group === undefined) return strip;
 
-	const { previous } = gap;
+	const previous = gap.previous;
 	if (previous?.kind === "tab" && group.members.includes(previous.id)) {
 		return strip;
 	}

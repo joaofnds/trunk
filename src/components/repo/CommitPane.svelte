@@ -41,7 +41,7 @@ const details = $derived(commit.details);
 const compared = $derived(comparison.details);
 
 function pressCommitFileHistory(file: ChangedFile) {
-	const { detail } = details;
+	const detail = details.detail;
 	if (detail === null) return;
 
 	void navigation.openFile(fileKey(file));
@@ -53,7 +53,7 @@ function pressCommitFileHistory(file: ChangedFile) {
 }
 
 function pressComparedFileHistory(file: ChangedFile) {
-	const { pair } = compared;
+	const pair = compared.pair;
 	if (pair === null) return;
 
 	void navigation.openComparedFile(fileKey(file));

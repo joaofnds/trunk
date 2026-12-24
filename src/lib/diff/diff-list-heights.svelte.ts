@@ -80,7 +80,7 @@ export class DiffListHeights {
 		const key = keyOf(row);
 		this.#rows.add(row);
 
-		const { height } = row.getBoundingClientRect();
+		const height = row.getBoundingClientRect().height;
 		if (height > 0) this.#measured.set(key, height);
 		observer.observe(row, { box: "border-box" });
 

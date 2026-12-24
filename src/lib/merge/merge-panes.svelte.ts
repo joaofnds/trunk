@@ -67,8 +67,9 @@ export class MergePanes {
 	/** Which output lines match which of the sides', or null once the output is
 	 *  typed and matches neither. */
 	readonly #outputMap = $derived.by(() => {
-		const { resolution } = this.view;
-		return resolution.typed ? null : this.#outputMaps(resolution.taken);
+		return this.view.resolution.typed
+			? null
+			: this.#outputMaps(this.view.resolution.taken);
 	});
 
 	constructor(
@@ -168,7 +169,7 @@ export class MergePanes {
 		if (direction === 1) this.next();
 		else this.previous();
 
-		const { region } = this;
+		const region = this.region;
 		tick().then(() => {
 			const pane = this.#elements[side];
 			const line = fromLine
@@ -206,11 +207,10 @@ export class MergePanes {
 		const { ours, output } = this.#elements;
 		if (!(output instanceof HTMLTextAreaElement)) return null;
 
-		const { rows } = this.view;
 		return {
 			conflict: this.#conflict,
-			fullFile: rows.wholeFile,
-			expanded: Array.from(rows.unfolded),
+			fullFile: this.view.rows.wholeFile,
+			expanded: Array.from(this.view.rows.unfolded),
 			sourceTop: ours?.scrollTop ?? 0,
 			sourceLeft: ours?.scrollLeft ?? 0,
 			outputTop: output.scrollTop,
@@ -244,7 +244,7 @@ export class MergePanes {
 		}
 
 		this.#scrollHere(position.sourceTop);
-		const { output } = this.#elements;
+		const output = this.#elements.output;
 		if (!(output instanceof HTMLTextAreaElement)) return;
 
 		output.setSelectionRange(position.start, position.end, position.direction);
@@ -310,7 +310,7 @@ export class MergePanes {
 	/** Keeps the line at the top of the sides where it is when rows above it
 	 *  fold, unfold or wrap, or the reader's conflict when they all do. */
 	#holdPlaceWhenRowsChange(): void {
-		const { rows } = this.view;
+		const rows = this.view.rows;
 		const read = () => ({
 			model: rows.model,
 			layout: rows.layout,
@@ -327,7 +327,7 @@ export class MergePanes {
 			if (!before?.model.rows.length || before.sides !== after.sides) return;
 
 			untrack(() => {
-				const { ours } = this.#elements;
+				const ours = this.#elements.ours;
 				if (!ours) return;
 
 				const top = reflowedSideTop({

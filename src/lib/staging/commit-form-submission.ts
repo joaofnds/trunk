@@ -63,7 +63,7 @@ export class CommitFormSubmission {
 	}
 
 	async #stash(session: CommitFormSession): Promise<boolean> {
-		const { subject } = session.draft;
+		const subject = session.draft.subject;
 		const saved = await saveStash(this.view.repository(), {
 			message: subject.trim(),
 		});
@@ -105,8 +105,8 @@ export class CommitFormSubmission {
 	 *  the commit the toast names, so it replaces only a commit the user was
 	 *  told about. */
 	async #aimAgain(refusal: TrunkError): Promise<void> {
-		const { amend } = this.view.session();
-		const { edited } = amend;
+		const amend = this.view.session().amend;
+		const edited = amend.edited;
 		const head = await amend
 			.aimAtHead(this.view.repository())
 			.catch(() => null);

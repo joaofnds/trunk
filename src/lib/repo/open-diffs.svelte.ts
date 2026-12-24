@@ -99,7 +99,7 @@ export class OpenDiffs implements DiffLoad {
 	}
 
 	get superseded(): boolean {
-		const { commit } = this.view;
+		const commit = this.view.commit;
 
 		return (
 			commit.loadingOid !== null &&

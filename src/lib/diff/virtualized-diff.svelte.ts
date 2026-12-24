@@ -56,7 +56,7 @@ export class VirtualizedDiff implements DiffNav {
 	);
 	readonly heights: (number | string)[] = $derived.by(() => this.#heights());
 	readonly contentWidth: string = $derived.by(() => {
-		const { metrics } = this.pane;
+		const metrics = this.pane.metrics;
 		return this.wrapActive || !metrics
 			? "100%"
 			: this.#geometry.contentWidth(metrics);
@@ -67,7 +67,7 @@ export class VirtualizedDiff implements DiffNav {
 	readonly gutterW: string = $derived(`${this.#model.gutterChars}ch`);
 	readonly markerW: string = $derived(`${this.#model.markerChars}ch`);
 	readonly blameW: string = $derived.by(() => {
-		const { metrics } = this.pane;
+		const metrics = this.pane.metrics;
 		return `${metrics ? this.#geometry.blameWidthPx(metrics) : 0}px`;
 	});
 	/** It names the place rather than holding the object, which is rebuilt
@@ -172,7 +172,7 @@ export class VirtualizedDiff implements DiffNav {
 	}
 
 	#heights(): (number | string)[] {
-		const { metrics } = this.pane;
+		const metrics = this.pane.metrics;
 		if (!this.ready || !metrics) return [];
 
 		return measure("diff.rowHeights", (observation) => {

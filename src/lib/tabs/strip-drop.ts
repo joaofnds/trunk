@@ -75,15 +75,14 @@ export interface Drop {
 
 export function projectDrop(scene: StripScene, held: Held): Drop {
 	const { slots, groups } = scene;
-	const { source } = held;
 	const run = dragRun(scene, held);
 	const landing = landingOf(scene, held, run);
 	const offsets = previewOffsets(scene, landing, run);
-	if (source.kind !== "tab" || landing === null) {
+	if (held.source.kind !== "tab" || landing === null) {
 		return {
 			landing,
 			offsets,
-			group: source.group,
+			group: held.source.group,
 			rail: undefined,
 			trailing: "outside",
 		};
@@ -93,11 +92,11 @@ export function projectDrop(scene: StripScene, held: Held): Drop {
 		? "join-group"
 		: "outside";
 	const group = groupForTabDrop(groups, { ...landing, trailing });
-	const place = scene.geometry.places[slots.indexOf(source)];
+	const place = scene.geometry.places[slots.indexOf(held.source)];
 	const rail =
 		group &&
 		projectedRail(scene, group, offsets, {
-			key: source.key,
+			key: held.source.key,
 			left: run.left,
 			right: run.left + place.right - place.left,
 		});
@@ -136,11 +135,10 @@ export function edgeScroll(at: Point, bounds: DOMRect): number {
 	if (!inStrip(at, bounds)) return 0;
 
 	const { left, right } = bounds;
-	const { x } = at;
 	const depth =
-		x < (left + right) / 2
-			? Math.min(0, x - left - SCROLL_EDGE)
-			: Math.max(0, x - right + SCROLL_EDGE);
+		at.x < (left + right) / 2
+			? Math.min(0, at.x - left - SCROLL_EDGE)
+			: Math.max(0, at.x - right + SCROLL_EDGE);
 	return Math.sign(depth) * Math.min(Math.abs(depth) * 20, FASTEST_SCROLL);
 }
 

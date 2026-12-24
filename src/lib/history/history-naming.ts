@@ -65,10 +65,9 @@ function askedPart(
 function pressedPart(target: PressTarget | undefined): Followed | null {
 	if (target === undefined) return null;
 
-	const { path } = target.shown;
 	return target.kind === "file"
-		? { path }
-		: { path, lines: target.shown.lines };
+		? { path: target.shown.path }
+		: { path: target.shown.path, lines: target.shown.lines };
 }
 
 function scopeName(

@@ -36,7 +36,7 @@ export function linkCommitReferences(
 
 	return (element) => {
 		const text = new CommitHashText(element, fullHash);
-		const { hashes } = text;
+		const hashes = text.hashes;
 		if (hashes.length === 0) return;
 
 		$effect(() => showCommits(element, text, links.resolve(hashes)));

@@ -7,14 +7,13 @@ export function followDrag(
 ): void {
 	press.preventDefault();
 	const drag = new AbortController();
-	const { signal } = drag;
-	window.addEventListener("mousemove", onmove, { signal });
+	window.addEventListener("mousemove", onmove, { signal: drag.signal });
 	window.addEventListener(
 		"mouseup",
 		() => {
 			drag.abort();
 			onrelease();
 		},
-		{ signal },
+		{ signal: drag.signal },
 	);
 }

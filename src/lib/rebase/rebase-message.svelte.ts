@@ -47,7 +47,7 @@ export class RebaseMessage {
 	}
 
 	async edit(index: number): Promise<void> {
-		const { plan } = this.view;
+		const plan = this.view.plan;
 		const commit = plan.items[index];
 		// A squash has no message of its own without a commit to fold into.
 		const alone = commit.action === "squash" && !plan.olderThan(index);
@@ -115,12 +115,11 @@ export class RebaseMessage {
 	/** The message written here before, or the commit's own, with the message
 	 *  of the commit a squash folds into above it as git would combine them. */
 	async #messageOf(index: number): Promise<MessageParts> {
-		const { plan } = this.view;
-		const commit = plan.items[index];
+		const commit = this.view.plan.items[index];
 		if (commit.newMessage !== null) return splitMessage(commit.newMessage);
 
 		const older =
-			commit.action === "squash" ? plan.olderThan(index) : undefined;
+			commit.action === "squash" ? this.view.plan.olderThan(index) : undefined;
 		const combined = older ? [older, commit] : [commit];
 		const messages = await Promise.all(
 			combined.map(({ oid }) => this.#read(oid)),

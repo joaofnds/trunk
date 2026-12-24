@@ -104,7 +104,7 @@ export class DiffCommenting {
 	});
 
 	readonly close = $derived.by(() => {
-		const { session } = this;
+		const session = this.session;
 
 		return () => {
 			session.close();
@@ -118,7 +118,7 @@ export class DiffCommenting {
 	/** The working tree and the index are snapshotted only as the comment is
 	 *  submitted, so opening one is instant and cancelling it leaves nothing. */
 	readonly resolveCommit = $derived.by(() => {
-		const { session } = this;
+		const session = this.session;
 		const target = session.target ?? this.#target;
 		const path = this.view.repoPath();
 
@@ -254,7 +254,7 @@ export class DiffCommenting {
 	}
 
 	stretchTo(place: HunkLinePlace): boolean {
-		const { selection } = this.view;
+		const selection = this.view.selection;
 		const file = this.#fileAt(place.path);
 		if (
 			!file ||
@@ -308,7 +308,7 @@ export class DiffCommenting {
 	}
 
 	async leave(): Promise<boolean> {
-		const { session } = this;
+		const session = this.session;
 		if (session.submitting) return false;
 		if (session.mode === null) return true;
 
@@ -322,7 +322,7 @@ export class DiffCommenting {
 	}
 
 	async #discard(session: ReviewComposerSession): Promise<boolean> {
-		const { revision } = session.draft;
+		const revision = session.draft.revision;
 		const isCurrent = this.#watch();
 		const path = this.view.repoPath();
 
@@ -348,7 +348,7 @@ export class DiffCommenting {
 			target: ReviewComposerTarget,
 		) => void,
 	): Promise<void> {
-		const { session } = this;
+		const session = this.session;
 		const target = this.#target;
 		const reviewId = this.view.reviewId();
 		const isCurrent = this.#watch();
@@ -357,7 +357,7 @@ export class DiffCommenting {
 	}
 
 	#watch(): () => boolean {
-		const { session } = this;
+		const session = this.session;
 		const target = this.#target;
 		const reviewId = this.view.reviewId();
 

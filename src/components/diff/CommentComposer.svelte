@@ -109,8 +109,8 @@ function persistDraft(session: ReviewComposerSession) {
 	if (!session.restoreSettled) return;
 
 	const path = repoPath;
-	const { text } = session.draft;
-	const { anchor } = captured;
+	const text = session.draft.text;
+	const anchor = captured.anchor;
 	const aboutWholeFile = wholeFile;
 	void session.writeAutosave(() =>
 		saveDraft(path, { text, anchor, wholeFile: aboutWholeFile }),

@@ -96,11 +96,10 @@ export class MergeFile {
 		});
 
 		$effect(() => {
-			const { open } = this;
+			const open = this.open;
 			if (!open || this.#loading) return;
 
-			const { resolution } = this.view;
-			this.view.picks().set(open, open.revision, resolution.picks);
+			this.view.picks().set(open, open.revision, this.view.resolution.picks);
 		});
 
 		onDestroy(() => {
@@ -137,8 +136,8 @@ export class MergeFile {
 
 	/** Writes the output over the file and stages it. */
 	async save(): Promise<void> {
-		const { open } = this;
-		const { resolution } = this.view;
+		const open = this.open;
+		const resolution = this.view.resolution;
 		if (!open || this.held || !resolution.settled) return;
 
 		const picks = this.view.picks();
@@ -146,7 +145,7 @@ export class MergeFile {
 		if (!finish) return;
 
 		const load = this.#load;
-		const { output } = resolution;
+		const output = resolution.output;
 		try {
 			if (resolution.needsReview) {
 				const approved = await this.#askToStageAsShown(open.path);
@@ -285,9 +284,8 @@ export class MergeFile {
 	}
 
 	#askToStageAsShown(path: string): Promise<boolean> {
-		const { unresolved } = this.view.resolution;
 		return ask(
-			`${plural(unresolved, "conflict")} had no lines selected before you edited Output. Stage ${flattened(path)} exactly as shown and mark it resolved?`,
+			`${plural(this.view.resolution.unresolved, "conflict")} had no lines selected before you edited Output. Stage ${flattened(path)} exactly as shown and mark it resolved?`,
 			{
 				title: "Review Manual Resolution",
 				kind: "warning",
@@ -327,14 +325,14 @@ export class MergeFile {
 	}
 
 	#stillShows({ repo, path, revision }: OpenConflict): boolean {
-		const { open } = this;
+		const open = this.open;
 		return (
 			open?.repo === repo && open.path === path && open.revision === revision
 		);
 	}
 
 	#keepPosition(): void {
-		const { open } = this;
+		const open = this.open;
 		const position = this.view.position();
 		if (!open || !position) return;
 

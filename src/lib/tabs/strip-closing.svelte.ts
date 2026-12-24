@@ -42,7 +42,7 @@ export class StripClosing {
 	 *  since a draft can refuse the close, and before the slot is gone. */
 	reserve(tabId: string) {
 		const { elements, folds, strip } = this.view;
-		const { tabs } = strip();
+		const tabs = strip().tabs;
 		const refused = tabs.some(({ id }) => id === tabId);
 		const emptied = tabs.length === 1 && tabs[0].fallback;
 		if (refused || emptied) return;
@@ -92,7 +92,7 @@ export class StripClosing {
 	}
 
 	#isDepartingChip({ dataset }: HTMLElement): boolean {
-		const { groups } = this.view.strip();
+		const groups = this.view.strip().groups;
 		return (
 			dataset.kind === "chip" && !groups.some(({ id }) => id === dataset.id)
 		);
@@ -100,7 +100,7 @@ export class StripClosing {
 
 	/** Takes over from a strip still settling, at the widths it has reached. */
 	#resume() {
-		const { elements } = this.view;
+		const elements = this.view.elements;
 		const settling = elements.bar
 			.getAnimations({ subtree: true })
 			.filter(({ id }) => id === RELEASE_ID);
@@ -123,9 +123,8 @@ export class StripClosing {
 		readonly width: number;
 		readonly duration: number;
 	}) {
-		const { elements } = this.view;
 		const timing = { id: RELEASE_ID, duration, easing: "ease-out" };
-		for (const slot of elements.slots()) {
+		for (const slot of this.view.elements.slots()) {
 			const gap = this.#gaps.get(slot.dataset.slotKey ?? "");
 			if (gap) {
 				slot.animate([{ marginInlineStart: `${gap}px`, offset: 0 }], timing);
@@ -134,6 +133,9 @@ export class StripClosing {
 				slot.animate([{ width: `${width}px`, offset: 0 }], timing);
 			}
 		}
-		elements.end.animate([{ width: `${this.#space}px`, offset: 0 }], timing);
+		this.view.elements.end.animate(
+			[{ width: `${this.#space}px`, offset: 0 }],
+			timing,
+		);
 	}
 }

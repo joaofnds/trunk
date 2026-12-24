@@ -173,11 +173,11 @@ export async function copyMessage(
 	{ oid, summary }: Commit,
 ): Promise<void> {
 	try {
-		const { message } = await safeInvoke("get_commit_detail", {
+		const detail = await safeInvoke("get_commit_detail", {
 			path,
 			oid,
 		});
-		await copyText(message.trimEnd(), summary);
+		await copyText(detail.message.trimEnd(), summary);
 	} catch (e) {
 		reportErrorToast(e, "Could not copy the message.");
 	}

@@ -115,7 +115,7 @@ export async function openMenu(event: MouseEvent) {
 
 	event.preventDefault();
 	// What the columns show can change while the menu is open.
-	const { visible } = columns;
+	const visible = columns.visible;
 	await popupMenu([
 		HEADERS.map(({ key, label }) => ({
 			text: label,

@@ -133,7 +133,7 @@ export class AutofetchScheduler {
 			now - oldest[1] < this.interval
 				? overdue.find(([tab]) => tab === this.activePath)
 				: undefined;
-		const [path] = preferred ?? oldest;
+		const path = (preferred ?? oldest)[0];
 		this.running = true;
 		this.fetching = path;
 		try {
