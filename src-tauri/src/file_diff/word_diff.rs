@@ -1,17 +1,11 @@
-//! The word diff of a hunk, whose lines are a mix of runs that replaced each other and
-//! lines that did not change.
-
 use std::ops::Range;
 
 use super::{DiffLine, DiffOrigin};
 use crate::word_spans::{self, HunkWordDiff, LinePairing, Replacement, WordDiffDeadline};
 
-/// Word-diff all Delete/Add runs within a hunk, spending no refinement time past
-/// `deadline`.
-///
-/// Both result Vecs are parallel to `lines`. The diff that marks the words also
-/// decides the pairing. Positional per-line pairing emphasized nearly everything on
-/// reflowed prose and seated unrelated lines side by side.
+/// The diff that marks the words also decides the pairing. Positional pairing
+/// emphasized nearly everything on reflowed prose and seated unrelated lines side by
+/// side.
 #[must_use]
 pub fn compute_word_spans_for_hunk(
     lines: &[DiffLine],
@@ -45,7 +39,6 @@ pub fn compute_word_spans_for_hunk(
     result
 }
 
-/// The lines of one origin that follow each other from `start` on.
 fn run_of(origin: DiffOrigin, lines: &[DiffLine], start: usize) -> Range<usize> {
     let length = lines[start..]
         .iter()

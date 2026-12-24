@@ -7,12 +7,8 @@ use crate::history_start::HistoryStart;
 use crate::shown_file::ShownFile;
 use crate::shown_file::under_index::{commits_under_index, index_over};
 
-/// The commits `shown` sits on, each with the path `path` pairs with there.
-///
-/// They are HEAD and each `MERGE_HEAD` for the index and the working tree, a stash's
-/// base, a snapshot's parent, or the commit itself. A path the step added is tried as
-/// `path`. They are where a file with no lines to follow, or none a commit holds, can
-/// still have a history, so paths travel as the bytes git holds.
+/// A file with no lines to follow, or none a commit holds, can still have a history
+/// from here, so paths travel as the bytes git holds.
 ///
 /// # Errors
 ///
@@ -56,7 +52,6 @@ fn below_commit(
     Ok(vec![paired(&diff, commit.parent_id(0)?, path)])
 }
 
-/// `commit`, with the path `diff`, a step over it, pairs `path` with.
 fn paired(diff: &Diff<'_>, commit: Oid, path: &[u8]) -> HistoryStart {
     let old_path = diff
         .deltas()

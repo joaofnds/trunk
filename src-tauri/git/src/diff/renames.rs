@@ -1,6 +1,3 @@
-//! Pairs the files a diff deleted with the files it added, so a moved file reads as one
-//! rename wherever Trunk shows, counts or stages it.
-
 mod in_parts;
 mod unpaired;
 
@@ -14,13 +11,11 @@ use unpaired::Unpaired;
 /// Up to this many, comparing each deleted file with each added one takes about 4 ms.
 const FEW_COMPARISONS: usize = 10_000;
 
-/// How alike, in percent, two files are when git calls one the other renamed.
 const RENAMED: u16 = 50;
 
 /// Git's own default for `diff.renameLimit`.
 const RENAME_LIMIT: i32 = 1000;
 
-/// What a diff compares.
 #[derive(Clone, Copy)]
 pub enum Sides<'a> {
     Trees {
@@ -33,9 +28,7 @@ pub enum Sides<'a> {
     },
 }
 
-/// The diff between `sides` under the view's options, each rename paired into one delta.
-///
-/// Its deltas are in no order a caller can rely on.
+/// The deltas are in no order a caller can rely on.
 ///
 /// # Errors
 ///
@@ -68,9 +61,7 @@ pub fn paired_diff<'r>(
     }
 }
 
-/// Why a change was not paired in parts.
 enum Stop {
-    /// Git cannot tell one part's files from another's.
     Overlapping,
     Git(git2::Error),
 }
@@ -81,7 +72,6 @@ impl From<git2::Error> for Stop {
     }
 }
 
-/// How many comparisons git makes before it leaves the files unpaired.
 fn most_comparisons(repo: &Repository) -> Result<usize, git2::Error> {
     let limit = repo
         .config()?
@@ -94,8 +84,6 @@ fn most_comparisons(repo: &Repository) -> Result<usize, git2::Error> {
         .map_or(usize::MAX, |limit| limit.saturating_mul(limit)))
 }
 
-/// Pairs each deleted file with the added one most like it, where the two are at least
-/// `alike` percent the same.
 fn pair(diff: &mut Diff<'_>, alike: u16) -> Result<(), git2::Error> {
     diff.find_similar(Some(
         DiffFindOptions::new()
@@ -105,7 +93,6 @@ fn pair(diff: &mut Diff<'_>, alike: u16) -> Result<(), git2::Error> {
     ))
 }
 
-/// Pairs each deleted file with an added one holding the same contents.
 fn pair_identical(diff: &mut Diff<'_>) -> Result<(), git2::Error> {
     diff.find_similar(Some(
         DiffFindOptions::new()
@@ -132,8 +119,8 @@ impl<'r> Source<'r, '_> {
         }
     }
 
-    /// The diff of the files at `paths` alone. Git takes a path for the directory of that
-    /// name too, so a deleted file cannot be told from the directory that replaced it.
+    /// Git takes a path for the directory of that name too, so a deleted file cannot be
+    /// told from the directory that replaced it.
     fn diff_of(&self, paths: &[&[u8]]) -> Result<Diff<'r>, Stop> {
         let mut options = view_options(self.view);
         options.disable_pathspec_match(true);

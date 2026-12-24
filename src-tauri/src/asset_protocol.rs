@@ -1,5 +1,3 @@
-//! What the window gets for a `trunk-asset://` URL.
-
 use std::borrow::Cow;
 
 use tauri::http::header::{CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS};
@@ -8,11 +6,8 @@ use tauri::{AppHandle, Runtime};
 
 use crate::{asset, machines};
 
-/// Serve a `trunk-asset://` request from the repository the URL names.
-///
-/// The repository is on this machine or another. The webview asks for each one on
-/// the main thread, so the read runs on the blocking pool and a large image never
-/// holds up the interface.
+/// The webview asks for each asset on the main thread, so the read runs on the blocking
+/// pool.
 ///
 /// # Panics
 ///
@@ -28,9 +23,9 @@ pub fn serve_trunk_asset<R: Runtime>(
         Some((bytes, mime)) => Response::builder()
             .status(StatusCode::OK)
             .header(CONTENT_TYPE, mime)
-            // Custom-protocol responses don't inherit the app CSP: pin the
-            // declared MIME (no content sniffing) and neuter any script an
-            // SVG might carry, so a served asset can't execute as a document.
+            // Custom-protocol responses don't inherit the app CSP: pin the declared
+            // MIME and neuter any script an SVG might carry, so a served asset can't
+            // execute as a document.
             .header(X_CONTENT_TYPE_OPTIONS, "nosniff")
             .header(CONTENT_SECURITY_POLICY, "script-src 'none'; sandbox")
             .body(Cow::Owned(bytes))

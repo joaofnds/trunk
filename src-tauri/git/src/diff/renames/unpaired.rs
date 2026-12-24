@@ -3,7 +3,6 @@ use std::hash::Hash;
 
 use git2::{Delta, Diff, DiffDelta, Oid};
 
-/// A file one side of a diff holds and the other does not.
 pub(super) struct File {
     pub(super) path: Vec<u8>,
     id: Oid,
@@ -19,7 +18,6 @@ impl File {
     }
 }
 
-/// The files a diff deleted and added, which it has paired into no rename.
 #[derive(Default)]
 pub(super) struct Unpaired {
     pub(super) deleted: Vec<File>,
@@ -62,13 +60,10 @@ impl Unpaired {
         self.added.extend(other.added);
     }
 
-    /// Takes out each deleted file with an added one that holds the same contents.
     pub(super) fn take_identical(&mut self) -> Vec<(File, File)> {
         self.take_matching(|file| Some(file.id))
     }
 
-    /// Takes out each deleted file with the added one of its name, where neither side has
-    /// another of that name.
     pub(super) fn take_same_named(&mut self) -> Vec<(File, File)> {
         let deleted = names(&self.deleted);
         let added = names(&self.added);
@@ -109,7 +104,6 @@ impl Unpaired {
     }
 }
 
-/// The path of each delta no rename can come from or go to.
 pub(super) fn other_paths<'d>(diff: &'d Diff<'_>) -> Vec<&'d [u8]> {
     diff.deltas()
         .filter(|delta| {

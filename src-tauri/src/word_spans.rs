@@ -1,8 +1,6 @@
-//! Word-level emphasis for lines that replaced others.
-//!
-//! The deleted lines and the added ones are diffed as two whole
-//! texts (the way git --word-diff, delta, and VS Code do), so an edit that
-//! reflows lines still emphasizes only the words that changed.
+//! The deleted lines and the added ones are diffed as two whole texts, as
+//! `git --word-diff`, delta and VS Code do, so an edit that reflows lines still
+//! emphasizes only the words that changed.
 
 mod alignment;
 mod deadline;
@@ -22,13 +20,9 @@ pub struct WordSpan {
     pub emphasized: bool,
 }
 
-/// How the split view should seat a changed line relative to the other side, decided by
-/// the run-level word diff.
-///
-/// `Partner` names the hunk-line index of the homologous opposite-side line; `Alone` is
-/// a line the word diff decided has no counterpart; `Unknown` means no word diff ran
-/// over the line's run. The verdict is per run: a run the word diff skipped is all
-/// `Unknown` and the view pairs it positionally, as before the word diff existed.
+/// `Partner` holds the hunk-line index of the opposite side's line, `Alone` a line the
+/// word diff decided has none, and `Unknown` a line no word diff ran over, which the
+/// view pairs by position.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LinePairing {
@@ -40,14 +34,11 @@ pub enum LinePairing {
     Unknown,
 }
 
-/// A run's worth of old or new text may not be word-diffed past these bounds:
-/// beyond them the content is a rewrite or generated text, where emphasis is
-/// noise and the diff cost is unbounded.
+/// Beyond these the content is a rewrite or generated text, where emphasis is noise and
+/// the diff cost is unbounded.
 const RUN_BYTES_MAX: usize = 100_000;
 const LINE_BYTES_MAX: usize = 500;
 
-/// What the run-level word diff learned about a hunk: the emphasized spans
-/// per line, and how the split view should seat each line (`LinePairing`).
 pub struct HunkWordDiff {
     pub spans: Vec<Vec<WordSpan>>,
     pub pairing: Vec<LinePairing>,
@@ -62,8 +53,6 @@ impl HunkWordDiff {
     }
 }
 
-/// Refine the two line sequences the merge editor actually displays, which carry no
-/// line endings.
 pub(crate) fn for_conflict(
     ours: &[String],
     theirs: &[String],

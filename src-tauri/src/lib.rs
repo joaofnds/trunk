@@ -67,19 +67,14 @@ pub use updates::{ReleaseSource, resume_after_update};
 
 use trunk_git::environment::Environment;
 
-/// The application's real `Context`: the config, the bundled assets and the capability
-/// set from `capabilities/default.json`.
-///
-/// The macro behind it defines `__EMBED_INFO_PLIST`, which a binary can carry only
-/// once, so a second expansion anywhere in a link unit fails; the test host takes the
-/// context from here instead.
+/// The macro defines `__EMBED_INFO_PLIST`, which a binary can carry only once, so a
+/// second expansion anywhere in a link unit fails. The test host takes the context from
+/// here instead.
 #[must_use]
 pub fn context<R: tauri::Runtime>() -> tauri::Context<R> {
     tauri::generate_context!()
 }
 
-/// Run an isolated fetch worker, the `trunk` CLI, the server, or the desktop application.
-///
 /// # Panics
 ///
 /// Panics when libgit2 cannot initialize or the Tauri runtime cannot start.

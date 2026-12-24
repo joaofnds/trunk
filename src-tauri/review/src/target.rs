@@ -1,31 +1,29 @@
-//! What a thread is about.
-
 use crate::anchor::Anchor;
 use crate::content_pin::{ContentPin, Selection};
 
-/// The one thing a thread is about.
 #[derive(Debug, Clone)]
 pub enum Target {
-    /// Code as a commit or a snapshot has it.
-    Diff { anchor: Anchor, scope: Scope },
-    /// A commit as a whole.
+    Diff {
+        anchor: Anchor,
+        scope: Scope,
+    },
     Commit(String),
-    /// Code as the working-tree file has it.
-    CurrentFile { pin: ContentPin, scope: Scope },
-    /// Nothing the store recorded, which its columns allow and no command writes.
+    CurrentFile {
+        pin: ContentPin,
+        scope: Scope,
+    },
+    /// The store's columns allow it and no command writes it.
     None,
 }
 
-/// How much of the file a thread about code speaks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
     Lines,
-    /// The file as a whole. The target's lines only say where the file spanned.
+    /// The target's lines only say where the file spanned.
     WholeFile,
 }
 
 impl Scope {
-    /// The scope the window's `whole_file` flag asks for.
     #[must_use]
     pub const fn of_flag(whole_file: bool) -> Self {
         if whole_file {
@@ -46,7 +44,6 @@ impl From<Selection> for Scope {
 }
 
 impl Target {
-    /// The commit or snapshot the thread sits on, which a current-file thread has none of.
     #[must_use]
     pub fn commit(&self) -> Option<&str> {
         match self {
@@ -56,7 +53,6 @@ impl Target {
         }
     }
 
-    /// The commit a note about a whole commit is on.
     #[must_use]
     pub fn noted_commit(&self) -> Option<&str> {
         match self {

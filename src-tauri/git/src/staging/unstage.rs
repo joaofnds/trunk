@@ -12,9 +12,6 @@ use crate::head;
 use crate::index_change::change_index;
 use crate::index_entry::index_entry;
 
-/// Puts back in the index what HEAD holds for each path in `file_paths`, or leaves the
-/// path out on a branch with no commit yet, in one index write.
-///
 /// # Errors
 ///
 /// Returns `invalid_path` for a path that names no repository file, `file_conflicted`
@@ -45,9 +42,6 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
     })
 }
 
-/// Puts back in the index what HEAD holds for every staged path, or leaves each out on a
-/// branch with no commit yet, in one index write. A conflicted path stays conflicted.
-///
 /// # Errors
 ///
 /// Returns `index_conflict` when restoring would drop a conflicted path from the index,
@@ -66,8 +60,7 @@ pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
     })
 }
 
-/// The index takes literal paths. A rename is displayed as the destination, so
-/// selecting it also restores the source. Removing all selected entries before
+/// Selecting a rename also restores its source. Removing every selected entry before
 /// restoring HEAD lets a file and a directory at the same path trade places.
 ///
 /// # Errors

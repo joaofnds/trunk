@@ -1,5 +1,3 @@
-//! The commits a shown file's history reads back from.
-
 mod at_head;
 mod below;
 
@@ -10,9 +8,6 @@ use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{OriginOptions, Version, line_origins};
 
-/// The history starts File history follows for `version`: each start that holds
-/// one of its lines, or, where none does, each start below it.
-///
 /// # Errors
 ///
 /// Returns libgit2's error when a diff cannot be computed.

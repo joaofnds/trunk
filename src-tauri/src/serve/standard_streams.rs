@@ -1,5 +1,3 @@
-//! One session on this process's own standard input and output.
-
 use std::io::BufWriter;
 use std::os::fd::{AsFd, AsRawFd};
 use std::sync::Arc;
@@ -25,10 +23,9 @@ pub(super) fn serve(home: &str, application: Application) -> std::io::Result<i32
     Ok(code)
 }
 
-/// The viewer's stream, moved to descriptors that close when a child starts. A child
-/// that inherits standard input reads `/dev/null`, and what one writes to standard
-/// output goes to standard error, so neither a git hook nor a merge driver can take
-/// or write a byte of a message.
+/// A child that inherits standard input reads `/dev/null`, and what one writes to
+/// standard output goes to standard error, so neither a git hook nor a merge driver can
+/// take or write a byte of a message.
 fn keep_the_wire_from_children() -> std::io::Result<(std::fs::File, std::fs::File)> {
     let input = std::io::stdin().as_fd().try_clone_to_owned()?;
     let output = std::io::stdout().as_fd().try_clone_to_owned()?;

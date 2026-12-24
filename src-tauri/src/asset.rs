@@ -1,8 +1,4 @@
-//! The URL the window reads a file of a repository by, at a revision.
-//!
-//! An image a rendered Markdown file refers to is written as one, and the
-//! `trunk-asset://` protocol and `trunk serve` read one. The frontend writes them
-//! too, in `src/lib/diff/binary-file.ts`.
+//! The frontend writes these URLs too, in `src/lib/diff/binary-file.ts`.
 
 mod read;
 
@@ -15,22 +11,16 @@ pub(crate) use read::read;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
 
-/// How every asset URL begins, up to where the repository's name starts.
 pub const URL_START: &str = "trunk-asset://asset/?repo=";
 
-/// What an asset URL names: a file of a repository at a revision.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Asset {
-    /// The repository, as whoever wrote the URL names it.
     pub repo: String,
     pub rev: RevSpec,
     pub path: String,
 }
 
 impl Asset {
-    /// Decode the URL into what it names. `Url::query_pairs` percent-decodes
-    /// automatically.
-    ///
     /// # Errors
     ///
     /// Returns `bad_uri` when the URL does not parse or omits a parameter, and
@@ -56,8 +46,6 @@ impl Asset {
         Ok(Self { repo, rev, path })
     }
 
-    /// The URL that names it. Each of the three rides as a percent-encoded query
-    /// value, so a path with spaces or slashes survives.
     #[must_use]
     pub fn url(&self) -> String {
         format!(
@@ -68,17 +56,13 @@ impl Asset {
         )
     }
 
-    /// The type the file is served as: the image type its extension names, and
-    /// for any other extension bytes the webview draws as nothing.
     #[must_use]
     pub fn mime(&self) -> &'static str {
         mime_for_ext(&self.path)
     }
 }
 
-/// Percent-encode a string for use as a URL query value (RFC 3986 unreserved
-/// set preserved, everything else `%XX`). Space becomes `%20`, never `+`, so
-/// `Url::query_pairs` decodes it back exactly.
+/// Space becomes `%20`, never `+`, so `Url::query_pairs` decodes it back exactly.
 fn pct_encode(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
@@ -92,8 +76,7 @@ fn pct_encode(s: &str) -> String {
     out
 }
 
-/// The extensions the webview draws as images, shared with the frontend, which
-/// offers an image view only for these.
+/// Shared with the frontend, which offers an image view only for these.
 static IMAGE_TYPES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../src/lib/image-types.json"))
         .expect("the image type table is a JSON object of strings")

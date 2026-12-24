@@ -9,8 +9,6 @@ use crate::traffic_lights::TrafficLights;
 use crate::updates::ReleaseSource;
 use crate::watcher::WatcherState;
 
-/// What `trunk serve` answers a viewer with: Trunk's repository commands and the requests
-/// about this machine, with the services a repository needs beside them.
 #[must_use]
 pub fn served(environment: Environment) -> Application {
     Application::new(commands::registry::SERVED, move || {

@@ -8,12 +8,6 @@ use super::{DiffHunk, DiffLine, DiffStatus, FileDiff};
 use crate::shown_hunk::hunk_fingerprint;
 use crate::word_spans::LinePairing;
 
-/// The delta → hunkless `FileDiff` mapping every diff walk starts from, so the
-/// file list, the hunk views and the metadata-only listings describe a file alike.
-///
-/// `path` is the new-side path, falling back to the old side for a deletion.
-/// `old_path` is set only when the two sides name different paths, which is
-/// exactly the renamed deltas `paired_diff` pairs.
 pub(super) fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
     let old = delta.old_file().path_bytes();
     let new = delta.new_file().path_bytes();
@@ -53,8 +47,8 @@ pub(super) fn read_sides(
     file_diff.new_id = side_id(&delta.new_file());
 }
 
-/// A file the attributes mark binary is never loaded, so libgit2 leaves its
-/// size at 0 on a side read from a tree. The object database knows it.
+/// A file the attributes mark binary is never loaded, so libgit2 leaves its size at 0
+/// on a side read from a tree. The object database knows it.
 fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> {
     if !file.exists() {
         return None;
@@ -77,21 +71,10 @@ pub(super) enum DiffSource {
     Commit,
 }
 
-/// One file's `FileDiff`, read straight from its own delta.
-///
-/// Rename detection needs both sides of a rename in the same diff to pair them,
-/// and libgit2's `pathspec` drops the old path before `paired_diff` ever sees
-/// it (probed, git2 0.21: a pathspec on the new path leaves the delta `Added`
-/// no matter what find options follow). So a single-file request diffs the whole
-/// tree and selects the delta afterwards, by either of its paths — the caller
-/// names the new one, but a paired delta is also reachable by the old.
-///
-/// Selecting means `Patch::from_diff` on that one delta, never `Diff::foreach`.
-/// libgit2 generates a delta's patch text before it calls any callback, so a
-/// callback that skips unwanted files still pays for them: measured on a
-/// 1000-file commit, `foreach` with do-nothing callbacks costs 127ms, while
-/// building the diff, pairing renames and reading one delta's patch together
-/// cost under 1ms.
+/// libgit2's `pathspec` drops a rename's old path before `paired_diff` sees it, so this
+/// diffs the whole tree and selects the delta afterwards. `Patch::from_diff` on that
+/// delta, never `Diff::foreach`, which generates every delta's patch text before it
+/// calls any callback.
 pub(super) fn diff_one_file(
     diff: &git2::Diff<'_>,
     repo: &git2::Repository,
@@ -169,23 +152,17 @@ pub(super) fn diff_line_of(line: Line) -> DiffLine {
     }
 }
 
-/// `bytes` as text, each sequence that is not UTF-8 replaced with U+FFFD.
 pub(super) fn text_of(bytes: Vec<u8>) -> String {
     String::from_utf8(bytes)
         .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned())
 }
 
-/// The marker's own text, without the newline libgit2 puts in front of it.
-///
-/// That newline is the one closing the line the marker annotates, not part of
-/// the marker, and a view rendering the content verbatim paints it as a blank
-/// row above the marker's text.
+/// libgit2 puts the newline that closes the annotated line in front of the marker, and
+/// a view rendering the content verbatim paints it as a blank row.
 fn marker_text(content: &str) -> String {
     content.strip_prefix('\n').unwrap_or(content).to_string()
 }
 
-/// The delta → metadata-only `FileDiff` mapping shared by the commit and
-/// compare file listings.
 pub(super) fn file_metadata_list(diff: &git2::Diff) -> Vec<FileDiff> {
     let mut files: Vec<_> = diff.deltas().map(|delta| file_diff_of(&delta)).collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));

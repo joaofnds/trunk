@@ -82,17 +82,12 @@ export type DeletedBranch = { deletion: number, name: BranchName, tip: CommitId,
  */
 head_oid: CommitId | null, };
 
-export type DiffHunk = { header: string, old_start: number, old_lines: number, new_start: number, new_lines: number, 
-/**
- * Present on the staged and unstaged hunks the user can act on.
- */
-fingerprint?: string, lines: Array<DiffLine>, };
+export type DiffHunk = { header: string, old_start: number, old_lines: number, new_start: number, new_lines: number, fingerprint?: string, lines: Array<DiffLine>, };
 
 export type DiffLine = { origin: DiffOrigin, content: string, old_lineno: number | null, new_lineno: number | null, 
 /**
- * Offsets in UTF-16 code units, not bytes: the frontend renders with
- * `content.slice(start, end)`, so `merged_spans_to_utf16` converts at the
- * enrich boundary. Rust-side span math elsewhere stays byte-based.
+ * UTF-16 code units, not bytes: the frontend renders with `content.slice(start,
+ * end)`.
  */
 spans: Array<MergedSpan>, pairing: LinePairing, };
 
@@ -188,19 +183,15 @@ path: string, path_bytes?: Array<number>, } & ({ "kind": "added" } | { "kind": "
 
 export type FileDiff = { path: string, old_path: string | null, 
 /**
- * Populated only when a displayed name needs byte escapes.
+ * Set only when a displayed name needs byte escapes.
  */
 path_bytes?: Array<number>, old_path_bytes?: Array<number>, status: DiffStatus, is_binary: boolean, 
 /**
- * The file's size in bytes on each side. `None` on a side where the file
- * does not exist, so an added file has no `old_size`, and on both sides of
- * a commit's file list, which reads no content.
+ * `None` on both sides of a commit's file list, which reads no content.
  */
 old_size: number | null, new_size: number | null, 
 /**
- * The git blob id of the file's content on each side, so a reader can tell
- * two versions apart without their bytes. `None` where the size is, and on
- * a working-tree side libgit2 has not hashed.
+ * `None` where the size is, and on a working-tree side libgit2 has not hashed.
  */
 old_id: string | null, new_id: string | null, hunks: Array<DiffHunk>, };
 
@@ -212,14 +203,10 @@ more: boolean, };
 
 export type FileLabelStyle = "filename-first" | "full-path";
 
-export type FileStart = { commit: CommitId, path: string, 
+export type FileStart = { commit: CommitId, path: string, path_bytes?: Array<number>, 
 /**
- * The path as git holds it, where it is not UTF-8.
- */
-path_bytes?: Array<number>, 
-/**
- * The change of that history the shown commit made, or the newest one below a
- * commit that left the file alone. None where the side shows no commit's file.
+ * The newest change below a commit that left the file alone, and none where the
+ * side shows no commit's file.
  */
 change: CommitId | null, };
 

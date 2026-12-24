@@ -1,5 +1,3 @@
-//! The block of text a comment on the working tree's own file is anchored by.
-
 use serde::{Deserialize, Serialize};
 use trunk_git::blob_reader::{
     WorkingTreeFile, read_tracked_working_tree_file, read_working_tree_file_without_links,
@@ -7,17 +5,11 @@ use trunk_git::blob_reader::{
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
-/// Where a current-file thread is anchored: the block of the working-tree file
-/// the user selected, and which occurrence of it they picked.
-///
-/// There is no commit oid. That is the point of the content pin: a current-file
-/// comment writes nothing into the repository, so it cannot name a commit and
+/// No commit oid: a comment on a current file writes nothing into the repository, so it
 /// must find its lines by searching the file.
 ///
-/// `ordinal` is a display hint only, deciding which occurrence to render
-/// against. Staleness is block presence alone, so keying it on the ordinal
-/// would mark a thread stale when an EARLIER twin is deleted, which the
-/// ratified rule forbids.
+/// `ordinal` only decides which occurrence to render against, since keying staleness on
+/// it would mark a thread stale when an earlier twin is deleted.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct ContentPin {
     pub file_path: String,
@@ -27,20 +19,12 @@ pub struct ContentPin {
     pub end_line: u32,
 }
 
-/// What of a file a comment on it is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Selection {
     WholeFile,
-    /// 1-based and inclusive.
-    Lines {
-        start: u32,
-        end: u32,
-    },
+    Lines { start: u32, end: u32 },
 }
 
-/// The content pin for `selection` in the tracked file at `file_path`, as the working
-/// tree has it.
-///
 /// # Errors
 ///
 /// Returns `not_found` when the file will not read, is not tracked, is binary by the
@@ -63,9 +47,7 @@ pub fn of_tracked_file(
     }
 }
 
-/// The text of the working file at `file_path`, or none when no text file stands there: it
-/// is missing, or a link stands anywhere on its path, since that path is stored text, or it
-/// is not UTF-8.
+/// None when a link stands anywhere on the path, since that path is stored text.
 ///
 /// # Errors
 ///
@@ -81,9 +63,8 @@ pub(crate) fn text_of(
     }
 }
 
-/// The content pin for the whole of `text`. The block is the file byte for
-/// byte, so the comment goes stale on any edit, a final newline or a line
-/// ending included.
+/// The block is the file byte for byte, so the comment goes stale on any edit, a final
+/// newline or a line ending included.
 #[must_use]
 pub fn of_file(text: &str, file_path: &str) -> ContentPin {
     let lines = normalize_endings(text).lines().count();
@@ -97,12 +78,6 @@ pub fn of_file(text: &str, file_path: &str) -> ContentPin {
     }
 }
 
-/// The content pin for a line range of `text`, 1-based and inclusive.
-///
-/// The block is the file's own lines, so it matches itself, and the ordinal is
-/// which occurrence of that block this range is. Without the ordinal a thread
-/// on the second of two identical blocks would render against the first.
-///
 /// # Errors
 ///
 /// Returns `invalid_range` when the range is empty or names lines the file does
@@ -124,11 +99,8 @@ pub fn of_lines(
     }
 
     let block = lines[first - 1..last].join("\n");
-    // A selection of nothing but blank lines has no content to find, so the
-    // thread would read stale from the moment it was written, on a file nobody
-    // touched, and no edit could ever clear it. Refusing at the pin is the only
-    // place that can say so; by the time it is a row it is indistinguishable
-    // from a block the file has lost.
+    // A selection of nothing but blank lines has no content to find, so the thread
+    // would read stale from the moment it was written, and no edit could ever clear it.
     if block.trim().is_empty() {
         return Err(TrunkError::new(
             Code::InvalidRange,
@@ -151,33 +123,14 @@ pub fn of_lines(
     })
 }
 
-/// Whether the block occurs anywhere in the file.
-///
-/// That is the whole staleness rule, and what the orphan classifier asks too.
-/// The ordinal plays no part: keying presence on it would mark a thread stale
-/// when an earlier twin is deleted.
 #[must_use]
 pub fn occurs(text: &str, block: &str) -> bool {
     find(text, block, 0).is_some()
 }
 
-/// The 1-based line the `ordinal`-th occurrence of `block` starts on, or `None`
-/// when the block occurs nowhere in the file.
-///
-/// `None` is the whole staleness rule for a current-file thread: block presence
-/// alone. An occurrence surviving anywhere keeps the thread fresh, so deleting
-/// the very lines the user anchored to raises no marker while a byte-identical
-/// twin remains, since the comment still shows against text it truthfully
-/// describes.
-///
-/// Fewer occurrences than the ordinal renders at the last one. The ordinal is a
-/// display hint and never an input to the presence decision, because deleting an
-/// EARLIER twin would otherwise mark a thread stale, and an edit elsewhere in
-/// the file is not staleness.
-///
-/// Both sides are line-ending normalised. `comrak` counts a lone CR as a line
-/// ending while `str::lines` is LF-only, so without this a CRLF file never
-/// matches a block pinned from its own content.
+/// `None` is the whole staleness rule for a current-file thread. An occurrence
+/// surviving anywhere keeps it fresh, since the comment still shows against text it
+/// truthfully describes. Fewer occurrences than the ordinal renders at the last one.
 pub(crate) fn find(text: &str, block: &str, ordinal: u32) -> Option<u32> {
     let text = normalize_endings(text);
     let block = normalize_endings(block);
@@ -188,7 +141,6 @@ pub(crate) fn find(text: &str, block: &str, ordinal: u32) -> Option<u32> {
     u32::try_from(starts[index] + 1).ok()
 }
 
-/// The 0-based line indices every occurrence of `block` starts at.
 fn occurrences(lines: &[&str], block: &str) -> Vec<usize> {
     let wanted: Vec<&str> = block.lines().collect();
     if wanted.is_empty() || lines.len() < wanted.len() {

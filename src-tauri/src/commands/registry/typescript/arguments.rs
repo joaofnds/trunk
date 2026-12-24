@@ -1,5 +1,3 @@
-//! `src/lib/command-arguments.ts`: what each command takes from the window.
-
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -37,10 +35,8 @@ const HEADER: &str = "\
 // the Rust command and run it again.
 ";
 
-/// The types of the parameters Tauri fills in, which the window never sends.
 const FILLED_IN: [&str; 4] = ["Activity", "AppHandle", "State", "WebviewWindow"];
 
-/// Every type a command a window can send takes from it.
 const ARGUMENTS: &[(&str, Add)] = by_signature![
     Anchor,
     BranchName,
@@ -108,7 +104,6 @@ fn filled_in(written: &str) -> bool {
     FILLED_IN.contains(&name)
 }
 
-/// The object a window sends `command` with, or `None` where the command takes nothing.
 fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String> {
     let fields: Vec<String> = parameters
         .iter()

@@ -1,5 +1,3 @@
-//! Submitting a comment into the review a repository has active.
-
 use crate::reviewdb::ids::ThreadId;
 use std::path::Path;
 
@@ -12,11 +10,8 @@ use crate::reviewdb::{Store, drafts, minted, pins, reviews, threads};
 use crate::snapshot;
 use crate::target::Target;
 
-/// Add `new` to the active review of the repository at `repo_path`, starting a review
-/// when none is active, and return the thread's id.
-///
-/// The review, the thread and the draft it was written in change in one transaction. A
-/// review left behind with no thread could be neither sent nor explained.
+/// The review, the thread and the draft change in one transaction, since a review left
+/// behind with no thread could be neither sent nor explained.
 ///
 /// # Errors
 ///
@@ -56,15 +51,11 @@ pub fn submit(
 
 struct Landed {
     thread_id: ThreadId,
-    /// The snapshot the thread is on, when a sweep reclaimed its pin before this submit.
     unpinned: Option<String>,
 }
 
-/// Record that a thread sits on the snapshot `target` names, and answer the snapshot when
-/// its pin was reclaimed while the comment was being written.
-///
-/// Only the mint record tells a reclaimed snapshot from a commit the user made, which has
-/// no pin to restore whatever author it claims.
+/// Only the mint record tells a reclaimed snapshot from a commit the user made, which
+/// has no pin to restore whatever author it claims.
 fn take_snapshot(
     conn: &rusqlite::Connection,
     repo_path: &Path,
@@ -81,8 +72,8 @@ fn take_snapshot(
     Ok(reclaimed.then(|| oid.to_owned()))
 }
 
-/// Whether a comment on `target` was written in the composer, whose text is the draft. A
-/// note on a whole commit has a field of its own and leaves a half-typed comment alone.
+/// A note on a whole commit has a field of its own and leaves a half-typed comment
+/// alone.
 const fn was_drafted(target: &Target) -> bool {
     match target {
         Target::Diff { .. } | Target::CurrentFile { .. } | Target::None => true,
@@ -96,7 +87,6 @@ fn repin(repo_path: &Path, oid: &str) -> Result<(), TrunkError> {
     snapshot::keep_snapshot_ref(&repo, git2::Oid::from_str(oid)?)
 }
 
-/// A comment on a tracked file as the working tree has it.
 #[derive(Debug)]
 pub struct CurrentFileComment {
     pub file_path: String,
@@ -105,10 +95,8 @@ pub struct CurrentFileComment {
     pub delivery: Delivery,
 }
 
-/// Submit `comment` as [`submit`] does, pinned to what its selection holds now.
-///
 /// The text is read here and not taken from the caller, so that the pin and the file
-/// agree about what was selected. Nothing is written into the repository.
+/// agree about what was selected.
 ///
 /// # Errors
 ///

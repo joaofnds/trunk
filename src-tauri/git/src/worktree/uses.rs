@@ -1,5 +1,3 @@
-//! Which worktrees use a branch, and how.
-
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
@@ -7,7 +5,6 @@ use git2::Repository;
 use super::read_lossy;
 use crate::error::{Code, TrunkError};
 
-/// How a worktree uses a branch. Git refuses to delete a branch any worktree uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BranchUse {
     CheckedOut,
@@ -17,10 +14,6 @@ pub enum BranchUse {
     Bisecting,
 }
 
-/// The branches the worktree whose git directory is `git_dir` uses, each as the full ref
-/// name in the bytes git wrote, so a caller can match names exactly. `git_dir` is the common directory for the main
-/// worktree, or a linked worktree's admin entry.
-///
 /// # Errors
 ///
 /// Returns `io_error` when a file that would name one is there and will not read.
@@ -56,7 +49,6 @@ pub fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkE
     Ok(used)
 }
 
-/// What the file at `path` holds, or none when there is no such file.
 fn read_trimmed(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes.trim_ascii().to_vec())),
@@ -74,13 +66,12 @@ fn read_trimmed(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
 pub struct LinkedWorktree {
     pub name: String,
     pub admin: PathBuf,
-    /// The `.git` path the admin entry records, whose parent prune deletes.
+    /// Prune deletes this path's parent.
     gitfile: PathBuf,
     pub root: PathBuf,
     pub missing: bool,
 }
 
-/// A worktree that uses a branch, and every way it does.
 pub struct User {
     pub worktree: Worktree,
     pub uses: Vec<BranchUse>,
@@ -107,8 +98,6 @@ impl Worktree {
     }
 }
 
-/// Every worktree that uses `target`: the main one unless the repository is bare, then
-/// each linked one git lists.
 pub fn users(repo: &Repository, target: &str) -> Result<Vec<User>, TrunkError> {
     let common = repo.commondir();
     let mut found = Vec::new();
@@ -158,7 +147,6 @@ fn uses_of(git_dir: &Path, target: &str) -> Result<Vec<BranchUse>, TrunkError> {
     Ok(uses)
 }
 
-/// The linked worktree `admin` describes, or none when it records no `.git` path.
 fn linked(name: &str, admin: PathBuf) -> Result<Option<LinkedWorktree>, TrunkError> {
     let Some(gitfile) = recorded_gitfile(&admin)? else {
         return Ok(None);
@@ -180,8 +168,8 @@ fn linked(name: &str, admin: PathBuf) -> Result<Option<LinkedWorktree>, TrunkErr
     }))
 }
 
-/// `path` with its longest existing prefix resolved, as git names a worktree whose
-/// directory is gone.
+/// Git names a worktree whose directory is gone by its longest existing prefix,
+/// resolved.
 fn resolve_what_exists(path: &Path) -> PathBuf {
     for existing in path.ancestors() {
         if let (Ok(resolved), Ok(rest)) = (existing.canonicalize(), path.strip_prefix(existing)) {
@@ -197,8 +185,8 @@ fn recorded_gitfile(admin: &Path) -> Result<Option<PathBuf>, TrunkError> {
     Ok(recorded.map(|path| admin.join(&*String::from_utf8_lossy(&path))))
 }
 
-/// Whether the recorded `.git` file names this admin entry, as git checks before it
-/// removes a worktree. libgit2 checks only that the paths exist.
+/// Git checks this before it removes a worktree. libgit2 checks only that the paths
+/// exist.
 pub fn points_back(holder: &LinkedWorktree) -> bool {
     if holder.gitfile.file_name() != Some(".git".as_ref()) {
         return false;

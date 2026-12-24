@@ -1,5 +1,3 @@
-//! The commits a shown file's history reads back from, as the user's git finds them.
-
 use std::path::Path;
 use ts_rs::TS;
 
@@ -16,47 +14,38 @@ use super::{FileHistoryQuery, file_history, run_log};
 use crate::boundary::Boundary;
 use crate::shown_lines::refuse_git_dir;
 
-/// A commit's file File history reads from.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct FileStart {
     pub commit: CommitId,
     pub path: String,
-    /// The path as git holds it, where it is not UTF-8.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub path_bytes: Option<Vec<u8>>,
-    /// The change of that history the shown commit made, or the newest one below a
-    /// commit that left the file alone. None where the side shows no commit's file.
+    /// The newest change below a commit that left the file alone, and none where the
+    /// side shows no commit's file.
     pub change: Option<CommitId>,
 }
 
-/// What a shown file sits on, for the user's git to check.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Below {
     commits: Commits,
     of: Of,
 }
 
-/// Whose file the side shows.
 #[derive(Debug, PartialEq, Eq)]
 enum Of {
-    /// A commit's, with the file on HEAD where that commit is an older one.
-    Commit {
-        at_head: Option<HistoryStart>,
-    },
+    Commit { at_head: Option<HistoryStart> },
     NoCommit,
 }
 
-/// The starts of a shown file's lines in the line origin's chain, or, where none
-/// holds a line, the commits it sits on, each at the path the file pairs with there.
 #[derive(Debug, PartialEq, Eq)]
 enum Commits {
     Starts(Vec<HistoryStart>),
     Candidates(Vec<HistoryStart>),
 }
 
-/// What File history of `path`, as `shown` shows it, reads from. A path that is not
-/// UTF-8 has no line origin, so its candidates are the commits it sits on.
+/// A path that is not UTF-8 has no line origin, so its candidates are the commits it
+/// sits on.
 ///
 /// # Errors
 ///
@@ -86,13 +75,10 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
     Ok(Below { commits, of })
 }
 
-/// The starts File history reads from.
-///
-/// They are the line origin's, or each candidate where the user's git names a
-/// commit that touched the path, so a removed, recreated or unreadable file still
-/// reaches its history. A commit's file is read from HEAD where that history holds
-/// the commit's change, so the history is the same from every commit in it. An
-/// empty list means nothing below was ever committed.
+/// A candidate counts where the user's git names a commit that touched the path, so a
+/// removed, recreated or unreadable file still reaches its history. A commit's file is
+/// read from HEAD where that history holds the commit's change, so the history is the
+/// same from every commit in it.
 ///
 /// # Errors
 ///
@@ -120,7 +106,6 @@ pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, Tru
     Ok(starts)
 }
 
-/// The newest change File history lists from `start` back.
 async fn newest_change(dir: &Path, start: &HistoryStart) -> Result<Option<CommitId>, TrunkError> {
     let query = FileHistoryQuery {
         start: start.clone(),
@@ -132,8 +117,8 @@ async fn newest_change(dir: &Path, start: &HistoryStart) -> Result<Option<Commit
     Ok(history.changes.first().map(|change| change.commit))
 }
 
-/// Whether File history from `head` lists `change`. A history git will not read that
-/// far back lists nothing, so the caller reads from the shown commit instead.
+/// A history git will not read that far back lists nothing, so the caller reads from
+/// the shown commit instead.
 async fn lists(dir: &Path, head: &HistoryStart, change: CommitId) -> bool {
     let query = FileHistoryQuery {
         start: head.clone(),
@@ -149,11 +134,9 @@ async fn lists(dir: &Path, head: &HistoryStart, change: CommitId) -> bool {
         .is_ok_and(|history| history.changes.iter().any(|listed| listed.commit == change))
 }
 
-/// How many changes newer than the shown commit's the history reads to reach it. Past
-/// that the reader would scroll through more rows than the list is of use for.
+/// Past this the reader would scroll through more rows than the list is of use for.
 const MOST_LISTED: u32 = 1000;
 
-/// Each candidate where the user's git names a commit that touched the path.
 async fn touched(
     dir: &Path,
     candidates: Vec<HistoryStart>,

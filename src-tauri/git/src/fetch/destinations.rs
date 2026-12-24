@@ -42,8 +42,8 @@ pub(super) fn reject_checked_out_destinations(
     Ok(())
 }
 
-/// Adds the branches the worktree of `admin` uses, which is every local one when what it
-/// uses will not read, since it may be any of them.
+/// Every local branch when what the worktree uses will not read, since it may be any of
+/// them.
 fn collect_held_branches(
     repo: &Repository,
     admin: &Path,

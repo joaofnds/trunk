@@ -7,11 +7,8 @@ use crate::git_path::git_path;
 use crate::head;
 use crate::history_start::HistoryStart;
 
-/// HEAD, with the path the file `commit` holds at `path` has there, or `None` where
-/// HEAD is `commit` or names none.
-///
-/// A path HEAD no longer holds is followed to where the file was renamed, and kept
-/// where it was deleted, since its history from HEAD still lists the deletion.
+/// A path HEAD no longer holds is kept where it was deleted, since its history from
+/// HEAD still lists the deletion.
 ///
 /// # Errors
 ///
@@ -35,7 +32,6 @@ pub fn at_head(
     Ok(Some(HistoryStart::new(head.id(), path)))
 }
 
-/// The path the file at `path` in `then` has in `now`, where a rename moved it.
 fn renamed(
     repo: &Repository,
     then: &git2::Tree<'_>,

@@ -1,5 +1,4 @@
-//! Trunk's libgit2 plumbing: repository reads, blob reads, and the commit graph
-//! pipeline with its DTOs. It depends on neither Tauri nor the review domain.
+//! Depends on neither Tauri nor the review domain.
 
 pub mod blob_reader;
 pub mod branch;

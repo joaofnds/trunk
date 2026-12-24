@@ -1,4 +1,3 @@
-//! The native View menu owns the choice shown by all file labels.
 use crate::activity::{Activity, ActivityState};
 use crate::data_folder;
 use crate::preferences::Preferences;
@@ -53,7 +52,6 @@ struct Selection {
 }
 
 impl Selection {
-    // The active writer takes the latest pending choice when its current write ends.
     fn choose(&mut self, style: Style, lease: Activity) -> Option<Save> {
         self.current = style;
         self.revision += 1;

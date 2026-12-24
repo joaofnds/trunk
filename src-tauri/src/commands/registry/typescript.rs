@@ -1,7 +1,3 @@
-//! The TypeScript the frontend compiles against, written from the Rust types that cross
-//! to the window: what each command takes, what it answers with, and the error one fails
-//! with.
-
 mod arguments;
 #[path = "../../../tests/common/commands.rs"]
 #[expect(
@@ -24,22 +20,16 @@ use super::{app, repository};
 /// Set by `just command-types`, never by an ordinary test recipe.
 const WRITE_VAR: &str = "TRUNK_WRITE_COMMAND_TYPES";
 
-/// Rust types as the frontend names them, with the declarations it needs for them.
 struct Types {
     config: Config,
     visited: HashSet<TypeId>,
-    /// The TypeScript declaration of each named type, by its name.
     declarations: BTreeMap<String, String>,
-    /// What TypeScript calls each type, by what a command's signature writes.
     names: BTreeMap<String, String>,
-    /// The declarations another file holds, by name.
     elsewhere: BTreeMap<String, String>,
-    /// The types used out of that file.
     imported: BTreeSet<String>,
 }
 
 impl Types {
-    /// Types that `names` already names, each a type TypeScript has its own word for.
     fn naming(names: &[(&str, &str)]) -> Self {
         Self {
             config: Config::new().with_large_int("number"),
@@ -82,7 +72,6 @@ impl Types {
         assert!(taken.is_none(), "{}", shared_name(&name));
     }
 
-    /// Whether another file already declares `T`, which this one then imports.
     fn imports<T: TS + ?Sized>(&mut self) -> bool {
         let name = T::ident(&self.config);
         let Some(declared) = self.elsewhere.get(&name) else {
@@ -100,18 +89,14 @@ impl Types {
     }
 }
 
-/// What sets each kind of text apart, written into every file that declares one.
 const KIND: &str = "
 /** What sets one kind of text apart from another, so that a thread's id cannot stand in
  *  for its review's. No value in the window holds it. */
 declare const kind: unique symbol;
 ";
 
-/// The kinds of text the frontend still takes for any other text.
 const STILL_ANY_TEXT: [&str; 1] = ["CommitId"];
 
-/// How TypeScript declares `T`. A Rust type over a text alone keeps the text out of the
-/// places meant for another kind there too.
 fn declaration<T: TS + ?Sized>(config: &Config) -> String {
     let name = T::ident(config);
     let written = T::decl(config);
@@ -122,8 +107,6 @@ fn declaration<T: TS + ?Sized>(config: &Config) -> String {
     format!("type {name} = string & {{ readonly [kind]: \"{name}\" }};")
 }
 
-/// `written` with each type under its own name alone, so that a command may import a type
-/// or write its path.
 fn unqualified(written: &str) -> String {
     let mut names = String::new();
     let mut rest = written;
@@ -162,7 +145,6 @@ impl TypeVisitor for Types {
     }
 }
 
-/// Adds the type a signature writes as its second argument.
 type Add = fn(&mut Types, &str);
 
 macro_rules! by_signature {
@@ -172,12 +154,10 @@ macro_rules! by_signature {
 }
 use by_signature;
 
-/// The commands a window can send, in the order the registry lists them.
 fn names_a_window_sends() -> Vec<&'static str> {
     [repository::NAMES, app::NAMES].concat()
 }
 
-/// Every command with a signature to read, by its name.
 fn declared() -> HashMap<String, Declared> {
     command_sites()
         .into_iter()
@@ -194,7 +174,6 @@ fn write_requested() -> bool {
     std::env::var_os(WRITE_VAR).is_some()
 }
 
-/// Holds the frontend's `file` to what the Rust types say, or writes it when asked to.
 fn assert_holds(file: &str, written: &str) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../src/lib")

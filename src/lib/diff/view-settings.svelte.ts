@@ -6,8 +6,8 @@ import { contentModePreference } from "./diff-mode-preferences.js";
 import { DiffPreferences } from "./diff-preferences.svelte.js";
 
 /** No repository may be drawn before `loaded`: a diff drawn under the
- *  defaults picks the wrong view for a frame, and inline hunks over a full-
- *  file payload build every line of a large file at once. */
+ *  defaults picks the wrong view for a frame, and inline hunks over a
+ *  full-file payload build every line of a large file at once. */
 export class ViewSettings {
 	#contentMode = $state<ContentMode>("hunk");
 	#contentModeChosen = false;

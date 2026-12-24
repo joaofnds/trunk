@@ -11,18 +11,10 @@ use crate::word_spans::LinePairing;
 
 pub use cache::CurrentSourceCache;
 
-/// The whole of a tracked file's current working-tree content, shaped as a
-/// `FileDiff` the full-file view can render.
+/// A file no pending change touches produces no deltas, so git's own diff yields nothing
+/// for it however wide the context.
 ///
-/// A file no pending change touches produces no deltas, so git's own diff
-/// yields nothing for it however wide the context. The finder still has to open
-/// it, so this builds the payload directly: one hunk of context lines covering
-/// the file, which is what an unchanged file's full-file diff would look like if
-/// git emitted one.
-///
-/// The read goes through `blob_reader`'s current-file path, which requires an
-/// exact regular-file index entry and refuses links at every working-tree path
-/// component.
+/// This is what an unchanged file's full-file diff would look like if git emitted one.
 ///
 /// # Errors
 ///
@@ -41,11 +33,8 @@ pub fn current_file_diff(repo: &git2::Repository, file_path: &str) -> Result<Fil
     Ok(build_current_file_diff(file_path, bytes, id))
 }
 
-/// The id Git would give `bytes`, the working-tree file at `file_path`, once
-/// cleaned, which the credit compares with the version it reads to tell the view
-/// is current. It is `None` where libgit2 cannot clean the file as git does,
-/// which the credit refuses anyway, and where the attributes or a filter fail,
-/// since a view with no id still shows the file and only skips that comparison.
+/// `None` where the file cannot be cleaned as git does. A view with no id still shows
+/// the file and only skips the comparison with the version the credit reads.
 fn working_tree_id(repo: &git2::Repository, file_path: &str, bytes: &[u8]) -> Option<String> {
     let text = trunk_git::working_text::cleaned(repo, file_path, bytes)
         .ok()?
@@ -108,7 +97,6 @@ pub(super) fn build_current_file_diff(
     file
 }
 
-/// Every line of the file as context.
 fn whole_file_hunk(text: &str) -> DiffHunk {
     let lines: Vec<DiffLine> = (1..)
         .zip(text.split_inclusive('\n'))

@@ -1,15 +1,11 @@
-//! A replacement narrowed down to the words that changed.
-
 use super::deadline::WordDiffDeadline;
 use super::edit::{Edit, EditedLine};
 use super::{HunkWordDiff, LinePairing};
 use similar::{DiffOp, DiffTag, TextDiff};
 
-/// A run of deleted lines and the run of added lines that replaced it.
 pub(crate) struct Replacement<'a> {
     pub(crate) old: Vec<&'a str>,
     pub(crate) new: Vec<&'a str>,
-    /// Where each run's first line is among the hunk's.
     pub(crate) old_start: usize,
     pub(crate) new_start: usize,
 }
@@ -19,7 +15,6 @@ impl<'a> Replacement<'a> {
         self.old.iter().chain(&self.new).copied()
     }
 
-    /// Write into `result` the emphasis and the pairing of each of the lines.
     pub(crate) fn refine(&self, deadline: &WordDiffDeadline, result: &mut HunkWordDiff) {
         let diff = similar::TextDiffConfig::default()
             .deadline(deadline.instant())

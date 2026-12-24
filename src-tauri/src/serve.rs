@@ -1,9 +1,6 @@
-//! `trunk serve`: a repository's commands and events on standard input and output.
-//!
-//! `trunk serve --port <port>` carries such a session for each connection a window on
-//! another machine makes through Tailscale Serve. Both speak the messages in `wire`
-//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`,
-//! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
+//! The design is in
+//! `docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`
+//! and `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`.
 
 pub mod accounts;
 #[cfg(unix)]
@@ -35,30 +32,21 @@ use std::time::Duration;
 
 use trunk_git::environment::Environment;
 
-/// How long a listener's sessions are given to end once it stops listening.
-///
-/// launchd waits as long for a listener told to stop before it kills it, and a
-/// listener whose Trunk was updated waits as long before it starts the new one. A
-/// session still running then ends once its command answers, when it finds its
-/// viewer gone.
+/// launchd waits as long for a listener told to stop before it kills it.
 pub const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
 
-/// The port of Trunk's Serve mapping, the same on every machine.
+/// The same on every machine.
 pub const SERVE_PORT: u16 = 47801;
 
-/// What `trunk serve` was asked to do.
 #[cfg(unix)]
 #[derive(Debug, PartialEq, Eq)]
 enum Mode {
-    /// Serve one session on standard input and output.
     Standard,
-    /// Listen on the loopback interface at this port.
     Listen(u16),
 }
 
 #[cfg(unix)]
 impl Mode {
-    /// The mode the words after `serve` ask for, or `None` for words that ask for none.
     fn of(arguments: &[String]) -> Option<Self> {
         match arguments {
             [] => Some(Self::Standard),
@@ -68,9 +56,6 @@ impl Mode {
     }
 }
 
-/// Serve standard input and output until the session ends, or listen until told to
-/// end, and return the process exit code. `application` builds what a session on standard
-/// input answers with.
 #[cfg(unix)]
 #[must_use]
 pub fn run(

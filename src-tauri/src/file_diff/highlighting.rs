@@ -12,23 +12,15 @@ use crate::{parallel, syntax};
 mod opening;
 
 /// A side whose windows together would parse more lines than this skips syntax
-/// highlighting entirely (word-diff emphasis still applies). The bound is on
-/// lines parsed, not on how deep the deepest one sits: a narrow hunk anywhere in
-/// a file costs its span plus the lookback, while an added file or a full-file
-/// view needs every line and its window is the whole file. A TypeScript or Rust side
-/// at the cap takes 70 to 210 ms on an M5 Pro.
+/// highlighting. The bound is on lines parsed, not on how deep the deepest one sits. A
+/// TypeScript or Rust side at the cap takes 70 to 210 ms on an M5 Pro.
 pub(super) const MAX_SYNTAX_PARSE_LINES: u32 = 5_000;
 
-/// How many lines above each needed line its parse window starts.
-/// The lines that opened what the window is inside of are read first, whatever their
-/// distance, so the lookback only has to settle what they leave unsaid. The error rates
-/// that chose this size are in `docs/architecture/diff-highlighting.md`.
+/// The error rates that chose this size are in
+/// `docs/architecture/diff-highlighting.md`.
 const SYNTAX_LOOKBACK_LINES: u32 = 150;
 
-/// Enrich file diffs with word-level diff spans and syntax highlighting.
-///
-/// Syntax tokens come from each side's real file content (`sides`, parallel to
-/// `file_diffs`), parsed by its own highlighter — never from the diff line
+/// Syntax tokens come from each side's real file content, never from the diff line
 /// stream, which is not either file version's real content.
 pub fn enrich_file_diffs(file_diffs: &mut [FileDiff], sides: &[SideContent]) {
     for (file, side) in file_diffs.iter_mut().zip(sides) {
@@ -64,34 +56,25 @@ fn enrich(file: &mut FileDiff, side: &SideContent) {
     }
 }
 
-/// A line of one side's file, numbered from one.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum SourceLine {
     Old(u32),
     New(u32),
 }
 
-/// One line of a side's real file content, with the syntax tokens computed for
-/// it by a highlighter fed every preceding line of its parse window.
 struct ParsedLine<'a> {
     content: &'a str,
     tokens: Vec<SyntaxToken>,
 }
 
-/// Both sides' file content, as far as it could be read.
 struct Sources<'a> {
     old: Option<Cow<'a, str>>,
     new: Option<Cow<'a, str>>,
 }
 
 impl Sources<'_> {
-    /// The line a `DiffLine` takes its syntax tokens from: its own side by
-    /// origin, except a Context line falls back to the old side when the new
-    /// side's content is entirely unavailable. The fallback is for the whole side:
-    /// one line that disagrees with its side's content gets no tokens.
-    ///
-    /// Both the choice of lines to parse and the token lookup answer from this one
-    /// rule, so a side is never parsed up to a line nothing will read.
+    /// A Context line falls back to the old side only when the whole new side is
+    /// unavailable. One line that disagrees with its side's content gets no tokens.
     fn line_shown_by(&self, line: &DiffLine) -> Option<SourceLine> {
         match line.origin {
             DiffOrigin::Add => line.new_lineno.map(SourceLine::New),
@@ -101,8 +84,6 @@ impl Sources<'_> {
         }
     }
 
-    /// The tokens of every line `hunks` show. The windows start from nothing they share, so
-    /// they are parsed at the same time.
     fn highlight(&self, hunks: &[DiffHunk], ext: &str) -> HashMap<SourceLine, ParsedLine<'_>> {
         let mut old_lines = BTreeSet::new();
         let mut new_lines = BTreeSet::new();
@@ -129,8 +110,6 @@ impl Sources<'_> {
     }
 }
 
-/// A run of one side's lines, parsed by a highlighter of its own that has read `openings`
-/// first.
 struct Window<'text, 'needed> {
     openings: Vec<&'text str>,
     first: u32,
@@ -139,8 +118,6 @@ struct Window<'text, 'needed> {
     side: fn(u32) -> SourceLine,
 }
 
-/// The windows of `text` that colour the `needed` lines, or none when they would parse too
-/// much.
 fn windows_of<'text, 'needed>(
     text: &'text str,
     ext: &str,
@@ -177,8 +154,8 @@ fn windows_of<'text, 'needed>(
 }
 
 impl<'text> Window<'text, '_> {
-    /// Every line is parsed for the state it leaves the next one, and only the needed ones
-    /// are kept.
+    /// Every line is parsed for the state it leaves the next one, and only the needed
+    /// ones are kept.
     fn parse(&self, ext: &str) -> Vec<(SourceLine, ParsedLine<'text>)> {
         let Some(mut highlighter) = syntax::create_highlighter(ext) else {
             return Vec::new();
@@ -199,9 +176,6 @@ impl<'text> Window<'text, '_> {
     }
 }
 
-/// The line ranges a side parses: each needed line opens a window
-/// `SYNTAX_LOOKBACK_LINES` above itself, and windows that touch or overlap merge
-/// into one, so the lines between distant hunks are never parsed.
 fn parse_windows(needed: &BTreeSet<u32>) -> Vec<(u32, u32)> {
     let mut windows: Vec<(u32, u32)> = Vec::new();
 
@@ -216,8 +190,6 @@ fn parse_windows(needed: &BTreeSet<u32>) -> Vec<(u32, u32)> {
     windows
 }
 
-/// The diff line's content with its one trailing `\n` stripped, so it can be
-/// compared against a side line's content (never newline-terminated).
 fn strip_diff_newline(content: &str) -> &str {
     content.strip_suffix('\n').unwrap_or(content)
 }

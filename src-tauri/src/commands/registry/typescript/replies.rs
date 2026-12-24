@@ -1,6 +1,3 @@
-//! `src/lib/command-replies.ts`: what each command answers with, and the error one fails
-//! with.
-
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
@@ -58,21 +55,15 @@ const HEADER: &str = "\
 import type { Markup } from \"./markup.js\";
 ";
 
-/// What a command dispatched by hand answers with, since it has no signature to read.
 const DISPATCHED_BY_HAND: [(&str, &str); 1] = [("prefs_set_tabs", NOTHING)];
 
-/// The one reply type the frontend declares itself, because it brands it so that no
-/// object it builds passes for rendered markup.
+/// Branded by the frontend so that no object it builds passes for rendered markup.
 const WRITTEN_BY_HAND: &str = "Markup";
 
-/// The reply of a command that only succeeds or fails.
 const NOTHING: &str = "()";
 
-/// The reply of a command that answers with whatever JSON was stored, which its caller
-/// has to look into.
 const STORED_JSON: &str = "Option<Value>";
 
-/// Every type a command a window can send answers with.
 const REPLIES: &[(&str, Add)] = by_signature![
         BranchHold,
         BranchName,
@@ -148,7 +139,6 @@ pub(super) fn replies() -> Types {
     replies
 }
 
-/// The reply type each command a window can send is written with, by the command.
 fn replies_a_window_reads() -> BTreeMap<&'static str, String> {
     let written: HashMap<String, String> = declared()
         .into_iter()

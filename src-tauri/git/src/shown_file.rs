@@ -1,9 +1,3 @@
-//! The version a view's side shows, with the chain of versions below it.
-//!
-//! The line origin walks the chain. Each step is a diff a view draws: the index over
-//! HEAD and each `MERGE_HEAD`, the working tree over the index, a stash over its
-//! base, a review snapshot over its parent.
-
 mod binary;
 mod chain;
 pub mod starts;
@@ -18,7 +12,6 @@ use crate::line_origin::{MAX_LINES, MAX_TEXT_BYTES, Refusal, Version, line_count
 use binary::is_binary_in_the_views;
 use chain::{Chains, Stop};
 
-/// What one side of a view displays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShownFile {
     Commit(Oid),
@@ -29,9 +22,6 @@ pub enum ShownFile {
     Snapshot(Oid),
 }
 
-/// The version `shown` displays at `path`, with every version below it, or why its
-/// lines have no origin Trunk can name.
-///
 /// # Errors
 ///
 /// When the side has no file at `path`, or libgit2 or the file system fails.
@@ -51,7 +41,6 @@ pub fn version_of(
     )
 }
 
-/// The largest version the line origin reads, in bytes and in lines.
 #[derive(Debug, Clone, Copy)]
 struct Limits {
     bytes: u64,
@@ -75,7 +64,6 @@ fn version_within(
     )
 }
 
-/// `version`, or why the views draw no lines of it.
 fn followable(
     repo: &Repository,
     path: &str,

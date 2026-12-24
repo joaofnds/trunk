@@ -30,7 +30,6 @@ pub fn prepare<R: Runtime>(app: &AppHandle<R>, version: &str) -> Result<UpdatePe
     Ok(permit)
 }
 
-/// Wait until the work admitted before preparation began has settled.
 /// # Errors
 /// Returns an error once preparation was aborted or Trunk began to exit.
 pub fn drained<R: Runtime>(app: &AppHandle<R>, permit: &UpdatePermit) -> Result<(), TrunkError> {

@@ -1,5 +1,3 @@
-//! The commands that read and store the user's preferences.
-
 mod prefs_get;
 mod prefs_open_tabs;
 mod prefs_set;

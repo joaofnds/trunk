@@ -1,5 +1,3 @@
-//! Presentation spans for the exact lines shown in the merge editor.
-
 use crate::syntax::{self, MergedSpan};
 use crate::word_spans::{self, LinePairing, WordDiffDeadline, WordSpan};
 use serde::Serialize;
@@ -8,10 +6,8 @@ use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
 use ts_rs::TS;
 
-/// Decorated merge editor lines, keyed by their one-based number in a pane.
 pub type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;
 
-/// For each refined conflict, the Incoming partner of each Current line.
 pub type MergePartners = std::collections::BTreeMap<usize, Vec<Option<usize>>>;
 
 #[derive(Debug, Default, Serialize, Clone, TS)]
@@ -27,9 +23,8 @@ pub struct MergePresentation {
     pub theirs_spans: MergeLineSpans,
 }
 
-// Two side parsers run on the first read, and edits can request another parse
-// for Output. Bound each pane independently and stop at the first skipped line
-// because syntax on later lines depends on its parser state.
+// Each pane stops at the first skipped line because syntax on later lines depends on
+// its parser state.
 const MAX_LINES: usize = 1_000;
 const MAX_BYTES: usize = 128 * 1024;
 const MAX_LINE_BYTES: usize = 2_000;
@@ -83,7 +78,6 @@ impl Pane {
     }
 }
 
-/// Colors the editable result with the same bounded parser as its sources.
 pub(crate) fn text(file_path: &str, text: &str) -> Option<MergeLineSpans> {
     let mut pane = Pane::new(file_path);
     pane.parser.as_ref()?;
@@ -99,8 +93,8 @@ pub(crate) fn text(file_path: &str, text: &str) -> Option<MergeLineSpans> {
 pub(super) fn sides(file_path: &str, regions: &[MergeRegion]) -> MergePresentation {
     let mut ours = Pane::new(file_path);
     let mut theirs = Pane::new(file_path);
-    // Only word refinement spends this file-wide budget. Parsing context
-    // between conflicts must not starve the next comparison.
+    // Only word refinement spends this budget. Parsing context between conflicts must
+    // not starve the next comparison.
     let mut remaining = word_spans::WORD_DIFF_BUDGET;
     let mut conflict_partners = MergePartners::new();
     for (index, region) in regions.iter().enumerate() {

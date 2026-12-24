@@ -7,8 +7,8 @@ use crate::activity::Activity;
 use crate::data_folder;
 use crate::preferences::{Preferences, TabSave};
 
-/// Accept at IPC dispatch so restore and exit see the lease even if the worker
-/// has yet to start. The usual async command wrapper first admits in its task.
+/// Admitted at IPC dispatch so restore and exit see the lease even if the worker has
+/// yet to start. The usual async command wrapper first admits in its task.
 pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
     let (activity, save) = match accept(&invoke.message) {
         Ok(accepted) => accepted,

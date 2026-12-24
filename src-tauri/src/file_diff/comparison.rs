@@ -7,19 +7,14 @@ use super::FileDiff;
 use super::delta::{DiffSource, diff_one_file, file_metadata_list};
 use crate::diff_stat::DiffStat;
 
-/// Two commits set side by side. Neither has to be an ancestor of the other.
 #[derive(Debug, Clone, Copy)]
 pub struct Comparison {
-    /// The commit compared from, or `None` for a tree with no files, which is what
-    /// stands before a root commit.
+    /// `None` is a tree with no files, which is what stands before a root commit.
     pub base: Option<CommitId>,
     pub target: CommitId,
 }
 
 impl Comparison {
-    /// The files that differ: each one's path, status and whether it is binary, with no
-    /// hunks.
-    ///
     /// # Errors
     ///
     /// Returns the git error when either commit is missing or the diff will not build.
@@ -29,8 +24,6 @@ impl Comparison {
         Ok(file_metadata_list(&diff))
     }
 
-    /// One file's diff between the two commits.
-    ///
     /// # Errors
     ///
     /// Returns the git error when either commit is missing or the diff will not build.
@@ -45,8 +38,6 @@ impl Comparison {
         diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit)
     }
 
-    /// How much changes between the two commits.
-    ///
     /// # Errors
     ///
     /// Returns the git error when either commit is missing or the diff will not build.

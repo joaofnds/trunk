@@ -1,5 +1,3 @@
-//! The commits the index sits on.
-
 use git2::{Diff, Index, Oid, Repository};
 
 use crate::commit_id::CommitId;
@@ -8,7 +6,6 @@ use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
 use crate::head;
 
-/// HEAD, then each commit a merge in progress brings in.
 pub(crate) fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
     let mut commits: Vec<Oid> = head::commit_id(repo)?
         .map(CommitId::oid)
@@ -23,8 +20,7 @@ pub(crate) fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkEr
     Ok(commits)
 }
 
-/// The commits a merge in progress brings in, one per line of `MERGE_HEAD`, which
-/// libgit2 reads only through a mutable repository.
+/// libgit2 reads `MERGE_HEAD` only through a mutable repository.
 fn merge_heads(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
     let listed = match std::fs::read_to_string(repo.path().join("MERGE_HEAD")) {
         Ok(listed) => listed,
@@ -40,7 +36,6 @@ fn merge_heads(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
         .collect()
 }
 
-/// The staged view's diff of `index` over `commit`.
 pub(crate) fn index_over<'r>(
     repo: &'r Repository,
     index: &Index,

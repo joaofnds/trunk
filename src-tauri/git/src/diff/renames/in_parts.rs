@@ -1,9 +1,7 @@
-//! Pairs a diff that deleted and added many files without comparing every deleted file
-//! with every added one, as libgit2 would.
-//!
-//! libgit2 pairs within one diff, and a diff it has paired once cannot be paired again: a
-//! deleted file like a moved one then fails with an internal error. So each part of the
-//! change is a diff of its own, paired once, and the parts are merged.
+//! libgit2 compares every deleted file with every added one, within one diff, and a
+//! diff it has paired once cannot be paired again: a deleted file like a moved one then
+//! fails with an internal error. So each part of the change is a diff of its own,
+//! paired once, and the parts are merged.
 
 use std::collections::HashSet;
 
@@ -12,12 +10,11 @@ use git2::Diff;
 use super::unpaired::{File, Unpaired, other_paths};
 use super::{RENAMED, Source, Stop, most_comparisons, pair, pair_identical};
 
-/// How many moves are paired in one diff, so that comparing each with each stays quick.
-/// Files with the same contents compare by id, some fifty times quicker than by contents.
+/// Files with the same contents compare by id, some fifty times quicker than by
+/// contents.
 const IDENTICAL_BATCH: usize = 1000;
 const SAME_NAMED_BATCH: usize = 25;
 
-/// How alike git wants two files of one name before it pairs them ahead of the rest.
 const LIKELY_RENAMED: u16 = 75;
 
 pub(super) fn paired_in_parts<'r>(
@@ -57,8 +54,6 @@ pub(super) fn paired_in_parts<'r>(
     Ok(merged)
 }
 
-/// The renames `pair` finds among `moves`, in one diff. The files of a move that is not a
-/// rename go back to `unpaired`.
 fn renames_among<'r>(
     source: &Source<'r, '_>,
     moves: &[(File, File)],

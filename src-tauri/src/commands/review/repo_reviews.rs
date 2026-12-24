@@ -10,7 +10,6 @@ use crate::commands::on_repository::blocking;
 use crate::data_folder;
 use crate::state::{OpenRepos, RepoState, ReviewStoreState};
 
-/// One repository's reviews, as a command reaches them from the async runtime.
 pub(super) struct RepoReviews<R: Runtime> {
     activity: Activity,
     app: AppHandle<R>,
@@ -19,7 +18,6 @@ pub(super) struct RepoReviews<R: Runtime> {
 }
 
 impl<R: Runtime> RepoReviews<R> {
-    /// The reviews of the repository a window has open as `path`.
     pub(super) async fn open(
         activity: &Activity,
         app: &AppHandle<R>,
@@ -32,7 +30,6 @@ impl<R: Runtime> RepoReviews<R> {
         Self::of_repo(activity, app, repo).await
     }
 
-    /// The reviews of the repository at `repo`, a canonical path, open in a window or not.
     pub(super) async fn of_repo(
         activity: &Activity,
         app: &AppHandle<R>,
@@ -50,7 +47,6 @@ impl<R: Runtime> RepoReviews<R> {
         })
     }
 
-    /// Runs `work` on the blocking pool with the store and the repository's canonical path.
     pub(super) async fn run<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Store, &Path) -> Result<T, TrunkError> + Send + 'static,
@@ -60,8 +56,6 @@ impl<R: Runtime> RepoReviews<R> {
         blocking(&self.activity, move || work(&store, &repo)).await
     }
 
-    /// Runs `work` as [`run`](Self::run) does, then tells every window that this
-    /// repository's reviews changed.
     pub(super) async fn change<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Store, &Path) -> Result<T, TrunkError> + Send + 'static,
@@ -92,9 +86,9 @@ fn open_cached(
     slot: &Mutex<Option<Arc<Store>>>,
     data_dir: &Path,
 ) -> Result<Arc<Store>, TrunkError> {
-    // The lock is held across the open on purpose: releasing it to open and
-    // re-taking it to store would let two callers each open the store, and the
-    // loser's handle would be dropped after it had already been handed out.
+    // Held across the open: releasing it to open and re-taking it to store would let
+    // two callers each open the store, and the loser's handle would be dropped after it
+    // had been handed out.
     let mut slot = slot.lock().unwrap();
     let store = match slot.as_ref() {
         Some(store) => Arc::clone(store),
@@ -105,8 +99,6 @@ fn open_cached(
     Ok(store)
 }
 
-/// How the review store knows commit `oid` in the repository at `path`: as a
-/// snapshot Trunk minted, as a commit named before mints were recorded, or not.
 pub(crate) async fn provenance<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
