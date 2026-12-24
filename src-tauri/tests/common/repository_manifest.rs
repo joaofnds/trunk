@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct RepositoryEntry {
+pub(crate) struct RepositoryEntry {
     file_type: std::fs::FileType,
     len: u64,
     modified: std::time::SystemTime,
@@ -15,7 +15,7 @@ pub struct RepositoryEntry {
 /// Every repository path plus metadata a read-only operation must preserve.
 /// Access times are excluded because walking the manifest can itself update
 /// them on filesystems mounted without `noatime`.
-pub fn repository_manifest(root: &Path) -> BTreeMap<PathBuf, RepositoryEntry> {
+pub(crate) fn repository_manifest(root: &Path) -> BTreeMap<PathBuf, RepositoryEntry> {
     #[cfg(unix)]
     use std::os::unix::fs::MetadataExt as _;
 

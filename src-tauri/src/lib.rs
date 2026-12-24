@@ -26,10 +26,10 @@ pub mod file_diff;
 mod file_labels;
 mod folder;
 mod fonts;
-pub mod git_path;
+mod git_path;
 pub mod headless;
 mod idle;
-pub mod launch;
+mod launch;
 pub mod machines;
 #[cfg(target_os = "macos")]
 mod macos_webview;
@@ -45,15 +45,15 @@ mod press_turn;
 pub mod remote;
 pub mod remote_ops;
 pub mod serve;
-pub mod sharing;
-pub mod shell_env;
+mod sharing;
+mod shell_env;
 pub mod shown_hunk;
 mod shown_lines;
 mod shown_side;
 pub mod state;
 mod storage;
 pub mod syntax;
-pub mod tailscale;
+mod tailscale;
 pub mod traffic_lights;
 mod updates;
 pub mod user_git;
@@ -71,7 +71,7 @@ use trunk_git::environment::Environment;
 /// second expansion anywhere in a link unit fails. The test host takes the context from
 /// here instead.
 #[must_use]
-pub fn context<R: tauri::Runtime>() -> tauri::Context<R> {
+pub(crate) fn context<R: tauri::Runtime>() -> tauri::Context<R> {
     tauri::generate_context!()
 }
 

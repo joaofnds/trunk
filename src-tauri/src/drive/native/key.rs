@@ -25,7 +25,7 @@ use crate::drive_key::{Held, Key};
 /// leaves on to the whole menu bar, where Cmd+Q quit the drive instance. So a
 /// key that a menu item outside the Edit menu owns, Quit, Minimize, Enter Full
 /// Screen and the rest, is refused.
-pub fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
+pub(crate) fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
     let key: Key = combo.parse()?;
     end_the_undo_step(webview)?;
     on_main(move |main| {
@@ -54,7 +54,7 @@ pub fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
 
 /// Types `text` where the page's caret is, as an input method hands over what
 /// it composed, so any character arrives whatever the user's keyboard layout.
-pub fn insert_text(webview: WebViewAddress, text: String) -> Result<Value> {
+pub(crate) fn insert_text(webview: WebViewAddress, text: String) -> Result<Value> {
     end_the_undo_step(webview)?;
     on_main(move |main| {
         let view = webview.webview(main);

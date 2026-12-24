@@ -32,7 +32,7 @@ pub struct RefVisibility {
 
 impl RefVisibility {
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.hidden_refs.is_empty() && self.hidden_stashes.is_empty()
     }
 
@@ -63,7 +63,7 @@ impl RefVisibility {
 /// The surviving OIDs keep the capture's order. A subsequence of a topological order is
 /// still topological over an ancestor-closed subset, so placement sees the walk it expects.
 #[must_use]
-pub fn apply_visibility(source: &GraphSource, visibility: &RefVisibility) -> GraphSource {
+pub(crate) fn apply_visibility(source: &GraphSource, visibility: &RefVisibility) -> GraphSource {
     if visibility.is_empty() {
         return source.clone();
     }

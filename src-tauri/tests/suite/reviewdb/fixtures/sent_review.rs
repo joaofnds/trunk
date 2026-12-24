@@ -11,7 +11,7 @@ use crate::reviewdb::fixtures::stored::only_review;
 
 /// A review holding one sent thread, driven from `open` to `state` through a
 /// real transition (never a direct `UPDATE`).
-pub fn sent_review_with(state: ThreadState) -> (TestContext, Store, ReviewId, ThreadId) {
+pub(crate) fn sent_review_with(state: ThreadState) -> (TestContext, Store, ReviewId, ThreadId) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();

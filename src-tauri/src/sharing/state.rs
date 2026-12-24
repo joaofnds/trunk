@@ -54,7 +54,7 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingState")]
 #[serde(rename_all = "camelCase")]
-pub struct State {
+pub(crate) struct State {
     pub kind: Kind,
     /// Why this Mac cannot share, one for each cause.
     pub reasons: Vec<String>,
@@ -78,7 +78,7 @@ pub struct State {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingKind")]
 #[serde(rename_all = "kebab-case")]
-pub enum Kind {
+pub(crate) enum Kind {
     /// Trunk runs on a system other than macOS, where sharing is not built.
     OtherSystem,
     /// This Mac cannot share, for every reason listed.
@@ -101,7 +101,7 @@ pub enum Kind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingMachine")]
 #[serde(rename_all = "camelCase")]
-pub struct Machine {
+pub(crate) struct Machine {
     /// The first label of its name on the tailnet, or its host name off a tailnet.
     pub name: String,
 }

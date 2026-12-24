@@ -2,7 +2,7 @@ use crate::common::context::TestContext;
 use crate::interactive_rebase::fixtures::reading::oids_oldest_first;
 
 /// Helper to create a repo with 3 linear commits and return the OIDs.
-pub fn make_three_commit_ctx() -> (TestContext, Vec<git2::Oid>) {
+pub(crate) fn make_three_commit_ctx() -> (TestContext, Vec<git2::Oid>) {
     let ctx = TestContext::builder()
         .with_file("file.txt", "initial")
         .with_commit("Initial commit")
@@ -25,14 +25,14 @@ pub fn make_three_commit_ctx() -> (TestContext, Vec<git2::Oid>) {
 
 /// The machine running this may sign commits by default; a rebase that shells out to
 /// `git` would then try to sign every rewritten commit. Local config wins over global.
-pub fn without_commit_signing(ctx: &TestContext) {
+pub(crate) fn without_commit_signing(ctx: &TestContext) {
     let repo = ctx.repo();
     let mut cfg = repo.config().unwrap();
     cfg.set_bool("commit.gpgsign", false).unwrap();
 }
 
 /// Four commits, each touching its own file, so any order applies cleanly.
-pub fn four_commit_ctx() -> (TestContext, Vec<git2::Oid>) {
+pub(crate) fn four_commit_ctx() -> (TestContext, Vec<git2::Oid>) {
     let ctx = TestContext::builder()
         .with_file("c1.txt", "one")
         .with_commit("C1")

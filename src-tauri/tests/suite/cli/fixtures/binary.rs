@@ -7,7 +7,7 @@ use crate::common::context::TestContext;
 /// Wait for the child with a Rust-side deadline (macOS ships no `timeout`
 /// binary). A hang here means the argv branch fell through to the GUI, which
 /// would block forever — kill it and fail loudly rather than wedge the suite.
-pub fn wait_or_kill(mut child: Child, deadline: Duration) -> Output {
+pub(crate) fn wait_or_kill(mut child: Child, deadline: Duration) -> Output {
     let started = Instant::now();
     loop {
         match child.try_wait().expect("try_wait failed") {
@@ -22,18 +22,18 @@ pub fn wait_or_kill(mut child: Child, deadline: Duration) -> Output {
     }
 }
 
-pub fn trunk_review(args: &[&str], data_dir: &Path) -> Output {
+pub(crate) fn trunk_review(args: &[&str], data_dir: &Path) -> Output {
     trunk_review_in(data_dir, args, data_dir)
 }
 
 /// Run `trunk review …` inside the context's repository.
-pub fn review_cli(ctx: &TestContext, args: &[&str]) -> Output {
+pub(crate) fn review_cli(ctx: &TestContext, args: &[&str]) -> Output {
     trunk_review_in(ctx.repo_path(), args, ctx.data_dir())
 }
 
 /// Run `trunk review …` with `cwd` as the working directory — repo discovery
 /// starts there when `--repo` is absent.
-pub fn trunk_review_in(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
+pub(crate) fn trunk_review_in(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
     let mut full = vec!["review"];
     full.extend_from_slice(args);
     trunk(cwd, &full, data_dir)
@@ -41,13 +41,18 @@ pub fn trunk_review_in(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
 
 /// Run `trunk …` with the given argv (no `review` prepended), `cwd` as the
 /// working directory and `data_dir` as the store location.
-pub fn trunk(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
+pub(crate) fn trunk(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
     trunk_with_env(cwd, args, data_dir, &[])
 }
 
 /// `trunk`, with `env` added to the child's environment and never to this
 /// process's, since env mutation races parallel tests here.
-pub fn trunk_with_env(cwd: &Path, args: &[&str], data_dir: &Path, env: &[(&str, &Path)]) -> Output {
+pub(crate) fn trunk_with_env(
+    cwd: &Path,
+    args: &[&str],
+    data_dir: &Path,
+    env: &[(&str, &Path)],
+) -> Output {
     let child = Command::new(env!("CARGO_BIN_EXE_trunk"))
         .args(args)
         .current_dir(cwd)

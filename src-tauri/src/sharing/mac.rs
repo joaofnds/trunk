@@ -33,7 +33,7 @@ const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 const NOT_INSTALLED: &str = "Tailscale is not installed on this Mac";
 
 /// This Mac, as the account running Trunk sees it.
-pub struct Mac {
+pub(crate) struct Mac {
     tailscale: Option<Tailscale>,
     directory: Directory,
     /// This Mac's launchd, which a test host leaves alone: it has no job there and
@@ -57,7 +57,7 @@ impl Mac {
     /// the accounts a test names in place of dscl's and, with `TRUNK_LAUNCHD` set to
     /// `absent`, a launchd and a listener's port it leaves alone.
     #[must_use]
-    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
+    pub(crate) fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
         let on_a_test_host = on_a_test_host(&variable);
 
         Self {

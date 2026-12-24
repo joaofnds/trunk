@@ -8,8 +8,8 @@ use trunk_git::users_git;
 mod config;
 mod running;
 
-pub use config::UserConfig;
-pub use running::RunningGit;
+pub(crate) use config::UserConfig;
+pub(crate) use running::RunningGit;
 pub use trunk_git::users_git::refusal;
 
 /// The git [`UserGit::in_repository`] starts, for the shared crate to run.
@@ -19,13 +19,13 @@ pub fn command(repo: &git2::Repository) -> Command {
 }
 
 /// The git the user's terminal runs.
-pub struct UserGit(Command);
+pub(crate) struct UserGit(Command);
 
 impl UserGit {
     /// Git started in `dir`. The first one waits for the user's login shell to answer
     /// with its PATH, so async code builds it off the runtime.
     #[must_use]
-    pub fn in_dir(dir: impl AsRef<Path>) -> Self {
+    pub(crate) fn in_dir(dir: impl AsRef<Path>) -> Self {
         let mut git = Self::on_login_path();
         git.0.current_dir(dir);
 
@@ -34,7 +34,7 @@ impl UserGit {
 
     /// Git started for `repo`, as [`users_git::start_in`] does.
     #[must_use]
-    pub fn in_repository(repo: &git2::Repository) -> Self {
+    pub(crate) fn in_repository(repo: &git2::Repository) -> Self {
         let mut git = Self::on_login_path();
         users_git::start_in(&mut git.0, repo);
 
@@ -49,12 +49,12 @@ impl UserGit {
         Self(git)
     }
 
-    pub fn arg(&mut self, arg: impl AsRef<OsStr>) -> &mut Self {
+    pub(crate) fn arg(&mut self, arg: impl AsRef<OsStr>) -> &mut Self {
         self.0.arg(arg);
         self
     }
 
-    pub fn args<I, S>(&mut self, args: I) -> &mut Self
+    pub(crate) fn args<I, S>(&mut self, args: I) -> &mut Self
     where
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
@@ -63,7 +63,7 @@ impl UserGit {
         self
     }
 
-    pub fn env(&mut self, key: impl AsRef<OsStr>, value: impl AsRef<OsStr>) -> &mut Self {
+    pub(crate) fn env(&mut self, key: impl AsRef<OsStr>, value: impl AsRef<OsStr>) -> &mut Self {
         self.0.env(key, value);
         self
     }
@@ -74,7 +74,7 @@ impl UserGit {
     ///
     /// Returns `code` with the reason git would not start, or with [`refusal`]
     /// when git ran and failed.
-    pub fn run(&mut self, code: Code) -> Result<(), TrunkError> {
+    pub(crate) fn run(&mut self, code: Code) -> Result<(), TrunkError> {
         let output = self
             .output()
             .map_err(|e| TrunkError::new(code, e.to_string()))?;
@@ -90,11 +90,11 @@ impl UserGit {
     /// # Errors
     ///
     /// Returns the error from starting git or from the files that hold its output.
-    pub fn output(&mut self) -> io::Result<Output> {
+    pub(crate) fn output(&mut self) -> io::Result<Output> {
         users_git::output(&mut self.0, Stdio::null())
     }
 
-    pub fn stdin(&mut self, input: Stdio) -> &mut Self {
+    pub(crate) fn stdin(&mut self, input: Stdio) -> &mut Self {
         self.0.stdin(input);
         self
     }
@@ -108,7 +108,7 @@ impl UserGit {
     /// # Errors
     ///
     /// Returns the error from making the files for git's output or from starting git.
-    pub fn spawn(self) -> io::Result<RunningGit> {
+    pub(crate) fn spawn(self) -> io::Result<RunningGit> {
         let stdout = tempfile::tempfile()?;
         let stderr = tempfile::tempfile()?;
         let mut git = tokio::process::Command::from(self.0);

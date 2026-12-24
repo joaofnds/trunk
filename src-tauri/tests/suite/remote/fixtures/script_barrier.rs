@@ -10,13 +10,13 @@ use crate::common::program::write_program;
 /// the barrier writes `started` itself, so a test whose pull ended before the script
 /// ran fails instead of waiting on a reader nobody will wake.
 #[cfg(unix)]
-pub struct ScriptBarrier {
+pub(crate) struct ScriptBarrier {
     pub dir: tempfile::TempDir,
 }
 
 #[cfg(unix)]
 impl ScriptBarrier {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         for fifo in ["started", "release"] {
             make_fifo(&dir.path().join(fifo));
@@ -24,7 +24,7 @@ impl ScriptBarrier {
         Self { dir }
     }
 
-    pub fn write_script(&self, path: &Path, after_release: &str) {
+    pub(crate) fn write_script(&self, path: &Path, after_release: &str) {
         write_program(
             path,
             &format!(
@@ -35,11 +35,11 @@ impl ScriptBarrier {
         );
     }
 
-    pub fn release(&self) {
+    pub(crate) fn release(&self) {
         std::fs::write(self.dir.path().join("release"), "\n").unwrap();
     }
 
-    pub fn wait_started(&self) -> impl FnOnce() + Send + 'static {
+    pub(crate) fn wait_started(&self) -> impl FnOnce() + Send + 'static {
         let started = self.dir.path().join("started");
         move || {
             std::fs::read(started).unwrap();
@@ -59,6 +59,6 @@ impl Drop for ScriptBarrier {
 }
 
 #[cfg(unix)]
-pub fn shell_quote(path: &Path) -> String {
+pub(crate) fn shell_quote(path: &Path) -> String {
     format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
 }

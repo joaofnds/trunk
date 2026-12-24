@@ -11,11 +11,11 @@ use super::routing::ChangeRouter;
 use super::watches::WatcherState;
 
 /// The event that tells the frontend a repository is open but unwatched.
-pub const WATCH_UNAVAILABLE: &str = "watch-unavailable";
+pub(crate) const WATCH_UNAVAILABLE: &str = "watch-unavailable";
 
 /// The `watch-unavailable` payload.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct WatchUnavailable {
+pub(crate) struct WatchUnavailable {
     pub repo: String,
 }
 
@@ -115,7 +115,7 @@ fn follow<R: Runtime>(watch: Watch, path: &Path, app: AppHandle<R>) {
 /// # Panics
 ///
 /// Panics when the watcher lock is poisoned.
-pub fn stop_watcher(path: &str, state: &WatcherState) {
+pub(crate) fn stop_watcher(path: &str, state: &WatcherState) {
     state.watches.lock().unwrap().stop(path);
 }
 

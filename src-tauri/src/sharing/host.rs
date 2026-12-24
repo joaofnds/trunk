@@ -7,7 +7,7 @@ use super::folders::Folders;
 
 /// The system Trunk runs on, as far as sharing goes.
 #[derive(Debug, Clone)]
-pub enum Host {
+pub(crate) enum Host {
     /// A Mac, with sharing's files at these places.
     Mac(Box<Places>),
     /// A system other than macOS, where sharing is not built.
@@ -16,7 +16,7 @@ pub enum Host {
 
 /// Where sharing keeps its files, and the Trunk that would share.
 #[derive(Debug, Clone)]
-pub struct Places {
+pub(crate) struct Places {
     pub plist: PathBuf,
     /// The folder the listener keeps its files and store in.
     pub data: PathBuf,
@@ -41,7 +41,7 @@ pub struct Places {
 ///
 /// Returns why, in words a user is shown, when a Mac's folders or this Trunk's
 /// program cannot be told.
-pub fn host(
+pub(crate) fn host(
     identifier: &str,
     macos: bool,
     folders: impl FnOnce() -> Result<Folders, TrunkError>,
@@ -64,7 +64,7 @@ pub fn host(
 /// Where the Trunk built under `identifier`, running as `program`, keeps sharing's
 /// files in `folders`, and whether it may share.
 #[must_use]
-pub fn places(identifier: &str, program: PathBuf, folders: &Folders) -> Places {
+pub(crate) fn places(identifier: &str, program: PathBuf, folders: &Folders) -> Places {
     Places {
         plist: agent::plist_path(&folders.home),
         data: folders.data.clone(),

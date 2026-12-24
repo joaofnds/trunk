@@ -4,7 +4,7 @@ use ts_rs::TS;
 /// An exact Git path at the JSON boundary. UTF-8 names travel as ordinary strings.
 #[derive(Debug, Deserialize, TS)]
 #[serde(untagged)]
-pub enum GitPath {
+pub(crate) enum GitPath {
     Text(String),
     Bytes(Vec<u8>),
 }

@@ -16,7 +16,7 @@ use crate::shown_lines::ShownLines;
 /// What a press follows, or why the file's lines have no origin Trunk can name.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "snake_case")]
-pub enum HistoryPress {
+pub(crate) enum HistoryPress {
     Pressed {
         steps: Vec<ShownStep>,
         starts: Vec<ShownStart>,
@@ -29,14 +29,14 @@ pub enum HistoryPress {
 /// A change a press passed through. The view names it and lists none of its hunks,
 /// since the change's own diff shows them.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct ShownStep {
+pub(crate) struct ShownStep {
     pub change: UncommittedChange,
 }
 
 /// A commit's file a press reached, with the block of its lines the press follows, or
 /// none where it was reached only between two lines.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct ShownStart {
+pub(crate) struct ShownStart {
     pub commit: CommitId,
     pub path: String,
     pub lines: Option<LineSpan>,
@@ -57,7 +57,7 @@ impl From<PressStart> for ShownStart {
 
 /// A run of a file's lines, numbered from 1, the first and the last included.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, TS)]
-pub struct LineSpan {
+pub(crate) struct LineSpan {
     pub first: u32,
     pub last: u32,
 }
@@ -67,7 +67,7 @@ pub struct LineSpan {
 /// # Errors
 ///
 /// Returns what [`ShownLines::version`] and [`press`] return.
-pub fn press_of(dir: &Path, shown: &ShownLines) -> Result<HistoryPress, TrunkError> {
+pub(crate) fn press_of(dir: &Path, shown: &ShownLines) -> Result<HistoryPress, TrunkError> {
     match shown.version(dir)? {
         Ok(version) => {
             let press = press(&version, shown.lines.clone(), shown.origin)?;

@@ -85,7 +85,7 @@ where
     deserializer.deserialize_map(UniqueTargets)
 }
 
-pub fn decode_text(encoded: &str) -> Result<String, Error> {
+pub(crate) fn decode_text(encoded: &str) -> Result<String, Error> {
     let bytes = STANDARD
         .decode(encoded.trim())
         .map_err(|_| Error::Signature)?;

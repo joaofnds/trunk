@@ -11,7 +11,7 @@ const RETAINED_BYTES_MAX: usize = 2 * 1024 * 1024;
 /// The last file shown, which every blocking thread shares so that reopening it is
 /// quick. A hit still requires a fresh secure read.
 #[derive(Clone, Default)]
-pub struct CurrentSourceCache(Arc<Mutex<Option<Entry>>>);
+pub(crate) struct CurrentSourceCache(Arc<Mutex<Option<Entry>>>);
 
 struct Entry {
     path: String,
@@ -31,7 +31,7 @@ impl CurrentSourceCache {
     /// # Panics
     ///
     /// Panics if the cache lock is poisoned.
-    pub fn current_file_diff(
+    pub(crate) fn current_file_diff(
         &self,
         repo: &git2::Repository,
         file_path: &str,

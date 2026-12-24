@@ -10,7 +10,7 @@ use trunk_lib::headless::{Answer, Caller};
 /// # Panics
 ///
 /// Panics when the application drops the command without answering it.
-pub fn answer(caller: &Caller, command: &str, arguments: Value) -> Answer {
+pub(crate) fn answer(caller: &Caller, command: &str, arguments: Value) -> Answer {
     let (answered, answers) = std::sync::mpsc::sync_channel(1);
 
     caller.invoke(command, InvokeBody::Json(arguments), move |answer| {

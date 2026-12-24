@@ -3,11 +3,11 @@ use trunk_git::error::TrunkError;
 use trunk_lib::merge_editor::{self, Draft, MergeReadPurpose, MergeSides};
 
 impl TestContext {
-    pub fn get_merge_sides(&self, file: &str) -> Result<MergeSides, TrunkError> {
+    pub(crate) fn get_merge_sides(&self, file: &str) -> Result<MergeSides, TrunkError> {
         MergeSides::read(&self.repo(), file, MergeReadPurpose::Editor)
     }
 
-    pub fn save_merge_result(&self, file: &str, content: &str) -> Result<(), TrunkError> {
+    pub(crate) fn save_merge_result(&self, file: &str, content: &str) -> Result<(), TrunkError> {
         let expected = self
             .get_merge_sides(file)
             .map(|sides| sides.revision)
@@ -15,7 +15,7 @@ impl TestContext {
         self.save_merge_draft(file, content, &expected)
     }
 
-    pub fn save_merge_draft(
+    pub(crate) fn save_merge_draft(
         &self,
         file: &str,
         content: &str,

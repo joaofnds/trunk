@@ -19,7 +19,7 @@ use crate::drive::Result;
 /// hidden and runs no animation frame, so a transition never finishes: an
 /// element entering is drawn at its first frame, one leaving stays on the page,
 /// and a snapshot shows neither as the user would see it.
-pub fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
+pub(crate) fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
     let switch = sel!(_setWindowOcclusionDetectionEnabled:);
     if !webview.respondsToSelector(switch) {
         return Err("this WebKit has no _setWindowOcclusionDetectionEnabled:".into());
@@ -34,7 +34,7 @@ pub fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
 /// Whether the page keeps drawing while covered, which is false when
 /// `keep_drawing_when_covered` failed, and whether other windows cover the
 /// drive window now.
-pub fn drawing(webview: WebViewAddress) -> Result<Value> {
+pub(crate) fn drawing(webview: WebViewAddress) -> Result<Value> {
     on_main(move |main| {
         let webview = webview.webview(main);
         let window = webview.window().ok_or("the page has no window")?;
@@ -58,7 +58,7 @@ fn detects_occlusion(webview: &WKWebView) -> Result<bool> {
 }
 
 /// Writes a PNG of what the page shows to `path`, and answers its size.
-pub fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
+pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
     let (sender, receiver) = mpsc::channel();
     on_main(move |main| {
         let webview = webview.webview(main);

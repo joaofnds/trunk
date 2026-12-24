@@ -12,7 +12,8 @@ mod sides;
 
 pub use base::{MergeBaseSelection, MergeBaseView, ShownBase};
 pub(crate) use conflict::check_text_sides;
-pub use highlighting::{MergeLineSpans, MergePresentation};
-pub use mark::{ConfirmedFile, MarkConfirmation, mark_resolved};
+pub(crate) use highlighting::MergeLineSpans;
+pub(crate) use mark::ConfirmedFile;
+pub use mark::{MarkConfirmation, mark_resolved};
 pub use save::{Draft, save};
 pub use sides::{MergeReadPurpose, MergeSides};

@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
-pub struct CommitLabels {
+pub(crate) struct CommitLabels {
     /// The review's commits, each with the subject it was added under. Stored,
     /// not resolved: a snapshot commit gc has collected keeps its label, and the
     /// CLI needs no repository.

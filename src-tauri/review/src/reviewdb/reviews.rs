@@ -8,9 +8,11 @@ mod archive;
 mod batch;
 mod title;
 
-pub use active::{active, ensure_active, requested_or_active, set_active, set_active_checked};
+pub use active::requested_or_active;
+pub use active::{active, ensure_active, set_active, set_active_checked};
 pub use archive::{archive, unarchive};
-pub use batch::{holds_batch, send_batch};
+pub(crate) use batch::holds_batch;
+pub use batch::send_batch;
 use title::default_title;
 
 use super::ids::ReviewId;

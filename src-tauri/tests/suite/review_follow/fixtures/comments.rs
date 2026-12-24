@@ -11,11 +11,11 @@ use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
 
-pub fn comment_on(store: &Store, ctx: &TestContext, oid: &str, line: u32) -> ThreadId {
+pub(crate) fn comment_on(store: &Store, ctx: &TestContext, oid: &str, line: u32) -> ThreadId {
     comment_with(store, ctx, oid, Side::New, (line, line), Scope::Lines)
 }
 
-pub fn comment_with(
+pub(crate) fn comment_with(
     store: &Store,
     ctx: &TestContext,
     oid: &str,
@@ -44,7 +44,7 @@ pub fn comment_with(
     submit(store, &canonical, request, 1_000).unwrap()
 }
 
-pub fn thread(store: &Store, ctx: &TestContext, id: &ThreadId) -> RenderedThread {
+pub(crate) fn thread(store: &Store, ctx: &TestContext, id: &ThreadId) -> RenderedThread {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     rendered_threads(store, &canonical, None)
@@ -54,7 +54,7 @@ pub fn thread(store: &Store, ctx: &TestContext, id: &ThreadId) -> RenderedThread
         .unwrap()
 }
 
-pub fn review_of(store: &Store, ctx: &TestContext) -> ReviewId {
+pub(crate) fn review_of(store: &Store, ctx: &TestContext) -> ReviewId {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     store

@@ -42,7 +42,7 @@ pub(crate) trait System: Sync {
 
 /// Which process of this account listens on the listener's port.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum Listener {
+pub(crate) enum Listener {
     #[default]
     Nobody,
     /// A process running the program at the path.

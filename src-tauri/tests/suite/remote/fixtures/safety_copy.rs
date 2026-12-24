@@ -2,10 +2,10 @@ use std::path::Path;
 
 use crate::common::context::TestContext;
 
-pub const COPY: Option<&str> = Some("Trunk: changes before pull");
+pub(crate) const COPY: Option<&str> = Some("Trunk: changes before pull");
 
 /// The tree of the stash entry whose message names the pull safety copy, if one exists.
-pub fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
+pub(crate) fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
     let entry = ctx
         .list_stashes()
         .unwrap()
@@ -16,7 +16,7 @@ pub fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
     Some(commit.tree_id())
 }
 
-pub fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String {
+pub(crate) fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String {
     let repo = ctx.repo();
     let tree = repo.find_tree(tree).unwrap();
     let blob = tree
@@ -29,7 +29,7 @@ pub fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String {
     String::from_utf8(blob.content().to_vec()).unwrap()
 }
 
-pub fn stash_names(ctx: &TestContext) -> Vec<String> {
+pub(crate) fn stash_names(ctx: &TestContext) -> Vec<String> {
     ctx.list_stashes()
         .unwrap()
         .into_iter()

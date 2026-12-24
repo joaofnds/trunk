@@ -35,7 +35,7 @@ pub fn read_working_tree_file_without_links(
 
 /// What a bounded read of a working-tree path found.
 #[derive(Debug, PartialEq, Eq)]
-pub enum BoundedRead {
+pub(crate) enum BoundedRead {
     /// The raw bytes of a regular file within the limit.
     Bytes(Vec<u8>),
     /// A regular file over the limit, never read whole.
@@ -53,7 +53,7 @@ pub enum BoundedRead {
 /// # Errors
 ///
 /// As [`read_working_tree_file_without_links`].
-pub fn read_working_tree_bytes_without_links(
+pub(crate) fn read_working_tree_bytes_without_links(
     repo: &git2::Repository,
     file_path: &str,
     limit: u64,

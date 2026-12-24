@@ -30,7 +30,7 @@ pub enum Selection {
 /// Returns `not_found` when the file will not read, is not tracked, is binary by the
 /// rule the current-file view applies or is not UTF-8, which that view decodes lossily,
 /// and what [`of_lines`] returns for a range.
-pub fn of_tracked_file(
+pub(crate) fn of_tracked_file(
     repo: &git2::Repository,
     file_path: &str,
     selection: Selection,
@@ -66,7 +66,7 @@ pub(crate) fn text_of(
 /// The block is the file byte for byte, so the comment goes stale on any edit, a final
 /// newline or a line ending included.
 #[must_use]
-pub fn of_file(text: &str, file_path: &str) -> ContentPin {
+pub(crate) fn of_file(text: &str, file_path: &str) -> ContentPin {
     let lines = normalize_endings(text).lines().count();
 
     ContentPin {
@@ -82,7 +82,7 @@ pub fn of_file(text: &str, file_path: &str) -> ContentPin {
 ///
 /// Returns `invalid_range` when the range is empty or names lines the file does
 /// not have.
-pub fn of_lines(
+pub(crate) fn of_lines(
     text: &str,
     file_path: &str,
     start_line: u32,
@@ -124,7 +124,7 @@ pub fn of_lines(
 }
 
 #[must_use]
-pub fn occurs(text: &str, block: &str) -> bool {
+pub(crate) fn occurs(text: &str, block: &str) -> bool {
     find(text, block, 0).is_some()
 }
 

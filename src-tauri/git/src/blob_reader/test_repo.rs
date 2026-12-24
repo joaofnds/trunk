@@ -6,7 +6,7 @@ use tempfile::TempDir;
 ///
 /// Never in practice: the name and email are valid literals.
 #[must_use]
-pub fn sig() -> git2::Signature<'static> {
+pub(crate) fn sig() -> git2::Signature<'static> {
     git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
 }
 

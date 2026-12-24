@@ -8,8 +8,11 @@ mod refusal;
 mod version;
 
 pub(crate) use changed_runs::{Hunk, hunks, line_count};
-pub use refusal::{MAX_LINES, MAX_TEXT_BYTES, Refusal};
-pub use version::{StartVersion, UncommittedChange, UncommittedVersion, Version};
+pub(crate) use refusal::MAX_LINES;
+pub(crate) use refusal::MAX_TEXT_BYTES;
+pub use refusal::Refusal;
+pub(crate) use version::{StartVersion, UncommittedVersion};
+pub use version::{UncommittedChange, Version};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OriginOptions {
@@ -37,16 +40,6 @@ enum Origin {
 }
 
 impl LineOrigins {
-    #[must_use]
-    pub const fn len(&self) -> usize {
-        self.lines.len()
-    }
-
-    #[must_use]
-    pub const fn is_empty(&self) -> bool {
-        self.lines.is_empty()
-    }
-
     /// Each line's origin, first line first.
     pub fn iter(&self) -> impl Iterator<Item = LineOrigin> + '_ {
         self.lines.iter().map(|origin| match *origin {

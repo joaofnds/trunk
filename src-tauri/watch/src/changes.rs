@@ -19,7 +19,7 @@ impl Changes {
     /// What `event` says changed, or `None` when it changed nothing: it names no
     /// path, or it only read a file.
     #[must_use]
-    pub fn of(event: notify::Result<Event>) -> Option<Self> {
+    pub(crate) fn of(event: notify::Result<Event>) -> Option<Self> {
         let Ok(event) = event else {
             return Some(Self::Unscoped);
         };

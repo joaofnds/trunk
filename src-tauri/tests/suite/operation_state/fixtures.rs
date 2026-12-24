@@ -1,1 +1,1 @@
-pub mod diverged;
+pub(super) mod diverged;

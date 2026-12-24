@@ -9,7 +9,7 @@ use git2::Repository;
 /// # Panics
 ///
 /// When `source` is not a repository or git refuses the clone.
-pub fn blobless_clone(source: &Path, clone: &Path) {
+pub(crate) fn blobless_clone(source: &Path, clone: &Path) {
     Repository::open(source)
         .unwrap()
         .config()
@@ -33,7 +33,7 @@ pub fn blobless_clone(source: &Path, clone: &Path) {
 /// When `revision` names no commit, the commit holds no `path`, or the
 /// repository has downloaded its blob.
 #[must_use]
-pub fn missing_blob(dir: &Path, revision: &str, path: &str) -> git2::Oid {
+pub(crate) fn missing_blob(dir: &Path, revision: &str, path: &str) -> git2::Oid {
     let repo = Repository::open(dir).unwrap();
     let blob = repo
         .revparse_single(revision)

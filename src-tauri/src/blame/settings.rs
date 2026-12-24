@@ -85,7 +85,7 @@ fn paths(dir: &Path, name: &str) -> Result<Vec<String>, TrunkError> {
 /// The mailmap git reads from the repository's objects, which is HEAD's in a bare
 /// repository that names none.
 fn mailmap_blob(repo: &Repository, config: &UserConfig) -> Option<Oid> {
-    let named = config.get("mailmap.blob").flatten();
+    let named = config.get("mailmap.blob");
     let revision = named.or_else(|| repo.is_bare().then_some("HEAD:.mailmap"))?;
 
     repo.revparse_single(revision).ok().map(|blob| blob.id())

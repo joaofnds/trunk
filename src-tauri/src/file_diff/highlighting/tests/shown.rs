@@ -3,15 +3,15 @@ use crate::file_diff::side_content::SideContent;
 use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
 use crate::word_spans::LinePairing;
 
-pub fn deleted(lineno: u32, content: &str) -> DiffLine {
+pub(super) fn deleted(lineno: u32, content: &str) -> DiffLine {
     line(DiffOrigin::Delete, (Some(lineno), None), content)
 }
 
-pub fn added(lineno: u32, content: &str) -> DiffLine {
+pub(super) fn added(lineno: u32, content: &str) -> DiffLine {
     line(DiffOrigin::Add, (None, Some(lineno)), content)
 }
 
-pub fn context(lineno: u32, content: &str) -> DiffLine {
+pub(super) fn context(lineno: u32, content: &str) -> DiffLine {
     line(DiffOrigin::Context, (Some(lineno), Some(lineno)), content)
 }
 
@@ -32,7 +32,7 @@ fn line(
 
 /// The lines a view shows of `path`, whose sides read as `side` says, one hunk after
 /// another.
-pub fn highlighted<const HUNKS: usize>(
+pub(super) fn highlighted<const HUNKS: usize>(
     path: &str,
     hunks: [Vec<DiffLine>; HUNKS],
     side: SideContent,
@@ -73,21 +73,21 @@ fn hunk(lines: Vec<DiffLine>) -> DiffHunk {
     }
 }
 
-pub fn both_sides(old: &str, new: &str) -> SideContent {
+pub(crate) fn both_sides(old: &str, new: &str) -> SideContent {
     SideContent {
         old: Some(old.as_bytes().to_vec()),
         new: Some(new.as_bytes().to_vec()),
     }
 }
 
-pub fn new_side(text: &str) -> SideContent {
+pub(super) fn new_side(text: &str) -> SideContent {
     SideContent {
         old: None,
         new: Some(text.as_bytes().to_vec()),
     }
 }
 
-pub fn syntax_classes(line: &DiffLine) -> Vec<&str> {
+pub(crate) fn syntax_classes(line: &DiffLine) -> Vec<&str> {
     line.spans
         .iter()
         .map(|span| span.syntax_class.as_str())

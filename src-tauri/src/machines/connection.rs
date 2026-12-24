@@ -33,7 +33,7 @@ use waiting::{Answered, AssetAnswered, Waiting};
 pub(super) use rejections::rejection;
 pub(super) use replies::Reported;
 
-pub struct Connection {
+pub(super) struct Connection {
     link: Arc<Mutex<Link>>,
     max_request_bytes: usize,
     /// Whether the server's output has ended, as the link has it, read without
@@ -78,7 +78,7 @@ impl Connection {
     /// server's first message, `UnexpectedEof` when the stream ended before it,
     /// `InvalidData` when that message omits its version, request size limit or beat
     /// interval, and a failure that needs a change when that version is not this one.
-    pub fn start(
+    pub(super) fn start(
         settings: &Settings,
         machine: &str,
         deadline: &Deadline,
@@ -97,7 +97,7 @@ impl Connection {
             input,
             held,
             cut,
-        } = settings.reach(machine)?;
+        } = settings.reach(machine);
         read_opening(output, opened)?;
         let (opening, output) = opening_read
             .recv()
@@ -162,7 +162,7 @@ impl Connection {
     /// Whether the server's output has ended, or its input could not be written to, so that a
     /// request needs a new connection.
     #[must_use]
-    pub fn has_ended(&self) -> bool {
+    pub(crate) fn has_ended(&self) -> bool {
         self.over.load(Ordering::SeqCst)
     }
 
@@ -171,7 +171,7 @@ impl Connection {
     /// # Panics
     ///
     /// Panics when the connection's lock is poisoned.
-    pub fn send(&self, command: &str, arguments: Map<String, Value>, answered: Answered) {
+    pub(super) fn send(&self, command: &str, arguments: Map<String, Value>, answered: Answered) {
         self.send_if(command, &arguments, answered, || true);
     }
 
@@ -196,7 +196,7 @@ impl Connection {
     /// # Panics
     ///
     /// Panics when the connection's lock is poisoned.
-    pub fn request_asset(&self, url: &str, answered: AssetAnswered) {
+    pub(crate) fn request_asset(&self, url: &str, answered: AssetAnswered) {
         self.write(
             |id| json!({ "id": id, "asset": url }),
             Waiting::Asset(answered),

@@ -34,16 +34,16 @@ const SYN_CLASSES: &[&str] = &[
 /// The classes that tint a whole `<tr>` or `<li>` of a changed table or list. The tint of a
 /// whole block lives on the window's wrapper, outside the markup. An edited row or item is
 /// removed on the before side and added on the after side, as an edited line of source is.
-pub const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
+pub(crate) const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 
 /// The classes of the `<del>` and `<ins>` that mark changed words. The sanitizer strips any
 /// other class from the two, and the window tints by class, so text the author struck
 /// through is never tinted.
-pub const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
+pub(crate) const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 
 /// The class of the note a fold leaves in each gap, a `<li>` or a `<tr>`. What the reader
 /// sees of a fragment is counted without it.
-pub const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
+pub(crate) const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
 /// Rendered HTML, as the window is handed it: sanitized to what Trunk renders, and
 /// named as markup on the wire so a reply from another machine is sanitized again
@@ -56,7 +56,7 @@ pub struct Markup {
 impl Markup {
     /// `html` sanitized to what Trunk renders.
     #[must_use]
-    pub fn sanitized(html: &str) -> Self {
+    pub(crate) fn sanitized(html: &str) -> Self {
         Self {
             markup: sanitize(html),
         }
@@ -100,7 +100,7 @@ fn sanitize(html: &str) -> String {
 /// `value` with every markup in it, at any depth, sanitized as Trunk's own is, or
 /// `None` when a markup in it holds anything but text, which no Trunk sends.
 #[must_use]
-pub fn sanitized_within(value: Value) -> Option<Value> {
+pub(crate) fn sanitized_within(value: Value) -> Option<Value> {
     match value {
         Value::Array(values) => values
             .into_iter()

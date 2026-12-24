@@ -11,7 +11,7 @@ use crate::markup::Markup;
 /// stays a line break, and a leading `---` is a rule rather than the start of
 /// front matter, which would hide the text under it.
 #[must_use]
-pub fn render_comment_text(text: &str) -> Markup {
+pub(crate) fn render_comment_text(text: &str) -> Markup {
     let mut options = build_options();
     options.render.hardbreaks = true;
     options.extension.front_matter_delimiter = None;

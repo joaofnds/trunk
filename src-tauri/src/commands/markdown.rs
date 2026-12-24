@@ -15,11 +15,13 @@ mod rendering;
 mod tokens;
 mod word_merge;
 
-pub use block_diff::{DiffRow, MarkdownDiff, diff_markdown_blocks};
-pub use comments::*;
-pub use diff::*;
-pub use diff_cache::MarkdownDiffCache;
-pub use diff_request::MarkdownDiffRequest;
+#[cfg(test)]
+pub(crate) use block_diff::{DiffRow, MarkdownDiff, diff_markdown_blocks};
+pub(crate) use comments::*;
+pub(crate) use diff::*;
+pub(crate) use diff_cache::MarkdownDiffCache;
+#[cfg(test)]
+pub(crate) use diff_request::MarkdownDiffRequest;
 
 #[cfg(test)]
 mod tests;

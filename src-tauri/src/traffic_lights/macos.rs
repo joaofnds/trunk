@@ -33,7 +33,7 @@ const INSET_X: f64 = 19.0;
 static ZOOM_BITS: AtomicU64 = AtomicU64::new(1.0f64.to_bits());
 
 /// Report the current webview zoom factor (called from the frontend on change).
-pub fn set_zoom(zoom: f64) {
+pub(crate) fn set_zoom(zoom: f64) {
     ZOOM_BITS.store(zoom.to_bits(), Ordering::Relaxed);
 }
 
@@ -42,7 +42,7 @@ fn bar_height() -> f64 {
 }
 
 /// `ns_window` is the pointer from Tauri's `WebviewWindow`/`Window::ns_window()`.
-pub fn reposition(ns_window: *mut c_void) {
+pub(crate) fn reposition(ns_window: *mut c_void) {
     let ptr = ns_window.cast::<NSWindow>();
     if ptr.is_null() {
         return;
@@ -61,7 +61,7 @@ pub fn reposition(ns_window: *mut c_void) {
 /// Re-apply the inset inside `AppKit`'s resize pass so the buttons never flash to
 /// their default position during a live resize. Registered once; the observer
 /// lives for the process lifetime.
-pub fn observe_resize() {
+pub(crate) fn observe_resize() {
     let block = RcBlock::new(|notification: NonNull<NSNotification>| {
         // SAFETY: AppKit hands us a valid notification on the main thread; its
         // `object` is the NSWindow that resized.

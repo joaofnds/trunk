@@ -30,7 +30,7 @@ impl TrafficLights {
 /// Report the current webview zoom so the macOS traffic lights (fixed on-screen
 /// size) stay centered in the zoom-scaled top bar.
 #[tauri::command]
-pub fn set_traffic_light_zoom<R: tauri::Runtime>(
+pub(crate) fn set_traffic_light_zoom<R: tauri::Runtime>(
     _activity: crate::activity::Activity,
     window: tauri::WebviewWindow<R>,
     zoom: f64,
@@ -55,7 +55,10 @@ pub fn set_traffic_light_zoom<R: tauri::Runtime>(
 ///
 /// Off macOS this observes nothing: there are no traffic lights to move.
 #[cfg(target_os = "macos")]
-pub fn reposition_on<R: tauri::Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
+pub(crate) fn reposition_on<R: tauri::Runtime>(
+    window: &tauri::Window<R>,
+    event: &tauri::WindowEvent,
+) {
     use tauri::WindowEvent;
 
     if matches!(
@@ -69,7 +72,7 @@ pub fn reposition_on<R: tauri::Runtime>(window: &tauri::Window<R>, event: &tauri
 
 /// Off macOS this observes nothing: there are no traffic lights to move.
 #[cfg(not(target_os = "macos"))]
-pub const fn reposition_on<R: tauri::Runtime>(
+pub(crate) const fn reposition_on<R: tauri::Runtime>(
     _window: &tauri::Window<R>,
     _event: &tauri::WindowEvent,
 ) {
@@ -80,7 +83,7 @@ pub const fn reposition_on<R: tauri::Runtime>(
 /// The frontend reports the restored zoom on mount through `set_traffic_light_zoom`, and
 /// the other relayouts go through [`reposition_on`].
 #[cfg(target_os = "macos")]
-pub fn place<R: tauri::Runtime>(app: &tauri::App<R>) {
+pub(crate) fn place<R: tauri::Runtime>(app: &tauri::App<R>) {
     use tauri::Manager;
 
     macos::observe_resize();
@@ -93,4 +96,4 @@ pub fn place<R: tauri::Runtime>(app: &tauri::App<R>) {
 
 /// Off macOS there are no traffic lights to place.
 #[cfg(not(target_os = "macos"))]
-pub const fn place<R: tauri::Runtime>(_app: &tauri::App<R>) {}
+pub(crate) const fn place<R: tauri::Runtime>(_app: &tauri::App<R>) {}

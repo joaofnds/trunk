@@ -15,14 +15,14 @@ use crate::protocol::{Output, Request, reply_line};
 /// counts as answered from just before its answer is written, so whoever has read
 /// every answer finds none here.
 #[derive(Clone, Default)]
-pub struct Unanswered(Arc<AtomicUsize>);
+pub(crate) struct Unanswered(Arc<AtomicUsize>);
 
 impl Unanswered {
     fn one_more(&self) {
         self.0.fetch_add(1, Ordering::SeqCst);
     }
 
-    pub fn one_fewer(&self) {
+    pub(crate) fn one_fewer(&self) {
         self.0.fetch_sub(1, Ordering::SeqCst);
     }
 
@@ -38,7 +38,7 @@ impl Unanswered {
 /// answers, and whatever read the answers has gone. So does input that ends after
 /// one while another request is `unanswered`. With that request alone unanswered,
 /// the application shuts down in order.
-pub fn requests(
+pub(crate) fn requests(
     output: &Output,
     connecting: &Deadlines,
     unanswered: &Unanswered,

@@ -23,7 +23,7 @@ use patch::Patch;
 
 /// The changes to a block of one file's lines from a commit back, newest first, a
 /// page at a time.
-pub struct LineHistoryQuery {
+pub(crate) struct LineHistoryQuery {
     pub start: HistoryStart,
     /// The lines followed, numbered from 1, the last part of them. One block, since
     /// git up to 2.51.0 drops or misattributes commits where several `-L` ranges'
@@ -40,7 +40,10 @@ pub struct LineHistoryQuery {
 /// as it does for a range past the file's end, `file_history_timeout` when git runs
 /// past its deadline, and `file_history_output` when its output breaks the format
 /// Trunk asked for. In a partial clone, returns what [`Boundary::refusal_of`] names.
-pub async fn line_history(dir: &Path, query: &LineHistoryQuery) -> Result<LineHistory, TrunkError> {
+pub(crate) async fn line_history(
+    dir: &Path,
+    query: &LineHistoryQuery,
+) -> Result<LineHistory, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
@@ -65,7 +68,7 @@ pub async fn line_history(dir: &Path, query: &LineHistoryQuery) -> Result<LineHi
 
 /// One page of a range's history.
 #[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
-pub struct LineHistory {
+pub(crate) struct LineHistory {
     pub changes: Vec<LineChange>,
     /// Older changes stand behind the last one, for a later page to read.
     pub more: bool,
@@ -73,7 +76,7 @@ pub struct LineHistory {
 
 /// One commit's change to the lines.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct LineChange {
+pub(crate) struct LineChange {
     #[serde(flatten)]
     pub file: FileChange,
     /// The followed lines as the commit left them, a run for each range git followed,
@@ -84,7 +87,7 @@ pub struct LineChange {
 
 /// A run of the followed lines in the file a commit left.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct LineRange {
+pub(crate) struct LineRange {
     /// The number of the run's first line, from 1.
     pub start: u32,
     pub lines: Vec<RangeLine>,
@@ -92,7 +95,7 @@ pub struct LineRange {
 
 /// One followed line as a commit left it.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct RangeLine {
+pub(crate) struct RangeLine {
     pub text: String,
     /// The commit wrote this line, where it left the others as they were.
     pub changed: bool,
@@ -108,7 +111,7 @@ pub struct RangeLine {
 /// # Errors
 ///
 /// Returns `file_history_output` when the output breaks that format.
-pub fn parse_line_log(output: &[u8], path: &[u8]) -> Result<Vec<LineChange>, TrunkError> {
+pub(crate) fn parse_line_log(output: &[u8], path: &[u8]) -> Result<Vec<LineChange>, TrunkError> {
     let mut changes = Vec::new();
     let mut carried = path.to_vec();
     let mut rest = output;

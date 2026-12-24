@@ -13,7 +13,7 @@ use crate::tailscale::{Mac, Status};
 /// The user's other Macs, or why this Mac lists none.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Macs {
+pub(crate) enum Macs {
     /// No Tailscale client is installed here.
     NoTailscale,
     /// Tailscale here is not connected, or could not say how it stands, in its words.
@@ -32,7 +32,7 @@ impl Macs {
     /// What this Mac lists from the `status` its Tailscale client gave, `None` when
     /// it has no client.
     #[must_use]
-    pub fn of(status: Option<io::Result<Status>>) -> Self {
+    pub(crate) fn of(status: Option<io::Result<Status>>) -> Self {
         match status {
             None => Self::NoTailscale,
             Some(Err(failure)) => Self::Off {
@@ -54,7 +54,7 @@ impl Macs {
 ///
 /// Never; the reasons it lists none are answers.
 #[tauri::command]
-pub async fn list_macs<R: Runtime>(
+pub(crate) async fn list_macs<R: Runtime>(
     _activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<Macs, TrunkError> {

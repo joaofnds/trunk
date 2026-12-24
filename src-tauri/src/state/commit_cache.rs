@@ -12,7 +12,7 @@ use crate::diff_stat::DiffStat;
 
 mod reading;
 
-pub use reading::GraphVersion;
+pub(crate) use reading::GraphVersion;
 
 // Caches the full commit graph per open repo path.
 // Populated on open_repo, cleared on close_repo, sliced by get_commit_graph.
@@ -20,7 +20,7 @@ pub struct CommitCache {
     pub(super) graphs: Mutex<GraphCache>,
     gates: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     observer: Mutex<Option<PublicationObserver>>,
-    #[cfg(feature = "test-util")]
+    #[cfg(test)]
     held_observation: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
 }
 
@@ -31,7 +31,7 @@ impl CommitCache {
             graphs: Mutex::new(cache),
             gates: Mutex::default(),
             observer: Mutex::default(),
-            #[cfg(feature = "test-util")]
+            #[cfg(test)]
             held_observation: Mutex::default(),
         }
     }
@@ -44,7 +44,7 @@ impl CommitCache {
     /// # Panics
     ///
     /// Panics when the observer lock is poisoned.
-    pub fn observe_publications(&self, observer: PublicationObserver) {
+    pub(crate) fn observe_publications(&self, observer: PublicationObserver) {
         *self.observer.lock().unwrap() = Some(observer);
     }
 
@@ -55,13 +55,8 @@ impl CommitCache {
         }
     }
 
-    /// Hold the next worktree observation before publication, for deterministic race tests.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the observation lock is poisoned.
-    #[cfg(feature = "test-util")]
-    pub fn hold_next_refresh_observation(
+    #[cfg(test)]
+    pub(crate) fn hold_next_refresh_observation(
         &self,
         observed: std::sync::mpsc::Sender<()>,
         resume: std::sync::mpsc::Receiver<()>,
@@ -69,7 +64,7 @@ impl CommitCache {
         *self.held_observation.lock().unwrap() = Some((observed, resume));
     }
 
-    #[cfg(feature = "test-util")]
+    #[cfg(test)]
     pub(super) fn finish_refresh_observation(&self) {
         let observation = self.held_observation.lock().unwrap().take();
         if let Some((observed, resume)) = observation {
@@ -145,21 +140,12 @@ impl CommitCache {
     /// # Panics
     ///
     /// Panics when the cache lock is poisoned.
-    pub fn invalidate(&self, path: &str) {
+    pub(crate) fn invalidate(&self, path: &str) {
         self.graphs.lock().unwrap().invalidate(path);
     }
 
-    /// Reserve a publication directly for tests that exercise publication fencing.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when the session closed.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
-    #[cfg(feature = "test-util")]
-    pub fn begin_write(&self, path: &str) -> Result<GraphTicket, TrunkError> {
+    #[cfg(test)]
+    pub(crate) fn begin_write(&self, path: &str) -> Result<GraphTicket, TrunkError> {
         self.graphs.lock().unwrap().begin(path)
     }
 
@@ -200,7 +186,7 @@ impl CommitCache {
     ///
     /// Panics when the lock is poisoned.
     #[cfg(test)]
-    pub fn forget(&self, path: &str) {
+    pub(crate) fn forget(&self, path: &str) {
         self.graphs.lock().unwrap().forget(path);
     }
 
@@ -213,7 +199,7 @@ impl CommitCache {
 
 /// Told of each publication that installs a different captured history for a
 /// repository, with that repository's path and the published snapshot.
-pub type PublicationObserver = Arc<dyn Fn(&str, &GraphSnapshot) + Send + Sync>;
+pub(crate) type PublicationObserver = Arc<dyn Fn(&str, &GraphSnapshot) + Send + Sync>;
 
 #[cfg(test)]
 mod tests;

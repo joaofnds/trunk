@@ -7,11 +7,11 @@ use crate::writers::Writer;
 
 /// How long the first change after a quiet spell waits for the writes that come
 /// with it, such as an editor's rename over the file it saved.
-pub const GATHER_WINDOW: Duration = Duration::from_millis(25);
+pub(crate) const GATHER_WINDOW: Duration = Duration::from_millis(25);
 
 /// The least time between two deliveries, which bounds the refreshes a burst of
 /// writes such as a checkout or a build can cause.
-pub const PACING_INTERVAL: Duration = Duration::from_millis(300);
+pub(crate) const PACING_INTERVAL: Duration = Duration::from_millis(300);
 
 /// How long a due batch waits for Git to release the index lock.
 ///
@@ -48,14 +48,14 @@ struct Held {
 /// and a change that follows a refresh waits until the pacing interval since that
 /// refresh has passed. A change never moves the deadline already set.
 #[derive(Default)]
-pub struct Pacer {
+pub(crate) struct Pacer {
     held: Option<Held>,
     delivered_at: Option<Duration>,
 }
 
 impl Pacer {
     /// Adds `changes`, seen at `now`, to the batch held for release.
-    pub fn record(&mut self, now: Duration, changes: Changes) {
+    pub(crate) fn record(&mut self, now: Duration, changes: Changes) {
         if let Some(held) = &mut self.held {
             held.changes.absorb(changes);
             return;
@@ -75,7 +75,7 @@ impl Pacer {
 
     /// When the held batch next needs looking at, or `None` when nothing is held.
     #[must_use]
-    pub fn deadline(&self) -> Option<Duration> {
+    pub(crate) fn deadline(&self) -> Option<Duration> {
         self.held.as_ref().map(|held| match held.wait {
             Wait::Nothing => held.due,
             Wait::IndexLock { since } => since + LOCK_PATIENCE,
@@ -86,7 +86,7 @@ impl Pacer {
     /// Hands the held batch to `deliver` once it is due, unless the app is writing
     /// the repository, or the index is locked and has not been for [`LOCK_PATIENCE`]
     /// yet. A batch `deliver` answers reached a view starts the pacing interval.
-    pub fn release(
+    pub(crate) fn release(
         &mut self,
         now: Duration,
         writer: impl FnOnce() -> Writer,
@@ -131,12 +131,12 @@ impl Pacer {
     }
 
     #[must_use]
-    pub const fn holds(&self) -> bool {
+    pub(crate) const fn holds(&self) -> bool {
         self.held.is_some()
     }
 
     /// Drops the held batch, for a refresh that covers it.
-    pub fn discard(&mut self) {
+    pub(crate) fn discard(&mut self) {
         self.held = None;
     }
 }

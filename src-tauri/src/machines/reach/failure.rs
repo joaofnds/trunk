@@ -27,7 +27,7 @@ pub enum Unreached {
 
 /// What kept a machine from being reached in `failure`.
 #[must_use]
-pub fn unreached(failure: &io::Error) -> Unreached {
+pub(crate) fn unreached(failure: &io::Error) -> Unreached {
     if failure.kind() == io::ErrorKind::TimedOut {
         return Unreached::NoAnswer;
     }
@@ -45,7 +45,7 @@ pub fn unreached(failure: &io::Error) -> Unreached {
 /// Whether `failure` to reach a machine stays until something changes on this
 /// machine, in Tailscale, or on the machine itself, so a later try alone does not
 /// mend it.
-pub fn needs_a_change(failure: &io::Error) -> bool {
+pub(crate) fn needs_a_change(failure: &io::Error) -> bool {
     let Some(inner) = failure.get_ref() else {
         return false;
     };

@@ -19,7 +19,7 @@ const LARGE_FILE_BLOCKS: usize = 375;
 const EARLY_CHANGED_BLOCK: usize = 1;
 const LATE_CHANGED_BLOCK: usize = LARGE_FILE_BLOCKS - 2;
 
-pub fn diff(c: &mut Criterion) {
+pub(crate) fn diff(c: &mut Criterion) {
     let mut group = c.benchmark_group("diff_ts_large_file");
     group.sample_size(20);
 

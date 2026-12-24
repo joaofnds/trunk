@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
 
-pub use process::RemoteProcess;
-pub use reconciliation::wait_background_idle;
+pub(crate) use process::RemoteProcess;
+pub(crate) use reconciliation::wait_background_idle;
 pub use reservation::RemoteReservation;
 
 #[derive(Debug)]
@@ -69,7 +69,10 @@ impl RemoteOps {
     ///
     /// Returns `op_in_progress` for a shared-repository conflict, or for any operation
     /// while a new background job is trying to acquire the application-wide permit.
-    pub fn reserve_background(&mut self, target: RemoteTarget<'_>) -> Result<u64, TrunkError> {
+    pub(crate) fn reserve_background(
+        &mut self,
+        target: RemoteTarget<'_>,
+    ) -> Result<u64, TrunkError> {
         let user_waits = self
             .waiters
             .values()
@@ -150,7 +153,7 @@ impl RemoteOps {
 
     /// Request cancellation of a background fetch on `path`, leaving an operation the
     /// user started to finish, since stopping a pull partway can leave a rebase half done.
-    pub fn cancel_background(&mut self, path: &str) -> Option<RemoteProcess> {
+    pub(crate) fn cancel_background(&mut self, path: &str) -> Option<RemoteProcess> {
         let operation = self.operations.values_mut().find(|operation| {
             operation.path == path && operation.kind == OperationKind::Background
         })?;
@@ -217,7 +220,7 @@ impl RemoteOps {
     /// Whether a user operation on `path` waits for a background fetch to end.
     #[cfg(any(test, feature = "test-util"))]
     #[must_use]
-    pub fn waiting(&self, path: &str) -> bool {
+    pub(crate) fn waiting(&self, path: &str) -> bool {
         self.waiters.values().any(|waiter| waiter.path == path)
     }
 

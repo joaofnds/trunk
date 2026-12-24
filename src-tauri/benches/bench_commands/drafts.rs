@@ -5,7 +5,7 @@ use trunk_review::reviewdb::{self, drafts};
 /// pragma choice trades against. A number here is readable over time; the same
 /// measurement as a threshold in the correctness suite only reports how loaded
 /// the CI runner was.
-pub fn autosave(c: &mut Criterion) {
+pub(crate) fn autosave(c: &mut Criterion) {
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("repo");
     let store = reviewdb::open(dir.path()).unwrap();

@@ -2,14 +2,14 @@ use crate::common::context::TestContext;
 
 /// A repository whose branches left one commit holding `a.txt` as `one`: `main` changed it to
 /// `two`, and `feature` added `f.txt`.
-pub struct Divergence {
+pub(crate) struct Divergence {
     pub ctx: TestContext,
     pub main: String,
     pub feature: String,
 }
 
 impl Divergence {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let ctx = TestContext::builder()
             .with_file("a.txt", "one\n")
             .with_commit("root")

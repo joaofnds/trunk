@@ -11,7 +11,7 @@ use crate::file_labels;
 /// # Errors
 ///
 /// Returns Tauri's error when a menu will not build.
-pub fn install<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
+pub(crate) fn install<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .item(&application(app)?)
         .item(&edit(app)?)

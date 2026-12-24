@@ -31,12 +31,12 @@ impl Activity {
     /// # Panics
     ///
     /// Panics if managed activity state is missing or its mutex is poisoned.
-    pub fn for_app<R: Runtime>(app: &AppHandle<R>) -> Result<Self, ActivityError> {
+    pub(crate) fn for_app<R: Runtime>(app: &AppHandle<R>) -> Result<Self, ActivityError> {
         app.state::<ActivityState>().acquire()
     }
 
     /// Keep admission through the real blocking closure even if its caller is dropped.
-    pub fn spawn_blocking<F, T>(&self, work: F) -> tauri::async_runtime::JoinHandle<T>
+    pub(crate) fn spawn_blocking<F, T>(&self, work: F) -> tauri::async_runtime::JoinHandle<T>
     where
         F: FnOnce() -> T + Send + 'static,
         T: Send + 'static,

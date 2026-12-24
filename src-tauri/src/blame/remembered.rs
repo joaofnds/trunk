@@ -15,7 +15,7 @@ use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
 /// A commit's text and history never change, so a file blamed once at the commit that
 /// last changed it answers every commit that shows it unchanged, until something in
 /// [`BlameSettings`] differs.
-pub struct RememberedBlames {
+pub(crate) struct RememberedBlames {
     /// How many runs are kept over all versions, which bounds the memory they take
     /// whatever the size of the files.
     room: usize,
@@ -34,7 +34,7 @@ impl Default for RememberedBlames {
 
 impl RememberedBlames {
     #[must_use]
-    pub fn new(room: usize) -> Self {
+    pub(crate) fn new(room: usize) -> Self {
         Self {
             room,
             kept: Mutex::default(),
@@ -52,7 +52,7 @@ impl RememberedBlames {
     /// # Panics
     ///
     /// When a panic left the lock on the kept blames poisoned.
-    pub async fn blame(&self, dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
+    pub(crate) async fn blame(&self, dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
         let version = Version::read(dir, query).await?;
         let mut held = self.kept.lock().unwrap().recall(&version);
 

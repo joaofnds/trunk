@@ -3,7 +3,7 @@
 //! The scan reads tokens, because a syntax visitor does not enter a macro's body.
 
 #[path = "sources.rs"]
-pub mod sources;
+pub(crate) mod sources;
 
 use std::path::Path;
 
@@ -12,7 +12,7 @@ use quote::ToTokens;
 use syn::punctuated::Punctuated;
 
 /// The application's own sources, each as its path under `src` and its text.
-pub fn sources() -> Vec<(String, String)> {
+pub(crate) fn sources() -> Vec<(String, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     sources::rust_sources(&root)
         .into_iter()
@@ -28,13 +28,13 @@ pub fn sources() -> Vec<(String, String)> {
         .collect()
 }
 
-pub fn tokens_of(source: &str) -> TokenStream {
+pub(crate) fn tokens_of(source: &str) -> TokenStream {
     source.parse().expect("the guard must lex every source")
 }
 
 /// A function carrying `#[tauri::command]`.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Declared {
+pub(crate) struct Declared {
     pub name: String,
     pub is_async: bool,
     /// Each parameter, the ones Tauri fills in included.
@@ -44,7 +44,7 @@ pub struct Declared {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Parameter {
+pub(crate) struct Parameter {
     pub name: String,
     /// Its type as written, without spaces.
     pub written: String,
@@ -53,7 +53,7 @@ pub struct Parameter {
 /// Every `#[tauri::command]` in a source. One the sets cannot name carries what is
 /// wrong with it: the attribute is not on a function, or it renames the command, and a
 /// set names a command by its function.
-pub fn declared_commands(source: &str) -> Vec<Result<Declared, String>> {
+pub(crate) fn declared_commands(source: &str) -> Vec<Result<Declared, String>> {
     let mut found = Vec::new();
     collect_commands(tokens_of(source), &mut found);
     found
@@ -159,7 +159,7 @@ fn parameters_after(tokens: &[TokenTree]) -> Vec<Parameter> {
 }
 
 /// The name the window gives the argument a command declares as `parameter`.
-pub fn as_the_window_writes(parameter: &str) -> String {
+pub(crate) fn as_the_window_writes(parameter: &str) -> String {
     let mut words = parameter.split('_');
     let first = words.next().unwrap_or_default().to_string();
 
@@ -170,12 +170,12 @@ pub fn as_the_window_writes(parameter: &str) -> String {
 }
 
 /// One `#[tauri::command]` in the application's sources.
-pub struct CommandSite {
+pub(crate) struct CommandSite {
     pub file: String,
     pub declared: Result<Declared, String>,
 }
 
-pub fn command_sites() -> Vec<CommandSite> {
+pub(crate) fn command_sites() -> Vec<CommandSite> {
     sources()
         .into_iter()
         .flat_map(|(file, source)| {
@@ -190,7 +190,7 @@ pub fn command_sites() -> Vec<CommandSite> {
 }
 
 /// How many times a source names `word`, at any depth.
-pub fn mentions(stream: TokenStream, word: &str) -> usize {
+pub(crate) fn mentions(stream: TokenStream, word: &str) -> usize {
     stream
         .into_iter()
         .map(|token| match token {

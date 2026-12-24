@@ -3,7 +3,7 @@ use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 
-pub fn only_review(
+pub(crate) fn only_review(
     store: &Store,
     canonical: &std::path::Path,
 ) -> trunk_review::reviewdb::reviews::Review {
@@ -14,7 +14,7 @@ pub fn only_review(
         .expect("expected exactly one review")
 }
 
-pub fn only_thread(
+pub(crate) fn only_thread(
     store: &reviewdb::Store,
     canonical: &std::path::Path,
 ) -> reviewdb::threads::Thread {
@@ -27,7 +27,7 @@ pub fn only_thread(
         .unwrap()
 }
 
-pub fn thread_count(store: &reviewdb::Store, canonical: &std::path::Path) -> usize {
+pub(crate) fn thread_count(store: &reviewdb::Store, canonical: &std::path::Path) -> usize {
     store
         .read(|connection| {
             let Some(review_id) = reviewdb::reviews::active(connection, canonical)? else {
@@ -38,7 +38,7 @@ pub fn thread_count(store: &reviewdb::Store, canonical: &std::path::Path) -> usi
         .unwrap()
 }
 
-pub fn seen(store: &reviewdb::Store, thread_id: &ThreadId, reply_id: &ReplyId) -> bool {
+pub(crate) fn seen(store: &reviewdb::Store, thread_id: &ThreadId, reply_id: &ReplyId) -> bool {
     let by_thread = store
         .read(|c| {
             reviewdb::replies::list_for_threads(c, std::slice::from_ref(thread_id), Channel::Human)

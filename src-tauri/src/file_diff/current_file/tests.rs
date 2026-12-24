@@ -135,7 +135,9 @@ fn a_current_file_libgit2_cannot_clean_carries_no_id() {
     let (dir, repo) = repo_with_file("notes.txt", "one\n");
     fs::write(dir.path().join(".gitattributes"), "*.txt filter=lfs\n").unwrap();
 
-    let file = current_file_diff(&repo, "notes.txt").unwrap();
+    let file = CurrentSourceCache::default()
+        .current_file_diff(&repo, "notes.txt")
+        .unwrap();
 
     assert_eq!(contents(&file), vec!["one\n"]);
     assert_eq!(file.new_id, None);
@@ -265,7 +267,9 @@ fn text_after_binary_is_read_and_cached_again() {
 fn renders_every_line_of_an_unchanged_file_as_context() {
     let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo\nthree\n");
 
-    let fd = current_file_diff(&repo, "notes.txt").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "notes.txt")
+        .unwrap();
 
     assert_eq!(contents(&fd), vec!["one\n", "two\n", "three\n"]);
     assert!(
@@ -281,7 +285,9 @@ fn renders_every_line_of_an_unchanged_file_as_context() {
 fn reads_a_nested_tracked_file_at_its_full_path() {
     let (_dir, repo) = repo_with_file("nested/notes.txt", "one\ntwo\n");
 
-    let fd = current_file_diff(&repo, "nested/notes.txt").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "nested/notes.txt")
+        .unwrap();
 
     assert_eq!(fd.path, "nested/notes.txt");
     assert_eq!(contents(&fd), vec!["one\n", "two\n"]);
@@ -291,7 +297,9 @@ fn reads_a_nested_tracked_file_at_its_full_path() {
 fn numbers_lines_from_one_on_both_sides() {
     let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo\n");
 
-    let fd = current_file_diff(&repo, "notes.txt").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "notes.txt")
+        .unwrap();
 
     let numbers: Vec<(Option<u32>, Option<u32>)> = fd.hunks[0]
         .lines
@@ -305,7 +313,9 @@ fn numbers_lines_from_one_on_both_sides() {
 fn carries_a_hunk_spanning_the_whole_file() {
     let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo\nthree\n");
 
-    let fd = current_file_diff(&repo, "notes.txt").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "notes.txt")
+        .unwrap();
 
     let hunk = &fd.hunks[0];
     assert_eq!(
@@ -323,7 +333,9 @@ fn carries_a_hunk_spanning_the_whole_file() {
 fn syntax_highlights_the_content() {
     let (_dir, repo) = repo_with_file("main.rs", "let total = 1;\n");
 
-    let fd = current_file_diff(&repo, "main.rs").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "main.rs")
+        .unwrap();
 
     assert!(
         !fd.hunks[0].lines[0].spans.is_empty(),
@@ -335,7 +347,9 @@ fn syntax_highlights_the_content() {
 fn keeps_a_final_line_without_a_trailing_newline() {
     let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo");
 
-    let fd = current_file_diff(&repo, "notes.txt").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "notes.txt")
+        .unwrap();
 
     assert_eq!(contents(&fd), vec!["one\n", "two"]);
 }
@@ -344,7 +358,9 @@ fn keeps_a_final_line_without_a_trailing_newline() {
 fn an_empty_file_has_no_hunks() {
     let (_dir, repo) = repo_with_file("empty.txt", "");
 
-    let fd = current_file_diff(&repo, "empty.txt").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "empty.txt")
+        .unwrap();
 
     assert_eq!(fd.hunks, [] as [crate::file_diff::DiffHunk; 0]);
 }
@@ -359,7 +375,9 @@ fn a_binary_file_is_flagged_and_carries_no_lines() {
     index.write().unwrap();
     drop(index);
 
-    let fd = current_file_diff(&repo, "blob.bin").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "blob.bin")
+        .unwrap();
 
     assert!(fd.is_binary);
     assert_eq!(fd.hunks, [] as [crate::file_diff::DiffHunk; 0]);
@@ -375,7 +393,9 @@ fn a_binary_file_names_its_size_on_disk() {
     index.write().unwrap();
     drop(index);
 
-    let fd = current_file_diff(&repo, "blob.bin").unwrap();
+    let fd = CurrentSourceCache::default()
+        .current_file_diff(&repo, "blob.bin")
+        .unwrap();
 
     assert_eq!((fd.old_size, fd.new_size), (None, Some(3)));
 }
@@ -384,7 +404,9 @@ fn assert_refused(file_path: &str) {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();
 
-    let err = current_file_diff(&repo, file_path).unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, file_path)
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound, "{file_path} should be refused");
 }
@@ -421,7 +443,9 @@ fn a_path_escaping_the_repository_is_refused() {
         outside.path().file_name().unwrap().to_str().unwrap()
     );
 
-    let err = current_file_diff(&repo, &escape).unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, &escape)
+        .unwrap_err();
 
     assert_eq!(
         err.code,
@@ -442,7 +466,9 @@ fn a_tracked_symlink_into_the_repository_cannot_read_an_ignored_file() {
     index.write().unwrap();
     drop(index);
 
-    let err = current_file_diff(&repo, "leak.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "leak.txt")
+        .unwrap_err();
 
     assert_eq!(
         err.code,
@@ -458,7 +484,9 @@ fn a_regular_index_entry_replaced_by_a_worktree_symlink_is_refused() {
     fs::remove_file(dir.path().join("leak.txt")).unwrap();
     std::os::unix::fs::symlink("secret.env", dir.path().join("leak.txt")).unwrap();
 
-    let err = current_file_diff(&repo, "leak.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "leak.txt")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
     assert!(!err.message.contains("DUMMY_SECRET"));
@@ -472,7 +500,9 @@ fn a_regular_index_entry_below_a_symlinked_parent_is_refused() {
     fs::write(dir.path().join(".git/private"), "DUMMY_SECRET\n").unwrap();
     std::os::unix::fs::symlink(".git", dir.path().join("alias")).unwrap();
 
-    let err = current_file_diff(&repo, "alias/private").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "alias/private")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
     assert!(!err.message.contains("DUMMY_SECRET"));
@@ -487,7 +517,9 @@ fn an_untracked_file_inside_the_repository_is_refused() {
     index.write().unwrap();
     drop(index);
 
-    let err = current_file_diff(&repo, "untracked.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "untracked.txt")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
 }
@@ -496,7 +528,9 @@ fn an_untracked_file_inside_the_repository_is_refused() {
 fn a_missing_file_is_not_found() {
     let (_dir, repo) = repo_with_file("present.txt", "one\n");
 
-    let err = current_file_diff(&repo, "absent.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "absent.txt")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
 }
@@ -506,7 +540,9 @@ fn a_tracked_file_missing_from_the_worktree_is_not_found() {
     let (dir, repo) = repo_with_file("present.txt", "one\n");
     fs::remove_file(dir.path().join("present.txt")).unwrap();
 
-    let err = current_file_diff(&repo, "present.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "present.txt")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
 }
@@ -517,7 +553,9 @@ fn a_tracked_file_replaced_by_a_directory_is_not_found() {
     fs::remove_file(dir.path().join("present.txt")).unwrap();
     fs::create_dir(dir.path().join("present.txt")).unwrap();
 
-    let err = current_file_diff(&repo, "present.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "present.txt")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
 }
@@ -529,7 +567,9 @@ fn an_unreadable_index_is_reported_as_not_found() {
     fs::write(dir.path().join(".git/index"), "not a git index").unwrap();
     let repo = git2::Repository::open(dir.path()).unwrap();
 
-    let err = current_file_diff(&repo, "present.txt").unwrap_err();
+    let err = CurrentSourceCache::default()
+        .current_file_diff(&repo, "present.txt")
+        .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);
 }

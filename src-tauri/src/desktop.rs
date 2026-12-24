@@ -20,7 +20,7 @@ use crate::{activity, app_identity, machines};
 /// # Panics
 ///
 /// Panics when the Tauri runtime cannot start.
-pub fn run(environment: Environment) {
+pub(crate) fn run(environment: Environment) {
     let context = crate::context();
     if let Err(refusal) = app_identity::refuse_unknown(&context.config().identifier) {
         eprintln!("{refusal}");

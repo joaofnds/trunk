@@ -1,7 +1,7 @@
 use crate::common::context::TestContext;
 
 /// Commits oldest-first, so `oids[0]` is the root.
-pub fn oids_oldest_first(ctx: &TestContext) -> Vec<git2::Oid> {
+pub(crate) fn oids_oldest_first(ctx: &TestContext) -> Vec<git2::Oid> {
     let repo = ctx.repo();
     let mut revwalk = repo.revwalk().unwrap();
     revwalk
@@ -12,7 +12,7 @@ pub fn oids_oldest_first(ctx: &TestContext) -> Vec<git2::Oid> {
 }
 
 /// Commit summaries reachable from HEAD, newest first.
-pub fn summaries_newest_first(ctx: &TestContext) -> Vec<String> {
+pub(crate) fn summaries_newest_first(ctx: &TestContext) -> Vec<String> {
     let repo = ctx.repo();
     let mut revwalk = repo.revwalk().unwrap();
     revwalk.set_sorting(git2::Sort::TOPOLOGICAL).unwrap();
@@ -30,13 +30,13 @@ pub fn summaries_newest_first(ctx: &TestContext) -> Vec<String> {
         .collect()
 }
 
-pub fn full_message_of_head(ctx: &TestContext) -> String {
+pub(crate) fn full_message_of_head(ctx: &TestContext) -> String {
     let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
     head.message().unwrap_or("").to_string()
 }
 
-pub fn oid_of(ctx: &TestContext, summary: &str) -> git2::Oid {
+pub(crate) fn oid_of(ctx: &TestContext, summary: &str) -> git2::Oid {
     let repo = ctx.repo();
     let mut revwalk = repo.revwalk().unwrap();
     revwalk.push_head().unwrap();
@@ -46,7 +46,7 @@ pub fn oid_of(ctx: &TestContext, summary: &str) -> git2::Oid {
         .unwrap_or_else(|| panic!("no commit named {summary:?} reachable from HEAD"))
 }
 
-pub fn head_of_main(ctx: &TestContext) -> git2::Oid {
+pub(crate) fn head_of_main(ctx: &TestContext) -> git2::Oid {
     let repo = ctx.repo();
     let head = repo.head().unwrap();
     assert_eq!(
@@ -57,7 +57,7 @@ pub fn head_of_main(ctx: &TestContext) -> git2::Oid {
     head.peel_to_commit().unwrap().id()
 }
 
-pub fn assert_nothing_moved(ctx: &TestContext, head_before: git2::Oid) {
+pub(crate) fn assert_nothing_moved(ctx: &TestContext, head_before: git2::Oid) {
     assert!(
         !ctx.repo().path().join("rebase-merge").exists(),
         "a refused start must not leave a rebase in progress"

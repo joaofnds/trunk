@@ -5,7 +5,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
 /// The server ends once the gate is closed, no command is running, and nothing is
 /// still owed to a viewer that could read it.
-pub struct Gate {
+pub(super) struct Gate {
     bound: usize,
     counts: Mutex<Counts>,
     changed: Condvar,
@@ -41,14 +41,14 @@ impl Counts {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum NotAdmitted {
+pub(crate) enum NotAdmitted {
     /// As many requests as the bound allows hold a place.
     Full,
     Closed,
 }
 
 impl Gate {
-    pub fn new(bound: usize) -> Arc<Self> {
+    pub(super) fn new(bound: usize) -> Arc<Self> {
         Arc::new(Self {
             bound,
             counts: Mutex::new(Counts {
@@ -62,11 +62,11 @@ impl Gate {
         })
     }
 
-    pub const fn bound(&self) -> usize {
+    pub(super) const fn bound(&self) -> usize {
         self.bound
     }
 
-    pub fn admit(self: &Arc<Self>) -> Result<Place, NotAdmitted> {
+    pub(super) fn admit(self: &Arc<Self>) -> Result<Place, NotAdmitted> {
         self.counts().admit(self.bound)?;
 
         Ok(Place {
@@ -77,7 +77,7 @@ impl Gate {
 
     /// Count a message the viewer is owed. The server does not end while the
     /// returned token lives, unless what is owed was abandoned.
-    pub fn owe(self: &Arc<Self>) -> Owed {
+    pub(crate) fn owe(self: &Arc<Self>) -> Owed {
         self.change(|counts| counts.owed += 1);
 
         Owed {
@@ -86,16 +86,16 @@ impl Gate {
     }
 
     /// Admit nothing more. The server ends once what was admitted has finished.
-    pub fn close(&self) {
+    pub(super) fn close(&self) {
         self.change(|counts| counts.open = false);
     }
 
     /// Stop waiting for what is owed to be written, because no viewer can read it.
-    pub fn abandon(&self) {
+    pub(crate) fn abandon(&self) {
         self.change(|counts| counts.abandoned = true);
     }
 
-    pub fn wait_until_ended(&self) {
+    pub(crate) fn wait_until_ended(&self) {
         let ended = self
             .changed
             .wait_while(self.counts(), |counts| !counts.ended());
@@ -118,14 +118,14 @@ impl Gate {
 /// the request's reply comes to its turn to be written, so the bound counts replies
 /// that wait behind a slow one, and a viewer that reads a reply may send its next
 /// request at once.
-pub struct Place {
+pub(crate) struct Place {
     gate: Arc<Gate>,
     running: bool,
 }
 
 impl Place {
     /// The command has answered.
-    pub fn finished(&mut self) {
+    pub(super) fn finished(&mut self) {
         if self.running {
             self.running = false;
             self.gate.change(|counts| counts.running -= 1);
@@ -142,7 +142,7 @@ impl Drop for Place {
 
 /// One message the viewer is owed, from the moment it is handed over to be written
 /// until its last byte is flushed.
-pub struct Owed {
+pub(crate) struct Owed {
     gate: Arc<Gate>,
 }
 

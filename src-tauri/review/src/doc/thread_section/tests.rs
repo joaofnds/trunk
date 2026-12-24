@@ -1,10 +1,11 @@
 use super::render_thread_section;
 use crate::anchor::{Anchor, Side, Source};
 use crate::channel::Channel;
+use crate::doc::DocThread;
+use crate::doc::input::DocReply;
 use crate::doc::tests::fixtures::{
     code_at, labels, on_code, on_commit, on_current_file, on_nothing,
 };
-use crate::doc::{DocReply, DocThread};
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
 

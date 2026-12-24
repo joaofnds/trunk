@@ -3,7 +3,7 @@ use crate::commands::markdown::DiffRow;
 
 /// A changed block as the window is handed it.
 #[derive(Debug, Clone, Default)]
-pub struct ChangedBlock {
+pub(crate) struct ChangedBlock {
     pub before: String,
     pub after: String,
     pub merged: Option<String>,
@@ -17,20 +17,20 @@ pub struct ChangedBlock {
 
 /// The one block that differs between two documents.
 #[track_caller]
-pub fn changed(before: &str, after: &str) -> ChangedBlock {
+pub(crate) fn changed(before: &str, after: &str) -> ChangedBlock {
     ChangedBlock::only_one_in(&diff_rows(before, after))
 }
 
 impl ChangedBlock {
     #[track_caller]
-    pub fn only_one_in(rows: &[DiffRow]) -> Self {
+    pub(crate) fn only_one_in(rows: &[DiffRow]) -> Self {
         let mut blocks: Vec<Self> = rows.iter().filter_map(Self::of).collect();
         assert_eq!(blocks.len(), 1, "one changed row: {rows:?}");
 
         blocks.remove(0)
     }
 
-    pub fn of(row: &DiffRow) -> Option<Self> {
+    pub(crate) fn of(row: &DiffRow) -> Option<Self> {
         let DiffRow::Changed {
             before_html,
             after_html,
@@ -62,13 +62,13 @@ impl ChangedBlock {
 
     /// The single copy the inline view shows.
     #[track_caller]
-    pub fn merged_copy(&self) -> &str {
+    pub(crate) fn merged_copy(&self) -> &str {
         self.merged.as_deref().expect("one merged copy")
     }
 
     /// The copy hunk mode shows in the inline view, with distant leaves left out.
     #[track_caller]
-    pub fn folded_copy(&self) -> &str {
+    pub(crate) fn folded_copy(&self) -> &str {
         self.folded.as_deref().expect("the block folds")
     }
 }

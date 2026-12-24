@@ -8,7 +8,7 @@ use super::refusals::Refusals;
 
 /// Takes connections through `accept`, and outlasts the tries that fail, as each one
 /// does while the process has no file descriptor left to give.
-pub struct Arrivals<Accept> {
+pub(crate) struct Arrivals<Accept> {
     accept: Accept,
     deadlines: Deadlines,
     refusals: Arc<Refusals>,
@@ -19,7 +19,7 @@ impl<Accept, Connection> Arrivals<Accept>
 where
     Accept: AsyncFnMut() -> io::Result<Connection>,
 {
-    pub const fn new(accept: Accept, deadlines: Deadlines, refusals: Arc<Refusals>) -> Self {
+    pub(super) const fn new(accept: Accept, deadlines: Deadlines, refusals: Arc<Refusals>) -> Self {
         Self {
             accept,
             deadlines,
@@ -30,7 +30,7 @@ where
 
     /// The next connection. Of failures in a row only the first is logged, so a lasting
     /// one does not push every refusal out of the log.
-    pub async fn next(&mut self) -> Connection {
+    pub(super) async fn next(&mut self) -> Connection {
         loop {
             match (self.accept)().await {
                 Ok(connection) => {

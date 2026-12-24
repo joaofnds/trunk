@@ -8,7 +8,7 @@ use super::{
 };
 use crate::activity::{Activity, ActivityState};
 
-pub fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
+pub(crate) fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
     let _activity = Activity::for_app(app)?;
     let mut coordinator = UpdateState::of(app);
     let Some(intent) = coordinator.record.intent.clone() else {

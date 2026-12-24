@@ -104,7 +104,7 @@ fn assert_reopening_drops_the_queued_rebuild(queue: Queue) {
         !ran.load(Ordering::Acquire),
         "the closed session's queued closure ran in the reopened session"
     );
-    assert!(!cache.holds("/repo"));
+    assert!(cache.snapshot("/repo").is_none());
 }
 
 #[test]

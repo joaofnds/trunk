@@ -7,11 +7,11 @@ use syn::{Item, ItemMod};
 
 /// The modules at the root of a crate, each with the others its code names. Code only
 /// tests build is left out.
-pub struct CrateModules(BTreeMap<String, BTreeSet<String>>);
+pub(super) struct CrateModules(BTreeMap<String, BTreeSet<String>>);
 
 impl CrateModules {
     /// Reads the crate whose root file is `root`, a path from this package's folder.
-    pub fn of(root: &str) -> Self {
+    pub(super) fn of(root: &str) -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(root);
         let folder = root.parent().unwrap();
         let modules: BTreeMap<_, _> = shipped_modules(&items_of(&root))
@@ -42,7 +42,7 @@ impl CrateModules {
     }
 
     /// Each import whose module leads back to the one that imports it, as `one -> other`.
-    pub fn rings(&self) -> Vec<String> {
+    pub(super) fn rings(&self) -> Vec<String> {
         self.0
             .iter()
             .flat_map(|(module, others)| others.iter().map(move |other| (module, other)))
@@ -69,7 +69,7 @@ impl CrateModules {
 }
 
 /// The names of root modules that `source` holds, for code `depth` modules below the root.
-pub fn names_in(source: &str, depth: usize) -> BTreeSet<String> {
+pub(super) fn names_in(source: &str, depth: usize) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for item in syn::parse_file(source).unwrap().items {
         collect_named(item.to_token_stream(), depth, &mut names);

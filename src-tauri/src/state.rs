@@ -16,9 +16,9 @@ use std::sync::Mutex;
 
 pub use crate::remote_ops::RemoteOps;
 pub use commit_cache::*;
-pub use commit_stats::*;
+pub(crate) use commit_stats::*;
 pub use graph_cache::*;
-pub use graph_read::*;
+pub(crate) use graph_read::*;
 pub use open_repos::*;
 pub use rebuild::*;
 pub use ref_visibility::*;

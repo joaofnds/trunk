@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 
 use trunk_fixtures::cases::{CASES, Case};
 
-pub fn case(name: &str) -> &'static Case {
+pub(crate) fn case(name: &str) -> &'static Case {
     CASES
         .iter()
         .find(|case| case.name == name)
@@ -16,7 +16,7 @@ pub fn case(name: &str) -> &'static Case {
 }
 
 /// The objects stored loose under `repo`'s fan-out directories, as opposed to packed.
-pub fn loose_objects(repo: &Path) -> usize {
+pub(crate) fn loose_objects(repo: &Path) -> usize {
     std::fs::read_dir(repo.join(".git/objects"))
         .unwrap()
         .map(|dir| dir.unwrap())
@@ -25,7 +25,7 @@ pub fn loose_objects(repo: &Path) -> usize {
         .sum()
 }
 
-pub fn oracle(name: &str) -> String {
+pub(crate) fn oracle(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("oracle")
         .join(format!("{name}.txt"));
@@ -35,7 +35,7 @@ pub fn oracle(name: &str) -> String {
 
 /// The differing lines between two corpus fingerprints, block by block, so a failure
 /// names the repository and the line.
-pub fn report(expected: &str, actual: &str) -> String {
+pub(crate) fn report(expected: &str, actual: &str) -> String {
     let blocks = |text: &str| {
         text.split("\n\n")
             .map(|block| {
@@ -81,7 +81,7 @@ pub fn report(expected: &str, actual: &str) -> String {
 
 /// The `fixtures` binary, ready to run: a caller that needs to set the environment
 /// the binary sees keeps that setup at its own call site.
-pub fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
+pub(crate) fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_fixtures"));
     command.args(args);
 
@@ -89,6 +89,6 @@ pub fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
 }
 
 /// The `fixtures` binary, run with the environment it inherits.
-pub fn fixtures(args: &[&std::ffi::OsStr]) -> Output {
+pub(crate) fn fixtures(args: &[&std::ffi::OsStr]) -> Output {
     fixtures_command(args).output().unwrap()
 }

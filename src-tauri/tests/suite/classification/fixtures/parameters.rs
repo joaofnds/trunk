@@ -1,6 +1,6 @@
 use crate::commands::Parameter;
 
-pub fn named_strings(names: &[&str]) -> Vec<Parameter> {
+pub(crate) fn named_strings(names: &[&str]) -> Vec<Parameter> {
     names
         .iter()
         .map(|name| Parameter {

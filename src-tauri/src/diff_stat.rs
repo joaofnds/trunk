@@ -39,7 +39,7 @@ impl DiffStat {
     /// # Errors
     ///
     /// Returns the git error when the diff cannot be counted.
-    pub fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
+    pub(crate) fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
         let stats = diff.stats()?;
 
         Ok(Self {

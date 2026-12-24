@@ -31,7 +31,7 @@ pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send 
 /// # Errors
 ///
 /// Returns what `Machines::asset` does.
-pub fn asset<R: Runtime>(
+pub(crate) fn asset<R: Runtime>(
     app: &AppHandle<R>,
     url: &str,
 ) -> Option<Result<(Vec<u8>, &'static str), Value>> {
@@ -48,7 +48,7 @@ pub fn asset<R: Runtime>(
 ///
 /// What the machines tell the window on the way is emitted as this Trunk's own
 /// events, so the tab hears a change there as it hears one here.
-pub fn forward<R: Runtime>(
+pub(crate) fn forward<R: Runtime>(
     app: AppHandle<R>,
     request: Request,
     activity: crate::activity::Activity,

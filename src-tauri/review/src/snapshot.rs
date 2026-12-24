@@ -36,7 +36,7 @@ pub fn index_holds(
 ///
 /// Returns the git error when the index will not read or the tree will not
 /// write to the object database.
-pub fn index_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
+pub(crate) fn index_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
     Ok(repo.index()?.write_tree()?)
 }
 
@@ -73,7 +73,7 @@ impl SnapshotKind {
 ///
 /// Returns the git error when the current tree will not build, `prior` will not read, or
 /// a new snapshot will not write.
-pub fn current(
+pub(crate) fn current(
     repo: &git2::Repository,
     kind: SnapshotKind,
     prior: Option<git2::Oid>,
@@ -144,7 +144,7 @@ pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
 
 /// Where the refs that keep snapshots from `git gc` are. It is outside the heads, remotes
 /// and tags, so the graph never draws them.
-pub const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
+pub(crate) const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 
 /// Keeps a snapshot, and the comments anchored to it, from `git gc`.
 ///

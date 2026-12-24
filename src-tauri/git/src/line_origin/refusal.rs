@@ -40,9 +40,9 @@ pub enum Refusal {
 ///
 /// A working-tree file that size with 1.95 million lines walked in about 0.8 s and peaked near 600 MB, the
 /// measuring test's own copies of the text included.
-pub const MAX_TEXT_BYTES: u64 = 64 * 1024 * 1024;
+pub(crate) const MAX_TEXT_BYTES: u64 = 64 * 1024 * 1024;
 
 /// The most lines a version the line origin walks may have. A working-tree file of
 /// 2 million short lines walks through its two diffs in about 140 MB, where 64 MiB of
 /// two-byte lines would take over 2 GB.
-pub const MAX_LINES: u32 = 2_000_000;
+pub(crate) const MAX_LINES: u32 = 2_000_000;

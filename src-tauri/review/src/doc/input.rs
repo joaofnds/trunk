@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 /// What the renderer needs from one review. The window and the CLI both fill it without the
 /// renderer opening the repository.
-pub struct RenderInput {
+pub(crate) struct RenderInput {
     pub review_id: ReviewId,
     pub title: String,
     /// The binary the agent answers the review through, for a review it can reach. The CLI
@@ -26,7 +26,7 @@ pub struct RenderInput {
 }
 
 /// One thread as the renderer wants it.
-pub struct DocThread {
+pub(crate) struct DocThread {
     pub id: ThreadId,
     pub text: String,
     pub state: ThreadState,
@@ -39,7 +39,7 @@ pub struct DocThread {
 
 impl DocThread {
     #[must_use]
-    pub fn new(thread: Thread, replies: Vec<Reply>) -> Self {
+    pub(crate) fn new(thread: Thread, replies: Vec<Reply>) -> Self {
         Self {
             id: thread.id,
             text: thread.text,
@@ -60,7 +60,7 @@ impl DocThread {
 }
 
 /// A thread's reply as the renderer wants it.
-pub struct DocReply {
+pub(crate) struct DocReply {
     pub text: String,
     pub channel: Channel,
 }

@@ -5,7 +5,7 @@ use trunk_lib::operation::interactive_rebase::{
 };
 
 impl TestContext {
-    pub fn get_rebase_todo(
+    pub(crate) fn get_rebase_todo(
         &self,
         base_oid: &str,
         inclusive: bool,
@@ -22,7 +22,7 @@ impl TestContext {
         }
     }
 
-    pub fn rebase_todo_from_branch(&self, branch: &str) -> Result<RebaseTodo, TrunkError> {
+    pub(crate) fn rebase_todo_from_branch(&self, branch: &str) -> Result<RebaseTodo, TrunkError> {
         RebaseTodo::read(
             &self.repo(),
             &RebasePreviewTarget::Branch {
@@ -32,7 +32,7 @@ impl TestContext {
     }
 
     /// Runs the real `git rebase -i`, editor scripts and all.
-    pub fn start_interactive_rebase(
+    pub(crate) fn start_interactive_rebase(
         &self,
         base_oid: Option<&str>,
         todo_items: &[RebaseTodoAction],
@@ -46,7 +46,7 @@ impl TestContext {
         self.start_rebase(&source, base_oid, todo_items)
     }
 
-    pub fn start_rebase_from_preview(
+    pub(crate) fn start_rebase_from_preview(
         &self,
         preview: &RebaseTodo,
         todo_items: &[RebaseTodoAction],

@@ -25,13 +25,13 @@ const SHORTEST: usize = 32;
 
 /// Where the secret is kept in the data folder `data`.
 #[must_use]
-pub fn within(data: &Path) -> PathBuf {
+pub(crate) fn within(data: &Path) -> PathBuf {
     data.join(NAME)
 }
 
 /// A secret, which nothing prints: its `Debug` says only that it is one.
 #[derive(Clone, PartialEq, Eq)]
-pub struct Secret(String);
+pub(crate) struct Secret(String);
 
 impl std::fmt::Debug for Secret {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -45,7 +45,7 @@ impl Secret {
     /// # Errors
     ///
     /// Returns why when the random source cannot be read.
-    pub fn fresh() -> io::Result<Self> {
+    pub(crate) fn fresh() -> io::Result<Self> {
         let mut bytes = [0; BYTES];
         std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
 
@@ -62,7 +62,7 @@ impl Secret {
     /// read, or what is there is no secret, so a listener that reads none lets
     /// nothing in.
     #[must_use]
-    pub fn read(path: &Path) -> Option<Self> {
+    pub(crate) fn read(path: &Path) -> Option<Self> {
         let written = std::fs::read_to_string(path).ok()?;
         Self::parse(written.trim())
     }
@@ -81,7 +81,7 @@ impl Secret {
     /// # Errors
     ///
     /// Returns why when it cannot be written.
-    pub fn write(&self, path: &Path) -> io::Result<()> {
+    pub(crate) fn write(&self, path: &Path) -> io::Result<()> {
         if let Some(directory) = path.parent() {
             std::fs::create_dir_all(directory)?;
         }
@@ -97,8 +97,9 @@ impl Secret {
     /// Whether `target`, a request's path, starts with this secret: `/<secret>` and
     /// then the end, a `/` or a `?`. The secret is compared in the same time however
     /// much of it matches.
+    #[cfg(unix)]
     #[must_use]
-    pub fn admits(&self, target: &str) -> bool {
+    pub(crate) fn admits(&self, target: &str) -> bool {
         let secret = self.0.as_bytes();
         let split = target
             .strip_prefix('/')
@@ -119,7 +120,7 @@ impl Secret {
     /// The Serve target that reaches the listener at `listener` through this
     /// secret.
     #[must_use]
-    pub fn target(&self, listener: &str) -> String {
+    pub(crate) fn target(&self, listener: &str) -> String {
         format!("{listener}/{}", self.0)
     }
 }

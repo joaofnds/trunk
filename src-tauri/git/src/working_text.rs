@@ -45,7 +45,7 @@ pub fn cleaned(
 /// # Errors
 ///
 /// When the attributes cannot be read.
-pub fn needs_users_git(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
+pub(crate) fn needs_users_git(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
     Ok(names_a_value(repo, path, "filter")? || names_a_value(repo, path, "working-tree-encoding")?)
 }
 

@@ -1,2 +1,2 @@
-pub mod history;
-pub mod terminal;
+pub(super) mod history;
+pub(super) mod terminal;

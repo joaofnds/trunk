@@ -5,7 +5,7 @@ use trunk_git::test_repo::{by, commit_files_as, head_commit};
 
 use crate::common::context::TestContext;
 
-pub struct RemoteFixture {
+pub(crate) struct RemoteFixture {
     pub source: TestContext,
     pub remote: tempfile::TempDir,
     pub clone: tempfile::TempDir,
@@ -14,7 +14,7 @@ pub struct RemoteFixture {
 }
 
 impl RemoteFixture {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let source = TestContext::builder()
             .with_file("README.md", "root")
             .with_commit_at("Root", 1_700_000_000)
@@ -53,55 +53,55 @@ impl RemoteFixture {
     }
 
     /// A clone with a second remote, which a `BlockedFetch` never hears back from.
-    pub fn with_a_blocked_remote() -> Self {
+    pub(crate) fn with_a_blocked_remote() -> Self {
         let fixture = Self::new();
         fixture.add_remote("blocked");
         fixture
     }
 
     /// Give the clone another remote at the same address as its origin.
-    pub fn add_remote(&self, name: &str) {
+    pub(crate) fn add_remote(&self, name: &str) {
         self.clone().remote(name, self.address()).unwrap();
     }
 
     /// Give the clone a remote whose address holds no repository.
-    pub fn add_missing_remote(&self, name: &str) {
+    pub(crate) fn add_missing_remote(&self, name: &str) {
         self.clone().remote(name, &self.missing_address()).unwrap();
     }
 
-    pub fn address(&self) -> &str {
+    pub(crate) fn address(&self) -> &str {
         self.remote.path().to_str().unwrap()
     }
 
-    pub fn missing_address(&self) -> String {
+    pub(crate) fn missing_address(&self) -> String {
         format!("{}/missing.git", self.address())
     }
 
-    pub fn path(&self) -> &str {
+    pub(crate) fn path(&self) -> &str {
         self.clone.path().to_str().unwrap()
     }
 
-    pub fn fetch_head(&self) -> PathBuf {
+    pub(crate) fn fetch_head(&self) -> PathBuf {
         self.clone().path().join("FETCH_HEAD")
     }
 
     /// The commit the clone last saw on origin's main branch.
-    pub fn seen_main(&self) -> Option<Oid> {
+    pub(crate) fn seen_main(&self) -> Option<Oid> {
         self.clone()
             .find_reference("refs/remotes/origin/main")
             .unwrap()
             .target()
     }
 
-    pub fn remote(&self) -> Repository {
+    pub(crate) fn remote(&self) -> Repository {
         Repository::open_bare(self.remote.path()).unwrap()
     }
 
-    pub fn clone(&self) -> Repository {
+    pub(crate) fn clone(&self) -> Repository {
         Repository::open(self.clone.path()).unwrap()
     }
 
-    pub fn advance_main(&self) -> Oid {
+    pub(crate) fn advance_main(&self) -> Oid {
         let repo = self.source.repo();
         commit_files_as(
             &repo,
@@ -118,7 +118,7 @@ impl RemoteFixture {
     }
 }
 
-pub fn remote_outcome<'a>(report: &'a Value, remote: &str) -> &'a Value {
+pub(crate) fn remote_outcome<'a>(report: &'a Value, remote: &str) -> &'a Value {
     report["remotes"]
         .as_array()
         .unwrap()

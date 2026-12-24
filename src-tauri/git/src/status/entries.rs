@@ -70,7 +70,7 @@ impl Entry<'_> {
 
     /// What the working tree changes in the file, or `None` where it changes nothing.
     #[must_use]
-    pub fn unstaged(&self) -> Option<DiffDelta<'_>> {
+    pub(crate) fn unstaged(&self) -> Option<DiffDelta<'_>> {
         self.libgit2.index_to_workdir()
     }
 }

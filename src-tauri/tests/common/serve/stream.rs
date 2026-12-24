@@ -3,13 +3,13 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 /// One direction of an in-memory stream. A write returns once the reader has taken
 /// the bytes, so a second write returning says the first was read in full.
-pub fn pipe() -> (PipeWriter, PipeReader) {
+pub(crate) fn pipe() -> (PipeWriter, PipeReader) {
     pipe_holding(0)
 }
 
 /// One direction of an in-memory stream that takes `writes` writes before a writer
 /// has to wait for the reader.
-pub fn pipe_holding(writes: usize) -> (PipeWriter, PipeReader) {
+pub(crate) fn pipe_holding(writes: usize) -> (PipeWriter, PipeReader) {
     let (written, reads) = sync_channel(writes);
     (
         PipeWriter(written),
@@ -20,7 +20,7 @@ pub fn pipe_holding(writes: usize) -> (PipeWriter, PipeReader) {
     )
 }
 
-pub struct PipeWriter(SyncSender<Vec<u8>>);
+pub(crate) struct PipeWriter(SyncSender<Vec<u8>>);
 
 impl Write for PipeWriter {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
@@ -35,7 +35,7 @@ impl Write for PipeWriter {
     }
 }
 
-pub struct PipeReader {
+pub(crate) struct PipeReader {
     reads: Receiver<Vec<u8>>,
     unread: Vec<u8>,
 }

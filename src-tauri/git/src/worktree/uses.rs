@@ -6,7 +6,7 @@ use super::read_lossy;
 use crate::error::{Code, TrunkError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BranchUse {
+pub(crate) enum BranchUse {
     CheckedOut,
     Rebasing,
     /// Named in a `rebase --update-refs` todo, which moves it when the rebase finishes.
@@ -17,7 +17,7 @@ pub enum BranchUse {
 /// # Errors
 ///
 /// Returns `io_error` when a file that would name one is there and will not read.
-pub fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkError> {
+pub(crate) fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkError> {
     let mut used = Vec::new();
 
     if let Some(name) = read_trimmed(&git_dir.join("HEAD"))?.and_then(|head| {
@@ -63,7 +63,7 @@ fn read_trimmed(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
     }
 }
 
-pub struct LinkedWorktree {
+pub(crate) struct LinkedWorktree {
     pub name: String,
     pub admin: PathBuf,
     /// Prune deletes this path's parent.
@@ -72,25 +72,25 @@ pub struct LinkedWorktree {
     pub missing: bool,
 }
 
-pub struct User {
+pub(super) struct User {
     pub worktree: Worktree,
     pub uses: Vec<BranchUse>,
 }
 
-pub enum Worktree {
+pub(super) enum Worktree {
     Main { git_dir: PathBuf, root: PathBuf },
     Linked(LinkedWorktree),
 }
 
 impl Worktree {
-    pub fn git_dir(&self) -> &Path {
+    pub(super) fn git_dir(&self) -> &Path {
         match self {
             Self::Main { git_dir, .. } => git_dir,
             Self::Linked(linked) => &linked.admin,
         }
     }
 
-    pub fn root(&self) -> &Path {
+    pub(super) fn root(&self) -> &Path {
         match self {
             Self::Main { root, .. } => root,
             Self::Linked(linked) => &linked.root,
@@ -98,7 +98,7 @@ impl Worktree {
     }
 }
 
-pub fn users(repo: &Repository, target: &str) -> Result<Vec<User>, TrunkError> {
+pub(super) fn users(repo: &Repository, target: &str) -> Result<Vec<User>, TrunkError> {
     let common = repo.commondir();
     let mut found = Vec::new();
 
@@ -187,7 +187,7 @@ fn recorded_gitfile(admin: &Path) -> Result<Option<PathBuf>, TrunkError> {
 
 /// Git checks this before it removes a worktree. libgit2 checks only that the paths
 /// exist.
-pub fn points_back(holder: &LinkedWorktree) -> bool {
+pub(crate) fn points_back(holder: &LinkedWorktree) -> bool {
     if holder.gitfile.file_name() != Some(".git".as_ref()) {
         return false;
     }

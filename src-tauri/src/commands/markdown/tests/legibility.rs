@@ -7,7 +7,7 @@ use crate::markup::{MD_TINT_CLASSES, MD_WORD_CLASSES};
 
 /// A way a changed block fails the reader who opened the diff to find the change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Violation {
+pub(crate) enum Violation {
     /// A column of the split view holds nothing at all.
     EmptyColumn,
     /// Nothing on screen says the block changed.
@@ -23,7 +23,7 @@ pub enum Violation {
 /// Every changed row the reader cannot recognize as changed, with what is wrong. This is
 /// the rendered view's acceptance criterion written as a check. The pipeline satisfies it
 /// and never consults it.
-pub fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, Violation)> {
+pub(crate) fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, Violation)> {
     rows.iter()
         .enumerate()
         .filter_map(|(row, changed)| Some((row, ChangedBlock::of(changed)?)))
@@ -35,7 +35,7 @@ pub fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, Violation)> {
         .collect()
 }
 
-pub fn violations(block: &ChangedBlock) -> Vec<Violation> {
+pub(super) fn violations(block: &ChangedBlock) -> Vec<Violation> {
     let rules = [
         (has_an_empty_column(block), Violation::EmptyColumn),
         (says_nothing_changed(block), Violation::Unmarked),
@@ -108,7 +108,7 @@ fn folds_away(block: &ChangedBlock, holds: impl Fn(&str) -> bool) -> bool {
 
 /// How many leaf tints and word marks a fragment carries. It counts the attribute the
 /// emission writes, since a document may name the classes as prose.
-pub fn marks(html: &str) -> usize {
+pub(super) fn marks(html: &str) -> usize {
     MD_WORD_CLASSES
         .iter()
         .chain(MD_TINT_CLASSES)

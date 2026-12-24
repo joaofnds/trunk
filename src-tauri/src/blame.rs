@@ -14,20 +14,20 @@ use trunk_git::history_start::HistoryStart;
 use crate::boundary::{Boundary, ReadCommand};
 use crate::user_git::refusal;
 
-pub mod line_credit;
+pub(crate) mod line_credit;
 mod porcelain;
 mod ranges;
 mod remembered;
 mod runs;
 mod settings;
 
-pub use ranges::ranges;
-pub use remembered::RememberedBlames;
-pub use runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
+pub(crate) use ranges::ranges;
+pub(crate) use remembered::RememberedBlames;
+pub(crate) use runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
 
 /// Lines of a file as one commit holds it, numbered from 1, each range with both
 /// ends included.
-pub struct BlameQuery {
+pub(crate) struct BlameQuery {
     pub start: HistoryStart,
     pub lines: Vec<RangeInclusive<u32>>,
     pub ignore_lists: IgnoreLists,
@@ -38,7 +38,7 @@ pub struct BlameQuery {
 /// in a plain `git blame`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct Detection {
+pub(crate) struct Detection {
     /// Changes that only changed whitespace (`-w`).
     pub ignore_whitespace: bool,
     /// Lines moved or copied within the file (`-M`).
@@ -54,7 +54,7 @@ pub struct Detection {
 /// `.git-blame-ignore-revs`, which GitHub applies and git reads only where configured to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub enum IgnoreLists {
+pub(crate) enum IgnoreLists {
     Applied,
     LeftOut,
 }
@@ -80,7 +80,7 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 /// `blame_error` with git's reason when git will not start or
 /// refuses otherwise, `blame_timeout` when git runs past its deadline, and
 /// `blame_output` when its output breaks the porcelain format.
-pub async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
+pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
 

@@ -8,7 +8,7 @@ use crate::app_identity::RELEASED;
 use crate::serve::TIME_FOR_SESSIONS;
 
 /// The label launchd knows the listener's job by.
-pub const LABEL: &str = "com.joaofnds.trunk.serve";
+pub(crate) const LABEL: &str = "com.joaofnds.trunk.serve";
 
 /// The loopback port the listener answers on, as a literal, so the port and the Serve
 /// target are written from the one number.
@@ -20,15 +20,15 @@ macro_rules! listener_port {
 
 /// The loopback port the listener answers on, which Serve forwards to. Distinct from
 /// every port Serve itself listens on, so the two never collide.
-pub const LISTENER_PORT: u16 = listener_port!();
+pub(crate) const LISTENER_PORT: u16 = listener_port!();
 
 /// Trunk's listener as Serve reaches it, which Turn On maps the sharing port to
 /// behind a secret.
-pub const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
+pub(crate) const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
 
 /// Whether Serve's `target` is Trunk's listener, behind any secret or none.
 #[must_use]
-pub fn is_the_listener(target: &str) -> bool {
+pub(crate) fn is_the_listener(target: &str) -> bool {
     target
         .strip_prefix(TARGET)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
@@ -36,11 +36,11 @@ pub fn is_the_listener(target: &str) -> bool {
 
 /// How long a stop of the listener is waited on, a little longer than launchd
 /// waits before it kills it.
-pub const TIME_TO_STOP: Duration = TIME_FOR_SESSIONS.saturating_add(Duration::from_secs(5));
+pub(crate) const TIME_TO_STOP: Duration = TIME_FOR_SESSIONS.saturating_add(Duration::from_secs(5));
 
 /// Where the launch agent's plist lives under `home`.
 #[must_use]
-pub fn plist_path(home: &Path) -> PathBuf {
+pub(crate) fn plist_path(home: &Path) -> PathBuf {
     home.join("Library/LaunchAgents")
         .join(format!("{LABEL}.plist"))
 }
@@ -57,7 +57,7 @@ pub fn plist_path(home: &Path) -> PathBuf {
 ///
 /// Never: a plist of strings, numbers and booleans always writes to memory.
 #[must_use]
-pub fn written(program: &Path, data: &Path) -> Vec<u8> {
+pub(crate) fn written(program: &Path, data: &Path) -> Vec<u8> {
     let mut agent = plist::Dictionary::new();
     agent.insert("Label".into(), LABEL.into());
     agent.insert(
@@ -97,7 +97,7 @@ pub fn written(program: &Path, data: &Path) -> Vec<u8> {
 /// The program the plist `written` runs, or `None` when it is no plist this module
 /// writes.
 #[must_use]
-pub fn program_of(written: &[u8]) -> Option<PathBuf> {
+pub(crate) fn program_of(written: &[u8]) -> Option<PathBuf> {
     let agent: plist::Value = plist::from_bytes(written).ok()?;
     let arguments = agent.as_dictionary()?.get("ProgramArguments")?.as_array()?;
 
@@ -111,7 +111,7 @@ pub fn program_of(written: &[u8]) -> Option<PathBuf> {
 /// `home`, shares. A Trunk run from anywhere else, such as a disk image or a build
 /// folder, would leave a launch agent naming a program that goes away.
 #[must_use]
-pub fn refusal_to_share(executable: &Path, home: &Path, identifier: &str) -> Option<String> {
+pub(crate) fn refusal_to_share(executable: &Path, home: &Path, identifier: &str) -> Option<String> {
     if identifier != RELEASED {
         return Some(format!(
             "this build of Trunk ({identifier}) is not the released one, which alone shares"

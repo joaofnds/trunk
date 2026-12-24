@@ -13,7 +13,7 @@ use crate::user_git::{UserGit, refusal};
 
 /// What a repository needs of each git run below the line origin, and the file the
 /// run starts from.
-pub struct Boundary {
+pub(crate) struct Boundary {
     dir: PathBuf,
     /// A partial clone, where git would fetch a missing object and must not.
     partial_clone: bool,
@@ -27,7 +27,7 @@ impl Boundary {
     /// # Errors
     ///
     /// When libgit2 cannot open the repository at `dir` or read its config.
-    pub fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
+    pub(crate) fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
         let config = git2::Repository::open(dir)?.config()?.snapshot()?;
         // Git marks each remote a partial clone fetches from as a promisor. libgit2
         // will not open a repository that also names `extensions.partialClone`.
@@ -50,7 +50,7 @@ impl Boundary {
     /// the line origin numbers and the history Trunk's graph draws, applies no
     /// replace refs.
     #[must_use]
-    pub fn git(&self) -> UserGit {
+    pub(crate) fn git(&self) -> UserGit {
         let mut git = UserGit::in_dir(&self.dir);
         git.args(["--literal-pathspecs", "--no-replace-objects"]);
         if self.partial_clone {
@@ -67,7 +67,7 @@ impl Boundary {
     /// file is missing and says the path is not in the commit, so that file is
     /// looked up too.
     #[must_use]
-    pub fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
+    pub(crate) fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
         let reason = refusal(output);
         if self.partial_clone && reason.contains("no-lazy-fetch") {
             return TrunkError::new(
@@ -117,7 +117,7 @@ impl Boundary {
 /// A git command that reads history: what its messages call it, and the codes its
 /// failures carry.
 #[derive(Clone, Copy)]
-pub struct ReadCommand {
+pub(crate) struct ReadCommand {
     pub name: &'static str,
     pub failed: Code,
     pub timed_out: Code,
@@ -132,7 +132,7 @@ impl ReadCommand {
     ///
     /// Returns this command's `failed` when git will not start, and `timed_out` when it
     /// runs past its deadline.
-    pub async fn run(self, git: UserGit) -> Result<Output, TrunkError> {
+    pub(crate) async fn run(self, git: UserGit) -> Result<Output, TrunkError> {
         let failed = |error: std::io::Error| TrunkError::new(self.failed, error.to_string());
 
         git.spawn()
@@ -154,7 +154,7 @@ impl ReadCommand {
 }
 
 #[cfg(test)]
-pub mod testing;
+pub(crate) mod testing;
 
 #[cfg(test)]
 mod tests;

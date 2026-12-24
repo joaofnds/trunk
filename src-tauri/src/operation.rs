@@ -6,7 +6,7 @@ pub mod commit;
 pub mod in_progress;
 pub mod interactive_rebase;
 pub mod merge;
-pub mod prepared_message;
+pub(crate) mod prepared_message;
 pub mod rebase;
 mod rebase_files;
 pub mod reset;

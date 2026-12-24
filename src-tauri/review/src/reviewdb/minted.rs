@@ -142,7 +142,11 @@ fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn was_minted(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool, TrunkError> {
+pub(crate) fn was_minted(
+    conn: &Connection,
+    repo_path: &Path,
+    oid: &str,
+) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS(SELECT 1 FROM minted_snapshots WHERE repo_path = ?1 AND oid = ?2)",
         rusqlite::params![repo_key(repo_path), oid],

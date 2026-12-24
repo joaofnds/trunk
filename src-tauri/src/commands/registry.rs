@@ -220,7 +220,7 @@ command_set! {
 }
 
 /// The sets a server answers, and nothing else.
-pub const SERVED: &[&[&str]] = &[repository::NAMES, machine::NAMES];
+pub(crate) const SERVED: &[&[&str]] = &[repository::NAMES, machine::NAMES];
 
 /// Answer a command of a set a server answers. Any other name is rejected as not
 /// found.
@@ -276,7 +276,7 @@ command_set! {
 /// A repository command whose path names a repository on another machine is answered
 /// by that machine, once it is admitted as a command answered here is, so none reaches
 /// a machine during update preparation.
-pub fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
+pub(crate) fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
     if !repository::NAMES.contains(&invoke.message.command()) {
         return app::handle(invoke);
     }

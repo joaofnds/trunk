@@ -1,6 +1,6 @@
-pub mod binary;
-pub mod comments;
-pub mod output;
-pub mod store;
-pub mod threads;
-pub mod watch_child;
+pub(super) mod binary;
+pub(super) mod comments;
+pub(super) mod output;
+pub(super) mod store;
+pub(super) mod threads;
+pub(super) mod watch_child;

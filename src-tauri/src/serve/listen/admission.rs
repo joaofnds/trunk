@@ -24,7 +24,7 @@ use crate::tailscale::Tailscale;
 
 /// What the listener lets a connection in by.
 #[derive(Clone)]
-pub struct Admission {
+pub(crate) struct Admission {
     pub tailscale: Tailscale,
     pub deadlines: Deadlines,
     /// The accounts on this Mac, of which only one may count, at start and at each
@@ -45,7 +45,7 @@ impl Admission {
     /// # Errors
     ///
     /// Returns why when the accounts cannot be read in time.
-    pub async fn others(&self) -> std::io::Result<Option<OthersSignIn>> {
+    pub(crate) async fn others(&self) -> std::io::Result<Option<OthersSignIn>> {
         let signs_in = self
             .directory
             .signs_in(self.deadlines.passed(Deadline::Accounts))
@@ -60,12 +60,12 @@ impl Admission {
 /// each with a window or two on this Mac, stay well below it. One more upgrade is
 /// answered `429 Too Many Requests`, which the viewer shows as the machine serving as
 /// many windows as it can.
-pub const SESSIONS_AT_ONCE: usize = 16;
+pub(crate) const SESSIONS_AT_ONCE: usize = 16;
 
 /// How many sessions `TRUNK_SERVE_SESSIONS` in `variable` lets run at once, in a
 /// build for tests, and `SESSIONS_AT_ONCE` otherwise.
 #[must_use]
-pub fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usize {
+pub(crate) fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usize {
     #[cfg(feature = "test-util")]
     if let Some(count) = variable("TRUNK_SERVE_SESSIONS").and_then(|count| count.parse().ok()) {
         return count;
@@ -83,7 +83,7 @@ const ADMITTED_AT_ONCE: usize = 8;
 
 /// The connections being let in, and what each needs.
 #[derive(Clone)]
-pub struct Admissions {
+pub(crate) struct Admissions {
     by: Admission,
     executable: Arc<Executable>,
     sessions: Sessions,
@@ -93,7 +93,7 @@ pub struct Admissions {
 
 impl Admissions {
     /// Refusing one connection may end the listener, which `ends` is told.
-    pub fn new(
+    pub(super) fn new(
         by: Admission,
         executable: Arc<Executable>,
         sessions: Sessions,
@@ -110,7 +110,7 @@ impl Admissions {
 
     /// Let `connection` in on a task of its own, or close it at once when every place
     /// is taken.
-    pub fn begin(&self, connection: TcpStream) {
+    pub(super) fn begin(&self, connection: TcpStream) {
         let Ok(place) = Arc::clone(&self.places).try_acquire_owned() else {
             say(&format!(
                 "turned away a connection, as {ADMITTED_AT_ONCE} wait to be let in"
@@ -127,7 +127,7 @@ impl Admissions {
     /// until its session runs. The places are read first: once none is held, no
     /// connection can take a room before the sessions are read, since only the loop that
     /// asks this hands out places.
-    pub fn nobody_served(&self) -> bool {
+    pub(crate) fn nobody_served(&self) -> bool {
         let none_checked = self.places.available_permits() == ADMITTED_AT_ONCE;
 
         none_checked && self.sessions.none_running()

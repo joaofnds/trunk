@@ -15,18 +15,18 @@ use crate::machines::fixtures::scripts::{BEAT_FIRST_SCRIPT, Signs, server_script
 
 /// Far longer than any answer takes, so that a command nothing answers fails its test
 /// in place of hanging it.
-pub const DEADLINE: Duration = Duration::from_mins(1);
+pub(crate) const DEADLINE: Duration = Duration::from_mins(1);
 
 /// Held while a connection may be made, so that the tests of this file start one
 /// script at a time. A script started while another test's thread is making the
 /// pipes of its own was seen to inherit them, on macOS, and it then holds that
 /// test's output open after the script that wrote to it has ended, so the
 /// connection never ends.
-pub static ONE_CONNECTION_AT_A_TIME: Mutex<()> = Mutex::new(());
+pub(crate) static ONE_CONNECTION_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 /// A machine named `delta` whose every connection is the script, and what the
 /// script was sent.
-pub struct Delta {
+pub(crate) struct Delta {
     pub machines: Arc<Machines>,
     pub heard: PathBuf,
     /// The reading end of a pipe that a script which opens it holds for as long as
@@ -39,21 +39,21 @@ pub struct Delta {
 }
 
 impl Delta {
-    pub fn reachable() -> Self {
+    pub(crate) fn reachable() -> Self {
         Self::served_by(server_script)
     }
 
-    pub fn answering_only_after_a_beat() -> Self {
+    pub(crate) fn answering_only_after_a_beat() -> Self {
         Self::served_by(|_, _, _| BEAT_FIRST_SCRIPT.into())
     }
 
-    pub fn answering_what_nothing_asked() -> Self {
+    pub(crate) fn answering_what_nothing_asked() -> Self {
         Self::served_by(|_, running, _| unasked_script(running))
     }
 
     /// `script` is given the file it writes what it hears to, the pipe it may hold
     /// open while it runs, and the signs it looks for.
-    pub fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
+    pub(crate) fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
         let directory = TempDir::new().unwrap();
         let heard = directory.path().join("heard");
         let signs = Signs {
@@ -85,12 +85,12 @@ impl Delta {
     }
 
     /// What `command` answers for the repository at `path` on the machine.
-    pub fn answer(&self, command: &str, path: &str) -> Answer {
+    pub(crate) fn answer(&self, command: &str, path: &str) -> Answer {
         self.answer_to(command, json!({ "path": format!("tailnet://delta{path}") }))
     }
 
     /// What hiding the ref `hidden` answers for the repository at `path` there.
-    pub fn hide(&self, path: &str, hidden: &str) -> Answer {
+    pub(crate) fn hide(&self, path: &str, hidden: &str) -> Answer {
         let arguments = json!({
             "path": format!("tailnet://delta{path}"),
             "visibility": { "hiddenRefs": [hidden], "hiddenStashes": [] },
@@ -100,7 +100,7 @@ impl Delta {
         self.answer_to("set_ref_visibility", arguments)
     }
 
-    pub fn answer_to(&self, command: &str, arguments: Value) -> Answer {
+    pub(crate) fn answer_to(&self, command: &str, arguments: Value) -> Answer {
         let connecting = one_connection_at_a_time();
         let answer = self
             .sent(command, arguments)
@@ -114,7 +114,7 @@ impl Delta {
     /// Where the answer to `command` arrives. It is sent from a thread of its own,
     /// since the first request for a machine waits for its connection where it is
     /// sent.
-    pub fn sent(&self, command: &str, arguments: Value) -> mpsc::Receiver<Answer> {
+    pub(crate) fn sent(&self, command: &str, arguments: Value) -> mpsc::Receiver<Answer> {
         let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
         let (machines, tell) = (Arc::clone(&self.machines), self.telling());
         let (answered, answers) = mpsc::channel();
@@ -129,7 +129,7 @@ impl Delta {
     }
 
     /// What the machine answers when asked `command` about itself.
-    pub fn ask(&self, command: &str) -> Result<Answer, Refused> {
+    pub(crate) fn ask(&self, command: &str) -> Result<Answer, Refused> {
         let connecting = one_connection_at_a_time();
         let (answered, answers) = mpsc::channel();
         let asked = self.machines.ask(
@@ -154,7 +154,11 @@ impl Delta {
     /// Sends `command` for the repository at `path` on the machine, which is silent,
     /// and returns once the script that serves its connection has stopped saying
     /// anything, with where the answer arrives.
-    pub fn asks_and_is_left_waiting(&self, command: &str, path: &str) -> mpsc::Receiver<Answer> {
+    pub(crate) fn asks_and_is_left_waiting(
+        &self,
+        command: &str,
+        path: &str,
+    ) -> mpsc::Receiver<Answer> {
         let connecting = one_connection_at_a_time();
         let answers = self.sent(command, json!({ "path": format!("tailnet://delta{path}") }));
         self.wait_for_its_server_to_be_silent();
@@ -165,7 +169,7 @@ impl Delta {
 
     /// What the window is served when it asks for `file` at HEAD in the repository at
     /// `path` on the machine: the bytes and their type.
-    pub fn asset(&self, path: &str, file: &str) -> Result<(Vec<u8>, &'static str), Value> {
+    pub(crate) fn asset(&self, path: &str, file: &str) -> Result<(Vec<u8>, &'static str), Value> {
         let asset = AssetRequest::of(&format!(
             "trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta{path}&rev=head&path={file}"
         ))
@@ -186,7 +190,7 @@ impl Delta {
     }
 
     /// What keeps each thing the machines tell the window, for `told` to read.
-    pub fn telling(&self) -> impl Fn(Notice) + Send + Sync + 'static {
+    pub(crate) fn telling(&self) -> impl Fn(Notice) + Send + Sync + 'static {
         let told = Arc::clone(&self.told);
 
         move |notice| {
@@ -197,17 +201,17 @@ impl Delta {
     }
 
     /// The machine refuses every connection from now on.
-    pub fn stops_answering(&self) {
+    pub(crate) fn stops_answering(&self) {
         std::fs::write(&self.signs.away, "").unwrap();
     }
 
     /// Each connection made from now on ends as soon as it is made.
-    pub fn ends_each_connection_once_made(&self) {
+    pub(crate) fn ends_each_connection_once_made(&self) {
         std::fs::write(&self.signs.brief, "").unwrap();
     }
 
     /// The machine accepts connections again, and answers on them.
-    pub fn answers_again(&self) {
+    pub(crate) fn answers_again(&self) {
         std::fs::remove_file(&self.signs.away).unwrap();
         if self.signs.silent.exists() {
             std::fs::remove_file(&self.signs.silent).unwrap();
@@ -215,13 +219,13 @@ impl Delta {
     }
 
     /// Every connection to the machine is taken and never answered from now on.
-    pub fn goes_silent(&self) {
+    pub(crate) fn goes_silent(&self) {
         std::fs::write(&self.signs.silent, "delta").unwrap();
     }
 
     /// The window asks for one more try at connecting to the machine, and the try
     /// is over.
-    pub fn reconnect(&self) {
+    pub(crate) fn reconnect(&self) {
         let connecting = one_connection_at_a_time();
         self.tried_again()
             .recv_timeout(DEADLINE)
@@ -232,7 +236,7 @@ impl Delta {
     /// The window asks for one more try at connecting to the machine, which is
     /// silent. Returns once the script of that try has stopped saying anything, with
     /// what hears of the try being over.
-    pub fn reconnects_and_is_left_waiting(&self) -> mpsc::Receiver<()> {
+    pub(crate) fn reconnects_and_is_left_waiting(&self) -> mpsc::Receiver<()> {
         let connecting = one_connection_at_a_time();
         let over = self.tried_again();
         self.wait_for_its_server_to_be_silent();
@@ -243,7 +247,7 @@ impl Delta {
 
     /// The window asks for one more try at connecting to the machine, and the try
     /// stops in a panic as soon as it has something to tell the window.
-    pub fn reconnect_stops_unexpectedly(&self) {
+    pub(crate) fn reconnect_stops_unexpectedly(&self) {
         let machines = Arc::clone(&self.machines);
         let (tried, over) = mpsc::channel();
 
@@ -260,7 +264,7 @@ impl Delta {
 
     /// What hears of one more try at connecting being over. The try is made on a
     /// thread of its own, since it waits for the connection.
-    pub fn tried_again(&self) -> mpsc::Receiver<()> {
+    pub(crate) fn tried_again(&self) -> mpsc::Receiver<()> {
         let (machines, tell) = (Arc::clone(&self.machines), self.telling());
         let (tried, over) = mpsc::channel();
 
@@ -274,31 +278,31 @@ impl Delta {
 
     /// Returns once a silent script writes to the pipe that holds it, which it
     /// does when it has nothing more to say.
-    pub fn wait_for_its_server_to_be_silent(&self) {
+    pub(crate) fn wait_for_its_server_to_be_silent(&self) {
         self.signs.held.read_once_a_script_writes();
     }
 
     /// A script keeps back its answer to the opening of the repository at `path`
     /// from now on.
-    pub fn keeps_back_the_opening_of(&self, path: &str) {
+    pub(crate) fn keeps_back_the_opening_of(&self, path: &str) {
         std::fs::write(&self.signs.kept_back, path).unwrap();
     }
 
     /// A script keeps back its first message from now on.
-    pub fn keeps_back_its_first_message(&self) {
+    pub(crate) fn keeps_back_its_first_message(&self) {
         std::fs::write(&self.signs.late, "").unwrap();
     }
 
     /// Returns once a script keeps back its first message, with what the kept
     /// message is let go through.
-    pub fn wait_for_its_first_message_to_be_kept_back(&self) -> KeptBack {
+    pub(crate) fn wait_for_its_first_message_to_be_kept_back(&self) -> KeptBack {
         self.signs.keeping.kept_back()
     }
 
     /// Sends `command` for the repository at `path` on the machine, whose script
     /// keeps back its first message. Returns once the script has run that far, with
     /// where the answer arrives and what the kept message is let go through.
-    pub fn asks_and_the_first_message_is_kept_back(
+    pub(crate) fn asks_and_the_first_message_is_kept_back(
         &self,
         command: &str,
         path: &str,
@@ -316,7 +320,7 @@ impl Delta {
     /// The window asks for one more try at connecting to the machine, whose script
     /// keeps back the answer to an opening. Returns once the script was asked for
     /// that opening, with what the kept answer is let go through.
-    pub fn reconnects_up_to_the_opening_kept_back(&self) -> KeptBack {
+    pub(crate) fn reconnects_up_to_the_opening_kept_back(&self) -> KeptBack {
         let connecting = one_connection_at_a_time();
         let _over = self.tried_again();
         let kept = self.signs.keeping.kept_back();
@@ -326,30 +330,30 @@ impl Delta {
     }
 
     /// Every try at connecting made so far has gone on for longer than goes unsaid.
-    pub fn grace_for_a_try_passes(&self) {
+    pub(crate) fn grace_for_a_try_passes(&self) {
         self.deadlines.grace_passes();
     }
 
     /// The first try at connecting made has gone on for longer than goes unsaid,
     /// and no try made after it has.
-    pub fn grace_for_its_first_try_passes(&self) {
+    pub(crate) fn grace_for_its_first_try_passes(&self) {
         self.deadlines.grace_passes_for_the_first(1);
     }
 
     /// Every link made so far has carried nothing for as long as a link may.
-    pub fn silence_passes(&self) {
+    pub(crate) fn silence_passes(&self) {
         self.deadlines.silence_passes();
     }
 
     /// Every try at connecting made so far has had the time a try may take, which
     /// is longer than goes unsaid.
-    pub fn time_for_a_try_passes(&self) {
+    pub(crate) fn time_for_a_try_passes(&self) {
         self.deadlines.pass();
     }
 
     /// Returns once every script that held the pipe open has ended, which is when
     /// reading the pipe finds its end.
-    pub fn wait_for_its_server_to_end(&self) {
+    pub(crate) fn wait_for_its_server_to_end(&self) {
         let running = self.running.reading.try_clone().unwrap();
         assert_eq!(
             unsafe { libc::fcntl(running.as_raw_fd(), libc::F_SETFL, 0) },
@@ -362,13 +366,13 @@ impl Delta {
     }
 
     /// What the window was told about the machine's repositories, as it reads it.
-    pub fn told(&self) -> Vec<Value> {
+    pub(crate) fn told(&self) -> Vec<Value> {
         self.told.notices.lock().unwrap().clone()
     }
 
     /// What the window was told once it has been told `count` things, which the
     /// machines tell it from threads of their own.
-    pub fn told_once(&self, count: usize) -> Vec<Value> {
+    pub(crate) fn told_once(&self, count: usize) -> Vec<Value> {
         let (notices, waited) = self
             .told
             .more
@@ -385,7 +389,7 @@ impl Delta {
 
     /// Each connection made and each request sent, oldest first. None when the
     /// script never ran.
-    pub fn heard(&self) -> Vec<String> {
+    pub(crate) fn heard(&self) -> Vec<String> {
         std::fs::read_to_string(&self.heard)
             .unwrap_or_default()
             .lines()
@@ -398,16 +402,16 @@ impl Delta {
 
 /// Why a connection that ended before its server said anything failed, as the user
 /// is told it.
-pub const NEVER_ANSWERED: &str = "the connection ended before its server answered";
+pub(crate) const NEVER_ANSWERED: &str = "the connection ended before its server answered";
 
 /// A new program at `path` that runs `script`.
-pub fn program_at(path: PathBuf, script: &str) -> PathBuf {
+pub(crate) fn program_at(path: PathBuf, script: &str) -> PathBuf {
     write_program(&path, script);
 
     path
 }
 
-pub fn one_connection_at_a_time() -> MutexGuard<'static, ()> {
+pub(crate) fn one_connection_at_a_time() -> MutexGuard<'static, ()> {
     ONE_CONNECTION_AT_A_TIME
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -415,7 +419,7 @@ pub fn one_connection_at_a_time() -> MutexGuard<'static, ()> {
 
 /// A request as these tests name it. A command is what it is, the repository it acts
 /// on, and the refs it hides when it hides any. A request for an asset is its URL.
-pub fn said(sent: &Value) -> String {
+pub(crate) fn said(sent: &Value) -> String {
     if let Some(url) = sent["asset"].as_str() {
         return format!("asset {url}");
     }

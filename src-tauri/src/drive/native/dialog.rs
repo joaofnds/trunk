@@ -74,7 +74,7 @@ fn observe_sheets() -> Retained<ProtocolObject<dyn NSObjectProtocol>> {
 
 /// The texts and button titles of the dialog the app is showing, or of the
 /// one it shows next, waiting up to the main thread's deadline for it.
-pub fn alert() -> Result<Value> {
+pub(crate) fn alert() -> Result<Value> {
     await_dialog()?;
     on_main(|main| {
         let content = showing_dialog(main)?;
@@ -93,7 +93,7 @@ pub fn alert() -> Result<Value> {
 }
 
 /// Presses the showing dialog's button titled `title`.
-pub fn press(title: String) -> Result<Value> {
+pub(crate) fn press(title: String) -> Result<Value> {
     on_main(move |main| {
         let content = showing_dialog(main)?;
 

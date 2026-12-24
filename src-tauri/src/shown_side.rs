@@ -10,7 +10,7 @@ use trunk_review::reviewdb::minted::Provenance;
 /// What one side of a view names: a file Trunk knows the kind of, or a commit that
 /// may be a stash or a review's snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Side {
+pub(crate) enum Side {
     Shown(ShownFile),
     Commit(Oid),
 }
@@ -42,7 +42,11 @@ impl TryFrom<RevSpec> for Side {
 ///
 /// Returns the git error when the repository will not open, the stash list will
 /// not read, or `oid` names no commit.
-pub fn shown_commit(dir: &Path, oid: Oid, provenance: Provenance) -> Result<ShownFile, TrunkError> {
+pub(crate) fn shown_commit(
+    dir: &Path,
+    oid: Oid,
+    provenance: Provenance,
+) -> Result<ShownFile, TrunkError> {
     let mut repo = git2::Repository::open(dir)?;
     if stash::position(&mut repo, oid.into())?.is_some() {
         return Ok(ShownFile::Stash(oid));

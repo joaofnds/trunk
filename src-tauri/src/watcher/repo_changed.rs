@@ -48,7 +48,10 @@ impl RepoChanged {
     }
 
     #[must_use]
-    pub fn reconciled(repo: impl Into<String>, graph: &crate::state::ReconciledGraph) -> Self {
+    pub(crate) fn reconciled(
+        repo: impl Into<String>,
+        graph: &crate::state::ReconciledGraph,
+    ) -> Self {
         Self {
             repo: repo.into(),
             paths: Vec::new(),

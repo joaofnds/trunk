@@ -77,7 +77,7 @@ impl<'a> GraphRebuild<'a> {
     /// # Panics
     ///
     /// Panics when the cache's lock is poisoned.
-    pub async fn rebuild_carrying<F, S, T>(
+    pub(crate) async fn rebuild_carrying<F, S, T>(
         &self,
         path: String,
         walk: F,
@@ -101,7 +101,7 @@ impl<'a> GraphRebuild<'a> {
     /// # Panics
     ///
     /// Panics when the cache lock is poisoned.
-    pub async fn rebuild_in_session<F, S>(
+    pub(crate) async fn rebuild_in_session<F, S>(
         &self,
         path: String,
         session: u64,

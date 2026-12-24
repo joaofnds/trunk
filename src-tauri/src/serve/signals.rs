@@ -11,7 +11,7 @@ const HELD: [libc::c_int; 3] = [libc::SIGTERM, libc::SIGINT, libc::SIGHUP];
 
 /// SIGTERM, SIGINT and SIGHUP, held from the moment `listen` returns, so that none of
 /// them ends the process the way it would by default.
-pub struct Signals {
+pub(crate) struct Signals {
     /// Set as each signal arrives, before `next` has heard it.
     came: Arc<AtomicBool>,
     terminate: Signal,
@@ -20,12 +20,12 @@ pub struct Signals {
 }
 
 impl Signals {
-    pub fn listen() -> std::io::Result<Self> {
+    pub(super) fn listen() -> std::io::Result<Self> {
         tauri::async_runtime::block_on(async { Self::of_this_runtime() })
     }
 
     /// The same, for a caller the async runtime already runs, which `listen` would block.
-    pub fn of_this_runtime() -> std::io::Result<Self> {
+    pub(crate) fn of_this_runtime() -> std::io::Result<Self> {
         let came = Arc::new(AtomicBool::new(false));
         for signal in HELD {
             note_arrivals(signal, Arc::clone(&came))?;
@@ -43,7 +43,7 @@ impl Signals {
     /// once on the second, whatever command is still running. The login shell asked
     /// for the terminal's `PATH` is stopped first, since it leads a session of its
     /// own and would outlive the server.
-    pub fn end(mut self, session: Arc<Session>) {
+    pub(super) fn end(mut self, session: Arc<Session>) {
         tauri::async_runtime::spawn(async move {
             self.next().await;
             session.end();
@@ -53,7 +53,7 @@ impl Signals {
         });
     }
 
-    pub async fn next(&mut self) {
+    pub(super) async fn next(&mut self) {
         tokio::select! {
             _ = self.terminate.recv() => {}
             _ = self.interrupt.recv() => {}
@@ -65,7 +65,7 @@ impl Signals {
     ///
     /// For a process about to run another program in its place. A signal it caught
     /// and never heard would be lost with it.
-    pub fn let_go(self) -> bool {
+    pub(super) fn let_go(self) -> bool {
         for signal in HELD {
             // SAFETY: the default action runs no code of ours.
             unsafe {

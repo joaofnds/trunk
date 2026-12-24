@@ -6,13 +6,13 @@ use crate::line_origin::{OriginOptions, hunks};
 mod scanned {
     use crate::line_origin::Hunk;
 
-    pub fn adding(diff: &[Hunk], line: u32) -> Option<usize> {
+    pub(super) fn adding(diff: &[Hunk], line: u32) -> Option<usize> {
         diff.iter().position(|hunk| {
             hunk.new_lines > 0 && hunk.new_start <= line && line < hunk.new_start + hunk.new_lines
         })
     }
 
-    pub fn touching(diff: &[Hunk], position: u32) -> Option<usize> {
+    pub(super) fn touching(diff: &[Hunk], position: u32) -> Option<usize> {
         diff.iter().position(|hunk| {
             if hunk.new_lines == 0 {
                 position == hunk.new_start
@@ -22,7 +22,7 @@ mod scanned {
         })
     }
 
-    pub fn old_of(diff: &[Hunk], new: u32) -> u32 {
+    pub(crate) fn old_of(diff: &[Hunk], new: u32) -> u32 {
         let before = diff.iter().filter(|hunk| {
             if hunk.new_lines == 0 {
                 hunk.new_start < new

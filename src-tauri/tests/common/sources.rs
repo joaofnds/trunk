@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 /// Every `.rs` file under `directory`, at any depth.
-pub fn rust_sources(directory: &Path) -> Vec<PathBuf> {
+pub(crate) fn rust_sources(directory: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for entry in std::fs::read_dir(directory).unwrap() {
         let path = entry.unwrap().path();

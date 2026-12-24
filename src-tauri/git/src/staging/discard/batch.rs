@@ -20,7 +20,7 @@ use crate::git_path::git_path;
 ///
 /// An editor can recreate a deleted path during status or replace an
 /// untracked file while tracked files are being restored.
-pub struct DiscardBatch<'a> {
+pub(crate) struct DiscardBatch<'a> {
     repo: &'a Repository,
     root: Dir,
     selected: HashMap<&'a Path, io::Result<Destination<'a>>>,
@@ -32,7 +32,7 @@ impl<'a> DiscardBatch<'a> {
     /// Rejects invalid paths, a bare repository or an unreadable index.
     /// Keep per-file errors for the operation that consumes the path so
     /// one busy untracked file cannot prevent the others being removed.
-    pub fn inspect(
+    pub(crate) fn inspect(
         repo: &'a Repository,
         paths: impl IntoIterator<Item = &'a Path>,
     ) -> Result<Self, TrunkError> {
@@ -71,7 +71,7 @@ impl<'a> DiscardBatch<'a> {
     /// # Errors
     ///
     /// Returns `io_error` for a path that is obstructed or that another program holds open.
-    pub fn refuse_blocked(&self) -> Result<(), TrunkError> {
+    pub(crate) fn refuse_blocked(&self) -> Result<(), TrunkError> {
         let blocked = self
             .selected
             .iter()
@@ -86,7 +86,10 @@ impl<'a> DiscardBatch<'a> {
     /// # Errors
     ///
     /// Refuses a changed or obstructed path, or a failed checkout.
-    pub fn restore_from_index(&mut self, paths: &[impl AsRef<Path>]) -> Result<(), TrunkError> {
+    pub(crate) fn restore_from_index(
+        &mut self,
+        paths: &[impl AsRef<Path>],
+    ) -> Result<(), TrunkError> {
         let mut index = self.repo.index()?;
 
         self.restore_from(&mut index, paths)
@@ -98,7 +101,7 @@ impl<'a> DiscardBatch<'a> {
     /// # Errors
     ///
     /// Refuses a changed or obstructed path, or a failed checkout.
-    pub fn restore_from(
+    pub(crate) fn restore_from(
         &mut self,
         source: &mut Index,
         paths: &[impl AsRef<Path>],
@@ -151,7 +154,7 @@ impl<'a> DiscardBatch<'a> {
     /// # Errors
     ///
     /// Returns the filesystem error on an unsafe or failed removal.
-    pub fn remove_untracked(&mut self, path: &Path, empty: EmptyParent) -> io::Result<()> {
+    pub(crate) fn remove_untracked(&mut self, path: &Path, empty: EmptyParent) -> io::Result<()> {
         let destination = self.take(path)?;
         let name = path
             .file_name()
@@ -210,7 +213,7 @@ fn cannot_restore(path: &Path, error: &io::Error) -> TrunkError {
 }
 
 /// What to do with the folders a removal leaves empty.
-pub enum EmptyParent {
+pub(crate) enum EmptyParent {
     Keep,
     Remove,
 }

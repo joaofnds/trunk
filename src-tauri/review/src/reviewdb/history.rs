@@ -36,7 +36,7 @@ pub struct StateChange {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the insert fails.
-pub fn record(
+pub(crate) fn record(
     conn: &Connection,
     thread_id: &ThreadId,
     state: ThreadState,
@@ -95,7 +95,10 @@ pub fn list_for_threads(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn fix_commits_in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
+pub(crate) fn fix_commits_in_repo(
+    conn: &Connection,
+    repo_path: &Path,
+) -> Result<Vec<String>, TrunkError> {
     conn.all(
         "SELECT DISTINCT h.commit_oid FROM thread_history h JOIN threads t ON t.id = h.thread_id
              WHERE t.review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
@@ -111,7 +114,7 @@ pub fn fix_commits_in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<St
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn replace_fix_commit(
+pub(crate) fn replace_fix_commit(
     conn: &Connection,
     repo_path: &Path,
     rewrite: &Rewrite,

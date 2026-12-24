@@ -2,11 +2,11 @@ use crate::common::context::TestContext;
 use crate::common::serve::harness::ServeHarness;
 use crate::common::serve::web_socket::Login;
 
-pub fn harness() -> ServeHarness {
+pub(crate) fn harness() -> ServeHarness {
     ServeHarness::setup(env!("CARGO_BIN_EXE_trunk"))
 }
 
-pub fn repository() -> TestContext {
+pub(crate) fn repository() -> TestContext {
     TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("first commit")
@@ -16,4 +16,4 @@ pub fn repository() -> TestContext {
 }
 
 /// The login delta is signed in to Tailscale with, which `DELTA_STATUS` names.
-pub const OWNER: Login = Some("ada@example.com");
+pub(crate) const OWNER: Login = Some("ada@example.com");

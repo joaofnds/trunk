@@ -19,7 +19,7 @@ static WITH_NAME: OnceLock<WithName> = OnceLock::new();
 /// Has everything in the app that asks for the general pasteboard, the
 /// clipboard plugin and the page's own copy and paste alike, get one that
 /// belongs to this process.
-pub fn keep_own_clipboard() {
+pub(crate) fn keep_own_clipboard() {
     let general = NSPasteboard::class()
         .class_method(sel!(generalPasteboard))
         .expect("AppKit has always had generalPasteboard");
@@ -71,7 +71,7 @@ fn own_name() -> Retained<NSString> {
 }
 
 /// The text the instance last copied, or null when it copied none.
-pub fn clipboard() -> Result<Value> {
+pub(crate) fn clipboard() -> Result<Value> {
     on_main(|_| {
         // SAFETY: AppKit's own constant, which lives as long as the process.
         let text = unsafe { NSPasteboardTypeString };
@@ -81,7 +81,7 @@ pub fn clipboard() -> Result<Value> {
 }
 
 /// Puts `text` on the instance's clipboard, for the app to paste.
-pub fn set_clipboard(text: String) -> Result<Value> {
+pub(crate) fn set_clipboard(text: String) -> Result<Value> {
     on_main(move |_| {
         let pasteboard = NSPasteboard::generalPasteboard();
         pasteboard.clearContents();
@@ -96,7 +96,7 @@ pub fn set_clipboard(text: String) -> Result<Value> {
 
 /// Gives the clipboard back to the pasteboard server, which keeps a named one
 /// until the user logs out.
-pub fn release_clipboard() {
+pub(crate) fn release_clipboard() {
     let own = NSPasteboard::generalPasteboard();
 
     // SAFETY: every NSPasteboard has releaseGlobally, which takes and returns

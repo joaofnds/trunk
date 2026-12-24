@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
 
-pub fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&str, &str)]) {
+pub(crate) fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&str, &str)]) {
     let mut config = ctx
         .repo()
         .config()
@@ -16,7 +16,7 @@ pub fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&str, &str
 
 // Read through git itself, which places a variable in the subsection between the
 // first and the last dot, rather than through libgit2 as the code under test does.
-pub fn branch_config(ctx: &TestContext, branch: &str) -> Vec<(String, String)> {
+pub(crate) fn branch_config(ctx: &TestContext, branch: &str) -> Vec<(String, String)> {
     let output = std::process::Command::new("git")
         .args(["config", "--local", "--list"])
         .current_dir(ctx.path())
@@ -35,13 +35,13 @@ pub fn branch_config(ctx: &TestContext, branch: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-pub fn append_config(ctx: &TestContext, text: &str) {
+pub(crate) fn append_config(ctx: &TestContext, text: &str) {
     use std::io::Write;
     let path = std::path::Path::new(ctx.path()).join(".git").join("config");
     let mut file = std::fs::OpenOptions::new().append(true).open(path).unwrap();
     file.write_all(text.as_bytes()).unwrap();
 }
 
-pub fn owned((variable, value): (&str, &str)) -> (String, String) {
+pub(crate) fn owned((variable, value): (&str, &str)) -> (String, String) {
     (variable.to_owned(), value.to_owned())
 }

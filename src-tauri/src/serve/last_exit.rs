@@ -4,8 +4,10 @@
 //! overwritten at each exit and removed when sharing is turned off, so it never
 //! grows.
 
+#[cfg(unix)]
 use std::io;
 use std::path::{Path, PathBuf};
+#[cfg(unix)]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The file's name in the released build's data directory, which every build that
@@ -14,7 +16,7 @@ const NAME: &str = "sharing-last-exit";
 
 /// Where the line is kept in the data folder `data`.
 #[must_use]
-pub fn within(data: &Path) -> PathBuf {
+pub(crate) fn within(data: &Path) -> PathBuf {
     data.join(NAME)
 }
 
@@ -23,7 +25,8 @@ pub fn within(data: &Path) -> PathBuf {
 /// # Errors
 ///
 /// Returns why when the line cannot be written.
-pub fn write(path: &Path, reason: &str) -> io::Result<()> {
+#[cfg(unix)]
+pub(crate) fn write(path: &Path, reason: &str) -> io::Result<()> {
     if let Some(directory) = path.parent() {
         std::fs::create_dir_all(directory)?;
     }
@@ -38,7 +41,8 @@ pub fn write(path: &Path, reason: &str) -> io::Result<()> {
 
 /// Overwrite the line at `path` with `reason` and the time now, or say on standard
 /// error why it could not be, since a listener that is exiting tells nobody else.
-pub fn record(path: &Path, reason: &str) {
+#[cfg(unix)]
+pub(crate) fn record(path: &Path, reason: &str) {
     if let Err(error) = write(path, reason) {
         eprintln!("trunk serve: why it exited could not be written down: {error}");
     }
@@ -47,7 +51,7 @@ pub fn record(path: &Path, reason: &str) {
 /// Why the listener last exited, as the line at `path` says after the time, or
 /// `None` when there is no line.
 #[must_use]
-pub fn read(path: &Path) -> Option<String> {
+pub(crate) fn read(path: &Path) -> Option<String> {
     let line = std::fs::read_to_string(path).ok()?;
     let (_at, reason) = line.trim_end().split_once(' ')?;
 

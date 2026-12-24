@@ -1,17 +1,17 @@
 use crate::common::context::TestContext;
 
 /// Thirty numbered lines, one per line, each terminated.
-pub fn numbered_lines() -> Vec<String> {
+pub(crate) fn numbered_lines() -> Vec<String> {
     (1..=30).map(|n| format!("line {n}")).collect()
 }
 
-pub fn joined(lines: &[String]) -> String {
+pub(crate) fn joined(lines: &[String]) -> String {
     lines.join("\n") + "\n"
 }
 
 /// Commits thirty lines and rewrites lines 10 and 25, so the file shows two hunks
 /// and the second one is the rewrite of line 25.
-pub fn two_rewrites() -> (TestContext, Vec<String>) {
+pub(crate) fn two_rewrites() -> (TestContext, Vec<String>) {
     let rewritten = with_rewritten(&[10, 25]);
     let ctx = edited("two.txt", &with_rewritten(&[]), &rewritten);
 
@@ -23,7 +23,7 @@ pub fn two_rewrites() -> (TestContext, Vec<String>) {
 // Whatever the text fails to say, a path's spelling, a byte, a mode, that a file is
 // new or gone, the action loses.
 
-pub fn committed(path: &str, content: &str) -> TestContext {
+pub(crate) fn committed(path: &str, content: &str) -> TestContext {
     TestContext::builder()
         .with_file("README.md", "hello\n")
         .with_file(path, content)
@@ -32,7 +32,7 @@ pub fn committed(path: &str, content: &str) -> TestContext {
 }
 
 /// A repository holding `path` committed as `before` and reading `after` on disk.
-pub fn edited(path: &str, before: &str, after: &str) -> TestContext {
+pub(crate) fn edited(path: &str, before: &str, after: &str) -> TestContext {
     let ctx = committed(path, before);
     std::fs::write(ctx.repo_path().join(path), after).unwrap();
 
@@ -40,7 +40,7 @@ pub fn edited(path: &str, before: &str, after: &str) -> TestContext {
 }
 
 /// The file [`two_rewrites`] commits, with only the lines numbered in `rewritten` changed.
-pub fn with_rewritten(rewritten: &[usize]) -> String {
+pub(crate) fn with_rewritten(rewritten: &[usize]) -> String {
     let mut lines = numbered_lines();
     for number in rewritten {
         lines[number - 1] = format!("line {number} rewritten");

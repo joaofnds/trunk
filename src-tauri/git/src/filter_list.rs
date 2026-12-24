@@ -16,10 +16,10 @@ struct RawFilterList {
 }
 
 /// `GIT_FILTER_TO_ODB` of `git_filter_mode_t`, the clean direction.
-pub const TO_ODB: c_int = 1;
+pub(crate) const TO_ODB: c_int = 1;
 /// `GIT_FILTER_ALLOW_UNSAFE`. libgit2's diff passes it (`diff_file.c`), and without it
 /// `core.safecrlf` makes the clean of an irreversible file fail.
-pub const ALLOW_UNSAFE: u32 = 1;
+pub(crate) const ALLOW_UNSAFE: u32 = 1;
 
 // From libgit2's `include/git2/filter.h`, which libgit2-sys does not declare. The
 // compiler cannot check these against a libgit2 bump, so the fixture tests in
@@ -44,12 +44,12 @@ unsafe extern "C" {
 
 /// A loaded filter list, freed when it drops. libgit2 loads none, a null list, for
 /// a path no filter applies to.
-pub struct FilterList(*mut RawFilterList);
+pub(crate) struct FilterList(*mut RawFilterList);
 
 impl FilterList {
     /// The filters libgit2 cleans the file at `path` with under `options`, its
     /// `git_filter_flag_t`.
-    pub fn load(repo: &Repository, path: &str, options: u32) -> Result<Self, TrunkError> {
+    pub(crate) fn load(repo: &Repository, path: &str, options: u32) -> Result<Self, TrunkError> {
         let path = CString::new(path)
             .map_err(|_| TrunkError::new(Code::InvalidPath, "a path cannot hold a NUL byte"))?;
         let mut list = ptr::null_mut();
@@ -72,11 +72,11 @@ impl FilterList {
     }
 
     #[cfg(test)]
-    pub const fn is_empty(&self) -> bool {
+    pub(crate) const fn is_empty(&self) -> bool {
         self.0.is_null()
     }
 
-    pub fn apply(&self, raw: &[u8]) -> Result<Vec<u8>, TrunkError> {
+    pub(crate) fn apply(&self, raw: &[u8]) -> Result<Vec<u8>, TrunkError> {
         if self.0.is_null() {
             return Ok(raw.to_vec());
         }

@@ -9,10 +9,10 @@ use super::{CameFrom, Change, FileChange};
 /// Each commit opens with a record separator and lists its fields apart by NULs, so
 /// no name or subject can be read as the start of the next. [`read_fields`] reads
 /// them back.
-pub const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
+pub(crate) const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
 
 /// The fields [`FORMAT`] prints for one commit, in its order.
-pub type CommitFields<'a> = [&'a [u8]; 9];
+pub(crate) type CommitFields<'a> = [&'a [u8]; 9];
 
 /// The fields of the commit `record` starts with, after its record separator, and
 /// what follows them.
@@ -21,7 +21,7 @@ pub type CommitFields<'a> = [&'a [u8]; 9];
 ///
 /// Returns `file_history_output` when `record` does not start a commit or a field
 /// has no end.
-pub fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkError> {
+pub(crate) fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkError> {
     let mut rest = record
         .strip_prefix(b"\x1e")
         .ok_or_else(|| malformed("a commit does not start where the last one ended"))?;
@@ -42,7 +42,7 @@ pub fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkErro
 /// # Errors
 ///
 /// Returns `file_history_output` when the output breaks that format.
-pub fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
+pub(crate) fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
     let mut changes = Vec::new();
     let mut rest = output;
 
@@ -137,7 +137,7 @@ impl FileChange {
     /// # Errors
     ///
     /// Returns `file_history_output` when a time is not a number.
-    pub fn new(
+    pub(crate) fn new(
         [
             commit,
             parents,
@@ -203,7 +203,7 @@ fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {
 /// The error for `git log` output that breaks the format Trunk asked for, saying
 /// `what` broke it.
 #[must_use]
-pub fn malformed(what: &str) -> TrunkError {
+pub(crate) fn malformed(what: &str) -> TrunkError {
     TrunkError::new(
         Code::FileHistoryOutput,
         format!("git log printed output Trunk cannot read: {what}."),

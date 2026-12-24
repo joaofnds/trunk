@@ -8,13 +8,13 @@ mod edit;
 mod refinement;
 
 pub(crate) use deadline::WORD_DIFF_BUDGET;
-pub use deadline::WordDiffDeadline;
+pub(crate) use deadline::WordDiffDeadline;
 pub(crate) use refinement::Replacement;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, Default)]
-pub struct WordSpan {
+pub(crate) struct WordSpan {
     pub start: u32,
     pub end: u32,
     pub emphasized: bool,
@@ -39,7 +39,7 @@ pub enum LinePairing {
 const RUN_BYTES_MAX: usize = 100_000;
 const LINE_BYTES_MAX: usize = 500;
 
-pub struct HunkWordDiff {
+pub(crate) struct HunkWordDiff {
     pub spans: Vec<Vec<WordSpan>>,
     pub pairing: Vec<LinePairing>,
 }

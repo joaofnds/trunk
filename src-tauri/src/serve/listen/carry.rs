@@ -13,7 +13,7 @@ use crate::serve::wire::MESSAGE_BYTES;
 
 /// Carry a session of a `trunk serve` started for `socket` alone, until either ends.
 /// Once the listener is ending, no session starts, and one running is told to end.
-pub async fn carry(
+pub(super) async fn carry(
     socket: WebSocketStream<TcpStream>,
     sessions: &Sessions,
     room: Room,

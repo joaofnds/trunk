@@ -18,17 +18,8 @@ impl RepoState {
     ///
     /// Panics when the lock is poisoned, matching every other reader of it.
     #[must_use]
-    pub fn snapshot(&self) -> OpenRepos {
+    pub(crate) fn snapshot(&self) -> OpenRepos {
         self.0.lock().unwrap().clone()
-    }
-
-    /// Record `repository` as the one the frontend addresses as `path`.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned, matching every other writer of it.
-    pub fn register(&self, path: String, repository: OpenRepo) {
-        self.0.lock().unwrap().register(path, repository);
     }
 
     /// The repository the frontend addresses as `path`, or `None` once it has closed.
@@ -37,17 +28,8 @@ impl RepoState {
     ///
     /// Panics when the lock is poisoned, matching every other reader of it.
     #[must_use]
-    pub fn repository(&self, path: &str) -> Option<OpenRepo> {
+    pub(crate) fn repository(&self, path: &str) -> Option<OpenRepo> {
         self.0.lock().unwrap().repository(path).ok().cloned()
-    }
-
-    /// Drop the repository the frontend addresses as `path`.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned, matching every other writer of it.
-    pub fn forget(&self, path: &str) {
-        self.0.lock().unwrap().forget(path);
     }
 }
 
@@ -86,7 +68,7 @@ impl OpenRepos {
     /// # Errors
     ///
     /// Returns `not_open` when `path` names no open repository.
-    pub fn path_for(&self, path: &str) -> Result<&Path, TrunkError> {
+    pub(crate) fn path_for(&self, path: &str) -> Result<&Path, TrunkError> {
         self.repository(path).map(OpenRepo::location)
     }
 
@@ -96,7 +78,7 @@ impl OpenRepos {
     ///
     /// Returns `not_open` when `path` names no open repository, and whatever
     /// `OpenRepo::read_graph` returns.
-    pub fn read_graph(&self, path: &str) -> Result<GraphRead, TrunkError> {
+    pub(crate) fn read_graph(&self, path: &str) -> Result<GraphRead, TrunkError> {
         self.repository(path)?.read_graph()
     }
 
@@ -116,7 +98,7 @@ impl OpenRepos {
     ///
     /// Returns `not_open` when `path` names no open repository, and the
     /// underlying git error when the repository will not open.
-    pub fn open(&self, path: &str) -> Result<git2::Repository, TrunkError> {
+    pub(crate) fn open(&self, path: &str) -> Result<git2::Repository, TrunkError> {
         git2::Repository::open(self.path_for(path)?).map_err(TrunkError::from)
     }
 
@@ -132,17 +114,17 @@ impl OpenRepos {
     }
 
     /// Drop the repository the frontend addresses as `path`.
-    pub fn forget(&mut self, path: &str) {
+    pub(crate) fn forget(&mut self, path: &str) {
         self.0.remove(path);
     }
 
-    pub fn repositories(&self) -> impl Iterator<Item = (&str, &OpenRepo)> {
+    pub(crate) fn repositories(&self) -> impl Iterator<Item = (&str, &OpenRepo)> {
         self.0
             .iter()
             .map(|(path, repository)| (path.as_str(), repository))
     }
 
-    pub fn locations(&self) -> impl Iterator<Item = (&str, &Path)> {
+    pub(crate) fn locations(&self) -> impl Iterator<Item = (&str, &Path)> {
         self.0
             .iter()
             .map(|(path, repository)| (path.as_str(), repository.location()))
@@ -190,7 +172,7 @@ impl OpenRepo {
     }
 
     #[must_use]
-    pub fn location(&self) -> &Path {
+    pub(crate) fn location(&self) -> &Path {
         &self.location
     }
 
@@ -210,7 +192,7 @@ impl OpenRepo {
     /// # Errors
     ///
     /// The git error when the repository will not open, and whatever `refs::list` returns.
-    pub fn list_refs(&self) -> Result<Refs, TrunkError> {
+    pub(crate) fn list_refs(&self) -> Result<Refs, TrunkError> {
         let mut repo = git2::Repository::open(&self.location)?;
         refs::list(&mut repo, &self.ahead_behind)
     }

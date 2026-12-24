@@ -9,7 +9,7 @@ use crate::operation::revert;
 /// A revert staged without conflicts, whose editor opens on `message`. A conflicted
 /// revert is refused as `conflict_state` instead.
 #[derive(Debug, serde::Serialize, TS)]
-pub struct RevertBeginResult {
+pub(crate) struct RevertBeginResult {
     pub message: Option<String>,
 }
 

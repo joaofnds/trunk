@@ -7,14 +7,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const CHUNK: usize = 64 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Line {
+pub(super) enum Line {
     /// A line no longer than the limit, without its newline.
     Whole(Vec<u8>),
     /// A line longer than the limit, discarded up to its newline.
     Oversized,
 }
 
-pub struct Lines<R> {
+pub(super) struct Lines<R> {
     input: R,
     limit: usize,
     heard: Arc<AtomicBool>,
@@ -24,7 +24,7 @@ pub struct Lines<R> {
 
 impl<R: Read> Lines<R> {
     /// `heard` is set whenever a byte arrives, whether or not it ends a line.
-    pub fn new(input: R, limit: usize, heard: Arc<AtomicBool>) -> Self {
+    pub(super) fn new(input: R, limit: usize, heard: Arc<AtomicBool>) -> Self {
         Self {
             input,
             limit,
@@ -35,7 +35,7 @@ impl<R: Read> Lines<R> {
     }
 
     /// The next line, or `None` once the input has ended.
-    pub fn next(&mut self) -> Option<Line> {
+    pub(super) fn next(&mut self) -> Option<Line> {
         let mut discarding = false;
         let mut searched = 0;
 

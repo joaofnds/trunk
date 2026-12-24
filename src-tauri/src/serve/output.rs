@@ -8,7 +8,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use super::gate::{Gate, Owed, Place};
 use super::wire;
 
-pub struct Output {
+pub(super) struct Output {
     queue: Mutex<Queue>,
     changed: Condvar,
     gate: Arc<Gate>,
@@ -63,7 +63,7 @@ impl Output {
     /// # Errors
     ///
     /// Returns the system's error when the thread cannot be started.
-    pub fn start(
+    pub(super) fn start(
         sink: impl Write + Send + 'static,
         gate: Arc<Gate>,
         bound: usize,
@@ -89,7 +89,7 @@ impl Output {
     }
 
     /// Hand over a line of the opening, which is owed like a reply.
-    pub fn opening(&self, line: String) {
+    pub(super) fn opening(&self, line: String) {
         let owed = self.gate.owe();
         let mut queue = self.queue();
         if queue.open {
@@ -107,7 +107,7 @@ impl Output {
     /// Hand over the reply to the request that holds `place`: `line`, then the raw
     /// bytes it names. It never waits, since the bound on requests in flight is
     /// also the bound on replies that wait here.
-    pub fn reply(&self, mut place: Place, line: String, bytes: Vec<u8>) {
+    pub(super) fn reply(&self, mut place: Place, line: String, bytes: Vec<u8>) {
         let owed = self.gate.owe();
         place.finished();
         let mut queue = self.queue();
@@ -126,7 +126,7 @@ impl Output {
     /// Hand over a refusal without waiting, so the thread that reads the viewer
     /// goes on reading. A viewer that has left as many refusals unread as the bound
     /// allows is not reading, and one more closes the output.
-    pub fn refusal(&self, line: String) {
+    pub(super) fn refusal(&self, line: String) {
         let owed = self.gate.owe();
         let mut queue = self.queue();
         if !queue.open {
@@ -156,7 +156,7 @@ impl Output {
 
     /// Hand over an event, waiting while as many events as the bound allows are
     /// unwritten. Closing the output ends the wait.
-    pub fn event(&self, line: String) {
+    pub(super) fn event(&self, line: String) {
         let mut queue = self
             .changed
             .wait_while(self.queue(), |queue| {
@@ -180,7 +180,7 @@ impl Output {
 
     /// Have a beat written next. Beats that fall due before one is written are
     /// written as that one.
-    pub fn beat(&self) {
+    pub(super) fn beat(&self) {
         self.queue().beat_due = true;
         self.changed.notify_all();
     }
@@ -189,7 +189,7 @@ impl Output {
     /// thread waiting to hand one over, and end the server once no command is
     /// running. It returns while the writer is stuck in a write, and the writer
     /// lets go of the sink when that write returns.
-    pub fn close(&self) {
+    pub(super) fn close(&self) {
         let unwritten = {
             let mut queue = self.queue();
             queue.open = false;

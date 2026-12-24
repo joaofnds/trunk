@@ -9,11 +9,11 @@ use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
 use std::path::PathBuf;
 
-pub const BASE: &str = "1111111111111111111111111111111111111111";
-pub const EDIT: &str = "2222222222222222222222222222222222222222";
+pub(crate) const BASE: &str = "1111111111111111111111111111111111111111";
+pub(crate) const EDIT: &str = "2222222222222222222222222222222222222222";
 
 /// An unsent review of `BASE` and `EDIT` in the working tree at `/work/pager`.
-pub fn review(threads: Vec<DocThread>) -> RenderInput {
+pub(crate) fn review(threads: Vec<DocThread>) -> RenderInput {
     RenderInput {
         review_id: ReviewId::from("3F7K2QAB"),
         title: "Paging from the end".to_string(),
@@ -26,7 +26,7 @@ pub fn review(threads: Vec<DocThread>) -> RenderInput {
 }
 
 /// The same review in the bare repository at `/srv/pager.git`.
-pub fn bare_review(threads: Vec<DocThread>) -> RenderInput {
+pub(crate) fn bare_review(threads: Vec<DocThread>) -> RenderInput {
     RenderInput {
         workdir: None,
         repo_dir: PathBuf::from("/srv/pager.git"),
@@ -34,7 +34,7 @@ pub fn bare_review(threads: Vec<DocThread>) -> RenderInput {
     }
 }
 
-pub fn labels() -> CommitLabels {
+pub(crate) fn labels() -> CommitLabels {
     let commit = |oid: &str, subject: &str| ReviewCommit {
         oid: oid.to_string(),
         subject: subject.to_string(),
@@ -50,7 +50,7 @@ pub fn labels() -> CommitLabels {
 }
 
 /// An open comment of the reviewer's about nothing in particular.
-pub fn on_nothing(id: &str) -> DocThread {
+pub(crate) fn on_nothing(id: &str) -> DocThread {
     DocThread {
         id: ThreadId::from(id),
         text: "Please look again.".to_string(),
@@ -63,14 +63,14 @@ pub fn on_nothing(id: &str) -> DocThread {
     }
 }
 
-pub fn on_commit(id: &str) -> DocThread {
+pub(crate) fn on_commit(id: &str) -> DocThread {
     DocThread {
         target: Target::Commit(EDIT.to_string()),
         ..on_nothing(id)
     }
 }
 
-pub fn on_code(id: &str) -> DocThread {
+pub(crate) fn on_code(id: &str) -> DocThread {
     DocThread {
         target: Target::Diff {
             anchor: code_at(),
@@ -81,7 +81,7 @@ pub fn on_code(id: &str) -> DocThread {
     }
 }
 
-pub fn on_current_file(id: &str) -> DocThread {
+pub(crate) fn on_current_file(id: &str) -> DocThread {
     DocThread {
         target: Target::CurrentFile {
             pin: ContentPin {
@@ -99,7 +99,7 @@ pub fn on_current_file(id: &str) -> DocThread {
 }
 
 /// Two lines of a file as `EDIT` left it.
-pub fn code_at() -> Anchor {
+pub(crate) fn code_at() -> Anchor {
     Anchor {
         commit_oid: EDIT.to_string(),
         file_path: "src/pager.rs".to_string(),

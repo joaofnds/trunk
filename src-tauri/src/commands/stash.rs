@@ -10,6 +10,6 @@ use super::on_repository;
 
 pub(crate) use apply::*;
 pub(crate) use drop::*;
-pub use list::*;
+pub(crate) use list::*;
 pub(crate) use pop::*;
 pub(crate) use save::*;

@@ -7,7 +7,7 @@ use crate::word_spans::{self, HunkWordDiff, LinePairing, Replacement, WordDiffDe
 /// emphasized nearly everything on reflowed prose and seated unrelated lines side by
 /// side.
 #[must_use]
-pub fn compute_word_spans_for_hunk(
+pub(crate) fn compute_word_spans_for_hunk(
     lines: &[DiffLine],
     deadline: &WordDiffDeadline,
 ) -> HunkWordDiff {

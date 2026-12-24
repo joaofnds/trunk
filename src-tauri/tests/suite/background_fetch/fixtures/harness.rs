@@ -15,22 +15,22 @@ use crate::common::application::{ApplicationHarness, invoke};
 /// busy. This only bounds a stalled test.
 const LONGEST_WAIT: Duration = Duration::from_secs(90);
 
-pub struct Harness {
+pub(crate) struct Harness {
     pub host: Headless,
     told: ToldChanges,
     pub opened: Vec<String>,
 }
 
 impl Harness {
-    pub fn setup() -> Self {
+    pub(crate) fn setup() -> Self {
         Self::with_watcher(WatcherState::disabled())
     }
 
-    pub fn with_watcher(watcher: WatcherState) -> Self {
+    pub(crate) fn with_watcher(watcher: WatcherState) -> Self {
         Self::boot(ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk")).with_watcher(watcher))
     }
 
-    pub fn with_worker(watcher: WatcherState, worker: PathBuf) -> Self {
+    pub(crate) fn with_worker(watcher: WatcherState, worker: PathBuf) -> Self {
         Self::boot(
             ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
                 .with_watcher(watcher)
@@ -38,7 +38,7 @@ impl Harness {
         )
     }
 
-    pub fn boot(application: ApplicationHarness) -> Self {
+    pub(crate) fn boot(application: ApplicationHarness) -> Self {
         let host = application.boot();
         let told = ToldChanges::default();
         let telling = told.clone();
@@ -52,27 +52,27 @@ impl Harness {
         }
     }
 
-    pub const fn app(&self) -> &App<headless::Runtime> {
+    pub(crate) const fn app(&self) -> &App<headless::Runtime> {
         self.host.app()
     }
 
     /// A caller another thread can take, to call while this one waits.
-    pub fn caller(&self) -> Caller {
+    pub(crate) fn caller(&self) -> Caller {
         self.host.caller().clone()
     }
 
-    pub fn invoke(&self, command: &str, args: Value) -> Result<Value, Value> {
+    pub(crate) fn invoke(&self, command: &str, args: Value) -> Result<Value, Value> {
         invoke(self.host.caller(), command, args)
     }
 
-    pub fn open(&mut self, path: &Path) {
+    pub(crate) fn open(&mut self, path: &Path) {
         let path = path.to_str().unwrap();
         self.invoke("open_repo", json!({ "path": path })).unwrap();
         self.opened.push(path.to_owned());
     }
 
     /// Open `path` and return once its watch is live, so an edit made next is reported.
-    pub fn open_watched(&mut self, path: &Path) {
+    pub(crate) fn open_watched(&mut self, path: &Path) {
         let live = RepoChanged::whole_repo(path.to_str().unwrap().to_owned());
         let seen = self.changes().len();
 
@@ -86,7 +86,7 @@ impl Harness {
     }
 
     /// Return once the window has been told that `file` changed.
-    pub fn wait_until_told_of(&self, file: &str) {
+    pub(crate) fn wait_until_told_of(&self, file: &str) {
         assert!(
             self.told.told_within(LONGEST_WAIT, 0, |change| change
                 .paths
@@ -96,13 +96,13 @@ impl Harness {
         );
     }
 
-    pub fn close(&self, path: &Path) {
+    pub(crate) fn close(&self, path: &Path) {
         self.invoke("close_repo", json!({ "path": path.to_str().unwrap() }))
             .unwrap();
     }
 
     /// Hand the watcher the repository files it would have seen change.
-    pub fn deliver_change(&self, path: &Path, file: &str) {
+    pub(crate) fn deliver_change(&self, path: &Path, file: &str) {
         let changed = path.canonicalize().unwrap().join(file);
         tauri::async_runtime::block_on(self.app().state::<WatcherState>().deliver_changes(
             path,
@@ -112,7 +112,7 @@ impl Harness {
         .unwrap();
     }
 
-    pub fn fetch(&self, path: &Path) -> Value {
+    pub(crate) fn fetch(&self, path: &Path) -> Value {
         self.invoke(
             "git_fetch_background",
             json!({ "path": path.to_str().unwrap() }),
@@ -121,11 +121,11 @@ impl Harness {
     }
 
     /// Set the clock the background fetches read.
-    pub fn set_time_ms(&self, now: u64) {
+    pub(crate) fn set_time_ms(&self, now: u64) {
         self.app().state::<BackgroundFetch>().set_time_ms(now);
     }
 
-    pub fn graph(&self, path: &Path) -> Value {
+    pub(crate) fn graph(&self, path: &Path) -> Value {
         self.invoke(
             "get_commit_graph",
             json!({ "path": path.to_str().unwrap(), "offset": 0 }),
@@ -133,14 +133,14 @@ impl Harness {
         .unwrap()
     }
 
-    pub fn snapshot(&self, path: &Path) -> trunk_git::graph_input::GraphSnapshot {
+    pub(crate) fn snapshot(&self, path: &Path) -> trunk_git::graph_input::GraphSnapshot {
         self.app()
             .state::<CommitCache>()
             .snapshot(path.to_str().unwrap())
             .unwrap()
     }
 
-    pub fn reconcile(&self, path: &Path) -> Option<trunk_lib::state::ReconciledGraph> {
+    pub(crate) fn reconcile(&self, path: &Path) -> Option<trunk_lib::state::ReconciledGraph> {
         let cache = self.app().state::<CommitCache>();
         let visibility = self.app().state::<RefVisibilityState>();
         tauri::async_runtime::block_on(
@@ -159,7 +159,7 @@ impl Harness {
         .unwrap()
     }
 
-    pub fn changes(&self) -> Vec<RepoChanged> {
+    pub(crate) fn changes(&self) -> Vec<RepoChanged> {
         self.told.all()
     }
 }

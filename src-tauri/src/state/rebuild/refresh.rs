@@ -4,7 +4,7 @@ use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 use super::GraphRebuild;
 use crate::ref_state::RefState;
 use crate::state::graph_cache::{GraphTicket, PublishedGraph};
-use crate::state::graph_read::{GraphRead, read_graph};
+use crate::state::graph_read::read_graph;
 use crate::state::open_repos::OpenRepo;
 
 impl GraphRebuild<'_> {
@@ -18,7 +18,7 @@ impl GraphRebuild<'_> {
     /// # Panics
     ///
     /// Panics when a shared state lock is poisoned.
-    pub async fn refresh_worktree_in_session(
+    pub(crate) async fn refresh_worktree_in_session(
         &self,
         path: String,
         repository: OpenRepo,
@@ -28,48 +28,6 @@ impl GraphRebuild<'_> {
 
         self.refresh_locked(path, repository, ticket.requiring_fresh())
             .await
-    }
-
-    /// Refresh an open graph only when this read can replace its cached capture.
-    /// A changed repository or visibility can cause publication to retain the old
-    /// capture; the caller must retry rather than acknowledge that refresh.
-    ///
-    /// # Errors
-    ///
-    /// Returns `graph_changed` when the old capture was retained, `not_open` when
-    /// the session closed, or capture and publication errors.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
-    pub async fn refresh_in_session<F, S>(
-        &self,
-        path: String,
-        session: u64,
-        walk: F,
-    ) -> Result<GraphSnapshot, TrunkError>
-    where
-        F: FnOnce() -> Result<S, TrunkError> + Send + 'static,
-        S: Into<GraphRead> + Send + 'static,
-    {
-        let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
-        let previous = self.cache.snapshot(&path);
-
-        let (snapshot, ()) = self
-            .rebuild_locked(path, ticket, || walk().map(|read| (read, ())))
-            .await?;
-
-        if previous
-            .as_ref()
-            .is_some_and(|previous| snapshot.same_capture_as(previous))
-        {
-            return Err(TrunkError::new(
-                Code::GraphChanged,
-                "Repository changed while refreshing its graph",
-            ));
-        }
-
-        Ok(snapshot)
     }
 
     /// Reconcile a ref notification against the last checked capture, without recapturing
@@ -99,7 +57,7 @@ impl GraphRebuild<'_> {
     ///
     /// # Panics
     /// Panics when a shared state lock is poisoned.
-    pub async fn reconcile_refs_in_session(
+    pub(crate) async fn reconcile_refs_in_session(
         &self,
         path: String,
         repository: OpenRepo,
@@ -167,7 +125,7 @@ impl GraphRebuild<'_> {
             .run_blocking(move || refresh(&repository, previous, visibility))
             .await?;
 
-        #[cfg(feature = "test-util")]
+        #[cfg(test)]
         self.cache.finish_refresh_observation();
 
         self.publish(&path, ticket, snapshot, refs).await

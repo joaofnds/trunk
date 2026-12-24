@@ -92,7 +92,7 @@ impl GraphSnapshot {
     }
 
     /// Facts for history search; querying does not materialize graph rows.
-    pub fn commits(&self) -> impl Iterator<Item = (Oid, &CommitFacts, &[RefLabel])> {
+    pub(crate) fn commits(&self) -> impl Iterator<Item = (Oid, &CommitFacts, &[RefLabel])> {
         self.oids().iter().map(|&oid| {
             (
                 oid,

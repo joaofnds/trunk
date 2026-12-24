@@ -9,7 +9,7 @@ use trunk_git::error::{Code, TrunkError};
 /// Atomic write: tmp-in-same-dir + `sync_all` + `rename`.
 /// `rename` is only atomic within a filesystem, so the tmp file lives next to
 /// the target. `create_dir_all` covers the first-write case.
-pub fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), TrunkError> {
+pub(crate) fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), TrunkError> {
     let dir = final_path
         .parent()
         .ok_or_else(|| TrunkError::new(Code::BadPath, "target path has no parent dir"))?;
@@ -28,7 +28,7 @@ pub fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), TrunkError
 /// Rename a file we cannot read to a `.corrupt` sidecar — never delete it,
 /// including earlier sidecars: an occupied name falls through to
 /// `.json.corrupt-2`, `-3`, … instead of overwriting.
-pub fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
+pub(crate) fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
     let mut corrupt = final_path.with_extension("json.corrupt");
     let mut n = 2;
     while corrupt.exists() {

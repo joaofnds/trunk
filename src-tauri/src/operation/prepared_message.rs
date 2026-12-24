@@ -11,7 +11,7 @@ use trunk_git::error::{Code, TrunkError};
 /// # Errors
 ///
 /// Returns `io_error` when the message is there and will not read.
-pub fn read(repo: &git2::Repository) -> Result<Option<String>, TrunkError> {
+pub(crate) fn read(repo: &git2::Repository) -> Result<Option<String>, TrunkError> {
     match std::fs::read(repo.path().join("MERGE_MSG")) {
         Ok(message) => Ok(Some(String::from_utf8_lossy(&message).into_owned())),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),

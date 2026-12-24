@@ -18,7 +18,7 @@ const KEY: &str = "file_label_style";
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "FileLabelStyle")]
 #[serde(rename_all = "kebab-case")]
-pub enum Style {
+pub(crate) enum Style {
     #[default]
     FilenameFirst,
     FullPath,
@@ -85,10 +85,10 @@ impl Selection {
 }
 
 #[derive(Default)]
-pub struct FileLabels(Mutex<Selection>);
+pub(crate) struct FileLabels(Mutex<Selection>);
 
 #[tauri::command]
-pub fn get_file_label_style(
+pub(crate) fn get_file_label_style(
     _activity: crate::activity::Activity,
     labels: State<'_, FileLabels>,
 ) -> Style {
@@ -161,7 +161,7 @@ fn saved_style<R: Runtime>(app: &AppHandle<R>) -> Style {
         })
 }
 
-pub fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
+pub(crate) fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
     let choices = Arc::new(Choices {
         filename: CheckMenuItemBuilder::with_id("file-label-filename-first", "Filename First")
             .checked(true)

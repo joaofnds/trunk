@@ -6,8 +6,8 @@ use std::sync::Mutex;
 use tauri::Manager;
 use trunk_git::environment::Environment;
 
-pub use served::served;
-pub use setup::{set_up, start_repository_services};
+pub(crate) use served::served;
+pub(crate) use setup::{set_up, start_repository_services};
 
 use crate::background_fetch::BackgroundFetch;
 use crate::file_diff::CurrentSourceCache;
@@ -63,7 +63,10 @@ impl Backend {
     /// Every host registers state here, so a command's state cannot be present in one
     /// and missing in another. `start_repository_services` adds the review poll once
     /// the data directory is known.
-    pub fn manage_on<R: tauri::Runtime>(self, builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    pub(crate) fn manage_on<R: tauri::Runtime>(
+        self,
+        builder: tauri::Builder<R>,
+    ) -> tauri::Builder<R> {
         builder
             .manage(self.environment)
             .manage(RepoState(Mutex::default()))

@@ -14,8 +14,8 @@ mod rules;
 mod thread_section;
 
 pub use answering_binary::answering_binary;
-pub use commit_labels::CommitLabels;
-pub use input::{DocReply, DocThread, RenderInput};
+pub(crate) use commit_labels::CommitLabels;
+pub(crate) use input::{DocThread, RenderInput};
 pub(crate) use instructions::shell_word;
 pub use markdown::sanitize_heading_text;
 pub(crate) use rules::{
@@ -157,7 +157,7 @@ pub fn render_thread_doc(
 
 /// The whole document, as markdown.
 #[must_use]
-pub fn render(session: &RenderInput) -> String {
+pub(crate) fn render(session: &RenderInput) -> String {
     let threads = session.threads.iter();
     let on_current_files = threads
         .clone()

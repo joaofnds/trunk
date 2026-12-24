@@ -41,7 +41,7 @@ impl PushTarget {
     }
 
     pub(super) fn of(config: &UserConfig, branch: Option<BranchName>) -> Result<Self, TrunkError> {
-        let value = |name: &str| config.get(name).flatten().map(str::to_owned);
+        let value = |name: &str| config.get(name).map(str::to_owned);
         let branch_key = |suffix: &str| {
             branch
                 .as_ref()

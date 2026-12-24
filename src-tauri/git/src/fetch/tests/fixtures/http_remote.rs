@@ -10,7 +10,7 @@ use std::thread::JoinHandle;
 const SIGNED_IN: &str = "Basic ZmV0Y2hlcjpzZWNyZXQ=";
 
 /// What a request meets before the remote serves the repository.
-pub enum Gate {
+pub(crate) enum Gate {
     Open,
     SignIn,
     /// Sends the first request to the remote's own IP address, under `username`, and asks it
@@ -24,7 +24,7 @@ pub enum Gate {
 }
 
 /// Serves `main` and the tag `v1` at one commit over plain HTTP, until it is dropped.
-pub struct HttpRemote {
+pub(crate) struct HttpRemote {
     address: SocketAddr,
     stopping: Arc<AtomicBool>,
     requests: Arc<Mutex<Vec<HttpRequest>>>,
@@ -32,13 +32,13 @@ pub struct HttpRemote {
 }
 
 #[derive(Clone)]
-pub struct HttpRequest {
+pub(crate) struct HttpRequest {
     pub method: String,
     pub authorization: Option<String>,
 }
 
 impl HttpRemote {
-    pub fn new(repo: &Repository, commit: Oid, gate: Gate) -> Self {
+    pub(crate) fn new(repo: &Repository, commit: Oid, gate: Gate) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
         let stopping = Arc::new(AtomicBool::new(false));
@@ -62,26 +62,26 @@ impl HttpRemote {
         }
     }
 
-    pub const fn address(&self) -> SocketAddr {
+    pub(crate) const fn address(&self) -> SocketAddr {
         self.address
     }
 
     /// The repository, on the host `localhost`.
-    pub fn url(&self) -> String {
+    pub(crate) fn url(&self) -> String {
         format!("http://localhost:{}/remote.git", self.address.port())
     }
 
     /// The repository, on the host's IP address.
-    pub fn ip_url(&self) -> String {
+    pub(crate) fn ip_url(&self) -> String {
         format!("http://{}/remote.git", self.address)
     }
 
-    pub fn requests(&self) -> Vec<HttpRequest> {
+    pub(crate) fn requests(&self) -> Vec<HttpRequest> {
         self.requests.lock().unwrap().clone()
     }
 
     /// Every `Authorization` header a request carried.
-    pub fn authorizations(&self) -> Vec<String> {
+    pub(crate) fn authorizations(&self) -> Vec<String> {
         self.requests()
             .into_iter()
             .filter_map(|request| request.authorization)

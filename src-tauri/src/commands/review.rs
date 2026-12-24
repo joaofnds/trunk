@@ -21,12 +21,13 @@ mod threads;
 
 pub(crate) use canonical_path::*;
 pub(crate) use commits::*;
-pub use contents::ReviewContents;
+#[cfg(test)]
+pub(crate) use contents::ReviewContents;
 pub(crate) use document::*;
 pub(crate) use drafts::*;
 pub(crate) use replies::*;
 pub(crate) use repo_reviews::provenance;
-pub use reviews::*;
+pub(crate) use reviews::*;
 pub use rewrites::*;
 pub use snapshots::*;
 pub use threads::*;

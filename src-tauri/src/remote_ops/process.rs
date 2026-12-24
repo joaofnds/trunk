@@ -10,7 +10,7 @@ pub struct RemoteProcess {
 
 impl RemoteProcess {
     #[must_use]
-    pub const fn foreground(pid: u32) -> Self {
+    pub(crate) const fn foreground(pid: u32) -> Self {
         Self {
             pid,
             #[cfg(unix)]
@@ -19,7 +19,7 @@ impl RemoteProcess {
     }
 
     #[must_use]
-    pub const fn background(pid: u32) -> Self {
+    pub(crate) const fn background(pid: u32) -> Self {
         Self {
             pid,
             #[cfg(unix)]

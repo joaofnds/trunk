@@ -13,7 +13,7 @@ const FALLBACK_EMAIL: &str = "trunk@localhost";
 
 /// What leaves a repository mid-operation after a pull.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Markers {
+pub(crate) struct Markers {
     pub rebase: bool,
     pub merge: bool,
     pub merge_autostash: bool,
@@ -28,7 +28,7 @@ impl Markers {
     /// # Errors
     ///
     /// Returns the git error when the status walk fails.
-    pub fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
+    pub(crate) fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let git_dir = repo.path();
         Ok(Self {
             rebase: git_dir.join("rebase-merge").is_dir() || git_dir.join("rebase-apply").is_dir(),
@@ -40,7 +40,7 @@ impl Markers {
 
     /// Whether `after` holds a marker this reading did not.
     #[must_use]
-    pub const fn gained_in(self, after: Self) -> bool {
+    pub(crate) const fn gained_in(self, after: Self) -> bool {
         (after.rebase && !self.rebase)
             || (after.merge && !self.merge)
             || (after.merge_autostash && !self.merge_autostash)

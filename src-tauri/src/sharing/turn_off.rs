@@ -15,7 +15,7 @@ use super::waits::{Wait, Waits};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingTurnedOff")]
 #[serde(rename_all = "camelCase")]
-pub struct TurnedOff {
+pub(crate) struct TurnedOff {
     pub state: State,
     pub left: Vec<String>,
 }

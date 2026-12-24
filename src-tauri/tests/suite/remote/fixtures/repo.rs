@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
 
-pub fn set_config(ctx: &TestContext, pairs: &[(&str, &str)]) {
+pub(crate) fn set_config(ctx: &TestContext, pairs: &[(&str, &str)]) {
     let repo = ctx.repo();
     let mut cfg = repo.config().unwrap();
     for (key, value) in pairs {
@@ -8,7 +8,7 @@ pub fn set_config(ctx: &TestContext, pairs: &[(&str, &str)]) {
     }
 }
 
-pub fn repo_with_release_branch() -> TestContext {
+pub(crate) fn repo_with_release_branch() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -21,7 +21,7 @@ pub fn repo_with_release_branch() -> TestContext {
         .build()
 }
 
-pub fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
+pub(crate) fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
     ctx.repo()
         .find_branch(branch, git2::BranchType::Local)
         .unwrap()
@@ -30,7 +30,7 @@ pub fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
         .unwrap()
 }
 
-pub fn checkout_branch(ctx: &TestContext, branch: &str) {
+pub(crate) fn checkout_branch(ctx: &TestContext, branch: &str) {
     let repo = ctx.repo();
     repo.set_head(&format!("refs/heads/{branch}")).unwrap();
     repo.checkout_head(Some(git2::build::CheckoutBuilder::default().force()))
@@ -40,7 +40,7 @@ pub fn checkout_branch(ctx: &TestContext, branch: &str) {
 // The four-step chain git itself walks: branch.<n>.pushRemote -> remote.pushDefault
 // -> branch.<n>.remote -> origin-by-name.
 
-pub fn repo_on_main() -> TestContext {
+pub(crate) fn repo_on_main() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -48,15 +48,15 @@ pub fn repo_on_main() -> TestContext {
         .build()
 }
 
-pub fn read(ctx: &TestContext, file: &str) -> String {
+pub(crate) fn read(ctx: &TestContext, file: &str) -> String {
     std::fs::read_to_string(ctx.repo_path().join(file)).unwrap()
 }
 
-pub fn write(ctx: &TestContext, file: &str, content: &str) {
+pub(crate) fn write(ctx: &TestContext, file: &str, content: &str) {
     std::fs::write(ctx.repo_path().join(file), content).unwrap();
 }
 
-pub fn git(ctx: &TestContext, args: &[&str]) -> String {
+pub(crate) fn git(ctx: &TestContext, args: &[&str]) -> String {
     let output = std::process::Command::new("git")
         .args(args)
         .current_dir(ctx.repo_path())

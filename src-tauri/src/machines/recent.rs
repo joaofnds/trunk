@@ -14,7 +14,7 @@ use super::{Answer, Name, Refused, Unreached};
 /// What a machine says of the repositories it lists as recent, as the window shows it.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Recent {
+pub(crate) enum Recent {
     /// It shares, and lists `repositories`, less `dropped` entries that were no path
     /// a repository there can have, or past the most the window takes.
     Sharing {
@@ -34,7 +34,7 @@ pub enum Recent {
 /// A repository a machine lists as recent.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "RepositoryThere")]
-pub struct Repository {
+pub(crate) struct Repository {
     /// The repository as the window names it, `tailnet://<machine><path>`.
     pub name: String,
     /// Its path on its machine.
@@ -44,7 +44,7 @@ pub struct Repository {
 impl Recent {
     /// What `machine` answered when asked for its recent repositories.
     #[must_use]
-    pub fn answered(machine: &str, answer: Answer) -> Self {
+    pub(crate) fn answered(machine: &str, answer: Answer) -> Self {
         let listed = match answer {
             Ok(Value::Array(listed)) => listed,
             Ok(_) => {
@@ -72,7 +72,7 @@ impl Recent {
 
     /// Why a machine was not asked.
     #[must_use]
-    pub fn refused(refused: Refused) -> Self {
+    pub(crate) fn refused(refused: Refused) -> Self {
         match refused {
             Refused::Unavailable => Self::Unavailable,
             Refused::Lost => Self::NotConnected,
@@ -104,7 +104,7 @@ fn repository(machine: &str, entry: &Value) -> Option<Repository> {
 ///
 /// Returns why when the question could not be run to its end.
 #[tauri::command]
-pub async fn machine_recent_repositories<R: Runtime>(
+pub(crate) async fn machine_recent_repositories<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
     machine: String,

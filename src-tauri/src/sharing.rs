@@ -4,7 +4,7 @@
 //! Turned on, a listener answers them over the tailnet with no Trunk window open
 //! here (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
-pub mod agent;
+pub(crate) mod agent;
 mod folders;
 mod host;
 mod login_items;
@@ -22,15 +22,15 @@ mod waits;
 #[cfg(test)]
 mod fixture;
 
-pub use folders::folders;
-pub use host::{Host, host, places};
+pub(crate) use folders::folders;
+pub(crate) use host::{Host, host, places};
 pub(crate) use login_items::open_login_items;
-pub use mac::Mac;
+pub(crate) use mac::Mac;
 pub(crate) use one_at_a_time::one_at_a_time;
-pub use repair::repair;
-pub use state::State;
+pub(crate) use repair::repair;
+pub(crate) use state::State;
 pub(crate) use state::read;
-pub use turn_off::TurnedOff;
+pub(crate) use turn_off::TurnedOff;
 pub(crate) use turn_off::turn_off;
 pub(crate) use turn_on::turn_on;
 pub(crate) use waits::{Wait, Waits};

@@ -6,21 +6,21 @@ use crate::common::context::TestContext;
 /// A running `trunk review watch` child whose stdout arrives line by line
 /// over a channel, so a test can wait on output with a deadline while the
 /// process itself blocks on the store's doorbell.
-pub struct WatchChild {
+pub(crate) struct WatchChild {
     pub child: Child,
     pub lines: std::sync::mpsc::Receiver<String>,
 }
 
 impl WatchChild {
-    pub fn spawn(ctx: &TestContext) -> Self {
+    pub(crate) fn spawn(ctx: &TestContext) -> Self {
         Self::spawn_with(ctx, &["review", "watch"])
     }
 
-    pub fn spawn_json(ctx: &TestContext) -> Self {
+    pub(crate) fn spawn_json(ctx: &TestContext) -> Self {
         Self::spawn_with(ctx, &["review", "watch", "--json"])
     }
 
-    pub fn spawn_with(ctx: &TestContext, args: &[&str]) -> Self {
+    pub(crate) fn spawn_with(ctx: &TestContext, args: &[&str]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_trunk"))
             .args(args)
             .current_dir(ctx.repo_path())
@@ -53,12 +53,12 @@ impl WatchChild {
         watch
     }
 
-    pub fn next_line(&self, timeout: Duration) -> Option<String> {
+    pub(crate) fn next_line(&self, timeout: Duration) -> Option<String> {
         self.lines.recv_timeout(timeout).ok()
     }
 
     /// The next `--json` event, parsed, failing the test when none arrives.
-    pub fn next_event(&self) -> serde_json::Value {
+    pub(crate) fn next_event(&self) -> serde_json::Value {
         serde_json::from_str(&self.next_line(Duration::from_secs(10)).unwrap()).unwrap()
     }
 }

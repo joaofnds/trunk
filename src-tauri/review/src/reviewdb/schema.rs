@@ -48,7 +48,7 @@ const STEPS: &[(i64, &str)] = &[
 ///
 /// Returns the `SQLite` error when reading the version, probing for the
 /// column, or restamping the version fails.
-pub fn accept_unreleased_v8(conn: &Connection) -> Result<(), TrunkError> {
+pub(crate) fn accept_unreleased_v8(conn: &Connection) -> Result<(), TrunkError> {
     if user_version(conn)? != 8 {
         return Ok(());
     }
@@ -88,7 +88,7 @@ pub fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
 ///
 /// Returns `store_newer` when the store's schema is newer than this build
 /// knows, and the `SQLite` error when the version will not read.
-pub fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
+pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
     if user_version(conn)? > CURRENT_VERSION {
         return Err(TrunkError::new(
             Code::StoreNewer,
@@ -111,7 +111,7 @@ pub fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
 ///
 /// Returns `store_newer` when the store is newer than this build, and the
 /// `SQLite` error when a migration step or the transaction fails.
-pub fn migrate(conn: &Connection) -> Result<(), TrunkError> {
+pub(crate) fn migrate(conn: &Connection) -> Result<(), TrunkError> {
     version_guard(conn)?;
 
     // v8 rebuilds `threads`, and `replies` cascades from it. With foreign keys

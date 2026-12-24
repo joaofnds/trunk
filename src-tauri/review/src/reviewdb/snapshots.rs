@@ -32,7 +32,7 @@ impl RepoSnapshots {
 
     /// Every snapshot oid this repo has pinned.
     #[must_use]
-    pub fn oids(&self) -> Vec<String> {
+    pub(crate) fn oids(&self) -> Vec<String> {
         [
             self.working_tree_snapshot.clone(),
             self.index_snapshot.clone(),

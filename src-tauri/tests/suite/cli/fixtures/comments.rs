@@ -9,7 +9,12 @@ use trunk_review::target::{Scope, Target};
 use crate::common::context::TestContext;
 
 /// Save `comment` in `review` at the Unix time `at` and return its thread's id.
-pub fn add_comment(ctx: &TestContext, review: &ReviewId, comment: NewThread, at: i64) -> ThreadId {
+pub(crate) fn add_comment(
+    ctx: &TestContext,
+    review: &ReviewId,
+    comment: NewThread,
+    at: i64,
+) -> ThreadId {
     reviewdb::open(ctx.data_dir())
         .unwrap()
         .write(|tx| threads::insert(tx, review, comment, at))
@@ -17,12 +22,12 @@ pub fn add_comment(ctx: &TestContext, review: &ReviewId, comment: NewThread, at:
 }
 
 /// A sent comment about the review as a whole.
-pub fn comment(text: &str) -> NewThread {
+pub(crate) fn comment(text: &str) -> NewThread {
     comment_on(text, Target::None)
 }
 
 /// A sent comment that saved no excerpt.
-pub fn comment_on(text: &str, target: Target) -> NewThread {
+pub(crate) fn comment_on(text: &str, target: Target) -> NewThread {
     NewThread {
         text: text.to_string(),
         target,
@@ -31,7 +36,7 @@ pub fn comment_on(text: &str, target: Target) -> NewThread {
     }
 }
 
-pub const fn on_lines(anchor: Anchor) -> Target {
+pub(crate) const fn on_lines(anchor: Anchor) -> Target {
     Target::Diff {
         anchor,
         scope: Scope::Lines,
@@ -39,7 +44,7 @@ pub const fn on_lines(anchor: Anchor) -> Target {
 }
 
 /// Lines of `file` as they read after a commit no test looks up.
-pub fn lines_of(file: &str, lines: RangeInclusive<u32>) -> Anchor {
+pub(crate) fn lines_of(file: &str, lines: RangeInclusive<u32>) -> Anchor {
     Anchor {
         commit_oid: "abc123def4567".to_string(),
         file_path: file.to_string(),

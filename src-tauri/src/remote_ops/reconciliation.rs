@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use super::{OperationKind, RemoteOps};
 
-pub struct RefReconciliation<'a> {
+pub(crate) struct RefReconciliation<'a> {
     running: &'a Mutex<RemoteOps>,
     common: PathBuf,
 }
@@ -26,7 +26,7 @@ impl Drop for RefReconciliation<'_> {
 /// # Panics
 ///
 /// Panics when the registry lock is poisoned.
-pub async fn wait_background_idle<'a>(
+pub(crate) async fn wait_background_idle<'a>(
     running: &'a Mutex<RemoteOps>,
     common: &Path,
 ) -> RefReconciliation<'a> {

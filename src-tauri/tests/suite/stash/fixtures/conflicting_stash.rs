@@ -4,7 +4,7 @@ use crate::common::context::TestContext;
 // keep the stash entry, so the user can resolve without losing the stash.
 
 /// Stash `file.txt`, then commit different content over it, so restoring conflicts.
-pub fn ctx_with_a_conflicting_stash() -> TestContext {
+pub(crate) fn ctx_with_a_conflicting_stash() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "base")
         .with_commit("Initial commit")

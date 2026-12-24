@@ -6,9 +6,9 @@ use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
 use ts_rs::TS;
 
-pub type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;
+pub(crate) type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;
 
-pub type MergePartners = std::collections::BTreeMap<usize, Vec<Option<usize>>>;
+pub(crate) type MergePartners = std::collections::BTreeMap<usize, Vec<Option<usize>>>;
 
 #[derive(Debug, Default, Serialize, Clone, TS)]
 pub struct MergePresentation {

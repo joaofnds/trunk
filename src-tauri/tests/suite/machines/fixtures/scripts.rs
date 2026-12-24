@@ -4,23 +4,23 @@ use crate::machines::fixtures::pipes::Hold;
 
 /// The version the scripts' first message names, this Trunk's own, since a viewer
 /// follows no server on another.
-pub const TRUNK: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const TRUNK: &str = env!("CARGO_PKG_VERSION");
 
-pub const MAX_REQUEST_BYTES: usize = 1024;
+pub(crate) const MAX_REQUEST_BYTES: usize = 1024;
 
 /// The command the script answers by ending the connection.
-pub const HANGS_UP: &str = "hang_up";
+pub(crate) const HANGS_UP: &str = "hang_up";
 
 /// The command the script answers with `A_MESSAGE_NAMING_AN_ASSET`.
-pub const READS_A_MESSAGE: &str = "get_head_commit_message";
+pub(crate) const READS_A_MESSAGE: &str = "get_head_commit_message";
 
 /// A commit message that holds the URL of an asset in `/repository`, written as that
 /// repository's server writes one.
-pub const A_MESSAGE_NAMING_AN_ASSET: &str =
+pub(crate) const A_MESSAGE_NAMING_AN_ASSET: &str =
     "see trunk-asset://asset/?repo=%2Frepository&rev=head&path=logo.png";
 
 /// Files a test makes to change what the script does from then on.
-pub struct Signs {
+pub(crate) struct Signs {
     /// While this file is there the script ends every connection before it says
     /// anything, as one to a machine that does not answer ends.
     pub away: PathBuf,
@@ -44,7 +44,7 @@ pub struct Signs {
 
 /// The first message names a beat so rare that none falls due inside a test. It
 /// holds the pipe at `running` open for as long as it runs.
-pub fn server_script(heard: &Path, running: &Path, signs: &Signs) -> String {
+pub(crate) fn server_script(heard: &Path, running: &Path, signs: &Signs) -> String {
     format!(
         r#"#!/bin/sh
 heard='{heard}'
@@ -94,7 +94,7 @@ done
 
 /// A server that keeps the answer to a command until it has heard a beat. Its first
 /// message names a beat every millisecond.
-pub const BEAT_FIRST_SCRIPT: &str = concat!(
+pub(crate) const BEAT_FIRST_SCRIPT: &str = concat!(
     r#"#!/bin/sh
 printf '{"trunk":""#,
     env!("CARGO_PKG_VERSION"),
@@ -117,7 +117,7 @@ done
 /// A server that answers its first request with a raw reply to a request nothing
 /// made, stating more bytes than any machine holds, and then goes on reading. It
 /// holds the pipe at `running` open for as long as it runs.
-pub fn unasked_script(running: &Path) -> String {
+pub(crate) fn unasked_script(running: &Path) -> String {
     format!(
         r#"#!/bin/sh
 exec 3<>'{running}'

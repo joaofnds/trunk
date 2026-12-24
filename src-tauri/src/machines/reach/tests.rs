@@ -1,3 +1,5 @@
+use std::io;
+
 use super::*;
 
 /// A Tailscale client that prints `status`, in a folder that lasts as long as
@@ -34,7 +36,7 @@ fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
     let settings =
         Settings::from_environment(|_| Some(program.display().to_string()), |_| false).unwrap();
 
-    let mut carrier = settings.reach(machine).unwrap();
+    let mut carrier = settings.reach(machine);
 
     carrier.output.read(&mut [0; 8]).unwrap_err()
 }
@@ -53,7 +55,7 @@ fn failed_dialing(at: &str) -> io::Error {
     )
     .unwrap();
 
-    let mut carrier = settings.reach("delta").unwrap();
+    let mut carrier = settings.reach("delta");
 
     carrier.output.read(&mut [0; 8]).unwrap_err()
 }

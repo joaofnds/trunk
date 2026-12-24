@@ -12,7 +12,7 @@ use crate::serve::door::Refused;
 
 /// The sessions running, by process id, and whether the listener is ending.
 #[derive(Clone)]
-pub struct Sessions {
+pub(crate) struct Sessions {
     running: Arc<Mutex<Running>>,
     changed: Arc<Notify>,
     ending: Arc<watch::Sender<bool>>,
@@ -28,7 +28,7 @@ struct Running {
 
 /// The place a session let in holds among those that run at once, from the
 /// response that lets it in until it starts or fails to.
-pub struct Room(Arc<Mutex<Running>>);
+pub(crate) struct Room(Arc<Mutex<Running>>);
 
 impl Drop for Room {
     fn drop(&mut self) {
@@ -53,7 +53,7 @@ impl Sessions {
     /// # Errors
     ///
     /// Returns the refusal when there is none.
-    pub fn room(&self, at_once: usize) -> Result<Room, Refused> {
+    pub(super) fn room(&self, at_once: usize) -> Result<Room, Refused> {
         let mut running = self.running.lock().unwrap();
         if running.ending {
             return Err(Refused::Ending);
@@ -69,7 +69,10 @@ impl Sessions {
 
     /// Start a session in `room`, and return it with what says when it is to end,
     /// or `None` once the listener is ending.
-    pub fn start(&self, room: Room) -> std::io::Result<Option<(Child, watch::Receiver<bool>)>> {
+    pub(super) fn start(
+        &self,
+        room: Room,
+    ) -> std::io::Result<Option<(Child, watch::Receiver<bool>)>> {
         let mut running = self.running.lock().unwrap();
         running.rooms -= 1;
         std::mem::forget(room);
@@ -95,7 +98,7 @@ impl Sessions {
         Ok(Some((session, self.ending.subscribe())))
     }
 
-    pub fn ended(&self, id: u32, status: std::io::Result<std::process::ExitStatus>) {
+    pub(super) fn ended(&self, id: u32, status: std::io::Result<std::process::ExitStatus>) {
         self.running.lock().unwrap().ids.remove(&id);
         match status {
             Ok(status) => say(&format!("session {id} ended, {status}")),
@@ -106,20 +109,20 @@ impl Sessions {
 
     /// Start no more sessions, and tell each one running to end, which it does once
     /// each command it took has answered.
-    pub fn end_each(&self) {
+    pub(crate) fn end_each(&self) {
         self.running.lock().unwrap().ending = true;
         self.ending.send_replace(true);
     }
 
     /// Whether no session runs or has been let in.
-    pub fn none_running(&self) -> bool {
+    pub(crate) fn none_running(&self) -> bool {
         let running = self.running.lock().unwrap();
 
         running.ids.is_empty() && running.rooms == 0
     }
 
     /// Returns once no session runs.
-    pub async fn all_ended(&self) {
+    pub(crate) async fn all_ended(&self) {
         loop {
             let changed = self.changed.notified();
             if self.running.lock().unwrap().ids.is_empty() {

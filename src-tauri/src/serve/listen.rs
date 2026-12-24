@@ -18,8 +18,9 @@ use std::sync::Arc;
 
 use tokio::net::TcpListener;
 
+pub(crate) use admission::Admission;
 use admission::Admissions;
-pub use admission::{Admission, sessions_at_once};
+pub(super) use admission::sessions_at_once;
 use executable::Executable;
 use sessions::Sessions;
 
@@ -39,7 +40,7 @@ use super::signals::Signals;
 /// launchd, which starts the listener again only when it fails, leaves it stopped.
 /// A failure exits 1.
 #[must_use]
-pub fn run(port: u16, admission: Admission, last_exit: &Path) -> i32 {
+pub(super) fn run(port: u16, admission: Admission, last_exit: &Path) -> i32 {
     let ended = Executable::now().map(Arc::new).and_then(|executable| {
         let listening = listen(port, admission, Arc::clone(&executable));
         tauri::async_runtime::block_on(listening).map(|ended| (ended, executable))

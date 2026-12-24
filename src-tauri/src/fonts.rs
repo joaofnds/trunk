@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 /// A font family the user can choose, by the name the page asks for it by.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
-pub struct FontFamily {
+pub(crate) struct FontFamily {
     name: String,
     /// Whether its letters and digits are all the same width.
     monospace: bool,

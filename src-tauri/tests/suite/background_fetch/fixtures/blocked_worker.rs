@@ -9,7 +9,7 @@ use trunk_lib::watcher::RepoChanged;
 use crate::common::fifo::make_fifo;
 use crate::common::program::write_program;
 
-pub struct BlockedWorker {
+pub(crate) struct BlockedWorker {
     directory: tempfile::TempDir,
     pub executable: PathBuf,
     wake: File,
@@ -19,7 +19,7 @@ pub struct BlockedWorker {
 }
 
 impl BlockedWorker {
-    pub fn setup(events: Sender<FetchEvent>) -> Self {
+    pub(crate) fn setup(events: Sender<FetchEvent>) -> Self {
         let directory = tempfile::tempdir().unwrap();
         let ready = directory.path().join("ready");
         let blocked = directory.path().join("blocked");
@@ -52,7 +52,7 @@ impl BlockedWorker {
         }
     }
 
-    pub fn shell_setup(events: Sender<FetchEvent>) -> Self {
+    pub(crate) fn shell_setup(events: Sender<FetchEvent>) -> Self {
         let worker = Self::setup(events);
         let shell = worker.directory.path().join("blocked-descendant.sh");
         let script = std::fs::read_to_string(&shell).unwrap();
@@ -70,7 +70,7 @@ impl BlockedWorker {
     }
 
     /// Let the blocked remote's fetch end, as a remote that answers at last.
-    pub fn release(&self) {
+    pub(crate) fn release(&self) {
         let mut blocked = OpenOptions::new()
             .write(true)
             .open(self.directory.path().join("blocked"))
@@ -78,7 +78,7 @@ impl BlockedWorker {
         blocked.write_all(b"go\n").unwrap();
     }
 
-    pub fn wait_for_request(events: &Receiver<FetchEvent>) {
+    pub(crate) fn wait_for_request(events: &Receiver<FetchEvent>) {
         match events.recv().unwrap() {
             FetchEvent::WorkerBlocked => {}
             FetchEvent::DescendantExited => {
@@ -93,7 +93,7 @@ impl BlockedWorker {
         }
     }
 
-    pub fn wait_for_exit(events: &Receiver<FetchEvent>) {
+    pub(crate) fn wait_for_exit(events: &Receiver<FetchEvent>) {
         loop {
             match events.recv().unwrap() {
                 FetchEvent::DescendantExited => break,
@@ -117,7 +117,7 @@ impl Drop for BlockedWorker {
     }
 }
 
-pub enum FetchEvent {
+pub(crate) enum FetchEvent {
     WorkerBlocked,
     DescendantExited,
     WorktreeChanged(RepoChanged),

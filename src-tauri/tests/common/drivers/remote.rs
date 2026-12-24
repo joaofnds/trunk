@@ -15,13 +15,13 @@ use trunk_lib::state::{
 /// Drives the remote commands against a real `git` subprocess and a real bare
 /// remote. Owns the Tauri state the commands write to, so a test can read the
 /// `CommitCache` back at the moment a command returns.
-pub struct RemoteDriver<'a> {
+pub(crate) struct RemoteDriver<'a> {
     ctx: &'a TestContext,
     app: tauri::App<MockRuntime>,
 }
 
 impl TestContext {
-    pub fn remote(&self) -> RemoteDriver<'_> {
+    pub(crate) fn remote(&self) -> RemoteDriver<'_> {
         let cache = CommitCache::new(GraphCache::default());
         cache.open_session(self.path());
         RemoteDriver {
@@ -39,7 +39,7 @@ impl TestContext {
 }
 
 impl RemoteDriver<'_> {
-    pub fn pull(&self, strategy: Option<PullStrategy>) -> Result<(), TrunkError> {
+    pub(crate) fn pull(&self, strategy: Option<PullStrategy>) -> Result<(), TrunkError> {
         self.block_on(async |command| remote::pull::run(command, strategy).await)
     }
 
@@ -47,7 +47,7 @@ impl RemoteDriver<'_> {
     /// which is also how closing the repository stops it. `reached` blocks until git is
     /// where the test wants it stopped. A pull that ends first returns its own result,
     /// so the test fails on it rather than waiting on a cancel that never comes.
-    pub fn pull_cancelled_once(
+    pub(crate) fn pull_cancelled_once(
         &self,
         strategy: Option<PullStrategy>,
         reached: impl FnOnce() + Send + 'static,
@@ -69,47 +69,49 @@ impl RemoteDriver<'_> {
         })
     }
 
-    pub fn push(&self) -> Result<(), TrunkError> {
+    pub(crate) fn push(&self) -> Result<(), TrunkError> {
         self.block_on(async |command| remote::push::head(command).await)
     }
 
-    pub fn fetch(&self) -> Result<Option<trunk_lib::background_fetch::FetchReport>, TrunkError> {
+    pub(crate) fn fetch(
+        &self,
+    ) -> Result<Option<trunk_lib::background_fetch::FetchReport>, TrunkError> {
         self.block_on(async |command| remote::fetch::every_remote(command).await)
     }
 
     /// Delete `name`, a remote-tracking name such as `origin/feature`, from its remote.
-    pub fn delete_remote_branch(&self, name: &str) -> Result<(), TrunkError> {
+    pub(crate) fn delete_remote_branch(&self, name: &str) -> Result<(), TrunkError> {
         self.block_on(async |command| remote::branch::delete(command, name).await)
     }
 
     /// Push `branch` as its menu entry first does, refusing one that tracks nothing
-    pub fn push_branch(&self, branch: &str) -> Result<(), TrunkError> {
+    pub(crate) fn push_branch(&self, branch: &str) -> Result<(), TrunkError> {
         let branch = branch.parse()?;
         self.block_on(async |command| remote::push::branch(command, &branch).await)
     }
 
     /// Push `branch` once the user agreed to publish it and track it
-    pub fn publish_branch(&self, branch: &str) -> Result<(), TrunkError> {
+    pub(crate) fn publish_branch(&self, branch: &str) -> Result<(), TrunkError> {
         let branch = branch.parse()?;
         self.block_on(async |command| remote::push::publish_branch(command, &branch).await)
     }
 
-    pub fn push_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
+    pub(crate) fn push_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
         let target = tag_on(remote, tag)?;
         self.block_on(async |command| remote::tag::push(command, target).await)
     }
 
-    pub fn delete_remote_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
+    pub(crate) fn delete_remote_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
         let target = tag_on(remote, tag)?;
         self.block_on(async |command| remote::tag::delete(command, target).await)
     }
 
-    pub fn push_force(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
+    pub(crate) fn push_force(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
         let confirmed = confirmed(remote, branch)?;
         self.block_on(async |command| remote::confirmed_push::force(command, confirmed).await)
     }
 
-    pub fn push_publish(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
+    pub(crate) fn push_publish(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
         let confirmed = confirmed(remote, branch)?;
         self.block_on(async |command| remote::confirmed_push::publish(command, confirmed).await)
     }
@@ -126,7 +128,7 @@ impl RemoteDriver<'_> {
 
     /// Mark `path` as having a remote op in flight, as a live `git` child would. Lets a
     /// test observe the mutual-exclusion guard without a real process to signal.
-    pub fn seed_running_op(&self, path: &str) {
+    pub(crate) fn seed_running_op(&self, path: &str) {
         let repo = git2::Repository::open(path).unwrap();
         let common = shared_directory(&repo).unwrap();
         self.app
@@ -142,7 +144,7 @@ impl RemoteDriver<'_> {
     }
 
     /// The graph the last successful command cached, as the UI would receive it.
-    pub fn cached_graph(&self) -> Option<GraphSnapshot> {
+    pub(crate) fn cached_graph(&self) -> Option<GraphSnapshot> {
         self.app.state::<CommitCache>().snapshot(self.ctx.path())
     }
 }

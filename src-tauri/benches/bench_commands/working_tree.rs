@@ -11,7 +11,7 @@ use crate::repos::BenchRepo;
 
 const README: &str = "README.md";
 
-pub fn diff_unstaged(c: &mut Criterion) {
+pub(crate) fn diff_unstaged(c: &mut Criterion) {
     let bench_repo = rewritten_readme();
 
     c.bench_function("diff_unstaged_inner", |b| {
@@ -21,7 +21,7 @@ pub fn diff_unstaged(c: &mut Criterion) {
     });
 }
 
-pub fn status(c: &mut Criterion) {
+pub(crate) fn status(c: &mut Criterion) {
     let bench_repo = rewritten_readme();
 
     c.bench_function("get_status_inner", |b| {
@@ -31,7 +31,7 @@ pub fn status(c: &mut Criterion) {
     });
 }
 
-pub fn stage_hunk(c: &mut Criterion) {
+pub(crate) fn stage_hunk(c: &mut Criterion) {
     let shown = shown_rewrite();
 
     c.bench_function("stage_hunk_inner", |b| {

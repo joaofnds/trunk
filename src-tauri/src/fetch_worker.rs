@@ -6,7 +6,7 @@ use trunk_git::error::{Code, TrunkError};
 pub use trunk_git::fetch::{FetchOutcome, FetchRequest as WorkerRequest, execute_with_receipt};
 
 #[derive(Debug, Deserialize, Serialize)]
-pub struct WorkerResult {
+pub(crate) struct WorkerResult {
     pub error: Option<TrunkError>,
     pub metadata_written: bool,
 }

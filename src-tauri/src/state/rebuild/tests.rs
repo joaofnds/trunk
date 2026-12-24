@@ -91,7 +91,7 @@ fn a_failed_rebuild_leaves_the_cache_untouched() {
 
     assert_eq!(err.code, Code::IoError);
     let cached = cache.graphs.lock().unwrap();
-    assert!(!cached.holds("/repo/a"));
+    assert!(cached.get("/repo/a").is_none());
     assert_eq!(
         cached.get("/repo/b").unwrap().visibility(),
         tagged_graph("7").visibility()

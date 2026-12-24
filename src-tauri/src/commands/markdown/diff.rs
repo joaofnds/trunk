@@ -52,7 +52,7 @@ pub(crate) async fn render_markdown_diff(
 /// # Errors
 ///
 /// Returns whatever reading either side at its revision returns.
-pub fn diff_markdown_file(
+pub(crate) fn diff_markdown_file(
     repo: &Repository,
     request: &MarkdownDiffRequest,
 ) -> Result<MarkdownDiff, TrunkError> {

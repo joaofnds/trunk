@@ -68,7 +68,7 @@ pub(super) fn quit_when_idle<R: Runtime>(app: AppHandle<R>, idle: Arc<Mutex<Idle
 /// Lets go of what the instance holds outside its process, after the app's last
 /// preference save: its clipboard, and its directory when it quit for idleness
 /// or its launcher asked for that.
-pub fn let_go_at_exit() {
+pub(crate) fn let_go_at_exit() {
     native::release_clipboard();
     if !DISCARD_AT_EXIT.load(Ordering::Relaxed) {
         return;

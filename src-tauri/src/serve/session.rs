@@ -40,9 +40,10 @@ pub struct Pace {
     pub beats: Box<dyn Iterator<Item = Instant> + Send>,
 }
 
+#[cfg(unix)]
 impl Pace {
     #[must_use]
-    pub fn every(interval: Duration) -> Self {
+    pub(crate) fn every(interval: Duration) -> Self {
         Self {
             started: Instant::now(),
             beats: Box::new(std::iter::repeat_with(move || {
@@ -131,7 +132,8 @@ impl Session {
     }
 
     /// The session ends once each request it took is answered.
-    pub fn end(&self) {
+    #[cfg(unix)]
+    pub(crate) fn end(&self) {
         self.gate.close();
     }
 

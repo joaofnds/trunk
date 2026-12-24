@@ -14,6 +14,7 @@ use tempfile::TempDir;
 
 pub use builder::RepositoryBuilder;
 
+#[cfg(test)]
 use crate::status::{Change, ChangedFile};
 
 /// A repository just initialised, with nothing committed.
@@ -31,11 +32,8 @@ pub fn fixture() -> (TempDir, Repository) {
 
 /// Removes the loose object `oid` of the repository checked out at `workdir`, as pruning
 /// one still in use leaves it.
-///
-/// # Panics
-///
-/// When there is no such loose object.
-pub fn delete_loose_object(workdir: &Path, oid: Oid) {
+#[cfg(test)]
+pub(crate) fn delete_loose_object(workdir: &Path, oid: Oid) {
     let hex = oid.to_string();
     let (directory, file) = hex.split_at(2);
     let loose = workdir.join(".git/objects").join(directory).join(file);
@@ -240,7 +238,7 @@ pub fn stage_move(repo: &Repository, from: &str, to: &str) {
 /// # Panics
 ///
 /// When the index will not read or write, or holds no `name`.
-pub fn skip_worktree(repo: &Repository, name: &str) {
+pub(crate) fn skip_worktree(repo: &Repository, name: &str) {
     rewrite_entry(repo, name, |entry| {
         entry.flags_extended |= IndexEntryExtendedFlag::SKIP_WORKTREE.bits();
     });
@@ -290,8 +288,8 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
 }
 
 /// A file changed `change`, named by `path`, that no rename brought there.
-#[must_use]
-pub fn file(path: &str, change: Change) -> ChangedFile {
+#[cfg(test)]
+pub(crate) fn file(path: &str, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.as_bytes().to_vec(),
         old_path: None,

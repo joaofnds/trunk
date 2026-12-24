@@ -15,7 +15,7 @@ use super::{Answer, Name, Refused, Unreached};
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "FolderThere")]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Folder {
+pub(crate) enum Folder {
     /// The folder at `path`, named `name` as the window opens it when it is a
     /// `repository`, with its subfolders newest first, less `dropped` ones that were
     /// no folder a repository there can be in, or past the most the window takes.
@@ -39,7 +39,7 @@ pub enum Folder {
 /// A subfolder of a folder on a machine.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "EntryThere")]
-pub struct Entry {
+pub(crate) struct Entry {
     /// The subfolder as the window names it, `tailnet://<machine><path>`.
     pub name: String,
     /// Its path on its machine.
@@ -72,7 +72,7 @@ struct Subfolder {
 impl Folder {
     /// What `machine` answered when asked for a folder.
     #[must_use]
-    pub fn answered(machine: &str, answer: Answer) -> Self {
+    pub(crate) fn answered(machine: &str, answer: Answer) -> Self {
         let answer = match answer {
             Ok(answer) => answer,
             Err(rejected) => {
@@ -114,7 +114,7 @@ impl Folder {
 
     /// Why a machine was not asked.
     #[must_use]
-    pub fn refused(refused: Refused) -> Self {
+    pub(crate) fn refused(refused: Refused) -> Self {
         match refused {
             Refused::Unavailable => Self::Unavailable,
             Refused::Lost => Self::NotConnected,
@@ -155,7 +155,7 @@ fn entry(machine: &str, path: &str, subfolder: &Value) -> Option<Entry> {
 ///
 /// Returns why when the question could not be run to its end.
 #[tauri::command]
-pub async fn machine_folder<R: Runtime>(
+pub(crate) async fn machine_folder<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
     machine: String,

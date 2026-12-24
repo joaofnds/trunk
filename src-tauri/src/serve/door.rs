@@ -16,11 +16,11 @@ const LOGIN: &str = "tailscale-user-login";
 const SOURCE: &str = "x-forwarded-for";
 
 /// The longest request head the listener reads before it refuses it.
-pub const LONGEST_HEAD: usize = 16 * 1024;
+pub(crate) const LONGEST_HEAD: usize = 16 * 1024;
 
 /// What the listener answers a request it does not let in with.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Refused {
+pub(super) enum Refused {
     /// The request's path does not start with the secret Serve puts in front of
     /// every request it forwards, or the listener has no secret, so it reached the
     /// port some other way.
@@ -78,7 +78,7 @@ impl std::fmt::Display for Refused {
 impl Refused {
     /// The whole response, which closes the connection.
     #[must_use]
-    pub const fn response(&self) -> &'static str {
+    pub(super) const fn response(&self) -> &'static str {
         match self {
             Self::NotThroughServe => {
                 "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
@@ -106,7 +106,7 @@ impl Refused {
 /// A WebSocket upgrade from a device Serve names, read from its request head, not yet
 /// checked against this machine.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Upgrade {
+pub(super) struct Upgrade {
     key: String,
     /// The machine the request names, less the port.
     host: String,
@@ -125,7 +125,7 @@ impl Upgrade {
     /// # Errors
     ///
     /// Returns the refusal.
-    pub fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, Refused> {
+    pub(super) fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, Refused> {
         let mut headers = [httparse::EMPTY_HEADER; 64];
         let mut request = httparse::Request::new(&mut headers);
         let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
@@ -167,7 +167,7 @@ impl Upgrade {
     /// # Errors
     ///
     /// Returns the refusal.
-    pub fn answer(&self, own: &Status) -> Result<String, Refused> {
+    pub(super) fn answer(&self, own: &Status) -> Result<String, Refused> {
         if own.addresses.is_empty() {
             return Err(Refused::NoStatus);
         }

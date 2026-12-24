@@ -5,7 +5,7 @@ use super::waiting::DEADLINE;
 
 /// The test's hold on a server's output: while it carries nothing, a write to it
 /// waits, as one does on a link that has stopped carrying bytes without closing.
-pub struct Link(Arc<Carrying>);
+pub(crate) struct Link(Arc<Carrying>);
 
 struct Carrying {
     state: Mutex<LinkState>,
@@ -19,7 +19,7 @@ struct LinkState {
 
 impl Link {
     /// Put the link in front of `onto`, carrying.
-    pub fn onto<W: Write>(onto: W) -> (Carried<W>, Self) {
+    pub(crate) fn onto<W: Write>(onto: W) -> (Carried<W>, Self) {
         let carrying = Arc::new(Carrying {
             state: Mutex::new(LinkState {
                 stopped: false,
@@ -35,17 +35,17 @@ impl Link {
         (carried, Self(carrying))
     }
 
-    pub fn stops_carrying(&self) {
+    pub(crate) fn stops_carrying(&self) {
         self.0.state.lock().unwrap().stopped = true;
     }
 
-    pub fn carries_again(&self) {
+    pub(crate) fn carries_again(&self) {
         self.0.state.lock().unwrap().stopped = false;
         self.0.changed.notify_all();
     }
 
     /// Wait until the server is in a write the link is not carrying.
-    pub fn until_a_write_waits(&self) {
+    pub(crate) fn until_a_write_waits(&self) {
         let nothing_written = self
             .0
             .changed
@@ -66,7 +66,7 @@ impl Drop for Link {
     }
 }
 
-pub struct Carried<W> {
+pub(crate) struct Carried<W> {
     carrying: Arc<Carrying>,
     onto: W,
 }

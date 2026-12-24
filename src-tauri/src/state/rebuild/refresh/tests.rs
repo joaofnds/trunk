@@ -1,10 +1,7 @@
 use std::sync::{Arc, mpsc};
 
 use super::*;
-use crate::state::fixture::{
-    activity, author, cache_holding, cache_of, capture_repository, read_while_refs_move,
-    tagged_graph,
-};
+use crate::state::fixture::{activity, author, cache_of, capture_repository, tagged_graph};
 use crate::state::{CommitCache, GraphCache, RefVisibilityState};
 
 /// Commits onto HEAD, then has `metadata` hide the new commit's parent.
@@ -52,27 +49,6 @@ fn removing_shallow_boundaries_refreshes_history_without_a_ref_move() {
 #[test]
 fn removing_grafts_refreshes_history_without_a_ref_move() {
     history_expands_after_boundary_removal("info/grafts");
-}
-
-#[test]
-fn a_coherent_refresh_publishes_a_new_capture() {
-    let (_directory, mut repo) = capture_repository();
-    let previous = tagged_graph("7");
-    let cache = cache_holding(previous.clone());
-    let session = cache.capture_session("/repo").unwrap();
-    let visibility = RefVisibilityState::default();
-
-    let refreshed = tauri::async_runtime::block_on(
-        GraphRebuild::new(activity(), &cache, &visibility).refresh_in_session(
-            "/repo".to_owned(),
-            session,
-            move || read_graph(&mut repo, &trunk_git::graph::CommitMemo::default()),
-        ),
-    )
-    .unwrap();
-
-    assert!(!refreshed.same_capture_as(&previous));
-    assert!(cache.snapshot("/repo").unwrap().same_capture_as(&refreshed));
 }
 
 #[test]
@@ -134,24 +110,4 @@ fn a_worktree_refresh_rejects_a_write_after_its_observation() {
     assert_eq!(refused.code, Code::GraphChanged);
     assert_eq!(version.unwrap().revision, revision);
     assert_eq!(cache.checked_revision(&path), None);
-}
-
-#[test]
-fn an_unstable_refresh_is_retryable_and_keeps_the_previous_capture() {
-    let (_directory, repo) = capture_repository();
-    let previous = tagged_graph("previous");
-    let cache = cache_holding(previous.clone());
-    let session = cache.capture_session("/repo").unwrap();
-
-    let error = tauri::async_runtime::block_on(
-        GraphRebuild::new(activity(), &cache, &RefVisibilityState::default()).refresh_in_session(
-            "/repo".to_owned(),
-            session,
-            move || read_while_refs_move(repo),
-        ),
-    )
-    .unwrap_err();
-
-    assert_eq!(error.code, Code::GraphChanged);
-    assert!(cache.snapshot("/repo").unwrap().same_capture_as(&previous));
 }

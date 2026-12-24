@@ -18,9 +18,9 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager, Runtime, Webview, Window};
 use trunk_git::environment::Environment;
 
-pub use instance::let_go_at_exit;
+pub(crate) use instance::let_go_at_exit;
 use instance::{IDLE_LIMIT, INSTANCE_DIR};
-pub use native::stand_apart;
+pub(crate) use native::stand_apart;
 use page::{Page, WEBVIEW};
 
 use crate::idle::Idle;
@@ -31,7 +31,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 
 /// The drive route's plugin: it opens the socket at setup and keeps the window
 /// behind every other one, so a launch never covers the user's work.
-pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
+pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("trunk-drive")
         .setup(|app, _api| start(app).map_err(|error| error as Box<dyn std::error::Error>))
         .on_webview_ready(|webview| record_webview(&webview))

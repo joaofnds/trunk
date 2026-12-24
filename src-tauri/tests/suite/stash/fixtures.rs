@@ -1,3 +1,3 @@
-pub mod conflicting_stash;
-pub mod staged_content;
-pub mod staged_submodule;
+pub(super) mod conflicting_stash;
+pub(super) mod staged_content;
+pub(super) mod staged_submodule;

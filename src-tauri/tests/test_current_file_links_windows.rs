@@ -4,8 +4,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
+use trunk_git::blob_reader::read_tracked_working_tree_file;
 use trunk_git::error::Code;
-use trunk_lib::file_diff::current_file_diff;
 
 fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {
     let directory = TempDir::new().unwrap();
@@ -21,7 +21,7 @@ fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {
 }
 
 fn assert_current_file_is_refused(repo: &git2::Repository, path: &str) {
-    let error = current_file_diff(repo, path).unwrap_err();
+    let error = read_tracked_working_tree_file(repo, path).unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));

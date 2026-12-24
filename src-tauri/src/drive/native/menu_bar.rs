@@ -13,7 +13,7 @@ use crate::drive::Result;
 /// Chooses the menu bar item `path` names, one title per level from the bar
 /// down, through the action its `NSMenuItem` sends, so the item does what a
 /// click on it does without the menu being drawn.
-pub fn choose_menu_bar(path: Vec<String>) -> Result<Value> {
+pub(crate) fn choose_menu_bar(path: Vec<String>) -> Result<Value> {
     on_main(move |main| {
         let (title, parents) = path
             .split_last()

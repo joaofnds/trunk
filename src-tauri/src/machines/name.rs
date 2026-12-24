@@ -4,7 +4,7 @@ const SCHEME: &str = "tailnet://";
 
 /// A repository on another machine: `tailnet://<machine><absolute path>`.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Name<'a> {
+pub(crate) struct Name<'a> {
     pub machine: &'a str,
     /// The repository's path on that machine.
     pub path: &'a str,
@@ -13,7 +13,7 @@ pub struct Name<'a> {
 impl<'a> Name<'a> {
     /// The name `text` is. `None` for anything else, which is a path on this machine.
     #[must_use]
-    pub fn parse(text: &'a str) -> Option<Self> {
+    pub(crate) fn parse(text: &'a str) -> Option<Self> {
         let rest = text.strip_prefix(SCHEME)?;
         let path_starts = rest.find('/').filter(|at| *at > 0)?;
         let (machine, path) = rest.split_at(path_starts);
@@ -25,7 +25,7 @@ impl<'a> Name<'a> {
     /// repository there can have: not absolute, too long, holding a control
     /// character, or naming another machine once it follows the machine's name.
     #[must_use]
-    pub fn answered_by(machine: &str, path: &str) -> Option<String> {
+    pub(crate) fn answered_by(machine: &str, path: &str) -> Option<String> {
         if !path.starts_with('/') || path.len() > LONGEST || path.chars().any(char::is_control) {
             return None;
         }

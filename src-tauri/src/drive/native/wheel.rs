@@ -18,7 +18,7 @@ use crate::drive::Result;
 /// A turn at a point of the page, in CSS pixels from its top left, by the pixels
 /// the page under it scrolls right and down.
 #[derive(Clone, Copy, Deserialize)]
-pub struct Turn {
+pub(crate) struct Turn {
     x: f64,
     y: f64,
     dx: i32,
@@ -27,7 +27,7 @@ pub struct Turn {
 
 /// Turns the wheel over the page. `WebKit` tells the page of it later, so the
 /// caller waits for the page to say it heard.
-pub fn turn_wheel(webview: WebViewAddress, turn: Turn) -> Result<Value> {
+pub(crate) fn turn_wheel(webview: WebViewAddress, turn: Turn) -> Result<Value> {
     on_main(move |main| {
         let view = webview.webview(main);
         let window = open_window(view)?;

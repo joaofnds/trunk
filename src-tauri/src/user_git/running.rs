@@ -6,7 +6,7 @@ use std::time::Duration;
 use trunk_git::users_git::read_from_start;
 
 /// A git started by [`UserGit::spawn`](super::UserGit::spawn).
-pub struct RunningGit {
+pub(crate) struct RunningGit {
     pub(super) child: tokio::process::Child,
     pub(super) stdout: File,
     pub(super) stderr: File,
@@ -15,14 +15,14 @@ pub struct RunningGit {
 impl RunningGit {
     /// Git's process id, which is also its process group's.
     #[must_use]
-    pub fn id(&self) -> Option<u32> {
+    pub(crate) fn id(&self) -> Option<u32> {
         self.child.id()
     }
 
     /// # Errors
     ///
     /// Stops and joins Git and its filter process group when the deadline expires.
-    pub async fn wait_bounded(self, budget: Duration) -> io::Result<Output> {
+    pub(crate) async fn wait_bounded(self, budget: Duration) -> io::Result<Output> {
         let pid = self.id();
         let mut wait = std::pin::pin!(self.wait());
         if let Ok(result) = tokio::time::timeout(budget, &mut wait).await {
@@ -45,7 +45,7 @@ impl RunningGit {
     ///
     /// Returns the error from waiting for git, which kills it, or from reading its
     /// output.
-    pub async fn wait(mut self) -> io::Result<Output> {
+    pub(crate) async fn wait(mut self) -> io::Result<Output> {
         let status = match self.child.wait().await {
             Ok(status) => status,
             Err(error) => {

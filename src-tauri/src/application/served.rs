@@ -10,7 +10,7 @@ use crate::updates::ReleaseSource;
 use crate::watcher::WatcherState;
 
 #[must_use]
-pub fn served(environment: Environment) -> Application {
+pub(crate) fn served(environment: Environment) -> Application {
     Application::new(commands::registry::SERVED, move || {
         let backend = Backend {
             environment,

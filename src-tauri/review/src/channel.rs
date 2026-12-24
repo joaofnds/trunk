@@ -12,19 +12,12 @@ pub enum Channel {
 }
 
 impl Channel {
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Human => "human",
-            Self::Agent => "agent",
-        }
-    }
     /// Text the agent wrote is not edited from the window.
     ///
     /// # Errors
     ///
     /// Returns `not_editable` for the agent's text.
-    pub fn require_editable(self) -> Result<(), TrunkError> {
+    pub(crate) fn require_editable(self) -> Result<(), TrunkError> {
         match self {
             Self::Human => Ok(()),
             Self::Agent => Err(TrunkError::new(

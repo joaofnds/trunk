@@ -1,37 +1,12 @@
 mod cache;
 
-use trunk_git::blob_reader;
-use trunk_git::error::TrunkError;
-
 use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diffs};
 use super::side_content::SideContent;
 use super::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
 use crate::syntax;
 use crate::word_spans::LinePairing;
 
-pub use cache::CurrentSourceCache;
-
-/// A file no pending change touches produces no deltas, so git's own diff yields nothing
-/// for it however wide the context.
-///
-/// This is what an unchanged file's full-file diff would look like if git emitted one.
-///
-/// # Errors
-///
-/// Returns `not_found` when the path is not an indexed regular file, holds no
-/// regular file in the working tree, or traverses a link. Other filesystem failures
-/// are returned as `io_error`.
-pub fn current_file_diff(repo: &git2::Repository, file_path: &str) -> Result<FileDiff, TrunkError> {
-    let bytes = match blob_reader::read_tracked_working_tree_file(repo, file_path)? {
-        blob_reader::WorkingTreeFile::Binary { size } => {
-            return Ok(binary_current_file_diff(file_path, size));
-        }
-        blob_reader::WorkingTreeFile::Text(bytes) => bytes,
-    };
-
-    let id = working_tree_id(repo, file_path, &bytes);
-    Ok(build_current_file_diff(file_path, bytes, id))
-}
+pub(crate) use cache::CurrentSourceCache;
 
 /// `None` where the file cannot be cleaned as git does. A view with no id still shows
 /// the file and only skips the comparison with the version the credit reads.

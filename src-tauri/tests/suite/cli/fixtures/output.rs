@@ -4,7 +4,7 @@
 /// whatever a replier typed. The rule is matched at the start of a line: the
 /// renderer escapes a `#` run inside comment or reply text to `\####`, so a
 /// forged copy never begins its line with a `#`.
-pub fn section_of(output: &str) -> &str {
+pub(crate) fn section_of(output: &str) -> &str {
     let rule_text = " --- end of comment ---";
     let (offset, _run) = output
         .match_indices(rule_text)
@@ -23,7 +23,7 @@ pub fn section_of(output: &str) -> &str {
     &output[..offset]
 }
 
-pub fn parts_missing_from<'part>(text: &str, parts: &[&'part str]) -> Vec<&'part str> {
+pub(crate) fn parts_missing_from<'part>(text: &str, parts: &[&'part str]) -> Vec<&'part str> {
     parts
         .iter()
         .copied()

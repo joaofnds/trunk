@@ -5,7 +5,7 @@ use objc2_foundation::{NSArray, NSObject, NSString, NSUUID, ns_string};
 use objc2_web_kit::{WKPreferences, WKWebViewConfiguration, WKWebsiteDataStore};
 use tauri::utils::config::WindowConfig;
 
-pub fn configure_main_window(
+pub(crate) fn configure_main_window(
     builder: tauri::Builder<tauri::Wry>,
     mut context: tauri::Context<tauri::Wry>,
 ) -> (tauri::Builder<tauri::Wry>, tauri::Context<tauri::Wry>) {

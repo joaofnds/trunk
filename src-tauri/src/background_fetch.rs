@@ -20,7 +20,8 @@ use trunk_git::fetch::FetchPreflight;
 use clock::Clock;
 use freshness::{Check, Freshness, FreshnessKey};
 use remote_checks::{Halt, RemoteChecks};
-pub use report::{FetchReport, Outcome, RemoteOutcome};
+pub use report::FetchReport;
+pub(crate) use report::{Outcome, RemoteOutcome};
 use session::Session;
 use worker::FetchWorker;
 use worktrees::OpenWorktrees;
@@ -28,7 +29,7 @@ use worktrees::OpenWorktrees;
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
-pub const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
+pub(crate) const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
 
 pub struct BackgroundFetch {
     worker: FetchWorker,
@@ -69,7 +70,7 @@ impl BackgroundFetch {
     /// # Panics
     ///
     /// Panics when the freshness lock is poisoned.
-    pub fn forget(&self, path: &str) {
+    pub(crate) fn forget(&self, path: &str) {
         self.freshness
             .lock()
             .unwrap()
@@ -82,7 +83,13 @@ impl BackgroundFetch {
     /// # Panics
     ///
     /// Panics when the freshness lock is poisoned.
-    pub fn checked_by_user(&self, path: &str, session: u64, remote: &str, cache: &CommitCache) {
+    pub(crate) fn checked_by_user(
+        &self,
+        path: &str,
+        session: u64,
+        remote: &str,
+        cache: &CommitCache,
+    ) {
         let session = Session {
             cache,
             path,
@@ -98,7 +105,7 @@ impl BackgroundFetch {
     ///
     /// Panics when the freshness lock is poisoned.
     #[must_use]
-    pub fn report(&self, path: &str, session: u64) -> FetchReport {
+    pub(crate) fn report(&self, path: &str, session: u64) -> FetchReport {
         let mut remotes = self
             .freshness
             .lock()
@@ -170,7 +177,7 @@ impl BackgroundFetch {
 }
 
 /// Shared application state used while checking remotes and publishing refs.
-pub struct FetchContext<'a, R: Runtime> {
+pub(crate) struct FetchContext<'a, R: Runtime> {
     pub activity: &'a crate::activity::Activity,
     pub state: &'a RepoState,
     pub cache: &'a CommitCache,
@@ -198,7 +205,7 @@ impl<R: Runtime> FetchContext<'_, R> {
 ///
 /// # Panics
 /// Panics when a shared state lock is poisoned.
-pub async fn fetch<R: Runtime>(
+pub(crate) async fn fetch<R: Runtime>(
     path: &str,
     interval_ms: u64,
     context: FetchContext<'_, R>,

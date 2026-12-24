@@ -1,7 +1,7 @@
 use crate::common::context::TestContext;
 
 /// The staging list's staged rows, each named by its path.
-pub fn staged_rows(ctx: &TestContext) -> Vec<String> {
+pub(crate) fn staged_rows(ctx: &TestContext) -> Vec<String> {
     ctx.get_status()
         .unwrap()
         .staged
@@ -10,7 +10,7 @@ pub fn staged_rows(ctx: &TestContext) -> Vec<String> {
         .collect()
 }
 
-pub fn staged_paths(ctx: &TestContext) -> Vec<String> {
+pub(crate) fn staged_paths(ctx: &TestContext) -> Vec<String> {
     let repo = ctx.repo();
     let index = repo.index().unwrap();
 

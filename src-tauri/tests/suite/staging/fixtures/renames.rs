@@ -7,13 +7,13 @@ use crate::common::context::TestContext;
 /// hunk, so every staging gesture must act on that same pairing: a diff rebuilt
 /// without rename detection sees a whole-file add instead, and its hunk 0 is the
 /// entire file rather than the line the user clicked.
-pub fn staged_rename_with_one_edit() -> TestContext {
+pub(crate) fn staged_rename_with_one_edit() -> TestContext {
     staged_rename_with_one_edit_beside("util.ts", "math-util.ts", &[])
 }
 
 /// The same staged rename between the two named paths, with each file in `beside`
 /// committed next to the renamed one and left untouched.
-pub fn staged_rename_with_one_edit_beside(
+pub(crate) fn staged_rename_with_one_edit_beside(
     old_path: &str,
     new_path: &str,
     beside: &[&str],

@@ -4,11 +4,11 @@ use std::time::{Duration, Instant};
 /// many-run file stacks them into seconds.
 pub(crate) const WORD_DIFF_BUDGET: Duration = Duration::from_millis(500);
 
-pub struct WordDiffDeadline(Instant);
+pub(crate) struct WordDiffDeadline(Instant);
 
 impl WordDiffDeadline {
     #[must_use]
-    pub fn for_a_file() -> Self {
+    pub(crate) fn for_a_file() -> Self {
         Self::at(Instant::now() + WORD_DIFF_BUDGET)
     }
 

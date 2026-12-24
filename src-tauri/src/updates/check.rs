@@ -12,7 +12,7 @@ use super::{
 
 const UP_TO_DATE: &str = "Trunk is up to date";
 
-pub async fn check<R: Runtime>(app: AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
+pub(crate) async fn check<R: Runtime>(app: AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
     let source = app.state::<ReleaseSource>().inner().clone();
 
     check_with_sources(

@@ -14,7 +14,7 @@ use crate::state::{CommitCache, SweptRepos};
 /// Everything a window shows of a repository's reviews, as the store held it at one
 /// moment, so no part is from before a change another part has.
 #[derive(Debug, Serialize, Clone, TS)]
-pub struct RepositoryReviews {
+pub(crate) struct RepositoryReviews {
     pub reviews: Vec<Review>,
     /// What the review new comments land in holds, or null when there is none.
     pub active: Option<ReviewContents>,

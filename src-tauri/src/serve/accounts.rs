@@ -22,10 +22,10 @@ mod printed_records;
 mod sign_ins;
 
 use counting::{counted, with_the_guest};
-pub use sign_ins::{Account, OthersSignIn, SignIns};
+pub(crate) use sign_ins::{Account, OthersSignIn, SignIns};
 
 /// Where the accounts on this Mac are read from.
-pub enum Directory {
+pub(crate) enum Directory {
     /// dscl, and the login window's preferences for the guest account.
     Dscl,
     /// A file holding records as dscl prints them, with the guest account off.
@@ -37,7 +37,7 @@ impl Directory {
     /// The directory `TRUNK_ACCOUNTS` in `variable` names, in a build for tests, and
     /// dscl otherwise.
     #[must_use]
-    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
+    pub(crate) fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
         #[cfg(feature = "test-util")]
         if let Some(printed) = variable("TRUNK_ACCOUNTS") {
             return Self::Printed(printed.into());
@@ -53,7 +53,7 @@ impl Directory {
     /// # Errors
     ///
     /// Returns why in words a user is shown when it cannot be read in time.
-    pub async fn signs_in(&self, expired: impl Future<Output = ()>) -> io::Result<SignIns> {
+    pub(crate) async fn signs_in(&self, expired: impl Future<Output = ()>) -> io::Result<SignIns> {
         match self {
             Self::Dscl => {
                 let (records, search_paths) = tokio::select! {

@@ -9,7 +9,7 @@ use crate::support;
 const BRANCHES: usize = 50;
 const COMMITS_ON_EACH: usize = 2;
 
-pub fn list(c: &mut Criterion) {
+pub(crate) fn list(c: &mut Criterion) {
     let bench_repo = repo_with_branches();
     let path = bench_repo.path().display().to_string();
     let open_repos = OpenRepos::from_iter([(path.clone(), bench_repo.path())]);

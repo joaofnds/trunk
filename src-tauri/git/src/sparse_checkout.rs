@@ -15,7 +15,7 @@ pub fn leaves_out(index: &Index, path: &Path) -> bool {
 
 /// Every path git keeps out of the working tree on purpose.
 #[must_use]
-pub fn left_out(index: &Index) -> HashSet<Vec<u8>> {
+pub(crate) fn left_out(index: &Index) -> HashSet<Vec<u8>> {
     index
         .iter()
         .filter(is_left_out)

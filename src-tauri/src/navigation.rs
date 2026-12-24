@@ -7,7 +7,7 @@ use tauri_plugin_opener::OpenerExt;
 /// cancelled in-app and handed to the OS browser via the opener. This is the
 /// authoritative link boundary: even if the sanitizer ever let a dangerous href
 /// through, the webview still can't be navigated away from the app.
-pub fn guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+pub(crate) fn guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("navigation-guard")
         .on_navigation(|webview, url| {
             if is_internal_url(url) {

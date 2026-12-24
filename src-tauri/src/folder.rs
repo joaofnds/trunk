@@ -8,7 +8,7 @@ use trunk_git::error::{Code, TrunkError};
 
 /// A folder on this machine, as a window on another machine browses it.
 #[derive(Debug, Serialize)]
-pub struct Folder {
+pub(crate) struct Folder {
     /// Its full path here.
     path: String,
     /// Whether it is a repository itself.
@@ -58,7 +58,7 @@ impl Folder {
 
 /// A subfolder of a folder being browsed.
 #[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Entry {
+pub(crate) struct Entry {
     name: String,
     /// Whether it holds a `.git` folder, or the `.git` file of a linked worktree.
     repository: bool,

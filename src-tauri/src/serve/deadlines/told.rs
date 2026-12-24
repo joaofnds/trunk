@@ -14,7 +14,7 @@ const NAMED: [(&str, Deadline); 4] = [
 ];
 
 /// The deadlines a test has said passed and no wait has taken yet, by name.
-pub struct Told {
+pub(super) struct Told {
     head: Semaphore,
     tailscale: Semaphore,
     sessions: Semaphore,
@@ -23,7 +23,7 @@ pub struct Told {
 
 impl Told {
     /// Read the names of passed deadlines from `input` on a thread of its own.
-    pub fn reading(input: impl std::io::Read + Send + 'static) -> Arc<Self> {
+    pub(super) fn reading(input: impl std::io::Read + Send + 'static) -> Arc<Self> {
         let told = Arc::new(Self {
             head: Semaphore::new(0),
             tailscale: Semaphore::new(0),
@@ -49,7 +49,7 @@ impl Told {
 
     /// Returns once a test has told `deadline` passed, and says so, so the test
     /// can tell a wait it told has taken the name it wrote.
-    pub async fn passed(&self, deadline: Deadline) {
+    pub(super) async fn passed(&self, deadline: Deadline) {
         let Some(passing) = self.of(deadline) else {
             return std::future::pending().await;
         };

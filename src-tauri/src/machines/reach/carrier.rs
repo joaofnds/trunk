@@ -12,7 +12,7 @@ use crate::serve::wire::MESSAGE_BYTES;
 /// One connection's stream: what the Trunk there writes, what is written to it, and
 /// what holds it open. Dropping `held` closes the connection, and `cut` ends its
 /// output as a close does.
-pub struct Carrier {
+pub(crate) struct Carrier {
     pub output: Box<dyn Read + Send>,
     pub input: Box<dyn Write + Send>,
     pub held: Box<dyn Send>,

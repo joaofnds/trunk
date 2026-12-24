@@ -11,7 +11,10 @@ use super::{
 };
 use crate::activity::{ActivityState, UpdatePermit};
 
-pub fn prepare<R: Runtime>(app: &AppHandle<R>, version: &str) -> Result<UpdatePermit, TrunkError> {
+pub(crate) fn prepare<R: Runtime>(
+    app: &AppHandle<R>,
+    version: &str,
+) -> Result<UpdatePermit, TrunkError> {
     let mut coordinator = UpdateState::of(app);
     if coordinator.status.phase != Phase::Ready
         || coordinator.status.version.as_deref() != Some(version)
@@ -32,13 +35,16 @@ pub fn prepare<R: Runtime>(app: &AppHandle<R>, version: &str) -> Result<UpdatePe
 
 /// # Errors
 /// Returns an error once preparation was aborted or Trunk began to exit.
-pub fn drained<R: Runtime>(app: &AppHandle<R>, permit: &UpdatePermit) -> Result<(), TrunkError> {
+pub(crate) fn drained<R: Runtime>(
+    app: &AppHandle<R>,
+    permit: &UpdatePermit,
+) -> Result<(), TrunkError> {
     app.state::<ActivityState>().wait_for_preparation(permit)?;
 
     Ok(())
 }
 
-pub fn abort<R: Runtime>(
+pub(crate) fn abort<R: Runtime>(
     app: &AppHandle<R>,
     permit: &UpdatePermit,
 ) -> Result<UpdateStatus, TrunkError> {
@@ -57,7 +63,7 @@ pub fn abort<R: Runtime>(
     Ok(status)
 }
 
-pub fn install<R: Runtime>(
+pub(crate) fn install<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
     permit: &UpdatePermit,

@@ -7,7 +7,7 @@
 /// a word outside the CLI set is a bundled app's own file argument or a bare
 /// `trunk`, not a mistyped verb.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Launch<'a> {
+pub(crate) enum Launch<'a> {
     /// argv addresses the CLI. Carries the whole command line.
     Cli(&'a [String]),
     /// argv asks for the server. Carries the words after `serve`.
@@ -23,7 +23,7 @@ impl<'a> Launch<'a> {
     const CLI_WORDS: [&'static str; 6] = ["review", "help", "--help", "-h", "--version", "-V"];
 
     #[must_use]
-    pub fn of(args: &'a [String]) -> Self {
+    pub(crate) fn of(args: &'a [String]) -> Self {
         match args.get(1) {
             Some(word) if Self::CLI_WORDS.contains(&word.as_str()) => Self::Cli(args),
             Some(word) if word == "serve" => Self::Serve(&args[2..]),

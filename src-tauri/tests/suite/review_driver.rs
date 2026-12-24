@@ -21,12 +21,12 @@ use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 
-pub use answers::{ReviewContents, Reviews, Thread};
+pub(crate) use answers::{ReviewContents, Reviews, Thread};
 
 use crate::common::application::{ApplicationHarness, invoke};
 use crate::common::context::TestContext;
 
-pub struct ReviewDriver<'a> {
+pub(crate) struct ReviewDriver<'a> {
     ctx: &'a TestContext,
     application: Headless,
     announced: Arc<Mutex<bool>>,
@@ -34,7 +34,7 @@ pub struct ReviewDriver<'a> {
 
 impl TestContext {
     /// The application with this repository open in it.
-    pub fn review(&self) -> ReviewDriver<'_> {
+    pub(crate) fn review(&self) -> ReviewDriver<'_> {
         let driver = self.review_before_opening();
         driver.open();
 
@@ -42,7 +42,7 @@ impl TestContext {
     }
 
     /// The application before it opens this repository.
-    pub fn review_before_opening(&self) -> ReviewDriver<'_> {
+    pub(crate) fn review_before_opening(&self) -> ReviewDriver<'_> {
         let application = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
             .with_environment(Environment::from_iter([(
                 "TRUNK_DATA_DIR",
@@ -74,13 +74,13 @@ fn names_a_repository(announcement: &Event) -> bool {
 }
 
 impl ReviewDriver<'_> {
-    pub fn open(&self) {
+    pub(crate) fn open(&self) {
         self.send::<()>("open_repo", json!({ "path": self.ctx.path() }))
             .unwrap();
     }
 
     /// Bring the graph up to date, as the window does once a change is reported.
-    pub fn refresh_graph(&self) {
+    pub(crate) fn refresh_graph(&self) {
         self.send::<Value>(
             "refresh_commit_graph",
             json!({ "path": self.ctx.path(), "loaded": 0, "shownRevision": null }),
@@ -88,7 +88,7 @@ impl ReviewDriver<'_> {
         .unwrap();
     }
 
-    pub fn hide_ref(&self, full_ref: &str) {
+    pub(crate) fn hide_ref(&self, full_ref: &str) {
         self.send::<Value>(
             "set_ref_visibility",
             json!({
@@ -100,7 +100,7 @@ impl ReviewDriver<'_> {
         .unwrap();
     }
 
-    pub fn add_thread(
+    pub(crate) fn add_thread(
         &self,
         text: &str,
         anchor: &Anchor,
@@ -119,7 +119,7 @@ impl ReviewDriver<'_> {
         )
     }
 
-    pub fn add_reply(&self, thread_id: &ThreadId, text: &str) -> Result<(), TrunkError> {
+    pub(crate) fn add_reply(&self, thread_id: &ThreadId, text: &str) -> Result<(), TrunkError> {
         self.send(
             "add_reply",
             json!({
@@ -131,25 +131,25 @@ impl ReviewDriver<'_> {
         )
     }
 
-    pub fn mark_replies_seen(&self, ids: &[ReplyId]) -> Result<usize, TrunkError> {
+    pub(crate) fn mark_replies_seen(&self, ids: &[ReplyId]) -> Result<usize, TrunkError> {
         self.send(
             "mark_replies_seen",
             json!({ "path": self.ctx.path(), "ids": ids }),
         )
     }
 
-    pub fn delete_review(&self, review_id: &ReviewId) -> Result<(), TrunkError> {
+    pub(crate) fn delete_review(&self, review_id: &ReviewId) -> Result<(), TrunkError> {
         self.send(
             "delete_review",
             json!({ "path": self.ctx.path(), "reviewId": review_id }),
         )
     }
 
-    pub fn read_reviews(&self) -> Result<Reviews, TrunkError> {
+    pub(crate) fn read_reviews(&self) -> Result<Reviews, TrunkError> {
         self.send("read_reviews", json!({ "path": self.ctx.path() }))
     }
 
-    pub fn read_review(&self, review_id: &ReviewId) -> Result<ReviewContents, TrunkError> {
+    pub(crate) fn read_review(&self, review_id: &ReviewId) -> Result<ReviewContents, TrunkError> {
         self.send(
             "read_review",
             json!({ "path": self.ctx.path(), "reviewId": review_id }),
@@ -157,7 +157,7 @@ impl ReviewDriver<'_> {
     }
 
     /// The threads of the active review.
-    pub fn threads(&self) -> Vec<Thread> {
+    pub(crate) fn threads(&self) -> Vec<Thread> {
         self.read_reviews()
             .unwrap()
             .active
@@ -165,7 +165,7 @@ impl ReviewDriver<'_> {
     }
 
     /// The full staleness pass a working-tree change starts.
-    pub fn refresh_staleness(&self) -> Result<usize, TrunkError> {
+    pub(crate) fn refresh_staleness(&self) -> Result<usize, TrunkError> {
         self.send(
             "refresh_thread_staleness",
             json!({ "path": self.ctx.path() }),
@@ -173,7 +173,7 @@ impl ReviewDriver<'_> {
     }
 
     /// The narrower pass a refs-only change starts while the tab is on screen.
-    pub fn refresh_ref_staleness(&self) -> Result<usize, TrunkError> {
+    pub(crate) fn refresh_ref_staleness(&self) -> Result<usize, TrunkError> {
         self.send(
             "refresh_thread_ref_staleness",
             json!({ "path": self.ctx.path() }),
@@ -182,7 +182,7 @@ impl ReviewDriver<'_> {
 
     /// An agent's reply, written straight to the store as the CLI writes it from another
     /// process.
-    pub fn agent_reply(&self, thread_id: &ThreadId, text: &str) -> ReplyId {
+    pub(crate) fn agent_reply(&self, thread_id: &ThreadId, text: &str) -> ReplyId {
         let canonical = self.ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(self.ctx.data_dir()).unwrap();
 
@@ -202,7 +202,7 @@ impl ReviewDriver<'_> {
     }
 
     /// The graph the application holds for this repository now.
-    pub fn published_graph(&self) -> GraphSnapshot {
+    pub(crate) fn published_graph(&self) -> GraphSnapshot {
         self.application
             .app()
             .state::<CommitCache>()
@@ -212,7 +212,11 @@ impl ReviewDriver<'_> {
 
     /// A follow decided against `published`, the way a task started by an earlier
     /// publication or recheck runs once a newer graph has been published.
-    pub fn follow_against(&self, store: &reviewdb::Store, published: &GraphSnapshot) -> usize {
+    pub(crate) fn follow_against(
+        &self,
+        store: &reviewdb::Store,
+        published: &GraphSnapshot,
+    ) -> usize {
         let canonical = self.ctx.repo_path().canonicalize().unwrap();
 
         follow_rewritten_commits(
@@ -233,7 +237,7 @@ impl ReviewDriver<'_> {
     /// ends, so a test that acts on the first wake can miss the announcement of what it
     /// does next. The update drain waits for every admitted worker, so this drains and
     /// reopens.
-    pub fn wait_for_background_work(&self) {
+    pub(crate) fn wait_for_background_work(&self) {
         let activity = self.application.app().state::<ActivityState>();
         let permit = activity.begin_drain().unwrap();
         activity.wait_for_preparation(&permit).unwrap();
@@ -241,7 +245,7 @@ impl ReviewDriver<'_> {
     }
 
     /// Each announcement from now on that this repository's reviews changed.
-    pub fn announcements(&self) -> Receiver<()> {
+    pub(crate) fn announcements(&self) -> Receiver<()> {
         let (tell, told) = mpsc::channel();
         self.application
             .app()
@@ -254,12 +258,12 @@ impl ReviewDriver<'_> {
         told
     }
 
-    pub fn has_announced(&self) -> bool {
+    pub(crate) fn has_announced(&self) -> bool {
         *self.announced.lock().unwrap()
     }
 
     /// Forget what was announced so far, so a test reads only what comes next.
-    pub fn forget_announcements(&self) {
+    pub(crate) fn forget_announcements(&self) {
         *self.announced.lock().unwrap() = false;
     }
 

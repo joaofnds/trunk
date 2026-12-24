@@ -14,7 +14,7 @@ use trunk_lib::watcher::WatcherState;
 
 /// What a test chooses about the application it boots. Everything else is as `run()`
 /// builds it.
-pub struct ApplicationHarness {
+pub(crate) struct ApplicationHarness {
     environment: Environment,
     watcher: WatcherState,
     releases: trunk_lib::ReleaseSource,
@@ -30,7 +30,7 @@ impl ApplicationHarness {
         clippy::disallowed_methods,
         reason = "Tauri finds the preferences through the process, so the review store has to as well"
     )]
-    pub fn setup(trunk: &str) -> Self {
+    pub(crate) fn setup(trunk: &str) -> Self {
         Self {
             environment: Environment::of_this_process(),
             watcher: WatcherState::disabled(),
@@ -44,27 +44,27 @@ impl ApplicationHarness {
         }
     }
 
-    pub fn with_environment(mut self, environment: Environment) -> Self {
+    pub(crate) fn with_environment(mut self, environment: Environment) -> Self {
         self.environment = environment;
         self
     }
 
-    pub fn with_watcher(mut self, watcher: WatcherState) -> Self {
+    pub(crate) fn with_watcher(mut self, watcher: WatcherState) -> Self {
         self.watcher = watcher;
         self
     }
 
-    pub fn with_releases(mut self, releases: trunk_lib::ReleaseSource) -> Self {
+    pub(crate) fn with_releases(mut self, releases: trunk_lib::ReleaseSource) -> Self {
         self.releases = releases;
         self
     }
 
-    pub fn with_fetch_worker(mut self, fetch_worker: PathBuf) -> Self {
+    pub(crate) fn with_fetch_worker(mut self, fetch_worker: PathBuf) -> Self {
         self.fetch_worker = fetch_worker;
         self
     }
 
-    pub fn boot(self) -> Headless {
+    pub(crate) fn boot(self) -> Headless {
         let builder = trunk_lib::configure(
             headless::builder(),
             trunk_lib::Backend {
@@ -83,7 +83,7 @@ impl ApplicationHarness {
 
 /// Call `command` with `args` as the webview would, and wait for the value it answers
 /// or the error it rejects with.
-pub fn invoke(caller: &Caller, command: &str, args: Value) -> Result<Value, Value> {
+pub(crate) fn invoke(caller: &Caller, command: &str, args: Value) -> Result<Value, Value> {
     super::calls::answer(caller, command, args).map(|body| {
         body.deserialize::<Value>()
             .expect("the command answers JSON")

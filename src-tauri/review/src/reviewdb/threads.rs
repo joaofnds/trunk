@@ -192,7 +192,10 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn anchored_oids(conn: &Connection, repo_path: &Path) -> Result<HashSet<String>, TrunkError> {
+pub(crate) fn anchored_oids(
+    conn: &Connection,
+    repo_path: &Path,
+) -> Result<HashSet<String>, TrunkError> {
     let oids = conn.all(
         "SELECT DISTINCT commit_oid FROM threads
              WHERE commit_oid IS NOT NULL

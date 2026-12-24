@@ -35,7 +35,7 @@ pub struct PlacementInput {
 }
 
 #[derive(Debug, Clone)]
-pub struct Placement {
+pub(crate) struct Placement {
     pub column: usize,
     pub color_index: usize,
     pub edges: Vec<GraphEdge>,
@@ -52,7 +52,7 @@ pub struct Placement {
 }
 
 #[derive(Debug, Clone)]
-pub struct Layout {
+pub(crate) struct Layout {
     pub placements: OidMap<Placement>,
     pub head_chain: OidSet,
     pub max_columns: usize,
@@ -66,7 +66,7 @@ pub struct Layout {
 /// own size, so a chain longer than that cannot be history and is a bug in
 /// whatever built the input rather than a shape to render.
 #[must_use]
-pub fn assign_lanes(input: &PlacementInput) -> Layout {
+pub(crate) fn assign_lanes(input: &PlacementInput) -> Layout {
     let mut walk = LaneWalk::new(input);
     for &oid in &input.oids {
         walk.place(oid);

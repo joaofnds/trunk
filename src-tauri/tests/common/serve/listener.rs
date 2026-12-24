@@ -11,7 +11,7 @@ use super::waiting::DEADLINE;
 use super::web_socket::SECRET;
 
 /// The account the listener's Mac has when a test names no other.
-pub const THE_OWNERS_ACCOUNT: &str = "ada";
+pub(crate) const THE_OWNERS_ACCOUNT: &str = "ada";
 
 /// Records of `accounts`, each one a person signs in to, as dscl prints them.
 pub(super) fn as_dscl_prints(accounts: &[&str]) -> String {
@@ -33,7 +33,7 @@ pub(super) fn as_dscl_prints(accounts: &[&str]) -> String {
 
 /// When a listener's deadlines pass.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Deadlines {
+pub(crate) enum Deadlines {
     ByTheClock,
     /// Only when the test says so, through `Listening::passes`.
     Told,
@@ -42,12 +42,12 @@ pub enum Deadlines {
 impl ServeHarness {
     /// Start `trunk serve --port 0` with a Tailscale client that says `DELTA_STATUS`,
     /// and read where it listens.
-    pub fn listen(&self) -> Listening {
+    pub(crate) fn listen(&self) -> Listening {
         self.listen_with(Deadlines::ByTheClock)
     }
 
     /// Start `trunk serve --port 0` as `listen` does, with `deadlines`.
-    pub fn listen_with(&self, deadlines: Deadlines) -> Listening {
+    pub(crate) fn listen_with(&self, deadlines: Deadlines) -> Listening {
         let (child, client) = self.start_listener(deadlines, &[THE_OWNERS_ACCOUNT]);
         self.listening(child, client)
     }
@@ -57,7 +57,7 @@ impl ServeHarness {
     /// listener that listens instead is killed at once, so the test fails on what
     /// it said rather than hanging until nextest kills the test and leaves the
     /// listener, in a process group of its own, running.
-    pub fn listener_exit(&self, accounts: &[&str]) -> (ExitStatus, String) {
+    pub(crate) fn listener_exit(&self, accounts: &[&str]) -> (ExitStatus, String) {
         let (mut child, _client) = self.start_listener(Deadlines::ByTheClock, accounts);
         let output = child.stdout.take().expect("the listener's output is piped");
         let mut server = Server::watch(child, self.directories());
@@ -76,7 +76,7 @@ impl ServeHarness {
     }
 
     /// Why the listener last exited, as the line it leaves says.
-    pub fn last_exit(&self) -> Option<String> {
+    pub(crate) fn last_exit(&self) -> Option<String> {
         let line = std::fs::read_to_string(self.store().join("sharing-last-exit")).ok()?;
         let (_at, reason) = line.trim_end().split_once(' ')?;
 
@@ -85,7 +85,7 @@ impl ServeHarness {
 
     /// Why the listener refused each connection it kept a reason for, oldest first,
     /// as its refusal log says after each line's time.
-    pub fn refusals(&self) -> Vec<String> {
+    pub(crate) fn refusals(&self) -> Vec<String> {
         let log =
             std::fs::read_to_string(self.store().join("sharing-refusals")).unwrap_or_default();
 

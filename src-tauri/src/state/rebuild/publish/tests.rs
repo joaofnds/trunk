@@ -45,7 +45,7 @@ fn a_closed_session_cannot_be_repopulated_by_a_blocked_capture() {
     let error = running.finish().unwrap_err();
 
     assert_eq!(error.code, Code::NotOpen);
-    assert!(!cache.holds("/repo"));
+    assert!(cache.snapshot("/repo").is_none());
 }
 
 #[test]

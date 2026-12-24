@@ -9,7 +9,7 @@ use serde::Deserialize;
 /// The modifiers held through a press.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(default)]
-pub struct Held {
+pub(crate) struct Held {
     pub meta: bool,
     pub shift: bool,
     pub ctrl: bool,
@@ -18,7 +18,7 @@ pub struct Held {
 
 /// One key pressed with the modifiers held.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Key {
+pub(crate) struct Key {
     pub held: Held,
     /// Its virtual key code (`kVK_ANSI_A` and the rest in Carbon's `Events.h`).
     pub code: u16,
@@ -31,7 +31,7 @@ pub struct Key {
 
 /// Why a combination names no key the drive can press.
 #[derive(Debug, PartialEq, Eq)]
-pub enum KeyError {
+pub(crate) enum KeyError {
     Missing,
     Modifier(String),
     Unknown(String),

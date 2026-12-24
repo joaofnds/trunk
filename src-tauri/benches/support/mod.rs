@@ -11,7 +11,7 @@ static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
 /// Runs `benches` with one folder around every repository they make, and removes
 /// it after them, since a repository kept in a static is never dropped.
-pub fn run(benches: fn()) {
+pub(crate) fn run(benches: fn()) {
     let root = tempfile::tempdir().unwrap();
     ROOT.set(root.path().to_owned()).unwrap();
 
@@ -20,7 +20,7 @@ pub fn run(benches: fn()) {
     Criterion::default().configure_from_args().final_summary();
 }
 
-pub fn init_repo_on_main() -> (tempfile::TempDir, git2::Repository) {
+pub(crate) fn init_repo_on_main() -> (tempfile::TempDir, git2::Repository) {
     let root = ROOT.get().expect("run made the folder before any bench");
     let dir = tempfile::tempdir_in(root).unwrap();
     let mut options = git2::RepositoryInitOptions::new();

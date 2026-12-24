@@ -12,7 +12,7 @@ use crate::child;
 ///
 /// Each app makes its own, since a window opened from the Finder has to ask the login
 /// shell for the PATH that a terminal already has.
-pub type UsersGit = fn(&Repository) -> Command;
+pub(crate) type UsersGit = fn(&Repository) -> Command;
 
 /// The first git on this process's own PATH.
 #[must_use]

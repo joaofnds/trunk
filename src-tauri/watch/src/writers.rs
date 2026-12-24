@@ -7,7 +7,7 @@ use trunk_git::write_gate::{self, GateKey};
 
 /// Who is midway through writing the repository when a batch falls due.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Writer {
+pub(crate) enum Writer {
     Nobody,
     /// A git process holds the index lock. It may be one run outside the app, or one
     /// left behind by a crash.
@@ -20,7 +20,7 @@ pub enum Writer {
 }
 
 /// Where to look for a writer midway through a worktree.
-pub struct Writers {
+pub(crate) struct Writers {
     index_lock: PathBuf,
     gate: GateKey,
 }
@@ -29,7 +29,7 @@ impl Writers {
     /// The writers of `repo`'s worktree: git, by the lock it takes on the index, and
     /// this process, by the write gate.
     #[must_use]
-    pub fn of(repo: &Repository) -> Self {
+    pub(crate) fn of(repo: &Repository) -> Self {
         Self {
             index_lock: repo.path().join("index.lock"),
             gate: GateKey::of(repo),
@@ -39,7 +39,7 @@ impl Writers {
     /// Who is writing the repository now. The app is named over the index lock,
     /// which its own git run takes.
     #[must_use]
-    pub fn current(&self) -> Writer {
+    pub(crate) fn current(&self) -> Writer {
         if write_gate::is_held(&self.gate) {
             Writer::App
         } else if self.index_lock.exists() {

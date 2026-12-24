@@ -2,7 +2,7 @@ use std::fmt;
 
 /// Who can sign in to this Mac.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SignIns {
+pub(crate) struct SignIns {
     /// Each account this Mac keeps that counts.
     pub accounts: Vec<Account>,
     /// The node of each directory server this Mac also signs accounts in from.
@@ -14,7 +14,7 @@ impl SignIns {
     /// `None` when one account alone can. A directory server's accounts cannot be
     /// counted, so any directory server keeps it from sharing.
     #[must_use]
-    pub fn others(&self) -> Option<OthersSignIn> {
+    pub(crate) fn others(&self) -> Option<OthersSignIn> {
         if !self.directories.is_empty() {
             return Some(OthersSignIn::Directories(self.directories.clone()));
         }
@@ -32,7 +32,7 @@ impl SignIns {
 
 /// Who besides one account can sign in to a Mac, which keeps it from sharing.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OthersSignIn {
+pub(crate) enum OthersSignIn {
     /// Each account that counts, by name.
     Accounts(Vec<String>),
     /// The node of each directory server it also signs accounts in from.
@@ -58,7 +58,7 @@ impl fmt::Display for OthersSignIn {
 
 /// An account a person can sign in to.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Account {
+pub(crate) struct Account {
     pub name: String,
     /// `None` for the guest account, which has no record while it is turned off.
     pub uid: Option<i64>,

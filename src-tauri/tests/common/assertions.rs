@@ -2,7 +2,7 @@ use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 
 impl TestContext {
-    pub fn assert_file_staged(&self, file: &str) {
+    pub(crate) fn assert_file_staged(&self, file: &str) {
         let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
             .expect("reading the status failed");
         assert!(
@@ -13,7 +13,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_file_unstaged(&self, file: &str) {
+    pub(crate) fn assert_file_unstaged(&self, file: &str) {
         let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
             .expect("reading the status failed");
         assert!(
@@ -24,7 +24,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_status_clean(&self) {
+    pub(crate) fn assert_status_clean(&self) {
         let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
             .expect("reading the status failed");
         assert!(
@@ -48,7 +48,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_branch_exists(&self, name: &str) {
+    pub(crate) fn assert_branch_exists(&self, name: &str) {
         let repo = self.repo();
         assert!(
             repo.find_branch(name, git2::BranchType::Local).is_ok(),
@@ -56,7 +56,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_branch_not_exists(&self, name: &str) {
+    pub(crate) fn assert_branch_not_exists(&self, name: &str) {
         let repo = self.repo();
         assert!(
             repo.find_branch(name, git2::BranchType::Local).is_err(),
@@ -64,7 +64,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_head_at(&self, branch: &str) {
+    pub(crate) fn assert_head_at(&self, branch: &str) {
         let repo = self.repo();
         let head = repo.head().expect("no HEAD");
         let shorthand = head.shorthand().unwrap_or("(detached)");
@@ -74,7 +74,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_tag_exists(&self, name: &str) {
+    pub(crate) fn assert_tag_exists(&self, name: &str) {
         let repo = self.repo();
         let refname = format!("refs/tags/{name}");
         assert!(
@@ -83,7 +83,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_commit_count(&self, expected: usize) {
+    pub(crate) fn assert_commit_count(&self, expected: usize) {
         let repo = self.repo();
         let mut revwalk = repo.revwalk().unwrap();
         revwalk.push_head().unwrap();
@@ -91,7 +91,7 @@ impl TestContext {
         assert_eq!(count, expected, "expected {expected} commits, got {count}");
     }
 
-    pub fn assert_head_message(&self, expected: &str) {
+    pub(crate) fn assert_head_message(&self, expected: &str) {
         let repo = self.repo();
         let head = repo.head().unwrap().peel_to_commit().unwrap();
         let msg = head.message().unwrap_or("");
@@ -101,7 +101,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_head_has_file(&self, file: &str) {
+    pub(crate) fn assert_head_has_file(&self, file: &str) {
         let repo = self.repo();
         let tree = repo.head().unwrap().peel_to_tree().unwrap();
         assert!(
@@ -110,7 +110,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_file_content(&self, file: &str, expected: &str) {
+    pub(crate) fn assert_file_content(&self, file: &str, expected: &str) {
         let content = std::fs::read_to_string(self.repo_path().join(file))
             .unwrap_or_else(|e| panic!("failed to read '{file}': {e}"));
         assert_eq!(
@@ -121,7 +121,7 @@ impl TestContext {
 
     /// What the stash entry captured, which `assert_file_content` cannot see: the
     /// worktree after a stash holds what was left behind, not what was taken.
-    pub fn assert_stash_content(&self, oid: CommitId, file: &str, expected: &str) {
+    pub(crate) fn assert_stash_content(&self, oid: CommitId, file: &str, expected: &str) {
         let repo = self.repo();
         let commit = repo
             .find_commit(oid.oid())
@@ -142,7 +142,7 @@ impl TestContext {
         );
     }
 
-    pub fn assert_conflict_state(&self) {
+    pub(crate) fn assert_conflict_state(&self) {
         let repo = self.repo();
         assert!(
             repo.find_reference("MERGE_HEAD").is_ok()

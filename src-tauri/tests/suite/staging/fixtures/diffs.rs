@@ -1,7 +1,7 @@
 use trunk_git::diff::DiffRequestOptions;
 use trunk_lib::file_diff::{DiffLine, DiffOrigin, FileDiff};
 
-pub fn ignore_whitespace() -> DiffRequestOptions {
+pub(crate) fn ignore_whitespace() -> DiffRequestOptions {
     DiffRequestOptions {
         ignore_whitespace: true,
         ..DiffRequestOptions::default()
@@ -9,7 +9,7 @@ pub fn ignore_whitespace() -> DiffRequestOptions {
 }
 
 /// The indices of a hunk's changed lines, additions and deletions both.
-pub fn changed_lines(diff: &[FileDiff], hunk: usize) -> Vec<u32> {
+pub(crate) fn changed_lines(diff: &[FileDiff], hunk: usize) -> Vec<u32> {
     diff[0].hunks[hunk]
         .lines
         .iter()
@@ -20,7 +20,7 @@ pub fn changed_lines(diff: &[FileDiff], hunk: usize) -> Vec<u32> {
 }
 
 /// The indices of the first hunk's lines that a patch writes as `wanted`, sign included.
-pub fn lines_reading(diff: &[FileDiff], wanted: &[&str]) -> Vec<u32> {
+pub(crate) fn lines_reading(diff: &[FileDiff], wanted: &[&str]) -> Vec<u32> {
     let lines: Vec<String> = diff[0].hunks[0].lines.iter().map(as_in_a_patch).collect();
 
     wanted

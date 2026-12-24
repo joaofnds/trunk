@@ -2,7 +2,7 @@ use serde_json::Value;
 
 /// What the server answered one request with.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Answer {
+pub(crate) enum Answer {
     Ok(Value),
     Err(Value),
     Refused { code: String },

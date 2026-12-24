@@ -38,7 +38,7 @@ impl ThreadState {
     ///
     /// Returns `illegal_transition`, naming the current state, when `by` may not
     /// make that move.
-    pub fn transition(self, next: Self, by: Channel) -> Result<Self, TrunkError> {
+    pub(crate) fn transition(self, next: Self, by: Channel) -> Result<Self, TrunkError> {
         use Channel::{Agent, Human};
         use ThreadState::{Addressed, Dismissed, Done, Open};
 

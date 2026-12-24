@@ -12,7 +12,7 @@ use super::host::Places;
 /// # Errors
 ///
 /// Returns why when the plist cannot be read or rewritten.
-pub fn repair(places: &Places) -> std::io::Result<bool> {
+pub(crate) fn repair(places: &Places) -> std::io::Result<bool> {
     if places.cannot_share.is_some() {
         return Ok(false);
     }

@@ -7,7 +7,7 @@ use super::waiting::DEADLINE;
 
 /// A running `trunk serve` process, in a process group of its own, so that what it
 /// started can be told from everything else on the machine.
-pub struct Server {
+pub(crate) struct Server {
     pid: u32,
     exits: Receiver<ExitStatus>,
     exited: Option<ExitStatus>,
@@ -32,13 +32,13 @@ impl Server {
         }
     }
 
-    pub fn terminate(&self) {
+    pub(crate) fn terminate(&self) {
         end(self.pid, libc::SIGTERM);
     }
 
     /// Whether the process started is the parent of the running process `child`,
     /// as `ps` says.
-    pub fn is_parent_of(&self, child: u32) -> bool {
+    pub(crate) fn is_parent_of(&self, child: u32) -> bool {
         let printed = Command::new("ps")
             .args(["-o", "ppid=", "-p", &child.to_string()])
             .output()
@@ -49,7 +49,7 @@ impl Server {
     }
 
     /// Wait for the process to exit.
-    pub fn exit(&mut self) -> ExitStatus {
+    pub(crate) fn exit(&mut self) -> ExitStatus {
         let status = self
             .exits
             .recv_timeout(DEADLINE)
@@ -60,7 +60,7 @@ impl Server {
 
     /// Whether a process the server started is still running. Ask once the server
     /// has exited.
-    pub fn left_a_process_running(&self) -> bool {
+    pub(crate) fn left_a_process_running(&self) -> bool {
         signal_group(self.pid, 0)
     }
 

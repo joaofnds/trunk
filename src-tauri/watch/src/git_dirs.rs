@@ -45,7 +45,7 @@ impl GitDirs {
 
     /// The directory holding this worktree's HEAD and index.
     #[must_use]
-    pub fn private(&self) -> &Path {
+    pub(crate) fn private(&self) -> &Path {
         &self.private
     }
 
@@ -58,7 +58,7 @@ impl GitDirs {
     /// What `path`, a path the file system reported, is to a view of this worktree, or
     /// `None` for git's own record keeping, which changes nothing a view shows.
     #[must_use]
-    pub fn classify(&self, path: &Path) -> Option<PathKind> {
+    pub(crate) fn classify(&self, path: &Path) -> Option<PathKind> {
         if self.private != self.common
             && !path.starts_with(&self.private)
             && let Ok(relative) = path.strip_prefix(&self.common)

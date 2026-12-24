@@ -67,7 +67,7 @@ impl<'repo> Remotes<'repo> {
     /// The one remote whose fetch refspec writes `remote_ref`, or `None` when no
     /// remote does or more than one does, the cases `branch_remote_name` refuses.
     #[must_use]
-    pub fn name_of(&self, remote_ref: &str) -> Option<String> {
+    pub(crate) fn name_of(&self, remote_ref: &str) -> Option<String> {
         self.writer_of(remote_ref)
             .and_then(|writer| writer.name().ok().flatten().map(str::to_owned))
     }
@@ -148,7 +148,7 @@ impl<'repo> Remotes<'repo> {
 /// `remotes/...` as `refs/remotes/...`, and matching `remote_ref` against the
 /// destination as written would miss it.
 #[must_use]
-pub fn spelled_by<'r>(spec: &git2::Refspec<'_>, remote_ref: &'r str) -> Option<&'r str> {
+pub(crate) fn spelled_by<'r>(spec: &git2::Refspec<'_>, remote_ref: &'r str) -> Option<&'r str> {
     if spec.direction() != git2::Direction::Fetch {
         return None;
     }

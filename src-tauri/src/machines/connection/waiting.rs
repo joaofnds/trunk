@@ -4,10 +4,10 @@ use super::rejections::mismatch;
 use crate::machines::Answer;
 
 /// What a command's answer is handed to.
-pub type Answered = Box<dyn FnOnce(Answer) + Send>;
+pub(super) type Answered = Box<dyn FnOnce(Answer) + Send>;
 
 /// What an asset's bytes are handed to, or what its request was rejected with.
-pub type AssetAnswered = Box<dyn FnOnce(Result<Vec<u8>, Value>) + Send>;
+pub(crate) type AssetAnswered = Box<dyn FnOnce(Result<Vec<u8>, Value>) + Send>;
 
 /// A request written and not yet answered, with what its answer is handed to.
 pub(super) enum Waiting {

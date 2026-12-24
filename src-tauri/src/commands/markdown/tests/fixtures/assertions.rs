@@ -1,19 +1,19 @@
 use crate::commands::markdown::tokens::VOID_TAGS;
 
 #[track_caller]
-pub fn assert_has(html: &str, part: &str) {
+pub(crate) fn assert_has(html: &str, part: &str) {
     assert!(html.contains(part), "no {part:?} in {html}");
 }
 
 #[track_caller]
-pub fn assert_lacks(html: &str, part: &str) {
+pub(crate) fn assert_lacks(html: &str, part: &str) {
     assert!(!html.contains(part), "{part:?} in {html}");
 }
 
 /// Fails when a tag of `html` closes out of order or never closes. It reads the tags
 /// itself, so a word merge is never certified by the check it runs on its own output.
 #[track_caller]
-pub fn assert_tag_balanced(html: &str) {
+pub(crate) fn assert_tag_balanced(html: &str) {
     let mut open: Vec<String> = Vec::new();
     for tag in tags(html) {
         if let Some(closed) = tag.strip_prefix('/') {

@@ -10,7 +10,7 @@ use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 /// Setting a policy is not enough. tao sets its own as the app launches, and the dialog
 /// plugin raises a prohibited app to an accessory for as long as a dialog shows, which
 /// macOS can make active.
-pub fn never_activate() {
+pub(crate) fn never_activate() {
     let set_policy = NSApplication::class()
         .instance_method(sel!(setActivationPolicy:))
         .expect("AppKit has had setActivationPolicy: since macOS 10.6");

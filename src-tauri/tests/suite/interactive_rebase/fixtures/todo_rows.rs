@@ -1,7 +1,11 @@
 use trunk_lib::operation::interactive_rebase::RebaseAction;
 use trunk_lib::operation::interactive_rebase::RebaseTodoAction;
 
-pub fn todo(oid: git2::Oid, action: RebaseAction, new_message: Option<&str>) -> RebaseTodoAction {
+pub(crate) fn todo(
+    oid: git2::Oid,
+    action: RebaseAction,
+    new_message: Option<&str>,
+) -> RebaseTodoAction {
     RebaseTodoAction {
         oid: oid.into(),
         action,

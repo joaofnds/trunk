@@ -28,7 +28,7 @@ use trunk_review::reviewdb;
 use trunk_review::thread_state::ThreadState;
 
 #[derive(Subcommand, Debug, PartialEq, Eq)]
-pub enum ReviewCmd {
+pub(crate) enum ReviewCmd {
     /// The procedure a coding agent follows to watch these reviews and answer them
     Guide,
     /// Every review in this repository that you can read
@@ -124,7 +124,7 @@ fn parse_state(raw: &str) -> Result<ThreadState, TrunkError> {
 ///
 /// Returns whatever opening the store, resolving the repository, or the command
 /// itself returns. Nothing is written on the error path.
-pub fn run(
+pub(crate) fn run(
     cmd: ReviewCmd,
     identifier: &str,
     environment: &Environment,

@@ -44,6 +44,6 @@ pub(super) fn refused(reason: RefusalCode) -> Value {
 }
 
 /// A failure of this Trunk's own, in the shape a command rejects with.
-pub fn rejection(code: Code, message: &str) -> Value {
+pub(crate) fn rejection(code: Code, message: &str) -> Value {
     json!(TrunkError::new(code, message))
 }

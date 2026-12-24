@@ -1,15 +1,15 @@
 /// `text` marked as a word that left.
-pub fn removed(text: &str) -> String {
+pub(crate) fn removed(text: &str) -> String {
     format!(r#"<del class="md-word-delete">{text}</del>"#)
 }
 
 /// `text` marked as a word that arrived.
-pub fn added(text: &str) -> String {
+pub(crate) fn added(text: &str) -> String {
     format!(r#"<ins class="md-word-add">{text}</ins>"#)
 }
 
 /// What each word mark of `html` wraps, in reading order.
-pub fn marked_text(html: &str) -> Vec<String> {
+pub(crate) fn marked_text(html: &str) -> Vec<String> {
     html.split(r#" class="md-word-"#)
         .skip(1)
         .filter_map(|rest| {

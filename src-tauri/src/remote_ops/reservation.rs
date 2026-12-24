@@ -26,22 +26,6 @@ pub struct RemoteReservation<'a> {
 }
 
 impl<'a> RemoteReservation<'a> {
-    /// # Errors
-    ///
-    /// Returns `op_in_progress` when execution cannot be reserved.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    #[cfg(any(test, feature = "test-util"))]
-    pub fn acquire_background(
-        running: &'a Mutex<RemoteOps>,
-        target: RemoteTarget<'_>,
-    ) -> Result<Self, TrunkError> {
-        let id = running.lock().unwrap().reserve_background(target)?;
-        Ok(Self { running, id })
-    }
-
     /// Validate the repository session while cancellation and acquisition are excluded.
     ///
     /// # Errors
@@ -51,7 +35,7 @@ impl<'a> RemoteReservation<'a> {
     /// # Panics
     ///
     /// Panics when the registry lock is poisoned.
-    pub fn acquire_background_checked(
+    pub(crate) fn acquire_background_checked(
         running: &'a Mutex<RemoteOps>,
         target: RemoteTarget<'_>,
         valid: impl FnOnce() -> bool,
@@ -110,7 +94,7 @@ impl<'a> RemoteReservation<'a> {
     /// # Panics
     ///
     /// Panics when the registry lock is poisoned.
-    pub async fn until_cancelled(&self) {
+    pub(crate) async fn until_cancelled(&self) {
         RemoteOps::until(self.running, |registry| {
             registry.is_cancelled(self.id).then_some(())
         })
@@ -123,7 +107,7 @@ impl<'a> RemoteReservation<'a> {
     /// # Panics
     ///
     /// Panics when the registry lock is poisoned.
-    pub fn attach(&self, process: RemoteProcess) {
+    pub(crate) fn attach(&self, process: RemoteProcess) {
         let mut running = self.running.lock().unwrap();
         let wanted = running
             .operations
@@ -143,7 +127,7 @@ impl<'a> RemoteReservation<'a> {
     ///
     /// Panics when the registry lock is poisoned.
     #[must_use]
-    pub fn cancelled(&self) -> bool {
+    pub(crate) fn cancelled(&self) -> bool {
         self.running.lock().unwrap().is_cancelled(self.id)
     }
 
@@ -152,7 +136,7 @@ impl<'a> RemoteReservation<'a> {
     /// # Panics
     ///
     /// Panics when the registry lock is poisoned.
-    pub fn exited(&self) {
+    pub(crate) fn exited(&self) {
         if let Some(operation) = self.running.lock().unwrap().operations.get_mut(&self.id) {
             operation.process = None;
         }

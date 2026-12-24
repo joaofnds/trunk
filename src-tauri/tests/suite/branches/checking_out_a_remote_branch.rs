@@ -6,7 +6,7 @@ use crate::common::context::TestContext;
 
 /// `repo_where_feat_changes_a_and_b`, with `remote` holding branch `topic` at
 /// `feat`'s commit and no local `topic`.
-pub fn repo_with_remote_topic(remote: &str) -> TestContext {
+pub(super) fn repo_with_remote_topic(remote: &str) -> TestContext {
     let ctx = repo_where_feat_changes_a_and_b();
     let repo = ctx.repo();
     repo.remote(remote, "file:///nowhere").unwrap();
@@ -22,7 +22,7 @@ pub fn repo_with_remote_topic(remote: &str) -> TestContext {
     ctx
 }
 
-pub fn tip(ctx: &TestContext, refname: &str) -> git2::Oid {
+pub(super) fn tip(ctx: &TestContext, refname: &str) -> git2::Oid {
     ctx.repo().revparse_single(refname).unwrap().id()
 }
 
@@ -95,7 +95,7 @@ fn names_the_local_branch_after_the_remote_prefix_when_the_remote_name_holds_a_s
 
 /// `repo_where_feat_changes_a_and_b`, with remote `remote` fetching through
 /// `fetch` and its tracking ref `tracking` at `feat`'s commit.
-pub fn repo_with_remote_fetching(remote: &str, fetch: &str, tracking: &str) -> TestContext {
+pub(super) fn repo_with_remote_fetching(remote: &str, fetch: &str, tracking: &str) -> TestContext {
     let ctx = repo_where_feat_changes_a_and_b();
     let repo = ctx.repo();
     repo.remote_with_fetch(remote, "file:///nowhere", fetch)

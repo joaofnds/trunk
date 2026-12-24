@@ -2,7 +2,7 @@ use trunk_git::blob_reader::RevSpec;
 
 /// Which diff a window asks for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct MarkdownDiffRequest {
+pub(crate) struct MarkdownDiffRequest {
     pub repo_path: String,
     /// How the window that shows the rows names the repository, which every image
     /// URL in them carries. It is `repo_path` for a window on this machine. A

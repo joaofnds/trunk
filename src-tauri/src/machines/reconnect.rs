@@ -13,7 +13,7 @@ use super::window::telling;
 ///
 /// Returns why when the try could not be run to its end.
 #[tauri::command]
-pub async fn reconnect_machine<R: Runtime>(
+pub(crate) async fn reconnect_machine<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
     machine: String,

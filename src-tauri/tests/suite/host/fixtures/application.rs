@@ -7,13 +7,13 @@ use trunk_lib::watcher::WatcherState;
 use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
 
-pub fn boot(watcher: WatcherState) -> Headless {
+pub(crate) fn boot(watcher: WatcherState) -> Headless {
     ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
         .with_watcher(watcher)
         .boot()
 }
 
-pub fn graph_revision(app: &App<headless::Runtime>, ctx: &TestContext) -> Option<u64> {
+pub(crate) fn graph_revision(app: &App<headless::Runtime>, ctx: &TestContext) -> Option<u64> {
     let cache = app.state::<CommitCache>();
     trunk_lib::watcher::RepoChanged::completed(ctx.path(), &cache).graph_revision
 }

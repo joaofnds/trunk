@@ -12,7 +12,7 @@ use super::waiting::DEADLINE;
 
 /// A home directory and a review store no other test or program shares, and the
 /// `trunk` processes that run under them.
-pub struct ServeHarness {
+pub(crate) struct ServeHarness {
     trunk: PathBuf,
     home: Arc<tempfile::TempDir>,
     data_dir: Option<Arc<tempfile::TempDir>>,
@@ -28,7 +28,7 @@ pub struct ServeHarness {
 impl ServeHarness {
     /// `trunk` is the built binary, which only a test crate can name:
     /// `env!("CARGO_BIN_EXE_trunk")`.
-    pub fn setup(trunk: &str) -> Self {
+    pub(crate) fn setup(trunk: &str) -> Self {
         Self {
             trunk: PathBuf::from(trunk),
             home: Arc::new(tempfile::tempdir().unwrap()),
@@ -42,19 +42,19 @@ impl ServeHarness {
 
     /// Start each listener running no more than `count` sessions at once.
     #[must_use]
-    pub const fn with_sessions_at_once(mut self, count: usize) -> Self {
+    pub(crate) const fn with_sessions_at_once(mut self, count: usize) -> Self {
         self.sessions_at_once = Some(count);
         self
     }
 
     /// Make each of `accounts` one a person signs in to on the listener's Mac, from
     /// now on.
-    pub fn accounts_are(&self, accounts: &[&str]) {
+    pub(crate) fn accounts_are(&self, accounts: &[&str]) {
         std::fs::write(self.accounts(), as_dscl_prints(accounts)).unwrap();
     }
 
     /// Make the listener's Mac fail to list its accounts, from now on.
-    pub fn accounts_cannot_be_read(&self) {
+    pub(crate) fn accounts_cannot_be_read(&self) {
         std::fs::remove_file(self.accounts()).unwrap();
     }
 
@@ -64,7 +64,7 @@ impl ServeHarness {
 
     /// Start each listener with no secret where Turn On writes it.
     #[must_use]
-    pub const fn with_no_secret(mut self) -> Self {
+    pub(crate) const fn with_no_secret(mut self) -> Self {
         self.secret = false;
         self
     }
@@ -72,7 +72,7 @@ impl ServeHarness {
     /// Run a copy of the built `trunk` that only this harness runs, so that
     /// `update_trunk` can replace it.
     #[must_use]
-    pub fn with_a_trunk_of_its_own(mut self) -> Self {
+    pub(crate) fn with_a_trunk_of_its_own(mut self) -> Self {
         let installed = tempfile::tempdir().unwrap();
         let trunk = installed.path().join("trunk");
         std::fs::copy(&self.trunk, &trunk).unwrap();
@@ -83,7 +83,7 @@ impl ServeHarness {
 
     /// Put another program at the path of the `trunk` this harness runs, as an
     /// update does: a copy, renamed over it.
-    pub fn update_trunk(&self) {
+    pub(crate) fn update_trunk(&self) {
         let installed = self
             .installed
             .as_ref()
@@ -94,34 +94,34 @@ impl ServeHarness {
     }
 
     /// Leave the store where Trunk puts it under the home directory.
-    pub fn with_the_store_under_home(mut self) -> Self {
+    pub(crate) fn with_the_store_under_home(mut self) -> Self {
         self.data_dir = None;
         self
     }
 
     /// Run `shell` where the server asks its user's login shell for the PATH.
-    pub fn with_login_shell(mut self, shell: &Path) -> Self {
+    pub(crate) fn with_login_shell(mut self, shell: &Path) -> Self {
         self.login_shell = shell.to_path_buf();
         self
     }
 
-    pub fn home(&self) -> &Path {
+    pub(crate) fn home(&self) -> &Path {
         self.home.path()
     }
 
     /// Start a server and read its first message.
-    pub fn serve(&self) -> (Server, Viewer) {
+    pub(crate) fn serve(&self) -> (Server, Viewer) {
         self.connect(self.trunk_command().arg("serve"))
     }
 
     /// Run `trunk` with `arguments` to its end.
-    pub fn trunk(&self, arguments: &[&str]) -> Output {
+    pub(crate) fn trunk(&self, arguments: &[&str]) -> Output {
         run_to_its_end(self.trunk_command().args(arguments))
     }
 
     /// Run `trunk review` with `arguments` to its end, from inside `repository`, as
     /// an agent on the server's machine does.
-    pub fn trunk_review(&self, repository: &Path, arguments: &[&str]) -> Output {
+    pub(crate) fn trunk_review(&self, repository: &Path, arguments: &[&str]) -> Output {
         let mut command = self.trunk_command();
         run_to_its_end(
             command

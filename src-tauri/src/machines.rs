@@ -32,17 +32,18 @@ use connections::{Connections, Route};
 use notice::Tell;
 
 pub use asset_request::AssetRequest;
-pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
-pub use folder::*;
-pub use macs::*;
-pub use name::Name;
-pub use notice::{Change, Link, Notice};
+pub use deadline::{Cut, Deadline, GiveUp, Listened, OutOfGrace};
+pub(crate) use deadline::{Heard, Timed};
+pub(crate) use folder::*;
+pub(crate) use macs::*;
+pub(crate) use name::Name;
+pub use notice::{Change, Notice};
 pub use reach::{Settings, Unreached};
-pub use recent::*;
-pub use reconnect::*;
+pub(crate) use recent::*;
+pub(crate) use reconnect::*;
 pub use refused::Refused;
 pub use request::{REPOSITORY_ARGUMENTS, Request};
-pub use window::{asset, forward};
+pub(crate) use window::{asset, forward};
 
 /// What a command answered on another machine: its value, or what it rejected with.
 pub type Answer = Result<Value, Value>;
@@ -92,12 +93,8 @@ impl Machines {
     /// The Tailscale client these machines are reached through, `None` when there is
     /// none.
     #[must_use]
-    pub fn tailscale(&self) -> Option<crate::tailscale::Tailscale> {
-        self.connections
-            .settings
-            .as_ref()
-            .and_then(Settings::tailscale)
-            .cloned()
+    pub(crate) fn tailscale(&self) -> Option<crate::tailscale::Tailscale> {
+        Settings::tailscale(self.connections.settings.as_ref()).cloned()
     }
 
     /// Send `request` to its machine and hand `answered` what comes back. The first

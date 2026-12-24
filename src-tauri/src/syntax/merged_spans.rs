@@ -14,7 +14,7 @@ pub struct MergedSpan {
 /// Merge syntax tokens and word spans into one array that covers bytes 0 to `content_len`
 /// with no gaps. Both inputs are in order and do not overlap.
 #[must_use]
-pub fn merge_spans(
+pub(crate) fn merge_spans(
     syntax_tokens: &[SyntaxToken],
     word_spans: &[WordSpan],
     content_len: u32,
@@ -64,7 +64,7 @@ const fn next_edge(start: u32, end: u32, position: u32) -> u32 {
 /// once, before they ship. Requires spans sorted and non-overlapping, as `merge_spans`
 /// emits them: the walker only moves forward, so an offset behind a previously visited
 /// one converts wrong.
-pub fn merged_spans_to_utf16(spans: &mut [MergedSpan], content: &str) {
+pub(crate) fn merged_spans_to_utf16(spans: &mut [MergedSpan], content: &str) {
     if content.is_ascii() {
         return;
     }

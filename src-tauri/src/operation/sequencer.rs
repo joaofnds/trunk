@@ -35,7 +35,7 @@ impl Sequencer {
     /// # Errors
     ///
     /// Returns the git error when HEAD or the index will not read.
-    pub fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
+    pub(crate) fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
         write_gate::hold_for_git(repo, |repo| Ok(!self.has_nothing_to_commit(repo)?))
     }
 

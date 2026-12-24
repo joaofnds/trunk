@@ -9,16 +9,16 @@ use trunk_review::reviewdb::Store;
 /// Opening is fallible — a store newer than this build is refused, an unreadable
 /// one is quarantined — and there is no window to report into during `setup()`,
 /// so the open is deferred to the first command that needs it.
-pub struct ReviewStoreState(pub StoreSlot);
+pub(crate) struct ReviewStoreState(pub StoreSlot);
 
 /// The store handle, shared so the open can run on the blocking pool rather than
 /// the async runtime.
 #[derive(Default)]
-pub struct StoreSlot(Arc<Mutex<Option<Arc<Store>>>>);
+pub(crate) struct StoreSlot(Arc<Mutex<Option<Arc<Store>>>>);
 
 impl StoreSlot {
     #[must_use]
-    pub fn clone_handle(&self) -> Arc<Mutex<Option<Arc<Store>>>> {
+    pub(crate) fn clone_handle(&self) -> Arc<Mutex<Option<Arc<Store>>>> {
         Arc::clone(&self.0)
     }
 }
@@ -34,7 +34,7 @@ pub struct SweptRepos(Arc<Mutex<HashSet<PathBuf>>>);
 impl SweptRepos {
     /// A handle the blocking pool can own, mirroring `StoreSlot`.
     #[must_use]
-    pub fn clone_handle(&self) -> Self {
+    pub(crate) fn clone_handle(&self) -> Self {
         Self(Arc::clone(&self.0))
     }
 
@@ -44,7 +44,7 @@ impl SweptRepos {
     ///
     /// Panics when the lock is poisoned.
     #[must_use]
-    pub fn claim(&self, canonical: &Path) -> bool {
+    pub(crate) fn claim(&self, canonical: &Path) -> bool {
         self.0.lock().unwrap().insert(canonical.to_path_buf())
     }
 }

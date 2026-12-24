@@ -5,7 +5,7 @@ use tempfile::TempDir;
 
 /// `root`, `fork`, `middle` and `main` in a line, `side` branched off `fork`, and `merged`
 /// joining `side` into `main`.
-pub struct TestHistory {
+pub(crate) struct TestHistory {
     pub repo: Repository,
     pub root: Oid,
     pub fork: Oid,
@@ -17,7 +17,7 @@ pub struct TestHistory {
 }
 
 impl TestHistory {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let dir = TempDir::new().unwrap();
         let repo = Repository::init(dir.path()).unwrap();
         let root = commit(&repo, "root", &[]);
@@ -40,13 +40,13 @@ impl TestHistory {
     }
 
     /// A new commit on top of `parents`, or a new root when there are none.
-    pub fn commit(&self, summary: &str, parents: &[Oid]) -> Oid {
+    pub(crate) fn commit(&self, summary: &str, parents: &[Oid]) -> Oid {
         commit(&self.repo, summary, parents)
     }
 }
 
 /// An id no commit of any test history has.
-pub fn missing_commit() -> Oid {
+pub(crate) fn missing_commit() -> Oid {
     Oid::from_bytes(&[1; 20]).unwrap()
 }
 

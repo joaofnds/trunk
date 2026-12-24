@@ -198,6 +198,9 @@ windows-sys = "0.61"
 rusqlite = { version = "0.41", features = ["bundled"] }
 ts-rs = "12"
 
+[workspace.lints.rust]
+unreachable_pub = "deny"
+
 # Every clippy lint is denied except the ones listed below, and the exceptions
 # live here rather than as `#[allow]` in the source. An allow next to code reads
 # as permission to add another one; a manifest entry has to be argued for.

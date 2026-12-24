@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
 
-pub fn staged_content(ctx: &TestContext, path: &str) -> String {
+pub(crate) fn staged_content(ctx: &TestContext, path: &str) -> String {
     let repo = ctx.repo();
     let entry = repo
         .index()

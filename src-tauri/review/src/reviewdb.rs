@@ -78,7 +78,7 @@ impl Store {
     ///
     /// Returns whatever `f` returns, `store_newer` when the store's schema is
     /// newer than this build, and the `SQLite` error when the transaction fails.
-    pub fn write_quiet<T>(
+    pub(crate) fn write_quiet<T>(
         &self,
         f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
@@ -201,7 +201,7 @@ pub fn sqlite_error(e: rusqlite::Error) -> TrunkError {
 /// The primary-key form of a canonical repo path. Every table keyed by repo path
 /// goes through this, so no two tables can disagree on the key.
 #[must_use]
-pub fn repo_key(repo_path: &Path) -> String {
+pub(crate) fn repo_key(repo_path: &Path) -> String {
     repo_path.to_string_lossy().into_owned()
 }
 

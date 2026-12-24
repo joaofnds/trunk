@@ -22,7 +22,7 @@ static ACTIVE: AtomicBool = AtomicBool::new(true);
 /// draws its carets and hover states, and answers the pointer as it does for a
 /// user in front of it, and so the Edit menu acts on it. The user's own active
 /// window stays what it is.
-pub fn stand_as_active() {
+pub(crate) fn stand_as_active() {
     let is_key = NSWindow::class()
         .instance_method(sel!(isKeyWindow))
         .expect("AppKit has always had isKeyWindow");
@@ -63,13 +63,13 @@ pub(super) fn open_window(view: &WKWebView) -> Result<Retained<NSWindow>> {
     Ok(window)
 }
 
-pub fn is_active() -> bool {
+pub(crate) fn is_active() -> bool {
     ACTIVE.load(Ordering::SeqCst)
 }
 
 /// Brings the window forward or sends it behind another app's, as the page
 /// knows it, and moves nothing on the screen.
-pub fn set_active(webview: WebViewAddress, active: bool) -> Result<Value> {
+pub(crate) fn set_active(webview: WebViewAddress, active: bool) -> Result<Value> {
     on_main(move |main| {
         let window = webview
             .webview(main)
@@ -93,7 +93,7 @@ pub fn set_active(webview: WebViewAddress, active: bool) -> Result<Value> {
 
 /// Gives the page `width` by `height` points, and refuses less than a user can
 /// drag the window to.
-pub fn resize(webview: WebViewAddress, width: f64, height: f64) -> Result<Value> {
+pub(crate) fn resize(webview: WebViewAddress, width: f64, height: f64) -> Result<Value> {
     on_main(move |main| {
         let window = webview
             .webview(main)

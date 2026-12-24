@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 /// The commit that last changed each line of a range, and what Trunk shows of it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Blame {
+pub(crate) struct Blame {
     /// In the order of their lines.
     pub runs: Vec<BlameRun>,
     /// Each commit a run credits.
@@ -27,7 +27,7 @@ impl Blame {
 
 /// Consecutive lines one commit last changed, which also stood together in that commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BlameRun {
+pub(crate) struct BlameRun {
     /// The run's first line in the blamed file, numbered from 1.
     pub line: u32,
     pub count: u32,
@@ -65,7 +65,7 @@ impl BlameRun {
 
 /// A file as one commit holds it.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
-pub struct FileAtCommit {
+pub(crate) struct FileAtCommit {
     pub commit: CommitId,
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -76,7 +76,7 @@ pub struct FileAtCommit {
 /// Why the run's commit holds the credit.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "snake_case")]
-pub enum Credit {
+pub(crate) enum Credit {
     /// The commit changed these lines.
     Changed,
     /// A commit the ignore list names changed them later, and the credit passed back
@@ -87,7 +87,7 @@ pub enum Credit {
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
-pub struct BlameCommit {
+pub(crate) struct BlameCommit {
     pub summary: String,
     pub author_name: String,
     pub author_email: String,

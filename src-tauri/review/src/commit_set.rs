@@ -50,7 +50,7 @@ impl CommitSet {
     /// # Errors
     ///
     /// Returns the store's error when a read fails.
-    pub fn read(
+    pub(crate) fn read(
         conn: &Connection,
         repo_path: &Path,
         review: &ReviewId,

@@ -10,9 +10,9 @@ mod preparation;
 #[cfg(test)]
 mod test_requests;
 
-pub use error::ActivityError;
+pub(crate) use error::ActivityError;
 pub use lease::Activity;
-pub use preparation::UpdatePermit;
+pub(crate) use preparation::UpdatePermit;
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
@@ -68,7 +68,7 @@ impl ActivityState {
     ///
     /// Panics if the admission mutex is poisoned.
     #[must_use]
-    pub fn begin_exit(&self) -> bool {
+    pub(crate) fn begin_exit(&self) -> bool {
         let mut admission = self.lock();
         if matches!(admission.phase, Phase::Preparing(_) | Phase::Installing(_)) {
             return false;

@@ -14,7 +14,7 @@ const TAB_GROUPS: &str = "tab_groups";
 /// The tabs a mounting window restores, and the writer it saves them as from then on.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct TabSession {
+pub(crate) struct TabSession {
     pub(super) writer: u64,
     #[ts(type = "unknown")]
     pub(super) tabs: Option<Value>,
@@ -80,7 +80,7 @@ impl Preferences {
     /// # Panics
     ///
     /// Panics when the preferences lock is poisoned.
-    pub fn open_tabs(&self, data_dir: &Path) -> Result<TabSession, TrunkError> {
+    pub(crate) fn open_tabs(&self, data_dir: &Path) -> Result<TabSession, TrunkError> {
         let mut kept = self.0.lock().unwrap();
         let values = kept.values(data_dir)?;
         let tabs = values.get(OPEN_TABS).cloned();

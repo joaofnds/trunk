@@ -19,13 +19,14 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
-pub use check::check;
-pub use download::download;
-pub use install::{abort, drained, install, prepare};
-pub use readiness::ready;
+pub(crate) use check::check;
+pub(crate) use download::download;
+pub(crate) use install::drained;
+pub(crate) use install::{abort, install, prepare};
+pub(crate) use readiness::ready;
 pub use releases::ReleaseSource;
 pub use resume::resume_after_update;
-pub use startup::initialize;
+pub(crate) use startup::initialize;
 
 use feed::Candidate;
 use installation::Installation;
@@ -51,7 +52,7 @@ enum Phase {
 }
 
 #[derive(Clone, Serialize, TS)]
-pub struct UpdateStatus {
+pub(crate) struct UpdateStatus {
     phase: Phase,
     current_version: String,
     version: Option<String>,
@@ -80,7 +81,7 @@ impl Default for UpdateStatus {
 }
 
 #[derive(Default)]
-pub struct UpdateState(Mutex<Coordinator>);
+pub(crate) struct UpdateState(Mutex<Coordinator>);
 
 impl UpdateState {
     fn of<R: Runtime>(app: &AppHandle<R>) -> MutexGuard<'_, Coordinator> {
@@ -88,11 +89,11 @@ impl UpdateState {
     }
 }
 
-pub fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
+pub(crate) fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
     UpdateState::of(app).status.clone()
 }
 
-pub fn allow_exit<R: Runtime>(app: &AppHandle<R>) -> bool {
+pub(crate) fn allow_exit<R: Runtime>(app: &AppHandle<R>) -> bool {
     if app.state::<crate::activity::ActivityState>().begin_exit() {
         return true;
     }
@@ -105,7 +106,10 @@ pub fn allow_exit<R: Runtime>(app: &AppHandle<R>) -> bool {
         .is_ok_and(|coordinator| coordinator.status.phase == Phase::Recovery)
 }
 
-pub fn enable<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<UpdateStatus, TrunkError> {
+pub(crate) fn enable<R: Runtime>(
+    app: &AppHandle<R>,
+    enabled: bool,
+) -> Result<UpdateStatus, TrunkError> {
     let mut coordinator = UpdateState::of(app);
     coordinator.available()?;
     let path = coordinator.installed()?.path.clone();
@@ -127,7 +131,7 @@ pub fn enable<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<UpdateSta
     Ok(coordinator.emit(app))
 }
 
-pub fn cancel<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
+pub(crate) fn cancel<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
     let coordinator = UpdateState::of(app);
     if let Some(cancellation) = &coordinator.cancellation {
         cancellation.cancel();

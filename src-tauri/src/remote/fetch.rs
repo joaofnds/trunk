@@ -29,7 +29,7 @@ pub async fn every_remote<R: Runtime>(
 /// What the last fetch of each of the repository's remotes did, or `None` when the
 /// repository closed.
 #[must_use]
-pub fn report<R: Runtime>(command: &RemoteCommand<'_, R>) -> Option<FetchReport> {
+pub(crate) fn report<R: Runtime>(command: &RemoteCommand<'_, R>) -> Option<FetchReport> {
     let session = command
         .app
         .state::<CommitCache>()

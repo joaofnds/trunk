@@ -30,6 +30,6 @@ pub(crate) use head_oid::*;
 pub(crate) use redo_commit::*;
 pub(crate) use reset_to_commit::*;
 pub(crate) use revert_abort::*;
-pub use revert_commit_begin::*;
+pub(crate) use revert_commit_begin::*;
 pub(crate) use revert_continue::*;
-pub use undo_commit::*;
+pub(crate) use undo_commit::*;

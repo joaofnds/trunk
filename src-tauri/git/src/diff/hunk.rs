@@ -63,7 +63,7 @@ impl Line {
     /// seat in the hunk because staging addresses lines by their index in it, which
     /// is libgit2's own patch line index.
     #[must_use]
-    pub fn of(line: &git2::DiffLine<'_>) -> Self {
+    pub(crate) fn of(line: &git2::DiffLine<'_>) -> Self {
         let raw_origin = line.origin();
         let origin = match raw_origin {
             '+' => Origin::Add,
@@ -144,7 +144,7 @@ impl Hunk {
 
     /// The index of every added or deleted line, which is the whole hunk to act on.
     #[must_use]
-    pub fn changed_lines(&self) -> Vec<u32> {
+    pub(crate) fn changed_lines(&self) -> Vec<u32> {
         (0..)
             .zip(&self.lines)
             .filter(|(_, line)| matches!(line.origin, Origin::Add | Origin::Delete))

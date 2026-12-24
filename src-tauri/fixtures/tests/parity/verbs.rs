@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use trunk_fixtures::repo::{Repo, Signature};
 
 /// The verbs a scenario is written in, so it can drive either side.
-pub trait Build {
+pub(crate) trait Build {
     fn write(&mut self, rel: &str, content: &str);
     fn add_all(&mut self);
     fn add(&mut self, rels: &[&str]);
@@ -45,7 +45,7 @@ pub trait Build {
     fn recheckout_diff3(&mut self, rel: &str);
 }
 
-pub fn remote_path(dir: &Path, name: &str) -> PathBuf {
+pub(crate) fn remote_path(dir: &Path, name: &str) -> PathBuf {
     let side = dir.file_name().unwrap().to_str().unwrap();
     dir.parent()
         .unwrap()

@@ -9,7 +9,7 @@ use notify::{Config, RecursiveMode, Watcher};
 /// git tracks, and never followed into its target, which can lie anywhere and hold
 /// anything.
 #[must_use]
-pub fn config() -> Config {
+pub(crate) fn config() -> Config {
     Config::default().with_follow_symlinks(false)
 }
 

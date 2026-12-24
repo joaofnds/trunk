@@ -12,7 +12,7 @@ use crate::background_fetch::fixtures::remotes::RemoteFixture;
 use crate::common::application::invoke;
 
 /// A background fetch of an open clone, held in its worker until it is cancelled or released.
-pub struct BlockedFetch {
+pub(crate) struct BlockedFetch {
     pub harness: Harness,
     worker: BlockedWorker,
     observations: Receiver<FetchEvent>,
@@ -24,7 +24,7 @@ pub struct BlockedFetch {
 
 impl BlockedFetch {
     /// Hold the fetch at the clone's remote named `blocked`.
-    pub fn at_a_remote(fixture: RemoteFixture) -> Self {
+    pub(crate) fn at_a_remote(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(fixture, WatcherState::disabled(), BlockedWorker::setup);
         held.harness.open(Path::new(&held.path));
         held.start();
@@ -32,7 +32,7 @@ impl BlockedFetch {
     }
 
     /// Hold the fetch at the clone's remote named `blocked`, with the clone's watch live.
-    pub fn at_a_remote_while_watched(fixture: RemoteFixture) -> Self {
+    pub(crate) fn at_a_remote_while_watched(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(fixture, WatcherState::default(), BlockedWorker::setup);
         held.harness.open_watched(Path::new(&held.path));
         held.start();
@@ -41,7 +41,7 @@ impl BlockedFetch {
     }
 
     /// Hold the fetch before its worker reads a remote, in the user's login shell.
-    pub fn in_the_login_shell(fixture: RemoteFixture) -> Self {
+    pub(crate) fn in_the_login_shell(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(
             fixture,
             WatcherState::disabled(),
@@ -95,11 +95,11 @@ impl BlockedFetch {
         });
     }
 
-    pub fn path(&self) -> &str {
+    pub(crate) fn path(&self) -> &str {
         &self.path
     }
 
-    pub fn holds_the_repository(&self) -> bool {
+    pub(crate) fn holds_the_repository(&self) -> bool {
         self.harness
             .app()
             .state::<RunningOp>()
@@ -110,7 +110,7 @@ impl BlockedFetch {
     }
 
     /// Wait for the window to be told that one of `files` changed.
-    pub fn next_change_to(&self, files: &[&str]) -> RepoChanged {
+    pub(crate) fn next_change_to(&self, files: &[&str]) -> RepoChanged {
         loop {
             match self.observations.recv().unwrap() {
                 FetchEvent::WorktreeChanged(change)
@@ -136,14 +136,14 @@ impl BlockedFetch {
     }
 
     /// Wait until a remote operation of the user's queues behind the held fetch.
-    pub fn until_another_waits(&self) {
+    pub(crate) fn until_another_waits(&self) {
         let running = self.harness.app().state::<RunningOp>();
         tauri::async_runtime::block_on(trunk_lib::remote_ops::RemoteOps::until_waiting(
             &running.0, &self.path,
         ));
     }
 
-    pub fn cancel(&mut self) -> Value {
+    pub(crate) fn cancel(&mut self) -> Value {
         self.harness
             .invoke("cancel_remote_op", json!({ "path": self.path }))
             .unwrap();
@@ -151,13 +151,13 @@ impl BlockedFetch {
     }
 
     /// Let the blocked remote answer.
-    pub fn release(&mut self) -> Value {
+    pub(crate) fn release(&mut self) -> Value {
         self.worker.release();
         self.finished()
     }
 
     /// Close the repository and open it again before the closed one's fetch has ended.
-    pub fn reopen_repository(&mut self) -> Value {
+    pub(crate) fn reopen_repository(&mut self) -> Value {
         self.harness
             .invoke("close_repo", json!({ "path": self.path }))
             .unwrap();

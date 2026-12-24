@@ -10,7 +10,7 @@ use crate::common::program::write_program;
 
 /// A login shell that says it has started and then never answers, as one does whose
 /// startup files hang.
-pub struct HungLoginShell {
+pub(crate) struct HungLoginShell {
     files: tempfile::TempDir,
     started: Cell<Option<u32>>,
     /// The reading end of a pipe the shell holds open for as long as it runs.
@@ -18,7 +18,7 @@ pub struct HungLoginShell {
 }
 
 impl HungLoginShell {
-    pub fn install() -> Self {
+    pub(crate) fn install() -> Self {
         let files = tempfile::tempdir().unwrap();
         for fifo in ["started", "held-open", "never"] {
             make_fifo(&files.path().join(fifo));
@@ -39,7 +39,7 @@ impl HungLoginShell {
         shell
     }
 
-    pub fn path(&self) -> PathBuf {
+    pub(crate) fn path(&self) -> PathBuf {
         self.file("shell")
     }
 
@@ -47,7 +47,7 @@ impl HungLoginShell {
         self.files.path().join(name)
     }
 
-    pub fn wait_until_started(&self) {
+    pub(crate) fn wait_until_started(&self) {
         let pid = std::fs::read_to_string(self.file("started")).unwrap();
         self.started.set(Some(pid.trim().parse().unwrap()));
         let held_open = File::open(self.file("held-open")).unwrap();
@@ -55,7 +55,7 @@ impl HungLoginShell {
     }
 
     /// Wait until the shell that started has ended, which closes its end of the pipe.
-    pub fn wait_until_gone(&self) {
+    pub(crate) fn wait_until_gone(&self) {
         let mut held_open = self.held_open.take().expect("the shell has started");
         before_the_deadline("the login shell ends", move || {
             held_open.read_to_end(&mut Vec::new())

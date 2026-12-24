@@ -23,30 +23,9 @@ impl CommitCache {
     /// # Panics
     ///
     /// Panics when the lock is poisoned.
-    pub fn open_snapshot(&self, path: &str) -> Result<GraphSnapshot, TrunkError> {
+    pub(crate) fn open_snapshot(&self, path: &str) -> Result<GraphSnapshot, TrunkError> {
         self.snapshot(path)
             .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
-    }
-
-    /// The page of `path`'s cached graph `render` names, or `None` when nothing has been
-    /// built for `path` yet. Takes a closure rather than returning the snapshot so a caller
-    /// that only needs one page never clones the whole layout.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
-    pub fn read<T>(&self, path: &str, render: impl FnOnce(&GraphSnapshot) -> T) -> Option<T> {
-        self.graphs.lock().unwrap().get(path).map(render)
-    }
-
-    /// Whether a graph has been cached for `path`.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
-    #[must_use]
-    pub fn holds(&self, path: &str) -> bool {
-        self.graphs.lock().unwrap().holds(path)
     }
 
     /// # Panics
@@ -134,7 +113,7 @@ impl CommitCache {
 
 /// Which publication a graph read saw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GraphVersion {
+pub(crate) struct GraphVersion {
     pub revision: u64,
     /// Whether the cache vouches that the graph shows the repository as it
     /// stands. A local change the watcher reported, or a capture that raced a

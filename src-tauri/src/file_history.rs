@@ -2,11 +2,11 @@
 //! as `git log --follow` does in their terminal
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
-pub mod line_history;
+pub(crate) mod line_history;
 mod log_records;
-pub mod page;
-pub mod press;
-pub mod starts;
+pub(crate) mod page;
+pub(crate) mod press;
+pub(crate) mod starts;
 
 use std::path::Path;
 use ts_rs::TS;
@@ -25,7 +25,7 @@ use page::Page;
 pub(crate) use log_records::{CommitFields, FORMAT, malformed, read_fields};
 
 /// The changes to one file from a commit back, newest first, a page at a time.
-pub struct FileHistoryQuery {
+pub(crate) struct FileHistoryQuery {
     pub start: HistoryStart,
     /// The oldest commit to read back to, or none to read to the file's first.
     pub since: Option<CommitId>,
@@ -40,7 +40,10 @@ pub struct FileHistoryQuery {
 /// `file_history_timeout` when git runs past its deadline, and `file_history_output`
 /// when its output breaks the format Trunk asked for. In a partial clone, returns
 /// what [`Boundary::refusal_of`] names.
-pub async fn file_history(dir: &Path, query: &FileHistoryQuery) -> Result<FileHistory, TrunkError> {
+pub(crate) async fn file_history(
+    dir: &Path,
+    query: &FileHistoryQuery,
+) -> Result<FileHistory, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
@@ -79,7 +82,7 @@ pub async fn file_history(dir: &Path, query: &FileHistoryQuery) -> Result<FileHi
 /// `needs_newer_git` when `boundary` is a partial clone's and git cannot run without
 /// fetching, `not_downloaded` when it needed an object the clone has not fetched, and
 /// `file_history_timeout` when git runs past its deadline.
-pub async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
+pub(crate) async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
     let output = LOG.run(git).await?;
     if !output.status.success() {
         return Err(boundary.refusal_of(&output, Code::FileHistoryError));
@@ -96,7 +99,7 @@ const LOG: ReadCommand = ReadCommand {
 
 /// One page of a file's history.
 #[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
-pub struct FileHistory {
+pub(crate) struct FileHistory {
     pub changes: Vec<FileChange>,
     /// Older changes stand behind the last one, for a later page to read.
     pub more: bool,
@@ -104,7 +107,7 @@ pub struct FileHistory {
 
 /// One commit's change to the file.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct FileChange {
+pub(crate) struct FileChange {
     pub commit: CommitId,
     pub parents: Vec<CommitId>,
     pub summary: String,
@@ -126,7 +129,7 @@ pub struct FileChange {
 /// What the commit did to the file.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Change {
+pub(crate) enum Change {
     Added,
     Edited,
     /// Only the file's mode changed, as when it was made executable.
@@ -142,7 +145,7 @@ pub enum Change {
 
 /// The path a renamed or copied file came from.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct CameFrom {
+pub(crate) struct CameFrom {
     pub old_path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -153,7 +156,7 @@ pub struct CameFrom {
 
 impl CameFrom {
     #[must_use]
-    pub fn path(old: &[u8], edited: bool) -> Self {
+    pub(crate) fn path(old: &[u8], edited: bool) -> Self {
         let (old_path, old_path_bytes) = display_git_path(old);
 
         Self {

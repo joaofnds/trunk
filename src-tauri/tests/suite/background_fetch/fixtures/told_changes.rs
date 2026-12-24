@@ -9,7 +9,7 @@ use trunk_lib::watcher::RepoChanged;
 /// calls the listeners of one event in no fixed order, and a test woken by its own
 /// could read the record before the change is in it.
 #[derive(Clone, Default)]
-pub struct ToldChanges(Arc<Told>);
+pub(crate) struct ToldChanges(Arc<Told>);
 
 #[derive(Default)]
 struct Told {
@@ -18,18 +18,18 @@ struct Told {
 }
 
 impl ToldChanges {
-    pub fn record(&self, change: RepoChanged) {
+    pub(crate) fn record(&self, change: RepoChanged) {
         self.0.changes.lock().unwrap().push(change);
         self.0.added.notify_all();
     }
 
-    pub fn all(&self) -> Vec<RepoChanged> {
+    pub(crate) fn all(&self) -> Vec<RepoChanged> {
         self.0.changes.lock().unwrap().clone()
     }
 
     /// Whether a change that `wanted` picks is told after the first `seen`, before
     /// `limit` has passed.
-    pub fn told_within(
+    pub(crate) fn told_within(
         &self,
         limit: Duration,
         seen: usize,

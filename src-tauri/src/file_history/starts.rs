@@ -15,7 +15,7 @@ use crate::boundary::Boundary;
 use crate::shown_lines::refuse_git_dir;
 
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct FileStart {
+pub(crate) struct FileStart {
     pub commit: CommitId,
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -27,7 +27,7 @@ pub struct FileStart {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Below {
+pub(crate) struct Below {
     commits: Commits,
     of: Of,
 }
@@ -51,7 +51,7 @@ enum Commits {
 ///
 /// Returns `invalid_path` for a path inside Git's own directory, and the git or file
 /// system error when the side cannot be read.
-pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkError> {
+pub(crate) fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkError> {
     refuse_git_dir(path)?;
     let repo = git2::Repository::open(dir)?;
 
@@ -84,7 +84,7 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
 ///
 /// Returns what [`git_path`], [`Boundary::reading`], [`run_log`] and
 /// [`file_history`] return.
-pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, TrunkError> {
+pub(crate) async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, TrunkError> {
     let kept = match below.commits {
         Commits::Starts(starts) => starts,
         Commits::Candidates(candidates) => touched(dir, candidates).await?,

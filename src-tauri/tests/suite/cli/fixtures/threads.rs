@@ -10,7 +10,7 @@ use crate::common::context::TestContext;
 
 /// A comment on line 1 of the repo's `a.txt`, the shape a comment on a file no
 /// pending change touches takes.
-pub fn seed_current_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
+pub(crate) fn seed_current_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
     let comment = NewThread {
         cached_excerpt: Some("one".to_string()),
         ..comment_on(
@@ -32,7 +32,7 @@ pub fn seed_current_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadI
 
 /// A sent comment on the whole of `a.txt` ("one\ntwo\nthree"), as the
 /// composer's whole-file action saves it: pinned to every line, no excerpt.
-pub fn seed_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
+pub(crate) fn seed_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
     let comment = NewThread {
         cached_excerpt: Some("one\ntwo\nthree".to_string()),
         ..comment_on(
@@ -53,7 +53,7 @@ pub fn seed_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId 
 }
 
 /// Mark a thread the way a recompute does once the code it names is gone.
-pub fn mark_stale(ctx: &TestContext, thread: &ThreadId) {
+pub(crate) fn mark_stale(ctx: &TestContext, thread: &ThreadId) {
     reviewdb::open(ctx.data_dir())
         .unwrap()
         .write(|tx| {
@@ -67,7 +67,7 @@ pub fn mark_stale(ctx: &TestContext, thread: &ThreadId) {
 /// Seed the published review with one anchored thread carrying an excerpt and
 /// one agent reply, so the `thread` verb has every part of a chain to print.
 /// Returns the anchored thread's id.
-pub fn seed_anchored_thread(ctx: &TestContext, published: &ReviewId) -> ThreadId {
+pub(crate) fn seed_anchored_thread(ctx: &TestContext, published: &ReviewId) -> ThreadId {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let thread_id = add_comment(
         ctx,

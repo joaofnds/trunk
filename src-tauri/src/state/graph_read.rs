@@ -10,7 +10,10 @@ use crate::ref_state::RefState;
 ///
 /// Returns repository read errors. A repeatedly superseded capture is returned as
 /// changed so publication can preserve the command's outcome without caching it.
-pub fn read_graph(repo: &mut git2::Repository, memo: &CommitMemo) -> Result<GraphRead, TrunkError> {
+pub(crate) fn read_graph(
+    repo: &mut git2::Repository,
+    memo: &CommitMemo,
+) -> Result<GraphRead, TrunkError> {
     read_graph_with_capture(repo, |repo| {
         trunk_git::graph::capture_remembering(repo, memo)
     })

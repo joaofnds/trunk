@@ -5,7 +5,7 @@ use crate::remote::fixtures::repo::{git, set_config};
 
 /// Point `branch` at the remote so a bare `git pull`/`git push` has a target.
 /// `with_remote` registers the remote but configures no tracking.
-pub fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
+pub(crate) fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
     set_config(
         ctx,
         &[
@@ -18,12 +18,18 @@ pub fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
     );
 }
 
-pub fn bare_remote(ctx: &TestContext, remote: &str) -> std::path::PathBuf {
+pub(crate) fn bare_remote(ctx: &TestContext, remote: &str) -> std::path::PathBuf {
     ctx.repo_path().join(format!("{remote}.git"))
 }
 
 /// Commit straight into the bare remote, standing in for another clone pushing to it.
-pub fn commit_on_remote(bare: &Path, branch: &str, file: &str, content: &str, message: &str) {
+pub(crate) fn commit_on_remote(
+    bare: &Path,
+    branch: &str,
+    file: &str,
+    content: &str,
+    message: &str,
+) {
     let repo = git2::Repository::open(bare).unwrap();
     let tip = repo
         .find_reference(&format!("refs/heads/{branch}"))
@@ -49,14 +55,14 @@ pub fn commit_on_remote(bare: &Path, branch: &str, file: &str, content: &str, me
     .unwrap();
 }
 
-pub fn branch_on_remote(ctx: &TestContext, branch: &str) {
+pub(crate) fn branch_on_remote(ctx: &TestContext, branch: &str) {
     git(
         ctx,
         &["push", "origin", &format!("HEAD:refs/heads/{branch}")],
     );
 }
 
-pub fn has_branch(bare: &Path, branch: &str) -> bool {
+pub(crate) fn has_branch(bare: &Path, branch: &str) -> bool {
     git2::Repository::open(bare)
         .unwrap()
         .find_reference(&format!("refs/heads/{branch}"))
@@ -65,7 +71,7 @@ pub fn has_branch(bare: &Path, branch: &str) -> bool {
 
 /// Replace `branch`'s tip with a fresh commit on the same parent, as an amend or
 /// an interactive rebase would.
-pub fn rewrite_tip(ctx: &TestContext, branch: &str, content: &str) {
+pub(crate) fn rewrite_tip(ctx: &TestContext, branch: &str, content: &str) {
     let repo = ctx.repo();
     let tip = repo
         .find_branch(branch, git2::BranchType::Local)
@@ -103,7 +109,7 @@ pub fn rewrite_tip(ctx: &TestContext, branch: &str, content: &str) {
         .unwrap();
 }
 
-pub fn remote_tip(bare: &Path, branch: &str) -> git2::Oid {
+pub(crate) fn remote_tip(bare: &Path, branch: &str) -> git2::Oid {
     git2::Repository::open(bare)
         .unwrap()
         .find_reference(&format!("refs/heads/{branch}"))

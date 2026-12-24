@@ -113,7 +113,7 @@ fn next_message(output: &mut impl BufRead) -> std::io::Result<Line> {
 
 /// What a server reports unasked.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Reported {
+pub(crate) enum Reported {
     /// A repository it serves changed.
     Change(RepoChanged),
     /// Its machine's review store was written, by a command it ran or by anything

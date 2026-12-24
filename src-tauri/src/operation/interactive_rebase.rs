@@ -10,4 +10,4 @@ mod todo;
 pub use action::{RebaseAction, RebaseTodoAction};
 pub use source::RebaseSource;
 pub use start::{RebaseStartResult, start};
-pub use todo::{RebasePreviewTarget, RebaseTodo, RebaseTodoItem};
+pub use todo::{RebasePreviewTarget, RebaseTodo};

@@ -1,4 +1,4 @@
-pub mod conflicts;
+pub(crate) mod conflicts;
 mod editing;
 #[cfg(target_os = "macos")]
-pub mod recovery;
+pub(crate) mod recovery;

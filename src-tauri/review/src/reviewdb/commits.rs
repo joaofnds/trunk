@@ -128,7 +128,7 @@ fn next_position(conn: &Connection, review_id: &ReviewId) -> Result<i64, TrunkEr
 }
 
 /// A commit a rebase or amend replaced, and the copy that replaced it.
-pub struct Rewrite {
+pub(crate) struct Rewrite {
     pub from: String,
     pub to: String,
     pub subject: String,
@@ -139,7 +139,7 @@ pub struct Rewrite {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
+pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
     conn.all(
         "SELECT DISTINCT oid FROM review_commits
              WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
@@ -157,7 +157,7 @@ pub fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, Trunk
 /// # Errors
 ///
 /// Returns the `SQLite` error when a write fails.
-pub fn replace_in_repo(
+pub(crate) fn replace_in_repo(
     conn: &Connection,
     repo_path: &Path,
     rewrite: &Rewrite,

@@ -7,12 +7,13 @@ use std::sync::LazyLock;
 use syntect::easy::HighlightLines;
 use syntect::parsing::{SyntaxReference, SyntaxSet};
 
-pub use self::merged_spans::{MergedSpan, merge_spans, merged_spans_to_utf16};
+pub use self::merged_spans::MergedSpan;
+pub(crate) use self::merged_spans::{merge_spans, merged_spans_to_utf16};
 use self::theme::{THEME, color_to_css_class};
 use serde::Serialize;
 
 #[derive(Debug, Serialize, Clone, Default, PartialEq, Eq)]
-pub struct SyntaxToken {
+pub(crate) struct SyntaxToken {
     pub start: u32,
     pub end: u32,
     pub scope: &'static str,
@@ -29,12 +30,12 @@ const MARKDOWN_GRAMMAR_NAMES: [&str; 4] = ["md", "mdown", "markdown", "markdn"];
 
 /// Whether [`create_highlighter`] would build a highlighter for this extension.
 #[must_use]
-pub fn can_highlight_extension(extension: &str) -> bool {
+pub(crate) fn can_highlight_extension(extension: &str) -> bool {
     syntax_for_extension(extension).is_some()
 }
 
 #[must_use]
-pub fn extension_from_path(path: &str) -> &str {
+pub(crate) fn extension_from_path(path: &str) -> &str {
     Path::new(path)
         .extension()
         .and_then(|extension| extension.to_str())
@@ -43,20 +44,20 @@ pub fn extension_from_path(path: &str) -> &str {
 
 /// A highlighter for the files with this extension, or `None` when no grammar covers them.
 #[must_use]
-pub fn create_highlighter(extension: &str) -> Option<HighlightLines<'static>> {
+pub(crate) fn create_highlighter(extension: &str) -> Option<HighlightLines<'static>> {
     syntax_for_extension(extension).map(|syntax| HighlightLines::new(syntax, &THEME))
 }
 
 /// A highlighter for the language a fenced code block names, such as "rust", which syntect
 /// resolves differently from a file extension.
-pub fn create_highlighter_by_token(token: &str) -> Option<HighlightLines<'static>> {
+pub(crate) fn create_highlighter_by_token(token: &str) -> Option<HighlightLines<'static>> {
     usable_grammar(token, SyntaxSet::find_syntax_by_token)
         .map(|syntax| HighlightLines::new(syntax, &THEME))
 }
 
 /// The tokens of one line. The highlighter carries its state from each line to the next, so
 /// the lines of a file go through one highlighter in order.
-pub fn highlight_line_with(
+pub(crate) fn highlight_line_with(
     highlighter: &mut HighlightLines<'_>,
     content: &str,
 ) -> Vec<SyntaxToken> {

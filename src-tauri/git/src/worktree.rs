@@ -10,7 +10,8 @@ use git2::Repository;
 use serde::Serialize;
 use ts_rs::TS;
 
-pub use removal::{WorktreeRemoval, remove};
+pub use removal::WorktreeRemoval;
+pub use removal::remove;
 pub use risk::RemovalRisk;
 use risk::risks;
 pub(crate) use uses::branches_used;
@@ -170,7 +171,7 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
 /// # Errors
 ///
 /// Returns the git error when the repository's worktrees will not list.
-pub fn held_elsewhere(
+pub(crate) fn held_elsewhere(
     repo: &Repository,
     branch: &BranchName,
 ) -> Result<Option<PathBuf>, TrunkError> {
@@ -188,7 +189,7 @@ pub fn held_elsewhere(
 ///
 /// Returns `worktree_changed` when a worktree uses the branch, so the user is asked
 /// again, and the git error when the repository's worktrees will not list.
-pub fn ensure_not_held(
+pub(crate) fn ensure_not_held(
     repo: &Repository,
     branch: &BranchName,
     open_tabs: &[PathBuf],

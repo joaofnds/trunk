@@ -61,7 +61,7 @@ pub(super) struct Admission {
     tab_saves: usize,
     menu_saves: usize,
     preparations: u64,
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     pub(super) parked: usize,
 }
 

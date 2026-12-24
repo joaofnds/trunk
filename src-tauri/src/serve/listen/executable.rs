@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 /// The program a listener runs, and how it was when the listener started, so an
 /// update that replaces it can be told.
-pub struct Executable {
+pub(crate) struct Executable {
     path: PathBuf,
     identity: Option<Identity>,
 }
@@ -18,7 +18,7 @@ struct Identity {
 }
 
 impl Executable {
-    pub fn now() -> std::io::Result<Self> {
+    pub(super) fn now() -> std::io::Result<Self> {
         let path = std::env::current_exe()?;
         let identity = Identity::of(&path);
 
@@ -28,13 +28,13 @@ impl Executable {
     /// Whether another program now stands at the path this one started from. A path
     /// that holds nothing, as when the app was moved to the Bin, is no update to
     /// start.
-    pub fn is_replaced(&self) -> bool {
+    pub(crate) fn is_replaced(&self) -> bool {
         Identity::of(&self.path).is_some_and(|now| self.identity.as_ref() != Some(&now))
     }
 
     /// Run the program now at the path, with the arguments and environment this
     /// one had, in this process. Returns only why it could not.
-    pub fn replace_this_process(&self) -> std::io::Error {
+    pub(crate) fn replace_this_process(&self) -> std::io::Error {
         use std::os::unix::process::CommandExt;
 
         std::process::Command::new(&self.path)

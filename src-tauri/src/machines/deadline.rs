@@ -50,7 +50,7 @@ pub struct Heard(Arc<AtomicBool>);
 
 impl Heard {
     /// Something arrived on the link.
-    pub fn something(&self) {
+    pub(crate) fn something(&self) {
         self.0.store(true, Ordering::SeqCst);
     }
 
@@ -102,7 +102,7 @@ impl Deadline {
     /// `SILENT_BEATS` of its server's beats in a row went by on the machine's clock
     /// with nothing arriving.
     #[must_use]
-    pub fn by_the_clock() -> Self {
+    pub(crate) fn by_the_clock() -> Self {
         Self::after(GRACE_FOR_A_TRY, TIME_FOR_A_TRY).and_silence_told_by(listen_by_the_clock)
     }
 

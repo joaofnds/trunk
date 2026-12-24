@@ -6,23 +6,23 @@ use super::viewer::Viewer;
 use super::waiting::DEADLINE;
 
 /// The secret a listener's harness writes where Turn On writes it.
-pub const SECRET: &str = "0123456789abcdef0123456789abcdef";
+pub(crate) const SECRET: &str = "0123456789abcdef0123456789abcdef";
 
 /// `path` as Tailscale Serve forwards it to the listener, behind the secret.
-pub fn through_serve(path: &str) -> String {
+pub(crate) fn through_serve(path: &str) -> String {
     format!("/{SECRET}{path}")
 }
 
 /// The login Tailscale Serve names on a request it forwards, or none, as for a
 /// tagged device.
-pub type Login<'a> = Option<&'a str>;
+pub(crate) type Login<'a> = Option<&'a str>;
 
 /// The tailnet address of gamma, which Serve names as the source of a request it
 /// forwards from there.
-pub const FROM_GAMMA: &str = "X-Forwarded-For: 100.101.102.103\r\n";
+pub(crate) const FROM_GAMMA: &str = "X-Forwarded-For: 100.101.102.103\r\n";
 
 /// An upgrade sent to the listener and not yet answered.
-pub struct Upgrading {
+pub(crate) struct Upgrading {
     answer: Receiver<u16>,
     sending: Sending,
     from_server: PipeReader,
@@ -54,7 +54,7 @@ impl Upgrading {
     /// # Errors
     ///
     /// The status the listener refused the upgrade with.
-    pub fn answered(self) -> Result<Viewer, u16> {
+    pub(crate) fn answered(self) -> Result<Viewer, u16> {
         let status = self
             .answer
             .recv_timeout(DEADLINE)

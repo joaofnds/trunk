@@ -1,12 +1,12 @@
 use crate::common::context::TestContext;
 
-pub fn lines(text: &str) -> Vec<String> {
+pub(crate) fn lines(text: &str) -> Vec<String> {
     text.split('\n').map(str::to_owned).collect()
 }
 
 /// Rewrites the conflict's two sides in the index as `mode`, standing in for a
 /// merge of two branches that each hold a symbolic link or a submodule there.
-pub fn record_both_sides_as(ctx: &TestContext, file_path: &str, mode: u32) {
+pub(crate) fn record_both_sides_as(ctx: &TestContext, file_path: &str, mode: u32) {
     const STAGE_SHIFT: u16 = 12;
     let repo = ctx.repo();
     let mut index = repo.index().unwrap();
@@ -26,7 +26,7 @@ pub fn record_both_sides_as(ctx: &TestContext, file_path: &str, mode: u32) {
     index.write().unwrap();
 }
 
-pub fn conflicted_file() -> TestContext {
+pub(crate) fn conflicted_file() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")
         .with_file("other.txt", "untouched")

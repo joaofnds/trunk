@@ -1,8 +1,8 @@
 #[cfg(unix)]
-pub mod blocked_fetch;
+pub(super) mod blocked_fetch;
 #[cfg(unix)]
-pub mod blocked_worker;
-pub mod graph;
-pub mod harness;
-pub mod remotes;
-pub mod told_changes;
+pub(super) mod blocked_worker;
+pub(super) mod graph;
+pub(super) mod harness;
+pub(super) mod remotes;
+pub(super) mod told_changes;

@@ -8,7 +8,7 @@ const CAPACITY: usize = 128;
 /// The diffs between two commits rendered so far. Any other diff moves with the
 /// working tree or the index and is rendered each time.
 #[derive(Default)]
-pub struct MarkdownDiffCache(Mutex<HashMap<MarkdownDiffRequest, MarkdownDiff>>);
+pub(crate) struct MarkdownDiffCache(Mutex<HashMap<MarkdownDiffRequest, MarkdownDiff>>);
 
 impl MarkdownDiffCache {
     pub(super) fn get(&self, request: &MarkdownDiffRequest) -> Option<MarkdownDiff> {

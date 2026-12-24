@@ -8,5 +8,6 @@ mod watch_refresh;
 mod watches;
 
 pub use repo_changed::{RepoChanged, publish_worktree_change};
-pub use start::{WATCH_UNAVAILABLE, WatchUnavailable, stop_watcher, watch_in_background};
-pub use watches::{WatcherState, Watches};
+pub use start::watch_in_background;
+pub(crate) use start::{WATCH_UNAVAILABLE, WatchUnavailable, stop_watcher};
+pub use watches::WatcherState;

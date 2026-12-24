@@ -11,7 +11,7 @@ use super::{
     network::{self, Cancellation},
 };
 
-pub async fn download<R: Runtime>(
+pub(crate) async fn download<R: Runtime>(
     app: AppHandle<R>,
     version: &str,
 ) -> Result<UpdateStatus, TrunkError> {

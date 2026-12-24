@@ -101,7 +101,7 @@ pub struct SideContent {
 
 impl SideContent {
     #[must_use]
-    pub fn none() -> Self {
+    pub(crate) fn none() -> Self {
         Self::default()
     }
 }

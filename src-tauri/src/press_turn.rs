@@ -18,7 +18,7 @@ const PRESS_DEADLINE: Duration = Duration::from_secs(30);
 /// Returns `blame_timeout` when `press` runs past the deadline, and otherwise what
 /// `press` returns. A blocking task `press` waits on runs on to its end, so the turn
 /// is what bounds how many run at once.
-pub async fn in_turn<T>(
+pub(crate) async fn in_turn<T>(
     dir: &Path,
     doing: &str,
     press: impl Future<Output = Result<T, TrunkError>>,

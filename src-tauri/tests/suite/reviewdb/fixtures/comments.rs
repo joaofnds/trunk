@@ -7,7 +7,7 @@ use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::{Scope, Target};
 
-pub fn draft(text: &str, anchor: Option<Anchor>) -> Draft {
+pub(crate) fn draft(text: &str, anchor: Option<Anchor>) -> Draft {
     Draft {
         text: text.to_string(),
         anchor,
@@ -16,14 +16,14 @@ pub fn draft(text: &str, anchor: Option<Anchor>) -> Draft {
 }
 
 /// A comment on `anchor`'s lines rather than its whole file.
-pub const fn on_lines(anchor: Anchor) -> Target {
+pub(crate) const fn on_lines(anchor: Anchor) -> Target {
     Target::Diff {
         anchor,
         scope: Scope::Lines,
     }
 }
 
-pub fn diff_anchor() -> Anchor {
+pub(crate) fn diff_anchor() -> Anchor {
     Anchor {
         commit_oid: "abc123def456".to_string(),
         file_path: "src/lib/foo.rs".to_string(),
@@ -34,7 +34,7 @@ pub fn diff_anchor() -> Anchor {
     }
 }
 
-pub fn submission(text: &str) -> NewThread {
+pub(crate) fn submission(text: &str) -> NewThread {
     NewThread {
         text: text.to_string(),
         target: Target::Diff {
@@ -46,14 +46,14 @@ pub fn submission(text: &str) -> NewThread {
     }
 }
 
-pub fn held(text: &str) -> NewThread {
+pub(crate) fn held(text: &str) -> NewThread {
     NewThread {
         delivery: Delivery::Hold,
         ..submission(text)
     }
 }
 
-pub fn full_file_submission(
+pub(crate) fn full_file_submission(
     excerpt: &str,
     start_line: u32,
     end_line: u32,
@@ -74,7 +74,7 @@ pub fn full_file_submission(
     }
 }
 
-pub fn reply_from(
+pub(crate) fn reply_from(
     store: &reviewdb::Store,
     repo: &std::path::Path,
     thread_id: &ThreadId,
@@ -96,7 +96,7 @@ pub fn reply_from(
 }
 
 /// Store the reviewer's reply `text`, at the same time whatever the text.
-pub fn human_reply(
+pub(crate) fn human_reply(
     store: &reviewdb::Store,
     repo: &std::path::Path,
     thread_id: &ThreadId,
@@ -109,7 +109,7 @@ pub fn human_reply(
 }
 
 /// A commit-set member with the subject a test stores it under.
-pub fn member(oid: &str, subject: &str) -> reviewdb::commits::ReviewCommit {
+pub(crate) fn member(oid: &str, subject: &str) -> reviewdb::commits::ReviewCommit {
     reviewdb::commits::ReviewCommit {
         oid: oid.to_string(),
         subject: subject.to_string(),

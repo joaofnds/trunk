@@ -3,7 +3,7 @@ use trunk_git::environment::Environment;
 
 use crate::{activity, commands, data_folder, menu, sharing, shell_env, traffic_lights, updates};
 
-pub fn set_up<R: tauri::Runtime>(
+pub(crate) fn set_up<R: tauri::Runtime>(
     app: &mut tauri::App<R>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     updates::initialize(app.handle());
@@ -15,7 +15,7 @@ pub fn set_up<R: tauri::Runtime>(
     Ok(())
 }
 
-pub fn start_repository_services<R: tauri::Runtime>(app: &tauri::App<R>) {
+pub(crate) fn start_repository_services<R: tauri::Runtime>(app: &tauri::App<R>) {
     shell_env::resolve_in_background();
     start_review_poll(app);
     commands::review::follow_on_publication(app.handle());

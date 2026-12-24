@@ -18,7 +18,7 @@ impl BranchName {
     /// # Errors
     ///
     /// Returns `invalid_branch_name` when git would make no branch of that name.
-    pub fn for_a_new_branch(typed: &str) -> Result<Self, TrunkError> {
+    pub(crate) fn for_a_new_branch(typed: &str) -> Result<Self, TrunkError> {
         if git2::Branch::name_is_valid(typed)? {
             Ok(Self(typed.to_owned()))
         } else {

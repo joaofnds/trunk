@@ -8,7 +8,7 @@ use super::waiting::{DEADLINE, before_the_deadline};
 
 /// The viewer's end of the wire: it writes requests, and reads everything the server
 /// writes as messages.
-pub struct Viewer {
+pub(crate) struct Viewer {
     input: Option<Box<dyn Write + Send>>,
     messages: Receiver<Message>,
     passed_over: Vec<Message>,
@@ -18,7 +18,10 @@ pub struct Viewer {
 
 impl Viewer {
     /// Read the first message.
-    pub fn connect(input: impl Write + Send + 'static, output: impl Read + Send + 'static) -> Self {
+    pub(crate) fn connect(
+        input: impl Write + Send + 'static,
+        output: impl Read + Send + 'static,
+    ) -> Self {
         let (read, messages) = channel();
         std::thread::spawn(move || read_messages(BufReader::new(output), &read));
         let mut viewer = Self {
@@ -34,29 +37,29 @@ impl Viewer {
     }
 
     /// The first message the server wrote.
-    pub const fn hello(&self) -> &Value {
+    pub(crate) const fn hello(&self) -> &Value {
         &self.hello
     }
 
     /// Send a command and return the id its answer will carry.
-    pub fn send(&mut self, command: &str, arguments: Value) -> u64 {
+    pub(crate) fn send(&mut self, command: &str, arguments: Value) -> u64 {
         let id = self.take_id();
         self.write_line(&json!({ "id": id, "cmd": command, "args": arguments }).to_string());
         id
     }
 
     /// Ask for the bytes behind a `trunk-asset://` URL.
-    pub fn send_asset(&mut self, url: &str) -> u64 {
+    pub(crate) fn send_asset(&mut self, url: &str) -> u64 {
         let id = self.take_id();
         self.write_line(&json!({ "id": id, "asset": url }).to_string());
         id
     }
 
-    pub fn write_line(&mut self, line: &str) {
+    pub(crate) fn write_line(&mut self, line: &str) {
         self.write(format!("{line}\n").as_bytes());
     }
 
-    pub fn write(&mut self, bytes: &[u8]) {
+    pub(crate) fn write(&mut self, bytes: &[u8]) {
         let mut input = self.input.take().expect("the viewer's end is open");
         let bytes = bytes.to_vec();
         let written = before_the_deadline("the server takes what the viewer wrote", move || {
@@ -69,17 +72,17 @@ impl Viewer {
     }
 
     /// Close the viewer's end, which the server reads as the end of its input.
-    pub fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         self.input = None;
     }
 
     /// The answer to the request `id`, whatever arrives before it.
-    pub fn answer(&mut self, id: u64) -> Answer {
+    pub(crate) fn answer(&mut self, id: u64) -> Answer {
         self.next_where(|message| message.answers(id)).into_answer()
     }
 
     /// Send a command and return what it answered, which must not be an error.
-    pub fn call(&mut self, command: &str, arguments: Value) -> Value {
+    pub(crate) fn call(&mut self, command: &str, arguments: Value) -> Value {
         let id = self.send(command, arguments);
         match self.answer(id) {
             Answer::Ok(value) => value,
@@ -90,7 +93,7 @@ impl Viewer {
     /// Send `command` until the server refuses it with `code`, which is how a viewer
     /// sees that the server has taken up something it was told from outside the
     /// stream, such as a signal.
-    pub fn send_until_refused(&mut self, code: &str, command: &str, arguments: &Value) {
+    pub(crate) fn send_until_refused(&mut self, code: &str, command: &str, arguments: &Value) {
         let refused = Answer::Refused { code: code.into() };
         for _try in 0..10_000 {
             let id = self.send(command, arguments.clone());
@@ -102,7 +105,7 @@ impl Viewer {
     }
 
     /// The next refusal that names no request.
-    pub fn refusal_without_id(&mut self) -> Answer {
+    pub(crate) fn refusal_without_id(&mut self) -> Answer {
         self.next_where(|message| {
             message.line.get("refused").is_some() && message.line.get("id").is_none()
         })
@@ -110,13 +113,13 @@ impl Viewer {
     }
 
     /// The payload of the next `name` event.
-    pub fn event(&mut self, name: &str) -> Value {
+    pub(crate) fn event(&mut self, name: &str) -> Value {
         self.next_where(|message| message.is_event(name)).line["payload"].take()
     }
 
     /// The next message not yet taken, as its line, or `None` once the server's
     /// output has ended.
-    pub fn next(&mut self) -> Option<Value> {
+    pub(crate) fn next(&mut self) -> Option<Value> {
         if !self.passed_over.is_empty() {
             return Some(self.passed_over.remove(0).line);
         }
@@ -129,7 +132,7 @@ impl Viewer {
     }
 
     /// Every message not yet taken, as its line, up to the end of the server's output.
-    pub fn rest(&mut self) -> Vec<Value> {
+    pub(crate) fn rest(&mut self) -> Vec<Value> {
         let mut rest: Vec<Value> = self.passed_over.drain(..).map(|m| m.line).collect();
         loop {
             match self.messages.recv_timeout(DEADLINE) {

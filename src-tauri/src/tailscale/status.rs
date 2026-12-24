@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 /// This machine as its Tailscale client sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Status {
+pub(crate) struct Status {
     /// The login this machine is signed in to the tailnet with. `None` for a tagged
     /// machine, which belongs to no login.
     pub login: Option<String>,
@@ -35,7 +35,7 @@ pub struct Status {
 
 /// A Mac signed in with this machine's login, as the tailnet last saw it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, TS)]
-pub struct Mac {
+pub(crate) struct Mac {
     /// Its short name, the one a tab and the dial use.
     pub name: String,
     /// Whether the tailnet holds it connected now.
@@ -52,7 +52,7 @@ impl Status {
     ///
     /// Returns why when it is not the client's status, or says Tailscale is not
     /// connected.
-    pub fn read(json: &[u8]) -> io::Result<Self> {
+    pub(crate) fn read(json: &[u8]) -> io::Result<Self> {
         let printed: Printed = serde_json::from_slice(json).map_err(|_| {
             unasked("Tailscale on this machine said something Trunk does not understand")
         })?;
@@ -88,7 +88,7 @@ impl Status {
     /// machine's login, or `None` when the tailnet has no machine by that name. No
     /// machine is a tagged machine's own, since it has no login.
     #[must_use]
-    pub fn is_own(&self, machine: &str) -> Option<bool> {
+    pub(crate) fn is_own(&self, machine: &str) -> Option<bool> {
         self.machines.get(&machine.to_ascii_lowercase()).copied()
     }
 }
@@ -159,7 +159,7 @@ const HTTPS: &str = "https";
 /// The first label of the machine named `dns_name` on the tailnet, in lowercase,
 /// the name the tailnet's machines go by.
 #[must_use]
-pub fn short_name(dns_name: &str) -> String {
+pub(crate) fn short_name(dns_name: &str) -> String {
     dns_name
         .split('.')
         .next()

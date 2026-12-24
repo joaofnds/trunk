@@ -7,7 +7,7 @@ use super::{UserGit, refusal};
 /// The configuration the user's git reads, which libgit2 can read differently: it
 /// skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know.
 #[derive(PartialEq, Eq)]
-pub struct UserConfig(Vec<(String, Option<String>)>);
+pub(crate) struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {
     /// Reads the entries whose names match `pattern`, an extended regular expression.
@@ -16,7 +16,11 @@ impl UserConfig {
     ///
     /// Returns `code` with the reason git would not start, or with [`refusal`] when
     /// git cannot read the configuration.
-    pub fn read(dir: impl AsRef<Path>, pattern: &str, code: Code) -> Result<Self, TrunkError> {
+    pub(crate) fn read(
+        dir: impl AsRef<Path>,
+        pattern: &str,
+        code: Code,
+    ) -> Result<Self, TrunkError> {
         let output = UserGit::in_dir(dir)
             .args(["config", "--null", "--get-regexp", pattern])
             .output()
@@ -45,19 +49,19 @@ impl UserConfig {
 
     /// Whether `name` is set at all, with or without a value.
     #[must_use]
-    pub fn is_set(&self, name: &str) -> bool {
+    pub(crate) fn is_set(&self, name: &str) -> bool {
         self.0.iter().any(|(entry, _)| entry == name)
     }
 
-    /// The value git uses for `name`, the last one set, as `Some(None)` for a name set
-    /// with no value, which git reads as true.
+    /// The value git uses for `name`, the last one set. A name set with no value, which git
+    /// reads as true, has none here and answers `is_set`.
     #[must_use]
-    pub fn get(&self, name: &str) -> Option<Option<&str>> {
+    pub(crate) fn get(&self, name: &str) -> Option<&str> {
         self.0
             .iter()
             .rev()
             .find(|(entry, _)| entry == name)
-            .map(|(_, value)| value.as_deref())
+            .and_then(|(_, value)| value.as_deref())
     }
 }
 

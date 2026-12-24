@@ -11,7 +11,7 @@ use std::collections::HashSet;
 
 /// Which way a patch takes the lines it holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Direction {
+pub(crate) enum Direction {
     /// From the hunk's old side to its new side.
     Apply,
     /// Back from the hunk's new side to its old side.
@@ -36,7 +36,7 @@ pub enum Direction {
 /// # Errors
 ///
 /// Returns the git error when the hunk or one of its lines will not load.
-pub fn partial_patch_text(
+pub(crate) fn partial_patch_text(
     file_path: &[u8],
     patch: &git2::Patch<'_>,
     hunk_idx: usize,

@@ -44,13 +44,13 @@ enum Stopper {
 /// reading back `$PATH`. `path_helper` is a fallback: it only knows
 /// `/etc/paths(.d)`, orders system dirs first, and never sees a user's package
 /// manager.
-pub fn system_path() -> &'static str {
+pub(crate) fn system_path() -> &'static str {
     SHELL_PATH.get_or_init(|| resolve(Stopper::Deadline))
 }
 
 /// Resolve [`system_path`] on a thread of its own, so the user's first commit,
 /// merge or push does not wait for their shell's startup files.
-pub fn resolve_in_background() {
+pub(crate) fn resolve_in_background() {
     let resolving = std::thread::Builder::new()
         .name("shell-path".into())
         .spawn(system_path);
@@ -62,7 +62,8 @@ pub fn resolve_in_background() {
 ///
 /// The lookup is waited for as well, since one that had not started its shell yet
 /// would otherwise leave it running.
-pub fn end_background() {
+#[cfg(unix)]
+pub(crate) fn end_background() {
     stop_background();
     let resolving = resolving_in_background().take();
     if let Some(resolving) = resolving {
@@ -72,7 +73,8 @@ pub fn end_background() {
 
 /// Stop the login shell a lookup is still waiting on, with everything it started, for
 /// a process that exits at once and so would leave it running.
-pub fn stop_background() {
+#[cfg(unix)]
+pub(crate) fn stop_background() {
     // Held while stopping, so the lookup cannot reap the shell in between.
     let asking = asked();
     if let Some(pid) = *asking {
@@ -94,13 +96,13 @@ fn resolving_in_background() -> MutexGuard<'static, Option<JoinHandle<&'static s
 }
 
 /// [`system_path`], when it has already been resolved.
-pub fn resolved_path() -> Option<&'static str> {
+pub(crate) fn resolved_path() -> Option<&'static str> {
     SHELL_PATH.get().map(String::as_str)
 }
 
 /// The terminal's PATH for a fetch worker, whose process group the app stops.
 #[must_use]
-pub fn worker_path() -> String {
+pub(crate) fn worker_path() -> String {
     resolve(Stopper::CallerGroup)
 }
 

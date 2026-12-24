@@ -11,12 +11,12 @@ use crate::reviewdb::fixtures::comments::{on_lines, submission};
 
 /// A sweep clock past every test's mint time plus the in-flight grace window,
 /// so a test that wants the grace window's protection asks for it explicitly.
-pub const SWEEP_NOW: i64 = 10_000 + trunk_review::reviewdb::pins::IN_FLIGHT_GRACE_SECS;
+pub(crate) const SWEEP_NOW: i64 = 10_000 + trunk_review::reviewdb::pins::IN_FLIGHT_GRACE_SECS;
 
 /// A repo with an edited `a.txt`, a workdir snapshot of that edit, and a thread
 /// anchored to the snapshot. Returns the context, the store and the snapshot
 /// oid, which is what the staleness tests then move the repo away from.
-pub fn a_thread_on_a_workdir_snapshot(text: &str) -> (TestContext, reviewdb::Store, String) {
+pub(crate) fn a_thread_on_a_workdir_snapshot(text: &str) -> (TestContext, reviewdb::Store, String) {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("c1")
@@ -40,7 +40,7 @@ pub fn a_thread_on_a_workdir_snapshot(text: &str) -> (TestContext, reviewdb::Sto
     (ctx, store, snapshot)
 }
 
-pub fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewdb::Store) {
+pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewdb::Store) {
     let ctx = TestContext::builder()
         .with_file("a.txt", "committed")
         .with_commit("c1")
@@ -69,7 +69,7 @@ pub fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewdb::Stor
 }
 
 /// A request for a one-line diff thread on `a.txt` as `oid` holds it.
-pub fn a_diff_thread_on(oid: &str) -> NewThread {
+pub(crate) fn a_diff_thread_on(oid: &str) -> NewThread {
     let mut request = submission("about the fetched commit");
     request.target = on_lines(Anchor {
         commit_oid: oid.to_string(),
@@ -85,7 +85,7 @@ pub fn a_diff_thread_on(oid: &str) -> NewThread {
 
 /// A repo holding `file` at `path`, with a current-file thread pinned to
 /// `block` at occurrence `ordinal`. Returns the context and the store.
-pub fn a_repo_with_a_pinned_block(
+pub(crate) fn a_repo_with_a_pinned_block(
     path: &str,
     contents: &str,
     block: &str,

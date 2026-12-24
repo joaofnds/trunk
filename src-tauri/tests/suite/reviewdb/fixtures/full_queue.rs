@@ -7,13 +7,13 @@ const MORE_THAN_A_QUEUE_HOLDS: usize = 10_000;
 
 /// A listener kept busy with a peer that says nothing, behind which connections queued until
 /// the next was refused. Dropping this lets them all go.
-pub struct FullQueue {
+pub(crate) struct FullQueue {
     _pending: Vec<UnixStream>,
     _silent_peer: UnixStream,
 }
 
 impl FullQueue {
-    pub fn at(socket: &Path) -> Self {
+    pub(crate) fn at(socket: &Path) -> Self {
         let silent_peer = UnixStream::connect(socket).unwrap();
         let pending: Vec<UnixStream> = std::iter::from_fn(|| connect_without_waiting(socket).ok())
             .take(MORE_THAN_A_QUEUE_HOLDS)

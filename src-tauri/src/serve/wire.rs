@@ -9,18 +9,18 @@ use super::Limits;
 /// The most bytes of the stream one WebSocket message carries, each way. A writer
 /// splits what it writes into messages no longer, and a reader takes none longer, so
 /// a line of any length the limits allow crosses as many messages as it needs.
-pub const MESSAGE_BYTES: usize = 64 * 1024;
+pub(crate) const MESSAGE_BYTES: usize = 64 * 1024;
 
 /// The bounds of a WebSocket that carries the stream, which turn away a message
 /// longer than `MESSAGE_BYTES`.
 #[must_use]
-pub fn carrying() -> tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
+pub(crate) fn carrying() -> tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
     tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
         .max_message_size(Some(MESSAGE_BYTES))
         .max_frame_size(Some(MESSAGE_BYTES))
 }
 
-pub const BEAT: &str = r#"{"beat":1}"#;
+pub(crate) const BEAT: &str = r#"{"beat":1}"#;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,7 +35,7 @@ struct Hello<'a> {
 
 /// The first message: the version a viewer compares with its own, the home
 /// directory it shortens paths with, and the limits it has to stay inside.
-pub fn hello(home: &str, limits: &Limits) -> String {
+pub(crate) fn hello(home: &str, limits: &Limits) -> String {
     encoded(&Hello {
         trunk: env!("CARGO_PKG_VERSION"),
         home,
@@ -48,7 +48,7 @@ pub fn hello(home: &str, limits: &Limits) -> String {
 
 /// One line a viewer wrote.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Request {
+pub(crate) enum Request {
     Beat,
     Command {
         id: u64,
@@ -63,7 +63,7 @@ pub enum Request {
 
 /// A line that is no request, with the id it carries when one can be read.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Malformed {
+pub(crate) struct Malformed {
     pub id: Option<u64>,
     pub reason: String,
 }
@@ -87,7 +87,7 @@ enum Line {
 }
 
 impl Request {
-    pub fn parse(line: &[u8]) -> Result<Self, Malformed> {
+    pub(crate) fn parse(line: &[u8]) -> Result<Self, Malformed> {
         match serde_json::from_slice(line) {
             Ok(Line::Beat { .. }) => Ok(Self::Beat),
             Ok(Line::Command { id, cmd, args }) => Ok(Self::Command {
@@ -112,7 +112,7 @@ fn id_of(line: &[u8]) -> Option<u64> {
 
 /// Why the server, and not a command, turned a request away.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Refusal<'a> {
+pub(crate) enum Refusal<'a> {
     UnknownCommand(&'a str),
     Busy { bound: usize },
     Ending,
@@ -151,7 +151,7 @@ impl Refusal<'_> {
 /// A refusal as both ends of the wire name it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum RefusalCode {
+pub(crate) enum RefusalCode {
     UnknownCommand,
     Busy,
     Ending,
@@ -174,7 +174,7 @@ struct Reason {
     message: String,
 }
 
-pub fn refused(id: Option<u64>, refusal: &Refusal) -> String {
+pub(crate) fn refused(id: Option<u64>, refusal: &Refusal) -> String {
     encoded(&Refused {
         id,
         refused: Reason {
@@ -186,13 +186,13 @@ pub fn refused(id: Option<u64>, refusal: &Refusal) -> String {
 
 /// A command's answer. `json` is what the command serialized, spliced as it is:
 /// serde's compact form holds no raw newline.
-pub fn ok(id: u64, json: &str) -> String {
+pub(crate) fn ok(id: u64, json: &str) -> String {
     format!(r#"{{"id":{id},"ok":{json}}}"#)
 }
 
 /// A command's own failure. An error is written as JSON inside a string, because that is
 /// the only form in which a Trunk of v0.85 or older reads its message.
-pub fn err(id: u64, error: &Value) -> String {
+pub(crate) fn err(id: u64, error: &Value) -> String {
     let written = match error {
         Value::Object(_) => Value::String(error.to_string()),
         words => words.clone(),
@@ -202,12 +202,12 @@ pub fn err(id: u64, error: &Value) -> String {
 }
 
 /// The line in front of `length` raw bytes.
-pub fn raw(id: u64, length: usize, mime: &str) -> String {
+pub(crate) fn raw(id: u64, length: usize, mime: &str) -> String {
     encoded(&json!({ "id": id, "bytes": length, "mime": mime }))
 }
 
 /// An event the backend emitted. `payload` is the event's own JSON, spliced as it is.
-pub fn event(name: &str, payload: &str) -> String {
+pub(crate) fn event(name: &str, payload: &str) -> String {
     format!(r#"{{"event":{},"payload":{payload}}}"#, encoded(&name))
 }
 

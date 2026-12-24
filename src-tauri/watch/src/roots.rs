@@ -12,7 +12,7 @@ use crate::git_dirs::GitDirs;
 /// # Errors
 ///
 /// Returns the system's error when the worktree's path no longer resolves.
-pub fn watched_paths(root: &Path, git: &GitDirs) -> io::Result<Vec<PathBuf>> {
+pub(crate) fn watched_paths(root: &Path, git: &GitDirs) -> io::Result<Vec<PathBuf>> {
     let mut paths = vec![root.to_owned()];
 
     let canonical_root = root.canonicalize()?;

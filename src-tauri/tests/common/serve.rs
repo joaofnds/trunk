@@ -1,16 +1,16 @@
 //! `trunk serve` as a test meets it: a harness that starts the built binary on a
 //! machine of its own, and the viewer's end of the wire.
 
-pub mod answer;
-pub mod harness;
-pub mod hung_login_shell;
-pub mod link;
-pub mod listener;
-pub mod listening;
+pub(crate) mod answer;
+pub(crate) mod harness;
+pub(crate) mod hung_login_shell;
+pub(crate) mod link;
+pub(crate) mod listener;
+pub(crate) mod listening;
 mod process;
-pub mod server;
-pub mod stream;
+pub(crate) mod server;
+pub(crate) mod stream;
 mod tailscale_stand_in;
-pub mod viewer;
-pub mod waiting;
-pub mod web_socket;
+pub(crate) mod viewer;
+pub(crate) mod waiting;
+pub(crate) mod web_socket;

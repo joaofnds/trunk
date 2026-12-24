@@ -6,12 +6,12 @@ use super::serve::waiting::before_the_deadline;
 /// A process a hook started in the background, holding git's output open for as
 /// long as the directory it watches exists, which [`LeftRunning::release`] or the
 /// drop removes.
-pub struct LeftRunning {
+pub(crate) struct LeftRunning {
     gate: tempfile::TempDir,
 }
 
 impl LeftRunning {
-    pub fn release(self) {
+    pub(crate) fn release(self) {
         self.gate.close().unwrap();
     }
 }
@@ -19,12 +19,12 @@ impl LeftRunning {
 /// A hook that says it has started, then waits to be let go. Only its first run
 /// pauses, since git runs some hooks, such as `reference-transaction`, several times
 /// in one command.
-pub struct PausedHook {
+pub(crate) struct PausedHook {
     fifos: tempfile::TempDir,
 }
 
 impl PausedHook {
-    pub fn install(ctx: &TestContext, name: &str) -> Self {
+    pub(crate) fn install(ctx: &TestContext, name: &str) -> Self {
         let fifos = tempfile::tempdir().unwrap();
         for fifo in ["started", "go"] {
             make_fifo(&fifos.path().join(fifo));
@@ -47,11 +47,11 @@ impl PausedHook {
         self.fifos.path().join(name)
     }
 
-    pub fn wait_until_started(&self) {
+    pub(crate) fn wait_until_started(&self) {
         std::fs::read_to_string(self.fifo("started")).unwrap();
     }
 
-    pub fn let_go(&self) {
+    pub(crate) fn let_go(&self) {
         std::fs::write(self.fifo("go"), "go\n").unwrap();
     }
 
@@ -60,7 +60,7 @@ impl PausedHook {
     /// opens the fifo without creating it: once the test has removed the fifos, a
     /// write that creates would leave a file named `go` behind, and with it the
     /// directory the removal could no longer empty.
-    pub fn let_go_if_still_running(&self) {
+    pub(crate) fn let_go_if_still_running(&self) {
         let go = self.fifo("go");
         std::thread::spawn(move || {
             std::fs::OpenOptions::new()
@@ -73,13 +73,13 @@ impl PausedHook {
 
 /// A merge driver that says it has started, records what its standard input is and
 /// what one read from it returns, and leaves the file as the checked-out side has it.
-pub struct RecordingMergeDriver {
+pub(crate) struct RecordingMergeDriver {
     files: tempfile::TempDir,
 }
 
 impl RecordingMergeDriver {
     /// Have git merge every path whose `merge` attribute is `name` through the driver.
-    pub fn install(ctx: &TestContext, name: &str) -> Self {
+    pub(crate) fn install(ctx: &TestContext, name: &str) -> Self {
         let files = tempfile::tempdir().unwrap();
         make_fifo(&files.path().join("started"));
         let driver = Self { files };
@@ -104,7 +104,7 @@ impl RecordingMergeDriver {
         self.files.path().join(name)
     }
 
-    pub fn wait_until_started(&self) {
+    pub(crate) fn wait_until_started(&self) {
         let started = self.file("started");
         before_the_deadline("the merge driver starts", move || {
             std::fs::read_to_string(started)
@@ -113,13 +113,13 @@ impl RecordingMergeDriver {
     }
 
     /// What the driver wrote down. Read it once the merge has finished.
-    pub fn record(&self) -> String {
+    pub(crate) fn record(&self) -> String {
         std::fs::read_to_string(self.file("record")).unwrap()
     }
 }
 
 impl TestContext {
-    pub fn install_hook(&self, name: &str, script: &str) {
+    pub(crate) fn install_hook(&self, name: &str, script: &str) {
         let hook = self.repo_path().join(".git").join("hooks").join(name);
         write_program(&hook, &format!("#!/bin/sh\n{script}\n"));
     }
@@ -127,7 +127,7 @@ impl TestContext {
     /// Installs a `name` hook that starts a process in the background and exits.
     /// Every process each run of the hook starts watches the same directory, so
     /// removing it ends them all, however many runs there were.
-    pub fn install_hook_leaving_a_process_running(&self, name: &str) -> LeftRunning {
+    pub(crate) fn install_hook_leaving_a_process_running(&self, name: &str) -> LeftRunning {
         let gate = tempfile::tempdir().unwrap();
         let quoted = gate.path().display().to_string().replace('\'', r"'\''");
         self.install_hook(

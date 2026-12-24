@@ -11,7 +11,7 @@ use super::context::TestContext;
 ///
 /// git2 0.21 exposes no gc or prune API, so this shells out, as the other gc
 /// tests in this suite do.
-pub fn collect_the_object(ctx: &TestContext, oid: &str) {
+pub(crate) fn collect_the_object(ctx: &TestContext, oid: &str) {
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let parsed = git2::Oid::from_str(oid).unwrap();
     trunk_review::snapshot::prune_snapshot_ref(&repo, parsed).unwrap();
@@ -35,7 +35,7 @@ pub fn collect_the_object(ctx: &TestContext, oid: &str) {
 /// minted it. Its `a.txt` matches neither the index nor the worktree, the way a
 /// commit fetched from elsewhere would, so a reader that took it for a snapshot
 /// would find it superseded.
-pub fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> String {
+pub(crate) fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> String {
     let impostor =
         git2::Signature::new("Trunk", "review@trunk.local", &git2::Time::new(0, 0)).unwrap();
     commit_on_head(
@@ -49,7 +49,7 @@ pub fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> String {
 
 /// A commit by an ordinary author that no ref reaches, as a commit rebased away
 /// leaves behind. Trunk never minted it, and `collect_the_object` can collect it.
-pub fn a_commit_off_every_branch(ctx: &TestContext) -> String {
+pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> String {
     let author = git2::Signature::new("Ada", "ada@example.com", &git2::Time::new(1, 0)).unwrap();
     commit_on_head(
         ctx,
@@ -84,7 +84,7 @@ fn commit_on_head(
 /// Overwrite the loose object `oid` with bytes that are not a git object, as a
 /// torn write or a failing disk leaves it. The object is still there, so a read
 /// fails with something other than not-found.
-pub fn make_the_object_unreadable(ctx: &TestContext, oid: &str) {
+pub(crate) fn make_the_object_unreadable(ctx: &TestContext, oid: &str) {
     let loose = ctx
         .repo_path()
         .join(".git/objects")

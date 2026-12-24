@@ -8,7 +8,7 @@ use trunk_git::shown_file::{ShownFile, version_of};
 
 /// Lines a view drew of one side's file.
 #[derive(Debug, Clone)]
-pub struct ShownLines {
+pub(crate) struct ShownLines {
     pub shown: ShownFile,
     pub path: String,
     /// Numbered from 1, both ends included.
@@ -29,7 +29,10 @@ impl ShownLines {
     ///
     /// Returns what [`ShownLines::version`] returns, and libgit2's error when a diff
     /// cannot be computed.
-    pub fn origins(&self, dir: &Path) -> Result<Result<Vec<LineOrigin>, Refusal>, TrunkError> {
+    pub(crate) fn origins(
+        &self,
+        dir: &Path,
+    ) -> Result<Result<Vec<LineOrigin>, Refusal>, TrunkError> {
         let version = match self.version(dir)? {
             Ok(version) => version,
             Err(refusal) => return Ok(Err(refusal)),
@@ -54,7 +57,7 @@ impl ShownLines {
     /// path inside Git's own directory, `version_changed` when the file differs from
     /// the version the view drew or the lines run past its end, and the git or file
     /// system error when the side cannot be read.
-    pub fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
+    pub(crate) fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
         let repo = self.open(dir)?;
         let version = match version_of(&repo, self.shown, &self.path)? {
             Ok(version) => version,
@@ -102,7 +105,7 @@ impl ShownLines {
 ///
 /// Returns `invalid_path` when a component of `path` is `.git`, in any case, with
 /// either slash between components.
-pub fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
+pub(crate) fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
     if path
         .split(|byte| matches!(byte, b'/' | b'\\'))
         .any(|part| part.eq_ignore_ascii_case(b".git"))

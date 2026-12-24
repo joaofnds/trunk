@@ -2,7 +2,7 @@
 //! `docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`
 //! and `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`.
 
-pub mod accounts;
+pub(crate) mod accounts;
 #[cfg(unix)]
 mod arrivals;
 #[cfg(unix)]
@@ -10,13 +10,13 @@ mod deadlines;
 #[cfg(unix)]
 mod door;
 mod gate;
-pub mod last_exit;
+pub(crate) mod last_exit;
 mod lines;
 #[cfg(unix)]
 mod listen;
 mod output;
-pub mod refusals;
-pub mod secret;
+pub(crate) mod refusals;
+pub(crate) mod secret;
 mod session;
 #[cfg(unix)]
 mod signals;
@@ -33,10 +33,10 @@ use std::time::Duration;
 use trunk_git::environment::Environment;
 
 /// launchd waits as long for a listener told to stop before it kills it.
-pub const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
+pub(crate) const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
 
 /// The same on every machine.
-pub const SERVE_PORT: u16 = 47801;
+pub(crate) const SERVE_PORT: u16 = 47801;
 
 #[cfg(unix)]
 #[derive(Debug, PartialEq, Eq)]
@@ -58,7 +58,7 @@ impl Mode {
 
 #[cfg(unix)]
 #[must_use]
-pub fn run(
+pub(crate) fn run(
     arguments: &[String],
     environment: Environment,
     application: fn(Environment) -> Application,
@@ -130,7 +130,7 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
 /// The server ends on a signal, and that is not built for this platform.
 #[cfg(not(unix))]
 #[must_use]
-pub fn run(
+pub(crate) fn run(
     _arguments: &[String],
     _environment: Environment,
     _application: fn(Environment) -> Application,

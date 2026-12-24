@@ -4,7 +4,7 @@ use syn::punctuated::Punctuated;
 
 /// Where each method of Tauri's `Emitter` takes the event name, and how many arguments
 /// the method takes. A method of the same name with another count is not the emitter's.
-pub const EMITTERS: [(&str, usize, usize); 6] = [
+pub(crate) const EMITTERS: [(&str, usize, usize); 6] = [
     ("emit", 0, 2),
     ("emit_str", 0, 2),
     ("emit_filter", 0, 3),
@@ -16,19 +16,19 @@ pub const EMITTERS: [(&str, usize, usize); 6] = [
 /// The event name one emit call passes, as far as the source states it. A computed
 /// name carries the call's arguments as written.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Emitted {
+pub(crate) enum Emitted {
     Literal(String),
     Constant(String),
     Computed(String),
 }
 
-pub fn emitted_events(source: &str) -> Vec<Emitted> {
+pub(crate) fn emitted_events(source: &str) -> Vec<Emitted> {
     let mut found = Vec::new();
     collect_emits(tokens_of(source), &mut found);
     found
 }
 
-pub fn collect_emits(stream: TokenStream, found: &mut Vec<Emitted>) {
+pub(crate) fn collect_emits(stream: TokenStream, found: &mut Vec<Emitted>) {
     let tokens: Vec<TokenTree> = stream.into_iter().collect();
     for (index, token) in tokens.iter().enumerate() {
         let TokenTree::Group(group) = token else {
@@ -70,7 +70,7 @@ pub fn collect_emits(stream: TokenStream, found: &mut Vec<Emitted>) {
 
 /// The name written before the argument list at `arguments`, past a turbofish, with
 /// where it is.
-pub fn called_before(tokens: &[TokenTree], arguments: usize) -> Option<(usize, String)> {
+pub(crate) fn called_before(tokens: &[TokenTree], arguments: usize) -> Option<(usize, String)> {
     let before = arguments.checked_sub(1)?;
     let name = if is_punctuation(&tokens[before], '>') {
         before_turbofish(tokens, before)?
@@ -85,7 +85,7 @@ pub fn called_before(tokens: &[TokenTree], arguments: usize) -> Option<(usize, S
 }
 
 /// Where the name is that the turbofish closing at `close` follows.
-pub fn before_turbofish(tokens: &[TokenTree], close: usize) -> Option<usize> {
+pub(crate) fn before_turbofish(tokens: &[TokenTree], close: usize) -> Option<usize> {
     let mut unclosed = 0_usize;
     let mut open = None;
     for index in (0..=close).rev() {
@@ -106,11 +106,11 @@ pub fn before_turbofish(tokens: &[TokenTree], close: usize) -> Option<usize> {
     is_turbofish.then_some(name)
 }
 
-pub fn is_punctuation(token: &TokenTree, mark: char) -> bool {
+pub(crate) fn is_punctuation(token: &TokenTree, mark: char) -> bool {
     matches!(token, TokenTree::Punct(punctuation) if punctuation.as_char() == mark)
 }
 
-pub fn stated_name(expression: &syn::Expr) -> Option<Emitted> {
+pub(crate) fn stated_name(expression: &syn::Expr) -> Option<Emitted> {
     match expression {
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Str(name),

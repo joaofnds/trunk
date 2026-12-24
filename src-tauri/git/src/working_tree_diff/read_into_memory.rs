@@ -66,7 +66,7 @@ unsafe extern "C" {
 }
 
 /// Registers the filter once for the process, which every repository in it shares.
-pub fn register() -> Result<(), TrunkError> {
+pub(super) fn register() -> Result<(), TrunkError> {
     static REGISTERED: Mutex<bool> = Mutex::new(false);
 
     let mut registered = REGISTERED.lock().unwrap_or_else(PoisonError::into_inner);

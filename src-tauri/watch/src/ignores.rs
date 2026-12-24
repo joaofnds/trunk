@@ -13,7 +13,7 @@ use crate::roots::root_forms;
 /// batch opens the repository afresh, so the config and the ignore files read as they are
 /// now, and libgit2 parses the kept index again only when its file changed, the case
 /// setting it was parsed under changed, or its file is gone.
-pub struct Ignores {
+pub(crate) struct Ignores {
     worktree: PathBuf,
     forms: Vec<PathBuf>,
     kept: Option<KeptIndex>,
@@ -25,7 +25,7 @@ struct KeptIndex {
 }
 
 /// One batch's answers: the repository and its index as they are on disk now.
-pub struct IgnoreView<'a> {
+pub(crate) struct IgnoreView<'a> {
     repo: Repository,
     index: &'a Index,
     forms: &'a [PathBuf],
@@ -35,7 +35,7 @@ impl Ignores {
     /// Answers for the worktree at `worktree`, about paths under any form of it a reported
     /// event may carry.
     #[must_use]
-    pub fn of(worktree: &Path) -> Self {
+    pub(crate) fn of(worktree: &Path) -> Self {
         Self {
             worktree: worktree.to_owned(),
             forms: root_forms(worktree),
@@ -49,7 +49,7 @@ impl Ignores {
     ///
     /// Returns libgit2's error when the repository, its configuration or its index will
     /// not read. No answer is known then, so a caller takes the batch whole.
-    pub fn view(&mut self) -> Result<IgnoreView<'_>, git2::Error> {
+    pub(crate) fn view(&mut self) -> Result<IgnoreView<'_>, git2::Error> {
         let repo = Repository::open(&self.worktree)?;
         let ignore_case = match ignore_case(&repo) {
             Ok(ignore_case) => ignore_case,
@@ -85,7 +85,7 @@ fn ignore_case(repo: &Repository) -> Result<bool, git2::Error> {
 impl IgnoreView<'_> {
     /// Whether git ignores `path`. A path outside the worktree is not ignored.
     #[must_use]
-    pub fn ignores(&self, path: &Path) -> bool {
+    pub(crate) fn ignores(&self, path: &Path) -> bool {
         let Some(relative) = self
             .forms
             .iter()

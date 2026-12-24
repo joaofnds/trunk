@@ -1,1 +1,1 @@
-pub mod application;
+pub(super) mod application;

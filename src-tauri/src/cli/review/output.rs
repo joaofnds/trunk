@@ -12,7 +12,7 @@ pub enum Format {
 impl Format {
     /// What `--json`, given or not, asks for.
     #[must_use]
-    pub const fn asked(json: bool) -> Self {
+    pub(crate) const fn asked(json: bool) -> Self {
         if json { Self::Json } else { Self::Text }
     }
 }

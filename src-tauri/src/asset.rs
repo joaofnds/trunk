@@ -11,10 +11,10 @@ pub(crate) use read::read;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
 
-pub const URL_START: &str = "trunk-asset://asset/?repo=";
+pub(crate) const URL_START: &str = "trunk-asset://asset/?repo=";
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Asset {
+pub(crate) struct Asset {
     pub repo: String,
     pub rev: RevSpec,
     pub path: String,
@@ -25,7 +25,7 @@ impl Asset {
     ///
     /// Returns `bad_uri` when the URL does not parse or omits a parameter, and
     /// `invalid_rev` or `invalid_oid` when its `rev` is not a revision token.
-    pub fn parse(uri: &str) -> Result<Self, TrunkError> {
+    pub(crate) fn parse(uri: &str) -> Result<Self, TrunkError> {
         let url =
             tauri::Url::parse(uri).map_err(|e| TrunkError::new(Code::BadUri, e.to_string()))?;
         let (mut repo, mut rev_tok, mut path) = (None, None, None);
@@ -47,7 +47,7 @@ impl Asset {
     }
 
     #[must_use]
-    pub fn url(&self) -> String {
+    pub(crate) fn url(&self) -> String {
         format!(
             "{URL_START}{}&rev={}&path={}",
             pct_encode(&self.repo),
@@ -57,7 +57,7 @@ impl Asset {
     }
 
     #[must_use]
-    pub fn mime(&self) -> &'static str {
+    pub(crate) fn mime(&self) -> &'static str {
         mime_for_ext(&self.path)
     }
 }

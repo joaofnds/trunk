@@ -5,30 +5,30 @@ use trunk_lib::syntax::MergedSpan;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 
 #[derive(Debug, Deserialize)]
-pub struct Reviews {
+pub(crate) struct Reviews {
     pub reviews: Vec<Review>,
     pub active: Option<ReviewContents>,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Review {
+pub(crate) struct Review {
     pub id: ReviewId,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct ReviewContents {
+pub(crate) struct ReviewContents {
     pub review_id: ReviewId,
     pub threads: Vec<Thread>,
     pub commits: Vec<Commit>,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Commit {
+pub(crate) struct Commit {
     pub summary: String,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Thread {
+pub(crate) struct Thread {
     pub id: ThreadId,
     pub text: String,
     pub excerpt_spans: Vec<Vec<MergedSpan>>,
@@ -36,6 +36,6 @@ pub struct Thread {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Reply {
+pub(crate) struct Reply {
     pub seen: bool,
 }

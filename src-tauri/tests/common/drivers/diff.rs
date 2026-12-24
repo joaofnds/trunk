@@ -7,11 +7,11 @@ use trunk_lib::diff_stat::DiffStat;
 use trunk_lib::file_diff::{self, Comparison, FileDiff};
 
 impl TestContext {
-    pub fn diff_unstaged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
+    pub(crate) fn diff_unstaged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
         file_diff::unstaged_file(&self.repo(), file_path, &DiffRequestOptions::default())
     }
 
-    pub fn diff_unstaged_with_options(
+    pub(crate) fn diff_unstaged_with_options(
         &self,
         file_path: &str,
         options: &DiffRequestOptions,
@@ -19,11 +19,11 @@ impl TestContext {
         file_diff::unstaged_file(&self.repo(), file_path, options)
     }
 
-    pub fn diff_staged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
+    pub(crate) fn diff_staged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
         file_diff::staged_file(&self.repo(), file_path, &DiffRequestOptions::default())
     }
 
-    pub fn diff_staged_with_options(
+    pub(crate) fn diff_staged_with_options(
         &self,
         file_path: &str,
         options: &DiffRequestOptions,
@@ -31,15 +31,15 @@ impl TestContext {
         file_diff::staged_file(&self.repo(), file_path, options)
     }
 
-    pub fn get_commit_detail(&self, oid: &str) -> Result<CommitDetail, TrunkError> {
+    pub(crate) fn get_commit_detail(&self, oid: &str) -> Result<CommitDetail, TrunkError> {
         CommitDetail::read(&mut self.repo(), oid.parse()?)
     }
 
-    pub fn list_commit_files(&self, oid: &str) -> Result<Vec<FileDiff>, TrunkError> {
+    pub(crate) fn list_commit_files(&self, oid: &str) -> Result<Vec<FileDiff>, TrunkError> {
         file_diff::commit_files(&self.repo(), oid.parse()?)
     }
 
-    pub fn diff_commit_file(
+    pub(crate) fn diff_commit_file(
         &self,
         oid: &str,
         file_path: &str,
@@ -52,7 +52,7 @@ impl TestContext {
         )
     }
 
-    pub fn diff_commit_file_with_options(
+    pub(crate) fn diff_commit_file_with_options(
         &self,
         oid: &str,
         file_path: &str,
@@ -61,7 +61,7 @@ impl TestContext {
         file_diff::commit_file(&self.repo(), oid.parse()?, file_path, options)
     }
 
-    pub fn file_version(
+    pub(crate) fn file_version(
         &self,
         oid: &str,
         file_path: &str,
@@ -72,7 +72,7 @@ impl TestContext {
 }
 
 impl TestContext {
-    pub fn list_compare_files(
+    pub(crate) fn list_compare_files(
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
@@ -84,7 +84,7 @@ impl TestContext {
         .files(&self.repo())
     }
 
-    pub fn diff_compare_file(
+    pub(crate) fn diff_compare_file(
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
@@ -98,7 +98,7 @@ impl TestContext {
         )
     }
 
-    pub fn diff_compare_file_with_options(
+    pub(crate) fn diff_compare_file_with_options(
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
@@ -114,7 +114,7 @@ impl TestContext {
 }
 
 impl TestContext {
-    pub fn compare_stat(
+    pub(crate) fn compare_stat(
         &self,
         base_oid: Option<&str>,
         target_oid: &str,

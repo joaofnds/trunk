@@ -7,7 +7,7 @@ use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{Store, reviews};
 
 /// The threads a window shows of the review `review_id` names, else of the active one.
-pub fn rendered_threads(
+pub(crate) fn rendered_threads(
     store: &Store,
     canonical: &Path,
     review_id: Option<&ReviewId>,

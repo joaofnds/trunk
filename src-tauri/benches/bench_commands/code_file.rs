@@ -10,7 +10,7 @@ use crate::repos::BenchRepo;
 const FILE: &str = "diff-utils.ts";
 
 /// The whole read: the git2 walk and the enrichment after it.
-pub fn diff(c: &mut Criterion) {
+pub(crate) fn diff(c: &mut Criterion) {
     let bench_repo = edited_module();
 
     c.bench_function("diff_ts_full_pipeline", |b| {
@@ -19,7 +19,7 @@ pub fn diff(c: &mut Criterion) {
 }
 
 /// The enrichment alone, over a diff and side contents read before the clock starts.
-pub fn enrich(c: &mut Criterion) {
+pub(crate) fn enrich(c: &mut Criterion) {
     let bench_repo = edited_module();
     let (raw, sides) =
         unstaged_diff_for_highlighting(&bench_repo.open(), FILE, &DiffRequestOptions::default())

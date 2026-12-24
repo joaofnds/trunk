@@ -1,3 +1,3 @@
-pub mod commits;
-pub mod divergence;
-pub mod edits;
+pub(super) mod commits;
+pub(super) mod divergence;
+pub(super) mod edits;

@@ -9,12 +9,12 @@ use crate::verbs::{Build, remote_path};
 
 /// The git binary, driven the way lib/fixture.sh drove it: isolated config, identity and
 /// pinned dates through the environment.
-pub struct GitCli {
+pub(crate) struct GitCli {
     dir: PathBuf,
 }
 
 impl GitCli {
-    pub fn init(dir: &Path, initial_branch: &str, identity: Identity) -> Self {
+    pub(crate) fn init(dir: &Path, initial_branch: &str, identity: Identity) -> Self {
         std::fs::create_dir_all(dir).unwrap();
         let cli = Self {
             dir: dir.to_path_buf(),

@@ -1,5 +1,5 @@
 use super::*;
-use crate::state::fixture::{author, capture_repository};
+use crate::state::fixture::{author, capture_repository, read_while_refs_move};
 
 #[test]
 fn a_capture_retries_until_refs_stop_changing() {
@@ -141,4 +141,14 @@ fn a_reference_change_during_capture_is_never_stamped_as_current() {
 
     assert!(read.changed);
     assert!(read.ref_state.is_none());
+}
+
+#[test]
+fn a_capture_the_refs_moved_under_lays_out_no_graph() {
+    let (_directory, repo) = capture_repository();
+    let read = read_while_refs_move(repo).unwrap();
+
+    let refused = read.laid_out(RefVisibility::default()).unwrap_err();
+
+    assert_eq!(refused.code, Code::GraphChanged);
 }

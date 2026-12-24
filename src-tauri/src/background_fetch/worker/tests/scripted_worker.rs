@@ -72,12 +72,13 @@ impl ScriptedWorker {
         started: impl Future<Output = Result<i32, RecvError>>,
     ) -> (TrunkError, i32) {
         let running = Mutex::new(RemoteOps::default());
-        let reservation = RemoteReservation::acquire_background(
+        let reservation = RemoteReservation::acquire_background_checked(
             &running,
             RemoteTarget {
                 path: "repo",
                 common: Path::new("common"),
             },
+            || true,
         )
         .unwrap();
         let request = WorkerRequest {

@@ -22,7 +22,7 @@ use crate::shown_lines::ShownLines;
 
 /// Lines a view asks who wrote.
 #[derive(Debug, Clone)]
-pub struct CreditQuery {
+pub(crate) struct CreditQuery {
     pub shown: ShownLines,
     pub ignore_lists: IgnoreLists,
     pub detection: Detection,
@@ -31,7 +31,7 @@ pub struct CreditQuery {
 /// Who wrote each asked line, or why no line of the file can be credited.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "snake_case")]
-pub enum LineCredits {
+pub(crate) enum LineCredits {
     Credited {
         runs: Vec<CreditRun>,
         /// Each commit a run credits.
@@ -44,7 +44,7 @@ pub enum LineCredits {
 
 /// Consecutive shown lines one source wrote.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct CreditRun {
+pub(crate) struct CreditRun {
     /// The run's first line in the shown file, numbered from 1.
     pub line: u32,
     pub count: u32,
@@ -56,7 +56,7 @@ pub struct CreditRun {
 /// change.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum RunSource {
+pub(crate) enum RunSource {
     Committed(CommittedLines),
     Uncommitted { change: UncommittedChange },
 }
@@ -76,7 +76,7 @@ impl RunSource {
 
 /// Lines a commit wrote, from where the first one stood in that commit.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
-pub struct CommittedLines {
+pub(crate) struct CommittedLines {
     pub commit: CommitId,
     pub source_path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -110,7 +110,7 @@ impl From<&BlameRun> for CommittedLines {
 ///
 /// Returns what [`RememberedBlames::blame`] returns, and `blame_output` when git
 /// blames no line the start holds.
-pub async fn credit(
+pub(crate) async fn credit(
     remembered: &RememberedBlames,
     dir: &Path,
     query: &CreditQuery,

@@ -10,7 +10,7 @@ use super::threads::RenderedThread;
 
 /// What one review holds.
 #[derive(Debug, Serialize, Clone, TS)]
-pub struct ReviewContents {
+pub(crate) struct ReviewContents {
     pub review_id: ReviewId,
     pub threads: Vec<RenderedThread>,
     /// In graph order.

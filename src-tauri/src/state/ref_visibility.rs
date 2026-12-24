@@ -22,7 +22,7 @@ impl RefVisibilityState {
     ///
     /// Panics when the lock is poisoned.
     #[must_use]
-    pub fn get(&self, path: &str) -> RefVisibility {
+    pub(crate) fn get(&self, path: &str) -> RefVisibility {
         self.0
             .lock()
             .unwrap()
@@ -36,8 +36,8 @@ impl RefVisibilityState {
     /// # Panics
     ///
     /// Panics when the lock is poisoned.
-    #[cfg(any(test, feature = "test-util"))]
-    pub fn set(&self, path: String, visibility: RefVisibility) {
+    #[cfg(test)]
+    pub(crate) fn set(&self, path: String, visibility: RefVisibility) {
         self.0.lock().unwrap().insert(path, visibility);
     }
 }

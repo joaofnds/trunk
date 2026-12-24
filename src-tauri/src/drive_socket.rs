@@ -17,7 +17,7 @@ const LISTENING: &str = "listening";
 /// announcement, which would tell a launcher the new instance is ready before
 /// it binds, so that goes too. One a live instance answers on is refused, since
 /// two instances would share a directory.
-pub fn bind(dir: &Path) -> io::Result<UnixListener> {
+pub(crate) fn bind(dir: &Path) -> io::Result<UnixListener> {
     let path = &dir.join(SOCKET);
     if UnixStream::connect(path).is_ok() {
         return Err(io::Error::new(
@@ -32,7 +32,7 @@ pub fn bind(dir: &Path) -> io::Result<UnixListener> {
     UnixListener::bind(path).map_err(|e| while_doing("bind the drive socket", &e))
 }
 
-pub fn announce_listening(dir: &Path) -> io::Result<()> {
+pub(crate) fn announce_listening(dir: &Path) -> io::Result<()> {
     let staged = dir.join(format!("{LISTENING}.tmp"));
     std::fs::write(&staged, std::process::id().to_string())
         .and_then(|()| std::fs::rename(&staged, dir.join(LISTENING)))

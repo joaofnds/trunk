@@ -14,7 +14,7 @@ use super::sqlite_error;
 /// # Errors
 ///
 /// Each returns the `SQLite` error when the statement fails or a row will not read.
-pub trait Statements {
+pub(crate) trait Statements {
     /// Run a statement that returns no rows, and say how many it changed.
     fn run(&self, sql: &str, params: impl Params) -> Result<usize, TrunkError>;
 
@@ -82,12 +82,12 @@ impl Statements for Connection {
 }
 
 /// The `?, ?, ?` an `IN` list of `count` values takes.
-pub fn placeholders(count: usize) -> String {
+pub(crate) fn placeholders(count: usize) -> String {
     vec!["?"; count].join(",")
 }
 
 /// Rows read with the id each belongs to, gathered by it in the order they came.
-pub fn by_id<Id: Eq + Hash, T>(rows: Vec<(Id, T)>) -> HashMap<Id, Vec<T>> {
+pub(crate) fn by_id<Id: Eq + Hash, T>(rows: Vec<(Id, T)>) -> HashMap<Id, Vec<T>> {
     let mut gathered: HashMap<Id, Vec<T>> = HashMap::new();
     for (id, row) in rows {
         gathered.entry(id).or_default().push(row);

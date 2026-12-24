@@ -42,7 +42,7 @@ pub fn send_batch(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn holds_batch(conn: &Connection, id: &ReviewId) -> Result<bool, TrunkError> {
+pub(crate) fn holds_batch(conn: &Connection, id: &ReviewId) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS (SELECT 1 FROM threads WHERE review_id = ?1 AND pending = 1)
              OR EXISTS (SELECT 1 FROM replies p JOIN threads t ON t.id = p.thread_id

@@ -33,7 +33,7 @@ use ts_rs::TS;
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-pub enum DiffRow {
+pub(crate) enum DiffRow {
     Unchanged {
         html: Markup,
         /// The block's node kind (`heading`, `paragraph`, `list`, …), so the
@@ -107,7 +107,7 @@ const fn is_false(b: &bool) -> bool {
 /// A rendered-markdown diff crossing IPC.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct MarkdownDiff {
+pub(crate) struct MarkdownDiff {
     pub rows: Vec<DiffRow>,
     /// Whether the sources differ only in what the rendered view cannot show, so
     /// every row is unchanged and the frontend explains why nothing is marked.
@@ -130,7 +130,7 @@ pub struct MarkdownDiff {
 /// Front matter is rewritten in both before the line diff, so line numbers and
 /// blocks share one coordinate system.
 #[must_use]
-pub fn diff_markdown_blocks(
+pub(crate) fn diff_markdown_blocks(
     before_md: &str,
     after_md: &str,
     request: &MarkdownDiffRequest,

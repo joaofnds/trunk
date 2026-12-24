@@ -101,7 +101,7 @@ impl ActivityState {
     /// # Panics
     ///
     /// Panics if the admission mutex is poisoned.
-    pub fn finish_prepare(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
+    pub(crate) fn finish_prepare(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Preparing(permit.clone()) {
             return Err(ActivityError::invalid());
@@ -154,7 +154,7 @@ impl ActivityState {
     /// # Panics
     ///
     /// Panics if the admission mutex is poisoned.
-    pub fn recover_install(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
+    pub(crate) fn recover_install(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Installing(permit.clone()) {
             return Err(ActivityError::invalid());

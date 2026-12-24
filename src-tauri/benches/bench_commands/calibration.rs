@@ -49,7 +49,7 @@ const COMMITS: usize = 200;
 const EDITED_FILE: &str = "calibration.txt";
 
 /// A fixed syntect highlight, the divisor for every syntect-class benchmark.
-pub fn syntect(c: &mut Criterion) {
+pub(crate) fn syntect(c: &mut Criterion) {
     let source = CALIBRATION_TS_BLOCK.repeat(TS_BLOCKS);
     let syntaxes = two_face::syntax::extra_newlines();
     let themes = ThemeSet::load_defaults();
@@ -69,7 +69,7 @@ pub fn syntect(c: &mut Criterion) {
 }
 
 /// A fixed git2 walk, the divisor for every git2-class benchmark.
-pub fn git2_walk(c: &mut Criterion) {
+pub(crate) fn git2_walk(c: &mut Criterion) {
     let bench_repo = repo_with_long_history();
 
     c.bench_function("calibration/git2-v1", |b| {
@@ -93,7 +93,7 @@ pub fn git2_walk(c: &mut Criterion) {
 }
 
 /// Fixed git2 status and diff reads, the divisor for working-tree benchmarks.
-pub fn worktree(c: &mut Criterion) {
+pub(crate) fn worktree(c: &mut Criterion) {
     let bench_repo = repo_with_an_edit();
     assert_eq!(status_and_diff(&bench_repo.open()), (1, 1));
 
@@ -103,7 +103,7 @@ pub fn worktree(c: &mut Criterion) {
 }
 
 /// A fixed git2 apply to the index, the divisor for staging benchmarks.
-pub fn staging(c: &mut Criterion) {
+pub(crate) fn staging(c: &mut Criterion) {
     let bench_repo = repo_with_an_edit();
     stage_the_edit(&bench_repo.open());
     assert_eq!(staged_contents(&bench_repo.open()), b"after\n");

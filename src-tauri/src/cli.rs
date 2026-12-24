@@ -6,7 +6,7 @@
 //! running app never sees it. `Launch::of` (`crate::launch`) is what
 //! routes argv here in the first place.
 
-pub mod lookup;
+pub(crate) mod lookup;
 pub mod review;
 
 use clap::{Parser, Subcommand};
@@ -38,7 +38,7 @@ enum Command {
 /// Output goes to stdout, errors to stderr with a nonzero exit and no partial write.
 /// Usage mistakes exit 2, store and repo failures exit 1, help and version exit 0.
 #[must_use]
-pub fn run(args: &[String], environment: &Environment) -> i32 {
+pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {
     // The release binary is `windows_subsystem = "windows"` (main.rs): no
     // console is allocated, so `trunk.exe review list` typed into cmd.exe
     // would print nothing and exit, while a piped invocation still worked.

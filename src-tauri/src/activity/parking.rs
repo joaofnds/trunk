@@ -21,12 +21,8 @@ impl ActivityState {
 
     /// Block until a waiter is parked on the gate, so a test can end what it waits for
     /// knowing the wake, not the first check, is what the waiter observes.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the admission mutex is poisoned.
-    #[cfg(any(test, feature = "test-util"))]
-    pub fn wait_until_parked(&self) {
+    #[cfg(test)]
+    pub(crate) fn wait_until_parked(&self) {
         let admission = self.lock();
         drop(
             self.0
@@ -36,7 +32,7 @@ impl ActivityState {
         );
     }
 
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     fn park(&self) -> MutexGuard<'_, Admission> {
         let mut admission = self.lock();
         admission.parked += 1;
@@ -45,19 +41,19 @@ impl ActivityState {
         admission
     }
 
-    #[cfg(not(any(test, feature = "test-util")))]
+    #[cfg(not(test))]
     fn park(&self) -> MutexGuard<'_, Admission> {
         self.lock()
     }
 
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     fn unpark(mut admission: MutexGuard<'_, Admission>) -> MutexGuard<'_, Admission> {
         admission.parked -= 1;
 
         admission
     }
 
-    #[cfg(not(any(test, feature = "test-util")))]
+    #[cfg(not(test))]
     const fn unpark(admission: MutexGuard<'_, Admission>) -> MutexGuard<'_, Admission> {
         admission
     }

@@ -22,7 +22,8 @@ use serde::{Deserialize, Serialize};
 pub use captured::{CapturedGraph, FixtureInput};
 pub use hydration::layout;
 pub use snapshot::GraphSnapshot;
-pub use visibility::{RefVisibility, apply_visibility};
+pub use visibility::RefVisibility;
+pub(crate) use visibility::apply_visibility;
 
 use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;

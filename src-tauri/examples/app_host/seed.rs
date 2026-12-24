@@ -10,7 +10,7 @@ use trunk_git::test_repo::RepositoryBuilder;
 use crate::common::context::TestContext;
 
 #[derive(Deserialize)]
-pub struct RepoSpec {
+pub(crate) struct RepoSpec {
     steps: Vec<SpecStep>,
 }
 
@@ -18,7 +18,7 @@ pub struct RepoSpec {
 /// `RepositoryBuilder` verb the suite needs.
 #[derive(Deserialize)]
 #[serde(tag = "step", rename_all = "camelCase")]
-pub enum SpecStep {
+pub(crate) enum SpecStep {
     File {
         path: String,
         content: String,
@@ -87,7 +87,7 @@ pub enum SpecStep {
 
 /// Linked worktrees need the finished repository, so theirs are the last steps taken,
 /// each one's files after every worktree is there.
-pub fn seed(spec: RepoSpec) -> TestContext {
+pub(crate) fn seed(spec: RepoSpec) -> TestContext {
     let mut builder = TestContext::builder();
     builder.packed();
     let mut worktrees = Vec::new();

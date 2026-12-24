@@ -9,7 +9,7 @@ use super::{
 };
 use crate::activity::ActivityState;
 
-pub fn initialize<R: Runtime>(app: &AppHandle<R>) {
+pub(crate) fn initialize<R: Runtime>(app: &AppHandle<R>) {
     let mut coordinator = UpdateState::of(app);
     coordinator.status.current_version = app.package_info().version.to_string();
     if let Err(error) = read_installation(app, &mut coordinator) {

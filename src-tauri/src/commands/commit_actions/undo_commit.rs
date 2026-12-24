@@ -8,7 +8,7 @@ use super::on_repository;
 use crate::operation::undo::undo;
 
 #[derive(Debug, serde::Serialize, Clone, TS)]
-pub struct UndoResult {
+pub(crate) struct UndoResult {
     /// Where the undo left HEAD. A redo restores the undone commit onto this
     /// position and nowhere else: replayed after a checkout, a reset or a new
     /// commit it would move the branch off that history, so the caller carries

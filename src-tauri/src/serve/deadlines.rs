@@ -27,7 +27,7 @@ const TIME_BEFORE_A_RETRY: Duration = Duration::from_secs(1);
 
 /// What the listener waits on with a bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Deadline {
+pub(super) enum Deadline {
     /// A connection's request head.
     Head,
     /// macOS's list of its accounts, read at start and at each upgrade.
@@ -57,7 +57,7 @@ impl Deadline {
 
 /// What tells the listener that a wait it bounds has run out.
 #[derive(Clone)]
-pub struct Deadlines(Source);
+pub(super) struct Deadlines(Source);
 
 #[derive(Clone)]
 enum Source {
@@ -69,14 +69,14 @@ enum Source {
 impl Deadlines {
     /// Each deadline passes once its time has gone by on the machine's clock.
     #[must_use]
-    pub const fn by_the_clock() -> Self {
+    pub(crate) const fn by_the_clock() -> Self {
         Self(Source::Clock)
     }
 
     /// The deadlines `TRUNK_SERVE_DEADLINES` in `variable` asks for: told by the
     /// listener's input when it says `input`, and by the clock otherwise.
     #[must_use]
-    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
+    pub(crate) fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
         #[cfg(feature = "test-util")]
         if variable("TRUNK_SERVE_DEADLINES").as_deref() == Some("input") {
             return Self::told_by_input();
@@ -93,12 +93,12 @@ impl Deadlines {
     /// test names are read from a file at once, so their deadline never passes.
     #[cfg(feature = "test-util")]
     #[must_use]
-    pub fn told_by_input() -> Self {
+    pub(crate) fn told_by_input() -> Self {
         Self(Source::Input(told::Told::reading(std::io::stdin())))
     }
 
     /// Returns once `deadline` has passed.
-    pub async fn passed(&self, deadline: Deadline) {
+    pub(super) async fn passed(&self, deadline: Deadline) {
         match &self.0 {
             Source::Clock => tokio::time::sleep(deadline.duration()).await,
             #[cfg(feature = "test-util")]

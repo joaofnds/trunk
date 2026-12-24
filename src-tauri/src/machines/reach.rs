@@ -10,8 +10,6 @@ mod program;
 #[cfg(feature = "test-util")]
 mod stand_in;
 
-use std::io;
-
 use crate::tailscale::Tailscale;
 use carrier::carried;
 use dial::dial;
@@ -20,11 +18,12 @@ use program::run;
 #[cfg(feature = "test-util")]
 use stand_in::StandIn;
 
-pub use carrier::Carrier;
+pub(super) use carrier::Carrier;
+pub use failure::Unreached;
 #[cfg(test)]
 pub(super) use failure::needing_a_change;
 pub(super) use failure::needing_a_change_as;
-pub use failure::{Unreached, needs_a_change, unreached};
+pub(super) use failure::{needs_a_change, unreached};
 
 /// What reaches another machine.
 #[derive(Clone)]
@@ -52,7 +51,7 @@ impl Settings {
     /// machine. A Trunk built for a test reaches every machine where
     /// `TRUNK_TAILNET_AT` says, when it says, and trusts the root in the file
     /// `TRUNK_TAILNET_ROOT` names.
-    pub fn from_environment(
+    pub(crate) fn from_environment(
         variable: impl Fn(&str) -> Option<String>,
         installed: impl Fn(&std::path::Path) -> bool,
     ) -> Option<Self> {
@@ -65,11 +64,10 @@ impl Settings {
         }))
     }
 
-    /// The Tailscale client this reaches machines through, `None` when it reaches
-    /// them some other way.
-    #[must_use]
-    pub const fn tailscale(&self) -> Option<&Tailscale> {
-        match &self.0 {
+    /// The Tailscale client `settings` reaches machines through, `None` when there is
+    /// none.
+    pub(super) fn tailscale(settings: Option<&Self>) -> Option<&Tailscale> {
+        match &settings?.0 {
             Route::Tailnet { tailscale, .. } => Some(tailscale),
             #[cfg(feature = "test-util")]
             Route::Program(_) => None,
@@ -86,11 +84,7 @@ impl Settings {
 
     /// The stream to the Trunk on `machine`. A failure to reach it arrives as the
     /// error its output is read with, before any byte.
-    ///
-    /// # Errors
-    ///
-    /// Returns why when nothing could be started to reach it.
-    pub fn reach(&self, machine: &str) -> io::Result<Carrier> {
+    pub(super) fn reach(&self, machine: &str) -> Carrier {
         match &self.0 {
             Route::Tailnet {
                 tailscale,
@@ -102,7 +96,7 @@ impl Settings {
                 let stand_in = stand_in.clone();
                 let machine = machine.to_owned();
 
-                Ok(carried(async move {
+                carried(async move {
                     dial(
                         &tailscale,
                         #[cfg(feature = "test-util")]
@@ -110,7 +104,7 @@ impl Settings {
                         &machine,
                     )
                     .await
-                }))
+                })
             }
             #[cfg(feature = "test-util")]
             Route::Program(program) => run(program, machine),

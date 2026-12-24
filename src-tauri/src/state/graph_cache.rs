@@ -58,7 +58,7 @@ pub(super) struct Publication {
 
 /// Leave to publish one graph, for the opening and the moment it was asked in.
 #[derive(Clone, Copy)]
-pub struct GraphTicket {
+pub(crate) struct GraphTicket {
     session: u64,
     generation: u64,
     input_epoch: u64,
@@ -80,12 +80,6 @@ impl GraphCache {
     #[must_use]
     pub fn get(&self, path: &str) -> Option<&GraphSnapshot> {
         self.published(path).map(|published| &published.graph)
-    }
-
-    /// Whether a graph has been cached for `path`.
-    #[must_use]
-    pub fn holds(&self, path: &str) -> bool {
-        self.published(path).is_some()
     }
 
     /// Seed a fixture cache without passing through application publication.

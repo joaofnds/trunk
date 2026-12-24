@@ -55,7 +55,7 @@ impl Version {
 
     /// The version's text, in the form Git stores it.
     #[must_use]
-    pub fn text(&self) -> &[u8] {
+    pub(crate) fn text(&self) -> &[u8] {
         match self {
             Self::Start(version) => &version.text,
             Self::Uncommitted(version) => &version.text,

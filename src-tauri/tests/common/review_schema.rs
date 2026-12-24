@@ -30,7 +30,7 @@ const UNDO: &[(u32, &str)] = &[
 ///
 /// Panics when an undo statement fails, which means the store was not at the
 /// current schema.
-pub fn undo_steps_after(conn: &Connection, version: u32) {
+pub(crate) fn undo_steps_after(conn: &Connection, version: u32) {
     for (step, sql) in UNDO {
         if *step > version {
             conn.execute_batch(sql).unwrap();

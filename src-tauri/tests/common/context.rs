@@ -3,7 +3,7 @@ use trunk_git::branch::Deletions;
 use trunk_git::test_repo::RepositoryBuilder;
 use trunk_lib::state::{GraphCache, OpenRepos};
 
-pub struct TestContext {
+pub(crate) struct TestContext {
     /// Held so the temporary directories outlive the context that names them.
     dir: tempfile::TempDir,
     data_dir: tempfile::TempDir,
@@ -16,12 +16,12 @@ pub struct TestContext {
 
 impl TestContext {
     /// Entry point for building test fixtures
-    pub const fn builder() -> RepositoryBuilder<Self> {
+    pub(crate) const fn builder() -> RepositoryBuilder<Self> {
         RepositoryBuilder::new()
     }
 
     /// Create a minimal context with an empty git repo (no commits)
-    pub fn new_empty() -> Self {
+    pub(crate) fn new_empty() -> Self {
         let dir = tempfile::tempdir().expect("failed to create tempdir");
         let repo = git2::Repository::init(dir.path()).expect("failed to init repo");
 
@@ -35,31 +35,31 @@ impl TestContext {
     }
 
     /// The key the repository is open under.
-    pub fn path(&self) -> &str {
+    pub(crate) fn path(&self) -> &str {
         &self.path
     }
 
     /// Filesystem path to the temporary repo
-    pub fn repo_path(&self) -> &Path {
+    pub(crate) fn repo_path(&self) -> &Path {
         self.dir.path()
     }
 
     /// Temporary directory standing in for `app_data_dir` in persistence tests.
-    pub fn data_dir(&self) -> &Path {
+    pub(crate) fn data_dir(&self) -> &Path {
         self.data_dir.path()
     }
 
     /// Where linked worktrees of the test repo are created, outside its checkout.
-    pub fn worktrees_dir(&self) -> &Path {
+    pub(crate) fn worktrees_dir(&self) -> &Path {
         self.worktrees_dir.path()
     }
 
     /// Open a fresh `git2::Repository` handle
-    pub fn repo(&self) -> git2::Repository {
+    pub(crate) fn repo(&self) -> git2::Repository {
         git2::Repository::open(self.dir.path()).unwrap()
     }
 
-    pub const fn state_map(&self) -> &OpenRepos {
+    pub(crate) const fn state_map(&self) -> &OpenRepos {
         &self.state_map
     }
 }

@@ -13,13 +13,13 @@ use crate::machines::fixtures::machine::DEADLINE;
 /// it, where it could wait for ever, and every script waiting to write is ended when
 /// the test is, however that comes about. Of two scripts waiting to read a pipe, one
 /// may never see the writing end go.
-pub struct Hold {
+pub(crate) struct Hold {
     pub pipe: PathBuf,
     pub reading: File,
 }
 
 impl Hold {
-    pub fn at(path: PathBuf) -> Self {
+    pub(crate) fn at(path: PathBuf) -> Self {
         let pipe = pipe_at(path);
         let reading = File::options()
             .read(true)
@@ -32,7 +32,7 @@ impl Hold {
 
     /// A reading end of the pipe, once a script has it open to write. Opening a
     /// pipe to read waits for that.
-    pub fn read_once_a_script_writes(&self) -> File {
+    pub(crate) fn read_once_a_script_writes(&self) -> File {
         let pipe = self.pipe.clone();
         let (opened, open) = mpsc::channel();
         std::thread::spawn(move || opened.send(File::open(pipe)));
@@ -43,7 +43,7 @@ impl Hold {
     }
 
     /// What a script keeps back at the pipe, once it has come that far.
-    pub fn kept_back(&self) -> KeptBack {
+    pub(crate) fn kept_back(&self) -> KeptBack {
         KeptBack {
             pipe: self.pipe.clone(),
             reading: self.read_once_a_script_writes(),
@@ -53,14 +53,14 @@ impl Hold {
 
 /// What a script keeps back, its first message or its answer to an opening, for as
 /// long as this is held.
-pub struct KeptBack {
+pub(crate) struct KeptBack {
     pub pipe: PathBuf,
     pub reading: File,
 }
 
 impl KeptBack {
     /// The script says what it kept back, having written all it had to write here.
-    pub fn let_go(self) {
+    pub(crate) fn let_go(self) {
         read_to_its_end(&self.pipe, self.reading);
     }
 }
@@ -70,7 +70,7 @@ impl KeptBack {
 /// # Panics
 ///
 /// Panics with every process that has `pipe` open when its end does not come.
-pub fn read_to_its_end(pipe: &Path, mut reading: File) -> usize {
+pub(crate) fn read_to_its_end(pipe: &Path, mut reading: File) -> usize {
     let (ended, end) = mpsc::channel();
     std::thread::spawn(move || ended.send(reading.read_to_end(&mut Vec::new())));
 
@@ -81,7 +81,7 @@ pub fn read_to_its_end(pipe: &Path, mut reading: File) -> usize {
 
 /// Every process that has `pipe` open, as `lsof` lists them. All open files are
 /// listed and searched because `lsof` finds none when it is asked for a pipe by path.
-pub fn holders_of(pipe: &Path) -> String {
+pub(crate) fn holders_of(pipe: &Path) -> String {
     let pipe = pipe.canonicalize().unwrap();
     let listed = Command::new("lsof").arg("-nPw").output().unwrap();
 
@@ -93,7 +93,7 @@ pub fn holders_of(pipe: &Path) -> String {
 }
 
 /// A new pipe at `path`.
-pub fn pipe_at(path: PathBuf) -> PathBuf {
+pub(crate) fn pipe_at(path: PathBuf) -> PathBuf {
     make_fifo(&path);
 
     path

@@ -1,3 +1,3 @@
-pub mod branches;
-pub mod config;
-pub mod locks;
+pub(super) mod branches;
+pub(super) mod config;
+pub(super) mod locks;

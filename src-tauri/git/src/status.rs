@@ -1,6 +1,6 @@
 mod entries;
 
-pub use entries::{Entries, Entry};
+pub use entries::Entries;
 
 use git2::{Delta, DiffDelta, Repository, Status, StatusOptions, StatusShow};
 
@@ -21,13 +21,13 @@ pub fn dirty_status_options() -> StatusOptions {
     opts
 }
 
-pub const STAGED_BITS: Status = Status::INDEX_NEW
+pub(crate) const STAGED_BITS: Status = Status::INDEX_NEW
     .union(Status::INDEX_MODIFIED)
     .union(Status::INDEX_DELETED)
     .union(Status::INDEX_RENAMED)
     .union(Status::INDEX_TYPECHANGE);
 
-pub const UNSTAGED_BITS: Status = Status::WT_NEW
+pub(crate) const UNSTAGED_BITS: Status = Status::WT_NEW
     .union(Status::WT_MODIFIED)
     .union(Status::WT_DELETED)
     .union(Status::WT_RENAMED)
@@ -36,7 +36,7 @@ pub const UNSTAGED_BITS: Status = Status::WT_NEW
 /// A change to a file git tracks, a conflicted one left out.
 const TRACKED_CHANGE_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS.difference(Status::WT_NEW));
 
-pub const DIRTY_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS).union(Status::CONFLICTED);
+pub(crate) const DIRTY_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS).union(Status::CONFLICTED);
 
 #[must_use]
 pub fn worktree_dirty(repo: &Repository) -> bool {

@@ -24,13 +24,13 @@ use crate::storage::{atomic_write_json, quarantine_corrupt};
 
 pub(crate) use recent_repositories::recent_repositories;
 pub(crate) use tab_session::TabSave;
-pub use tab_session::TabSession;
+pub(crate) use tab_session::TabSession;
 use tab_session::TabWriters;
 
 pub(crate) const FILE: &str = "trunk-prefs.json";
 
 #[derive(Default)]
-pub struct Preferences(Mutex<Kept>);
+pub(crate) struct Preferences(Mutex<Kept>);
 
 #[derive(Default)]
 struct Kept {
@@ -49,7 +49,7 @@ impl Preferences {
     /// # Panics
     ///
     /// Panics when the preferences lock is poisoned.
-    pub fn get(&self, data_dir: &Path, key: &str) -> Result<Option<Value>, TrunkError> {
+    pub(crate) fn get(&self, data_dir: &Path, key: &str) -> Result<Option<Value>, TrunkError> {
         let mut kept = self.0.lock().unwrap();
         let value = kept.values(data_dir)?.get(key).cloned();
         drop(kept);
@@ -67,7 +67,7 @@ impl Preferences {
     /// # Panics
     ///
     /// Panics when the preferences lock is poisoned.
-    pub fn set(&self, data_dir: &Path, key: String, value: Value) -> Result<(), TrunkError> {
+    pub(crate) fn set(&self, data_dir: &Path, key: String, value: Value) -> Result<(), TrunkError> {
         // The lock is held across the write so the rollback restores the value this
         // call replaced, not one a concurrent write left behind.
         let mut kept = self.0.lock().unwrap();

@@ -25,7 +25,7 @@ pub enum RemovalRisk {
     Submodules,
 }
 
-pub fn risks(holder: &LinkedWorktree) -> Vec<RemovalRisk> {
+pub(crate) fn risks(holder: &LinkedWorktree) -> Vec<RemovalRisk> {
     let mut reasons = Vec::new();
 
     match Repository::open(&holder.root) {
