@@ -11,6 +11,9 @@ use trunk_update_release::{
 
 type Failure = Box<dyn std::error::Error>;
 
+const USAGE: &str = "usage: trunk-update-release validate-registry REGISTRY REPO | \
+    (assemble|verify-hosted) REGISTRY REPO INPUT ARTIFACT_DIRECTORY MANIFEST";
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ReleaseInput {
@@ -28,16 +31,30 @@ fn main() {
 fn run(args: &[String]) -> Result<(), Failure> {
     match args {
         [command, registry, root] if command == "validate-registry" => {
-            let registry = load_registry(Path::new(registry), Path::new(root))?;
+            let registry = Checkout {
+                root: Path::new(root),
+            }
+            .registry_at(Path::new(registry))?;
             println!("{} enabled updater targets", registry.targets.len());
         }
-        [command, registry, root, input, directory, output] if command == "assemble" || command == "verify-hosted" => {
-            let registry = load_registry(Path::new(registry), Path::new(root))?;
-            let input: ReleaseInput = serde_json::from_slice(&read_bounded(Path::new(input), MAX_MANIFEST_BYTES as u64)?)?;
+        [command, registry, root, input, directory, output]
+            if command == "assemble" || command == "verify-hosted" =>
+        {
+            let registry = Checkout {
+                root: Path::new(root),
+            }
+            .registry_at(Path::new(registry))?;
+            let input: ReleaseInput = serde_json::from_slice(&read_bounded(
+                Path::new(input),
+                MAX_MANIFEST_BYTES as u64,
+            )?)?;
             let files = load_artifacts(&input.artifacts, Path::new(directory))?;
             let manifest = assemble(&registry, &input.version, &input.artifacts, &files)?;
             if command == "verify-hosted" {
-                let expected: serde_json::Value = serde_json::from_slice(&read_bounded(Path::new(output), MAX_MANIFEST_BYTES as u64)?)?;
+                let expected: serde_json::Value = serde_json::from_slice(&read_bounded(
+                    Path::new(output),
+                    MAX_MANIFEST_BYTES as u64,
+                )?)?;
                 if expected != manifest {
                     return Err("hosted manifest differs from verified manifest".into());
                 }
@@ -45,30 +62,37 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 fs::write(output, serde_json::to_vec_pretty(&manifest)?)?;
             }
         }
-        _ => return Err("usage: trunk-update-release validate-registry REGISTRY REPO | (assemble|verify-hosted) REGISTRY REPO INPUT ARTIFACT_DIRECTORY MANIFEST".into()),
+        _ => return Err(USAGE.into()),
     }
 
     Ok(())
 }
 
-fn load_registry(path: &Path, root: &Path) -> Result<TargetRegistry, Failure> {
-    let registry = TargetRegistry::parse(std::str::from_utf8(&read_bounded(
-        path,
-        MAX_MANIFEST_BYTES as u64,
-    )?)?)?;
-    let canonical_root = root.canonicalize()?;
-    for (target, policy) in &registry.targets {
-        let path = root.join(&policy.acceptance_record).canonicalize()?;
-        if !path.starts_with(&canonical_root) {
-            return Err("acceptance record escapes repository".into());
+/// The repository whose acceptance records the registry's lanes name.
+struct Checkout<'a> {
+    root: &'a Path,
+}
+
+impl Checkout<'_> {
+    fn registry_at(&self, path: &Path) -> Result<TargetRegistry, Failure> {
+        let registry = TargetRegistry::parse(std::str::from_utf8(&read_bounded(
+            path,
+            MAX_MANIFEST_BYTES as u64,
+        )?)?)?;
+        let canonical_root = self.root.canonicalize()?;
+        for (target, policy) in &registry.targets {
+            let path = self.root.join(&policy.acceptance_record).canonicalize()?;
+            if !path.starts_with(&canonical_root) {
+                return Err("acceptance record escapes repository".into());
+            }
+
+            let acceptance: AcceptanceRecord =
+                serde_json::from_slice(&read_bounded(&path, MAX_MANIFEST_BYTES as u64)?)?;
+            acceptance.validate(target, policy)?;
         }
 
-        let acceptance: AcceptanceRecord =
-            serde_json::from_slice(&read_bounded(&path, MAX_MANIFEST_BYTES as u64)?)?;
-        acceptance.validate(target, policy)?;
+        Ok(registry)
     }
-
-    Ok(registry)
 }
 
 fn load_artifacts(

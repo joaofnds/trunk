@@ -167,7 +167,7 @@ fn verify_artifact(
     {
         return Err(Error::Url);
     }
-    if !matches_format(&artifact.target, &artifact.file, bytes) {
+    if !matches_format(artifact, bytes) {
         return Err(Error::Format);
     }
 
@@ -189,8 +189,10 @@ fn verify_artifact(
     Ok(())
 }
 
-fn matches_format(target: &str, filename: &str, bytes: &[u8]) -> bool {
-    match target {
+fn matches_format(artifact: &Artifact, bytes: &[u8]) -> bool {
+    let filename = artifact.file.as_str();
+
+    match artifact.target.as_str() {
         "darwin-aarch64" | "darwin-x86_64" => {
             filename.ends_with(".app.tar.gz") && bytes.starts_with(&[0x1f, 0x8b])
         }
