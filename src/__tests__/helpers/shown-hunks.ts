@@ -2,7 +2,12 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import HunkView from "../../components/diff/HunkView.svelte";
 import SplitView from "../../components/diff/SplitView.svelte";
-import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
+import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
+import type {
+	DiffHunks,
+	HunkLayoutProps,
+	SelectionActionsPlace,
+} from "../../lib/diff/hunk-layout.js";
 import type { ContentMode } from "../../lib/types.js";
 import {
 	added,
@@ -13,10 +18,10 @@ import {
 	unchanged,
 } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
+import { hunksWith } from "./diff-hunks.js";
 import { viewportOf } from "./diff-lines.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
-import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { plainLayout } from "./plain-layout.js";
@@ -40,13 +45,9 @@ function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 		fileDiffs: [rewritten],
 		selectedPath: PATH,
 		diffKind: "unstaged",
-		hunkCommands: new FakeHunkCommands(),
+		hunks: hunksWith({}),
 		preferences: preferencesWith({}),
-		selection: new FakeSelectedLines(),
-		isMerge: false,
-		collapsedFiles: new Set(),
-		onfilecollapsetoggle: () => {},
-		selectionActions: null,
+		collapsed: new CollapsedFiles(() => []),
 		repoPath: "/repo",
 		...overrides,
 	};
@@ -95,9 +96,9 @@ export async function scrollRowsTo(top: number): Promise<void> {
  *  actions on the last of them. */
 export function selecting(
 	lines: readonly number[],
-	actions: Partial<NonNullable<HunkLayoutProps["selectionActions"]>> = {},
-): Pick<HunkLayoutProps, "selection" | "selectionActions"> {
-	return {
+	actions: Partial<SelectionActionsPlace> = {},
+): DiffHunks {
+	return hunksWith({
 		selection: new FakeSelectedLines({ lines }),
 		selectionActions: {
 			path: PATH,
@@ -108,5 +109,5 @@ export function selecting(
 			held: false,
 			...actions,
 		},
-	};
+	});
 }

@@ -15,11 +15,13 @@ interface Props {
 }
 
 let { item, view, lit }: Props = $props();
+
+const context = $derived(view.hunks.context);
 </script>
 
 {#if item.kind === "file-header"}
 	<div class="pan-pinned">
-		<DiffFileHeader {item} ontoggle={view.onfilecollapsetoggle} />
+		<DiffFileHeader {item} ontoggle={(path) => view.collapsed.toggle(path)} />
 	</div>
 {:else}
 	<fieldset
@@ -30,15 +32,13 @@ let { item, view, lit }: Props = $props();
 		<HunkHeading
 			header={item.header}
 			index={item.hunkIndex}
-			context={view.context?.file.path === item.path ? view.context : undefined}
+			context={context?.file.path === item.path ? context : undefined}
 		/>
 		<HunkActions
 			place={item}
 			diffKind={view.diffKind}
-			selection={view.selection}
 			takesComments={view.takesComments}
-			isMerge={view.isMerge}
-			commands={view.hunkCommands}
+			hunks={view.hunks}
 		/>
 	</fieldset>
 {/if}

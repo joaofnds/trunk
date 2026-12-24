@@ -38,7 +38,7 @@ export const nav: DiffNav = layout.view;
 /** The side of a pair row the selection's actions sit on, the side its last
  *  line belongs to, or null when the row does not hold it. */
 function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
-	const place = props.selectionActions;
+	const place = props.hunks.selectionActions;
 	if (place?.path !== path || place.hunkIndex !== hunkIndex) return null;
 
 	const cell = [row.left, row.right].find(
@@ -68,10 +68,12 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 				? [{ column: "Old", value: line.old_lineno }]
 				: [{ column: "New", value: line.new_lineno }]}
 			grip={hunkLineGrip(
-				props.selection,
+				props.hunks.selection,
 				hunkLinePlace(props.fileDiffs, item, lineIndex),
 			)}
-			mark={lineMark(lineIndex, (place) => props.selection.has(item, place))}
+			mark={lineMark(lineIndex, (place) =>
+				props.hunks.selection.has(item, place),
+			)}
 			showsCredit={!holdsActions}
 		/>
 	{:else}
@@ -116,16 +118,16 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 				{@render blameBetween(index)}
 			{/if}
 			{@render half(item, index, "new", actionsOn === "New")}
-			{#if actionsOn && props.selectionActions}
+			{#if actionsOn && props.hunks.selectionActions}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
 				<div class="split-action" class:split-action-old={actionsOn === "Old"}>
 					<SelectionActions
-						commentCount={props.selectionActions.commentCount}
-						history={props.selectionActions.history}
-						held={props.selectionActions.held}
+						commentCount={props.hunks.selectionActions.commentCount}
+						history={props.hunks.selectionActions.history}
+						held={props.hunks.selectionActions.held}
 						safeEnd={actionsOn === "Old"}
-						oncomment={() => props.hunkCommands.comment("lines", item)}
+						oncomment={() => props.hunks.commands.comment("lines", item)}
 					/>
 				</div>
 			{/if}

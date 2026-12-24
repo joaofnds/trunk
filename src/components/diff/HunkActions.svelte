@@ -1,9 +1,7 @@
 <script lang="ts">
-import type { HunkCommands, HunkPart } from "../../lib/diff/hunk-commands.js";
-import type {
-	HunkPlace,
-	SelectedLines,
-} from "../../lib/diff/line-selection.svelte.js";
+import type { HunkPart } from "../../lib/diff/hunk-commands.js";
+import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
+import type { HunkPlace } from "../../lib/diff/line-selection.svelte.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import { plural } from "../../lib/plural.js";
 import { singleClick } from "../../lib/single-click.js";
@@ -13,18 +11,15 @@ import DiffActionGroup from "./DiffActionGroup.svelte";
 interface Props {
 	place: HunkPlace;
 	diffKind: PanelDiffKind;
-	selection: SelectedLines;
 	takesComments: boolean;
-	isMerge: boolean;
-	commands: HunkCommands;
+	hunks: DiffHunks;
 }
 
-let { place, diffKind, selection, takesComments, isMerge, commands }: Props =
-	$props();
+let { place, diffKind, takesComments, hunks }: Props = $props();
 
-const selected = $derived(selection.isIn(place));
-const lineCount = $derived(selected ? selection.lines.size : 0);
-const changeCount = $derived(selected ? selection.changes.length : 0);
+const selected = $derived(hunks.selection.isIn(place));
+const lineCount = $derived(selected ? hunks.selection.lines.size : 0);
+const changeCount = $derived(selected ? hunks.selection.changes.length : 0);
 const commented = $derived<HunkPart>(lineCount > 0 ? "lines" : "hunk");
 const changed = $derived<HunkPart>(changeCount > 0 ? "lines" : "hunk");
 const canChange = $derived(diffKind === "unstaged" || diffKind === "staged");
@@ -34,7 +29,7 @@ const canComment = $derived(
 const commentScope = $derived(scopeLabel(lineCount));
 const changeScope = $derived(scopeLabel(changeCount));
 const commentDisabledReason = $derived(
-	diffKind === "commit" && isMerge
+	diffKind === "commit" && hunks.isMerge
 		? "Diff comments aren't available on merge commits"
 		: undefined,
 );
@@ -55,7 +50,7 @@ function partLabel(lines: number): string {
 		label={`Comment ${partLabel(lineCount)}`}
 		disabled={commentDisabledReason !== undefined}
 		disabledReason={commentDisabledReason}
-		onclick={() => commands.comment(commented, place)}
+		onclick={() => hunks.commands.comment(commented, place)}
 	/>
 {/snippet}
 
@@ -74,23 +69,25 @@ function partLabel(lines: number): string {
 			<DiffActionButton
 				action="discard"
 				label={`Discard ${partLabel(changeCount)}`}
-				disabled={commands.busy}
-				onclick={() => commands.change("discard", changed, place)}
+				disabled={hunks.commands.busy}
+				onclick={() => hunks.commands.change("discard", changed, place)}
 			/>
 			<DiffActionButton
 				action="stage"
 				label={`Stage ${partLabel(changeCount)}`}
-				disabled={commands.busy}
+				disabled={hunks.commands.busy}
 				onclick={(e) =>
-					singleClick(e, () => commands.change("stage", changed, place))}
+					singleClick(e, () => hunks.commands.change("stage", changed, place))}
 			/>
 		{:else}
 			<DiffActionButton
 				action="unstage"
 				label={`Unstage ${partLabel(changeCount)}`}
-				disabled={commands.busy}
+				disabled={hunks.commands.busy}
 				onclick={(e) =>
-					singleClick(e, () => commands.change("unstage", changed, place))}
+					singleClick(e, () =>
+						hunks.commands.change("unstage", changed, place),
+					)}
 			/>
 		{/if}
 	</DiffActionGroup>

@@ -26,7 +26,7 @@ const layout = new InlineDiff(
 export const nav: DiffNav = layout.view;
 
 function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
-	const place = props.selectionActions;
+	const place = props.hunks.selectionActions;
 	return place?.path === item.path &&
 		place.hunkIndex === item.hunkIndex &&
 		place.lineIndex === item.lineIndex
@@ -44,7 +44,7 @@ function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 					commentCount={held.commentCount}
 					history={held.history}
 					held={held.held}
-					oncomment={() => props.hunkCommands.comment("lines", item)}
+					oncomment={() => props.hunks.commands.comment("lines", item)}
 				/>
 			{/if}
 		{/snippet}
@@ -53,10 +53,12 @@ function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 			{item}
 			{index}
 			grip={hunkLineGrip(
-				props.selection,
+				props.hunks.selection,
 				hunkLinePlace(props.fileDiffs, item, item.lineIndex),
 			)}
-			mark={lineMark(item.lineIndex, (line) => props.selection.has(item, line))}
+			mark={lineMark(item.lineIndex, (line) =>
+				props.hunks.selection.has(item, line),
+			)}
 			actions={held ? actions : undefined}
 		/>
 	{:else if item.kind === "hunk-header" || item.kind === "file-header"}

@@ -2,12 +2,12 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
+import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import { sidesOf } from "../../lib/files/diff-sides.js";
 import { clockContext } from "./clock-context.js";
+import { hunksWith } from "./diff-hunks.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
-import { FakeHunkCommands } from "./fake-hunk-commands.js";
-import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { noAuthors } from "./plain-layout.js";
@@ -31,13 +31,9 @@ function diffViewerProps(
 		selectedPath: overrides.fileDiffs?.[0]?.path ?? "README.md",
 		diffKind: "unstaged",
 		loading: false,
-		hunkCommands: new FakeHunkCommands(),
-		selection: new FakeSelectedLines(),
-		isMerge: false,
+		hunks: hunksWith({}),
 		keysActive: true,
-		collapsedFiles: new Set(),
-		onfilecollapsetoggle: () => {},
-		selectionActions: null,
+		collapsed: new CollapsedFiles(() => []),
 		authors: noAuthors,
 		sides: sidesOf({ kind: "unstaged", commit: null }),
 		subject: "",

@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
+import type { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
@@ -14,10 +15,7 @@ import {
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
-import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
-import type { HunkContext } from "../../lib/diff/hunk-context.svelte.js";
-import type { SelectionActionsPlace } from "../../lib/diff/hunk-layout.js";
-import type { SelectedLines } from "../../lib/diff/line-selection.svelte.js";
+import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
@@ -37,7 +35,6 @@ import type { LinesHistory } from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
 
 interface Props {
-	context?: HunkContext;
 	children: Snippet;
 	activeMatch?: DiffMatch | null;
 	contentMode: ContentMode;
@@ -60,12 +57,9 @@ interface Props {
 	superseded: boolean;
 	loadError: string | null;
 	onretry?: () => void;
-	hunkCommands: HunkCommands;
-	selection: SelectedLines;
-	isMerge: boolean;
+	hunks: DiffHunks;
 	keysActive: boolean;
-	collapsedFiles: ReadonlySet<string>;
-	onfilecollapsetoggle: (path: string) => void;
+	collapsed: CollapsedFiles;
 	repoPath: string;
 	takesComments: boolean;
 	threads: DiffThreads;
@@ -78,7 +72,6 @@ interface Props {
 		filePath: string,
 		selectedIndices: ReadonlySet<number>,
 	) => void;
-	selectionActions: SelectionActionsPlace | null;
 	linesHistory: LinesHistory;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 	authors: ShownAuthors;
@@ -94,7 +87,6 @@ let {
 	preferences,
 	renderMode,
 	fileDiffs,
-	context,
 	commitDetail,
 	sides,
 	subject,
@@ -107,19 +99,15 @@ let {
 	superseded,
 	loadError,
 	onretry,
-	hunkCommands,
-	selection,
-	isMerge,
+	hunks,
 	keysActive,
-	collapsedFiles,
-	onfilecollapsetoggle,
+	collapsed,
 	repoPath,
 	takesComments,
 	threads,
 	composer,
 	oncommentfullfile,
 	onextendcomment,
-	selectionActions,
 	linesHistory,
 	onblockcontextmenu,
 	authors,
@@ -167,7 +155,7 @@ const startAt = $derived(holdsContent(held) ? reading.anchor : null);
 const inlineComposer = $derived(
 	composer !== null &&
 		isSourcePane(pane) &&
-		diffHoldsComposer(fileDiffs, composer.place, collapsedFiles)
+		diffHoldsComposer(fileDiffs, composer.place, collapsed.paths)
 		? composer
 		: null,
 );
@@ -245,20 +233,15 @@ const inlineComposer = $derived(
 			/>
 		{:else if pane === "hunk"}
 			<HunkView
-				{context}
 				{activeMatch}
 				bind:this={hunkView}
 				{startAt}
 				{fileDiffs}
 				{selectedPath}
 				{diffKind}
-				{hunkCommands}
 				{preferences}
-				{selection}
-				{isMerge}
-				{collapsedFiles}
-				{onfilecollapsetoggle}
-				{selectionActions}
+				{hunks}
+				{collapsed}
 				{authors}
 				{repoPath}
 				{takesComments}
@@ -285,7 +268,6 @@ const inlineComposer = $derived(
 			/>
 		{:else}
 			<SplitView
-				{context}
 				{activeMatch}
 				bind:this={splitView}
 				{startAt}
@@ -293,13 +275,9 @@ const inlineComposer = $derived(
 				{fileDiffs}
 				{selectedPath}
 				{diffKind}
-				{hunkCommands}
 				{preferences}
-				{selection}
-				{isMerge}
-				{collapsedFiles}
-				{onfilecollapsetoggle}
-				{selectionActions}
+				{hunks}
+				{collapsed}
 				{authors}
 				{repoPath}
 				{takesComments}

@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import {
 	binaryFile,
@@ -92,7 +93,11 @@ describe(SplitView, () => {
 
 	describe("a selection", () => {
 		it("marks both halves of a context line", () => {
-			showSideBySide({ selection: new FakeSelectedLines({ lines: [0] }) });
+			showSideBySide({
+				hunks: hunksWith({
+					selection: new FakeSelectedLines({ lines: [0] }),
+				}),
+			});
 
 			const { old, new: current } = halvesOf("context before");
 			expect(old).toHaveClass("in-selection");
@@ -100,7 +105,7 @@ describe(SplitView, () => {
 		});
 
 		it("holds its actions on the row of its last line", () => {
-			showSideBySide(selecting([0, 3]));
+			showSideBySide({ hunks: selecting([0, 3]) });
 
 			const row = screen.getByText("added one").closest(".split-row");
 			expect(
@@ -113,8 +118,10 @@ describe(SplitView, () => {
 
 	it("offers no handle in either half of a line the diff does not select", () => {
 		showSideBySide({
-			selection: new FakeSelectedLines({
-				selects: ({ origin }) => origin !== "Context",
+			hunks: hunksWith({
+				selection: new FakeSelectedLines({
+					selects: ({ origin }) => origin !== "Context",
+				}),
 			}),
 		});
 

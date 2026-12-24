@@ -107,7 +107,7 @@ describe(HunkView, () => {
 		});
 
 		it("leaves the row holding the selection's actions to them", async () => {
-			showInline({ authors: code.shown, ...selecting([3]) });
+			showInline({ authors: code.shown, hunks: selecting([3]) });
 
 			await clickCode(screen.getByText("added one"));
 

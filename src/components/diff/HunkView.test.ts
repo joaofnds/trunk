@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { lineOf } from "../../__tests__/helpers/diff-lines.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
@@ -38,7 +39,7 @@ describe(HunkView, () => {
 
 	describe("a selection", () => {
 		it("is outlined at its first and last line", () => {
-			showInline(selecting([0, 1]));
+			showInline({ hunks: selecting([0, 1]) });
 
 			expect(lineOf("context before")).toHaveClass(
 				"in-selection",
@@ -51,7 +52,7 @@ describe(HunkView, () => {
 		});
 
 		it("holds its actions on its last line", () => {
-			showInline(selecting([0, 1]));
+			showInline({ hunks: selecting([0, 1]) });
 
 			expect(
 				within(lineOf("removed one")).getByRole("button", {
@@ -63,8 +64,10 @@ describe(HunkView, () => {
 
 	it("offers no handle on a line the diff does not select", () => {
 		showInline({
-			selection: new FakeSelectedLines({
-				selects: ({ origin }) => origin !== "Context",
+			hunks: hunksWith({
+				selection: new FakeSelectedLines({
+					selects: ({ origin }) => origin !== "Context",
+				}),
 			}),
 		});
 

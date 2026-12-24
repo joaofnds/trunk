@@ -5,6 +5,7 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
@@ -51,7 +52,9 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		it("still offers a comment on the selected lines", () => {
 			show({
 				threads: threadsWith({ filter: "none" }),
-				selection: new FakeSelectedLines({ lines: [0] }),
+				hunks: hunksWith({
+					selection: new FakeSelectedLines({ lines: [0] }),
+				}),
 			});
 
 			expect(
@@ -78,7 +81,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			const selection = new FakeSelectedLines();
 			show({
 				fileDiffs: [changedFile([hunkWith("@@ -1,3000 +1,3000 @@", lines)])],
-				selection,
+				hunks: hunksWith({ selection }),
 			});
 			await scrollRowsTo(2500 * 18);
 
@@ -92,19 +95,21 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 
 	describe("the selection's actions", () => {
 		it("comments on the selected lines", async () => {
-			const hunkCommands = new FakeHunkCommands();
-			show({ ...selecting([0, 3]), hunkCommands });
+			const commands = new FakeHunkCommands();
+			show({ hunks: { ...selecting([0, 3]), commands } });
 
 			await press("Comment on 2 lines");
 
-			expect(hunkCommands.asked).toMatchObject([
+			expect(commands.asked).toMatchObject([
 				{ command: "comment", part: "lines", place: { path: "src/main.ts" } },
 			]);
 		});
 
 		it("lists the selected lines' history", async () => {
 			const listed: string[] = [];
-			show(selecting([3], { history: () => listed.push("history") }));
+			show({
+				hunks: selecting([3], { history: () => listed.push("history") }),
+			});
 
 			await press("Line history");
 
@@ -112,19 +117,25 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		});
 
 		it("offers no history where the lines have none to list", () => {
-			show(selecting([3], { history: null }));
+			show({ hunks: selecting([3], { history: null }) });
 
 			expect(screen.queryByRole("button", { name: "Line history" })).toBeNull();
 		});
 
 		it("offers no comment where the selection takes none", () => {
-			show(selecting([3], { commentCount: null, history: () => {} }));
+			show({
+				hunks: selecting([3], { commentCount: null, history: () => {} }),
+			});
 
 			expect(screen.queryByRole("button", { name: /^Comment on/ })).toBeNull();
 		});
 
 		it("draws nothing where none is placed", () => {
-			show({ selection: new FakeSelectedLines({ lines: [3] }) });
+			show({
+				hunks: hunksWith({
+					selection: new FakeSelectedLines({ lines: [3] }),
+				}),
+			});
 
 			expect(screen.queryByRole("button", { name: /^Comment on/ })).toBeNull();
 		});
@@ -150,7 +161,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		});
 
 		it("stays on a merge, where a whole-file thread can show", () => {
-			show({ isMerge: true });
+			show({ hunks: hunksWith({ isMerge: true }) });
 
 			expect(markerColumnOn("removed one")).toBeInTheDocument();
 		});

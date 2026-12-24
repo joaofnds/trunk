@@ -9,6 +9,7 @@ import type {
 	Thread,
 } from "../../lib/command-replies.js";
 import { showBlockSourceMenu } from "../../lib/diff/block-source-menu.js";
+import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import { DiffAuthors } from "../../lib/diff/diff-authors.svelte.js";
 import { DiffCommenting } from "../../lib/diff/diff-commenting.svelte.js";
 import { onDiffKeys } from "../../lib/diff/diff-keys.js";
@@ -23,6 +24,7 @@ import {
 	type ViewToggle,
 } from "../../lib/diff/diff-view-menu.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
+import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
@@ -160,10 +162,7 @@ let renderedView = $state<RenderedDiff | null>(null);
 let fullFileView = $state<FullFileView | null>(null);
 const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
 
-let collapsedFiles = $derived.by(() => {
-	void sourceFiles;
-	return new Set<string>();
-});
+const collapsed = new CollapsedFiles(() => sourceFiles);
 
 const shown = new ShownDiff({
 	repoPath: () => repoPath,
@@ -245,6 +244,19 @@ const hunkCommands: HunkCommands = {
 		void staging.apply(action, { unit: part, path, hunkIndex }),
 	comment: (part, place) =>
 		part === "lines" ? commentOnSelection() : void comments.openOnHunk(place),
+};
+const hunks: DiffHunks = {
+	selection,
+	commands: hunkCommands,
+	get context() {
+		return unfolded.context;
+	},
+	get selectionActions() {
+		return actions.place;
+	},
+	get isMerge() {
+		return isMerge;
+	},
 };
 const authors = new DiffAuthors({
 	preferences: () => diffPreferences,
@@ -435,12 +447,6 @@ function letGo(): boolean {
 	return true;
 }
 
-function toggleFileCollapsed(path: string) {
-	const next = new Set(collapsedFiles);
-	if (!next.delete(path)) next.add(path);
-	collapsedFiles = next;
-}
-
 function changeFile(action: StagingAction) {
 	if (shown.path)
 		void staging.apply(action, { unit: "file", path: shown.path });
@@ -508,7 +514,6 @@ function changeFile(action: StagingAction) {
 		preferences={diffPreferences}
 		{renderMode}
 		{fileDiffs}
-		context={unfolded.context}
 		{commitDetail}
 		sides={shown.sides}
 		subject={shown.subject}
@@ -521,13 +526,9 @@ function changeFile(action: StagingAction) {
 		{superseded}
 		{loadError}
 		{onretry}
-		{hunkCommands}
-		{selection}
-		{isMerge}
-		{collapsedFiles}
+		{hunks}
+		{collapsed}
 		bind:renderedView
-		onfilecollapsetoggle={toggleFileCollapsed}
-		selectionActions={actions.place}
 		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}
 		{authors}

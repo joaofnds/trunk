@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { describe, expect, it } from "vitest";
+import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import HunkActions from "./HunkActions.svelte";
@@ -14,10 +15,8 @@ function showActions(
 		props: {
 			place,
 			diffKind: "unstaged",
-			selection: new FakeSelectedLines(),
 			takesComments: true,
-			isMerge: false,
-			commands: new FakeHunkCommands(),
+			hunks: hunksWith({}),
 			...overrides,
 		},
 	});
@@ -46,7 +45,9 @@ describe(HunkActions, () => {
 
 	it("groups the comment apart when it covers more lines than the change does", () => {
 		showActions({
-			selection: new FakeSelectedLines({ lines: [0, 1], changes: [1] }),
+			hunks: hunksWith({
+				selection: new FakeSelectedLines({ lines: [0, 1], changes: [1] }),
+			}),
 		});
 
 		expect(actionsIn("2 lines actions")).toEqual(["Comment Lines (2)"]);
@@ -65,7 +66,7 @@ describe(HunkActions, () => {
 		"acts once on a double click of the %s %s",
 		async (diffKind, name, command) => {
 			const commands = new FakeHunkCommands();
-			showActions({ diffKind, commands });
+			showActions({ diffKind, hunks: hunksWith({ commands }) });
 			const button = screen.getByRole("button", { name });
 
 			await fireEvent.click(button, { detail: 1 });
