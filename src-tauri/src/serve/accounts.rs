@@ -49,10 +49,6 @@ impl Directory {
     }
 
     /// Who can sign in to this Mac, unless `expired` completes first.
-    ///
-    /// # Errors
-    ///
-    /// Returns why in words a user is shown when it cannot be read in time.
     pub(crate) async fn signs_in(&self, expired: impl Future<Output = ()>) -> io::Result<SignIns> {
         match self {
             Self::Dscl => {

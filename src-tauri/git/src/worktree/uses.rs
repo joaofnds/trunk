@@ -14,9 +14,6 @@ pub(crate) enum BranchUse {
     Bisecting,
 }
 
-/// # Errors
-///
-/// Returns `io_error` when a file that would name one is there and will not read.
 pub(crate) fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkError> {
     let mut used = Vec::new();
 

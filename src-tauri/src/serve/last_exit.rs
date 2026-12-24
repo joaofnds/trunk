@@ -21,10 +21,6 @@ pub(crate) fn within(data: &Path) -> PathBuf {
 }
 
 /// Overwrite the line at `path` with `reason` and the time now.
-///
-/// # Errors
-///
-/// Returns why when the line cannot be written.
 #[cfg(unix)]
 pub(crate) fn write(path: &Path, reason: &str) -> io::Result<()> {
     if let Some(directory) = path.parent() {

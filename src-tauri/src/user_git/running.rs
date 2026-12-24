@@ -19,9 +19,6 @@ impl RunningGit {
         self.child.id()
     }
 
-    /// # Errors
-    ///
-    /// Stops and joins Git and its filter process group when the deadline expires.
     pub(crate) async fn wait_bounded(self, budget: Duration) -> io::Result<Output> {
         let pid = self.id();
         let mut wait = std::pin::pin!(self.wait());
@@ -40,11 +37,6 @@ impl RunningGit {
     }
 
     /// Waits for git to exit and returns its status and what it printed.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error from waiting for git, which kills it, or from reading its
-    /// output.
     pub(crate) async fn wait(mut self) -> io::Result<Output> {
         let status = match self.child.wait().await {
             Ok(status) => status,

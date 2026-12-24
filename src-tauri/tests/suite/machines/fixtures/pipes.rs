@@ -66,10 +66,6 @@ impl KeptBack {
 }
 
 /// How many bytes `reading` took from `pipe` until nothing held it open to write.
-///
-/// # Panics
-///
-/// Panics with every process that has `pipe` open when its end does not come.
 pub(crate) fn read_to_its_end(pipe: &Path, mut reading: File) -> usize {
     let (ended, end) = mpsc::channel();
     std::thread::spawn(move || ended.send(reading.read_to_end(&mut Vec::new())));

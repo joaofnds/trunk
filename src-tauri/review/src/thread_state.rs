@@ -33,11 +33,6 @@ impl ThreadState {
     /// The user settles a thread, reopens it, or rejects the agent's claim. The agent
     /// claims an open thread and nothing else. Asking for the state a thread is already
     /// in is refused too, so a second claim fails and names the state it found.
-    ///
-    /// # Errors
-    ///
-    /// Returns `illegal_transition`, naming the current state, when `by` may not
-    /// make that move.
     pub(crate) fn transition(self, next: Self, by: Channel) -> Result<Self, TrunkError> {
         use Channel::{Agent, Human};
         use ThreadState::{Addressed, Dismissed, Done, Open};

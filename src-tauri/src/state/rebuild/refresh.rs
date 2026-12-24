@@ -9,15 +9,6 @@ use crate::state::open_repos::OpenRepo;
 
 impl GraphRebuild<'_> {
     /// Refresh worktree state against a checked history, recapturing only changed refs.
-    ///
-    /// # Errors
-    ///
-    /// Returns repository read errors, `not_open` after close/reopen, or
-    /// `graph_changed` when a concurrent write invalidates the observation.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a shared state lock is poisoned.
     pub(crate) async fn refresh_worktree_in_session(
         &self,
         path: String,
@@ -51,12 +42,6 @@ impl GraphRebuild<'_> {
     }
 
     /// Reconcile only the opening session that admitted a remote job.
-    ///
-    /// # Errors
-    /// Returns capture errors or `not_open` when that session has closed.
-    ///
-    /// # Panics
-    /// Panics when a shared state lock is poisoned.
     pub(crate) async fn reconcile_refs_in_session(
         &self,
         path: String,

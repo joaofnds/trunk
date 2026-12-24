@@ -150,10 +150,6 @@ fn entry(machine: &str, path: &str, subfolder: &Value) -> Option<Entry> {
 /// and opens none.
 ///
 /// It runs on the blocking pool, since it waits for the connection.
-///
-/// # Errors
-///
-/// Returns why when the question could not be run to its end.
 #[tauri::command]
 pub(crate) async fn machine_folder<R: Runtime>(
     activity: crate::activity::Activity,

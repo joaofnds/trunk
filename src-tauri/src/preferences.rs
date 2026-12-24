@@ -40,15 +40,6 @@ struct Kept {
 
 impl Preferences {
     /// One preference, or `None` when the key is unset.
-    ///
-    /// # Errors
-    ///
-    /// Returns `io_error` when the preferences file exists but will not read. An
-    /// unparseable file is not an error: it is quarantined and the map starts empty.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the preferences lock is poisoned.
     pub(crate) fn get(&self, data_dir: &Path, key: &str) -> Result<Option<Value>, TrunkError> {
         let mut kept = self.0.lock().unwrap();
         let value = kept.values(data_dir)?.get(key).cloned();
@@ -58,15 +49,6 @@ impl Preferences {
     }
 
     /// Store one preference, rolling the in-memory value back if the write fails.
-    ///
-    /// # Errors
-    ///
-    /// Returns `serialize` when the map will not encode, and the filesystem error
-    /// when the preferences file will not write.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the preferences lock is poisoned.
     pub(crate) fn set(&self, data_dir: &Path, key: String, value: Value) -> Result<(), TrunkError> {
         // The lock is held across the write so the rollback restores the value this
         // call replaced, not one a concurrent write left behind.

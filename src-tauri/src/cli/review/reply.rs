@@ -24,10 +24,6 @@ impl ReplyText {
     /// picking `text` and discarding `stdin`, keeps a second, non-clap
     /// construction site (a test, a future caller) from silently reaching
     /// `run` with the combination clap's grammar was built to forbid.
-    ///
-    /// # Errors
-    ///
-    /// Returns a usage error when `text` and `stdin` don't disagree.
     pub(super) fn from_parts(text: Option<String>, stdin: bool) -> Result<Self, TrunkError> {
         match (text, stdin) {
             (Some(text), false) => Ok(Self::Inline(text)),

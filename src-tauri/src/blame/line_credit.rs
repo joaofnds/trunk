@@ -105,11 +105,6 @@ impl From<&BlameRun> for CommittedLines {
 
 /// Credits `origins`, the origins of `query`'s lines, asking `remembered` once for
 /// each history start that holds some of them.
-///
-/// # Errors
-///
-/// Returns what [`RememberedBlames::blame`] returns, and `blame_output` when git
-/// blames no line the start holds.
 pub(crate) async fn credit(
     remembered: &RememberedBlames,
     dir: &Path,

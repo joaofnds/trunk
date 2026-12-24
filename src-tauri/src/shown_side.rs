@@ -18,9 +18,6 @@ pub(crate) enum Side {
 impl TryFrom<RevSpec> for Side {
     type Error = TrunkError;
 
-    /// # Errors
-    ///
-    /// Returns `blame_rev` for a side that shows no file.
     fn try_from(side: RevSpec) -> Result<Self, Self::Error> {
         match side {
             RevSpec::Head => Ok(Self::Shown(ShownFile::Head)),
@@ -37,11 +34,6 @@ impl TryFrom<RevSpec> for Side {
 
 /// What a view's commit side shows: a stash, a review's snapshot by its
 /// `provenance` in the review store, or a commit.
-///
-/// # Errors
-///
-/// Returns the git error when the repository will not open, the stash list will
-/// not read, or `oid` names no commit.
 pub(crate) fn shown_commit(
     dir: &Path,
     oid: Oid,

@@ -138,10 +138,6 @@ fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String
 }
 
 /// Whether Trunk minted `oid` as a snapshot for this repo.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
 pub(crate) fn was_minted(
     conn: &Connection,
     repo_path: &Path,

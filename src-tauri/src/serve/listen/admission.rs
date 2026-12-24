@@ -41,10 +41,6 @@ pub(crate) struct Admission {
 
 impl Admission {
     /// Who besides one account can sign in to this Mac, when anyone can.
-    ///
-    /// # Errors
-    ///
-    /// Returns why when the accounts cannot be read in time.
     pub(crate) async fn others(&self) -> std::io::Result<Option<OthersSignIn>> {
         let signs_in = self
             .directory

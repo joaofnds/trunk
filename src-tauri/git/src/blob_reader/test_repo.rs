@@ -2,9 +2,6 @@ use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
 
-/// # Panics
-///
-/// Never in practice: the name and email are valid literals.
 #[must_use]
 pub(crate) fn sig() -> git2::Signature<'static> {
     git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()

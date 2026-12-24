@@ -47,11 +47,6 @@ pub(crate) struct Mac {
 
 impl Status {
     /// The status the client printed as `json`.
-    ///
-    /// # Errors
-    ///
-    /// Returns why when it is not the client's status, or says Tailscale is not
-    /// connected.
     pub(crate) fn read(json: &[u8]) -> io::Result<Self> {
         let printed: Printed = serde_json::from_slice(json).map_err(|_| {
             unasked("Tailscale on this machine said something Trunk does not understand")

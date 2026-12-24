@@ -6,10 +6,6 @@ use tauri::ipc::InvokeBody;
 use trunk_lib::headless::{Answer, Caller};
 
 /// Deliver `command` with `arguments` as the webview would, and wait for its answer.
-///
-/// # Panics
-///
-/// Panics when the application drops the command without answering it.
 pub(crate) fn answer(caller: &Caller, command: &str, arguments: Value) -> Answer {
     let (answered, answers) = std::sync::mpsc::sync_channel(1);
 

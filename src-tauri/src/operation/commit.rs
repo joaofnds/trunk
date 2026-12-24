@@ -78,10 +78,6 @@ pub fn amend(
 ///
 /// `--cleanup=strip` drops git's `# Conflicts:` block from `message`, and `git commit`
 /// clears the operation's `*_HEAD` file.
-///
-/// # Errors
-///
-/// Returns `code` with the reason git would not start, or with its refusal.
 pub(crate) fn conclude(
     repo: &git2::Repository,
     message: &str,

@@ -16,10 +16,6 @@ use crate::{activity, app_identity, machines};
 
 /// Build and start the GUI application. Never returns. Exits before starting
 /// when the build carries an identifier Trunk does not run under.
-///
-/// # Panics
-///
-/// Panics when the Tauri runtime cannot start.
 pub(crate) fn run(environment: Environment) {
     let context = crate::context();
     if let Err(refusal) = app_identity::refuse_unknown(&context.config().identifier) {

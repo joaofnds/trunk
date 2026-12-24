@@ -8,10 +8,6 @@ use super::window::telling;
 ///
 /// The window hears how that went as `machine-connection-changed`. It runs on the
 /// blocking pool, since it waits for the connection.
-///
-/// # Errors
-///
-/// Returns why when the try could not be run to its end.
 #[tauri::command]
 pub(crate) async fn reconnect_machine<R: Runtime>(
     activity: crate::activity::Activity,

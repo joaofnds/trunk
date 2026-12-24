@@ -32,10 +32,6 @@ pub(crate) enum Direction {
 ///   - Unselected `+` lines: become context (keep the add)
 ///   - Unselected `-` lines: skipped (absent from the side the patch starts from)
 ///   - `old_start/new_start` are swapped (old=new side of original, new=old side)
-///
-/// # Errors
-///
-/// Returns the git error when the hunk or one of its lines will not load.
 pub(crate) fn partial_patch_text(
     file_path: &[u8],
     patch: &git2::Patch<'_>,

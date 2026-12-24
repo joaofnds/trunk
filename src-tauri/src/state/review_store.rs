@@ -39,10 +39,6 @@ impl SweptRepos {
     }
 
     /// True the first time it is asked about a repo, false forever after.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
     #[must_use]
     pub(crate) fn claim(&self, canonical: &Path) -> bool {
         self.0.lock().unwrap().insert(canonical.to_path_buf())

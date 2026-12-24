@@ -84,12 +84,6 @@ impl<'a> Columns<'a> {
 }
 
 /// Read a row's target back.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when a column its kind needs will not read, as when a diff
-/// anchor names no commit or a line number is one no file has. Failing beats defaulting,
-/// since a wrong line would render a real comment against code it was not written on.
 pub(super) fn from_row(row: &Row<'_>) -> rusqlite::Result<Target> {
     Ok(match row.get("anchor_kind")? {
         Kind::Diff => Target::Diff {

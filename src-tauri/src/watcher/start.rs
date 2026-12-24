@@ -111,10 +111,6 @@ fn follow<R: Runtime>(watch: Watch, path: &Path, app: AppHandle<R>) {
 }
 
 /// Stop watching `path`, or cancel its watch's start. A path with no watch is not an error.
-///
-/// # Panics
-///
-/// Panics when the watcher lock is poisoned.
 pub(crate) fn stop_watcher(path: &str, state: &WatcherState) {
     state.watches.lock().unwrap().stop(path);
 }

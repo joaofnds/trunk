@@ -31,11 +31,6 @@ pub fn index_holds(
 }
 
 /// The tree of what is staged. The index file stays as it is.
-///
-/// # Errors
-///
-/// Returns the git error when the index will not read or the tree will not
-/// write to the object database.
 pub(crate) fn index_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
     Ok(repo.index()?.write_tree()?)
 }
@@ -68,11 +63,6 @@ impl SnapshotKind {
 
 /// A snapshot of what the repository holds now for `kind`: `prior` when its tree is still
 /// the current one, else a new commit, as when git collected `prior`.
-///
-/// # Errors
-///
-/// Returns the git error when the current tree will not build, `prior` will not read, or
-/// a new snapshot will not write.
 pub(crate) fn current(
     repo: &git2::Repository,
     kind: SnapshotKind,

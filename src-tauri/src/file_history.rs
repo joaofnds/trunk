@@ -33,13 +33,6 @@ pub(crate) struct FileHistoryQuery {
 }
 
 /// Reads the history `query` asks for in the repository at `dir` with the user's git.
-///
-/// # Errors
-///
-/// Returns `file_history_error` with git's reason when git will not start or refuses,
-/// `file_history_timeout` when git runs past its deadline, and `file_history_output`
-/// when its output breaks the format Trunk asked for. In a partial clone, returns
-/// what [`Boundary::refusal_of`] names.
 pub(crate) async fn file_history(
     dir: &Path,
     query: &FileHistoryQuery,
@@ -75,13 +68,6 @@ pub(crate) async fn file_history(
 }
 
 /// What `git` printed, once it exits within its deadline.
-///
-/// # Errors
-///
-/// Returns `file_history_error` with git's reason when git will not start or refuses,
-/// `needs_newer_git` when `boundary` is a partial clone's and git cannot run without
-/// fetching, `not_downloaded` when it needed an object the clone has not fetched, and
-/// `file_history_timeout` when git runs past its deadline.
 pub(crate) async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
     let output = LOG.run(git).await?;
     if !output.status.success() {

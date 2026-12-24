@@ -8,10 +8,6 @@ use crate::git_dirs::GitDirs;
 
 /// The paths to watch for the worktree at `root`: the worktree, and its git directories
 /// where they lie outside it.
-///
-/// # Errors
-///
-/// Returns the system's error when the worktree's path no longer resolves.
 pub(crate) fn watched_paths(root: &Path, git: &GitDirs) -> io::Result<Vec<PathBuf>> {
     let mut paths = vec![root.to_owned()];
 

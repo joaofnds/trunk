@@ -25,11 +25,6 @@ pub enum Selection {
     Lines { start: u32, end: u32 },
 }
 
-/// # Errors
-///
-/// Returns `not_found` when the file will not read, is not tracked, is binary by the
-/// rule the current-file view applies or is not UTF-8, which that view decodes lossily,
-/// and what [`of_lines`] returns for a range.
 pub(crate) fn of_tracked_file(
     repo: &git2::Repository,
     file_path: &str,
@@ -48,10 +43,6 @@ pub(crate) fn of_tracked_file(
 }
 
 /// None when a link stands anywhere on the path, since that path is stored text.
-///
-/// # Errors
-///
-/// Returns `io_error` when the file is there and will not read.
 pub(crate) fn text_of(
     repo: &git2::Repository,
     file_path: &str,
@@ -78,10 +69,6 @@ pub(crate) fn of_file(text: &str, file_path: &str) -> ContentPin {
     }
 }
 
-/// # Errors
-///
-/// Returns `invalid_range` when the range is empty or names lines the file does
-/// not have.
 pub(crate) fn of_lines(
     text: &str,
     file_path: &str,

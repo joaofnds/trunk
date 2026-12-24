@@ -5,10 +5,6 @@ use git2::Repository;
 
 /// A blob-less partial clone of `source` into `clone`, made by the user's git,
 /// which holds only the blobs its checkout of HEAD needed.
-///
-/// # Panics
-///
-/// When `source` is not a repository or git refuses the clone.
 pub(crate) fn blobless_clone(source: &Path, clone: &Path) {
     Repository::open(source)
         .unwrap()
@@ -27,11 +23,6 @@ pub(crate) fn blobless_clone(source: &Path, clone: &Path) {
 
 /// The id of the blob `revision` of the repository at `dir` holds at `path`,
 /// after asserting the repository has not downloaded it.
-///
-/// # Panics
-///
-/// When `revision` names no commit, the commit holds no `path`, or the
-/// repository has downloaded its blob.
 #[must_use]
 pub(crate) fn missing_blob(dir: &Path, revision: &str, path: &str) -> git2::Oid {
     let repo = Repository::open(dir).unwrap();

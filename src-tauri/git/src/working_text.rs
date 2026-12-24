@@ -41,10 +41,6 @@ pub fn cleaned(
 
 /// Whether only the user's git can turn the file at `path` into what a commit stores,
 /// through a filter driver or from another encoding.
-///
-/// # Errors
-///
-/// When the attributes cannot be read.
 pub(crate) fn needs_users_git(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
     Ok(names_a_value(repo, path, "filter")? || names_a_value(repo, path, "working-tree-encoding")?)
 }

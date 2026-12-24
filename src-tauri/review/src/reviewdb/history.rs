@@ -32,10 +32,6 @@ pub struct StateChange {
 }
 
 /// Record that `thread_id` moved to `state`.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the insert fails.
 pub(crate) fn record(
     conn: &Connection,
     thread_id: &ThreadId,
@@ -91,10 +87,6 @@ pub fn list_for_threads(
 }
 
 /// Every commit a fix claim in the repository names, archived reviews included.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
 pub(crate) fn fix_commits_in_repo(
     conn: &Connection,
     repo_path: &Path,
@@ -110,10 +102,6 @@ pub(crate) fn fix_commits_in_repo(
 
 /// Point each fix claim in the repository that names the replaced commit at
 /// its copy. Returns how many claims changed.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the write fails.
 pub(crate) fn replace_fix_commit(
     conn: &Connection,
     repo_path: &Path,

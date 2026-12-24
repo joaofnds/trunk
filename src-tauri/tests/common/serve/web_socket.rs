@@ -50,10 +50,6 @@ impl Upgrading {
     }
 
     /// The viewer, once the listener has let the upgrade in.
-    ///
-    /// # Errors
-    ///
-    /// The status the listener refused the upgrade with.
     pub(crate) fn answered(self) -> Result<Viewer, u16> {
         let status = self
             .answer

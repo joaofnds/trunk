@@ -71,15 +71,6 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 
 /// Blames `query` in the repository at `dir` with the user's git, so their mailmap
 /// and ignore lists apply.
-///
-/// # Errors
-///
-/// Returns `blame_ignore_list` with git's reason when git refuses an ignore list and
-/// blames without them, `needs_newer_git` when a partial clone needs a flag the
-/// user's git lacks, `not_downloaded` when it lacks an object the blame reads,
-/// `blame_error` with git's reason when git will not start or
-/// refuses otherwise, `blame_timeout` when git runs past its deadline, and
-/// `blame_output` when its output breaks the porcelain format.
 pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;

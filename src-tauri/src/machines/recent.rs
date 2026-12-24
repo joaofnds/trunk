@@ -99,10 +99,6 @@ fn repository(machine: &str, entry: &Value) -> Option<Repository> {
 /// why it lists none. It connects as a repository there would, and opens none.
 ///
 /// It runs on the blocking pool, since it waits for the connection.
-///
-/// # Errors
-///
-/// Returns why when the question could not be run to its end.
 #[tauri::command]
 pub(crate) async fn machine_recent_repositories<R: Runtime>(
     activity: crate::activity::Activity,

@@ -51,11 +51,6 @@ impl Tailscale {
     }
 
     /// How this machine stands on its tailnet, read from `tailscale status --json`.
-    ///
-    /// # Errors
-    ///
-    /// Returns why in words a user is shown: the client could not be run, did not
-    /// answer in time or failed, or Tailscale is not connected on this machine.
     pub(crate) async fn status(&self) -> io::Result<Status> {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
     }
@@ -78,10 +73,6 @@ impl Tailscale {
 
     /// How this machine stands on its tailnet, as `status` reads it, unless
     /// `expired` completes first.
-    ///
-    /// # Errors
-    ///
-    /// As `status`.
     pub(crate) async fn status_before(
         &self,
         expired: impl Future<Output = ()>,

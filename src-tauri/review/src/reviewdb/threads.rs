@@ -188,10 +188,6 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
 /// Scoped by repo because one database holds every repo: without the
 /// `repo_path` clause another repo's thread would keep this repo's pin alive
 /// on an oid collision.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
 pub(crate) fn anchored_oids(
     conn: &Connection,
     repo_path: &Path,

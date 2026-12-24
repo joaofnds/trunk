@@ -33,11 +33,6 @@ pub fn shared_directory(repo: &git2::Repository) -> Result<std::path::PathBuf, T
 
 /// A second handle on `repo` and its working tree that keeps every object it writes in
 /// memory, for work whose drafts do not belong in the user's object database.
-///
-/// # Errors
-///
-/// Returns `bare_repo` for a repository with no working tree, and the git error when it
-/// will not open again.
 pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Repository, TrunkError> {
     let workdir = repo
         .workdir()

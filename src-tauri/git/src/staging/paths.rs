@@ -73,11 +73,6 @@ pub(super) fn index_name(path: &Path) -> &Path {
 
 /// Adds what the working tree holds at `path` to `index`: a file, a link, or the commit a
 /// nested repository is at.
-///
-/// # Errors
-///
-/// Returns `stage_failed` for a nested repository with no commit, `git_directory` for an
-/// ordinary directory, and the git error when the file will not read.
 pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError> {
     index.add_path(path).map_err(|error| {
         if error.code() == git2::ErrorCode::UnbornBranch {
@@ -96,10 +91,6 @@ pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError>
 
 /// Stage and unstage operate on ordinary changes. A conflict which appeared
 /// since the list was read goes through the explicit resolution workflow.
-///
-/// # Errors
-///
-/// Returns `file_conflicted` naming the first path with a conflict.
 pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Result<(), TrunkError> {
     for path in paths {
         if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {

@@ -68,15 +68,6 @@ impl<'a> GraphRebuild<'a> {
     /// caller (an editor's opening message, say). `walk` returns the capture and the extra
     /// value as a pair; the capture is laid out under the looked-up visibility and only that
     /// snapshot half is written into the cache.
-    ///
-    /// # Errors
-    ///
-    /// Returns whatever `walk` returns, and `spawn_error` when the blocking task cannot be
-    /// joined. The cache is left untouched on either error.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache's lock is poisoned.
     pub(crate) async fn rebuild_carrying<F, S, T>(
         &self,
         path: String,
@@ -93,14 +84,6 @@ impl<'a> GraphRebuild<'a> {
     }
 
     /// Rebuild for the opening session that owned a completed remote command.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` if that session closed, or capture and publication errors.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
     pub(crate) async fn rebuild_in_session<F, S>(
         &self,
         path: String,

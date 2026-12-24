@@ -167,10 +167,6 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
 /// The worktree, other than `repo`'s own, that has `branch` checked out, under a
 /// rebase or under a bisect, since git will not check out a branch another worktree
 /// uses in any of those ways.
-///
-/// # Errors
-///
-/// Returns the git error when the repository's worktrees will not list.
 pub(crate) fn held_elsewhere(
     repo: &Repository,
     branch: &BranchName,
@@ -184,11 +180,6 @@ pub(crate) fn held_elsewhere(
 }
 
 /// Check that no worktree uses `branch`, as when the user was asked to delete it.
-///
-/// # Errors
-///
-/// Returns `worktree_changed` when a worktree uses the branch, so the user is asked
-/// again, and the git error when the repository's worktrees will not list.
 pub(crate) fn ensure_not_held(
     repo: &Repository,
     branch: &BranchName,

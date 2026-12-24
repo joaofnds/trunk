@@ -16,11 +16,6 @@ pub(crate) type CommitFields<'a> = [&'a [u8]; 9];
 
 /// The fields of the commit `record` starts with, after its record separator, and
 /// what follows them.
-///
-/// # Errors
-///
-/// Returns `file_history_output` when `record` does not start a commit or a field
-/// has no end.
 pub(crate) fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkError> {
     let mut rest = record
         .strip_prefix(b"\x1e")
@@ -38,10 +33,6 @@ pub(crate) fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), Tr
 /// After its fields and git's NUL, each commit holds one line of `--raw` output for the
 /// followed file: its modes, blobs and status, then the path, or the old and new
 /// paths of a rename or copy, each ended by a NUL.
-///
-/// # Errors
-///
-/// Returns `file_history_output` when the output breaks that format.
 pub(crate) fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
     let mut changes = Vec::new();
     let mut rest = output;
@@ -133,10 +124,6 @@ fn change<'a>(raw: &Raw<'_>, paths: Paths<'a>) -> Result<(&'a [u8], Change), Tru
 impl FileChange {
     /// The change a commit made to the file at `path`, from the commit's fields as
     /// [`FORMAT`] printed them.
-    ///
-    /// # Errors
-    ///
-    /// Returns `file_history_output` when a time is not a number.
     pub(crate) fn new(
         [
             commit,

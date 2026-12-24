@@ -24,10 +24,6 @@ impl Markers {
     /// A rebase is read from its directory alone, never from a file inside it: a pull
     /// killed after git took its autostash leaves `rebase-merge` holding only
     /// `autostash`.
-    ///
-    /// # Errors
-    ///
-    /// Returns the git error when the status walk fails.
     pub(crate) fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let git_dir = repo.path();
         Ok(Self {

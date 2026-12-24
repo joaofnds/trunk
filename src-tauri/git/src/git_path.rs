@@ -40,10 +40,6 @@ pub fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
 }
 
 /// Each of `paths` as a path from the repository's root.
-///
-/// # Errors
-///
-/// Returns `invalid_path` for one that names no repository file.
 pub(crate) fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path>, TrunkError> {
     paths.iter().map(|p| git_path(p.as_ref())).collect()
 }

@@ -43,11 +43,6 @@ const STEPS: &[(i64, &str)] = &[
 /// did not run v8, whatever stamped it. Probing `pin_seq` instead would miss the
 /// store that unreleased build produced and then dropped its own `pin_seq` from,
 /// and would accept a stamped-8 store carrying neither.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when reading the version, probing for the
-/// column, or restamping the version fails.
 pub(crate) fn accept_unreleased_v8(conn: &Connection) -> Result<(), TrunkError> {
     if user_version(conn)? != 8 {
         return Ok(());
@@ -83,11 +78,6 @@ pub fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
 
 /// Refuse a store whose schema this build does not know. Explicit, never silent,
 /// never destructive — the caller surfaces a restart prompt.
-///
-/// # Errors
-///
-/// Returns `store_newer` when the store's schema is newer than this build
-/// knows, and the `SQLite` error when the version will not read.
 pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
     if user_version(conn)? > CURRENT_VERSION {
         return Err(TrunkError::new(
@@ -106,11 +96,6 @@ pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
 /// version 0, the loser's `CREATE TABLE` fails "already exists", and — before
 /// `sqlite_error` learned to classify corruption — that error quarantined a
 /// perfectly healthy database.
-///
-/// # Errors
-///
-/// Returns `store_newer` when the store is newer than this build, and the
-/// `SQLite` error when a migration step or the transaction fails.
 pub(crate) fn migrate(conn: &Connection) -> Result<(), TrunkError> {
     version_guard(conn)?;
 

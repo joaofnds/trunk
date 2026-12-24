@@ -15,11 +15,6 @@ use crate::serve::secret::Secret;
 /// reads are written only once none runs, then the listener, so the mapping never
 /// points at nothing, admitting only requests whose path starts with `secret`, and
 /// then the mapping behind it.
-///
-/// # Errors
-///
-/// Returns why in words a user is shown, with sharing left as far as it got, which
-/// Turn Off cleans up.
 pub(crate) async fn turn_on<Paused, Expired>(
     system: &impl System,
     host: &Host,

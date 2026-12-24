@@ -5,11 +5,6 @@ use trunk_git::graph_input::{GraphSnapshot, GraphSource, RefVisibility};
 use crate::ref_state::RefState;
 
 /// Capture after a command's mutation, retrying concurrent input changes.
-///
-/// # Errors
-///
-/// Returns repository read errors. A repeatedly superseded capture is returned as
-/// changed so publication can preserve the command's outcome without caching it.
 pub(crate) fn read_graph(
     repo: &mut git2::Repository,
     memo: &CommitMemo,

@@ -49,10 +49,6 @@ pub(crate) enum BoundedRead {
 /// It reads without following links, as [`read_working_tree_file_without_links`]
 /// does, and leaves the bytes unclassified. The line origin decides binary by the
 /// rule the diff views follow, which a NUL byte alone does not settle.
-///
-/// # Errors
-///
-/// As [`read_working_tree_file_without_links`].
 pub(crate) fn read_working_tree_bytes_without_links(
     repo: &git2::Repository,
     file_path: &str,

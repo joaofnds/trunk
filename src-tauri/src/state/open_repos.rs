@@ -13,20 +13,12 @@ pub struct RepoState(pub Mutex<OpenRepos>);
 impl RepoState {
     /// A snapshot of the open repositories, taken without holding the lock past
     /// the clone.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned, matching every other reader of it.
     #[must_use]
     pub(crate) fn snapshot(&self) -> OpenRepos {
         self.0.lock().unwrap().clone()
     }
 
     /// The repository the frontend addresses as `path`, or `None` once it has closed.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned, matching every other reader of it.
     #[must_use]
     pub(crate) fn repository(&self, path: &str) -> Option<OpenRepo> {
         self.0.lock().unwrap().repository(path).ok().cloned()
@@ -64,20 +56,11 @@ impl OpenRepos {
 
     /// Where `path` lives on disk, or `not_open` when the app has no such
     /// repository open.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when `path` names no open repository.
     pub(crate) fn path_for(&self, path: &str) -> Result<&Path, TrunkError> {
         self.repository(path).map(OpenRepo::location)
     }
 
     /// Capture the graph of the repository the frontend addresses as `path`.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when `path` names no open repository, and whatever
-    /// `OpenRepo::read_graph` returns.
     pub(crate) fn read_graph(&self, path: &str) -> Result<GraphRead, TrunkError> {
         self.repository(path)?.read_graph()
     }
@@ -93,11 +76,6 @@ impl OpenRepos {
     }
 
     /// Open the git repository registered for `path`.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when `path` names no open repository, and the
-    /// underlying git error when the repository will not open.
     pub(crate) fn open(&self, path: &str) -> Result<git2::Repository, TrunkError> {
         git2::Repository::open(self.path_for(path)?).map_err(TrunkError::from)
     }
@@ -188,10 +166,6 @@ impl OpenRepo {
 
     /// List this repository's refs, counting how far a branch is from its upstream only
     /// when either has moved since the last listing.
-    ///
-    /// # Errors
-    ///
-    /// The git error when the repository will not open, and whatever `refs::list` returns.
     pub(crate) fn list_refs(&self) -> Result<Refs, TrunkError> {
         let mut repo = git2::Repository::open(&self.location)?;
         refs::list(&mut repo, &self.ahead_behind)

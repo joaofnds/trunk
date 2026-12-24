@@ -28,9 +28,6 @@ const READ_BY_BLAME: &str = r"^(blame|core|diff|i18n|mailmap)\.";
 const NAMING_FILES: [&str; 2] = ["blame.ignorerevsfile", "mailmap.file"];
 
 impl BlameSettings {
-    /// # Errors
-    ///
-    /// When the repository at `dir` will not open or git cannot read its configuration.
     pub(super) fn read(dir: &Path) -> Result<Self, TrunkError> {
         let repo = Repository::open(dir)?;
         let config = UserConfig::read(dir, READ_BY_BLAME, Code::BlameError)?;

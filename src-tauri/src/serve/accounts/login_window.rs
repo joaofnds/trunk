@@ -5,10 +5,6 @@ use std::io;
 const LOGIN_WINDOW: &str = "/Library/Preferences/com.apple.loginwindow.plist";
 
 /// Whether the login window offers the guest account.
-///
-/// # Errors
-///
-/// Returns why when its preferences will not read.
 pub(super) fn offers_guest() -> io::Result<bool> {
     guest_enabled(preferences()?.as_deref())
 }

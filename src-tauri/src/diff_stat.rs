@@ -35,10 +35,6 @@ impl DiffStat {
     }
 
     /// How much `diff` changes, read without building the lines of each patch.
-    ///
-    /// # Errors
-    ///
-    /// Returns the git error when the diff cannot be counted.
     pub(crate) fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
         let stats = diff.stats()?;
 

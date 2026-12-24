@@ -27,10 +27,6 @@ pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send 
 /// The server there reads them. `None` when the URL names a repository on this
 /// machine. It waits for the bytes, so it is called off the thread that delivered
 /// the request.
-///
-/// # Errors
-///
-/// Returns what `Machines::asset` does.
 pub(crate) fn asset<R: Runtime>(
     app: &AppHandle<R>,
     url: &str,

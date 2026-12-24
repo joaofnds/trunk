@@ -14,10 +14,6 @@ pub struct BranchName(String);
 impl BranchName {
     /// The name a user typed for a branch to make. Git refuses some it reads happily
     /// on a branch that is already there, such as `HEAD` and one that starts with a dash.
-    ///
-    /// # Errors
-    ///
-    /// Returns `invalid_branch_name` when git would make no branch of that name.
     pub(crate) fn for_a_new_branch(typed: &str) -> Result<Self, TrunkError> {
         if git2::Branch::name_is_valid(typed)? {
             Ok(Self(typed.to_owned()))

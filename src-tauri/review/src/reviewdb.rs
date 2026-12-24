@@ -73,11 +73,6 @@ impl Store {
     /// A write the poll must not announce: draft autosave and refs-only
     /// staleness projections. Their owners refresh directly; a broad poll
     /// announcement would reread every thread and current-file pin.
-    ///
-    /// # Errors
-    ///
-    /// Returns whatever `f` returns, `store_newer` when the store's schema is
-    /// newer than this build, and the `SQLite` error when the transaction fails.
     pub(crate) fn write_quiet<T>(
         &self,
         f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,

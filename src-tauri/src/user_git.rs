@@ -69,11 +69,6 @@ impl UserGit {
     }
 
     /// Runs git for a caller that needs only whether it succeeded.
-    ///
-    /// # Errors
-    ///
-    /// Returns `code` with the reason git would not start, or with [`refusal`]
-    /// when git ran and failed.
     pub(crate) fn run(&mut self, code: Code) -> Result<(), TrunkError> {
         let output = self
             .output()
@@ -86,10 +81,6 @@ impl UserGit {
     }
 
     /// Runs git with no input and returns what it printed, once it exits.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error from starting git or from the files that hold its output.
     pub(crate) fn output(&mut self) -> io::Result<Output> {
         users_git::output(&mut self.0, Stdio::null())
     }
@@ -104,10 +95,6 @@ impl UserGit {
     ///
     /// Its stdout and stderr go to files, so waiting for it ends at git's exit and
     /// a large diffstat cannot stall it.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error from making the files for git's output or from starting git.
     pub(crate) fn spawn(self) -> io::Result<RunningGit> {
         let stdout = tempfile::tempfile()?;
         let stderr = tempfile::tempfile()?;

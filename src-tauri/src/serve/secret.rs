@@ -41,10 +41,6 @@ impl std::fmt::Debug for Secret {
 
 impl Secret {
     /// A secret no one has seen, from the system's random source.
-    ///
-    /// # Errors
-    ///
-    /// Returns why when the random source cannot be read.
     pub(crate) fn fresh() -> io::Result<Self> {
         let mut bytes = [0; BYTES];
         std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
@@ -77,10 +73,6 @@ impl Secret {
 
     /// Write the secret to `path`, readable and writable by this account alone,
     /// in place of any file there.
-    ///
-    /// # Errors
-    ///
-    /// Returns why when it cannot be written.
     pub(crate) fn write(&self, path: &Path) -> io::Result<()> {
         if let Some(directory) = path.parent() {
             std::fs::create_dir_all(directory)?;

@@ -49,10 +49,6 @@ impl Default for Sessions {
 impl Sessions {
     /// A room for a session, when fewer than `at_once` run or are let in and the
     /// listener is not ending.
-    ///
-    /// # Errors
-    ///
-    /// Returns the refusal when there is none.
     pub(super) fn room(&self, at_once: usize) -> Result<Room, Refused> {
         let mut running = self.running.lock().unwrap();
         if running.ending {

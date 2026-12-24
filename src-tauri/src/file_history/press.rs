@@ -63,10 +63,6 @@ pub(crate) struct LineSpan {
 }
 
 /// The press on `shown` in the repository at `dir`.
-///
-/// # Errors
-///
-/// Returns what [`ShownLines::version`] and [`press`] return.
 pub(crate) fn press_of(dir: &Path, shown: &ShownLines) -> Result<HistoryPress, TrunkError> {
     match shown.version(dir)? {
         Ok(version) => {

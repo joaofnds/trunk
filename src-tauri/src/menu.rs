@@ -7,10 +7,6 @@ use crate::activity::Activity;
 use crate::file_labels;
 
 /// Give the application its menu bar.
-///
-/// # Errors
-///
-/// Returns Tauri's error when a menu will not build.
 pub(crate) fn install<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .item(&application(app)?)

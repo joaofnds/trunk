@@ -33,8 +33,6 @@ pub(crate) fn prepare<R: Runtime>(
     Ok(permit)
 }
 
-/// # Errors
-/// Returns an error once preparation was aborted or Trunk began to exit.
 pub(crate) fn drained<R: Runtime>(
     app: &AppHandle<R>,
     permit: &UpdatePermit,

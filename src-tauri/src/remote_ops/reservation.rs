@@ -27,14 +27,6 @@ pub struct RemoteReservation<'a> {
 
 impl<'a> RemoteReservation<'a> {
     /// Validate the repository session while cancellation and acquisition are excluded.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` for a closed session or `op_in_progress` for a conflicting job.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
     pub(crate) fn acquire_background_checked(
         running: &'a Mutex<RemoteOps>,
         target: RemoteTarget<'_>,
@@ -90,10 +82,6 @@ impl<'a> RemoteReservation<'a> {
 
     /// Resolve once the user cancels this operation or its reservation is gone, for an
     /// operation that waits on something else before it starts its process.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
     pub(crate) async fn until_cancelled(&self) {
         RemoteOps::until(self.running, |registry| {
             registry.is_cancelled(self.id).then_some(())
@@ -103,10 +91,6 @@ impl<'a> RemoteReservation<'a> {
 
     /// Attach the child only while the reservation still exists. Cancellation before
     /// spawn is remembered, so it cannot lose the newly created process.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
     pub(crate) fn attach(&self, process: RemoteProcess) {
         let mut running = self.running.lock().unwrap();
         let wanted = running
@@ -123,19 +107,12 @@ impl<'a> RemoteReservation<'a> {
         }
     }
 
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
     #[must_use]
     pub(crate) fn cancelled(&self) -> bool {
         self.running.lock().unwrap().is_cancelled(self.id)
     }
 
     /// Record an observed exit while retaining exclusion for graph reconciliation.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
     pub(crate) fn exited(&self) {
         if let Some(operation) = self.running.lock().unwrap().operations.get_mut(&self.id) {
             operation.process = None;

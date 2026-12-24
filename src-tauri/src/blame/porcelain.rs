@@ -12,10 +12,6 @@ use trunk_git::quoted_path::unquote;
 /// Each run opens with a header naming its line count, then the commit's details the
 /// first time that commit appears, then the run's metadata. Every line, the run's
 /// first included, ends with its text after a tab.
-///
-/// # Errors
-///
-/// Returns `blame_output` when the output breaks that format.
 pub(super) fn parse(output: &[u8]) -> Result<Blame, TrunkError> {
     let mut blame = Blame::default();
     // Git names a commit's file once, unless the commit's lines come from several.

@@ -72,14 +72,6 @@ impl TabWriters {
 
 impl Preferences {
     /// The saved tabs, their groups and the active tab, with a new writer ID.
-    ///
-    /// # Errors
-    ///
-    /// As [`Preferences::get`].
-    ///
-    /// # Panics
-    ///
-    /// Panics when the preferences lock is poisoned.
     pub(crate) fn open_tabs(&self, data_dir: &Path) -> Result<TabSession, TrunkError> {
         let mut kept = self.0.lock().unwrap();
         let values = kept.values(data_dir)?;

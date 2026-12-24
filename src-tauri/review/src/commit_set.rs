@@ -46,10 +46,6 @@ pub struct SessionCommit {
 
 impl CommitSet {
     /// The commits of `review`, which is one of the repository's.
-    ///
-    /// # Errors
-    ///
-    /// Returns the store's error when a read fails.
     pub(crate) fn read(
         conn: &Connection,
         repo_path: &Path,

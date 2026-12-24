@@ -27,10 +27,6 @@ impl Listening {
 
     /// Open a WebSocket as Serve forwards one from this machine itself, whose own
     /// address it names as the source.
-    ///
-    /// # Errors
-    ///
-    /// The status the listener refused the upgrade with.
     pub(crate) fn upgrade_from_this_machine(&self, login: Login) -> Result<Viewer, u16> {
         self.send_upgrade(login, "X-Forwarded-For: 100.111.161.6\r\n", "")
             .answered()
@@ -39,30 +35,18 @@ impl Listening {
     /// Open a WebSocket as one does that reached the listener's port without
     /// Tailscale Serve, from another account or a container on its machine, whose
     /// path does not start with the secret.
-    ///
-    /// # Errors
-    ///
-    /// The status the listener refused the upgrade with.
     pub(crate) fn upgrade_not_through_serve(&self, login: Login) -> Result<Viewer, u16> {
         self.send_upgrade_to("/", login, FROM_GAMMA, "").answered()
     }
 
     /// Open a WebSocket to the listener as Tailscale Serve forwards one from a device
     /// signed in as `login`, and read the session's first message.
-    ///
-    /// # Errors
-    ///
-    /// The status the listener refused the upgrade with.
     pub(crate) fn upgrade(&self, login: Login) -> Result<Viewer, u16> {
         self.upgrade_with(login, "")
     }
 
     /// Open a WebSocket as a web page at `origin` does from a device signed in as
     /// `login`, which its browser sends with the page's origin.
-    ///
-    /// # Errors
-    ///
-    /// The status the listener refused the upgrade with.
     pub(crate) fn upgrade_from_a_web_page(
         &self,
         login: Login,

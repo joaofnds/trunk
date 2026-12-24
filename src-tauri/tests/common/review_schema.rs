@@ -25,11 +25,6 @@ const UNDO: &[(u32, &str)] = &[
 
 /// Undo every schema step after `version`, down to v10 at the lowest. The
 /// steps below v11 and the `user_version` pragma are the caller's.
-///
-/// # Panics
-///
-/// Panics when an undo statement fails, which means the store was not at the
-/// current schema.
 pub(crate) fn undo_steps_after(conn: &Connection, version: u32) {
     for (step, sql) in UNDO {
         if *step > version {

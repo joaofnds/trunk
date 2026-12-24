@@ -22,10 +22,6 @@ impl Drop for RefReconciliation<'_> {
 }
 
 /// Await the executing owner and exclude a new background job through reconciliation.
-///
-/// # Panics
-///
-/// Panics when the registry lock is poisoned.
 pub(crate) async fn wait_background_idle<'a>(
     running: &'a Mutex<RemoteOps>,
     common: &Path,

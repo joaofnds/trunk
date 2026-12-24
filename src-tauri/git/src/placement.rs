@@ -59,12 +59,6 @@ pub(crate) struct Layout {
 }
 
 /// Assign every commit a column, a colour and its edges.
-///
-/// # Panics
-///
-/// Panics when the parent map holds a cycle. The walk is bounded by the map's
-/// own size, so a chain longer than that cannot be history and is a bug in
-/// whatever built the input rather than a shape to render.
 #[must_use]
 pub(crate) fn assign_lanes(input: &PlacementInput) -> Layout {
     let mut walk = LaneWalk::new(input);

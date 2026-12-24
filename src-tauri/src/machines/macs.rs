@@ -49,10 +49,6 @@ impl Macs {
 }
 
 /// The user's other Macs, as Tailscale on this Mac sees them, or why it lists none.
-///
-/// # Errors
-///
-/// Never; the reasons it lists none are answers.
 #[tauri::command]
 pub(crate) async fn list_macs<R: Runtime>(
     _activity: crate::activity::Activity,

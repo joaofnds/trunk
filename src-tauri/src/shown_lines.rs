@@ -24,11 +24,6 @@ pub(crate) struct ShownLines {
 impl ShownLines {
     /// The origin of each line, first line first, or why the file's lines have none
     /// Trunk can name.
-    ///
-    /// # Errors
-    ///
-    /// Returns what [`ShownLines::version`] returns, and libgit2's error when a diff
-    /// cannot be computed.
     pub(crate) fn origins(
         &self,
         dir: &Path,
@@ -50,13 +45,6 @@ impl ShownLines {
 
     /// The version holding the lines, with every version below it, or why its
     /// lines have no origin Trunk can name.
-    ///
-    /// # Errors
-    ///
-    /// Returns `invalid_range` for lines that are no range, `invalid_path` for a
-    /// path inside Git's own directory, `version_changed` when the file differs from
-    /// the version the view drew or the lines run past its end, and the git or file
-    /// system error when the side cannot be read.
     pub(crate) fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
         let repo = self.open(dir)?;
         let version = match version_of(&repo, self.shown, &self.path)? {
@@ -100,11 +88,6 @@ impl ShownLines {
 }
 
 /// Refuses a path inside Git's own directory, which no view shows as a file.
-///
-/// # Errors
-///
-/// Returns `invalid_path` when a component of `path` is `.git`, in any case, with
-/// either slash between components.
 pub(crate) fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
     if path
         .split(|byte| matches!(byte, b'/' | b'\\'))

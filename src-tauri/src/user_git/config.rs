@@ -11,11 +11,6 @@ pub(crate) struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {
     /// Reads the entries whose names match `pattern`, an extended regular expression.
-    ///
-    /// # Errors
-    ///
-    /// Returns `code` with the reason git would not start, or with [`refusal`] when
-    /// git cannot read the configuration.
     pub(crate) fn read(
         dir: impl AsRef<Path>,
         pattern: &str,

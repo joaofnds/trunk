@@ -27,11 +27,6 @@ pub(crate) struct DiscardBatch<'a> {
 }
 
 impl<'a> DiscardBatch<'a> {
-    /// # Errors
-    ///
-    /// Rejects invalid paths, a bare repository or an unreadable index.
-    /// Keep per-file errors for the operation that consumes the path so
-    /// one busy untracked file cannot prevent the others being removed.
     pub(crate) fn inspect(
         repo: &'a Repository,
         paths: impl IntoIterator<Item = &'a Path>,
@@ -67,10 +62,6 @@ impl<'a> DiscardBatch<'a> {
 
     /// Refuses the selection when any of its paths cannot be replaced, naming the first by
     /// name.
-    ///
-    /// # Errors
-    ///
-    /// Returns `io_error` for a path that is obstructed or that another program holds open.
     pub(crate) fn refuse_blocked(&self) -> Result<(), TrunkError> {
         let blocked = self
             .selected
@@ -82,10 +73,6 @@ impl<'a> DiscardBatch<'a> {
     }
 
     /// Restore the tracked selection, leaving the index untouched.
-    ///
-    /// # Errors
-    ///
-    /// Refuses a changed or obstructed path, or a failed checkout.
     pub(crate) fn restore_from_index(
         &mut self,
         paths: &[impl AsRef<Path>],
@@ -97,10 +84,6 @@ impl<'a> DiscardBatch<'a> {
 
     /// Restore `paths` to what `source` holds for them, leaving the repository's index
     /// untouched.
-    ///
-    /// # Errors
-    ///
-    /// Refuses a changed or obstructed path, or a failed checkout.
     pub(crate) fn restore_from(
         &mut self,
         source: &mut Index,
@@ -150,10 +133,6 @@ impl<'a> DiscardBatch<'a> {
     }
 
     /// Remove one untracked file only if it still matches the selection.
-    ///
-    /// # Errors
-    ///
-    /// Returns the filesystem error on an unsafe or failed removal.
     pub(crate) fn remove_untracked(&mut self, path: &Path, empty: EmptyParent) -> io::Result<()> {
         let destination = self.take(path)?;
         let name = path

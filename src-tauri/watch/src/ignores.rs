@@ -44,11 +44,6 @@ impl Ignores {
     }
 
     /// This batch's answers.
-    ///
-    /// # Errors
-    ///
-    /// Returns libgit2's error when the repository, its configuration or its index will
-    /// not read. No answer is known then, so a caller takes the batch whole.
     pub(crate) fn view(&mut self) -> Result<IgnoreView<'_>, git2::Error> {
         let repo = Repository::open(&self.worktree)?;
         let ignore_case = match ignore_case(&repo) {

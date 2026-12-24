@@ -13,10 +13,6 @@ pub enum Channel {
 
 impl Channel {
     /// Text the agent wrote is not edited from the window.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_editable` for the agent's text.
     pub(crate) fn require_editable(self) -> Result<(), TrunkError> {
         match self {
             Self::Human => Ok(()),

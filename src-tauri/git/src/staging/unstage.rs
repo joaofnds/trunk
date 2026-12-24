@@ -62,11 +62,6 @@ pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
 
 /// Selecting a rename also restores its source. Removing every selected entry before
 /// restoring HEAD lets a file and a directory at the same path trade places.
-///
-/// # Errors
-///
-/// Returns `index_conflict` when restoring one would drop another path from the index, and
-/// the git error when the index refuses an entry.
 pub(crate) fn restore_staged_paths(
     index: &mut Index,
     diff: &Diff<'_>,

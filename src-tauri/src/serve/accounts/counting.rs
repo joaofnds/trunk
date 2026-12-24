@@ -14,10 +14,6 @@ const GUEST: &str = "Guest";
 
 /// The accounts that count, from the records `dscl -plist . -readall /Users UniqueID
 /// AuthenticationAuthority RecordName` printed as `records`. Each UID counts once.
-///
-/// # Errors
-///
-/// Returns why when `records` is not what dscl prints.
 pub(super) fn counted(records: &[u8]) -> io::Result<Vec<Account>> {
     let records: Vec<Record> = plist::from_bytes(records)
         .map_err(|error| io::Error::other(format!("dscl printed no list of accounts: {error}")))?;

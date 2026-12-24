@@ -135,10 +135,6 @@ pub(crate) struct Rewrite {
 }
 
 /// Every commit the repository's commit sets hold, archived reviews included.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
 pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
     conn.all(
         "SELECT DISTINCT oid FROM review_commits
@@ -153,10 +149,6 @@ pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>
 ///
 /// The member takes the copy's subject. A set that already holds the copy drops
 /// the original rather than listing the commit twice.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when a write fails.
 pub(crate) fn replace_in_repo(
     conn: &Connection,
     repo_path: &Path,

@@ -22,15 +22,6 @@ struct Entry {
 impl CurrentSourceCache {
     /// Read and display one indexed working-tree file, reusing only the last
     /// matching text result after validating the current path and bytes.
-    ///
-    /// # Errors
-    ///
-    /// Returns the secure working-tree reader's error when the path is absent,
-    /// no longer indexed, or cannot be read.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the cache lock is poisoned.
     pub(crate) fn current_file_diff(
         &self,
         repo: &git2::Repository,

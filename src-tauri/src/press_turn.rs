@@ -12,12 +12,6 @@ const PRESS_DEADLINE: Duration = Duration::from_secs(30);
 /// Runs `press` on the repository at `dir` once no other press runs there, within
 /// [`PRESS_DEADLINE`], so a served window cannot start git runs without bound.
 /// `doing` names the press in the timeout's message.
-///
-/// # Errors
-///
-/// Returns `blame_timeout` when `press` runs past the deadline, and otherwise what
-/// `press` returns. A blocking task `press` waits on runs on to its end, so the turn
-/// is what bounds how many run at once.
 pub(crate) async fn in_turn<T>(
     dir: &Path,
     doing: &str,

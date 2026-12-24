@@ -23,10 +23,6 @@ pub(crate) struct Boundary {
 
 impl Boundary {
     /// The boundary for a run in the repository at `dir` that starts from `start`.
-    ///
-    /// # Errors
-    ///
-    /// When libgit2 cannot open the repository at `dir` or read its config.
     pub(crate) fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
         let config = git2::Repository::open(dir)?.config()?.snapshot()?;
         // Git marks each remote a partial clone fetches from as a promisor. libgit2
@@ -127,11 +123,6 @@ const DEADLINE: Duration = Duration::from_secs(10);
 
 impl ReadCommand {
     /// Runs `git` to its end, whether or not it succeeds.
-    ///
-    /// # Errors
-    ///
-    /// Returns this command's `failed` when git will not start, and `timed_out` when it
-    /// runs past its deadline.
     pub(crate) async fn run(self, git: UserGit) -> Result<Output, TrunkError> {
         let failed = |error: std::io::Error| TrunkError::new(self.failed, error.to_string());
 

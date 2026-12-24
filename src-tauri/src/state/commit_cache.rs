@@ -40,10 +40,6 @@ impl CommitCache {
     /// captured history, which is the moment a rewritten commit leaves the graph
     /// whichever route rebuilt it. A relayout, a visibility change or a worktree
     /// observation over the same history is not one.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the observer lock is poisoned.
     pub(crate) fn observe_publications(&self, observer: PublicationObserver) {
         *self.observer.lock().unwrap() = Some(observer);
     }
@@ -83,10 +79,6 @@ impl CommitCache {
     }
 
     /// Serialize capture and visibility publication for one worktree.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the gate lock is poisoned.
     pub(super) async fn lock_rebuild(&self, path: &str) -> tokio::sync::OwnedMutexGuard<()> {
         let gate = self
             .gates
@@ -99,28 +91,12 @@ impl CommitCache {
     }
 
     /// Capture the opening session before queueing work, including a first graph read.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when the repository closed.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
     pub(crate) fn capture_session(&self, path: &str) -> Result<u64, TrunkError> {
         self.graphs.lock().unwrap().capture_session(path)
     }
 
     /// Reserve publication after the prior capture finishes, within the session
     /// that queued this work. Waiting work cannot enter a reopened repository.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when the captured opening session closed.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a cache or gate lock is poisoned.
     pub(crate) async fn begin_rebuild(
         &self,
         path: &str,
@@ -136,10 +112,6 @@ impl CommitCache {
     }
 
     /// Mark a local watcher input change before notifying frontend readers.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
     pub(crate) fn invalidate(&self, path: &str) {
         self.graphs.lock().unwrap().invalidate(path);
     }
@@ -154,14 +126,6 @@ impl CommitCache {
     ///
     /// The cache lock remains held through insertion, in the same Cache→Stats
     /// order used by versioned readers, so close cannot race the session check.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when the captured opening session closed.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a cache lock is poisoned.
     pub(crate) fn store_stats_in_session(
         &self,
         path: &str,
@@ -181,10 +145,6 @@ impl CommitCache {
     }
 
     /// Drop the cached graph for `path`.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
     #[cfg(test)]
     pub(crate) fn forget(&self, path: &str) {
         self.graphs.lock().unwrap().forget(path);

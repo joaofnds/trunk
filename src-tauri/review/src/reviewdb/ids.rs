@@ -70,10 +70,6 @@ id!(ReplyId, "replies");
 ///
 /// Sampled from the OS, not a seeded PRNG: ids are addresses a user types, and a
 /// predictable stream would collide across processes.
-///
-/// # Panics
-///
-/// Panics when the operating system's random source is unavailable.
 #[must_use]
 fn mint() -> String {
     let mut bytes = [0u8; ID_LEN];
@@ -102,10 +98,6 @@ pub(crate) fn normalize(raw: &str) -> String {
 
 /// Take candidates from `next` until one is free in `table`, so a test can force the
 /// conflict a random source reaches once in 32^8 tries.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
 fn mint_unique_with(
     conn: &Connection,
     table: &'static str,

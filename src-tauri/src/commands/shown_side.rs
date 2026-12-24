@@ -11,10 +11,6 @@ use crate::activity::Activity;
 use crate::shown_side::{Side, shown_commit};
 
 /// The version id a view says it drew, when it says one.
-///
-/// # Errors
-///
-/// Returns `invalid_oid` when `shown_id` is not an object id.
 pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, TrunkError> {
     shown_id
         .map(|id| {
@@ -26,10 +22,6 @@ pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, T
 
 /// The file `side` shows: a stash or a review's snapshot where the commit it names
 /// is one, read from the repository at `dir` that the window opened as `path`.
-///
-/// # Errors
-///
-/// Returns what the review store and [`shown_commit`] return.
 pub(super) async fn shown_of<R: Runtime>(
     activity: &Activity,
     path: &str,

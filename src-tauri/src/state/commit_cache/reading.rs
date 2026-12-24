@@ -15,14 +15,6 @@ impl CommitCache {
     }
 
     /// The graph of the repository open as `path`.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` when `path` names no open repository.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
     pub(crate) fn open_snapshot(&self, path: &str) -> Result<GraphSnapshot, TrunkError> {
         self.snapshot(path)
             .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
@@ -47,14 +39,6 @@ impl CommitCache {
     }
 
     /// Read one consistent graph revision, rejecting stale page/stat requests.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` for an absent graph and `graph_changed` for a stale revision.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
     pub(crate) fn read_versioned<T>(
         &self,
         path: &str,
@@ -66,14 +50,6 @@ impl CommitCache {
     }
 
     /// Read a graph revision and its opening session atomically.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` for an absent graph and `graph_changed` for a stale revision.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache lock is poisoned.
     pub(crate) fn read_versioned_with_session<T>(
         &self,
         path: &str,

@@ -67,9 +67,6 @@ impl BackgroundFetch {
         self.clock.fix(now);
     }
 
-    /// # Panics
-    ///
-    /// Panics when the freshness lock is poisoned.
     pub(crate) fn forget(&self, path: &str) {
         self.freshness
             .lock()
@@ -79,10 +76,6 @@ impl BackgroundFetch {
 
     /// Notes that a fetch or a pull the user ran just checked `remote`, unless the
     /// repository closed since `session`.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the freshness lock is poisoned.
     pub(crate) fn checked_by_user(
         &self,
         path: &str,
@@ -100,10 +93,6 @@ impl BackgroundFetch {
     }
 
     /// The current per-remote freshness, including a just-completed manual check.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the freshness lock is poisoned.
     #[must_use]
     pub(crate) fn report(&self, path: &str, session: u64) -> FetchReport {
         let mut remotes = self
@@ -198,13 +187,6 @@ impl<R: Runtime> FetchContext<'_, R> {
 }
 
 /// Check configured remotes and reconcile affected open worktrees.
-///
-/// # Errors
-/// Returns an error for a closed session or unreadable initial configuration.
-/// Failures after a worker starts are reported after reconciling partial updates.
-///
-/// # Panics
-/// Panics when a shared state lock is poisoned.
 pub(crate) async fn fetch<R: Runtime>(
     path: &str,
     interval_ms: u64,

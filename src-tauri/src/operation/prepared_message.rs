@@ -7,10 +7,6 @@ use trunk_git::error::{Code, TrunkError};
 ///
 /// Bytes that are not UTF-8 are shown as replacement characters, because the user edits
 /// this message before it is committed and could not end the operation without it.
-///
-/// # Errors
-///
-/// Returns `io_error` when the message is there and will not read.
 pub(crate) fn read(repo: &git2::Repository) -> Result<Option<String>, TrunkError> {
     match std::fs::read(repo.path().join("MERGE_MSG")) {
         Ok(message) => Ok(Some(String::from_utf8_lossy(&message).into_owned())),

@@ -63,10 +63,6 @@ impl ActivityState {
     }
 
     /// Accept a quit, unless an update is already past waiting for work to settle.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the admission mutex is poisoned.
     #[must_use]
     pub(crate) fn begin_exit(&self) -> bool {
         let mut admission = self.lock();

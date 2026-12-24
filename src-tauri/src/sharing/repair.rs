@@ -8,10 +8,6 @@ use super::host::Places;
 /// So a listener whose app was moved or renamed starts at the next login. A plist
 /// whose program is still there is left as it is, and so is every plist when this
 /// Trunk may not share. Returns whether it rewrote the plist.
-///
-/// # Errors
-///
-/// Returns why when the plist cannot be read or rewritten.
 pub(crate) fn repair(places: &Places) -> std::io::Result<bool> {
     if places.cannot_share.is_some() {
         return Ok(false);

@@ -59,10 +59,6 @@ impl Message {
 impl Output {
     /// Start the thread that writes `sink`. `bound` events may wait to be written,
     /// and as many refusals.
-    ///
-    /// # Errors
-    ///
-    /// Returns the system's error when the thread cannot be started.
     pub(super) fn start(
         sink: impl Write + Send + 'static,
         gate: Arc<Gate>,

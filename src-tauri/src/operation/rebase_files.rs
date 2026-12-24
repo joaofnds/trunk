@@ -54,10 +54,6 @@ impl RebaseFiles {
 
     /// Gives the commit it stopped at another message. A stop that commits nothing has
     /// none to give.
-    ///
-    /// # Errors
-    ///
-    /// Returns the system's error when the message will not write.
     pub(super) fn set_message(&self, message: &str) -> std::io::Result<()> {
         let file = self.directory.join(self.message);
         if file.exists() {

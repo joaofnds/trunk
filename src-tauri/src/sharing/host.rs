@@ -36,11 +36,6 @@ pub(crate) struct Places {
 ///
 /// A Mac (`macos`) keeps sharing's files in its `folders`, beside this Trunk's
 /// `program`. Another system, where sharing is not built, asks for neither.
-///
-/// # Errors
-///
-/// Returns why, in words a user is shown, when a Mac's folders or this Trunk's
-/// program cannot be told.
 pub(crate) fn host(
     identifier: &str,
     macos: bool,

@@ -65,10 +65,6 @@ impl RemoteOps {
             .any(|operation| operation.path == path)
     }
 
-    /// # Errors
-    ///
-    /// Returns `op_in_progress` for a shared-repository conflict, or for any operation
-    /// while a new background job is trying to acquire the application-wide permit.
     pub(crate) fn reserve_background(
         &mut self,
         target: RemoteTarget<'_>,

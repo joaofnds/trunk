@@ -38,10 +38,6 @@ pub fn send_batch(
 
 /// Whether the review holds a batch, which a comment submitted to send joins
 /// rather than overtaking.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
 pub(crate) fn holds_batch(conn: &Connection, id: &ReviewId) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS (SELECT 1 FROM threads WHERE review_id = ?1 AND pending = 1)

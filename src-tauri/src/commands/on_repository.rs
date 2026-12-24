@@ -16,10 +16,6 @@ pub(crate) async fn blocking<T: Send + 'static>(
 }
 
 /// Runs `work` on the repository open as `path`.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and whatever `work` returns.
 pub(crate) async fn run<T: Send + 'static>(
     activity: &Activity,
     state: &RepoState,

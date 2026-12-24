@@ -46,11 +46,6 @@ enum Commits {
 
 /// A path that is not UTF-8 has no line origin, so its candidates are the commits it
 /// sits on.
-///
-/// # Errors
-///
-/// Returns `invalid_path` for a path inside Git's own directory, and the git or file
-/// system error when the side cannot be read.
 pub(crate) fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkError> {
     refuse_git_dir(path)?;
     let repo = git2::Repository::open(dir)?;
@@ -79,11 +74,6 @@ pub(crate) fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, 
 /// removed, recreated or unreadable file still reaches its history. A commit's file is
 /// read from HEAD where that history holds the commit's change, so the history is the
 /// same from every commit in it.
-///
-/// # Errors
-///
-/// Returns what [`git_path`], [`Boundary::reading`], [`run_log`] and
-/// [`file_history`] return.
 pub(crate) async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, TrunkError> {
     let kept = match below.commits {
         Commits::Starts(starts) => starts,

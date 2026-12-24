@@ -234,10 +234,6 @@ pub fn stage_move(repo: &Repository, from: &str, to: &str) {
 
 /// Marks the staged file `name` as `git update-index --skip-worktree` does, so
 /// status passes over any edit to it in the working tree.
-///
-/// # Panics
-///
-/// When the index will not read or write, or holds no `name`.
 pub(crate) fn skip_worktree(repo: &Repository, name: &str) {
     rewrite_entry(repo, name, |entry| {
         entry.flags_extended |= IndexEntryExtendedFlag::SKIP_WORKTREE.bits();

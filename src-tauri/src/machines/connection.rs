@@ -70,14 +70,6 @@ impl Connection {
     /// before the stream is reached for, so whatever sees the try under way can have
     /// it given up. `out_of_grace` is what `deadline` calls before that, once the try
     /// has gone on for longer than goes unsaid.
-    ///
-    /// # Errors
-    ///
-    /// Returns why, in words a user is shown, when no connection was made: the
-    /// failure to reach the machine, `TimedOut` when the try was given up before the
-    /// server's first message, `UnexpectedEof` when the stream ended before it,
-    /// `InvalidData` when that message omits its version, request size limit or beat
-    /// interval, and a failure that needs a change when that version is not this one.
     pub(super) fn start(
         settings: &Settings,
         machine: &str,
@@ -167,10 +159,6 @@ impl Connection {
     }
 
     /// Write the command, and hand `answered` its answer when it arrives.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the connection's lock is poisoned.
     pub(super) fn send(&self, command: &str, arguments: Map<String, Value>, answered: Answered) {
         self.send_if(command, &arguments, answered, || true);
     }
@@ -192,10 +180,6 @@ impl Connection {
     /// Ask for the bytes behind the asset URL `url`, which names its repository by
     /// the path on this connection's machine, and hand them to `answered` when they
     /// arrive.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the connection's lock is poisoned.
     pub(crate) fn request_asset(&self, url: &str, answered: AssetAnswered) {
         self.write(
             |id| json!({ "id": id, "asset": url }),

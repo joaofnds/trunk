@@ -119,11 +119,6 @@ fn parse_state(raw: &str) -> Result<ThreadState, TrunkError> {
 /// Output is markdown, and an error leaves nothing written. Every verb writes through the same sink so a caller owns
 /// process I/O at one boundary and a test can drive `watch` into a buffer
 /// with no process.
-///
-/// # Errors
-///
-/// Returns whatever opening the store, resolving the repository, or the command
-/// itself returns. Nothing is written on the error path.
 pub(crate) fn run(
     cmd: ReviewCmd,
     identifier: &str,

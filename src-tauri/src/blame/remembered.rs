@@ -43,15 +43,6 @@ impl RememberedBlames {
 
     /// Who last changed the lines of `query`, asking git only for the lines no blame
     /// of the same version read.
-    ///
-    /// # Errors
-    ///
-    /// Returns what [`blame`] returns, and the git error when the repository at `dir`
-    /// will not open or its configuration cannot be read.
-    ///
-    /// # Panics
-    ///
-    /// When a panic left the lock on the kept blames poisoned.
     pub(crate) async fn blame(&self, dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
         let version = Version::read(dir, query).await?;
         let mut held = self.kept.lock().unwrap().recall(&version);

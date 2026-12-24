@@ -23,14 +23,6 @@ impl Activity {
     }
 
     /// Admit an independently scheduled worker.
-    ///
-    /// # Errors
-    ///
-    /// Returns busy while an update owns admission.
-    ///
-    /// # Panics
-    ///
-    /// Panics if managed activity state is missing or its mutex is poisoned.
     pub(crate) fn for_app<R: Runtime>(app: &AppHandle<R>) -> Result<Self, ActivityError> {
         app.state::<ActivityState>().acquire()
     }

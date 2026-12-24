@@ -33,13 +33,6 @@ pub(crate) struct LineHistoryQuery {
 }
 
 /// Reads the history `query` asks for in the repository at `dir` with the user's git.
-///
-/// # Errors
-///
-/// Returns `file_history_error` with git's reason when git will not start or refuses,
-/// as it does for a range past the file's end, `file_history_timeout` when git runs
-/// past its deadline, and `file_history_output` when its output breaks the format
-/// Trunk asked for. In a partial clone, returns what [`Boundary::refusal_of`] names.
 pub(crate) async fn line_history(
     dir: &Path,
     query: &LineHistoryQuery,
@@ -107,10 +100,6 @@ pub(crate) struct RangeLine {
 /// After its fields, each commit holds the patch git prints for the lines, or no
 /// patch where a merge changed them while joining its parents. Such a merge keeps the
 /// path the commit read before it held the lines under.
-///
-/// # Errors
-///
-/// Returns `file_history_output` when the output breaks that format.
 pub(crate) fn parse_line_log(output: &[u8], path: &[u8]) -> Result<Vec<LineChange>, TrunkError> {
     let mut changes = Vec::new();
     let mut carried = path.to_vec();

@@ -4,11 +4,6 @@ use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
 /// The folders `environment` names.
-///
-/// # Errors
-///
-/// Returns why, in words a user is shown, when `HOME` or the data folder names no
-/// absolute folder.
 pub(crate) fn folders(environment: &Environment) -> Result<Folders, TrunkError> {
     let home = environment.path("HOME").ok_or_else(no_home)?;
     let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)?;
@@ -28,10 +23,6 @@ pub(crate) struct Folders {
 
 impl Folders {
     /// Sharing's folders: the account's `home` and the released Trunk's `data`.
-    ///
-    /// # Errors
-    ///
-    /// Returns why, in words a user is shown, when a folder is not absolute.
     pub(crate) fn new(home: PathBuf, data: PathBuf) -> Result<Self, TrunkError> {
         if !home.is_absolute() {
             return Err(no_home());

@@ -17,10 +17,6 @@ pub struct RefVisibilityState(pub(super) Arc<Mutex<HashMap<String, RefVisibility
 
 impl RefVisibilityState {
     /// The refs `path` has hidden. A repository with none gets the empty set.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
     #[must_use]
     pub(crate) fn get(&self, path: &str) -> RefVisibility {
         self.0
@@ -32,10 +28,6 @@ impl RefVisibilityState {
     }
 
     /// Seed the hidden set for a test that drives graph publication separately.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock is poisoned.
     #[cfg(test)]
     pub(crate) fn set(&self, path: String, visibility: RefVisibility) {
         self.0.lock().unwrap().insert(path, visibility);

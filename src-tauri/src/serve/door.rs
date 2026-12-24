@@ -121,10 +121,6 @@ impl Upgrade {
     /// `secret`. What can be refused without knowing how this machine stands is
     /// refused here, so that nothing else is asked, and a request without the
     /// secret is refused before anything else of it is read.
-    ///
-    /// # Errors
-    ///
-    /// Returns the refusal.
     pub(super) fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, Refused> {
         let mut headers = [httparse::EMPTY_HEADER; 64];
         let mut request = httparse::Request::new(&mut headers);
@@ -163,10 +159,6 @@ impl Upgrade {
     /// as `own` says, and comes from its owner on another machine. A machine with no
     /// login, a tagged one, has no owner to let in, and one whose own addresses are
     /// unknown cannot tell another machine from itself.
-    ///
-    /// # Errors
-    ///
-    /// Returns the refusal.
     pub(super) fn answer(&self, own: &Status) -> Result<String, Refused> {
         if own.addresses.is_empty() {
             return Err(Refused::NoStatus);
@@ -192,10 +184,6 @@ impl Upgrade {
 
 /// What the listener answers the head `head` with when this machine stands as `own`
 /// says: the response that accepts the upgrade, or the refusal.
-///
-/// # Errors
-///
-/// Returns the refusal.
 #[cfg(test)]
 fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
     Upgrade::read(head, Some(&tests::secret()))?.answer(own)

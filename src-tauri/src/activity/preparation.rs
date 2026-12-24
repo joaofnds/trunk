@@ -93,14 +93,6 @@ impl ActivityState {
     }
 
     /// Move on to the install, once the window has written what it had not saved.
-    ///
-    /// # Errors
-    ///
-    /// Returns invalid for a stale permit and busy while a write is unsettled.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the admission mutex is poisoned.
     pub(crate) fn finish_prepare(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Preparing(permit.clone()) {
@@ -146,14 +138,6 @@ impl ActivityState {
     }
 
     /// Open Trunk again after an install that left the running program intact.
-    ///
-    /// # Errors
-    ///
-    /// Returns invalid unless this permit owns the install.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the admission mutex is poisoned.
     pub(crate) fn recover_install(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Installing(permit.clone()) {

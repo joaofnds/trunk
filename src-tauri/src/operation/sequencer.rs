@@ -31,10 +31,6 @@ pub enum Sequencer {
 impl Sequencer {
     /// Whether continuing without a message would stop to ask for one, which changes
     /// nothing in the repository.
-    ///
-    /// # Errors
-    ///
-    /// Returns the git error when HEAD or the index will not read.
     pub(crate) fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
         write_gate::hold_for_git(repo, |repo| Ok(!self.has_nothing_to_commit(repo)?))
     }
