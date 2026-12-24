@@ -27,6 +27,7 @@ import {
 	deleteDraft,
 } from "./review-comment-actions.js";
 import {
+	diffComposerTarget,
 	type ReviewComposerCapture,
 	type ReviewComposerMode,
 	ReviewComposerSession,
@@ -397,24 +398,10 @@ export class DiffCommenting {
 	}
 
 	#shownTarget(): ReviewComposerTarget {
-		const kind = this.view.kind();
-		const filePath = this.view.filePath();
-		if (kind !== "commit")
-			return {
-				context: "normal",
-				kind,
-				commitOid: null,
-				compareBaseOid: null,
-				filePath,
-			};
-
-		return {
-			context: "normal",
-			kind,
+		return diffComposerTarget(this.view.kind(), this.view.filePath(), {
 			commitOid: this.view.commit()?.oid ?? null,
 			compareBaseOid: this.view.compareBaseOid(),
-			filePath,
-		};
+		});
 	}
 }
 

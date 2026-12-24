@@ -38,6 +38,24 @@ export type ReviewComposerTarget =
 	| NormalWorkingComposerTarget
 	| RebaseCommitComposerTarget;
 
+/** The target of a comment on the diff of `filePath`, where only a commit's diff
+ *  is between `commits`. */
+export function diffComposerTarget(
+	kind: PanelDiffKind,
+	filePath: string | null,
+	commits: Pick<NormalCommitComposerTarget, "commitOid" | "compareBaseOid">,
+): ReviewComposerTarget {
+	return kind === "commit"
+		? { context: "normal", kind, ...commits, filePath }
+		: {
+				context: "normal",
+				kind,
+				commitOid: null,
+				compareBaseOid: null,
+				filePath,
+			};
+}
+
 export function reviewComposerTargetsEqual(
 	left: ReviewComposerTarget | null,
 	right: ReviewComposerTarget | null,

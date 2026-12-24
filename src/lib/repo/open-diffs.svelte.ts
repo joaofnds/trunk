@@ -5,7 +5,10 @@ import {
 	commentsForView,
 	type PanelDiffKind,
 } from "../review/comment-matching.js";
-import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
+import {
+	diffComposerTarget,
+	type ReviewComposerTarget,
+} from "../review/review-composer.svelte.js";
 import type { ContentMode } from "../types.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { SelectionState } from "./compare-select.js";
@@ -143,26 +146,19 @@ export class OpenDiffs {
 	}
 
 	get composerTarget(): ReviewComposerTarget {
-		const { kind, path: filePath } = this;
-		if (kind !== "commit")
-			return {
-				context: "normal",
-				kind,
-				commitOid: null,
-				compareBaseOid: null,
-				filePath,
-			};
+		const { comparison, commit } = this.view;
+		const { pair } = comparison.details;
 
-		const pair = this.compared ? this.view.comparison.details.pair : null;
-		return {
-			context: "normal",
-			kind,
-			commitOid: this.compared
-				? (pair?.targetOid ?? null)
-				: this.view.commit.oid,
-			compareBaseOid: pair?.baseOid ?? null,
-			filePath,
-		};
+		return diffComposerTarget(
+			this.kind,
+			this.path,
+			this.compared
+				? {
+						commitOid: pair?.targetOid ?? null,
+						compareBaseOid: pair?.baseOid ?? null,
+					}
+				: { commitOid: commit.oid, compareBaseOid: null },
+		);
 	}
 
 	/** The comments of `threads` on the file on show. A comparison takes none. */
