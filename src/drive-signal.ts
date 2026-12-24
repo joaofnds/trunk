@@ -4,19 +4,23 @@
  * changes would never see.
  */
 
+import type { WaitLimit } from "./drive-wait-limit.js";
+
 export class Signal {
 	readonly #waiting = new Set<() => void>();
 
-	/** Resolves at the next release, or rejects with `awaited` after
-	 *  `deadlineMs`. */
-	next(awaited: string, deadlineMs: number): Promise<void> {
+	constructor(private readonly limit: WaitLimit) {}
+
+	/** Resolves at the next release, or rejects with `awaited` at the deadline. */
+	next(awaited: string): Promise<void> {
+		const { scheduler, deadlineMs } = this.limit;
 		return new Promise((resolve, reject) => {
 			const release = () => {
-				clearTimeout(timer);
+				scheduler.clearTimeout(timer);
 				this.#waiting.delete(release);
 				resolve();
 			};
-			const timer = setTimeout(() => {
+			const timer = scheduler.setTimeout(() => {
 				this.#waiting.delete(release);
 				reject(new Error(`no ${awaited} showed in ${deadlineMs}ms`));
 			}, deadlineMs);

@@ -8,10 +8,11 @@
 
 import type { OpenDialogOptions } from "@tauri-apps/plugin-dialog";
 import { type OpenAnswer, OpenPanel } from "./drive-open-panel.js";
+import { PAGE_WAIT } from "./drive-wait-limit.js";
 
 export * from "@tauri-apps/plugin-dialog";
 
-export const openPanel = new OpenPanel();
+export const openPanel = new OpenPanel(PAGE_WAIT);
 
 export function open(options: OpenDialogOptions = {}): Promise<OpenAnswer> {
 	return openPanel.ask(options);

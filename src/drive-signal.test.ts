@@ -1,50 +1,44 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import { Signal } from "./drive-signal.js";
 
-afterEach(() => {
-	vi.useRealTimers();
-});
+describe(Signal, () => {
+	let clock: FakeScheduler;
+	let signal: Signal;
+	beforeEach(() => {
+		clock = new FakeScheduler();
+		signal = new Signal({ scheduler: clock, deadlineMs: 1_000 });
+	});
 
-describe("Signal", () => {
 	it("lets every wait go at the release", async () => {
-		const signal = new Signal();
-		const first = signal.next("menu", 1_000);
-		const second = signal.next("menu", 1_000);
+		const waits = Promise.all([signal.next("menu"), signal.next("menu")]);
 
 		signal.release();
 
-		await expect(Promise.all([first, second])).resolves.toEqual([
-			undefined,
-			undefined,
-		]);
+		await expect(waits).resolves.toEqual([undefined, undefined]);
 	});
 
 	it("names what it waited for once the deadline passes", async () => {
-		vi.useFakeTimers();
-		const waiting = new Signal().next("context menu", 1_000);
+		const waiting = signal.next("context menu");
 
-		vi.advanceTimersByTime(1_000);
+		clock.advanceBy(1_000);
 
 		await expect(waiting).rejects.toThrow("no context menu showed in 1000ms");
 	});
 
 	it("leaves no timer behind once released", async () => {
-		vi.useFakeTimers();
-		const signal = new Signal();
-		const waiting = signal.next("menu", 1_000);
+		const waiting = signal.next("menu");
 
 		signal.release();
 		await waiting;
 
-		expect(vi.getTimerCount()).toBe(0);
+		expect(clock.pending).toBe(0);
 	});
 
 	it("lets a later release pass a wait that timed out", async () => {
-		vi.useFakeTimers();
-		const signal = new Signal();
-		const timedOut = signal.next("menu", 1_000).catch(() => "timed out");
-		vi.advanceTimersByTime(1_000);
-		const waiting = signal.next("menu", 1_000);
+		const timedOut = signal.next("menu").catch(() => "timed out");
+		clock.advanceBy(1_000);
+		const waiting = signal.next("menu");
 
 		signal.release();
 

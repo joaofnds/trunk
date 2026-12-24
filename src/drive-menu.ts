@@ -4,6 +4,7 @@
  */
 
 import { Signal } from "./drive-signal.js";
+import type { WaitLimit } from "./drive-wait-limit.js";
 
 /** One item of a recorded menu, as it read when the app popped the menu up. */
 export interface RecordedItem {
@@ -70,7 +71,11 @@ export function itemAt(
  */
 export class ShowingMenu {
 	#items: readonly RecordedItem[] | null = null;
-	readonly #recorded = new Signal();
+	readonly #recorded: Signal;
+
+	constructor(limit: WaitLimit) {
+		this.#recorded = new Signal(limit);
+	}
 
 	record(items: readonly RecordedItem[]): void {
 		this.#items = items;
@@ -81,10 +86,10 @@ export class ShowingMenu {
 		this.#items = null;
 	}
 
-	/** The menu showing, or the next one recorded within `deadlineMs`. */
-	async next(deadlineMs: number): Promise<readonly RecordedItem[]> {
+	/** The menu showing, or the next one recorded before the deadline. */
+	async next(): Promise<readonly RecordedItem[]> {
 		while (!this.#items) {
-			await this.#recorded.next("context menu", deadlineMs);
+			await this.#recorded.next("context menu");
 		}
 		return this.#items;
 	}

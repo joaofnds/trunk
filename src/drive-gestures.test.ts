@@ -1,5 +1,6 @@
 import { setImmediate } from "node:timers/promises";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import { eventsReachingDocument } from "./__tests__/helpers/events-reaching-document.js";
 import {
 	AmbiguousControl,
@@ -295,11 +296,14 @@ describe("isEnabled", () => {
 	});
 });
 
-describe("control", () => {
+describe(control, () => {
+	const clock = new FakeScheduler();
+	const limit = { scheduler: clock, deadlineMs: 1_000 };
+
 	it("resolves once the control it waits for is enabled", async () => {
 		document.body.innerHTML = "<button disabled>Commit</button>";
 		let settled = false;
-		const waiting = control("button", "Commit", 1_000).then((found) => {
+		const waiting = control("button", "Commit", limit).then((found) => {
 			settled = true;
 			return found;
 		});
@@ -313,15 +317,10 @@ describe("control", () => {
 	});
 
 	describe("when the control never shows", () => {
-		afterEach(() => {
-			vi.useRealTimers();
-		});
-
 		it("rejects naming the control it waited for", async () => {
-			vi.useFakeTimers();
-			const waiting = control("button", "Push", 1_000);
+			const waiting = control("button", "Push", limit);
 
-			vi.advanceTimersByTime(1_000);
+			clock.advanceBy(1_000);
 
 			await expect(waiting).rejects.toThrow(
 				'waited 1000ms for the button named "Push" to show enabled',

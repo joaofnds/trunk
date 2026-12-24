@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import {
 	itemAt,
 	type RecordedItem,
@@ -72,14 +73,16 @@ describe("shownAs", () => {
 	});
 });
 
-describe("ShowingMenu", () => {
-	afterEach(() => {
-		vi.useRealTimers();
+describe(ShowingMenu, () => {
+	let clock: FakeScheduler;
+	let showing: ShowingMenu;
+	beforeEach(() => {
+		clock = new FakeScheduler();
+		showing = new ShowingMenu({ scheduler: clock, deadlineMs: 1_000 });
 	});
 
 	it("gives a wait the menu the app pops up after it began", async () => {
-		const showing = new ShowingMenu();
-		const next = showing.next(1_000);
+		const next = showing.next();
 
 		showing.record(branchMenu);
 
@@ -87,22 +90,18 @@ describe("ShowingMenu", () => {
 	});
 
 	it("holds a menu with no items the app chose to offer as showing", async () => {
-		const showing = new ShowingMenu();
-
 		showing.record([]);
 
-		await expect(showing.next(1_000)).resolves.toEqual([]);
+		await expect(showing.next()).resolves.toEqual([]);
 	});
 
 	describe("when a press reaches the page", () => {
 		it("drops the menu, as a real menu closes", async () => {
-			vi.useFakeTimers();
-			const showing = new ShowingMenu();
 			showing.record(branchMenu);
 
 			showing.close();
-			const next = showing.next(1_000);
-			vi.advanceTimersByTime(1_000);
+			const next = showing.next();
+			clock.advanceBy(1_000);
 
 			await expect(next).rejects.toThrow("no context menu showed in 1000ms");
 		});

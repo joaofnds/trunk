@@ -4,6 +4,8 @@
  * interface by what it shows and never by its markup.
  */
 
+import type { WaitLimit } from "./drive-wait-limit.js";
+
 /** More than one shown control answers to the role and name asked for. */
 export class AmbiguousControl extends Error {}
 
@@ -205,16 +207,16 @@ export function isEnabled(element: HTMLElement): boolean {
 
 /**
  * The first truthy value `read` returns, re-read after each change to the DOM.
- * It gives up after `deadlineMs`, naming what it `awaited`.
+ * It gives up at the deadline, naming what it `awaited`.
  */
 export function waitFor<T>(
 	awaited: string,
 	read: () => T | null | undefined | false,
-	deadlineMs: number,
+	{ scheduler, deadlineMs }: WaitLimit,
 ): Promise<T> {
 	return new Promise((resolve, reject) => {
 		const observer = new MutationObserver(check);
-		const timer = setTimeout(() => {
+		const timer = scheduler.setTimeout(() => {
 			observer.disconnect();
 			reject(new Error(`waited ${deadlineMs}ms for ${awaited}`));
 		}, deadlineMs);
@@ -224,14 +226,14 @@ export function waitFor<T>(
 				value = read();
 			} catch (error) {
 				observer.disconnect();
-				clearTimeout(timer);
+				scheduler.clearTimeout(timer);
 				reject(error);
 				return;
 			}
 			if (!value) return;
 
 			observer.disconnect();
-			clearTimeout(timer);
+			scheduler.clearTimeout(timer);
 			resolve(value);
 		}
 
@@ -249,7 +251,7 @@ export function waitFor<T>(
 export function control(
 	role: string,
 	name: string,
-	deadlineMs: number,
+	limit: WaitLimit,
 	scope: Scope = {},
 ): Promise<HTMLElement> {
 	return waitFor(
@@ -258,7 +260,7 @@ export function control(
 			const found = findByRole(role, name, scope);
 			return found && isEnabled(found) ? found : null;
 		},
-		deadlineMs,
+		limit,
 	);
 }
 

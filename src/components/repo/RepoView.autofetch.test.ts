@@ -6,7 +6,7 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	installDomPolyfills,
@@ -47,7 +47,6 @@ afterEach(() => {
 	cleanup();
 	host.dispose();
 	restoreDomPolyfills();
-	vi.useRealTimers();
 });
 
 function refs(head: string, names: readonly string[]): RefsResponse {
@@ -137,14 +136,10 @@ describe("RepoView automatic ref updates", () => {
 		);
 	});
 
-	it("owns no fetch timer on either the injected or global clock", async () => {
-		vi.useFakeTimers({
-			toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
-		});
+	it("starts no fetch of its own", async () => {
 		await mountRepo(true);
 
 		clock.advanceBy(600_000);
-		vi.advanceTimersByTime(600_000);
 		await tick();
 
 		expect(host.count("git_fetch_background")).toBe(0);

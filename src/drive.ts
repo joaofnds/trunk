@@ -52,6 +52,8 @@ import {
 	selectionEnds,
 } from "./drive-points.js";
 import { settled } from "./drive-settle.js";
+import { PAGE_WAIT } from "./drive-wait-limit.js";
+import { realScheduler } from "./lib/scheduler.js";
 
 const READY = "trunk-drive:ready";
 const REPLY = "trunk-drive:reply";
@@ -102,16 +104,8 @@ async function run(id: number, expression: string): Promise<void> {
 	}
 }
 
-/**
- * How long a wait watches before it gives up and lets go of its observer. It
- * runs out before the server stops waiting (PAGE_DEADLINE in
- * src-tauri/src/drive/page.rs, 25s), so the caller reads what the page waited
- * for rather than the server's bare timeout.
- */
-const WAIT_DEADLINE_MS = 20_000;
-
 function until(expression: string): Promise<unknown> {
-	return waitFor(expression, compile(expression), WAIT_DEADLINE_MS);
+	return waitFor(expression, compile(expression), PAGE_WAIT);
 }
 
 async function clickControl(
@@ -119,23 +113,23 @@ async function clickControl(
 	name: string,
 	within?: string,
 ): Promise<void> {
-	click(await control(role, name, WAIT_DEADLINE_MS, { within }));
+	click(await control(role, name, PAGE_WAIT, { within }));
 }
 
 async function rightClickControl(target: Target): Promise<void> {
-	rightClick(await control(target.role, target.name, WAIT_DEADLINE_MS, target));
+	rightClick(await control(target.role, target.name, PAGE_WAIT, target));
 }
 
 /** Drops what is selected first, since a press on selected text starts dragging
  *  it. */
 function selection(from: string, to: string, scope: Scope) {
 	getSelection()?.removeAllRanges();
-	return settled(() => selectionEnds(from, to, scope), WAIT_DEADLINE_MS);
+	return settled(() => selectionEnds(from, to, scope), PAGE_WAIT);
 }
 
 /** Puts the caret at the end of the target's text. */
 async function focusField(target: Target): Promise<void> {
-	await settled(() => nameOf(fieldOf(target)), WAIT_DEADLINE_MS);
+	await settled(() => nameOf(fieldOf(target)), PAGE_WAIT);
 
 	const field = fieldOf(target);
 	field.focus();
@@ -143,7 +137,7 @@ async function focusField(target: Target): Promise<void> {
 }
 
 const offered = new WeakMap<Menu, readonly RecordedItem[]>();
-const showing = new ShowingMenu();
+const showing = new ShowingMenu(PAGE_WAIT);
 
 const newMenu = Menu.new.bind(Menu);
 Menu.new = async (options) => {
@@ -176,8 +170,8 @@ for (const event of ["focus", "blur"]) {
 addEventListener(
 	"wheel",
 	() =>
-		requestAnimationFrame(() =>
-			requestAnimationFrame(() => void emit(HEARD, "wheel")),
+		realScheduler.requestFrame(() =>
+			realScheduler.requestFrame(() => void emit(HEARD, "wheel")),
 		),
 	{ capture: true, passive: true },
 );
@@ -202,13 +196,13 @@ function isNamed(item: AskedItem): item is NamedItem {
 
 /** Every item of the menu the app popped up, once one is showing. */
 async function menu(): Promise<readonly ShownItem[]> {
-	return shownAs(await showing.next(WAIT_DEADLINE_MS));
+	return shownAs(await showing.next());
 }
 
 /** Picks an item the way a user does, by the label they read on it and on
  *  each submenu that leads to it. */
 async function choose(...path: readonly string[]): Promise<void> {
-	const item = itemAt(await showing.next(WAIT_DEADLINE_MS), path);
+	const item = itemAt(await showing.next(), path);
 	if (!item.action)
 		throw new Error(`the menu item labelled "${item.label}" has no action`);
 
@@ -221,10 +215,9 @@ window.__trunkDrive = {
 	until,
 	click: clickControl,
 	context: rightClickControl,
-	pointOver: (target) => settled(() => pointOver(target), WAIT_DEADLINE_MS),
-	pointToPress: (target) =>
-		settled(() => pointToPress(target), WAIT_DEADLINE_MS),
-	pointToDrag: (target) => settled(() => pointToDrag(target), WAIT_DEADLINE_MS),
+	pointOver: (target) => settled(() => pointOver(target), PAGE_WAIT),
+	pointToPress: (target) => settled(() => pointToPress(target), PAGE_WAIT),
+	pointToDrag: (target) => settled(() => pointToDrag(target), PAGE_WAIT),
 	selection,
 	focusField,
 	links: () => openedLinks,
@@ -232,7 +225,7 @@ window.__trunkDrive = {
 	list: namesOf,
 	menu,
 	choose,
-	picker: () => openPanel.next(WAIT_DEADLINE_MS),
+	picker: () => openPanel.next(),
 	pick: (path) => openPanel.answer(path),
 	dismissPicker: () => openPanel.dismiss(),
 };

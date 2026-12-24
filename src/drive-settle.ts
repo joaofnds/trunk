@@ -4,14 +4,15 @@
  */
 
 import { NotYet } from "./drive-gestures.js";
+import type { WaitLimit } from "./drive-wait-limit.js";
 
-/** What `read` answers once two frames in a row agree on it. It gives up after
- *  `deadlineMs` with the reason `read` last gave for having no answer. */
+/** What `read` answers once two frames in a row agree on it. It gives up at
+ *  the deadline with the reason `read` last gave for having no answer. */
 export async function settled<T>(
 	read: () => T,
-	deadlineMs: number,
+	{ scheduler, deadlineMs }: WaitLimit,
 ): Promise<T> {
-	const deadline = performance.now() + deadlineMs;
+	const deadline = scheduler.currentTimeMs() + deadlineMs;
 	let last: string | null = null;
 	for (;;) {
 		let reason = new NotYet("it never stops moving");
@@ -26,9 +27,9 @@ export async function settled<T>(
 			last = null;
 		}
 
-		if (performance.now() >= deadline) {
+		if (scheduler.currentTimeMs() >= deadline) {
 			throw new Error(`waited ${deadlineMs}ms, and ${reason.message}`);
 		}
-		await new Promise((drawn) => requestAnimationFrame(drawn));
+		await new Promise((drawn) => scheduler.requestFrame(drawn));
 	}
 }
