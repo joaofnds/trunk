@@ -3,8 +3,8 @@ use std::os::unix::fs::symlink;
 
 use git2::Repository;
 
-use super::unstage_paths;
 use crate::error::{Code, TrunkError};
+use crate::staging::unstage_paths;
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::{
     HeldMode, commit_files, conflict, file, fixture, replace_with_a_directory, stage, stage_move,

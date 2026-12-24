@@ -12,6 +12,7 @@ use super::entry::{Entry, move_without_replacing};
 use super::failed;
 use super::same_file::{open_regular, stable_during_diff};
 use crate::error::{Code, TrunkError};
+use crate::repository::writing_in_memory;
 use crate::staging::lines::stale_hunk;
 
 /// Which executable bit a file rewritten by a discard ends with.
@@ -43,13 +44,7 @@ pub(super) fn apply_selection(
 ) -> Result<(), TrunkError> {
     // Neither the draft nor its edited version belongs in the user's object
     // database. Keep Git's clean filters, but write through a private handle.
-    let active = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot discard in a bare repository"))?;
-    let work = Repository::open(repo.path())?;
-    work.set_workdir(active, false)?;
-    let odb = work.odb()?;
-    let _memory = odb.add_new_mempack_backend(1000)?;
+    let work = writing_in_memory(repo)?;
     let path = destination.path;
     let mut snapshot = Index::new()?;
     if destination.before.is_some() {

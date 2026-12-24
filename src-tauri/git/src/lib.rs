@@ -22,6 +22,7 @@ pub mod graph;
 pub mod graph_input;
 pub mod head;
 pub mod history_start;
+mod index_change;
 pub mod index_entry;
 #[cfg(any(test, feature = "test-util"))]
 pub mod layout_dump;

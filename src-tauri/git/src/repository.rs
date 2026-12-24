@@ -31,6 +31,24 @@ pub fn shared_directory(repo: &git2::Repository) -> Result<std::path::PathBuf, T
     })
 }
 
+/// A second handle on `repo` and its working tree that keeps every object it writes in
+/// memory, for work whose drafts do not belong in the user's object database.
+///
+/// # Errors
+///
+/// Returns `bare_repo` for a repository with no working tree, and the git error when it
+/// will not open again.
+pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Repository, TrunkError> {
+    let workdir = repo
+        .workdir()
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "The repository has no working tree"))?;
+    let second = git2::Repository::open(repo.path())?;
+    second.set_workdir(workdir, false)?;
+    second.odb()?.add_new_mempack_backend(1000)?;
+
+    Ok(second)
+}
+
 /// Check that `path` is a repository this build can open.
 ///
 /// # Errors
