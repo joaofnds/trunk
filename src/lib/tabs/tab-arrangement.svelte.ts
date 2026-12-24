@@ -23,11 +23,11 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
-import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
+import { createTabId, type TabInfo } from "./tab-types.js";
 
 export class TabArrangement {
 	activeId = $state("");
-	#tabs = $state<TabInfo[]>([]);
+	#tabs = $state.raw<readonly TabInfo[]>([]);
 	#groups = $state.raw<readonly TabGroup[]>([]);
 	#closed = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
 	#machines = $state.raw<MachineMemory>(NO_MACHINES);
@@ -77,8 +77,12 @@ export class TabArrangement {
 		this.#tabs = [...this.#tabs, tab];
 	}
 
+	replace(tab: TabInfo): void {
+		this.#tabs = this.#tabs.map((held) => (held.id === tab.id ? tab : held));
+	}
+
 	put({ tabs, groups, closed }: TabStrip<TabInfo>): void {
-		this.#tabs = [...tabs];
+		this.#tabs = tabs;
 		this.#groups = groups;
 		this.#closed = closed;
 	}
@@ -150,12 +154,9 @@ export class TabArrangement {
 
 	snapshot(): TabSnapshot {
 		return {
-			tabs: this.#tabs.map(persisted),
+			tabs: this.#tabs,
 			groups: this.strip.groups,
-			closed: this.strip.closed.map((group) => ({
-				...group,
-				tabs: group.tabs.map(persisted),
-			})),
+			closed: this.strip.closed,
 			machines: this.#machines,
 			activeTabId: this.activeId,
 		};
@@ -170,13 +171,4 @@ export class TabArrangement {
 			? group.members[0]
 			: this.activeId;
 	}
-}
-
-function persisted({
-	id,
-	repoPath,
-	repoName,
-	fallback,
-}: TabInfo): PersistedTab {
-	return { id, repoPath, repoName, ...(fallback && { fallback }) };
 }

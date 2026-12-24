@@ -1,12 +1,10 @@
 import type { ClosedGroup } from "../../../src/lib/tabs/tab-strip.js";
-import type { PersistedTab } from "../../../src/lib/tabs/tab-types.js";
+import type { TabInfo } from "../../../src/lib/tabs/tab-types.js";
 import { setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
 import { seedRepositories } from "./saved-tabs.js";
 
-export const closedWork = (
-	...tabs: PersistedTab[]
-): ClosedGroup<PersistedTab> => ({
+export const closedWork = (...tabs: TabInfo[]): ClosedGroup<TabInfo> => ({
 	id: "work",
 	name: "work",
 	color: 2,
@@ -22,7 +20,7 @@ export async function threeRepositories() {
 }
 
 /** A saved tab on a repository that is not there. */
-export function missing(app: AppDriver, repoName: string): PersistedTab {
+export function missing(app: AppDriver, repoName: string): TabInfo {
 	return {
 		id: repoName.toLowerCase(),
 		repoPath: `${app.home}/${repoName}`,

@@ -6,12 +6,12 @@ import {
 } from "../settings/saved-values.js";
 import type { MachineGroup, MachineMemory } from "./machine-groups.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
-import type { PersistedTab } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
 // Each list leaves out an entry that will not read, and one that repeats an
 // earlier entry, so one damaged entry does not cost the others.
 
-export function readSavedTabs(value: unknown): PersistedTab[] {
+export function readSavedTabs(value: unknown): TabInfo[] {
 	return distinct(savedEntries(value).flatMap(readTab), ({ id }) => id);
 }
 
@@ -27,7 +27,7 @@ export function readSavedGroups(value: unknown): TabGroup[] {
 export function readSavedClosedGroups(
 	value: unknown,
 	open: readonly TabGroup[],
-): ClosedGroup<PersistedTab>[] {
+): ClosedGroup<TabInfo>[] {
 	const taken = new Set(open.map(({ id }) => id));
 	const closed = savedEntries(savedRecord(value).closed)
 		.flatMap(readClosedGroup)
@@ -60,7 +60,7 @@ export function readBesideGroups(value: unknown): Record<string, unknown> {
 	return beside;
 }
 
-function readTab(value: unknown): PersistedTab[] {
+function readTab(value: unknown): TabInfo[] {
 	const { id, repoPath, repoName, fallback } = savedRecord(value);
 	if (!isName(id) || typeof repoName !== "string") return [];
 	if (repoPath !== null && typeof repoPath !== "string") return [];
@@ -79,7 +79,7 @@ function readGroup(value: unknown): TabGroup[] {
 	return [{ ...label, folded, members }];
 }
 
-function readClosedGroup(value: unknown): ClosedGroup<PersistedTab>[] {
+function readClosedGroup(value: unknown): ClosedGroup<TabInfo>[] {
 	const saved = savedRecord(value);
 	const label = readLabel(saved);
 	const { after } = saved;

@@ -1,23 +1,18 @@
 import { onDestroy, untrack } from "svelte";
 import { onAppEvent } from "../app-event.js";
 import { CoalescedTask } from "../coalesced-task.js";
-import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	type RepoChanged,
 	requestRepoChange,
 } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
-import type { TabInfo } from "./tab-types.js";
+import type { TabState } from "./tab-states.svelte.js";
 
 interface DirtyBadgesView {
 	readonly scheduler: Scheduler;
 	paths(): readonly string[];
-	undrawn(path: string): TabInfo | undefined;
-}
-
-export function markDirty(tab: TabInfo, counts: UncommittedCounts): void {
-	tab.dirty = uncommittedCount(counts) > 0;
+	undrawn(path: string): TabState | undefined;
 }
 
 export class DirtyBadges {
@@ -41,8 +36,7 @@ export class DirtyBadges {
 
 		try {
 			const counts = await safeInvoke("get_dirty_counts", { path });
-			const tab = this.view.undrawn(path);
-			if (tab) markDirty(tab, counts);
+			this.view.undrawn(path)?.counted(counts);
 		} catch (error) {
 			console.error("Counting a repository's changes failed", error);
 		}

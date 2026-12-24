@@ -3,7 +3,7 @@ import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
-import type { PersistedTab } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import { WindowTabs } from "../../lib/tabs/window-tabs.svelte.js";
 import ComponentScope from "./component-scope.svelte";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -87,7 +87,7 @@ export class WindowTabsHarness {
 
 	/** The repositories the next launch would open. */
 	get saved(): readonly (string | null)[] {
-		const tabs = this.host.preferences.get("open_tabs") as PersistedTab[];
+		const tabs = this.host.preferences.get("open_tabs") as TabInfo[];
 		return tabs.map(({ repoPath }) => repoPath);
 	}
 
@@ -107,6 +107,6 @@ export class WindowTabsHarness {
 	}
 }
 
-function savedTab(repository: string): PersistedTab {
+function savedTab(repository: string): TabInfo {
 	return { id: repository, repoPath: repository, repoName: repository };
 }

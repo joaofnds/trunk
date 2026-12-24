@@ -3,7 +3,7 @@ import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
 import { openTabSession } from "./tab-session.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
-import type { PersistedTab } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
 let preferences: FakePreferences;
 beforeEach(() => {
@@ -27,7 +27,7 @@ describe("openTabSession", () => {
 	};
 
 	const beta = { id: "beta", repoPath: "/beta", repoName: "beta" };
-	const done: ClosedGroup<PersistedTab> = {
+	const done: ClosedGroup<TabInfo> = {
 		id: "done",
 		name: "Done",
 		color: 5,

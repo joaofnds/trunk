@@ -12,7 +12,7 @@ import {
 } from "../../__tests__/helpers/shown-tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
-const tabs = [aTab("trunk"), aTab("other", { dirty: true })];
+const tabs = [aTab("trunk"), aTab("other")];
 
 describe(TabBar, () => {
 	it("draws a tab for each repository, the open one selected", async () => {
@@ -30,7 +30,10 @@ describe(TabBar, () => {
 	});
 
 	it("dots the tab with uncommitted changes in the place its close takes", async () => {
-		const { list } = await ShownTabStrip.show({ tabs });
+		const { list } = await ShownTabStrip.show({
+			tabs,
+			isDirty: (id) => id === "other",
+		});
 
 		const dots = [...list.querySelectorAll(".dirty-dot")];
 

@@ -15,7 +15,7 @@ import {
 import App from "../../App.svelte";
 import type { CommandName } from "../../lib/invoke.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import type { PersistedTab } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import { makeCommit } from "./factories.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -38,7 +38,7 @@ export class StartupHarness {
 		);
 	}
 
-	constructor(tabs: PersistedTab[], activeId: string) {
+	constructor(tabs: TabInfo[], activeId: string) {
 		this.host.install();
 		installDomPolyfills();
 		this.host.preferences.set("open_tabs", tabs);

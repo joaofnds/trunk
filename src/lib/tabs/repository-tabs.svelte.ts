@@ -1,8 +1,8 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { Scheduler } from "../scheduler.js";
-import type { PersistedTab } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
-type RepositoryTab = Pick<PersistedTab, "id" | "repoPath">;
+type RepositoryTab = Pick<TabInfo, "id" | "repoPath">;
 type OpenRepositoryTab = RepositoryTab & { repoPath: string };
 
 export function repositoryPathKey(path: string): string;

@@ -46,6 +46,7 @@ interface Props {
 	/** The groups Trunk made for machines, whose chips stand for a machine. */
 	machines: readonly MachineGroup[];
 	activeTabId: string;
+	isDirty: (tabId: string) => boolean;
 	onactivate: (tabId: string) => void;
 	onclose: (tabId: string, force: boolean) => void;
 	onnew: () => void;
@@ -73,6 +74,7 @@ let {
 	closed,
 	machines,
 	activeTabId,
+	isDirty,
 	onactivate,
 	onclose,
 	onnew,
@@ -340,6 +342,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 				{:else}
 					<RepositoryTab
 						tab={slot.tab}
+						dirty={isDirty(slot.id)}
 						label={slot.label}
 						active={slot.id === activeTabId}
 						grouped={group !== undefined}

@@ -1,6 +1,6 @@
 import type { MachineMemory } from "../../../src/lib/tabs/machine-groups.js";
 import type { ClosedGroup, TabGroup } from "../../../src/lib/tabs/tab-strip.js";
-import type { PersistedTab } from "../../../src/lib/tabs/tab-types.js";
+import type { TabInfo } from "../../../src/lib/tabs/tab-types.js";
 import type { RepoSpec } from "../harness/host-client.js";
 import { remount, setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
@@ -45,9 +45,9 @@ export async function restore(
 }
 
 interface Session {
-	readonly open: readonly PersistedTab[];
+	readonly open: readonly TabInfo[];
 	readonly groups?: readonly TabGroup[];
-	readonly closed?: readonly ClosedGroup<PersistedTab>[];
+	readonly closed?: readonly ClosedGroup<TabInfo>[];
 	readonly active?: string;
 	/** Absent, as in a file written before machines had groups. */
 	readonly machines?: MachineMemory;
@@ -59,12 +59,12 @@ export async function seedRepositories(
 	app: AppDriver,
 	names: readonly string[],
 ) {
-	const tabs = new Map<string, PersistedTab>();
+	const tabs = new Map<string, TabInfo>();
 	for (const repoName of names) {
 		const repoPath = await app.seedRepo(ONE_COMMIT);
 		tabs.set(repoName, { id: repoName.toLowerCase(), repoPath, repoName });
 	}
-	return (name: string): PersistedTab => {
+	return (name: string): TabInfo => {
 		const tab = tabs.get(name);
 		if (tab === undefined) throw new Error(`no repository named ${name}`);
 		return tab;
@@ -100,7 +100,7 @@ export function repositoryCommands(app: AppDriver): string[] {
 /** The tabs on disk, and which of them is active. */
 export async function savedTabs(app: AppDriver) {
 	return {
-		tabs: await app.readPref<PersistedTab[]>("open_tabs"),
+		tabs: await app.readPref<TabInfo[]>("open_tabs"),
 		active: await app.readPref<string>("active_tab_id"),
 	};
 }

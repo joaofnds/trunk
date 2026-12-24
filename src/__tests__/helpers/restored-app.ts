@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/svelte";
 import { onTestFinished, vi } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import { setPageFonts } from "../../lib/settings/page-fonts.svelte.js";
-import type { PersistedTab } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import type { HeldReply } from "./next-replies.js";
 import { OneFileCommits, openDiffOf } from "./one-file-commits.js";
 import { repliesShown } from "./replies-shown.js";
@@ -12,8 +12,8 @@ import { StoredReviews } from "./stored-reviews.js";
 export const REPO_A = "/repo/A";
 export const REPO_B = "/repo/B";
 
-const TAB_A: PersistedTab = { id: "tab-a", repoPath: REPO_A, repoName: "A" };
-const TAB_B: PersistedTab = { id: "tab-b", repoPath: REPO_B, repoName: "B" };
+const TAB_A: TabInfo = { id: "tab-a", repoPath: REPO_A, repoName: "A" };
+const TAB_B: TabInfo = { id: "tab-b", repoPath: REPO_B, repoName: "B" };
 
 /** The app opening the repository tabs a last launch left, over what the test
  *  stores in each repository, until the test ends. */
@@ -31,7 +31,7 @@ export class RestoredApp extends StartupHarness {
 		return new RestoredApp([TAB_A, TAB_B]);
 	}
 
-	private constructor(tabs: PersistedTab[]) {
+	private constructor(tabs: TabInfo[]) {
 		super(tabs, tabs[0].id);
 		setPageFonts({});
 		onTestFinished(() => {

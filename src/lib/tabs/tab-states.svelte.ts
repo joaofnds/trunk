@@ -1,4 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
+import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { MergePicksStore } from "../merge/merge-picks.js";
 import { RemoteState } from "../remote/remote-state.svelte.js";
 import type { ReviewTone } from "../types.js";
@@ -29,11 +30,20 @@ export class TabState {
 	/** Why the repository chosen on the welcome screen did not open. */
 	openError = $state<string | null>(null);
 	commentCounts = $state.raw(NO_COMMENTS);
+	#dirty = $state(false);
 	/** How reading back what the last run left unsaved ended, or null until it
 	 *  has. */
 	recovery = $state.raw<{ readonly error: string | null } | null>(null);
 
 	constructor(readonly remoteState: RemoteState) {}
+
+	get dirty(): boolean {
+		return this.#dirty;
+	}
+
+	counted(changes: UncommittedCounts): void {
+		this.#dirty = uncommittedCount(changes) > 0;
+	}
 }
 
 export class TabStates {

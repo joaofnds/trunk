@@ -10,7 +10,6 @@ const TRUNK: TabInfo = {
 	id: "first",
 	repoPath: "/repos/trunk",
 	repoName: "trunk",
-	dirty: false,
 };
 
 function statesHearing() {

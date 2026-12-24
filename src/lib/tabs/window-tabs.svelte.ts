@@ -37,6 +37,11 @@ interface WindowTabsView {
 	onfetched(path: string): void;
 }
 
+interface ShownRepository {
+	readonly path: string;
+	readonly name: string;
+}
+
 export class WindowTabs {
 	readonly states: TabStates;
 	readonly repositories: RepositoryTabs;
@@ -59,7 +64,7 @@ export class WindowTabs {
 			paths: () => this.paths,
 			undrawn: (path) => {
 				const tab = this.all.find(({ repoPath }) => repoPath === path);
-				return tab && !this.isDrawn(tab) ? tab : undefined;
+				return tab && !this.isDrawn(tab) ? this.states.of(tab.id) : undefined;
 			},
 		});
 		this.repositories = new RepositoryTabs(view.scheduler, {
@@ -177,7 +182,10 @@ export class WindowTabs {
 		}
 
 		const blank = this.#blank();
-		if (blank) delete blank.fallback;
+		if (blank?.fallback) {
+			const { id, repoPath, repoName } = blank;
+			this.#arrangement.replace({ id, repoPath, repoName });
+		}
 		this.activate(blank?.id ?? this.#addBlank({}));
 	}
 
@@ -224,12 +232,15 @@ export class WindowTabs {
 		this.#closeInto(tabId, next);
 	}
 
-	show(tab: TabInfo, path: string, name: string): void {
-		const placement = this.#arrangement.placementOf(tab.id, path);
+	show(tabId: string, { path, name }: ShownRepository): void {
+		const tab = this.find(tabId);
+		if (!tab) return;
+
+		const placement = this.#arrangement.placementOf(tabId, path);
 		if (placement.kind === "reopen") this.#reopen(placement.group);
 		const existing = this.showing(path);
 		if (existing) this.#showIn(existing, tab);
-		else this.#replace(tab, path, name);
+		else this.#replace(tab, { path, name });
 		this.#saved.save();
 	}
 
@@ -330,7 +341,6 @@ export class WindowTabs {
 			repoPath: null,
 			repoName: "New Tab",
 			...kind,
-			dirty: false,
 		});
 
 		return id;
@@ -398,16 +408,13 @@ export class WindowTabs {
 		this.states.forget(chosenFrom.id);
 	}
 
-	#replace(tab: TabInfo, path: string, name: string): void {
-		const previous = tab.repoPath;
+	#replace(tab: TabInfo, { path, name }: ShownRepository): void {
 		this.states.drop(tab);
 		this.states.create(tab.id, path);
 		this.repositories.opened({ id: tab.id, repoPath: path });
-		delete tab.fallback;
-		tab.repoPath = path;
-		tab.repoName = name;
+		this.#arrangement.replace({ id: tab.id, repoPath: path, repoName: name });
 		this.#arrangement.place(tab.id, path);
-		if (previous) void this.repositories.closeUnused(previous);
+		if (tab.repoPath) void this.repositories.closeUnused(tab.repoPath);
 	}
 
 	#reopen(groupId: string): readonly TabInfo[] {

@@ -75,10 +75,22 @@ describe(WindowTabs, () => {
 		harness.tabs.add();
 		const { active } = harness.tabs;
 
-		if (active) harness.tabs.show(active, "/api/", "api");
+		if (active) harness.tabs.show(active.id, { path: "/api/", name: "api" });
 
 		expect(harness.strip).toEqual(["/api"]);
 		expect(harness.selected).toBe("/api");
+	});
+
+	it("carries no mark of uncommitted changes to the repository a tab shows next", async () => {
+		await harness.open({ repositories: ["/api"], selected: "/api" });
+		harness.tabs.states
+			.of("/api")
+			.counted({ staged: 1, unstaged: 0, conflicted: 0 });
+
+		harness.tabs.show("/api", { path: "/web", name: "web" });
+
+		expect(harness.strip).toEqual(["/web"]);
+		expect(harness.tabs.states.of("/api").dirty).toBe(false);
 	});
 
 	it("keeps the groups it empties when every other tab closes", async () => {

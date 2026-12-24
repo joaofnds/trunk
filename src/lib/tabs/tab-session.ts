@@ -9,20 +9,20 @@ import {
 	readSavedTabs,
 } from "./saved-tab-records.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
-import type { PersistedTab } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
 export interface TabSnapshot {
-	readonly tabs: PersistedTab[];
+	readonly tabs: readonly TabInfo[];
 	readonly groups: readonly TabGroup[];
-	readonly closed: readonly ClosedGroup<PersistedTab>[];
+	readonly closed: readonly ClosedGroup<TabInfo>[];
 	readonly machines: MachineMemory;
 	readonly activeTabId: string;
 }
 
 export interface TabSession {
-	readonly tabs: PersistedTab[];
+	readonly tabs: readonly TabInfo[];
 	readonly groups: readonly TabGroup[];
-	readonly closed: readonly ClosedGroup<PersistedTab>[];
+	readonly closed: readonly ClosedGroup<TabInfo>[];
 	/** Undefined when the tabs were saved by a version without machine groups. */
 	readonly machines: MachineMemory | undefined;
 	readonly activeTabId: string | null;

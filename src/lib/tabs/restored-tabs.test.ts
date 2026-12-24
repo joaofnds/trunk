@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { NO_MACHINES } from "./machine-groups.js";
 import { restoredTabs } from "./restored-tabs.js";
-import type { PersistedTab } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
-function saved(tabs: PersistedTab[], activeTabId: string | null) {
+function saved(tabs: TabInfo[], activeTabId: string | null) {
 	return { tabs, activeTabId, groups: [], closed: [], machines: NO_MACHINES };
 }
 
-function tab(id: string, repoPath: string | null): PersistedTab {
+function tab(id: string, repoPath: string | null): TabInfo {
 	return { id, repoPath, repoName: id };
 }
 

@@ -7,7 +7,6 @@ import { machineOf, repositoryName } from "../path.js";
 import { addRecentRepo, type RecentRepo } from "../picker/recent-repos.js";
 import { showToast } from "../toast.svelte.js";
 import { repositoryToOpen } from "./repository-to-open.js";
-import type { TabInfo } from "./tab-types.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 
 interface RepositoryOpensView {
@@ -147,8 +146,11 @@ export class RepositoryOpens {
 		choice?: RecentRepo,
 		picker: RepositoryPicker | null = null,
 	): Promise<void> {
-		const tab = this.view.tabs.find(tabId);
-		if (!tab || this.view.frozen() || (picker && this.#picker !== picker))
+		if (
+			!this.view.tabs.find(tabId) ||
+			this.view.frozen() ||
+			(picker && this.#picker !== picker)
+		)
 			return;
 
 		const previous = this.#pending.get(tabId);
@@ -159,10 +161,11 @@ export class RepositoryOpens {
 		this.#remember(request.opened);
 
 		try {
-			const path = choice?.path ?? (await this.#chooseRepository(tab, request));
-			if (path !== null) await this.#openPath(tab, request, path);
+			const path =
+				choice?.path ?? (await this.#chooseRepository(tabId, request));
+			if (path !== null) await this.#openPath(tabId, request, path);
 		} catch (error) {
-			if (this.#isCurrent(tab, request)) this.#report(tab, request, error);
+			if (this.#isCurrent(tabId, request)) this.#report(tabId, request, error);
 		} finally {
 			if (this.#pending.get(tabId) === request) this.#closePickerOf(request);
 			this.#end(tabId, request);
@@ -172,10 +175,10 @@ export class RepositoryOpens {
 	/** The repository of the folder the user picks, or null when they pick none
 	 *  or change their mind. */
 	async #chooseRepository(
-		tab: TabInfo,
+		tabId: string,
 		request: PendingOpen,
 	): Promise<string | null> {
-		const isCurrent = () => this.#isCurrent(tab, request);
+		const isCurrent = () => this.#isCurrent(tabId, request);
 		const folder = await chooseFolder({ directory: true, multiple: false });
 		if (typeof folder !== "string" || !isCurrent()) return null;
 
@@ -192,54 +195,60 @@ export class RepositoryOpens {
 	}
 
 	async #openPath(
-		tab: TabInfo,
+		tabId: string,
 		request: PendingOpen,
 		path: string,
 	): Promise<void> {
 		request.machine = machineOf(path);
 		const { tabs } = this.view;
 		const target = tabs.showing(path);
-		if (!target && tabs.isHeldByDraft(tab)) return;
+		if (!target && this.#isHeldByDraft(tabId)) return;
 
 		if (!target || !tabs.repositories.isReady(target))
 			await tabs.repositories.openForTab(target?.repoPath ?? path, (opened) =>
-				this.#show(tab, request, opened),
+				this.#show(tabId, request, opened),
 			);
-		else if (target.id !== tab.id)
-			this.#show(tab, request, target.repoPath ?? path);
-		else if (tabs.activeId === tab.id) this.view.revealActive();
+		else if (target.id !== tabId)
+			this.#show(tabId, request, target.repoPath ?? path);
+		else if (tabs.activeId === tabId) this.view.revealActive();
 	}
 
-	#show(tab: TabInfo, request: PendingOpen, path: string): void {
-		if (!this.#isCurrent(tab, request)) return;
+	#show(tabId: string, request: PendingOpen, path: string): void {
+		if (!this.#isCurrent(tabId, request)) return;
 
 		const { tabs } = this.view;
 		// The user can edit Output or close the destination tab during the open.
-		if (!tabs.showing(path) && tabs.isHeldByDraft(tab)) return;
+		if (!tabs.showing(path) && this.#isHeldByDraft(tabId)) return;
 
-		tabs.show(tab, path, request.name);
+		tabs.show(tabId, { path, name: request.name });
 		request.succeed(path);
 	}
 
-	#report(tab: TabInfo, request: PendingOpen, error: unknown): void {
+	#report(tabId: string, request: PendingOpen, error: unknown): void {
 		if (request.picker)
 			showToast(
 				`Could not open ${request.name}: ${errorMessage(error, "unknown error")}`,
 				"error",
 			);
 		else
-			this.view.tabs.states.of(tab.id).openError = errorMessage(
+			this.view.tabs.states.of(tabId).openError = errorMessage(
 				error,
 				"Failed to open repository",
 			);
 	}
 
-	#isCurrent(tab: TabInfo, request: PendingOpen): boolean {
+	#isCurrent(tabId: string, request: PendingOpen): boolean {
 		return (
 			!this.#disposed &&
-			this.#pending.get(tab.id) === request &&
-			this.view.tabs.all.includes(tab)
+			this.#pending.get(tabId) === request &&
+			this.view.tabs.find(tabId) !== undefined
 		);
+	}
+
+	#isHeldByDraft(tabId: string): boolean {
+		const tab = this.view.tabs.find(tabId);
+
+		return tab !== undefined && this.view.tabs.isHeldByDraft(tab);
 	}
 
 	#closePickerOf(request: PendingOpen): void {

@@ -5,7 +5,7 @@ import {
 	NO_MACHINES,
 } from "../../../src/lib/tabs/machine-groups.js";
 import type { TabGroup } from "../../../src/lib/tabs/tab-strip.js";
-import type { PersistedTab } from "../../../src/lib/tabs/tab-types.js";
+import type { TabInfo } from "../../../src/lib/tabs/tab-types.js";
 import { setup } from "../harness/index.js";
 import { openContextMenu } from "./dom.js";
 import type { AppDriver } from "./index.js";
@@ -21,7 +21,7 @@ export async function onDelta(names: readonly string[]) {
 	const app = await setup({ otherMachines: true });
 	await app.settled();
 	const seeded = await seedRepositories(app, names);
-	const tabs = new Map<string, PersistedTab>();
+	const tabs = new Map<string, TabInfo>();
 	for (const [index, name] of names.entries()) {
 		const tab = seeded(name);
 		const repoPath =
@@ -56,7 +56,7 @@ export async function openShownTabMenu(app: AppDriver, label: string) {
 /** Opens a saved tab's repository in a new tab and waits for its label. */
 export async function openInNewTab(
 	app: AppDriver,
-	tab: PersistedTab,
+	tab: TabInfo,
 	label: string,
 ) {
 	await app.newTab();

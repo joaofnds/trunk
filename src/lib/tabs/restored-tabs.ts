@@ -7,7 +7,7 @@ import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { TabSession } from "./tab-session.js";
 import type { TabStrip } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
-import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
+import { createTabId, type TabInfo } from "./tab-types.js";
 
 export interface RestoredTabs {
 	readonly strip: TabStrip<TabInfo>;
@@ -28,14 +28,10 @@ export function restoredTabs(
 				repoPath,
 				repoName,
 				...(fallback === true && repoPath === null && { fallback }),
-				dirty: false,
 			}),
 		),
 		groups: saved.groups,
-		closed: saved.closed.map((group) => ({
-			...group,
-			tabs: group.tabs.map((tab) => ({ ...tab, dirty: false })),
-		})),
+		closed: saved.closed,
 	});
 	const placed =
 		saved.machines === undefined
@@ -53,9 +49,9 @@ export function restoredTabs(
 
 /** Older versions could save one repository in two tabs. */
 function onePerRepository(
-	tabs: readonly PersistedTab[],
+	tabs: readonly TabInfo[],
 	activeId: string | null,
-): PersistedTab[] {
+): TabInfo[] {
 	const active = tabs.find(({ id }) => id === activeId);
 	const activeKey = repositoryPathKey(active?.repoPath ?? null);
 	const seen = new Set<string>();

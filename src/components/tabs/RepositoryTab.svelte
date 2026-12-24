@@ -10,6 +10,7 @@ import MachineGlyph from "./MachineGlyph.svelte";
 
 interface Props {
 	tab: TabInfo;
+	dirty: boolean;
 	label: TabLabel;
 	active: boolean;
 	grouped: boolean;
@@ -27,6 +28,7 @@ interface Props {
 
 let {
 	tab,
+	dirty,
 	label,
 	active,
 	grouped,
@@ -140,7 +142,7 @@ function showMenu(event: MouseEvent) {
 		</span>
 		{#snippet trailing()}
 			<span class="tab-slot">
-				{#if tab.dirty}
+				{#if dirty}
 					<span class="dirty-dot"></span>
 				{/if}
 				{#if !cut}

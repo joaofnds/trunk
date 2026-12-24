@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, join } from "node:path";
-import type { PersistedTab } from "../../src/lib/tabs/tab-types.js";
+import type { TabInfo } from "../../src/lib/tabs/tab-types.js";
 import {
 	HostClient,
 	type RepoSpec,
@@ -59,7 +59,7 @@ await host.invoke("prefs_set", {
 });
 await host.invoke("prefs_set", {
 	key: "open_tabs",
-	value: [{ id: "measured", repoPath, repoName }] satisfies PersistedTab[],
+	value: [{ id: "measured", repoPath, repoName }] satisfies TabInfo[],
 });
 
 const events: BridgeEvent[] = [];

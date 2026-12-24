@@ -22,7 +22,6 @@ export function aTab(name: string, overrides: Partial<TabInfo> = {}): TabInfo {
 		id: name,
 		repoPath: `/path/to/${name}`,
 		repoName: name,
-		dirty: false,
 		...overrides,
 	};
 }
@@ -54,6 +53,7 @@ export class ShownTabStrip {
 				groups: [],
 				closed: [],
 				machines: [],
+				isDirty: () => false,
 				onactivate: (id) => this.activated.push(id),
 				onclose: (id, forced) => this.closed.push({ id, forced }),
 				onnew: () => {

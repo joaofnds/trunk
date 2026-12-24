@@ -3,7 +3,7 @@ import { onTestFinished } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type { UpdatePhase, UpdateStatus } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import type { PersistedTab } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import { makeMergeSides } from "./factories.js";
 import type { HeldReply } from "./next-replies.js";
 import { NO_UPDATES } from "./no-updates.js";
@@ -11,12 +11,12 @@ import { press } from "./press-button.js";
 import { StartupHarness } from "./startup-harness.js";
 import { writeIn } from "./write-in.js";
 
-const ACTIVE: PersistedTab = {
+const ACTIVE: TabInfo = {
 	id: "active",
 	repoPath: "/active",
 	repoName: "active",
 };
-const OTHER: PersistedTab = {
+const OTHER: TabInfo = {
 	id: "other",
 	repoPath: "/other",
 	repoName: "other",
@@ -55,7 +55,7 @@ export class UpdatingApp extends StartupHarness {
 		return new UpdatingApp([ACTIVE, OTHER]);
 	}
 
-	private constructor(tabs: PersistedTab[]) {
+	private constructor(tabs: TabInfo[]) {
 		super(tabs, ACTIVE.id);
 		this.reports(NO_UPDATES);
 		this.host.accepts("updates_install");

@@ -22,12 +22,7 @@ export function reopenedTabs(
 		if (reopened.has(key)) continue;
 
 		const open = repoPath ? showing(repoPath) : undefined;
-		const tab = open ?? {
-			id: createTabId(),
-			repoPath,
-			repoName,
-			dirty: false,
-		};
+		const tab = open ?? { id: createTabId(), repoPath, repoName };
 		reopened.set(key, tab);
 		if (!open) fresh.push(tab);
 	}

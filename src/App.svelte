@@ -22,7 +22,6 @@ import { PaneLayout } from "./lib/repo/pane-layout.svelte.js";
 import { WindowReview } from "./lib/review/window-review.svelte.js";
 import { getScheduler } from "./lib/scheduler.js";
 import { WindowZoom } from "./lib/settings/window-zoom.svelte.js";
-import { markDirty } from "./lib/tabs/dirty-badges.svelte.js";
 import { RepositoryOpens } from "./lib/tabs/repository-opens.svelte.js";
 import { TabAutofetch } from "./lib/tabs/tab-autofetch.svelte.js";
 import { showClosedGroupMenu, showTabMenu } from "./lib/tabs/tab-menus.js";
@@ -127,6 +126,7 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 			closed={tabs.strip.closed}
 			machines={tabs.machines}
 			activeTabId={tabs.activeId}
+			isDirty={(id) => tabs.states.of(id).dirty}
 			onactivate={(id) => tabs.activate(id)}
 			onclose={(id, force) => {
 				if (force) tabs.forceClose(id);
@@ -232,7 +232,7 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 									if (error) updates.report(error);
 								}}
 								ondirtychange={(counts) => {
-									markDirty(tab, counts);
+									tabState.counted(counts);
 								}}
 							/>
 						{/key}

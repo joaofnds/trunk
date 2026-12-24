@@ -5,7 +5,6 @@ const CLOSED = {
 	id: "first",
 	repoPath: "/repos/trunk",
 	repoName: "trunk",
-	dirty: false,
 };
 
 /** Closes a tab on `trunk` while its push still runs. Returns what has the push
