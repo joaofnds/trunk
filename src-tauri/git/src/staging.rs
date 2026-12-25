@@ -17,3 +17,4 @@ pub use stage_all::stage_all;
 pub(crate) use unstage::restore_staged_paths;
 pub use unstage::unstage_all;
 pub use unstage::unstage_paths;
+pub use user_converted::converted;

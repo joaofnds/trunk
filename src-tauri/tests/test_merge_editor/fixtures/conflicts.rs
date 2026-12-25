@@ -1,4 +1,4 @@
-use trunk_git::test_repo::delete_loose_object;
+use trunk_git::test_repo::{RepositoryBuilder, delete_loose_object};
 
 use crate::common::context::TestContext;
 
@@ -42,6 +42,25 @@ pub(crate) fn conflicted_file() -> TestContext {
         .with_commit("Main commit")
         .with_conflict("feature")
         .build()
+}
+
+/// A merge stopped on every one of `paths`, each changed on both sides.
+pub(crate) fn conflicted_files(paths: &[&str]) -> TestContext {
+    let mut builder = TestContext::builder();
+    write_to_each(&mut builder, paths, "original");
+    builder.with_commit("base").with_branch("topic");
+    builder.checkout("topic");
+    write_to_each(&mut builder, paths, "theirs");
+    builder.with_commit("topic").checkout("main");
+    write_to_each(&mut builder, paths, "ours");
+
+    builder.with_commit("main").with_conflict("topic").build()
+}
+
+fn write_to_each(builder: &mut RepositoryBuilder<TestContext>, paths: &[&str], text: &str) {
+    for path in paths {
+        builder.with_file(path, text);
+    }
 }
 
 pub(crate) fn conflicted_binary_file() -> TestContext {

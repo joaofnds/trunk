@@ -3,7 +3,7 @@ use std::path::Path;
 
 use trunk_git::error::TrunkError;
 
-use super::stage_error;
+use super::index::stage_error;
 
 mod libgit2;
 mod user_git;

@@ -1,8 +1,6 @@
-#[cfg(unix)]
 use trunk_git::error::Code;
 
 use crate::common::conflicts::conflicted_file_txt;
-#[cfg(unix)]
 use crate::common::context::TestContext;
 use crate::fixtures::conflicts::record_both_sides_as;
 
@@ -25,6 +23,72 @@ fn the_approved_working_text_uses_the_paths_git_clean_conversion_when_staged() {
     let index = repo.index().unwrap();
     let entry = index.get_path(std::path::Path::new("file.txt"), 0).unwrap();
     assert_eq!(repo.find_blob(entry.id).unwrap().content(), b"chosen\n");
+}
+
+#[test]
+fn a_file_no_attribute_names_loses_its_carriage_returns_where_the_configuration_says_so() {
+    let ctx = conflicted_file_txt();
+    ctx.repo()
+        .config()
+        .unwrap()
+        .set_str("core.autocrlf", "input")
+        .unwrap();
+
+    ctx.save_merge_result("file.txt", "chosen\r\n").unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), b"chosen\n");
+}
+
+/// Git converts no line ending of a file that is already committed with carriage
+/// returns, since that would show every line as changed.
+#[test]
+fn a_file_committed_with_carriage_returns_keeps_them() {
+    let ctx = TestContext::builder()
+        .with_file("file.txt", "base\r\nsame\r\n")
+        .with_commit("base")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("file.txt", "theirs\r\nsame\r\n")
+        .with_commit("feature")
+        .checkout("main")
+        .with_file("file.txt", "ours\r\nsame\r\n")
+        .with_commit("main")
+        .with_conflict("feature")
+        .build();
+    ctx.repo()
+        .config()
+        .unwrap()
+        .set_str("core.autocrlf", "input")
+        .unwrap();
+
+    ctx.save_merge_result("file.txt", "both\r\nsame\r\n")
+        .unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), b"both\r\nsame\r\n");
+}
+
+#[test]
+fn a_line_ending_git_could_not_restore_is_refused_where_the_configuration_says_so() {
+    let ctx = conflicted_file_txt();
+    let mut config = ctx.repo().config().unwrap();
+    config.set_bool("core.autocrlf", true).unwrap();
+    config.set_bool("core.safecrlf", true).unwrap();
+
+    let error = ctx.save_merge_result("file.txt", "chosen\n").unwrap_err();
+
+    assert_eq!(error.code, Code::StageFailed);
+    assert!(ctx.repo().index().unwrap().has_conflicts());
+}
+
+#[test]
+fn an_expanded_ident_is_stored_collapsed() {
+    let ctx = conflicted_file_txt();
+    std::fs::write(ctx.repo_path().join(".gitattributes"), "file.txt ident\n").unwrap();
+
+    ctx.save_merge_result("file.txt", "$Id: earlier $\n")
+        .unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), b"$Id$\n");
 }
 
 #[test]
@@ -81,7 +145,10 @@ fn a_clean_filter_can_stage_an_independent_file_before_index_publication() {
         .set_bool("filter.stage-notes.required", true)
         .unwrap();
     config
-        .set_str("filter.stage-notes.clean", "git add -- notes && cat")
+        .set_str(
+            "filter.stage-notes.clean",
+            "GIT_INDEX_FILE=.git/index git add -- notes && cat",
+        )
         .unwrap();
 
     ctx.save_merge_result("file.txt", "chosen").unwrap();

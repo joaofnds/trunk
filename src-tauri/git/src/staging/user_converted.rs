@@ -48,17 +48,37 @@ pub(super) fn refuse_lines(repo: &Repository, file_path: &[u8]) -> Result<(), Tr
 ///
 /// Git writes an index of its own, so what `index` does with every other file, and with
 /// a file and a directory at one path, does not depend on which files are converted.
-///
-/// It has no deadline, since a large file's filter runs for as long as it needs, as it
-/// does in a terminal.
 pub(super) fn add(
     repo: &Repository,
     index: &mut Index,
     paths: &[impl AsRef<Path>],
     users_git: UsersGit,
 ) -> Result<(), TrunkError> {
+    for entry in converted(repo, index, paths, users_git)? {
+        index.add(&entry)?;
+    }
+
+    Ok(())
+}
+
+/// What the user's git makes of each file at `paths` as `git add` would, in their order.
+/// Each is in the object database and `index` is left as it is.
+///
+/// It has no deadline, since a large file's filter runs for as long as it needs, as it
+/// does in a terminal.
+///
+/// # Errors
+///
+/// Returns `stage_failed` when git refuses a file, and the git error when an index will
+/// not read or write.
+pub fn converted(
+    repo: &Repository,
+    index: &Index,
+    paths: &[impl AsRef<Path>],
+    users_git: UsersGit,
+) -> Result<Vec<IndexEntry>, TrunkError> {
     if paths.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
 
     let scratch = tempfile::tempdir().map_err(stage_failed)?;
@@ -66,19 +86,21 @@ pub(super) fn add(
     write_what_conversion_reads(index, &own_index, paths)?;
     update(repo, &own_index, paths, users_git)?;
 
-    let converted = Index::open(&own_index)?;
-    for path in paths {
-        let entry = converted
-            .get_path(path.as_ref(), 0)
-            .ok_or_else(|| stage_failed("git left a file out without saying why"))?;
-        index.add(&entry)?;
-    }
+    let updated = Index::open(&own_index)?;
 
-    Ok(())
+    paths
+        .iter()
+        .map(|path| {
+            updated
+                .get_path(path.as_ref(), 0)
+                .ok_or_else(|| stage_failed("git left a file out without saying why"))
+        })
+        .collect()
 }
 
 /// Git reads an attributes file missing from the working tree out of the index, and
-/// normalizes no line ending of a file the index already holds with both kinds.
+/// normalizes no line ending of a file the index already holds with carriage returns. For
+/// a conflicted file it looks at our side.
 fn write_what_conversion_reads(
     index: &Index,
     own_index: &Path,
@@ -89,7 +111,7 @@ fn write_what_conversion_reads(
         own.add(&entry)?;
     }
     for path in paths {
-        if let Some(entry) = index.get_path(path.as_ref(), 0) {
+        for entry in (0..=3).filter_map(|stage| index.get_path(path.as_ref(), stage)) {
             own.add(&entry)?;
         }
     }

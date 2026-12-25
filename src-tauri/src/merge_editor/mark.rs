@@ -1,16 +1,17 @@
-use std::path::Path;
+use std::collections::HashMap;
 
 use git2::FileMode;
 use trunk_git::blob_reader::{self, ResolutionFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::file_mode;
+use trunk_git::{file_mode, staging};
 use ts_rs::TS;
 
-use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{MergeAttributes, conflict_entry, merge_revision};
+use super::conversions::CleanConversions;
 use super::index::{IndexWorkspace, index_lock, stage_entry};
 use super::mode::mode_to_stage;
+use crate::user_git;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
@@ -56,26 +57,20 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
         return Ok(());
     }
 
-    let index_path = repo
-        .index()?
+    let index = repo.index()?;
+    let index_path = index
         .path()
         .ok_or_else(|| TrunkError::new(Code::StageFailed, "Missing index path"))?
         .to_owned();
     let conversions =
         CleanConversions::read(repo, &index_path, files.iter().map(|f| f.path.as_str()))?;
-    let mut regular_paths = Vec::new();
-    let mut objects = Vec::with_capacity(files.len());
-    for file in files {
-        let Some(resolution) = Snapshot::validate(repo, file)?.resolution else {
-            objects.push(None);
-            continue;
-        };
+    let objects = objects_to_stage(repo, &index, files)?;
+    let regular_paths: Vec<_> = objects
+        .iter()
+        .filter(|(_, (_, mode))| file_mode::is_regular_file((*mode).into()))
+        .map(|(&path, _)| path)
+        .collect();
 
-        if resolution.is_regular_file() {
-            regular_paths.push(file.path.as_str());
-        }
-        objects.push(Some(resolution.object(repo, &index_path, &file.path)?));
-    }
     trunk_git::write_gate::hold(repo, |repo| {
         let _lock = index_lock(repo, &index_path)?;
         conversions.validate(repo, &index_path, &regular_paths)?;
@@ -83,12 +78,49 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
             Snapshot::validate(repo, file)?;
         }
         IndexWorkspace::beside(&index_path)?.publish(repo, |index| {
-            for (file, object) in files.iter().zip(objects) {
-                stage_entry(index, &file.path, object)?;
+            for ConfirmedFile { path, .. } in files {
+                stage_entry(index, path, objects.get(path.as_str()).copied())?;
             }
             Ok(())
         })
     })
+}
+
+/// The object and mode each of `files` is staged as, the deleted ones left out.
+fn objects_to_stage<'a>(
+    repo: &git2::Repository,
+    index: &git2::Index,
+    files: &'a [ConfirmedFile],
+) -> Result<HashMap<&'a str, (git2::Oid, FileMode)>, TrunkError> {
+    let mut objects = HashMap::new();
+    let mut regular = Vec::new();
+    for file in files {
+        let Some(Resolution { bytes, mode }) = Snapshot::validate(repo, file)?.resolution else {
+            continue;
+        };
+
+        let path = file.path.as_str();
+        match mode {
+            FileMode::Link => {
+                objects.insert(path, (repo.blob(&bytes)?, mode));
+            }
+            FileMode::Commit => {
+                objects.insert(path, (git2::Oid::from_bytes(&bytes)?, mode));
+            }
+            _ => regular.push((path, mode)),
+        }
+    }
+
+    let paths: Vec<_> = regular.iter().map(|&(path, _)| path).collect();
+    let converted = staging::converted(repo, index, &paths, user_git::command)?;
+    objects.extend(
+        regular
+            .into_iter()
+            .zip(converted)
+            .map(|((path, mode), entry)| (path, (entry.id, mode))),
+    );
+
+    Ok(objects)
 }
 
 struct Snapshot {
@@ -163,20 +195,5 @@ impl Resolution {
         self.is_regular_file()
             && !blob_reader::is_binary(&self.bytes)
             && conflicted_file::holds_conflict(&String::from_utf8_lossy(&self.bytes), marker_size)
-    }
-
-    fn object(
-        &self,
-        repo: &git2::Repository,
-        index: &Path,
-        path: &str,
-    ) -> Result<(git2::Oid, FileMode), TrunkError> {
-        let oid = match self.mode {
-            FileMode::Link => repo.blob(&self.bytes)?,
-            FileMode::Commit => git2::Oid::from_bytes(&self.bytes)?,
-            _ => clean_blob(repo, index, path, &self.bytes)?,
-        };
-
-        Ok((oid, self.mode))
     }
 }

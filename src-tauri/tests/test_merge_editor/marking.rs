@@ -4,6 +4,7 @@ use trunk_lib::merge_editor::{self, MarkConfirmation};
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::fixtures::conflicts::conflicted_file;
+use crate::fixtures::conflicts::conflicted_files;
 use crate::fixtures::conflicts::record_both_sides_as;
 
 fn prepare_mark(ctx: &TestContext, paths: &[&str]) -> MarkConfirmation {
@@ -70,21 +71,7 @@ fn approving_a_marker_warning_cannot_stage_an_unrelated_edit_after_external_reso
 
 #[test]
 fn changing_one_file_rejects_the_whole_confirmed_conflict_batch() {
-    let ctx = TestContext::builder()
-        .with_file("a", "original")
-        .with_file("b", "original")
-        .with_commit("base")
-        .with_branch("topic")
-        .checkout("topic")
-        .with_file("a", "theirs")
-        .with_file("b", "theirs")
-        .with_commit("topic")
-        .checkout("main")
-        .with_file("a", "ours")
-        .with_file("b", "ours")
-        .with_commit("main")
-        .with_conflict("topic")
-        .build();
+    let ctx = conflicted_files(&["a", "b"]);
     let confirmation = prepare_mark(&ctx, &["a", "b"]);
     assert_eq!(confirmation.marked, ["a", "b"]);
     std::fs::write(ctx.repo_path().join("b"), "external replacement").unwrap();
@@ -206,6 +193,40 @@ fn marking_the_working_file_runs_its_clean_filter_with_the_confirmed_bytes() {
         std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
         b"chosen text"
     );
+}
+
+#[test]
+fn marking_several_files_stages_what_each_one_holds() {
+    let files = ["a", "b", "c", "d"];
+    let ctx = conflicted_files(&files);
+    std::fs::write(ctx.repo_path().join("a"), "first").unwrap();
+    std::fs::remove_file(ctx.repo_path().join("b")).unwrap();
+    std::fs::write(ctx.repo_path().join("c"), "third").unwrap();
+    std::fs::write(ctx.repo_path().join("d"), "fourth").unwrap();
+
+    let confirmation = prepare_mark(&ctx, &files);
+    mark(&ctx, &confirmation).unwrap();
+
+    assert_eq!(
+        ["a", "c", "d"].map(|path| ctx.staged_content(path)),
+        ["first", "third", "fourth"]
+    );
+}
+
+#[test]
+fn marking_a_file_kept_in_another_encoding_stages_it_as_utf_8() {
+    let ctx = conflicted_file_txt();
+    std::fs::write(
+        ctx.repo_path().join(".gitattributes"),
+        "file.txt working-tree-encoding=ISO-8859-1\n",
+    )
+    .unwrap();
+    std::fs::write(ctx.repo_path().join("file.txt"), b"caf\xe9\n").unwrap();
+
+    let confirmation = prepare_mark(&ctx, &["file.txt"]);
+    mark(&ctx, &confirmation).unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), "café\n".as_bytes());
 }
 
 #[test]

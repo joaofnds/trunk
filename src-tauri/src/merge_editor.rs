@@ -1,8 +1,8 @@
 //! Resolving a conflicted file: its sides, its base, and staging what the user settled on.
 
 mod base;
-mod clean;
 mod conflict;
+mod conversions;
 pub(crate) mod highlighting;
 mod index;
 mod label;

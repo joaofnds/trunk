@@ -2,12 +2,13 @@ use std::path::Path;
 
 use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::file_mode;
+use trunk_git::{file_mode, staging};
 
-use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{MergeAttributes, check_text_sides, merge_revision};
+use super::conversions::CleanConversions;
 use super::index::{IndexWorkspace, index_lock, stage_entry, stage_error};
 use super::mode::mode_to_stage;
+use crate::user_git;
 
 /// What the user settled on, tied to the working file and index stages it was built from.
 #[derive(Clone, Copy)]
@@ -49,7 +50,6 @@ pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Resul
 
     let file = WrittenFile {
         path: file_path,
-        content: approved,
         revision: &written,
     };
     file.stage(repo, &workspace)
@@ -76,7 +76,6 @@ fn conflicted_index(repo: &git2::Repository, path: &str) -> Result<std::path::Pa
 /// The resolution as it now stands in the working tree, still conflicted in the index.
 struct WrittenFile<'a> {
     path: &'a str,
-    content: &'a [u8],
     revision: &'a str,
 }
 
@@ -88,7 +87,7 @@ impl WrittenFile<'_> {
     ) -> Result<(), TrunkError> {
         let index_path = workspace.index;
         let conversions = CleanConversions::read(repo, index_path, [self.path])?;
-        let id = clean_blob(repo, index_path, self.path, self.content)?;
+        let converted = staging::converted(repo, &repo.index()?, &[self.path], user_git::command)?;
 
         trunk_git::write_gate::hold(repo, |repo| {
             let _lock = index_lock(repo, index_path)?;
@@ -101,7 +100,7 @@ impl WrittenFile<'_> {
             let on_disk = file_mode::of_a_file(working.permissions());
             let mode = mode_to_stage(repo, &conflict, on_disk)?;
             workspace.publish(repo, |index| {
-                stage_entry(index, self.path, Some((id, mode)))
+                stage_entry(index, self.path, Some((converted[0].id, mode)))
             })
         })
     }

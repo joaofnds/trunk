@@ -1,13 +1,16 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::io::{Seek, Write};
+use std::io::{ErrorKind, Seek, Write};
 use std::path::Path;
-use std::time::Instant;
+use std::process::Output;
+use std::time::{Duration, Instant};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::{ATTRIBUTES, CleanConversions, DRIVER};
-use crate::merge_editor::clean::{DEADLINE, output_within, path_git, stage_error};
+use crate::merge_editor::index::stage_error;
+use crate::user_git::UserGit;
 
+const DEADLINE: Duration = Duration::from_secs(30);
 const TIMED_OUT: &str = "Reading Git conversion attributes timed out.";
 
 /// The conversion inputs of `paths` as the user's git reads them.
@@ -257,4 +260,33 @@ fn unmerged_paths(listing: &[u8]) -> Result<HashSet<Vec<u8>>, TrunkError> {
             Ok(record[tab + 1..].to_vec())
         })
         .collect()
+}
+
+fn path_git(repo: &git2::Repository, index: &Path) -> Result<UserGit, TrunkError> {
+    let workdir = repo
+        .workdir()
+        .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
+    let mut git = UserGit::in_dir(workdir);
+    git.env("GIT_DIR", repo.path())
+        .env("GIT_WORK_TREE", workdir)
+        .env("GIT_INDEX_FILE", index);
+
+    Ok(git)
+}
+
+/// What `git` printed, unless it runs past `deadline`, which stops it and fails with
+/// `timed_out`.
+async fn output_within(
+    deadline: Duration,
+    git: UserGit,
+    timed_out: &str,
+) -> Result<Output, TrunkError> {
+    git.spawn()
+        .map_err(stage_error)?
+        .wait_bounded(deadline)
+        .await
+        .map_err(|error| match error.kind() {
+            ErrorKind::TimedOut => stage_error(timed_out),
+            _ => stage_error(error),
+        })
 }
