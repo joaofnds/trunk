@@ -6,8 +6,8 @@ import { waitFor } from "./harness/wait.js";
 
 const INCOMING = `${"a long incoming line ".repeat(30)}with a trailing tab\t`;
 
-/** doc-17's `conflict` shape, as in interactive-rebase.test.ts: every commit
- *  rewrites the same file, so dropping one strands the next on a conflict. */
+/** Every commit rewrites the same file, so dropping one strands the next on a
+ *  conflict. */
 const ONE_REWRITTEN_FILE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "g.txt", content: "one" },

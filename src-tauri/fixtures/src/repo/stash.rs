@@ -6,7 +6,7 @@ use std::path::Path;
 use super::{Repo, Signature, index_entry};
 
 impl Repo {
-    /// `git stash push -q -m <msg>` at a pinned date, byte for byte (doc-45 §3.2).
+    /// `git stash push -q -m <msg>` at a pinned date, byte for byte.
     /// Not `stash_save`: it ends the WIP commit's message with a newline git does not
     /// write, which moves every stash OID. The index helper commit and the untracked
     /// helper commit do end with one. Panics when there is nothing to stash, where git

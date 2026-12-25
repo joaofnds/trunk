@@ -36,18 +36,9 @@ SOURCES = {
 # sits far above the slowest one measured, 82s.
 DEFAULT_TIMEOUT = 600
 
-# Rows 1-37 are Appendix A of
-# `.boris/plans/2026-08-05-commit-graph-snapshot-testing-5-grilled.md`, in row order, and a
-# number missing among them is a site that is gone, which the ledger's §"Deleted anchors"
-# records. A row keeps its number, so a new site takes the next one past the last. Rows
-# 38-64 are the sites Appendix A never covered — the twelve `graph.rs` mutants outside row 7
-# and all fifteen in `graph_input.rs` — enumerated with `cargo mutants --list` and anchored
-# by hand. Rows past 64 are sites later changes introduced, appended as they land (row 65:
-# TRUNK-43's `ext_tip`; rows 66 and 67: TRUNK-467's scan for HEAD's continuations and a
-# stash's drawn parents). Rows 7 and 47 mutated the revwalk's sort flags until 2026-11-18,
-# when `walk_order` replaced the revwalk, and now mutate the time comparison that orders it.
-# Rows 41 to 43 lost `Result` from `parent_map`'s signature that day, which can no longer
-# fail.
+# A row keeps its number, so a new site takes the next one past the last, and a number
+# missing here is a site that is gone, which `docs/commit-graph-mutation-ledger.md` records
+# under "Deleted anchors". Its opening says where each run of rows came from.
 # Indentation is part of the anchor; where indentation still collides, the anchor carries the
 # following line.
 #

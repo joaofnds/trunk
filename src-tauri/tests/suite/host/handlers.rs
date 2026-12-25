@@ -31,8 +31,8 @@ fn the_real_handler_list_registers_on_a_mock_runtime() {
     );
 }
 
-/// The harness fakes the clipboard on the JavaScript side (doc-20 §Scope), and the
-/// plugin's `setup` calls `arboard::Clipboard::new()` inside `Builder::build()`,
+/// The harness fakes the clipboard on the JavaScript side, and the plugin's
+/// `setup` calls `arboard::Clipboard::new()` inside `Builder::build()`,
 /// which costs 9-17 s per process. `run()` adds it; `configure` must not.
 #[test]
 fn the_host_carries_no_clipboard_plugin() {
@@ -46,9 +46,8 @@ fn the_host_carries_no_clipboard_plugin() {
     );
 }
 
-/// `MockRuntime::window_handle()` returns an `AppKit` handle built from a dangling
-/// `NSView*` (`tauri-2.11.5/src/test/mock_runtime.rs:846`), and
-/// `WebviewWindow::ns_window()` dereferences it (`window/mod.rs:1639`). The
+/// Tauri's `MockRuntime::window_handle()` returns an `AppKit` handle built from a
+/// dangling `NSView*`, and `WebviewWindow::ns_window()` dereferences it. The
 /// application asks for this command in a mount effect, so a host that
 /// repositions the traffic lights segfaults on the boot path.
 #[test]

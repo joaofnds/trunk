@@ -30,10 +30,10 @@ const REFLOWED_PARAGRAPH: RepoSpec = {
 	],
 };
 
-/** doc-44's "ts: rename a file and edit one line": a file moved to a new path
- *  with a single line changed. git reports one renamed entry at ~80%
- *  similarity; without rename detection it reads as a full delete plus a full
- *  add, and reviewing it means re-reading the whole file. */
+/** A file moved to a new path with a single line changed. git reports one
+ *  renamed entry at ~80% similarity; without rename detection it reads as a
+ *  full delete plus a full add, and reviewing it means re-reading the whole
+ *  file. */
 const RENAMED_WITH_ONE_EDIT: RepoSpec = (() => {
 	const original = Array.from(
 		{ length: 20 },
@@ -58,7 +58,7 @@ const RENAMED_WITH_ONE_EDIT: RepoSpec = (() => {
 	};
 })();
 
-/** doc-44's rename, left uncommitted: `git add -A` is what pairs a rename in
+/** A rename left uncommitted: `git add -A` is what pairs a rename in
  *  the first place, so this is the smallest fixture that reaches the staged
  *  section with `old_path` set. */
 const RENAMED_UNCOMMITTED: RepoSpec = {

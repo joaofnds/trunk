@@ -3,9 +3,9 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** doc-17's `conflict` shape, as in interactive-rebase.test.ts: every commit
- *  rewrites the same file, so dropping one strands the next on a conflict. */
 const FILE = "src/deep/g.txt";
+/** Every commit rewrites the same file, so dropping one strands the next on a
+ *  conflict. */
 const ONE_REWRITTEN_FILE: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: "one" },

@@ -7,7 +7,7 @@
 //!
 //! The binary is spawned rather than built in-process: libgit2's search paths are
 //! process-global and set once, so a HOME set from inside a test process that already
-//! opened a repository would prove nothing (doc-45 §7).
+//! opened a repository would prove nothing.
 
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt as _;

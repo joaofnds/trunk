@@ -4,8 +4,7 @@ import { reportErrorToast } from "./error-report.js";
 // Svelte action for rendered-markdown containers ({@html} output). A single
 // delegated click listener intercepts clicks landing on an <a>, cancels the
 // in-app navigation, and hands external URLs to the OS browser via the opener.
-// This is the render-layer link handling of the four-layer security stack
-// (grill §3.4); the Rust `on_navigation` guard is the authoritative backstop.
+// The Rust `on_navigation` guard is the authoritative backstop.
 export function externalLinks(node: HTMLElement) {
 	function handler(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;

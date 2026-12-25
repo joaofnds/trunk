@@ -3,7 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** doc-17's `noedit` shape: four commits, each adding its own file. */
 const FOUR_COMMITS: RepoSpec = {
 	steps: [
 		{ step: "file", path: "c1.txt", content: "1" },
@@ -17,7 +16,7 @@ const FOUR_COMMITS: RepoSpec = {
 	],
 };
 
-/** doc-17's `conflict` shape: every commit rewrites the same file, so dropping
+/** Every commit rewrites the same file, so dropping
  *  one leaves the next with nothing to apply onto. */
 const ONE_REWRITTEN_FILE: RepoSpec = {
 	steps: [

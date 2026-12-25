@@ -10,7 +10,7 @@ use super::{Repo, Signature};
 impl Repo {
     /// `git merge --no-ff -m <msg> <heads...>`: one commit on HEAD with the current commit
     /// and every head as parents, each head's tree merged in order onto the running
-    /// result (doc-45 §3.3). Panics if any head conflicts.
+    /// result. Panics if any head conflicts.
     pub fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]) -> Oid {
         let ours = self.head_commit().expect("a merge needs a HEAD commit");
         let theirs: Vec<Commit> = heads.iter().map(|head| self.resolve(head)).collect();
@@ -88,10 +88,10 @@ impl Repo {
 
     /// `git merge [--no-ff -m <msg>] <branch>` for a merge that conflicts and stops:
     /// `MERGE_HEAD`, an index with unmerged stages, and markers reading `<<<<<<< HEAD` and
-    /// `>>>>>>> <branch>` as git writes them (doc-45 §3.3). libgit2's `MERGE_MSG` text and
-    /// `MERGE_MODE` differ from git's, so both are overwritten with git's bytes. `AUTO_MERGE` is
-    /// git-only bookkeeping Trunk never reads and is not written. A merge that does not
-    /// conflict is an error: the fixture asked for a stopped one.
+    /// `>>>>>>> <branch>` as git writes them. libgit2's `MERGE_MSG` text and `MERGE_MODE`
+    /// differ from git's, so both are overwritten with git's bytes. `AUTO_MERGE` is git-only
+    /// bookkeeping Trunk never reads and is not written. A merge that does not conflict is an
+    /// error: the fixture asked for a stopped one.
     ///
     /// Without a message the subject is git's `Merge branch '<branch>'`, which git only
     /// writes that way for a local branch merged into main or master; any other shape
@@ -210,7 +210,7 @@ impl Repo {
     }
 
     /// `git checkout -m -- <rel>; git add -- <rel>; git reset -- <rel>` under
-    /// `merge.conflictstyle diff3` (doc-45 §3.4): the file is rewritten with diff3 markers,
+    /// `merge.conflictstyle diff3`: the file is rewritten with diff3 markers,
     /// staged, then unstaged, so git calls it resolved while it still holds the markers.
     pub fn recheckout_diff3(&mut self, rel: &str) {
         let mut checkout = CheckoutBuilder::new();

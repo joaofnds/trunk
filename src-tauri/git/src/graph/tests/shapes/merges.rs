@@ -44,8 +44,7 @@ pub(crate) fn merge_two_parents_repo() -> Shape {
 }
 
 /// Two branches off one root, merged back: Root -> A1 on `main`, Root -> B1 on `branch-b`,
-/// Merge-AB on `main`. The shape pinned every commit to the *same* second, which is the
-/// arbitrary tie-break `.boris/CONTEXT.md` §Fixture repository rules out.
+/// Merge-AB on `main`.
 pub(crate) fn criss_cross_merge_repo() -> Shape {
     let history = History::new();
     let main = history.on(MAIN);

@@ -31,8 +31,8 @@ const RULES: readonly Rule[] = [
 	},
 	{
 		name: "comment-citations",
-		why: "A comment that cites a card, a decision or a milestone by number, a /tmp path or a line number sends its reader to something they cannot open or that has moved. Say what the citation would have told them.",
-		covers: isProduction,
+		why: "A comment that cites a card, a decision, a milestone or a document by number, a /tmp or .boris path or a line number sends its reader to something they cannot open or that has moved. Say what the citation would have told them.",
+		covers: isSource,
 		count: citationsIn,
 	},
 	{
@@ -53,12 +53,11 @@ const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
 const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
-	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
+	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+|\bdoc-\d+|\.boris\//g;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const HELPER =
 	/^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+|^const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
-const RUST_UNIT_TESTS = /#\[cfg\(test\)\]\s*mod tests \{[\s\S]*/;
 
 export function moduleMocksIn(source: string): number {
 	return source.match(MODULE_MOCK)?.length ?? 0;
@@ -69,7 +68,7 @@ export function mockFunctionsIn(source: string): number {
 }
 
 export function citationsIn(source: string): number {
-	const comments = source.replace(RUST_UNIT_TESTS, "").match(COMMENTS) ?? [];
+	const comments = source.match(COMMENTS) ?? [];
 
 	return comments.flatMap((comment) => comment.match(CITATIONS) ?? []).length;
 }
@@ -88,10 +87,10 @@ export function isTestCode(path: string): boolean {
 	);
 }
 
-export function isProduction(path: string): boolean {
+export function isSource(path: string): boolean {
 	return (
-		/^(src|src-tauri\/(?:[\w-]+\/)?src)\/.*\.(rs|ts|svelte)$/.test(path) &&
-		!/\.test\.ts$|\/__tests__\/|\/tests?\.rs$|\/tests\//.test(path)
+		/\.(?:rs|ts|js|mjs|svelte|css)$/.test(path) &&
+		path !== "scripts/ratchet.test.ts"
 	);
 }
 

@@ -4,7 +4,7 @@ import {
 	citationsIn,
 	guessedWaitsIn,
 	helpersIn,
-	isProduction,
+	isSource,
 	isTestCode,
 	mockFunctionsIn,
 	moduleMocksIn,
@@ -66,6 +66,19 @@ describe("citationsIn", () => {
 		expect(citationsIn(source)).toBe(2);
 	});
 
+	it("counts a document only the author's machine holds", () => {
+		const source = `
+			/// The bytes git writes (doc-45 §3.3).
+			// The clock .boris/CONTEXT.md asks for.
+		`;
+
+		expect(citationsIn(source)).toBe(2);
+	});
+
+	it("leaves out a section of a published standard", () => {
+		expect(citationsIn("// The fence CommonMark §4.5 closes.")).toBe(0);
+	});
+
 	it("counts a comment in markup", () => {
 		expect(citationsIn("<!-- keeps\n\tTRUNK-45 fixed -->")).toBe(1);
 	});
@@ -81,19 +94,6 @@ describe("citationsIn", () => {
 
 	it("leaves out a file named without its line", () => {
 		expect(citationsIn("// The shape src/lib/types.ts gives it.")).toBe(0);
-	});
-
-	it("leaves out the unit tests at the end of a Rust file", () => {
-		const source = `
-			fn shown() {}
-
-			#[cfg(test)]
-			mod tests {
-				// Red before TRUNK-45.
-			}
-		`;
-
-		expect(citationsIn(source)).toBe(0);
 	});
 });
 
@@ -177,24 +177,25 @@ describe("isTestCode", () => {
 	});
 });
 
-describe("isProduction", () => {
+describe("isSource", () => {
 	it.each([
 		"src/App.svelte",
-		"src/lib/invoke.ts",
-		"src-tauri/src/lib.rs",
+		"src/app.css",
+		"src/App.test.ts",
 		"src-tauri/git/src/refs.rs",
+		"src-tauri/tests/suite/remote.rs",
+		"tests/app/harness/dom.ts",
+		"scripts/contrast/re-audit-verify.mjs",
 	])("holds %s", (path) => {
-		expect(isProduction(path)).toBe(true);
+		expect(isSource(path)).toBe(true);
 	});
 
 	it.each([
-		"src/App.test.ts",
-		"src/__tests__/helpers/factories.ts",
-		"src-tauri/tests/suite/remote.rs",
-		"src-tauri/src/serve/arrivals/tests.rs",
-		"scripts/ratchet.ts",
+		"docs/release.md",
+		"scripts/ratchet.json",
+		"scripts/ratchet.test.ts",
 	])("leaves out %s", (path) => {
-		expect(isProduction(path)).toBe(false);
+		expect(isSource(path)).toBe(false);
 	});
 });
 

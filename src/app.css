@@ -538,11 +538,10 @@ li.md-removed::before {
    fragments (the Rust html_token_merge output) that Svelte scoped styles never
    reach. Keyed strictly on the md-word-* classes — never bare <del>/<ins> — so an
    author's ~~strikethrough~~ (a classless <del>) is never read as a diff deletion.
-   Color is NOT the sole carrier (the accessibility floor in coding-style-frontend §6): the deletion adds
-   line-through, the insertion adds an underline, both surviving grayscale. Each rule
-   takes its own hue so the mark reads without the source view's row tint
-   underneath, and so a deletion's strikethrough does not out-shout an insertion's
-   underline. Weight is left to the browser: a pinned thickness read heavy across
+   Color is NOT the sole carrier: the deletion adds line-through and the insertion
+   an underline, both surviving grayscale. Each rule takes its own hue so the mark
+   reads without the source view's row tint underneath, and so a deletion's
+   strikethrough does not out-shout an insertion's underline. Weight is left to the browser: a pinned thickness read heavy across
    the long marked runs a prose edit produces, and the hairline tracks font size
    and zoom. The numbers are on the --color-md-word-*-bg tokens and checked by
    scripts/contrast/re-audit-verify.mjs. */
@@ -572,8 +571,7 @@ li.md-removed::before {
 
    The strike and underline go with it: a line drawn across a diagram reads as
    part of the drawing, and the rail is the non-colour carrier in its place, so
-   the state still survives grayscale (the accessibility floor in
-   coding-style-frontend §6). */
+   the state still survives grayscale. */
 .md-word-delete:has(> img:only-child),
 .md-word-add:has(> img:only-child) {
 	display: block;

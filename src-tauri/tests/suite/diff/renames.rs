@@ -6,8 +6,7 @@ use trunk_lib::file_diff::DiffOrigin;
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
 
-/// The fixture shape from doc-44's "ts: rename a file and edit one line":
-/// a file moved to a new path with one line changed. Git reports it as one
+/// A file moved to a new path with one line changed. Git reports it as one
 /// renamed delta at ~80% similarity; without pairing libgit2 reports
 /// two unrelated deltas and the file list misstates what happened.
 fn renamed_with_one_edit() -> TestContext {

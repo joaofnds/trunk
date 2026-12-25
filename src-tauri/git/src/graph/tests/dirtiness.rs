@@ -102,8 +102,8 @@ fn dirtiness_relayouts_unrelated_branches() {
     assert_eq!(dirty, (3, 2, 2), "dirty: (max_columns, T1 col, T1 color)");
 }
 
-/// The other half of D6, and the bound on it: a branch tip sorting *below* the stash's parent
-/// finds the stash's lane already released, so it keeps its column and only the colour moves.
+/// A branch tip sorting *below* the stash's parent finds the stash's lane already released, so
+/// it keeps its column and only the colour moves.
 #[test]
 fn dirtiness_recolors_branches_below_the_stash_parent() {
     let clean = topic_layout(&rule_inputs::walk("topic-below-clean", 0, usize::MAX));
