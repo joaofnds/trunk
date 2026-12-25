@@ -41,6 +41,7 @@ import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
+import type { CommandArguments, RevSpec } from "../../lib/command-arguments.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
@@ -307,7 +308,7 @@ describe("DiffPanel blame of a commit", () => {
 
 		/** Refuses a read that applies the ignore lists, and answers one that leaves
 		 *  them out. */
-		function refusingAList(args: Record<string, unknown>) {
+		function refusingAList(args: CommandArguments["line_credits"]) {
 			if (args.ignoreLists === "applied") {
 				throw {
 					code: "blame_ignore_list",
@@ -470,7 +471,7 @@ describe("DiffPanel blame of a commit", () => {
 		 *  Lima after it. */
 		async function openBetweenHalves() {
 			host.answers("line_credits", (args) =>
-				creditsReply(args, authorAt(args?.side)),
+				creditsReply(args, authorAt(args.side)),
 			);
 			const diffPreferences = DiffPreferences.defaults();
 			diffPreferences.changeLayoutMode("split");
@@ -479,7 +480,7 @@ describe("DiffPanel blame of a commit", () => {
 			await screen.findAllByRole("button", { name: ANY_RUN });
 		}
 
-		function authorAt(side: unknown) {
+		function authorAt(side: RevSpec) {
 			return JSON.stringify(side).includes(nonMergeCommit.parent_oids[0])
 				? "Bo Chen"
 				: "Ana Lima";

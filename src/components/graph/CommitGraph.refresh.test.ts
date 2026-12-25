@@ -58,7 +58,10 @@ describe("a command that finishes while the last one's changes are still read", 
 	});
 
 	it.each([
-		{ read: "get_wip_diff_stats" as const, reply: { files_changed: 1 } },
+		{
+			read: "get_wip_diff_stats" as const,
+			reply: { files_changed: 1, insertions: 1, deletions: 0 },
+		},
 		{ read: "list_stashes" as const, reply: [] },
 	])(
 		"has $read run once more, without waiting for a timer",

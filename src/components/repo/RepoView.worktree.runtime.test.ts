@@ -4,6 +4,7 @@ import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	fileDiff,
+	listed,
 	loadedFile,
 	RepoViewHost,
 	selectChangedLine,
@@ -27,7 +28,7 @@ describe("RepoView staging selection", () => {
 			const one = loadedFile("one", "first file content");
 			const two = loadedFile("two", "second file content");
 			host.seedResponse("get_status", {
-				unstaged: [one, two],
+				unstaged: [listed("one"), listed("two")],
 				staged: [],
 				conflicted: [],
 			});
@@ -42,8 +43,10 @@ describe("RepoView staging selection", () => {
 			await nextDiff.entered;
 
 			host.seedResponse("get_status", {
-				unstaged: fileStillChanged ? [one, two] : [two],
-				staged: [one],
+				unstaged: fileStillChanged
+					? [listed("one"), listed("two")]
+					: [listed("two")],
+				staged: [listed("one")],
 				conflicted: [],
 			});
 			action.release({ file_still_changed: fileStillChanged });
@@ -63,10 +66,9 @@ describe("RepoView staging selection", () => {
 
 	it("refreshes the newly selected staged side when a hunk leaves the unstaged side", async () => {
 		const file = loadedFile("one", "unstaged content");
-		const neighbor = loadedFile("neighbor", "neighbor content");
 		host.seedResponse("get_status", {
-			unstaged: [file],
-			staged: [file, neighbor],
+			unstaged: [listed("one")],
+			staged: [listed("one"), listed("neighbor")],
 			conflicted: [],
 		});
 		host.seedResponse("diff_unstaged", file);
@@ -88,7 +90,7 @@ describe("RepoView staging selection", () => {
 
 		host.seedResponse("get_status", {
 			unstaged: [],
-			staged: [file, neighbor],
+			staged: [listed("one"), listed("neighbor")],
 			conflicted: [],
 		});
 		host.seedResponse(
@@ -111,7 +113,7 @@ describe("RepoView staging selection", () => {
 		const one = loadedFile("one", "first file content");
 		const two = loadedFile("two", "second file content");
 		host.seedResponse("get_status", {
-			unstaged: [one, two],
+			unstaged: [listed("one"), listed("two")],
 			staged: [],
 			conflicted: [],
 		});
@@ -132,8 +134,8 @@ describe("RepoView staging selection", () => {
 		await screen.findByText("first file content");
 
 		host.seedResponse("get_status", {
-			unstaged: [two],
-			staged: [one],
+			unstaged: [listed("two")],
+			staged: [listed("one")],
 			conflicted: [],
 		});
 		host.seedResponse("diff_unstaged", two);
@@ -152,7 +154,7 @@ describe("RepoView staging selection", () => {
 		const one = loadedFile("one", "first file content");
 		const two = loadedFile("two", "second file content");
 		host.seedResponse("get_status", {
-			unstaged: [one, two],
+			unstaged: [listed("one"), listed("two")],
 			staged: [],
 			conflicted: [],
 		});
@@ -183,10 +185,9 @@ describe("RepoView staging selection", () => {
 
 	it("keeps a pending branch navigation when an older hunk action empties its file", async () => {
 		const one = loadedFile("one", "first file content");
-		const two = loadedFile("two", "second file content");
 		host.seedBranch();
 		host.seedResponse("get_status", {
-			unstaged: [one, two],
+			unstaged: [listed("one"), listed("two")],
 			staged: [],
 			conflicted: [],
 		});
@@ -201,8 +202,8 @@ describe("RepoView staging selection", () => {
 		await ref.entered;
 
 		host.seedResponse("get_status", {
-			unstaged: [two],
-			staged: [one],
+			unstaged: [listed("two")],
+			staged: [listed("one")],
 			conflicted: [],
 		});
 		host.seedResponse("diff_staged", loadedFile("one", "staged content"));
@@ -260,7 +261,7 @@ describe("RepoView staging selection", () => {
 	it("reports a diff the user opened that is rejected for want of a connection", async () => {
 		const file = loadedFile("one", "first file content");
 		host.seedResponse("get_status", {
-			unstaged: [file],
+			unstaged: [listed("one")],
 			staged: [],
 			conflicted: [],
 		});
@@ -281,7 +282,7 @@ describe("RepoView staging selection", () => {
 	it("drops the failure it shows while a retry of the diff is under way", async () => {
 		const file = loadedFile("one", "first file content");
 		host.seedResponse("get_status", {
-			unstaged: [file],
+			unstaged: [listed("one")],
 			staged: [],
 			conflicted: [],
 		});
@@ -326,7 +327,7 @@ describe("RepoView staging selection", () => {
 		it("keeps the failure it shows when the reload is rejected for want of a connection", async () => {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
-				unstaged: [file],
+				unstaged: [listed("one")],
 				staged: [],
 				conflicted: [],
 			});
@@ -356,7 +357,7 @@ describe("RepoView staging selection", () => {
 		async function openDiffThenReloadItRejectedAs(rejection: TrunkError) {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
-				unstaged: [file],
+				unstaged: [listed("one")],
 				staged: [],
 				conflicted: [],
 			});
@@ -402,7 +403,7 @@ describe("RepoView staging selection", () => {
 		async function stageHunkWithStatusRejectedAs(rejection: TrunkError) {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
-				unstaged: [file],
+				unstaged: [listed("one")],
 				staged: [],
 				conflicted: [],
 			});

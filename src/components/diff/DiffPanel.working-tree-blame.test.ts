@@ -33,7 +33,8 @@ import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
-import type { FileDiff } from "../../lib/command-replies.js";
+import type { CommandArguments } from "../../lib/command-arguments.js";
+import type { FileDiff, LineCredits } from "../../lib/command-replies.js";
 
 let host: RepositoryReadHost;
 
@@ -99,11 +100,10 @@ describe("DiffPanel blame of the working tree", () => {
 		}
 
 		function wholeReply(
-			args: Record<string, unknown> | undefined,
+			args: CommandArguments["line_credits"],
 			addsTop: boolean,
-		) {
-			const first = Number(args?.first);
-			const last = Number(args?.last);
+		): LineCredits {
+			const { first, last } = args;
 			const reply = creditsReply(args, "Ana Lima");
 			if (!addsTop || first > 1) return reply;
 

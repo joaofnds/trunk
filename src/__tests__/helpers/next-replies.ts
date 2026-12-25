@@ -1,13 +1,22 @@
-import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
+import type {
+	Replies,
+	SentArguments,
+	SentCommand,
+} from "../../../tests/app/harness/sent-command.js";
 import type { TrunkError } from "../../lib/invoke.js";
 
 type Args = Record<string, unknown>;
 
-export interface HeldReply {
-	readonly entered: Promise<Args>;
-	release(value: unknown): void;
+export interface HeldReply<Command extends SentCommand> {
+	readonly entered: Promise<SentArguments[Command]>;
+	release(value: Replies[Command]): void;
 	reject(error: TrunkError | string): void;
 }
+
+/** Which calls of a command a test means. */
+export type Matches<Command extends SentCommand> = (
+	args: SentArguments[Command],
+) => boolean;
 
 const TEST_ENDED: TrunkError = {
 	code: "unknown_error",
@@ -27,13 +36,16 @@ export class NextReplies {
 
 	/** Leaves the next matching call of `command` running until the test settles
 	 *  it. */
-	hold(command: SentCommand, matches: NextReply["matches"]): HeldReply {
-		const entered = Promise.withResolvers<Args>();
+	hold<Command extends SentCommand>(
+		command: Command,
+		matches: Matches<Command>,
+	): HeldReply<Command> {
+		const entered = Promise.withResolvers<SentArguments[Command]>();
 		const answer = Promise.withResolvers<unknown>();
 		this.queue(command, {
-			matches,
+			matches: (args) => matches(args as SentArguments[Command]),
 			reply: (args) => {
-				entered.resolve(args);
+				entered.resolve(args as SentArguments[Command]);
 				this.held.add(answer);
 
 				return answer.promise;
@@ -48,13 +60,13 @@ export class NextReplies {
 	}
 
 	/** Has the next matching call of `command` fail with `error`. */
-	refuse(
-		command: SentCommand,
+	refuse<Command extends SentCommand>(
+		command: Command,
 		error: TrunkError,
-		matches: NextReply["matches"],
+		matches: Matches<Command>,
 	): void {
 		this.queue(command, {
-			matches,
+			matches: (args) => matches(args as SentArguments[Command]),
 			reply: () => Promise.reject(error),
 		});
 	}

@@ -77,12 +77,12 @@ export class StoredReviews {
 	private refusal: TrunkError | null = null;
 
 	constructor(private readonly host: RepositoryReadHost) {
-		host.answers("read_reviews", ({ path }) => this.read(String(path)));
+		host.answers("read_reviews", ({ path }) => this.read(path));
 		host.answers("read_review", ({ path, reviewId }) =>
-			this.readOne(String(path), aReviewId(String(reviewId))),
+			this.readOne(path, reviewId),
 		);
 		host.answers("set_active_review", ({ path, reviewId }) =>
-			this.activate(String(path), aReviewId(String(reviewId))),
+			this.activate(path, reviewId),
 		);
 	}
 
@@ -130,14 +130,12 @@ export class StoredReviews {
 		return contentsOf(stored);
 	}
 
-	private async activate(path: string, reviewId: ReviewId): Promise<null> {
+	private async activate(path: string, reviewId: ReviewId): Promise<void> {
 		const stored = this.byPath.get(path);
 		if (!stored) throw new Error(`${path} holds no review`);
 
 		this.byPath.set(path, { ...stored, activeReviewId: reviewId });
 		await this.host.emit("reviews-changed", path);
-
-		return null;
 	}
 }
 

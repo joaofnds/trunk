@@ -9,6 +9,7 @@ import type { HeldReply } from "./next-replies.js";
 import { NO_UPDATES } from "./no-updates.js";
 import { press } from "./press-button.js";
 import { StartupHarness } from "./startup-harness.js";
+import { anUpdatePermit } from "./update-permit.js";
 import { writeIn } from "./write-in.js";
 
 const ACTIVE: TabInfo = {
@@ -74,7 +75,7 @@ export class UpdatingApp extends StartupHarness {
 		const ready = updateIn("ready");
 		this.reports(ready);
 		this.host.seedResponse("updates_abort", ready);
-		this.host.seedResponse("updates_prepare", permit);
+		this.host.seedResponse("updates_prepare", anUpdatePermit(permit));
 	}
 
 	/** Tells the window the backend's update state changed to `status`. */
@@ -117,7 +118,7 @@ export class UpdatingApp extends StartupHarness {
 
 	/** Restarts into the update while Trunk is still counting the changes of a
 	 *  repository, and leaves that count running. */
-	async restartDuringRefresh(): Promise<HeldReply> {
+	async restartDuringRefresh(): Promise<HeldReply<"get_dirty_counts">> {
 		const refresh = this.host.holdNextReply("get_dirty_counts");
 		await this.host.emitRepoChanged({ repo: "/active", paths: ["file.txt"] });
 		this.clock.advanceBy(REPO_CHANGE_DELAY_MS);

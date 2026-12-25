@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { makeStash } from "../../__tests__/helpers/factories.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import {
 	idleRemote,
@@ -175,7 +176,7 @@ describe("Toolbar stash", () => {
 
 	it("stashes once when Stash is pressed twice", async () => {
 		const save = host.holdNextReply("stash_save");
-		onTestFinished(() => save.release(null));
+		onTestFinished(() => save.release());
 		showToolbar();
 		const stash = screen.getByRole("button", { name: "Stash" });
 
@@ -194,7 +195,7 @@ describe("Toolbar stash", () => {
 		const elsewhere = saveStash("/test/repo", { message: "named" });
 		await tick();
 		const held = stash.hasAttribute("disabled");
-		save.release(null);
+		save.release();
 		await elsewhere;
 		await tick();
 
@@ -239,9 +240,9 @@ describe("Toolbar stash", () => {
 	});
 
 	it("pops one stash when Pop is pressed twice", async () => {
-		host.seedResponse("list_stashes", [{ oid: "stash-0" }]);
+		host.seedResponse("list_stashes", [makeStash(0)]);
 		const held = host.holdNextReply("stash_pop");
-		onTestFinished(() => held.release(null));
+		onTestFinished(() => held.release());
 		showToolbar();
 		const pop = screen.getByRole("button", { name: "Pop" });
 
@@ -253,7 +254,7 @@ describe("Toolbar stash", () => {
 	});
 
 	it("pops again once the first pop settles", async () => {
-		host.seedResponse("list_stashes", [{ oid: "stash-0" }]);
+		host.seedResponse("list_stashes", [makeStash(0)]);
 		showToolbar();
 		const pop = screen.getByRole("button", { name: "Pop" });
 		await fireEvent.click(pop);
@@ -270,7 +271,7 @@ describe("Toolbar stash", () => {
 	});
 
 	it("shows why the stash would not apply", async () => {
-		host.seedResponse("list_stashes", [{ oid: "stash-0" }]);
+		host.seedResponse("list_stashes", [makeStash(0)]);
 		host.refuses("stash_pop", {
 			code: "conflict_state",
 			message: "The stash conflicts with your changes.",

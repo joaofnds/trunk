@@ -47,7 +47,7 @@ export class RestoredApp extends StartupHarness {
 	}
 
 	/** Leaves the read of the preference `key` running until the test settles it. */
-	holdPreferenceRead(key: string): HeldReply {
+	holdPreferenceRead(key: string): HeldReply<"prefs_get"> {
 		return this.host.holdNextReply("prefs_get", (args) => args.key === key);
 	}
 
@@ -55,7 +55,7 @@ export class RestoredApp extends StartupHarness {
 		this.host.answers("prefs_get", (args) => {
 			if (args.key === key) throw refusal(`could not read ${key}`);
 
-			return this.savedPreference(String(args.key)) ?? null;
+			return this.savedPreference(args.key) ?? null;
 		});
 	}
 
@@ -63,9 +63,7 @@ export class RestoredApp extends StartupHarness {
 		this.host.answers("prefs_set", (args) => {
 			if (args.key === key) throw refusal(`could not write ${key}`);
 
-			this.host.preferences.set(String(args.key), args.value);
-
-			return null;
+			this.host.preferences.set(args.key, args.value);
 		});
 	}
 

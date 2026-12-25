@@ -4,6 +4,7 @@ import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
 import type { RefsResponse } from "../../lib/command-replies.js";
 import { clockContext } from "./clock-context.js";
+import { aRemoteName } from "./git-names.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { sidebarOf } from "./sidebar-props.js";
 
@@ -30,7 +31,7 @@ export class Sidebar {
 			stashes: [],
 			...refs,
 		});
-		host.seedResponse("list_remotes", ["origin"]);
+		host.seedResponse("list_remotes", [aRemoteName("origin")]);
 		this.#view = render(BranchSidebar, {
 			props: {
 				...sidebarOf("/test/repo"),

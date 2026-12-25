@@ -18,7 +18,7 @@ import { openReviewComments } from "./open-review-comments.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview, FIXTURE_REVIEW_ID } from "./review-fixture.js";
-import { aThreadId } from "./review-ids.js";
+import { aReviewId, aThreadId } from "./review-ids.js";
 import { reviewPanelProps } from "./review-props.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { StoredReviews } from "./stored-reviews.js";
@@ -124,16 +124,16 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		onTestFinished(() => host.dispose());
 		host.seedResponse("render_comment_preview", aMarkup(""));
 		host.seedResponse("generate_review_doc", "# stub\n");
+		host.seedResponse("create_review", aReviewId("created"));
+		host.seedResponse("mark_replies_seen", 1);
 		host.accepts(
 			"add_commit_thread",
 			"add_reply",
 			"archive_review",
-			"create_review",
 			"delete_reply",
 			"delete_thread",
 			"edit_reply",
 			"edit_thread",
-			"mark_replies_seen",
 			"rename_review",
 			"send_review",
 			"set_thread_state",

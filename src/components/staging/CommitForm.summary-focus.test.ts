@@ -116,7 +116,7 @@ describe(CommitForm, () => {
 			await fireEvent.focus(summaryField());
 			await press("Amend");
 
-			amend.release(null);
+			amend.release();
 			await repliesShown();
 
 			expect(reported).toEqual([true]);

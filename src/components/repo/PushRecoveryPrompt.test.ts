@@ -3,12 +3,14 @@ import { mount, tick, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { aBranchName, aPushTarget } from "../../__tests__/helpers/git-names.js";
 import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
 import {
 	failRemote,
 	idleRemote,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import type { OperationInfo } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
@@ -17,7 +19,7 @@ import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
 let host: RepositoryReadHost;
 
-const NONE_OP = {
+const NONE_OP: OperationInfo = {
 	op_type: "None",
 	source_branch: null,
 	target_branch: null,
@@ -27,10 +29,10 @@ const NONE_OP = {
 	commit: null,
 };
 
-const REBASE_OP = { ...NONE_OP, op_type: "Rebase" };
-const MERGE_OP = { ...NONE_OP, op_type: "Merge" };
+const REBASE_OP: OperationInfo = { ...NONE_OP, op_type: "Rebase" };
+const MERGE_OP: OperationInfo = { ...NONE_OP, op_type: "Merge" };
 
-const PUSH_TARGET = { remote: "origin", branch: "feature" };
+const PUSH_TARGET = aPushTarget("origin", "feature");
 
 function err(code: TrunkError["code"], message = "boom"): TrunkError {
 	return { code, message };
@@ -323,7 +325,10 @@ describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 	});
 
 	it("offers nothing to push when the backend cannot name a remote", async () => {
-		host.seedResponse("get_push_target", { remote: null, branch: "feature" });
+		host.seedResponse("get_push_target", {
+			remote: null,
+			branch: aBranchName("feature"),
+		});
 
 		render(PushRecoveryPrompt, {
 			props: propsFor(await stateWith(err("no_upstream"))),
@@ -388,7 +393,7 @@ describe("PushRecoveryPrompt actionless failures", () => {
 
 describe("PushRecoveryPrompt push target", () => {
 	it("names the target the backend resolved, in the banner and the confirmation", async () => {
-		host.seedResponse("get_push_target", { remote: "mirror", branch: "main" });
+		host.seedResponse("get_push_target", aPushTarget("mirror", "main"));
 
 		render(PushRecoveryPrompt, {
 			props: propsFor(await stateWith(err("non_fast_forward"))),
@@ -410,7 +415,7 @@ describe("PushRecoveryPrompt push target", () => {
 	const RENDERED_BREAK = /[\n\r\u2028\u2029\u0085]/;
 
 	async function confirmationFor(branch: string, remote = "origin") {
-		host.seedResponse("get_push_target", { remote, branch });
+		host.seedResponse("get_push_target", aPushTarget(remote, branch));
 
 		render(PushRecoveryPrompt, {
 			props: propsFor(await stateWith(err("non_fast_forward"))),
@@ -556,7 +561,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 	] as const)(
 		"keeps a pull stopped on %s up only while that operation is in progress",
 		async (code, stopped) => {
-			let op: unknown = stopped;
+			let op = stopped;
 			host.answers("get_operation_state", () => op);
 			const rs = await stateWith(err(code), "pull");
 			const props = reactiveProps(propsFor(rs));
@@ -606,7 +611,7 @@ describe("PushRecoveryPrompt gate liveness", () => {
 	});
 
 	it("restores the recovery actions once the repo change clears the merge", async () => {
-		let op: unknown = MERGE_OP;
+		let op = MERGE_OP;
 		host.answers("get_operation_state", () => op);
 		const props = reactiveProps(
 			propsFor(await stateWith(err("non_fast_forward"))),
@@ -703,11 +708,11 @@ describe("PushRecoveryPrompt when a superseded probe resolves late", () => {
 			kind: "push",
 			error: err("non_fast_forward", "a second push failed"),
 		});
-		current.release({ remote: "origin", branch: "current-branch" });
+		current.release(aPushTarget("origin", "current-branch"));
 		await waitFor(() => {
 			expect(screen.getByRole("alert").textContent).toContain("current-branch");
 		});
-		superseded.release({ remote: "origin", branch: "superseded-branch" });
+		superseded.release(aPushTarget("origin", "superseded-branch"));
 		await superseded.entered;
 		await tick();
 

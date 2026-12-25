@@ -154,7 +154,7 @@ export class RepoViewFiles extends RepoViewHost {
 			conflicted: remaining.map(conflict),
 		};
 		this.seedStatus(status);
-		save.release(null);
+		save.release();
 		await refreshed.entered;
 		refreshed.release(status);
 		await repliesShown();

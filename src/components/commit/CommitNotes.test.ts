@@ -238,7 +238,7 @@ describe("CommitNotes", () => {
 		);
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-		save.release(null);
+		save.release();
 
 		expect(host.count("add_commit_thread")).toBe(1);
 	});
@@ -307,7 +307,7 @@ describe("CommitNotes", () => {
 			{ target: { value: "note for replacement commit" } },
 		);
 
-		firstSave.release(null);
+		firstSave.release();
 		await tick();
 		expect(
 			screen.getByPlaceholderText("Leave a note on this commit…"),

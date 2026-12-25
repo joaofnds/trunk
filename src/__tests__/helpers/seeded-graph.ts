@@ -1,36 +1,48 @@
+import type { CommandArguments } from "../../lib/command-arguments.js";
 import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import { PAGE } from "./graph-commits.js";
+
+type PageRead = CommandArguments["get_commit_graph"];
+
+/** The rows a read asks for. */
+interface Span {
+	readonly offset: number;
+	readonly count: number;
+}
 
 /** A commit graph the backend reads a page at a time. */
 export class SeededGraph {
 	constructor(private readonly graph: GraphResponse) {}
 
-	/** What a read of the graph answers: the page it names, or null where the
-	 *  window already shows this revision or no commit is the one it looks for. */
-	page(args: Record<string, unknown>): GraphResponse | null {
-		if (args.shownRevision === this.graph.revision) return null;
-		this.refuseAnother(args.revision);
+	/** The page a read names, or null where no commit is the one it looks for. */
+	page(args: PageRead): GraphResponse | null {
+		if (args.revision != null) this.refuseAnother(args.revision);
 
 		const span = this.span(args);
 
-		return (
-			span && {
-				...this.graph,
-				commits: this.commits(span),
-				has_more: span.offset + span.count < this.graph.commits.length,
-			}
-		);
+		return span && this.rows(span);
+	}
+
+	/** The graph read again, or null where the window already shows this
+	 *  revision. */
+	refreshed({
+		loaded,
+		shownRevision,
+	}: CommandArguments["refresh_commit_graph"]): GraphResponse | null {
+		if (shownRevision === this.graph.revision) return null;
+
+		return this.rows({ offset: 0, count: Math.max(loaded, PAGE) });
 	}
 
 	/** The stats of `all` that belong to the page a read names. */
 	statsPage(
 		all: Readonly<Record<string, DiffStat>>,
-		args: Record<string, unknown>,
+		{ offset, count }: CommandArguments["get_commit_stats"],
 	): Record<string, DiffStat> {
 		const shown = this.commits({
-			offset: Number(args.offset ?? 0),
-			count: Math.min(PAGE, Number(args.count ?? PAGE)),
+			offset,
+			count: Math.min(PAGE, count ?? PAGE),
 		});
 
 		return Object.fromEntries(
@@ -38,10 +50,8 @@ export class SeededGraph {
 		);
 	}
 
-	private refuseAnother(revision: unknown): void {
-		if (typeof revision !== "number" || revision === this.graph.revision) {
-			return;
-		}
+	private refuseAnother(revision: number): void {
+		if (revision === this.graph.revision) return;
 
 		throw {
 			code: "graph_changed",
@@ -49,21 +59,25 @@ export class SeededGraph {
 		} satisfies TrunkError;
 	}
 
-	private span({ offset, loaded, through }: Record<string, unknown>) {
-		const from = Number(offset ?? 0);
-		if (typeof loaded === "number") {
-			return { offset: 0, count: Math.max(loaded, PAGE) };
-		}
-
-		if (typeof through !== "string") return { offset: from, count: PAGE };
+	private span({ offset, loaded, through }: PageRead): Span | null {
+		if (loaded != null) return { offset: 0, count: Math.max(loaded, PAGE) };
+		if (through == null) return { offset, count: PAGE };
 
 		const row = this.graph.commits.findIndex(({ oid }) => oid === through);
 		if (row < 0) return null;
 
-		return { offset: from, count: Math.max(PAGE, row + PAGE - from) };
+		return { offset, count: Math.max(PAGE, row + PAGE - offset) };
 	}
 
-	private commits({ offset, count }: { offset: number; count: number }) {
+	private rows(span: Span): GraphResponse {
+		return {
+			...this.graph,
+			commits: this.commits(span),
+			has_more: span.offset + span.count < this.graph.commits.length,
+		};
+	}
+
+	private commits({ offset, count }: Span) {
 		return this.graph.commits.slice(offset, offset + count);
 	}
 }

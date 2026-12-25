@@ -56,7 +56,7 @@ describe(CommitForm, () => {
 			const elsewhere = saveStash("/repo", { message: "" });
 			await tick();
 			onTestFinished(async () => {
-				stash.release(null);
+				stash.release();
 				await elsewhere;
 			});
 
@@ -69,7 +69,7 @@ describe(CommitForm, () => {
 			await openTab("Stash");
 			void saveStash("/repo", { message: "" });
 
-			stash.release(null);
+			stash.release();
 			await repliesShown();
 
 			expect(submitButton()).not.toHaveAttribute("aria-busy");

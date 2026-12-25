@@ -70,7 +70,7 @@ describe("RepositoryReadHost answers", () => {
 
 	it("answers a command seeded with null", async () => {
 		const host = new RepositoryReadHost();
-		host.seedResponse("rename_branch", null);
+		host.accepts("rename_branch");
 
 		await expect(host.invoke("rename_branch", {})).resolves.toBeNull();
 		expect(() => host.dispose()).not.toThrow();

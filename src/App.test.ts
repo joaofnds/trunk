@@ -2,7 +2,9 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories";
+import { aPushTarget } from "./__tests__/helpers/git-names.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
+import { aCommitDetail } from "./__tests__/helpers/shown-commit-detail.js";
 import App from "./App.svelte";
 import type { GraphCommit } from "./lib/command-replies.js";
 
@@ -57,7 +59,7 @@ describe("App", () => {
 			{ name: "A", path: REPO_A },
 			{ name: "B", path: REPO_B },
 		]);
-		host.seedResponse("get_push_target", { remote: "origin", branch: "main" });
+		host.seedResponse("get_push_target", aPushTarget("origin", "main"));
 		showHistory([
 			makeCommit({
 				oid: "a-head",
@@ -75,22 +77,6 @@ describe("App", () => {
 			makeCommit({ oid: "oid-1", summary: "first commit" }),
 		];
 
-		function detailOf(oid: string) {
-			return {
-				oid,
-				short_oid: oid.slice(0, 7),
-				summary: `commit ${oid}`,
-				body: null,
-				author_name: "Test",
-				author_email: "test@test.com",
-				author_timestamp: 0,
-				committer_name: "Test",
-				committer_email: "test@test.com",
-				committer_timestamp: 0,
-				parent_oids: [],
-			};
-		}
-
 		function commitDetailsRequested(): unknown[] {
 			return host.sent("get_commit_detail").map(({ oid }) => oid);
 		}
@@ -104,7 +90,7 @@ describe("App", () => {
 
 		beforeEach(() => {
 			showHistory(history);
-			host.answers("get_commit_detail", ({ oid }) => detailOf(String(oid)));
+			host.answers("get_commit_detail", ({ oid }) => aCommitDetail({ oid }));
 			host.seedResponse("list_commit_files", []);
 			host.seedResponse("commit_stat", {
 				files_changed: 0,

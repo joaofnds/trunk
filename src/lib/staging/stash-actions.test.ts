@@ -54,7 +54,7 @@ describe("saveStash", () => {
 
 		const saving = saveStash("/repo", { message: "" });
 		const during = isStashing("/repo");
-		reply.release(null);
+		reply.release();
 		await saving;
 
 		expect(during).toBe(true);
@@ -66,7 +66,7 @@ describe("saveStash", () => {
 		const first = saveStash("/repo", { message: "" });
 
 		const second = await saveStash("/repo", { message: "other" });
-		reply.release(null);
+		reply.release();
 		await first;
 
 		expect(second).toBe(false);
@@ -81,7 +81,7 @@ describe("saveStash", () => {
 		const first = saveStash("/repo", { message: "" });
 
 		const second = await saveStash("/other", { message: "" });
-		reply.release(null);
+		reply.release();
 		await first;
 
 		expect(second).toBe(true);

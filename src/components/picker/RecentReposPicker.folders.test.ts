@@ -19,6 +19,7 @@ import {
 	searchNamed,
 } from "../../__tests__/helpers/shown-repository-picker.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import type { FolderThere } from "../../lib/command-replies.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 
 const optionNamed = (name: string | RegExp) =>
@@ -287,7 +288,7 @@ describe(RecentReposPicker, () => {
 
 		describe("when a folder answers after the user went on", () => {
 			it("still learns from home how to write its paths", async () => {
-				const late = Promise.withResolvers<unknown>();
+				const late = Promise.withResolvers<FolderThere>();
 				mac.answerFolders({
 					...folders,
 					"~": late.promise,
@@ -304,7 +305,7 @@ describe(RecentReposPicker, () => {
 			});
 
 			it("keeps the folder they went on to", async () => {
-				const late = Promise.withResolvers<unknown>();
+				const late = Promise.withResolvers<FolderThere>();
 				mac.answerFolders({ ...folders, "~/code": late.promise });
 				await mac.browse();
 				await mac.key("Enter");

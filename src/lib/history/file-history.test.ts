@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { hunkOf } from "../../__tests__/helpers/hunk-of.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import type { FileChange } from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
 import { changeEvent, GitFileHistories } from "./file-history.js";
 
@@ -8,27 +10,19 @@ const TIP = "c0ffee0000000000000000000000000000000000";
 const CHANGED = "5eed000000000000000000000000000000000000";
 const LATIN1_NAME = [99, 97, 102, 233, 46, 116, 115];
 
-function pageOf(change: Record<string, unknown>, more = false) {
-	return {
-		changes: [
-			{
-				commit: CHANGED,
-				parents: ["decade0000000000000000000000000000000000"],
-				summary: "Back off before retrying",
-				author_name: "Ana Lima",
-				author_email: "ana@example.com",
-				author_timestamp: 1_765_000_000,
-				committer_name: "Bo Chen",
-				committer_email: "bo@example.com",
-				committer_timestamp: 1_765_100_000,
-				path: "src/retry.ts",
-				kind: "edited",
-				...change,
-			},
-		],
-		more,
-	};
-}
+const EDIT = {
+	commit: CHANGED,
+	parents: ["decade0000000000000000000000000000000000"],
+	summary: "Back off before retrying",
+	author_name: "Ana Lima",
+	author_email: "ana@example.com",
+	author_timestamp: 1_765_000_000,
+	committer_name: "Bo Chen",
+	committer_email: "bo@example.com",
+	committer_timestamp: 1_765_100_000,
+	path: "src/retry.ts",
+	kind: "edited",
+} as const satisfies FileChange;
 
 describe("GitFileHistories", () => {
 	let host: RepositoryReadHost;
@@ -37,7 +31,7 @@ describe("GitFileHistories", () => {
 	});
 
 	it("names each change's commit, author, time and the path the file had there", async () => {
-		host.seedResponse("file_history", pageOf({}, true));
+		host.seedResponse("file_history", { changes: [EDIT], more: true });
 
 		const page = await new GitFileHistories("/repo").pageOf(
 			{ commit: TIP, path: pathKey("src/retry.ts") },
@@ -61,7 +55,7 @@ describe("GitFileHistories", () => {
 	});
 
 	it("asks git for the file's changes from its commit, after the ones already shown", async () => {
-		host.seedResponse("file_history", pageOf({}));
+		host.seedResponse("file_history", { changes: [EDIT], more: false });
 
 		await new GitFileHistories("/repo").pageOf(
 			{ commit: TIP, path: pathKey("src/retry.ts") },
@@ -79,10 +73,12 @@ describe("GitFileHistories", () => {
 	});
 
 	it("keeps where a renamed file came from and whether its text changed too", async () => {
-		host.seedResponse(
-			"file_history",
-			pageOf({ kind: "renamed", old_path: "src/backoff.ts", edited: false }),
-		);
+		host.seedResponse("file_history", {
+			changes: [
+				{ ...EDIT, kind: "renamed", old_path: "src/backoff.ts", edited: false },
+			],
+			more: false,
+		});
 
 		const page = await new GitFileHistories("/repo").pageOf(
 			{ commit: TIP, path: pathKey("src/retry.ts") },
@@ -100,7 +96,7 @@ describe("GitFileHistories", () => {
 		const shown = "caf\\351.ts";
 
 		it("asks for the file by those bytes", async () => {
-			host.seedResponse("file_history", pageOf({}));
+			host.seedResponse("file_history", { changes: [EDIT], more: false });
 
 			await new GitFileHistories("/repo").pageOf(
 				{ commit: TIP, path: pathKey(shown, LATIN1_NAME) },
@@ -113,17 +109,20 @@ describe("GitFileHistories", () => {
 		});
 
 		it("keys the path each change names by its bytes", async () => {
-			host.seedResponse(
-				"file_history",
-				pageOf({
-					path: shown,
-					path_bytes: LATIN1_NAME,
-					kind: "copied",
-					old_path: shown,
-					old_path_bytes: LATIN1_NAME,
-					edited: true,
-				}),
-			);
+			host.seedResponse("file_history", {
+				changes: [
+					{
+						...EDIT,
+						path: shown,
+						path_bytes: LATIN1_NAME,
+						kind: "copied",
+						old_path: shown,
+						old_path_bytes: LATIN1_NAME,
+						edited: true,
+					},
+				],
+				more: false,
+			});
 
 			const page = await new GitFileHistories("/repo").pageOf(
 				{ commit: TIP, path: pathKey("src/retry.ts") },
@@ -149,7 +148,10 @@ describe("GitFileHistories", () => {
 		};
 
 		it("asks git for the changes to the lines from the file's commit, after the ones already shown", async () => {
-			host.seedResponse("line_history", pageOf({ ranges: [] }));
+			host.seedResponse("line_history", {
+				changes: [{ ...EDIT, ranges: [] }],
+				more: false,
+			});
 
 			await new GitFileHistories("/repo").pageOf(LINES, 100);
 
@@ -165,21 +167,24 @@ describe("GitFileHistories", () => {
 		});
 
 		it("numbers the lines as each change left them and marks the ones it wrote", async () => {
-			host.seedResponse(
-				"line_history",
-				pageOf({
-					ranges: [
-						{
-							start: 12,
-							lines: [
-								{ text: "const base = 100;", changed: false },
-								{ text: "const max = 2500;", changed: true },
-							],
-						},
-						{ start: 30, lines: [{ text: "}", changed: false }] },
-					],
-				}),
-			);
+			host.seedResponse("line_history", {
+				changes: [
+					{
+						...EDIT,
+						ranges: [
+							{
+								start: 12,
+								lines: [
+									{ text: "const base = 100;", changed: false },
+									{ text: "const max = 2500;", changed: true },
+								],
+							},
+							{ start: 30, lines: [{ text: "}", changed: false }] },
+						],
+					},
+				],
+				more: false,
+			});
 
 			const page = await new GitFileHistories("/repo").pageOf(LINES, 0);
 
@@ -217,7 +222,7 @@ describe("GitFileHistories", () => {
 
 		it("returns the hunks of the file's change", async () => {
 			const hunk = hunkOf("@@ -3,2 +3,4 @@");
-			host.seedResponse("diff_compare_file", { hunks: [hunk] });
+			host.seedResponse("diff_compare_file", changedFile([hunk]));
 
 			const hunks = await new GitFileHistories("/repo").hunksBetween(
 				BASE,

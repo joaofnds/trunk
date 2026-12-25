@@ -1,15 +1,18 @@
-import type { UncommittedChangeKind } from "../../lib/command-replies.js";
+import type { CommandArguments } from "../../lib/command-arguments.js";
+import type {
+	LineCredits,
+	UncommittedChangeKind,
+} from "../../lib/command-replies.js";
 
-/** What the backend answers to a read of the lines `args` names, first to
- *  last: one run over all of them, made by a commit `author` wrote, or written
+/** What the backend answers to a read of the lines from `first` to
+ *  `last`: one run over all of them, made by a commit `author` wrote, or written
  *  by the uncommitted `change` where `author` is null. */
 export function creditsReply(
-	args: Record<string, unknown> | undefined,
+	{ first, last }: CommandArguments["line_credits"],
 	author: string | null,
 	change: UncommittedChangeKind = "staged",
-) {
-	const first = Number(args?.first);
-	const count = Number(args?.last) - first + 1;
+): Extract<LineCredits, { status: "credited" }> {
+	const count = last - first + 1;
 	if (author === null) {
 		return {
 			status: "credited",

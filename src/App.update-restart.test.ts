@@ -1,13 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { CLEAN } from "./__tests__/helpers/dirty-counts.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import {
 	DISK_FULL,
 	UpdatingApp,
 	updateIn,
 } from "./__tests__/helpers/updating-app.js";
-
-const NO_CHANGES = { staged: 0, unstaged: 0, conflicted: 0 };
 
 let app: UpdatingApp;
 beforeEach(() => {
@@ -163,7 +162,7 @@ describe("App update restart", () => {
 			await app.launch();
 			const refresh = await app.restartDuringRefresh();
 
-			refresh.release(NO_CHANGES);
+			refresh.release(CLEAN);
 			await app.untilRestartBegins();
 			await app.settle();
 
@@ -175,7 +174,7 @@ describe("App update restart", () => {
 			const refresh = await app.restartDuringRefresh();
 
 			await press("Cancel restart");
-			refresh.release(NO_CHANGES);
+			refresh.release(CLEAN);
 			await app.settle();
 
 			expect(
@@ -208,7 +207,7 @@ describe("App update restart", () => {
 			const refresh = await app.restartDuringRefresh();
 			await app.dismissPanel();
 
-			refresh.release(NO_CHANGES);
+			refresh.release(CLEAN);
 			await app.untilRestartBegins();
 			await app.settle();
 
@@ -226,7 +225,7 @@ describe("App update restart", () => {
 		await opening.entered;
 		await app.confirmRestart();
 
-		opening.release(null);
+		opening.release();
 		await app.untilRestartBegins();
 		await app.settle();
 

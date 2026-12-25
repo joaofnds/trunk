@@ -7,6 +7,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	clickCommit,
 	commitRow,
+	listed,
 	loadedFile,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
@@ -322,9 +323,15 @@ describe("stepping to an older commit with a file's diff open", () => {
 	});
 
 	describe("and on to another before the first is read", () => {
-		it.each(["list_commit_files", "diff_commit_file"] as const)(
-			"shows only the last when the first's %s answers after it",
-			async (command) => {
+		it.each([
+			{ command: "list_commit_files" as const, late: [listed("second")] },
+			{
+				command: "diff_commit_file" as const,
+				late: loadedFile("notes", "notes in second"),
+			},
+		])(
+			"shows only the last when the first's $command answers after it",
+			async ({ command, late }) => {
 				const history = await CommitHistory.open(host, {
 					first: ["notes"],
 					second: ["notes"],
@@ -337,12 +344,13 @@ describe("stepping to an older commit with a file's diff open", () => {
 				await history.stepToOlder();
 				await screen.findByText("notes in third");
 
-				second.release([history.diff("notes", "second")]);
+				second.release(late);
 				await repliesShown();
 
 				expect(screen.getByText("notes in third")).toBeVisible();
 				expect(screen.queryByText("notes in second")).toBeNull();
 				expect(detail()).toHaveTextContent("third change");
+				expect(detail()).not.toHaveTextContent("second.txt");
 			},
 		);
 	});

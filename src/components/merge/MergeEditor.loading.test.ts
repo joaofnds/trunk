@@ -77,7 +77,7 @@ describe(MergeEditor, () => {
 	});
 
 	describe("while the sides of the next file are on their way", () => {
-		let next: HeldReply;
+		let next: HeldReply<"get_merge_sides">;
 
 		beforeEach(async () => {
 			host.seedResponse("highlight_merge_output", {});
@@ -157,8 +157,8 @@ describe(MergeEditor, () => {
 	});
 
 	describe("when a newer file is asked for before the first one answers", () => {
-		let old: HeldReply;
-		let newer: HeldReply;
+		let old: HeldReply<"get_merge_sides">;
+		let newer: HeldReply<"get_merge_sides">;
 
 		beforeEach(async () => {
 			old = host.holdNextReply("get_merge_sides");

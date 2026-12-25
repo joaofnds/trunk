@@ -23,8 +23,7 @@ export function diffPanelHost(): RepositoryReadHost {
 	for (const action of LINE_ACTIONS) {
 		host.seedResponse(action, { file_still_changed: true });
 	}
-	host.accepts("get_draft", "save_draft", "delete_draft");
-	host.seedResponse("add_thread", "added");
+	host.accepts("add_thread", "get_draft", "save_draft", "delete_draft");
 
 	return host;
 }

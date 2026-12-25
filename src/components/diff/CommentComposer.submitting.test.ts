@@ -222,7 +222,7 @@ describe(CommentComposer, () => {
 			const composer = await ShownComposer.show();
 			await composer.submit("one comment");
 
-			sent.release(null);
+			sent.release();
 			await repliesShown();
 
 			expect(button("Add comment")).not.toHaveAttribute("aria-busy", "true");

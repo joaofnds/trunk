@@ -78,7 +78,7 @@ describe("a rebuild after the user read a second page", () => {
 	 *  than one page and never more than `available`. */
 	function answerRebuildsWith(available: number): void {
 		host.answers("refresh_commit_graph", ({ loaded }) => {
-			const asked = Math.max(Number(loaded ?? 0), PAGE);
+			const asked = Math.max(loaded, PAGE);
 
 			return graphOf(PAGES.flat().slice(0, Math.min(asked, available)));
 		});
@@ -86,7 +86,7 @@ describe("a rebuild after the user read a second page", () => {
 
 	async function openTwoPages() {
 		host.answers("get_commit_graph", ({ offset }) =>
-			graphOf(PAGES[Number(offset) / PAGE] ?? []),
+			graphOf(PAGES[offset / PAGE] ?? []),
 		);
 		const graph = openGraph({ refreshSignal: 0 });
 		await screen.findByText("commit 0");
@@ -168,7 +168,7 @@ describe("a newer graph in the cache", () => {
 		];
 		host.answers("get_commit_graph", ({ offset, loaded }) =>
 			loaded === undefined
-				? graphOf(pageFrom(Number(offset)))
+				? graphOf(pageFrom(offset))
 				: graphOf(cached, { revision: 2 }),
 		);
 	});

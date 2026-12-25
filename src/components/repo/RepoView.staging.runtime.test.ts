@@ -39,7 +39,7 @@ describe("RepoView staging diff", () => {
 		);
 		await action.entered;
 		host.seedStatus({ staged: [notes] });
-		action.release(null);
+		action.release();
 		await staged.entered;
 
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
@@ -63,7 +63,7 @@ describe("RepoView staging diff", () => {
 		);
 		await action.entered;
 		host.seedStatus({});
-		action.release(null);
+		action.release();
 		await repliesShown();
 
 		expect(screen.queryByText("initial content")).toBeNull();
@@ -80,7 +80,7 @@ describe("RepoView staging diff", () => {
 		await fireEvent.click(unstaged.getByRole("button", { name: "Stage file" }));
 		expect(await action.entered).toMatchObject({ filePath: file.path });
 		host.seedStatus({ staged: [notes] });
-		action.release(null);
+		action.release();
 
 		expect(await screen.findByText("staged version")).toBeVisible();
 		expect(screen.queryByText("initial content")).toBeNull();

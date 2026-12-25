@@ -17,6 +17,7 @@ import {
 	makeBranch,
 	makeRemoteBranch,
 } from "../../__tests__/helpers/factories.js";
+import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -186,7 +187,7 @@ describe("BranchSidebar remote grouping", () => {
 				...refs("main"),
 				remote: [makeRemoteBranch(remote, "team/topic")],
 			});
-			host.seedResponse("checkout_remote_branch", "team/topic");
+			host.seedResponse("checkout_remote_branch", aBranchName("team/topic"));
 			render(BranchSidebar, {
 				props: sidebarOf("/repo"),
 				context: clockContext(),
@@ -358,7 +359,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 				makeRemoteBranch("unknown", "standalone"),
 			],
 		});
-		host.seedResponse("checkout_remote_branch", "standalone");
+		host.seedResponse("checkout_remote_branch", aBranchName("standalone"));
 		host.seedResponse("set_ref_visibility", nextGraph);
 		render(BranchSidebar, {
 			props: {
@@ -440,7 +441,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 
 		expect(rows[0]).toHaveTextContent(/^standalone$/);
 		expect(rows[1]).toHaveTextContent("standalone …");
-		checkout.release("standalone");
+		checkout.release(aBranchName("standalone"));
 	});
 
 	it("hides both refs from the Remote section eye", async () => {
@@ -464,8 +465,8 @@ describe("BranchSidebar ref menus", () => {
 			local: [...refs("main").local, makeBranch("topic")],
 			remote: [makeRemoteBranch("origin", "topic")],
 		});
-		host.seedResponse("list_remotes", ["origin"]);
-		host.seedResponse("checkout_remote_branch", "topic");
+		host.seedResponse("list_remotes", [aRemoteName("origin")]);
+		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),

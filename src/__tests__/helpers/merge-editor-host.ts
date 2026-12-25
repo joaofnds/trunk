@@ -41,7 +41,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 	/** Has each file read as its own sides, and any other file fail the test. */
 	holdsFiles(files: Record<string, MergeSides>): void {
 		this.answers("get_merge_sides", ({ filePath }) => {
-			const sides = files[String(filePath)];
+			const sides = files[filePath];
 			if (!sides) throw new Error(`No sides are seeded for ${filePath}`);
 
 			return sides;

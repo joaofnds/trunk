@@ -11,6 +11,7 @@ import {
 	listed,
 } from "./repo-view-host.js";
 import { RepoViewSelection } from "./repo-view-selection.js";
+import { matches } from "./searched-graph.js";
 
 const MOUSE = { back: 3, forward: 4 } as const;
 
@@ -33,14 +34,15 @@ export class WanderingReader {
 	static async start(): Promise<WanderingReader> {
 		const host = RepoViewSelection.untilTestEnds();
 		host.answers("get_commit_detail", ({ oid }) => {
-			const parent = PARENT.get(String(oid));
+			const parent = PARENT.get(oid);
+
 			return {
-				...detailFor(String(oid)),
+				...detailFor(oid),
 				parent_oids: parent === undefined ? [] : [parent],
 			};
 		});
-		host.answers("list_commit_files", ({ oid }) => [listed(String(oid))]);
-		host.answers("diff_commit_file", ({ oid }) => fileDiff(String(oid)));
+		host.answers("list_commit_files", ({ oid }) => [listed(oid)]);
+		host.answers("diff_commit_file", ({ oid }) => fileDiff(oid));
 		host.seedResponse("commit_stat", {
 			files_changed: 1,
 			insertions: 1,
@@ -106,10 +108,7 @@ export class WanderingReader {
 
 	/** Searches the graph for a word whose matches are `oids`. */
 	async search(...oids: readonly string[]): Promise<void> {
-		this.host.seedResponse(
-			"search_commits",
-			oids.map((oid) => ({ oid })),
-		);
+		this.host.seedResponse("search_commits", matches(...oids));
 		await this.host.emit("search-toggle", null);
 		await fireEvent.input(
 			await screen.findByPlaceholderText("Search commits…"),

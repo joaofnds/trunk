@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { CLEAN } from "../../__tests__/helpers/dirty-counts.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
@@ -42,12 +43,12 @@ describe("RepoView repository refresh", () => {
 		await rerender({ repoPath: "/other" });
 		await repliesShown();
 		expect(host.count("get_dirty_counts")).toBe(1);
-		initial.release({ staged: 0, unstaged: 0, conflicted: 0 });
+		initial.release(CLEAN);
 		await repliesShown();
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 		expect(await next.entered).toMatchObject({ path: "/other" });
-		next.release({ staged: 1, unstaged: 0, conflicted: 0 });
+		next.release({ ...CLEAN, staged: 1 });
 		expect(await screen.findByText(/\/\/ WIP/)).toBeVisible();
 	});
 
@@ -117,11 +118,7 @@ describe("RepoView repository refresh", () => {
 		])(
 			"reads the graph, the uncommitted totals and the stashes once each, $how",
 			async ({ revision, command }) => {
-				host.seedResponse("get_dirty_counts", {
-					staged: 0,
-					unstaged: 1,
-					conflicted: 0,
-				});
+				host.seedResponse("get_dirty_counts", { ...CLEAN, unstaged: 1 });
 				const { scheduler } = await host.openRepository();
 
 				const reads = await readsAfter(scheduler, async () => {

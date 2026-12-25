@@ -21,7 +21,7 @@ export class StoredColumnWidths {
 		this.host.answers("prefs_get", async ({ key }) => {
 			if (isWidths(key)) await promise;
 
-			return this.host.preferences.get(String(key)) ?? null;
+			return this.host.preferences.get(key) ?? null;
 		});
 
 		return resolve;
@@ -38,7 +38,7 @@ export class StoredColumnWidths {
 		this.host.answers("prefs_get", ({ key }) => {
 			if (isWidths(key)) throw DISK_FAILURE;
 
-			return this.host.preferences.get(String(key)) ?? null;
+			return this.host.preferences.get(key) ?? null;
 		});
 	}
 
@@ -46,8 +46,7 @@ export class StoredColumnWidths {
 		this.host.answers("prefs_set", ({ key, value }) => {
 			if (isWidths(key)) throw DISK_FAILURE;
 
-			this.host.preferences.set(String(key), value);
-			return null;
+			this.host.preferences.set(key, value);
 		});
 	}
 }
@@ -56,6 +55,6 @@ function keyOf(repoPath: string): string {
 	return `column_user_widths:${repoPath}`;
 }
 
-function isWidths(key: unknown): boolean {
-	return String(key).startsWith(keyOf(""));
+function isWidths(key: string): boolean {
+	return key.startsWith(keyOf(""));
 }

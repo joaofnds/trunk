@@ -57,11 +57,7 @@ describe("App startup", () => {
 		await read.entered;
 
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
-		read.release({
-			writer: 1,
-			tabs: app.host.preferences.get("open_tabs"),
-			activeTabId: "active",
-		});
+		read.release(app.host.preferences.tabSession);
 		await app.settle();
 
 		expect(app.tabNames()).toEqual(["first", "active", "last", "New Tab"]);
@@ -69,13 +65,13 @@ describe("App startup", () => {
 	});
 
 	it("saves a tab the user opens while the saved tabs load beside them", async () => {
-		const saved = app.host.preferences.get("open_tabs");
+		const saved = app.host.preferences.tabSession;
 		const read = app.host.holdNextReply("prefs_open_tabs");
 		app.start();
 		await read.entered;
 
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
-		read.release({ writer: 1, tabs: saved, activeTabId: "active" });
+		read.release(saved);
 		await app.settle();
 
 		expect(app.host.preferences.get("open_tabs")).toEqual([
@@ -135,7 +131,7 @@ describe("App startup", () => {
 			await app.prepareNextRepository();
 			expect(app.paths("open_repo")).toEqual(["/active", "/first"]);
 
-			first.release(null);
+			first.release();
 			await app.settle();
 			await app.prepareNextRepository();
 			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
@@ -236,7 +232,7 @@ describe("App startup", () => {
 
 			await app.activate("first");
 			await app.activate("last");
-			opening.release(null);
+			opening.release();
 			await app.historyShown();
 
 			expect(app.paths("open_repo")).toEqual(["/active", "/last"]);

@@ -125,10 +125,9 @@ export class StagingHost extends RepositoryReadHost {
 	/** Has the conflict markers still stand in `marked` and in no other file. */
 	findsMarkersIn(...marked: readonly string[]): void {
 		this.answers("prepare_mark_resolved", ({ filePaths }) => {
-			const paths = filePaths as string[];
 			return {
-				files: resolutionsOf(...paths),
-				marked: paths.filter((path) => marked.includes(path)),
+				files: resolutionsOf(...filePaths),
+				marked: filePaths.filter((path) => marked.includes(path)),
 			};
 		});
 	}

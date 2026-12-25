@@ -184,7 +184,7 @@ describe("undo of a branch delete", () => {
 
 		await fireEvent.click(undo);
 		await fireEvent.click(undo);
-		restore.release(null);
+		restore.release();
 
 		await waitFor(() => expect(undo).toBeEnabled());
 		expect(host.sent("restore_branch")).toHaveLength(1);

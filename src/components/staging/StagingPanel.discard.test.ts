@@ -124,7 +124,7 @@ describe(StagingPanel, () => {
 
 			await discardSrc();
 			const whileRunning = actionOn(folderRow("src (2)"), "Stage directory");
-			running.release(null);
+			running.release();
 			await repliesShown();
 
 			expect(whileRunning).toBeNull();
@@ -163,7 +163,7 @@ describe(StagingPanel, () => {
 
 			await discardA();
 			const whileRunning = actionOn(fileRow("src/a.ts"), "Stage file");
-			running.release(null);
+			running.release();
 			await repliesShown();
 
 			expect(whileRunning).toBeNull();

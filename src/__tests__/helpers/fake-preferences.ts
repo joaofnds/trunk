@@ -1,5 +1,6 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { onTestFinished } from "vitest";
+import type { CommandArguments } from "../../lib/command-arguments.js";
 import { PreferenceFile } from "./preference-file.js";
 
 interface HeldWrite {
@@ -49,7 +50,7 @@ export class FakePreferences {
 			case "prefs_open_tabs":
 				return this.saved.tabSession;
 			case "prefs_set_tabs":
-				this.saved.saveTabs(args);
+				this.saved.saveTabs(args as CommandArguments["prefs_set_tabs"]);
 				return null;
 			default:
 				throw new Error(`no preference command is called ${command}`);

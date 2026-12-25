@@ -137,7 +137,7 @@ describe(MergeEditor, () => {
 	});
 
 	describe("while a save is under way", () => {
-		let save: HeldReply;
+		let save: HeldReply<"save_merge_result">;
 
 		beforeEach(async () => {
 			save = host.holdNextReply("save_merge_result");

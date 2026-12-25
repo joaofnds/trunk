@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
+import type { DeletedBranch } from "../command-replies.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
 import { takeDeletion } from "./undo-redo.svelte.js";
 
 const PATH = "/work/wt";
 
-const DELETED = {
+const DELETED: DeletedBranch = {
 	deletion: 1,
-	name: "topic",
+	name: aBranchName("topic"),
 	tip: "5f3c2a1b9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b",
 	head_oid: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
 };

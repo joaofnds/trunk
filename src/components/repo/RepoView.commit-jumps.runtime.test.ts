@@ -12,6 +12,7 @@ import {
 } from "../../__tests__/helpers/repo-view-selection.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
+import { matches } from "../../__tests__/helpers/searched-graph.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
@@ -165,7 +166,7 @@ describe("RepoView jumping to a search result", () => {
 		const lookup = host.holdNextReply("resolve_ref");
 		await search("change");
 		await pressBranch();
-		answer.release([{ oid: "second" }]);
+		answer.release(matches("second"));
 		await repliesShown();
 		const rowWhileLookedUp = host.selection.row;
 		host.seedCommit("first");
@@ -186,7 +187,7 @@ describe("RepoView jumping to a search result", () => {
 		field.blur();
 		await pressKey("Escape");
 
-		answer.release([{ oid: "second" }]);
+		answer.release(matches("second"));
 		await repliesShown();
 
 		expect(screen.getByText("1 of 1")).toBeVisible();
@@ -197,7 +198,7 @@ describe("RepoView jumping to a search result", () => {
 		beforeEach(async () => {
 			await host.openRepository();
 			host.seedCommit("first");
-			host.seedResponse("search_commits", [{ oid: "first" }]);
+			host.seedResponse("search_commits", matches("first"));
 			await search("first");
 		});
 

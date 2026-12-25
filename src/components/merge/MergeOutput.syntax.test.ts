@@ -6,6 +6,7 @@ import {
 	ShownMergeOutput,
 	syntaxSpan,
 } from "../../__tests__/helpers/shown-merge-output.js";
+import type { MergedSpan } from "../../lib/command-replies.js";
 import MergeOutput from "./MergeOutput.svelte";
 
 describe(MergeOutput, () => {
@@ -15,7 +16,7 @@ describe(MergeOutput, () => {
 		host = RepositoryReadHost.untilTestEnds();
 	});
 
-	const highlighted = (lines: Record<number, unknown>) =>
+	const highlighted = (lines: Record<number, readonly MergedSpan[]>) =>
 		host.seedResponse("highlight_merge_output", lines);
 
 	it("colors the text read with plain newlines", async () => {

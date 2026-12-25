@@ -1,6 +1,11 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import {
+	makeCommit,
+	makeRef,
+	makeStash,
+} from "../../__tests__/helpers/factories.js";
+import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
@@ -77,7 +82,7 @@ describe("checking out or creating a branch", () => {
 	});
 
 	it("toasts the local branch a remote checkout landed on", async () => {
-		host.seedResponse("checkout_remote_branch", "landed");
+		host.seedResponse("checkout_remote_branch", aBranchName("landed"));
 
 		await doubleClickPill("origin/topic");
 
@@ -162,7 +167,7 @@ describe("a ref or stash action that fails", () => {
 
 	beforeEach(() => {
 		host.dialog.confirms();
-		host.seedResponse("list_remotes", ["origin"]);
+		host.seedResponse("list_remotes", [aRemoteName("origin")]);
 	});
 
 	async function openRefusing(
@@ -218,7 +223,7 @@ describe("a ref or stash action that fails", () => {
 	});
 
 	it("reports a failed stash pop in a toast", async () => {
-		host.seedResponse("list_stashes", [{ oid: STASH.oid }]);
+		host.seedResponse("list_stashes", [makeStash(0, { oid: STASH.oid })]);
 		await openRefusing("stash_pop", STASH);
 		await host.openMenuOnRow(0);
 

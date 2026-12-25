@@ -12,7 +12,6 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { CommandName } from "../../lib/invoke.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -93,8 +92,10 @@ describe("DiffPanel staging", () => {
 			});
 		}
 
-		function sentLines(command: CommandName): number[] | undefined {
-			return host.sent(command)[0]?.lineIndices as number[] | undefined;
+		function sentLines(
+			command: "stage_lines" | "unstage_lines" | "discard_lines",
+		): readonly number[] | undefined {
+			return host.sent(command)[0]?.lineIndices;
 		}
 
 		it("draws no comment action when its changed lines are all removed ones on the working tree", async () => {

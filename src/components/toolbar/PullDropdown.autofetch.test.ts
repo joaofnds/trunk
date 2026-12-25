@@ -1,61 +1,39 @@
 import { render, screen, waitFor } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import {
+	aFetchReport,
+	CHECKED_AT,
+	RETRY_AT,
+} from "../../__tests__/helpers/fetch-report.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { idleRemote } from "../../__tests__/helpers/remote-state.js";
-import type { FetchReport } from "../../lib/command-replies.js";
 import type { AutofetchReport } from "../../lib/remote/autofetch-status.js";
 import PullDropdown from "./PullDropdown.svelte";
 
-const checkedAt = 1_000_000;
-const retryAt = 2_000_000;
-const checkedTime = new Date(checkedAt).toLocaleTimeString();
-const retryTime = new Date(retryAt).toLocaleTimeString();
-
-function report(
-	outcome: FetchReport["outcome"],
-	error: string | null = null,
-): FetchReport {
-	return {
-		outcome,
-		graph_error: null,
-		graph_rebuilds: 0,
-		remotes: [
-			{
-				remote: "origin",
-				outcome,
-				last_attempt_ms: checkedAt,
-				last_success_ms: checkedAt,
-				retry_at_ms: error ? retryAt : null,
-				error_code: error ? "auth_failure" : null,
-				error_message: error,
-				metadata_error_code: null,
-				metadata_error_message: null,
-			},
-		],
-	};
-}
+const checkedTime = new Date(CHECKED_AT).toLocaleTimeString();
+const retryTime = new Date(RETRY_AT).toLocaleTimeString();
 
 describe("Pull automatic fetch status", () => {
 	it.each<{ report: AutofetchReport; expected: string }>([
 		{
-			report: report("unchanged"),
+			report: aFetchReport("unchanged"),
 			expected: `origin: last checked ${checkedTime}`,
 		},
 		{
-			report: report("failed", "automatic fetch failed"),
+			report: aFetchReport("failed", "automatic fetch failed"),
 			expected: `origin: automatic fetch failed; last checked ${checkedTime}; retry after ${retryTime}`,
 		},
 		{
-			report: report("unsupported", "automatic fetch unavailable"),
+			report: aFetchReport("unsupported", "automatic fetch unavailable"),
 			expected: `origin: automatic fetch unavailable; use Fetch; last checked ${checkedTime}; retry after ${retryTime}`,
 		},
 		{
-			report: { ...report("unchanged"), graph_error: "graph_changed" },
+			report: { ...aFetchReport("unchanged"), graph_error: "graph_changed" },
 			expected: "The graph could not refresh; try refreshing the repository.",
 		},
 		{
 			report: {
-				...report("unchanged"),
+				...aFetchReport("unchanged"),
 				remotes: [],
 				graph_error: "graph_changed",
 			},
@@ -63,7 +41,7 @@ describe("Pull automatic fetch status", () => {
 		},
 		{
 			report: {
-				...report("failed"),
+				...aFetchReport("failed"),
 				remotes: [],
 				job_error: "Automatic fetch could not start; try Fetch.",
 			},
@@ -71,10 +49,10 @@ describe("Pull automatic fetch status", () => {
 		},
 		{
 			report: {
-				...report("cancelled"),
+				...aFetchReport("cancelled"),
 				remotes: [
 					{
-						...report("cancelled").remotes[0],
+						...aFetchReport("cancelled").remotes[0],
 						metadata_error_code: "fetch_head_error",
 						metadata_error_message: "Fetch metadata could not be restored.",
 					},
@@ -105,10 +83,10 @@ describe("Pull automatic fetch status", () => {
 	it("keeps cancellation and metadata cleanup failure visible together", () => {
 		const state = idleRemote();
 		state.fetchedInBackground({
-			...report("cancelled"),
+			...aFetchReport("cancelled"),
 			remotes: [
 				{
-					...report("cancelled").remotes[0],
+					...aFetchReport("cancelled").remotes[0],
 					metadata_error_code: "fetch_head_error",
 					metadata_error_message: "Fetch metadata could not be restored.",
 				},
@@ -135,7 +113,7 @@ describe("Pull automatic fetch status", () => {
 	it("updates an open tooltip and accessible status after a failed check", async () => {
 		const tooltips = TooltipPage.untilTestEnds();
 		const state = idleRemote();
-		state.fetchedInBackground(report("unchanged"));
+		state.fetchedInBackground(aFetchReport("unchanged"));
 		render(PullDropdown, {
 			props: {
 				repoPath: "/repo",
@@ -147,7 +125,7 @@ describe("Pull automatic fetch status", () => {
 		const pull = screen.getByRole("button", { name: "Pull" });
 		tooltips.focus(pull);
 
-		state.fetchedInBackground(report("failed", "automatic fetch failed"));
+		state.fetchedInBackground(aFetchReport("failed", "automatic fetch failed"));
 
 		await waitFor(() =>
 			expect(tooltips.tooltip).toHaveTextContent(

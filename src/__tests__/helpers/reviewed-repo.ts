@@ -62,23 +62,23 @@ export const LOCKED = {
 
 /** Matches a read that names the review `id`. */
 export function ofReview(id: string) {
-	return ({ reviewId }: Record<string, unknown>) => reviewId === id;
+	return ({ reviewId }: { readonly reviewId: string }) => reviewId === id;
 }
 
 /** A refresh still waiting for its answer when the user picked a review. */
 export interface PickDuringRefresh {
 	/** What the refresh reads. */
-	readonly every: HeldReply;
+	readonly every: HeldReply<"read_reviews">;
 	/** What the pick reads. */
-	readonly one: HeldReply;
+	readonly one: HeldReply<"read_review">;
 	readonly refreshed: Promise<void>;
 	readonly picked: Promise<void>;
 }
 
 /** A refresh still waiting for its answer when a review was made and picked. */
 interface CreationDuringRefresh {
-	readonly older: HeldReply;
-	readonly newer: HeldReply;
+	readonly older: HeldReply<"read_reviews">;
+	readonly newer: HeldReply<"read_reviews">;
 	readonly refreshed: Promise<void>;
 	readonly picked: Promise<void>;
 }

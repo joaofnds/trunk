@@ -168,7 +168,7 @@ describe(ThreadCard, () => {
 			await rerender(keptIn());
 			await writeIn("Reply", "reply for the next card");
 
-			sending.release(null);
+			sending.release();
 			await repliesShown();
 
 			expect(fieldNamed("Reply")).toHaveValue("reply for the next card");
@@ -181,7 +181,7 @@ describe(ThreadCard, () => {
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
 			await rerender(keptIn());
-			sending.release(null);
+			sending.release();
 			await repliesShown();
 
 			await rerender(keptIn(firstSession));

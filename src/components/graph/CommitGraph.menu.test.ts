@@ -8,6 +8,7 @@ import {
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
 
 let host: GraphHost;
@@ -193,9 +194,12 @@ describe("copying a commit's message", () => {
 		host.seedCommits([
 			{ ...MAIN_TIP, summary: "Fix the parser for empty rows" },
 		]);
-		host.seedResponse("get_commit_detail", {
-			message: "Fix the parser\nfor empty rows\n\n  It dropped them.\n",
-		});
+		host.seedResponse(
+			"get_commit_detail",
+			aCommitDetail({
+				message: "Fix the parser\nfor empty rows\n\n  It dropped them.\n",
+			}),
+		);
 		openGraph();
 		await host.openMenuOnRow(0);
 

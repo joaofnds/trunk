@@ -4,6 +4,7 @@ import {
 	FakeFileVersions,
 } from "../../__tests__/helpers/fake-file-versions.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import { pathKey } from "../files/file-status.js";
 import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
@@ -53,7 +54,7 @@ describe("GitFileVersions", () => {
 	});
 
 	it("asks for a file git holds as bytes by those bytes", async () => {
-		host.accepts("get_commit_detail");
+		host.seedResponse("get_commit_detail", aCommitDetail());
 		host.seedResponse("file_version", null);
 		const latin1 = [99, 97, 102, 233];
 

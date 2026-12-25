@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { TrunkError } from "../../lib/invoke.js";
+import { CLEAN } from "./dirty-counts.js";
 import type { HeldReply } from "./next-replies.js";
 import { repliesShown } from "./replies-shown.js";
 import { clickCommit, detailFor, RepoViewHost } from "./repo-view-host.js";
@@ -19,7 +20,7 @@ interface Selection {
 class PendingCommit {
 	constructor(
 		private readonly oid: string,
-		private readonly read: HeldReply,
+		private readonly read: HeldReply<"get_commit_detail">,
 	) {}
 
 	async arrives(): Promise<void> {
@@ -103,11 +104,7 @@ export class RepoViewSelection extends RepoViewHost {
 	}
 
 	seedUncommittedChanges(): void {
-		this.seedResponse("get_dirty_counts", {
-			staged: 1,
-			unstaged: 0,
-			conflicted: 0,
-		});
+		this.seedResponse("get_dirty_counts", { ...CLEAN, staged: 1 });
 	}
 
 	async pressUncommittedChanges(): Promise<void> {

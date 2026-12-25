@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeRef } from "../../__tests__/helpers/factories.js";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
@@ -59,7 +60,7 @@ describe("the ref an action names to Git", () => {
 	});
 
 	it("is the full name of the remote branch checked out", async () => {
-		host.seedResponse("checkout_remote_branch", "topic");
+		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
 		openGraph();
 
 		await fireEvent.dblClick(await pill("origin/topic"));
@@ -133,7 +134,7 @@ describe("a ref pill under the pointer", () => {
 	});
 
 	it("checks out a listed branch on a double click", async () => {
-		host.seedResponse("checkout_remote_branch", "topic");
+		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
 		await openGraphOnRefs(MAIN, REMOTE);
 		await hoverPill("main");
 

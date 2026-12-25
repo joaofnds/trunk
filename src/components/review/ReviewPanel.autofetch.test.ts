@@ -86,7 +86,7 @@ beforeEach(() => {
 	});
 	host.seedResponse("resolve_threads", missing);
 	host.seedResponse("resolve_thread_refs", [
-		{ id: "anchor", resolvable: true, reason: null },
+		{ id: aThreadId("anchor"), resolvable: true, reason: null },
 	]);
 });
 
@@ -266,8 +266,8 @@ describe("refs-only review refresh", () => {
 		await waitFor(() => expect(manager.revisionScope).toBe("refs"));
 		expect(host.count("resolve_thread_refs")).toBe(0);
 		full.release([
-			{ id: "anchor", resolvable: false, reason: "CommitGone" },
-			{ id: "pin", resolvable: true, reason: null },
+			{ id: aThreadId("anchor"), resolvable: false, reason: "CommitGone" },
+			{ id: aThreadId("pin"), resolvable: true, reason: null },
 		]);
 		await waitFor(() => expect(host.count("resolve_thread_refs")).toBe(1));
 		await waitFor(() => expect(screen.queryByText("Code gone")).toBeNull());

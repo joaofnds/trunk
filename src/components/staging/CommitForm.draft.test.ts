@@ -65,7 +65,7 @@ describe(CommitForm, () => {
 			first.unmount();
 			await showCommitForm({ session });
 
-			commit.release(null);
+			commit.release();
 			await repliesShown();
 
 			expect(formShown()).toEqual({
@@ -81,7 +81,7 @@ describe(CommitForm, () => {
 			await press("Commit");
 			await write(SUMMARY, "fix: two");
 
-			commit.release(null);
+			commit.release();
 			await repliesShown();
 
 			expect(formShown()).toEqual({

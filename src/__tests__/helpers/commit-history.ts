@@ -25,14 +25,12 @@ export class CommitHistory {
 		files: FilesByCommit,
 	): Promise<CommitHistory> {
 		const history = new CommitHistory(files);
-		host.answers("get_commit_detail", ({ oid }) =>
-			history.#detail(String(oid)),
-		);
+		host.answers("get_commit_detail", ({ oid }) => history.#detail(oid));
 		host.answers("list_commit_files", ({ oid }) =>
-			history.#files[String(oid)].map(listed),
+			history.#files[oid].map(listed),
 		);
 		host.answers("diff_commit_file", ({ oid, filePath }) =>
-			history.diff(String(filePath).replace(/\.txt$/, ""), String(oid)),
+			history.diff(String(filePath).replace(/\.txt$/, ""), oid),
 		);
 		host.seedResponse("commit_stat", {
 			files_changed: 1,

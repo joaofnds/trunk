@@ -1,19 +1,20 @@
 import type { CommandReplies } from "../../lib/command-replies.js";
+import { CLEAN } from "./dirty-counts.js";
 import { NO_UPDATES } from "./no-updates.js";
 import { aSharingState } from "./sharing-fixture.js";
 
 const SHARING_OFF = aSharingState({ machine: null });
 
 /** What the backend answers over a repository with no commit, change or review,
- *  on a machine that shares nothing. A command with nothing to say answers null. */
+ *  on a machine that shares nothing. */
 export const EMPTY_REPOSITORY: {
-	readonly [C in keyof CommandReplies]?: CommandReplies[C] | null;
+	readonly [C in keyof CommandReplies]?: CommandReplies[C];
 } = {
-	open_repo: null,
-	close_repo: null,
-	set_traffic_light_zoom: null,
-	updates_drained: null,
-	updates_resume: null,
+	open_repo: undefined,
+	close_repo: undefined,
+	set_traffic_light_zoom: undefined,
+	updates_drained: undefined,
+	updates_resume: undefined,
 	get_user_name: null,
 	head_oid: null,
 	highlight_merge_output: null,
@@ -46,16 +47,7 @@ export const EMPTY_REPOSITORY: {
 	resolve_threads: [],
 	diff_unstaged: null,
 	get_status: { unstaged: [], staged: [], conflicted: [] },
-	get_dirty_counts: {
-		staged: 0,
-		unstaged: 0,
-		conflicted: 0,
-		modified: 0,
-		new: 0,
-		deleted: 0,
-		renamed: 0,
-		typechange: 0,
-	},
+	get_dirty_counts: CLEAN,
 	get_operation_state: {
 		op_type: "None",
 		source_branch: null,

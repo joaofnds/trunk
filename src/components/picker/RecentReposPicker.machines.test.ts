@@ -17,6 +17,7 @@ import {
 	searchNamed,
 	twoRecent,
 } from "../../__tests__/helpers/shown-repository-picker.js";
+import type { Recent } from "../../lib/command-replies.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 
 const twoMacs = macsListed("m5p", "delta");
@@ -24,7 +25,7 @@ const atlas = {
 	name: "tailnet://m5p/Users/ada/atlas",
 	path: "/Users/ada/atlas",
 };
-const theirs = {
+const theirs: Readonly<Record<string, Recent>> = {
 	m5p: sharing(atlas),
 	delta: {
 		kind: "unreached",

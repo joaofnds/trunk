@@ -89,7 +89,7 @@ describe("a match on a page that is not read yet", () => {
 });
 
 describe("a match on a page still being read when the user moves on", () => {
-	let page: HeldReply;
+	let page: HeldReply<"get_commit_graph">;
 
 	beforeEach(async () => {
 		host.seedResponse("search_commits", matches("unread", "latest"));

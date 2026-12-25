@@ -4,6 +4,7 @@ import {
 	makeBranch,
 	makeRemoteBranch,
 } from "../../__tests__/helpers/factories.js";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -70,7 +71,7 @@ describe("BranchSidebar", () => {
 
 	describe("checking a remote branch out", () => {
 		it("names the local branch it landed on", async () => {
-			host.seedResponse("checkout_remote_branch", "landed");
+			host.seedResponse("checkout_remote_branch", aBranchName("landed"));
 			const sidebar = new Sidebar(host, { refs });
 			await sidebar.openSection("Remote (1)");
 
@@ -91,7 +92,7 @@ describe("BranchSidebar", () => {
 		])(
 			"asks for $name of $remote by its full ref",
 			async ({ remote, name }) => {
-				host.seedResponse("checkout_remote_branch", "topic");
+				host.seedResponse("checkout_remote_branch", aBranchName("topic"));
 				const sidebar = new Sidebar(host, {
 					refs: { local: [main], remote: [makeRemoteBranch(remote, "topic")] },
 				});

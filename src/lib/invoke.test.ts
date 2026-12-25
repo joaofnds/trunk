@@ -30,9 +30,9 @@ describe("safeInvoke", () => {
 		});
 	});
 	it("returns resolved value on success", async () => {
-		host.seedResponse("list_refs", { data: 42 });
-		const result = await safeInvoke("list_refs", { path: "/repo" });
-		expect(result).toEqual({ data: 42 });
+		host.seedResponse("head_oid", "abc123");
+		const result = await safeInvoke("head_oid", { path: "/repo" });
+		expect(result).toBe("abc123");
 	});
 
 	it("parses JSON error string into TrunkError", async () => {
@@ -84,7 +84,6 @@ describe("safeInvoke", () => {
 	});
 
 	it("passes command name and args to invoke", async () => {
-		host.seedResponse("list_refs", "ok");
 		await safeInvoke("list_refs", { path: "/repo" });
 		expect(host.sent("list_refs")).toEqual([{ path: "/repo" }]);
 	});
@@ -96,32 +95,30 @@ describe("safeInvoke instrumentation", () => {
 	it("times every command under its own name, with no edit at the call site", async () => {
 		const sink = new FakePerfSink();
 		enablePerf({ sink, scheduler: new FakeScheduler() });
-		host.accepts("commit_stat");
 
-		await safeInvoke("commit_stat", { path: "/repo", oid: "abc" });
+		await safeInvoke("list_refs", { path: "/repo" });
 		await flushPerf();
 
-		expect(sink.names()).toEqual(["invoke:commit_stat"]);
+		expect(sink.names()).toEqual(["invoke:list_refs"]);
 	});
 
 	it("times a command that failed, so a slow error is not invisible", async () => {
 		const sink = new FakePerfSink();
 		enablePerf({ sink, scheduler: new FakeScheduler() });
-		refuse("commit_stat", "boom");
+		refuse("list_refs", "boom");
 
 		await expect(
-			safeInvoke("commit_stat", { path: "/repo", oid: "abc" }),
+			safeInvoke("list_refs", { path: "/repo" }),
 		).rejects.toBeTruthy();
 		await flushPerf();
 
-		expect(sink.names()).toEqual(["invoke:commit_stat"]);
+		expect(sink.names()).toEqual(["invoke:list_refs"]);
 	});
 
 	it("records nothing while instrumentation is off", async () => {
 		const sink = new FakePerfSink();
-		host.accepts("commit_stat");
 
-		await safeInvoke("commit_stat", { path: "/repo", oid: "abc" });
+		await safeInvoke("list_refs", { path: "/repo" });
 		await flushPerf();
 
 		expect(sink.batches.length).toBe(0);

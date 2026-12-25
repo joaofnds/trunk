@@ -28,6 +28,7 @@ describe("renderMarkdownDiff", () => {
 		host = RepositoryReadHost.untilTestEnds();
 		host.seedResponse("render_markdown_diff", {
 			rows: [],
+			changedLines: [],
 			whitespaceOnly: false,
 		});
 	});

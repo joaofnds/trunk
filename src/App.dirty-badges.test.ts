@@ -1,11 +1,12 @@
 import { waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CLEAN } from "./__tests__/helpers/dirty-counts.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
+import type { DirtyCounts } from "./lib/command-replies.js";
 
-const CLEAN = { staged: 0, unstaged: 0, conflicted: 0 };
-const ONE_UNSTAGED = { staged: 0, unstaged: 1, conflicted: 0 };
-const ONE_CONFLICT = { staged: 0, unstaged: 0, conflicted: 1 };
+const ONE_UNSTAGED: DirtyCounts = { ...CLEAN, unstaged: 1, modified: 1 };
+const ONE_CONFLICT: DirtyCounts = { ...CLEAN, conflicted: 1 };
 const FIRST_CHANGED = { repo: "/first", paths: ["file.txt"] };
 
 describe("the dirty badge of a tab that has not been shown", () => {

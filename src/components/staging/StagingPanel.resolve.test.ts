@@ -61,7 +61,7 @@ describe(StagingPanel, () => {
 
 			await press("Mark All Resolved");
 			const whileRunning = actionOn(folderRow("src (2)"), "Stage directory");
-			running.release(null);
+			running.release();
 			await repliesShown();
 
 			expect(whileRunning).toBeNull();
@@ -164,7 +164,7 @@ describe(StagingPanel, () => {
 
 			await host.chooseOn(folderRow("src (2)"), "Resolve All (2)");
 			const whileRunning = actionOn(folderRow("src (2)"), "Stage directory");
-			running.release(null);
+			running.release();
 			await repliesShown();
 
 			expect(whileRunning).toBeNull();

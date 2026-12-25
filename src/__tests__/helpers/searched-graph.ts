@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import type { GraphCommit } from "../../lib/command-replies.js";
+import type { GraphCommit, SearchResult } from "../../lib/command-replies.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 import { makeCommit } from "./factories.js";
 import { graphOf } from "./graph-commits.js";
@@ -19,8 +19,8 @@ export function changesAt(revision: number, ...oids: readonly string[]) {
 }
 
 /** The matches a search answers with, in the order the graph shows them. */
-export function matches(...oids: readonly string[]): { oid: string }[] {
-	return oids.map((oid) => ({ oid }));
+export function matches(...oids: readonly string[]): readonly SearchResult[] {
+	return oids.map((oid) => ({ oid, match_types: ["Message"] }));
 }
 
 /** A commit graph with its search open, as the user drives it. */

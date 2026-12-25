@@ -24,12 +24,10 @@ export class LinearHistory {
 		host.answers("check_undo_available", () => this.head > 0);
 		host.answers("head_oid", () => this.tip);
 		host.answers("undo_commit", ({ expectedHeadOid }) =>
-			this.afterHold(() => this.undo(String(expectedHeadOid))),
+			this.afterHold(() => this.undo(expectedHeadOid)),
 		);
 		host.answers("redo_commit", ({ undoneOid, expectedHeadOid }) =>
-			this.afterHold(() =>
-				this.redo(String(undoneOid), String(expectedHeadOid)),
-			),
+			this.afterHold(() => this.redo(undoneOid, expectedHeadOid)),
 		);
 	}
 
@@ -85,8 +83,6 @@ export class LinearHistory {
 
 		this.head = this.commits.indexOf(undoneOid);
 		await this.announce();
-
-		return null;
 	}
 
 	private refuse(step: string, error: TrunkError): TrunkError {

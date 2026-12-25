@@ -15,6 +15,7 @@ import {
 } from "../tests/app/harness/dom.js";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
+import { aFetchReport } from "./__tests__/helpers/fetch-report.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
@@ -191,18 +192,14 @@ describe("App automatic fetch coordination", () => {
 		).toEqual([{ path: "/repo" }]);
 		clock.advanceBy(180_000);
 		expect(host.count("git_fetch_background")).toBe(1);
-		oldCheck.release({
-			...fetched,
-			outcome: "failed",
-			job_error: "Obsolete repository fetch failure.",
-		});
+		oldCheck.release(aFetchReport("failed", "obsolete repository failure"));
 		await repliesShown();
 		clock.advanceBy(0);
 		expect(await nextCheck.entered).toEqual({
 			path: "/other",
 			intervalMs: 60_000,
 		});
-		expect(screen.queryByText(/Obsolete repository fetch failure/)).toBeNull();
+		expect(screen.queryByText(/obsolete repository failure/)).toBeNull();
 		expect(
 			host.requests
 				.filter(({ cmd }) => cmd === "git_fetch_background")

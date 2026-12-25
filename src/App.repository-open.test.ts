@@ -56,7 +56,7 @@ describe("repository opening at the initiating gesture", () => {
 		expect(await replacement.entered).toEqual({ path: fast.path });
 		restored.reject(openError);
 		await app.settle();
-		replacement.release(null);
+		replacement.release();
 		await app.settle();
 
 		expect(
@@ -123,7 +123,7 @@ describe("repository opening at the initiating gesture", () => {
 		await first.entered;
 		await fireEvent.click(await within(welcome).findByText(fast.name));
 		await app.settle();
-		first.release(null);
+		first.release();
 		await app.settle();
 
 		expect(
@@ -240,7 +240,7 @@ describe("repository opening at the initiating gesture", () => {
 		await opening.entered;
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(screen.queryByRole("tab", { name: remote.name })).toBeNull();
@@ -277,7 +277,7 @@ describe("opening a recent repository", () => {
 		expect(screen.getByText(`Opening ${slow.name}…`)).toBeInTheDocument();
 		await app.pickRecent(fast.name);
 		await screen.findByRole("tab", { name: fast.name, selected: true });
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(
@@ -352,7 +352,7 @@ describe("opening a recent repository", () => {
 		await app.pickRecent(slow.name);
 		expect(await opening.entered).toEqual({ path: slow.path });
 		await app.close(activeTab.repoName);
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(
@@ -371,7 +371,7 @@ describe("opening a recent repository", () => {
 		expect(await opening.entered).toEqual({ path: slow.path });
 		await app.close(activeTab.repoName);
 		await app.pickRecent(slow.name);
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(
@@ -392,7 +392,7 @@ describe("opening a recent repository", () => {
 		await app.pickRecent(slow.name);
 		expect(await opening.entered).toEqual({ path: slow.path });
 		await dismissPicker();
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(
@@ -412,7 +412,7 @@ describe("opening a recent repository", () => {
 		await app.activate(activeTab.repoName);
 		await app.pickRecent(fast.name);
 		await screen.findByRole("tab", { name: fast.name, selected: true });
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(app.host.preferences.get("recent_repos")).toEqual([fast, slow]);

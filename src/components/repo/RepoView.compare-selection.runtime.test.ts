@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CLEAN } from "../../__tests__/helpers/dirty-counts.js";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -210,11 +211,7 @@ describe("RepoView comparison selection", () => {
 	});
 
 	it("returns to staging when the work in progress row is clicked", async () => {
-		host.seedResponse("get_dirty_counts", {
-			staged: 1,
-			unstaged: 0,
-			conflicted: 0,
-		});
+		host.seedResponse("get_dirty_counts", { ...CLEAN, staged: 1 });
 		await host.openComparison();
 
 		await fireEvent.click(await screen.findByText("// WIP"));

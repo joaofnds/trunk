@@ -233,7 +233,7 @@ describe(CommitForm, () => {
 			first.unmount();
 			await showCommitForm({ session });
 
-			amend.release(null);
+			amend.release();
 			await repliesShown();
 
 			expect(submitButton()).toHaveTextContent("Commit");

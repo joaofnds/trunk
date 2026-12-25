@@ -67,7 +67,7 @@ describe("deleteRemoteBranch", () => {
 		);
 		await reply.entered;
 		const busyDuring = remoteState.running;
-		reply.release(null);
+		reply.release();
 		await deleting;
 
 		expect(busyDuring).toBe("push");
@@ -377,7 +377,7 @@ describe("runTagAction", () => {
 		const pushing = pushTag(remoteState);
 		await reply.entered;
 		const busyDuring = remoteState.running;
-		reply.release(null);
+		reply.release();
 		await pushing;
 
 		expect(busyDuring).toBe("push");

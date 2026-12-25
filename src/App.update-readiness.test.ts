@@ -35,7 +35,7 @@ describe("App update readiness", () => {
 			app.start();
 			await opening.entered;
 
-			opening.release(null);
+			opening.release();
 			await screen.findByDisplayValue("restored draft");
 			await app.settle();
 

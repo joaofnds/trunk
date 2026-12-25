@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { vi } from "vitest";
 import type { DiffRequestOptions } from "../../lib/command-arguments.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 import { makeCommit } from "./factories.js";
 import { inShownTab } from "./in-shown-tab.js";
 import { listedFile } from "./listed-file.js";
@@ -26,18 +27,18 @@ export class OneFileCommits {
 	private unanswered: boolean | null = null;
 
 	constructor(host: RepositoryReadHost) {
-		host.answers("get_commit_graph", ({ path }) => this.graphOf(String(path)));
-		host.answers("get_commit_detail", ({ oid }) => detailFor(String(oid)));
+		host.answers("get_commit_graph", ({ path }) => this.graphOf(path));
+		host.answers("get_commit_detail", ({ oid }) => detailFor(oid));
 		host.seedResponse("commit_stat", {
 			files_changed: 1,
 			insertions: 1,
 			deletions: 0,
 		});
 		host.answers("list_commit_files", ({ path }) =>
-			this.commitsIn(String(path)).map(({ file }) => listedFile(file)),
+			this.commitsIn(path).map(({ file }) => listedFile(file)),
 		);
 		host.answers("diff_commit_file", ({ path, filePath, options }) =>
-			this.diff(String(path), String(filePath), options as DiffRequestOptions),
+			this.diff(path, String(filePath), options),
 		);
 	}
 
@@ -89,7 +90,11 @@ export class OneFileCommits {
 		};
 	}
 
-	private diff(path: string, file: string, options: DiffRequestOptions) {
+	private diff(
+		path: string,
+		file: string,
+		options: DiffRequestOptions,
+	): FileDiff | Promise<FileDiff> {
 		this.requested.push({ path, options });
 		if (this.unanswered === options.showFullFile) return new Promise(() => {});
 

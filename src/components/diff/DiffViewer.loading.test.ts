@@ -25,6 +25,7 @@ describe(DiffViewer, () => {
 	beforeEach(() => {
 		RepositoryReadHost.untilTestEnds().seedResponse("render_markdown_diff", {
 			rows: [],
+			changedLines: [],
 			whitespaceOnly: false,
 		});
 	});

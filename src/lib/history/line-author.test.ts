@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { Detection, IgnoreLists } from "../command-arguments.js";
+import type { CreditRun, LineCredits } from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
 import type { TrunkError } from "../invoke.js";
@@ -35,30 +36,24 @@ const SPAN: ShownLines = {
 	ignoreWhitespace: false,
 };
 
-function creditsOfOneLine(
-	overrides: {
-		credit?: string;
-		source_path_bytes?: readonly number[];
-		before?:
-			| { commit: string; path: string; path_bytes?: readonly number[] }
-			| undefined;
-	} = {},
-) {
+const CHANGED_LINE = {
+	line: 12,
+	count: 1,
+	kind: "committed",
+	commit: AUTHORED,
+	source_path: "src/retry.ts",
+	source_line: 9,
+	credit: "changed",
+} as const satisfies CreditRun;
+const EDITED_LINE = {
+	...CHANGED_LINE,
+	before: { commit: PARENT, path: "src/retry.ts" },
+} satisfies CreditRun;
+
+function creditsOfOneLine(run: CreditRun = EDITED_LINE): LineCredits {
 	return {
 		status: "credited",
-		runs: [
-			{
-				line: 12,
-				count: 1,
-				kind: "committed",
-				commit: AUTHORED,
-				source_path: "src/retry.ts",
-				source_line: 9,
-				credit: "changed",
-				before: { commit: PARENT, path: "src/retry.ts" },
-				...overrides,
-			},
-		],
+		runs: [run],
 		commits: {
 			[AUTHORED]: {
 				summary: "Back off before retrying",
@@ -221,7 +216,7 @@ describe("GitLineAuthors", () => {
 	it("keeps that the credit passed over a commit the repository ignores", async () => {
 		host.seedResponse(
 			"line_credits",
-			creditsOfOneLine({ credit: "passed_over_ignored" }),
+			creditsOfOneLine({ ...EDITED_LINE, credit: "passed_over_ignored" }),
 		);
 
 		const change = onlyChange(await creditsOf());
@@ -233,7 +228,7 @@ describe("GitLineAuthors", () => {
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
 		host.seedResponse(
 			"line_credits",
-			creditsOfOneLine({ source_path_bytes: bytes }),
+			creditsOfOneLine({ ...EDITED_LINE, source_path_bytes: bytes }),
 		);
 
 		const change = onlyChange(await creditsOf());
@@ -248,6 +243,7 @@ describe("GitLineAuthors", () => {
 		host.seedResponse(
 			"line_credits",
 			creditsOfOneLine({
+				...CHANGED_LINE,
 				before: { commit: PARENT, path: "caf\\xe9.ts", path_bytes: bytes },
 			}),
 		);
@@ -260,7 +256,7 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("names no file before a line whose commit added the file", async () => {
-		host.seedResponse("line_credits", creditsOfOneLine({ before: undefined }));
+		host.seedResponse("line_credits", creditsOfOneLine(CHANGED_LINE));
 
 		const change = onlyChange(await creditsOf());
 
@@ -280,7 +276,7 @@ describe("GitLineAuthors", () => {
 			committer_timestamp: 1_765_000_000,
 			boundary: false,
 		});
-		const CREDITS_OF_SPAN = {
+		const CREDITS_OF_SPAN: LineCredits = {
 			status: "credited",
 			runs: [
 				{

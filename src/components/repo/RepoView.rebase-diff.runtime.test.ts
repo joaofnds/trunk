@@ -125,9 +125,8 @@ describe("a file's diff in the rebase preview", () => {
 		host.seedCommit(OLDEST.oid);
 		host.seedResponse("list_commit_files", [listed("notes"), listed("other")]);
 		host.answers("diff_commit_file", ({ filePath, options }) => {
-			const { showFullFile } = options as { showFullFile: boolean };
 			const name = String(filePath).replace(/\.txt$/, "");
-			const mode = showFullFile ? "whole" : "hunks";
+			const mode = options.showFullFile ? "whole" : "hunks";
 
 			return loadedFile(name, `${name} ${mode}`);
 		});

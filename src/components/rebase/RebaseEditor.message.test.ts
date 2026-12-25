@@ -19,6 +19,7 @@ import {
 } from "../../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
 
@@ -38,11 +39,11 @@ beforeEach(() => {
 			(commit) => commit.oid === oid,
 		)?.summary;
 
-		return {
-			summary,
+		return aCommitDetail({
+			...(summary !== undefined && { summary }),
 			body: "Wrapped\nbody",
 			message: `${summary}\n\nWrapped\nbody\n`,
-		};
+		});
 	});
 });
 
@@ -201,7 +202,7 @@ describe("RebaseEditor message editor", () => {
 		await fireEvent.dblClick(editor.row(0));
 		await editor.chooseAction(0, "Drop");
 
-		reading.release({ summary: README.summary, body: null });
+		reading.release(aCommitDetail({ summary: README.summary }));
 		await repliesShown();
 
 		expect(editor.actions).toEqual(["drop", "pick", "pick"]);
@@ -231,7 +232,7 @@ describe("RebaseEditor message editor", () => {
 		await fireEvent.dblClick(editor.row(0));
 		await editor.start();
 
-		reading.release({ summary: README.summary, body: null });
+		reading.release(aCommitDetail({ summary: README.summary }));
 		await repliesShown();
 
 		expect(editor.plan).toEqual(NOTHING_CHANGED);

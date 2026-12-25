@@ -38,7 +38,7 @@ describe("interactive rebase preview", () => {
 		expect(screen.queryByText("+17")).toBeNull();
 	});
 
-	it.each<[string, (detail: HeldReply) => void]>([
+	it.each<[string, (detail: HeldReply<"get_commit_detail">) => void]>([
 		["resolves", (detail) => detail.release(detailFor("first"))],
 		[
 			"rejects",

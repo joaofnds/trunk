@@ -62,11 +62,12 @@ describe("a graph rebuilt before the first search answers", () => {
 	it.each([
 		{
 			outcome: "answers",
-			settle: (old: HeldReply) => old.release(matches("earlier")),
+			settle: (old: HeldReply<"search_commits">) =>
+				old.release(matches("earlier")),
 		},
 		{
 			outcome: "fails",
-			settle: (old: HeldReply) =>
+			settle: (old: HeldReply<"search_commits">) =>
 				old.reject({ code: "git_error", message: "old graph unavailable" }),
 		},
 	])(
@@ -155,7 +156,7 @@ describe("a graph rebuilt under the matches of a search", () => {
 });
 
 describe("Next pressed while the rebuilt graph is searched", () => {
-	let answer: HeldReply;
+	let answer: HeldReply<"search_commits">;
 
 	beforeEach(async () => {
 		host.seedResponse("search_commits", matches("latest", "earlier"));

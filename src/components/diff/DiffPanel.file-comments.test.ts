@@ -396,7 +396,7 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 
 		expect(screen.getByRole("textbox")).toHaveValue("draft for target B");
-		submit.release(null);
+		submit.release();
 		await flushPrefs();
 
 		expect(screen.getByRole("textbox")).toHaveValue("draft for target B");

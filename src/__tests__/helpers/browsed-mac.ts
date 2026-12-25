@@ -1,3 +1,4 @@
+import type { EntryThere, FolderThere } from "../../lib/command-replies.js";
 import { listMacs, macsListed, sharing } from "./listed-macs.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import {
@@ -11,7 +12,11 @@ import {
 
 const FIELD = "Search folders on m5p";
 
-function folder(path: string, entries: readonly object[], repository = false) {
+function folder(
+	path: string,
+	entries: readonly EntryThere[],
+	repository = false,
+): FolderThere {
 	return {
 		kind: "listed",
 		name: `tailnet://m5p${path}`,
@@ -22,7 +27,7 @@ function folder(path: string, entries: readonly object[], repository = false) {
 	};
 }
 
-function subfolder(path: string, is: object = {}) {
+function subfolder(path: string, is: Partial<EntryThere> = {}): EntryThere {
 	return {
 		name: `tailnet://m5p${path}`,
 		path,
@@ -40,7 +45,7 @@ export const home = folder("/Users/ada", [
 ]);
 
 /** What m5p answers for each folder, by the path it is asked with. */
-export const folders: Readonly<Record<string, unknown>> = {
+export const folders: Readonly<Record<string, FolderThere>> = {
 	"~": home,
 	"~/.t3": folder("/Users/ada/.t3", [
 		subfolder("/Users/ada/.t3/wt", { repository: true }),
@@ -62,7 +67,9 @@ export class BrowsedMac {
 
 	/** Answers each folder with what `answers` holds under its path, a promise
 	 *  included. */
-	answerFolders(answers: Readonly<Record<string, unknown>>): void {
+	answerFolders(
+		answers: Readonly<Record<string, FolderThere | Promise<FolderThere>>>,
+	): void {
 		this.host.answers(
 			"machine_folder",
 			({ folder }) => answers[String(folder)],

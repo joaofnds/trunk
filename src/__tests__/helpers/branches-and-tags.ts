@@ -4,6 +4,7 @@ import {
 	makeRef,
 	makeRemoteBranch,
 } from "./factories.js";
+import { aRemoteName } from "./git-names.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const V1 = makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" });
@@ -48,5 +49,5 @@ export function seedBranchesAndTags(host: RepositoryReadHost): void {
 		tags: [V1],
 		stashes: [],
 	});
-	host.seedResponse("list_remotes", ["origin"]);
+	host.seedResponse("list_remotes", [aRemoteName("origin")]);
 }

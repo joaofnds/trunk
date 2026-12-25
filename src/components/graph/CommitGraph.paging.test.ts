@@ -217,14 +217,13 @@ describe("reaching a commit deep in history", () => {
 	 *  and null for a commit the graph does not hold. */
 	beforeEach(() => {
 		host.answers("get_commit_graph", ({ offset, through }) => {
-			const from = Number(offset ?? 0);
-			const wanted = typeof through === "string" ? Number(through) : from;
+			const wanted = through ? Number(through) : offset;
 			if (wanted >= TOTAL) return null;
 
 			const end = Math.min(TOTAL, wanted + PAGE);
 			return graphOf(
-				Array.from({ length: end - from }, (_, i) =>
-					commitAt(from + i, { in_head_chain: from + i === 0 }),
+				Array.from({ length: end - offset }, (_, i) =>
+					commitAt(offset + i, { in_head_chain: offset + i === 0 }),
 				),
 			);
 		});
@@ -265,7 +264,7 @@ describe("rows loaded page by page", () => {
 		const served: GraphCommit[] = [];
 		let shown: readonly GraphCommit[] = [];
 		host.answers("get_commit_graph", ({ offset }) => {
-			const page = pageFrom(Number(offset ?? 0));
+			const page = pageFrom(offset);
 			served.push(...page);
 			return graphOf(page);
 		});

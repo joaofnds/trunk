@@ -254,7 +254,7 @@ describe("marks the store keeps refusing", () => {
 	});
 
 	it("are told again when one is refused after another went through", async () => {
-		host.accepts("mark_replies_seen");
+		host.seedResponse("mark_replies_seen", 1);
 		await scrollIntoView(cardOf(aThreadId("c2")), answerOn(aThreadId("c2")));
 		host.refuses("mark_replies_seen", READ_ONLY);
 

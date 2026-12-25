@@ -4,7 +4,7 @@ import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 describe("a repository whose tab goes while it opens", () => {
 	let app: StartupHarness;
-	let opening: HeldReply;
+	let opening: HeldReply<"open_repo">;
 
 	beforeEach(async () => {
 		app = StartupHarness.withThreeTabs();
@@ -25,7 +25,7 @@ describe("a repository whose tab goes while it opens", () => {
 		await app.settle();
 		const closedBefore = app.paths("close_repo").length;
 
-		opening.release(null);
+		opening.release();
 		await app.historyShown();
 
 		expect(app.paths("close_repo").slice(closedBefore)).toEqual(["/active"]);
@@ -35,7 +35,7 @@ describe("a repository whose tab goes while it opens", () => {
 		await app.close("first");
 		await app.close("active");
 
-		opening.release(null);
+		opening.release();
 		await app.historyShown();
 		await app.prepareNextRepository();
 
@@ -48,7 +48,7 @@ describe("a repository whose tab goes while it opens", () => {
 		await app.pickRecent("replacement");
 		await app.historyShown();
 
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(app.tabNames()).toEqual(["first", "replacement", "last"]);
@@ -61,7 +61,7 @@ describe("a repository whose tab goes while it opens", () => {
 		await app.historyShown();
 		const closedBefore = app.paths("close_repo").length;
 
-		opening.release(null);
+		opening.release();
 		await app.settle();
 
 		expect(app.paths("close_repo").slice(closedBefore)).toEqual(["/active"]);

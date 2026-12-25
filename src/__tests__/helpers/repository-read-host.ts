@@ -16,18 +16,24 @@ import {
 	type HostChannel,
 	TauriInternals,
 } from "../../../tests/app/harness/internals.js";
-import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
+import type {
+	Replies,
+	SentArguments,
+	SentCommand,
+} from "../../../tests/app/harness/sent-command.js";
 import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
 import { EMPTY_REPOSITORY } from "./empty-repository.js";
-import { type HeldReply, NextReplies } from "./next-replies.js";
+import { type HeldReply, type Matches, NextReplies } from "./next-replies.js";
 import { PreferenceFile } from "./preference-file.js";
 import { repliesShown } from "./replies-shown.js";
 import { SeededGraph } from "./seeded-graph.js";
 
-type Answer = (args: Record<string, unknown>) => unknown;
+type Answer<Command extends SentCommand> = (
+	args: SentArguments[Command],
+) => Replies[Command] | Promise<Replies[Command]>;
 
 export class RepositoryReadHost implements HostChannel {
 	readonly preferences = new PreferenceFile();
@@ -35,7 +41,10 @@ export class RepositoryReadHost implements HostChannel {
 		cmd: SentCommand;
 		args: Record<string, unknown>;
 	}> = [];
-	private readonly answerers = new Map<SentCommand, Answer>();
+	private readonly answerers = new Map<
+		SentCommand,
+		(args: Record<string, unknown>) => unknown
+	>();
 	private readonly nextReplies = new NextReplies();
 	private readonly unanswered = new Set<SentCommand>();
 	private readonly eventHandlers: EventHandler[] = [];
@@ -108,38 +117,46 @@ export class RepositoryReadHost implements HostChannel {
 		const graph = new SeededGraph(response);
 
 		this.answers("get_commit_graph", (args) => graph.page(args));
-		this.answers("refresh_commit_graph", (args) => graph.page(args));
+		this.answers("refresh_commit_graph", (args) => graph.refreshed(args));
 		this.answers("get_commit_stats", (args) => graph.statsPage(stats, args));
 	}
 
-	seedResponse(command: SentCommand, response: unknown): void {
+	seedResponse<Command extends SentCommand>(
+		command: Command,
+		response: Replies[Command],
+	): void {
 		this.answers(command, () => response);
 	}
 
 	/** Has each command succeed with nothing to say. */
 	accepts(...commands: readonly SentCommand[]): void {
-		for (const command of commands) this.seedResponse(command, null);
+		for (const command of commands) this.answerers.set(command, () => null);
 	}
 
 	/** Every call of `command` from now on fails with `error`. */
 	refuses(command: SentCommand, error: TrunkError): void {
-		this.answers(command, () => {
+		this.answerers.set(command, () => {
 			throw error;
 		});
 	}
 
 	/** Only the next call of `command` that `matches` fails with `error`. */
-	refusesNext(
-		command: SentCommand,
+	refusesNext<Command extends SentCommand>(
+		command: Command,
 		error: TrunkError,
-		matches: (args: Record<string, unknown>) => boolean = () => true,
+		matches: Matches<Command> = () => true,
 	): void {
 		this.nextReplies.refuse(command, error, matches);
 	}
 
 	/** Works out the answer to each call of `command` from now on. */
-	answers(command: SentCommand, answer: Answer): void {
-		this.answerers.set(command, answer);
+	answers<Command extends SentCommand>(
+		command: Command,
+		answer: Answer<Command>,
+	): void {
+		this.answerers.set(command, (args) =>
+			answer(args as SentArguments[Command]),
+		);
 	}
 
 	/** Every command sent, oldest first. */
@@ -153,17 +170,19 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	/** What each call of `command` carried, oldest first. */
-	sent(command: SentCommand): readonly Record<string, unknown>[] {
+	sent<Command extends SentCommand>(
+		command: Command,
+	): readonly SentArguments[Command][] {
 		return this.requests
 			.filter(({ cmd }) => cmd === command)
-			.map(({ args }) => args);
+			.map(({ args }) => args as SentArguments[Command]);
 	}
 
 	/** Leaves the next call of `command` running until the test settles it. */
-	holdNextReply(
-		command: SentCommand,
-		matches: (args: Record<string, unknown>) => boolean = () => true,
-	): HeldReply {
+	holdNextReply<Command extends SentCommand>(
+		command: Command,
+		matches: Matches<Command> = () => true,
+	): HeldReply<Command> {
 		return this.nextReplies.hold(command, matches);
 	}
 
@@ -212,7 +231,9 @@ export class RepositoryReadHost implements HostChannel {
 	): Promise<T> {
 		const input = args as Record<string, unknown>;
 		this.requests.push({ cmd, args: input });
-		const answer = await this.answer(cmd, input);
+		const answered = await this.answer(cmd, input);
+		// Tauri sends an answer of nothing as null.
+		const answer = answered ?? null;
 		onReply?.(answer as T);
 
 		return answer as T;
@@ -259,12 +280,12 @@ export class RepositoryReadHost implements HostChannel {
 			case "prefs_open_tabs":
 				return this.preferences.tabSession;
 			case "prefs_set_tabs":
-				this.preferences.saveTabs(args);
+				this.preferences.saveTabs(args as SentArguments["prefs_set_tabs"]);
 				return null;
 			case "canonical_repo_path":
 				return args.path;
 			case "line_credits":
-				return creditsReply(args, null);
+				return creditsReply(args as SentArguments["line_credits"], null);
 			default:
 				return this.refuseUnanswered(cmd);
 		}

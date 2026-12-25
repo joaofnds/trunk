@@ -133,7 +133,7 @@ describe(CommentComposer, () => {
 				await composer.pauseTyping();
 				await press(action);
 
-				save.release(null);
+				save.release();
 				await repliesShown();
 
 				expect(host.count(command)).toBe(1);
