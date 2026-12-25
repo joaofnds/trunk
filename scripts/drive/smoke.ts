@@ -1,18 +1,4 @@
 #!/usr/bin/env bun
-/**
- * The drive route end to end. Two drive instances run side by side, each on its
- * own copy of a fixture repository. Each shows the commits git lists, read back
- * through the socket alone. A commit typed into one and pressed through its
- * Commit button lands in that repository's git log, and leaves the other
- * instance's repository, prefs and review store byte-identical. The page is set
- * to keep drawing while other windows cover it, and runs an animation frame. A
- * PNG of the committing window shows the interface rather than a black frame. Neither
- * instance ever becomes the active application, by the log the activation
- * logger (activations.swift) keeps from launch to quit. Run by
- * `just drive-smoke`.
- *
- * Usage: bun scripts/drive/smoke.ts <drive binary> <fixture repository> <activation logger>
- */
 
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -105,11 +91,6 @@ async function commitThroughTheForm(instance: Instance): Promise<void> {
 	);
 }
 
-/** Checks the page keeps drawing while other windows cover the drive window,
- *  which is where it sits, since a page that stops drawing stalls every
- *  transition and leaves a snapshot behind what the page holds. A frame
- *  running says something about a covered page only when the window is covered
- *  now, which depends on the user's windows, so the run says which it saw. */
 async function drawsWhileCovered(instance: Instance): Promise<void> {
 	const drawing = await instance.request({ op: "drawing" });
 	if (!isDrawing(drawing)) {
@@ -163,7 +144,6 @@ async function showsTheUi(instance: Instance): Promise<void> {
 	});
 }
 
-/** How many colours `png` holds, as the page decodes it. */
 async function coloursIn(instance: Instance, png: Buffer): Promise<number> {
 	const colours = await instance.evaluate(`(async () => {
 		const bytes = Uint8Array.from(atob("${png.toString("base64")}"), (char) => char.charCodeAt(0));

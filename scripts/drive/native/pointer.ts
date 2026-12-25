@@ -9,9 +9,6 @@ const LINKED = "pointer.md";
 const LINK = "https://example.com/pointer";
 const DIFF = `document.querySelector('[data-testid="diff-viewport"]')`;
 
-/** Over a diff, the wheel scrolls it, a drag down the line numbers selects the
- *  lines it passes, and a drag over the code selects text, which Cmd+C puts on
- *  the instance's own clipboard. */
 export async function aimAtTheDiff(
 	app: Instance,
 	{ other }: Repositories,
@@ -73,8 +70,6 @@ async function turnTheWheel(app: Instance): Promise<void> {
 	});
 }
 
-/** A link in rendered markdown, clicked with either button, is kept for the
- *  agent to read and opens no browser. */
 export async function openALink(
 	app: Instance,
 	{ other }: Repositories,

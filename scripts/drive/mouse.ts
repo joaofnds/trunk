@@ -5,7 +5,6 @@
 
 import type { Point } from "../../src/drive-points.js";
 
-/** The modifier keys held through a gesture. */
 export interface Held {
 	readonly meta?: boolean;
 	readonly shift?: boolean;
@@ -27,12 +26,10 @@ export type MouseStep = Point & { readonly held?: Held | undefined } & (
 
 export interface Click {
 	readonly held?: Held | undefined;
-	/** 2 for a double click, 3 for a triple one. */
 	readonly times?: number | undefined;
 	readonly button?: Button | undefined;
 }
 
-/** A click where the pointer first moves to, as a hand makes it. */
 export function clicking(
 	at: Point,
 	{ held, times = 1, button = "left" }: Click = {},
@@ -51,7 +48,6 @@ export function clicking(
  *  has gone some way, and follows it from there. */
 const MOVES = 5;
 
-/** A drag with the left button. */
 export function dragging(from: Point, to: Point, held?: Held): MouseStep[] {
 	const button = "left";
 	const moves = Array.from({ length: MOVES }, (_, move): MouseStep => {

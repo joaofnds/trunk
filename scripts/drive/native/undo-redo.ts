@@ -3,10 +3,6 @@ import { check } from "../scenario.js";
 import { refusalOf } from "./refusal.js";
 import { git, type Repositories } from "./repositories.js";
 
-/** Cmd+Z, pressed through AppKit's key path, undoes the last commit, and
- *  Cmd+Shift+Z redoes it, which only holds while the page meets those keys
- *  before the Edit menu's own Undo and Redo do. Cmd+Q through the same path is
- *  refused, since the page would pass it on to Quit. */
 export async function undoAndRedoFromTheKeyboard(
 	app: Instance,
 	{ repo }: Repositories,
@@ -50,7 +46,6 @@ async function refuseQuit(app: Instance): Promise<void> {
 	});
 }
 
-/** An expression for whether the toolbar's button named `name` is enabled. */
 function toolbarButtonEnabled(name: string): string {
 	return `document.querySelector('[aria-label="${name}"]')?.disabled === false`;
 }

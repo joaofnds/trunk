@@ -1,8 +1,3 @@
-/**
- * The agent's half of the drive route: it sends a drive instance of Trunk one
- * request per connection over the instance's socket (src-tauri/src/drive.rs).
- */
-
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import type { Scope, Target } from "../../src/drive-gestures.js";
@@ -17,7 +12,6 @@ import {
 
 const SOCKET = "drive.sock";
 
-/** A request the instance names a failure for, carried back to the caller. */
 export class DriveError extends Error {}
 
 /** What an instance can be asked, as its server
@@ -44,15 +38,12 @@ export type DriveRequest =
 	| { readonly op: "drawing" }
 	| { readonly op: "quit"; readonly discard?: boolean };
 
-/** One running drive instance, addressed by the private directory it owns, and
- *  given `deadlineMs` to answer each request. */
 export class Instance {
 	constructor(
 		readonly dir: string,
 		private readonly deadlineMs: number,
 	) {}
 
-	/** Sends one request and resolves with the value the instance answered. */
 	async request(body: DriveRequest): Promise<unknown> {
 		const answer = await this.exchange(body);
 		if (answer.trim() === "") {
@@ -69,7 +60,6 @@ export class Instance {
 		return reply.value;
 	}
 
-	/** Evaluates `expression` in the page and resolves with its awaited value. */
 	evaluate(expression: string): Promise<unknown> {
 		return this.request({ op: "eval", js: expression });
 	}
@@ -104,7 +94,6 @@ export class Instance {
 		}
 	}
 
-	/** Clicks the target as the mouse does, once a user could. */
 	async click(
 		target: Target,
 		{ held, times, button }: Click = {},
@@ -113,13 +102,11 @@ export class Instance {
 		await this.mouse(clicking(at, { held, times, button }));
 	}
 
-	/** Moves the pointer onto the target and leaves it there. */
 	async hover(target: Target): Promise<void> {
 		const at = await this.point("pointOver", target);
 		await this.mouse([{ act: "move", ...at }]);
 	}
 
-	/** Drags the target `dx` pixels right and `dy` down. */
 	async drag(
 		target: Target,
 		{ dx, dy, held }: { dx: number; dy: number; held?: Held | undefined },
@@ -128,8 +115,6 @@ export class Instance {
 		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
 	}
 
-	/** Selects the page's text from the start of `from` to the end of `to`, by
-	 *  dragging over it. */
 	async select(
 		span: { readonly from: string; readonly to: string },
 		scope: Scope = {},
@@ -141,8 +126,6 @@ export class Instance {
 		await this.mouse(dragging(ends.from, ends.to));
 	}
 
-	/** Turns the wheel over the target until the page under it has scrolled `dx`
-	 *  pixels right and `dy` down, or as far as it goes. */
 	async scroll(
 		target: Target,
 		{ dx, dy }: { dx: number; dy: number },
@@ -151,14 +134,11 @@ export class Instance {
 		await this.request({ op: "wheel", ...at, dx, dy });
 	}
 
-	/** Types `text` at the end of the field. */
 	async type(target: Target, text: string): Promise<void> {
 		await this.hook("focusField", target);
 		await this.request({ op: "insert-text", text });
 	}
 
-	/** Presses a key such as `ArrowDown` or `Meta+Shift+z`, and resolves once the
-	 *  page has handled it. */
 	async key(combo: string): Promise<void> {
 		await this.request({ op: "key", combo });
 	}
@@ -174,14 +154,12 @@ export class Instance {
 		return this.request({ op: "mouse", steps });
 	}
 
-	/** Calls a Tauri command from the page, through the same IPC the UI uses. */
 	invoke(command: string, args: unknown): Promise<unknown> {
 		return this.evaluate(
 			`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`,
 		);
 	}
 
-	/** Every commit summary the graph shows, once it shows at least one. */
 	async commitRows(): Promise<string[]> {
 		const rows = await this.until(`(() => {
 			const rows = [...document.querySelectorAll('[data-testid="commit-row-summary"]')]

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-/** Each entry of the list the bad fixture returns is drawn at random, and an
- *  entry is indented twice. */
 const listsDraw = (text: string) => /^\t\t\S/.test(text);
 
 describe("page-random.grit", () => {

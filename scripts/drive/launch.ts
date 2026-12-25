@@ -1,8 +1,3 @@
-/**
- * Starts a drive instance of Trunk in the background, over a private directory
- * that holds everything it keeps.
- */
-
 import { spawn } from "node:child_process";
 import type { EventEmitter } from "node:events";
 import {
@@ -28,7 +23,6 @@ const TAB_ID = "drive-tab";
  *  delivers late or never. */
 const LOOK_EVERY_MS = 100;
 
-/** The stored preferences of an app that had one tab, open on `repo`. */
 export function preferencesOpening(repo: string) {
 	return {
 		open_tabs: [{ id: TAB_ID, repoPath: repo, repoName: repositoryName(repo) }],
@@ -36,18 +30,11 @@ export function preferencesOpening(repo: string) {
 	};
 }
 
-/** The app to start, and the repository it opens. */
 export interface Launch {
 	readonly binary: string;
 	readonly repo: string;
 }
 
-/**
- * Starts the drive binary on `repo` in its own directory, created 0700 by
- * mkdtemp, and resolves once its socket accepts connections. The instance's prefs and
- * review store live under that directory, so nothing the user's own Trunk
- * keeps is read or written.
- */
 export async function launch(
 	{ binary, repo }: Launch,
 	deadlineMs: number,
@@ -63,10 +50,6 @@ export async function launch(
 	return start({ binary, dir }, deadlineMs);
 }
 
-/**
- * Quits the instance, which saves what it keeps, and starts `binary` in the same
- * directory, so the app comes back to what it saved as it does for a user.
- */
 export async function relaunch(
 	running: Instance,
 	binary: string,
@@ -82,7 +65,6 @@ export async function relaunch(
 	return start({ binary, dir: running.dir }, deadlineMs);
 }
 
-/** The process the instance runs in, as it last announced. */
 export function pidOf(instance: Instance): string {
 	return readFileSync(join(instance.dir, LISTENING), "utf8").trim();
 }
@@ -130,11 +112,8 @@ function isRunning(pid: number): boolean {
 	}
 }
 
-/** What the launch waits on of the instance it started. */
 type Started = EventEmitter & { kill(): boolean };
 
-/** Resolves once the instance started in `dir` says it accepts connections,
- *  and stops it when it has not said so in `deadlineMs`. */
 export function listeningIn(
 	dir: string,
 	child: Started,

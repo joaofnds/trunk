@@ -1,22 +1,13 @@
-/**
- * How the drive CLI (scripts/drive/drive.ts) reads its command line: a verb,
- * the words it takes, then for a gesture, the options that say which control and
- * how, as `click option "add total" --starting --with Shift`.
- */
-
 import { resolve } from "node:path";
 import type { Scope } from "../../src/drive-gestures.js";
 import type { Click, Held } from "./mouse.js";
 
-/** A command line the verbs cannot read, reported apart from a failure inside
- *  the instance. */
 export class UsageError extends Error {}
 
 export type Options = Scope & Click;
 
 type Read = (value: string) => Options;
 
-/** The options that take a value, and those that stand alone. */
 const VALUED: Readonly<Record<string, Read>> = {
 	"--in": (within) => ({ within }),
 	"--with": (modifiers) => ({ held: heldThrough(modifiers) }),
@@ -29,7 +20,6 @@ const ALONE: Readonly<Record<string, Options>> = {
 
 const FINDS = ["--in", "--starting"];
 
-/** How many words each gesture takes, and the options it can follow them with. */
 const GESTURES: Readonly<
 	Record<string, { words: number; options: readonly string[] }>
 > = {
@@ -112,7 +102,6 @@ function heldThrough(modifiers: string): Held {
 	);
 }
 
-/** A whole number a word of the command line gives. */
 export function number(word: string): number {
 	const read = Number(word);
 	if (word.trim() === "" || !Number.isInteger(read)) {
@@ -121,8 +110,6 @@ export function number(word: string): number {
 	return read;
 }
 
-/** Refuses a line whose verb takes `count` words and got another number of
- *  them, so a name or text left unquoted is not cut at its first space. */
 export function exactly({ verb, words }: CommandLine, count: number): void {
 	if (words.length !== count) {
 		throw new UsageError(
@@ -131,14 +118,8 @@ export function exactly({ verb, words }: CommandLine, count: number): void {
 	}
 }
 
-/** What the name of a repository on another machine starts with. */
 const ON_ANOTHER_MACHINE = "tailnet://";
 
-/**
- * The repository a word of the command line names, as the window is given it: a
- * path on this machine made absolute, and the name of one on another machine as
- * it was typed.
- */
 export function repository(word: string): string {
 	return word.startsWith(ON_ANOTHER_MACHINE) ? word : resolve(word);
 }

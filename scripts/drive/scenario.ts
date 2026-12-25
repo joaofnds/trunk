@@ -1,35 +1,19 @@
-/**
- * What the drive scenarios (smoke.ts, native.ts) share: running instances from
- * launch to quit under a log of which application is active, reporting a
- * check, and reading git.
- */
-
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import type { Instance } from "./client.js";
 import { type Launch, launch, pidOf, relaunch } from "./launch.js";
 
 interface Run {
-	/** The activation logger (activations.swift). */
 	readonly logger: string;
-	/** The scenario's own scratch directory, kept with the instances' when a
-	 *  check fails. */
 	readonly work: string;
 	readonly deadlineMs: number;
 }
 
-/** Starts the drive instances that the scenario quits and checks at its end. */
 interface Apps {
 	launch(app: Launch): Promise<Instance>;
 	relaunch(running: Instance, binary: string): Promise<Instance>;
 }
 
-/**
- * Runs `body`, then quits every instance it launched and checks that none
- * became the active application, by the log kept from before the first launch
- * to after the last quit. Removes the scratch directories when every check
- * passed, and keeps them for inspection otherwise.
- */
 export async function driveScenario(
 	{ logger, work, deadlineMs }: Run,
 	body: (apps: Apps) => Promise<void>,
@@ -87,7 +71,6 @@ export async function driveScenario(
 	rmSync(work, { recursive: true, force: true });
 }
 
-/** Every commit summary in the repository, newest first. */
 export function gitLog(repo: string): string[] {
 	return execFileSync("git", ["log", "--all", "--format=%s"], {
 		cwd: repo,
@@ -111,7 +94,6 @@ export function check(
 	process.exitCode = 1;
 }
 
-/** Starts the logger and resolves once it has printed its start line. */
 function activationLog(
 	path: string,
 ): Promise<{ process: ChildProcess; lines: readonly string[] }> {

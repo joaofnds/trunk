@@ -3,8 +3,6 @@ import { check, gitLog } from "../scenario.js";
 import { refusalOf } from "./refusal.js";
 import type { Repositories } from "./repositories.js";
 
-/** The window takes a size a user could drag it to and no smaller, and the page
- *  knows when the user has left it for another app. */
 export async function resizeAndLeave(app: Instance): Promise<void> {
 	const asked = { width: 900, height: 620 };
 	await app.request({ op: "resize", ...asked });
@@ -33,7 +31,6 @@ export async function resizeAndLeave(app: Instance): Promise<void> {
 	});
 }
 
-/** Quit and started again, the app comes back to the repository it was on. */
 export async function comeBackAfterARestart(
 	{ other }: Repositories,
 	restart: () => Promise<Instance>,

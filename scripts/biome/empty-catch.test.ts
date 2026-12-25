@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-/** Each statement of the bad fixture swallows a failure, and a statement opens
- *  on a line indented once. */
 const opensStatement = (text: string) => /^\t(?:work|try)/.test(text);
 
 describe("empty-catch.grit", () => {

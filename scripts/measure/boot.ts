@@ -1,13 +1,3 @@
-/**
- * Mounts the real application in a real browser, with `invoke` routed to the
- * host `scripts/measure/bridge.ts` runs. Same tree, same transport seam and same
- * Fakes as the application harness; the difference is that this one has layout,
- * so `getBoundingClientRect()` answers.
- *
- * The bridge is reached through Vite's `/bridge` proxy, so the page is
- * same-origin with it, and every request carries the run's token — which the
- * page can read only because Vite serves it from the bridge's own directory.
- */
 import { startAppServices } from "../../src/lib/app-services.js";
 import { realScheduler } from "../../src/lib/scheduler.js";
 import { mountApp } from "../../src/mount-app.js";
@@ -36,7 +26,6 @@ interface InvokeReply {
 	readonly error?: string;
 }
 
-/** The two methods `TauriInternals` uses, over HTTP instead of stdio. */
 class BridgeHost implements HostChannel {
 	private readonly handlers: EventHandler[] = [];
 

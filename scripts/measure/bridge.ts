@@ -1,14 +1,6 @@
-/**
- * Puts the application harness's host behind HTTP so a real browser can be the
- * DOM. `tests/app/harness` reaches the host over stdio from node; a page cannot,
- * and jsdom reports no layout, so neither one can answer "how tall does this
- * actually render". This serves the same host to `scripts/measure/boot.ts`.
- *
- * The routes reach the real command set, destructive commands included, so the
- * run writes a random token to `.bridge-token.txt` and refuses every request that
- * does not carry it. Vite proxies the page to this port (see `vite.config.ts`),
- * which keeps the page same-origin and leaves no CORS headers to widen.
- */
+/** The routes reach the real command set, destructive commands included, so the
+ *  run writes a random token to `.bridge-token.txt` and refuses every request that
+ *  does not carry it. */
 import { randomBytes } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";

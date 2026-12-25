@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-/** Each statement of the function the bad fixture holds breaks the rule. */
 const startsStatement = (text: string) => /^\t(?:if|for|while) /.test(text);
 
 describe("unbraced-body.grit", () => {

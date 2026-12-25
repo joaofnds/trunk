@@ -1,21 +1,9 @@
-// WCAG contrast helper for Trunk's oklch theme. No deps.
-//
-// Pipeline: oklch -> OKLab -> linear sRGB -> gamma sRGB (8-bit round) -> WCAG luminance.
-// Translucent layers are composited "source-over" in gamma sRGB space (how browsers
-// actually blend overlapping semi-transparent background-colors and `opacity`).
-//
-// Resolves any value found in src/tokens.css: var(--x), oklch(L C H [/ a]),
-// color-mix(in oklch, <expr> p%, transparent), color-mix(in oklch, <expr> p%, <expr>),
-// rgba()/rgb(), #hex. Tokens are parsed live from tokens.css so the helper never drifts.
-
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve as presolve } from "node:path";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const TOKENS_CSS = presolve(__dir, "../../src/tokens.css");
-
-// ---------- color space conversions ----------
 
 function oklchToLinearSrgb(L, C, H) {
 	const hr = (H * Math.PI) / 180;
@@ -52,7 +40,6 @@ function oklchToSrgb(L, C, H) {
 	return [r, g, b].map((v) => Math.round(v * 255) / 255);
 }
 
-// WCAG relative luminance from gamma sRGB 0..1
 function luminance([r, g, b]) {
 	return 0.2126 * gammaToLin(r) + 0.7152 * gammaToLin(g) + 0.0722 * gammaToLin(b);
 }
@@ -70,8 +57,6 @@ function over(top, bottom) {
 	return top.rgb.map((c, i) => a * c + (1 - a) * bottom[i]);
 }
 
-// ---------- token parsing ----------
-
 function parseTokens() {
 	// Comments go first: one that quotes a token name followed by a colon
 	// (`--bg-0: body text on …`) would otherwise parse as a definition.
@@ -87,8 +72,6 @@ function parseTokens() {
 }
 
 const TOKENS = parseTokens();
-
-// ---------- expression resolver -> {rgb:[r,g,b](0..1 gamma), a} ----------
 
 function splitTopLevel(s) {
 	const parts = [];
@@ -120,7 +103,7 @@ function resolve(expr) {
 		const parts = splitTopLevel(inner);
 		const name = parts[0].trim();
 		if (TOKENS[name] !== undefined) return resolve(TOKENS[name]);
-		if (parts[1] !== undefined) return resolve(parts[1]); // var fallback
+		if (parts[1] !== undefined) return resolve(parts[1]);
 		throw new Error(`unknown token ${name}`);
 	}
 
@@ -139,7 +122,6 @@ function resolve(expr) {
 	if (expr.startsWith("color-mix(")) {
 		const inner = expr.slice(10, expr.lastIndexOf(")"));
 		const parts = splitTopLevel(inner);
-		// parts[0] = "in oklch" (interp space), parts[1] = "C p%", parts[2] = "D [q%]"
 		const [c1, p1] = parsePctColor(parts[1]);
 		const [c2, p2] = parsePctColor(parts[2]);
 		let w1 = p1 ?? (p2 != null ? 100 - p2 : 50);
@@ -187,8 +169,6 @@ function parsePctColor(s) {
 	return [s.trim(), null];
 }
 
-// ---------- public API ----------
-
 // Composite a foreground over a stack of layers ending at an opaque base.
 // layers: array of exprs painted bottom..top (first is nearest the base).
 // base: an opaque expr. Returns opaque gamma-sRGB triple.
@@ -198,14 +178,11 @@ export function compose(base, layers = []) {
 	return bg;
 }
 
-// Effective text color after `opacity` o composites the glyph onto its backdrop.
 export function withOpacity(fgExpr, o, bgTriple) {
 	const fg = resolve(fgExpr).rgb;
 	return [0, 1, 2].map((i) => o * fg[i] + (1 - o) * bgTriple[i]);
 }
 
-// Contrast of a foreground expr against an opaque composited background.
-// opts: { layers:[...] over base, opacity:Number on the text }
 export function contrast(fgExpr, baseExpr, opts = {}) {
 	const bg = compose(baseExpr, opts.layers || []);
 	const fg = opts.opacity != null ? withOpacity(fgExpr, opts.opacity, bg) : resolve(fgExpr).rgb;
@@ -222,7 +199,6 @@ export function verdict(r, { large = false } = {}) {
 
 export { resolve, ratio, luminance, TOKENS, oklchToSrgb };
 
-// ---------- CLI: node contrast.mjs <fg> <base> [layer...] ----------
 if (process.argv[1] && fileURLToPath(import.meta.url) === presolve(process.argv[1])) {
 	const [, , fg, base, ...layers] = process.argv;
 	if (!fg || !base) {

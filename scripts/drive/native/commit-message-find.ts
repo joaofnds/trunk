@@ -8,8 +8,6 @@ const SPLITTER = `document.querySelector('[aria-label="Resize detail pane"]')`;
 /** Ten 8px arrow steps take the default 280px pane to its 200px floor. */
 const STEPS_TO_THE_FLOOR = 10;
 
-/** Find in the commit message leaves its query and the commit's SHA readable in
- *  a detail pane as narrow as it goes. */
 export async function findInNarrowCommitPane(
 	app: Instance,
 	{ repo }: Repositories,

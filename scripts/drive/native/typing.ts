@@ -3,8 +3,6 @@ import { check } from "../scenario.js";
 
 const FIELD = { role: "textbox", name: "Summary (required)" };
 
-/** Typing goes in at the caret the arrow keys move, Undo takes it back a step at
- *  a time, and Cut and Paste go through the instance's own clipboard. */
 export async function editTheSummary(app: Instance): Promise<void> {
 	await app.type(FIELD, "naïve fix");
 	for (const _ of "fix") await app.key("ArrowLeft");

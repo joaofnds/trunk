@@ -2,7 +2,6 @@ import type { Instance } from "../client.js";
 import { check, gitLog } from "../scenario.js";
 import type { Repositories } from "./repositories.js";
 
-/** Open Repository, answered with a path, opens that repository's commits. */
 export async function openAnotherRepository(
 	app: Instance,
 	{ other }: Repositories,

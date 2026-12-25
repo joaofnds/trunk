@@ -4,8 +4,6 @@ import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 const PLUGINS = ["color", "type", "length"] as const;
 
-/** Every off-token declaration in a fixture opens a `.bad { prop:` line of its
- *  own. */
 const isBadDeclaration = (text: string) => /^\.bad \{ [a-z-]+:/.test(text);
 
 describe.each(PLUGINS)("tokens-%s.grit", (plugin) => {

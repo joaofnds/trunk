@@ -1,18 +1,3 @@
-/**
- * Render one fixture's committed layout export as a standalone, viewable SVG.
- *
- *   bun run scripts/graph-fixture-render.ts <fixture> > fixture.svg
- *   just graph-svg <fixture>
- *
- * The committed render goldens are a pretty-print of the graph column's markup: unclosed
- * tags, and `var(--lane-N)` with nothing defining it. They diff well and do not open. This
- * drives the same three frontend stages the app does — `withWipRow`, `buildGraphData`,
- * `buildOverlayPaths` — and wraps the result in a document that carries the token block, so
- * a golden that moved can be looked at.
- *
- * Nothing here is committed and no test reads it.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";

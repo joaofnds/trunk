@@ -3,8 +3,6 @@ const NAME = /[A-Za-z_$][\w$]*/g;
 const EXPORTED =
 	/^\s*export (?:default )?(?:abstract |async )?(?:interface|type|const|let|enum|class|function\*?) ([A-Za-z_$][\w$]*)/gm;
 
-/** What each of `sources`, keyed by path, exports although no other one names
- *  it. */
 export function needlessExports(
 	sources: ReadonlyMap<string, string>,
 ): string[] {

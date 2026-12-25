@@ -1,17 +1,3 @@
-/**
- * Render the connector geometry `buildPath()` emits, as one standalone SVG on stdout.
- *
- *   bun run scripts/graph-connector-render.ts > connectors.svg
- *
- * The scenes are fixed, so two runs over an unchanged tree are byte-identical: capture one
- * before a change to overlay-paths.ts, capture again after, and open both to see what moved.
- * Panels are scaled up so the gaps where rails stop short of a marker are legible.
- *
- * Upward scenes (parent above child) are unreachable from graph::snapshot, because it orders
- * stashes by the walk, so a dev build cannot show them. They are here because the geometry still has
- * a transient caller; see docs/architecture/commit-graph.md, "Direction of travel".
- */
-
 import { readFileSync } from "node:fs";
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
 import type {
@@ -32,7 +18,6 @@ import {
 	wipMarkerPath,
 } from "../src/lib/graph/overlay-paths.js";
 
-/** The colors the graph is drawn in, as an SVG's own style declares them. */
 export const TOKENS = Array.from(
 	readFileSync("src/tokens.css", "utf8").matchAll(/--(?:lane|bg|fg)-\d: .+?;/g),
 	(token) => `\n\t${token[0]}`,

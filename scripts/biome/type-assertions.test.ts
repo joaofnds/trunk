@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-/** Each entry of the list the bad fixture returns is a claim, and an entry is
- *  indented twice. */
 const listsClaim = (text: string) => /^\t\t\S/.test(text);
 
 describe("type-assertions.grit", () => {

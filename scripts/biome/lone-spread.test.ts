@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-/** Each entry of the list the bad fixture returns is a copy, and an entry is
- *  indented twice. */
 const listsCopy = (text: string) => /^\t\t\[/.test(text);
 
 describe("lone-spread.grit", () => {

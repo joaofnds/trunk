@@ -16,7 +16,6 @@ interface Report {
 	readonly diagnostics: readonly Diagnostic[];
 }
 
-/** What Biome reports for `target` under the configuration in `configDir`. */
 export function lintReport({
 	configDir,
 	target,

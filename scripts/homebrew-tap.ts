@@ -9,7 +9,6 @@ const SCRIPT = join(import.meta.dirname, "homebrew-cask.sh");
 const INTEL = "a".repeat(64);
 export const ARM = "b".repeat(64);
 
-/** The tap's folder of casks, on disk and empty until a release is written into it. */
 export class HomebrewTap {
 	private constructor(private readonly casks: string) {}
 
@@ -20,7 +19,6 @@ export class HomebrewTap {
 		return new HomebrewTap(casks);
 	}
 
-	/** Writes one release's casks and answers the script's exit code. */
 	release(
 		version: string,
 		{

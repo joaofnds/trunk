@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { needlessExports } from "./needless-exports.js";
 import { repositoryFiles } from "./repository-files.js";
 
-/** A generated file, the text a fixture repository holds, and a configuration
- *  file, whose export its tool reads. */
 const NOT_WRITTEN_TO_BE_IMPORTED =
 	/^src\/lib\/(?:command-arguments|command-replies|event-payloads)\.ts |__fixtures__|^src-tauri\/fixtures\/content\/|^[\w.]+\.config\.ts /;
 

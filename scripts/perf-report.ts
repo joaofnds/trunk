@@ -1,14 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Turns a perf session's raw samples into per-operation distributions.
- *
- * Usage:
- *   bun run scripts/perf-report.ts [--over <ms>] [--file <path>]
- *
- * `--over` additionally lists every individual sample at or above a threshold,
- * in the order they happened, which is how a single stall gets attributed to
- * the operation that caused it.
- */
 
 import { readFileSync } from "node:fs";
 import type { PerfSample } from "../src/lib/perf.js";
@@ -32,8 +22,6 @@ function ms(value: number): string {
 	return value.toFixed(1);
 }
 
-/** The dimensions of one measurement, which is what turns "this was slow" into
- *  "this was slow on that input". */
 function describe(attrs: PerfSample["attrs"]): string {
 	if (!attrs) return "";
 

@@ -56,8 +56,6 @@ function linted({
 	return component;
 }
 
-/** An error at every line of `file` that `isBad` picks out, so a fixture itself
- *  says what a plugin must report. */
 export function errorsWhere(
 	file: string,
 	isBad: (text: string) => boolean,

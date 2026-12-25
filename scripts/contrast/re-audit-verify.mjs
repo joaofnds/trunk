@@ -1,9 +1,3 @@
-// The contrast gate: every audited text/background pair in src/tokens.css against
-// its WCAG target. Started as the post-fix verification of the 2026-06-22
-// app-wide AAA re-audit; runs as `just contrast` inside `just check`.
-// Parses tokens LIVE from src/tokens.css via contrast.mjs, so it tracks the theme.
-// Run: bun scripts/contrast/re-audit-verify.mjs   (exit 1 if any target missed)
-
 import { readFileSync } from "node:fs";
 import { compose, contrast, ratio, resolve, TOKENS, verdict } from "./contrast.mjs";
 
@@ -14,13 +8,10 @@ function record(label, r, target, grade) {
 	if (!ok) fails++;
 	rows.push(`  ${ok ? "OK " : "!! "} ${r.toFixed(2)} ${grade} (>=${target}) ${label}`);
 }
-// A text target carries a WCAG grade. Below AA there is no letter to print: the
-// target is a non-text floor the design chose.
 function check(label, fg, base, { layers = [], opacity = null, target = 7 } = {}) {
 	const r = contrast(fg, base, { layers, opacity: opacity ?? undefined });
 	record(label, r, target, target >= 4.5 ? verdict(r).padEnd(4) : "non-text");
 }
-// Two opaque surfaces against each other (a patch against the line it sits on).
 function checkSurfaces(label, base, layersA, layersB, target) {
 	record(label, ratio(compose(base, layersA), compose(base, layersB)), target, "non-text");
 }

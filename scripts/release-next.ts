@@ -1,16 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Prints the version a `major`, `minor` or `patch` bump would release, for
- * `just release-bump`.
- *
- * Usage:
- *   bun run scripts/release-next.ts <major | minor | patch>
- *
- * The baseline is the newest release tag, falling back to tauri.conf.json's
- * version on a repository with no release tags yet — the same baseline
- * release-apply.ts validates against, so a version printed here is one
- * `just release` accepts.
- */
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

@@ -3,9 +3,6 @@ import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
 import { git, type Repositories } from "./repositories.js";
 
-/** Delete, chosen from the context menu of a branch a linked worktree is
- *  rebasing, names that worktree in a refusal. Deleting a spare branch opens a
- *  native confirmation to cancel. */
 export async function deleteBranches(
 	app: Instance,
 	{ repo, worktree }: Repositories,
@@ -74,8 +71,6 @@ interface Dialog {
 	readonly buttons: readonly string[];
 }
 
-/** The alert request's answer, checked to carry the dialog's texts and button
- *  titles, so a changed reply fails by name rather than mid-check. */
 function asDialog(reply: unknown): Dialog {
 	const { texts, buttons } = (reply ?? {}) as Partial<
 		Record<keyof Dialog, unknown>

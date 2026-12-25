@@ -4,8 +4,6 @@ import { refusalOf } from "./refusal.js";
 
 const SEARCHING = `window.__trunkDrive.list("textbox").includes("Search commits…")`;
 
-/** The app menu bar's Edit > Find opens the history search bar, and an item the
- *  drive route cannot choose is refused by name. */
 export async function findFromTheMenuBar(app: Instance): Promise<void> {
 	const before = await app.until(`String(${SEARCHING})`);
 

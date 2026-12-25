@@ -2,17 +2,12 @@ import { dirname, join } from "node:path/posix";
 import ts from "typescript";
 import { codeOf } from "./frontend-sources.js";
 
-/** A name one file uses, and the file that declares what it stands for. */
 interface KnownName {
 	readonly name: string;
 	readonly declaredIn: string;
-	/** Whether any file but the one declaring it can use it. */
 	readonly shared: boolean;
 }
 
-/** The names that stand for two things in one feature, where files share one of
- *  the two. A feature is a folder of `lib` and the folder of `components`
- *  named after it. */
 export function sharedNames(sources: ReadonlyMap<string, string>): string[] {
 	const features = Map.groupBy(sources, ([path]) => featureOf(path));
 	features.delete(NO_FEATURE);
@@ -37,7 +32,6 @@ function placesOf(uses: readonly KnownName[]): string[] {
 	return Array.from(new Set(uses.map(({ declaredIn }) => declaredIn))).sort();
 }
 
-/** Where the files that belong to no one feature stand. */
 const NO_FEATURE = "";
 
 function featureOf(path: string): string {
@@ -125,7 +119,6 @@ function importedBy(
 	}));
 }
 
-/** A module's file ends in `.ts`, and an import of it in `.js`. */
 function withoutExtension(path: string): string {
 	return path.replace(/\.[jt]s$/, "");
 }

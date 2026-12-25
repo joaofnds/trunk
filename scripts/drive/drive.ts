@@ -1,45 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Drives a drive instance of Trunk, built by `just drive-build`, from a shell.
- * `launch` prints the instance's directory; every other
- * verb reads it from TRUNK_DRIVE_DIR. A control is named by its role and the
- * name a user reads on it (src/drive-gestures.ts), as `click button Commit`;
- * quote a name or text that holds spaces. The role `text` stands for a stretch of
- * text no control names, as `click text "let sum"`. A name the page shows twice
- * is told apart by the landmark it sits in, as `--in complementary` for the
- * branch sidebar, and `--starting` takes the start of a name in place of all of
- * it. A menu item is named by its label and the label of each menu above it, one
- * argument per level, as `choose "Reset..." Soft` or `menu-bar Edit Find`.
- *
- * Usage:
- *   bun scripts/drive/drive.ts launch <binary> <repository path, or tailnet://<machine><absolute path>>
- *   bun scripts/drive/drive.ts relaunch <binary>
- *   bun scripts/drive/drive.ts ping | rows | alert | drawing | quit
- *   bun scripts/drive/drive.ts eval <expression>
- *   bun scripts/drive/drive.ts until <expression>
- *   bun scripts/drive/drive.ts invoke <command> [<json arguments>]
- *   bun scripts/drive/drive.ts click <role> <name> [--with <modifiers, as Shift+Meta>] [--times <2 for a double click>] [--middle] [which]
- *   bun scripts/drive/drive.ts hover <role> <name> [which]
- *   bun scripts/drive/drive.ts context <role> <name> [which]
- *   bun scripts/drive/drive.ts drag <role> <name> <pixels right> <pixels down> [--with <modifiers>] [which]
- *   bun scripts/drive/drive.ts scroll <role> <name> <pixels right> <pixels down> [which]
- *   bun scripts/drive/drive.ts select <first text> <last text> [--in <landmark role>]
- *   bun scripts/drive/drive.ts type <role> <name> <text> [which]
- *     where [which] is [--in <landmark role>] [--starting]
- *   bun scripts/drive/drive.ts key <key, as Escape, ArrowDown or Meta+Shift+z>
- *   bun scripts/drive/drive.ts list <role>
- *   bun scripts/drive/drive.ts snapshot <png path>
- *   bun scripts/drive/drive.ts press <button title>
- *   bun scripts/drive/drive.ts menu
- *   bun scripts/drive/drive.ts choose <label> [<label of the item in its submenu>...]
- *   bun scripts/drive/drive.ts menu-bar <menu title> <item title> [...]
- *   bun scripts/drive/drive.ts picker | dismiss-picker
- *   bun scripts/drive/drive.ts pick <path, or tailnet://<machine><absolute path>>
- *   bun scripts/drive/drive.ts clipboard | links
- *   bun scripts/drive/drive.ts set-clipboard <text>
- *   bun scripts/drive/drive.ts resize <width> <height>
- *   bun scripts/drive/drive.ts activate | deactivate
- */
 
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -81,7 +40,6 @@ function instance(): Instance {
 	return new Instance(dir, DEADLINE_MS);
 }
 
-/** A verb that calls the page's hook `name` with exactly `count` words. */
 function hook(name: keyof Window["__trunkDrive"], count: number): Verb {
 	return () => {
 		exactly(line, count);
@@ -89,8 +47,6 @@ function hook(name: keyof Window["__trunkDrive"], count: number): Verb {
 	};
 }
 
-/** A verb of exactly `count` words that sends the instance what `body` makes of
- *  them. */
 function request(count: number, body: () => DriveRequest): Verb {
 	return () => {
 		exactly(line, count);
@@ -98,14 +54,12 @@ function request(count: number, body: () => DriveRequest): Verb {
 	};
 }
 
-/** The control the first two words and the options name. */
 function target(): Target {
 	const [role, name] = words;
 	const { within, starting } = options;
 	return { role, name, within, starting };
 }
 
-/** How far the third and fourth words say to go. */
 function distance(): { dx: number; dy: number } {
 	return { dx: number(words[2]), dy: number(words[3]) };
 }

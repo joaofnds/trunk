@@ -1,7 +1,6 @@
 import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
 
-/** A commit row's context menu is read with the submenu under Reset. */
 export async function readTheResetSubmenu(app: Instance): Promise<void> {
 	await app.hook("context", { role: "option", name: "base ", starting: true });
 	const shown = (await app.hook("menu")) as {

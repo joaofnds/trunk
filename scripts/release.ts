@@ -22,9 +22,6 @@ function requireVersionShape(version: string): void {
 	}
 }
 
-// Numeric triplet comparison, not lexicographic ("0.9.0" < "0.10.0"). The
-// three manifests this script bumps only ever carry a plain x.y.z, so a
-// semver library's pre-release/build-metadata handling has nothing to do.
 function parts(version: string): number[] {
 	return version.split(".").map(Number);
 }
@@ -131,9 +128,6 @@ export function bumpCargoLock(
 	);
 }
 
-// The release skill used to compute this by hand from `git tag --sort=-v:refname`
-// on every release, which put the one calculation that can push a backwards tag
-// in prose rather than under test.
 export function nextVersion({
 	baseline,
 	level,

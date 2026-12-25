@@ -34,7 +34,6 @@ const classicStartup: Plugin = {
 	},
 };
 
-// What the drive build runs in place of a plugin that reaches the user's screen.
 const driveStandIns = new Map(
 	[
 		["@tauri-apps/plugin-dialog", "./src/drive-dialog.ts"],

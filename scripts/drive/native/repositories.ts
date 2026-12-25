@@ -2,19 +2,12 @@ import { execFileSync } from "node:child_process";
 import { cpSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** What the native paths run on. */
 export interface Repositories {
-	/** The one the instance starts on. Its branch `feature` is checked out in
-	 *  `worktree`, stopped partway through an interactive rebase, its `spare` is
-	 *  held by nothing, and its `main` is a commit ahead of both, since Undo
-	 *  refuses a root commit. */
 	readonly repo: string;
 	readonly worktree: string;
-	/** The one Open Repository opens. */
 	readonly other: string;
 }
 
-/** Writes the repositories under `work`, `other` as a copy of `fixture`. */
 export function seedRepositories({
 	work,
 	fixture,

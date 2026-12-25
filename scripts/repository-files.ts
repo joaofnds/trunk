@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
-/** Every file git tracks or would add, by its path from the repository's root. */
 export function repositoryFiles(): string[] {
 	const listed = execFileSync(
 		"git",

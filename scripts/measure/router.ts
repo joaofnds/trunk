@@ -32,7 +32,6 @@ export interface Reply {
 	readonly body: string;
 }
 
-/** The events the host sent that the page has not read yet. */
 export class WaitingEvents {
 	readonly #events: BridgeEvent[] = [];
 
@@ -56,8 +55,6 @@ function json(status: number, value: unknown): Reply {
 	return { status, body: JSON.stringify(value) };
 }
 
-/** `{ cmd, args }` or nothing — the body arrives from a socket, so it is parsed
- *  once here and never trusted as a shape. */
 function parseInvoke(
 	body: string | undefined,
 ): { cmd: string; args: Record<string, unknown> } | null {

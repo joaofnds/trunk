@@ -1,15 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Bumps the four version manifests in lockstep for `just release <version>`.
- *
- * Usage:
- *   bun run scripts/release-apply.ts <version>
- *
- * Refuses a version that is not a strict increment over the newest release tag,
- * or over tauri.conf.json's version on a repository with no release tags yet.
- * Writes package.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and
- * src-tauri/tauri.conf.json; the justfile recipe stages, commits and tags.
- */
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";

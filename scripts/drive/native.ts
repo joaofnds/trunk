@@ -1,11 +1,4 @@
 #!/usr/bin/env bun
-/**
- * The drive route's native paths (scripts/drive/native/), each on its own, on
- * one drive instance, which never becomes the active application. Run by
- * `just drive-native`.
- *
- * Usage: bun scripts/drive/native.ts <drive binary> <fixture repository> <activation logger>
- */
 
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";

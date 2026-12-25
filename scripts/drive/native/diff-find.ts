@@ -7,8 +7,6 @@ import type { Repositories } from "./repositories.js";
 const FILE = "find-overlay.txt";
 const VIEWPORT = `document.querySelector('[data-testid="diff-viewport"]')`;
 
-/** Find in a scrolled diff floats over the code without moving it, and leaves
- *  the matches at both ends of the file uncovered. */
 export async function findInDiffKeepsItsViewport(
 	app: Instance,
 	{ other }: Repositories,
@@ -77,8 +75,6 @@ async function checkBothMatchesShow(app: Instance): Promise<void> {
 	console.log("ok: the first and last occurrences are visible beside Find");
 }
 
-/** An expression for whether the current match is on the row holding `text`,
- *  with nothing drawn over it. */
 function uncoveredMatchOn(text: string): string {
 	return `(() => {
 		const mark = document.querySelector("[data-diff-match]");
