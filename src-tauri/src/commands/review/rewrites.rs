@@ -45,10 +45,7 @@ pub fn follow_rewritten_commits(
     )
 }
 
-/// # Panics
-///
-/// Panics when the commit cache's observer lock is poisoned.
-pub fn follow_on_publication<R: Runtime>(app: &AppHandle<R>) {
+pub(crate) fn follow_on_publication<R: Runtime>(app: &AppHandle<R>) {
     let handle = app.clone();
     let observer: crate::state::PublicationObserver = Arc::new(move |path, published| {
         let handle = handle.clone();

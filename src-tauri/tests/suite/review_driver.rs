@@ -12,7 +12,7 @@ use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_lib::activity::ActivityState;
-use trunk_lib::commands::review::{follow_on_publication, follow_rewritten_commits};
+use trunk_lib::commands::review::follow_rewritten_commits;
 use trunk_lib::headless::Headless;
 use trunk_lib::state::CommitCache;
 use trunk_review::anchor::Anchor;
@@ -49,8 +49,7 @@ impl TestContext {
                 self.data_dir(),
             )]))
             .boot();
-        // The mock runtime never runs the setup that starts this.
-        follow_on_publication(application.app().handle());
+        trunk_lib::start_review_services(application.app());
 
         let announced = Arc::new(Mutex::new(false));
         let heard = Arc::clone(&announced);

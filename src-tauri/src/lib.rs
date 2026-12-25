@@ -63,7 +63,7 @@ pub mod user_git;
 pub mod watcher;
 pub mod word_spans;
 
-pub use application::{Backend, configure};
+pub use application::{Backend, configure, start_review_services};
 pub use asset_protocol::serve_trunk_asset;
 pub use trunk_git::ref_state;
 pub use updates::{ReleaseSource, resume_after_update};

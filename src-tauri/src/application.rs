@@ -7,6 +7,7 @@ use tauri::Manager;
 use trunk_git::environment::Environment;
 
 pub(crate) use served::served;
+pub use setup::start_review_services;
 pub(crate) use setup::{set_up, start_repository_services};
 
 use crate::background_fetch::BackgroundFetch;

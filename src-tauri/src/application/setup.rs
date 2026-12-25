@@ -18,6 +18,16 @@ pub(crate) fn set_up<R: tauri::Runtime>(
 
 pub(crate) fn start_repository_services<R: tauri::Runtime>(app: &tauri::App<R>) {
     shell_env::resolve_in_background();
+    start_review_services(app);
+}
+
+/// A host on the mock runtime calls this itself, since that runtime never runs the
+/// application's setup.
+///
+/// # Panics
+///
+/// Panics when the commit cache's observer lock is poisoned.
+pub fn start_review_services<R: tauri::Runtime>(app: &tauri::App<R>) {
     start_review_poll(app);
     commands::review::follow_on_publication(app.handle());
 }
