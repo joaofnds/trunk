@@ -19,7 +19,7 @@ import {
 	secondHunkTop,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { stubLayout } from "../../__tests__/helpers/layout-stub";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {

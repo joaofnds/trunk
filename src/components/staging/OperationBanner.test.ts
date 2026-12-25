@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { OperationInfo } from "../../lib/command-replies";
+import type { OperationInfo } from "../../lib/command-replies.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 

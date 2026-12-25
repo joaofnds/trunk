@@ -6,7 +6,7 @@ import {
 	restoreLayout,
 	setLayout,
 	stubLayout,
-} from "../../__tests__/helpers/layout-stub";
+} from "../../__tests__/helpers/layout-stub.js";
 import { measuredRowOf } from "../../__tests__/helpers/measured-row.js";
 import { nothingDrawn } from "../../__tests__/helpers/nothing-drawn.js";
 import ExactVirtualList from "./ExactVirtualList.svelte";

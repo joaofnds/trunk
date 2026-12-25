@@ -12,7 +12,7 @@ import {
 	renderVariant,
 	renderVariants,
 	shapeOf,
-} from "../../__tests__/helpers/graph-render";
+} from "../../__tests__/helpers/graph-render.js";
 import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import {

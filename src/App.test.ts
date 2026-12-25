@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
-import { makeCommit } from "./__tests__/helpers/factories";
+import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aPushTarget } from "./__tests__/helpers/git-names.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { aCommitDetail } from "./__tests__/helpers/shown-commit-detail.js";

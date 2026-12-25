@@ -14,7 +14,10 @@ import {
 	fullFileProps,
 	modifiedFile,
 } from "../../__tests__/helpers/full-file-props.js";
-import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import {
+	restoreLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
 import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
 import { noAuthors } from "../../__tests__/helpers/plain-layout.js";
 import {

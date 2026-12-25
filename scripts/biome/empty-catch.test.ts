@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorsWhere, fixture, lint } from "./plugin-lint";
+import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 /** Each statement of the bad fixture swallows a failure, and a statement opens
  *  on a line indented once. */

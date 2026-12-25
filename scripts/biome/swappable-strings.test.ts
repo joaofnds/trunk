@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorsWhere, fixture, lint } from "./plugin-lint";
+import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 /** The bad fixture opens a parameter list on each of these lines. */
 const takesTexts = (text: string) =>

@@ -12,7 +12,10 @@ import {
 	FakeFileVersions,
 } from "../../__tests__/helpers/fake-file-versions.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
-import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import {
+	restoreLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
 import { pressTo } from "../../__tests__/helpers/press-to.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";

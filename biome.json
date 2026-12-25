@@ -44,6 +44,12 @@
 					"options": { "maxLines": 50 }
 				}
 			},
+			"correctness": {
+				"useImportExtensions": {
+					"level": "error",
+					"options": { "extensionMappings": { "ts": "js" } }
+				}
+			},
 			"suspicious": {
 				"noDuplicateSelectors": "error",
 				"noImportCycles": {

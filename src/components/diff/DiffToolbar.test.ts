@@ -10,7 +10,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
-import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import {
+	restoreLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {

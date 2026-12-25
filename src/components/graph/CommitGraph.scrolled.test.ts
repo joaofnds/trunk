@@ -4,7 +4,7 @@ import {
 	dots,
 	mountScrolledGraph,
 	tallFixture,
-} from "../../__tests__/helpers/graph-render";
+} from "../../__tests__/helpers/graph-render.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 
 /**

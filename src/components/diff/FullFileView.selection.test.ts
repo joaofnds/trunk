@@ -8,7 +8,10 @@ import {
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
-import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import {
+	restoreLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
 import { composerOn } from "../../__tests__/helpers/open-composer.js";
 import FullFileView from "./FullFileView.svelte";
 

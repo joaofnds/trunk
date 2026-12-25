@@ -8,11 +8,14 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import {
+	restoreLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture";
+import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import VirtualizedDiffHost from "../../__tests__/helpers/virtualized-diff-host.svelte";
 import type { FileDiff, Thread } from "../command-replies.js";
 import type { DiffListHandle } from "./diff-list-handle.js";

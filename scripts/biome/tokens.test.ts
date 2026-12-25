@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { errorsWhere, fixture, lint } from "./plugin-lint";
+import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 const PLUGINS = ["color", "type", "length"] as const;
 

@@ -18,7 +18,7 @@ import {
 	restoreLayout,
 	setLayout,
 	stubLayout,
-} from "../../__tests__/helpers/layout-stub";
+} from "../../__tests__/helpers/layout-stub.js";
 import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import {

@@ -68,7 +68,7 @@ import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
-import { treeIndent } from "../chrome-heights";
+import { treeIndent } from "../chrome-heights.js";
 import Badge from "./Badge.svelte";
 import Button from "./Button.svelte";
 import ButtonGroup from "./ButtonGroup.svelte";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeCommit } from "../../__tests__/helpers/factories";
+import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { withWipRow } from "./wip-row.js";
 
 const HEAD = makeCommit({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorsWhere, fixture, lint } from "./plugin-lint";
+import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 describe("lib-imports.grit", () => {
 	it("flags every way its bad fixture imports a component", () => {

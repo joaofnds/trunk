@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorsWhere, fixture, lint } from "./plugin-lint";
+import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 /** Each entry of the list the bad fixture returns reads the clock, and an entry
  *  is indented twice. */

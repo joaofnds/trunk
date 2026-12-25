@@ -20,7 +20,7 @@ import {
 	menuOffers,
 } from "../../__tests__/helpers/diff-panel-host.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
-import { stubLayout } from "../../__tests__/helpers/layout-stub";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";

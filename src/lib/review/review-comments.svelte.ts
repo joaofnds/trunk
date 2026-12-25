@@ -7,11 +7,11 @@ import type {
 	RepositoryReviews,
 	Review,
 	ReviewContents,
+	ReviewId,
 	ReviewSnapshots,
 	SessionCommit,
 	Thread,
-} from "../command-replies";
-import type { ReviewId } from "../command-replies.js";
+} from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import { subscribeToRepoChanges } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorsWhere, fixture, lint } from "./plugin-lint";
+import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 describe("html-sinks.grit", () => {
 	it("flags every way its bad fixture writes HTML into the page", () => {

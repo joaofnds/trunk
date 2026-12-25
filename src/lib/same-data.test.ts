@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sameData } from "./same-data";
+import { sameData } from "./same-data.js";
 
 describe("sameData", () => {
 	it("holds two copies of the same nested data equal", () => {

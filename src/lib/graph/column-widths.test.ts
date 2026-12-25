@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeCommit, makeRef } from "../../__tests__/helpers/factories";
+import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit } from "../command-replies.js";
 import { relativeLabel } from "../relative-time.js";

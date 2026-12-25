@@ -1,6 +1,10 @@
 import { setImmediate } from "node:timers/promises";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import type { Review, SessionCommit, Thread } from "../../lib/command-replies";
+import type {
+	Review,
+	SessionCommit,
+	Thread,
+} from "../../lib/command-replies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import type { HeldReply } from "./next-replies.js";
 import { openReviewComments } from "./open-review-comments.js";
