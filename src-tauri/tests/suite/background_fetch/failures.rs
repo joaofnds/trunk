@@ -40,18 +40,6 @@ mod when_one_remote_is_missing {
     }
 
     #[test]
-    fn the_healthy_remotes_lines_stay_in_fetch_head() {
-        let fixture = clone_with_a_missing_remote();
-        let harness = opened(&fixture);
-        let update = fixture.advance_main();
-
-        harness.fetch(fixture.clone.path());
-
-        let fetch_head = std::fs::read_to_string(fixture.fetch_head()).unwrap();
-        assert!(fetch_head.contains(&update.to_string()));
-    }
-
-    #[test]
     fn the_missing_remote_waits_about_two_minutes_for_its_next_try() {
         let fixture = clone_with_a_missing_remote();
         let harness = opened(&fixture);
@@ -107,73 +95,53 @@ mod when_one_remote_is_missing {
     }
 }
 
-mod when_failed_and_unsupported_remotes_come_before_origin {
+mod when_a_missing_remote_comes_before_origin {
     use super::*;
     use crate::background_fetch::fixtures::remotes::remote_outcome;
 
-    fn clone_with_two_remotes_before_origin() -> RemoteFixture {
-        let fixture = RemoteFixture::new();
-        fixture.add_missing_remote("a-missing");
-        fixture.add_remote("b-unsupported");
-        fixture
-            .clone()
-            .config()
-            .unwrap()
-            .set_str("remote.b-unsupported.uploadpack", "custom-upload-pack")
-            .unwrap();
-        fixture
-    }
-
     #[test]
     fn origin_is_still_checked() {
-        let fixture = clone_with_two_remotes_before_origin();
+        let fixture = RemoteFixture::new();
+        fixture.add_missing_remote("a-missing");
         let harness = opened(&fixture);
         fixture.advance_main();
 
         let report = harness.fetch(fixture.clone.path());
 
-        let outcome = |remote| &remote_outcome(&report, remote)["outcome"];
-        assert_eq!(outcome("a-missing"), "failed");
-        assert_eq!(outcome("b-unsupported"), "unsupported");
-        assert_eq!(outcome("origin"), "changed");
+        assert_eq!(remote_outcome(&report, "a-missing")["outcome"], "failed");
+        assert_eq!(remote_outcome(&report, "origin")["outcome"], "changed");
         assert_eq!(report["graph_rebuilds"], 1);
         assert_eq!(harness.changes().len(), 1);
     }
+}
+
+mod when_a_remote_does_not_answer {
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use trunk_lib::background_fetch::BackgroundFetch;
+
+    use super::*;
+    use crate::background_fetch::fixtures::blocked_remote::BlockedRemote;
+    use crate::background_fetch::fixtures::remotes::remote_outcome;
+    use crate::common::application::ApplicationHarness;
 
     #[test]
-    fn fetch_head_holds_only_what_origin_sent() {
-        let fixture = clone_with_two_remotes_before_origin();
-        let harness = opened(&fixture);
-        let stale = format!("{}\t\tbranch 'stale' of stale\n", fixture.root);
-        std::fs::write(fixture.fetch_head(), stale).unwrap();
-        let update = fixture.advance_main();
-
-        harness.fetch(fixture.clone.path());
-
-        let fetch_head = std::fs::read_to_string(fixture.fetch_head()).unwrap();
-        let mut fetched: Vec<_> = fetch_head
-            .lines()
-            .map(|line| line.split_whitespace().next().unwrap().to_owned())
-            .collect();
-        fetched.sort();
-        let mut sent = [update.to_string(), fixture.existing.to_string()];
-        sent.sort();
-        assert_eq!(fetched, sent);
-    }
-
-    #[test]
-    fn fetching_again_after_reopening_adds_nothing_to_fetch_head() {
-        let fixture = clone_with_two_remotes_before_origin();
-        let mut harness = opened(&fixture);
-        harness.fetch(fixture.clone.path());
-        let before = std::fs::read(fixture.fetch_head()).unwrap();
-        harness.close(fixture.clone.path());
+    fn the_check_is_given_up_at_its_deadline() {
+        let (events, _observations) = mpsc::channel();
+        let blocked = BlockedRemote::setup(events);
+        let fixture = RemoteFixture::with_a_blocked_remote();
+        fixture.reach_blocked_through(&blocked.upload_pack());
+        let mut harness = Harness::boot(
+            ApplicationHarness::setup()
+                .with_background_fetch(BackgroundFetch::giving_up_after(Duration::ZERO)),
+        );
         harness.open(fixture.clone.path());
 
-        let again = harness.fetch(fixture.clone.path());
+        let report = harness.fetch(fixture.clone.path());
 
-        assert_eq!(remote_outcome(&again, "origin")["outcome"], "unchanged");
-        assert_eq!(again["graph_rebuilds"], 0);
-        assert_eq!(std::fs::read(fixture.fetch_head()).unwrap(), before);
+        let silent = remote_outcome(&report, "blocked");
+        assert_eq!(silent["outcome"], "timed_out");
+        assert!(silent["retry_at_ms"].is_u64());
     }
 }

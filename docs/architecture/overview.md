@@ -47,8 +47,8 @@
 ┌───────────────────────────────▼──────────────────────────────────────┐
 │                      Git Repository (disk)                            │
 │  All reads: git2::Repository opened fresh per command in             │
-│  spawn_blocking. Automatic fetch uses an isolated git2 worker.        │
-│  Foreground remote operations use Git subprocesses.                  │
+│  spawn_blocking. Remote operations, the automatic fetch included,    │
+│  run the user's git.                                                 │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -79,7 +79,7 @@
 | `commands/blame.rs` | `line_credits`: who wrote each line one side of a view shows, the uncommitted change that wrote it or the commit the user's `git blame` names, or why no line of the file can be credited | `src-tauri/src/commands/blame.rs` |
 | `commands/file_history/` | `file_history`: the commits that changed a file from a revision back, through its renames, a page at a time, read by running the user's `git log --follow`. `line_history`: the commits that changed a range of a file's lines from a revision back, through its renames, a page at a time, each with the lines as it left them, read by running the user's `git log -L`. `history_press`: what a press on lines one side of a view shows follows, the uncommitted changes that wrote or replaced them with their hunks and the commits their history starts from, or why the file's lines have no origin to follow. `file_history_starts`: the commits and paths a side's File history reads from, HEAD for a commit HEAD's history lists, each with the change that commit made. | `src-tauri/src/commands/file_history/` |
 | `commands/branches/` | `list_refs`, `resolve_ref`, `resolve_commit_hashes`, `checkout_branch`, `fast_forward_to`, `create_branch`, `checkout_remote_branch`, `branch_hold`, `commits_only_on_branch`, `delete_branch`, `restore_branch`, `redo_branch_delete`, `rename_branch` | `src-tauri/src/commands/branches/` |
-| `commands/remote/` | `git_fetch`, `git_fetch_background`, `git_pull`, `git_push`, `git_push_force`, `git_push_publish`, `get_push_target`, `push_branch`, `publish_branch`, `delete_remote_branch`, `list_remotes`, `push_tag`, `delete_remote_tag`, `cancel_remote_op`: foreground subprocess, background git2 worker. What runs git against a remote is in `remote/` | `src-tauri/src/commands/remote/` |
+| `commands/remote/` | `git_fetch`, `git_fetch_background`, `git_pull`, `git_push`, `git_push_force`, `git_push_publish`, `get_push_target`, `push_branch`, `publish_branch`, `delete_remote_branch`, `list_remotes`, `push_tag`, `delete_remote_tag`, `cancel_remote_op`. What runs git against a remote is in `remote/` | `src-tauri/src/commands/remote/` |
 | `commands/commit/` | `create_commit`, `amend_commit`, `get_head_commit_message`, `get_user_name` | `src-tauri/src/commands/commit/` |
 | `commands/commit_actions/` | `checkout_commit`, `create_tag`, `delete_tag`, `cherry_pick`, `revert_commit_begin`, `cherry_pick_continue/abort`, `revert_continue/abort`, `reset_to_commit`, `undo_commit`, `redo_commit`, `check_undo_available`, `head_oid`. What runs the user's git is in `operation/` | `src-tauri/src/commands/commit_actions/` |
 | `commands/stash/` | `list_stashes`, `stash_save`, `stash_pop`, `stash_apply`, `stash_drop` | `src-tauri/src/commands/stash/` |
@@ -95,7 +95,7 @@
 | `git/repository.rs` | Opening a repository: `validate_and_open()`, `enclosing_repository()`, and the user name it signs with | `src-tauri/git/src/repository.rs` |
 | `git/branch/` | Local branches: `check_out`, `check_out_remote`, `create`, `rename`, `delete` with its undo and redo, each moving the branch's own settings with it, and `commits_only_on` | `src-tauri/git/src/branch/` |
 | `git/checkout.rs` | The one way the working tree moves to another commit, keeping every uncommitted change it can and refusing otherwise | `src-tauri/git/src/checkout.rs` |
-| `git/fetch.rs` | Native noninteractive fetch policy, applicable remotes, preflight, credential/ref safety and metadata receipts | `src-tauri/git/src/fetch.rs` |
+| `git/fetch.rs` | What the automatic fetch reads before it starts: the shared Git directory, the remotes `skipFetchAll` leaves in, and whether an operation is unfinished | `src-tauri/git/src/fetch.rs` |
 | `git/ref_state.rs` | Lightweight ref/HEAD/upstream/stash identity used to decide whether graph capture is needed | `src-tauri/git/src/ref_state.rs` |
 | `git/commit.rs` | A commit's own record read as text: its summary, body and message, its author and committer, and its parents | `src-tauri/git/src/commit.rs` |
 | `git/diff.rs` | How every diff is built: the base options, the view's `DiffRequestOptions` layered on them, the commit, staged and one-file unstaged diffs built from them, a patch's hunks and lines read as the bytes git holds, and `Hunk::is_shown_as`, which finds the hunk a view showed in the diff as it is now | `src-tauri/git/src/diff.rs` |
@@ -109,8 +109,7 @@
 | `git/refs.rs` | `list()`: the refs the sidebar lists, the local branches with their upstream and tip, the remote-tracking branches with their remote, the tags and the stashes | `src-tauri/git/src/refs.rs` |
 | `git/remote_tracking.rs` | `Remotes`: which remote a remote-tracking ref belongs to and which branch there it stands for, read through the fetch refspecs | `src-tauri/git/src/remote_tracking.rs` |
 | `git/search.rs` | `Query` and `search()`: which commits a reader's query matches, by SHA prefix, message, ref name or author | `src-tauri/git/src/search.rs` |
-| `background_fetch.rs` | Freshness/backoff, worker deadlines, metadata repair and shared-worktree reconciliation | `src-tauri/src/background_fetch.rs` |
-| `fetch_worker.rs` | Private executable entry point and serialized native fetch receipt | `src-tauri/src/fetch_worker.rs` |
+| `background_fetch.rs` | The automatic fetch: freshness and backoff, each remote's `git fetch` and its deadline, and shared-worktree reconciliation | `src-tauri/src/background_fetch.rs` |
 | `remote_ops.rs` | Labeled worktree/common-directory targets, operation identities and process ownership | `src-tauri/src/remote_ops.rs` |
 | `git/types.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/types.rs` |
 | `file_diff/` | A file's diff as the views receive it, built for a commit, the working tree, a current file or a `Comparison` of any two commits (no ancestry required; no base means an empty tree). Highlighting parses a bounded window above each cluster of displayed lines, with no cache and no warming | `src-tauri/src/file_diff/` |
@@ -128,7 +127,7 @@
 - Backend is stateless per-command: each command receives Tauri-managed state via `State<'_, T>` and opens a fresh `git2::Repository` inside `spawn_blocking`
 - `git2::Repository` is not `Sync` — it is NEVER stored in `RepoState`. Only `PathBuf` is stored. Every command calls `git2::Repository::open(path)` fresh.
 - Events flow backend→frontend, each an `Event` (`src-tauri/src/event.rs`) declared beside the type of what it carries: `"repo-changed"` (fs watcher + after write ops)
-- Automatic fetch uses git2 in a private worker. Foreground remote commands run Git subprocesses.
+- Remote commands, the automatic fetch included, run the user's git.
 
 ## Layers
 
@@ -303,44 +302,21 @@ the fetch runs is not in it.
 
 1. `App.svelte` owns `AutofetchScheduler`: one completion-based deadline for prepared repositories. Repositories added together are staggered across the configured interval (default 60 seconds; `0` disables). Restored tabs join individually after their backends open, each with a full interval before its first fetch (about 60 seconds by default). Focus loss and manual remote work disarm it. The active tab gets preference while overdue inactive tabs retain fairness.
 2. `git_fetch_background` acquires an atomic reservation keyed by canonical Git common directory. One complete background job, including graph reconciliation, can run application-wide; a manual operation on the same shared repository waits for it to end, and no new background job starts while one waits. The operation identity controls cleanup after execution exits.
-3. A private worker entry point in the Trunk executable runs git2 before GUI/runtime startup. The worker downloads, then asks its parent before it moves the first branch, because git leaves a branch locked when the process moving it is killed and then refuses every later fetch of it. The parent kills the owned process group on cancellation until it has said yes, and on a deadline at any time, and joins it before releasing exclusion. A worker whose parent is gone gets no answer and moves nothing. Foreground fetch/pull/push retain their existing Git subprocess path.
-4. The worker checks configured remotes with all tags and pruning, honors `skipFetchAll`, guards checked-out destinations across linked worktrees, preserves accumulated per-worktree FETCH_HEAD metadata and creates a missing remote HEAD. The parent compares lightweight ref state and reconciles successful updates even after a later remote fails.
+3. Each remote is checked in turn by the user's own `git fetch`, so its settings, credentials, SSH setup, submodules, tags and linked worktrees follow git's rules. A remote with `skipFetchAll` is left out, and so is one whose refspecs write local branches, as a mirror's do, since fetching it would drop unpushed commits. `--prune` is added only where every refspec writes under `refs/remotes/`, because elsewhere it deletes refs only the user has, and `--no-prune-tags` keeps it from taking their tags. `--no-write-fetch-head`, which needs git 2.29, keeps what the user fetched last, and `maintenance.auto=false` leaves repacking to their own commands. The environment asks git, SSH and Git Credential Manager for no prompts, so a remote that needs one fails with git's reason and the user's Fetch still asks. Cancelling stops git with SIGTERM, as every remote command does, because git leaves a branch locked when it is killed while moving it and then refuses every later fetch of that branch. On Windows a stop is a kill.
+4. Trunk compares lightweight ref state around each remote and reconciles successful updates even after a later remote fails.
 5. Unchanged input causes no history capture or repository event. Changed refs build one graph per affected open worktree and publish a path-scoped revision. The active view consumes its cached head at the loaded depth; inactive views retain the newest revision until activation. Ref-only events leave status, WIP and file-diff readers idle. Index, HEAD, config, stash and local file events retain their worktree refresh path.
-6. Typed per-remote results keep last success separate from attempt and graph publication. Transient failures double their retry ceiling up to 15 minutes (or the configured interval, if longer), with jitter between 80% and 100% of the ceiling and never below the configured interval. Unsupported configurations use the same capped jittered retry or retry after a configuration change. Manual checks clear backoff and defer automatic checks for the remotes checked. Repeated manual checks can keep postponing the background tag/prune check; manual and background fetch scope is not identical. Pull exposes freshness, failure and retry through its accessible description.
+6. Typed per-remote results keep last success separate from attempt and graph publication. Transient failures double their retry ceiling up to 15 minutes (or the configured interval, if longer), with jitter between 80% and 100% of the ceiling and never below the configured interval. Manual checks clear backoff and defer automatic checks for the remotes checked. Only the background check prunes, so repeated manual checks can keep postponing it. Pull exposes freshness, failure and retry through its accessible description.
 
-Cancellation and timeout remain the primary terminal result if restoring earlier
-FETCH_HEAD bytes fails. The report exposes that repair error separately. Cancellation
-starts no later remote. The parent passes the login shell's PATH to the worker in
-`TRUNK_RESOLVED_PATH` (`fetch_worker::RESOLVED_PATH_VARIABLE`) once the app has resolved it.
-Before then the worker resolves it itself, so a stuck startup script remains cancellable and
-bounded by its deadline. Worker input,
-output and exit-observation failures have distinct
-codes. One deadline of 60 seconds covers a remote's download, including its credential
-descendants, and a second one covers moving its branches. Neither is a whole-job budget.
-Several stalled remotes can therefore hold the reservation for several deadlines, followed
-by reconciliation. Ownership lasts until process exit and publication.
+Cancellation starts no later remote. Each remote has a deadline of 60 seconds, after which
+git gets the same SIGTERM and, 5 seconds later, SIGKILL. Several stalled remotes can
+therefore hold the reservation for several deadlines, followed by reconciliation. Ownership
+lasts until git exits and the graph is published. Quitting the app stops a background check
+and leaves a remote command the user started to finish.
 
-The libgit2 worker supports local, unauthenticated HTTP(S) and SSH transports, SSH agent
-authentication, simple OpenSSH Host/IdentityFile settings, URL rewrites and native HTTPS
-CONNECT proxy settings. Authenticated HTTP(S) returns `unsupported_transport` before
-running a credential helper or supplying credentials. URLs containing user information
-are refused before network access. The pinned libgit2 can replay credentials across
-redirects without another credential callback, and its redirect setting does not block
-same-host port changes. The worker therefore cannot safely authenticate HTTP(S) through
-that API. Foreground Fetch remains available for these repositories.
-
-Nonempty global `http.extraheader` settings are also refused before network access because
-the native HTTP stack can replay them across redirects; an empty reset remains supported.
-Native host/certificate verification remains enabled. Other inspectable capability
-refusals include negative refspecs, shallow repositories, plain HTTP proxies, partial-clone
-filters and custom SSH commands, proxy jumps or trust/algorithm policies. Refused
-repositories receive no automatic remote updates until their configuration is supported.
-
-Git normally considers submodule fetching without an explicit recursion setting. The
-worker conservatively refuses repositories containing `.gitmodules` or any effective
-`submodule.*` configuration unless `remote.<name>.fetchRecurseSubmodules=false` or
-`fetch.recurseSubmodules=false` disables recursion. That setting enables background checks
-of the parent repository; fetching submodules still requires foreground Fetch.
+Git runs the programs a repository's own settings and hooks name, such as `core.sshCommand`,
+`remote.<name>.uploadpack` and the `reference-transaction` hook. A clone brings none of them,
+and a repository unpacked from an archive can, so opening one lets it run a program within a
+minute.
 
 The watcher filters fetch bookkeeping (FETCH_HEAD, objects, ordinary reflogs and lock files),
 watches shared Git directories for linked worktrees and compares ref input stamps rather
@@ -438,9 +414,9 @@ a listener hears.
 
 ## Architectural Constraints
 
-- **Threading:** Tauri uses tokio async runtime. Repository mutation/capture work runs in `spawn_blocking`; automatic transport work runs synchronously in its isolated worker. Foreground remote subprocesses use `tokio::process::Command`, waited on until git exits.
+- **Threading:** Tauri uses tokio async runtime. Repository mutation/capture work runs in `spawn_blocking`; remote commands use `tokio::process::Command`, waited on until git exits.
 - **git2 not Sync:** `git2::Repository` cannot be stored in shared state. Each command opens its own fresh handle, as `state::RepoState` documents.
-- **Git execution:** Foreground remote commands, merge, rebase, cherry-pick, revert and reset run the git binary, as do the commits that conclude a merge, cherry-pick or revert. Staging runs it for the files libgit2 cannot convert, those with a filter driver or a working-tree encoding, and the terminal app then starts the git on its own PATH. Other local operations and automatic fetch use git2. AGENTS.md states which operations may run the binary and why. In the window, every one of those runs starts through `UserGit` in `src-tauri/src/user_git.rs`, whose `output` and `spawn` return when git exits rather than when git's output closes, because a process a hook leaves in the background holds that output open. `spawn` serves the remote commands, which the user can cancel while they run. A refusal is reported through `user_git::refusal`: git's stderr, else its stdout, else its exit status, since a hook can refuse without printing anything.
+- **Git execution:** Remote commands, the automatic fetch included, merge, rebase, cherry-pick, revert and reset run the git binary, as do the commits that conclude a merge, cherry-pick or revert. Staging runs it for the files libgit2 cannot convert, those with a filter driver or a working-tree encoding, and the terminal app then starts the git on its own PATH. Other local operations use git2. AGENTS.md states which operations may run the binary and why. In the window, every one of those runs starts through `UserGit` in `src-tauri/src/user_git.rs`, whose `output` and `spawn` return when git exits rather than when git's output closes, because a process a hook leaves in the background holds that output open. `spawn` serves the remote commands, which can be cancelled while they run. A refusal is reported through `user_git::refusal`: git's stderr, else its stdout, else its exit status, since a hook can refuse without printing anything.
 - **Global state:** Tauri manages `RepoState`'s path registry, `CommitCache`'s graph/session/revision maps, `RunningOp`'s identity-based remote reservations and `WatcherState`'s watchers/pending ref reconciliations. Worktree UI/cache entries use repository paths; remote exclusion uses canonical common directories. `WatcherState.enabled` lets the App harness disable filesystem watching, and the state is passed into `configure` because `Builder::manage` panics on a duplicate type.
 - **Circular imports:** The modules at the root of each Rust crate import each other one way, and `src-tauri/tests/suite/module_layering.rs` fails when an import closes a ring. No two frontend files import each other, a type included, which `noImportCycles` in `biome.json` refuses. Neither do two folders at the root of `src/lib` or of `src/components`, where a file at the root counts as a folder of its own, and `scripts/folder-rings.test.ts` names the imports that close such a ring. The frontend goes `components/` → `lib/` → `@tauri-apps/`, and `scripts/biome/lib-imports.grit` refuses an import of `components/` from `lib/`.
 - **One name for one thing:** A folder of `src/lib` and the folder of `src/components` named after it are one feature, and no name there stands for two things, a type that comes from Rust included. `scripts/shared-names.test.ts` names the files that break this.
@@ -475,13 +451,13 @@ a listener hears.
 - `TrunkError` has a `code` from one list both sides share (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
 - `safeInvoke` on the frontend rethrows every rejection as a `TrunkError` object
 - Components `catch` the typed error and either show a toast (`showToast(e.message, "error")`) or display inline error state
-- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/remote/git_error.rs`, which maps stderr substrings to error codes
+- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/user_git/git_error.rs`, which maps stderr substrings to error codes
 
 ## Cross-Cutting Concerns
 
 **Logging:** No structured logging framework — Rust uses `eprintln!` sparingly; frontend uses `console.error` for non-fatal catch blocks.
 **Validation:** Input validation in Rust commands (repo path must be in `RepoState`, OIDs parsed via `git2::Oid::from_str()`). No frontend validation layer.
-**Authentication:** No app-level auth. Foreground Git subprocesses use the user's existing authentication configuration. The background libgit2 worker supports the documented SSH policies and unauthenticated HTTP(S); HTTP(S) authentication challenges return a capability result for manual Fetch.
+**Authentication:** No app-level auth. Every remote command runs the user's git with their existing authentication configuration. The automatic fetch does the same with every prompt turned off.
 **Persistence:** `trunk-prefs.json` via `src/lib/settings/preferences.ts` and the `prefs_get` and `prefs_set` commands. Covers: recent repos, open tabs, zoom level, pane sizes, column visibility/widths, diff preferences, fetch interval.
 
 ---

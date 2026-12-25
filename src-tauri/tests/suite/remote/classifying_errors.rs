@@ -1,10 +1,26 @@
 use trunk_git::error::Code;
-use trunk_lib::remote::classify_git_error;
+use trunk_lib::user_git::classify_git_error;
 
 #[test]
 fn classify_auth_failure_password() {
     let err =
         classify_git_error("fatal: Authentication failed for 'https://github.com/user/repo.git'");
+    assert_eq!(err.code, Code::AuthFailure);
+}
+
+#[test]
+fn classify_a_sign_in_git_had_nobody_to_ask_for_as_auth_failure() {
+    let err = classify_git_error(
+        "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+    );
+    assert_eq!(err.code, Code::AuthFailure);
+}
+
+#[test]
+fn classify_a_password_git_had_nobody_to_ask_for_as_auth_failure() {
+    let err = classify_git_error(
+        "fatal: could not read Password for 'https://user@github.com': Device not configured",
+    );
     assert_eq!(err.code, Code::AuthFailure);
 }
 

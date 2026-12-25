@@ -10,7 +10,7 @@ use super::command::RemoteCommand;
 /// one remote tracks `branch_name`, `op_in_progress` while another remote operation runs
 /// on it, `cancelled` when the user cancels the delete, a `git_*` code when the
 /// repository cannot be opened, `spawn_error` when a blocking step cannot be joined, and
-/// otherwise the code [`classify_git_error`](super::classify_git_error) gives what git
+/// otherwise the code [`classify_git_error`](crate::user_git::classify_git_error) gives what git
 /// said, such as `push_declined` when a hook or the server refuses it, `auth_failure` or
 /// `remote_error`.
 pub async fn delete<R: Runtime>(

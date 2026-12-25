@@ -23,7 +23,7 @@ pub(crate) struct RemoteDriver<'a> {
 
 impl TestContext {
     pub(crate) fn remote(&self) -> RemoteDriver<'_> {
-        let application = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk")).boot();
+        let application = ApplicationHarness::setup().boot();
         let app = application.app();
         *app.state::<RepoState>().0.lock().unwrap() = self.state_map().clone();
         app.state::<CommitCache>().open_session(self.path());

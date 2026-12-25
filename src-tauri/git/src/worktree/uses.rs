@@ -16,34 +16,6 @@ pub(crate) enum BranchUse {
     Bisecting,
 }
 
-pub(crate) fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkError> {
-    let mut used = Vec::new();
-
-    if let Some(name) = read_trimmed(&git_dir.join("HEAD"))?.and_then(|head| {
-        head.strip_prefix(b"ref:")
-            .map(|name| name.trim_ascii().to_vec())
-    }) {
-        used.push((BranchUse::CheckedOut, name));
-    }
-
-    if let Some(rebase) = RebaseFiles::of(git_dir) {
-        let rebased = rebase
-            .head_name()?
-            .filter(|name| name.starts_with(b"refs/"));
-        used.extend(rebased.map(|name| (BranchUse::Rebasing, name)));
-
-        for name in rebase.refs_to_move()? {
-            used.push((BranchUse::MovedByRebase, name));
-        }
-    }
-
-    if let Some(start) = read_trimmed(&git_dir.join("BISECT_START"))? {
-        used.push((BranchUse::Bisecting, [b"refs/heads/", &start[..]].concat()));
-    }
-
-    Ok(used)
-}
-
 pub(crate) struct LinkedWorktree {
     pub name: String,
     pub admin: PathBuf,
@@ -126,6 +98,34 @@ fn uses_of(git_dir: &Path, target: &str) -> Result<Vec<BranchUse>, TrunkError> {
         .collect();
 
     Ok(uses)
+}
+
+fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>, TrunkError> {
+    let mut used = Vec::new();
+
+    if let Some(name) = read_trimmed(&git_dir.join("HEAD"))?.and_then(|head| {
+        head.strip_prefix(b"ref:")
+            .map(|name| name.trim_ascii().to_vec())
+    }) {
+        used.push((BranchUse::CheckedOut, name));
+    }
+
+    if let Some(rebase) = RebaseFiles::of(git_dir) {
+        let rebased = rebase
+            .head_name()?
+            .filter(|name| name.starts_with(b"refs/"));
+        used.extend(rebased.map(|name| (BranchUse::Rebasing, name)));
+
+        for name in rebase.refs_to_move()? {
+            used.push((BranchUse::MovedByRebase, name));
+        }
+    }
+
+    if let Some(start) = read_trimmed(&git_dir.join("BISECT_START"))? {
+        used.push((BranchUse::Bisecting, [b"refs/heads/", &start[..]].concat()));
+    }
+
+    Ok(used)
 }
 
 fn linked(name: &str, admin: PathBuf) -> Result<Option<LinkedWorktree>, TrunkError> {

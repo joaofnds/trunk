@@ -6,14 +6,14 @@ use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::RunningOp;
 use trunk_lib::watcher::{RepoChanged, WatcherState};
 
-use crate::background_fetch::fixtures::blocked_worker::{BlockedWorker, FetchEvent};
+use crate::background_fetch::fixtures::blocked_remote::{BlockedRemote, FetchEvent};
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 use crate::common::application::invoke;
 
 pub(crate) struct BlockedFetch {
     pub harness: Harness,
-    worker: BlockedWorker,
+    remote: BlockedRemote,
     observations: Receiver<FetchEvent>,
     events: Sender<FetchEvent>,
     pub fixture: RemoteFixture,
@@ -23,43 +23,29 @@ pub(crate) struct BlockedFetch {
 
 impl BlockedFetch {
     pub(crate) fn at_a_remote(fixture: RemoteFixture) -> Self {
-        let mut held = Self::opening(fixture, WatcherState::disabled(), BlockedWorker::setup);
+        let mut held = Self::opening(fixture, WatcherState::disabled());
         held.harness.open(held.path.location());
         held.start();
         held
     }
 
     pub(crate) fn at_a_remote_while_watched(fixture: RemoteFixture) -> Self {
-        let mut held = Self::opening(fixture, WatcherState::default(), BlockedWorker::setup);
+        let mut held = Self::opening(fixture, WatcherState::default());
         held.harness.open_watched(held.path.location());
         held.start();
         held.observe_changes();
         held
     }
 
-    pub(crate) fn in_the_login_shell(fixture: RemoteFixture) -> Self {
-        let mut held = Self::opening(
-            fixture,
-            WatcherState::disabled(),
-            BlockedWorker::shell_setup,
-        );
-        held.harness.open(held.path.location());
-        held.start();
-        held
-    }
-
-    fn opening(
-        fixture: RemoteFixture,
-        watcher: WatcherState,
-        worker: fn(Sender<FetchEvent>) -> BlockedWorker,
-    ) -> Self {
+    fn opening(fixture: RemoteFixture, watcher: WatcherState) -> Self {
         let (events, observations) = mpsc::channel();
-        let worker = worker(events.clone());
-        let harness = Harness::with_worker(watcher, worker.executable.clone());
+        let remote = BlockedRemote::setup(events.clone());
+        fixture.reach_blocked_through(&remote.upload_pack());
+        let harness = Harness::with_watcher(watcher);
         let path = fixture.path();
         Self {
             harness,
-            worker,
+            remote,
             observations,
             events,
             fixture,
@@ -82,7 +68,7 @@ impl BlockedFetch {
             let _ = events.send(FetchEvent::Finished(report.clone()));
             report
         }));
-        BlockedWorker::wait_for_request(&self.observations);
+        BlockedRemote::wait_until_reached(&self.observations);
     }
 
     fn observe_changes(&self) {
@@ -122,11 +108,9 @@ impl BlockedFetch {
                     return change;
                 }
                 FetchEvent::WorktreeChanged(_) => {}
-                FetchEvent::WorkerBlocked => {
-                    panic!("the descendant request barrier was reported twice")
-                }
-                FetchEvent::DescendantExited => {
-                    panic!("the descendant exited before the local edit was observed")
+                FetchEvent::RemoteReached => panic!("the remote was reached twice"),
+                FetchEvent::RemoteExited => {
+                    panic!("the remote exited before the local edit was observed")
                 }
                 FetchEvent::Finished(report) => {
                     panic!("the fetch finished before the local edit was observed: {report}")
@@ -150,7 +134,8 @@ impl BlockedFetch {
     }
 
     pub(crate) fn release(&mut self) -> Value {
-        self.worker.release();
+        self.fixture.reach_blocked_directly();
+        self.remote.release();
         self.finished()
     }
 
@@ -164,7 +149,7 @@ impl BlockedFetch {
 
     fn finished(&mut self) -> Value {
         let report = self.running.take().unwrap().join().unwrap();
-        BlockedWorker::wait_for_exit(&self.observations);
+        BlockedRemote::wait_for_exit(&self.observations);
         report
     }
 }

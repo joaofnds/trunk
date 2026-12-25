@@ -52,32 +52,6 @@ fn cancelling_does_not_admit_a_new_operation_before_the_old_one_exits() {
     assert_eq!(next.unwrap_err().code, Code::OpInProgress);
 }
 
-#[test]
-fn cancelling_stops_nothing_once_the_process_is_let_finish() {
-    let running = Mutex::new(RemoteOps::default());
-    let reservation =
-        RemoteReservation::acquire_background_checked(&running, repo(), || true).unwrap();
-    reservation.attach(RemoteProcess::background(0));
-
-    reservation.let_finish().unwrap();
-
-    let stopped = running.lock().unwrap().cancel(repo().path);
-    assert!(stopped.is_none());
-    assert!(reservation.cancelled());
-}
-
-#[test]
-fn a_cancelled_operation_is_not_let_finish() {
-    let running = Mutex::new(RemoteOps::default());
-    let reservation =
-        RemoteReservation::acquire_background_checked(&running, repo(), || true).unwrap();
-    running.lock().unwrap().cancel(repo().path);
-
-    let refused = reservation.let_finish();
-
-    assert_eq!(refused.unwrap_err().code, Code::Cancelled);
-}
-
 #[tokio::test]
 async fn no_background_fetch_starts_while_a_user_operation_waits() {
     let running = Mutex::new(RemoteOps::default());
@@ -213,12 +187,54 @@ fn foreground_cancellation_lets_git_remove_transaction_locks() {
     assert_eq!(line.trim(), "prepare: ok");
     assert!(repo.path().join("refs/heads/topic.lock").exists());
 
-    RemoteProcess::foreground(child.id()).stop();
+    RemoteProcess { pid: child.id() }.stop();
     let status = child.wait().unwrap();
 
     assert!(!status.success());
     assert!(!repo.path().join("refs/heads/topic.lock").exists());
     assert!(repo.find_reference("refs/heads/topic").is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_quit_stops_a_background_fetch() {
+    use std::os::unix::process::{CommandExt, ExitStatusExt};
+    let running = Mutex::new(RemoteOps::default());
+    let reservation =
+        RemoteReservation::acquire_background_checked(&running, repo(), || true).unwrap();
+    let mut fetching = std::process::Command::new("cat")
+        .stdin(std::process::Stdio::piped())
+        .process_group(0)
+        .spawn()
+        .unwrap();
+    reservation.attach(RemoteProcess { pid: fetching.id() });
+
+    running.lock().unwrap().stop_background();
+
+    let ended = fetching.wait().unwrap();
+    reservation.exited();
+    assert_eq!(ended.signal(), Some(libc::SIGTERM));
+    assert!(reservation.cancelled());
+}
+
+#[test]
+fn a_quit_lets_no_other_background_fetch_start() {
+    let mut operations = RemoteOps::default();
+
+    operations.stop_background();
+
+    let refused = operations.reserve_background(repo()).unwrap_err();
+    assert_eq!(refused.code, Code::Cancelled);
+}
+
+#[test]
+fn a_quit_leaves_a_user_operation_running() {
+    let mut operations = RemoteOps::default();
+    let user = operations.reserve_foreground(repo()).unwrap();
+
+    operations.stop_background();
+
+    assert!(!operations.is_cancelled(user));
 }
 
 #[test]

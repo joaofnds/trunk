@@ -18,7 +18,7 @@ fn a_login_shell_gives_the_path_it_prints() {
         "printf '{PATH_BEGIN}/opt/user/bin:/usr/bin{PATH_END}'"
     ));
 
-    let path = from_login_shell(&shell, Stopper::Deadline);
+    let path = from_login_shell(&shell);
 
     assert_eq!(path.as_deref(), Some("/opt/user/bin:/usr/bin"));
 }
@@ -30,7 +30,7 @@ fn a_login_shell_gives_its_path_while_a_job_it_started_still_runs() {
         "sleep 86400 &\necho $! > \"$0.job\"\nprintf '{PATH_BEGIN}/opt/user/bin{PATH_END}'"
     ));
 
-    let path = from_login_shell(&shell, Stopper::Deadline);
+    let path = from_login_shell(&shell);
 
     let job = std::fs::read_to_string(format!("{shell}.job")).unwrap();
     unsafe { libc::kill(job.trim().parse().unwrap(), libc::SIGKILL) };
@@ -42,7 +42,7 @@ fn a_login_shell_gives_its_path_while_a_job_it_started_still_runs() {
 fn a_login_shell_out_of_time_gives_no_path() {
     let (_directory, shell) = shell("exec sleep 86400");
 
-    assert_eq!(ask_login_shell(&shell, Stopper::Deadline, |_| None), None);
+    assert_eq!(ask_login_shell(&shell, |_| None), None);
 }
 
 #[cfg(unix)]
@@ -94,7 +94,7 @@ fn a_login_shell_out_of_time_is_stopped_with_everything_it_started() {
     let path = shell.path.clone();
     let mut started = None;
 
-    ask_login_shell(&path, Stopper::Deadline, |_| {
+    ask_login_shell(&path, |_| {
         started = Some(shell.wait_until_started());
         None
     });
@@ -107,9 +107,7 @@ fn a_login_shell_out_of_time_is_stopped_with_everything_it_started() {
 fn a_login_shell_still_being_asked_is_stopped_with_everything_it_started() {
     let shell = HungShell::install();
     let path = shell.path.clone();
-    let asking = std::thread::spawn(move || {
-        ask_login_shell(&path, Stopper::Deadline, |answer| answer.recv().ok())
-    });
+    let asking = std::thread::spawn(move || ask_login_shell(&path, |answer| answer.recv().ok()));
     let started = shell.wait_until_started();
 
     stop_background();
@@ -124,7 +122,7 @@ fn ending_the_lookup_stops_a_login_shell_that_never_answers() {
     let shell = HungShell::install();
     let path = shell.path.clone();
     *resolving_in_background() = Some(std::thread::spawn(move || {
-        ask_login_shell(&path, Stopper::Deadline, |answer| answer.recv().ok());
+        ask_login_shell(&path, |answer| answer.recv().ok());
         ""
     }));
     let started = shell.wait_until_started();

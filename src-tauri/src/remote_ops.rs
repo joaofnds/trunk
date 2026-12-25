@@ -50,6 +50,7 @@ pub struct RemoteOps {
     waiters: HashMap<u64, Waiter>,
     ref_reconciliations: HashMap<PathBuf, usize>,
     sequence: u64,
+    quitting: bool,
     changed: Arc<Notify>,
 }
 
@@ -66,6 +67,10 @@ impl RemoteOps {
         &mut self,
         target: RemoteTarget<'_>,
     ) -> Result<u64, TrunkError> {
+        if self.quitting {
+            return Err(operation_cancelled());
+        }
+
         let user_waits = self
             .waiters
             .values()
@@ -154,6 +159,20 @@ impl RemoteOps {
         self.changed.notify_waiters();
 
         process
+    }
+
+    /// For a program about to exit, which would leave the fetch running past its deadline.
+    /// None starts afterwards either.
+    pub(crate) fn stop_background(&mut self) {
+        self.quitting = true;
+        for operation in self.operations.values_mut() {
+            if operation.kind == OperationKind::Background {
+                operation.cancelled = true;
+                if let Some(process) = operation.process {
+                    process.stop();
+                }
+            }
+        }
     }
 
     fn complete(&mut self, id: u64) {

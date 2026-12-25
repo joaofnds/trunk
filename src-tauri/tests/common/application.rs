@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::sync::mpsc;
 
 use serde_json::Value;
@@ -13,8 +12,8 @@ use trunk_lib::watcher::{RepoChanged, WatcherState};
 pub(crate) struct ApplicationHarness {
     environment: Environment,
     watcher: WatcherState,
+    background_fetch: BackgroundFetch,
     releases: trunk_lib::ReleaseSource,
-    fetch_worker: PathBuf,
 }
 
 impl ApplicationHarness {
@@ -22,17 +21,17 @@ impl ApplicationHarness {
         clippy::disallowed_methods,
         reason = "Tauri finds the preferences through the process, so the review store has to as well"
     )]
-    pub(crate) fn setup(trunk: &str) -> Self {
+    pub(crate) fn setup() -> Self {
         Self {
             environment: Environment::of_this_process(),
             watcher: WatcherState::disabled(),
+            background_fetch: BackgroundFetch::default(),
             releases: trunk_lib::ReleaseSource::new(|| async {
                 Err(TrunkError::new(
                     Code::UpdateUndelivered,
                     "the test offers no releases",
                 ))
             }),
-            fetch_worker: PathBuf::from(trunk),
         }
     }
 
@@ -46,13 +45,13 @@ impl ApplicationHarness {
         self
     }
 
-    pub(crate) fn with_releases(mut self, releases: trunk_lib::ReleaseSource) -> Self {
-        self.releases = releases;
+    pub(crate) fn with_background_fetch(mut self, background_fetch: BackgroundFetch) -> Self {
+        self.background_fetch = background_fetch;
         self
     }
 
-    pub(crate) fn with_fetch_worker(mut self, fetch_worker: PathBuf) -> Self {
-        self.fetch_worker = fetch_worker;
+    pub(crate) fn with_releases(mut self, releases: trunk_lib::ReleaseSource) -> Self {
+        self.releases = releases;
         self
     }
 
@@ -63,7 +62,7 @@ impl ApplicationHarness {
                 environment: self.environment,
                 watcher: self.watcher,
                 traffic_lights: TrafficLights::disabled(),
-                background_fetch: BackgroundFetch::new(self.fetch_worker),
+                background_fetch: self.background_fetch,
                 releases: self.releases,
             },
             trunk_lib::machines::Deadline::told_by(drop),

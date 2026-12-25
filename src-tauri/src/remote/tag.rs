@@ -16,7 +16,7 @@ pub struct TagOnRemote {
 /// Returns `invalid_ref` when the remote is not configured or the tag does not exist
 /// here, `op_in_progress` while another remote operation runs on it, `cancelled` when the
 /// user cancels it, `tag_exists` when the remote has a different tag of that name, and
-/// otherwise the code [`classify_git_error`](super::classify_git_error) gives what git
+/// otherwise the code [`classify_git_error`](crate::user_git::classify_git_error) gives what git
 /// said, such as `push_declined`, `auth_failure` or `remote_error`.
 pub async fn push<R: Runtime>(
     command: &RemoteCommand<'_, R>,

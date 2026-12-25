@@ -6,6 +6,8 @@ use trunk_lib::repo_path::RepoPath;
 
 use crate::common::context::TestContext;
 
+const BLOCKED_UPLOAD_PACK: &str = "remote.blocked.uploadpack";
+
 pub(crate) struct RemoteFixture {
     pub source: TestContext,
     pub remote: tempfile::TempDir,
@@ -65,6 +67,39 @@ impl RemoteFixture {
 
     pub(crate) fn add_missing_remote(&self, name: &str) {
         self.clone().remote(name, &self.missing_address()).unwrap();
+    }
+
+    pub(crate) fn reach_blocked_through(&self, upload_pack: &str) {
+        let mut config = self.clone().config().unwrap();
+        config.set_str(BLOCKED_UPLOAD_PACK, upload_pack).unwrap();
+    }
+
+    pub(crate) fn reach_blocked_directly(&self) {
+        let mut config = self.clone().config().unwrap();
+        config.remove(BLOCKED_UPLOAD_PACK).unwrap();
+    }
+
+    pub(crate) fn set(&self, name: &str, value: &str) {
+        let mut config = self.clone().config().unwrap();
+        config.set_str(name, value).unwrap();
+    }
+
+    pub(crate) fn also_fetch(&self, refspec: &str) {
+        self.clone().remote_add_fetch("origin", refspec).unwrap();
+    }
+
+    pub(crate) fn move_origin_to(&self, url: &str) {
+        self.clone().remote_set_url("origin", url).unwrap();
+    }
+
+    /// Has the clone ask `helper` alone, or nothing when it is empty, since an empty
+    /// helper drops the ones the machine's own configuration names.
+    pub(crate) fn sign_in_with(&self, helper: &str) {
+        let mut config = self.clone().config().unwrap();
+        config.set_str("credential.helper", "").unwrap();
+        config
+            .set_multivar("credential.helper", "^none yet$", helper)
+            .unwrap();
     }
 
     pub(crate) fn address(&self) -> &str {

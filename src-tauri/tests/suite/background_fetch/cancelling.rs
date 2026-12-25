@@ -13,30 +13,15 @@ fn prepare_an_update(harness: &Harness) -> Result<(), Code> {
     Ok(())
 }
 
-mod while_the_worker_waits_in_the_login_shell {
+mod while_git_waits_on_a_remote {
     use super::*;
 
     #[test]
     fn the_fetch_holds_off_an_app_update() {
-        let blocked = BlockedFetch::in_the_login_shell(RemoteFixture::new());
+        let blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
 
         assert_eq!(prepare_an_update(&blocked.harness), Err(Code::UpdateBusy));
     }
-
-    #[test]
-    fn cancelling_ends_the_fetch() {
-        let mut blocked = BlockedFetch::in_the_login_shell(RemoteFixture::new());
-
-        let report = blocked.cancel();
-
-        assert_eq!(report["outcome"], "cancelled");
-        assert!(!blocked.holds_the_repository());
-        assert_eq!(prepare_an_update(&blocked.harness), Ok(()));
-    }
-}
-
-mod while_the_worker_waits_on_a_remote {
-    use super::*;
 
     #[test]
     fn another_background_fetch_of_the_repository_is_skipped() {
@@ -60,7 +45,7 @@ mod while_the_worker_waits_on_a_remote {
     }
 
     #[test]
-    fn cancelling_ends_the_worker_and_its_descendant() {
+    fn cancelling_ends_git_and_what_it_started() {
         let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
 
         let report = blocked.cancel();
@@ -68,6 +53,27 @@ mod while_the_worker_waits_on_a_remote {
         assert_eq!(report["outcome"], "cancelled");
         assert_eq!(report["remotes"][0]["outcome"], "cancelled");
         assert!(!blocked.holds_the_repository());
+        assert_eq!(prepare_an_update(&blocked.harness), Ok(()));
+    }
+
+    #[test]
+    fn cancelling_leaves_the_remotes_after_it_unchecked() {
+        let fixture = RemoteFixture::new();
+        fixture.clone().remote_delete("origin").unwrap();
+        fixture.add_remote("aaa");
+        fixture.add_remote("blocked");
+        fixture.add_remote("zzz");
+        let mut blocked = BlockedFetch::at_a_remote(fixture);
+
+        let report = blocked.cancel();
+
+        let checked: Vec<_> = report["remotes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|remote| &remote["remote"])
+            .collect();
+        assert_eq!(checked, ["aaa", "blocked"]);
     }
 
     #[test]
@@ -80,14 +86,14 @@ mod while_the_worker_waits_on_a_remote {
 
         assert_eq!(
             next["outcome"], "changed",
-            "removing the blocked remote invalidates the captured fetch mappings"
+            "removing the blocked remote changes the captured fetch mappings"
         );
         assert_eq!(next["remotes"][0]["outcome"], "unchanged");
         assert!(next["remotes"][0]["last_success_ms"].is_u64());
     }
 }
 
-mod while_the_worker_writes_branches {
+mod while_git_writes_branches {
     use std::thread;
 
     use serde_json::json;
@@ -102,7 +108,7 @@ mod while_the_worker_writes_branches {
         fixture.advance_main();
         fixture.move_other_to_main();
         let first = PipedLog::of(&fixture.clone(), "main");
-        let second = PipedLog::of(&fixture.clone(), "other");
+        let _second = PipedLog::of(&fixture.clone(), "other");
         let mut harness = Harness::setup();
         harness.open(fixture.clone.path());
         let caller = harness.caller();
@@ -112,57 +118,9 @@ mod while_the_worker_writes_branches {
 
         harness.close(fixture.clone.path());
 
-        let _writes = second.takes_writes();
-        fetching.join().unwrap().unwrap();
-        assert_eq!(fixture.locked_branches(), [] as [String; 0]);
-    }
-}
-
-mod when_fetch_head_cannot_be_repaired {
-    use super::*;
-
-    fn between_two_remotes() -> BlockedFetch {
-        let fixture = RemoteFixture::new();
-        fixture.clone().remote_delete("origin").unwrap();
-        fixture.add_remote("aaa");
-        fixture.add_remote("blocked");
-        fixture.add_remote("zzz");
-        let blocked = BlockedFetch::at_a_remote(fixture);
-        let fetch_head = blocked.fixture.fetch_head();
-        assert_ne!(std::fs::read(&fetch_head).unwrap(), [] as [u8; 0]);
-        std::fs::remove_file(&fetch_head).unwrap();
-        std::fs::create_dir(&fetch_head).unwrap();
-        blocked
-    }
-
-    #[test]
-    fn cancelling_leaves_the_last_remote_unstarted() {
-        let mut blocked = between_two_remotes();
-
-        let report = blocked.cancel();
-
-        let started: Vec<_> = report["remotes"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|remote| &remote["remote"])
-            .collect();
+        let report = fetching.join().unwrap().unwrap();
         assert_eq!(report["outcome"], "cancelled");
-        assert_eq!(started, ["aaa", "blocked"]);
-        assert!(!blocked.holds_the_repository());
-    }
-
-    #[test]
-    fn the_cancelled_remote_reports_the_failed_repair_too() {
-        let mut blocked = between_two_remotes();
-
-        let report = blocked.cancel();
-
-        let cancelled = &report["remotes"][1];
-        assert_eq!(cancelled["outcome"], "cancelled");
-        assert_eq!(cancelled["error_code"], "cancelled");
-        assert_eq!(cancelled["metadata_error_code"], "fetch_head_error");
-        assert!(cancelled["metadata_error_message"].is_string());
+        assert_eq!(fixture.locked_branches(), [] as [String; 0]);
     }
 }
 

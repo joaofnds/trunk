@@ -22,7 +22,6 @@ mod drive_key;
 #[cfg(any(feature = "drive", all(test, unix)))]
 mod drive_socket;
 mod event;
-pub mod fetch_worker;
 pub mod file_diff;
 mod file_labels;
 pub mod file_status;
@@ -80,16 +79,9 @@ pub(crate) fn context<R: tauri::Runtime>() -> tauri::Context<R> {
 
 /// # Panics
 ///
-/// Panics when libgit2 cannot initialize or the Tauri runtime cannot start.
+/// Panics when the Tauri runtime cannot start.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if fetch_worker::run_if_worker() {
-        return;
-    }
-
-    // git2's HTTPS initialization probes certificate locations and sets process
-    // environment on Linux. Complete it before Tauri starts its worker threads.
-    drop(git2::Config::new().expect("initialize libgit2 before starting the application"));
     #[expect(clippy::disallowed_methods, reason = "the application starts here")]
     let environment = Environment::of_this_process();
     let args: Vec<String> = std::env::args().collect();
@@ -99,6 +91,7 @@ pub fn run() {
         launch::Launch::Serve(arguments) => {
             std::process::exit(serve::run(arguments, environment, application::served))
         }
+        launch::Launch::FetchForOlderTrunk => std::process::exit(1),
         launch::Launch::Gui => desktop::run(environment),
     }
 }

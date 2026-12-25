@@ -1,15 +1,14 @@
 mod clock;
-mod fetch_head;
 mod freshness;
 mod remote_checks;
 mod report;
 mod session;
-mod worker;
 mod worktrees;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::{Code, TrunkError};
@@ -21,7 +20,6 @@ use remote_checks::{Halt, RemoteChecks};
 pub use report::FetchReport;
 pub(crate) use report::{Outcome, RemoteOutcome};
 use session::Session;
-use worker::FetchWorker;
 use worktrees::OpenWorktrees;
 
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
@@ -29,30 +27,28 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
 const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
+const DEADLINE: Duration = Duration::from_secs(60);
 
 pub struct BackgroundFetch {
-    worker: FetchWorker,
     freshness: Mutex<HashMap<FreshnessKey, Freshness>>,
     clock: Clock,
+    deadline: Duration,
 }
 
 impl Default for BackgroundFetch {
     fn default() -> Self {
-        Self {
-            worker: FetchWorker::new(std::env::current_exe().ok()),
-            freshness: Mutex::default(),
-            clock: Clock::default(),
-        }
+        Self::giving_up_after(DEADLINE)
     }
 }
 
 impl BackgroundFetch {
+    /// Checks each remote for at most `deadline`.
     #[must_use]
-    pub fn new(executable: PathBuf) -> Self {
+    pub fn giving_up_after(deadline: Duration) -> Self {
         Self {
-            worker: FetchWorker::new(Some(executable)),
             freshness: Mutex::default(),
             clock: Clock::default(),
+            deadline,
         }
     }
 
@@ -101,15 +97,10 @@ impl BackgroundFetch {
         FetchReport::of(remotes)
     }
 
-    fn deferred(
-        &self,
-        session: Session<'_>,
-        remote: &str,
-        config: &[String],
-    ) -> Result<Option<RemoteOutcome>, Halt> {
+    fn deferred(&self, session: Session<'_>, remote: &str) -> Result<Option<RemoteOutcome>, Halt> {
         self.with_freshness(session, remote, |freshness, now| {
             freshness
-                .deferred(now, config)
+                .deferred(now)
                 .map(|outcome| freshness.response(remote, outcome))
         })
         .ok_or(Halt::SessionClosed)
@@ -217,12 +208,10 @@ pub(crate) async fn fetch<R: Runtime>(
         session,
         reservation: &reservation,
         location,
-        fetch_head: preflight.fetch_head,
         interval: interval_ms.max(1),
-        fetch_head_started: false,
         outcomes: Vec::new(),
     };
-    let halted = checks.run(preflight.remotes).await;
+    let halted = checks.run(&preflight.remotes).await;
 
     let mut report = FetchReport::of(checks.outcomes);
     match halted {

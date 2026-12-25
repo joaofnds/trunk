@@ -14,7 +14,6 @@ pub enum Outcome {
     SkippedOperation,
     SkippedBackoff,
     Failed,
-    Unsupported,
     Cancelled,
     TimedOut,
 }
@@ -29,8 +28,6 @@ pub struct RemoteOutcome {
     pub retry_at_ms: Option<u64>,
     pub error_code: Option<Code>,
     pub error_message: Option<String>,
-    pub metadata_error_code: Option<Code>,
-    pub metadata_error_message: Option<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -73,7 +70,6 @@ fn combined_outcome(remotes: &[RemoteOutcome]) -> Outcome {
         Outcome::Cancelled,
         Outcome::TimedOut,
         Outcome::Failed,
-        Outcome::Unsupported,
         Outcome::Changed,
         Outcome::Unchanged,
         Outcome::SkippedBackoff,

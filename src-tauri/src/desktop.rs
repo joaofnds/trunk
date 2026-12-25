@@ -7,6 +7,7 @@ use crate::background_fetch::BackgroundFetch;
 use crate::drive;
 #[cfg(target_os = "macos")]
 use crate::macos_webview;
+use crate::state::RunningOp;
 use crate::traffic_lights::TrafficLights;
 use crate::updates::{self, ReleaseSource};
 use crate::watcher::WatcherState;
@@ -45,6 +46,7 @@ pub(crate) fn run(environment: Environment) {
         }
         // The native macOS menu can end the loop without ExitRequested.
         tauri::RunEvent::Exit => {
+            app.state::<RunningOp>().0.lock().unwrap().stop_background();
             app.state::<activity::ActivityState>()
                 .finish_saves_at_exit();
             #[cfg(feature = "drive")]

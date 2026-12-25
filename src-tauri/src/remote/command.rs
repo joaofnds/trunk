@@ -1,16 +1,15 @@
 use std::path::Path;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::repository::shared_directory;
 
-use super::git_error::classify_git_error;
 use crate::activity::Activity;
 use crate::completed_change;
-use crate::remote_ops::{self, RemoteProcess, RemoteReservation, RemoteTarget};
+use crate::remote_ops::{self, RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, OpenRepo, RepoState, RunningOp};
-use crate::user_git::{UserGit, refusal};
+use crate::user_git::{ReservedGit, UserGit};
 
 pub struct RemoteCommand<'a, R: Runtime> {
     pub(super) activity: &'a Activity,
@@ -112,27 +111,8 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
             .run_blocking(move || Ok(UserGit::in_dir(location)))
             .await?;
         git.args(args);
-        let git = git
-            .spawn()
-            .map_err(|e| TrunkError::new(Code::RemoteError, e.to_string()))?;
-        if let Some(pid) = git.id() {
-            reservation.attach(RemoteProcess::foreground(pid));
-        }
 
-        let output = git.wait().await;
-        reservation.exited();
-        let output = output.map_err(|e| TrunkError::new(Code::RemoteError, e.to_string()))?;
-        if output.status.success() {
-            return Ok(());
-        }
-
-        if reservation.cancelled() {
-            return Err(remote_ops::operation_cancelled());
-        }
-
-        let mut refused = classify_git_error(&String::from_utf8_lossy(&output.stderr));
-        refused.message = what_git_said(&output);
-        Err(refused)
+        ReservedGit::start(git, reservation)?.finish().await
     }
 
     pub(super) fn announce_failed(&self, session: u64) {
@@ -150,22 +130,3 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         .await;
     }
 }
-
-/// Everything git said about a remote command that failed: its stderr, where fetch
-/// and push report, then its stdout, where the merge a pull runs names its conflicts.
-fn what_git_said(output: &std::process::Output) -> String {
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let said: Vec<&str> = [stderr.trim(), stdout.trim()]
-        .into_iter()
-        .filter(|text| !text.is_empty())
-        .collect();
-    if said.is_empty() {
-        return refusal(output);
-    }
-
-    said.join("\n")
-}
-
-#[cfg(all(test, unix))]
-mod tests;

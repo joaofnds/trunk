@@ -39,10 +39,6 @@ use trunk_lib::watcher::{RepoChanged, WatchedRepository, WatcherState, publish_w
 const LISTEN_COMMAND: &str = "plugin:event|listen";
 
 fn main() {
-    if trunk_lib::fetch_worker::run_if_worker() {
-        return;
-    }
-
     let mut host = Host::boot();
 
     host.output.send(&json!({ "ready": true }));

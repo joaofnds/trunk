@@ -17,30 +17,14 @@ pub(super) struct Freshness {
     pub(super) success: Option<u64>,
     pub(super) failures: u32,
     pub(super) retry: u64,
-    pub(super) unsupported_config: Option<Vec<String>>,
-    pub(super) failure: Option<Box<FetchFailure>>,
+    pub(super) failure: Option<TrunkError>,
     pub(super) jitter: std::collections::hash_map::RandomState,
 }
 
 pub(super) struct Check {
     pub(super) interval: u64,
     pub(super) outcome: Outcome,
-    pub(super) failure: Option<Box<FetchFailure>>,
-    pub(super) config: Vec<String>,
-}
-
-pub(super) struct FetchFailure {
-    pub(super) primary: TrunkError,
-    pub(super) metadata: Option<TrunkError>,
-}
-
-impl From<TrunkError> for Box<FetchFailure> {
-    fn from(primary: TrunkError) -> Self {
-        Self::new(FetchFailure {
-            primary,
-            metadata: None,
-        })
-    }
+    pub(super) failure: Option<TrunkError>,
 }
 
 #[derive(Clone, Hash, PartialEq, Eq)]
@@ -58,7 +42,6 @@ impl Freshness {
             interval,
             outcome,
             failure,
-            config,
         }: Check,
     ) {
         self.outcome = outcome;
@@ -70,12 +53,7 @@ impl Freshness {
             self.success = Some(now);
             self.failures = 0;
             self.retry = 0;
-            self.unsupported_config = None;
-        } else if outcome == Outcome::Unsupported {
-            self.unsupported_config = Some(config);
-            self.retry = now.saturating_add(self.retry_delay(MAX_BACKOFF_MS.max(interval)));
         } else if outcome != Outcome::Cancelled {
-            self.unsupported_config = None;
             self.failures = self.failures.saturating_add(1);
             let factor = 1_u64 << self.failures.min(20);
             let ceiling = interval
@@ -98,7 +76,6 @@ impl Freshness {
                 interval,
                 outcome: Outcome::Unchanged,
                 failure: None,
-                config: Vec::new(),
             },
         );
         self.manual_fresh_until = now.saturating_add(interval);
@@ -117,30 +94,15 @@ impl Freshness {
             last_attempt_ms: self.attempt,
             last_success_ms: self.success,
             retry_at_ms: (self.retry > 0).then_some(self.retry),
-            error_code: self.failure.as_ref().map(|failure| failure.primary.code),
-            error_message: self
-                .failure
-                .as_ref()
-                .map(|failure| failure.primary.message.clone()),
-            metadata_error_code: self
-                .failure
-                .as_ref()
-                .and_then(|failure| failure.metadata.as_ref())
-                .map(|error| error.code),
-            metadata_error_message: self
-                .failure
-                .as_ref()
-                .and_then(|failure| failure.metadata.as_ref())
-                .map(|error| error.message.clone()),
+            error_code: self.failure.as_ref().map(|failure| failure.code),
+            error_message: self.failure.as_ref().map(|failure| failure.message.clone()),
         }
     }
 
-    pub(super) fn deferred(&self, now: u64, config: &[String]) -> Option<Outcome> {
+    pub(super) const fn deferred(&self, now: u64) -> Option<Outcome> {
         if self.manual_fresh_until > now {
             Some(Outcome::SkippedFresh)
-        } else if self.retry > now && self.unsupported_config.as_deref() == Some(config) {
-            Some(Outcome::Unsupported)
-        } else if self.retry > now && self.unsupported_config.is_none() {
+        } else if self.retry > now {
             Some(Outcome::SkippedBackoff)
         } else {
             None

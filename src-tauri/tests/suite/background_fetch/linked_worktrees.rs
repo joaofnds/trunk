@@ -191,10 +191,6 @@ mod when_origin_is_fetched_into_a_ref_private_to_each_worktree {
         repo.refname_to_id(PRIVATE_REF).ok()
     }
 
-    fn fetch_head(repo: &Repository) -> String {
-        std::fs::read_to_string(repo.path().join("FETCH_HEAD")).unwrap()
-    }
-
     #[test]
     fn a_fetch_leaves_the_other_worktree_alone() {
         let worktrees = worktrees();
@@ -206,7 +202,6 @@ mod when_origin_is_fetched_into_a_ref_private_to_each_worktree {
         assert_eq!(report["outcome"], "changed");
         assert_eq!(private_ref(&worktrees.clone.clone()), Some(update));
         assert_eq!(private_ref(&worktrees.linked()), None);
-        assert!(fetch_head(&worktrees.clone.clone()).contains(&update.to_string()));
     }
 
     #[test]
@@ -215,13 +210,10 @@ mod when_origin_is_fetched_into_a_ref_private_to_each_worktree {
         let harness = worktrees.opened();
         let update = worktrees.clone.advance_main();
         harness.fetch(worktrees.clone.clone.path());
-        let first = fetch_head(&worktrees.clone.clone());
 
         let report = harness.fetch(&worktrees.linked);
 
         assert_eq!(report["outcome"], "changed");
         assert_eq!(private_ref(&worktrees.linked()), Some(update));
-        assert!(fetch_head(&worktrees.linked()).contains(&update.to_string()));
-        assert_eq!(fetch_head(&worktrees.clone.clone()), first);
     }
 }

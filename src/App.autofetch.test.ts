@@ -183,7 +183,12 @@ describe("App automatic fetch coordination", () => {
 		).toEqual([{ path: "/repo" }]);
 		clock.advanceBy(180_000);
 		expect(host.count("git_fetch_background")).toBe(1);
-		oldCheck.release(aFetchReport("failed", "obsolete repository failure"));
+		oldCheck.release(
+			aFetchReport("failed", {
+				code: "remote_error",
+				message: "obsolete repository failure",
+			}),
+		);
 		await repliesShown();
 		clock.advanceBy(0);
 		expect(await nextCheck.entered).toEqual({

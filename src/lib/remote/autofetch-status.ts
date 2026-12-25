@@ -1,4 +1,5 @@
 import type { FetchReport } from "../command-replies.js";
+import { remoteErrorMessage } from "./remote-error.js";
 
 type RemoteReport = FetchReport["remotes"][number];
 
@@ -32,28 +33,41 @@ function remoteLine(remote: RemoteReport): string {
 		remote.retry_at_ms === null
 			? ""
 			: `retry after ${timeOf(remote.retry_at_ms)}`,
-		remote.metadata_error_code
-			? (remote.metadata_error_message ??
-				"fetch metadata could not be restored")
-			: "",
 	];
 
 	return `${remote.remote}: ${parts.filter((part) => part !== "").join("; ")}`;
 }
 
 function troubleOf({ outcome, error_code, error_message }: RemoteReport) {
-	switch (outcome) {
-		case "unsupported":
-			return `${error_message ?? "automatic fetch unavailable for this configuration"}; use Fetch`;
-		case "timed_out":
-			return "automatic fetch timed out";
-		case "cancelled":
-			return "automatic fetch cancelled";
-		default:
-			return error_code || outcome === "failed"
-				? (error_message ?? "automatic fetch failed")
-				: "";
-	}
+	if (outcome === "timed_out") return "automatic fetch timed out";
+
+	if (outcome === "cancelled") return "automatic fetch cancelled";
+
+	if (error_code === null || error_message === null) return "";
+
+	return remoteErrorMessage(
+		{ code: error_code, message: complaintIn(error_message) },
+		"fetch",
+	);
+}
+
+const COMPLAINT = /^(fatal: |error: |! )/;
+const UNREADABLE = "fatal: Could not read from remote repository.";
+
+/** The line of git's answer that says what went wrong. Where git only knows that the
+ *  connection ended, that is what ssh or the server said last. */
+function complaintIn(answer: string): string {
+	const lines = answer
+		.split("\n")
+		.map((line) => line.trim().replace(/\s+/g, " "))
+		.filter((line) => line !== "");
+	const complaint = lines.find((line) => COMPLAINT.test(line));
+	if (complaint === undefined) return answer;
+
+	const before = lines[lines.indexOf(complaint) - 1];
+	if (complaint === UNREADABLE && before !== undefined) return before;
+
+	return complaint.replace(COMPLAINT, "");
 }
 
 function timeOf(ms: number): string {

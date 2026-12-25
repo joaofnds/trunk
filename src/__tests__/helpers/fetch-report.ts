@@ -1,11 +1,16 @@
-import type { FetchReport } from "../../lib/command-replies.js";
+import type { ErrorCode, FetchReport } from "../../lib/command-replies.js";
 
 export const CHECKED_AT = 1_000_000;
 export const RETRY_AT = 2_000_000;
 
+export interface FetchFailure {
+	readonly code: ErrorCode;
+	readonly message: string;
+}
+
 export function aFetchReport(
 	outcome: FetchReport["outcome"],
-	error: string | null = null,
+	failure: FetchFailure | null = null,
 ): FetchReport {
 	return {
 		outcome,
@@ -17,11 +22,9 @@ export function aFetchReport(
 				outcome,
 				last_attempt_ms: CHECKED_AT,
 				last_success_ms: CHECKED_AT,
-				retry_at_ms: error ? RETRY_AT : null,
-				error_code: error ? "auth_failure" : null,
-				error_message: error,
-				metadata_error_code: null,
-				metadata_error_message: null,
+				retry_at_ms: failure ? RETRY_AT : null,
+				error_code: failure ? failure.code : null,
+				error_message: failure ? failure.message : null,
 			},
 		],
 	};

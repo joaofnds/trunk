@@ -2,9 +2,7 @@ use std::sync::Mutex;
 
 use trunk_git::error::TrunkError;
 
-use super::{
-    Admission, RemoteOps, RemoteProcess, RemoteTarget, operation_cancelled, session_closed,
-};
+use super::{Admission, RemoteOps, RemoteProcess, RemoteTarget, session_closed};
 
 struct WaitingForeground<'a> {
     running: &'a Mutex<RemoteOps>,
@@ -101,21 +99,6 @@ impl<'a> RemoteReservation<'a> {
         }
     }
 
-    /// Leave the process to finish what it does next. A cancellation from here on is
-    /// remembered and stops nothing. Refused once the operation is cancelled.
-    pub(crate) fn let_finish(&self) -> Result<(), TrunkError> {
-        let mut running = self.running.lock().unwrap();
-        let operation = running
-            .operations
-            .get_mut(&self.id)
-            .filter(|operation| !operation.cancelled)
-            .ok_or_else(operation_cancelled)?;
-        operation.process = None;
-        drop(running);
-
-        Ok(())
-    }
-
     #[must_use]
     pub(crate) fn cancelled(&self) -> bool {
         self.running.lock().unwrap().is_cancelled(self.id)
@@ -139,7 +122,7 @@ impl Drop for RemoteReservation<'_> {
             .get(&self.id)
             .and_then(|operation| operation.process);
         if let Some(process) = process {
-            process.stop_and_wait();
+            process.kill_and_wait();
         }
         self.running.lock().unwrap().complete(self.id);
     }

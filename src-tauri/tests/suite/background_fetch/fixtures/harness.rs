@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 use tauri::{App, Listener, Manager};
 use trunk_lib::background_fetch::BackgroundFetch;
@@ -27,15 +27,7 @@ impl Harness {
     }
 
     pub(crate) fn with_watcher(watcher: WatcherState) -> Self {
-        Self::boot(ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk")).with_watcher(watcher))
-    }
-
-    pub(crate) fn with_worker(watcher: WatcherState, worker: PathBuf) -> Self {
-        Self::boot(
-            ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
-                .with_watcher(watcher)
-                .with_fetch_worker(worker),
-        )
+        Self::boot(ApplicationHarness::setup().with_watcher(watcher))
     }
 
     pub(crate) fn boot(application: ApplicationHarness) -> Self {

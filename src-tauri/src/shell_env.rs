@@ -5,6 +5,8 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use crate::remote_ops::RemoteProcess;
+
 static SHELL_PATH: OnceLock<String> = OnceLock::new();
 
 static RESOLVING: Mutex<Option<JoinHandle<&'static str>>> = Mutex::new(None);
@@ -18,12 +20,6 @@ const PATH_BEGIN: &str = "__TRUNK_PATH_BEGIN__";
 const PATH_END: &str = "__TRUNK_PATH_END__";
 
 const LOGIN_SHELL_DEADLINE: Duration = Duration::from_secs(10);
-
-#[derive(Clone, Copy)]
-enum Stopper {
-    Deadline,
-    CallerGroup,
-}
 
 /// PATH that matches what the user gets in their terminal.
 ///
@@ -40,7 +36,7 @@ enum Stopper {
 /// `/etc/paths(.d)`, orders system dirs first, and never sees a user's package
 /// manager.
 pub(crate) fn system_path() -> &'static str {
-    SHELL_PATH.get_or_init(|| resolve(Stopper::Deadline))
+    SHELL_PATH.get_or_init(resolve)
 }
 
 pub(crate) fn resolve_in_background() {
@@ -71,7 +67,7 @@ pub(crate) fn stop_background() {
     // Held while stopping, so the lookup cannot reap the shell in between.
     let asking = asked();
     if let Some(pid) = *asking {
-        crate::remote_ops::RemoteProcess::background(pid).stop();
+        RemoteProcess { pid }.kill();
     }
     drop(asking);
 }
@@ -88,23 +84,14 @@ fn resolving_in_background() -> MutexGuard<'static, Option<JoinHandle<&'static s
         .expect("no thread panics while it holds the lookup")
 }
 
-pub(crate) fn resolved_path() -> Option<&'static str> {
-    SHELL_PATH.get().map(String::as_str)
-}
-
-#[must_use]
-pub(crate) fn worker_path() -> String {
-    resolve(Stopper::CallerGroup)
-}
-
 #[expect(
     clippy::disallowed_methods,
     reason = "every git Trunk starts waits on this one lookup, from places that hold no environment"
 )]
-fn resolve(stopper: Stopper) -> String {
+fn resolve() -> String {
     let shell = std::env::var("SHELL").unwrap_or_default();
     if !shell.is_empty()
-        && let Some(path) = from_login_shell(&shell, stopper)
+        && let Some(path) = from_login_shell(&shell)
     {
         return path;
     }
@@ -125,18 +112,14 @@ fn resolve(stopper: Stopper) -> String {
 /// so it can't hang on input. Markers bracket the value so any banner the rc
 /// files write to stdout is discarded; stderr (job-control chatter under `-i`)
 /// is dropped.
-fn from_login_shell(shell: &str, stopper: Stopper) -> Option<String> {
-    match stopper {
-        Stopper::Deadline => ask_login_shell(shell, stopper, |answer| {
-            answer.recv_timeout(LOGIN_SHELL_DEADLINE).ok()
-        }),
-        Stopper::CallerGroup => ask_login_shell(shell, stopper, |answer| answer.recv().ok()),
-    }
+fn from_login_shell(shell: &str) -> Option<String> {
+    ask_login_shell(shell, |answer| {
+        answer.recv_timeout(LOGIN_SHELL_DEADLINE).ok()
+    })
 }
 
 fn ask_login_shell(
     shell: &str,
-    stopper: Stopper,
     wait: impl FnOnce(&Receiver<Option<String>>) -> Option<Option<String>>,
 ) -> Option<String> {
     let script = format!("printf '%s%s%s' '{PATH_BEGIN}' \"$PATH\" '{PATH_END}'");
@@ -147,15 +130,11 @@ fn ask_login_shell(
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     #[cfg(unix)]
-    if matches!(stopper, Stopper::Deadline) {
-        trunk_git::child::lead_own_session(&mut command);
-    }
+    trunk_git::child::lead_own_session(&mut command);
     // Held across the start, so a stop asked for once the shell is running finds it.
     let mut asking = asked();
     let mut child = command.spawn().ok()?;
-    if matches!(stopper, Stopper::Deadline) {
-        *asking = Some(child.id());
-    }
+    *asking = Some(child.id());
     drop(asking);
 
     let stdout = child.stdout.take().expect("the shell's stdout is piped");
@@ -168,7 +147,7 @@ fn ask_login_shell(
     let mut asking = asked();
     asking.take();
     if path.is_none() {
-        stop(&mut child, stopper);
+        RemoteProcess { pid: child.id() }.kill();
     }
     drop(asking);
     reap(child);
@@ -192,13 +171,6 @@ fn read_marked_path(mut stdout: impl Read) -> Option<String> {
         if let Some(path) = parse_marked_path(&String::from_utf8_lossy(&printed)) {
             return Some(path);
         }
-    }
-}
-
-fn stop(child: &mut Child, stopper: Stopper) {
-    match stopper {
-        Stopper::Deadline => crate::remote_ops::RemoteProcess::background(child.id()).stop(),
-        Stopper::CallerGroup => drop(child.kill()),
     }
 }
 

@@ -22,6 +22,14 @@ fn serve_is_a_serve_launch_carrying_what_follows_it() {
 }
 
 #[test]
+fn the_fetch_an_older_trunk_asks_for_is_not_a_gui_launch() {
+    assert_eq!(
+        Launch::of(&argv(&["trunk", "--background-fetch-worker"])),
+        Launch::FetchForOlderTrunk
+    );
+}
+
+#[test]
 fn every_cli_word_is_a_cli_launch() {
     let elsewhere: Vec<&str> = Launch::CLI_WORDS
         .into_iter()

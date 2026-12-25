@@ -5,20 +5,11 @@ const FIRST_WAIT: std::ops::RangeInclusive<u64> = 160..=200;
 const SECOND_WAIT: std::ops::RangeInclusive<u64> = 320..=400;
 
 fn check(outcome: Outcome) -> Check {
-    check_under(outcome, &[])
-}
-
-fn check_under(outcome: Outcome, config: &[String]) -> Check {
     Check {
         interval: INTERVAL,
         outcome,
         failure: None,
-        config: config.to_vec(),
     }
-}
-
-fn config(setting: &str) -> Vec<String> {
-    vec![setting.to_owned()]
 }
 
 fn fail_repeatedly(freshness: &mut Freshness, times: u32) -> u64 {
@@ -90,22 +81,14 @@ mod when_a_check_fails {
     }
 
     #[test]
-    fn defers_until_the_wait_ends_whatever_the_configuration() {
+    fn defers_until_the_wait_ends() {
         let mut freshness = Freshness::default();
-        freshness.record(10, check_under(Outcome::Failed, &config("a")));
+        freshness.record(10, check(Outcome::Failed));
         let retry = freshness.retry;
 
-        let deferred = [(retry - 1, "a"), (retry - 1, "b"), (retry, "a")]
-            .map(|(now, setting)| freshness.deferred(now, &config(setting)));
+        let deferred = [retry - 1, retry].map(|now| freshness.deferred(now));
 
-        assert_eq!(
-            deferred,
-            [
-                Some(Outcome::SkippedBackoff),
-                Some(Outcome::SkippedBackoff),
-                None
-            ]
-        );
+        assert_eq!(deferred, [Some(Outcome::SkippedBackoff), None]);
     }
 }
 
@@ -120,7 +103,7 @@ mod when_a_check_succeeds_after_failures {
         freshness.record(retry, check(Outcome::Changed));
 
         assert_eq!(freshness.success, Some(retry));
-        assert_eq!(freshness.deferred(retry, &[]), None);
+        assert_eq!(freshness.deferred(retry), None);
     }
 
     #[test]
@@ -135,44 +118,6 @@ mod when_a_check_succeeds_after_failures {
     }
 }
 
-mod when_the_configuration_is_unsupported {
-    use super::*;
-
-    fn unsupported() -> Freshness {
-        let mut freshness = Freshness::default();
-        freshness.record(10, check_under(Outcome::Unsupported, &config("a")));
-
-        freshness
-    }
-
-    #[test]
-    fn defers_that_configuration_until_the_wait_ends() {
-        let freshness = unsupported();
-        let retry = freshness.retry;
-
-        let deferred = [20, retry - 1, retry].map(|now| freshness.deferred(now, &config("a")));
-
-        assert_eq!(
-            deferred,
-            [Some(Outcome::Unsupported), Some(Outcome::Unsupported), None]
-        );
-    }
-
-    #[test]
-    fn checks_a_changed_configuration_at_once() {
-        assert_eq!(unsupported().deferred(20, &config("b")), None);
-    }
-
-    #[test]
-    fn checks_it_again_once_another_configuration_worked() {
-        let mut freshness = unsupported();
-
-        freshness.record(20, check_under(Outcome::Unchanged, &config("b")));
-
-        assert_eq!(freshness.deferred(21, &config("a")), None);
-    }
-}
-
 mod when_the_user_checked_the_remote {
     use super::*;
 
@@ -184,7 +129,7 @@ mod when_the_user_checked_the_remote {
         freshness.checked_by_user(20);
 
         assert_eq!(
-            [119, 120].map(|now| freshness.deferred(now, &[])),
+            [119, 120].map(|now| freshness.deferred(now)),
             [Some(Outcome::SkippedFresh), None]
         );
     }
@@ -197,7 +142,7 @@ mod when_the_user_checked_the_remote {
 
         let until = 20 + DEFAULT_FETCH_INTERVAL_MS;
         assert_eq!(
-            [until - 1, until].map(|now| freshness.deferred(now, &[])),
+            [until - 1, until].map(|now| freshness.deferred(now)),
             [Some(Outcome::SkippedFresh), None]
         );
     }

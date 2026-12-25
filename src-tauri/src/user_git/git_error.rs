@@ -8,6 +8,8 @@ pub fn classify_git_error(stderr: &str) -> TrunkError {
         line.contains("authentication failed")
             || line.contains("permission denied")
             || line.contains("host key verification failed")
+            || line.contains("could not read username")
+            || line.contains("could not read password")
     }) {
         TrunkError::new(Code::AuthFailure, stderr)
     } else if lower.contains("remote rejected") || lower.contains("hook declined") {

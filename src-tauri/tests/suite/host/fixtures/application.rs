@@ -8,9 +8,7 @@ use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
 
 pub(crate) fn boot(watcher: WatcherState) -> Headless {
-    ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
-        .with_watcher(watcher)
-        .boot()
+    ApplicationHarness::setup().with_watcher(watcher).boot()
 }
 
 pub(crate) fn graph_revision(app: &App<headless::Runtime>, ctx: &TestContext) -> Option<u64> {

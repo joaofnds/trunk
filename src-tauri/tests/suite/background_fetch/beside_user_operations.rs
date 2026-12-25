@@ -6,6 +6,24 @@ use crate::background_fetch::fixtures::remotes::{RemoteFixture, remote_outcome};
 const BACKGROUND_MS: u64 = 10_000;
 const USER_MS: u64 = 20_000;
 
+#[test]
+fn a_background_check_leaves_what_the_user_fetched_last_in_fetch_head() {
+    let fixture = RemoteFixture::new();
+    let fetched = format!("{}\t\tbranch 'other' of elsewhere\n", fixture.existing);
+    std::fs::write(fixture.fetch_head(), &fetched).unwrap();
+    fixture.advance_main();
+    let mut harness = Harness::setup();
+    harness.open(fixture.clone.path());
+
+    let report = harness.fetch(fixture.clone.path());
+
+    assert_eq!(report["outcome"], "changed");
+    assert_eq!(
+        std::fs::read_to_string(fixture.fetch_head()).unwrap(),
+        fetched
+    );
+}
+
 mod after_the_user_fetches_from_a_remote_that_had_failed {
     use super::*;
 

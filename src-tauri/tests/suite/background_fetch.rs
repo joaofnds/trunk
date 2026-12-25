@@ -7,8 +7,11 @@ mod beside_user_operations;
 mod cancelling;
 mod failures;
 mod fixtures;
+#[cfg(unix)]
+mod following_the_users_settings;
 mod linked_worktrees;
 mod publishing_ref_changes;
-mod visibility;
+mod refs_only_the_user_has;
 #[cfg(unix)]
-mod worker_environment;
+mod signing_in;
+mod visibility;

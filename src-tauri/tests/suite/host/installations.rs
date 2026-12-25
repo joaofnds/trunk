@@ -10,9 +10,7 @@ fn a_manual_installation_checks_the_injected_release_through_real_ipc() {
                 .to_vec(),
         )
     });
-    let host = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
-        .with_releases(releases)
-        .boot();
+    let host = ApplicationHarness::setup().with_releases(releases).boot();
     let caller = host.caller();
 
     let checked = invoke(caller, "updates_check", json!({})).unwrap();

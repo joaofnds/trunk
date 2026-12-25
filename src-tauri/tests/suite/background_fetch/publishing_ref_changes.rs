@@ -111,6 +111,29 @@ fn a_tag_only_update_publishes_one_cached_revision() {
 }
 
 #[test]
+fn a_tag_that_moved_on_the_remote_stays_and_the_branches_are_fetched() {
+    let fixture = RemoteFixture::new();
+    let tag = "refs/tags/release";
+    fixture
+        .clone()
+        .reference(tag, fixture.root, false, "fixture")
+        .unwrap();
+    fixture
+        .remote()
+        .reference(tag, fixture.existing, false, "fixture")
+        .unwrap();
+    let update = fixture.advance_main();
+    let mut harness = Harness::setup();
+    harness.open(fixture.clone.path());
+
+    let report = harness.fetch(fixture.clone.path());
+
+    assert_eq!(report["remotes"][0]["outcome"], "changed");
+    assert_eq!(fixture.seen_main(), Some(update));
+    assert_eq!(fixture.clone().refname_to_id(tag).unwrap(), fixture.root);
+}
+
+#[test]
 fn a_ref_move_to_an_existing_object_publishes_one_cached_revision() {
     let fixture = RemoteFixture::new();
     fixture.clone().find_object(fixture.existing, None).unwrap();

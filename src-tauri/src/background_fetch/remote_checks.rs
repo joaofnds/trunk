@@ -1,18 +1,38 @@
 use std::path::PathBuf;
-use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::fetch::RemoteToCheck;
 
-use super::freshness::{Check, FetchFailure};
+use super::BackgroundFetch;
+use super::freshness::Check;
 use super::report::{Outcome, RemoteOutcome};
 use super::session::Session;
-use super::{BackgroundFetch, fetch_head};
 use crate::activity::Activity;
-use crate::fetch_worker::WorkerRequest;
 use crate::ref_state::RefState;
 use crate::remote_ops::RemoteReservation;
+use crate::user_git::{ReservedGit, UserGit};
 
-const WORKER_DEADLINE: Duration = Duration::from_secs(60);
+/// Leaves `FETCH_HEAD` naming what the user fetched last. Repacking is turned off by the
+/// setting because git does not hand `--no-auto-maintenance` on to a submodule's fetch.
+const FETCH: [&str; 4] = [
+    "-c",
+    "maintenance.auto=false",
+    "fetch",
+    "--no-write-fetch-head",
+];
+
+/// Without the second, `fetch.pruneTags` would have the first delete every tag only the
+/// user has.
+const PRUNE: [&str; 2] = ["--prune", "--no-prune-tags"];
+
+/// Has git fail where it would ask the user to sign in, since they did not start this fetch.
+/// An empty `GIT_ASKPASS` also turns off what `core.askPass` and `SSH_ASKPASS` name.
+const ASKING_NOBODY: [(&str, &str); 4] = [
+    ("GIT_TERMINAL_PROMPT", "0"),
+    ("GIT_ASKPASS", ""),
+    ("SSH_ASKPASS_REQUIRE", "never"),
+    ("GCM_INTERACTIVE", "never"),
+];
 
 pub(super) enum Halt {
     SessionClosed,
@@ -20,31 +40,28 @@ pub(super) enum Halt {
     RefsUnreadable { code: Code },
 }
 
-/// Checks a repository's remotes one after another, each adding to the `FETCH_HEAD` the
-/// ones before it wrote.
 pub(super) struct RemoteChecks<'a> {
     pub(super) activity: &'a Activity,
     pub(super) service: &'a BackgroundFetch,
     pub(super) session: Session<'a>,
     pub(super) reservation: &'a RemoteReservation<'a>,
     pub(super) location: PathBuf,
-    pub(super) fetch_head: PathBuf,
     pub(super) interval: u64,
-    pub(super) fetch_head_started: bool,
     pub(super) outcomes: Vec<RemoteOutcome>,
 }
 
 impl RemoteChecks<'_> {
-    pub(super) async fn run(&mut self, remotes: Vec<(String, Vec<String>)>) -> Result<(), Halt> {
-        for (remote, config) in remotes {
-            self.check(&remote, config).await?;
+    pub(super) async fn run(&mut self, remotes: &[RemoteToCheck]) -> Result<(), Halt> {
+        for remote in remotes {
+            self.check(remote).await?;
         }
 
         Ok(())
     }
 
-    async fn check(&mut self, remote: &str, config: Vec<String>) -> Result<(), Halt> {
-        if let Some(deferred) = self.service.deferred(self.session, remote, &config)? {
+    async fn check(&mut self, remote: &RemoteToCheck) -> Result<(), Halt> {
+        let name = &remote.name;
+        if let Some(deferred) = self.service.deferred(self.session, name)? {
             self.outcomes.push(deferred);
             return Ok(());
         }
@@ -53,20 +70,19 @@ impl RemoteChecks<'_> {
             Ok(before) => before,
             Err(error) => {
                 let code = error.code;
-                self.record(remote, Outcome::Failed, Some(error.into()), config)?;
+                self.record(name, Outcome::Failed, Some(error))?;
                 return Err(Halt::RefsUnreadable { code });
             }
         };
-        let downloaded = self.download(remote).await;
+        let fetched = self.fetch(remote).await;
         let changed = self.refs().await.is_ok_and(|after| after != before);
 
-        let (outcome, failure) = match downloaded {
-            Ok(()) if changed => (Outcome::Changed, None),
-            Ok(()) => (Outcome::Unchanged, None),
-            Err(failure) => (failure_outcome(&failure.primary), Some(failure)),
-        };
-        self.record(remote, outcome, failure, config)?;
-        if outcome == Outcome::Cancelled {
+        match fetched {
+            Ok(()) if changed => self.record(name, Outcome::Changed, None)?,
+            Ok(()) => self.record(name, Outcome::Unchanged, None)?,
+            Err(error) => self.record(name, failure_outcome(&error), Some(error))?,
+        }
+        if self.reservation.cancelled() {
             return Err(Halt::Cancelled);
         }
 
@@ -81,51 +97,36 @@ impl RemoteChecks<'_> {
             .map_err(|_| TrunkError::new(Code::SpawnError, "Ref state could not be read"))?
     }
 
-    async fn download(&mut self, remote: &str) -> Result<(), Box<FetchFailure>> {
-        let earlier = if self.fetch_head_started {
-            fetch_head::read(self.activity, self.fetch_head.clone()).await?
-        } else {
-            Vec::new()
-        };
-        let request = WorkerRequest {
-            path: self.location.to_string_lossy().into_owned(),
-            remote: remote.to_owned(),
-            append_fetch_head: self.fetch_head_started,
-        };
-
-        match self
-            .service
-            .worker
-            .run(&request, self.reservation, WORKER_DEADLINE)
-            .await
-        {
-            Ok(answer) => {
-                self.fetch_head_started |= answer.metadata_written;
-                Ok(answer.result?)
-            }
-            Err(primary) => {
-                let restored =
-                    fetch_head::restore(self.activity, self.fetch_head.clone(), earlier).await;
-                Err(Box::new(FetchFailure {
-                    primary,
-                    metadata: restored.err(),
-                }))
-            }
+    async fn fetch(&self, remote: &RemoteToCheck) -> Result<(), TrunkError> {
+        let location = self.location.clone();
+        let mut git = self
+            .activity
+            .run_blocking(move || Ok(UserGit::in_dir(location)))
+            .await?;
+        git.args(FETCH);
+        if remote.writes_only_copies {
+            git.args(PRUNE);
         }
+        git.args(["--", &remote.name]);
+        for (name, value) in ASKING_NOBODY {
+            git.env(name, value);
+        }
+
+        ReservedGit::start(git, self.reservation)?
+            .finish_within(self.service.deadline)
+            .await
     }
 
     fn record(
         &mut self,
         remote: &str,
         outcome: Outcome,
-        failure: Option<Box<FetchFailure>>,
-        config: Vec<String>,
+        failure: Option<TrunkError>,
     ) -> Result<(), Halt> {
         let check = Check {
             interval: self.interval,
             outcome,
             failure,
-            config,
         };
         let recorded = self.service.record(self.session, remote, check)?;
         self.outcomes.push(recorded);
@@ -138,7 +139,6 @@ const fn failure_outcome(error: &TrunkError) -> Outcome {
     match error.code {
         Code::Cancelled => Outcome::Cancelled,
         Code::TimedOut => Outcome::TimedOut,
-        Code::UnsupportedTransport => Outcome::Unsupported,
         _ => Outcome::Failed,
     }
 }

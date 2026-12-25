@@ -210,9 +210,7 @@ scroll.
 
 So a pane that refetches must not blank itself while the replacement is in flight. Swapping
 the content for a loading placeholder empties the scroller, and the reader is returned to
-the top of the document. A pane that does so on every
-fetch returns a scrolled reader to the top once a minute, because Trunk's own background
-fetch rewrites `FETCH_HEAD` on that timer.
+the top of the document whenever something changes the repository.
 
 The fix is to keep the current content on screen until the replacement arrives, and show a
 placeholder only when there is nothing to show yet. Restoring `scrollTop` after the blank

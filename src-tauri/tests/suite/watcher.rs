@@ -22,7 +22,7 @@ const EVENT_TIMEOUT: Duration = Duration::from_secs(2);
 const WATCH_START_TIMEOUT: Duration = Duration::from_secs(90);
 
 fn watching() -> Headless {
-    ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+    ApplicationHarness::setup()
         .with_watcher(WatcherState::default())
         .boot()
 }

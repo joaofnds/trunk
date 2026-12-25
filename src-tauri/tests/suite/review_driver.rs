@@ -39,7 +39,7 @@ impl TestContext {
     }
 
     pub(crate) fn review_before_opening(&self) -> ReviewDriver<'_> {
-        let application = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+        let application = ApplicationHarness::setup()
             .with_environment(Environment::from_iter([(
                 "TRUNK_DATA_DIR",
                 self.data_dir(),

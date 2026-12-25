@@ -1,3 +1,4 @@
+use std::io::{BufRead, BufReader};
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::process::Command;
@@ -31,4 +32,37 @@ async fn a_blocked_git_process_is_reaped_at_its_deadline() {
         Some(libc::ECHILD)
     );
     assert_eq!(unsafe { libc::kill(-pid, 0) }, -1);
+}
+
+#[tokio::test]
+async fn a_git_past_its_deadline_is_asked_to_stop_before_it_is_killed() {
+    let (input, ours) = UnixStream::pair().unwrap();
+    let mut heard = BufReader::new(ours).lines();
+    let mut git = UserGit(Command::new("sh"));
+    git.args(["-c", "trap 'echo asked >&0' TERM; echo ready >&0; cat"]);
+    git.0.stdin(OwnedFd::from(input));
+    let child = git.spawn().unwrap();
+    assert_eq!(heard.next().unwrap().unwrap(), "ready");
+
+    let error = child.wait_bounded(Duration::ZERO).await.unwrap_err();
+
+    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    assert_eq!(heard.next().unwrap().unwrap(), "asked");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_git_that_will_not_stop_at_its_deadline_is_killed() {
+    let (input, ours) = UnixStream::pair().unwrap();
+    let mut git = UserGit(Command::new("sh"));
+    git.args(["-c", "trap '' TERM; echo deaf >&0; exec cat"]);
+    git.0.stdin(OwnedFd::from(input));
+    let child = git.spawn().unwrap();
+    BufReader::new(&ours).read_line(&mut String::new()).unwrap();
+
+    let error = child
+        .wait_bounded(Duration::from_secs(1))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
 }

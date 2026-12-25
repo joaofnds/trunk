@@ -13,7 +13,7 @@ use crate::state::CommitCache;
 /// Returns `op_in_progress` while another remote operation runs on it, `cancelled` when
 /// the user cancels the fetch, a `git_*` code when the repository cannot be opened,
 /// `spawn_error` when a blocking step cannot be joined, and otherwise the code
-/// [`classify_git_error`](super::classify_git_error) gives what git said, such as
+/// [`classify_git_error`](crate::user_git::classify_git_error) gives what git said, such as
 /// `auth_failure` or `remote_error`.
 pub async fn every_remote<R: Runtime>(
     command: &RemoteCommand<'_, R>,

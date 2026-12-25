@@ -12,7 +12,6 @@ pub use removal::WorktreeRemoval;
 pub use removal::remove;
 pub use risk::RemovalRisk;
 use risk::risks;
-pub(crate) use uses::branches_used;
 use uses::{BranchUse, LinkedWorktree, User, Worktree, points_back, users};
 
 use crate::branch_name::BranchName;

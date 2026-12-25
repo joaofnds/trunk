@@ -3,7 +3,12 @@ use std::io;
 use std::process::Output;
 use std::time::Duration;
 
+use tokio::time::timeout;
 use trunk_git::users_git::read_from_start;
+
+use crate::remote_ops::RemoteProcess;
+
+const TIME_TO_STOP: Duration = Duration::from_secs(5);
 
 pub(crate) struct RunningGit {
     pub(super) child: tokio::process::Child,
@@ -19,16 +24,19 @@ impl RunningGit {
     }
 
     pub(crate) async fn wait_bounded(self, budget: Duration) -> io::Result<Output> {
-        let pid = self.id();
+        let process = self.id().map(|pid| RemoteProcess { pid });
         let mut wait = std::pin::pin!(self.wait());
-        if let Ok(result) = tokio::time::timeout(budget, &mut wait).await {
+        if let Ok(result) = timeout(budget, &mut wait).await {
             return result;
         }
 
-        if let Some(pid) = pid {
-            crate::remote_ops::RemoteProcess::background(pid).stop();
+        if let Some(process) = process {
+            process.stop();
+            if timeout(TIME_TO_STOP, &mut wait).await.is_err() {
+                process.kill();
+                wait.await?;
+            }
         }
-        wait.await?;
         Err(io::Error::new(
             io::ErrorKind::TimedOut,
             "git ran past its deadline and was stopped",

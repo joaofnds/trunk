@@ -8,6 +8,10 @@
 pub(crate) enum Launch<'a> {
     Cli(&'a [String]),
     Serve(&'a [String]),
+    /// Trunk up to 0.86.7 starts its own program every minute to fetch. One still open when
+    /// a newer Trunk is installed over it starts the newer program, which must not open a
+    /// window for that.
+    FetchForOlderTrunk,
     Gui,
 }
 
@@ -19,6 +23,7 @@ impl<'a> Launch<'a> {
         match args.get(1) {
             Some(word) if Self::CLI_WORDS.contains(&word.as_str()) => Self::Cli(args),
             Some(word) if word == "serve" => Self::Serve(&args[2..]),
+            Some(word) if word == "--background-fetch-worker" => Self::FetchForOlderTrunk,
             _ => Self::Gui,
         }
     }
