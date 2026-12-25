@@ -15,6 +15,7 @@
 			"!!src-tauri/target",
 			"!src/lib/command-arguments.ts",
 			"!src/lib/command-replies.ts",
+			"!src/lib/event-payloads.ts",
 			"!!node_modules",
 			"!!**/.git"
 		]

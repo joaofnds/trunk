@@ -4,9 +4,13 @@ use std::sync::mpsc;
 
 use serde_json::Value;
 use tauri::ipc::InvokeResolver;
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 
-use super::{Answer, AssetRequest, Machines, Notice, Question, Refused, Request};
+use super::{
+    Answer, AssetRequest, MACHINE_CONNECTION_CHANGED, Machines, Notice, Question, Refused, Request,
+};
+use crate::state::REVIEWS_CHANGED;
+use crate::watcher::REPO_CHANGED;
 
 /// What tells the window of `app` each thing the machines have to say about a
 /// repository it has open there.
@@ -15,9 +19,9 @@ pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send 
 
     move |notice| {
         let _ = match notice {
-            Notice::Repository(_) => window.emit("repo-changed", notice),
-            Notice::Reviews => window.emit("reviews-changed", notice),
-            Notice::Machine(_) => window.emit("machine-connection-changed", notice),
+            Notice::Repository(change) => REPO_CHANGED.emit(&window, &change),
+            Notice::Reviews => REVIEWS_CHANGED.emit(&window, &None),
+            Notice::Machine(link) => MACHINE_CONNECTION_CHANGED.emit(&window, &link),
         };
     }
 }

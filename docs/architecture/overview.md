@@ -117,7 +117,7 @@
 | `operation/` | What moves a repository's history by running the user's own git: commit and amend, cherry-pick and revert with their continue and abort, merge, rebase and interactive rebase, reset, undo and redo, and reading which of them is in progress. Each change waits for its turn at the repository | `src-tauri/src/operation/` |
 | `diff_stat.rs`, `file_status.rs`, `shown_hunk.rs`, `git_path.rs` | What several commands send or take: a change's size, a row of a list of changed files, the hunk a view showed and a path as git holds it. A reply only one command builds is declared beside that command | `src-tauri/src/` |
 | `state/` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state/` |
-| `watcher/` | `watch_in_background` / `stop_watcher`: follows each open repository with a `trunk-watch` watch and publishes its batches as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |
+| `watcher/` | `watch_in_background` / `stop_watcher`: follows each open repository with a `trunk-watch` watch and publishes its batches as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker, a completed-command marker and a replaced-server marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |
 
 ## Pattern Overview
 
@@ -127,7 +127,7 @@
 - Frontend is stateful (Svelte 5 `$state`/`$derived`) but never touches git directly — all git operations are `invoke(...)` calls
 - Backend is stateless per-command: each command receives Tauri-managed state via `State<'_, T>` and opens a fresh `git2::Repository` inside `spawn_blocking`
 - `git2::Repository` is not `Sync` — it is NEVER stored in `RepoState`. Only `PathBuf` is stored. Every command calls `git2::Repository::open(path)` fresh.
-- Events flow backend→frontend via Tauri `Emitter`: `"repo-changed"` (fs watcher + after write ops)
+- Events flow backend→frontend, each an `Event` (`src-tauri/src/event.rs`) declared beside the type of what it carries: `"repo-changed"` (fs watcher + after write ops)
 - Automatic fetch uses git2 in a private worker. Foreground remote commands run Git subprocesses.
 
 ## Layers
@@ -142,7 +142,7 @@
 **Frontend Library Layer:**
 - Purpose: Pure utilities, IPC wrapper, Svelte reactive stores
 - Location: `src/lib/`
-- Contains: `invoke.ts`, `command-arguments.ts` and `command-replies.ts` (what every command takes and answers with, written from Rust by `just command-types`), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, graph pipeline utilities
+- Contains: `invoke.ts`, `command-arguments.ts` and `command-replies.ts` (what every command takes and answers with, written from Rust by `just command-types`), `event-payloads.ts` (what every event carries, written the same way), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, graph pipeline utilities
 - Depends on: `@tauri-apps/api/*` plugins
 - Used by: `src/components/`
 
@@ -431,7 +431,9 @@ What a command takes and what it answers with are typed once, in Rust. Each type
 `src/lib/command-arguments.ts` and `src/lib/command-replies.ts`, reading each parameter's name
 and type out of the command's signature. The Rust tests fail while either file disagrees with
 Rust, and `safeInvoke` takes both types from them, so a call that misnames or leaves out an
-argument does not compile. The events Trunk emits are still typed by hand on each side.
+argument does not compile. `events.rs` there lists each event Trunk emits, and the same recipe
+writes `src/lib/event-payloads.ts`, from which `onAppEvent` and `subscribeToAppEvent` take what
+a listener hears.
 
 ## Architectural Constraints
 

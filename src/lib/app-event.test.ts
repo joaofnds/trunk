@@ -14,8 +14,8 @@ afterEach(() => {
 
 describe(subscribeToAppEvent, () => {
 	it("hands each payload to the handler", async () => {
-		const heard: string[] = [];
-		const subscription = subscribeToAppEvent<string>("reviews-changed", (it) =>
+		const heard: Array<string | null> = [];
+		const subscription = subscribeToAppEvent("reviews-changed", (it) =>
 			heard.push(it),
 		);
 
@@ -26,8 +26,8 @@ describe(subscribeToAppEvent, () => {
 	});
 
 	it("hears nothing once stopped", async () => {
-		const heard: string[] = [];
-		const subscription = subscribeToAppEvent<string>("reviews-changed", (it) =>
+		const heard: Array<string | null> = [];
+		const subscription = subscribeToAppEvent("reviews-changed", (it) =>
 			heard.push(it),
 		);
 		await subscription.registered;
@@ -40,8 +40,8 @@ describe(subscribeToAppEvent, () => {
 
 	it("removes a listener that registers after the stop", async () => {
 		const registration = host.holdNextReply("plugin:event|listen");
-		const heard: string[] = [];
-		const subscription = subscribeToAppEvent<string>("reviews-changed", (it) =>
+		const heard: Array<string | null> = [];
+		const subscription = subscribeToAppEvent("reviews-changed", (it) =>
 			heard.push(it),
 		);
 		await registration.entered;

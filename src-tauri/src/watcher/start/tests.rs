@@ -8,7 +8,7 @@ use tempfile::TempDir;
 use super::*;
 use crate::activity::ActivityState;
 use crate::state::{CommitCache, GraphCache};
-use crate::watcher::RepoChanged;
+use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// How long a held registration waits for its release. It bounds a stalled
 /// test and never decides a pass.
@@ -52,7 +52,7 @@ fn recorded(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<String> {
 /// The repositories `app` tells its subscribers changed, as it tells them.
 fn changed_reports(app: &tauri::App<tauri::test::MockRuntime>) -> Receiver<RepoChanged> {
     let (reported, reports) = mpsc::channel();
-    tauri::Listener::listen(app.handle(), "repo-changed", move |event| {
+    tauri::Listener::listen(app.handle(), REPO_CHANGED.name, move |event| {
         let _ = reported.send(serde_json::from_str(event.payload()).unwrap());
     });
 
@@ -64,7 +64,7 @@ fn unwatched_reports(
 ) -> Arc<Mutex<Vec<WatchUnavailable>>> {
     let reports = Arc::new(Mutex::new(Vec::new()));
     let reported = Arc::clone(&reports);
-    tauri::Listener::listen(app.handle(), WATCH_UNAVAILABLE, move |event| {
+    tauri::Listener::listen(app.handle(), WATCH_UNAVAILABLE.name, move |event| {
         reported
             .lock()
             .unwrap()

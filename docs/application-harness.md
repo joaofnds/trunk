@@ -300,8 +300,8 @@ an image of a repository on this machine in `tests/app/image-diff.test.ts`.
 ## What it does not cover
 
 The filesystem watcher is off — `WatcherState::disabled()`, so `open_repo` runs unchanged while
-no watch is created — and `driver.events.externalChange(path)` fires the identical
-`app.emit("repo-changed", payload)` call `watcher/repo_changed.rs` makes, defaulting to the unscoped
+no watch is created — and `driver.events.externalChange(path)` calls the
+`publish_worktree_change` in `watcher/repo_changed.rs` that the watcher calls, defaulting to the unscoped
 payload the write commands emit; pass changed paths as its second argument to emit a scoped one. What that gives up is one link:
 whether the watcher itself fires.
 

@@ -324,7 +324,7 @@ clippy-for system triple selection:
     PKG_CONFIG_ALLOW_CROSS=1 OPENSSL_NO_VENDOR=1 cargo clippy {{workspace}} \
         --target-dir "{{target}}/{{system}}-build" --target {{triple}} {{selection}} -- -D warnings
 
-# Write what every command takes and answers with, from the Rust types (src/lib/command-arguments.ts, src/lib/command-replies.ts)
+# Write what every command takes and answers with and what every event carries, from the Rust types (src/lib/command-arguments.ts, src/lib/command-replies.ts, src/lib/event-payloads.ts)
 command-types:
     TRUNK_WRITE_COMMAND_TYPES=1 cargo nextest run --workspace --manifest-path {{manifest}} -E 'test(/^commands::registry::typescript::/)'
 

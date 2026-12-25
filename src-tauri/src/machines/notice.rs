@@ -2,17 +2,15 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::{Name, reach};
 use crate::watcher::RepoChanged;
 
-/// What the window is told about another machine, as an event of its own that
-/// carries this.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
+/// What the window is told about another machine, as an event of its own.
 pub enum Notice {
     /// A repository there changed, told as `repo-changed`.
-    Repository(Change),
+    Repository(RepoChanged),
     /// The review store there was written, told as the `reviews-changed` that
     /// carries no repository, which every tab reads its reviews again for.
     Reviews,
@@ -22,20 +20,12 @@ pub enum Notice {
 }
 
 impl Notice {
-    /// A change the repository's server reported.
-    pub(super) const fn of(change: RepoChanged) -> Self {
-        Self::Repository(Change {
-            change,
-            server_replaced: false,
-        })
-    }
-
     /// The server of `repository` was replaced. Anything in it may have changed while
     /// it had none.
     pub(super) fn server_replaced(repository: &Name<'_>) -> Self {
-        Self::Repository(Change {
-            change: RepoChanged::whole_repo(repository.to_string()),
+        Self::Repository(RepoChanged {
             server_replaced: true,
+            ..RepoChanged::whole_repo(repository.to_string())
         })
     }
 
@@ -63,7 +53,8 @@ impl Notice {
 }
 
 /// Whether the repositories the window has open on a machine can be reached.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(rename = "MachineLink")]
 pub struct Link {
     machine: String,
     /// False while the window has repositories open there that no connection reaches.
@@ -74,19 +65,6 @@ pub struct Link {
     /// The last try failed for something a later try alone does not mend, such as
     /// Tailscale off on this machine or Trunk not serving on that one.
     needs_a_change: bool,
-}
-
-/// A change in a repository on another machine, in the shape of the window's own
-/// `repo-changed`.
-#[derive(Debug, Clone, Serialize)]
-pub struct Change {
-    #[serde(flatten)]
-    change: RepoChanged,
-    /// The server that answered for the repository ended and this one took its place.
-    /// A server numbers its graphs from its own start, so the window forgets the
-    /// number of the graph it shows and reads again what it shows.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    server_replaced: bool,
 }
 
 /// What the window is told through, shared by every thread that has something to

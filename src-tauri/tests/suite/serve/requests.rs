@@ -2,6 +2,7 @@ use serde_json::Value;
 use serde_json::json;
 use trunk_git::test_repo::RemoteCommit;
 use trunk_lib::commands::registry;
+use trunk_lib::watcher::RepoChanged;
 
 use crate::common::context::TestContext;
 use crate::common::hooks::RecordingMergeDriver;
@@ -162,11 +163,16 @@ fn pushes_repo_changed_when_a_file_is_written_in_the_working_tree() {
     std::fs::write(repository.repo_path().join("written.txt"), "new").unwrap();
     let written = viewer.event("repo-changed");
 
+    let changes: [RepoChanged; 2] =
+        [watching, written].map(|change| serde_json::from_value(change).unwrap());
     assert_eq!(
-        [watching, written],
+        changes,
         [
-            json!({ "repo": repository.path(), "paths": [] }),
-            json!({ "repo": repository.path(), "paths": ["written.txt"] })
+            RepoChanged::whole_repo(repository.path()),
+            RepoChanged {
+                paths: vec!["written.txt".to_owned()],
+                ..RepoChanged::whole_repo(repository.path())
+            }
         ]
     );
 }

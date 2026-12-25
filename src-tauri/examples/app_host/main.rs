@@ -120,6 +120,14 @@ fn changed(repo: &str, paths: &[String]) -> RepoChanged {
     RepoChanged::scoped_to(&repository, &changed)
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test names the event and says what it carries"
+)]
+fn emit(host: &Headless, event: &str, payload: Value) -> tauri::Result<()> {
+    host.app().emit(event, payload)
+}
+
 fn serve(
     request: Request,
     host: &Headless,
@@ -143,14 +151,12 @@ fn serve(
         }
 
         Request::Emit { event, payload, .. } => {
-            host.app()
-                .emit(&event, payload)
-                .map_err(|e| format!("emit {event}: {e}"))?;
+            emit(host, &event, payload).map_err(|e| format!("emit {event}: {e}"))?;
             Ok(Ok(Value::Null))
         }
 
         Request::WorktreeChange { repo, paths, .. } => {
-            publish_worktree_change(host.app().handle(), changed(&repo, &paths))
+            publish_worktree_change(host.app().handle(), &changed(&repo, &paths))
                 .map_err(|e| format!("emit repo-changed: {e}"))?;
             Ok(Ok(Value::Null))
         }

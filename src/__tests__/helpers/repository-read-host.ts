@@ -11,6 +11,7 @@ import { FakeOpener } from "../../../tests/app/fakes/opener.js";
 import { FakePath } from "../../../tests/app/fakes/path.js";
 import { FakeWebview } from "../../../tests/app/fakes/webview.js";
 import { FakeWindow } from "../../../tests/app/fakes/window.js";
+import type { HeardEvents } from "../../../tests/app/harness/heard-events.js";
 import type { EventHandler } from "../../../tests/app/harness/host-client.js";
 import {
 	type HostChannel,
@@ -23,12 +24,12 @@ import type {
 } from "../../../tests/app/harness/sent-command.js";
 import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
 import { EMPTY_REPOSITORY } from "./empty-repository.js";
 import { type HeldReply, type Matches, NextReplies } from "./next-replies.js";
 import { PreferenceFile } from "./preference-file.js";
 import { repliesShown } from "./replies-shown.js";
+import { aRepoChange, type RepoChange } from "./repo-change.js";
 import { SeededGraph } from "./seeded-graph.js";
 
 type Answer<Command extends SentCommand> = (
@@ -198,11 +199,14 @@ export class RepositoryReadHost implements HostChannel {
 		await this.choose(label);
 	}
 
-	async emitRepoChanged(payload: RepoChanged): Promise<void> {
-		await this.emit("repo-changed", payload);
+	async emitRepoChanged(change: RepoChange): Promise<void> {
+		await this.emit("repo-changed", aRepoChange(change));
 	}
 
-	async emit(event: string, payload: unknown): Promise<void> {
+	async emit<Name extends keyof HeardEvents>(
+		event: Name,
+		payload: HeardEvents[Name],
+	): Promise<void> {
 		await this.transport.registrationsSettled();
 		for (const handler of this.eventHandlers) handler(event, payload);
 	}

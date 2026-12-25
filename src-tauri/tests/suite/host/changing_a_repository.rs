@@ -3,7 +3,7 @@ use std::sync::mpsc;
 use serde_json::{Value, json};
 use tauri::Listener;
 use trunk_lib::headless::{Caller, Headless};
-use trunk_lib::watcher::WatcherState;
+use trunk_lib::watcher::{RepoChanged, WatcherState};
 
 use crate::common::application::invoke;
 use crate::common::context::TestContext;
@@ -89,10 +89,13 @@ mod when_the_graph_will_not_read_after_the_change {
 
         let _ = commit(host.caller(), &ctx);
 
-        let change: Value = serde_json::from_str(&changes.try_recv().unwrap()).unwrap();
+        let change: RepoChanged = serde_json::from_str(&changes.try_recv().unwrap()).unwrap();
         assert_eq!(
             change,
-            json!({ "repo": ctx.path(), "paths": [], "command_completed": true })
+            RepoChanged {
+                command_completed: true,
+                ..RepoChanged::whole_repo(ctx.path())
+            }
         );
     }
 }

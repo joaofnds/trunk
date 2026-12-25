@@ -15,7 +15,7 @@ mod startup;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
@@ -34,6 +34,9 @@ use network::Cancellation;
 use record::Record;
 
 use crate::activity::UpdatePermit;
+use crate::event::Event;
+
+pub(crate) const UPDATES_CHANGED: Event<UpdateStatus> = Event::named("updates-changed");
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "UpdatePhase")]
@@ -238,7 +241,7 @@ impl Coordinator {
 
     fn emit<R: Runtime>(&self, app: &AppHandle<R>) -> UpdateStatus {
         let snapshot = self.status.clone();
-        let _ = app.emit("updates-changed", &snapshot);
+        let _ = UPDATES_CHANGED.emit(app, &snapshot);
 
         snapshot
     }

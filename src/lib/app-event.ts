@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { onMount } from "svelte";
+import type { EventPayloads } from "./event-payloads.js";
 
 export interface AppEventSubscription {
 	/** Settles once the listener is in place, or rejects when it cannot be. */
@@ -35,16 +36,19 @@ function subscribe<T>(
 	};
 }
 
-function appEvent<T>(event: string): Register<T> {
-	return (hear) => listen<T>(event, ({ payload }) => hear(payload));
+function appEvent<Name extends keyof EventPayloads>(
+	event: Name,
+): Register<EventPayloads[Name]> {
+	return (hear) =>
+		listen<EventPayloads[Name]>(event, ({ payload }) => hear(payload));
 }
 
 /** Hands `handle` the payload of each `event` the app emits, until stopped. */
-export function subscribeToAppEvent<T = void>(
-	event: string,
-	handle: (payload: T) => void,
+export function subscribeToAppEvent<Name extends keyof EventPayloads>(
+	event: Name,
+	handle: (payload: EventPayloads[Name]) => void,
 ): AppEventSubscription {
-	return subscribe(appEvent<T>(event), handle);
+	return subscribe(appEvent(event), handle);
 }
 
 /**
@@ -67,11 +71,11 @@ export function listenWhileMounted<T>(
 /** Subscribes to `event` for as long as the component being initialised is
  *  mounted. `onunregistered` hears that the listener could not be put in
  *  place. */
-export function onAppEvent<T = void>(
-	event: string,
-	handle: (payload: T) => void,
+export function onAppEvent<Name extends keyof EventPayloads>(
+	event: Name,
+	handle: (payload: EventPayloads[Name]) => void,
 	onunregistered: (error: unknown) => void = (error) =>
 		console.error(`Listening for ${event} failed`, error),
 ): void {
-	listenWhileMounted(appEvent<T>(event), handle, onunregistered);
+	listenWhileMounted(appEvent(event), handle, onunregistered);
 }

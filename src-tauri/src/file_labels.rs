@@ -1,5 +1,6 @@
 use crate::activity::{Activity, ActivityState};
 use crate::data_folder;
+use crate::event::Event;
 use crate::preferences::Preferences;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -7,13 +8,17 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tauri::{
-    App, AppHandle, Emitter, Manager, Runtime, State,
+    App, AppHandle, Manager, Runtime, State,
     menu::{CheckMenuItem, CheckMenuItemBuilder, Submenu, SubmenuBuilder},
 };
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 const KEY: &str = "file_label_style";
+
+pub(crate) const FILE_LABEL_STYLE_CHANGED: Event<Style> = Event::named("file-label-style-changed");
+pub(crate) const FILE_LABEL_STYLE_SAVE_FAILED: Event<()> =
+    Event::named("file-label-style-save-failed");
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "FileLabelStyle")]
@@ -119,7 +124,7 @@ impl<R: Runtime> Choices<R> {
 
     fn publish(&self, app: &AppHandle<R>, style: Style) {
         self.mark(style);
-        if let Err(error) = app.emit("file-label-style-changed", style) {
+        if let Err(error) = FILE_LABEL_STYLE_CHANGED.emit(app, &style) {
             eprintln!("could not publish file label style: {error}");
         }
     }
@@ -141,7 +146,7 @@ impl<R: Runtime> Choices<R> {
             if applied {
                 choices.publish(&notifier, saved);
                 if matches!(cause, Restore::FailedSave(_))
-                    && let Err(error) = notifier.emit("file-label-style-save-failed", ())
+                    && let Err(error) = FILE_LABEL_STYLE_SAVE_FAILED.emit(&notifier, &())
                 {
                     eprintln!("could not publish file label save failure: {error}");
                 }

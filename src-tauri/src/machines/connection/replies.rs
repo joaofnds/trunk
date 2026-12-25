@@ -10,7 +10,8 @@ use super::rejections::{mismatch, refused};
 use crate::machines::Heard;
 use crate::markup;
 use crate::serve::wire::RefusalCode;
-use crate::watcher::RepoChanged;
+use crate::state::REVIEWS_CHANGED;
+use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// Hand each reply to the request it answers and each thing the server reports
 /// unasked to `reported`, until the output ends or can no longer be followed. A line
@@ -126,11 +127,15 @@ pub(crate) enum Reported {
 /// read: a server names a repository in some and none in others, and each says its
 /// store was written.
 fn report(event: &str, payload: Value) -> Option<Reported> {
-    match event {
-        "repo-changed" => serde_json::from_value(payload).ok().map(Reported::Change),
-        "reviews-changed" => Some(Reported::ReviewsWritten),
-        _ => None,
+    if event == REPO_CHANGED.name {
+        let change = serde_json::from_value(payload).ok()?;
+        return Some(Reported::Change(RepoChanged {
+            server_replaced: false,
+            ..change
+        }));
     }
+
+    (event == REVIEWS_CHANGED.name).then_some(Reported::ReviewsWritten)
 }
 
 #[cfg(test)]

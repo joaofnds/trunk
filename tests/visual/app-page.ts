@@ -100,7 +100,9 @@ export class AppPage {
 		return this.currentHost().invoke<T>(command, args);
 	}
 
-	emit(event: string): Promise<void> {
+	emit(
+		event: "search-toggle" | "tauri://focus" | "tauri://blur",
+	): Promise<void> {
 		return this.currentHost().emit(event, null);
 	}
 

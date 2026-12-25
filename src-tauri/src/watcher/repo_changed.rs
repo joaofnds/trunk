@@ -1,25 +1,26 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
+use ts_rs::TS;
 
-/// The `repo-changed` payload.
-///
-/// `paths` names the files the change touched, relative to the repository root
-/// and sorted, so a subscriber can tell whether a write concerns what it is
-/// showing. An empty `paths` means the writer could not say, and every
-/// subscriber refreshes: that is what the command sites emit, since a commit or
-/// a checkout changes more than any list they could give.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+use crate::event::Event;
+
+pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed");
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct RepoChanged {
     pub repo: String,
+    /// The files the change touched, relative to the repository's root and sorted. Empty
+    /// where the writer could not say, so every subscriber refreshes.
     pub paths: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graph_revision: Option<u64>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub refs_only: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub command_completed: bool,
+    /// The server that answered for the repository ended and this one took its place. It
+    /// numbers its graphs from its own start, so the window forgets the number of the
+    /// graph it shows and reads again what it shows.
+    pub server_replaced: bool,
 }
 
 /// A repository whose files are watched, and the forms of its root a reported path may
@@ -45,6 +46,7 @@ impl RepoChanged {
             graph_revision: None,
             refs_only: false,
             command_completed: false,
+            server_replaced: false,
         }
     }
 
@@ -66,11 +68,9 @@ impl RepoChanged {
         graph: &crate::state::ReconciledGraph,
     ) -> Self {
         Self {
-            repo: repo.into(),
-            paths: Vec::new(),
             graph_revision: Some(graph.revision),
             refs_only: !graph.worktree_context_changed,
-            command_completed: false,
+            ..Self::whole_repo(repo)
         }
     }
 
@@ -104,11 +104,8 @@ impl RepoChanged {
         paths.dedup();
 
         Self {
-            repo: repo_string,
             paths,
-            graph_revision: None,
-            refs_only: false,
-            command_completed: false,
+            ..Self::whole_repo(repo_string)
         }
     }
 }
@@ -118,11 +115,11 @@ impl RepoChanged {
 /// Returns the emit failure. The cache is already marked unchecked by then.
 pub fn publish_worktree_change<R: Runtime>(
     app: &AppHandle<R>,
-    change: RepoChanged,
+    change: &RepoChanged,
 ) -> tauri::Result<()> {
     app.state::<crate::state::CommitCache>()
         .invalidate(&change.repo);
-    app.emit("repo-changed", change)
+    REPO_CHANGED.emit(app, change)
 }
 
 #[cfg(test)]

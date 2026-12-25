@@ -44,7 +44,7 @@ impl<R: Runtime> ChangeRouter<R> {
             return self.reconcile_refs(activity);
         }
 
-        let _ = publish_worktree_change(&self.app, self.change_of(batch));
+        let _ = publish_worktree_change(&self.app, &self.change_of(batch));
         None
     }
 

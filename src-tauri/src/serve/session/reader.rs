@@ -11,8 +11,8 @@ use trunk_git::error::TrunkError;
 
 use super::{Boot, Start};
 use crate::asset;
-use crate::events;
 use crate::headless::{Answer, Headless};
+use crate::serve::PUSHED_EVENTS;
 use crate::serve::gate::{Gate, NotAdmitted, Place};
 use crate::serve::lines::{Line, Lines};
 use crate::serve::output::Output;
@@ -169,9 +169,9 @@ impl Drop for Ending {
 /// Write each repository event the application emits. Nothing subscribes to an app
 /// event, so none can leave the server.
 fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
-    for name in events::REPOSITORY {
+    for name in PUSHED_EVENTS {
         let output = Arc::clone(output);
-        headless.app().listen_any(*name, move |event| {
+        headless.app().listen_any(name, move |event| {
             output.event(wire::event(wire::Event {
                 name,
                 payload: event.payload(),

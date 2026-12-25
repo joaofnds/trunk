@@ -25,11 +25,9 @@ fn assert_changed_once(
     assert_eq!(
         changes,
         vec![RepoChanged {
-            repo: path.to_str().unwrap().to_owned(),
-            paths: Vec::new(),
             graph_revision: graph["revision"].as_u64(),
             refs_only: true,
-            command_completed: false,
+            ..RepoChanged::whole_repo(path.to_str().unwrap())
         }]
     );
     assert!(
@@ -191,11 +189,8 @@ fn an_unchanged_fetch_of_a_watched_repository_keeps_its_capture() {
     assert_eq!(
         harness.changes()[told_before..],
         [RepoChanged {
-            repo: fixture.path().to_owned(),
             paths: vec!["marker".to_owned()],
-            graph_revision: None,
-            refs_only: false,
-            command_completed: false,
+            ..RepoChanged::whole_repo(fixture.path())
         }],
         "only the marker written afterwards may be reported"
     );

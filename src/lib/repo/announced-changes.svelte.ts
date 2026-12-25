@@ -1,7 +1,7 @@
 import { untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
+import type { RepoChanged } from "../event-payloads.js";
 import {
-	type RepoChanged,
 	readAtOnce,
 	requestRepoChange,
 	subscribeToRepoChanges,
@@ -65,7 +65,8 @@ export class AnnouncedChanges implements RepositoryChanges {
 	}
 
 	missed(): void {
-		this.#invalidate({ repo: this.view.repository(), paths: [] });
+		this.#everything.invalidate();
+		for (const read of this.view.readsAfter([])) read.invalidate();
 	}
 
 	dispose(): void {
@@ -81,23 +82,22 @@ export class AnnouncedChanges implements RepositoryChanges {
 	}
 
 	#invalidate(event: RepoChanged): void {
-		const commandCompleted = event.command_completed ?? false;
 		if (event.server_replaced) {
 			this.#graphRevision = undefined;
 			this.#waitingRefs = undefined;
 			this.view.onserverreplaced();
 		}
 
-		if (event.refs_only && event.graph_revision !== undefined) {
+		if (event.refs_only && event.graph_revision !== null) {
 			this.#waitingRefs = newest(this.#waitingRefs, event.graph_revision);
 			return;
 		}
 
-		if (event.graph_revision === undefined) {
-			this.#commandCompleted ||= commandCompleted;
+		if (event.graph_revision === null) {
+			this.#commandCompleted ||= event.command_completed;
 			requestRepoChange(this.#everything, event);
 		} else {
-			const start = startAfter(commandCompleted);
+			const start = startAfter(event.command_completed);
 			this.#graphRevision = newest(this.#graphRevision, event.graph_revision);
 			this.#rereads.start("operation", start);
 			this.#rereads.start("worktree", start);

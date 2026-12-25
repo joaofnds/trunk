@@ -1,18 +1,12 @@
 import { getContext, onDestroy, setContext } from "svelte";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { onAppEvent } from "../app-event.js";
+import type { MachineLink } from "../event-payloads.js";
 import { safeInvoke } from "../invoke.js";
 import { getScheduler, type Scheduler } from "../scheduler.js";
 import { clearErrorsSaying } from "../toast.svelte.js";
 import { ReconnectWait } from "./reconnect-wait.js";
 import { UnconfirmedWrites } from "./unconfirmed-writes.svelte.js";
-
-interface MachineLink {
-	readonly machine: string;
-	readonly connected: boolean;
-	readonly reason: string | null;
-	readonly needs_a_change: boolean;
-}
 
 export interface NotConnected {
 	readonly reason: string | null;
@@ -147,7 +141,7 @@ export function provideMachineConnections(): void {
 	);
 	setContext(MACHINE_CONNECTIONS, connections);
 
-	onAppEvent<MachineLink>("machine-connection-changed", (link) => {
+	onAppEvent("machine-connection-changed", (link) => {
 		connections.heard(link);
 		if (link.connected) clearErrorsSaying(notConnectedTo(link.machine));
 	});

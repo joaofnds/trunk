@@ -4,10 +4,6 @@ import type { FileLabelStyle } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 
-function isFileLabelStyle(value: unknown): value is FileLabelStyle {
-	return value === "filename-first" || value === "full-path";
-}
-
 interface FileLabels {
 	readonly current: FileLabelStyle;
 }
@@ -34,14 +30,10 @@ export function provideFileLabelStyle(): void {
 		function reportLoadError() {
 			if (!disposed) showToast("Could not load file label style", "error");
 		}
-		const changes = subscribeToAppEvent<unknown>(
-			"file-label-style-changed",
-			(style) => {
-				if (!isFileLabelStyle(style)) return;
-				chosen = true;
-				current = style;
-			},
-		);
+		const changes = subscribeToAppEvent("file-label-style-changed", (style) => {
+			chosen = true;
+			current = style;
+		});
 		const failedSaves = subscribeToAppEvent(
 			"file-label-style-save-failed",
 			() => showToast("Could not save file label style", "error"),
@@ -54,7 +46,7 @@ export function provideFileLabelStyle(): void {
 			.then(async () => {
 				if (disposed || chosen) return;
 				const saved = await safeInvoke("get_file_label_style");
-				if (!disposed && !chosen && isFileLabelStyle(saved)) current = saved;
+				if (!disposed && !chosen) current = saved;
 			})
 			.catch(() => {
 				if (!chosen) reportLoadError();

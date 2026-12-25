@@ -1,18 +1,5 @@
 import { subscribeToAppEvent } from "./app-event.js";
-
-/** `src-tauri/src/watcher/repo_changed.rs` */
-export interface RepoChanged {
-	readonly repo: string;
-	/** Empty is an unscoped change. Refs-only publications reach only
-	 *  subscribers that include refs. */
-	readonly paths: readonly string[];
-	readonly refs_only?: boolean;
-	readonly graph_revision?: number;
-	readonly command_completed?: boolean;
-	/** The server that took the ended one's place numbers its graphs from its
-	 *  own start, so a revision held from before orders nothing. */
-	readonly server_replaced?: boolean;
-}
+import type { RepoChanged } from "./event-payloads.js";
 
 interface RepoChangeSubscriber {
 	readonly includeRefs?: boolean;
@@ -51,15 +38,12 @@ export function subscribeToRepoChanges(
 ): () => void {
 	let disposed = false;
 
-	const { registered, stop } = subscribeToAppEvent<RepoChanged>(
-		"repo-changed",
-		(event) => {
-			if (event.repo !== repoPath) return;
-			if (event.refs_only && !subscriber.includeRefs) return;
+	const { registered, stop } = subscribeToAppEvent("repo-changed", (event) => {
+		if (event.repo !== repoPath) return;
+		if (event.refs_only && !subscriber.includeRefs) return;
 
-			requestRepoChange(subscriber, event);
-		},
-	);
+		requestRepoChange(subscriber, event);
+	});
 	void registered
 		.catch((error: unknown) =>
 			console.error("Repository change listener failed", error),

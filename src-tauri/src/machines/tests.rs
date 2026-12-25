@@ -75,9 +75,12 @@ impl DeltaNotAnswering {
         let told = Arc::clone(&self.told);
 
         move |notice| {
-            told.lock()
-                .unwrap()
-                .push(serde_json::to_value(notice).unwrap());
+            let carried = match notice {
+                Notice::Repository(change) => serde_json::to_value(change).unwrap(),
+                Notice::Reviews => Value::Null,
+                Notice::Machine(link) => serde_json::to_value(link).unwrap(),
+            };
+            told.lock().unwrap().push(carried);
         }
     }
 

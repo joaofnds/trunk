@@ -4,6 +4,11 @@ use std::sync::{Arc, Mutex};
 
 use trunk_review::reviewdb::Store;
 
+use crate::event::Event;
+
+/// Carries the repository whose reviews changed, or `None` where the writer could not say.
+pub(crate) const REVIEWS_CHANGED: Event<Option<String>> = Event::named("reviews-changed");
+
 /// The persistent review store, opened once on first use.
 ///
 /// Opening is fallible — a store newer than this build is refused, an unreadable

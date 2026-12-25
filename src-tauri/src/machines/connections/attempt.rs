@@ -137,7 +137,7 @@ impl Connections {
         let reported = move |reported| match reported {
             Reported::Change(change) => {
                 if let Some(change) = open.as_the_window_names_it(&named, change) {
-                    relay(Notice::of(change));
+                    relay(Notice::Repository(change));
                 }
             }
             Reported::ReviewsWritten => relay(Notice::Reviews),

@@ -2,10 +2,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 
-use super::repo_changed::RepoChanged;
+use super::repo_changed::{REPO_CHANGED, RepoChanged};
 use crate::activity::Activity;
 use crate::remote_ops::wait_background_idle;
 use crate::state::{
@@ -104,6 +104,6 @@ impl<R: Runtime> RefReconciliation<R> {
             Err(_) => RepoChanged::whole_repo(&self.repo),
         };
 
-        let _ = self.app.emit("repo-changed", change);
+        let _ = REPO_CHANGED.emit(&self.app, &change);
     }
 }

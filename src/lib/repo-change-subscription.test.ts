@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { aRepoChange } from "../__tests__/helpers/repo-change.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { CoalescedTask } from "./coalesced-task.js";
-import {
-	type RepoChanged,
-	subscribeToRepoChanges,
-} from "./repo-change-subscription.js";
+import type { RepoChanged } from "./event-payloads.js";
+import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
@@ -18,10 +17,10 @@ afterEach(() => {
 });
 
 describe("subscribeToRepoChanges", () => {
-	it.each<RepoChanged>([
-		{ repo: "/repo", paths: ["src/a.ts", "src/b.ts"] },
-		{ repo: "/repo", paths: [], graph_revision: 2 },
-		{ repo: "/repo", paths: [], refs_only: true, graph_revision: 3 },
+	it.each([
+		aRepoChange({ repo: "/repo", paths: ["src/a.ts", "src/b.ts"] }),
+		aRepoChange({ repo: "/repo", graph_revision: 2 }),
+		aRepoChange({ repo: "/repo", refs_only: true, graph_revision: 3 }),
 	])("delivers the complete event for %j", async (payload) => {
 		const seen: RepoChanged[] = [];
 		const dispose = subscribeToRepoChanges("/repo", {
@@ -95,7 +94,7 @@ describe("subscribeToRepoChanges", () => {
 		});
 		await host.emitRepoChanged({ repo: "/repo", paths: [] });
 
-		expect(seen).toEqual([{ repo: "/repo", paths: [] }]);
+		expect(seen).toEqual([aRepoChange({ repo: "/repo" })]);
 		dispose();
 	});
 

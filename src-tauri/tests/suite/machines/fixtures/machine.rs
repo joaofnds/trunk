@@ -198,8 +198,12 @@ impl Delta {
         let told = Arc::clone(&self.told);
 
         move |notice| {
-            let notice = serde_json::to_value(notice).unwrap();
-            told.notices.lock().unwrap().push(notice);
+            let carried = match notice {
+                Notice::Repository(change) => serde_json::to_value(change).unwrap(),
+                Notice::Reviews => Value::Null,
+                Notice::Machine(link) => serde_json::to_value(link).unwrap(),
+            };
+            told.notices.lock().unwrap().push(carried);
             told.more.notify_all();
         }
     }

@@ -5,6 +5,7 @@ mod arguments;
     reason = "the tests that place each command read where it is declared"
 )]
 mod commands;
+mod events;
 mod left_out;
 mod read_only;
 mod replies;

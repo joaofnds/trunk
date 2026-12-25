@@ -335,3 +335,16 @@ fn each_change_a_server_reports_is_handed_on_between_its_replies() {
 
     assert_eq!(heard.into_inner().unwrap(), [Reported::Change(reported)]);
 }
+
+#[test]
+fn a_server_is_not_believed_when_it_says_it_took_the_place_of_another() {
+    let change = RepoChanged::whole_repo("/Users/ada/trunk");
+    let claimed = RepoChanged {
+        server_replaced: true,
+        ..change.clone()
+    };
+
+    let heard = report("repo-changed", serde_json::to_value(claimed).unwrap());
+
+    assert_eq!(heard, Some(Reported::Change(change)));
+}

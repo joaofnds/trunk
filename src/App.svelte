@@ -111,7 +111,7 @@ onAppEvent("settings-open", () => {
 onAppEvent("review-toggle", () => {
 	if (!updates.frozen) review.open = !review.open;
 });
-onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
+onAppEvent("watch-unavailable", ({ repo }) => {
 	const name = repositoryName(repo);
 	showToast(
 		`Changes made outside Trunk won't show in ${name} until you close it and open it again.`,

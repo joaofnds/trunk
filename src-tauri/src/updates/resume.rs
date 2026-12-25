@@ -1,7 +1,7 @@
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 
 use crate::activity::{Activity, ActivityError};
-use crate::state::RepoState;
+use crate::state::{REVIEWS_CHANGED, RepoState};
 use crate::watcher::{RepoChanged, publish_worktree_change};
 
 /// Refresh what other programs may have changed while Trunk was closed to new work.
@@ -17,9 +17,9 @@ pub fn resume_after_update<R: Runtime>(app: &AppHandle<R>) -> Result<(), Activit
     let _activity = Activity::for_app(app)?;
     let repositories = app.state::<RepoState>().snapshot();
     for (path, _) in repositories.locations() {
-        let _ = publish_worktree_change(app, RepoChanged::whole_repo(path));
+        let _ = publish_worktree_change(app, &RepoChanged::whole_repo(path));
     }
-    let _ = app.emit("reviews-changed", ());
+    let _ = REVIEWS_CHANGED.emit(app, &None);
 
     Ok(())
 }

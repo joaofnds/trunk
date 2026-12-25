@@ -21,7 +21,7 @@ compile_error!("the drive route reaches into AppKit and builds on macOS only");
 mod drive_key;
 #[cfg(any(feature = "drive", all(test, unix)))]
 mod drive_socket;
-pub mod events;
+mod event;
 pub mod fetch_worker;
 pub mod file_diff;
 mod file_labels;

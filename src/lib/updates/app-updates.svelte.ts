@@ -89,9 +89,7 @@ export class AppUpdates {
 			},
 		});
 
-		onAppEvent<UpdateStatus>("updates-changed", (status) =>
-			this.#accept(status),
-		);
+		onAppEvent("updates-changed", (status) => this.#accept(status));
 		onAppEvent("updates-open", () => this.#openFromMenu());
 		onMount(() => void this.#start("status"));
 		$effect(() => {

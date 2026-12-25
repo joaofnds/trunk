@@ -15,7 +15,6 @@ use crate::common::serve::viewer::Viewer;
 use crate::common::serve::waiting::{DEADLINE, before_the_deadline};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Runtime, State};
-use trunk_lib::events;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::serve::{Application, Limits, Pace, Session};
 
@@ -39,9 +38,19 @@ async fn panics() {
     panic!("a command that panics");
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the session reads an event's name and passes on whatever it carries"
+)]
 #[tauri::command]
 async fn announces<R: Runtime>(app: AppHandle<R>) {
-    for name in events::REPOSITORY.iter().chain(events::APP) {
+    for name in [
+        "repo-changed",
+        "updates-changed",
+        "reviews-changed",
+        "settings-open",
+        "watch-unavailable",
+    ] {
         app.emit(name, format!("about {name}")).unwrap();
     }
 }
@@ -305,6 +314,10 @@ fn pushes_the_repository_events_and_no_other() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the session reads an event's name and passes on whatever it carries"
+)]
 fn pushes_an_event_its_application_emits_as_it_starts() {
     let emits_as_it_starts = |release| {
         four_commands(release).starting(|headless| {

@@ -315,9 +315,9 @@ any repository there:
 | `recent_repositories` | The paths the recent picker of the Trunk the user runs there lists, in its order, less the `tailnet://` ones it opened on another machine. They are read from the preferences in the released build's data folder (`TRUNK_DATA_DIR` when set), with a parse of its own, so a missing or unreadable file answers an empty list and is left as it is. No folder is checked for existence. |
 | `folder_entries` | The folder `folder` names, home when it names none. The answer holds the folder's full path, whether it is a repository, and each subfolder with whether it is a repository (it holds a `.git` folder, or the `.git` file of a linked worktree), whether Finder hides it (its name starts with `.`, or it carries the `hidden` flag), and when it last changed. The path is the one the file system gives, with letter case corrected and `..` and links resolved, so a folder reached through a link answers where the link leads. `folder` is a full path, `~`, or starts with `~/`. Files are left out. `~/Desktop`, `~/Documents`, `~/Downloads` and `~/Library/Mobile Documents` are listed but not looked into, since macOS asks the user about them before an app reads them, and one of them is read only when the window asks for it. A link is never looked into either. A link to a folder elsewhere is listed as that folder. One whose own words lead into those four is listed as the link, with its own hidden flag and time, whatever it leads to, and is followed only when the window asks for it. That check reads only the link itself, so a link that reaches those four through a second link is followed to its end like any other, and listing home raises no prompt on the sharing Mac's screen only where no link does that. |
 
-The server pushes the repository events named in `src-tauri/src/events.rs` (`repo-changed`,
-`reviews-changed`, `watch-unavailable`) and subscribes to no other, so an app event
-cannot leave it.
+The server pushes the events about a repository, `repo-changed`, `reviews-changed` and
+`watch-unavailable`, which `PUSHED_EVENTS` in `src-tauri/src/serve.rs` names. It subscribes
+to no other, so an app event cannot leave it.
 
 `reviews-changed` carries the repository's path when a command of this server wrote
 the store. It carries `null` when the server's watch on the store saw a write, which
@@ -522,7 +522,7 @@ connection, and after them one `reviews-changed`, since the review store there m
 been written too. It names the
 repository as the tab does, has no `paths`, which is how a change to the whole repository
 is written, and carries `server_replaced: true`. No server can say that of itself: the
-field is not in the payload a server's event is read into. A tab that hears it forgets
+viewing side sets the field to false in every event it reads from one. A tab that hears it forgets
 the graph revision it held, since the new server's lower numbers would otherwise lose to
 it and the graph would stay as the old server last drew it, and reads again what it
 shows, keeping its selection.

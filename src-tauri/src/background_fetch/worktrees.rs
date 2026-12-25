@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use tauri::{Emitter, Runtime};
+use tauri::Runtime;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::shared_directory;
 
 use super::FetchContext;
 use super::report::FetchReport;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, OpenRepos};
-use crate::watcher::RepoChanged;
+use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// The repositories open when a fetch began. One closed since is left alone, and so is one
 /// opened again under the same path.
@@ -77,7 +77,7 @@ impl OpenWorktrees {
                 Ok(Some(graph)) => {
                     report.count_rebuild();
                     let change = RepoChanged::reconciled(path, &graph);
-                    let _ = context.app.emit("repo-changed", change);
+                    let _ = REPO_CHANGED.emit(context.app, &change);
                 }
                 Ok(None) => {}
                 Err(error) if error.code == Code::NotOpen => {}
@@ -93,9 +93,7 @@ impl OpenWorktrees {
 /// Have the window read the whole repository again, since its graph may be behind the refs.
 fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &str, id: u64) {
     if context.session(path, id).is_open() {
-        let _ = context
-            .app
-            .emit("repo-changed", RepoChanged::whole_repo(path));
+        let _ = REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path));
     }
 }
 

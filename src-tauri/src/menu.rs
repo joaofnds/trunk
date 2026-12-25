@@ -1,10 +1,17 @@
 //! The native menu bar, and the event each of its items sends the window.
 
 use tauri::menu::{MenuBuilder, MenuEvent, MenuItemBuilder, Submenu, SubmenuBuilder};
-use tauri::{App, AppHandle, Emitter, Runtime};
+use tauri::{App, AppHandle, Runtime};
 
 use crate::activity::Activity;
+use crate::event::Event;
 use crate::file_labels;
+
+pub(crate) const UPDATES_OPEN: Event<()> = Event::named("updates-open");
+pub(crate) const SETTINGS_OPEN: Event<()> = Event::named("settings-open");
+pub(crate) const SEARCH_TOGGLE: Event<()> = Event::named("search-toggle");
+pub(crate) const REVIEW_TOGGLE: Event<()> = Event::named("review-toggle");
+pub(crate) const FILE_HISTORY_FIND: Event<()> = Event::named("file-history-find");
 
 /// Give the application its menu bar.
 pub(crate) fn install<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
@@ -76,17 +83,17 @@ fn view<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
 /// update holds the application still, and the rest wait for it to be over.
 fn chosen<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent) {
     let sent = match event.id().as_ref() {
-        "updates-open" => app.emit("updates-open", ()),
-        "settings-open" => app.emit("settings-open", ()),
+        "updates-open" => UPDATES_OPEN.emit(app, &()),
+        "settings-open" => SETTINGS_OPEN.emit(app, &()),
         item => {
             let Ok(_activity) = Activity::for_app(app) else {
                 return;
             };
 
             match item {
-                "find" => app.emit("search-toggle", ()),
-                "review-toggle" => app.emit("review-toggle", ()),
-                "file-history-find" => app.emit("file-history-find", ()),
+                "find" => SEARCH_TOGGLE.emit(app, &()),
+                "review-toggle" => REVIEW_TOGGLE.emit(app, &()),
+                "file-history-find" => FILE_HISTORY_FIND.emit(app, &()),
                 _ => Ok(()),
             }
         }

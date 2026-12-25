@@ -1,12 +1,12 @@
 //! What every command on a repository does around its own work.
 
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
 
 use crate::activity::Activity;
 use crate::completed_change;
 use crate::state::{CommitCache, OpenRepos, RepoState};
-use crate::watcher::RepoChanged;
+use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// Runs `work` off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
@@ -91,5 +91,5 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
 
 fn announce<R: Runtime>(app: &AppHandle<R>, path: String) {
     let changed = RepoChanged::completed(path, &app.state::<CommitCache>());
-    let _ = app.emit("repo-changed", changed);
+    let _ = REPO_CHANGED.emit(app, &changed);
 }

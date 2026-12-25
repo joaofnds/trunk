@@ -1,6 +1,7 @@
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 use trunk_git::environment::Environment;
 
+use crate::state::REVIEWS_CHANGED;
 use crate::{activity, commands, data_folder, menu, sharing, shell_env, traffic_lights, updates};
 
 pub(crate) fn set_up<R: tauri::Runtime>(
@@ -33,7 +34,7 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
                 let Ok(_activity) = activity::Activity::for_app(&handle) else {
                     return;
                 };
-                let _ = handle.emit("reviews-changed", ());
+                let _ = REVIEWS_CHANGED.emit(&handle, &None);
             }));
         }
         Err(e) => eprintln!("review poll not started: {e}"),

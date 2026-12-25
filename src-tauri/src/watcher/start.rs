@@ -3,18 +3,19 @@ use std::path::{Path, PathBuf};
 
 use notify::RecommendedWatcher;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use trunk_watch::registration;
 use trunk_watch::watch::Watch;
+use ts_rs::TS;
 
 use super::routing::ChangeRouter;
 use super::watches::WatcherState;
+use crate::event::Event;
 
-/// The event that tells the frontend a repository is open but unwatched.
-pub(crate) const WATCH_UNAVAILABLE: &str = "watch-unavailable";
+/// Tells the window a repository is open but unwatched.
+pub(crate) const WATCH_UNAVAILABLE: Event<WatchUnavailable> = Event::named("watch-unavailable");
 
-/// The `watch-unavailable` payload.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
 pub(crate) struct WatchUnavailable {
     pub repo: String,
 }
@@ -92,7 +93,7 @@ where
         Err(error) => {
             drop(watches);
             eprintln!("{repo} is not watched: {error}");
-            let _ = app.emit(WATCH_UNAVAILABLE, WatchUnavailable { repo });
+            let _ = WATCH_UNAVAILABLE.emit(app, &WatchUnavailable { repo });
             None
         }
     }

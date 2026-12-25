@@ -1,6 +1,6 @@
 import { CoalescedTask } from "../coalesced-task.js";
+import type { RepoChanged } from "../event-payloads.js";
 import { safeInvoke } from "../invoke.js";
-import type { RepoChanged } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 
 export class ThreadStaleness {

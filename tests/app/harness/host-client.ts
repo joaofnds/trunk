@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { CliRuns } from "./cli-runs.js";
+import type { HeardEvents } from "./heard-events.js";
 import {
 	accountsEnvironment,
 	hostBinary,
@@ -242,7 +243,10 @@ export class HostClient {
 		}
 	}
 
-	async emit(event: string, payload: unknown): Promise<void> {
+	async emit<Name extends keyof HeardEvents>(
+		event: Name,
+		payload: HeardEvents[Name],
+	): Promise<void> {
 		await this.request({ verb: "emit", event, payload });
 	}
 

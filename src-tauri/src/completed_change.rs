@@ -1,8 +1,8 @@
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 
 use crate::activity::Activity;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
-use crate::watcher::RepoChanged;
+use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// Publishes the graph a completed change left in `repository`, the one open as `path`,
 /// and tells every window.
@@ -29,5 +29,5 @@ pub(crate) async fn publish<R: Runtime>(
         cache.invalidate(path);
     }
 
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
+    let _ = REPO_CHANGED.emit(app, &RepoChanged::completed(path, &cache));
 }

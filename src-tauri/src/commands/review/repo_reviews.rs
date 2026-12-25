@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{Store, minted};
@@ -9,7 +9,7 @@ use trunk_review::reviewdb::{Store, minted};
 use crate::activity::Activity;
 use crate::commands::on_repository::blocking;
 use crate::data_folder;
-use crate::state::{OpenRepos, RepoState, ReviewStoreState};
+use crate::state::{OpenRepos, REVIEWS_CHANGED, RepoState, ReviewStoreState};
 
 pub(super) struct RepoReviews<R: Runtime> {
     activity: Activity,
@@ -69,7 +69,7 @@ impl<R: Runtime> RepoReviews<R> {
 
     pub(super) fn announce(&self) {
         let repo = self.repo.to_string_lossy().into_owned();
-        if let Err(error) = self.app.emit("reviews-changed", repo) {
+        if let Err(error) = REVIEWS_CHANGED.emit(&self.app, &Some(repo)) {
             eprintln!(
                 "reviews-changed emit failed for {}: {error}",
                 self.repo.display()

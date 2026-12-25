@@ -206,7 +206,7 @@ export class ReviewComments {
 	 *  An event that names one is dropped until this repository's own is
 	 *  known. */
 	#followReviews(): AppEventSubscription {
-		const subscription = subscribeToAppEvent<string | null>(
+		const subscription = subscribeToAppEvent(
 			"reviews-changed",
 			(changedPath) => {
 				if (this.#canonicalPath === null) return;

@@ -54,11 +54,9 @@ mod when_one_worktree_fetches_an_update_to_a_shared_ref {
 
     fn told_of(path: &str, graph: &Value) -> RepoChanged {
         RepoChanged {
-            repo: path.to_owned(),
-            paths: Vec::new(),
             graph_revision: graph["revision"].as_u64(),
             refs_only: true,
-            command_completed: false,
+            ..RepoChanged::whole_repo(path)
         }
     }
 

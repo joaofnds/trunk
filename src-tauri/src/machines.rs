@@ -32,13 +32,15 @@ use serde_json::Value;
 use connections::{Connections, Route};
 use notice::Tell;
 
+use crate::event::Event;
+
 pub use asset_request::AssetRequest;
 pub use deadline::{Cut, Deadline, GiveUp, Listened, OutOfGrace};
 pub(crate) use deadline::{Heard, Timed};
 pub(crate) use folder::*;
 pub(crate) use macs::*;
 pub(crate) use name::Name;
-pub use notice::{Change, Notice};
+pub use notice::Notice;
 pub use question::Question;
 pub use reach::{Settings, Unreached};
 pub(crate) use recent::*;
@@ -46,6 +48,9 @@ pub(crate) use reconnect::*;
 pub use refused::Refused;
 pub use request::{REPOSITORY_ARGUMENTS, Request};
 pub(crate) use window::{asset, forward};
+
+pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::Link> =
+    Event::named("machine-connection-changed");
 
 /// What a command answered on another machine: its value, or what it rejected with.
 pub type Answer = Result<Value, Value>;

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository;
 
@@ -48,10 +48,7 @@ pub(crate) async fn open_repo<R: Runtime>(
 
     if let Err(error) = watching {
         eprintln!("{path} is not watched: {error}");
-        let _ = app.emit(
-            watcher::WATCH_UNAVAILABLE,
-            watcher::WatchUnavailable { repo: path },
-        );
+        let _ = watcher::WATCH_UNAVAILABLE.emit(&app, &watcher::WatchUnavailable { repo: path });
     }
 
     Ok(())
