@@ -76,6 +76,14 @@ async function reported(
 			return "conflict";
 		}
 
+		if (isTrunkError(e) && e.code === "post_checkout_failed") {
+			showToast(
+				`Checked out, but the repository's post-checkout hook failed. ${e.message}`,
+				"error",
+			);
+			return "checked-out";
+		}
+
 		reportErrorToast(e, failure);
 		return "failed";
 	}

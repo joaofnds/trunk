@@ -5,6 +5,8 @@ use crate::remote_tracking::spelled_by;
 use super::check_out::check_out;
 use super::create::create_and_check_out;
 use super::settings_edit::SettingsEdit;
+use crate::checkout::NewBranch;
+use crate::users_git::UsersGit;
 
 /// # Errors
 ///
@@ -15,6 +17,7 @@ use super::settings_edit::SettingsEdit;
 pub fn check_out_remote(
     repo: &git2::Repository,
     remote_ref: &str,
+    users_git: UsersGit,
 ) -> Result<BranchName, TrunkError> {
     if !remote_ref.starts_with("refs/remotes/") {
         return Err(TrunkError::new(
@@ -27,10 +30,13 @@ pub fn check_out_remote(
     let name = tracking.name;
 
     if repo.find_reference(&name.ref_name()).is_ok() {
-        check_out(repo, &name)?;
+        check_out(repo, &name, users_git)?;
     } else {
-        let target = repo.find_reference(remote_ref)?.peel_to_commit()?;
-        let new = BranchName::for_a_new_branch(name.as_str())?;
+        let name = BranchName::for_a_new_branch(name.as_str())?;
+        let new = NewBranch {
+            name: &name,
+            start: Some(remote_ref),
+        };
         let upstream = vec![
             ("remote".to_owned(), tracking.remote),
             ("merge".to_owned(), tracking.merge),
@@ -38,9 +44,10 @@ pub fn check_out_remote(
         // The upstream goes first: once the branch exists, trying again checks it out as
         // it is, and nothing would ever set its upstream.
         SettingsEdit::apply(repo, |edit| {
-            edit.replace(&new, &upstream)?;
-            create_and_check_out(repo, &new, &target, remote_ref)
-        })?;
+            edit.replace(&name, &upstream)?;
+            create_and_check_out(repo, &new, users_git)
+        })?
+        .report()?;
     }
 
     Ok(name)

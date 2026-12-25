@@ -1,15 +1,28 @@
+use git2::Repository;
+
 use crate::branch_name::BranchName;
-use crate::checkout;
+use crate::checkout::{self, NewHead};
 use crate::error::{Code, TrunkError};
+use crate::users_git::UsersGit;
 
 /// # Errors
 ///
 /// Returns `branch_in_worktree` when another worktree has the branch checked out,
-/// `dirty_workdir` when the checkout would overwrite uncommitted changes, and the git error
-/// when the branch is missing or HEAD will not move.
-pub fn check_out(repo: &git2::Repository, branch_name: &BranchName) -> Result<(), TrunkError> {
-    // libgit2 writes the branch's files before set_head refuses a branch another
-    // worktree holds, which would leave this one showing the difference as edits.
+/// `dirty_workdir` when the checkout would overwrite uncommitted changes, `checkout_error`
+/// when git refuses it for another reason, and `post_checkout_failed` when the branch is
+/// checked out and the repository's hook then failed.
+pub fn check_out(
+    repo: &Repository,
+    branch_name: &BranchName,
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
+    if branch_name.as_str().starts_with('-') {
+        return Err(TrunkError::new(
+            Code::CheckoutError,
+            format!("git reads '{branch_name}' as an option. Rename the branch, then try again."),
+        ));
+    }
+
     if let Some(holder) = crate::worktree::held_elsewhere(repo, branch_name)? {
         return Err(TrunkError::new(
             Code::BranchInWorktree,
@@ -20,7 +33,5 @@ pub fn check_out(repo: &git2::Repository, branch_name: &BranchName) -> Result<()
         ));
     }
 
-    let branch_ref = branch_name.ref_name();
-    let (object, _reference) = repo.revparse_ext(&branch_ref)?;
-    checkout::safely(repo, &object, || Ok(repo.set_head(&branch_ref)?))
+    checkout::switch(repo, &NewHead::Branch(branch_name), users_git)?.report()
 }

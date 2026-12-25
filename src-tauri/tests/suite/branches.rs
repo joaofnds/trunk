@@ -1,5 +1,7 @@
 mod checking_out;
 mod checking_out_a_remote_branch;
+mod checking_out_as_git_does;
+mod checking_out_with_a_submodule;
 mod commits_only_on;
 mod creating;
 mod creating_a_branch_over_uncommitted_changes;

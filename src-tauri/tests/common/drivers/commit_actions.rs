@@ -5,10 +5,11 @@ use trunk_git::undo::{self, Undo};
 use trunk_lib::operation::reset::{ResetMode, reset};
 use trunk_lib::operation::undo::{redo, undo};
 use trunk_lib::operation::{Conclusion, Sequencer, cherry_pick, revert};
+use trunk_lib::user_git;
 
 impl TestContext {
     pub(crate) fn checkout_commit(&self, oid: &str) -> Result<(), TrunkError> {
-        trunk_git::checkout::commit(&self.repo(), oid.parse()?)
+        trunk_git::checkout::commit(&self.repo(), oid.parse()?, user_git::command)
     }
 
     pub(crate) fn create_tag(

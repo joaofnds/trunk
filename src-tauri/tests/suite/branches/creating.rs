@@ -17,6 +17,17 @@ fn create_branch_from_head() {
 }
 
 #[test]
+fn a_branch_created_before_the_first_commit_is_the_one_that_commit_makes() {
+    let ctx = TestContext::builder().build();
+
+    ctx.create_branch("trunk", None).unwrap();
+
+    let repo = ctx.repo();
+    let head = repo.find_reference("HEAD").unwrap();
+    assert_eq!(head.symbolic_target(), Ok(Some("refs/heads/trunk")));
+}
+
+#[test]
 fn create_branch_duplicate_fails() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")

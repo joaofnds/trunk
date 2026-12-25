@@ -94,7 +94,7 @@
 | `git/mid_operation.rs` | Whether a merge, a rebase or a conflict is unfinished | `src-tauri/git/src/mid_operation.rs` |
 | `git/repository.rs` | Opening a repository: `validate_and_open()`, `enclosing_repository()`, and the user name it signs with | `src-tauri/git/src/repository.rs` |
 | `git/branch/` | Local branches: `check_out`, `check_out_remote`, `create`, `rename`, `delete` with its undo and redo, each moving the branch's own settings with it, and `commits_only_on` | `src-tauri/git/src/branch/` |
-| `git/checkout.rs` | The one way the working tree moves to another commit, keeping every uncommitted change it can and refusing otherwise | `src-tauri/git/src/checkout.rs` |
+| `git/checkout.rs` | `switch()`: the one way a checkout moves the working tree to a branch, a new branch or a commit, by the user's own `git switch`, telling a refusal from a failed `post-checkout` hook | `src-tauri/git/src/checkout.rs` |
 | `git/fetch.rs` | What the automatic fetch reads before it starts: the shared Git directory, the remotes `skipFetchAll` leaves in, and whether an operation is unfinished | `src-tauri/git/src/fetch.rs` |
 | `git/ref_state.rs` | Lightweight ref/HEAD/upstream/stash identity used to decide whether graph capture is needed | `src-tauri/git/src/ref_state.rs` |
 | `git/commit.rs` | A commit's own record read as text: its summary, body and message, its author and committer, and its parents | `src-tauri/git/src/commit.rs` |

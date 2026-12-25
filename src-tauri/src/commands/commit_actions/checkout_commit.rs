@@ -5,6 +5,7 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::repo_path::RepoPath;
+use crate::user_git;
 
 #[tauri::command]
 pub(crate) async fn checkout_commit<R: Runtime>(
@@ -14,7 +15,7 @@ pub(crate) async fn checkout_commit<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| {
-        checkout::commit(repo, oid)
+        checkout::commit(repo, oid, user_git::command)
     })
     .await
 }

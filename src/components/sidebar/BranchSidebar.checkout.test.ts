@@ -15,6 +15,10 @@ const CONFLICT = {
 	code: "dirty_workdir",
 	message: "Your local changes would be overwritten",
 } as const;
+const HOOK_FAILED = {
+	code: "post_checkout_failed",
+	message: "no git-lfs here",
+} as const;
 const main = makeBranch("main", { is_head: true });
 const refs = {
 	local: [main, makeBranch("feature")],
@@ -204,6 +208,38 @@ describe("BranchSidebar", () => {
 			expect(
 				screen.queryByText(CHECKOUT_CONFLICT_MESSAGE),
 			).not.toBeInTheDocument();
+		});
+	});
+
+	describe("when the post-checkout hook fails", () => {
+		const told = [
+			{
+				message:
+					"Checked out, but the repository's post-checkout hook failed. no git-lfs here",
+				kind: "error",
+			},
+		];
+
+		beforeEach(() => {
+			host.refuses("checkout_branch", HOOK_FAILED);
+			host.refuses("create_branch", HOOK_FAILED);
+		});
+
+		it("says the branch is checked out and what the hook printed", async () => {
+			const sidebar = new Sidebar(host, { refs });
+
+			await sidebar.doubleClick("feature");
+
+			await waitFor(() => expect(toastsShown()).toEqual(told));
+		});
+
+		it("closes the form of the branch it created", async () => {
+			const sidebar = new Sidebar(host, { refs });
+
+			await sidebar.createBranch("fresh");
+
+			await waitFor(() => expect(toastsShown()).toEqual(told));
+			expect(screen.queryByTestId("branch-create-input")).toBeNull();
 		});
 	});
 });

@@ -8,6 +8,7 @@ use trunk_git::resolve;
 use trunk_git::worktree::{self, BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::operation::merge;
+use trunk_lib::user_git;
 
 impl TestContext {
     pub(crate) fn list_refs(&self) -> Result<RefsResponse, TrunkError> {
@@ -19,7 +20,7 @@ impl TestContext {
     }
 
     pub(crate) fn checkout_branch(&self, name: &str) -> Result<(), TrunkError> {
-        branch::check_out(&self.repo(), &name.parse()?)
+        branch::check_out(&self.repo(), &name.parse()?, user_git::command)
     }
 
     pub(crate) fn delete_branch(&self, name: &str) -> Result<DeletedBranch, TrunkError> {
@@ -104,7 +105,11 @@ impl TestContext {
         name: &str,
     ) -> Result<(), TrunkError> {
         self.open_in_tab(location);
-        branch::check_out(&git2::Repository::open(location)?, &name.parse()?)
+        branch::check_out(
+            &git2::Repository::open(location)?,
+            &name.parse()?,
+            user_git::command,
+        )
     }
 
     pub(crate) fn delete_branch_in(
@@ -162,13 +167,18 @@ impl TestContext {
         name: &str,
         from_oid: Option<&str>,
     ) -> Result<(), TrunkError> {
-        branch::create(&self.repo(), name, from_oid.map(str::parse).transpose()?)
+        branch::create(
+            &self.repo(),
+            name,
+            from_oid.map(str::parse).transpose()?,
+            user_git::command,
+        )
     }
 
     pub(crate) fn checkout_remote_branch(
         &self,
         remote_ref: &str,
     ) -> Result<BranchName, TrunkError> {
-        branch::check_out_remote(&self.repo(), remote_ref)
+        branch::check_out_remote(&self.repo(), remote_ref, user_git::command)
     }
 }
