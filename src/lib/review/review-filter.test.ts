@@ -6,9 +6,9 @@ import {
 	ALL_THREADS,
 	badgeFor,
 	badgeToneForThread,
-	combineReviewTone,
 	filterThreads,
 	isSettled,
+	mostUrgentTone,
 	presetOf,
 	THREAD_PRESETS,
 	tallyBadgeThreads,
@@ -34,15 +34,14 @@ describe("review filter projection", () => {
 	});
 	const threads = [open, addressed, done, dismissed, staleDone];
 
-	it.each([
-		["open", "addressed"],
-		["addressed", "open"],
-	] as const)(
-		"prioritizes open work when combining %s then %s",
-		(first, next) => {
-			expect(combineReviewTone(first, next)).toBe("open");
-		},
-	);
+	it("draws several threads in the tone of the most urgent, whatever their order", () => {
+		expect(mostUrgentTone([dismissed, addressed, open, done])).toBe("open");
+		expect(mostUrgentTone([dismissed, done])).toBe("done");
+	});
+
+	it("draws no tone for no threads", () => {
+		expect(mostUrgentTone([])).toBeNull();
+	});
 
 	it.each([
 		["all", ["open", "addressed", "done", "dismissed", "stale"]],

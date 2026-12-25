@@ -119,21 +119,7 @@ export function tallyBadgeThreads(
 	return tally;
 }
 
-/** Combine tones for a roll-up bucket. The first tone in this order wins, so
- * an unresolved/open item keeps a bucket visually actionable. */
-export function combineReviewTone(
-	left: ReviewTone | null | undefined,
-	right: ReviewTone | null | undefined,
-): ReviewTone | null {
-	if (left === "open" || right === "open") return "open";
-	if (left === "addressed" || right === "addressed") return "addressed";
-	if (left === "stale" || right === "stale") return "stale";
-	if (left === "done" || right === "done") return "done";
-	if (left === "dismissed" || right === "dismissed") return "dismissed";
-	return null;
-}
-
-/** The tones in the order of urgency combineReviewTone ranks them. */
+/** Most urgent first. */
 const REVIEW_TONE_ORDER: readonly ReviewTone[] = [
 	"open",
 	"addressed",
@@ -203,9 +189,9 @@ export function tallyBreakdown(
 
 /** The state a gutter draws for several threads at once: the most urgent. */
 export function mostUrgentTone(threads: readonly Thread[]): ReviewTone | null {
-	let tone: ReviewTone | null = null;
-	for (const thread of threads) tone = combineReviewTone(tone, thread.state);
-	return tone;
+	const states = new Set<ReviewTone>(threads.map(({ state }) => state));
+
+	return REVIEW_TONE_ORDER.find((tone) => states.has(tone)) ?? null;
 }
 
 /** The colour a state's tone draws in, for a stylesheet that reads `--thread-tone`. */
