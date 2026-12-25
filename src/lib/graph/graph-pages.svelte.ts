@@ -174,9 +174,10 @@ export class GraphPages {
 		void this.#adopt(response, this.#sequence);
 	}
 
-	/** Reads the first page, once pages are readable, and what changed before. */
+	/** Reads the first page, once pages are readable, unless a graph is already
+	 *  shown, and what changed before. */
 	#open(): void {
-		void this.loadNext();
+		if (!this.#ready) void this.loadNext();
 		if (this.#refreshOwed) this.#refresh.request();
 		this.#refreshOwed = false;
 	}

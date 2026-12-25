@@ -11,8 +11,10 @@ import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-c
 import { PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import type GraphOnPages from "../../__tests__/helpers/graph-on-pages.svelte";
+import { historyOf } from "../../__tests__/helpers/graph-pages.js";
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
@@ -132,6 +134,19 @@ describe("CommitGraph automatic ref updates", () => {
 
 		await screen.findByText("revision 6");
 		expect(host.count("refresh_commit_graph")).toBe(1);
+	});
+
+	it("reads no further page once a visibility push has shown the first graph", async () => {
+		const view = mountGraph(5, { hiddenRefsKnown: false });
+
+		view.pages.show({
+			...graph(5),
+			commits: historyOf(PAGE),
+			has_more: true,
+		});
+		view.props.hiddenRefsKnown = true;
+		await repliesShown();
+		expect(host.count("get_commit_graph")).toBe(0);
 	});
 
 	it("reads no page until the view's repo-changed listener is registered", async () => {
