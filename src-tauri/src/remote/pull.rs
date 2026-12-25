@@ -43,7 +43,7 @@ impl PullStrategy {
 /// Returns a `git_*` code when the repository will not open, `spawn_error` when a blocking
 /// step cannot be joined, `rebase_conflict` or `merge_conflict` when the pull stops on a
 /// conflict, `autostash_conflict` when the pull finished but restoring the autostash
-/// conflicted, `cancelled` when the repository closed while git ran, `auth_failure` when
+/// conflicted, `cancelled` when a cancel or a close stopped git partway, `auth_failure` when
 /// the remote refuses the credentials, and `remote_error` carrying git's own message
 /// otherwise. Each carries `pull_safety_copy` when the pull
 /// kept one, or `pull_safety_copy_refused` when it could not save one. A pull git finished
@@ -91,10 +91,6 @@ async fn run_pull<R: Runtime>(
     let Err(mut refused) = command.run_git(args, &slot.reservation).await else {
         return Ok(());
     };
-    if slot.reservation.cancelled() {
-        return Err(refused);
-    }
-
     let after = command
         .in_repository(|repo| ConflictStop::read(repo))
         .await?;

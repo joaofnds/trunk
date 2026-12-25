@@ -1,9 +1,13 @@
 use std::path::Path;
 
 #[cfg(unix)]
+use crate::common::context::TestContext;
+#[cfg(unix)]
 use crate::common::fifo::make_fifo;
 #[cfg(unix)]
 use crate::common::program::write_program;
+#[cfg(unix)]
+use crate::remote::fixtures::repo::set_config;
 
 /// A barrier a git hook or helper script waits on. The script writes `started`, which
 /// lets the test go on, and then blocks on `release`, so only a cancel ends it. Dropping
@@ -32,6 +36,20 @@ impl ScriptBarrier {
                 shell_quote(&self.dir.path().join("started")),
                 shell_quote(&self.dir.path().join("release")),
             ),
+        );
+    }
+
+    /// Holds the next fetch from `origin` before the remote answers it.
+    pub(crate) fn hold_the_fetch(&self, ctx: &TestContext) {
+        let upload_pack = self.dir.path().join("upload-pack");
+        self.write_script(&upload_pack, "exec git-upload-pack \"$@\"\n");
+
+        set_config(
+            ctx,
+            &[(
+                "remote.origin.uploadpack",
+                &upload_pack.display().to_string(),
+            )],
         );
     }
 

@@ -2,7 +2,7 @@ use trunk_git::error::Code;
 use trunk_lib::remote::PullStrategy;
 
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
-use crate::remote::fixtures::repo::{read, set_config, write};
+use crate::remote::fixtures::repo::{read, write};
 use crate::remote::fixtures::safety_copy::{COPY, blob_at, pull_safety_copy_tree, stash_names};
 use crate::remote::fixtures::script_barrier::ScriptBarrier;
 
@@ -12,15 +12,7 @@ fn pull_cancelled_during_its_fetch_leaves_the_stash_list_and_the_tree_as_they_we
     let ctx = diverged_on_file_txt("true");
     write(&ctx, "notes.txt", "uncommitted notes");
     let barrier = ScriptBarrier::new();
-    let upload_pack = barrier.dir.path().join("upload-pack");
-    barrier.write_script(&upload_pack, "exec git-upload-pack \"$@\"\n");
-    set_config(
-        &ctx,
-        &[(
-            "remote.origin.uploadpack",
-            &upload_pack.display().to_string(),
-        )],
-    );
+    barrier.hold_the_fetch(&ctx);
 
     let err = ctx
         .remote()

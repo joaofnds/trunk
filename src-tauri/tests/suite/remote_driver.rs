@@ -1,5 +1,7 @@
 use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
+#[cfg(unix)]
+use crate::common::process::wait_for_exit;
 use tauri::Manager;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
@@ -61,6 +63,66 @@ impl RemoteDriver<'_> {
                 process.stop();
             }
             pull.await
+        })
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn pull_cancelled_too_late(
+        &self,
+        strategy: PullStrategy,
+        reached: impl FnOnce() + Send + 'static,
+        release: impl FnOnce(),
+    ) -> Result<(), TrunkError> {
+        self.cancelled_too_late(
+            async |command| remote::pull::run(command, Some(strategy)).await,
+            reached,
+            release,
+        )
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn push_cancelled_too_late(
+        &self,
+        reached: impl FnOnce() + Send + 'static,
+        release: impl FnOnce(),
+    ) -> Result<(), TrunkError> {
+        self.cancelled_too_late(
+            async |command| remote::push::head(command).await,
+            reached,
+            release,
+        )
+    }
+
+    /// Runs `operation` until its git is where `reached` waits for it, and cancels it with
+    /// the signal arriving only after `release` has let git run to its own end.
+    #[cfg(unix)]
+    fn cancelled_too_late(
+        &self,
+        operation: impl AsyncFnOnce(&RemoteCommand<'_, headless::Runtime>) -> Result<(), TrunkError>,
+        reached: impl FnOnce() + Send + 'static,
+        release: impl FnOnce(),
+    ) -> Result<(), TrunkError> {
+        let running = &self.application.app().state::<RunningOp>().0;
+        let reached = tauri::async_runtime::spawn_blocking(reached);
+
+        self.block_on(async |command| {
+            let running_operation = operation(command);
+            tokio::pin!(running_operation);
+            tokio::select! {
+                ended = &mut running_operation => return ended,
+                _ = reached => {}
+            }
+
+            let git = running
+                .lock()
+                .unwrap()
+                .cancel(self.ctx.path())
+                .expect("git is running where the test stopped it");
+            release();
+            wait_for_exit(git.pid);
+            git.stop();
+
+            running_operation.await
         })
     }
 

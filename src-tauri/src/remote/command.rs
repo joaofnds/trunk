@@ -119,17 +119,17 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         let output = git.wait().await;
         reservation.exited();
         let output = output.map_err(|e| TrunkError::new(Code::RemoteError, e.to_string()))?;
+        if output.status.success() {
+            return Ok(());
+        }
+
         if reservation.cancelled() {
             return Err(remote_ops::operation_cancelled());
         }
 
-        if !output.status.success() {
-            let mut refused = classify_git_error(&String::from_utf8_lossy(&output.stderr));
-            refused.message = what_git_said(&output);
-            return Err(refused);
-        }
-
-        Ok(())
+        let mut refused = classify_git_error(&String::from_utf8_lossy(&output.stderr));
+        refused.message = what_git_said(&output);
+        Err(refused)
     }
 
     pub(super) async fn publish_graph(&self, session: u64) {
