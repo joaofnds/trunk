@@ -1,5 +1,8 @@
+mod text;
+
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
+use text::{body_of, decoded, summary_of};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Signature {
@@ -12,10 +15,19 @@ pub struct Signature {
 
 impl Signature {
     #[must_use]
-    pub fn of(signature: &git2::Signature<'_>) -> Self {
+    pub fn of_author(commit: &git2::Commit<'_>) -> Self {
+        Self::on(commit, &commit.author())
+    }
+
+    #[must_use]
+    pub fn of_committer(commit: &git2::Commit<'_>) -> Self {
+        Self::on(commit, &commit.committer())
+    }
+
+    fn on(commit: &git2::Commit<'_>, signature: &git2::Signature<'_>) -> Self {
         Self {
-            name: String::from_utf8_lossy(signature.name_bytes()).into_owned(),
-            email: String::from_utf8_lossy(signature.email_bytes()).into_owned(),
+            name: decoded(commit, signature.name_bytes()).into_owned(),
+            email: decoded(commit, signature.email_bytes()).into_owned(),
             time: signature.when().seconds(),
             offset_minutes: signature.when().offset_minutes(),
         }
@@ -40,9 +52,9 @@ impl Commit {
             oid: commit.id().into(),
             summary: summary(commit),
             body: body(commit),
-            message: String::from_utf8_lossy(commit.message_bytes()).into_owned(),
-            author: Signature::of(&commit.author()),
-            committer: Signature::of(&commit.committer()),
+            message: message(commit),
+            author: Signature::of_author(commit),
+            committer: Signature::of_committer(commit),
             parents: commit.parent_ids().map(CommitId::from).collect(),
         }
     }
@@ -63,18 +75,18 @@ pub fn find(
 }
 
 #[must_use]
+pub fn message(commit: &git2::Commit<'_>) -> String {
+    decoded(commit, commit.message_bytes()).into_owned()
+}
+
+#[must_use]
 pub fn summary(commit: &git2::Commit<'_>) -> String {
-    commit
-        .summary_bytes()
-        .map(|summary| String::from_utf8_lossy(summary).into_owned())
-        .unwrap_or_default()
+    summary_of(&decoded(commit, commit.message_bytes()))
 }
 
 #[must_use]
 pub fn body(commit: &git2::Commit<'_>) -> Option<String> {
-    commit
-        .body_bytes()
-        .map(|body| String::from_utf8_lossy(body).into_owned())
+    body_of(&decoded(commit, commit.message_bytes())).map(str::to_owned)
 }
 
 #[cfg(test)]

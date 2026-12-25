@@ -76,7 +76,7 @@ impl RebaseTodo {
                     oid: id,
                     summary: summary(commit),
                     body: body(commit),
-                    author_name: Signature::of(&commit.author()).name,
+                    author_name: Signature::of_author(commit).name,
                     author_timestamp: commit.time().seconds(),
                 }
             })

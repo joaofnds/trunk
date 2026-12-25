@@ -44,7 +44,9 @@ impl UserGit {
 
     fn on_login_path() -> Self {
         let mut git = trunk_git::child::command("git");
-        git.env("PATH", crate::shell_env::system_path())
+        // Git takes the messages Trunk hands it to be in this encoding, and they are UTF-8.
+        git.args(["-c", "i18n.commitEncoding=UTF-8"])
+            .env("PATH", crate::shell_env::system_path())
             .env("LANGUAGE", "en");
 
         Self(git)

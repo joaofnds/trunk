@@ -28,6 +28,7 @@ libc = { workspace = true }
 tempfile = { workspace = true }
 cap-std = "4.0.3"
 cap-fs-ext = "4.0.3"
+encoding_rs = "0.8"
 sha2 = "0.10"
 # Must be the libgit2-sys git2 links: `filter_list.rs` and
 # `working_tree_diff/read_into_memory.rs` declare libgit2 functions this crate does

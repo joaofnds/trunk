@@ -441,6 +441,25 @@ fn amend_commit_runs_the_post_rewrite_hook() {
 }
 
 #[test]
+fn an_accent_reads_back_where_the_repository_keeps_commits_in_another_encoding() {
+    let ctx = TestContext::new_empty();
+    ctx.repo()
+        .config()
+        .unwrap()
+        .set_str("i18n.commitEncoding", "ISO-8859-1")
+        .unwrap();
+    std::fs::write(ctx.repo_path().join("file.txt"), "hello").unwrap();
+    ctx.stage_file("file.txt").unwrap();
+
+    ctx.create_commit("Add the café", None).unwrap();
+
+    assert_eq!(
+        ctx.get_head_commit_message().unwrap().subject,
+        "Add the café"
+    );
+}
+
+#[test]
 fn get_user_name_reads_the_name_commits_are_signed_with() {
     let ctx = TestContext::new_empty();
     ctx.repo()

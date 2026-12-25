@@ -196,6 +196,21 @@ async fn each_line_is_credited_to_the_commit_that_last_changed_it() {
 }
 
 #[tokio::test]
+async fn a_name_keeps_its_accent_where_git_shows_history_in_another_encoding() {
+    let (dir, repo) = fixture();
+    let zoe = by("Zoë", 100);
+    commit_files_as(&repo, &[("retry.ts", Some("a\n"))], &zoe, "Retry");
+    repo.config()
+        .unwrap()
+        .set_str("i18n.logOutputEncoding", "ISO-8859-1")
+        .unwrap();
+
+    let blame = blame_at_head(dir.path(), "retry.ts", 1..=1).await;
+
+    assert_eq!(authors(&blame), [(1, 1, "Zoë")]);
+}
+
+#[tokio::test]
 async fn only_the_asked_lines_are_blamed() {
     let (dir, repo) = fixture();
     commit_files_as(

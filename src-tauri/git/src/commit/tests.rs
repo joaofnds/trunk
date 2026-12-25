@@ -81,33 +81,82 @@ fn a_commit_without_a_body_has_none() {
     assert_eq!(read.body, None);
 }
 
-fn raw_commit(repo: &Repository, author: &[u8], message: &[u8]) -> Oid {
+struct Raw<'a> {
+    author: &'a [u8],
+    encoding: Option<&'a str>,
+    message: &'a [u8],
+}
+
+fn raw_commit(repo: &Repository, raw: &Raw<'_>) -> Oid {
     let tree = repo.index().unwrap().write_tree().unwrap();
-    let mut raw = format!("tree {tree}\nauthor ").into_bytes();
-    raw.extend_from_slice(author);
-    raw.extend_from_slice(
-        b" 1700000000 +0100\ncommitter Grace <grace@example.invalid> 1700000600 -0500\n\n",
+    let mut object = format!("tree {tree}\nauthor ").into_bytes();
+    object.extend_from_slice(raw.author);
+    object.extend_from_slice(
+        b" 1700000000 +0100\ncommitter Grace <grace@example.invalid> 1700000600 -0500\n",
     );
-    raw.extend_from_slice(message);
+    if let Some(encoding) = raw.encoding {
+        object.extend_from_slice(format!("encoding {encoding}\n").as_bytes());
+    }
+    object.push(b'\n');
+    object.extend_from_slice(raw.message);
 
     repo.odb()
         .unwrap()
-        .write(git2::ObjectType::Commit, &raw)
+        .write(git2::ObjectType::Commit, &object)
         .unwrap()
+}
+
+fn read_raw(raw: &Raw<'_>) -> Commit {
+    let (_dir, repo) = fixture();
+    let oid = raw_commit(&repo, raw);
+
+    read(&repo, oid)
+}
+
+fn read_message(message: &str) -> Commit {
+    read_raw(&Raw {
+        author: b"Ada <ada@example.invalid>",
+        encoding: None,
+        message: message.as_bytes(),
+    })
+}
+
+#[test]
+fn joins_the_lines_of_its_first_paragraph_into_the_summary() {
+    let read = read_message("Fix the parser\n- one\n  - two\n\nCloses #1\n");
+
+    assert_eq!(read.summary, "Fix the parser - one - two");
+    assert_eq!(read.body.as_deref(), Some("Closes #1"));
+}
+
+macro_rules! blank_line_cases {
+    ($($name:ident: $message:expr,)*) => {$(
+        #[test]
+        fn $name() {
+            let read = read_message($message);
+
+            assert_eq!(read.summary, "subject");
+            assert_eq!(read.body.as_deref(), Some("body line"));
+        }
+    )*};
+}
+
+blank_line_cases! {
+    reads_the_body_under_a_blank_line: "subject\n\nbody line\n",
+    reads_the_body_of_a_message_with_carriage_returns: "subject\r\n\r\nbody line\r\n",
+    reads_the_body_under_a_line_that_holds_only_spaces: "subject\n  \nbody line\n",
+    reads_the_body_under_several_blank_lines: "subject\n\n\n\nbody line\n",
 }
 
 macro_rules! not_utf_8_cases {
         ($($name:ident: $field:expr => $expected:expr,)*) => {$(
             #[test]
             fn $name() {
-                let (_dir, repo) = fixture();
-                let oid = raw_commit(
-                    &repo,
-                    b"Caf\xe9 <caf\xe9@example.invalid>",
-                    b"caf\xe9 subject\n\ncaf\xe9 body\n",
-                );
-
-                let read = read(&repo, oid);
+                let read = read_raw(&Raw {
+                    author: b"Caf\xe9 <caf\xe9@example.invalid>",
+                    encoding: None,
+                    message: b"caf\xe9 subject\n\ncaf\xe9 body\n",
+                });
 
                 assert_eq!($field(&read), $expected);
             }
@@ -125,6 +174,47 @@ not_utf_8_cases! {
         |read: &Commit| read.body.clone() => Some("caf\u{FFFD} body".to_owned()),
 }
 
+mod when_its_header_names_an_encoding {
+    use super::*;
+
+    #[test]
+    fn reads_its_text_in_that_encoding() {
+        let read = read_raw(&Raw {
+            author: b"Jos\xe9 <jos\xe9@example.invalid>",
+            encoding: Some("ISO-8859-1"),
+            message: b"caf\xe9 subject\n\ncaf\xe9 body\n",
+        });
+
+        assert_eq!(read.author.name, "José");
+        assert_eq!(read.author.email, "josé@example.invalid");
+        assert_eq!(read.summary, "café subject");
+        assert_eq!(read.body.as_deref(), Some("café body"));
+        assert_eq!(read.message, "café subject\n\ncafé body\n");
+    }
+
+    #[test]
+    fn reads_an_encoding_with_characters_of_several_bytes() {
+        let read = read_raw(&Raw {
+            author: b"Ada <ada@example.invalid>",
+            encoding: Some("Shift_JIS"),
+            message: b"\x93\xfa\x96\x7b\n",
+        });
+
+        assert_eq!(read.summary, "日本");
+    }
+
+    #[test]
+    fn reads_utf_8_when_no_encoding_has_that_name() {
+        let read = read_raw(&Raw {
+            author: b"Ada <ada@example.invalid>",
+            encoding: Some("x-unheard-of"),
+            message: "café".as_bytes(),
+        });
+
+        assert_eq!(read.summary, "café");
+    }
+}
+
 mod looking_one_up {
     use super::*;
     use crate::commit::find;
@@ -132,7 +222,7 @@ mod looking_one_up {
     #[test]
     fn gives_the_commit() {
         let (_dir, repo) = fixture();
-        let oid = raw_commit(&repo, b"Ada <ada@example.invalid>", b"subject");
+        let oid = commit(&repo, "subject", &[]);
 
         let found = find(&repo, oid).unwrap();
 

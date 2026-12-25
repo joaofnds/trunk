@@ -32,7 +32,7 @@ pub(super) struct WalkedCommit {
 impl WalkedCommit {
     pub(super) fn read(repo: &git2::Repository, oid: Oid) -> Result<Arc<Self>, TrunkError> {
         let commit = repo.find_commit(oid)?;
-        let author = Signature::of(&commit.author());
+        let author = Signature::of_author(&commit);
         let facts = CommitFacts {
             summary: summary(&commit),
             body: body(&commit),

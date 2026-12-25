@@ -20,7 +20,7 @@ pub(super) struct BlameSettings {
 type Content = Result<Oid, ErrorKind>;
 
 /// The configuration a blame of committed text reads.
-const READ_BY_BLAME: &str = r"^(blame|core|diff|i18n|mailmap)\.";
+const READ_BY_BLAME: &str = r"^(blame|core|diff|mailmap)\.";
 
 const NAMING_FILES: [&str; 2] = ["blame.ignorerevsfile", "mailmap.file"];
 

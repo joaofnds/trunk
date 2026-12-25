@@ -3,6 +3,7 @@ use git2::{Commit, Oid, Repository};
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 use std::sync::Arc;
+use trunk_git::commit::{self, Signature};
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
 
@@ -17,13 +18,13 @@ pub(super) fn replacement<S: BuildHasher>(
     left: &Commit<'_>,
     captured: &HashMap<Oid, Arc<CommitFacts>, S>,
 ) -> Result<Option<Oid>, TrunkError> {
-    let author = left.author();
-    let email = author.email().unwrap_or("");
-    let time = author.when().seconds();
-    let subject = left.summary().ok().flatten().unwrap_or("");
+    let author = Signature::of_author(left);
+    let subject = commit::summary(left);
     let same_second: Vec<(Oid, &CommitFacts)> = captured
         .iter()
-        .filter(|(_, facts)| facts.author_email == email && facts.author_timestamp == time)
+        .filter(|(_, facts)| {
+            facts.author_timestamp == author.time && facts.author_email == author.email
+        })
         .map(|(oid, facts)| (*oid, &**facts))
         .collect();
 

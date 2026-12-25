@@ -87,12 +87,7 @@ pub fn follow_while<S: BuildHasher>(
         rewrites.push(Rewrite {
             from: left.into(),
             to: replacement.id().into(),
-            subject: replacement
-                .summary()
-                .ok()
-                .flatten()
-                .unwrap_or("")
-                .to_owned(),
+            subject: commit::summary(&replacement),
         });
     }
 

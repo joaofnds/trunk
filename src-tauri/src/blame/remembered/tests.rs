@@ -524,20 +524,6 @@ mod when_what_decides_a_blame_changes {
     }
 
     #[tokio::test]
-    async fn another_encoding_for_history_is_read_from_git_again() {
-        let (dir, repo) = fixture();
-        let zoe = by("Zoë", 100);
-        commit_files_as(&repo, &[("retry.ts", Some("a\nb\nc\n"))], &zoe, "Retry");
-        configure(&repo, "i18n.logOutputEncoding", "ISO-8859-1");
-        let blames = having_blamed(dir.path(), head_commit(&repo)).await;
-
-        configure(&repo, "i18n.logOutputEncoding", "UTF-8");
-        let answer = blamed_again(&blames, dir.path(), head_commit(&repo)).await;
-
-        assert_eq!(answer, credited(&[(1, 3, "Zoë")]));
-    }
-
-    #[tokio::test]
     async fn a_history_cut_short_credits_the_commit_at_its_edge() {
         let (dir, repo) = fixture();
         mia_then_leo(&repo);

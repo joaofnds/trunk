@@ -108,7 +108,8 @@ async fn run(
     // without `--root` the first commit reads as the edge of history.
     git.args(["-c", "blame.markIgnoredLines=true"])
         .args(["-c", "blame.markUnblamableLines=true"])
-        .args(["blame", "--porcelain", "--root", "--no-textconv"]);
+        .args(["blame", "--porcelain", "--root", "--no-textconv"])
+        .arg("--encoding=UTF-8");
     for lines in &query.lines {
         git.arg(format!("-L{},{}", lines.start(), lines.end()));
     }
