@@ -1,5 +1,5 @@
 use trunk_git::conflict_stop::ConflictStop;
-use trunk_git::editor::{KEYED_REBASE_SETTINGS, keyed_rebase_editor};
+use trunk_git::editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::rebase_files::RebaseFiles;
@@ -79,14 +79,14 @@ pub fn abort(repo: &git2::Repository) -> Result<(), TrunkError> {
 /// It can open an editor for a reword or squash, and this subprocess has no TTY, so an
 /// inherited interactive editor would block it forever.
 fn resume_with(repo: &git2::Repository, step: &str) -> Result<(), TrunkError> {
-    let editor = keyed_rebase_editor()?;
+    let editor = KeyedRebaseEditor::write()?;
 
     run(
         repo,
         UserGit::in_repository(repo)
             .args(KEYED_REBASE_SETTINGS)
             .args(["rebase", step])
-            .env("GIT_EDITOR", &editor),
+            .env("GIT_EDITOR", editor.command()),
     )
 }
 

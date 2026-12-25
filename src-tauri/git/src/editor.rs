@@ -1,7 +1,7 @@
 //! The editor an interactive rebase runs. Git decides how many times it opens and for
 //! which commit, so no single message can be handed to it up front.
 
-use std::io::Write;
+use std::path::Path;
 
 use tempfile::TempPath;
 
@@ -47,37 +47,57 @@ pub const KEYED_REBASE_SETTINGS: [&str; 6] = [
     "commit.verbose=false",
 ];
 
-/// Write the script to run as `GIT_EDITOR`. Dropping the path deletes the script, while the
-/// messages it reads stay with the rebase, because a conflicted one outlives the call that
-/// started it.
+/// The keyed editor's script, deleted when this drops. The messages it reads stay with the
+/// rebase, because a conflicted one outlives the call that started it.
+pub struct KeyedRebaseEditor {
+    script: TempPath,
+}
+
+impl KeyedRebaseEditor {
+    /// # Errors
+    ///
+    /// Returns `io_error` when the script will not write.
+    pub fn write() -> Result<Self, TrunkError> {
+        // Closed here, because the system refuses to run a file still open for writing.
+        let script = tempfile::Builder::new()
+            .prefix("trunk-rebase-editor-")
+            .suffix(".sh")
+            .tempfile()?
+            .into_temp_path();
+        write_script(&script, KEYED_REBASE_EDITOR)?;
+
+        Ok(Self { script })
+    }
+
+    /// The value for `GIT_EDITOR`.
+    #[must_use]
+    pub fn command(&self) -> String {
+        editor_command(&self.script)
+    }
+}
+
+/// Writes an editor script, with the name of the folder that holds the planned messages
+/// put in where `body` leaves a place for it.
 ///
 /// # Errors
 ///
 /// Returns `io_error` when the script will not write.
-pub fn keyed_rebase_editor() -> Result<TempPath, TrunkError> {
-    let mut script = tempfile::Builder::new()
-        .prefix("trunk-rebase-editor-")
-        .suffix(".sh")
-        .tempfile()?;
-    let body = KEYED_REBASE_EDITOR.replace("@PLANNED_MESSAGES@", PLANNED_MESSAGES);
-    script.write_all(body.as_bytes())?;
+pub fn write_script(path: &Path, body: &str) -> Result<(), TrunkError> {
+    std::fs::write(path, body.replace("@PLANNED_MESSAGES@", PLANNED_MESSAGES))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let runnable = std::fs::Permissions::from_mode(0o755);
-        script.as_file().set_permissions(runnable)?;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
     }
 
-    // Closed here, because the system refuses to run a file still open for writing.
-    Ok(script.into_temp_path())
+    Ok(())
 }
 
-/// POSIX-safe single-quoting: wrap in `'…'` and replace embedded `'` with `'\''`.
-///
-/// A path under `$TMPDIR` can hold any character a user's own configuration puts there.
+/// The command that has git run the script at `path` in place of an editor. Git hands it to
+/// the shell, so the path is quoted: one under `$TMPDIR` can hold a space or a quote.
 #[must_use]
-pub fn shell_single_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "'\\''"))
+pub fn editor_command(path: &Path) -> String {
+    format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
 }
 
 #[cfg(test)]

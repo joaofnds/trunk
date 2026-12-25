@@ -1,17 +1,17 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Output;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
-use trunk_git::editor::{KEYED_REBASE_SETTINGS, keyed_rebase_editor, shell_single_quote};
+use trunk_git::editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::rebase_files::{PLANNED_MESSAGES, RebaseFiles};
+use trunk_git::rebase_files::RebaseFiles;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
 use super::action::RebaseTodoAction;
-use super::messages;
 use super::range::ensure_todo_lists_the_range;
+use super::sequence_editor;
 use super::source::{RebaseSource, ensure_rebase_source};
 use crate::user_git::{UserGit, refusal};
 
@@ -57,15 +57,15 @@ fn run(
     todo_items: &[RebaseTodoAction],
     scratch: &Path,
 ) -> Result<RebaseStartResult, TrunkError> {
-    let sequence_editor = write_sequence_editor(scratch, todo_items)?;
-    let editor = keyed_rebase_editor()?;
+    let sequence_editor = sequence_editor::write(scratch, todo_items)?;
+    let editor = KeyedRebaseEditor::write()?;
 
     let mut rebase = UserGit::in_repository(repo);
     rebase
         .args(KEYED_REBASE_SETTINGS)
         .args(["rebase", "-i"])
         .env("GIT_SEQUENCE_EDITOR", sequence_editor)
-        .env("GIT_EDITOR", &editor);
+        .env("GIT_EDITOR", editor.command());
     match base_oid {
         Some(base) => rebase.args(["--", &base.to_string()]),
         None => rebase.args(["--root"]),
@@ -79,35 +79,6 @@ fn run(
         .map_err(|e| TrunkError::new(Code::RebaseError, e.to_string()))?;
 
     conclude(repo, &output)
-}
-
-/// The script git runs in place of an editor for the todo. It puts `todo_items` there, and
-/// their messages beside it, in the folder git has just made for the rebase.
-fn write_sequence_editor(
-    scratch: &Path,
-    todo_items: &[RebaseTodoAction],
-) -> Result<PathBuf, TrunkError> {
-    let todo = scratch.join("trunk-rebase-todo");
-    let lines: String = todo_items.iter().map(RebaseTodoAction::todo_line).collect();
-    std::fs::write(&todo, lines)?;
-    let planned = scratch.join(PLANNED_MESSAGES);
-    messages::write(&planned, todo_items)?;
-
-    let script = scratch.join("trunk-seq-editor.sh");
-    let quoted = |path: &Path| shell_single_quote(&path.display().to_string());
-    let copy_plan = format!(
-        "#!/bin/sh\nset -e\ncp -R {} \"$(dirname \"$1\")\"\ncp {} \"$1\"\n",
-        quoted(&planned),
-        quoted(&todo),
-    );
-    std::fs::write(&script, copy_plan)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))?;
-    }
-
-    Ok(script)
 }
 
 /// Tells a stop from a failure by what git records, never by its stderr prose. A refused
