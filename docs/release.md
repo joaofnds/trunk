@@ -80,6 +80,10 @@ it creates the first time. The branch is not protected, so the workflow's own to
 to it. Nothing waits for the job: when it fails, the flake keeps installing the release
 before. Re-run it with `gh run rerun <run-id> --failed`.
 
+The branch only moves forward. The job stops when its tag is not the latest release, and
+asks right before it pushes, because a newer release can go out while it runs. It is safe to
+re-run, and does nothing when the branch already has the release.
+
 The flake covers the systems the script lists: Apple Silicon and x86 Linux. The release has
 no file for ARM Linux, and nixpkgs no longer supports Intel Macs.
 

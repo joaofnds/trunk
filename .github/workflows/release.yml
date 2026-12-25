@@ -327,7 +327,15 @@ jobs:
 
       - name: Commit nix/ as the root of the nix branch
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "$latest" != "$GITHUB_REF_NAME" ]; then
+            echo "The latest release is ${latest}, so its own job writes the nix branch."
+            exit 0
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -336,7 +344,11 @@ jobs:
           previous=$(git ls-remote origin refs/heads/nix | cut -f1)
           if [ -n "$previous" ]; then
             git fetch --depth=1 origin "$previous"
+            if git diff --quiet "$previous" "$flake"; then
+              echo "The nix branch already has ${latest}."
+              exit 0
+            fi
           fi
 
-          commit=$(git commit-tree "$flake" ${previous:+-p "$previous"} -m "trunk $(jq -r .version nix/release.json)")
+          commit=$(git commit-tree "$flake" ${previous:+-p "$previous"} -m "trunk ${latest#v}")
           git push origin "$commit:refs/heads/nix"
