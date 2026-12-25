@@ -2,17 +2,14 @@
 import Search from "@lucide/svelte/icons/search";
 import { untrack } from "svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
-import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import type { FormRequest } from "../../lib/form-request.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
-import { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
+import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { isEmpty, matching } from "../../lib/refs/ref-list.js";
+import type { RepoRefs } from "../../lib/refs/repo-refs.svelte.js";
 import { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
-import { SidebarRefs } from "../../lib/refs/sidebar-refs.svelte.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
-import type { RepositoryChanges } from "../../lib/repository-changes.js";
-import { getScheduler } from "../../lib/scheduler.js";
 import TextField from "../../lib/ui/TextField.svelte";
 import InputDialog from "../InputDialog.svelte";
 import LocalBranches from "./LocalBranches.svelte";
@@ -23,20 +20,11 @@ import Tags from "./Tags.svelte";
 interface Props {
 	/** Fixed for as long as the sidebar is mounted. */
 	repoPath: string;
+	refs: RepoRefs;
+	hidden: HiddenRefs;
 	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
-	onrefschange: (refs: RefsResponse) => void;
-	/** The graph as the backend re-laid it out after a visibility change. */
-	onvisibilitychanged: (graph: GraphResponse) => void;
-	/** How many rows the graph holds, so a rebuild answers with the same depth. */
-	loadedRows: () => number;
 	onrefnavigate: (refNameOrOid: string) => void;
-	/** Fires once the persisted hidden-ref set for this repo is known and, if it
-	 *  hides anything, has been pushed to the backend -- whether that read
-	 *  succeeded or failed. CommitGraph's first page load waits on it so it
-	 *  never paints against the backend's unfiltered default. */
-	onvisibilityresolved: () => void;
-	changes: RepositoryChanges;
 	workingTreeDirty: boolean;
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
 	onopenmessageeditor: OpenMessageEditor;
@@ -44,13 +32,10 @@ interface Props {
 
 const {
 	repoPath,
+	refs,
+	hidden,
 	remoteState,
-	onrefschange,
-	onvisibilitychanged,
-	loadedRows,
 	onrefnavigate,
-	onvisibilityresolved,
-	changes,
 	workingTreeDirty,
 	onopenrebaseeditor,
 	onopenmessageeditor,
@@ -60,24 +45,12 @@ let search = $state("");
 let searchField = $state<HTMLInputElement | null>(null);
 
 const path = untrack(() => repoPath);
-const refs = new SidebarRefs(path, getScheduler(), {
-	changes: untrack(() => changes),
-	onread: (read) => onrefschange(read),
-});
-const hidden = new HiddenRefs(path, {
-	get listening() {
-		return changes.listening;
-	},
-	loadedRows: () => loadedRows() ?? 0,
-	onlaidout: (graph) => onvisibilitychanged(graph),
-	onresolved: () => onvisibilityresolved(),
-});
 const actions = new SidebarRefActions(path, {
 	get remoteState() {
 		return remoteState;
 	},
 	get head() {
-		return refs.list.local.find(({ isHead }) => isHead)?.shown;
+		return refs.headBranch;
 	},
 	get search() {
 		return search;

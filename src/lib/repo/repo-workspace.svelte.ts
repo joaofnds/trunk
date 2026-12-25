@@ -17,6 +17,8 @@ import {
 } from "../history/file-version.svelte.js";
 import type { PressTarget } from "../history/history-press.svelte.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
+import { HiddenRefs } from "../refs/hidden-refs.svelte.js";
+import { RepoRefs } from "../refs/repo-refs.svelte.js";
 import { RepoReview } from "../review/repo-review.svelte.js";
 import type { ReviewFilter } from "../review/review-filter.js";
 import { diffTakesComments } from "../review/takes-comments.js";
@@ -95,10 +97,6 @@ export class RepoWorkspace<DetailPanel> {
 
 	reviewList = $state<HTMLElement | null>(null);
 
-	headBranch = $state<string>();
-	/** The graph's first page waits for this, so it never paints a hidden ref
-	 *  first. */
-	hiddenRefsKnown = $state(false);
 	readonly #scheduler = getScheduler();
 	readonly #treeView = fromStore(treeViewPreference);
 	#gone = false;
@@ -128,6 +126,8 @@ export class RepoWorkspace<DetailPanel> {
 	readonly review: RepoReview;
 	readonly changes: AnnouncedChanges;
 	readonly dirtyCounts: DirtyCounts;
+	readonly refs: RepoRefs;
+	readonly hiddenRefs: HiddenRefs;
 	readonly graphPages: GraphPages;
 	readonly drafts: RepoDrafts;
 	readonly finder: FileFinderRequest;
@@ -155,6 +155,8 @@ export class RepoWorkspace<DetailPanel> {
 		this.review = this.#repoReview();
 		this.changes = this.#announcedChanges();
 		this.dirtyCounts = this.#countDirty();
+		this.refs = new RepoRefs(view.repoPath, this.#scheduler, this.changes);
+		this.hiddenRefs = this.#hideRefs();
 		this.graphPages = this.#readGraph();
 		this.#workingFiles = this.#openWorkingFiles();
 		this.finder = this.#fileFinder();
@@ -334,11 +336,22 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
+	#hideRefs(): HiddenRefs {
+		const changes = this.changes;
+		return new HiddenRefs(this.view.repoPath, {
+			get listening() {
+				return changes.listening;
+			},
+			loadedRows: () => this.graphPages.commits.length,
+			onlaidout: (graph) => this.graphPages.show(graph),
+		});
+	}
+
 	#readGraph(): GraphPages {
 		return new GraphPages({
 			repository: () => this.view.repoPath,
 			changes: this.changes,
-			hiddenRefsKnown: () => this.hiddenRefsKnown,
+			hiddenRefsKnown: () => this.hiddenRefs.known,
 			inFront: () => this.view.tabActive && !this.center.coversGraph,
 			dirty: () => this.dirtyCounts.total > 0,
 		});

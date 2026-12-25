@@ -20,7 +20,6 @@ interface HiddenRefsView {
 	readonly listening: boolean;
 	readonly loadedRows: () => number;
 	readonly onlaidout: (graph: GraphResponse) => void;
-	readonly onresolved: () => void;
 }
 
 type Edit = (current: RefVisibility) => RefVisibility;
@@ -33,6 +32,7 @@ export class HiddenRefs {
 	readonly #stashes = $derived(new Set(this.#chosen.hiddenStashes));
 	#laidOut = EVERYTHING_VISIBLE;
 	#early: Edit[] | null = [];
+	#known = $state(false);
 	#closed = false;
 
 	constructor(path: string, view: HiddenRefsView) {
@@ -51,6 +51,12 @@ export class HiddenRefs {
 			});
 		});
 		void enqueueVisibility(path, () => this.#restore(listeningOrClosed));
+	}
+
+	/** Whether the stored set is laid out, or could not be. The graph's first page
+	 *  waits for this, so it never shows a hidden ref first. */
+	get known(): boolean {
+		return this.#known;
 	}
 
 	isHidden({ refName, isHead }: ListedRef): boolean {
@@ -113,8 +119,7 @@ export class HiddenRefs {
 			}
 		} finally {
 			this.#early = null;
-			// The graph's first page waits on this, a failure included.
-			if (!this.#closed) this.#view.onresolved();
+			this.#known = true;
 		}
 	}
 

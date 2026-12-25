@@ -45,7 +45,7 @@ interface Props {
 	repoPath: string;
 	pages: GraphPages;
 	remoteState: RemoteState;
-	headBranch: string | undefined;
+	headBranch: string | null;
 	oncommitselect: (oid: string, click: RowClick) => void;
 	oncomparecommits: (commits: ComparedCommits) => void;
 	oncommitnavigate: (oid: string) => void;

@@ -96,7 +96,7 @@ describe("resetting to a commit", () => {
 	async function questionBefore(
 		mode: "Soft" | "Mixed" | "Hard",
 		commits: readonly GraphCommit[],
-		headBranch?: string,
+		headBranch: string | null = null,
 	): Promise<string> {
 		host.seedCommits(commits);
 		openGraph({ headBranch });

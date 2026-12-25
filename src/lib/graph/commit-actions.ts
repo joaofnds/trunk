@@ -128,9 +128,9 @@ function named({ short_oid, summary }: Commit): string {
 export async function resetTo(
 	path: string,
 	{ oid, short_oid, summary }: Commit,
-	{ mode, head }: { mode: ResetMode; head: string | undefined },
+	{ mode, head }: { mode: ResetMode; head: string | null },
 ): Promise<void> {
-	const moving = head === undefined ? "HEAD" : forDisplay(head);
+	const moving = head === null ? "HEAD" : forDisplay(head);
 	const outcomes: Record<ResetMode, string> = {
 		soft: `Soft reset keeps your files as they are. The difference from ${short_oid} shows as staged, and unstaged changes stay unstaged.`,
 		mixed: "Mixed reset keeps every change, unstaged.",

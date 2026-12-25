@@ -6,7 +6,7 @@ import type { MenuRef } from "./shown-ref.js";
 
 interface Integration {
 	readonly repoPath: string;
-	readonly head: string | undefined;
+	readonly head: string | null;
 	readonly openMessageEditor: OpenMessageEditor;
 }
 
@@ -14,7 +14,7 @@ export function integrationEntries(
 	{ shown, refName }: MenuRef,
 	{ repoPath, head, openMessageEditor }: Integration,
 ): MenuAction[] {
-	if (head === undefined) return [];
+	if (head === null) return [];
 
 	return [
 		{

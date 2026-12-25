@@ -1,18 +1,18 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
 import type { RefsResponse } from "../../lib/command-replies.js";
 import { clockContext } from "./clock-context.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { aRemoteName } from "./git-names.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
+import SidebarOnRefs from "./sidebar-on-refs.svelte";
 import { sidebarOf } from "./sidebar-props.js";
 
 interface SidebarOptions {
 	readonly refs: Partial<RefsResponse>;
 	readonly props?: Partial<
-		Omit<ComponentProps<typeof BranchSidebar>, "changes">
+		Omit<ComponentProps<typeof SidebarOnRefs>, "changes">
 	>;
 	readonly changes?: FakeRepositoryChanges;
 	readonly scheduler?: FakeScheduler;
@@ -43,7 +43,7 @@ export class Sidebar {
 			...refs,
 		});
 		host.seedResponse("list_remotes", [aRemoteName("origin")]);
-		this.#view = render(BranchSidebar, {
+		this.#view = render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/test/repo"),
 				...props,
@@ -54,7 +54,7 @@ export class Sidebar {
 	}
 
 	async update(
-		props: Partial<ComponentProps<typeof BranchSidebar>>,
+		props: Partial<ComponentProps<typeof SidebarOnRefs>>,
 	): Promise<void> {
 		await this.#view.rerender(props);
 	}

@@ -31,7 +31,7 @@ export interface RefPointer {
 
 interface RefMenuView {
 	readonly repoPath: string;
-	readonly head: string | undefined;
+	readonly head: string | null;
 	readonly remoteState: RemoteState;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
@@ -114,7 +114,7 @@ function checkoutGroup(ref: BranchRef, view: RefMenuView): MenuGroup {
 }
 
 function together(ref: BranchRef, view: RefMenuView): MenuGroup {
-	if (view.head === undefined) return [];
+	if (view.head === null) return [];
 
 	return [
 		...integrationEntries(ref, view),

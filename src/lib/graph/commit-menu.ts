@@ -30,8 +30,8 @@ interface RangeBase {
 export interface CommitMenuView {
 	readonly repoPath: string;
 	readonly commits: readonly GraphCommit[];
-	/** The branch checked out, or undefined while HEAD is detached. */
-	readonly head: string | undefined;
+	/** The branch checked out, or null while HEAD is detached. */
+	readonly head: string | null;
 	/** The commit whose details are on show. */
 	readonly selected: string | null;
 	readonly inReview: (oid: string) => boolean;
@@ -98,7 +98,7 @@ function moveBranchGroup(
 	commit: GraphCommit,
 	{ repoPath, commits, head, openRebaseEditor }: CommitMenuView,
 ): MenuGroup {
-	if (head === undefined || commit.is_stash || commit.is_head) return [];
+	if (head === null || commit.is_stash || commit.is_head) return [];
 
 	const tip = commits.find((row) => row.is_head)?.oid;
 	const fastForward =

@@ -8,7 +8,7 @@ import ListFilter from "../ListFilter.svelte";
 
 interface Props {
 	lists: StagingLists;
-	branch: string | undefined;
+	branch: string | null;
 	compact: boolean;
 	treeMode: boolean;
 	expansion: DirectoryExpansion;

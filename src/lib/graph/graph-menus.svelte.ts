@@ -21,7 +21,7 @@ interface GraphMenusView {
 	readonly repository: () => string;
 	readonly remoteState: () => RemoteState;
 	readonly commits: () => readonly GraphCommit[];
-	readonly headBranch: () => string | undefined;
+	readonly headBranch: () => string | null;
 	readonly selected: () => string | null;
 	readonly inReview: (oid: string) => boolean;
 	readonly activeReview: () => string | null;
@@ -41,9 +41,11 @@ export class GraphMenus {
 		const head = this.view.commits().find((commit) => commit.is_head);
 		if (head === undefined) return this.view.headBranch();
 
-		return head.refs.find(
+		const branch = head.refs.find(
 			(ref) => ref.ref_type === "LocalBranch" && ref.is_head,
-		)?.short_name;
+		);
+
+		return branch?.short_name ?? null;
 	});
 
 	constructor(

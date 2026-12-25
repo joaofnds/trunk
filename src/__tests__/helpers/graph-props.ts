@@ -11,7 +11,7 @@ import { NOTHING_CHANGED } from "./wip-stats.js";
 export function graphOf(repoPath: string): ComponentProps<typeof GraphOnPages> {
 	return {
 		repoPath,
-		headBranch: undefined,
+		headBranch: null,
 		remoteState: idleRemote(),
 		tabActive: true,
 		...noReviewCounts(),

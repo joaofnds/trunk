@@ -15,7 +15,7 @@ export function stagingPanelProps(
 	return {
 		...noReviewCounts(),
 		repoPath: "/repo",
-		currentBranch: undefined,
+		currentBranch: null,
 		mergePicks: new MergePicksStore(),
 		commitFormSession: new CommitFormSession(),
 		snapshots: NO_SNAPSHOTS,

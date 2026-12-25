@@ -28,12 +28,11 @@ const {
 	onopenmessageeditor,
 }: Props = $props();
 
-const { review, changes, history } = $derived(workspace);
+const { review, history } = $derived(workspace);
 </script>
 
-<!-- The branches stay mounted under what covers them, since the graph's
-     first page waits on their read, and the reviews so that closing a
-     history returns to them as they were. -->
+<!-- The branches and the reviews stay mounted under what covers them, so that
+     uncovering them returns to them as they were. -->
 <div
 	class="shrink-0 overflow-hidden grid"
 	style:width="{pane.width}px"
@@ -41,18 +40,11 @@ const { review, changes, history } = $derived(workspace);
 	{@attach inertWhile(pane.collapsed)}
 >
 	<BranchSidebar
-		{remoteState}
-		onrefschange={(refs) => {
-			workspace.headBranch = refs.local.find((branch) => branch.is_head)?.name;
-		}}
 		{repoPath}
-		onvisibilitychanged={(graph) => workspace.graphPages.show(graph)}
-		onvisibilityresolved={() => {
-			workspace.hiddenRefsKnown = true;
-		}}
-		loadedRows={() => workspace.graphPages.commits.length}
+		refs={workspace.refs}
+		hidden={workspace.hiddenRefs}
+		{remoteState}
 		onrefnavigate={(name) => workspace.navigation.goToRef(name)}
-		{changes}
 		workingTreeDirty={workspace.dirtyCounts.total > 0}
 		onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 		{onopenmessageeditor}

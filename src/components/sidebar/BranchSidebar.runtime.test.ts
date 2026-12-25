@@ -22,13 +22,13 @@ import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import SidebarOnRefs from "../../__tests__/helpers/sidebar-on-refs.svelte";
 import { sidebarOf } from "../../__tests__/helpers/sidebar-props.js";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
 import { visibilityJobsSettled } from "../../lib/refs/ref-visibility-jobs.js";
 import { isStashing } from "../../lib/staging/stash-actions.js";
-import BranchSidebar from "./BranchSidebar.svelte";
 
 let host: RepositoryReadHost;
 let clock: FakeScheduler;
@@ -67,7 +67,7 @@ function graphAtRevision(revision: number): GraphResponse {
 describe("BranchSidebar branch creation", () => {
 	beforeEach(() => {
 		host.seedResponse("list_refs", refs("main"));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -127,7 +127,7 @@ describe("BranchSidebar stash creation", () => {
 	beforeEach(() => {
 		host.seedResponse("list_refs", refs("main"));
 		save = host.holdNextReply("stash_save");
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -188,7 +188,7 @@ describe("BranchSidebar remote grouping", () => {
 				remote: [makeRemoteBranch(remote, "team/topic")],
 			});
 			host.seedResponse("checkout_remote_branch", aBranchName("team/topic"));
-			render(BranchSidebar, {
+			render(SidebarOnRefs, {
 				props: sidebarOf("/repo"),
 				context: clockContext(),
 			});
@@ -215,7 +215,7 @@ describe("BranchSidebar remote grouping", () => {
 			...refs("main"),
 			remote: [makeRemoteBranch("origin", "topic")],
 		});
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -242,7 +242,7 @@ describe("BranchSidebar remote grouping", () => {
 			],
 		});
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -276,7 +276,7 @@ describe("BranchSidebar remote grouping", () => {
 				makeRemoteBranch("backup", "main"),
 			],
 		});
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -319,7 +319,7 @@ describe("BranchSidebar ref navigation", () => {
 			stashes: [],
 		};
 		host.seedResponse("list_refs", listedRefs);
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/repo"),
 				onrefnavigate: (ref) => navigated.push(ref),
@@ -361,7 +361,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 		});
 		host.seedResponse("checkout_remote_branch", aBranchName("standalone"));
 		host.seedResponse("set_ref_visibility", nextGraph);
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/repo"),
 				onrefnavigate: (ref) => navigated.push(ref),
@@ -467,7 +467,7 @@ describe("BranchSidebar ref menus", () => {
 		});
 		host.seedResponse("list_remotes", [aRemoteName("origin")]);
 		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -544,10 +544,10 @@ describe("BranchSidebar ref visibility", () => {
 		const hide = host.holdNextReply("set_ref_visibility");
 		const show = host.holdNextReply("set_ref_visibility");
 		const displayed: number[] = [];
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/repo"),
-				onvisibilitychanged: (graph) => displayed.push(graph.revision),
+				onlaidout: (graph) => displayed.push(graph.revision),
 			},
 			context: clockContext(),
 		});
@@ -574,7 +574,7 @@ describe("BranchSidebar ref visibility", () => {
 
 	it("lays the graph out once for clicks that end where the first one did", async () => {
 		const hide = host.holdNextReply("set_ref_visibility");
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -593,10 +593,10 @@ describe("BranchSidebar ref visibility", () => {
 	it("saves a change still in flight when its sidebar closes, and shows it nowhere", async () => {
 		const hide = host.holdNextReply("set_ref_visibility");
 		const displayed: number[] = [];
-		const view = render(BranchSidebar, {
+		const view = render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/repo"),
-				onvisibilitychanged: (graph) => displayed.push(graph.revision),
+				onlaidout: (graph) => displayed.push(graph.revision),
 			},
 			context: clockContext(),
 		});
@@ -618,7 +618,7 @@ describe("BranchSidebar ref visibility", () => {
 		const stored = { hiddenRefs: [], hiddenStashes: ["older-stash"] };
 		const read = host.holdNextReply("prefs_get");
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -639,10 +639,10 @@ describe("BranchSidebar ref visibility", () => {
 		const read = host.holdNextReply("prefs_get");
 		const ready = Promise.withResolvers<void>();
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/repo"),
-				onvisibilityresolved: ready.resolve,
+				onhiddenknown: ready.resolve,
 			},
 			context: clockContext(),
 		});
@@ -661,7 +661,7 @@ describe("BranchSidebar ref visibility", () => {
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		const changes = new FakeRepositoryChanges();
 		changes.listening = false;
-		const prior = render(BranchSidebar, {
+		const prior = render(SidebarOnRefs, {
 			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(),
 		});
@@ -669,10 +669,10 @@ describe("BranchSidebar ref visibility", () => {
 		const ready = Promise.withResolvers<void>();
 
 		prior.unmount();
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: {
 				...sidebarOf("/repo"),
-				onvisibilityresolved: ready.resolve,
+				onhiddenknown: ready.resolve,
 			},
 			context: clockContext(),
 		});
@@ -685,7 +685,7 @@ describe("BranchSidebar ref visibility", () => {
 	it("restores the eye after a rejected hide so the click can be retried", async () => {
 		const rejected = host.holdNextReply("set_ref_visibility");
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
 		});
@@ -709,7 +709,7 @@ describe("BranchSidebar ref visibility", () => {
 	])(
 		"counts matches for %s and omits an eye with no eligible refs",
 		async (filter, label, emptyMessages) => {
-			render(BranchSidebar, {
+			render(SidebarOnRefs, {
 				props: sidebarOf("/repo"),
 				context: clockContext(),
 			});
@@ -736,7 +736,7 @@ describe("BranchSidebar when its refs cannot be read", () => {
 	it("keeps the refs it read last", async () => {
 		const changes = new FakeRepositoryChanges();
 		host.seedResponse("list_refs", refs("main"));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(clock),
 		});
@@ -761,7 +761,7 @@ describe("BranchSidebar when its refs were never read", () => {
 	it("says why they cannot be read", async () => {
 		host.refuses("list_refs", { code: "io_error", message: "disk not ready" });
 
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(clock),
 		});
@@ -776,7 +776,7 @@ describe("BranchSidebar when its refs were never read", () => {
 			message: "Not connected to delta.",
 		});
 
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(clock),
 		});
@@ -790,7 +790,7 @@ describe("BranchSidebar completed commands", () => {
 	it("updates refs after a busy read without advancing the refresh timer", async () => {
 		const changes = new FakeRepositoryChanges();
 		host.seedResponse("list_refs", refs("initial"));
-		render(BranchSidebar, {
+		render(SidebarOnRefs, {
 			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(clock),
 		});

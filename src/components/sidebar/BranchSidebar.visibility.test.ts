@@ -40,7 +40,7 @@ describe("BranchSidebar ref visibility", () => {
 		const graphs: GraphResponse[] = [];
 		const sidebar = new Sidebar(host, {
 			refs,
-			props: { onvisibilitychanged: (graph) => graphs.push(graph) },
+			props: { onlaidout: (graph) => graphs.push(graph) },
 		});
 
 		await sidebar.press("Hide topic");
@@ -72,7 +72,7 @@ describe("BranchSidebar ref visibility", () => {
 	it("asks for as many rows as the graph already holds", async () => {
 		const sidebar = new Sidebar(host, {
 			refs,
-			props: { loadedRows: () => 400 },
+			props: { loadedRows: 400 },
 		});
 
 		await sidebar.press("Hide topic");
@@ -115,7 +115,7 @@ describe("BranchSidebar ref visibility", () => {
 		const graphs: GraphResponse[] = [];
 		const sidebar = new Sidebar(host, {
 			refs,
-			props: { onvisibilitychanged: (graph) => graphs.push(graph) },
+			props: { onlaidout: (graph) => graphs.push(graph) },
 		});
 
 		await sidebar.press("Hide topic");
@@ -194,7 +194,7 @@ describe("BranchSidebar ref visibility", () => {
 
 			new Sidebar(host, {
 				refs,
-				props: { onvisibilityresolved: () => settled++ },
+				props: { onhiddenknown: () => settled++ },
 			});
 
 			await waitFor(() => expect(settled).toBe(1));
@@ -210,7 +210,7 @@ describe("BranchSidebar ref visibility", () => {
 			changes.listening = false;
 			new Sidebar(host, {
 				refs,
-				props: { onvisibilityresolved: () => settled++ },
+				props: { onhiddenknown: () => settled++ },
 				changes,
 			});
 			await screen.findByLabelText("Show all Local refs");
@@ -234,7 +234,7 @@ describe("BranchSidebar ref visibility", () => {
 
 			new Sidebar(host, {
 				refs,
-				props: { onvisibilityresolved: () => settled++ },
+				props: { onhiddenknown: () => settled++ },
 			});
 
 			await waitFor(() => expect(settled).toBe(1));

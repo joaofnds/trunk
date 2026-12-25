@@ -9,9 +9,9 @@ import type { BranchRef, ListedRef } from "./shown-ref.js";
 
 interface SidebarRefActionsView {
 	readonly remoteState: RemoteState;
-	readonly head: string | undefined;
+	readonly head: string | null;
 	readonly search: string;
-	readonly dirty: boolean | undefined;
+	readonly dirty: boolean;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly goTo: (refNameOrOid: string) => void;
@@ -35,7 +35,7 @@ export class SidebarRefActions {
 		// A refusal says the working tree has changes, so it goes once that has
 		// stopped being true, and not on every refresh.
 		$effect(() => {
-			if (view.dirty === false) this.#refused = null;
+			if (!view.dirty) this.#refused = null;
 		});
 		$effect(() => {
 			if (view.search) this.#refused = null;

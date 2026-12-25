@@ -79,7 +79,7 @@ const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
 							onJumpToCommit={workspace.followCommit}
 							oncommentonfile={() => void workspace.finder.open("comment")}
 							onopenfile={(path) => void workspace.files.current(pathKey(path))}
-							headBranch={workspace.headBranch ?? null}
+							headBranch={workspace.refs.headBranch}
 							{tabActive}
 							shown={center.showsReview}
 							keysActive={center.reviewVisible && !center.showsVersion}
@@ -110,7 +110,7 @@ const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
 				bind:this={workspace.graph}
 				{repoPath}
 				pages={workspace.graphPages}
-				headBranch={workspace.headBranch}
+				headBranch={workspace.refs.headBranch}
 				oncommitselect={(oid, click) => navigation.click(oid, click)}
 				oncomparecommits={(commits) => navigation.compareCommits(commits)}
 				oncommitnavigate={(oid) => navigation.select(oid)}

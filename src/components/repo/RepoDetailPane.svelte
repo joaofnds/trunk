@@ -89,7 +89,7 @@ function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
 					{mergePicks}
 					bind:this={workspace.stagingPanel}
 					{repoPath}
-					currentBranch={workspace.headBranch}
+					currentBranch={workspace.refs.headBranch}
 					commitFormSession={workspace.drafts.form}
 					onfileselect={(path, kind) => staging.open(path, kind)}
 					{ondraftsummaryfocuschange}
