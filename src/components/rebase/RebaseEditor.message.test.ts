@@ -189,6 +189,18 @@ describe("RebaseEditor message editor", () => {
 		expect(editor.plan).toEqual(NOTHING_CHANGED);
 	});
 
+	it("holds the rebase until it is updated or cancelled", async () => {
+		const editor = new OpenRebaseEditor(host);
+		const start = screen.getByRole("button", { name: "Start Rebase" });
+
+		await editor.editMessage(0);
+		const whileOpen = start.hasAttribute("disabled");
+		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+		expect(whileOpen).toBe(true);
+		expect(start).toBeEnabled();
+	});
+
 	it("closes once its commit is dropped", async () => {
 		const editor = new OpenRebaseEditor(host);
 		await editor.editMessage(0);

@@ -53,6 +53,7 @@ const message = new RebaseMessage({
 	held: () => running,
 	onclose: () => focusCurrent(),
 });
+const ready = $derived(plan.problem === null && !message.open);
 
 onRebaseKeys({
 	plan,
@@ -134,7 +135,7 @@ function reset() {
 }
 
 async function start() {
-	if (plan.problem || running) return;
+	if (!ready || running) return;
 
 	running = true;
 	try {
@@ -239,12 +240,7 @@ function reorderable(node: HTMLElement) {
 		</div>
 	{/key}
 
-	<RebaseFooter
-		ready={plan.problem === null}
-		{running}
-		oncancel={onclose}
-		onstart={start}
-	/>
+	<RebaseFooter {ready} {running} oncancel={onclose} onstart={start} />
 </div>
 
 <style>
