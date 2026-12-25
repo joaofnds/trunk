@@ -6,6 +6,7 @@ use crate::content_pin::ContentPin;
 use crate::reviewdb::Store;
 use crate::reviewdb::minted::Provenance;
 use crate::target::{Scope, Target};
+use std::collections::HashMap;
 use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
@@ -64,12 +65,14 @@ pub(super) fn over_the_refs(
 /// worktree, so keeping it outside both is what lets unrelated review writes
 /// continue while a background refresh is running.
 ///
-/// A pinned file that will not read decides nothing, so its thread keeps its marker.
+/// A pinned file that will not read decides nothing, so its thread keeps its marker. A
+/// snapshot is compared with the whole worktree, so the threads on one share the answer.
 fn plan(
     threads: Vec<Marked>,
     standing: &impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<Vec<Change>, TrunkError> {
+    let mut looked_at = HashMap::new();
     let mut changes = Vec::new();
     for thread in threads {
         let verdict = match &thread.target {
@@ -87,7 +90,12 @@ fn plan(
                 ..
             }
             | Target::Commit(oid) => {
-                let standing = standing(*oid, thread.provenance)?;
+                let standing = match looked_at.get(oid) {
+                    Some(standing) => *standing,
+                    None => standing(*oid, thread.provenance)?,
+                };
+                looked_at.insert(*oid, standing);
+
                 Verdict::on_anchor(standing, thread.provenance, thread.code_changed)
             }
             Target::None => Verdict::FRESH,

@@ -180,6 +180,28 @@ fn a_refs_projection_updates_staleness_without_triggering_a_full_poll_refresh() 
 }
 
 #[test]
+fn a_snapshot_is_compared_once_for_all_the_threads_on_it() {
+    let (_dir, store) = store();
+    let first = thread_anchored_to(&store, OLD_SNAPSHOT);
+    let second = thread_anchored_to(&store, OLD_SNAPSHOT);
+    let compared = Cell::new(0);
+
+    let changed = over_everything(
+        &store,
+        &repo_path(),
+        &|_, _| {
+            compared.set(compared.get() + 1);
+            Ok(SnapshotStanding::Superseded)
+        },
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!((changed, compared.get()), (2, 1));
+    assert!(staleness_of(&store, &first) && staleness_of(&store, &second));
+}
+
+#[test]
 fn a_standing_error_aborts_recomputation() {
     let (_dir, store) = store();
     let first = thread_anchored_to(&store, FIRST);
