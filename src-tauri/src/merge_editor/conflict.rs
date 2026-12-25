@@ -79,8 +79,24 @@ pub(super) fn text_side<'a>(blob: &'a git2::Blob<'_>, path: &str) -> Result<&'a 
     blob_reader::merge_text(blob.content()).ok_or_else(|| binary_conflict(path))
 }
 
-/// The sidebar reads the same indexed sides that the editor would let it take.
-pub(crate) fn check_text_sides(
+/// Whether either side's text can settle the file's conflict.
+///
+/// # Errors
+///
+/// Returns the git error when a side cannot be read.
+pub fn can_take_sides(repo: &git2::Repository, path: &str) -> Result<bool, TrunkError> {
+    match check_text_sides(repo, path) {
+        Ok(_) => Ok(true),
+        Err(TrunkError {
+            code:
+                Code::BinaryConflict | Code::DeleteConflict | Code::LinkConflict | Code::NotConflicted,
+            ..
+        }) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+pub(super) fn check_text_sides(
     repo: &git2::Repository,
     path: &str,
 ) -> Result<git2::IndexConflict, TrunkError> {

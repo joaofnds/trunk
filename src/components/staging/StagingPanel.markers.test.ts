@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aConflict } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
-	aConflict,
 	resolutionsOf,
 	StagingHost,
 } from "../../__tests__/helpers/staging-host.js";

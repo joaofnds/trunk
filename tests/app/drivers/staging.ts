@@ -133,6 +133,16 @@ export class StagingDriver {
 		await openContextMenu(row, this.menu, path);
 	}
 
+	/** Right-clicks a conflicted file, returning once the menu it opens is on
+	 *  screen. */
+	async conflictedFileContextMenu(path: string): Promise<void> {
+		const row = await waitFor(`the conflicted ${path} row`, () =>
+			fileRowAt(FILE_ROW, path),
+		);
+
+		await openContextMenu(row, this.menu, path);
+	}
+
 	/** Opens a conflicted file, the click that mounts the merge editor. The
 	 *  unstaged section is hidden during an operation, so the bare row lookup
 	 *  cannot land on the wrong section. */

@@ -7,6 +7,10 @@ impl TestContext {
         MergeSides::read(&self.repo(), file, MergeReadPurpose::Editor)
     }
 
+    pub(crate) fn can_take_sides(&self, file: &str) -> Result<bool, TrunkError> {
+        merge_editor::can_take_sides(&self.repo(), file)
+    }
+
     pub(crate) fn save_merge_result(&self, file: &str, content: &str) -> Result<(), TrunkError> {
         let expected = self
             .get_merge_sides(file)

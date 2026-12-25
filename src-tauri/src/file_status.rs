@@ -16,8 +16,6 @@ pub struct FileStatus {
     #[ts(optional)]
     pub old_path_bytes: Option<Vec<u8>>,
     pub status: Change,
-    /// Whether the file is a conflict that one side's text can settle.
-    pub can_take_sides: bool,
 }
 
 impl From<ChangedFile> for FileStatus {
@@ -31,7 +29,6 @@ impl From<ChangedFile> for FileStatus {
             path_bytes,
             old_path_bytes,
             status: file.change,
-            can_take_sides: false,
         }
     }
 }

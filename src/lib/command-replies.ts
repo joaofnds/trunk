@@ -180,11 +180,7 @@ export type FileStatus = { readonly path: string,
 /**
  * Where a renamed file came from.
  */
-readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, 
-/**
- * Whether the file is a conflict that one side's text can settle.
- */
-readonly can_take_sides: boolean, };
+readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, };
 
 export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
 
@@ -651,6 +647,7 @@ export interface CommandReplies {
 	readonly amend_commit: void;
 	readonly archive_review: void;
 	readonly branch_hold: BranchHold;
+	readonly can_take_sides: boolean;
 	readonly cancel_remote_op: void;
 	readonly canonical_repo_path: string;
 	readonly check_undo_available: boolean;

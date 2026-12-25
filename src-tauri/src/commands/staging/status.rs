@@ -2,12 +2,11 @@ use git2::Repository;
 use serde::Serialize;
 use tauri::State;
 use trunk_git::error::TrunkError;
-use trunk_git::status::{ChangedFile, working_tree};
+use trunk_git::status::working_tree;
 use ts_rs::TS;
 
 use super::on_repository;
 use crate::file_status::FileStatus;
-use crate::merge_editor::check_text_sides;
 use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
@@ -41,21 +40,7 @@ impl WorkingTreeStatus {
         Ok(Self {
             unstaged: tree.unstaged.into_iter().map(FileStatus::from).collect(),
             staged: tree.staged.into_iter().map(FileStatus::from).collect(),
-            conflicted: tree
-                .conflicted
-                .into_iter()
-                .map(|file| conflicted_file(repo, file))
-                .collect(),
+            conflicted: tree.conflicted.into_iter().map(FileStatus::from).collect(),
         })
-    }
-}
-
-fn conflicted_file(repo: &Repository, file: ChangedFile) -> FileStatus {
-    let can_take_sides =
-        std::str::from_utf8(&file.path).is_ok_and(|path| check_text_sides(repo, path).is_ok());
-
-    FileStatus {
-        can_take_sides,
-        ..file.into()
     }
 }

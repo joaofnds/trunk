@@ -26,12 +26,17 @@ export class StagingMenus {
 		private readonly view: StagingMenusView,
 	) {}
 
-	openFile(
+	async openFile(
 		section: StagingSection,
 		file: FileStatus,
 		anchor: DOMRect | undefined,
 	): Promise<void> {
-		return popupMenu(this.#ofFile(section, file), fileMenuPosition(anchor));
+		const groups =
+			section === "conflicted"
+				? await this.#ofConflict(fileKey(file))
+				: this.#ofFile(section, file);
+
+		await popupMenu(groups, fileMenuPosition(anchor));
 	}
 
 	openFolder(
@@ -45,28 +50,30 @@ export class StagingMenus {
 		);
 	}
 
-	#ofFile(section: StagingSection, file: FileStatus): MenuGroup[] {
+	async #ofConflict(path: FileKey): Promise<MenuGroup[]> {
+		const actions = this.view.actions;
+		const enabled = await actions.offersSides(path);
+
+		return [
+			[
+				{
+					text: "Take All Current",
+					enabled,
+					action: () => actions.takeSide(path, "ours"),
+				},
+				{
+					text: "Take All Incoming",
+					enabled,
+					action: () => actions.takeSide(path, "theirs"),
+				},
+			],
+			this.#copies(path),
+		];
+	}
+
+	#ofFile(section: StagingSide, file: FileStatus): MenuGroup[] {
 		const actions = this.view.actions;
 		const path = fileKey(file);
-		if (section === "conflicted") {
-			const enabled = file.can_take_sides;
-			return [
-				[
-					{
-						text: "Take All Current",
-						enabled,
-						action: () => actions.takeSide(path, "ours"),
-					},
-					{
-						text: "Take All Incoming",
-						enabled,
-						action: () => actions.takeSide(path, "theirs"),
-					},
-				],
-				this.#copies(path),
-			];
-		}
-
 		if (section === "staged") {
 			return [
 				[

@@ -81,6 +81,19 @@ describe("the merge editor", () => {
 		await expect.poll(() => app.diffPane.wrapsLine(INCOMING)).toBe(true);
 	});
 
+	it("resolves a file with the side chosen in its menu", async () => {
+		const app = await openConflict();
+		await app.staging.conflictedFileContextMenu("g.txt");
+		app.contextMenu.choose("Take All Incoming");
+
+		await waitFor("g.txt in the resolved section", () =>
+			app.staging.stagedFiles().some((file) => file.includes("g.txt"))
+				? true
+				: null,
+		);
+		expect(git(app.repo.path, ["show", ":g.txt"])).toBe(INCOMING);
+	});
+
 	it("saves the taken side into the file and marks it resolved", async () => {
 		const app = await openConflict();
 		await app.mergeEditor.takeAllIncoming();

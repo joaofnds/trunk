@@ -41,3 +41,45 @@ pub(crate) fn conflicted_file() -> TestContext {
         .with_conflict("feature")
         .build()
 }
+
+pub(crate) fn conflicted_binary_file() -> TestContext {
+    TestContext::builder()
+        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeBASE")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeTHEM")
+        .with_commit("Feature commit")
+        .checkout("main")
+        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeOURS")
+        .with_commit("Main commit")
+        .with_conflict("feature")
+        .build()
+}
+
+pub(crate) fn deleted_on_the_incoming_side() -> TestContext {
+    TestContext::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_removed_file("file.txt")
+        .with_commit("Delete the file")
+        .checkout("main")
+        .with_file("file.txt", "main content")
+        .with_commit("Main commit")
+        .with_conflict("feature")
+        .build()
+}
+
+pub(crate) fn lose_the_incoming_side(ctx: &TestContext, file_path: &str) {
+    const INCOMING: i32 = 3;
+    let index = ctx.repo().index().unwrap();
+    let side = index
+        .get_path(std::path::Path::new(file_path), INCOMING)
+        .unwrap();
+    let id = side.id.to_string();
+    let (folder, name) = id.split_at(2);
+
+    std::fs::remove_file(ctx.repo().path().join("objects").join(folder).join(name)).unwrap();
+}

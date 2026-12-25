@@ -4,7 +4,6 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
-	FileStatus,
 	OperationInfo,
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
@@ -15,7 +14,6 @@ import {
 } from "../../lib/machines/machine-connections.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { clockContext } from "./clock-context.js";
-import { makeFile } from "./factories.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { repliesShown } from "./replies-shown.js";
@@ -44,11 +42,6 @@ const WRITES: readonly SentCommand[] = [
 
 /** The revision of the conflicts a draft in this host was written against. */
 export const REVISION = "snapshot";
-
-/** A text conflict, which either side can settle whole. */
-export function aConflict(path: string): FileStatus {
-	return { ...makeFile(path, "Conflicted"), can_take_sides: true };
-}
 
 /** What marking `paths` resolved sends of them, each as it was last read. */
 export function resolutionsOf(...paths: readonly string[]) {
@@ -132,6 +125,12 @@ export class StagingHost extends RepositoryReadHost {
 				marked: filePaths.filter((path) => marked.includes(path)),
 			};
 		});
+	}
+
+	sidesOffered() {
+		return this.contextMenu
+			.items()
+			.filter(({ label }) => label.startsWith("Take"));
 	}
 
 	/** Every change the panel asked for, oldest first. */

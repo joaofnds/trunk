@@ -203,6 +203,10 @@ export class StagingActions {
 		);
 	}
 
+	offersSides(path: FileKey): Promise<boolean> {
+		return this.view.conflicts.offersSides(path);
+	}
+
 	async takeSide(path: FileKey, side: MergeSide): Promise<void> {
 		const taken = await this.view.conflicts.takeSide(path, side);
 		if (!taken) return;

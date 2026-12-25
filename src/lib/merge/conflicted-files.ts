@@ -52,6 +52,20 @@ export class ConflictedFiles {
 		});
 	}
 
+	async offersSides(path: FileKey): Promise<boolean> {
+		if (displayPath(path) !== path) return false;
+
+		try {
+			return await safeInvoke("can_take_sides", {
+				path: this.repo,
+				filePath: path,
+			});
+		} catch (e) {
+			reportErrorToast(e, "Reading the conflict failed");
+			return false;
+		}
+	}
+
 	/** Resolves a file as the editor's Take All of that side does. The
 	 *  conflicting lines come from the side and the rest is the text git
 	 *  merged. Answers whether the file was resolved. */

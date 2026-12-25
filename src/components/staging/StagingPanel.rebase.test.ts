@@ -1,11 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { aConflict } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import {
-	aConflict,
-	StagingHost,
-} from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { buttonStates } from "../../__tests__/helpers/staging-panel.js";
 import type { OperationType } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";

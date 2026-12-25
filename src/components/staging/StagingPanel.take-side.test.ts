@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	aConflict,
 	conflictRegion,
 	gitMergedRegion,
 	mergedRegion,
 } from "../../__tests__/helpers/factories.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import {
-	aConflict,
-	REVISION,
-	StagingHost,
-} from "../../__tests__/helpers/staging-host.js";
+import { REVISION, StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { fileRow } from "../../__tests__/helpers/staging-panel.js";
 import type { MergeSides } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
@@ -29,6 +26,7 @@ const SIDES: MergeSides = {
 		}),
 	],
 };
+const CAFE_IN_LATIN_1 = [99, 97, 102, 233];
 const ALL_INCOMING = "a\nB-theirs\nc\nd-ours\ne\nf-theirs\n";
 
 let host: StagingHost;
@@ -37,6 +35,7 @@ beforeEach(() => {
 	host = StagingHost.untilTestEnds();
 	host.stops({ op_type: "Merge" });
 	host.holds({ conflicted: [aConflict("src/a.ts")] });
+	host.seedResponse("can_take_sides", true);
 	host.seedResponse("get_merge_sides", SIDES);
 });
 
@@ -65,20 +64,52 @@ describe(StagingPanel, () => {
 		},
 	);
 
-	it("offers neither side of a binary conflict", async () => {
-		host.holds({
-			conflicted: [{ ...aConflict("asset"), can_take_sides: false }],
-		});
+	it("offers neither side of a conflict that has no text to take", async () => {
+		host.seedResponse("can_take_sides", false);
 		await host.open();
 
-		await host.openMenuOn(fileRow("asset"));
+		await host.openMenuOn(fileRow("src/a.ts"));
 
-		expect(
-			host.contextMenu.items().filter(({ label }) => label.startsWith("Take")),
-		).toEqual([
+		expect(host.sidesOffered()).toEqual([
 			{ label: "Take All Current", enabled: false },
 			{ label: "Take All Incoming", enabled: false },
 		]);
+	});
+
+	it("offers neither side of a file whose name is not text", async () => {
+		host.holds({
+			conflicted: [{ ...aConflict("caf\uFFFD"), path_bytes: CAFE_IN_LATIN_1 }],
+		});
+		await host.open();
+
+		await host.openMenuOn(fileRow("caf\uFFFD"));
+
+		expect(host.sidesOffered()).toEqual([
+			{ label: "Take All Current", enabled: false },
+			{ label: "Take All Incoming", enabled: false },
+		]);
+	});
+
+	describe("when the conflict cannot be read", () => {
+		beforeEach(async () => {
+			host.refuses("can_take_sides", {
+				code: "git_error",
+				message: "Object not found.",
+			});
+			await host.open();
+			await host.openMenuOn(fileRow("src/a.ts"));
+		});
+
+		it("offers neither side", () => {
+			expect(host.sidesOffered()).toEqual([
+				{ label: "Take All Current", enabled: false },
+				{ label: "Take All Incoming", enabled: false },
+			]);
+		});
+
+		it("says why", () => {
+			expect(errorsShown()).toEqual(["Object not found."]);
+		});
 	});
 
 	it("keeps the edited Output when the user declines to replace it", async () => {

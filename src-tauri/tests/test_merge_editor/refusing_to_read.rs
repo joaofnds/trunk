@@ -2,7 +2,9 @@ use trunk_git::error::Code;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::record_both_sides_as;
+use crate::fixtures::conflicts::{
+    conflicted_binary_file, deleted_on_the_incoming_side, record_both_sides_as,
+};
 
 /// Read as empty, a file missing from the working tree would show no conflicts, and
 /// saving it would stage an empty file over both sides.
@@ -25,7 +27,6 @@ fn get_merge_sides_refuses_a_conflict_between_two_links() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert!(!ctx.get_status().unwrap().conflicted[0].can_take_sides);
     assert_eq!(err.code, Code::LinkConflict);
 }
 
@@ -87,20 +88,7 @@ fn get_merge_sides_refuses_a_conflict_whose_markers_do_not_close() {
 /// replacement characters over the file with both original sides already gone.
 #[test]
 fn get_merge_sides_refuses_a_binary_conflict() {
-    let ours: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeOURS";
-    let theirs: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeTHEM";
-    let ctx = TestContext::builder()
-        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeBASE")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_binary_file("image.png", theirs)
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_binary_file("image.png", ours)
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_binary_file();
 
     let err = ctx.get_merge_sides("image.png").unwrap_err();
 
@@ -111,22 +99,10 @@ fn get_merge_sides_refuses_a_binary_conflict() {
 /// saved an empty file and staged it, so the merge kept a file the side removed.
 #[test]
 fn get_merge_sides_refuses_a_conflict_where_one_side_deleted_the_file() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_removed_file("file.txt")
-        .with_commit("Delete the file")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = deleted_on_the_incoming_side();
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert!(!ctx.get_status().unwrap().conflicted[0].can_take_sides);
     assert_eq!(err.code, Code::DeleteConflict);
 }
 

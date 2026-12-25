@@ -202,6 +202,7 @@ command_set! {
     commands::operation_state::rebase_abort,
     commands::operation_state::merge_branch_begin,
     commands::operation_state::rebase_branch,
+    commands::merge_editor::can_take_sides,
     commands::merge_editor::get_merge_sides,
     commands::merge_editor::get_merge_base,
     commands::merge_editor::save_merge_result,

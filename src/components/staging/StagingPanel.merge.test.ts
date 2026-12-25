@@ -1,13 +1,10 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { makeFile } from "../../__tests__/helpers/factories.js";
+import { aConflict, makeFile } from "../../__tests__/helpers/factories.js";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import {
-	aConflict,
-	StagingHost,
-} from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import {
 	buttonStates,
 	fileRow,

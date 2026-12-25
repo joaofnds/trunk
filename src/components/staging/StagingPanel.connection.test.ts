@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { makeFile } from "../../__tests__/helpers/factories.js";
+import { aConflict, makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	errorsShown,
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
-import {
-	aConflict,
-	StagingHost,
-} from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { fileRow, pressOn } from "../../__tests__/helpers/staging-panel.js";
 import type { CommandName, TrunkError } from "../../lib/invoke.js";
 import {

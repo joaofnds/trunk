@@ -8,17 +8,13 @@ import type {
 	ObjectId,
 } from "../../lib/command-replies.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
-import { makeFile, makeMergeSides } from "./factories.js";
+import { aConflict, makeFile, makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
 import {
 	loadedFile,
 	RepoViewHost,
 	selectChangedLine,
 } from "./repo-view-host.js";
-
-function conflict(path: string): FileStatus {
-	return { ...makeFile(path, "Conflicted"), can_take_sides: true };
-}
 
 export class RepoViewFiles extends RepoViewHost {
 	async openUnstagedFile(
@@ -105,7 +101,8 @@ export class RepoViewFiles extends RepoViewHost {
 			baseOid = null,
 		}: { paths?: readonly string[]; baseOid?: ObjectId | null } = {},
 	) {
-		this.seedStatus({ conflicted: paths.map(conflict) });
+		this.seedStatus({ conflicted: paths.map(aConflict) });
+		this.seedResponse("can_take_sides", true);
 		for (const file of paths) {
 			const name = file.replace(".txt", "");
 			const sides = {
@@ -155,7 +152,7 @@ export class RepoViewFiles extends RepoViewHost {
 		const status = {
 			unstaged: [],
 			staged: [makeFile(path)],
-			conflicted: remaining.map(conflict),
+			conflicted: remaining.map(aConflict),
 		};
 		this.seedStatus(status);
 		save.release();

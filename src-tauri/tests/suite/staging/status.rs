@@ -93,28 +93,3 @@ fn the_staging_list_names_a_staged_rename_with_an_edit_renamed() {
         .collect();
     assert_eq!(shown, [("math-util.ts", Some("util.ts"), true)]);
 }
-
-#[test]
-fn a_binary_file_in_conflict_can_take_neither_sides_text() {
-    let ctx = TestContext::builder()
-        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeBASE")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeTHEM")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeOURS")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
-
-    let status = ctx.get_status().unwrap();
-
-    let conflicted: Vec<_> = status
-        .conflicted
-        .iter()
-        .map(|file| (file.path.as_str(), file.can_take_sides))
-        .collect();
-    assert_eq!(conflicted, [("image.png", false)]);
-}

@@ -71,7 +71,11 @@ export function makeFile(
 	path: string,
 	status: FileStatus["status"] = "Modified",
 ): FileStatus {
-	return { path, old_path: null, status, can_take_sides: false };
+	return { path, old_path: null, status };
+}
+
+export function aConflict(path: string): FileStatus {
+	return makeFile(path, "Conflicted");
 }
 
 export function makeRef(

@@ -74,6 +74,7 @@ export interface CommandArguments {
 	readonly amend_commit: { readonly path: string; readonly message?: NewMessage | null; readonly expectedHeadOid: CommitId };
 	readonly archive_review: { readonly path: string; readonly reviewId: ReviewId };
 	readonly branch_hold: { readonly path: string; readonly branchName: BranchName };
+	readonly can_take_sides: { readonly path: string; readonly filePath: string };
 	readonly cancel_remote_op: { readonly path: string };
 	readonly canonical_repo_path: { readonly path: string };
 	readonly check_undo_available: { readonly path: string };
