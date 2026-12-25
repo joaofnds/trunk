@@ -102,14 +102,21 @@ export class FakeScheduler implements Scheduler {
 			.filter((timer) => !timer.background)
 			.map((timer) => timer.at);
 		const horizon = Math.max(this.currentTime, ...deadlines);
-		this.advanceBy(horizon - this.currentTime);
+		this.advanceForegroundBy(horizon - this.currentTime);
+	}
+
+	advanceForegroundBy(elapsedMs: number): void {
+		this.fireUntil(this.currentTime + elapsedMs, (timer) => !timer.background);
 	}
 
 	advanceBy(elapsedMs: number): void {
-		const until = this.currentTime + elapsedMs;
+		this.fireUntil(this.currentTime + elapsedMs, () => true);
+	}
+
+	private fireUntil(until: number, fires: (timer: Armed) => boolean): void {
 		for (;;) {
 			const next = this.armed
-				.filter((timer) => timer.at <= until)
+				.filter((timer) => timer.at <= until && fires(timer))
 				.sort((left, right) => left.at - right.at)[0];
 			if (!next) break;
 

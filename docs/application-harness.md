@@ -194,9 +194,9 @@ which `app.connectionBand.notConnected()` reads: the sentence, the reason and th
 while the tab says nothing of the machine.
 `app.toasts()` leaves that band out. The window's tries at reconnecting are timers of
 the injected scheduler, armed as background timers, so `app.settled()` does not wait for
-one and a scenario makes one fall due with `app.advanceBy`. Thirty seconds, the longest
-wait between two tries, is enough for one whatever the schedule has reached, since the
-waits in `waitFor` also move that clock. `app.connectionBand.retry()` presses Retry, and
+one, no wait fires one however long it takes, and a scenario makes one fall due with
+`app.advanceBy(LONGEST_WAIT_MS)`, the longest wait between two tries, which is enough
+whatever the schedule has reached. `app.connectionBand.retry()` presses Retry, and
 `app.triesAtReconnecting()` counts the tries the window asked for, which is how a
 scenario tells a try the press made from one a timer made, and how the last scenario
 knows the tab never heard of a lost connection.
@@ -390,15 +390,18 @@ holds one pending catch-up and schedules that catch-up 200 ms after completion, 
 explicit run is waiting on it, which starts as soon as the command completes. Consumers
 remain independent, so a held status read does not hold graph refresh. Every other owned
 timer (`docs/development-terms.md`) lands in the same scheduler. Release polling is marked as
-background work: future polls do not keep an interaction unsettled. The driver
-advances through foreground deadlines, firing any background deadline reached
-along the way. No wall-clock window outlasts it, so a test advances it deliberately:
+background work: future polls do not keep an interaction unsettled. Every wait moves the
+clock and fires the foreground timers that come due. A background timer that comes due
+during a wait stays armed until the scenario calls `app.advanceBy`, so a host that answers
+slowly never starts a poll or a reconnect the scenario did not ask for. No wall-clock
+window outlasts the clock, so a test advances it deliberately:
 
 - `app.elapse()` fires the foreground deadlines armed so far. Use it after a gesture that
   produces one `repo-changed` emit. A reader that finished 200 ms or more of virtual time ago
   starts at once and arms nothing, so there may be nothing to fire, and the assertion after it
   waits on the state it expects.
-- `app.advanceBy(ms)` advances virtual time and fires only deadlines reached in that span.
+- `app.advanceBy(ms)` advances virtual time and fires the deadlines reached by then,
+  background ones included.
   Use it to distinguish a fixed deadline from a trailing debounce.
 - `app.elapseUntil(description, condition)` waits for `condition`, advancing through foreground deadlines.
   Use it when one user action produces several emits, such as a revert, an undo or a redo, so the
@@ -440,6 +443,19 @@ frontend did not act on the reply. Those want different fixes, and a red run wit
 cannot tell them apart. The accounting starts when `invoke` is entered rather than when the
 request is sent, so a command the stall knob is deliberately starving still reads as
 outstanding.
+
+A test that reads the window before the reply it depends on passes on a quiet machine and
+fails now and then on a busy one. The stall knob makes it fail on every run, by holding
+each request of the commands whose name contains a text for a time before it is sent:
+
+```bash
+TRUNK_HOST_STALL_MS=600 TRUNK_HOST_STALL_CMD=diff_commit_file \
+	mise exec -- bun run test:app tests/app/file-version-way-back.test.ts
+```
+
+Name the command a failing assertion depends on, or run the whole suite once for each
+command a change touches. A failure under the knob is either a test that has to wait for
+what it asserts, or a view that draws something wrong until the reply lands.
 
 A hook that expires, such as a `beforeAll` whose spawn or seed never returns, fails in vitest
 and never reaches a wait, so it prints none of that. The host client covers it separately.

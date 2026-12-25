@@ -17,7 +17,7 @@ describe("the fake scheduler", () => {
 		expect(scheduler.pending).toBe(1);
 	});
 
-	it("fires due background work in order while settling a later foreground timer", () => {
+	it("leaves background work that came due armed while settling a later foreground timer", () => {
 		const scheduler = new FakeScheduler();
 		const fired: number[] = [];
 		scheduler.setTimeout(() => fired.push(scheduler.time), 100, {
@@ -27,8 +27,21 @@ describe("the fake scheduler", () => {
 
 		scheduler.flushForeground();
 
-		expect(fired).toEqual([100, 200]);
-		expect(scheduler.time).toBe(200);
+		expect(fired).toEqual([200]);
+		expect(scheduler.pending).toBe(1);
+	});
+
+	it("fires background work that came due during a wait at the next advance", () => {
+		const scheduler = new FakeScheduler();
+		const firedAt: number[] = [];
+		scheduler.setTimeout(() => firedAt.push(scheduler.time), 100, {
+			background: true,
+		});
+		scheduler.advanceForegroundBy(150);
+
+		scheduler.advanceBy(1);
+
+		expect(firedAt).toEqual([150]);
 	});
 
 	it("runs background polls when their deadline is explicitly advanced", () => {

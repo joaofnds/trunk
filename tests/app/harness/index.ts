@@ -73,7 +73,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	const repoPath = await arrange(host, options);
 	const internals = new TauriInternals(host);
 	const fakes = fakesOf(host, internals);
-	driveWaitsWith((elapsedMs) => scheduler.advanceBy(elapsedMs));
+	driveWaitsWith((elapsedMs) => scheduler.advanceForegroundBy(elapsedMs));
 	undo.defer(() => driveWaitsWith(null));
 
 	installDomPolyfills({ viewportHeight: options.viewportHeight });
