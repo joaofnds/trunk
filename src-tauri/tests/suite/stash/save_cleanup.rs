@@ -164,3 +164,47 @@ fn stash_save_restores_a_symlink_whose_target_is_not_utf_8() {
 
     assert_eq!(std::fs::read_link(&link).unwrap(), target);
 }
+
+#[cfg(unix)]
+mod when_a_link_and_a_file_trade_places {
+    use std::path::Path;
+
+    use trunk_git::test_repo::replace_with_a_link;
+
+    use crate::common::context::TestContext;
+
+    #[test]
+    fn stash_save_restores_the_link_a_staged_file_replaced() {
+        let ctx = TestContext::builder()
+            .with_file("place", "a file\n")
+            .with_commit("Initial commit")
+            .build();
+        replace_with_a_link(&ctx.repo(), "place", "target");
+        ctx.stage_file("place").unwrap();
+        ctx.create_commit("make it a link", None).unwrap();
+        let place = ctx.repo_path().join("place");
+        std::fs::remove_file(&place).unwrap();
+        std::fs::write(&place, "a file again\n").unwrap();
+        ctx.stage_file("place").unwrap();
+
+        ctx.stash_save("replace the link").unwrap();
+
+        assert_eq!(std::fs::read_link(&place).unwrap(), Path::new("target"));
+        ctx.assert_status_clean();
+    }
+
+    #[test]
+    fn stash_save_restores_the_file_a_staged_link_replaced() {
+        let ctx = TestContext::builder()
+            .with_file("place", "a file\n")
+            .with_commit("Initial commit")
+            .build();
+        replace_with_a_link(&ctx.repo(), "place", "target");
+        ctx.stage_file("place").unwrap();
+
+        ctx.stash_save("replace the file").unwrap();
+
+        ctx.assert_file_content("place", "a file\n");
+        ctx.assert_status_clean();
+    }
+}

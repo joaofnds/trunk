@@ -3,13 +3,15 @@ mod removal;
 mod save;
 mod stashed_work;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use git2::{Diff, Repository};
+use git2::Repository;
 
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
+use crate::git_path::git_path;
 use crate::mid_operation::has_unmerged_paths;
+use crate::status::ChangedFile;
 use crate::write_gate;
 use apply::apply_keeping_staged;
 
@@ -143,9 +145,10 @@ fn would_overwrite(paths: &[String]) -> TrunkError {
     )
 }
 
-fn changed_paths(diff: &Diff<'_>) -> Vec<PathBuf> {
-    diff.deltas()
-        .filter_map(|delta| delta.new_file().path().map(Path::to_path_buf))
+fn paths_of(files: &[ChangedFile]) -> Result<Vec<PathBuf>, TrunkError> {
+    files
+        .iter()
+        .map(|file| Ok(git_path(&file.path)?.to_owned()))
         .collect()
 }
 

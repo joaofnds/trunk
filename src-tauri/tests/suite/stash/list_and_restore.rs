@@ -110,3 +110,21 @@ fn stash_apply_with_conflicts_reports_conflict_state() {
     assert_eq!(err.code, Code::ConflictState);
     assert_eq!(ctx.list_stashes().unwrap().len(), 1);
 }
+
+#[cfg(unix)]
+#[test]
+fn stash_apply_leaves_a_link_that_replaced_a_file_unstaged() {
+    let ctx = TestContext::builder()
+        .with_file("place", "a file\n")
+        .with_commit("Initial commit")
+        .build();
+    trunk_git::test_repo::replace_with_a_link(&ctx.repo(), "place", "target");
+    ctx.stage_file("place").unwrap();
+    ctx.stash_save("replace the file").unwrap();
+
+    ctx.stash_apply(ctx.top_stash_oid()).unwrap();
+
+    let status = ctx.get_status().unwrap();
+    assert!(status.staged.is_empty(), "{:?}", status.staged);
+    assert_eq!(status.unstaged.len(), 1);
+}

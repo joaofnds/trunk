@@ -5,10 +5,11 @@ use git2::build::CheckoutBuilder;
 use git2::{CheckoutNotificationType, Diff, Index, IndexEntry, Repository, Tree};
 
 use super::stashed_work::{Restored, StashedWork};
-use super::{changed_paths, is_listed, no_longer_listed, would_overwrite};
+use super::{is_listed, no_longer_listed, paths_of, would_overwrite};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::staging::restore_staged_paths;
+use crate::status::changed_files;
 
 /// Apply a stash over whatever is staged and leave it staged, as `git stash apply` does.
 ///
@@ -104,7 +105,7 @@ fn unstage_in_memory(
     }
 
     let diff = repo.diff_tree_to_index(Some(head), Some(index), None)?;
-    let staged = staged_changes(index, &diff);
+    let staged = staged_changes(index, &diff)?;
     if staged.is_empty() {
         return Ok(staged);
     }
@@ -116,14 +117,16 @@ fn unstage_in_memory(
     Ok(staged)
 }
 
-fn staged_changes(index: &Index, diff: &Diff) -> Vec<StagedChange> {
-    changed_paths(diff)
+fn staged_changes(index: &Index, diff: &Diff) -> Result<Vec<StagedChange>, TrunkError> {
+    let staged = paths_of(&changed_files(diff))?
         .into_iter()
         .map(|path| StagedChange {
             entry: index.get_path(&path, 0),
             path,
         })
-        .collect()
+        .collect();
+
+    Ok(staged)
 }
 
 /// Git would merge a staged path with the stash's change to it, and putting the staged

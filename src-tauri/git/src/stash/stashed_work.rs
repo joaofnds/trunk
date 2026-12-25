@@ -1,12 +1,13 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use git2::{Delta, Diff, Index, IndexEntry, Repository, Tree};
+use git2::{Index, IndexEntry, Repository, Tree};
 
-use super::{changed_paths, would_overwrite};
+use super::{paths_of, would_overwrite};
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_path::{display_git_path, git_path};
+use crate::status::{Change, ChangedFile, changed_files};
 use crate::tree_entry;
 
 /// What a stash holds: the tracked files as they were, the commit they were changed from,
@@ -41,7 +42,7 @@ impl<'r> StashedWork<'r> {
     }
 
     pub(super) fn paths(&self, repo: &Repository) -> Result<HashSet<PathBuf>, TrunkError> {
-        let mut paths: HashSet<_> = changed_paths(&self.changes(repo)?).into_iter().collect();
+        let mut paths: HashSet<_> = paths_of(&self.changes(repo)?)?.into_iter().collect();
         for entry in &self.untracked {
             paths.insert(git_path(&entry.path)?.to_owned());
         }
@@ -54,14 +55,12 @@ impl<'r> StashedWork<'r> {
         repo: &Repository,
         head: &Tree<'_>,
     ) -> Result<Restored, TrunkError> {
+        let mut added = self.changes(repo)?;
+        added.retain(|file| file.change == Change::New);
+
         let mut restored = Restored {
             files: repo.merge_trees(&self.base, head, &self.tracked, None)?,
-            added: self
-                .changes(repo)?
-                .deltas()
-                .filter(|delta| delta.status() == Delta::Added)
-                .filter_map(|delta| Some(delta.new_file().path()?.to_owned()))
-                .collect(),
+            added: paths_of(&added)?,
             untracked: Vec::new(),
         };
         let mut blocked = Vec::new();
@@ -87,7 +86,9 @@ impl<'r> StashedWork<'r> {
         }
     }
 
-    fn changes<'a>(&self, repo: &'a Repository) -> Result<Diff<'a>, git2::Error> {
-        repo.diff_tree_to_tree(Some(&self.base), Some(&self.tracked), None)
+    fn changes(&self, repo: &Repository) -> Result<Vec<ChangedFile>, git2::Error> {
+        let diff = repo.diff_tree_to_tree(Some(&self.base), Some(&self.tracked), None)?;
+
+        Ok(changed_files(&diff))
     }
 }

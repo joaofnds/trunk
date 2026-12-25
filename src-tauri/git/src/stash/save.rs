@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use git2::{Delta, Index, Repository, Tree};
 
-use super::changed_paths;
+use super::paths_of;
 use crate::commit::summary;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
@@ -12,6 +12,7 @@ use crate::index_change::change_index_in_turn;
 use crate::intent_to_add;
 use crate::repository::writing_in_memory;
 use crate::staging::restore_staged_paths;
+use crate::status::changed_files;
 use crate::tree_entry;
 use crate::write_gate;
 use cleaning::Cleaning;
@@ -43,7 +44,7 @@ fn save_what_is_staged(repo: &Repository, message: &str) -> Result<(), TrunkErro
     let head_tree = head.peel_to_tree()?;
     let staged_tree = staged_tree(repo, &head_tree)?;
     let staged = repo.diff_tree_to_tree(Some(&head_tree), Some(&staged_tree), None)?;
-    let staged = changed_paths(&staged);
+    let staged = paths_of(&changed_files(&staged))?;
 
     let work = writing_in_memory(repo)?;
     let cleaning = Cleaning::plan(&work, &head_tree, &staged)?;
