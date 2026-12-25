@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path/posix";
 
-const SVELTE_SCRIPT = /<script\b[^>]*>(.*?)<\/script>/gs;
+const SVELTE_SCRIPT = /<script\b(?:"[^"]*"|[^">])*>(.*?)<\/script>/gs;
 
 /** The text of each file under `root` by its path from there, tests and the
  *  type checks beside a component left out. */
