@@ -21,6 +21,10 @@ use crate::snapshot::{self, SnapshotKind};
 /// It never unpins the snapshot it supersedes, which a comment still being submitted may
 /// be about to land on. [`sweep`] reclaims that.
 ///
+/// The files are read before the store is held, since every other review would wait while
+/// large ones are. A snapshot another window pinned meanwhile may be of newer files, so
+/// the files are then read again.
+///
 /// # Errors
 ///
 /// Returns the git error when the repository will not open or the snapshot will not
@@ -31,24 +35,42 @@ pub fn ensure(
     kind: SnapshotKind,
     now: i64,
 ) -> Result<CommitId, TrunkError> {
-    let repo = git2::Repository::open(repo_path)?;
+    loop {
+        let repo = git2::Repository::open(repo_path)?;
+        let prior = store.read(|conn| latest(conn, repo_path, kind))?;
+        let oid = snapshot::current(&repo, kind, prior.map(CommitId::oid))?;
 
-    store.write(|conn| {
-        let prior = snapshots::get(conn, repo_path)?
-            .for_kind(kind)
-            .map(CommitId::oid);
-        let oid = snapshot::current(&repo, kind, prior)?;
-        snapshot::keep_snapshot_ref(&repo, oid)?;
+        let pinned = store.write_if(
+            |conn| {
+                if latest(conn, repo_path, kind)? != prior {
+                    return Ok(None);
+                }
 
-        let oid = CommitId::from(oid);
-        snapshots::set(conn, repo_path, kind, oid, now)?;
-        pins::mark_minted(conn, repo_path, oid, now)?;
-        // Here and never in `pins::mark_minted`, which `pins::reconcile` also calls for
-        // any ref it finds in the keepalive namespace.
-        minted::record(conn, repo_path, oid)?;
+                snapshot::keep_snapshot_ref(&repo, oid)?;
 
-        Ok(oid)
-    })
+                let oid = CommitId::from(oid);
+                snapshots::set(conn, repo_path, kind, oid, now)?;
+                pins::mark_minted(conn, repo_path, oid, now)?;
+                // Here and never in `pins::mark_minted`, which `pins::reconcile` also
+                // calls for any ref it finds in the keepalive namespace.
+                minted::record(conn, repo_path, oid)?;
+
+                Ok(Some(oid))
+            },
+            Option::is_some,
+        )?;
+        if let Some(oid) = pinned {
+            return Ok(oid);
+        }
+    }
+}
+
+fn latest(
+    conn: &Connection,
+    repo_path: &Path,
+    kind: SnapshotKind,
+) -> Result<Option<CommitId>, TrunkError> {
+    Ok(snapshots::get(conn, repo_path)?.for_kind(kind))
 }
 
 /// Unpin the snapshots that are finished with, and return how many there were.

@@ -63,7 +63,10 @@ thread. So a pin cannot be judged against a stale view of either fact.
 
 **Both writers move git and the store together, under one lock.** The sweep
 reads the refs, reconciles, decides, deletes refs and drops rows inside one
-transaction. Minting pins its ref inside the transaction that records it.
+transaction. Minting pins its ref inside the transaction that records it. The
+commit it pins is built before that transaction, because building it reads every
+changed file and the whole store would wait. When another writer moved the
+repository's latest snapshot in between, minting starts over.
 
 That is the whole safety argument. It has to hold for *every* writer, not just
 the sweep: making the sweep atomic while minting still pinned its ref before

@@ -95,6 +95,42 @@ impl ReviewRepo {
         snapshot_pins::ensure(&self.store, &self.canonical, kind, now).unwrap()
     }
 
+    /// Edit the file to `content` and snapshot the working tree while another process
+    /// writes `meanwhile` to the store. That process lets go of the store once the snapshot
+    /// has read the file, or has given up waiting for the store.
+    pub(crate) fn snapshot_during_a_write(
+        &self,
+        content: &str,
+        meanwhile: impl FnOnce(&rusqlite::Transaction) -> Result<(), TrunkError>,
+    ) -> Result<CommitId, TrunkError> {
+        self.edit(content);
+        let repo = self.ctx.repo();
+        let objects = repo.odb().unwrap();
+        let read = git2::Oid::hash_object(git2::ObjectType::Blob, content.as_bytes()).unwrap();
+        let other_process = reviewdb::open(self.ctx.data_dir()).unwrap();
+
+        std::thread::scope(|scope| {
+            let snapshot = other_process.write(|tx| {
+                let snapshot = scope.spawn(|| {
+                    snapshot_pins::ensure(
+                        &self.store,
+                        &self.canonical,
+                        SnapshotKind::Workdir,
+                        1_000,
+                    )
+                });
+                while !objects.exists(read) && !snapshot.is_finished() {
+                    std::thread::yield_now();
+                }
+                meanwhile(tx)?;
+
+                Ok(snapshot)
+            })?;
+
+            snapshot.join().unwrap()
+        })
+    }
+
     pub(crate) fn comment_on(&self, oid: CommitId, now: i64) -> ThreadId {
         submit(&self.store, &self.canonical, a_diff_thread_on(oid), now).unwrap()
     }

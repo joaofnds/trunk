@@ -1,8 +1,9 @@
 use trunk_git::commit_id::CommitId;
-use trunk_review::snapshot::SnapshotKind;
+use trunk_review::snapshot::{SnapshotKind, snapshot};
 use trunk_review::{reviewdb, snapshot_pins};
 
 use crate::common::context::TestContext;
+use crate::reviewdb::fixtures::review_repo::ReviewRepo;
 
 #[test]
 fn ensure_snapshot_reuses_the_repos_prior_oid() {
@@ -129,4 +130,36 @@ fn the_two_snapshot_kinds_are_tracked_apart() {
         stored.working_tree_snapshot, stored.index_snapshot,
         "an unstaged comment dedups against the workdir tree, a staged one against the index",
     );
+}
+
+/// Reading every changed file takes as long as the files are large, and no review anywhere
+/// can be written while the store is held.
+#[test]
+fn the_files_are_read_before_the_store_is_held() {
+    let repo = ReviewRepo::new();
+
+    let minted = repo
+        .snapshot_during_a_write("edited", |_| Ok(()))
+        .expect("the snapshot has read the files by the time it asks for the store");
+
+    assert!(repo.is_pinned(minted));
+}
+
+/// Two windows may snapshot the same repository at once, and the one that read the older
+/// files may write last.
+#[test]
+fn a_newer_snapshot_pinned_meanwhile_stays_the_latest() {
+    let repo = ReviewRepo::new();
+    let mut newer = None;
+
+    let minted = repo
+        .snapshot_during_a_write("edited", |tx| {
+            repo.edit("edited again");
+            let oid = snapshot(&repo.ctx.repo(), SnapshotKind::Workdir)?.into();
+            newer = Some(oid);
+            reviewdb::snapshots::set(tx, &repo.canonical, SnapshotKind::Workdir, oid, 1_000)
+        })
+        .unwrap();
+
+    assert_eq!(Some(minted), newer);
 }
