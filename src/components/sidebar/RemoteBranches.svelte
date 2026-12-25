@@ -34,7 +34,7 @@ const groups = $derived(byRemote(branches));
 	>
 		{#each groups as [remote, members] (remote)}
 			<RemoteGroup
-				name={remote || "unknown"}
+				name={remote ?? "unknown"}
 				filtered={search !== ""}
 				groupState={hidden.stateOf(members)}
 				ontogglevisibility={() => hidden.toggle(members)}

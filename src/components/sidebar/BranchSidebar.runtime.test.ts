@@ -266,7 +266,7 @@ describe("BranchSidebar remote grouping", () => {
 		);
 	});
 
-	it("keeps numeric group names in ascending order before other groups", async () => {
+	it("lists the remotes in the order their branches come, numeric names included", async () => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
 			remote: [
@@ -289,7 +289,7 @@ describe("BranchSidebar remote grouping", () => {
 			screen
 				.getAllByTestId("remote-group-subheader")
 				.map((header) => header.textContent?.trim()),
-		).toEqual(["2", "10", "origin", "backup"]);
+		).toEqual(["10", "origin", "2", "backup"]);
 	});
 });
 
@@ -305,7 +305,7 @@ describe("BranchSidebar ref navigation", () => {
 			local: [makeBranch("release"), makeBranch("upstream/release")],
 			remote: [
 				makeRemoteBranch("upstream", "release"),
-				makeRemoteBranch("", "standalone"),
+				makeRemoteBranch(null, "standalone"),
 			],
 			tags: [
 				{
@@ -355,7 +355,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
 			remote: [
-				makeRemoteBranch("", "standalone"),
+				makeRemoteBranch(null, "standalone"),
 				makeRemoteBranch("unknown", "standalone"),
 			],
 		});

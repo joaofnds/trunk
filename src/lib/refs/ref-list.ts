@@ -18,7 +18,8 @@ export interface LocalBranch extends LocalBranchRef {
 }
 
 export interface RemoteBranch extends RemoteBranchRef {
-	readonly remote: string;
+	/** Nothing where its name holds no remote. */
+	readonly remote: string | null;
 	readonly nameInRemote: string;
 }
 
@@ -65,14 +66,15 @@ export function isEmpty({ local, remote, tags, stashes }: RefList): boolean {
 
 export function byRemote(
 	branches: readonly RemoteBranch[],
-): [remote: string, branches: RemoteBranch[]][] {
-	const groups: Record<string, RemoteBranch[]> = Object.create(null);
+): ReadonlyMap<string | null, readonly RemoteBranch[]> {
+	const groups = new Map<string | null, RemoteBranch[]>();
 	for (const branch of branches) {
-		groups[branch.remote] ??= [];
-		groups[branch.remote].push(branch);
+		const members = groups.get(branch.remote);
+		if (members) members.push(branch);
+		else groups.set(branch.remote, [branch]);
 	}
 
-	return Object.entries(groups);
+	return groups;
 }
 
 function localBranch(branch: BranchInfo): LocalBranch {

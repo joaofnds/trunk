@@ -48,19 +48,22 @@ pub struct RemoteTrackingBranch {
 impl RemoteTrackingBranch {
     /// The remote it is listed under and its name there. A branch outside its remote's
     /// name, as a fetch into another namespace leaves it, or of no known remote is
-    /// listed under its name up to the first "/", and one with no "/" under "".
+    /// listed under its name up to the first "/", and one with no "/" under no remote.
     #[must_use]
-    pub fn remote_and_name(&self) -> (&str, &str) {
+    pub fn remote_and_name(&self) -> (Option<&str>, &str) {
         if let Some(remote) = self.remote.as_deref()
             && let Some(name) = self
                 .name
                 .strip_prefix(remote)
                 .and_then(|rest| rest.strip_prefix('/'))
         {
-            return (remote, name);
+            return (Some(remote), name);
         }
 
-        self.name.split_once('/').unwrap_or(("", &self.name))
+        match self.name.split_once('/') {
+            Some((remote, name)) => (Some(remote), name),
+            None => (None, &self.name),
+        }
     }
 }
 

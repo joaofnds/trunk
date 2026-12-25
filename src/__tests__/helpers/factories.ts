@@ -105,10 +105,10 @@ export function makeBranch(
 	};
 }
 
-/** `nameInRemote` as the remote-tracking branch of `remote`, which is "" for a
+/** `nameInRemote` as the remote-tracking branch of `remote`, which is `null` for a
  *  branch whose name holds no remote. */
 export function makeRemoteBranch(
-	remote: string,
+	remote: string | null,
 	nameInRemote: string,
 ): RemoteBranchInfo {
 	return {

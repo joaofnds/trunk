@@ -209,27 +209,27 @@ mod remote_and_name {
     fn splits_after_a_remote_whose_name_holds_a_slash() {
         let branch = branch("my/fork/team/topic", Some("my/fork"));
 
-        assert_eq!(branch.remote_and_name(), ("my/fork", "team/topic"));
+        assert_eq!(branch.remote_and_name(), (Some("my/fork"), "team/topic"));
     }
 
     #[test]
     fn splits_at_the_first_slash_when_no_remote_is_known() {
         let branch = branch("gone/team/topic", None);
 
-        assert_eq!(branch.remote_and_name(), ("gone", "team/topic"));
+        assert_eq!(branch.remote_and_name(), (Some("gone"), "team/topic"));
     }
 
     #[test]
     fn splits_at_the_first_slash_when_the_branch_is_outside_its_remotes_name() {
         let branch = branch("upstream/topic", Some("up"));
 
-        assert_eq!(branch.remote_and_name(), ("upstream", "topic"));
+        assert_eq!(branch.remote_and_name(), (Some("upstream"), "topic"));
     }
 
     #[test]
     fn has_no_remote_when_the_name_holds_no_slash() {
         let branch = branch("standalone", None);
 
-        assert_eq!(branch.remote_and_name(), ("", "standalone"));
+        assert_eq!(branch.remote_and_name(), (None, "standalone"));
     }
 }

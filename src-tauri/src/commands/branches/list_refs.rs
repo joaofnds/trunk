@@ -25,8 +25,8 @@ pub struct BranchInfo {
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct RemoteBranchInfo {
     pub name: String,
-    /// The remote it is listed under, or "" when its name holds none.
-    pub remote: String,
+    /// The remote it is listed under, when its name holds one.
+    pub remote: Option<String>,
     pub name_in_remote: String,
 }
 
@@ -77,7 +77,7 @@ fn remote_branch_info(branch: &RemoteTrackingBranch) -> RemoteBranchInfo {
 
     RemoteBranchInfo {
         name: branch.name.clone(),
-        remote: remote.to_owned(),
+        remote: remote.map(str::to_owned),
         name_in_remote: name_in_remote.to_owned(),
     }
 }

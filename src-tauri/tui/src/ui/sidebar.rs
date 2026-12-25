@@ -58,7 +58,10 @@ fn entry_line(entry: &Entry, width: usize) -> Line<'static> {
             )
         }
         Entry::Remote(remote) => Line::styled(
-            fit(&format!("   ◦ {remote}"), width),
+            fit(
+                &format!("   ◦ {}", remote.as_deref().unwrap_or("unknown")),
+                width,
+            ),
             Style::new().fg(theme::TEXT_MUTED),
         ),
         Entry::Ref {

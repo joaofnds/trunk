@@ -16,7 +16,7 @@ fn remote_lines(branches: Vec<RemoteTrackingBranch>) -> Vec<String> {
         .entries()
         .iter()
         .filter_map(|entry| match entry {
-            Entry::Remote(remote) => Some(format!("{remote}:")),
+            Entry::Remote(remote) => Some(format!("{}:", remote.as_deref().unwrap_or("no remote"))),
             Entry::Ref { label, .. } => Some(label.clone()),
             _ => None,
         })
@@ -177,6 +177,13 @@ fn a_branch_no_remote_fetches_is_listed_under_its_name_up_to_the_first_slash() {
     let lines = remote_lines(vec![remote(None, "mirror/feature/x")]);
 
     assert_eq!(lines, ["mirror:", "feature/x"]);
+}
+
+#[test]
+fn a_branch_whose_name_holds_no_slash_is_listed_under_no_remote() {
+    let lines = remote_lines(vec![remote(None, "standalone")]);
+
+    assert_eq!(lines, ["no remote:", "standalone"]);
 }
 
 #[test]

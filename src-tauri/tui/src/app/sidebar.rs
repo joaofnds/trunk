@@ -26,7 +26,8 @@ pub enum Entry {
         section: Section,
         count: usize,
     },
-    Remote(String),
+    /// Nothing where the name of its branches holds no remote.
+    Remote(Option<String>),
     Ref {
         section: Section,
         /// What names the ref across reloads, where its label does not: its full ref
@@ -246,7 +247,7 @@ fn stash_entry(stash: &Stash) -> Entry {
 
 /// Remote branches under the remote each tracks, the remotes in name order.
 fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
-    let mut by_remote: BTreeMap<&str, Vec<(&str, &RemoteTrackingBranch)>> = BTreeMap::new();
+    let mut by_remote: BTreeMap<Option<&str>, Vec<(&str, &RemoteTrackingBranch)>> = BTreeMap::new();
     for branch in branches {
         let (remote, label) = branch.remote_and_name();
         by_remote.entry(remote).or_default().push((label, branch));
@@ -254,7 +255,7 @@ fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
 
     let mut lines = Vec::new();
     for (remote, branches) in by_remote {
-        lines.push(Entry::Remote(remote.to_owned()));
+        lines.push(Entry::Remote(remote.map(str::to_owned)));
         lines.extend(branches.into_iter().map(|(label, branch)| {
             Entry::plain(
                 Section::Remote,
