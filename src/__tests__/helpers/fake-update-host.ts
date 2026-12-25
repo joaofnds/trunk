@@ -2,7 +2,6 @@ import type { UpdatePermit } from "../../lib/command-replies.js";
 import type { PreparationHost } from "../../lib/updates/updates-lifecycle.js";
 import { anUpdatePermit } from "./update-permit.js";
 
-/** What restarts the app into an update, recording each step it is asked for. */
 export class FakeUpdateHost implements PreparationHost {
 	calls: string[] = [];
 	frozen = false;

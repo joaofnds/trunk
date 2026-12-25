@@ -8,8 +8,6 @@ export function stallReportPath(dir: string, pid: number): string {
 	return join(dir, `${PREFIX}${pid}.txt`);
 }
 
-/** Nothing else removes a stall report, and each is a few hundred kilobytes, so the next
- *  stall removes those older than a day, leaving the ones a run is still being read for. */
 export function removeStaleStallReports(dir: string, now: number): void {
 	for (const name of readdirSync(dir)) {
 		if (!name.startsWith(PREFIX)) continue;

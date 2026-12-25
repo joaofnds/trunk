@@ -5,8 +5,6 @@ import { makeFile } from "./factories.js";
 
 type FileListProps = ComponentProps<typeof TreeFileList>;
 
-/** A flat list of the files at `paths`, whose files can be staged, and what it
- *  asked for. */
 export function showFileList(
 	paths: readonly string[],
 	props: Partial<FileListProps> = {},
@@ -46,7 +44,6 @@ export function fileTree(): HTMLElement {
 	return screen.getByRole("tree");
 }
 
-/** The row the list's cursor is on. */
 export function cursorRow(): HTMLElement {
 	return (
 		screen.queryByRole("option", { selected: true }) ??
@@ -54,7 +51,6 @@ export function cursorRow(): HTMLElement {
 	);
 }
 
-/** The row of the directory `name`. */
 export function directoryNamed(name: string): HTMLElement {
 	return screen.getByRole("treeitem", { name: new RegExp(`^${name}`) });
 }

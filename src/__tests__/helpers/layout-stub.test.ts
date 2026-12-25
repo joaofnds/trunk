@@ -3,7 +3,6 @@ import { restoreLayout, stubLayout } from "./layout-stub.js";
 
 describe("the layout stub", () => {
 	afterEach(() => {
-		// Unwind whatever a failing test left installed, however deep.
 		for (let i = 0; i < 8; i++) restoreLayout();
 	});
 
@@ -31,13 +30,6 @@ describe("the layout stub", () => {
 	 * red for a reason that is not a defect in the graph — which the commit-graph
 	 * rules say to treat as one.
 	 */
-	/**
-	 * Several suites call `stubLayout` again mid-test to widen the box, with a
-	 * single `afterEach(restoreLayout)`. That is one holder changing its mind, not
-	 * a second one arriving: if every call took a new frame, the extra frames
-	 * would never be popped and the stubs would outlive the file that installed
-	 * them.
-	 */
 	it("replaces the box when the same caller re-stubs, and still restores once", () => {
 		stubLayout({ height: 400 });
 		stubLayout({ height: 900, replace: true });
@@ -49,11 +41,6 @@ describe("the layout stub", () => {
 		expect(document.createElement("div").clientHeight).toBe(0);
 	});
 
-	/**
-	 * The counterpart to the nesting test: a frame taken and never popped keeps
-	 * the stubs on the prototypes after the suite that installed them is done,
-	 * which is the leak `replace` exists to prevent.
-	 */
 	it("leaves nothing installed when a re-stubbing caller restores once", () => {
 		stubLayout({ height: 400 });
 		stubLayout({ height: 111, replace: true });

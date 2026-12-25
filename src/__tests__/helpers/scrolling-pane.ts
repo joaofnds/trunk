@@ -2,7 +2,6 @@ import { fireEvent } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 
-/** Scrolls `element` to `top` as the reader would. */
 export async function scrollTo(
 	element: HTMLElement,
 	top: number,
@@ -11,8 +10,6 @@ export async function scrollTo(
 	await fireEvent.scroll(element);
 }
 
-/** A pane as high as `viewport` that scrolls a list of `listHeight` laid out
- *  whole inside it. */
 export function paneAroundList(
 	viewport: number,
 	listHeight: number,

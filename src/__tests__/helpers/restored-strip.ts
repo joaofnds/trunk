@@ -9,8 +9,6 @@ export function savedTab(id: string, repoPath: string | null): TabInfo {
 	return { id, repoPath, repoName: id };
 }
 
-/** What the window puts back when `tabs` were saved with `activeTabId`
- *  selected. */
 export function restoredFrom(
 	tabs: readonly TabInfo[],
 	activeTabId: string | null,

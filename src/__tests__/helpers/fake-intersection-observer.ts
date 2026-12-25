@@ -50,7 +50,6 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 		return [];
 	}
 
-	/** Report `target` as scrolled wholly into its observers' root. */
 	static enter(target: Element): void {
 		FakeIntersectionObserver.#place(target, {
 			kind: "seen",
@@ -59,7 +58,6 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 		});
 	}
 
-	/** Report `target` as scrolled out of its observers' root. */
 	static leave(target: Element): void {
 		FakeIntersectionObserver.#place(target, OUTSIDE);
 	}
@@ -74,8 +72,6 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 		});
 	}
 
-	/** Report `target` as showing `ratio` of its area inside its observers'
-	 *  root, as a tall element does when one pixel of it scrolls in. */
 	static reveal(target: Element, ratio: number): void {
 		FakeIntersectionObserver.#place(target, {
 			kind: "seen",
@@ -84,15 +80,10 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 		});
 	}
 
-	/** Report `target` as spanning `top` to `bottom` pixels below its observers'
-	 *  root's top edge. Each observer clips the span by the top of its own
-	 *  `rootMargin`, as the browser does, so one span can show some area to an
-	 *  observer with a small inset and none to one whose inset covers it. */
 	static span(target: Element, span: { top: number; bottom: number }): void {
 		FakeIntersectionObserver.#place(target, { kind: "span", ...span });
 	}
 
-	/** Whether any live observer watches `target`. */
 	static observes(target: Element): boolean {
 		return Array.from(FakeIntersectionObserver.#live).some((observer) =>
 			observer.#observed.has(target),
@@ -134,15 +125,12 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 	}
 }
 
-/** What every observer sees of an element, whatever its root margin. */
 interface Seen {
 	readonly kind: "seen";
 	readonly isIntersecting: boolean;
 	readonly ratio: number;
 }
 
-/** Where an element sits below the root's top edge, which each observer sees
- *  through its own root margin. */
 interface Span {
 	readonly kind: "span";
 	readonly top: number;

@@ -321,8 +321,6 @@ describe(ThreadReplies, () => {
 	});
 
 	describe("when a reply's text arrives as no Markup", () => {
-		// What a server on another machine can answer with, past the cleaning its
-		// markup gets on arrival here.
 		it.each([
 			["a bare string", "<img src=x onerror=alert(1)>"],
 			["null", null],

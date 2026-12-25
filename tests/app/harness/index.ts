@@ -33,17 +33,9 @@ interface SetupOptions {
 	readonly repo?: RepoSpec;
 	/** Routine workflows disable automatic checks; scheduling scenarios opt in. */
 	readonly fetchIntervalMs?: number;
-	/** The scroll viewport's height, for a test that needs a list shorter than
-	 *  its own content so it scrolls and culls. Defaults to a viewport tall
-	 *  enough that nothing does. */
 	readonly viewportHeight?: number;
-	/** Whether the application reaches other machines, as `HostOptions` says. */
 	readonly otherMachines?: boolean;
-	/** Who the other machines say a connection comes from, as `HostOptions`
-	 *  says. */
 	readonly reachedAs?: ReachedAs;
-	/** The accounts a person signs in to on this machine, as `HostOptions`
-	 *  says. */
 	readonly accounts?: readonly string[];
 }
 
@@ -53,20 +45,11 @@ interface Running {
 	readonly root: HTMLElement;
 	readonly app: Readonly<Record<string, unknown>>;
 	readonly scheduler: FakeScheduler;
-	/** Undoes, newest first, everything setup did. */
 	readonly undo: AsyncDisposableStack;
 }
 
 let running: Running | null = null;
 
-/**
- * Boots the real application headlessly: a fresh host process, a seeded
- * repository, the transport seam installed before anything imports it, and the
- * same root `src/main.ts` mounts, started via `startAppServices()`.
- *
- * One host process is one application is one test, so every managed state and
- * the resolved `app_data_dir` isolate without a reset step.
- */
 export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	if (running) {
 		throw new Error("an application is already running; teardown first");
@@ -80,7 +63,6 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	});
 	undo.defer(() => host.shutdown());
 	const scheduler = new FakeScheduler();
-	// A wait can distinguish a pending host command from a reply the UI ignored.
 	describeTimeout(() =>
 		[host.describeOutstanding(), scheduler.describe(), describeWindow()].join(
 			"\n",
@@ -122,8 +104,6 @@ function mountApp(
 	});
 }
 
-/** Stores the preferences the test starts from and makes its repository, whose
- *  path it returns, or an empty one for a test without a repository. */
 async function arrange(
 	host: HostClient,
 	options: SetupOptions,
@@ -139,8 +119,6 @@ async function arrange(
 	return repoPath;
 }
 
-/** The fakes for what the operating system answers, taking the calls
- *  `internals` is given for them. */
 function fakesOf(host: HostClient, internals: TauriInternals) {
 	const fakes = {
 		window: new FakeWindow(),
@@ -156,7 +134,6 @@ function fakesOf(host: HostClient, internals: TauriInternals) {
 	return fakes;
 }
 
-/** Reloads the frontend, keeping the same native process and preference file. */
 export async function remount(): Promise<void> {
 	if (!running) throw new Error("the application is not running");
 
@@ -165,19 +142,10 @@ export async function remount(): Promise<void> {
 	running = { ...running, app: mountApp(running.root, running.scheduler) };
 }
 
-/** What `afterEach` hands its hook, as far as teardown reads it. */
 interface FinishedTest {
 	readonly task: { readonly result?: { readonly state?: string } };
 }
 
-/** Unmounts the application, ends the CLI runs still going, reaps the host
- *  process and removes its tempdir `HOME`. A leaked host holds a tempdir open,
- *  which is a defect, not untidiness, so an application that fails to unmount
- *  has its host ended all the same.
- *
- *  Given the finished test, as `afterEach(teardown)` gives it, a failed test
- *  also prints the application's latest commands and events to stderr, since a
- *  flaky interleaving on CI leaves no other evidence. */
 export async function teardown(finished?: FinishedTest): Promise<void> {
 	if (!running) return;
 
@@ -202,8 +170,6 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 	setPageFonts({});
 }
 
-/** Puts the seeded repository where the welcome screen offers it, so the test's
- *  own act is the click rather than the arrangement. */
 async function offerInRecents(host: HostClient, path: string): Promise<void> {
 	await host.invoke("prefs_set", {
 		key: "recent_repos",

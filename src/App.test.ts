@@ -299,9 +299,6 @@ describe("App", () => {
 		await waitFor(() => expect(getByLabelText("Redo")).toBeDisabled());
 	});
 
-	// The pull never settles here, which is the point: its in-flight flag belongs
-	// to the outgoing repository. Carried across, it disables the incoming
-	// repository's Pull and Push with nothing left to turn them back on.
 	it("leaves the incoming repository's remote controls usable after swapping mid-pull", async () => {
 		host.holdNextReply("git_pull");
 

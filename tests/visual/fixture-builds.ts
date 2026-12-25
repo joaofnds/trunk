@@ -29,8 +29,6 @@ export async function buildFixtures(
 	throw new AggregateError(failures, "the fixture cases did not all build");
 }
 
-/** The bare remotes some cases push to sit in a dot directory and are no
- *  graph, and a case's notes sit beside its repositories as files. */
 export function repositoriesIn(repos: string, graphCase: string): string[] {
 	const dir = join(repos, graphCase);
 	if (existsSync(join(dir, ".git"))) return [graphCase];

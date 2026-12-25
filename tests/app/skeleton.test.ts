@@ -12,7 +12,6 @@ import { waitFor } from "./harness/wait.js";
 
 const COMMIT_COUNT = 4;
 
-/** What the graph's working-tree row reads with no commit draft typed. */
 const WIP_PLACEHOLDER = "// WIP";
 
 const FOUR_COMMITS: RepoSpec = {
@@ -28,8 +27,6 @@ const FOUR_COMMITS: RepoSpec = {
 	],
 };
 
-/** Two branches whose `a.txt` differ, so checking one out over an uncommitted
- *  edit of that file is the `dirty_workdir` refusal. */
 const DIVERGED_FILE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "one" },

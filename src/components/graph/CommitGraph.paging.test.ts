@@ -49,8 +49,6 @@ describe("a page still loading while the graph is rebuilt", () => {
 	const NEW = { tag: "new" };
 	const isPageTwo = ({ offset }: Record<string, unknown>) => offset === PAGE;
 
-	/** Opens the graph's first page and asks for the second, which the test holds,
-	 *  along with the request that would follow it. */
 	async function openWithPageTwoPending() {
 		host.seedResponse("get_commit_graph", graphOf(pageFrom(0, OLD)));
 		const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
@@ -68,7 +66,6 @@ describe("a page still loading while the graph is rebuilt", () => {
 		};
 	}
 
-	/** Whether the loaded list holds this commit. */
 	async function isLoaded(graph: OpenGraph, oid: string): Promise<boolean> {
 		const scrolls = recordScrolls();
 		await jumpTo(graph.component, oid);
@@ -100,8 +97,6 @@ describe("a page still loading while the graph is rebuilt", () => {
 		expect(shownOids()).toEqual(pageFrom(0, NEW).map(({ oid }) => oid));
 	});
 
-	// scrollToOid is still looking for the row it was asked for, so it asks again,
-	// and the offset it asks with has to index the new layout.
 	it("is asked for again, and reaches the rebuilt graph's own rows", async () => {
 		const { graph, pageTwo, retry } = await openWithPageTwoPending();
 		graph.pages.show(graphOf(pageFrom(0, NEW)));
@@ -125,10 +120,6 @@ describe("a page still loading while the graph is rebuilt", () => {
 	});
 });
 
-// scrollToOid reads pages until it finds the row it was asked for. A page yields
-// nothing when the request rejects, or when it lands after a rebuild and is
-// dropped. Neither grows the list, so a loop that retries until the list grows
-// never stops, and a dropped page sets no error at all.
 describe("looking for a commit that never arrives", () => {
 	const MISSING = "missing".padStart(40, "0");
 	/** More requests than any search should need, so reaching it means the search has
@@ -139,8 +130,6 @@ describe("looking for a commit that never arrives", () => {
 		message: "page unavailable",
 	};
 
-	/** Has the first page arrive and `answer` decide every one after it. Past the
-	 *  runaway bound the history reads as exhausted, so the count is what fails. */
 	function answerLaterPages(answer: () => GraphResponse): void {
 		host.answers("get_commit_graph", () => {
 			const asked = host.count("get_commit_graph");
@@ -200,13 +189,9 @@ describe("looking for a commit that never arrives", () => {
 	});
 });
 
-// A commit thousands of rows down is reached in one request, which the backend
-// answers with every row down to it, rather than one page at a time.
 describe("reaching a commit deep in history", () => {
 	const TOTAL = 3000;
 
-	/** Answers a page at a time, or every row down to the commit the request names,
-	 *  and null for a commit the graph does not hold. */
 	beforeEach(() => {
 		host.answers("get_commit_graph", ({ offset, through }) => {
 			const wanted = through ? Number(through) : offset;

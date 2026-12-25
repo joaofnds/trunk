@@ -356,12 +356,10 @@ describe.concurrent("inline review history", () => {
 	});
 });
 
-/** The first reply, running to `count` paragraphs. */
 function prose(count: number): string {
 	return paragraphs(count).join("\n\n");
 }
 
-/** The same with an illustration under its first paragraph. */
 function illustrated(count: number): string {
 	return paragraphs(count)
 		.toSpliced(1, 0, `![Illustration](${ILLUSTRATION})`)

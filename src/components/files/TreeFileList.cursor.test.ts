@@ -156,8 +156,6 @@ describe(TreeFileList, () => {
 			expect(directoryNamed("src")).toHaveAttribute("aria-expanded", "true");
 		});
 
-		// Its button answers both keys with a click of its own, so the list
-		// acting on them too would fold it straight back.
 		it.each(["Enter", " "])(
 			"leaves %j to a directory that holds the focus",
 			async (key) => {

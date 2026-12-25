@@ -6,8 +6,6 @@ import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { StoredReviews } from "./stored-reviews.js";
 
-/** The list of the reviews in the repository at `/repo`, and what it asked of
- *  the store. */
 export class ShownReviewList {
 	readonly host = RepositoryReadHost.untilTestEnds();
 	readonly #store = new StoredReviews(this.host);
@@ -16,7 +14,6 @@ export class ShownReviewList {
 		this.host.accepts("delete_review", "rename_review");
 	}
 
-	/** Shows `reviews`, the first of them active. */
 	static async of(...reviews: readonly Review[]): Promise<ShownReviewList> {
 		const list = new ShownReviewList();
 		list.#hold(reviews);
@@ -27,7 +24,6 @@ export class ShownReviewList {
 		return list;
 	}
 
-	/** Has the store add `created` to `reviews` when it is asked for a new one. */
 	creates(created: Review, reviews: readonly Review[]): void {
 		this.host.answers("create_review", () => {
 			this.#hold([...reviews, created]);

@@ -24,8 +24,6 @@ function makeScroller({
 	return el;
 }
 
-// Each scroller's thumb sits at a distinct `right`, so this finds the one
-// belonging to a given scroller rather than assuming there is only one.
 function thumbFor(el: HTMLElement): HTMLDivElement | null {
 	const rect = el.getBoundingClientRect();
 	const expectedRight = `${window.innerWidth - rect.right + 3}px`;
@@ -68,8 +66,6 @@ function scrollSidewaysTo(el: HTMLElement, scrollLeft: number) {
 	el.dispatchEvent(new Event("scroll"));
 }
 
-// A sideways thumb hangs off the pane's bottom edge, so this finds it by that
-// edge, as thumbFor finds a vertical one by its right edge.
 function sidewaysThumbFor(el: HTMLElement): HTMLDivElement | null {
 	const rect = el.getBoundingClientRect();
 	const expectedBottom = `${window.innerHeight - rect.bottom + 3}px`;
@@ -80,8 +76,6 @@ function sidewaysThumbFor(el: HTMLElement): HTMLDivElement | null {
 	);
 }
 
-// A background tab stays laid out under the active one with only its
-// visibility hidden, so its panes keep their rects and keep scrolling.
 function putInHiddenTab(el: HTMLElement) {
 	const tab = document.createElement("div");
 	tab.style.visibility = "hidden";
@@ -137,7 +131,6 @@ describe(trackScrollActivity, () => {
 		expect(thumb?.style.height).toBe("40px");
 	});
 
-	// The stylesheet gives a thumb its 5px thickness by this name alone.
 	it("names the thumb's axis, which the stylesheet sizes it by", () => {
 		const el = makeScroller();
 
@@ -338,9 +331,6 @@ describe(trackScrollActivity, () => {
 			expect(sidewaysThumbFor(el)).not.toBeNull();
 		});
 
-		// The column header mirrors the commit list's offset this way: it moves
-		// only because its scrollLeft is written, so a thumb there would be a
-		// second thumb for one scroll.
 		it("gives no thumb to a pane the user cannot scroll sideways", () => {
 			const el = makePane({ overflowX: "hidden" });
 
@@ -474,8 +464,6 @@ describe(trackScrollActivity, () => {
 			expect(document.body.querySelectorAll(`.${THUMB_CLASS}`)).toHaveLength(1);
 		});
 
-		// The pane cannot be scrolled sideways by the user, so its own sideways
-		// thumb stays away and the pan's is the only one along the edge.
 		it("carries the thumb along with its band when the pane scrolls", () => {
 			const el = makePane({ overflowX: "hidden" });
 			announcePan(el, new FakePan());

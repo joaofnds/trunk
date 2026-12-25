@@ -3,8 +3,6 @@ import { setup } from "./index.js";
 
 const FILE = "main.txt";
 
-/** Opens the diff of the commit `Fix`, whose one comment links the commit
- *  `Original`, and answers the hash the comment shows. */
 export async function openReviewLinking(): Promise<{
 	app: AppDriver;
 	hash: string;

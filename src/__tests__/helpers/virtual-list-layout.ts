@@ -26,11 +26,7 @@ export const UNSCROLLED_VIEWPORT_HEIGHT = 4000;
 const VIEWPORT_WIDTH = 1200;
 
 interface VirtualListLayoutOptions {
-	/** The scroll viewport's height. Shorter than the content means the list
-	 *  scrolls and culls, which is the state goldens cannot reach. */
 	readonly viewportHeight?: number | undefined;
-	/** The height one rendered row measures, which the list lays every offset
-	 *  out from. */
 	readonly rowHeight?: number;
 	/** Change the box this caller already installed, instead of taking a frame
 	 *  of its own. For a caller that re-stubs to change its own already-stubbed
@@ -119,8 +115,6 @@ function installReportingResizeObserver(): void {
 			this.#pending.add(target);
 			if (this.#scheduled) return;
 
-			// One callback for every element observed in this turn, the way a real
-			// observer delivers a batch.
 			this.#scheduled = true;
 			queueMicrotask(() => {
 				this.#scheduled = false;

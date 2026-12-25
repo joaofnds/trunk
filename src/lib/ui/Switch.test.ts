@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import Switch from "./Switch.svelte";
 
-/** A switch whose every change is kept, so a test reads what the user asked for. */
 function aSwitch(props: {
 	checked: boolean;
 	disabled?: boolean;
@@ -16,7 +15,6 @@ function aSwitch(props: {
 	return { asked, control: screen.getByRole("switch", { name: "Share" }) };
 }
 
-/** The track drawn beside the visually hidden checkbox, and its thumb. */
 function paint(control: HTMLElement) {
 	const track = control.nextElementSibling as HTMLElement;
 

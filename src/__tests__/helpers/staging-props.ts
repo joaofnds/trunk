@@ -8,8 +8,6 @@ import type StagingOnTree from "./staging-on-tree.svelte";
 
 export type StagingPanelProps = ComponentProps<typeof StagingOnTree>;
 
-/** What every staging panel mount passes. A test names only the props its
- *  behavior turns on. */
 export function stagingPanelProps(
 	props: Partial<StagingPanelProps> = {},
 ): StagingPanelProps {

@@ -5,13 +5,11 @@ import type { ConnectionBandDriver, NotConnected } from "./connection-band.js";
 
 interface MachinesParts {
 	readonly host: HostClient;
-	/** Where the seeded repository sits, on every machine. */
 	readonly repoPath: string;
 	readonly band: ConnectionBandDriver;
 	readonly clock: AppClock;
 }
 
-/** The other machines the application reaches, and the network between. */
 export class MachinesDriver {
 	private readonly host: HostClient;
 	private readonly repoPath: string;
@@ -25,39 +23,26 @@ export class MachinesDriver {
 		this.clock = clock;
 	}
 
-	/** Has the Trunk on the other machines list `paths` as its recent
-	 *  repositories. */
 	listRecent(paths: readonly string[]): void {
 		this.host.otherMachines.listRecent(paths);
 	}
 
-	/** Adds a linked worktree of the seeded repository at `below` the other
-	 *  machines' home, where the Trunk there never opened it. */
 	addWorktree(below: string): void {
 		this.host.otherMachines.addWorktree(this.repoPath, below);
 	}
 
-	/** The process of each session a server on another machine began for the
-	 *  application, running or ended. */
 	servers(): number[] {
 		return this.host.otherMachines.servers();
 	}
 
-	/** Ends every server on another machine from outside the application, the
-	 *  way a crash or a dropped link does. */
 	endServers(): Promise<void> {
 		return this.host.otherMachines.endServers();
 	}
 
-	/** The sessions on other machines that the application began and that still
-	 *  run, and the connections it made that are still open, once each has had
-	 *  the time to end. */
 	leftRunning(): Promise<string[]> {
 		return this.host.otherMachines.leftRunning();
 	}
 
-	/** Takes delta off the network: the link to it dies and it refuses every
-	 *  connection until it answers again. */
 	deltaStopsAnswering(): Promise<void> {
 		return this.host.otherMachines.stopAnswering("delta");
 	}
@@ -66,32 +51,18 @@ export class MachinesDriver {
 		return this.goesSilent("delta");
 	}
 
-	/** Takes `machine` off the network the way that says nothing: the link to
-	 *  it dies, and every connection to it from then on is taken and never
-	 *  answered. */
 	goesSilent(machine: string): Promise<void> {
 		return this.host.otherMachines.hang(machine);
 	}
 
-	/** Takes delta off the network the way a closed lid does: the link to it
-	 *  stays open and carries nothing, and every connection to it from then on
-	 *  is taken and never answered. */
 	deltaGoesQuiet(): void {
 		this.host.otherMachines.quiet("delta");
 	}
 
-	/** Takes delta off the network the way that leaves each try waiting to
-	 *  connect: the link to it dies, and no connection to it is made from then
-	 *  on, so a try ends only when the application gives it up or quits. */
 	deltaNeverConnects(): Promise<void> {
 		return this.host.otherMachines.neverConnect("delta");
 	}
 
-	/** Takes delta off the network the way that delivers late: the link to it
-	 *  dies, and what a connection sends it from then on is held until it
-	 *  answers again, then delivered. Returns once a try at connecting again is
-	 *  held and has gone on for longer than goes unsaid, with the window
-	 *  settled. */
 	async deltaFallsBehind(): Promise<void> {
 		await this.host.otherMachines.holdUntilAnswering("delta");
 		await waitFor("a try at connecting to delta held", () =>
@@ -105,7 +76,6 @@ export class MachinesDriver {
 		this.host.otherMachines.answerAgain("delta");
 	}
 
-	/** Takes delta off the network and returns once the tab says so. */
 	async loseDelta(): Promise<NotConnected> {
 		await this.deltaStopsAnswering();
 
@@ -114,9 +84,6 @@ export class MachinesDriver {
 		);
 	}
 
-	/** Takes delta off the network the way that says nothing, and returns what
-	 *  the tab says once the try at connecting again has had its time, which is
-	 *  when it says why. */
 	async loseDeltaToSilence(): Promise<NotConnected> {
 		await this.deltaGoesSilent();
 		await this.connectingTakesTooLong();
@@ -124,8 +91,6 @@ export class MachinesDriver {
 		return this.band.saysWhyNotConnected();
 	}
 
-	/** Has the link to delta carry nothing for as long as a link may, which
-	 *  cuts it. The try at connecting again that follows is left to the test. */
 	async linkSilenceRunsOut(): Promise<void> {
 		const cut = await this.host.linkSilenceRunsOut();
 		if (cut === 0) {
@@ -133,7 +98,6 @@ export class MachinesDriver {
 		}
 	}
 
-	/** Waits for a try at connecting that no machine answers. */
 	async connectionWaits(): Promise<void> {
 		await waitFor("a connection that never answers", () =>
 			this.connectionsLeftWaiting().length > 0 ? true : null,
@@ -170,12 +134,10 @@ export class MachinesDriver {
 		await this.clock.settled();
 	}
 
-	/** The connections that never answered and are still waiting. */
 	connectionsLeftWaiting(): number[] {
 		return this.host.otherMachines.stillWaiting();
 	}
 
-	/** Every connection that never answered, waiting or closed. */
 	connectionsNeverAnswered(): number[] {
 		return this.host.otherMachines.neverAnswered();
 	}
@@ -189,7 +151,6 @@ export class MachinesDriver {
 		);
 	}
 
-	/** Has every try at connecting go on for longer than goes unsaid. */
 	private async graceRunsOut(): Promise<void> {
 		const told = await this.host.connectGracePasses();
 		if (told === 0) {

@@ -23,7 +23,6 @@ export class Opened {
 	}
 }
 
-/** Closes what a failed setup had opened, and reports both faults when that fails too. */
 export async function closeAfterFailure(
 	opened: Opened,
 	error: unknown,

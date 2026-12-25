@@ -17,7 +17,6 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
 
-/** The added lines the detail pane counts, once it counts any. */
 function addedLines(): string | undefined {
 	return within(screen.getByTestId("commit-detail"))
 		.queryByText(/^\+\d+$/)

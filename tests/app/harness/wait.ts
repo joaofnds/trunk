@@ -10,11 +10,6 @@ const READING_A_TIMEOUT =
 	"condition, did not see the reply. docs/application-harness.md, under " +
 	"Writing a test, has the measurements behind this.";
 
-/**
- * What the running application was still owed when a wait expired. The harness
- * installs one when it spawns a host and clears it on teardown, so the 265
- * `waitFor` call sites keep their two arguments and still get the evidence.
- */
 type TimeoutDescriber = () => string;
 type WaitDriver = (elapsedMs: number) => void;
 
@@ -39,12 +34,10 @@ class Wait {
 
 const going = new Set<Wait>();
 
-/** Registers the source the next timeout reports from, or clears it. */
 export function describeTimeout(source: TimeoutDescriber | null): void {
 	describeHost = source;
 }
 
-/** Lets eventual-state waits advance the application's injected virtual clock. */
 export function driveWaitsWith(source: WaitDriver | null): void {
 	driveApplication = source;
 }
@@ -73,12 +66,6 @@ function diagnostics(): string {
 	}
 }
 
-/**
- * Resolves as soon as `condition` produces a value. Waiting on state rather
- * than on the clock is what keeps an event-following assertion off a fixed
- * sleep, and it returns the moment the state arrives instead of paying out a
- * whole quiet window.
- */
 export async function waitFor<T>(
 	description: string,
 	condition: () => T | null,

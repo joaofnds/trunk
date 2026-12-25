@@ -24,7 +24,6 @@ beforeEach(() => {
 	host.accepts("create_branch", "git_push", "stash_pop", "stash_save");
 });
 
-/** Shows the toolbar of a repository whose remotes `remoteState` runs. */
 function showToolbar(remoteState = idleRemote()) {
 	render(Toolbar, {
 		props: {
@@ -147,8 +146,6 @@ describe("Toolbar remote failure feedback", () => {
 });
 
 describe("Toolbar stash", () => {
-	// With nothing staged the backend names staging as the next step. A bare
-	// "Failed to create stash" tells the user nothing they can act on.
 	it("shows the backend's stage-first message when nothing is staged", async () => {
 		host.refuses("stash_save", {
 			code: "nothing_to_stash",
@@ -304,7 +301,6 @@ describe("Toolbar branch creation", () => {
 		);
 	});
 
-	// A refused creation writes nothing, so a success toast would be a lie.
 	it("shows the conflict message when uncommitted changes conflict", async () => {
 		host.refuses("create_branch", {
 			code: "dirty_workdir",

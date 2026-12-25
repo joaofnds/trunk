@@ -24,7 +24,6 @@ beforeEach(() => {
 	host.holds({ commits: ONE_ON_MAIN, threads: LINES_AND_NOTE });
 });
 
-// Every repository tab keeps its panel mounted, and the window hears every key.
 describe("the panel leaves the keys alone", () => {
 	it("while its tab is hidden", async () => {
 		await host.open({ keysActive: false });

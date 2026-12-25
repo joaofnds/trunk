@@ -2,8 +2,6 @@ import type { Draft } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
 import { PreferencesHost } from "./preferences-host.js";
 
-/** A repository that keeps the comment being written, and can refuse to save it or to
- *  read one preference. */
 export class UpdateRepositoryHost extends PreferencesHost {
 	draft: Draft | null = null;
 	failSave = false;

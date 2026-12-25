@@ -53,8 +53,6 @@ afterEach(() => {
 	restoreDomPolyfills();
 });
 
-/** The restored repository's toolbar, without waiting for its graph, which
- *  waits on the view's repo-changed listener. */
 async function restoreToolbar() {
 	const view = render(App, { context: clockContext(clock) });
 	await waitFor(() =>

@@ -2,8 +2,6 @@ import type { GraphCommit } from "../../lib/command-replies.js";
 import { makeCommit } from "./factories.js";
 import { PAGE } from "./graph-commits.js";
 
-/** The id of the commit on `row`. A test that lays the same rows out twice names
- *  each layout with a tag, so no row of one is taken for a row of the other. */
 export function oidAt(row: number, tag = ""): string {
 	return `${tag}${row}`.padStart(40, "0");
 }
@@ -30,7 +28,6 @@ export function pageFrom(
 	);
 }
 
-/** A whole history of `count` commits, HEAD the first of them. */
 export function historyOf(count: number): GraphCommit[] {
 	return Array.from({ length: count }, (_, row) =>
 		commitAt(row, { in_head_chain: row === 0 }),

@@ -32,7 +32,6 @@ const deltaTabs: TabGroup = {
 };
 const delta: MachineGroup = { machine: "delta", group: "delta-tabs", color: 4 };
 
-/** A project group of the user's over a tab on delta and one on echo. */
 const work: TabGroup = {
 	id: "work",
 	name: "work",
@@ -48,12 +47,10 @@ const onDelta = {
 };
 const onTwoMachines = { tabs: [trunk, atlas, web], groups: [work] };
 
-/** The glyph a chip leads with, or null when it has none. */
 function chipGlyph(name: string): SVGElement | null {
 	return chipOf(name).querySelector("svg");
 }
 
-/** What colors a glyph: the span nearest around it. */
 function toneOf(glyph: SVGElement | null): Element | null | undefined {
 	return glyph?.closest("span");
 }

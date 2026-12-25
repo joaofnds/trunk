@@ -5,8 +5,6 @@ import { aSharingState } from "./sharing-fixture.js";
 
 const SHARING_OFF = aSharingState({ machine: null });
 
-/** What the backend answers over a repository with no commit, change or review,
- *  on a machine that shares nothing. */
 export const EMPTY_REPOSITORY: {
 	readonly [C in keyof CommandReplies]?: CommandReplies[C];
 } = {

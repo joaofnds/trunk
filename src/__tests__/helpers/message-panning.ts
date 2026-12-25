@@ -5,7 +5,6 @@ import { columnHeader } from "./graph-columns.js";
 import { listViewport } from "./graph-panning.js";
 import { stubTextWidth } from "./text-canvas.js";
 
-/** How tall `layOutSummaries` lays a row. */
 export const SUMMARY_ROW = 28;
 
 // jsdom lays out no text, so a range is as wide as the stubbed font measures what
@@ -32,9 +31,6 @@ export function summariesIn(container: HTMLElement): HTMLElement[] {
 	);
 }
 
-/** Lays out what jsdom does not: the Message column `width` wide, each row showing
- *  `shown` of its summary, the rows stacked from the top of the table, and the list
- *  showing the part of them from `top` to `bottom`. */
 export function layOutSummaries(
 	container: HTMLElement,
 	{ width = MESSAGE_FLOOR, shown = 100, top = 0, bottom = 400 } = {},
@@ -56,7 +52,6 @@ export function layOutSummaries(
 	});
 }
 
-/** How far each summary's text is moved left, from the top row down. */
 export function summaryShifts(container: HTMLElement): number[] {
 	return summariesIn(container).map(shiftOf);
 }
@@ -70,7 +65,6 @@ function shiftOf(summary: HTMLElement): number {
 	return 0 - Number.parseFloat(text.style.marginLeft);
 }
 
-/** Every node under `root` whose attributes are written from here on. */
 export function watchWrites(root: Element): () => Node[] {
 	const written: Node[] = [];
 	const writes = new MutationObserver((records) => {

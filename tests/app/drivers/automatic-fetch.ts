@@ -10,8 +10,6 @@ const REPOSITORY_READS = [
 	"list_stashes",
 ] as const;
 
-/** Opens the repository of `steps` and leaves the window, which holds its
- *  automatic fetches until the user returns. */
 export async function openedAway(steps: RepoSpec["steps"]): Promise<AppDriver> {
 	const app = await setup({
 		fetchIntervalMs: FETCH_INTERVAL_MS,
@@ -34,7 +32,6 @@ export async function fetchOnReturn(app: AppDriver): Promise<void> {
 	await leaveWindow(app);
 }
 
-/** How many times each part of the repository has been read. */
 export function repositoryReads(app: AppDriver): Record<string, number> {
 	return Object.fromEntries(
 		REPOSITORY_READS.map((command) => [command, app.count(command)]),

@@ -50,7 +50,6 @@ export function makeEdge(
 	};
 }
 
-/** A row of the unified layout that shows `line` of the file at `path`. */
 export function makeLineRow(
 	path: string,
 	line: DiffLine,
@@ -105,8 +104,6 @@ export function makeBranch(
 	};
 }
 
-/** `nameInRemote` as the remote-tracking branch of `remote`, which is `null` for a
- *  branch whose name holds no remote. */
 export function makeRemoteBranch(
 	remote: string | null,
 	nameInRemote: string,
@@ -132,7 +129,6 @@ export function makeStash(
 	};
 }
 
-/** Text git merged that both sides already had as it stands. */
 export function mergedRegion(...lines: readonly string[]): MergeRegion {
 	return {
 		type: "merged",
@@ -142,7 +138,6 @@ export function mergedRegion(...lines: readonly string[]): MergeRegion {
 	};
 }
 
-/** A region git merged where the sides differ, so the merge took one side's change. */
 export function gitMergedRegion(sides: {
 	ours: readonly string[];
 	theirs: readonly string[];
@@ -163,7 +158,6 @@ export function conflictRegion(
 	return { type: "conflict", oursLines, theirsLines };
 }
 
-/** The common conflicted file: one line both sides kept, then a conflict. */
 export function makeMergeSides(
 	ours = "our change",
 	theirs = "their change",

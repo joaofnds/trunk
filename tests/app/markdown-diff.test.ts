@@ -67,11 +67,6 @@ describe("the rendered markdown diff", () => {
 		).toBe(0);
 	});
 
-	// A markup-only edit inside one list item: the leaf signature is visible
-	// text, so every leaf compares equal. The item that changed must still be
-	// tinted, or the reader sees a plain list indistinguishable from an
-	// unchanged one, and the fold must keep that item — hiding all
-	// three once left an empty list.
 	it("tints the one item of a list whose only edit is markup", async () => {
 		const doc = (emphasis: string) =>
 			[
@@ -100,8 +95,6 @@ describe("the rendered markdown diff", () => {
 			const rendered = app.diffPane.renderedListItems();
 			return rendered.length > 0 ? rendered : null;
 		});
-		// The default (hunk) view folds the distant unchanged item away; what
-		// must survive is the changed one, tinted.
 		expect(items.length).toBeGreaterThan(0);
 		expect(items[items.length - 1]).toContain("the stored baseline");
 
@@ -111,11 +104,9 @@ describe("the rendered markdown diff", () => {
 		});
 		expect(tinted).toHaveLength(1);
 		expect(tinted[0]).toContain("the stored baseline");
-		// No visible word changed, so nothing is struck or inserted.
 		expect(app.diffPane.renderedWordDeleted()).toEqual([]);
 		expect(app.diffPane.renderedWordAdded()).toEqual([]);
 
-		// The whole list is there when the reader asks for it.
 		await app.diffPane.showFullFile();
 		const full = await waitFor("the unfolded list", () => {
 			const rendered = app.diffPane.renderedListItems();
@@ -124,9 +115,6 @@ describe("the rendered markdown diff", () => {
 		expect(full[2]).toContain("the stored baseline");
 	});
 
-	// A reflow moves the source lines without changing one rendered word, so
-	// the block has nothing to tint. Without a note it draws as an untinted
-	// paragraph the reader cannot tell from an unchanged one.
 	it("says a rewrapped paragraph renders identically", async () => {
 		const app = await setup({
 			repo: {

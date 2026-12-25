@@ -25,7 +25,6 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-/** The button that folds or unfolds the first commit, or its file. */
 function fold(name: string): HTMLElement {
 	return within(
 		screen.getByRole("listitem", { name: "Commit aaaaaaa" }),

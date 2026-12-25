@@ -10,9 +10,6 @@ declare global {
 	}
 }
 
-/** All `TauriInternals` needs of a host: a command channel and an event feed.
- *  `HostClient` (stdio) and the measurement bridge's HTTP host both satisfy it,
- *  so neither one has to be cast to the other. */
 export interface HostChannel {
 	/**
 	 * `onReply` runs as the reply is read, before anything the host wrote after
@@ -74,7 +71,6 @@ export class TauriInternals {
 		for (const fake of fakes) this.fakes.set(fake.plugin, fake);
 	}
 
-	/** Every command the harness routed, in the order it saw them. */
 	get invokes(): readonly InvokeRecord[] {
 		return this.records;
 	}
@@ -91,21 +87,10 @@ export class TauriInternals {
 		return this.inFlight;
 	}
 
-	/**
-	 * The pending commands that can still move. One the test holds back from the
-	 * host stays where it is until the test releases it, so a wait for the
-	 * application to come to rest leaves it out.
-	 */
 	get runningInvokes(): number {
 		return this.inFlight - this.held.keptFromHost;
 	}
 
-	/**
-	 * The latest commands sent, their answers and the events read, one a line in
-	 * the order they happened. An assertion that fails on a stale screen says
-	 * only what the screen showed. This says which read the application made
-	 * after the change it was told about, and whether its answer came back.
-	 */
 	describeTrail(): string {
 		return this.trail.join("\n");
 	}
@@ -237,8 +222,6 @@ export class TauriInternals {
 		return answer;
 	}
 
-	/** Puts a step of the test itself in the trail, so the trail orders the
-	 *  test's reads against the application's commands. */
 	mark(step: string): void {
 		this.record(`test: ${step}`);
 	}
@@ -291,7 +274,6 @@ export class TauriInternals {
 	}
 }
 
-/** What a graph answer held, so a stale screen can be told from a stale answer. */
 function graphContent(value: unknown): string {
 	if (typeof value !== "object" || value === null) return "";
 	const { commits, revision, checked } = value as Partial<GraphResponse>;
@@ -301,8 +283,6 @@ function graphContent(value: unknown): string {
 	return ` ${JSON.stringify({ revision, checked, subjects })}`;
 }
 
-/** Why the host refused a command, so a refused write reads differently in the
- *  trail from one that went through. */
 function refusal(error: unknown): string {
 	return JSON.stringify(error instanceof Error ? error.message : error) ?? "";
 }

@@ -64,22 +64,17 @@ export const LOCKED = {
 	message: "database is locked",
 } as const;
 
-/** Matches a read that names the review `id`. */
 export function ofReview(id: string) {
 	return ({ reviewId }: { readonly reviewId: string }) => reviewId === id;
 }
 
-/** A refresh still waiting for its answer when the user picked a review. */
 export interface PickDuringRefresh {
-	/** What the refresh reads. */
 	readonly every: HeldReply<"read_reviews">;
-	/** What the pick reads. */
 	readonly one: HeldReply<"read_review">;
 	readonly refreshed: Promise<void>;
 	readonly picked: Promise<void>;
 }
 
-/** A refresh still waiting for its answer when a review was made and picked. */
 interface CreationDuringRefresh {
 	readonly older: HeldReply<"read_reviews">;
 	readonly newer: HeldReply<"read_reviews">;
@@ -87,8 +82,6 @@ interface CreationDuringRefresh {
 	readonly picked: Promise<void>;
 }
 
-/** The repository at `/repo` and the reviews its store holds: one, holding one
- *  thread, until a test says otherwise. */
 export class ReviewedRepo {
 	readonly host = RepositoryReadHost.untilTestEnds();
 	readonly #scheduler = new FakeScheduler();
@@ -105,18 +98,15 @@ export class ReviewedRepo {
 		this.holds(stored);
 	}
 
-	/** Holds `reviews` in place of what it held, the first of them active. */
 	holds(...reviews: readonly StoredReview[]): void {
 		this.#held = reviews;
 		this.#store.hold(PATH, reviews, reviews.at(0)?.review.id ?? null);
 	}
 
-	/** Makes the review `id` active without telling the window. */
 	movesActiveTo(id: string): void {
 		this.#store.hold(PATH, this.#held, aReviewId(id));
 	}
 
-	/** Opens the repository's reviews and reads them. */
 	async open(path = PATH): Promise<ReviewComments> {
 		const comments = openReviewComments(path, this.#scheduler);
 		await this.settle();
@@ -124,7 +114,6 @@ export class ReviewedRepo {
 		return comments;
 	}
 
-	/** Opens the repository's reviews and picks the review `id`. */
 	async openShowing(id: string): Promise<ReviewComments> {
 		const comments = await this.open();
 		await comments.select(aReviewId(id));
@@ -132,8 +121,6 @@ export class ReviewedRepo {
 		return comments;
 	}
 
-	/** Picks the review `id`, which another window made active, while a refresh
-	 *  waits for its answer. */
 	async pickDuringRefresh(
 		comments: ReviewComments,
 		id: string,
@@ -147,8 +134,6 @@ export class ReviewedRepo {
 		return { every, one, refreshed, picked: comments.select(aReviewId(id)) };
 	}
 
-	/** Makes `created`, which becomes active, and picks it while a refresh waits
-	 *  for its answer. */
 	async createDuringRefresh(
 		comments: ReviewComments,
 		created: StoredReview,
@@ -167,7 +152,6 @@ export class ReviewedRepo {
 		};
 	}
 
-	/** Fires what is waiting on the clock and lets the answers on their way land. */
 	async settle(): Promise<void> {
 		this.#scheduler.flush();
 		await setImmediate();

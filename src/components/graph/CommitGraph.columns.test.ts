@@ -23,7 +23,6 @@ import {
 	TABLE_INSET_X,
 } from "../../lib/graph/graph-constants.js";
 
-/** The narrowest the Graph column gets, which shows one lane. */
 const GRAPH_FLOOR = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
 let host: GraphHost;
@@ -61,7 +60,6 @@ describe("a column's handle", () => {
 		expect(resizeHandle(graph, "date")).toHaveClass("-left-1");
 	});
 
-	// The handle belongs to the cell it is drawn on, not to whatever follows it.
 	it("resizes its column with both neighbours hidden", async () => {
 		hideColumns(host, "diff", "sha");
 		const graph = await openColumns();
@@ -72,8 +70,6 @@ describe("a column's handle", () => {
 		expect(columnWidth(graph, "author")).toBe(before + 40);
 	});
 
-	// Message takes what the sized columns leave, so a column left of it moves at
-	// its right edge and one right of it at its left edge.
 	it.each([
 		{ column: "ref", awayFromMiddle: 60 },
 		{ column: "graph", awayFromMiddle: 60 },
@@ -93,7 +89,6 @@ describe("a column's handle", () => {
 		},
 	);
 
-	// A user width has a floor and no ceiling.
 	it.each([
 		{ column: "ref", awayFromMiddle: 500 },
 		{ column: "author", awayFromMiddle: -500 },
@@ -167,7 +162,6 @@ describe("a column's header", () => {
 		expect(headerCell(graph, "author")).toHaveTextContent("Author");
 	});
 
-	// The word would otherwise be clipped mid-glyph by the cell's overflow.
 	it("swaps the word for an icon once the column is narrower than it", async () => {
 		const graph = await openColumns();
 
@@ -187,9 +181,6 @@ describe("a column's header", () => {
 	});
 });
 
-// Header and rows are sibling flex containers, and they line up only while both
-// read one width per column. A cell holding its own copy moves apart from the
-// other the first time the two are written differently.
 describe("the header and the rows beneath it", () => {
 	function rowCell(container: HTMLElement, column: string): HTMLElement {
 		const cell = container.querySelector<HTMLElement>(
@@ -200,8 +191,6 @@ describe("the header and the rows beneath it", () => {
 		return cell;
 	}
 
-	// Message takes what the sized columns leave, so without a floor a narrow list
-	// squeezes the commit subject to nothing.
 	it("hold Message at its floor", async () => {
 		const graph = await openColumns();
 
@@ -241,8 +230,6 @@ describe("the header and the rows beneath it", () => {
 		},
 	);
 
-	// Past the list's width the row is laid out at this, and the surplus scrolls
-	// sideways.
 	it("are laid out at least as wide as the sized columns and Message's floor", async () => {
 		const graph = await openColumns();
 

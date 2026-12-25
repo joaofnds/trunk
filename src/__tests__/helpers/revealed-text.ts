@@ -7,8 +7,6 @@ function firstObserved(parent: Element): Element | undefined {
 	);
 }
 
-/** Scrolls the first stretch of a long text in `parent` into view, with every
- *  smaller stretch it starts with, and returns it. */
 export async function revealFirstStretch(parent: Element): Promise<Element> {
 	await tick();
 	const first = firstObserved(parent);

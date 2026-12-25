@@ -7,7 +7,6 @@ import { type RowPaint, rowPaint } from "./selected-row-paint.js";
 /** The narrowest the pane that lists files can be made. */
 export const PANE_WIDTH = 200;
 
-/** A short window on `repo` with its files as trees in the narrowest pane. */
 export function fileTrees(repo: RepoSpec): Scene<FileTreeDriver> {
 	return async (app, signal) => {
 		await app.resize(1200, 600);
@@ -21,8 +20,6 @@ export function fileTrees(repo: RepoSpec): Scene<FileTreeDriver> {
 
 export type Control = "filter" | "field" | "close" | "bulk" | "mode";
 
-/** The files of the working tree, or of the commit chosen, as trees, with the
- *  controls above them. */
 class FileTreeDriver {
 	private readonly controls: Record<Control, Locator>;
 	private readonly expand: Locator;
@@ -60,7 +57,6 @@ class FileTreeDriver {
 		return { signal: this.signal };
 	}
 
-	/** Waits for the unstaged tree to show `path` with its directories open. */
 	async unstagedShows(path: string): Promise<void> {
 		await fileAt(this.unstaged, path).waitFor(this.options);
 		await this.collapse.waitFor(this.options);
@@ -99,7 +95,6 @@ class FileTreeDriver {
 		await this.tree.waitFor(this.options);
 	}
 
-	/** The same with every directory of the commit closed. */
 	async openClosedCommit(summary: string): Promise<void> {
 		await this.openCommit(summary);
 		await this.click("bulk");
@@ -122,7 +117,6 @@ class FileTreeDriver {
 		return rowPaint(row, accent, this.signal);
 	}
 
-	/** Puts the keyboard on the tree with its cursor on `path`. */
 	async focusTreeAt(path: string): Promise<void> {
 		await this.fileRow(path).click(this.options);
 		await this.tree.focus(this.options);
@@ -164,7 +158,6 @@ class FileTreeDriver {
 		return this.tree.getByRole("treeitem").count();
 	}
 
-	/** The path the tree's keyboard cursor is on, and whether it is in view. */
 	async cursor(): Promise<{ path: string | null; inView: boolean }> {
 		const row = this.tree.getByRole("treeitem", { selected: true });
 		return {
@@ -189,7 +182,6 @@ class FileTreeDriver {
 		return isFocused(this.controls[control], this.signal);
 	}
 
-	/** Which of `controls` a pointer reaches at their centre. */
 	async clickable(controls: readonly Control[]): Promise<Control[]> {
 		const hits = await Promise.all(
 			controls.map((control) => isHit(this.controls[control], this.signal)),
@@ -210,7 +202,6 @@ class FileTreeDriver {
 		await this.controls.filter.waitFor(this.options);
 	}
 
-	/** Presses each of `keys` in turn on what has the focus. */
 	async press(...keys: readonly string[]): Promise<void> {
 		for (const key of keys) await this.app.page.keyboard.press(key);
 	}

@@ -1,7 +1,5 @@
 import type { Page } from "playwright";
 
-/** Opens the unstaged change to `file`, the way a reader does, from its row in
- *  the staging panel. */
 export async function openUnstagedFile(
 	page: Page,
 	file: string,

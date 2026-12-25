@@ -18,29 +18,22 @@ export class FakeDialog implements TauriFake {
 	private refusal: string | null = null;
 	private whileOpen: ((question: string) => void) | null = null;
 
-	/** Every message the application has put in front of the user, oldest first. */
 	get shown(): readonly string[] {
 		return this.messages;
 	}
 
-	/** The messages that offered a choice, oldest first. The rest could only be
-	 *  acknowledged. */
 	get questions(): readonly string[] {
 		return this.asked;
 	}
 
-	/** The button that says yes to each question, oldest first. */
 	get confirmButtons(): readonly string[] {
 		return this.confirmLabels;
 	}
 
-	/** Every dialog from now on fails to open with `reason`. */
 	refuses(reason: string): void {
 		this.refusal = reason;
 	}
 
-	/** Every question from now on is answered with its confirming button, until
-	 *  `dismisses()`. */
 	confirms(): void {
 		this.confirming = true;
 	}
@@ -49,14 +42,10 @@ export class FakeDialog implements TauriFake {
 		this.confirming = false;
 	}
 
-	/** Runs `effect` while the next question is open, before it is answered, as a
-	 *  user who changes something in another window before clicking would. A message
-	 *  that offers no choice leaves it waiting. */
 	whileAsking(effect: (question: string) => void): void {
 		this.whileOpen = effect;
 	}
 
-	/** The next file dialog returns this path. */
 	chooses(path: string): void {
 		this.chosen = path;
 	}

@@ -10,8 +10,6 @@ const ONE_COMMIT: RepoSpec = {
 	],
 };
 
-/** The commits of the repository a tab named `tab` shows, once it shows
- *  them. */
 function commitsShownIn(app: AppDriver, tab: string): Promise<string[]> {
 	return app.elapseUntil(`the commits of ${tab}`, () => {
 		const rows = app.repo.commitRows();

@@ -9,7 +9,6 @@ const tabs = [
 	{ id: "two", repoPath: "/two", repoName: "two" },
 ];
 
-// A full path is one isolated run, its folders and name in separate spans.
 const fullPath = (_: string, el: Element | null) =>
 	el?.tagName === "BDI" && el.textContent === file.path;
 

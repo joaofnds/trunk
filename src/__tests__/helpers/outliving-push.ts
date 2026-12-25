@@ -7,8 +7,6 @@ const CLOSED = {
 	repoName: "trunk",
 };
 
-/** Closes a tab on `trunk` while its push still runs. Returns what has the push
- *  succeed. */
 export async function pushOutlivingItsTab(
 	states: TabStates,
 ): Promise<() => Promise<void>> {

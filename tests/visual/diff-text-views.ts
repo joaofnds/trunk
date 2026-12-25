@@ -6,7 +6,6 @@ import { commentOnHunk } from "./inline-review-driver.js";
 import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
-/** The code of `file` in the diff `view` draws. */
 export function diffText(
 	repo: RepoSpec,
 	file: string,
@@ -26,8 +25,6 @@ export function diffText(
 	};
 }
 
-/** The code excerpt the Review panel's card shows for a comment on the first
- *  hunk of `file`. */
 export function reviewExcerpt(
 	repo: RepoSpec,
 	file: string,
@@ -50,7 +47,6 @@ export function reviewExcerpt(
 	};
 }
 
-/** The code of the Current side in the merge editor open on `file`. */
 export function mergeText(
 	repository: string,
 	file: string,
@@ -112,7 +108,6 @@ function lastCommitMessage(repo: RepoSpec): string {
 	return commit.message;
 }
 
-/** Drives the code in `viewport` once its first line draws. */
 async function codeIn(
 	app: AppPage,
 	viewport: Locator,

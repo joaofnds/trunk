@@ -6,8 +6,6 @@ import type { Difference } from "./baseline.js";
  *  Mac, and an erased rail moves at least 96 pixels per capture by more than 64. */
 const CHANNEL_TOLERANCE = 24;
 
-/** Decodes both images in the browser and counts the pixels with a channel
- *  more than `CHANNEL_TOLERANCE` levels from the baseline's. */
 export async function pixelDifference(
 	browser: Browser,
 	baseline: Buffer,

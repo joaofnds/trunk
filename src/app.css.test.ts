@@ -120,7 +120,6 @@ describe("app.css scrollbars", () => {
 					),
 				) ?? [];
 
-			// 5px is a unit and a quarter, so it is written as a fraction of the unit.
 			expect(body).toMatch(
 				new RegExp(`${across}:\\s*calc\\(5 \\* var\\(--u\\) / 4\\);`),
 			);
@@ -131,8 +130,6 @@ describe("app.css scrollbars", () => {
 	);
 });
 
-/** Every stylesheet the app ships, tokens.css included — a token is read from a
- *  component, from app.css, or from another token, and all three count. */
 function svelteAndCssSources(): string[] {
 	const root = resolve(process.cwd(), "src");
 	const walk = (dir: string): string[] =>
@@ -147,9 +144,6 @@ function svelteAndCssSources(): string[] {
 	return walk(root);
 }
 
-/** One length: a bare `0`, a single px value, or a `calc()` over the unit. A
- *  shadow is a list of them and an opacity has no unit; neither is on the scale
- *  this guards. */
 function isLength(value: string): boolean {
 	return /^(?:0|-?[\d.]+px|calc\([^,]*\))$/.test(value.trim());
 }
@@ -171,10 +165,7 @@ describe("tokens.css lengths", () => {
 	/* Named one by one, because the rule is that a length is on the scale and
 	   these are the exceptions. An allowlist of prefixes would let a token
 	   reintroduced under a new name — a second bar height, say — pass unread. */
-	const offScaleByDesign = new Set([
-		"--u", // the unit itself
-		"--radius-pill", // a pill is round, not a multiple of anything
-	]);
+	const offScaleByDesign = new Set(["--u", "--radius-pill"]);
 
 	/** Every `--token: value;` in `:root`, including the ones biome wraps across
 	 *  lines. Matching only single-line declarations left `--field-mark-gutter` and
@@ -203,8 +194,6 @@ describe("tokens.css lengths", () => {
 				!typeScaleTokens.has(name) &&
 				isLength(value),
 		);
-		/* A whole number of units, optionally plus the single pixel a painted rule
-		   costs the surface that draws one. Anything else is off the scale. */
 		const onScale = /^calc\(\d+ \* var\(--u\)(?: \+ 1px)?\)$/;
 		const offScale = declared.filter(
 			([, , value]) => value !== "0" && !onScale.test(value),
@@ -233,9 +222,6 @@ describe("tokens.css lengths", () => {
 		expect(multiple(token) * UNIT).toBe(constant);
 	});
 
-	/* WCAG 2.2 SC 2.5.8 asks for 24 CSS px. The sidebar's toggles and the slots that
-	   hold their column both read this token, so the number lives here rather than
-	   restated as a literal at each site. */
 	it("gives the minimum hit target the 24px WCAG 2.2 asks for", () => {
 		expect(multiple("--target-min") * UNIT).toBe(24);
 	});
@@ -289,17 +275,12 @@ describe("tokens.css type scale", () => {
 		expect(declared("--weight-semibold")).toBe("600");
 	});
 
-	/* Unitless, so they follow an em-sized prose block where a step's px line
-	   height could not. A single-line label reads its step's line height
-	   instead. */
 	it("declares the unitless line heights for pills, headings and prose", () => {
 		expect(declared("--leading-none")).toBe("1");
 		expect(declared("--leading-tight")).toBe("1.25");
 		expect(declared("--leading-normal")).toBe("1.5");
 	});
 
-	/* Lengths, so a paragraph of n lines at a fixed step stands a whole number
-	   of units tall, where 1.5 of 13px or 11px would land between pixels. */
 	it("declares the line heights a fixed-step paragraph and a code excerpt take on the grid", () => {
 		expect(declared("--leading-prose")).toBe("calc(5 * var(--u))");
 		expect(declared("--leading-code")).toBe("calc(4 * var(--u))");
@@ -322,10 +303,6 @@ describe("tree row indent", () => {
 
 describe("merge editor conflict header", () => {
 	it("adds the pixel its second rule costs, so its band matches a plain bar", () => {
-		/* It fences content on both sides, so both rules paint inside the box and
-		   the visible band would otherwise be a pixel short of every other bar.
-		   The virtualized row model and the CSS must agree on that, or the two
-		   panes drift out of alignment with each other. */
 		const source = readFileSync(
 			resolve(process.cwd(), "src/components/merge/MergeConflictHeader.svelte"),
 			"utf8",
@@ -352,10 +329,6 @@ describe("rendered markdown word marks", () => {
 		);
 	});
 
-	/* The rule is the hue, not the weight. A pinned thickness read heavy across
-	   the long marked runs a prose edit produces, so both marks keep the
-	   browser's own hairline: it tracks font size and zoom, and neither mark can
-	   drift heavier than the other. */
 	it("pins no decoration weight on either mark", () => {
 		const addRule = css.match(/\.md-word-add\s*\{([^}]*)\}/)?.[1] ?? "";
 		const deleteRule = css.match(/\.md-word-delete\s*\{([^}]*)\}/)?.[1] ?? "";
@@ -365,7 +338,6 @@ describe("rendered markdown word marks", () => {
 	});
 
 	it("draws everything on a rendered mark in the primary diff color", () => {
-		/* A marked link or code span also needs the primary color for AAA. */
 		const rule = css.match(
 			/\.markdown-body \.md-word-delete,\s*\.markdown-body \.md-word-add,\s*\.markdown-body \.md-word-delete \*,\s*\.markdown-body \.md-word-add \*\s*\{([^}]*)\}/,
 		)?.[1];
@@ -373,12 +345,6 @@ describe("rendered markdown word marks", () => {
 		expect(rule).toMatch(/color:\s*var\(--color-diff-text\)/);
 	});
 
-	/* An image carries no text, so an inline mark around one paints its
-	   background over the line box and leaves the picture itself untinted: the
-	   reader saw a coloured bar above the old diagram and below the new one,
-	   with neither image marked. A mark holding nothing but an image lays out
-	   as a block instead, so the wash sits behind the whole picture the way the
-	   split columns tint an image's block. */
 	it("lays out an image-only mark as a block so its wash covers the image", () => {
 		const rule = css.match(
 			/\.md-word-delete:has\(> img:only-child\),\s*\.md-word-add:has\(> img:only-child\)\s*\{([^}]*)\}/,
@@ -388,12 +354,6 @@ describe("rendered markdown word marks", () => {
 		expect(rule).toMatch(/display:\s*block/);
 	});
 
-	/* The reader sees one whole picture added or removed, which is what a
-	   tinted block is, so an image-only mark takes the block tint itself: one
-	   rule per state carrying both selectors. Asserted as shared structure
-	   rather than as two rules holding equal values, because equal values are
-	   what drifted — the mark inherited --color-md-word-*-bg, calibrated for a
-	   few marked words inside a line, and flooded the diagram. */
 	it("tints an image-only mark with the block tint rule itself", () => {
 		const sharedRule = (
 			cls: "md-added" | "md-removed",
@@ -420,8 +380,6 @@ describe("rendered markdown word marks", () => {
 		);
 	});
 
-	/* The word-mark wash must not reach an image-only mark by any route: no
-	   later rule may set one back onto it. */
 	it("never washes an image-only mark with a word-mark token", () => {
 		const imageRules = Array.from(
 			css.matchAll(
@@ -455,13 +413,6 @@ describe("rendered markdown list item tints", () => {
 		expect(suppression?.[1]).toMatch(/li\.md-removed\.md-removed/);
 	});
 
-	/* The rail itself, on the ::before's far edge. A changed item and a changed
-	   source line are one edit to the reader, so they carry the same 3px in the
-	   same hue at the same pane edge (HunkView and SplitView's .diff-line
-	   border-left). An earlier version dropped the item rail entirely, on the
-	   premise that the Changed-pair wrapper always paints one behind it; one
-	   item edited inside an unchanged list gives a bare .rendered-block with no
-	   tint class, so the change reached the reader with no rail at all. */
 	it("rails a tinted item at the pane edge, in the source view's hue and width", () => {
 		const railRule = (state: "added" | "removed") =>
 			css.match(
@@ -483,13 +434,6 @@ describe("rendered markdown list item tints", () => {
 		);
 	});
 
-	/* The rail belongs to the changed leaf, never to the block around it. A
-	   Changed pair's columns carry .md-added.no-wash / .md-removed.no-wash, and
-	   that rule has to drop the block's own rail as well as its background: a
-	   block-level rail runs the full height of a column whose other items never
-	   changed, which is not what the source split view does — there a changed
-	   line takes the colored rail and its neighbours keep the neutral one. The
-	   defect was visible as a full-height red bar beside one edited item. */
 	it("drops the block rail where the leaves carry the change", () => {
 		const noWash = css.match(
 			/\.rendered-block\.md-added\.no-wash,[^{]*\{([^}]*)\}/,
@@ -499,9 +443,6 @@ describe("rendered markdown list item tints", () => {
 		expect(noWash).toMatch(/box-shadow:\s*none/);
 	});
 
-	/* A wholly added or removed block still rails itself: it paints its own
-	   surface across everything inside, so the rail is that surface's edge and
-	   there is no changed leaf to hand it to. */
 	it("keeps the block rail where the whole block is the change", () => {
 		const blockTint = css.match(
 			/\n\.md-added,\n\.md-word-add:has\(> img:only-child\) \{([^}]*)\}/,
@@ -513,13 +454,6 @@ describe("rendered markdown list item tints", () => {
 		);
 	});
 
-	/* A tinted item of the outermost list means the same thing to the reader as
-	   a tinted whole block: this line was added. It has to look the same too,
-	   and it did not — the item's highlight stopped at the list's border box,
-	   leaving .rendered-block's horizontal padding dark at both ends, so a
-	   full-width wash sat directly above a band inset from each edge. The reach
-	   is --md-prose-inset, which the container sets to the value it pads with;
-	   a literal length here would be the drift that produced the bug. */
 	it("bleeds an outermost-list item's tint across the prose inset", () => {
 		const before = css.match(
 			/\.markdown-body > ul > li\.md-added::before,[^{]*\{([^}]*)\}/,
@@ -557,9 +491,6 @@ describe("rendered markdown list item tints", () => {
 		expect(box).not.toMatch(/padding-left/);
 	});
 
-	/* A nested item keeps its highlight starting at its own bullet: that inset
-	   is what says the item belongs to the sub-list and not to the pane. Only
-	   a direct child of .markdown-body's own list gets the full bleed. */
 	it("leaves a nested item's tint at its own gutter", () => {
 		const bleedSelectors = css.match(
 			/([^}]*)\{[^}]*left:\s*calc\(-1 \* \(var\(--md-list-gutter\) \+ var\(--md-prose-inset\)\)\)/,

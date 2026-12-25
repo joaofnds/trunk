@@ -19,9 +19,6 @@ export const EDITED_MARKDOWN: RepoSpec = {
 	],
 };
 
-/** Two commits that both touch markdown, so a rendered diff between them is a
- *  commit-to-commit diff: two fixed revs. A second file gives the reader
- *  somewhere else to go without leaving the commit. */
 export const TWO_MARKDOWN_COMMITS: RepoSpec = {
 	steps: [
 		{ step: "file", path: "doc.md", content: "# Title\n\nfirst paragraph\n" },

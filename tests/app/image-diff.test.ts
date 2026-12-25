@@ -19,7 +19,6 @@ const EDITED_BINARIES: RepoSpec = {
 	],
 };
 
-/** The blob id git gives this content, which is what names it in an address. */
 function blobId(content: string): string {
 	const bytes = Buffer.from(content);
 	return createHash("sha1")

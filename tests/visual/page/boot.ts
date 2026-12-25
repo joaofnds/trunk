@@ -22,7 +22,6 @@ import "./bindings.js";
 import { clickAndHoldTabs, measureGroupToggle } from "./group-toggle.js";
 import { edgeMeetsCard, readRangeCards, readTail } from "./review-cards.js";
 
-/** The day the relative dates on a page count from. */
 const NOW = new Date("2026-09-01T00:00:00Z");
 
 type EventHandler = (event: string, payload: unknown) => void;

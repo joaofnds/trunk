@@ -2,7 +2,6 @@ import type { Scheduler, TimerOptions } from "../../../src/lib/scheduler.js";
 
 const FRAME_MS = 16;
 
-/** A timer the application armed and this scheduler has not fired. */
 interface Armed {
 	readonly handle: number;
 	readonly at: number;
@@ -10,17 +9,11 @@ interface Armed {
 	readonly background: boolean;
 }
 
-/**
- * The application's timers, frozen until a test fires them. Nothing here runs on
- * real time, so a debounce advances only when the test says so and no assertion
- * can pass by outlasting a window it guessed at.
- */
 export class FakeScheduler implements Scheduler {
 	private armed: Armed[] = [];
 	private nextHandle = 1;
 	private currentTime = 0;
 
-	/** @param startedAt the time of day it stands at until a test moves it */
 	constructor(private startedAt = Date.UTC(2026, 6, 28, 10, 28)) {}
 
 	get time(): number {
@@ -35,19 +28,14 @@ export class FakeScheduler implements Scheduler {
 		return this.startedAt + this.currentTime;
 	}
 
-	/** Moves the time of day on while the page stands still, as it does while
-	 *  the machine sleeps. */
 	sleep(elapsedMs: number): void {
 		this.startedAt += elapsedMs;
 	}
 
-	/** Holds the page's thread, so time passes and no timer that comes due fires
-	 *  before the next advance. */
 	stall(elapsedMs: number): void {
 		this.currentTime += elapsedMs;
 	}
 
-	/** How many timers the application is currently waiting on. */
 	get pending(): number {
 		return this.armed.length;
 	}
@@ -56,8 +44,6 @@ export class FakeScheduler implements Scheduler {
 		return this.armed.filter((timer) => !timer.background).length;
 	}
 
-	/** The time and when each armed foreground timer is due, soonest first, for a
-	 *  failure to report what the application was waiting on. */
 	describe(): string {
 		const deadlines = this.armed
 			.filter((timer) => !timer.background)
@@ -95,7 +81,6 @@ export class FakeScheduler implements Scheduler {
 		this.clearTimeout(handle);
 	}
 
-	/** Lets the page draw once. */
 	drawFrame(): void {
 		this.advanceBy(FRAME_MS);
 	}
@@ -120,7 +105,6 @@ export class FakeScheduler implements Scheduler {
 		this.advanceBy(horizon - this.currentTime);
 	}
 
-	/** Advances virtual time and fires each timer whose deadline is reached. */
 	advanceBy(elapsedMs: number): void {
 		const until = this.currentTime + elapsedMs;
 		for (;;) {

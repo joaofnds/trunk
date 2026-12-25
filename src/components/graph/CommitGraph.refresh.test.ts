@@ -15,7 +15,6 @@ beforeEach(() => {
 	host.seedGraph(graphAt(1));
 });
 
-/** A graph of one commit, whose summary says which revision it is. */
 function graphAt(revision: number) {
 	return graphOf(
 		[commitAt(0, { summary: `revision ${revision}`, in_head_chain: true })],

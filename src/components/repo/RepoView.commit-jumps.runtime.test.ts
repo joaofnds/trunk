@@ -24,7 +24,6 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
 
-/** The branch `topic`, which is on the commit `first`. */
 async function pressBranch(): Promise<void> {
 	await fireEvent.click(await screen.findByText("topic"));
 	await repliesShown();

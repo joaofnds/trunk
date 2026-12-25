@@ -17,7 +17,6 @@ type StripProps = Partial<ComponentProps<typeof TabBar>> & {
 	readonly tabs: readonly TabInfo[];
 };
 
-/** A tab on the repository at `/path/to/<name>`, whose id is its name. */
 export function aTab(name: string, overrides: Partial<TabInfo> = {}): TabInfo {
 	return {
 		id: name,
@@ -27,9 +26,6 @@ export function aTab(name: string, overrides: Partial<TabInfo> = {}): TabInfo {
 	};
 }
 
-/** The strip of tabs in the window's title bar, and what it asked for. The
- *  first tab is selected unless a test says otherwise. No try at reaching a
- *  machine ends by itself. */
 export class ShownTabStrip {
 	readonly activated: string[] = [];
 	readonly closed: { readonly id: string; readonly forced: boolean }[] = [];
@@ -85,12 +81,10 @@ export class ShownTabStrip {
 		return strip;
 	}
 
-	/** The element that holds the tabs and scrolls them. */
 	get list(): HTMLElement {
 		return screen.getByRole("tablist", { name: "Repository tabs" });
 	}
 
-	/** The order of the tabs in each arrangement the strip asked for. */
 	get arrangedOrders(): string[][] {
 		return this.arranged.map(({ tabs }) => tabs.map(({ id }) => id));
 	}
@@ -100,14 +94,12 @@ export class ShownTabStrip {
 		await repliesShown();
 	}
 
-	/** The elements `act` brings into view. */
 	async revealedBy(act: () => unknown): Promise<readonly Element[]> {
 		const before = this.#revealed.length;
 		await act();
 		return this.#revealed.slice(before);
 	}
 
-	/** Takes `machine` off the network. */
 	lose(machine: string, { needsAChange = false } = {}): void {
 		this.#connections.heard({
 			machine,
@@ -118,7 +110,6 @@ export class ShownTabStrip {
 		flushSync();
 	}
 
-	/** Asks for a try at reaching `machine`. */
 	retry(machine: string): void {
 		this.#connections.retry(machine);
 		flushSync();
@@ -129,7 +120,6 @@ export function tabNamed(name: string | RegExp): HTMLElement {
 	return screen.getByRole("tab", { name });
 }
 
-/** The tab with the close button and the dot beside it. */
 export function itemOf(name: string | RegExp): HTMLElement {
 	const item = tabNamed(name).closest<HTMLElement>(".tab-item");
 	if (!item) throw new Error(`no tab item around the tab named ${name}`);
@@ -141,12 +131,10 @@ export function closeOf(name: string): HTMLElement {
 	return within(itemOf(name)).getByRole("button", { name: "Close tab" });
 }
 
-/** The chip that heads the group `name`. */
 export function chipOf(name: string): HTMLElement {
 	return screen.getByRole("button", { name: new RegExp(`^${name},`) });
 }
 
-/** What each tab reads, in the strip's order. */
 export function tabTexts(): string[] {
 	return screen.getAllByRole("tab").map(textOf);
 }

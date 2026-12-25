@@ -13,8 +13,6 @@ export class DraftHost implements HostChannel {
 	private readonly held = new Map<string, Promise<void>>();
 	readonly entered = new Set<string>();
 
-	/** The machine a diff panel keeps its unsent comment on until the test
-	 *  ends. */
 	static untilTestEnds(): DraftHost {
 		stubLayout({ width: 900, height: 400 });
 		onTestFinished(restoreLayout);

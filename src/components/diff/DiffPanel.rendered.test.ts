@@ -52,7 +52,6 @@ describe("DiffPanel source menu of a rendered block", () => {
 		window.getSelection()?.removeAllRanges();
 	});
 
-	/** Answers the rendered read of the document with `rows`. */
 	function renderedRows(...rows: readonly MarkdownRow[]) {
 		host.seedResponse("render_markdown_diff", {
 			rows,
@@ -528,10 +527,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 		expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 	});
 
-	// A compare selection pairs renames across the whole base-to-target range,
-	// so the rendered before side must read at the compare base, not the
-	// target's first parent — otherwise a rename earlier in the range reads a
-	// path that's already gone there.
 	it("reads the rendered before side at the compare base oid, not the commit's parent", async () => {
 		host.preferences.set("render_mode", "rendered");
 		host.seedResponse("render_markdown_diff", {

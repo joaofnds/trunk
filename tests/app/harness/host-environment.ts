@@ -13,7 +13,6 @@ export function cliBinary(): string {
 	return process.env.TRUNK_CLI ?? join(process.cwd(), DEFAULT_CLI);
 }
 
-/** Points the host at `accounts`, written as dscl prints them under `home`. */
 export function accountsEnvironment(
 	home: string,
 	accounts: readonly string[] = ["ada"],
@@ -53,8 +52,6 @@ export function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	return env;
 }
 
-/** The environment a Trunk runs in on another machine: the host's, with that
- *  machine's home and review store. */
 export function otherMachineEnvironment(home: string): NodeJS.ProcessEnv {
 	const there = join(home, "other-machine");
 

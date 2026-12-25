@@ -13,9 +13,6 @@ const LONG_BODY = Array.from(
 	(_, i) => `body line ${i}`,
 ).join("\n");
 
-/** Two commits, one with a body far past the clamp and one with none, so a
- *  single repository shows both the clamped and the unclamped case and the
- *  selection can move between them. */
 const LONG_MESSAGE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "first.txt", content: "one\n" },
@@ -54,9 +51,6 @@ async function openLongCommit() {
 describe("a commit body longer than the panel shows", () => {
 	afterEach(teardown);
 
-	// The defect this guards: the body, the notes and the file list share one
-	// scroller, so an unclamped long body pushed the file list past the bottom
-	// of the panel and the reader had to scroll the message to reach the files.
 	it("clamps, and the reader can open it and close it again", async () => {
 		const app = await openLongCommit();
 
@@ -73,14 +67,10 @@ describe("a commit body longer than the panel shows", () => {
 		expect(body()?.dataset.clamped).toBe("true");
 	});
 
-	// An inner scroller here would be an inline scroll area inside the panel's
-	// own scroller: the wheel would have two places to go on one axis, and the
-	// file list would stay just as far down.
 	it("does not add a second vertical scroller in the detail panel", async () => {
 		await openLongCommit();
 
 		const shown = await waitFor("the commit body", body);
-		// The panel's own scroller, and nothing between it and the body.
 		expect(verticalScrollersAround(shown)).toHaveLength(1);
 		expect(scrollsVertically(shown)).toBe(false);
 	});

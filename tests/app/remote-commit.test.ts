@@ -3,7 +3,6 @@ import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
-/** A commit, then an edit no commit holds, which is what there is to commit. */
 const ONE_EDIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "a\n" },
@@ -12,7 +11,6 @@ const ONE_EDIT: RepoSpec = {
 	],
 };
 
-/** What git says of the repository where it is kept, read without the window. */
 describe("a commit in a repository on another machine", () => {
 	afterEach(teardown);
 

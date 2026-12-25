@@ -31,8 +31,6 @@ const TIP = "c0ffee0000000000000000000000000000000000";
 const RETRY = { commit: TIP, path: pathKey("src/retry.ts") };
 const RETRY_TEST = { commit: TIP, path: pathKey("src/retry.test.ts") };
 
-/** A visit reading the version of src/retry.ts at TIP, a commit that also
- *  changed its test. */
 async function readingTheImplementation() {
 	const histories = new FakeFileHistories();
 	histories.seed(RETRY, [aFileChange(TIP)]);

@@ -15,7 +15,6 @@ import { pixelDifference } from "./pixel-difference.js";
 import type { Scene } from "./scene.js";
 import { PAGE } from "./server.js";
 
-/** The cases whose repositories carry a commit graph worth a baseline. */
 const GRAPH_CASES = [
 	"graph-lanes",
 	"graph-merges",
@@ -23,8 +22,6 @@ const GRAPH_CASES = [
 	"stash-lanes",
 ];
 
-/** The repository each page captures before the tests. It draws every kind of
- *  row the others do, so its capture runs whatever their first one would. */
 const WARM_UP_REPOSITORY = "kitchen-sink";
 
 const GRAPH_SHAPE: HarnessShape = {
@@ -32,17 +29,11 @@ const GRAPH_SHAPE: HarnessShape = {
 	pages: CAPTURES_AT_ONCE,
 };
 
-/** The fixture cases a harness builds and the pages it captures on at once. */
 interface HarnessShape {
 	readonly cases: readonly string[];
 	readonly pages: number;
 }
 
-/**
- * The real application, served to Playwright's WebKit, reading
- * repositories built by the fixture crate through a real host. A few pages
- * capture at once, each borrowed by one capture at a time.
- */
 export class VisualHarness {
 	private readonly reports: Promise<void>[] = [];
 
@@ -53,8 +44,6 @@ export class VisualHarness {
 		private readonly opened: Opened,
 	) {}
 
-	/** A setup `stopped` before it finished closes what it had opened and
-	 *  rejects. */
 	static async setup(
 		shape: HarnessShape,
 		stopped: AbortSignal,
@@ -67,7 +56,6 @@ export class VisualHarness {
 		}
 	}
 
-	/** The fixture build takes longest, so the pages open and load the app beside it. */
 	private static async start(
 		opened: Opened,
 		shape: HarnessShape,
@@ -124,8 +112,6 @@ export class VisualHarness {
 		);
 	}
 
-	/** Every repository the graph cases built, as `case/repository`, or as the
-	 *  case alone where the case is one repository. */
 	graphRepositories(): string[] {
 		return GRAPH_CASES.flatMap((graphCase) =>
 			repositoriesIn(this.repos, graphCase),
@@ -171,8 +157,6 @@ export class VisualHarness {
 		}
 	}
 
-	/** Why `capture` does not match the baseline called `name`, or nothing when it
-	 *  does. */
 	mismatch(name: string, capture: Buffer): Promise<string | null> {
 		return mismatch(name, capture, (baseline, actual) =>
 			pixelDifference(this.browser, baseline, actual),
@@ -208,8 +192,6 @@ export class SuiteHarness {
 	private started: Promise<VisualHarness | undefined> =
 		Promise.resolve(undefined);
 
-	/** The graph cases by default. A suite that captures fewer repositories
-	 *  builds only the cases it reads and opens fewer pages. */
 	start(shape: HarnessShape = GRAPH_SHAPE): Promise<VisualHarness> {
 		const starting = VisualHarness.setup(shape, this.stopping.signal);
 		this.started = starting.catch((error: unknown) => this.failedStart(error));

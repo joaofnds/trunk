@@ -43,8 +43,6 @@ const MARK_ALL_RESOLVED = "Mark All Resolved";
 const CONTINUE_REBASE = "Continue Rebase";
 const ABORT_REBASE = "Abort";
 
-/** The working-tree view: what the graph's top row opens onto, and the commit
- *  the user builds there. */
 export class StagingDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
@@ -69,8 +67,6 @@ export class StagingDriver {
 		);
 	}
 
-	/** Discards every unstaged change. The confirmation goes to the dialog Fake,
-	 *  which dismisses unless the test has said otherwise. */
 	async discardEverything(): Promise<void> {
 		const button = await waitFor("the discard-all button", () =>
 			document.querySelector<HTMLElement>(DISCARD_ALL),
@@ -79,7 +75,6 @@ export class StagingDriver {
 		button.click();
 	}
 
-	/** Opens the unstaged file's diff in the center pane. */
 	async openFile(path: string): Promise<void> {
 		const row = await waitFor(`the unstaged ${path} row`, () =>
 			fileRowAt(`${UNSTAGED_SECTION} ${FILE_ROW}`, path),
@@ -88,8 +83,6 @@ export class StagingDriver {
 		row.click();
 	}
 
-	/** Stages one file with its row's + action, which is painted only on hover.
-	 *  Returns once the file has crossed into the staged section. */
 	async stageFile(path: string): Promise<void> {
 		const row = await waitFor(`the unstaged ${path} row`, () =>
 			fileRowAt(`${UNSTAGED_SECTION} ${FILE_ROW}`, path),
@@ -105,7 +98,6 @@ export class StagingDriver {
 		);
 	}
 
-	/** Opens the staged file's diff in the center pane. */
 	async openStagedFile(path: string): Promise<void> {
 		const row = await waitFor(`the staged ${path} row`, () =>
 			fileRowAt(`${STAGED_SECTION} ${FILE_ROW}`, path),
@@ -114,8 +106,6 @@ export class StagingDriver {
 		row.click();
 	}
 
-	/** Right-clicks an unstaged file, returning once the menu it opens is on
-	 *  screen. */
 	async unstagedFileContextMenu(path: string): Promise<void> {
 		const row = await waitFor(`the unstaged ${path} row`, () =>
 			fileRowAt(`${UNSTAGED_SECTION} ${FILE_ROW}`, path),
@@ -124,7 +114,6 @@ export class StagingDriver {
 		await openContextMenu(row, this.menu, path);
 	}
 
-	/** Right-clicks a staged file, returning once the menu it opens is on screen. */
 	async stagedFileContextMenu(path: string): Promise<void> {
 		const row = await waitFor(`the staged ${path} row`, () =>
 			fileRowAt(`${STAGED_SECTION} ${FILE_ROW}`, path),
@@ -133,8 +122,6 @@ export class StagingDriver {
 		await openContextMenu(row, this.menu, path);
 	}
 
-	/** Right-clicks a conflicted file, returning once the menu it opens is on
-	 *  screen. */
 	async conflictedFileContextMenu(path: string): Promise<void> {
 		const row = await waitFor(`the conflicted ${path} row`, () =>
 			fileRowAt(FILE_ROW, path),
@@ -143,9 +130,6 @@ export class StagingDriver {
 		await openContextMenu(row, this.menu, path);
 	}
 
-	/** Opens a conflicted file, the click that mounts the merge editor. The
-	 *  unstaged section is hidden during an operation, so the bare row lookup
-	 *  cannot land on the wrong section. */
 	async openConflictedFile(path: string): Promise<void> {
 		const row = await waitFor(`the conflicted ${path} row`, () =>
 			fileRowAt(FILE_ROW, path),
@@ -154,7 +138,6 @@ export class StagingDriver {
 		row.click();
 	}
 
-	/** The `@@` header of each hunk the diff pane is showing, topmost first. */
 	hunkHeaders(): string[] {
 		const headers = document.querySelectorAll<HTMLElement>(HUNK_HEADER);
 
@@ -163,17 +146,14 @@ export class StagingDriver {
 		);
 	}
 
-	/** The files the panel is showing as unstaged, topmost first. */
 	unstagedFiles(): string[] {
 		return filesIn(UNSTAGED_SECTION);
 	}
 
-	/** The files the panel is showing as staged, topmost first. */
 	stagedFiles(): string[] {
 		return filesIn(STAGED_SECTION);
 	}
 
-	/** Switches the staging lists to tree view. */
 	async switchToTreeView(): Promise<void> {
 		const control = await waitFor("the tree-view control", () =>
 			document.querySelector<HTMLButtonElement>(TREE_VIEW),
@@ -182,12 +162,10 @@ export class StagingDriver {
 		await waitFor("a staging tree row", () => document.querySelector(TREE_ROW));
 	}
 
-	/** Folds the staged and unstaged directories to show their aggregate badges. */
 	async collapseDirectories(): Promise<void> {
 		await pressIconButton("Collapse all directories", document);
 	}
 
-	/** The aggregate review count pill on one unstaged directory. */
 	unstagedDirectoryCommentBadge(path: string): CommentBadge | null {
 		return commentBadgeIn(
 			firstMatching(`${UNSTAGED_SECTION} ${TREE_ROW}`, (text) =>
@@ -196,32 +174,26 @@ export class StagingDriver {
 		);
 	}
 
-	/** The review count pill on one staged file. */
 	stagedFileCommentBadge(path: string): CommentBadge | null {
 		return commentBadgeIn(fileRowAt(`${STAGED_SECTION} ${FILE_ROW}`, path));
 	}
 
-	/** The content of every added row in the diff pane, topmost first. */
 	addedLines(): string[] {
 		return contentsOf(ADDED_LINE);
 	}
 
-	/** The content of every removed row in the diff pane, topmost first. */
 	removedLines(): string[] {
 		return contentsOf(REMOVED_LINE);
 	}
 
-	/** The word-emphasized text on removed rows, topmost first. */
 	emphasizedRemoved(): string[] {
 		return contentsOf(`${REMOVED_LINE} .word-delete`);
 	}
 
-	/** The word-emphasized text on added rows, topmost first. */
 	emphasizedAdded(): string[] {
 		return contentsOf(`${ADDED_LINE} .word-add`);
 	}
 
-	/** Stages the hunk at `ordinal`, topmost first. */
 	async stageHunk(ordinal: number): Promise<void> {
 		const button = await waitFor(`${STAGE_HUNK} on hunk ${ordinal}`, () =>
 			enabledIn(toolbars()[ordinal], STAGE_HUNK),
@@ -230,8 +202,6 @@ export class StagingDriver {
 		button.click();
 	}
 
-	/** Selects every row from the one reading `first` to the one reading `last`,
-	 *  the shift-click a user makes on the gutter. */
 	async selectLines(first: string, last: string): Promise<void> {
 		const from = await waitFor(`the grip on ${first}`, () => grip(first));
 		const to = await waitFor(`the grip on ${last}`, () => grip(last));
@@ -242,8 +212,6 @@ export class StagingDriver {
 		);
 	}
 
-	/** Presses the gutter of the row reading `first` and, the button held, moves
-	 *  the pointer over each of `rest` in turn. The button is never released. */
 	async dragLines(first: string, ...rest: readonly string[]): Promise<void> {
 		const from = await waitFor(`the grip on ${first}`, () => grip(first));
 
@@ -251,12 +219,10 @@ export class StagingDriver {
 		for (const content of rest) movePointerOnto(content, HELD);
 	}
 
-	/** Moves the pointer onto the row reading `content` with no button held. */
 	hoverLine(content: string): void {
 		movePointerOnto(content, RELEASED);
 	}
 
-	/** The actions that change the selected lines, by accessible name. */
 	lineActions(): string[] {
 		return toolbars().flatMap((toolbar) =>
 			Array.from(toolbar.querySelectorAll("button"))
@@ -267,9 +233,6 @@ export class StagingDriver {
 		);
 	}
 
-	/** The staging actions the diff on screen offers, on its hunks and on its
-	 *  file, by accessible name, leaving out a diff mounted out of reach under
-	 *  another. */
 	stagingActions(): string[] {
 		return Array.from(document.querySelectorAll(STAGING_ACTION))
 			.filter(outsideInert)
@@ -277,8 +240,6 @@ export class StagingDriver {
 			.filter((label) => /^(Discard|Stage|Unstage) /.test(label));
 	}
 
-	/** Discards the selected lines. The confirmation goes to the dialog Fake,
-	 *  which dismisses unless the test has said otherwise. */
 	async discardSelectedLines(): Promise<void> {
 		const button = await waitFor(`${DISCARD_LINES} on the selection`, () =>
 			offeredAnywhere(DISCARD_LINES),
@@ -287,7 +248,6 @@ export class StagingDriver {
 		button.click();
 	}
 
-	/** Stages the selected lines. */
 	async stageSelectedLines(): Promise<void> {
 		const button = await waitFor(`${STAGE_LINES} on the selection`, () =>
 			offeredAnywhere(STAGE_LINES),
@@ -296,7 +256,6 @@ export class StagingDriver {
 		button.click();
 	}
 
-	/** Unstages the selected lines. */
 	async unstageSelectedLines(): Promise<void> {
 		const button = await waitFor(`${UNSTAGE_LINES} on the selection`, () =>
 			offeredAnywhere(UNSTAGE_LINES),
@@ -305,8 +264,6 @@ export class StagingDriver {
 		button.click();
 	}
 
-	/** What the rebase banner is offering the user, or null while the panel is
-	 *  showing no operation in progress. */
 	banner(): string[] | null {
 		const panel = firstMatching("div", (text) =>
 			text.startsWith(REBASE_PROGRESS),
@@ -318,26 +275,18 @@ export class StagingDriver {
 		);
 	}
 
-	/** Marks every conflicted file resolved, the button on the conflicted
-	 *  section's header. */
 	async markAllResolved(): Promise<void> {
 		await pressButton(MARK_ALL_RESOLVED);
 	}
 
-	/** Continues the stopped rebase. The button holds itself disabled while
-	 *  anything is still conflicted, so waiting for it is the resolve gate. */
 	async continueRebase(): Promise<void> {
 		await pressButton(CONTINUE_REBASE);
 	}
 
-	/** Abandons the stopped rebase. The confirmation goes to the dialog Fake,
-	 *  which dismisses unless the test has said otherwise. */
 	async abortRebase(): Promise<void> {
 		await pressButton(ABORT_REBASE);
 	}
 
-	/** Amends HEAD with what is staged, leaving the message the form shows for
-	 *  it as it is. */
 	async amendKeepingMessage(): Promise<void> {
 		const tab = await waitFor(
 			"the Amend tab",
@@ -378,12 +327,6 @@ function contentsOf(selector: string): string[] {
 	return Array.from(rows).map((row) => row.textContent?.trim() ?? "");
 }
 
-/**
- * A row reads as its badge letter and path separated by single spaces. The
- * markup nests those in their own elements — a renamed row holds two paths and
- * an arrow — so runs of layout whitespace collapse to one, leaving the driver
- * describing what a user sees rather than how the row is built.
- */
 function filesIn(section: string): string[] {
 	const rows = document.querySelectorAll<HTMLElement>(`${section} ${FILE_ROW}`);
 
@@ -394,8 +337,6 @@ function toolbars(): HTMLElement[] {
 	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR));
 }
 
-/** The action wherever a toolbar is offering it. A line selection lives in one
- *  hunk, so the toolbar carrying the action is the one holding the selection. */
 function offeredAnywhere(label: string): HTMLButtonElement | null {
 	for (const toolbar of toolbars()) {
 		const action = enabledIn(toolbar, label);
@@ -408,8 +349,6 @@ function offeredAnywhere(label: string): HTMLButtonElement | null {
 const HELD = 1;
 const RELEASED = 0;
 
-/** What a drag follows as the pointer crosses onto a row: the mouseover a
- *  webview dispatches on the element under it. */
 function movePointerOnto(content: string, buttons: number): void {
 	const cell = firstMatching(LINE_CONTENT, (text) => text === content);
 	if (!cell) throw new Error(`no diff line reads ${content}`);
@@ -423,7 +362,6 @@ function grip(content: string): HTMLElement | null {
 	return cell?.closest(DIFF_LINE)?.querySelector<HTMLElement>(GRIP) ?? null;
 }
 
-/** A row's action sits beside its button, never inside it. */
 function stageActionBeside(row: HTMLElement): HTMLButtonElement | null {
 	return (
 		row.parentElement?.querySelector<HTMLButtonElement>(STAGE_FILE) ?? null

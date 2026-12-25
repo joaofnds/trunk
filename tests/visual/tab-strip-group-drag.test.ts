@@ -21,7 +21,6 @@ beforeAll(async () => {
 });
 afterAll(() => suite.teardown());
 
-/** A folded group of one tab, after the tab that is selected. */
 const FOLDED = {
 	groups: [workGroup({ folded: true, members: ["member"] })],
 	blanks: ["member"],
@@ -305,7 +304,6 @@ test("keeps space between group rails while the groups trade places", (context) 
 		},
 	));
 
-/** The ids of the places that start before the one to their left ends. */
 function overlaps(places: readonly Place[]): string[] {
 	return places
 		.filter(({ left }, index) => index > 0 && left < places[index - 1].right)

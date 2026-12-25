@@ -10,8 +10,6 @@ import { commentingDiff } from "./review-props.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 
-/** What a diff panel takes to show `testDiff`. A test names only the props its
- *  behavior turns on. */
 export function diffProps(
 	overrides: Partial<DiffPanelProps> = {},
 ): DiffPanelProps {
@@ -30,7 +28,6 @@ export function diffProps(
 	};
 }
 
-/** Shows a diff, and settles once its panel is on screen. */
 export async function showDiff(
 	overrides: Partial<DiffPanelProps> = {},
 	clock = new FakeScheduler(),
@@ -44,7 +41,6 @@ export async function showDiff(
 	return shown;
 }
 
-/** Shows what a commit with one parent changed. */
 export function showCommitDiff(
 	overrides: Partial<DiffPanelProps> = {},
 	clock?: FakeScheduler,
@@ -60,8 +56,6 @@ export function showCommitDiff(
 	);
 }
 
-/** Settles once the panel is on screen. The test host mounts it only after the
- *  saved settings are read, the way App waits for them. */
 export async function flushPrefs() {
 	await settled();
 	await tick();

@@ -38,8 +38,6 @@ async function copy(): Promise<void> {
 	await repliesShown();
 }
 
-// Copy writes the doc of the threads the panel shows, so the filter decides what
-// reaches the clipboard (João, 2026-10-08).
 describe("Copy", () => {
 	it("copies the doc of every thread the panel shows", async () => {
 		await host.open();

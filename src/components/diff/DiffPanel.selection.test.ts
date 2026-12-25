@@ -52,8 +52,6 @@ describe("DiffPanel line selection", () => {
 		await showCommitDiff();
 	}
 
-	/** How many lines the hunk's comment action says it covers, none while it
-	 *  covers the whole hunk. */
 	function selectedCount(): number {
 		const action = screen.queryByRole("button", { name: /^Comment Lines \(/ });
 

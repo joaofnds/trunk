@@ -5,14 +5,11 @@ import { KnownCommits } from "./known-commits.svelte.js";
 
 export const KNOWN_COMMIT = "abc1234def5678abc1234def5678abc1234def56";
 
-/** A comment on the page of a repository that holds `KNOWN_COMMIT`, with the commits it
- *  names linked. */
 export class LinkedComment {
 	readonly node = document.createElement("div");
 	readonly commits = new KnownCommits(KNOWN_COMMIT);
 	#detach: (() => void) | undefined;
 
-	/** A comment whose commits the repository has had time to look up. */
 	static async shown(html: string, fullHash?: string): Promise<LinkedComment> {
 		const comment = new LinkedComment(html, fullHash);
 		await setImmediate();

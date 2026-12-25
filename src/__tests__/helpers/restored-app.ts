@@ -15,18 +15,14 @@ export const REPO_B = "/repo/B";
 const TAB_A: TabInfo = { id: "tab-a", repoPath: REPO_A, repoName: "A" };
 const TAB_B: TabInfo = { id: "tab-b", repoPath: REPO_B, repoName: "B" };
 
-/** The app opening the repository tabs a last launch left, over what the test
- *  stores in each repository, until the test ends. */
 export class RestoredApp extends StartupHarness {
 	readonly reviews = new StoredReviews(this.host);
 	readonly commits = new OneFileCommits(this.host);
 
-	/** Tab A alone, active. */
 	static withOneTab(): RestoredApp {
 		return new RestoredApp([TAB_A]);
 	}
 
-	/** Tabs A and B, A active. */
 	static withTwoTabs(): RestoredApp {
 		return new RestoredApp([TAB_A, TAB_B]);
 	}
@@ -46,7 +42,6 @@ export class RestoredApp extends StartupHarness {
 		}
 	}
 
-	/** Leaves the read of the preference `key` running until the test settles it. */
 	holdPreferenceRead(key: string): HeldReply<"prefs_get"> {
 		return this.host.holdNextReply("prefs_get", (args) => args.key === key);
 	}
@@ -67,20 +62,17 @@ export class RestoredApp extends StartupHarness {
 		});
 	}
 
-	/** Closes the app and starts it again over what it saved. */
 	async relaunch(): Promise<void> {
 		cleanup();
 		this.start();
 		await repliesShown();
 	}
 
-	/** Shows the repository in the tab `name`, as pressing the tab does. */
 	async showTab(name: string): Promise<void> {
 		await this.activate(name);
 		await repliesShown();
 	}
 
-	/** Enters review, and waits for the active review to show. */
 	async enterReviewOfCommits(): Promise<void> {
 		await pressReviewButton();
 		await vi.dynamicImportSettled();
@@ -92,8 +84,6 @@ export class RestoredApp extends StartupHarness {
 		await repliesShown();
 	}
 
-	/** Makes the review `id` the active one from the reviews list, and waits out
-	 *  the pause between two reads of the store. */
 	async activateReview(id: string): Promise<void> {
 		await fireEvent.click(
 			await screen.findByRole("button", { name: `Active review ${id}` }),
@@ -110,15 +100,12 @@ export class RestoredApp extends StartupHarness {
 		await repliesShown();
 	}
 
-	/** Narrows the review to the threads `preset` keeps. */
 	async pickPreset(preset: string): Promise<void> {
 		await fireEvent.click(await presetButton(preset));
 		await repliesShown();
 	}
 }
 
-/** Starts `app` over a commit in each of its two repositories, and opens each
- *  commit's diff in its own tab, B's on screen. */
 export async function openADiffInEachTab(app: RestoredApp): Promise<void> {
 	app.commits.seed(REPO_A, "commit-a", "a.ts");
 	app.commits.seed(REPO_B, "commit-b", "b.ts");
@@ -128,19 +115,16 @@ export async function openADiffInEachTab(app: RestoredApp): Promise<void> {
 	await openDiffOf("b.ts");
 }
 
-/** Presses `key` with Command held. */
 export async function pressCommandWith(key: string): Promise<void> {
 	await fireEvent.keyDown(window, { key, metaKey: true });
 }
 
-/** The count the Review button shows, or null for no badge. */
 export function reviewCount(): number | null {
 	const badge = reviewButton().querySelector(".toolbar-badge");
 
 	return badge ? Number(badge.textContent) : null;
 }
 
-/** The shown review's button for the threads `preset` keeps. */
 export async function presetButton(preset: string): Promise<HTMLElement> {
 	const panel = await screen.findByLabelText("Review threads", {
 		selector: "section",

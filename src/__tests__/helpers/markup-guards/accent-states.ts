@@ -4,16 +4,11 @@ import { DECLARATION, RULE } from "./css-rules.js";
 import { elementsIn, lineOf } from "./markup-tree.js";
 import { lineAt, withoutComments } from "./source-text.js";
 
-/** A variant that paints a hover or a selection: the pointer over it, the
- *  list's selection, a pressed toggle, the current entry, a highlighted item. */
 const STATE_VARIANT =
 	/^(?:(?:group|peer)-)?(?:hover|aria-selected|aria-pressed|aria-current|data-highlighted|data-selected)$/;
-/** A utility that paints in the accent or its kin. */
 const ACCENT_UTILITY =
 	/^(?:bg|text|border(?:-[lrtbxyse])?|ring|outline|divide|fill|stroke|decoration|shadow)-(?:[\w-]*-)?(?:on-)?accent(?:-[\w-]+)?$/;
 
-/** Every class a component's markup writes that paints a hover or a
- *  selection in the accent, each with its element and line. */
 export function accentStateClasses(source: string): string[] {
 	const ast = parse(source, { modern: true });
 	const bindings = scope(ast.module, ast.instance);
@@ -39,16 +34,11 @@ export function accentStateClasses(source: string): string[] {
 	);
 }
 
-/** A selector for a hover or a selection: the pointer, an ARIA state, or a
- *  class named for the selection, the cursor or the current entry. */
 const STATE_SELECTOR =
 	/:hover|\[aria-(?:selected|pressed|current)|\[data-(?:highlighted|selected)|\.(?:[\w-]*-)?(?:selected|selection|cursor|current|highlighted|pressed)(?![\w])/;
 const ACCENT_VAR = /var\(--(?:color-)?(?:[\w-]*-)?(?:on-)?accent(?:-[\w-]*)?\)/;
 const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;
 
-/** Every declaration a stylesheet, or a component's `<style>`, paints a hover
- *  or a selection with in the accent, each with its selector and line. An
- *  outline is the focus ring's, which keeps the accent. */
 export function accentStateRules(text: string): string[] {
 	const styles = text.includes("<style")
 		? text.replace(/[^\n]/g, " ").split("")

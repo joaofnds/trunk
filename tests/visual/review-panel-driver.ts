@@ -5,8 +5,6 @@ import type { Scene } from "./scene.js";
 import { painted } from "./settle.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
-/** The review panel, on a comment on `file` all of whose `replies`
- *  show, each linking the newest commit. */
 export function linkedReview(
 	repo: RepoSpec,
 	file: string,
@@ -53,8 +51,6 @@ class ReviewPanelDriver {
 		return this.panel.locator(".review-body");
 	}
 
-	/** Scrolls until the reply numbered `reply` is halfway down the panel, and
-	 *  answers how far down that is. */
 	async scrollToReply(reply: number): Promise<number> {
 		await this.panel
 			.getByText(`Reply ${reply},`)
@@ -68,8 +64,6 @@ class ReviewPanelDriver {
 		return this.scroller.evaluate((scroller) => scroller.scrollTop);
 	}
 
-	/** Follows the commit link in the reply numbered `reply`, and waits for the
-	 *  graph to take the panel's place. */
 	async followCommitIn(reply: number): Promise<void> {
 		await this.panel
 			.locator("p", { hasText: `Reply ${reply},` })
@@ -79,7 +73,6 @@ class ReviewPanelDriver {
 		await painted(this.page);
 	}
 
-	/** Goes back with the key a Mac gives it, and waits for the panel. */
 	async goBack(): Promise<void> {
 		await this.page.keyboard.press("Meta+[");
 		await this.panel.waitFor({ signal: this.signal });

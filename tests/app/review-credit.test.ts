@@ -3,8 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** One committed file carrying an uncommitted edit: commenting on that edit
- *  anchors a thread to a snapshot of the working tree. */
 const EDITED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "one\ntwo\nthree\n" },
@@ -13,7 +11,6 @@ const EDITED: RepoSpec = {
 	],
 };
 
-/** The same edit, committed. */
 const COMMITTED: RepoSpec = {
 	steps: [...EDITED.steps, { step: "commit", message: "edit the second line" }],
 };

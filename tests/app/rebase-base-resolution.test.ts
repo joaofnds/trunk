@@ -16,8 +16,6 @@ const FOUR_COMMITS: RepoSpec = {
 	],
 };
 
-/** `feature` leaves `main` at `C2` and `main` carries on,
- *  so the two branches share a fork point no ref sits on. */
 const FORKED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "c1.txt", content: "1" },
@@ -36,8 +34,6 @@ const FORKED: RepoSpec = {
 	],
 };
 
-/** `feature` carries one commit past `main`, so everything on `main` is
- *  already on `feature`. */
 const BEHIND: RepoSpec = {
 	steps: [
 		{ step: "file", path: "c1.txt", content: "1" },

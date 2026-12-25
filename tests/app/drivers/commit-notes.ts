@@ -4,7 +4,6 @@ import { enabledIn, visibleElement, writeVisible } from "./dom.js";
 const COMMIT_NOTES = ".commit-notes";
 const COMMIT_NOTE_TEXT = 'textarea[placeholder="Leave a note on this commit…"]';
 
-/** The notes on the commit the detail pane shows. */
 export class CommitNotesDriver {
 	async start(): Promise<void> {
 		const notes = await waitFor("the focused commit notes", () =>

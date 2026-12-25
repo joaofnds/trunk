@@ -5,25 +5,21 @@ import { buildTree, collectFilePaths, countFiles } from "./build-tree.js";
 import { gitPathArgument } from "./file-status.js";
 import { createPathFilter, type FilteredFile } from "./path-filter.js";
 
-/** Extract names from a TreeNode[] for concise assertions */
 function getNames(nodes: readonly TreeNode[]): string[] {
 	return nodes.map((n) => n.name);
 }
 
-/** Extract types from a TreeNode[] for concise assertions */
 function getTypes(nodes: readonly TreeNode[]): string[] {
 	return nodes.map((n) => n.type);
 }
 
 describe("buildTree", () => {
-	// --- Group: empty input ---
 	describe("empty input", () => {
 		it("returns empty array for empty input", () => {
 			expect(buildTree([])).toEqual([]);
 		});
 	});
 
-	// --- Group: single file at root ---
 	describe("single file at root", () => {
 		it("returns a single file node for root-level file", () => {
 			const result = buildTree([makeFile("README.md")]);
@@ -35,7 +31,6 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: single file in directory (no compression) ---
 	describe("single file in directory (no compression when single child is file)", () => {
 		it("wraps file in directory node without compression", () => {
 			const result = buildTree([makeFile("src/index.ts")]);
@@ -59,7 +54,6 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: path compression ---
 	describe("path compression", () => {
 		it("compresses single-child directory chains", () => {
 			const result = buildTree([makeFile("src/lib/utils/helper.ts")]);
@@ -102,14 +96,12 @@ describe("buildTree", () => {
 			expect(result[0].name).toBe("src/lib");
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
-			// directory "utils" before file "index.ts"
 			expect(getTypes(dir.children)).toEqual(["directory", "file"]);
 			expect(dir.children[0].name).toBe("utils");
 			expect(dir.children[1].name).toBe("index.ts");
 		});
 	});
 
-	// --- Group: sorting ---
 	describe("sorting", () => {
 		it("sorts directories before files", () => {
 			const result = buildTree([makeFile("zebra.ts"), makeFile("src/app.ts")]);
@@ -140,21 +132,16 @@ describe("buildTree", () => {
 				makeFile("src/apple.ts"),
 			]);
 			const src = result[0] as DirectoryNode;
-			// directory "utils" before files
 			expect(getTypes(src.children)).toEqual(["directory", "file", "file"]);
-			// files sorted: apple before zebra
 			expect(src.children[1].name).toBe("apple.ts");
 			expect(src.children[2].name).toBe("zebra.ts");
 		});
 	});
 
-	// --- Group: directory path field ---
 	describe("directory path field", () => {
 		it("directory nodes carry full relative path for compressed dirs", () => {
 			const result = buildTree([makeFile("src/lib/file.ts")]);
 			const dir = result[0] as DirectoryNode;
-			// Compressed: src/lib (single child is file, but src has one child dir "lib" that has one file)
-			// Actually: src -> lib -> file.ts; src has 1 child (dir lib), lib has 1 child (file) => compress src/lib
 			expect(dir.name).toBe("src/lib");
 			expect(dir.path).toBe("src/lib");
 		});
@@ -166,7 +153,6 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: file node carries FileStatus ---
 	describe("file node carries FileStatus", () => {
 		it("file node carries original FileStatus", () => {
 			const file = makeFile("test.txt", "New");
@@ -174,12 +160,11 @@ describe("buildTree", () => {
 			expect(result).toHaveLength(1);
 			const node = result[0] as FileNode;
 			expect(node.type).toBe("file");
-			expect(node.file).toBe(file); // same reference
+			expect(node.file).toBe(file);
 			expect(node.file.status).toBe("New");
 		});
 	});
 
-	// --- Group: multiple files same directory ---
 	describe("multiple files same directory", () => {
 		it("groups files under shared directory", () => {
 			const result = buildTree([
@@ -195,7 +180,6 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: mixed depths ---
 	describe("mixed depths", () => {
 		it("handles files at root and nested simultaneously", () => {
 			const result = buildTree([
@@ -203,7 +187,6 @@ describe("buildTree", () => {
 				makeFile("src/lib/utils.ts"),
 				makeFile("package.json"),
 			]);
-			// directory "src" before files
 			expect(getTypes(result)).toEqual(["directory", "file", "file"]);
 			expect(result[0].name).toBe("src/lib");
 			expect(result[1].name).toBe("package.json");
@@ -211,7 +194,6 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: edge cases ---
 	describe("edge cases", () => {
 		it("handles unicode filenames", () => {
 			const result = buildTree([
@@ -221,7 +203,6 @@ describe("buildTree", () => {
 			expect(result).toHaveLength(1);
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
-			// Both files should exist; exact order depends on locale
 			const names = getNames(dir.children);
 			expect(names).toContain("日本語.md");
 			expect(names).toContain("résumé.txt");

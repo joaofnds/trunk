@@ -12,7 +12,6 @@ interface ShownPanes extends PanesAsSet {
 	readonly reviewActive?: boolean;
 }
 
-/** A repository's view, resized through the dividers of its side panes. */
 export class RepoPanes {
 	readonly #panes: FakePanes;
 
@@ -33,12 +32,10 @@ export class RepoPanes {
 		return panes;
 	}
 
-	/** Every width and collapse the view asked for, oldest first. */
 	get changes(): readonly string[] {
 		return this.#panes.changes;
 	}
 
-	/** The widths kept for the next launch, null for a pane that kept none. */
 	get keptWidths(): Record<Pane, number | null> {
 		return {
 			sidebar: this.#panes.sidebar.keptWidth,
@@ -50,7 +47,6 @@ export class RepoPanes {
 		return screen.getByRole("slider", { name: `Resize ${pane}` });
 	}
 
-	/** The widths the panes are drawn at. */
 	get widths(): Record<Pane, number> {
 		return {
 			sidebar: Number(this.divider("sidebar").getAttribute("aria-valuenow")),
@@ -64,7 +60,6 @@ export class RepoPanes {
 		await fireEvent.keyDown(this.divider(pane), { key });
 	}
 
-	/** Drags a divider through the places in `through`, across the window. */
 	async drag(
 		pane: Pane,
 		from: number,

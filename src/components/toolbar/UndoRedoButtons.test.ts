@@ -35,7 +35,6 @@ describe("the Undo button", () => {
 	it("aims Undo at the commit the graph shows, not where HEAD has moved since", async () => {
 		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
-		// A pull lands a commit the graph has not drawn yet.
 		host.seedResponse("head_oid", "pulled");
 
 		await fireEvent.click(undo);
@@ -239,9 +238,6 @@ describe("the Redo button", () => {
 		);
 	});
 
-	// A tab can be pointed at another repository without remounting, and two
-	// clones share every oid. Position alone would call that a match and move the
-	// incoming repository's branch onto the outgoing one's undone commit.
 	it("withholds Redo in a different repository sitting at the same commit", async () => {
 		host.seedResponse("head_oid", "abc123");
 		pushRedo({
@@ -292,8 +288,6 @@ describe("the Redo button", () => {
 		);
 	});
 
-	/** Render a Toolbar holding one redo entry whose `redo_commit` fails with
-	 *  `error`, click Redo, and wait for the failure's toast. */
 	async function redoFailingWith(error: TrunkError) {
 		host.refuses("redo_commit", error);
 		host.seedResponse("head_oid", "abc123");

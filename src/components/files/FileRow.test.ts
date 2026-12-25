@@ -35,8 +35,6 @@ describe(FileRow, () => {
 		expect(screen.getByRole("option", { selected: true })).toBeInTheDocument();
 	});
 
-	// The list holds the focus and the keys, so a row that took a Tab stop
-	// would take the arrow keys away with it.
 	it("stays out of the Tab order", () => {
 		showFileRow();
 

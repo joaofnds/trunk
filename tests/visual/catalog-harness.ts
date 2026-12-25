@@ -15,19 +15,12 @@ import { painted, settled } from "./settle.js";
 const MASKED_TEXT =
 	"[data-catalog-text], [data-catalog-labels] :is(h3, h4, summary, span:not(:has(*)):not(:empty))";
 
-/** Stops the focus test walks before it calls Tab's cycle endless, well past
- *  the controls the catalog draws. */
 const MAX_TAB_STOPS = 1000;
 
 /** Tab presses between two asks whether the walk came back round. Each ask is
  *  a round trip to the page, which a loaded runner makes slow. */
 const TAB_STOPS_PER_CHECK = 25;
 
-/**
- * The design catalog (`src/lib/ui/Catalog.svelte`), served to one
- * WebKit page with no host behind it: the catalog mounts tokens and primitives
- * alone and asks the backend nothing.
- */
 export class CatalogHarness {
 	private constructor(
 		private readonly browser: Browser,
@@ -64,7 +57,6 @@ export class CatalogHarness {
 		return this.captureUntil(test.signal);
 	}
 
-	/** Each piece of text the catalog draws where no mask covers it. */
 	async unmaskedText(test: CaptureTest): Promise<string[]> {
 		const catalog = await this.loaded(test.signal);
 
@@ -131,8 +123,6 @@ export class CatalogHarness {
 		});
 	}
 
-	/** Why `capture` does not match the baseline called `name`, or nothing when it
-	 *  does. */
 	mismatch(name: string, capture: Buffer): Promise<string | null> {
 		return mismatch(name, capture, (baseline, actual) =>
 			pixelDifference(this.browser, baseline, actual),
@@ -144,8 +134,6 @@ export class CatalogHarness {
 	}
 }
 
-/** Runs in the page: each piece of text drawn under `root` that no element
- *  `masked` selects encloses. Text a visitor cannot see draws nothing. */
 function textOutside(root: Element, masked: string): string[] {
 	const outside: string[] = [];
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

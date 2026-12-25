@@ -3,8 +3,6 @@ import type { HistoryScope } from "../../lib/history/file-history.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { FakeFileHistories } from "./fake-file-histories.js";
 
-/** A press on the side of the commit `scope` starts from, which reaches the
- *  history of `scope`. */
 export function pressTo(
 	histories: FakeFileHistories,
 	scope: HistoryScope,

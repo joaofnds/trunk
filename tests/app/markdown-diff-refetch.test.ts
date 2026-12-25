@@ -52,8 +52,6 @@ describe("the reads of a rendered markdown diff", () => {
 		app.elapse();
 		await app.settled();
 
-		// Two fixed revs: nothing written to the repo can change this diff, so
-		// the round trip the working-tree kinds need is waste here.
 		expect(app.count("render_markdown_diff")).toBe(before);
 		expect(app.diffPane.renderedAdded()).toEqual(["second paragraph"]);
 	});
@@ -74,8 +72,6 @@ describe("the reads of a rendered markdown diff", () => {
 
 		await app.repo.openCommitFile("other.md");
 
-		// The revs are fixed; the file is not. Skipping this fetch would leave
-		// the reader looking at the previous file's diff.
 		await expect(
 			waitFor("the other file's rendered block", () => {
 				const blocks = app.diffPane.renderedAdded();
@@ -103,8 +99,6 @@ describe("the reads of a rendered markdown diff", () => {
 		app.elapse();
 		await app.settled();
 
-		// The working tree is what changed on disk, so this diff can differ from
-		// what is on screen and has to be re-read.
 		expect(app.count("render_markdown_diff")).toBeGreaterThan(before);
 	});
 });

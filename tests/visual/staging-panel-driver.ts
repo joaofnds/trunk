@@ -11,15 +11,11 @@ const CLEAR_TEXT =
 	"* { color: transparent !important; caret-color: transparent !important; } ::placeholder { color: transparent !important; }";
 
 interface StagingPanelView {
-	/** Sizes the detail pane as a user dragging it would, in CSS pixels. */
 	readonly width: number;
 	readonly windowHeight?: number;
-	/** Rebases the repository onto this branch through the app's own command
-	 *  once it is open, for a repository the fixtures build unstopped. */
 	readonly rebaseOnto?: string;
 }
 
-/** The staging panel of `repo`, a fixture by its name or a repository to build. */
 export function stagingPanel(
 	repo: string | RepoSpec,
 	{ width, windowHeight = VIEWPORT.height, rebaseOnto }: StagingPanelView,
@@ -54,9 +50,6 @@ class StagingPanelDriver {
 		this.filter = page.getByRole("textbox", { name: "Filter files" });
 	}
 
-	/** The footer whose `data-testid` is `footer`. It is what the capture waits
-	 *  for, since a rebase the command stops draws it only once the graph it
-	 *  rebuilt reaches the page. */
 	async captureFooter(footer: string): Promise<Buffer> {
 		const { signal } = this;
 		const shown = this.app.page.getByTestId(footer);
@@ -95,7 +88,6 @@ class StagingPanelDriver {
 			.waitFor({ signal });
 	}
 
-	/** Where each commit mode and the button that commits are drawn. */
 	commitTargets() {
 		const { signal } = this;
 		const modes = ["Commit", "Amend", "Stash"].map((name) =>
@@ -132,12 +124,10 @@ class StagingPanelDriver {
 			.click({ signal: this.signal });
 	}
 
-	/** The row of `file` among the staged files. */
 	stagedFile(file: string): Locator {
 		return this.staged.getByTitle(file, { exact: true });
 	}
 
-	/** Presses the staged section's header just right of its button `action`. */
 	async pressPast(action: string): Promise<void> {
 		const { x, y } = await this.stagedAction(action).evaluate(
 			(button) => {
@@ -151,7 +141,6 @@ class StagingPanelDriver {
 		await this.app.page.mouse.click(x, y);
 	}
 
-	/** Whether the staged section's title and its button `action` are whole. */
 	async stagedHeader(action: string) {
 		const options = { signal: this.signal };
 		const title = this.staged.getByText("Staged files", { exact: true });
@@ -175,7 +164,6 @@ class StagingPanelDriver {
 	}
 }
 
-/** Runs in the page: whether nothing covers the top or the bottom of `element`. */
 function isUncovered(element: Element): boolean {
 	const { left, right, top, bottom } = element.getBoundingClientRect();
 	const x = (left + right) / 2;

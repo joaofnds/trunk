@@ -20,7 +20,6 @@ import {
 import { AbandonedTest, askForNever, waitForNever } from "./abandoned-test.js";
 import { SuiteHarness } from "./harness.js";
 
-/** A fixture build stalled on a loaded machine: it never exits on its own. */
 const STALLED_BUILD = "#!/usr/bin/env node\nsetInterval(() => {}, 60_000);\n";
 
 const ONE_CASE_ONE_PAGE = { cases: ["kitchen-sink"], pages: 1 };

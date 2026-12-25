@@ -1,6 +1,5 @@
 const WIDE_GLYPH = /[0-9mwMW]/;
 
-/** Stands for a font the user installed, whose every glyph is twice as wide. */
 export const INSTALLED_FAMILY = "Installed Wide";
 
 /** Per-glyph rather than uniform, so two equal-length strings can measure
@@ -27,7 +26,6 @@ class StubTextContext {
 	}
 }
 
-/** jsdom has no canvas context, so every mount that measures text needs one. */
 export function installTextCanvas(): void {
 	HTMLCanvasElement.prototype.getContext = function getContext(
 		this: HTMLCanvasElement,

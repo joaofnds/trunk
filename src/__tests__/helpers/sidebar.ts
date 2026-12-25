@@ -18,7 +18,6 @@ interface SidebarOptions {
 	readonly scheduler?: FakeScheduler;
 }
 
-/** The sidebar of `/test/repo`, used the way a user does. */
 export class Sidebar {
 	readonly changes: FakeRepositoryChanges;
 	readonly #host: RepositoryReadHost;
@@ -63,7 +62,6 @@ export class Sidebar {
 		await fireEvent.click(await screen.findByText(heading));
 	}
 
-	/** Lists only what has `text` in its name. */
 	async search(text: string): Promise<void> {
 		await fireEvent.input(
 			screen.getByRole("textbox", { name: "Filter branches, tags, stashes" }),
@@ -82,12 +80,10 @@ export class Sidebar {
 		await fireEvent.keyDown(input, { key: "Enter" });
 	}
 
-	/** Presses the button labelled `label` once it is shown. */
 	async press(label: string): Promise<void> {
 		await fireEvent.click(await screen.findByLabelText(label));
 	}
 
-	/** Picks `item` from the menu of the row named `name`. */
 	async choose(item: string, name: string): Promise<void> {
 		const menu = this.#host.contextMenu;
 		await fireEvent.contextMenu(await screen.findByText(name));

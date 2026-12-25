@@ -3,11 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** Two committed files, each carrying its own uncommitted edit, so the staged
- *  and unstaged surfaces show different content the moment one is staged. */
-/** A hard-wrapped paragraph whose first sentence is deleted, reflowing the
- *  lines after it — the dotfiles baccec9 repro. Word emphasis must mark the
- *  removed sentence and nothing else. */
 const REFLOWED_PARAGRAPH: RepoSpec = {
 	steps: [
 		{
@@ -30,10 +25,6 @@ const REFLOWED_PARAGRAPH: RepoSpec = {
 	],
 };
 
-/** A file moved to a new path with a single line changed. git reports one
- *  renamed entry at ~80% similarity; without rename detection it reads as a
- *  full delete plus a full add, and reviewing it means re-reading the whole
- *  file. */
 const RENAMED_WITH_ONE_EDIT: RepoSpec = (() => {
 	const original = Array.from(
 		{ length: 20 },

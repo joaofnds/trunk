@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adjacentStop } from "./diff-nav.js";
 
-// Three hunks whose headers sit at rows 0, 10 and 20.
 const stops = [0, 10, 20];
 
 describe("adjacentStop", () => {
@@ -18,8 +17,6 @@ describe("adjacentStop", () => {
 		expect(adjacentStop(stops, 10, -1, null)).toBe(0);
 	});
 
-	// Near the end the list cannot scroll a stop to the top, so the top stays
-	// where the previous jump left it and only the jump says where the reader is.
 	it("steps on from the last jump while the view is where it left it", () => {
 		expect(adjacentStop(stops, 15, 1, { ordinal: 1, top: 15 })).toBe(2);
 		expect(adjacentStop(stops, 15, -1, { ordinal: 2, top: 15 })).toBe(1);

@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import SearchBar from "../../components/SearchBar.svelte";
 
-/** The commit search bar with nothing written in it, and what it asked for. */
 export function showSearchBar(
 	props: Partial<ComponentProps<typeof SearchBar>> = {},
 ): readonly string[] {
@@ -28,7 +27,6 @@ export function searchField(): HTMLElement {
 	return screen.getByPlaceholderText(/Search commits/);
 }
 
-/** The bar around the field. */
 export function searchBar(): Element {
 	const bar = searchField().closest("search");
 	if (!bar) throw new Error("the field sits in no search bar");

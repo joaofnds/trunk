@@ -25,9 +25,6 @@ export interface LayoutBox {
 }
 
 interface LayoutStubOptions extends Partial<LayoutBox> {
-	/** Per-element box, for a test that needs one element to measure
-	 *  differently from another without holding a reference to it — a probe
-	 *  span created and thrown away inside the code under test, say. */
 	readonly measure?: (el: Element) => Partial<LayoutBox> | undefined;
 	/** Change the box this caller already installed, instead of taking a frame of
 	 *  its own. For a suite that re-stubs mid-test and restores exactly once; a
@@ -41,8 +38,6 @@ const EMPTY: LayoutBox = { width: 0, height: 0, top: 0, left: 0 };
 const overrides = new WeakMap<Element, Partial<LayoutBox>>();
 let uninstall: (() => void) | null = null;
 
-/** One frame per caller holding the stubs installed, innermost last. The
- *  innermost frame answers, and popping it uncovers the one beneath. */
 interface LayoutFrame {
 	readonly fallback: LayoutBox;
 	readonly measure: LayoutStubOptions["measure"];
@@ -98,7 +93,6 @@ export function stubLayout(options: LayoutStubOptions = {}): void {
 	};
 }
 
-/** Give one element a box of its own, overriding the shared default. */
 export function setLayout(el: Element, box: Partial<LayoutBox>): void {
 	overrides.set(el, { ...overrides.get(el), ...box });
 }

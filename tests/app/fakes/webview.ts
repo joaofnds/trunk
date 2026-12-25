@@ -2,8 +2,6 @@ import { type TauriFake, UnknownFakeCommand } from "./index.js";
 
 const DEFAULT_ZOOM = 1;
 
-/** Records what the application asked the webview to do; nothing it reports
- *  feeds back into the DOM, so the zoom it holds is a captured input. */
 export class FakeWebview implements TauriFake {
 	readonly plugin = "webview";
 	private lastZoom = DEFAULT_ZOOM;
@@ -13,7 +11,6 @@ export class FakeWebview implements TauriFake {
 		return this.lastZoom;
 	}
 
-	/** Has the webview refuse every zoom from now on. */
 	refuseZoom(reason: string): void {
 		this.refusal = reason;
 	}

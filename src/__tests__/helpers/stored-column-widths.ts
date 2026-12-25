@@ -3,7 +3,6 @@ import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const DISK_FAILURE: TrunkError = { code: "io_error", message: "disk full" };
 
-/** The column widths the user set, as the preferences file on `host` holds them. */
 export class StoredColumnWidths {
 	constructor(private readonly host: RepositoryReadHost) {}
 
@@ -15,7 +14,6 @@ export class StoredColumnWidths {
 		return this.host.preferences.get(keyOf(repoPath));
 	}
 
-	/** Keeps every read of them from answering until the returned release is called. */
 	holdReads(): () => void {
 		const { promise, resolve } = Promise.withResolvers<void>();
 		this.host.answers("prefs_get", async ({ key }) => {

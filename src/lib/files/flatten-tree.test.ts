@@ -34,7 +34,6 @@ describe("flattenTree", () => {
 		it("returns only the directory row when not in expanded set", () => {
 			const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
 			const result = flattenTree(tree, new Set());
-			// Only the directory "src" should appear, not the children
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(false);
@@ -69,15 +68,12 @@ describe("flattenTree", () => {
 
 		it("returns directory row followed by children at depth+1", () => {
 			const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
-			// "src" directory has path "src"
 			const result = flattenTree(tree, new Set(["src"]));
-			// Directory + 2 files
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(true);
 			expect(result[0].depth).toBe(0);
 			expect(result[0].parentPath).toBeNull();
-			// Children at depth 1
 			expect(result[1].type).toBe("file");
 			expect(result[1].depth).toBe(1);
 			expect(result[1].parentPath).toBe("src");
@@ -89,15 +85,11 @@ describe("flattenTree", () => {
 
 	describe("nested expansion", () => {
 		it("produces correct incrementing depths for nested expanded directories", () => {
-			// Build tree: src/lib/utils/helper.ts + src/lib/utils/other.ts
-			// buildTree compresses single-child dir chains, so src/lib/utils becomes one node
 			const tree = buildTree([
 				makeFile("src/lib/utils/helper.ts"),
 				makeFile("src/lib/utils/other.ts"),
 			]);
-			// Tree: [{ type: 'directory', name: 'src/lib/utils', path: 'src/lib/utils', children: [...] }]
 			const result = flattenTree(tree, new Set(["src/lib/utils"]));
-			// dir(src/lib/utils) at depth 0, helper.ts at depth 1, other.ts at depth 1
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].depth).toBe(0);
@@ -109,7 +101,6 @@ describe("flattenTree", () => {
 		});
 
 		it("handles multiple levels of nesting with correct depths", () => {
-			// Manually build a tree to test 3 levels of nesting
 			const innerFile: FileNode = {
 				type: "file",
 				name: "deep.ts",
@@ -133,7 +124,6 @@ describe("flattenTree", () => {
 				positions: [],
 			};
 			const result = flattenTree([dirA], new Set(["a", "a/b"]));
-			// a(depth 0) -> b(depth 1) -> deep.ts(depth 2)
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].depth).toBe(0);
@@ -171,7 +161,6 @@ describe("flattenTree", () => {
 				compressedParents: [],
 				positions: [],
 			};
-			// Only expand 'a', not 'a/b'
 			const result = flattenTree([dirA], new Set(["a"]));
 			expect(result).toHaveLength(2);
 			expect(result[0].type).toBe("directory");
@@ -191,14 +180,12 @@ describe("flattenTree", () => {
 				makeFile("src/utils/helper.ts"),
 				makeFile("src/apple.ts"),
 			]);
-			// tree: [src] with children: [utils(dir), apple.ts, zebra.ts]
 			const result = flattenTree(tree, new Set(["src"]));
 			expect(result).toHaveLength(4);
-			// First is the src dir, then utils(dir), then apple, then zebra
-			expect(result[0].type).toBe("directory"); // src
-			expect(result[1].type).toBe("directory"); // utils
-			expect(result[2].type).toBe("file"); // apple.ts
-			expect(result[3].type).toBe("file"); // zebra.ts
+			expect(result[0].type).toBe("directory");
+			expect(result[1].type).toBe("directory");
+			expect(result[2].type).toBe("file");
+			expect(result[3].type).toBe("file");
 		});
 	});
 });

@@ -30,8 +30,6 @@ export function aCommitDetail(
 	};
 }
 
-/** The pane that describes one commit, and what it asked for. The commit
- *  changes two files unless a test says otherwise. */
 export class ShownCommitDetail {
 	readonly navigated: string[] = [];
 	readonly followed: string[] = [];

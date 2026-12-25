@@ -6,7 +6,6 @@ import { waitFor } from "./harness/wait.js";
 
 afterEach(teardown);
 
-/** One file changed twice after it was added. */
 const EDITED_TWICE: RepoSpec = {
 	steps: ["before", "middle", "after"].flatMap((text) => [
 		{ step: "file" as const, path: "one.txt", content: `${text}\n` },
@@ -86,8 +85,6 @@ function stagePath(repo: string, name: Buffer, text: string) {
 	});
 }
 
-/** Two names that read the same once decoded, one of them not UTF-8, both
- *  added in one commit and then edited in one each. */
 async function setupLookalikes() {
 	const app = await setup({ repo: { steps: [] } });
 	const raw = Buffer.concat([Buffer.from([0x66, 0xff]), Buffer.from(".md")]);

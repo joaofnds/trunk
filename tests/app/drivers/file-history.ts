@@ -26,24 +26,17 @@ const COMMIT_PANE_FILE = `${COMMIT_PANE} [data-testid="staging-file"]`;
 const LAST_CHANGE = 'button[aria-label^="Show where this line last changed"]';
 const TRACKED_FILE = '[aria-label="Tracked files"] [role="option"]';
 
-/** One change the file history lists: its commit's subject, what it did to
- *  the file beyond its text, or null where it only edited the text, and the
- *  path the file had there, which the row shows on hover. */
 interface ListedChange {
 	readonly summary: string;
 	readonly event: string | null;
 	readonly path: string | null;
 }
 
-/** A version of the file: the path it had in that commit, and every line it
- *  held there, unchanged and added, topmost first. */
 interface ShownVersion {
 	readonly path: string;
 	readonly lines: readonly string[];
 }
 
-/** The commit a version comes from, as the commit pane shows it: its subject
- *  and the paths of the files it changed, in the order the pane lists them. */
 interface ShownCommit {
 	readonly summary: string;
 	readonly files: readonly string[];
@@ -57,8 +50,6 @@ interface ShownCommit {
 export class FileHistoryDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
-	/** The commits' changes the history lists, newest first, once it has read
-	 *  them. */
 	async changes(): Promise<ListedChange[]> {
 		const rows = await waitFor("the file's history", () => {
 			const listed = shown<HTMLElement>(CHANGE).filter(
@@ -74,8 +65,6 @@ export class FileHistoryDriver {
 		}));
 	}
 
-	/** Types `query` into the open file finder and picks the one tracked file
-	 *  it narrows the list to. */
 	async findFile(query: string): Promise<void> {
 		const field = await waitFor("the file history finder", () =>
 			document.querySelector<HTMLInputElement>(FIND_TRACKED_FILE),
@@ -89,12 +78,10 @@ export class FileHistoryDriver {
 		row.click();
 	}
 
-	/** Whether the file finder that leads to a file's history is open. */
 	finderOpen(): boolean {
 		return document.querySelector(FIND_TRACKED_FILE) !== null;
 	}
 
-	/** Presses the listed change whose commit has this subject. */
 	async choose(summary: string): Promise<void> {
 		const row = await waitFor(
 			`the ${summary} change`,
@@ -107,8 +94,6 @@ export class FileHistoryDriver {
 		row.click();
 	}
 
-	/** Right-clicks the listed change whose commit has this subject, returning
-	 *  once the menu it opens is on screen. */
 	async contextMenu(summary: string): Promise<void> {
 		const row = await waitFor(
 			`the ${summary} change`,
@@ -121,13 +106,11 @@ export class FileHistoryDriver {
 		await openContextMenu(row, this.menu, summary);
 	}
 
-	/** What each listed commit says it did. */
 	async summaries(): Promise<string[]> {
 		const changes = await this.changes();
 		return changes.map((change) => change.summary);
 	}
 
-	/** The version on screen, once its lines are read. */
 	async version(): Promise<ShownVersion> {
 		return waitFor("a version of the file", () => {
 			const path = this.shownPath();
@@ -138,9 +121,6 @@ export class FileHistoryDriver {
 		});
 	}
 
-	/** Presses the line that reads `text` in the diff or version on screen,
-	 *  then the way its credit offers to the file before the change that wrote
-	 *  it, and waits until a version of the file at `path` shows. */
 	async showBeforeChangeOf(text: string, path: string): Promise<void> {
 		const before = await this.pressForCredit(text, (credit) =>
 			credit.querySelector<HTMLButtonElement>(BEFORE_CHANGE),
@@ -152,8 +132,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Waits until the history lists the file at `path` and shows a version
-	 *  of it. */
 	async listsHistoryOf(path: string): Promise<void> {
 		await waitFor(`the history of ${path}`, () =>
 			shown(`${PANEL} [aria-label="Versions of ${path}"]`).length > 0 &&
@@ -163,9 +141,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the line that reads `text` in the diff on screen, then the
-	 *  name its credit gives, and waits until a version of the file at `path`
-	 *  shows. */
 	async showLastChangeOf(text: string, path: string): Promise<void> {
 		const change = await this.pressForCredit(text, (credit) =>
 			credit.querySelector<HTMLButtonElement>(LAST_CHANGE),
@@ -177,8 +152,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** The commit the version on screen comes from, once the commit pane
-	 *  shows it with its files. */
 	async versionCommit(): Promise<ShownCommit> {
 		return waitFor("the version's commit", () => {
 			if (shown(BACK_TO_DIFF).length === 0) return null;
@@ -191,8 +164,6 @@ export class FileHistoryDriver {
 		});
 	}
 
-	/** Right-clicks the file at `path` in the commit pane beside the version
-	 *  on screen, returning once the menu it opens is on screen. */
 	async changedFileMenu(path: string): Promise<void> {
 		const row = await waitFor(
 			`${path} in the version's commit`,
@@ -205,9 +176,6 @@ export class FileHistoryDriver {
 		await openContextMenu(row, this.menu, path);
 	}
 
-	/** Presses the line that reads `text` in the diff on screen, and returns
-	 *  the credit it shows once read: who last changed the line and when, or
-	 *  what holds a change no commit does. */
 	async creditOf(text: string): Promise<string> {
 		return this.pressForCredit(text, (credit) => textOf(credit) || null);
 	}
@@ -239,15 +207,12 @@ export class FileHistoryDriver {
 		});
 	}
 
-	/** What each credit drawn on the page reads, a covered diff's included. */
 	drawnCredits(): string[] {
 		return Array.from(document.querySelectorAll<HTMLElement>(CREDIT))
 			.filter((credit) => getComputedStyle(credit).visibility === "visible")
 			.map((credit) => textOf(credit) ?? "");
 	}
 
-	/** Selects the line that reads `text` in the diff on screen from its
-	 *  gutter, then presses the history its selection offers. */
 	async historyOfLine(text: string): Promise<void> {
 		const grip = await waitFor(
 			`the gutter of ${text}`,
@@ -269,7 +234,6 @@ export class FileHistoryDriver {
 		history.click();
 	}
 
-	/** Leaves the version, and waits until it no longer covers the diff. */
 	async backToDiff(): Promise<void> {
 		const back = await waitFor(
 			"the Back to diff button",
@@ -282,8 +246,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses Escape over the listed history with the focus on no control,
-	 *  and waits until the history no longer lists. */
 	async escape(): Promise<void> {
 		await waitFor("the file's history", () => (this.listed() ? true : null));
 		if (document.activeElement instanceof HTMLElement) {
@@ -300,8 +262,6 @@ export class FileHistoryDriver {
 		await waitFor("the history to close", () => (this.listed() ? null : true));
 	}
 
-	/** Right-clicks the listed change whose commit has this subject, chooses
-	 *  Show in graph, and waits until the version no longer covers the graph. */
 	async showCommitInGraph(summary: string): Promise<void> {
 		await this.contextMenu(summary);
 
@@ -311,16 +271,12 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** The rows the history marks as what is on screen, by subject, or by their
-	 *  whole text for work no commit holds. */
 	marked(): string[] {
 		return shown(`${CHANGE}[aria-selected="true"]`).map(
 			(row) => textOf(row.querySelector(SUMMARY)) ?? textOf(row) ?? "",
 		);
 	}
 
-	/** Presses `key` with the modifiers it names, with the focus on the code of
-	 *  the diff or version on screen. */
 	pressOnCode(key: string, modifiers: { ctrlKey: boolean }): void {
 		const code = shown<HTMLElement>(CODE)[0];
 		code.focus();
@@ -334,8 +290,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the file at `path` in the commit pane beside the version on
-	 *  screen, and waits until the version on screen is that file's. */
 	async showChangedFile(path: string): Promise<void> {
 		const row = await waitFor(
 			`${path} in the version's commit`,
@@ -351,8 +305,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the File history button in the diff's toolbar once the diff has
-	 *  loaded, and waits until the button shows whether the history is now open. */
 	async pressFromDiff(): Promise<void> {
 		const button = await waitFor(
 			"the diff's File history button",
@@ -370,17 +322,14 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Whether the diff's File history button shows its file's history open. */
 	fromDiffPressed(): boolean {
 		return shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") === "true";
 	}
 
-	/** Whether a file's history is on screen. */
 	listed(): boolean {
 		return shown(PANEL).length > 0;
 	}
 
-	/** What the history says in its status line once it has read. */
 	async says(): Promise<string> {
 		return waitFor("the history to read", () => {
 			const said = textOf(shown(STATUS)[0] ?? null);
@@ -388,7 +337,6 @@ export class FileHistoryDriver {
 		});
 	}
 
-	/** The path the header of the diff or version on screen names. */
 	shownPath(): string | null {
 		return shown<HTMLElement>(DIFF_PATH)[0]?.dataset.path ?? null;
 	}

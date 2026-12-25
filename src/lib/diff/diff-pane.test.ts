@@ -33,7 +33,6 @@ function holding(
 	};
 }
 
-/** A request for the hunks of a commit's file, save what a test names. */
 function request(overrides: Partial<PaneRequest> = {}): PaneRequest {
 	return {
 		held: holding(source),

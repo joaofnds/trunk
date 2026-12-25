@@ -19,15 +19,11 @@ interface WatchedHost {
 	describeOutstanding(): string;
 }
 
-/** Records what a host was doing while it left a request unanswered, once in
- *  the host's life. */
 export class StalledHostSampler {
 	private sampled = false;
 
 	constructor(private readonly host: WatchedHost) {}
 
-	/** Samples the host if it is still silent on `waitingOn` when the timer runs
-	 *  out, which the caller clears once the host answers. */
 	watch(waitingOn: string): NodeJS.Timeout {
 		const timer = setTimeout(
 			() => this.sample(waitingOn),
@@ -37,8 +33,6 @@ export class StalledHostSampler {
 		return timer;
 	}
 
-	/** A stall report says the host had not answered yet. This says when it did,
-	 *  so a slow test's time divides into the host's part and the page's. */
 	answered(request: string, startedAt: number): void {
 		const took = Date.now() - startedAt;
 		if (took < SAMPLE_STALLED_HOST_AFTER_MS) return;

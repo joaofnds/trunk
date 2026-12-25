@@ -5,16 +5,6 @@ import {
 	stubVirtualListLayout,
 } from "../../../src/__tests__/helpers/virtual-list-layout.js";
 
-/**
- * The gaps a headless DOM leaves under the real component tree. Each one is a
- * polyfill here, never a change to the component: a component that grows an
- * `if (typeof x === "function")` guard to survive the harness is testing the
- * guard rather than the product.
- *
- * `setup()` installs these itself rather than leaning on a runner's setup hook,
- * so the harness boots the application under any runner (parent AC#10).
- */
-
 export function installDomPolyfills(options: DomOptions = {}): void {
 	installDialog();
 	installAnimate();
@@ -27,13 +17,9 @@ export function installDomPolyfills(options: DomOptions = {}): void {
 }
 
 interface DomOptions {
-	/** The scroll viewport's height. Shorter than the list's content is what
-	 *  makes it scroll and cull; the default fits every fixture unscrolled. */
 	readonly viewportHeight?: number | undefined;
 }
 
-/** What a browser focuses when a modal opens: the control marked `autofocus`,
- *  or else the first one that takes focus. */
 const FOCUSABLE =
 	'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
 
@@ -118,9 +104,6 @@ function installLayout(options: DomOptions): void {
 	stubVirtualListLayout({ viewportHeight: options.viewportHeight });
 }
 
-/** Undoes the layout stub and the reporting observer, which sit on the
- *  prototypes and on `globalThis` and outlive the application that installed
- *  them. `teardown()` is where the harness returns the state it took. */
 export function restoreDomPolyfills(): void {
 	restoreVirtualListLayout();
 	if (hadMatchMedia && originalMatchMedia) {

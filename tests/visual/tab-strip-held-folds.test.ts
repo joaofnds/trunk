@@ -20,7 +20,6 @@ beforeAll(async () => {
 });
 afterAll(() => suite.teardown());
 
-/** The group of the selected tab, beside a folded one. */
 const ADJOINING = {
 	groups: [
 		workGroup({ members: [RESTORED_TAB_ID, "front"] }),

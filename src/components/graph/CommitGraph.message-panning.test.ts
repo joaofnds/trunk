@@ -35,14 +35,12 @@ import {
 } from "../../lib/graph/graph-constants.js";
 import { trackScrollActivity } from "../../lib/scroll/scrollbar-activity.js";
 
-// 50 narrow glyphs measure 300px in the stubbed font and 20 measure 120.
 const LONG = "a".repeat(50);
 const SHORT = "b".repeat(20);
 const ONE_LANE = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
 let host: GraphHost;
 
-// Without Branch/Tag and Graph, Message starts at the list's left edge.
 beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 	hideColumns(host, "ref", "graph");
@@ -53,7 +51,6 @@ function showOneLaneBeforeMessage(): void {
 	hideColumns(host, "ref");
 }
 
-/** Opens a graph whose rows say `summaries`, laid out with 100px of each showing. */
 async function openMessages(
 	...summaries: readonly string[]
 ): Promise<HTMLElement> {
@@ -78,7 +75,6 @@ describe("a sideways wheel over Message", () => {
 		expect(summaryShifts(container)).toEqual([30, 30, 30]);
 	});
 
-	// 300px of text shown in 100px runs 200px past its row.
 	it("stops where the longest cut summary on screen ends", async () => {
 		const graph = await openMessages(SHORT, LONG);
 
@@ -88,7 +84,6 @@ describe("a sideways wheel over Message", () => {
 		expect(summaryShifts(graph)[0]).toBe(200);
 	});
 
-	// The list mounts rows past its edges, and only the first row is on screen.
 	it("stops where the summaries on screen end, whatever the rows off it hold", async () => {
 		const graph = await openMessages(SHORT, LONG);
 		layOutSummaries(graph, { bottom: SUMMARY_ROW });
@@ -109,7 +104,6 @@ describe("a sideways wheel over Message", () => {
 		expect(summaryShifts(graph)).toEqual([30]);
 	});
 
-	// Graph is hidden, so it lies at the same point, 0px wide.
 	it("pans from the first point of Message, which a hidden Graph does not claim", async () => {
 		const graph = await openMessages(LONG);
 
@@ -178,8 +172,6 @@ describe("a sideways wheel over Message", () => {
 });
 
 describe("once the pan has gone further than the summaries now run", () => {
-	// The long summary scrolls up out of the list, leaving the short one, which
-	// runs 20px past its row.
 	it("pulls the summaries back as the list scrolls", async () => {
 		const graph = await openMessages(LONG, SHORT);
 		wheelAt(graph, 50, { deltaX: 1000 });
@@ -192,7 +184,6 @@ describe("once the pan has gone further than the summaries now run", () => {
 		expect(summaryShifts(graph)[1]).toBe(20);
 	});
 
-	// Rows that show 250px of the 300px summary leave 50px to pan.
 	it("pulls the summaries back as their rows widen", async () => {
 		const list = observeListAt(600);
 		const graph = await openMessages(LONG);
@@ -294,8 +285,6 @@ describe("the thumb a pan of the summaries shows", () => {
 		expect(summaryShifts(graph)).toEqual([200]);
 	});
 
-	// With Graph one lane wide before it, Message runs from that lane's far edge for
-	// its floor, and a pan at its end puts the thumb's far edge on Message's.
 	it("lies under the Message column", async () => {
 		showOneLaneBeforeMessage();
 		const graph = await openMessages(LONG);

@@ -15,8 +15,6 @@ export const LAST = "export const value20 = 20 * scale;";
 
 export const NEWEST = [...MOVED.slice(0, -1), LAST];
 
-/** A file added at one path, moved to another with one line changed, so git
- *  follows it through a rename that is also an edit, and then edited again. */
 export const MOVED_AND_EDITED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "src/util.ts", content: `${ADDED.join("\n")}\n` },
@@ -42,7 +40,6 @@ export const TESTED = [
 	"expect(value20).toBe(20 * scale);",
 ];
 
-/** The same history, with the last change also writing the file's test. */
 export const WITH_ITS_TEST: RepoSpec = {
 	steps: [
 		...MOVED_AND_EDITED.steps.slice(0, -1),
@@ -61,7 +58,6 @@ export const RESCALED = [
 	LAST,
 ];
 
-/** The history with its test, and a later change to the file alone. */
 export const RESCALED_LATER: RepoSpec = {
 	steps: [
 		...WITH_ITS_TEST.steps,
@@ -76,7 +72,6 @@ export const RESCALED_LATER: RepoSpec = {
 
 export const DRAFT = "export const value1 = 1 * draft;";
 
-/** The same history, with the file edited again in the working tree. */
 export const DRAFTED: RepoSpec = {
 	steps: [
 		...MOVED_AND_EDITED.steps,

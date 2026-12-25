@@ -8,7 +8,6 @@ import DiffViewer from "./DiffViewer.svelte";
 
 const logo: FileDiff = { ...binaryFile(), old_size: 1200, new_size: 3400 };
 
-/** The images on screen, by the side each one shows. */
 function imagesShown(): Record<string, string | null> {
 	const images = screen.queryAllByRole("img");
 	return Object.fromEntries(

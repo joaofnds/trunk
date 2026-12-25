@@ -14,11 +14,8 @@ interface SavedTabs {
 	readonly groups?: readonly TabGroup[];
 }
 
-/** The window's tabs over the Tauri transport, without the window. A tab's id
- *  and name are its repository's. */
 export class WindowTabsHarness {
 	readonly host = new RepositoryReadHost();
-	/** Whether the window takes no input. */
 	frozen = false;
 	readonly #clock = new FakeScheduler();
 	#idsMade = 0;
@@ -35,7 +32,6 @@ export class WindowTabsHarness {
 		return this.#tabs;
 	}
 
-	/** The repositories in the order the strip shows them, a blank tab as null. */
 	get strip(): readonly (string | null)[] {
 		return this.tabs.strip.tabs.map(({ repoPath }) => repoPath);
 	}
@@ -44,7 +40,6 @@ export class WindowTabsHarness {
 		return this.tabs.active?.repoPath;
 	}
 
-	/** Opens the window on saved tabs. Every repository opens but the `missing`. */
 	async open(
 		{ repositories, selected, groups = [] }: SavedTabs,
 		missing: readonly string[] = [],
@@ -72,7 +67,6 @@ export class WindowTabsHarness {
 		await this.settle();
 	}
 
-	/** Draws the selected repository, which lets the ones behind it open. */
 	async drawSelected(): Promise<void> {
 		if (this.tabs.active) this.tabs.repositories.viewReady(this.tabs.active);
 
@@ -87,7 +81,6 @@ export class WindowTabsHarness {
 		await tick();
 	}
 
-	/** The repositories the next launch would open. */
 	get saved(): readonly (string | null)[] {
 		const tabs = this.host.preferences.get("open_tabs") as TabInfo[];
 		return tabs.map(({ repoPath }) => repoPath);

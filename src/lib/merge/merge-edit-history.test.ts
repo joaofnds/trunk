@@ -6,7 +6,6 @@ describe(MergeEditHistory, () => {
 		const original = "a\r\nb\nc\r\nd";
 		const edited = "a\r\nb!c\r\nd";
 
-		/** Joins `b` and `c`, then types between them. */
 		function afterTwoEdits(): MergeEditHistory {
 			const history = new MergeEditHistory();
 			const joined = history.read(

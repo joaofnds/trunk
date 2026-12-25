@@ -11,8 +11,6 @@ import { aReply } from "./thread-fixture.js";
 
 type ThreadRepliesProps = ComponentProps<typeof ThreadReplies>;
 
-/** Draws the replies of a thread, over no replies and nothing else that
- *  happened to it, save what a test names. */
 export function showReplies(overrides: Partial<ThreadRepliesProps> = {}) {
 	return render(ThreadReplies, {
 		props: {
@@ -33,8 +31,6 @@ export function showReplies(overrides: Partial<ThreadRepliesProps> = {}) {
 	});
 }
 
-/** Replies that read `reply 1`, `reply 2` and on, each a second after the one
- *  before it, from second 1. */
 export function repliesInOrder(count: number): Reply[] {
 	return Array.from({ length: count }, (_, index) => {
 		const text = `reply ${index + 1}`;
@@ -47,7 +43,6 @@ export function repliesInOrder(count: number): Reply[] {
 	});
 }
 
-/** What happened to the thread, one line of text for each entry drawn. */
 export function shownEntries(container: Element): (string | undefined)[] {
 	return Array.from(container.querySelectorAll(".thread-replies > li")).map(
 		(entry) => entry.textContent?.replace(/\s+/g, " ").trim(),

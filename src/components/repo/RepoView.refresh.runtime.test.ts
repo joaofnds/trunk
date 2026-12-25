@@ -75,7 +75,6 @@ describe("RepoView repository refresh", () => {
 			"diff_unstaged",
 		] as const;
 
-		/** What the window reads from here on, once each read has a chance to run. */
 		async function readsAfter(
 			scheduler: FakeScheduler,
 			change: () => Promise<void>,

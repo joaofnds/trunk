@@ -12,7 +12,6 @@ import { installDialog } from "./tests/app/harness/dom.js";
 // reports what it looked for.
 configure({ asyncUtilTimeout: 4000 });
 
-// jsdom does not implement ResizeObserver — stub it globally for VirtualList etc.
 if (typeof globalThis.ResizeObserver === "undefined") {
 	globalThis.ResizeObserver = class {
 		observe() {}
@@ -21,12 +20,10 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 	} as unknown as typeof ResizeObserver;
 }
 
-// jsdom does not implement IntersectionObserver. The Fake reports only what a test tells it to.
 if (typeof globalThis.IntersectionObserver === "undefined") {
 	globalThis.IntersectionObserver = FakeIntersectionObserver;
 }
 
-// jsdom lays nothing out and does not implement elementFromPoint, so no point has an element.
 if (typeof document.elementFromPoint === "undefined") {
 	document.elementFromPoint = () => null;
 }
@@ -37,7 +34,6 @@ installTextCanvas();
 // The window keeps one list of toasts, which outlives the test that showed them.
 beforeEach(dismissToasts);
 
-// jsdom does not implement Element.prototype.animate — stub for Svelte transitions (slide, fly, etc.)
 if (typeof Element.prototype.animate === "undefined") {
 	Element.prototype.animate = () =>
 		({

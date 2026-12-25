@@ -14,7 +14,6 @@ import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 
-/** The most rows one request for the numbers of the Diff column asks about. */
 const BATCH = 32;
 const UNAVAILABLE: TrunkError = {
 	code: "io_error",
@@ -136,7 +135,6 @@ describe("the numbers of a history longer than the window", () => {
 		await waitFor(() => expect(additionsOn(row)).toBeTruthy());
 	}
 
-	/** The row after the last one the list has mounted. */
 	function mountedEnd(container: HTMLElement): number {
 		const rows = container.querySelectorAll<HTMLElement>(
 			"[data-original-index]",
@@ -149,7 +147,6 @@ describe("the numbers of a history longer than the window", () => {
 		);
 	}
 
-	/** Every row the graph asked about, a request at a time. */
 	function rowsAsked(): number[][] {
 		return host
 			.sent("get_commit_stats")

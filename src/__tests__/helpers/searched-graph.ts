@@ -8,25 +8,20 @@ import { openGraph } from "./open-graph.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
-/** The commit named `oid`, its summary `<oid> change`. */
 export function changeNamed(oid: string): GraphCommit {
 	return makeCommit({ oid, summary: `${oid} change` });
 }
 
-/** A graph of the commits named `oids`, as `revision` of the repository has it. */
 export function changesAt(revision: number, ...oids: readonly string[]) {
 	return graphOf(oids.map(changeNamed), { revision });
 }
 
-/** The matches a search answers with, in the order the graph shows them. */
 export function matches(...oids: readonly string[]): readonly SearchResult[] {
 	return oids.map((oid) => ({ oid, match_types: ["Message"] }));
 }
 
-/** A commit graph with its search open, as the user drives it. */
 export class SearchedGraph {
 	private readonly clock = new FakeScheduler();
-	/** The commits the search or the user selected, oldest first. */
 	readonly selections: string[] = [];
 
 	private readonly graph = openGraph(
@@ -82,7 +77,6 @@ export class SearchedGraph {
 		await fireEvent.input(this.field, { target: { value: text } });
 	}
 
-	/** Lets the time a typing pause takes, or part of it, go by. */
 	async wait(ms = TYPING_PAUSE_MS): Promise<void> {
 		this.clock.advanceBy(ms);
 		await repliesShown();

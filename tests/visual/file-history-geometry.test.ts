@@ -13,8 +13,6 @@ const SUBJECTS = [
 	"Cap the attempts",
 ];
 
-/** A file three commits changed, edited again in the working tree, so its
- *  history opens from the draft's diff. */
 const DRAFTED: RepoSpec = {
 	steps: [
 		...SUBJECTS.flatMap((message, at) => [
@@ -29,7 +27,6 @@ const DRAFTED: RepoSpec = {
 	],
 };
 
-/** A file moved after its first commit, edited in the working tree. */
 const MOVED: RepoSpec = {
 	steps: [
 		{
@@ -92,8 +89,6 @@ describe("file history listed in the sidebar's place", () => {
 	});
 });
 
-/** The history of FILE opened from its draft in the working tree, which lists it
- *  left of the code. */
 function fileHistory(repo: RepoSpec): Scene<Locator> {
 	return async (app, signal) => {
 		await app.resize(1440, 900);
@@ -113,8 +108,6 @@ function fileHistory(repo: RepoSpec): Scene<Locator> {
 	};
 }
 
-/** The renamed version's subject, how much of it is cut off, and whether the
- *  rename is named under it. */
 function measureRenamed(history: Element) {
 	const event = Array.from(
 		history.querySelectorAll('[data-testid="file-change-event"]'),
@@ -133,8 +126,6 @@ function measureRenamed(history: Element) {
 	};
 }
 
-/** How far right of the history's right edge the diff's header starts, which
- *  is negative where the history lies over or beside the diff's right. */
 function measureGapToDiff(history: Element) {
 	const diff = document.querySelector('[data-testid="diff-path"]');
 	if (!diff) throw new Error("Missing the diff's header");
@@ -144,9 +135,6 @@ function measureGapToDiff(history: Element) {
 	);
 }
 
-/** How many lines below the file's name the Close button sits, and below each
- *  version's subject its author and its date sit, where 0 is the same line and
- *  a negative count is above it. */
 function measureLines(history: Element) {
 	function find(scope: Element | null, selector: string): Element {
 		const match = scope?.querySelector(selector);

@@ -22,8 +22,6 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-// What reads the reviews lives as long as the tab does, so it records a failure and
-// says nothing. The panel is where the user hears of it.
 describe("a review that could not be read", () => {
 	const SAID = "Failed to load review comments: Repository is not open.";
 
@@ -80,8 +78,6 @@ describe("a review that could not be read", () => {
 	});
 });
 
-// An amend, a rebase or a checkout changes the commits a review holds, and none of
-// them tells the panel's store that the reviews changed.
 it("reads the review again each time the panel opens", async () => {
 	host.holds();
 	const first = await host.open();

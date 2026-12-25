@@ -33,7 +33,6 @@ function showHunks(
 
 describe(RenderedDiff, () => {
 	describe("showing only the changes", () => {
-		/** A paragraph on each line, all but the first and the last unchanged. */
 		const farApart: MarkdownDiff = {
 			...aDocument(
 				aChange("top", 1),

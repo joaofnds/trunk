@@ -1,6 +1,4 @@
 <script lang="ts">
-// A card drawn under a panel's visibility context, without the panel, so a
-// test can tell which variants of the card the context watches.
 import { untrack } from "svelte";
 import ThreadCard from "../../components/review/ThreadCard.svelte";
 import type { Thread } from "../../lib/command-replies.js";

@@ -3,7 +3,6 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import { trackTooltips } from "../../lib/tooltips.js";
 
-/** The page's tooltips, on a clock the test moves. */
 export class TooltipPage {
 	readonly #clock = new FakeScheduler();
 	readonly stop = trackTooltips(this.#clock);
@@ -14,7 +13,6 @@ export class TooltipPage {
 		return page;
 	}
 
-	/** Adds a button that carries `tooltip` to the page. */
 	put(tooltip: string, shows?: "at-once" | "when-cut"): HTMLButtonElement {
 		const trigger = document.createElement("button");
 		trigger.dataset.tooltip = tooltip;
@@ -22,7 +20,6 @@ export class TooltipPage {
 		return document.body.appendChild(trigger);
 	}
 
-	/** Adds a pane around `trigger` that scrolls it, or, `visible`, only holds it. */
 	hold(trigger: Element, overflow: "auto" | "visible"): HTMLElement {
 		const pane = document.createElement("div");
 		pane.style.overflow = overflow;
@@ -31,13 +28,11 @@ export class TooltipPage {
 		return pane;
 	}
 
-	/** Moves the pointer onto `trigger` and rests it there. */
 	hover(trigger: Element): void {
 		this.enter(trigger);
 		this.rest();
 	}
 
-	/** Moves the keyboard focus to `trigger` and leaves it there. */
 	focus(trigger: HTMLElement): void {
 		trigger.focus();
 		this.rest();
@@ -57,7 +52,6 @@ export class TooltipPage {
 		return event;
 	}
 
-	/** Lets the page stand for as long as a tooltip waits, or for `elapsedMs`. */
 	rest(elapsedMs = SHOW_DELAY_MS): void {
 		this.#clock.advanceBy(elapsedMs);
 	}
@@ -71,21 +65,16 @@ export class TooltipPage {
 	}
 }
 
-/** What the tooltip reads once the pointer has rested on `trigger`, or null when
- *  none shows. */
 export function tooltipOver(trigger: Element): string | null {
 	const page = TooltipPage.untilTestEnds();
 	page.hover(trigger);
 	return page.text;
 }
 
-/** Draws `element` at `box`, since jsdom lays nothing out. `vi.restoreAllMocks()`
- *  undoes it. */
 export function standAt(element: Element, box: DOMRect): void {
 	vi.spyOn(element, "getBoundingClientRect").mockReturnValue(box);
 }
 
-/** Draws every element `height` tall, undone the same way. */
 export function drawTall(height: number): void {
 	vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
 		height,

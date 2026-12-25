@@ -7,7 +7,6 @@ import {
 	type StartRead,
 } from "../../lib/repository-changes.js";
 
-/** The changes of a repository in which only what a test says happens. */
 export class FakeRepositoryChanges implements RepositoryChanges {
 	listening = $state(true);
 	graphRevision = $state<number | undefined>();
@@ -23,19 +22,16 @@ export class FakeRepositoryChanges implements RepositoryChanges {
 		}
 	}
 
-	/** Something outside the app leaves `stale` out of date. */
 	async change(stale: Stale): Promise<void> {
 		this.#rereads.start(stale, (read) => read.request());
 		await tick();
 	}
 
-	/** A command the user ran leaves `stale` out of date. */
 	async complete(stale: Stale): Promise<void> {
 		this.#rereads.start(stale, readAtOnce);
 		await tick();
 	}
 
-	/** The backend rebuilt the graph by itself. */
 	async publish(revision: number): Promise<void> {
 		this.graphRevision = revision;
 		await tick();

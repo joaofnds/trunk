@@ -10,7 +10,6 @@ import {
 	pickerKeyAction,
 } from "./recent-picker-keys.js";
 
-/** The keys' context for `key`, with no modifier. */
 function keyed(
 	key: string,
 	queryEmpty: boolean,
@@ -56,8 +55,6 @@ describe("pickerKeyAction", () => {
 	});
 
 	it("maps Backspace on an empty query to back without preventing default", () => {
-		// The browser's default for Backspace on an empty input is a no-op, so
-		// the picker goes back but lets the event proceed normally.
 		expect(pickerKeyAction(keyed("Backspace", true))).toEqual({
 			action: { kind: "back" },
 			preventDefault: false,

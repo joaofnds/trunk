@@ -18,9 +18,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
 
-/** A history a few pages deep, as the repository holds it before it changes. */
 const HISTORY = historyOf(840);
-/** No row holds it, as when the branch it is on is hidden. */
 const HIDDEN = "hidden".padStart(40, "0");
 
 let host: RepositoryReadHost;
@@ -45,7 +43,6 @@ function lastPageAsked() {
 	return host.sent("get_commit_graph").at(-1);
 }
 
-/** The first page of `rows`, as `revision` of the repository has it. */
 function firstPage(rows: readonly GraphCommit[], revision: number) {
 	return graphOf(rows.slice(0, PAGE), { revision });
 }

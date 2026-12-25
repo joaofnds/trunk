@@ -11,9 +11,6 @@ import {
 const topic = "refs/remotes/origin/topic";
 const forkTopic = "refs/remotes/origin-fork/topic";
 
-// A group toggle is a bulk action over the rows it covers, never a flag of its own. Every
-// row's own entry is the whole state, so nothing can be hidden by a rule the row does not
-// show, and the group icon always agrees with the rows under it.
 describe("withHidden", () => {
 	it("hides every member of the group", () => {
 		expect(
@@ -33,8 +30,6 @@ describe("withHidden", () => {
 		).toEqual([forkTopic]);
 	});
 
-	// The defect this replaced: a section flag left a row's own state invisible and
-	// unreachable, so showing the section resurrected rows the user had hidden.
 	it("showing a group leaves nothing hidden behind it", () => {
 		const allHidden = withHidden([topic], {
 			members: [topic, forkTopic],
@@ -47,8 +42,6 @@ describe("withHidden", () => {
 	});
 });
 
-// The group icon reports what the rows under it actually are, so it can never contradict
-// them.
 describe("groupState", () => {
 	it.each<[GroupState, string[]]>([
 		["none", []],
@@ -58,7 +51,6 @@ describe("groupState", () => {
 		expect(groupState(new Set(hidden), [topic, forkTopic])).toBe(state);
 	});
 
-	// An empty group has nothing hidden, so its toggle offers to hide.
 	it("is none for an empty group", () => {
 		expect(groupState(new Set([topic]), [])).toBe<GroupState>("none");
 	});
@@ -74,8 +66,6 @@ describe("hideableNames", () => {
 });
 
 describe("sameVisibility", () => {
-	// A value read back from prefs is a different object with the same fields, so this
-	// has to compare fields rather than identity.
 	it("holds for a distinct object that hides the same", () => {
 		expect(
 			sameVisibility(EVERYTHING_VISIBLE, { hiddenRefs: [], hiddenStashes: [] }),

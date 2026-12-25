@@ -12,8 +12,6 @@ import type { RepositoryReadHost } from "./repository-read-host.js";
 
 type RenderedDiffProps = ComponentProps<typeof RenderedDiff>;
 
-/** What the rendered view takes to show the unstaged changes of README.md,
- *  whole and in one column. A test names only the props its behavior turns on. */
 export function renderedDiffProps(
 	overrides: Partial<RenderedDiffProps> = {},
 ): RenderedDiffProps {
@@ -42,12 +40,10 @@ export function betweenCommits(before: string, after: string): DiffSides {
 	};
 }
 
-/** The backend's answer for a document made of `rows`. */
 export function aDocument(...rows: readonly MarkdownRow[]): MarkdownDiff {
 	return { rows, whitespaceOnly: false, changedLines: [] };
 }
 
-/** Shows `document`, and settles once it is on screen. */
 export async function showRendered(
 	host: RepositoryReadHost,
 	document: MarkdownDiff,

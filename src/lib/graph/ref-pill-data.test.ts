@@ -14,18 +14,15 @@ import {
 import REF_ORDER_CASES from "./ref-order-cases.json";
 import { buildRefPills, type PillColumn, sortRefs } from "./ref-pill-data.js";
 
-/** Mock measure: each char = 7px */
 const mockMeasure = (text: string): number => text.length * 7;
 
 function columnOf(width: number): PillColumn {
 	return { width, measure: mockMeasure, rowHeight: ROW_HEIGHT };
 }
 
-/** The dot's centre in the lane and row it sits in, as GraphOverlay places it. */
 const cx = (col: number) => col * LANE_WIDTH + LANE_WIDTH / 2;
 const cy = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2;
 
-/** Minimal OverlayNode factory */
 function makeNode(
 	overrides: Partial<OverlayNode> & { x: number; y: number },
 ): OverlayNode {
@@ -110,7 +107,6 @@ describe("buildRefPills", () => {
 		const pill = result[0];
 		expect(pill.x).toBe(COLUMN_PADDING_X);
 		expect(pill.y).toBe(cy(0));
-		// "main" = 4 chars * 7 = 28px text, ceil(28) = 28 + PILL_PADDING_X*2 + ICON_WIDTH + ICON_GAP
 		expect(pill.width).toBe(28 + PILL_PADDING_X * 2 + ICON_WIDTH + ICON_GAP);
 	});
 
@@ -144,7 +140,6 @@ describe("buildRefPills", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
-		// After sort: main (HEAD) first, origin/main second
 		expect(result[0].allRefs[0].short_name).toBe("main");
 		expect(result[0].allRefs[1].short_name).toBe("origin/main");
 		expect(result[0].allRefs).toHaveLength(2);
@@ -168,7 +163,6 @@ describe("buildRefPills", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
-		// Primary pill is "main" (LocalBranch, sorted first) — not remote-only
 		expect(result[0].isRemoteOnly).toBe(false);
 	});
 
@@ -178,7 +172,7 @@ describe("buildRefPills", () => {
 		const commits = [
 			aCommit(),
 			aCommit(),
-			aCommit(), // filler
+			aCommit(),
 			aCommit({ refs: [ref], color_index: 5 }),
 		];
 		const result = buildRefPills(nodes, commits, columnOf(200));
@@ -188,7 +182,6 @@ describe("buildRefPills", () => {
 	});
 
 	it("cuts a label too long for its pill in the middle, keeping the head and the tail", () => {
-		// refColumnWidth = 68 leaves 26px of label, "longbranchname" = 14 chars * 7 = 98px
 		const ref = makeRef({ short_name: "longbranchname", is_head: true });
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs: [ref] })];
@@ -201,7 +194,6 @@ describe("buildRefPills", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs: [ref] })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
-		// "dev" = 3*7 = 21px text + ICON_WIDTH + ICON_GAP for all ref types
 		expect(result[0].width).toBe(
 			21 + PILL_PADDING_X * 2 + ICON_WIDTH + ICON_GAP,
 		);
@@ -212,7 +204,6 @@ describe("buildRefPills", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs: [ref] })];
 		const result = buildRefPills(nodes, commits, columnOf(200));
-		// "v1.0" = 4*7 = 28px text + ICON_WIDTH + ICON_GAP + PILL_PADDING_X*2
 		expect(result[0].width).toBe(
 			28 + ICON_WIDTH + ICON_GAP + PILL_PADDING_X * 2,
 		);
@@ -222,10 +213,7 @@ describe("buildRefPills", () => {
 		const ref = makeRef({ short_name: "stash@{0}", ref_type: "Stash" });
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs: [ref] })];
-		// Note: stash nodes are skipped (isStash=true), but a non-stash node
-		// might have a stash-type ref in edge cases
 		const result = buildRefPills(nodes, commits, columnOf(200));
-		// "stash@{0}" = 9*7 = 63px text + ICON_WIDTH + ICON_GAP + PILL_PADDING_X*2
 		expect(result[0].width).toBe(
 			63 + ICON_WIDTH + ICON_GAP + PILL_PADDING_X * 2,
 		);
@@ -244,7 +232,6 @@ describe("buildRefPills", () => {
 });
 
 describe("buildRefPills at a column with no room for a label", () => {
-	// Room for the capsule and its icon, and not even for an ellipsis beside it.
 	const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
 	const iconOnlyColumn =
 		2 * COLUMN_PADDING_X + 2 * PILL_PADDING_X + ICON_WIDTH + dotInset;

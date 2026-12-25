@@ -4,9 +4,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** A commit, then an edit to a text file and to a Markdown file that no commit
- *  holds. The Markdown edit deletes a paragraph at the top and adds one at the
- *  bottom, so its rendered diff is one red block and one green one. */
 const EDITED_SINCE_ITS_COMMIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "a\n" },
@@ -25,7 +22,6 @@ const EDITED_SINCE_ITS_COMMIT: RepoSpec = {
 	],
 };
 
-/** The application with that repository on delta open in its tab. */
 async function showingItOnDelta(): Promise<AppDriver> {
 	const app = await setup({
 		repo: EDITED_SINCE_ITS_COMMIT,

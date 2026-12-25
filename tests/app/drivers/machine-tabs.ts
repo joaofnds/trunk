@@ -12,11 +12,6 @@ import type { AppDriver } from "./index.js";
 import { seedRepositories } from "./saved-tabs.js";
 import { shownTab } from "./tab-strip.js";
 
-/** Seeds a repository for each name, the first on this machine and the
- *  rest on delta. Returns the saved tab of each by name, and the labels
- *  the strip draws a remote one with: its folder alone inside delta's
- *  group, whose chip names the machine, and its folder and its machine
- *  outside it. */
 export async function onDelta(names: readonly string[]) {
 	const app = await setup({ otherMachines: true });
 	await app.settled();
@@ -53,7 +48,6 @@ export async function openShownTabMenu(app: AppDriver, label: string) {
 	await openContextMenu(tab, app.contextMenu, `the ${label} tab`);
 }
 
-/** Opens a saved tab's repository in a new tab and waits for its label. */
 export async function openInNewTab(
 	app: AppDriver,
 	tab: TabInfo,
@@ -67,8 +61,6 @@ export async function openInNewTab(
 	await app.settled();
 }
 
-/** Opens the settings on the tab settings and returns the switch that groups
- *  each machine's tabs. */
 export async function machineGroupingSwitch(app: AppDriver) {
 	await app.events.settingsChosen();
 	const dialog = await screen.findByRole("dialog", { name: "Settings" });

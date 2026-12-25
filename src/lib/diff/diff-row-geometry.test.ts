@@ -10,8 +10,6 @@ describe("SplitRowGeometry", () => {
 			false,
 		);
 
-		// Each side's gutter, marker column and widest line at 9px, and the
-		// half's 28px of chrome.
 		expect(geometry.maxLeftPx(metrics)).toBe((2 + 3 + 27) * 9 + 28);
 		expect(geometry.maxRightPx(metrics)).toBe((2 + 3 + 5) * 9 + 28);
 	});

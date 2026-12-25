@@ -8,8 +8,6 @@ import {
 	wrapSelection,
 } from "./markdown-editing.js";
 
-// A field is written as its text with the selection marked: `|` for a caret,
-// `[` and `]` around selected text.
 function field(marked: string) {
 	const caret = marked.indexOf("|");
 	if (caret >= 0) {

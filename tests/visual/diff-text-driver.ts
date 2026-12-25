@@ -5,7 +5,6 @@ import { type ProseSelection, selectProse } from "./prose-selection.js";
 
 export type DiffTextView = "inline" | "split" | "file" | "commit";
 
-/** Reads and drives the code text of the diff open in `viewport`. */
 export class DiffTextDriver {
 	private readonly page: Page;
 
@@ -13,21 +12,15 @@ export class DiffTextDriver {
 		private readonly app: AppPage,
 		private readonly viewport: Locator,
 		private readonly signal: AbortSignal,
-		/** Where the view's word wrap is turned on: the diff toolbar's More
-		 *  menu, or the toggle the merge editor shows beside its sides. */
 		private readonly wrapControl: "more" | "toggle" = "more",
 	) {
 		this.page = app.page;
 	}
 
-	/** Moves the app's window to the background, or brings it back, the way
-	 *  the OS reports it to the app. */
 	windowFocus(focused: boolean) {
 		return this.app.emit(focused ? "tauri://focus" : "tauri://blur");
 	}
 
-	/** Resolves, with the color, once the selection's fill is the one `token`
-	 *  holds. */
 	async selectionFillTurns(token: string): Promise<string> {
 		await this.page.waitForFunction(
 			(token) => {
@@ -56,15 +49,12 @@ export class DiffTextDriver {
 		});
 	}
 
-	/** The first code cell showing `text`, on `side` when one is named. */
 	private line(text: string, side?: string): Locator {
 		const cell =
 			side === undefined ? "[data-code-line]" : `[data-code-line="${side}"]`;
 		return this.viewport.locator(cell).filter({ hasText: text }).first();
 	}
 
-	/** The distinct x each column of code starts at, keyed by the column's
-	 *  side: "" for a one-column view, "old" or "new" for a split one. */
 	codeStarts(): Promise<Record<string, number[]>> {
 		return this.viewport.evaluate(
 			(viewport) => {
@@ -90,8 +80,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** The family each code cell draws in, beside the one the app's monospace
-	 *  token names, each as the engine resolves it. */
 	codeFamilies(): Promise<{ drawn: readonly string[]; token: string }> {
 		return this.viewport.evaluate(
 			(viewport) => {
@@ -133,7 +121,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Turns word wrap on from the view's own control, as a reader does. */
 	async wrap() {
 		if (this.wrapControl === "more") {
 			await chooseFromMore(this.page, "Wrap lines", this.signal);
@@ -150,9 +137,6 @@ export class DiffTextDriver {
 			.waitFor({ signal: this.signal });
 	}
 
-	/** How many code cells the view shows, and the text of each one whose
-	 *  line-break mark starts a line box of its own instead of ending the
-	 *  line's last one. */
 	marksOnTheirOwnLine(): Promise<{
 		cells: number;
 		wrapped: readonly string[];
@@ -184,7 +168,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** The text of each code cell the view cuts short with an ellipsis. */
 	linesCut(): Promise<string[]> {
 		return this.viewport.evaluate(
 			(viewport) =>
@@ -202,8 +185,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** How wide the code's scroller lets a reader scroll, and how wide the
-	 *  code surface inside it is laid out. */
 	scrollExtent(): Promise<{ scrollWidth: number; surfaceWidth: number }> {
 		return this.viewport.evaluate(
 			(viewport) => {
@@ -228,8 +209,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Holds the pointer down `beyond` pixels right of the end of `line`'s
-	 *  text, the first half of a reader starting a selection there. */
 	async pressBeyondEnd(line: string, beyond: number, side?: string) {
 		const point = await this.line(line, side).evaluate(
 			(cell, beyond) => {
@@ -252,19 +231,16 @@ export class DiffTextDriver {
 		await this.page.mouse.down();
 	}
 
-	/** The line the diff names the author of. */
 	private creditedLine(): Locator {
 		return this.viewport.locator(".credited-line [data-code-line]");
 	}
 
-	/** The author's name the diff shows beside the line it credits. */
 	private authorName(): Locator {
 		return this.viewport
 			.locator(".row-credit")
 			.filter({ visible: true, hasText: /\S/ });
 	}
 
-	/** Takes the pointer out of the code to the left, across no other line. */
 	async leaveSideways(line: string): Promise<void> {
 		const pane = await this.viewport.boundingBox({ signal: this.signal });
 		const grip = await this.grip(line);
@@ -273,8 +249,6 @@ export class DiffTextDriver {
 		await this.page.mouse.move(pane.x - 8, grip.y);
 	}
 
-	/** Points at the start of `line`, on `side` when one is named, and waits for
-	 *  the diff to name its author. */
 	async pointAt(line: string, side?: string): Promise<void> {
 		const cell = this.line(line, side);
 		const start = await cell.evaluate(
@@ -294,8 +268,6 @@ export class DiffTextDriver {
 		await this.authorName().waitFor({ signal: this.signal });
 	}
 
-	/** The line whose own box holds the whole author's name, with the side it is
-	 *  on, or null where the name lies across lines or outside them. */
 	lineHoldingAuthor(): Promise<{ line: string; side: string } | null> {
 		return this.authorName().evaluate(
 			(name) => {
@@ -343,8 +315,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Scrolls the code down by `distance` with the wheel, the pointer staying
-	 *  where it is. */
 	async wheel(distance: number): Promise<void> {
 		const before = await this.viewport.evaluate((pane) => pane.scrollTop);
 		await this.page.mouse.wheel(0, distance);
@@ -355,8 +325,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Drags from the start of `line`'s text onto the author's name beside it,
-	 *  and reads what that selected. */
 	async dragOntoAuthor(line: string, side?: string): Promise<string> {
 		await this.pointAt(line, side);
 		const start = await this.line(line, side).boundingBox({
@@ -374,9 +342,6 @@ export class DiffTextDriver {
 		return this.page.evaluate(() => document.getSelection()?.toString() ?? "");
 	}
 
-	/** Points at `from`, then flicks the pointer out of the code in one move, to
-	 *  the empty space under the last line or above the code and out of the pane,
-	 *  and reads the line that keeps its author's name. */
 	async flickOut(from: string, to: "below" | "above"): Promise<string> {
 		const options = { signal: this.signal };
 		const { x, y, exit } = await this.line(from).evaluate(
@@ -404,14 +369,12 @@ export class DiffTextDriver {
 		return line?.trimEnd() ?? "";
 	}
 
-	/** The selection's Comment action. */
 	private commentAction(): Locator {
 		return this.viewport.getByRole("button", {
 			name: /^Comment on \d+ lines?$/,
 		});
 	}
 
-	/** The middle of the line number of `line`. */
 	private grip(line: string): Promise<{ x: number; y: number }> {
 		return this.line(line).evaluate(
 			(cell) => {
@@ -427,8 +390,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Selects lines from the line number of `from` down to `to`, then brings
-	 *  the held pointer back up onto the author's name beside `from`. */
 	async dragLinesBackOntoAuthor(from: string, to: string): Promise<void> {
 		await this.pointAt(from);
 		const [start, end] = [await this.grip(from), await this.grip(to)];
@@ -449,9 +410,6 @@ export class DiffTextDriver {
 		}
 	}
 
-	/** Presses the line number of `line`, as a reader starting a range, moves
-	 *  the held pointer onto the lower half of the selection's Comment action,
-	 *  which hangs over the next line, and releases there. */
 	async dragOntoCommentAction(line: string): Promise<void> {
 		const grip = await this.grip(line);
 		await this.page.mouse.move(grip.x, grip.y);
@@ -470,13 +428,10 @@ export class DiffTextDriver {
 		}
 	}
 
-	/** The names of the selection's Comment actions the diff shows now. */
 	commentActions(): Promise<string[]> {
 		return this.commentAction().allInnerTexts();
 	}
 
-	/** Clicks the selection's Comment action where a pointer lands on it, and
-	 *  reads the field of the comment it opens, as an accessibility tree. */
 	async commentOnSelection(): Promise<string> {
 		await this.commentAction().click({ signal: this.signal });
 		return this.viewport.getByRole("textbox").ariaSnapshot({
@@ -488,8 +443,6 @@ export class DiffTextDriver {
 		return this.page.mouse.up();
 	}
 
-	/** Drags across the first `text` on the page outside the code, such as a
-	 *  comment's body, and reads the selection it leaves. */
 	selectProse(text: string): Promise<ProseSelection> {
 		return selectProse(
 			this.page,
@@ -498,8 +451,6 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Comments on the first hunk with `text`, which may hold several
-	 *  paragraphs, and waits for its card to show the text's last paragraph. */
 	async commentOnHunk(text: string): Promise<void> {
 		const options = { signal: this.signal };
 		await this.viewport
@@ -516,16 +467,12 @@ export class DiffTextDriver {
 			.waitFor(options);
 	}
 
-	/** Clicks three times on the first `text` outside the code, the way a
-	 *  reader selects a paragraph, and reads what it selected. */
 	tripleClickProse(text: string): Promise<string> {
 		return this.tripleClick(
 			this.viewport.getByText(text, { exact: true }).first(),
 		);
 	}
 
-	/** Clicks three times on the code of `line`, the way a reader selects a
-	 *  line, and reads what it selected. */
 	tripleClickLine(line: string): Promise<string> {
 		return this.tripleClick(this.line(line));
 	}
@@ -539,8 +486,6 @@ export class DiffTextDriver {
 		return this.page.evaluate(() => document.getSelection()?.toString() ?? "");
 	}
 
-	/** Scrolls the code to its last row, as a reader does with the wheel, and
-	 *  waits for `line` to show. */
 	async scrollToEnd(line: string) {
 		await this.viewport.evaluate(
 			(viewport) => {
@@ -560,8 +505,6 @@ export class DiffTextDriver {
 		await this.line(line).waitFor({ signal: this.signal });
 	}
 
-	/** Extends the selection to the end of `line`'s text with a shift press, the
-	 *  way a reader carries a selection past what one drag reaches. */
 	async extendToEnd(line: string) {
 		await this.page.keyboard.down("Shift");
 		await this.pressBeyondEnd(line, 0);
@@ -569,8 +512,6 @@ export class DiffTextDriver {
 		await this.page.keyboard.up("Shift");
 	}
 
-	/** Selects from `beyond` pixels past the end of `from`'s text to the start of `to`'s, the
-	 *  way a reader drags, on `side` when one is named. */
 	async dragFromEndTo(from: string, to: string, beyond = 40, side?: string) {
 		await this.pressBeyondEnd(from, beyond, side);
 		const start = await this.line(to, side).evaluate(
@@ -585,9 +526,6 @@ export class DiffTextDriver {
 		await this.release();
 	}
 
-	/** For each line of the side the selection started on that it covers, top
-	 *  to bottom: the line's text and whether the selection's boxes on it
-	 *  reach the right edge of its code cell. */
 	selectionReach(): Promise<{ line: string; reachesEdge: boolean }[]> {
 		return this.page.evaluate(() => {
 			const selection = document.getSelection();
@@ -628,9 +566,6 @@ export class DiffTextDriver {
 		});
 	}
 
-	/** For each piece of the selection's side that draws its own color, the
-	 *  color its text draws in and the color and fill the engine resolves for
-	 *  it under a selection. */
 	selectionStyles(): Promise<
 		{ text: string; ink: string; selectedInk: string; fillAlpha: number }[]
 	> {
@@ -720,7 +655,6 @@ export class DiffTextDriver {
 		}
 	}
 
-	/** The text a copy of the current selection puts on the clipboard. */
 	copy(): Promise<string> {
 		return this.page.evaluate(() => {
 			const selection = document.getSelection();
@@ -741,8 +675,6 @@ export class DiffTextDriver {
 		});
 	}
 
-	/** The line the selection starts from and the column in it, counted in
-	 *  the characters the line shows. */
 	anchor(): Promise<{ line: string; column: number } | null> {
 		return this.page.evaluate(() => {
 			const selection = document.getSelection();

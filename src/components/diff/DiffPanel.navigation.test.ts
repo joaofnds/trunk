@@ -183,9 +183,6 @@ describe("DiffPanel hunk navigation", () => {
 		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
-	// Split view is virtualized too, and publishes the same handle: both of hunk
-	// 0's lines are Context, so they pair one-to-one and the second hunk's header
-	// lands at the same offset as in the inline view.
 	it("scrolls the split list to the next hunk's row on ]", async () => {
 		host.preferences.set("diff_layout_mode", "split");
 		const { container, ready } = renderNav();
@@ -251,8 +248,6 @@ describe("DiffPanel hunk navigation", () => {
 		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
-	// The reader's own scrolling moves where the next and previous hunks are,
-	// so a step goes from what is on screen, not from the last hunk stepped to.
 	it("scrolls back to the hunk above on [ after the reader scrolled past it", async () => {
 		const { container, ready } = renderNav();
 		await ready;
@@ -316,9 +311,6 @@ describe("DiffPanel hunk navigation", () => {
 		expect(lastHeader).toHaveClass("hunk-highlight");
 	});
 
-	// A refetch moves the hunks under a scroll position the reader left alone,
-	// so the step goes from the rows now on screen. Two more lines in the first
-	// hunk move the second header down by two rows.
 	it("scrolls to the hunk below on ] after a refetch moved the hunks", async () => {
 		const { container, ready, rerender } = renderNav();
 		await ready;
@@ -354,8 +346,6 @@ describe("DiffPanel hunk navigation", () => {
 		expect(viewportOf(container).scrollTop).toBe(secondHunkTop + 2 * 18);
 	});
 
-	// A file shown whole arrives as one hunk, so the steps are its runs of
-	// changed lines: here delta and epsilon, the fourth and fifth rows.
 	describe("with the whole file shown", () => {
 		async function renderWhole(layout: "inline" | "split") {
 			host.preferences.set("diff_layout_mode", layout);

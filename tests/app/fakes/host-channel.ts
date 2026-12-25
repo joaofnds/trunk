@@ -35,7 +35,6 @@ export class FakeHostChannel implements HostChannel {
 		this.handlers.push(handler);
 	}
 
-	/** Answers the oldest command still waiting, the way one reply line does. */
 	reply(value: unknown): void {
 		const request = this.unanswered.shift();
 		if (!request) throw new Error("no command is waiting for a reply");
@@ -44,7 +43,6 @@ export class FakeHostChannel implements HostChannel {
 		request.resolve(value);
 	}
 
-	/** Refuses the oldest command still waiting, the way an error line does. */
 	fail(error: unknown): void {
 		const request = this.unanswered.shift();
 		if (!request) throw new Error("no command is waiting for a reply");
@@ -52,7 +50,6 @@ export class FakeHostChannel implements HostChannel {
 		request.reject(error);
 	}
 
-	/** Pushes an event, the way one event line does. */
 	push(event: string, payload: unknown): void {
 		for (const handler of this.handlers) handler(event, payload);
 	}

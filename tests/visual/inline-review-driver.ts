@@ -7,8 +7,6 @@ import type { Scene } from "./scene.js";
 import { painted } from "./settle.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
-/** The first hunk of `file` side by side, with a comment on it that has
- *  `replies`. */
 export function inlineReview(
 	repo: RepoSpec,
 	file: string,
@@ -36,8 +34,6 @@ export function inlineReview(
 	};
 }
 
-/** `review` in the unified layout, with a second comment on the lines from
- *  `start` to `end`. */
 export function withRange(
 	review: Scene<InlineReviewDriver>,
 	start: number,
@@ -52,7 +48,6 @@ export function withRange(
 	};
 }
 
-/** Comments on the first hunk in `viewport` and waits for the comment to show. */
 export async function commentOnHunk(
 	viewport: Locator,
 	text: string,
@@ -71,7 +66,6 @@ export async function commentOnHunk(
 	await viewport.getByText(text, { exact }).waitFor({ signal });
 }
 
-/** Adds `replies` to the one thread of the repository at `path`. */
 export async function sendReplies(
 	app: AppPage,
 	path: string,
@@ -186,10 +180,6 @@ class InlineReviewDriver {
 		);
 	}
 
-	/** Whether the range's edge runs down its `lines` rows without a break and
-	 *  goes on as one rail beside the card, the same color and column, from
-	 *  the card's top to its bottom. The card draws no border on that side, so
-	 *  its top border has no corner to join the rail at. */
 	rangeEdgeMeetsCard(lines: number, scope: string): Promise<boolean> {
 		return this.rangeCard(scope).evaluate(
 			(card, lines) => window.__trunkReviewCards.edgeMeets(card, lines),
@@ -209,8 +199,6 @@ class InlineReviewDriver {
 		scope: string,
 	): Promise<{ staticScope: boolean; returnControl: boolean }> {
 		const label = this.rangeCard(scope).getByText(scope, { exact: true });
-		// The code around the card is itself one keyboard stop where the reader's
-		// line can be moved, so only a control inside the card makes the label one.
 		const visible = await label.isVisible();
 		const staticScope = visible
 			? await label.evaluate(
@@ -311,8 +299,6 @@ class InlineReviewDriver {
 		};
 	}
 
-	/** Scrolls down `by` pixels as the next image loads, before the frame that
-	 *  draws it. */
 	async scrollAsImageLoads(by: number): Promise<void> {
 		await this.viewport.evaluate(
 			(viewport, by) =>
@@ -427,8 +413,6 @@ class InlineReviewDriver {
 			.evaluateAll((elements) => elements[0]?.textContent?.trim() ?? null);
 	}
 
-	/** What of the end of the history the reader can reach, once `latest` is its
-	 *  newest reply. */
 	tail(latest: string) {
 		return this.viewport.evaluate(
 			(viewport, latest) => window.__trunkReviewCards.tail(viewport, latest),

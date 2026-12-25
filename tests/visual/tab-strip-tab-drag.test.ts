@@ -278,8 +278,6 @@ test("keeps a group member in place after a small drag at the trailing edge", (c
 		},
 	));
 
-/** How far the group moves once the tab held at `x` leaves its place, which is
- *  nowhere for a tab from the group's right. */
 async function groupShiftOnceLifted(
 	strip: TabStripDriver,
 	x: number,
@@ -288,7 +286,6 @@ async function groupShiftOnceLifted(
 	return Math.min(0, x - left);
 }
 
-/** How far the drawn rail is from running under all of `ids`. */
 async function railOffset(
 	strip: TabStripDriver,
 	ids: readonly string[],

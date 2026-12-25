@@ -35,9 +35,6 @@ describe(ThreadCard, () => {
 	});
 
 	describe("the states its header offers", () => {
-		// `allowed` is what the backend sends for that state. The set is the
-		// backend's. The wording, the order and what an unsettled thread leaves out
-		// are the card's.
 		it.each<{
 			state: ThreadState;
 			allowed: readonly ThreadState[];

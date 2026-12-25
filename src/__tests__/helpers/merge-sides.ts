@@ -1,7 +1,6 @@
 import type { MergeRegion, MergeSides } from "../../lib/command-replies.js";
 import { conflictRegion, mergedRegion } from "./factories.js";
 
-/** The sides of a file cut into `regions`. */
 export function sidesOf(...regions: readonly MergeRegion[]): MergeSides {
 	return {
 		regions,
@@ -12,7 +11,6 @@ export function sidesOf(...regions: readonly MergeRegion[]): MergeSides {
 	};
 }
 
-/** One conflict of three lines a side, between a first and a last line. */
 export const THREE_LINES = sidesOf(
 	mergedRegion("first"),
 	conflictRegion(

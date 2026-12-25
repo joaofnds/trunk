@@ -8,8 +8,6 @@ const bundle = JSON.parse(
 	readFileSync(resolve(process.cwd(), "src-tauri/tauri.conf.json"), "utf8"),
 );
 
-/** Every file that can set or read a property: a component, a stylesheet or a
- *  module, with the registrations themselves left out. */
 function sources(dir = root): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = join(dir, entry.name);

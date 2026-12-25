@@ -3,14 +3,10 @@ import type { Scene } from "./scene.js";
 import { settled } from "./settle.js";
 
 export interface GraphView {
-	/** Sizes the graph column as a user dragging it would, in CSS pixels. */
 	readonly graphColumnWidth?: number;
-	/** Pans the graph column sideways by this many CSS pixels, as a sideways
-	 *  swipe over it would. */
 	readonly pan?: number;
 }
 
-/** The commit list of the fixture `repository`, opened the way a restored tab is. */
 export function commitGraph(
 	repository: string,
 	{ graphColumnWidth, pan }: GraphView = {},
@@ -68,8 +64,6 @@ class CommitGraphDriver {
 		await mouse.move(0, 0);
 	}
 
-	/** Points at and presses the corner of the diff cell of the commit called
-	 *  `subject`, whose bar is much smaller than the cell. */
 	async pressDiffCellCorner(subject: string) {
 		const { page } = this.app;
 		const options = { signal: this.signal };
@@ -90,8 +84,6 @@ class CommitGraphDriver {
 	}
 }
 
-/** Runs in the page: the bottom right corner of a commit's diff cell, and
- *  whether the pointer reaches the cell in each of its corners. */
 function diffCellCorner(cell: Element) {
 	const header = cell
 		.closest('[role="listbox"]')
@@ -109,13 +101,6 @@ function diffCellCorner(cell: Element) {
 	return { cornersHit, x: right - 1, y: bottom - 1 };
 }
 
-/**
- * The graph column of the commit list: as wide as its header cell, from the top
- * of the first commit row to the bottom of the last. Nothing outside it is
- * captured, so a change to another column, to the header, or to the chrome
- * around the list leaves every capture as it was. The line from each ref pill
- * to its dot is the exception, since it runs into the graph column.
- */
 function graphColumn(): {
 	x: number;
 	y: number;

@@ -16,8 +16,6 @@ const FOUR_COMMITS: RepoSpec = {
 	],
 };
 
-/** Every commit rewrites the same file, so dropping
- *  one leaves the next with nothing to apply onto. */
 const ONE_REWRITTEN_FILE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "g.txt", content: "one" },
@@ -33,7 +31,6 @@ const ONE_REWRITTEN_FILE: RepoSpec = {
 
 const REBASE_STOPPED = "Rebase stopped. Resolve it in the staging panel";
 
-/** A side commit merged back into main between the oldest commit and HEAD. */
 const MERGE_ABOVE_THE_BASE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "a" },
@@ -51,7 +48,6 @@ const MERGE_ABOVE_THE_BASE: RepoSpec = {
 	],
 };
 
-/** A feature branch, checked out, that merged main in after main moved on. */
 const MAIN_MERGED_INTO_THE_BRANCH: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "a" },
@@ -70,8 +66,6 @@ const MAIN_MERGED_INTO_THE_BRANCH: RepoSpec = {
 	],
 };
 
-/** The refusal names the merge by its short hash, which the fixture does not
- *  pin, so the toast is matched up to that hash. */
 function mergeRefusal(summary: string): RegExp {
 	return new RegExp(
 		`^Interactive rebase can't replay merge commits\\. [0-9a-f]{7} ${summary} is a merge in this range\\.$`,

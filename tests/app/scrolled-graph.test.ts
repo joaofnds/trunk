@@ -3,15 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/**
- * The application harness stubbed one height for every element, so the commit
- * list measured a row as tall as its whole viewport, one row filled it, and the
- * visible range never left 0 whatever viewport height a test asked for. Nothing
- * here could scroll, and a feature keyed on scroll position was unverifiable.
- *
- * This pins the harness's own contract: ask for a short viewport and the real
- * application virtualizes behind it.
- */
 const COMMIT_COUNT = 60;
 
 const MANY_COMMITS: RepoSpec = {

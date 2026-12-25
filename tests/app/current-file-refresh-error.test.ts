@@ -15,7 +15,6 @@ const ONE_TRACKED_FILE: RepoSpec = {
 	],
 };
 
-/** Opens a tracked file, then deletes it under the open pane. */
 async function deleteTheOpenFile(
 	app: Awaited<ReturnType<typeof setup>>,
 	query: string,
@@ -43,9 +42,6 @@ describe("a current-file view whose file stops being readable", () => {
 		expect(app.diffPane.contextLines()).toEqual([]);
 	});
 
-	// The rendered view outranks the failed-read presentation in DiffViewer, so
-	// it is the surface that says whether the unreadable file's payload is still
-	// in hand: keep it and the pane renders the document that has gone.
 	it("takes the rendered markdown view down with the file", async () => {
 		const app = await setup({ repo: ONE_TRACKED_FILE });
 		await app.repo.open();

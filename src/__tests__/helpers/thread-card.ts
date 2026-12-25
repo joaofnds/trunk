@@ -9,7 +9,6 @@ import { aThread } from "./thread-fixture.js";
 
 type ThreadCardProps = ComponentProps<typeof ThreadCard>;
 
-/** Lines 10 and 11 of `src/foo.ts` in the diff of `abc123`. */
 export const linesTenAndEleven: Anchor = {
 	commit_oid: "abc123",
 	file_path: "src/foo.ts",
@@ -19,7 +18,6 @@ export const linesTenAndEleven: Anchor = {
 	end_line: 11,
 };
 
-/** The thread `c1`, a comment of the user's on `linesTenAndEleven`. */
 export function aLineComment(overrides: Partial<Thread> = {}): Thread {
 	return aThread({
 		id: aThreadId("c1"),
@@ -31,7 +29,6 @@ export function aLineComment(overrides: Partial<Thread> = {}): Thread {
 	});
 }
 
-/** The same comment once the user settled it as done. */
 export function aDoneComment(overrides: Partial<Thread> = {}): Thread {
 	return aLineComment({
 		state: "done",
@@ -56,12 +53,10 @@ export function threadCardProps(
 	};
 }
 
-/** What keeps every thread's unfinished text in `session`. */
 export function keptIn(session = new ThreadEditorSession()) {
 	return { editorSessionForThread: () => session };
 }
 
-/** Draws the card of `thread` in the repository `/repo`. */
 export function showThread(
 	thread: Thread,
 	overrides: Partial<ThreadCardProps> = {},

@@ -47,7 +47,6 @@ async function open(...threads: readonly Thread[]) {
 	return host.open(LOOKING);
 }
 
-/** The replies the panel asked to have marked, in the order it asked. */
 function marked(): unknown[] {
 	return host.sent("mark_replies_seen").flatMap(({ ids }) => ids);
 }

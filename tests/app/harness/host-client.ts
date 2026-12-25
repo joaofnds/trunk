@@ -16,10 +16,8 @@ import { StalledHostSampler } from "./stalled-host.js";
 import { isStarved, starve } from "./starved-commands.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
 
-/** Names what the path of each home in a run of the suite starts with. */
 export const HOME_PREFIX = "TRUNK_APP_HOME_PREFIX";
 
-/** One `RepositoryBuilder` verb, as the host protocol carries it. */
 export type SpecStep =
 	| { readonly step: "file"; readonly path: string; readonly content: string }
 	| {
@@ -66,7 +64,6 @@ export interface RepoSpec {
 
 export type EventHandler = (event: string, payload: unknown) => void;
 
-/** What the webview is answered with when it asks for what an asset URL names. */
 export interface AssetResponse {
 	readonly status: number;
 	/** Every header of the answer, by its lowercase name. */
@@ -75,11 +72,7 @@ export interface AssetResponse {
 }
 
 interface HostOptions {
-	/** Reach other machines on a tailnet whose every machine is this one, as
-	 *  `Tailnet` says. Without it the host is given no Tailscale client to run. */
 	readonly otherMachines?: boolean | undefined;
-	/** Who Serve on those machines says a connection comes from. The machines'
-	 *  owner unless a test says otherwise. */
 	readonly reachedAs?: ReachedAs | undefined;
 	/** The accounts a person signs in to on this machine, which decide whether
 	 *  it may share. One account unless a test says otherwise, never the accounts
@@ -92,8 +85,6 @@ interface Pending {
 	readonly reject: (reason: unknown) => void;
 	/** Runs on the reply line itself, ahead of any line read behind it. */
 	readonly onReply: ((value: unknown) => void) | undefined;
-	/** What the host was asked to do, and when, so a wait that expires can say
-	 *  which round trip never came back. */
 	readonly label: string;
 	readonly startedAt: number;
 	readonly stallTimer: NodeJS.Timeout;
@@ -106,16 +97,10 @@ interface Pending {
  */
 const SHUTDOWN_GRACE_MS = 5_000;
 
-/**
- * A spawned host process: the real Trunk application on `MockRuntime`, reached
- * over newline-delimited JSON. One client is one process is one test.
- */
 export class HostClient {
 	readonly otherMachines: OtherMachines;
 	private readonly child: ChildProcess;
 	private readonly pending = new Map<number, Pending>();
-	/** Commands `invoke` has entered and not yet returned from, which spans the
-	 *  stall knob's delay as well as the round trip itself. */
 	private readonly entered = new Set<{ cmd: string; startedAt: number }>();
 	private readonly handlers: EventHandler[] = [];
 	private readonly cliRuns = new CliRuns();
@@ -126,8 +111,6 @@ export class HostClient {
 	private removed = false;
 	private readonly sampler = new StalledHostSampler(this);
 
-	/** Invariant 7: a crashed test that skips `teardown` must not leave a host
-	 *  process holding a tempdir. */
 	private readonly reap = () => {
 		this.child.kill("SIGKILL");
 		this.otherMachines.kill();
@@ -153,7 +136,6 @@ export class HostClient {
 		return this.child.pid;
 	}
 
-	/** Whether the process never started, has exited or was asked to. */
 	get ended(): boolean {
 		return this.child.pid === undefined || this.closing || this.exited !== null;
 	}
@@ -250,12 +232,6 @@ export class HostClient {
 		await this.request({ verb: "emit", event, payload });
 	}
 
-	/**
-	 * Runs the `trunk` CLI the way an agent does, in this host's environment, so
-	 * it writes the review store the host reads. Resolves to what it printed and
-	 * rejects when it exits non-zero, or when the host shuts down before it exits.
-	 * `onOutput` sees what it prints as it prints it, for a verb that never exits.
-	 */
 	cli(
 		args: readonly string[],
 		onOutput?: (chunk: string) => void,
@@ -267,26 +243,18 @@ export class HostClient {
 		);
 	}
 
-	/** The watcher's report of a change to `paths`, relative to `repo`, made
-	 *  through the function the watcher itself calls. No paths reports the
-	 *  unscoped form. */
 	async worktreeChange(repo: string, paths: readonly string[]): Promise<void> {
 		await this.request({ verb: "worktreeChange", repo, paths });
 	}
 
-	/** How many filesystem watches the application holds. Off means zero. */
 	async watcherCount(): Promise<number> {
 		return (await this.request({ verb: "watcherCount" })) as number;
 	}
 
-	/** Asks for `url` as the webview does when an `<img>` names it, through the
-	 *  function the asset protocol answers with. */
 	async asset(url: string): Promise<AssetResponse> {
 		return (await this.request({ verb: "asset", url })) as AssetResponse;
 	}
 
-	/** Begins update preparation the way a downloaded update does, which closes
-	 *  admission to ordinary work, and returns the preparation's token. */
 	async prepareUpdate(): Promise<string> {
 		return (await this.request({ verb: "prepareUpdate" })) as string;
 	}
@@ -306,29 +274,20 @@ export class HostClient {
 		return (await this.request({ verb: "connectDeadlinePasses" })) as number;
 	}
 
-	/** Has every link to another machine made now carry nothing for as long as
-	 *  a link may, which cuts it. Returns how many links that was. */
 	async linkSilenceRunsOut(): Promise<number> {
 		return (await this.request({ verb: "linkSilenceRunsOut" })) as number;
 	}
 
-	/** Closes the host's input, as a runner that died does, and returns once the
-	 *  host has ended. */
 	async inputEnds(): Promise<void> {
 		requireStream(this.child.stdin).end();
 		await this.reaped();
 	}
 
-	/** Asks the host to shut down and closes its input at once, as a runner does
-	 *  that dies while it waits for the host to quit, and returns once the host
-	 *  has ended. */
 	async inputEndsBehindARequestToShutDown(): Promise<void> {
 		this.send({ id: this.nextId++, verb: "shutdown" });
 		await this.inputEnds();
 	}
 
-	/** Ends the host with `signal`, as the terminal that started it or the system
-	 *  does when it tells a process to end, and returns once the host has ended. */
 	async endedBy(signal: NodeJS.Signals): Promise<void> {
 		this.child.kill(signal);
 		await this.reaped();
@@ -474,7 +433,6 @@ export class HostClient {
 		return false;
 	}
 
-	/** Resolves when the host has exited, or after `ms` when it has not. */
 	private async exitedWithin(ms: number): Promise<void> {
 		const grace = Promise.withResolvers<void>();
 		const timer = setTimeout(grace.resolve, ms);

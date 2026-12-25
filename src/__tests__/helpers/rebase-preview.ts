@@ -2,8 +2,6 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { makeCommit, makeRef } from "./factories.js";
 import { commitRow, type RepoViewHost } from "./repo-view-host.js";
 
-/** The rebased branch's commits. `NEWEST` is its tip and `OLDEST` the commit the
- *  rebase starts from. */
 export const NEWEST = makeCommit({
 	oid: "first",
 	summary: "first change",
@@ -23,7 +21,6 @@ interface RebasePreviewOptions {
 	readonly baseBranch?: string | null;
 }
 
-/** An interactive rebase of `main`, opened from the graph as a user opens it. */
 export class RebasePreview {
 	readonly #host: RepoViewHost;
 
@@ -50,7 +47,6 @@ export class RebasePreview {
 		});
 	}
 
-	/** Asks for the rebase from the oldest commit's menu. */
 	async request(): Promise<void> {
 		const menu = this.#host.contextMenu;
 		await fireEvent.contextMenu(commitRow(OLDEST.oid));
@@ -73,7 +69,6 @@ export class RebasePreview {
 		return screen.findByRole("listbox", { name: "Commits to rebase" });
 	}
 
-	/** Moves the plan's focus to the oldest commit and opens the file it changes. */
 	async openDiff(): Promise<HTMLElement> {
 		const plan = await this.open();
 		this.#host.seedCommit(OLDEST.oid);

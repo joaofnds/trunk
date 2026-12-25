@@ -26,7 +26,6 @@ import {
 } from "../../lib/graph/graph-constants.js";
 import { trackScrollActivity } from "../../lib/scroll/scrollbar-activity.js";
 
-/** The width of a Graph column that shows one lane. */
 const ONE_LANE = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
 let host: GraphHost;
@@ -35,9 +34,6 @@ beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 });
 
-/** Opens a graph of `lanes` lanes in a Graph column the user made `graph` wide.
- *  Branch/Tag shows only when given a width, so without one the Graph column starts
- *  at the list's left edge. */
 async function openLanes(
 	lanes: number,
 	widths: { graph?: number; ref?: number } = {},
@@ -86,8 +82,6 @@ describe("a sideways wheel over the Graph column", () => {
 		expect(lanesOffset(graph)).toBe(before);
 	});
 
-	// Scrolled a column past the Graph column, the point 5px in from the list's
-	// edge is past it.
 	it("finds the column where the scrolled table has carried it", async () => {
 		const graph = await openLanes(4);
 		listViewport(graph).scrollLeft = ONE_LANE + 16;
@@ -115,8 +109,6 @@ describe("a sideways wheel over the Graph column", () => {
 		expect(lanesOffset(graph)).toBe(before);
 	});
 
-	// A 568px list lays its rows out in 560px, and a third of that, 186px, is the
-	// most a fit gives forty lanes, so the refitted column still pans.
 	it("is undone when the Graph divider is double-clicked", async () => {
 		observeListAt(568);
 		const graph = await openLanes(40, { graph: 100 });
@@ -171,8 +163,6 @@ describe("when the table scrolls sideways too", () => {
 		expect(event.defaultPrevented).toBe(false);
 	});
 
-	// As a page takes over the scroll once a section inside it reaches its end
-	// (João, 2026-09-23).
 	it("hands the swipe on to the table once the lanes reach their end", async () => {
 		const graph = await openLanes(4);
 		scrollTableSideways(graph);
@@ -191,8 +181,6 @@ describe("when the table scrolls sideways too", () => {
 });
 
 describe("when the table fits the list", () => {
-	// Nothing can scroll sideways under the pan, so the engine keeps the gesture
-	// and scrolls the list down itself.
 	it("leaves the gesture to the engine while the lanes pan", async () => {
 		const graph = await openLanes(4);
 		const before = lanesOffset(graph);
@@ -220,9 +208,6 @@ describe("the thumb a pan of the lanes shows", () => {
 		expect(sidewaysThumb()).not.toBeNull();
 	});
 
-	// A 100px column shows its lanes inside its insets, so over 40 lanes it pans
-	// what they run past that, the most a thumb dragged past its track's end can
-	// take it.
 	it("pans the lanes to their end when it is dragged past its own", async () => {
 		const graph = await openLanes(40, { graph: 100 });
 		const start = lanesOffset(graph);
@@ -236,10 +221,6 @@ describe("the thumb a pan of the lanes shows", () => {
 		);
 	});
 
-	// Branch/Tag 100px wide puts the Graph column 100px into the table, and the
-	// table scrolled 40px carries it to 60px from the list's edge. A pan to the
-	// lanes' end puts the thumb's far edge on the column's. jsdom lays nothing out,
-	// so the list is given a width to be seen in.
 	it("lies under the Graph column wherever the table has scrolled it", async () => {
 		const graph = await openLanes(4, { ref: 100 });
 		const viewport = listViewport(graph);

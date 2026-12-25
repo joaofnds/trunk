@@ -1,9 +1,7 @@
 import type { Page } from "playwright";
 
-/** Captures that differ this many times running mean the page never settled. */
 const SETTLE_ATTEMPTS = 5;
 
-/** `capture` taken again until two in a row are identical. */
 export async function settled(capture: () => Promise<Buffer>): Promise<Buffer> {
 	let previous: Buffer | null = null;
 
@@ -18,7 +16,6 @@ export async function settled(capture: () => Promise<Buffer>): Promise<Buffer> {
 	);
 }
 
-/** Resolves once two frames have painted, so what the page last applied is on screen. */
 export function painted(page: Page): Promise<void> {
 	return page.evaluate(
 		() =>

@@ -15,8 +15,6 @@ const TOKENS = {
 	"--font-mono": CODE,
 };
 
-/** The window of `repo` with each of the app's fonts named apart from the
- *  others. */
 export function fonts(repo: RepoSpec): Scene<FontDriver> {
 	return async (app, signal) => {
 		await app.openRepository(repo, signal);
@@ -30,8 +28,6 @@ export function fonts(repo: RepoSpec): Scene<FontDriver> {
 	};
 }
 
-/** Opens each surface that holds text a person wrote and reads the font every
- *  part of it follows. */
 class FontDriver {
 	constructor(
 		private readonly page: Page,
@@ -62,8 +58,6 @@ class FontDriver {
 		});
 	}
 
-	/** Comments on the first hunk of `file` and replies, then starts another
-	 *  reply and previews it. */
 	async review(file: string, comment: string, reply: string) {
 		const options = { signal: this.signal };
 		await openUnstagedFile(this.page, file, this.signal);

@@ -1,6 +1,5 @@
 import { type TauriFake, UnknownFakeCommand } from "./index.js";
 
-/** The window state a real `Window` reports, with the OS taken out of it. */
 export class FakeWindow implements TauriFake {
 	readonly plugin = "window";
 	private fullscreen = false;

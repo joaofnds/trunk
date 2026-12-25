@@ -7,7 +7,6 @@ import type { Opened } from "./opened.js";
  *  without scrolling. */
 export const VIEWPORT = { width: 1200, height: 1800 };
 
-/** WebKit, closed with the run, and the run's page server (global-setup.ts). */
 export async function openBrowser(
 	opened: Opened,
 ): Promise<{ browser: Browser; origin: string }> {

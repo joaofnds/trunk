@@ -21,12 +21,10 @@ function components(dir: string): string[] {
 	});
 }
 
-/** Whether `name` is among the identifiers `pattern` binds. */
 function binds(pattern: unknown, name: string): boolean {
 	return descendants(pattern, "Identifier").some((id) => id.name === name);
 }
 
-/** Whether `script` imports `markup` from MARKUP_MODULE under that same name. */
 function importsMarkup(file: string, script: unknown): boolean {
 	return descendants(script, "ImportDeclaration").some((declaration) => {
 		const source = String((declaration.source as Node).value);
@@ -45,8 +43,6 @@ function importsMarkup(file: string, script: unknown): boolean {
 	});
 }
 
-/** Whether the template gives the name `markup` another meaning: an each
- *  block's item or index, a snippet's parameter, or a `{@const}`. */
 function rebindsMarkup(fragment: unknown): boolean {
 	const eachBindings = descendants(fragment, "EachBlock").flatMap((each) => [
 		each.context,
@@ -67,8 +63,6 @@ function rebindsMarkup(fragment: unknown): boolean {
 	);
 }
 
-/** Whether `tag` hands `{@html}` what `markup` reads off a value it did not
- *  build in place. */
 function injectsMarkup(tag: Node): boolean {
 	const expression = tag.expression as Node;
 	if (expression.type !== "CallExpression") return false;
@@ -84,8 +78,6 @@ function injectsMarkup(tag: Node): boolean {
 	);
 }
 
-/** Each `{@html}` in `source` that injects anything but a Markup through the
- *  `markup` of src/lib/markup.ts, as `file:line`. */
 function bareHtmlTags(file: string, source: string): string[] {
 	const tree = parse(source, { modern: true });
 	const sanctioned =
@@ -100,12 +92,8 @@ function bareHtmlTags(file: string, source: string): string[] {
 		});
 }
 
-/** The bindings and attributes that write HTML into the page from a
- *  component's markup, which no script-side lint reads. */
 const MARKUP_SINKS = new Set(["innerHTML", "outerHTML", "srcdoc"]);
 
-/** Each `bind:innerHTML`, `bind:outerHTML` or `srcdoc` in `source`, as
- *  `file:line`. */
 function markupSinks(file: string, source: string): string[] {
 	const tree = parse(source, { modern: true });
 

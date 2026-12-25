@@ -40,16 +40,12 @@ const WRITES: readonly SentCommand[] = [
 	"unstage_files",
 ];
 
-/** The revision of the conflicts a draft in this host was written against. */
 export const REVISION = "snapshot";
 
-/** What marking `paths` resolved sends of them, each as it was last read. */
 export function resolutionsOf(...paths: readonly string[]) {
 	return paths.map((path) => ({ path, revision: `revision of ${path}` }));
 }
 
-/** The machine a staging panel runs on, and the working tree the panel reads
- *  there. */
 export class StagingHost extends RepositoryReadHost {
 	readonly scheduler = new FakeScheduler();
 	readonly changes = new FakeRepositoryChanges();
@@ -72,7 +68,6 @@ export class StagingHost extends RepositoryReadHost {
 		return host;
 	}
 
-	/** Puts these files in the working tree. */
 	holds(files: Partial<WorkingTreeStatus>): void {
 		this.seedResponse("get_status", {
 			unstaged: [],
@@ -82,7 +77,6 @@ export class StagingHost extends RepositoryReadHost {
 		});
 	}
 
-	/** Has `command` succeed and leave these files in the working tree. */
 	leavesAfter(command: SentCommand, files: Partial<WorkingTreeStatus>): void {
 		this.answers(command, () => {
 			this.holds(files);
@@ -90,7 +84,6 @@ export class StagingHost extends RepositoryReadHost {
 		});
 	}
 
-	/** Has `command` fail part way and leave these files in the working tree. */
 	failsLeaving(
 		command: SentCommand,
 		error: TrunkError,
@@ -102,7 +95,6 @@ export class StagingHost extends RepositoryReadHost {
 		});
 	}
 
-	/** Leaves an operation of `feature` and `main` stopped in the repository. */
 	stops(
 		operation: Partial<OperationInfo> & Pick<OperationInfo, "op_type">,
 	): void {
@@ -117,7 +109,6 @@ export class StagingHost extends RepositoryReadHost {
 		} satisfies OperationInfo);
 	}
 
-	/** Has the conflict markers still stand in `marked` and in no other file. */
 	findsMarkersIn(...marked: readonly string[]): void {
 		this.answers("prepare_mark_resolved", ({ filePaths }) => {
 			return {
@@ -133,14 +124,12 @@ export class StagingHost extends RepositoryReadHost {
 			.filter(({ label }) => label.startsWith("Take"));
 	}
 
-	/** Every change the panel asked for, oldest first. */
 	get writes(): readonly (readonly [SentCommand, Record<string, unknown>])[] {
 		return this.requests
 			.filter(({ cmd }) => WRITES.includes(cmd))
 			.map(({ cmd, args }) => [cmd, args] as const);
 	}
 
-	/** Leaves `text` typed and unsaved in the merge editor's Output for `path`. */
 	drafts(path: string, text: string): void {
 		this.mergePicks.set({ repo: "/repo", path }, REVISION, {
 			taken: new Set(),
@@ -166,7 +155,6 @@ export class StagingHost extends RepositoryReadHost {
 		return view;
 	}
 
-	/** Tells the panel that something else changed the repository. */
 	async reportChange(): Promise<void> {
 		await this.changes.change("worktree");
 		await repliesShown();

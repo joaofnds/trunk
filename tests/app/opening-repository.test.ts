@@ -20,7 +20,6 @@ const NESTED_FILE: RepoSpec = {
 	],
 };
 
-/** The repository's view has asked to hear its changes. */
 async function viewListenerRequested(app: AppDriver): Promise<void> {
 	await waitFor("the view's repo-changed listener", () =>
 		app

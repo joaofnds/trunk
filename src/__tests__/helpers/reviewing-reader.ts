@@ -10,8 +10,6 @@ const KEY = { back: "[", forward: "]" } as const;
 
 type Way = keyof typeof MOUSE;
 
-/** A reader in the review of a repository whose window enters and leaves review
- *  mode when the repository's view asks, as the app's does. */
 export class ReviewingReader {
 	private constructor(
 		readonly host: RepoViewSelection,
@@ -31,7 +29,6 @@ export class ReviewingReader {
 		return reader;
 	}
 
-	/** Presses the toolbar's Review button. */
 	async toggleReview(open: boolean): Promise<void> {
 		await this.view.reviewing(open);
 		await this.reviews.settle();
@@ -42,7 +39,6 @@ export class ReviewingReader {
 		await this.focusLeavesPanel();
 	}
 
-	/** Opens the code the only thread is about. */
 	async openCode(): Promise<void> {
 		await this.reviews.openThread();
 		await this.focusLeavesPanel();
@@ -53,7 +49,6 @@ export class ReviewingReader {
 		await this.arrive();
 	}
 
-	/** Presses the key that goes `way` on a Mac, with nothing focused. */
 	async pressKey(way: Way): Promise<void> {
 		await fireEvent.keyDown(window, { key: KEY[way], metaKey: true });
 		await this.arrive();
@@ -63,7 +58,6 @@ export class ReviewingReader {
 		return screen.queryByRole("region", { name: "Review threads" }) !== null;
 	}
 
-	/** The part of the review panel that scrolls. */
 	get threads(): HTMLElement {
 		const body = screen
 			.getByRole("region", { name: "Review threads" })

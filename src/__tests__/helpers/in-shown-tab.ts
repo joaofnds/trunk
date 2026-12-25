@@ -1,6 +1,3 @@
-/** The one of `elements` on screen. A graph stays mounted under a diff, and a
- *  tab under the one that covers it, so an element can be in the page and not be
- *  shown. */
 export function inShownTab(elements: readonly HTMLElement[]): HTMLElement {
 	const shown = elements.filter(
 		(element) => element.closest(".invisible") === null,

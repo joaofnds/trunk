@@ -14,7 +14,6 @@ import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import { clockContext } from "./clock-context.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
-/** The commits being rebased, oldest first, as the backend lists them. */
 export const LOGIN = {
 	oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",
 	short_oid: "aaa111a",
@@ -93,14 +92,12 @@ export class OpenRebaseEditor {
 		return row;
 	}
 
-	/** The action each row takes, as its action button names it. */
 	get actions(): readonly string[] {
 		return this.rows.map((_, index) =>
 			String(this.actionButton(index).textContent).trim().toLowerCase(),
 		);
 	}
 
-	/** What each row does to which commit, by its subject. */
 	get plan(): readonly (readonly [string, string])[] {
 		const actions = this.actions;
 
@@ -116,19 +113,16 @@ export class OpenRebaseEditor {
 		});
 	}
 
-	/** Picks `label` from the menu of a row's action button. */
 	async chooseAction(index: number, label: string): Promise<void> {
 		await fireEvent.click(this.actionButton(index));
 		await this.#pick(label);
 	}
 
-	/** Picks `label` from the menu of the column headers. */
 	async chooseColumn(label: string): Promise<void> {
 		await fireEvent.contextMenu(screen.getByText("Author"));
 		await this.#pick(label);
 	}
 
-	/** Opens the message of a row's commit and answers the dialog it is edited in. */
 	async editMessage(index: number): Promise<HTMLElement> {
 		await fireEvent.dblClick(this.row(index));
 

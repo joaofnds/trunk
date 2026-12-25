@@ -20,20 +20,11 @@ const ACCEPT_HINT =
 
 export interface Difference {
 	readonly pixels: number;
-	/** The baseline dimmed, with every differing pixel painted over it. */
 	readonly image: Buffer;
 }
 
 type Differ = (baseline: Buffer, capture: Buffer) => Promise<Difference>;
 
-/**
- * Compares `capture` with the committed baseline called `name`, and returns why
- * it does not match, or nothing when it does. A single pixel that `differ`
- * counts is a difference.
- *
- * A mismatch writes the capture and the difference image beside each other in
- * `tests/visual/differences/`, where they are read before anyone accepts them.
- */
 export async function mismatch(
 	name: string,
 	capture: Buffer,
@@ -60,7 +51,6 @@ export async function mismatch(
 	return `${name}: ${difference.pixels} pixels differ from the baseline. Look at ${join(DIFFERENCES, `${name}.difference.png`)}. A difference is a suspected defect. ${ACCEPT_HINT}`;
 }
 
-/** Leaves only what this run writes, so no image in the directory predates it. */
 export function clearDifferences(): void {
 	rmSync(DIFFERENCES, { recursive: true, force: true });
 }

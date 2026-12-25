@@ -18,7 +18,6 @@ import FullFileView from "./FullFileView.svelte";
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 afterEach(restoreLayout);
 
-/** A line of the file on screen the reader can start a selection from. */
 function numberOf(text: string): HTMLElement {
 	return within(rowOf(text)).getByRole("button", { name: /^Select/ });
 }
@@ -39,7 +38,6 @@ function selectedLines(): (string | undefined)[] {
 	);
 }
 
-/** Records the lines each call names, as their places in the file. */
 function lineRecorder() {
 	const recorded: { path: string; lines: readonly number[] }[] = [];
 

@@ -1,11 +1,7 @@
-/** The blocks of a rendered diff down the page, each as its text behind the
- *  sign of its tint: `- ` removed, `+ ` added, `  ` neither. A word struck out
- *  inside a block reads `[-word-]`, and one put in reads `{+word+}`. */
 export function drawnBlocks(within: ParentNode): string[] {
 	return Array.from(within.querySelectorAll(".rendered-block")).map(drawnBlock);
 }
 
-/** The blocks whose whole background is tinted. */
 export function washedBlocks(within: ParentNode): string[] {
 	return Array.from(
 		within.querySelectorAll(
@@ -14,8 +10,6 @@ export function washedBlocks(within: ParentNode): string[] {
 	).map(drawnBlock);
 }
 
-/** Each stretch of a side-by-side diff between two folds, as its columns of
- *  cells. A cell with no block to show is null. */
 export function drawnColumns(within: ParentNode): (string | null)[][][] {
 	return Array.from(within.querySelectorAll(".split-columns")).map((stretch) =>
 		Array.from(stretch.querySelectorAll(".split-column")).map((column) =>

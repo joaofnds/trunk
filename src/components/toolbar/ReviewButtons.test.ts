@@ -16,7 +16,6 @@ beforeEach(() => {
 	review = new WindowReview();
 });
 
-/** The buttons of a view with no comments, save what `counted` says. */
 function showReviewButtons(counted: Partial<CommentCounts> = {}) {
 	render(ReviewButtons, {
 		props: {

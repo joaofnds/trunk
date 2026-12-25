@@ -7,7 +7,6 @@ export interface Clip {
 	readonly height: number;
 }
 
-/** The color of each CSS pixel in `clip`, row by row. */
 export async function captureColorLine(
 	page: Page,
 	clip: Clip,

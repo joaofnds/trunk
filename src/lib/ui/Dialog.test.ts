@@ -202,7 +202,6 @@ describe("Dialog", () => {
 			render: () => "<nav>Sections</nav>",
 		}));
 
-		/** A window dialog whose every close is kept. */
 		function aWindow() {
 			const closes: string[] = [];
 			render(Dialog, {

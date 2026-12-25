@@ -119,7 +119,6 @@ describe("VirtualList", () => {
 });
 
 describe("VirtualList loading more rows", () => {
-	/** Pages that arrive when the test says so. */
 	class Pages {
 		asked = 0;
 		#arrive: () => void = () => {};
@@ -234,7 +233,6 @@ describe("VirtualList scrolled by the native scroller", () => {
 		return Number.parseFloat((element as HTMLElement | null)?.style.top ?? "");
 	}
 
-	/** Where the first mounted row paints, measured from the surface's top. */
 	function firstRowPaintsAt(container: Element): { index: number; y: number } {
 		const y = px(part(container, "document")) + px(part(container, "items"));
 
@@ -279,7 +277,6 @@ describe("VirtualList scrolled by the native scroller", () => {
 		);
 	});
 
-	// CommitGraph pads its viewport, and rows scroll through that padding.
 	describe("when the viewport is padded", () => {
 		const PADDING = 8;
 		let style: HTMLStyleElement;

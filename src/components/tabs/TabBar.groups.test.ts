@@ -21,7 +21,6 @@ const work: TabGroup = {
 	members: ["atlas", "web"],
 };
 
-/** The strip's tabs and chips in the order it draws them. */
 function labelsIn({ list }: ShownTabStrip): string[] {
 	const items = list.querySelectorAll<HTMLElement>(
 		'[role="tab"], button[aria-expanded]',
@@ -31,7 +30,6 @@ function labelsIn({ list }: ShownTabStrip): string[] {
 	);
 }
 
-/** The color of the group a tab or chip sits in, or nothing outside one. */
 function laneOf(element: HTMLElement): string | undefined {
 	return element
 		.closest<HTMLElement>(".strip-slot")

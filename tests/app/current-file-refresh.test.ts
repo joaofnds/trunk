@@ -5,15 +5,11 @@ import { waitFor } from "./harness/wait.js";
 
 const WATCHED = "src/watched.ts";
 const BEFORE = "const answer = 42;\nexport { answer };\n";
-/** The same distinctive block, one line further down and reworded: what an
- *  outside editor leaves behind, and what the open pane has to catch up to. */
 const AFTER = "const inserted = 0;\nconst answer = 43;\nexport { answer };\n";
 /** The line the edit both moved and reworded: selecting it by what the pane
  *  shows is how a test tells the displayed line numbers from the stale ones. */
 const MOVED_BLOCK = "const answer = 43;";
 
-/** One tracked file no pending change touches: the finder is the only way into
- *  it, so what the pane shows is what the finder's read returned. */
 const ONE_TRACKED_FILE: RepoSpec = {
 	steps: [
 		{ step: "file", path: WATCHED, content: BEFORE },
@@ -62,10 +58,6 @@ describe("a current-file view whose file changes on disk", () => {
 		expect(app.composer.canCommentOnSelection()).toBe(false);
 	});
 
-	// The composer captures its range when it opens and the backend re-reads the
-	// block at submit, so a refresh under an open composer neither moves the range
-	// nor discards the text. Refreshing the pane does not close the window between
-	// capture and submit; it keeps the editor-lifetime contract as it stands.
 	it("leaves an open composer's text and captured range alone", async () => {
 		const app = await setup({ repo: ONE_TRACKED_FILE });
 		await app.repo.open();

@@ -8,7 +8,6 @@ const card = createRawSnippet(() => ({
 	render: () => `<p>${COMPOSER_TEXT}</p>`,
 }));
 
-/** A composer for a comment on the new file's `line`, open between the rows. */
 export function composerOn(line: number): DiffComposer {
 	return {
 		place: {

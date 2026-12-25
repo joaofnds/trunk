@@ -1,7 +1,5 @@
 import type { Page } from "playwright";
 
-/** Chooses `item` from the More menu of the diff toolbar, as a reader does:
- *  opens the menu from its button, then picks the item by its label. */
 export async function chooseFromMore(
 	page: Page,
 	item: string,

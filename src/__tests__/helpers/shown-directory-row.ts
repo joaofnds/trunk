@@ -5,7 +5,6 @@ import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { makeFile } from "./factories.js";
 
-/** A directory holding `count` files. */
 export function directoryOf(count: number, name = "src"): DirectoryNode {
 	return {
 		type: "directory",
@@ -22,8 +21,6 @@ export function directoryOf(count: number, name = "src"): DirectoryNode {
 	};
 }
 
-/** The folded row of `src`, at the top of a tree whose files can be staged, and
- *  what it asked for. */
 export function showDirectoryRow(
 	props: Partial<ComponentProps<typeof DirectoryRow>> = {},
 ): readonly string[] {

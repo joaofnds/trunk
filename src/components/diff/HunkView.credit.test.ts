@@ -33,7 +33,6 @@ const oneAdded = changedFile([
 ]);
 const long = changedFile([numberedHunk(1, 3000)]);
 
-/** The scroll offset that puts `line` of `long` at the top of the pane. */
 function topOf(line: number): number {
 	return FIXED_ROW_HEIGHTS.hunkHeader + (line - 1) * 18;
 }
@@ -82,7 +81,6 @@ describe(HunkView, () => {
 		});
 
 		it("is left out where the code reaches under it", async () => {
-			// The pane's stand-in puts every box, the credit's included, at the top left.
 			drawTextAt([{ left: 0, right: 900, top: 0, bottom: 16 }]);
 			showInline({ authors: code.shown });
 

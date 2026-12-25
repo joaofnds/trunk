@@ -56,8 +56,6 @@ function viewport(): Element {
 	return scroller;
 }
 
-/** Has the pane and each thread in it report their sizes, the pane first 900px
- *  wide and then what the test sets. */
 function resizablePane() {
 	const pane = reportWidthOf(
 		(target) => target.matches(".list-area, [data-measured-row]"),
@@ -149,9 +147,6 @@ describe("FullFileView sizes", () => {
 	it("sizes the content from the column arithmetic plus the row chrome", () => {
 		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
-		// Three marker columns for the add control, three gutter columns for
-		// line 13 plus one, twice, and 14 columns for "context before", at the
-		// measured 9px per column, plus 35px of padding, border and gutter gaps.
 		expect(contentStyle()).toContain("width: 242px");
 	});
 
@@ -224,14 +219,11 @@ describe("FullFileView sizes", () => {
 			}),
 			context: clockContext(),
 		});
-		// 9px per character over a 900px pane leaves 87 columns beside the marker
-		// column, so 174 columns is two 18px lines and row 5 starts at 180px.
 		viewport().scrollTop = 185;
 		await fireEvent.scroll(viewport());
 
 		await pane.narrowTo(450);
 
-		// 37 columns now, so 174 columns is five lines and row 5 starts at 450px.
 		expect(contentStyle()).toContain(`height: ${900 + CONTROL_SM_HEIGHT}px`);
 		expect(viewport().scrollTop).toBe(455);
 	});

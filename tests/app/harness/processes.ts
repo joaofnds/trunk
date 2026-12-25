@@ -1,9 +1,3 @@
-/**
- * The lines of a `ps -A -o pid=,ppid=,etime=,time=,command=` table for the
- * processes that descend from `root`, children before grandchildren. A host
- * that has not answered is often waiting on a process it started, such as
- * git, and its stack sample shows only that it waits, not on what.
- */
 export function descendantsOf(table: string, root: number): string[] {
 	const rows = table.split("\n").flatMap((line) => {
 		const [pid, ppid] = line.trim().split(/\s+/, 2).map(Number);
@@ -22,7 +16,6 @@ export function descendantsOf(table: string, root: number): string[] {
 	return found;
 }
 
-/** Whether a process with this id exists, asked with the signal that only asks. */
 export function isRunning(pid: number): boolean {
 	try {
 		process.kill(pid, 0);

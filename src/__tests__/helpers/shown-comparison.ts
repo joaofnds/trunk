@@ -11,8 +11,6 @@ export const base = aCommitDetail({
 });
 const target = aCommitDetail({ oid: "bbbb222bbbbb", short_oid: "bbbb222" });
 
-/** The comparison of `base` with a later commit, which changed one file, and
- *  what it asked for. */
 export function showComparison(
 	props: Partial<ComponentProps<typeof ComparePanel>> = {},
 ): readonly string[] {

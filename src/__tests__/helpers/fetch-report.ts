@@ -3,8 +3,6 @@ import type { FetchReport } from "../../lib/command-replies.js";
 export const CHECKED_AT = 1_000_000;
 export const RETRY_AT = 2_000_000;
 
-/** What a fetch of `origin` that ended as `outcome` reports, with `error` as the
- *  reason git gave. */
 export function aFetchReport(
 	outcome: FetchReport["outcome"],
 	error: string | null = null,

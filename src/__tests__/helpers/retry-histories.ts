@@ -78,7 +78,6 @@ export const SHOWN_AT_TIP: ShownFile = {
 	path: pathKey("src/retry.ts"),
 };
 
-/** The histories of src/retry.ts and its test, which three commits wrote. */
 export function retryHistories(): FakeFileHistories {
 	const histories = new FakeFileHistories();
 	histories.seed(RETRY, [NEWEST, MIDDLE, OLDEST]);
@@ -94,7 +93,6 @@ export function retryHistories(): FakeFileHistories {
 	return histories;
 }
 
-/** A visit over a window that shows the diff named `diff`. */
 export function visitFrom(
 	histories: FakeFileHistories,
 	diff: string | null,

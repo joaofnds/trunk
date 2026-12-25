@@ -13,9 +13,6 @@ describe("pathMenuEntriesOf", () => {
 		]);
 	});
 
-	// The row names two files, so a menu offering one silently picks for the
-	// user — and it picked the new path, which is the one they can already read
-	// off the row's right-hand side.
 	it("names each side when the file was renamed", () => {
 		expect(
 			pathMenuEntriesOf({

@@ -4,20 +4,17 @@ import type { ReviewId, Thread } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
-/** A diff panel that takes a comment now and shows every thread. */
 export const commentingDiff = {
 	takesComments: true,
 	reviewFilter: ALL_THREADS,
 };
 
-/** A count surface with no thread counted on any commit or file. */
 export function noReviewCounts() {
 	return {
 		commentTallies: new Map(),
 	};
 }
 
-/** A commit's pane while the repository holds no review. */
 export function commitOutsideReview() {
 	return {
 		...noReviewCounts(),
@@ -28,7 +25,6 @@ export function commitOutsideReview() {
 	};
 }
 
-/** Editors of a commit's notes that hold no unfinished text. */
 export function freshCommitEditors() {
 	const editors = new ReviewEditorStore();
 
@@ -44,8 +40,6 @@ export function freshCommitEditors() {
 
 type ReviewPanelProps = ComponentProps<typeof ReviewPanel>;
 
-/** What every review panel mount passes, over the session owner the test
- *  drives. A test names only the props its behavior turns on. */
 export function reviewPanelProps(
 	props: Partial<ReviewPanelProps> & Pick<ReviewPanelProps, "reviewComments">,
 ): ReviewPanelProps {

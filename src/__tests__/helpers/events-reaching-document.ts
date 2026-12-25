@@ -1,7 +1,5 @@
 import { onTestFinished } from "vitest";
 
-/** Every event of `types` that reaches the document, oldest first, from now
- *  until the test ends. */
 export function eventsReachingDocument<T extends keyof DocumentEventMap>(
 	types: readonly T[],
 ): readonly DocumentEventMap[T][] {

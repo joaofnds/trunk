@@ -16,7 +16,6 @@ const ROW_HEIGHT = 30;
 
 let host: RepositoryReadHost;
 
-/** The control that shows the font in use and opens the list of them. */
 function control(name: string): Promise<HTMLElement> {
 	return screen.findByRole("button", { name });
 }

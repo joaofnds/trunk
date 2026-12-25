@@ -136,7 +136,6 @@ describe("windowFor", () => {
 	});
 
 	describe("when rows have different heights", () => {
-		// Tops: 0, 10, 110, 130, 630.
 		const varied = buildOffsets([10, 100, 20, 500, 10]);
 
 		it("finds the row containing the scroll position rather than dividing by an average", () => {

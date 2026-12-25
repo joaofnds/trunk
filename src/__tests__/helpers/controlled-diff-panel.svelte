@@ -35,8 +35,6 @@ const composerTarget = $derived(
 			filePath: props.selectedPath && displayPath(props.selectedPath),
 		}),
 );
-// App mounts a diff only once the saved settings are read, so a panel given
-// none waits for its own read the same way.
 let diffPreferences = $state.raw<DiffPreferences | null>(null);
 let contentMode = $state<ContentMode>("hunk");
 let diffPanel = $state<{
@@ -62,7 +60,6 @@ function handleContentModeChange(mode: ContentMode) {
 	oncontentmodechange?.(mode);
 }
 
-/** Jumps to a line for a thread the diff draws no card for. */
 export function scrollToLine(line: number, side: Side) {
 	jumpToThread(aThread({ id: aThreadId("undrawn") }), line, side);
 }

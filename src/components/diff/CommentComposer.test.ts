@@ -75,8 +75,6 @@ describe(CommentComposer, () => {
 			);
 		});
 
-		// The review list and the active pointer are two reads, so the list can
-		// fail or lag while the pointer stands, and the comment still lands there.
 		it("is named by its id alone when the review list lacks it", async () => {
 			await ShownComposer.show({
 				activeReview: null,

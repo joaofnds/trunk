@@ -1,6 +1,4 @@
 <script lang="ts">
-// The pane and metrics probe around the model the diff views build. The
-// suite reads the view through onready.
 import { untrack } from "svelte";
 import type { FileDiff, Thread } from "../../lib/command-replies.js";
 import {

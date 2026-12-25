@@ -85,7 +85,6 @@ describe("buildGraphData", () => {
 
 	describe("connections (per-parent)", () => {
 		it("linear chain: one connection per parent link", () => {
-			// A → B → C (each has one parent)
 			const commits = [
 				makeCommit({
 					oid: "A",
@@ -105,7 +104,6 @@ describe("buildGraphData", () => {
 			];
 			const result = buildGraphData(commits);
 
-			// 2 connections: A→B, B→C
 			expect(result.connections).toHaveLength(2);
 			expect(result.connections[0]).toEqual({
 				childX: 0,
@@ -126,10 +124,6 @@ describe("buildGraphData", () => {
 		});
 
 		it("parent beyond the loaded page: the lane continues to the last loaded row", () => {
-			// A's parent is real but sits on a later page. Dropping the connection
-			// renders A as a dot with nothing leaving it, which reads as a commit
-			// disconnected from all history. The lane runs to the bottom
-			// of what is loaded instead, and reaches the parent once its page loads.
 			const commits = [
 				makeCommit({
 					oid: "A",
@@ -247,8 +241,6 @@ describe("buildGraphData", () => {
 		});
 
 		it("anchors WIP on the first head-chain row when HEAD is detached", () => {
-			// Mid-rebase: no row has is_head; local-branch rows sort above the
-			// head chain (rebase onto a remote tip).
 			const commits = [
 				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
 				makeCommit({ oid: "m2", column: 1, color_index: 1 }),
@@ -308,7 +300,6 @@ describe("buildGraphData", () => {
 			];
 			const result = buildGraphData(commits);
 
-			// Should only have the dashed WIP connection, not a per-parent one
 			expect(result.connections).toHaveLength(1);
 			expect(result.connections[0].dashed).toBe(true);
 		});
@@ -359,7 +350,6 @@ describe("buildGraphData", () => {
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(2);
-			// WIP→stash, stash→HEAD
 			expect(wipConns[0]).toMatchObject({ childY: 0, parentY: 1 });
 			expect(wipConns[1]).toMatchObject({ childY: 1, parentY: 2 });
 		});

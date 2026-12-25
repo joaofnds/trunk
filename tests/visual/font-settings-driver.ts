@@ -12,8 +12,6 @@ export function fontSettings(repo: RepoSpec): Scene<FontSettingsDriver> {
 	};
 }
 
-/** Chooses fonts in Settings while views are open under it, and reads how well
- *  those views fit the text they then draw. */
 class FontSettingsDriver {
 	constructor(
 		private readonly page: Page,
@@ -39,8 +37,6 @@ class FontSettingsDriver {
 		await settings.getByRole("button", { name: "Close" }).click(options);
 	}
 
-	/** Each branch label of the graph, and how much wider than its text the room
-	 *  kept for it is, in whole pixels. A negative one cuts the text off. */
 	labelRoom(): Promise<{ label: string; spare: number }[]> {
 		return this.page.locator(".overlay-pills").evaluate(
 			(pills) =>
@@ -60,14 +56,11 @@ class FontSettingsDriver {
 		);
 	}
 
-	/** Opens `file` with its lines wrapped. */
 	async openWrapped(file: string): Promise<void> {
 		await openUnstagedFile(this.page, file, this.signal);
 		await chooseFromMore(this.page, "Wrap lines", this.signal);
 	}
 
-	/** The room the open diff keeps past the end of its last line, in whole
-	 *  pixels. A negative one leaves the end of the file out of reach. */
 	roomPastLastLine(): Promise<number> {
 		return this.page.locator(".exact-virtual-content").evaluate(
 			(content) => {

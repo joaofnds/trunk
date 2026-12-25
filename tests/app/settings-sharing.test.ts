@@ -2,7 +2,6 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { setup, teardown } from "./harness/index.js";
 
-/** The Settings dialog, once the application shows it. */
 async function settings(): Promise<HTMLElement> {
 	return screen.findByRole("dialog", { name: "Settings" });
 }

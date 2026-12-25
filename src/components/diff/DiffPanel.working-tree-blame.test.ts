@@ -75,7 +75,6 @@ describe("DiffPanel blame of the working tree", () => {
 				},
 			],
 		};
-		/** The working tree's change to the file, which adds its first line. */
 		const ADDS_TOP: FileDiff = {
 			...WHOLE,
 			hunks: [
@@ -88,10 +87,6 @@ describe("DiffPanel blame of the working tree", () => {
 			],
 		};
 
-		/** Has git answer what the working tree changes in the file with
-		 *  `unstaged`, or with no change where it is null, and the backend
-		 *  credit each line to Ana Lima, save the first line where the working
-		 *  tree adds it, which the unstaged change wrote. */
 		function answerWhole(unstaged: FileDiff | null) {
 			host.seedResponse("diff_unstaged", unstaged);
 			host.answers("line_credits", (args) =>
@@ -127,8 +122,6 @@ describe("DiffPanel blame of the working tree", () => {
 			});
 		}
 
-		/** Mounts the file shown whole, where setting `refreshToken` on what it
-		 *  returns signals that prop alone, as a write to the repository does. */
 		function mountWhole() {
 			return mountReactive({ ...wholeProps(), refreshToken: 0 });
 		}

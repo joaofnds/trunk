@@ -75,8 +75,6 @@ describe("BranchRow visibility toggle", () => {
 		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
 	});
 
-	// Acceptance #6: a hidden ref stays listed, marked as hidden, so the user can find it
-	// again to turn it back on.
 	it("keeps a hidden row listed and marks it hidden", () => {
 		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
 		expect(screen.getByText("topic")).toBeInTheDocument();
@@ -86,7 +84,6 @@ describe("BranchRow visibility toggle", () => {
 		);
 	});
 
-	// Clicking the eye must not also navigate to the ref.
 	it("does not navigate when the toggle is clicked", async () => {
 		let clicks = 0;
 		showBranchRow({
@@ -103,8 +100,6 @@ describe("BranchRow visibility toggle", () => {
 		expect(clicks).toBe(0);
 	});
 
-	// The eye sits beside the row's button rather than inside it, so the row's
-	// menu has to be handed to it or a right-click there opens the webview's own.
 	it("opens the row's menu from a right-click on the toggle", async () => {
 		const menus: MouseEvent[] = [];
 		showBranchRow({
@@ -152,8 +147,6 @@ describe("BranchRow trailing action layout", () => {
 		);
 	});
 
-	// A hidden row shows its eye permanently: that is the only marker saying the ref is
-	// hidden, so it cannot depend on the pointer being there.
 	it("stays in the row while the ref is hidden", () => {
 		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
 
@@ -162,8 +155,6 @@ describe("BranchRow trailing action layout", () => {
 		);
 	});
 
-	// A truncated name has to be recoverable. `title` alone does not reach keyboard users,
-	// so the row also carries the full name as its accessible name.
 	it("carries the full name even when it is truncated on screen", () => {
 		const long = "backup-pre-update-1.25.0-2026-08-14";
 		showBranchRow({ name: long });
@@ -201,7 +192,6 @@ describe("BranchRow trailing controls", () => {
 		expect(buttonNames()).toEqual(["topic", "Show topic"]);
 	});
 
-	// HEAD's row is passed no ontogglevisibility, so it renders no eye.
 	it("renders no trailing control on a row that has no eye", () => {
 		showBranchRow({ name: "main", isHead: true });
 

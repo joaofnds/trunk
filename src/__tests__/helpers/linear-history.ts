@@ -8,9 +8,7 @@ const REPO = "/test/repo";
  *  and like the backend it announces a finished undo or redo as a completed
  *  repository change before replying. */
 export class LinearHistory {
-	/** What it refused, oldest first. */
 	readonly refused: string[] = [];
-	/** Redraws the graph the toolbar reads HEAD from. */
 	repaint: (tip: string) => void = () => {};
 	private head: number;
 	private held: Promise<void> | null = null;
@@ -35,7 +33,6 @@ export class LinearHistory {
 		return this.commits[this.head];
 	}
 
-	/** Keeps the next undo or redo running until the returned release is called. */
 	hold(): () => void {
 		const { promise, resolve } = Promise.withResolvers<void>();
 		this.held = promise;

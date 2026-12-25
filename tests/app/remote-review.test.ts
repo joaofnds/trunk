@@ -9,7 +9,6 @@ const ANSWER = "the guard was already there";
 
 const NUMBERED = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
 
-/** One line rewritten near the top: a single hunk, whose comment is on line 3. */
 const TWO_COMMITS: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: fileOf(NUMBERED) },

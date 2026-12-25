@@ -7,14 +7,12 @@ import {
 	saveUserWidths,
 } from "./saved-column-widths.js";
 
-// Stored entries that are not a record of widths.
 const notARecord = [
 	["a number", 7],
 	["a string", "wide"],
 	["a list", [180]],
 ] as const;
 
-// Stored widths nothing can be laid out with.
 const unusableWidths = [
 	["null", null],
 	["a string", "120"],
@@ -50,8 +48,6 @@ describe("user widths", () => {
 		expect(await loadUserWidths("/repo/b", floors)).toEqual({});
 	});
 
-	// A user width has no ceiling, so a stored one must not come back
-	// narrower than the user left it, however wide that was.
 	it("returns a wide stored width as it was stored", async () => {
 		await saveUserWidths("/repo/a", { graph: 900 });
 
@@ -59,8 +55,6 @@ describe("user widths", () => {
 		expect(widths.graph).toBe(900);
 	});
 
-	// Each pref write is its own IPC call and nothing on the Rust side orders
-	// them, so a save made second must still be the one that lands.
 	it("lands saves for one repository in the order they were made", async () => {
 		const write = preferences.holdNextWrite();
 
@@ -84,8 +78,6 @@ describe("user widths", () => {
 		expect(await loadUserWidths("/repo/b", floors)).toEqual({ ref: 180 });
 	});
 
-	// A drag's save still in flight when the graph remounts, as it does when
-	// a diff closes, must be what the remount reads.
 	it("reads a save made before it once that save has landed", async () => {
 		const write = preferences.holdNextWrite();
 
@@ -307,8 +299,6 @@ describe("user widths", () => {
 				expect(await loadUserWidths("/repo/b", floors)).toEqual({});
 			});
 
-			// The one way out of a user width is a double-click, so a repository
-			// whose last one was handed back must not get the old widths again.
 			it("leaves a repository whose widths were all handed back to its fits", async () => {
 				await saveUserWidths("/repo/a", {});
 
@@ -319,7 +309,6 @@ describe("user widths", () => {
 		});
 
 		it("gives a resized column missing from the stored widths its default", async () => {
-			// A user who persisted widths before the Diff column existed.
 			preferences.saved.set("column_widths", { ref: 200 });
 			preferences.saved.set("resized_columns", ["ref", "diff"]);
 			knownRepositories(["/repo/a"], []);

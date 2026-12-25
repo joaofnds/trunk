@@ -27,7 +27,6 @@ async function openColumns(repoPath = "/test/repo") {
 	return { container, unmount };
 }
 
-/** Closes the graph and opens it again, as closing a diff does. */
 async function reopened(
 	graph: { unmount: () => void },
 	repoPath?: string,
@@ -95,8 +94,6 @@ describe("a column's width once the graph opens again", () => {
 		expect(columnWidth(again, "ref")).toBe(dragged);
 	});
 
-	// A click on a divider is not a drag, so the column goes on fitting what the
-	// next repository shows.
 	it("fits the new commits when its divider was only clicked", async () => {
 		const graph = await openColumns();
 		await dragColumn(graph.container, "author", 0);
@@ -141,8 +138,6 @@ describe("a column's width in two repositories", () => {
 	});
 });
 
-// The graph remounts when a diff closes, so the user can reach a divider before
-// the graph has read what to restore.
 describe("a width changed before the stored ones are read", () => {
 	it("keeps the stored width of another column after a drag", async () => {
 		stored.set({ ref: 180 });

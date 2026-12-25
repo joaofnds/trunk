@@ -92,7 +92,6 @@ describe("resetting to a commit", () => {
 	});
 	const DETACHED_TIP = makeCommit({ oid: MAIN_TIP.oid, is_head: true });
 
-	/** What the user is asked before the branch of `commits` moves to the second one. */
 	async function questionBefore(
 		mode: "Soft" | "Mixed" | "Hard",
 		commits: readonly GraphCommit[],
@@ -113,8 +112,6 @@ describe("resetting to a commit", () => {
 		expect(question).toMatch(/^Reset main to bbb222b "older work"\?/);
 	});
 
-	// The target need not be an ancestor, so the warning says what the branch
-	// ends up holding rather than which commits come after the target.
 	it("warns that a hard reset leaves the branch with the target's history", async () => {
 		const question = await questionBefore("Hard", [MAIN_TIP, OLDER]);
 

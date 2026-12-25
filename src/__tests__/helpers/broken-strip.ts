@@ -1,8 +1,6 @@
 import { stripItems, type TabStrip } from "../../lib/tabs/tab-strip.js";
 import type { Tab } from "./tab-strips.js";
 
-/** The closed groups the strip does not show exactly once, or shows inside
- *  an open group's run. */
 export function strayClosedChips(strip: TabStrip<Tab>): string[] {
 	const items = stripItems(strip);
 	const shown = items.filter(({ kind }) => kind === "closed");
@@ -26,7 +24,6 @@ export function strayClosedChips(strip: TabStrip<Tab>): string[] {
 		.map(({ id }) => id);
 }
 
-/** The groups whose tabs do not stand side by side in the strip, once each. */
 export function brokenRuns(strip: TabStrip<Tab>): string[] {
 	const positions = strip.tabs.map(({ id }) => id);
 	const held = strip.groups.flatMap(({ members }) => members);

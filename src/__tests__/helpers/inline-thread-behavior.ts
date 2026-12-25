@@ -29,8 +29,6 @@ const commented = aThread({
 	],
 });
 
-/** What a thread drawn between a diff's lines does, in whichever layout draws
- *  it. `renderWith` draws the thread in the repository `/repo`. */
 export function describeInlineThread(renderWith: (thread: Thread) => unknown) {
 	describe("a thread between the lines", () => {
 		let host: RepositoryReadHost;

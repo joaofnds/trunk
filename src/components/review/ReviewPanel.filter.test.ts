@@ -14,7 +14,6 @@ import {
 	type ThreadFilter,
 } from "../../lib/review/review-filter.js";
 
-/** One thread in each state a review shows but dismissed, and a stale open one. */
 const THREADS = [
 	commitThread("open", "an open note"),
 	{ ...commitThread("stale", "a stale note"), stale: true },
@@ -41,7 +40,6 @@ async function openUnder(threadFilter: ThreadFilter): Promise<void> {
 	});
 }
 
-/** Each of `buttons`, and whether it is pressed. */
 function pressed(buttons: readonly HTMLElement[]): [string, boolean][] {
 	return buttons.map((button) => [
 		button.getAttribute("aria-label") ?? "",

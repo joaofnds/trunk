@@ -20,8 +20,6 @@ const EVERY_COLUMN: ColumnVisibility = {
 
 type RowProps = Partial<Omit<ComponentProps<typeof CommitRow>, "commit">>;
 
-/** The row of a commit, `abc1234567` unless the test says otherwise, with every
- *  column but the `hidden` one, and what it asked for. */
 export function showCommitRow(
 	commit: Partial<GraphCommit> = {},
 	{ hidden, ...props }: RowProps & { hidden?: keyof ColumnVisibility } = {},

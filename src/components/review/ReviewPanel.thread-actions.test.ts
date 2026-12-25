@@ -35,8 +35,6 @@ async function edit(
 	});
 }
 
-/** What the panel is given with the edits it keeps, so a test can close it and open
- *  it again. */
 function propsKeepingEdits() {
 	const editors = new ReviewEditorStore();
 

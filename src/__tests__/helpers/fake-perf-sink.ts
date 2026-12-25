@@ -11,7 +11,6 @@ export class FakePerfSink implements PerfSink {
 		return this.raw().map(({ name }) => name);
 	}
 
-	/** Without the wall clock, which differs on every run. */
 	samples(): { name: string; ms: number; kind: string }[] {
 		return this.raw().map(({ at: _at, ...rest }) => rest);
 	}

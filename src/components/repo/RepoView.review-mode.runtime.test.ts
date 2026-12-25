@@ -35,7 +35,6 @@ describe("RepoView in review mode", () => {
 		expect(screen.queryByRole("navigation", { name: "Reviews" })).toBeNull();
 	});
 
-	// The graph is not on screen in review mode, so showing a commit leaves it.
 	it("leaves for the graph to show a commit's header jump", async () => {
 		new TwoReviews(host);
 		const view = await host.openRepository({ reviewActive: true });

@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AUTHOR_COLORS, authorColors } from "./author-colors.js";
 
-/** The names of a team of `count`, none of them alike. */
 function team(count: number): string[] {
 	return Array.from({ length: count }, (_, index) => `Author ${index}`);
 }

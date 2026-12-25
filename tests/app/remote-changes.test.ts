@@ -4,7 +4,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** A commit, then an edit no commit holds, so the working tree has a row to open. */
 const ONE_EDIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "a\n" },
@@ -13,7 +12,6 @@ const ONE_EDIT: RepoSpec = {
 	],
 };
 
-/** The application with that repository on delta open on its working tree. */
 async function showingItsWorkingTreeOnDelta(): Promise<AppDriver> {
 	const app = await setup({ repo: ONE_EDIT, otherMachines: true });
 	await app.openOnDelta("First");

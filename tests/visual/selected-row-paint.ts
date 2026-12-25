@@ -1,8 +1,6 @@
 import type { Locator } from "playwright";
 
-/** What a selected row draws. */
 export interface RowPaint {
-	/** Whether its fill is `accent` percent of the accent colour. */
 	readonly tint: boolean;
 	readonly outline: string;
 	readonly shadow: string;
@@ -11,7 +9,6 @@ export interface RowPaint {
 	readonly fillsPane: boolean;
 }
 
-/** The look every selected row shares. */
 export const FILLED_EDGE_TO_EDGE: RowPaint = {
 	tint: true,
 	outline: "none",
@@ -29,7 +26,6 @@ export function rowPaint(
 	return row.evaluate(paintOf, accent, { signal });
 }
 
-/** Runs in the page. */
 function paintOf(row: Element, accent: number): RowPaint {
 	const swatch = row.appendChild(document.createElement("span"));
 	swatch.style.color = `color-mix(in oklch, var(--color-accent) ${accent}%, transparent)`;

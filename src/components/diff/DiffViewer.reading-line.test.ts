@@ -12,8 +12,6 @@ import DiffViewer from "./DiffViewer.svelte";
 const HEADER = FIXED_ROW_HEIGHTS.hunkHeader;
 const LINE = 18;
 
-// The two content modes read different hunks, so one line sits at a different
-// height in each.
 describe(DiffViewer, () => {
 	const hunks = fortyHunks(1);
 	const wholeFile = changedFile([numberedHunk(1, 4000)], "big.txt");
@@ -44,8 +42,6 @@ describe(DiffViewer, () => {
 			expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
 		});
 
-		// The side-by-side view takes the content mode itself, so it sees the new
-		// mode one render before the stale payload unmounts it.
 		it.each(["inline", "split"] as const)(
 			"keeps the line at the top when %s hunks give way to the whole file",
 			async (layoutMode) => {

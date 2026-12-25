@@ -14,7 +14,6 @@ const atlas = aTab("atlas on delta", {
 });
 const ATLAS = /^atlas on delta/;
 
-/** The glyph before the machine's name, and the classes that color it. */
 function glyphShown() {
 	const glyph = within(tabNamed(ATLAS)).getByText("delta").querySelector("svg");
 	return {

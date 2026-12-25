@@ -5,8 +5,6 @@ import { ADDED, DRAFTED, MOVED } from "./histories/renamed-file.js";
 
 afterEach(teardown);
 
-/** A file committed under one name and moved to another in the working tree,
- *  so once staged, HEAD holds it only under the name it had. */
 const MOVED_UNCOMMITTED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "src/util.ts", content: `${ADDED.join("\n")}\n` },
@@ -20,7 +18,6 @@ const MOVED_UNCOMMITTED: RepoSpec = {
 	],
 };
 
-/** A committed file beside a note no commit holds. */
 const WITH_A_NOTE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "src/util.ts", content: `${ADDED.join("\n")}\n` },
@@ -29,7 +26,6 @@ const WITH_A_NOTE: RepoSpec = {
 	],
 };
 
-/** The edited draft beside a note to commit on its own. */
 const DRAFTED_WITH_A_NOTE: RepoSpec = {
 	steps: [
 		...DRAFTED.steps,

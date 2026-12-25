@@ -165,8 +165,6 @@ describe("Row", () => {
 		expect(actions).not.toHaveClass("hidden");
 	});
 
-	// The row's right inset is the action column's minimum width, so the label
-	// runs to the same edge with no action as it stops short of with one.
 	it("holds the right inset in the action column when it has no actions", () => {
 		const { container } = render(Row, {
 			props: { "aria-label": "topic", children: name },
@@ -186,8 +184,6 @@ describe("Row", () => {
 			expect(row).not.toHaveClass("h-row", "mx-2", "hover:bg-hover");
 		});
 
-		// A header runs edge to edge, so its actions are inset from the edge by
-		// padding and land in the column the rows under it put theirs in.
 		it("insets its actions from the edge it runs to", () => {
 			const { container } = render(Row, {
 				props: {
@@ -226,8 +222,6 @@ describe("Row", () => {
 			expect(container.querySelector("button + div")).toHaveClass("pr-2");
 		});
 
-		// A flush row navigates rather than acts, and keeps the arrow the list
-		// around it shows.
 		it("keeps the default cursor", () => {
 			render(Row, {
 				props: { variant: "flush", "aria-label": "stash", children: name },

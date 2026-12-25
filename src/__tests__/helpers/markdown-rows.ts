@@ -34,7 +34,6 @@ export function aChange(text: string, first: number, last = first): ChangedRow {
 	};
 }
 
-/** A block added on the lines from `first` to `last`. */
 export function anAddition(
 	text: string,
 	first: number,
@@ -48,8 +47,6 @@ export function anAddition(
 	};
 }
 
-/** A block on the old lines from `first` to `last`, gone from after the new
- *  file's `anchor` line. */
 export function aRemoval(
 	text: string,
 	{
@@ -67,12 +64,10 @@ export function aRemoval(
 	};
 }
 
-/** What a row reads as after the change. */
 export function rowText(row: MarkdownRow): string {
 	return row.kind === "changed" ? row.afterHtml.markup : row.html.markup;
 }
 
-/** What a reader goes through down the document, hidden lines included. */
 export function drawnText(rows: readonly RenderedRow[]): string[] {
 	return rows.map((drawn) =>
 		drawn.kind === "hidden" ? `${drawn.lines} hidden` : rowText(drawn.row),

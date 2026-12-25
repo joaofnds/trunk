@@ -29,7 +29,6 @@ import {
 } from "../../lib/graph/graph-constants.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
 
-/** The fixture with its first ref renamed, to give the page a ref of that length. */
 function withFirstRefNamed(fixture: LayoutExport, name: string): LayoutExport {
 	const first = fixture.layout.commits.flatMap((commit) => commit.refs).at(0);
 	const commits = fixture.layout.commits.map((commit) => ({
@@ -127,8 +126,6 @@ describe("CommitGraph", () => {
 		});
 	});
 
-	// The column sat at a fixed 120px for every repository: too narrow for a
-	// long branch name, and dead space before the lanes when every ref is short.
 	describe("the Branch/Tag column", () => {
 		it("fits the widest pill the page carries", async () => {
 			const fixture = loadExport("lane-09-branch-point-below-head");
@@ -168,9 +165,6 @@ describe("CommitGraph", () => {
 			expect(pillTexts(svg)).toEqual(["origin/main", "+1", "main"]);
 		});
 
-		// The label was sized against the badge width the layout reserved, and the
-		// badge drew wider, so at the column's fit it ran past the column's padding
-		// toward the lanes.
 		it("keeps the +N badge inside the Branch/Tag column's padding", async () => {
 			const { svg } = await mountGraph(loadExport("lane-10-two-remotes"));
 
@@ -183,9 +177,6 @@ describe("CommitGraph", () => {
 			expect(right).toBeLessThanOrEqual(laneOffset(svg) - 2 * COLUMN_PADDING_X);
 		});
 
-		// A column narrower than a pill, which the budget reaches on a narrow list,
-		// left the icon, the label and the badge painting over the lanes and
-		// taking the pointer there.
 		it("cuts what a pill draws at the Branch/Tag column's padding", async () => {
 			const { svg } = await mountGraph(loadExport("lane-10-two-remotes"));
 

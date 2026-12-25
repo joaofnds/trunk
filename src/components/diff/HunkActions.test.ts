@@ -57,8 +57,6 @@ describe(HunkActions, () => {
 		]);
 	});
 
-	// Staging takes the hunk out of the list, so the next hunk's button moves under
-	// the pointer before a double click's second click arrives.
 	it.each([
 		["unstaged", "Stage Hunk", "stage"],
 		["staged", "Unstage Hunk", "unstage"],

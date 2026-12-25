@@ -11,13 +11,9 @@ const NUMBERED = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
 const REWRITTEN = NUMBERED.with(2, "line 3 CHANGED");
 
 const COMMITTED = fileOf(NUMBERED);
-/** One line rewritten near the top and three inserted near the bottom: two
- *  hunks, the second of them pure insertions. */
 const WORKING = fileOf(
 	REWRITTEN.toSpliced(19, 0, "extra a", "extra b", "extra c"),
 );
-/** The committed file with the rewritten line and the one insertion the discard
- *  leaves behind — the whole of AC#2, as one string. */
 const RESTORED = fileOf(REWRITTEN.toSpliced(19, 0, "extra c"));
 
 /** A `file` step after the last `commit` stages nothing — the builder adds to
@@ -108,7 +104,6 @@ describe("staging while whitespace changes are ignored", () => {
 
 		await app.diffPane.toggleIgnoreWhitespace();
 
-		// Two hunks, not three: the whitespace-only edit is gone from the view.
 		const shown = await waitFor("the whitespace hunk to leave the view", () => {
 			const showing = app.staging.hunkHeaders();
 			return showing.length === 2 ? showing : null;
@@ -136,7 +131,6 @@ describe("staging while whitespace changes are ignored", () => {
 	});
 });
 
-/** Three lines appended to a committed file: one hunk of pure insertions. */
 const APPENDED_LINES: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: fileOf(NUMBERED) },

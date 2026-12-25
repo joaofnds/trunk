@@ -118,7 +118,6 @@ describe("BranchSidebar stash row", () => {
 		await sidebar.pressSection("Stashes (1)");
 	});
 
-	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target.
 	it("gives its visibility toggle a 24x24 target", async () => {
 		expect(await screen.findByLabelText("Hide stash@{0}")).toHaveClass(
 			"min-w-target",

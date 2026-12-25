@@ -262,7 +262,6 @@ describe(CommitRow, () => {
 			expect(tooltipOver(author)).toBeNull();
 		});
 
-		// The narrowest column has room for the avatar alone.
 		it("shares its tooltip with the avatar", () => {
 			expect(screen.getByTestId("commit-author")).toContainElement(
 				screen.getByText("MW"),

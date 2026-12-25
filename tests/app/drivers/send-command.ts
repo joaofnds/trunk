@@ -1,6 +1,5 @@
 import type { SentCommand } from "../harness/sent-command.js";
 
-/** Sends a command through the installed transport, as `@tauri-apps/api` does. */
 export function sendCommand(
 	command: SentCommand,
 	args: Readonly<Record<string, unknown>>,

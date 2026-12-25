@@ -11,7 +11,6 @@ export async function ignoreWhitespaceInTheSecondDiff(
 	await host.choose(IGNORE_WHITESPACE);
 }
 
-/** Whether the More menu of each open diff shows whitespace changes ignored. */
 export async function whitespaceIgnoredInEachDiff(
 	host: RepositoryReadHost,
 ): Promise<(boolean | undefined)[]> {

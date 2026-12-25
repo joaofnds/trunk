@@ -7,10 +7,6 @@ import { lineAt, withoutComments } from "./source-text.js";
  *  place of an icon. */
 const SYMBOL = /[\u25A0-\u27BF]/gu;
 
-/** The symbols a component draws as text, in its markup, its script or its
- *  stylesheet, each with its line. A comment draws nothing. A symbol drawn as
- *  text takes the font's weight and size, where the app's icons are lucide's
- *  strokes at the sizes the design system names. */
 export function typedSymbols(source: string): string[] {
 	const blanked = withoutComments(source);
 
@@ -20,11 +16,8 @@ export function typedSymbols(source: string): string[] {
 	});
 }
 
-/** The icon scale: 12 inside small or callout text, a chip and a pill, 14 on
- *  a control or a row, 16 standing alone. */
 const ICON_SIZES = new Set([12, 14, 16]);
 
-/** Components that take a numeric `size` and draw no glyph. */
 const NOT_GLYPHS = new Set(["Avatar"]);
 
 function numberIn(value: AST.Attribute["value"]): number | null {
@@ -36,9 +29,6 @@ function numberIn(value: AST.Attribute["value"]): number | null {
 		: null;
 }
 
-/** Every glyph a component draws at a size off the icon scale, or with a
- *  stroke of its own, each with its line. Lucide draws every icon at one
- *  stroke, so one set of sizes keeps rows that should match matching. */
 export function offScaleGlyphs(source: string): string[] {
 	const ast = parse(source, { modern: true });
 
@@ -69,7 +59,6 @@ const FOLD_GLYPHS = new Set([
 	"@lucide/svelte/icons/chevron-right",
 ]);
 
-/** The names a component imports lucide's fold chevrons under. */
 function foldGlyphNames(ast: AST.Root): Map<string, string> {
 	const names = new Map<string, string>();
 	for (const script of [ast.module, ast.instance]) {
@@ -85,9 +74,6 @@ function foldGlyphNames(ast: AST.Root): Map<string, string> {
 	return names;
 }
 
-/** Every `{#if}` that swaps lucide's down and right chevrons, each with its
- *  line. A fold leads with `FoldChevron`, so every fold turns the same way at
- *  the same size. */
 export function handDrawnFolds(source: string): string[] {
 	const ast = parse(source, { modern: true });
 	const names = foldGlyphNames(ast);

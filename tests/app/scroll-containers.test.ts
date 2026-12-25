@@ -3,8 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** One markdown file with a real edit, so every diff view has lines or blocks
- *  to show and something above them to scroll. */
 const EDITED_MARKDOWN: RepoSpec = {
 	steps: [
 		{
@@ -36,12 +34,6 @@ async function openDoc() {
 	return app;
 }
 
-// Every diff view owns its scroller, and nothing above it may scroll on the
-// same axis. Two vertical scroll containers above a line give the wheel two
-// places to go: the inner one reaches its end, the scroll chains to the outer,
-// and the pane slides up out of the window behind a second scrollbar.
-// The assertion lists the scrollers so a failure names the extra
-// one.
 describe("the diff pane has exactly one vertical scroll container above its content", () => {
 	afterEach(teardown);
 

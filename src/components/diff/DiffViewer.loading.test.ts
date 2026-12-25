@@ -30,8 +30,6 @@ describe(DiffViewer, () => {
 		});
 	});
 
-	// A write anywhere in the repository reads the open diff again, and the diff
-	// on screen stays true until the read ends.
 	describe("while a diff loads", () => {
 		it("keeps the diff on screen", async () => {
 			await showDiffViewer({

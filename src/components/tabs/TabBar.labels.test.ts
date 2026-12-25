@@ -9,7 +9,6 @@ import {
 import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import TabBar from "./TabBar.svelte";
 
-/** A tab named `name` for each of the checkouts at `paths`. */
 function checkoutsOf(name: string, paths: readonly string[]): TabInfo[] {
 	return paths.map((repoPath) => aTab(repoPath, { repoName: name, repoPath }));
 }

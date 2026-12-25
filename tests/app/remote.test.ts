@@ -3,8 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** A clone whose remote moved on: `origin` carries a commit `main` has never
- *  seen, and `main` carries one the remote has never seen. */
 const DIVERGED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "shared.txt", content: "one" },

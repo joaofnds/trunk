@@ -17,7 +17,6 @@ function barrier() {
 	return { promise, release };
 }
 
-/** Fires the restart's zero-delay looks at pending work, one per turn. */
 async function look(clock: FakeScheduler, times: number): Promise<void> {
 	for (let turn = 0; turn < times; turn += 1) {
 		clock.advanceBy(0);

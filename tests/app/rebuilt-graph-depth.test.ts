@@ -2,15 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { GraphResponse } from "../../src/lib/command-replies.js";
 import { HostClient, type SpecStep } from "./harness/host-client.js";
 
-/**
- * The graph replaces its whole commit list with what a rebuild returns, so a
- * rebuild that returned the first page alone would lose every page below it on a
- * toggle, a commit, a checkout, or the watcher firing.
- *
- * These drive the real backend over a repository deeper than two pages. One host
- * serves all three: spawning it costs more than the assertions do, and only the
- * toggle writes anything, which it then asserts for itself.
- */
 const PAGE = 200;
 const DEPTH = 2 * PAGE + 40;
 
@@ -54,7 +45,6 @@ describe("a rebuild and the depth the caller already holds", () => {
 		expect(graph.commits).toHaveLength(2 * PAGE);
 	});
 
-	// A caller holding nothing is a fresh open, and still gets one page.
 	it("returns one page to a caller holding nothing", async () => {
 		const graph = await host.invoke<GraphResponse>("refresh_commit_graph", {
 			path,

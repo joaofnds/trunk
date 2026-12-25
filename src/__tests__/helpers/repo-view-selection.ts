@@ -13,14 +13,10 @@ import {
 } from "./repo-view-host.js";
 
 interface Selection {
-	/** The row the graph shows as selected, `uncommitted` for the changes in the
-	 *  working tree. */
 	readonly row: string | null;
-	/** The commit the detail pane describes. */
 	readonly details: string | null;
 }
 
-/** A pressed commit whose details the backend has yet to answer. */
 class PendingCommit {
 	constructor(
 		private readonly oid: string,
@@ -38,7 +34,6 @@ class PendingCommit {
 	}
 }
 
-/** A repository view driven by what the reader selects in its graph. */
 export class RepoViewSelection extends RepoViewHost {
 	private scheduler = new FakeScheduler();
 
@@ -59,7 +54,6 @@ export class RepoViewSelection extends RepoViewHost {
 		return view;
 	}
 
-	/** Opens the repository with `oid` selected and its details on show. */
 	async openOn(
 		oid: string,
 		options?: Parameters<RepoViewHost["openRepository"]>[0],
@@ -70,23 +64,19 @@ export class RepoViewSelection extends RepoViewHost {
 		return view;
 	}
 
-	/** Selects `oid` and waits for its details. */
 	async show(oid: string): Promise<void> {
 		await this.selectCommit(oid);
 		await screen.findByText(`${oid}.txt`);
 	}
 
-	/** Presses `oid` in the graph, and leaves its details unanswered. */
 	pressPending(oid: string): Promise<PendingCommit> {
 		return this.pending(oid, () => clickCommit(oid));
 	}
 
-	/** Steps onto `oid` from the keyboard, and leaves its details unanswered. */
 	stepPending(oid: string, key = "j"): Promise<PendingCommit> {
 		return this.pending(oid, () => pressKey(key));
 	}
 
-	/** Leaves the details of `oid` unanswered once `act` asks for them. */
 	async pending(
 		oid: string,
 		act: () => Promise<unknown>,
@@ -132,7 +122,6 @@ export class RepoViewSelection extends RepoViewHost {
 	}
 }
 
-/** Presses `key` with nothing focused. */
 export async function pressKey(key: string): Promise<void> {
 	await fireEvent.keyDown(window, { key });
 }

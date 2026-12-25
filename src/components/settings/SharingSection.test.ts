@@ -11,7 +11,6 @@ const WHAT_IT_DOES =
 const UNMAP_COMMAND = "tailscale serve --https=47801 --set-path=/ off";
 const PARTLY = { kind: "partly-on", canTurnOff: true } as const;
 
-/** The section over `current`, which keeps every step and copy it asks for. */
 function shown(
 	current: SharingState | null,
 	{
@@ -40,14 +39,12 @@ function theSwitch(): HTMLElement {
 	return screen.getByRole("switch", { name: "Share this Mac's repositories" });
 }
 
-/** Whether the switch is drawn grey, as one the state does not offer to change. */
 function greyed(): boolean {
 	return (
 		theSwitch().nextElementSibling?.classList.contains("bg-muted-bg") ?? false
 	);
 }
 
-/** The text a Details disclosure keeps folded, and whether it is folded. */
 function details(): HTMLElement {
 	const summary = screen.getByText("Details");
 	const folded = summary.closest("details");

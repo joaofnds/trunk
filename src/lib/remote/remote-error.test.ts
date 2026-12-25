@@ -29,8 +29,6 @@ describe("remoteErrorMessage", () => {
 		expect(remoteErrorMessage(err(code), "push")).toBe(expected);
 	});
 
-	// The raw stderr for this one is git's progress lines plus four hint lines,
-	// which is what the user saw before it was classified.
 	it("says a stopped rebase in its own words, not git's", () => {
 		const message = remoteErrorMessage(
 			err(

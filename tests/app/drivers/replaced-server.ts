@@ -3,8 +3,6 @@ import { setup } from "../harness/index.js";
 import { MADE_ELSEWHERE } from "./commit-elsewhere.js";
 import type { AppDriver } from "./index.js";
 
-/** A branch carrying a commit `main` does not reach, so hiding it takes that
- *  commit out of the graph. */
 const DIVERGED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "base.txt", content: "base" },
@@ -43,8 +41,6 @@ async function showTopic(app: AppDriver): Promise<void> {
  *  far more than the one replacing it will have when a test looks. */
 const TIMES_HIDDEN_AND_SHOWN = [1, 2, 3, 4];
 
-/** The application showing that repository on delta, whose server has answered
- *  for a while. */
 export async function shownForAWhileOnDelta(): Promise<AppDriver> {
 	const app = await setup({ repo: DIVERGED, otherMachines: true });
 	await app.openOnDelta("Topic one");

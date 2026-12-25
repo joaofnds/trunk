@@ -5,15 +5,11 @@ import { UpdateCheckScheduler } from "../../lib/updates/updates-scheduler.js";
 
 interface Setup {
 	readonly random?: number;
-	/** What a check does in place of failing until `succeed`. */
 	readonly check?: () => Promise<void>;
 }
 
-/** The checks for an update a window starts on its own, on a clock the test
- *  moves. Each one fails until `succeed`. */
 export class UpdateChecks {
 	readonly clock = new FakeScheduler();
-	/** When each check started. */
 	readonly startedAt: number[] = [];
 	private readonly scheduler: UpdateCheckScheduler;
 	private failing = true;

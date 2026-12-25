@@ -1,14 +1,9 @@
 import { execFile } from "node:child_process";
 import { cliBinary } from "./host-environment.js";
 
-/** The runs of the `trunk` CLI a host's tests start, ended together when the
- *  host is. */
 export class CliRuns {
 	private readonly ending = new AbortController();
 
-	/** Resolves to what the run printed and rejects when it exits non-zero, or
-	 *  when the host shuts down before it exits. `onOutput` sees what it prints as
-	 *  it prints it, for a verb that never exits. */
 	start(
 		args: readonly string[],
 		where: { env: NodeJS.ProcessEnv; cwd?: string },

@@ -30,7 +30,6 @@ function inlineRanges(comments: readonly Thread[]): DiffRowModel {
 	return attachRanges(buildInlineRows(fourAdded, rowOptions({ comments })));
 }
 
-/** The rows an edge is drawn on while `activeThread` is the active one. */
 function edgeRows(model: DiffRowModel, activeThread: string | null): number[] {
 	return Array.from(model.rows.keys()).filter((index) =>
 		rangeEdgeAt(model, index, activeThread),

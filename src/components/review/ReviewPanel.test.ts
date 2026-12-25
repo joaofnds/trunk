@@ -75,8 +75,6 @@ describe("the commits of a review", () => {
 		expect(barOf("bbbbbbb")).toHaveTextContent("1 thread");
 	});
 
-	// A snapshot the app added by itself is noise until it holds a comment. A
-	// hand-picked commit stays, so its own "Add note" stays with it.
 	it("leave out a snapshot of uncommitted work without a comment", async () => {
 		host.holds({
 			commits: [
@@ -90,8 +88,6 @@ describe("the commits of a review", () => {
 		expect(commitsShown()).toEqual(["Commit bbbbbbb"]);
 	});
 
-	// The user can comment from a diff without adding its commit to the review. What
-	// says the commit is gone is the backend's resolution, not its absence here.
 	it("include one the review does not hold when a comment is on it", async () => {
 		host.holds({ commits: [], threads: [lineThread("c1", "eyes on this")] });
 

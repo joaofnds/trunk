@@ -7,11 +7,6 @@ const ROOT_EXTENSIONS = `basicConstraints=critical,CA:TRUE
 keyUsage=critical,keyCertSign
 `;
 
-/**
- * A root made for one tailnet alone, written to `root.pem` in `directory`, and
- * the certificate it signs for every machine name under `suffix`, as Serve holds
- * one for its own.
- */
 export function certified(
 	directory: string,
 	suffix: string,
@@ -43,8 +38,6 @@ keyUsage=critical,digitalSignature
 `;
 }
 
-/** The files `openssl` reads and writes to make a certificate, each named after
- *  the certificate it belongs to. */
 class CertificateFiles {
 	constructor(private readonly directory: string) {}
 
@@ -52,8 +45,6 @@ class CertificateFiles {
 		return join(this.directory, name);
 	}
 
-	/** Writes a new key for `name`, the extensions its certificate is to carry, and
-	 *  the request for that certificate. */
 	request(name: string, commonName: string, extensions: string): void {
 		writeFileSync(this.at(`${name}.ext`), extensions);
 		openssl([

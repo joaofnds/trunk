@@ -306,8 +306,6 @@ describe("DiffPanel blame of a commit", () => {
 			host.answers("line_credits", (args) => refusingAList(args));
 		});
 
-		/** Refuses a read that applies the ignore lists, and answers one that leaves
-		 *  them out. */
 		function refusingAList(args: CommandArguments["line_credits"]) {
 			if (args.ignoreLists === "applied") {
 				throw {
@@ -379,12 +377,10 @@ describe("DiffPanel blame of a commit", () => {
 			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
 		});
 
-		/** What each blame read asked so far looks past, in order. */
 		function detectionsRead(): unknown[] {
 			return host.sent("line_credits").map(({ detection }) => detection);
 		}
 
-		/** Opens More with the blame column open, so a choice shows in its reads. */
 		async function openOptions() {
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 			await screen.findAllByRole("button", { name: RUN });
@@ -467,8 +463,6 @@ describe("DiffPanel blame of a commit", () => {
 	describe("the blame column of the split layout", () => {
 		const ANY_RUN = /^Show where these lines last changed\. /;
 
-		/** Opens the column over lines Bo Chen wrote before the change and Ana
-		 *  Lima after it. */
 		async function openBetweenHalves() {
 			host.answers("line_credits", (args) =>
 				creditsReply(args, authorAt(args.side)),
@@ -486,7 +480,6 @@ describe("DiffPanel blame of a commit", () => {
 				: "Ana Lima";
 		}
 
-		/** Who the column names on each row that shows a line, in order. */
 		function namedByRow(): string[][] {
 			return Array.from(
 				document.querySelectorAll<HTMLElement>(".split-row"),

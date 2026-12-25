@@ -285,7 +285,6 @@ describe("RebaseEditor columns", () => {
 			},
 		);
 
-		// Saving would replace widths nobody has read with the defaults.
 		it("save no width, and say so", async () => {
 			cannotRead(WIDTHS);
 			await open();

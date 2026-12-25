@@ -13,7 +13,6 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
 
-/** A comment on a commit's file that an update to the app interrupted. */
 const LINES: FileLines = {
 	file_path: "first.txt",
 	source: "Diff",

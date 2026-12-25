@@ -9,8 +9,6 @@ import {
 
 const none: SelectionState = { selectedOid: null, compare: null };
 
-// Display order matches the graph: newest first. C2 is B's child on a side
-// branch; A1 is a root commit.
 const order = ["C2", "B2", "A3", "A2", "A1"];
 const parents: Record<string, string | null> = {
 	C2: "B2",

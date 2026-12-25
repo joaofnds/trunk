@@ -15,8 +15,6 @@ import MachineBand from "./MachineBand.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";
 
-/** The band of a repository at `repoPath`, in a window whose every try at
- *  reaching a machine never ends. */
 function band(repoPath = ON_DELTA) {
 	const scheduler = new FakeScheduler();
 	const tries: string[] = [];
@@ -54,8 +52,6 @@ function band(repoPath = ON_DELTA) {
 	return { scheduler, tries, loseDelta, commitEnded };
 }
 
-/** A button placed after the band in the document, as the repository pane's
- *  controls are in the window. */
 function controlAfterTheBand(name: string): HTMLButtonElement {
 	const control = document.createElement("button");
 	control.textContent = name;

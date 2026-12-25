@@ -42,8 +42,6 @@ describe("compactLabel", () => {
 });
 
 describe("exactLabel", () => {
-	// Locale and zone are pinned here so the assertion is deterministic across
-	// machines; production callers pass neither and get the user's own.
 	const pinned = { locale: "en-US", timeZone: "UTC" } as const;
 
 	it("renders the full date and time with the zone", () => {

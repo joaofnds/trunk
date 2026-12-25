@@ -3,9 +3,7 @@ import { PaneSizing } from "./pane-sizing.js";
 
 interface Layout {
 	readonly collapsed?: boolean;
-	/** The most the room beside the pane allows it. */
 	readonly room?: number;
-	/** The widest the layout draws the pane, whatever its width. */
 	readonly drawnUpTo?: number;
 }
 

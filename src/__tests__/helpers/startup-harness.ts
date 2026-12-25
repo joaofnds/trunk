@@ -21,13 +21,11 @@ import { graphOf } from "./graph-commits.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
-/** Real root component and Tauri transport, with controllable repository replies. */
 export class StartupHarness {
 	readonly host = new RepositoryReadHost();
 	readonly clock = new FakeScheduler();
 	private view?: ReturnType<typeof render>;
 
-	/** Tabs first, active and last, with active on screen. */
 	static withThreeTabs(): StartupHarness {
 		return new StartupHarness(
 			[
@@ -56,7 +54,6 @@ export class StartupHarness {
 		this.view = render(App, { context: clockContext(this.clock) });
 	}
 
-	/** Starts the app and waits for the history of the repository on screen. */
 	async launch(): Promise<void> {
 		this.start();
 		await this.historyShown();
@@ -80,7 +77,6 @@ export class StartupHarness {
 		return this.tabs().map(nameOf);
 	}
 
-	/** The name of the tab on screen. */
 	activeTab(): string | undefined {
 		return this.tabs()
 			.filter((tab) => tab.getAttribute("aria-selected") === "true")

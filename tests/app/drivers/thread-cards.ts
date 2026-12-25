@@ -16,10 +16,7 @@ import {
 
 const CARD = ".comment-card";
 const FILE_REF = ".comment-card-fileref";
-/** A card in the diff names only its lines; their tooltip names the file too. */
 const RANGE = ".comment-card-range";
-/** A card in the review panel names only its lines; their tag's tooltip names
- *  the file too, in the same form a card elsewhere spells out. */
 const SCOPE = ".comment-card-scope";
 const STATE_CHIP = ".thread-state-chip";
 const CARD_ACTION =
@@ -37,12 +34,9 @@ const REPLY_BODY = ".thread-reply-text";
 const ROOT_EDIT_TEXT = 'textarea[aria-label="Edit comment"]';
 const REPLY_EDIT_TEXT = 'textarea[aria-label="Edit reply"]';
 
-/** The review threads on screen, in the diff or in the review panel. */
 export class ThreadCardsDriver {
 	constructor(private readonly settled: () => Promise<void>) {}
 
-	/** The id each thread card stands for, topmost first: what the CLI names a
-	 *  thread by. */
 	ids(): string[] {
 		return cards().map((card) => {
 			const id = card.dataset.threadId;
@@ -51,50 +45,38 @@ export class ThreadCardsDriver {
 		});
 	}
 
-	/** The file each thread card is anchored to, topmost first. */
 	locations(): string[] {
 		return cards().map(locationOf);
 	}
 
-	/** What each thread card's scope in the review panel says it covers,
-	 *  topmost first: its lines, or the whole file. */
 	scopes(): string[] {
 		return cards().map((card) => textIn(card, SCOPE));
 	}
 
-	/** The pinned code the topmost thread card shows, line by line. For a
-	 *  current-file thread this is the block the backend read at submit, which is
-	 *  what tells a test whether the selected line numbers named the block the
-	 *  user was looking at. */
 	excerpt(): string[] {
 		const lines = cards()[0]?.querySelectorAll<HTMLElement>(EXCERPT_LINE) ?? [];
 
 		return Array.from(lines).map(textOf);
 	}
 
-	/** The state each thread card shows, topmost first, as the wire names it. */
 	states(): string[] {
 		return cards().map(stateOf);
 	}
 
-	/** The visible stale marker each thread card carries, empty while fresh. */
 	staleMarkers(): string[] {
 		return cards().map((card) => textIn(card, STALE_CHIP).toLowerCase());
 	}
 
-	/** The missing-code reason shown on each thread card, topmost first. */
 	orphanBadges(): string[] {
 		return cards().map((card) => textIn(card, ORPHAN_BADGE));
 	}
 
-	/** How many comments and replies on the visible cards are marked Pending. */
 	pendingCount(): number {
 		return cards().flatMap((card) =>
 			Array.from(card.querySelectorAll(PENDING_PILL)),
 		).length;
 	}
 
-	/** What the topmost thread card offers the user. */
 	actions(): string[] {
 		const card = cards()[0];
 		if (!card) return [];
@@ -104,7 +86,6 @@ export class ThreadCardsDriver {
 		);
 	}
 
-	/** Takes the topmost thread to `done`, the gesture only a human has. */
 	async markDone(): Promise<void> {
 		const button = await waitFor(`${MARK_DONE} on the topmost thread`, () =>
 			enabledIn(cards()[0], MARK_DONE),
@@ -113,7 +94,6 @@ export class ThreadCardsDriver {
 		button.click();
 	}
 
-	/** Dismisses the thread anchored at `fileRef` and waits for its saved state. */
 	async dismiss(fileRef: string): Promise<void> {
 		const button = await waitFor(`Dismiss on ${fileRef}`, () =>
 			enabledIn(cardFor(fileRef), DISMISS),
@@ -125,8 +105,6 @@ export class ThreadCardsDriver {
 		});
 	}
 
-	/** Leaves the panel for the first visible thread's diff, and waits until
-	 *  the application has come to rest on it. */
 	async jumpToCode(): Promise<void> {
 		const button = await waitFor("the thread's jump to code", () =>
 			enabledControl(JUMP_TO_CODE),
@@ -139,9 +117,6 @@ export class ThreadCardsDriver {
 		);
 	}
 
-	/** Scrolls the reply reading `text` into the panel's view. jsdom lays
-	 *  nothing out, so this is the report the browser would make once it did:
-	 *  the reply and the card around it both show. */
 	async bringReplyIntoView(text: string): Promise<void> {
 		const body = await waitFor(
 			`the reply reading ${text}`,
@@ -161,7 +136,6 @@ export class ThreadCardsDriver {
 		FakeIntersectionObserver.enter(reply);
 	}
 
-	/** Types an unsent reply on the first visible thread. */
 	async writeReply(text: string): Promise<void> {
 		const field = await waitFor(
 			"the thread reply composer",
@@ -176,7 +150,6 @@ export class ThreadCardsDriver {
 		);
 	}
 
-	/** Sends the typed reply the way the field takes it: Cmd+Enter. */
 	async submitReply(): Promise<void> {
 		const field = await waitFor("an enabled reply field", () => {
 			const input = cards()[0]?.querySelector<HTMLTextAreaElement>(REPLY_TEXT);
@@ -277,14 +250,12 @@ export class ThreadCardsDriver {
 	}
 }
 
-/** The thread cards on screen, topmost first. */
 function cards(): HTMLElement[] {
 	return Array.from(document.querySelectorAll<HTMLElement>(CARD)).filter(
 		visible,
 	);
 }
 
-/** The state a card shows, as the wire names it. */
 function stateOf(card: HTMLElement): string {
 	return textIn(card, STATE_CHIP).toLowerCase();
 }

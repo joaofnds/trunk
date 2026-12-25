@@ -3,10 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/**
- * A branch carrying two commits `main` does not reach, so hiding it has something to take
- * out of the graph beyond its own pill.
- */
 const DIVERGED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "base.txt", content: "base" },
@@ -26,8 +22,6 @@ const DIVERGED: RepoSpec = {
 describe("ref visibility", () => {
 	afterEach(teardown);
 
-	// Acceptance #1, #3 and #4: hiding a ref takes its pill and every commit only it
-	// reaches, and leaves what a visible ref still reaches alone.
 	it("hides a branch's pill and the commits only it reached", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
@@ -46,13 +40,11 @@ describe("ref visibility", () => {
 		const rows = app.repo.commitRows().join("\n");
 		expect(rows).not.toContain("Topic one");
 		expect(app.repo.refPills()).not.toContain("topic");
-		// What main still reaches is untouched.
 		expect(rows).toContain("Main one");
 		expect(rows).toContain("Base");
 		expect(app.repo.refPills()).toContain("main");
 	});
 
-	// Acceptance #6: a hidden ref stays listed, marked hidden, so it can be turned back on.
 	it("keeps a hidden branch listed and marked", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
@@ -82,9 +74,6 @@ describe("ref visibility", () => {
 		expect(app.repo.refPills()).toContain("topic");
 	});
 
-	// The toggle command already returns the re-laid-out first page, so the
-	// graph takes it from there. A second walk, or a refs or stash re-list, is the latency
-	// the user saw as a toggle that had not taken.
 	it("re-lays out the graph from the toggle's own response, without walking again", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
@@ -112,7 +101,6 @@ describe("ref visibility", () => {
 		expect(issued).not.toContain("list_stashes");
 	});
 
-	// Acceptance #5: HEAD's branch offers no toggle and survives its section being hidden.
 	it("offers no toggle on HEAD's branch and keeps it visible", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
@@ -128,14 +116,10 @@ describe("ref visibility", () => {
 		await app.elapseUntil("topic to read as hidden", () =>
 			app.branches.isHidden("topic") ? true : null,
 		);
-		// Column 0, the WIP row and the head-lane extension all assume HEAD's tip is in
-		// the walk, so its pill stays whatever the section says.
 		expect(app.branches.isHidden("main")).toBe(false);
 		expect(app.repo.refPills()).toContain("main");
 	});
 
-	// Acceptance #2: the hidden set survives a graph rebuild. Creating a branch is one of
-	// the twenty-nine sites that refills the cache, and it must not resurrect what was hid.
 	it("keeps the hidden set across a graph rebuild", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
@@ -155,8 +139,6 @@ describe("ref visibility", () => {
 		expect(app.repo.refPills()).not.toContain("topic");
 	});
 
-	// Acceptance #7: closing and reopening the repository restores the same hidden set,
-	// which is what the per-repo entry in trunk-prefs.json is for.
 	it("restores the hidden set when the repository is reopened", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
@@ -269,7 +251,6 @@ describe("ref visibility", () => {
 		});
 
 		const release = app.holdPrefsGet("ref_visibility");
-		// Pick without waiting for commits because their first paint is held below.
 		await app.repo.pick();
 
 		// The gated read is recorded the instant BranchSidebar's mount effect issues
@@ -294,8 +275,6 @@ describe("ref visibility", () => {
 			500,
 		).catch(() => undefined);
 
-		// The graph's first page has not painted while the stored hidden set is
-		// still held back -- the exact frame the bug produced.
 		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
 		expect(app.repo.refPills()).not.toContain("topic");
 

@@ -70,8 +70,6 @@ function creditsOfOneLine(run: CreditRun = EDITED_LINE): LineCredits {
 	};
 }
 
-/** The one line's change of what `creditsOf` read, failing the test where it
- *  read a refusal. */
 function onlyChange(credits: Credits): LastChange {
 	if (credits.status !== "credited") throw new Error("refused");
 	const [change] = credits.changes;

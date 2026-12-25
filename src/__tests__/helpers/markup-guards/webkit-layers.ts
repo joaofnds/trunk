@@ -41,7 +41,6 @@ const LAYERING = new Set([
 	"position",
 	"animation",
 ]);
-/** The values that leave the layer off. */
 const INERT = new Set(["none", "auto", "normal", "static", "1", "100%"]);
 
 const layering = (property: string, value: string) =>
@@ -55,7 +54,6 @@ const layers = (css: string) =>
 
 const CLASS_NAME = /\.(-?[a-zA-Z_][\w-]*)/g;
 
-/** The classes a selector names in a rule that gives a layer. */
 function layeredClasses(css: string): Set<string> {
 	const names = new Set<string>();
 	for (const [, selector, body] of css.matchAll(RULE)) {
@@ -72,9 +70,6 @@ const globallyLayered = layeredClasses(
 export type Read = (file: string) => string;
 export const readSource: Read = (file) => readFileSync(file, "utf8");
 
-/** What a component file knows about what it draws: the `const` bindings its
- *  class strings read, the classes its own `<style>` gives a layer, and the
- *  components it imports from this source tree. */
 interface Drawing {
 	readonly file: string;
 	readonly source: string;
@@ -120,8 +115,6 @@ function drawing(file: string, read: Read): Drawing {
 	};
 }
 
-/** What one attribute writes that can give its element a layer. A value the
- *  parser cannot read counts, since it can be anything. */
 function layerMarks(
 	attribute: AST.ElementLike["attributes"][number],
 	at: Drawing,
@@ -175,8 +168,6 @@ function writtenMarks({ name, value }: AST.Attribute, at: Drawing): string[] {
 	}
 }
 
-/** Every mark on the given elements, and in every component among them, read
- *  whole, since all a component draws lands where it is placed. */
 function layeredElements(
 	elements: readonly AST.ElementLike[],
 	at: Drawing,
@@ -205,8 +196,6 @@ function layeredElements(
 	});
 }
 
-/** Everything inside an svg `foreignObject`, the frame included, that WebKit
- *  can paint in a layer of its own. */
 export function layeredInForeignObjects(
 	file: string,
 	read: Read = readSource,

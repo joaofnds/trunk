@@ -10,11 +10,9 @@ import {
 } from "./__tests__/helpers/restored-app.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
 
-/** What the toolbar offers while threads are hidden. */
 const showThreads = () =>
 	screen.getByRole("button", { name: "Show review threads" });
 
-/** What the toolbar offers while threads show. */
 const hideThreads = () =>
 	screen.getByRole("button", { name: "Hide review threads" });
 

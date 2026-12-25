@@ -19,8 +19,6 @@ function lineAt(hunk: number, row: number, lineHeight: number): number {
 	return headerAt(hunk, lineHeight) + HEADER + row * lineHeight;
 }
 
-/** How tall one line is once the content, `unwrapped` high before, has grown by
- *  wrapping its two hundred lines. */
 function wrappedLine({ contentHeight }: DiffReader, unwrapped: number): number {
 	return LINE + (contentHeight - unwrapped) / 200;
 }

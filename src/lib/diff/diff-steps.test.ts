@@ -14,7 +14,6 @@ import {
 import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
 import { changeRunEnd, stepRows } from "./diff-steps.js";
 
-/** A whole file with two runs of changes: line 2, and its last line. */
 const twoRuns = changedFile([
 	hunkWith("@@ -1,4 +1,5 @@", [
 		unchanged("one", 1),

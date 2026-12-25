@@ -40,7 +40,6 @@ describe("merge editor at the minimum window size", () => {
 	});
 });
 
-/** The merge editor open on `file`, once the window has shrunk to `size`. */
 function mergeEditor(
 	repository: string,
 	file: string,

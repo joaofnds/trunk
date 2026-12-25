@@ -597,21 +597,13 @@ describe("markup classes", () => {
 		expect(oneEdgeClasses(source)).toEqual([]);
 	});
 
-	/** One-edge marks that are not a state drawn along a box's edge. A diff
-	 *  line's gutter rails its add or delete beside its tint, so the change
-	 *  survives grayscale where the tint alone would not, the convention every
-	 *  diff view keeps, and a rendered-markdown block a diff added or removed
-	 *  rails the same way. */
 	const DIFF_RAILS = [
 		"inset 3px 0 var(--color-diff-add)",
 		"inset 3px 0 var(--color-diff-delete)",
 		"border-left-color var(--color-diff-add)",
 		"border-left-color var(--color-diff-delete)",
 	];
-	/** A one-edge mark that is the whole of a mark, by file. */
 	const LINES: Record<string, readonly string[]> = {
-		// The merge output's seam is an element as thin as its rule, drawn
-		// between two lines where a conflict with nothing taken sits.
 		"components/merge/OutputDecor.svelte": ["border-top var(--color-warning)"],
 	};
 
@@ -694,12 +686,8 @@ describe("markup classes", () => {
 		expect(accentStateRules(source)).toEqual([]);
 	});
 
-	/** A control the accent fills at rest, which deepens its own fill under the
-	 *  pointer rather than taking the accent on, by file. */
 	const ACCENT_AT_REST: Record<string, readonly string[]> = {
-		// The primary button is the one solid accent action of its surface.
 		"lib/ui/Button.svelte": ["<button> hover:bg-accent-strong"],
-		// The accent chip names a commit's first parent in its tint.
 		"lib/ui/Chip.svelte": ["<button> hover:bg-chip-accent-bg-hover"],
 	};
 
@@ -725,7 +713,6 @@ describe("markup classes", () => {
 		},
 	);
 
-	/** Glyphs off the icon scale that hold another role, by file. */
 	const OFF_SCALE_ROLES: Record<string, readonly string[]> = {
 		// The graph's ref pill sets its label at the caption step and lays out
 		// its width from ICON_WIDTH in src/lib/graph/graph-constants.ts, so its glyph

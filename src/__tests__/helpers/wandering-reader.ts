@@ -15,15 +15,12 @@ import { matches } from "./searched-graph.js";
 
 const MOUSE = { back: 3, forward: 4 } as const;
 
-/** The commit each one's details link as its parent. */
 const PARENT = new Map([
 	["first", "second"],
 	["second", "third"],
 	["third", "fourth"],
 ]);
 
-/** A reader who goes from commit to commit in one repository, by the links and
- *  the lists that lead there, and back. */
 export class WanderingReader {
 	private view:
 		| Awaited<ReturnType<RepoViewSelection["openRepository"]>>
@@ -55,12 +52,10 @@ export class WanderingReader {
 		return reader;
 	}
 
-	/** The commit the graph shows selected and the pane describes. */
 	get on() {
 		return this.host.selection;
 	}
 
-	/** The part of the graph that scrolls. */
 	get graph(): HTMLElement {
 		const viewport = document.querySelector<HTMLElement>(
 			".virtual-list-viewport",
@@ -70,7 +65,6 @@ export class WanderingReader {
 		return viewport;
 	}
 
-	/** The part of the commit's details that scrolls. */
 	get details(): HTMLElement {
 		const scroller = screen
 			.getByTestId("commit-detail")
@@ -91,7 +85,6 @@ export class WanderingReader {
 		);
 	}
 
-	/** Presses the branch `topic`, which is on the commit `first`. */
 	async pressBranch(): Promise<void> {
 		await this.click(await screen.findByText("topic"));
 	}
@@ -106,7 +99,6 @@ export class WanderingReader {
 		await repliesShown();
 	}
 
-	/** Searches the graph for a word whose matches are `oids`. */
 	async search(...oids: readonly string[]): Promise<void> {
 		this.host.seedResponse("search_commits", matches(...oids));
 		await this.host.emit("search-toggle", null);
@@ -128,7 +120,6 @@ export class WanderingReader {
 		await repliesShown();
 	}
 
-	/** Whether the code of the file `oid` changes is on screen. */
 	reads(oid: string): boolean {
 		const code = screen.queryByText(`${oid} file content`);
 

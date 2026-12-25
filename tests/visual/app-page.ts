@@ -7,16 +7,13 @@ import "./page/bindings.js";
 import { PageRequests } from "./page-requests.js";
 import { painted } from "./settle.js";
 
-/** The id of the one tab a page restores, for prefs that name it. */
 export const RESTORED_TAB_ID = "visual";
 
-/** What a window restores beside the repository it opens. */
 export interface RestoredWindow {
 	readonly prefs?: Readonly<Record<string, unknown>>;
 	/** Tabs on copies of the repository under the host's home. Each copy's
 	 *  relative path is also its tab id. */
 	readonly copies?: readonly string[];
-	/** The ids of blank tabs, after the copies. */
 	readonly blanks?: readonly string[];
 }
 
@@ -37,8 +34,6 @@ export class AppPage {
 		this.requests = new PageRequests(page);
 	}
 
-	/** A page for the application at `url`, whose fixture repositories are built
-	 *  in the directory `fixtures`. */
 	static async open(
 		browser: Browser,
 		url: string,
@@ -53,9 +48,6 @@ export class AppPage {
 		return appPage;
 	}
 
-	/** Restores `repo`, a fixture by its name or a repository to build, as the
-	 *  selected tab of a fresh host, waits for its first commit row to draw, and
-	 *  answers its path. */
 	async openRepository(
 		repo: string | RepoSpec,
 		signal: AbortSignal,
@@ -79,7 +71,6 @@ export class AppPage {
 		return path;
 	}
 
-	/** Nothing is owed by the host and two frames have painted. */
 	async idle(signal: AbortSignal): Promise<void> {
 		await this.page.waitForFunction(() => window.__trunkPending === 0, null, {
 			signal,
@@ -87,12 +78,10 @@ export class AppPage {
 		await painted(this.page);
 	}
 
-	/** Where the fixture `repository` is built, named as `case/repository`. */
 	fixture(repository: string): string {
 		return join(this.fixtures, repository);
 	}
 
-	/** Sends a command to the host as the application does. */
 	invoke<T>(command: string, args: Record<string, unknown>): Promise<T> {
 		return this.currentHost().invoke<T>(command, args);
 	}
@@ -107,13 +96,11 @@ export class AppPage {
 		return this.page.setViewportSize({ width, height });
 	}
 
-	/** Puts the window and the motion preference back as a new page has them. */
 	async resetWindow(): Promise<void> {
 		await this.page.emulateMedia({ reducedMotion: null });
 		await this.page.setViewportSize(VIEWPORT);
 	}
 
-	/** What the host and the page server still owe the page. */
 	describeOwed(): string {
 		const host = this.host?.describeOutstanding() ?? "no host attached";
 		return `${host}\n${this.requests.describe()}`;

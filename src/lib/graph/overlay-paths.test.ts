@@ -12,13 +12,12 @@ import {
 	wipMarkerPath,
 } from "./overlay-paths.js";
 
-// Coordinate helpers — derived from graph-constants so they stay in sync automatically
 const LANE = LANE_WIDTH;
 const ROW = ROW_HEIGHT;
 const R = LANE / 2;
 const DOT_R = DOT_RADIUS;
-const DASH_GAP = 3; // matches stroke-dasharray gap
-const KAPPA = (4 * (Math.SQRT2 - 1)) / 3; // bezier quarter-circle constant
+const DASH_GAP = 3;
+const KAPPA = (4 * (Math.SQRT2 - 1)) / 3;
 function cx(col: number): number {
 	return col * LANE + LANE / 2;
 }
@@ -26,7 +25,6 @@ function cy(row: number): number {
 	return row * ROW + ROW / 2;
 }
 
-/** Every y-coordinate in a path made of M, V, C and H commands */
 function pathYs(d: string): number[] {
 	const tokens = d.split(" ");
 	const ys: number[] = [];
@@ -52,10 +50,6 @@ function pathYs(d: string): number[] {
 	return ys;
 }
 
-/**
- * Where each clockwise arc in a ring path starts and ends, as distances along
- * the ring from its rightmost point, clockwise, in the order they start.
- */
 function dashSpans(
 	d: string,
 	centreX: number,
@@ -88,7 +82,6 @@ function dashSpans(
 		.sort(([a], [b]) => a - b);
 }
 
-/** Factory: minimal OverlayConnection */
 function makeConn(
 	overrides: Partial<OverlayConnection> & {
 		childX: number;
@@ -107,7 +100,6 @@ function makeConn(
 	};
 }
 
-/** Factory: minimal OverlayNode */
 function makeNode(
 	overrides: Partial<OverlayNode> & { oid: string; x: number; y: number },
 ): OverlayNode {
@@ -123,7 +115,6 @@ function makeNode(
 	};
 }
 
-/** Build minimal OverlayGraphData */
 function makeGraphData(
 	connections: readonly OverlayConnection[],
 	nodes: readonly OverlayNode[] = [],
@@ -292,8 +283,7 @@ describe("buildOverlayPaths", () => {
 		it("curve corner is at cy(parentY) in child column", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
 			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			// Bezier end point: cx(childX) + R toward parent, cy(parentY)
-			const hStart = cx(0) + R; // going right
+			const hStart = cx(0) + R;
 			expect(result[0].d).toContain(`${hStart} ${cy(5)}`);
 		});
 
@@ -315,7 +305,6 @@ describe("buildOverlayPaths", () => {
 				}),
 			];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			// going right → stops at cx(2) - (DOT_R + DASH_GAP)
 			expect(result[0].d).toContain(`H ${cx(2) - DOT_R - DASH_GAP}`);
 		});
 
@@ -391,11 +380,9 @@ describe("buildOverlayPaths", () => {
 		});
 
 		it("horizontal segment stops R before parent column", () => {
-			// merge at col 1, parent at col 0 (going left)
 			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
 			const nodes = [makeNode({ oid: "merge", x: 1, y: 0, isMerge: true })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			// going left: hTarget = cx(0) + R
 			expect(result[0].d).toContain(`H ${cx(0) + R}`);
 		});
 

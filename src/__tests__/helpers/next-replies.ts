@@ -13,7 +13,6 @@ export interface HeldReply<Command extends SentCommand> {
 	reject(error: TrunkError | string): void;
 }
 
-/** Which calls of a command a test means. */
 export type Matches<Command extends SentCommand> = (
 	args: SentArguments[Command],
 ) => boolean;
@@ -28,14 +27,10 @@ interface NextReply {
 	reply(args: Args): Promise<unknown>;
 }
 
-/** The calls to come that a test answers one at a time, each command's in the
- *  order the test asked for them. */
 export class NextReplies {
 	private readonly queued = new Map<SentCommand, NextReply[]>();
 	private readonly held = new Set<PromiseWithResolvers<unknown>>();
 
-	/** Leaves the next matching call of `command` running until the test settles
-	 *  it. */
 	hold<Command extends SentCommand>(
 		command: Command,
 		matches: Matches<Command>,
@@ -59,7 +54,6 @@ export class NextReplies {
 		};
 	}
 
-	/** Has the next matching call of `command` fail with `error`. */
 	refuse<Command extends SentCommand>(
 		command: Command,
 		error: TrunkError,
@@ -71,8 +65,6 @@ export class NextReplies {
 		});
 	}
 
-	/** The reply this call of `command` was asked for, or undefined for a call
-	 *  nothing was asked of. */
 	take(command: SentCommand, args: Args): Promise<unknown> | undefined {
 		const queued = this.queued.get(command) ?? [];
 		const index = queued.findIndex((next) => next.matches(args));

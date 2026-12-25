@@ -1,8 +1,6 @@
 import type { CommandArguments } from "../../lib/command-arguments.js";
 import type { TabSession } from "../../lib/command-replies.js";
 
-/** The preferences file, by key, and the tab strip the backend reads and writes
- *  across three of them. */
 export class PreferenceFile extends Map<string, unknown> {
 	get tabSession(): TabSession {
 		return {

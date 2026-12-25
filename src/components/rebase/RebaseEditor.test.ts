@@ -294,8 +294,6 @@ describe("RebaseEditor", () => {
 		});
 	});
 
-	// Every open tab's editor lives in the one document, and a row's number says
-	// nothing about which editor it is in.
 	describe("with another tab's editor mounted", () => {
 		it("scrolls to its own row", async () => {
 			new OpenRebaseEditor(host);

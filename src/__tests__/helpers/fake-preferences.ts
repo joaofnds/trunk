@@ -4,22 +4,18 @@ import type { CommandArguments } from "../../lib/command-arguments.js";
 import { PreferenceFile } from "./preference-file.js";
 
 interface HeldWrite {
-	/** Settles once the write reaches the file. */
 	readonly entered: Promise<void>;
 	release(): void;
 }
 
-/** The preferences file as the backend answers for it. */
 export class FakePreferences {
 	readonly saved = new PreferenceFile();
 	readonly calls: { command: string; permit: unknown }[] = [];
-	/** Every value the window asked the file to take, in order. */
 	readonly written: unknown[] = [];
 	#beforeWrite: ((key: string) => Promise<void>) | null = null;
 	#beforeRead: Promise<void> | null = null;
 	#nextReadFails = false;
 
-	/** Answers every command the window sends until the test ends. */
 	static install(): FakePreferences {
 		const preferences = new FakePreferences();
 		mockIPC((command, args) =>
@@ -60,7 +56,6 @@ export class FakePreferences {
 		}
 	}
 
-	/** Keeps the next write from landing, and lets the ones after it land. */
 	holdNextWrite(): HeldWrite {
 		const entered = Promise.withResolvers<void>();
 		const held = Promise.withResolvers<void>();
@@ -73,7 +68,6 @@ export class FakePreferences {
 		return { entered: entered.promise, release: held.resolve };
 	}
 
-	/** Keeps every read from answering until the returned release is called. */
 	holdReads(): () => void {
 		const held = Promise.withResolvers<void>();
 		this.#beforeRead = held.promise;
@@ -81,12 +75,10 @@ export class FakePreferences {
 		return held.resolve;
 	}
 
-	/** Refuses the next read, whichever preference it is for. */
 	failNextRead(): void {
 		this.#nextReadFails = true;
 	}
 
-	/** Refuses the next write to `key`. */
 	failNextWriteTo(key: string): void {
 		this.#beforeWrite = async (written) => {
 			if (written !== key) return;

@@ -25,8 +25,6 @@ function makeInfo(overrides: Partial<OperationInfo> = {}): OperationInfo {
 	};
 }
 
-/** Shows `operation` with a message editor the user closes with `message`, or
- *  cancels where it is null. */
 function renderBanner({
 	operation,
 	resolved = true,
@@ -182,8 +180,6 @@ describe.each([
 ] as const)("OperationBanner while a $op_type is stopped", (pick) => {
 	const operation = makeInfo({ op_type: pick.op_type });
 
-	/** Continuing asks for a message first where the resolution changes
-	 *  something, and commits once one arrives. */
 	function needsAMessage() {
 		host.seedResponse("get_merge_message", pick.message);
 		host.answers(`${pick.command}_continue`, ({ message }) =>

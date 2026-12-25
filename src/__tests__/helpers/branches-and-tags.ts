@@ -10,8 +10,6 @@ import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const V1 = makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" });
 
-/** Has `host` hold a commit for each kind of ref: `main`, checked out, the
- *  branch `feature`, `fix` on the remote `origin`, and the tag `v1`. */
 export function seedBranchesAndTags(host: RepositoryReadHost): void {
 	host.seedGraph(
 		graphOf([

@@ -13,7 +13,6 @@ import { plainLayout } from "./plain-layout.js";
 
 type FullFileProps = ComponentProps<typeof FullFileView>;
 
-/** An unchanged line, two added, one removed and one more added. */
 export const modifiedFile = changedFile([
 	hunkWith("@@ -10,2 +10,4 @@", [
 		unchanged("context before", 10),
@@ -24,7 +23,6 @@ export const modifiedFile = changedFile([
 	]),
 ]);
 
-/** A commit's diff of `modifiedFile`, shown whole and taking comments. */
 export function fullFileProps(
 	overrides: Partial<FullFileProps> = {},
 ): FullFileProps {

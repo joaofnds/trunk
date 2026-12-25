@@ -19,7 +19,6 @@ export function replyReading(text: string): HTMLElement {
 	return reply;
 }
 
-/** The answer in the thread that `answered` made. */
 export function answerOn(threadId: ThreadId): HTMLElement {
 	return replyReading(`answer on ${threadId}`);
 }
@@ -34,14 +33,11 @@ export async function scrollOutOfView(...elements: readonly HTMLElement[]) {
 	await repliesShown();
 }
 
-/** Scrolls until `element` touches the panel's edge with none of it inside. */
 export async function scrollToTheEdge(element: HTMLElement) {
 	FakeIntersectionObserver.touch(element);
 	await repliesShown();
 }
 
-/** Scrolls until each of `elements` reaches from the panel's top edge down to
- *  `bottom` pixels below it. */
 export async function scrollDownTo(
 	bottom: number,
 	...elements: readonly HTMLElement[]

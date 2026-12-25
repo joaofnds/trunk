@@ -12,7 +12,6 @@ interface Props
 
 const { changes, ...panel }: Props = $props();
 
-/** What the panel lists, as the repository's view hands it over. */
 const workingTree = new WorkingTree(
 	untrack(() => panel.repoPath),
 	{

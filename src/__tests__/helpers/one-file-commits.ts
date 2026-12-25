@@ -20,8 +20,6 @@ interface OneFileCommit {
 	readonly file: string;
 }
 
-/** Repositories whose history is one commit that changes one file. The file's
- *  diff reads `HUNK <repository>`, or `FULL <repository>` as a full file. */
 export class OneFileCommits {
 	private readonly byPath = new Map<string, OneFileCommit>();
 	private readonly requested: DiffRequest[] = [];
@@ -47,8 +45,6 @@ export class OneFileCommits {
 		this.byPath.set(path, { oid, file });
 	}
 
-	/** Leaves every request for a full file unanswered, so what a diff shows
-	 *  after asking for one is what it shows without a reply. */
 	leaveFullFilesUnanswered(): void {
 		this.unanswered = true;
 	}
@@ -61,8 +57,6 @@ export class OneFileCommits {
 		this.unanswered = null;
 	}
 
-	/** The diffs asked for that `matches` holds for, oldest first, as the
-	 *  repositories they were asked of. */
 	repositoriesAskedFor(
 		matches: (options: DiffRequestOptions) => boolean,
 	): readonly string[] {
@@ -100,7 +94,6 @@ export class OneFileCommits {
 	}
 }
 
-/** Opens the diff of `file` from the graph on screen, and waits for its panel. */
 export async function openDiffOf(file: string): Promise<void> {
 	const rows = await screen.findAllByTestId("commit-row");
 	await fireEvent.click(inShownTab(rows));

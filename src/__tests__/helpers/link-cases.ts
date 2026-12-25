@@ -20,14 +20,12 @@ interface CaseCommit {
 	readonly oid: string;
 	readonly column: number;
 	readonly color: number;
-	/** The colour of the lane that leaves the commit, when it is not its own. */
 	readonly laneColor?: number;
 	readonly parents?: readonly string[];
 	readonly isStash?: boolean;
 	readonly inHeadChain?: boolean;
 }
 
-/** The links `link-cases.json` states, as the rows and connections of this app. */
 export const linkCases: {
 	when: string;
 	rows: readonly GraphCommit[];

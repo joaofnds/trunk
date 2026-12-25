@@ -28,52 +28,36 @@ export class EventsDriver {
 		await this.host.worktreeChange(path, paths);
 	}
 
-	/** The review store poll noticing a write from outside the app, such as an
-	 *  agent's reply through the CLI. The poll is off in the harness, so this is
-	 *  the host making the emit the poll would. */
 	async reviewStoreChanged(): Promise<void> {
 		await this.internals.registrationsSettled();
 		await this.host.emit("reviews-changed", null);
 	}
 
-	/** The OS focus event that arms or disarms background checks. */
 	async windowFocusChanged(focused: boolean): Promise<void> {
 		await this.internals.registrationsSettled();
 		await this.host.emit(focused ? "tauri://focus" : "tauri://blur", null);
 	}
 
-	/** The rebase the user aborted in a terminal: the repository changes with no
-	 *  gesture in the app, and the only thing that reaches it is the watcher. */
 	async rebaseAbortedElsewhere(path: string): Promise<void> {
 		await this.host.invoke("rebase_abort", { path });
 		await this.externalChange(path);
 	}
 
-	/** The Cmd+F accelerator: a native menu item registered in Rust emits
-	 *  `search-toggle`, so the harness's stand-in is the host making the same
-	 *  emit. */
 	async searchToggle(): Promise<void> {
 		await this.internals.registrationsSettled();
 		await this.host.emit("search-toggle", null);
 	}
 
-	/** View > File History…, or its Shift+Cmd+H accelerator: a native menu
-	 *  item registered in Rust emits `file-history-find`, so the harness's
-	 *  stand-in is the host making the same emit. */
 	async fileHistoryChosen(): Promise<void> {
 		await this.internals.registrationsSettled();
 		await this.host.emit("file-history-find", null);
 	}
 
-	/** Trunk > Settings…: a native menu item registered in Rust emits
-	 *  `settings-open`, so the harness's stand-in is the host making the same
-	 *  emit. */
 	async settingsChosen(): Promise<void> {
 		await this.internals.registrationsSettled();
 		await this.host.emit("settings-open", null);
 	}
 
-	/** How many filesystem watches the application holds. */
 	watchers(): Promise<number> {
 		return this.host.watcherCount();
 	}

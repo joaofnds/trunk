@@ -9,8 +9,6 @@ const UNTRACKED = "src/scratch.ts";
 
 const UNTOUCHED_BODY = "const answer = 42;\nexport { answer };\n";
 
-/** One committed file left alone and one carrying an uncommitted edit: the
- *  finder's whole point is that the first is reachable and no diff shows it. */
 const ONE_EDIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: UNTOUCHED, content: UNTOUCHED_BODY },

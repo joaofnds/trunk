@@ -3,11 +3,6 @@ import { aMarkup } from "./markup.js";
 import { FIXTURE_REVIEW_ID } from "./review-fixture.js";
 import { aReplyId, aThreadId } from "./review-ids.js";
 
-/**
- * A Thread with the fields every stored thread carries filled in, so a test
- * states only what it is about. A test exercising a non-default state,
- * channel, or reply list passes it explicitly.
- */
 export function aThread(overrides: Partial<Thread> = {}): Thread {
 	return {
 		id: aThreadId("thread-1"),

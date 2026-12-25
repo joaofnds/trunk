@@ -3,9 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** A markdown file renamed in its second commit with one paragraph edited,
- *  the shape of a moved rules file. The file list already pairs the rename;
- *  the rendered view must read the before side from the old name. */
 const RENAMED_MARKDOWN: RepoSpec = {
 	steps: [
 		{
@@ -26,10 +23,6 @@ const RENAMED_MARKDOWN: RepoSpec = {
 	],
 };
 
-/** Three commits: A renames nothing, B renames doc.md to new.md, C edits
- *  new.md. Comparing base A to target C pairs the rename across the whole
- *  range; the before side must read at A, where doc.md still holds its
- *  original content, not at C's parent B, where doc.md is already gone. */
 const RENAMED_THEN_EDITED_ACROSS_COMPARE: RepoSpec = {
 	steps: [
 		{
@@ -54,8 +47,6 @@ const RENAMED_THEN_EDITED_ACROSS_COMPARE: RepoSpec = {
 	],
 };
 
-/** Same shape as above but with no edit at C: the rename is the only change in
- *  the range. Every block must render unchanged, not just the untouched ones. */
 const RENAMED_ONLY_ACROSS_COMPARE: RepoSpec = {
 	steps: [
 		{
@@ -79,8 +70,6 @@ const RENAMED_ONLY_ACROSS_COMPARE: RepoSpec = {
 describe("the rendered markdown diff of a renamed file", () => {
 	afterEach(teardown);
 
-	// The before side is read under the old name, since nothing exists under the
-	// new one at the parent.
 	it("shows a renamed file's edit against its old content, not as all added", async () => {
 		const app = await setup({ repo: RENAMED_MARKDOWN });
 		await app.repo.open();
@@ -100,8 +89,6 @@ describe("the rendered markdown diff of a renamed file", () => {
 		expect(app.diffPane.renderedAdded()).toEqual([]);
 	});
 
-	// The rename happened at B, between base A and target C, so C's parent no
-	// longer holds the old path and only the compare base does.
 	it("shows a compared file's untouched content unchanged across a rename earlier in the range", async () => {
 		const app = await setup({ repo: RENAMED_THEN_EDITED_ACROSS_COMPARE });
 		await app.repo.open();

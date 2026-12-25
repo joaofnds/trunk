@@ -2,7 +2,6 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { remount, setup, teardown } from "./harness/index.js";
 
-/** The Settings dialog, showing its fonts. */
 async function fontSettings(): Promise<HTMLElement> {
 	await fireEvent.keyDown(window, { key: ",", metaKey: true });
 	const dialog = await screen.findByRole("dialog", { name: "Settings" });
@@ -11,8 +10,6 @@ async function fontSettings(): Promise<HTMLElement> {
 	return dialog;
 }
 
-/** Chooses `family` by its name, which finds it among the fonts of a Mac and
- *  names it anywhere the installed ones cannot be listed. */
 async function choose(control: HTMLElement, family: string): Promise<void> {
 	await fireEvent.click(control);
 	const field = await screen.findByRole("combobox", { name: "Find a font" });

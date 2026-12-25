@@ -57,7 +57,6 @@ const HEAD = { type: "head" } as const;
 const INDEX = { type: "index" } as const;
 const WORKING_TREE = { type: "workingTree" } as const;
 
-/** What the column asks for over lines `first` to `last` of `side`. */
 function spanOf(side: DiffSides["after"], first: number, last: number) {
 	return {
 		side,

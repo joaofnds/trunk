@@ -95,8 +95,6 @@ describe(DiffPanel, () => {
 			]);
 		});
 
-		// Until the diff is read again, a second press would act from hunks the
-		// first one changed.
 		it("takes no second press until the diff is read again", async () => {
 			owner.holdReading();
 			await showWork(side, twoHunks);

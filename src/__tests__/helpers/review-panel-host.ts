@@ -30,20 +30,17 @@ Element.prototype.scrollIntoView ??= () => {};
 export const COMMIT_A = "a".repeat(40);
 export const COMMIT_B = "b".repeat(40);
 
-/** The two commits a review holds unless a test says otherwise. */
 export const TWO_COMMITS: SessionCommit[] = [
 	aSessionCommit({ oid: COMMIT_A, summary: "first commit" }),
 	aSessionCommit({ oid: COMMIT_B, summary: "second commit" }),
 ];
 
 export const MAIN = makeRef({ short_name: "main", is_head: true });
-/** `COMMIT_A` alone, on the checked-out branch. */
 export const ONE_ON_MAIN = [aSessionCommit({ oid: COMMIT_A, lane_ref: MAIN })];
 
 export const NEEDS_ME = THREAD_PRESETS[1].filter;
 export const SETTLED = THREAD_PRESETS[2].filter;
 
-/** A comment on lines 10 to 12 of `src/main.ts` in `commitOid`'s diff. */
 export function lineThread(
 	id: string,
 	text: string,
@@ -64,7 +61,6 @@ export function lineThread(
 	});
 }
 
-/** A comment on the whole of `commitOid`. */
 export function commitThread(
 	id: string,
 	text: string,
@@ -73,7 +69,6 @@ export function commitThread(
 	return aThread({ id: aThreadId(id), text, commit_oid: commitOid });
 }
 
-/** A comment on line 4 of `src/untouched.ts` as it is now. */
 export function currentFileThread(id: string, text: string): Thread {
 	return aThread({
 		id: aThreadId(id),
@@ -107,13 +102,11 @@ interface PanelReviews {
 			}
 		>
 	>;
-	/** Why the code a thread cites cannot be found, for each thread that lost it. */
 	readonly lost?: Readonly<Record<string, CommentResolution["reason"]>>;
 }
 
 type Props = Partial<ComponentProps<typeof ReviewPanel>>;
 
-/** The machine a review panel runs on, and the review the panel reads there. */
 export class ReviewPanelHost extends RepositoryReadHost {
 	readonly store = new StoredReviews(this);
 	#comments: ReviewComments | undefined;
@@ -143,8 +136,6 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		return host;
 	}
 
-	/** Puts a review in the store, active, its two commits without a comment and
-	 *  every comment held back unless `stored` says otherwise. */
 	holds(stored: PanelReviews = {}): void {
 		const {
 			commits = TWO_COMMITS,
@@ -175,12 +166,10 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		);
 	}
 
-	/** Puts a review of `COMMIT_A` alone in the store, with `threads` on it. */
 	holdsOnMain(...threads: readonly Thread[]): void {
 		this.holds({ commits: ONE_ON_MAIN, threads });
 	}
 
-	/** The reviews the panel shows, first read when a test asks for them. */
 	get comments(): ReviewComments {
 		this.#comments ??= openReviewComments();
 
@@ -191,8 +180,6 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		this.holds({ commits: [], reviews: [], activeReviewId: null });
 	}
 
-	/** What a panel over this review is given. A test that opens it twice passes both
-	 *  the same. */
 	propsWith(props: Props = {}): ComponentProps<typeof ReviewPanel> {
 		return reviewPanelProps({
 			reviewComments: this.comments,
@@ -201,7 +188,6 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		});
 	}
 
-	/** Opens the panel once the tab has read its reviews, as far as they answer. */
 	async open(props: Props = {}, context: Iterable<[symbol, unknown]> = []) {
 		const given = this.propsWith(props);
 		await repliesShown();
@@ -214,13 +200,11 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		return view;
 	}
 
-	/** Picks the review `reviewId`, as the reviews list does. */
 	async pick(reviewId: ReviewId): Promise<void> {
 		void this.comments.select(reviewId);
 		await repliesShown();
 	}
 
-	/** Publishes what the store holds now to the open panel. */
 	async refresh(): Promise<void> {
 		await this.comments.refresh();
 		await repliesShown();

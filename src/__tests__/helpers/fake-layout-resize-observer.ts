@@ -1,5 +1,3 @@
-/** The browser's ResizeObserver, which jsdom does not have. It reports an element at
- *  its laid-out size, and only when the test says that size changed. */
 export class FakeLayoutResizeObserver implements ResizeObserver {
 	static readonly #live = new Set<FakeLayoutResizeObserver>();
 	readonly #observed = new Set<Element>();

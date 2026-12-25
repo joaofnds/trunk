@@ -13,7 +13,6 @@ import { anUpdatePermit } from "./update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";
 
-/** One repository on screen, with the restart into an update it prepares for. */
 export class UpdateRepositoryHarness {
 	readonly host = new UpdateRepositoryHost();
 	readonly clock = new FakeScheduler();

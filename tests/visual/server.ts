@@ -12,11 +12,8 @@ const CONTENT_TYPES = new Map([
 	[".css", "text/css"],
 ]);
 
-/** Each built file by the path a page asks for it at. */
 export type BuiltFiles = ReadonlyMap<string, string | Uint8Array>;
 
-/** Serves the run's pages from memory, built as the macOS release builds the
- *  app (`page-build.ts`). */
 export async function serve(): Promise<Server> {
 	const files = await buildPages();
 	const server = createServer((request, response) => {

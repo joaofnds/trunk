@@ -10,8 +10,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-/** Has `command` fail with whatever the backend sent, a well-formed error or
- *  not. */
 function refuse(command: CommandName, sent: unknown) {
 	host.answers(command, () => {
 		throw sent;

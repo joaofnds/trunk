@@ -1,6 +1,5 @@
 import type { TabReview } from "../../lib/review/window-review.svelte.js";
 
-/** The review of a tab that draws nothing. */
 export class FakeTabReview implements TabReview {
 	#shows: "panel" | "diff";
 

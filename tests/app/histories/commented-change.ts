@@ -6,15 +6,12 @@ import { fileOf } from "./file-of.js";
 
 export const FILE = "src/main.ts";
 
-/** How the panel writes an anchored thread's file reference. */
 export const ANCHOR = `${FILE}:L3-L3`;
 
 export const COMMENT = "this line needs a look";
 
 const NUMBERED = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
 
-/** One line rewritten near the top: a single hunk, so commenting the hunk with
- *  no line selection is unambiguous. */
 export const TWO_COMMITS: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: fileOf(NUMBERED) },

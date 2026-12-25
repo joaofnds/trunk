@@ -21,7 +21,6 @@ export interface CommentBadge {
 	readonly tone: string;
 }
 
-/** The semantic tone a pill is drawn in, or null when it has none. */
 export function toneOf(pill: Element): string | null {
 	return (
 		Array.from(pill.classList)
@@ -49,16 +48,12 @@ export function commentBadgeIn(owner: HTMLElement | null): CommentBadge | null {
 	return tone && Number.isFinite(count) ? { count, tone } : null;
 }
 
-/** Find the row for an exact repository path in either file-list layout. */
 export function fileRowAt(selector: string, path: string): HTMLElement | null {
 	return document.querySelector<HTMLElement>(
 		`${selector}[data-path="${CSS.escape(path)}"]`,
 	);
 }
 
-/** The first element matching `selector` whose text satisfies `matches`, or null
- *  while the interface is not showing one. Every driver locates its target by
- *  what the user reads on it. */
 export function firstMatching(
 	selector: string,
 	matches: (text: string) => boolean,
@@ -79,7 +74,6 @@ export function enabledButton(label: string): HTMLButtonElement | null {
 	return button.disabled ? null : button;
 }
 
-/** Waits out a button's enabled gate and clicks it. */
 export async function pressButton(label: string): Promise<void> {
 	const button = await waitFor(`an enabled ${label} button`, () =>
 		enabledButton(label),
@@ -88,7 +82,6 @@ export async function pressButton(label: string): Promise<void> {
 	button.click();
 }
 
-/** The icon button named `label` in `owner`, once it is enabled. */
 export function iconButton(
 	label: string,
 	owner: ParentNode,
@@ -153,16 +146,12 @@ export function visibleElement<T extends HTMLElement>(
 	);
 }
 
-/** The first control on screen that matches `selector`, or null while it is
- *  absent or disabled. */
 export function enabledControl(selector: string): HTMLButtonElement | null {
 	const control = visibleElement<HTMLButtonElement>(selector);
 
 	return control && !control.disabled ? control : null;
 }
 
-/** The button in `container` whose name starts with `label`, or null while it is
- *  absent or disabled. */
 export function enabledIn(
 	container: HTMLElement | null | undefined,
 	label: string,
@@ -176,14 +165,10 @@ export function enabledIn(
 	return action && !action.disabled ? action : null;
 }
 
-/** What a control is called: its aria-label, or its text when it has none,
- *  so an icon-only action reads by the name a screen reader gives it. */
 export function accessibleName(control: Element): string {
 	return control.getAttribute("aria-label") ?? textOf(control);
 }
 
-/** What an element reads, its words joined by single spaces, empty while it is
- *  absent. */
 export function textOf(element: Element | null | undefined): string {
 	return (element?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
@@ -192,7 +177,6 @@ export function textIn(owner: HTMLElement, selector: string): string {
 	return textOf(owner.querySelector(selector));
 }
 
-/** Replaces what a text field holds, the way typing in it does. */
 export function typeInto(
 	field: HTMLInputElement | HTMLTextAreaElement,
 	text: string,

@@ -34,7 +34,6 @@ function element(selector: string): Element {
 	return found;
 }
 
-/** Four lines, each 20 tall, with empty space under them. */
 function stacked() {
 	const fixture = surface(FOUR_LINES);
 	stackLines(Array.from(document.querySelectorAll("[data-code-line]")), 20);

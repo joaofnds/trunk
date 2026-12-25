@@ -8,7 +8,6 @@ const RECOVERY_SURFACE = ".recovery-surface";
 const RECOVERY_TEXT = ".recovery-text";
 const FORCE_PUSH = "Force Push";
 
-/** What the push recovery prompt is telling the user, and what it offers. */
 export interface Recovery {
 	readonly text: string;
 	readonly actions: readonly string[];
@@ -30,8 +29,6 @@ export class RemoteDriver {
 		button.click();
 	}
 
-	/** Opens the pull dropdown and chooses the rebase strategy, which a diverged
-	 *  branch replays onto its upstream where the plain Pull would merge it. */
 	async pullRebase(): Promise<void> {
 		const chevron = await waitFor("an enabled pull-options button", () =>
 			enabledControl(PULL_OPTIONS),
@@ -46,7 +43,6 @@ export class RemoteDriver {
 		option.click();
 	}
 
-	/** Presses Pull on the prompt a refused push raised. */
 	async pullFromRecovery(): Promise<void> {
 		const button = await waitFor(
 			"the prompt's enabled Pull",
@@ -80,9 +76,6 @@ export class RemoteDriver {
 		return { text: textOf(surface.querySelector(RECOVERY_TEXT)), actions };
 	}
 
-	/** What the bar says right now, whatever it is offering, and null while the
-	 *  bar is absent. `recovery` speaks only for the force-push case; a failed
-	 *  pull puts a plain message and a Dismiss button on the same surface. */
 	message(): string | null {
 		const surface = document.querySelector(RECOVERY_SURFACE);
 		if (!surface) return null;

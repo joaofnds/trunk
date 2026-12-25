@@ -6,9 +6,6 @@ import { MachineConnections } from "./machine-connections.svelte.js";
 
 const COULD_NOT_BE_REACHED = "it could not be reached";
 
-/** The connections of a window whose every try at `delta` goes as `tries`
- *  says: it still does not answer, the try could not be made at all, or the try
- *  is still being made. */
 function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 	const clock = new FakeScheduler();
 	const triedAt: number[] = [];

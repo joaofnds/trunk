@@ -20,7 +20,6 @@ const CLOSE_DIFF = `${PREVIEW} [aria-label="Close diff"]`;
 export class RebaseEditorDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
-	/** Every commit summary the plan lists, newest first. */
 	async rows(): Promise<string[]> {
 		const rows = await this.openRows();
 
@@ -33,7 +32,6 @@ export class RebaseEditorDriver {
 		return row ? textOf(row.querySelector(MESSAGE)) : null;
 	}
 
-	/** What the toolbar says this rebase is about to do. */
 	async toolbarLabel(): Promise<string> {
 		await this.openRows();
 
@@ -56,7 +54,6 @@ export class RebaseEditorDriver {
 		}
 	}
 
-	/** The accessible name of each row's action control, newest first. */
 	async actionNames(): Promise<string[]> {
 		const rows = await this.openRows();
 
@@ -65,8 +62,6 @@ export class RebaseEditorDriver {
 		);
 	}
 
-	/** Chooses a row's action from the menu its action button opens, by the
-	 *  label the menu shows: Pick, Reword, Squash or Drop. */
 	async setAction(row: number, label: string): Promise<void> {
 		const rows = await this.openRows();
 		const button = rows[row].querySelector<HTMLButtonElement>(ACTION);
@@ -79,7 +74,6 @@ export class RebaseEditorDriver {
 		this.menu.choose(label);
 	}
 
-	/** Focuses the commit whose detail and files the rebase takeover owns. */
 	async focus(summary: string): Promise<void> {
 		const rows = await this.openRows();
 		const row = rows.find(
@@ -93,7 +87,6 @@ export class RebaseEditorDriver {
 		);
 	}
 
-	/** Opens one file from the focused commit in the rebase takeover's diff. */
 	async openFile(path: string): Promise<void> {
 		const row = await waitFor(`the ${path} rebase file`, () =>
 			fileRowAt(FILE_ROW, path),
@@ -107,7 +100,6 @@ export class RebaseEditorDriver {
 		);
 	}
 
-	/** Leaves the focused diff while keeping the interactive-rebase takeover. */
 	async closeDiff(): Promise<void> {
 		const close = await waitFor("the rebase diff close control", () =>
 			document.querySelector<HTMLButtonElement>(CLOSE_DIFF),
@@ -123,7 +115,6 @@ export class RebaseEditorDriver {
 		return document.querySelector(EDITOR) !== null;
 	}
 
-	/** Closes the takeover without starting its plan. */
 	async cancel(): Promise<void> {
 		const cancel = await waitFor("the cancel-rebase button", () =>
 			document.querySelector<HTMLButtonElement>(CANCEL),

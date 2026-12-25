@@ -3,9 +3,6 @@ import { parse } from "svelte/compiler";
 import { words } from "./class-strings.js";
 import { drawnAttributes } from "./drawn-attributes.js";
 
-/** Every caret color a component sets other than the text color, in a class,
- *  a style directive or its own `<style>`, since a field inherits its caret
- *  color from any element around it. */
 export function caretColors(file: string): string[] {
 	const source = readFileSync(file, "utf8");
 	const ast = parse(source, { modern: true });

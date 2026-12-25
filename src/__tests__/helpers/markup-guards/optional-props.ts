@@ -13,11 +13,6 @@ interface ComponentSource {
 	readonly ast: AST.Root;
 }
 
-/** Each optional prop of the components in `sources`, keyed by path, that
- *  every drawing of its component gives or that none does. The first is a prop
- *  the component needs, and its default hides a caller that forgets it. The
- *  second is one nobody uses. A component drawn with a spread is left out, since
- *  a spread can give any prop. */
 export function needlessOptions(
 	sources: ReadonlyMap<string, string>,
 ): string[] {
@@ -76,8 +71,6 @@ function isProps({ id }: Node): boolean {
 	return (id as Node).name === "Props";
 }
 
-/** The members a type spells out itself, on its own or beside the types it
- *  joins. */
 function ownMembers(type: Node): Node[] {
 	switch (type.type) {
 		case "TSTypeLiteral":
@@ -89,7 +82,6 @@ function ownMembers(type: Node): Node[] {
 	}
 }
 
-/** The props of a component that types its `$props()` where it reads them. */
 function inlineProps(ast: AST.Root): Node[] {
 	return descendants(ast.instance?.content, "VariableDeclarator")
 		.filter(({ init }) =>

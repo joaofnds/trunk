@@ -9,7 +9,6 @@ const COMMANDS = {
 	fetch: "git_fetch",
 } as const satisfies Record<RemoteOpKind, string>;
 
-/** Has the tab run an operation that ends when the test calls what this returns. */
 export function keepRunning(
 	remoteState: RemoteState,
 	kind: RemoteOpKind,
@@ -23,7 +22,6 @@ export function keepRunning(
 	};
 }
 
-/** The remotes of a tab that has run nothing, whose fetches nobody hears of. */
 export function idleRemote(): RemoteState {
 	return new RemoteState(() => {});
 }
@@ -35,7 +33,6 @@ export function remoteRunning(kind: RemoteOpKind): RemoteState {
 	return remoteState;
 }
 
-/** Has the host refuse the tab's next operation of `kind`, and runs it. */
 export async function failRemote(
 	remoteState: RemoteState,
 	host: RepositoryReadHost,

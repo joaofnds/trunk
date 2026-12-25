@@ -22,7 +22,6 @@ const ELEMENTS = ["RegularElement", "Component", "SvelteElement"];
 export const isElement = (node: Node): node is Node & AST.ElementLike =>
 	ELEMENTS.includes(String(node.type));
 
-/** The line of the source an element starts on, as a guard's message names it. */
 export const lineOf = (source: string, element: { start: number }) =>
 	lineAt(source, element.start);
 

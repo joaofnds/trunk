@@ -38,9 +38,7 @@ import { repoViewProps } from "./repo-view-props.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aTabState } from "./tab-state.js";
 
-/** Drives the mounted repository view through the same reads as the desktop app. */
 export class RepoViewHost extends RepositoryReadHost {
-	/** The diff settings every view this host mounts reads and changes. */
 	readonly diffPreferences = DiffPreferences.defaults();
 	override install(): void {
 		super.install();
@@ -62,7 +60,6 @@ export class RepoViewHost extends RepositoryReadHost {
 			contentMode?: ContentMode;
 			repoPath?: string;
 			commits?: readonly GraphCommit[];
-			/** Whether no change was reported since the first graph was built. */
 			graphChecked?: boolean;
 		} = {},
 	) {
@@ -113,12 +110,10 @@ export class RepoViewHost extends RepositoryReadHost {
 			windowReview,
 			scheduler,
 			connections,
-			/** Enters or leaves review mode, as the toolbar does. */
 			reviewing: async (open: boolean) => {
 				windowReview.open = open;
 				await tick();
 			},
-			/** Presses the toolbar's Review button. */
 			pressReview: async () => {
 				windowReview.press();
 				await tick();
@@ -226,7 +221,6 @@ export function loadedFile(name: string, content: string): FileDiff {
 	return changedFile([hunk], `${name}.txt`);
 }
 
-/** The row of `<name>.txt` in the list of files a commit changed. */
 export function listed(name: string): FileStatus {
 	return listedFile(`${name}.txt`);
 }

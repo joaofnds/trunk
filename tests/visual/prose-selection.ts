@@ -1,18 +1,11 @@
 import type { Locator, Page } from "playwright";
 
-/** What a drag across a run of prose selected and how the page paints it. */
 export interface ProseSelection {
 	readonly selected: string;
-	/** Each element in the run whose selected text keeps a color other than
-	 *  its own, by its text. */
 	readonly recolored: readonly string[];
-	/** Whether every element in the run fills its selection with the app's
-	 *  selection color. */
 	readonly filledWithSelection: boolean;
 }
 
-/** Drags across `text` from its first glyph to its last, the way a reader
- *  selects a sentence, and reads the selection it leaves. */
 export async function selectProse(
 	page: Page,
 	text: Locator,

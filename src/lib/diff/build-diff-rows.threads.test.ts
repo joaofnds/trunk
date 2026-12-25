@@ -196,8 +196,6 @@ describe("a thread drawn side by side", () => {
 	});
 });
 
-// Every line of a file as it stands has the same number on both sides, so a
-// thread on it could be drawn once per side.
 describe("a thread pinned to a file's own content", () => {
 	const wholeFile = changedFile([
 		hunkWith("@@ -1,4 +1,4 @@", [

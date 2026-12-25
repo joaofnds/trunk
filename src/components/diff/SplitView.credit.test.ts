@@ -16,7 +16,6 @@ import { pathKey } from "../../lib/files/file-status.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
 import SplitView from "./SplitView.svelte";
 
-/** The unchanged line as one half shows it. */
 function contextIn(side: LineSide): HTMLElement {
 	return within(halvesOf("context before")[side]).getByText("context before");
 }

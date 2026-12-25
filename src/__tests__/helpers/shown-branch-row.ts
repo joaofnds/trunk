@@ -4,8 +4,6 @@ import BranchRow from "../../components/sidebar/BranchRow.svelte";
 
 type RowProps = ComponentProps<typeof BranchRow>;
 
-/** The row of a branch that is neither checked out, loading nor hidden, save
- *  what a test names. */
 export function showBranchRow(
 	props: Pick<RowProps, "name"> & Partial<RowProps>,
 ) {

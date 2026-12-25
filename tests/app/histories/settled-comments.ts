@@ -8,7 +8,6 @@ export const STAGED = "staged.ts";
 export const DIRECTORY = "src/dir";
 export const UNSTAGED = `${DIRECTORY}/unstaged.ts`;
 
-/** One changed line in a commit, one to stage and one to leave unstaged. */
 export const REPOSITORY: RepoSpec = {
 	steps: [
 		{ step: "file", path: COMMITTED, content: "one\n" },
@@ -51,7 +50,6 @@ async function commentOnChange(app: AppDriver): Promise<void> {
 	await app.diffPane.close();
 }
 
-/** Dismisses the thread on each of `paths` and shows only the settled ones. */
 export async function settleThreads(
 	app: AppDriver,
 	paths: readonly string[],

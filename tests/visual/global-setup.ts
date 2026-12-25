@@ -5,7 +5,6 @@ import { runUsersGitOnce } from "./users-git.js";
 
 declare module "vitest" {
 	interface ProvidedContext {
-		/** Where the run's one server serves the pages. */
 		readonly pageOrigin: string;
 	}
 }

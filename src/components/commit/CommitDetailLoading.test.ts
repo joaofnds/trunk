@@ -8,7 +8,6 @@ import {
 } from "../../lib/machines/machine-connections.svelte.js";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
 
-/** A commit whose place in the graph is not known. */
 const pending = {
 	oid: "abc123def4567890",
 	onclose: () => {},
@@ -30,8 +29,6 @@ describe("CommitDetailLoading", () => {
 	});
 
 	describe("while its machine cannot be reached", () => {
-		/** The pending detail of a commit whose read waits on delta, which the
-		 *  window last heard could not be reached for the reason given. */
 		function awaitingDelta(needsAChange: boolean) {
 			const connections = new MachineConnections(
 				new FakeScheduler(),

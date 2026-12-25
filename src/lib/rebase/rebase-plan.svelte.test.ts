@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { RebaseAction } from "../command-arguments.js";
 import { RebasePlan } from "./rebase-plan.svelte.js";
 
-/** Oldest first, as git replays them. */
 const COMMITS = ["oldest", "middle", "newest"].map((oid) => ({
 	oid,
 	short_oid: oid.slice(0, 7),
@@ -26,7 +25,6 @@ describe("RebasePlan", () => {
 
 	afterEach(() => dispose());
 
-	/** Gives each commit its action, newest first as the plan lists them. */
 	function decide(...actions: readonly RebaseAction[]) {
 		for (const [index, action] of actions.entries()) {
 			plan.act(plan.items[index].oid, action);
@@ -94,7 +92,6 @@ describe("RebasePlan", () => {
 	});
 
 	describe("the messages it hands git", () => {
-		/** Oldest first. */
 		const messages = () => plan.steps.map(({ newMessage }) => newMessage);
 
 		it("are git's own until one is written", () => {

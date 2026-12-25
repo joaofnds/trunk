@@ -86,11 +86,8 @@ describe(captureDiffLines, () => {
 		);
 
 		expect(taken.side).toBe("New");
-		// Range is min..max of the Add lines' new_lineno only — the Delete's old_lineno (99)
-		// must not widen the range; 16..17 comes from the Add lines alone.
 		expect(taken.start_line).toBe(16);
 		expect(taken.end_line).toBe(17);
-		// Excerpt still carries the dropped `-` line.
 		expect(cachedExcerpt).toContain("-old-line");
 		expect(cachedExcerpt).toContain("+new-line-a");
 	});
@@ -105,7 +102,6 @@ describe(captureDiffLines, () => {
 		];
 		const f = fileOfLines(lines, { path: "src/d.ts" });
 
-		// Gap: select indices 0 and 4 only.
 		const { lines: taken, cachedExcerpt } = captureDiffLines(
 			f,
 			0,
@@ -115,7 +111,6 @@ describe(captureDiffLines, () => {
 		expect(taken.side).toBe("New");
 		expect(taken.start_line).toBe(10);
 		expect(taken.end_line).toBe(14);
-		// Excerpt spans the contiguous index range 0..4, so in-between context appears.
 		expect(cachedExcerpt).toContain(" eleven-ctx");
 		expect(cachedExcerpt).toContain(" thirteen-ctx");
 	});
@@ -175,7 +170,6 @@ describe(captureDiffLines, () => {
 
 		const { cachedExcerpt } = captureDiffLines(f, 0, new Set([1, 2]));
 
-		// Selection is indices 1..2, so the contiguous span is exactly those two lines.
 		expect(cachedExcerpt).toBe("-removed\n+added");
 	});
 

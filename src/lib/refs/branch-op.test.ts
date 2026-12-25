@@ -12,7 +12,6 @@ beforeEach(() => {
 	messagesOffered = 0;
 });
 
-/** An editor of the merge's message that answers with `message`. */
 const editorAnswering = (message: string | null) => () => {
 	messagesOffered += 1;
 	return Promise.resolve(message);

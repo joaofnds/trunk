@@ -44,8 +44,6 @@ describe("laneRefForRow", () => {
 	});
 
 	it("names the lane's ref, not a nearer one the row happens to carry", () => {
-		// A tag sitting inside a branch's lane. It draws its own pill on its own row and
-		// names nothing: the lane is still the branch's.
 		const commits = [
 			makeCommit({
 				oid: "A",

@@ -10,13 +10,7 @@ import {
 import { descendants, isElement, lineOf } from "./markup-tree.js";
 
 const CONTROL_ROLES = ["button", "tab"];
-/** The one type an `<input>` may take outside the primitives, since it draws
- *  nothing. Every other type draws a field, a button, a box to check or a
- *  slider in the platform's own look, and a missing, empty or unknown type
- *  draws a text field. */
 const UNGUARDED_TYPES = ["hidden"];
-/** The elements that draw a control or a part of one in the platform's own
- *  look, each of which a primitive in `src/lib/ui` draws instead. */
 const RAW_TAGS = [
 	"button",
 	"textarea",
@@ -26,8 +20,6 @@ const RAW_TAGS = [
 	"select",
 ];
 
-/** An `<input>` that draws a field or a button: any type but the unguarded
- *  ones, in any case, or a type the scope cannot enumerate. */
 function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
 	const type = element.attributes.find(
 		(a): a is AST.Attribute => a.type === "Attribute" && a.name === "type",
@@ -42,9 +34,6 @@ function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
 	return drawn === undefined ? null : `<input type="${drawn}">`;
 }
 
-/** What makes one element a control, as the tag would be written: a tag, a
- *  `this` or a `role` that can be a control's, or that the scope cannot
- *  enumerate. */
 function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	return [...tagMarks(element, bindings), ...roleMarks(element, bindings)];
 }
@@ -89,13 +78,6 @@ function roleMarks(element: AST.ElementLike, bindings: Scope): string[] {
 		);
 }
 
-/** A control written where a primitive should be: one of the raw tags, an
- *  `<input>` of any type but the unguarded ones, an element a
- *  `role` turns into a button or a tab, or a `<svelte:element>` that can render
- *  one of those. A `role` or a `this` the scope cannot enumerate counts, since
- *  it can be either. The primitive carries the frame, the sizes and the focus
- *  ring, and a control in scoped CSS passes every other guard while looking
- *  right (docs/design-system.md, Primitives). */
 export function rawControls(source: string): string[] {
 	const ast = parse(source, { modern: true });
 	const bindings = scope(ast.module, ast.instance);

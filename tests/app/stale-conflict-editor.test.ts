@@ -3,8 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** A clone that has moved on from its remote in the same file, so a pull with
- *  rebase stops on a conflict: the shape from the recording that raised this. */
 const DIVERGED_IN_ONE_FILE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "shared.txt", content: "one" },
@@ -71,8 +69,6 @@ describe("a pull that stops on a conflict", () => {
 			app.mergeEditor.isShowing() ? true : null,
 		);
 
-		// Nobody touched the UI: this is the abort the user ran in a terminal,
-		// which reaches the app only as a change on disk.
 		await app.events.rebaseAbortedElsewhere(app.repo.path);
 
 		await app.elapseUntil("the conflict editor to close", () =>

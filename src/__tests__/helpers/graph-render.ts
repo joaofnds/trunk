@@ -17,7 +17,6 @@ import {
 	UNSCROLLED_VIEWPORT_HEIGHT,
 } from "./virtual-list-layout.js";
 
-/** One fixture's graph layout plus the `wipCount` the app would pass. */
 export interface LayoutExport {
 	readonly wipCount: number;
 	readonly layout: Omit<GraphResponse, "revision" | "checked">;
@@ -197,9 +196,6 @@ interface ScrolledGraphOptions {
 
 interface ScrolledGraph {
 	readonly svg: SVGSVGElement;
-	/** The row height the overlay is painted at, read back from the gap between
-	 *  its dots. The defect this mount exists to catch drew this at the viewport
-	 *  height instead of the row height. */
 	readonly rowHeight: () => number;
 	readonly scrollTo: (top: number) => Promise<void>;
 	readonly unmount: () => void;
@@ -323,7 +319,6 @@ function paintedRowHeight(container: HTMLElement): number | null {
 	}
 }
 
-/** The first row index the list is currently rendering, or null if none is. */
 function renderedStart(container: HTMLElement): number | null {
 	const first = container.querySelector<HTMLElement>("[data-original-index]");
 	const start = Number.parseInt(first?.dataset.originalIndex ?? "", 10);
@@ -415,15 +410,10 @@ function rowCentre(dot: Element): number {
 	throw new Error(`no row centre to read off a <${dot.tagName}>`);
 }
 
-/**
- * One element per rendered row: a circle for a commit, a rect for a stash, and
- * a path for the WIP row.
- */
 export function dots(svg: SVGSVGElement): Element[] {
 	return Array.from(svg.querySelector(".overlay-dots")?.children ?? []);
 }
 
-/** The attributes that tell the four node shapes apart, and nothing else. */
 export function shapeOf(dot: Element) {
 	return {
 		element: dot.tagName,
@@ -433,14 +423,12 @@ export function shapeOf(dot: Element) {
 	};
 }
 
-/** Every ref pill's rendered text, in document order, overflow badges included. */
 export function pillTexts(svg: SVGSVGElement): string[] {
 	return Array.from(
 		svg.querySelectorAll(".overlay-pills foreignObject > span"),
 	).map((label) => label.textContent?.trim() ?? "");
 }
 
-/** Where the lanes start: the Branch/Tag column's width plus the list's gutter. */
 export function laneOffset(svg: SVGSVGElement): number {
 	const transform =
 		svg.querySelector(".overlay-dots")?.getAttribute("transform") ?? "";
@@ -454,13 +442,6 @@ export function dashedPaths(svg: SVGSVGElement): Element[] {
 	);
 }
 
-/**
- * The overlay as committed text: one line per element, attributes sorted, so a
- * moved dot or a changed dash rule reads as a one-line diff.
- *
- * A nested `<svg>` is a Lucide pill icon. Its class names the icon, which is the
- * part this pipeline chooses; the path data underneath belongs to the icon set.
- */
 function serializeSvg(root: SVGSVGElement): string {
 	const lines: string[] = [];
 	serializeInto(root, 0, lines, true);
@@ -495,7 +476,6 @@ function serializeInto(
 	}
 }
 
-/** One fixture rendered at one `wipCount`, and the row count that render must produce. */
 interface RenderVariant {
 	readonly name: string;
 	readonly fixture: LayoutExport;
@@ -554,7 +534,6 @@ interface RenderedGraph {
 
 const rendered = new Map<string, Promise<RenderedGraph>>();
 
-/** Mounted once per variant: the row-count guard and the golden read the same render. */
 export function renderVariant(variant: RenderVariant): Promise<RenderedGraph> {
 	const cached = rendered.get(variant.name);
 	if (cached) return cached;

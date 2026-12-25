@@ -146,8 +146,6 @@ describe("checking out or creating a branch", () => {
 	});
 });
 
-// The graph runs the same ref and stash actions as the sidebar, so a failure
-// reads the same wherever the user started it.
 describe("a ref or stash action that fails", () => {
 	const TAGGED = makeCommit({
 		oid: "e".repeat(40),

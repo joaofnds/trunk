@@ -87,8 +87,6 @@ describe(BranchSection, () => {
 			);
 		});
 
-		// The header's inset is what puts the eye in the column every row's eye is
-		// in.
 		it("insets its button from the edge the header runs to", () => {
 			showBranchSection({ groupState: "none" });
 

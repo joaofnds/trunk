@@ -58,7 +58,6 @@ function propsFor(rs: RemoteState, overrides = {}) {
 	};
 }
 
-/** The success toasts on screen. */
 function announced(): string[] {
 	return toasts.items
 		.filter(({ kind }) => kind === "success")
@@ -122,7 +121,6 @@ describe("PushRecoveryPrompt", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Cancel")).toBeInTheDocument();
 		});
-		// Force Push would be a guaranteed no-op here, so it must not be offered.
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
 		).toEqual(["Pull", "Cancel"]);

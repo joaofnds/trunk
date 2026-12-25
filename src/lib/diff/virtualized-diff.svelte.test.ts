@@ -28,8 +28,6 @@ import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 afterEach(restoreLayout);
 
-// One hunk, five lines, widest content 14 columns ("context before"), line
-// numbers up to two digits — so gutterChars is 3 and columns[0] is 14.
 const modifiedFile: FileDiff = changedFile([
 	hunkWith("@@ -10,4 +10,4 @@", [
 		unchanged("context before", 10),
@@ -113,9 +111,6 @@ describe("VirtualizedDiff", () => {
 		const { vd: inline } = mount({ layout: "inline" });
 		const { vd: split } = mount({ layout: "split" });
 
-		// Inline: the full 900px pane less 35px chrome, two 3-char gutters and
-		// the 3-char marker column at 9px. Split: half the pane less 28px chrome,
-		// one gutter and that side's marker column.
 		expect(inline.availableColumns).toBe(87);
 		expect(split.availableColumns).toBe(40);
 	});
@@ -123,8 +118,6 @@ describe("VirtualizedDiff", () => {
 	it("wraps a file shown whole into the pane less its one number column", () => {
 		const { vd } = mount({ layout: "inline", numberColumns: 1 });
 
-		// The 900px pane less 27px chrome, one 3-char gutter and the 3-char marker
-		// column at 9px.
 		expect(vd.availableColumns).toBe(91);
 	});
 
@@ -158,16 +151,12 @@ describe("VirtualizedDiff", () => {
 		it("takes the split column evenly from the two halves", () => {
 			const { vd } = mount({ layout: "split", blameColumn: true });
 
-			// Half of the 900px pane less the 64px column, less 28px chrome, one
-			// gutter and the marker column, at 9px.
 			expect(vd.availableColumns).toBe(37);
 		});
 
 		it("pans each split half as far as the column narrows it", () => {
 			const { vd } = mount({ layout: "split", blameColumn: true });
 
-			// The 208px the widest side takes, and the half of the column its half
-			// gives up.
 			expect(vd.contentWidth).toBe(`calc(${208 + 32}px + 50cqi)`);
 		});
 
@@ -200,11 +189,7 @@ describe("VirtualizedDiff", () => {
 	});
 
 	it("expresses the content width in pixels, never ch", () => {
-		// Milestone 1's other defect: a width in ch on a div outside the rows
-		// resolves against the app's proportional font, not the diff row's.
 		const { vd: inline } = mount();
-		// Three gutter columns twice, three marker columns and 14 content columns
-		// at 9px, plus 35px of padding, border and gutter gaps.
 		expect(inline.contentWidth).toBe("242px");
 		expect(inline.contentWidth).not.toContain("ch");
 
@@ -226,7 +211,6 @@ describe("VirtualizedDiff", () => {
 
 		await drawPageIn({ monospace: "Wide" });
 
-		// The 242px the rows take at 9px a character, 35px of it chrome, at 18px.
 		expect(vd.contentWidth).toBe(`${(242 - 35) * 2 + 35}px`);
 	});
 });

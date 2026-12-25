@@ -13,7 +13,6 @@ import {
 const FONT: TextFont = { family: "sans", weight: 400, sizePx: 12 };
 const CODE_FONT: TextFont = { family: "mono", weight: 400, sizePx: 12 };
 
-/** Mock measure function: each char = 7px width */
 const mockMeasure = (text: string): number => text.length * 7;
 
 describe("measureTextWidth", () => {
@@ -71,13 +70,10 @@ describe("truncateMiddle", () => {
 	});
 
 	it('returns just "…" when the ellipsis fits but no character beside it does', () => {
-		// "…" = 7px fits in 10px; one char + ellipsis = 14px does not
 		const result = truncateMiddle("abcdef", 10, FONT, mockMeasure);
 		expect(result).toEqual({ text: "…", width: 7 });
 	});
 
-	// Returning the ellipsis anyway drew text wider than the room it was given,
-	// which in a ref pill painted past the capsule.
 	it.each([5, 0])(
 		"returns nothing when not even the ellipsis fits in %ipx",
 		(maxWidth) => {

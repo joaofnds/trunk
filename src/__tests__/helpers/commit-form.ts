@@ -9,8 +9,6 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 export const SUMMARY = "Summary (required)";
 export const DESCRIPTION = "Description (optional)";
 
-/** A repository that takes every commit, amend and stash, on a commit whose
- *  message is "Prev subject" over "Prev body". */
 export function commitFormHost(): RepositoryReadHost {
 	const host = RepositoryReadHost.untilTestEnds();
 	host.accepts("create_commit", "amend_commit", "stash_save");
@@ -29,14 +27,12 @@ export function headCommit(
 	};
 }
 
-/** A form session that holds a commit draft. */
 export function drafted(subject: string, body = ""): CommitFormSession {
 	const session = new CommitFormSession();
 	session.draft = { subject, body };
 	return session;
 }
 
-/** The commit form with one staged file. */
 export async function showCommitForm(
 	props: Partial<ComponentProps<typeof CommitForm>> = {},
 	context = new Map<symbol, unknown>(),
@@ -61,7 +57,6 @@ export async function openTab(name: string): Promise<void> {
 	await repliesShown();
 }
 
-/** Puts `text` in `field` in place of what it held. */
 export async function write(field: string, text: string): Promise<void> {
 	await fireEvent.input(screen.getByPlaceholderText(field), {
 		target: { value: text },
@@ -82,7 +77,6 @@ export async function pressEnterIn(
 	return typed;
 }
 
-/** What the form reads: the tab it is on and the text of its fields. */
 export function formShown() {
 	return {
 		tab: selectedTab(),
@@ -91,7 +85,6 @@ export function formShown() {
 	};
 }
 
-/** The one-line field, which holds a stash's name on the Stash tab. */
 export function summaryField(): HTMLInputElement {
 	return screen.getByTestId<HTMLInputElement>("commit-form-subject");
 }

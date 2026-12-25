@@ -22,15 +22,11 @@ export function binaryFile(): FileDiff {
 	};
 }
 
-/** Two hunks: an unchanged line and an added one, then an unchanged line. */
 export const twoHunks = changedFile([
 	hunkWith("@@ -1 +1,2 @@", [unchanged("first", 1), added("second", 2)]),
 	hunkWith("@@ -9 +9 @@", [unchanged("third", 9)]),
 ]);
 
-/** One context line, two removed and one added. Side by side the context is on
- *  both halves, the first removal faces the addition, and the second faces
- *  nothing. */
 export const pairable = changedFile([
 	hunkWith("@@ -1,3 +1,2 @@", [
 		unchanged("first", 1),
@@ -45,7 +41,6 @@ export const otherFile = changedFile(
 	"src/other.ts",
 );
 
-/** A thread on lines `start` to `end` of the file at `PATH`. */
 export function threadOn(
 	id: string,
 	side: Side,
@@ -67,7 +62,6 @@ export function threadOn(
 	});
 }
 
-/** The file shown whole with every thread on show, save what a test names. */
 export function rowOptions(
 	overrides: Partial<BuildOptions> = {},
 ): BuildOptions {
@@ -82,15 +76,12 @@ export function rowOptions(
 	};
 }
 
-/** The rows in order: a comment as the ids of its threads, any other by its
- *  kind. */
 export function shapesOf({ rows }: DiffRowModel): (string | string[])[] {
 	return rows.map((row) =>
 		row.kind === "comment" ? row.threads.map(({ id }) => id) : row.kind,
 	);
 }
 
-/** The rows of one kind, in order. */
 export function rowsOf<Kind extends DiffRow["kind"]>(
 	{ rows }: DiffRowModel,
 	kind: Kind,

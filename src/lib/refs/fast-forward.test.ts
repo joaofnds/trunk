@@ -2,11 +2,6 @@ import { describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { canFastForward } from "./fast-forward.js";
 
-// Newest first, as the graph lists them:
-//   feature-tip ─ feature-base ─┐
-//   side ───────────────────────┤ (side branches off below main)
-//   main (HEAD) ────────────────┤
-//   base ───────────────────────┘
 const commits = [
 	makeCommit({ oid: "feature-tip", parent_oids: ["feature-base"] }),
 	makeCommit({ oid: "feature-base", parent_oids: ["main"] }),

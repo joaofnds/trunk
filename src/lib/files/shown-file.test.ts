@@ -26,7 +26,6 @@ const UNSTAGED = {
 	before: { type: "index" },
 	after: { type: "workingTree" },
 } as const;
-/** A file shown whole, as the working tree holds it. */
 const CURRENT_FILE = {
 	before: { type: "workingTree" },
 	after: { type: "workingTree" },

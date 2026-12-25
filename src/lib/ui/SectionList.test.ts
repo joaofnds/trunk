@@ -7,8 +7,6 @@ import SectionList from "./SectionList.svelte";
 const GENERAL = { id: "general", name: "General", icon: Laptop };
 const SHARING = { id: "sharing", name: "Sharing", icon: Share2 };
 
-/** A list of the two sections with `selected` shown, which keeps the id of every
- *  section it is asked to show. */
 function sections(selected: typeof GENERAL) {
 	const shown: string[] = [];
 	render(SectionList, {

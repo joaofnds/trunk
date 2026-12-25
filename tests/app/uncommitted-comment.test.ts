@@ -4,8 +4,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** One committed file carrying an uncommitted edit: commenting on that edit is
- *  what anchors a thread to a working-tree snapshot. */
 const EDITED: RepoSpec = {
 	steps: [
 		{ step: "file", path: "a.txt", content: "one\ntwo\nthree\n" },
@@ -45,7 +43,6 @@ describe("a comment on uncommitted work", () => {
 		expect(anchors).toHaveLength(1);
 		const anchor = anchors[0];
 
-		// The claim the whole design rests on: gc must not collect it.
 		git(app.repo.path, ["reflog", "expire", "--expire=now", "--all"]);
 		git(app.repo.path, ["gc", "--prune=now", "--aggressive"]);
 

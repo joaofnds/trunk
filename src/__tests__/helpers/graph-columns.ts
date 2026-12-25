@@ -7,7 +7,6 @@ import { reportWidthOf } from "./fake-resize-observer.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
-/** The columns with a width of their own. The message takes what they leave. */
 export const SIZED_COLUMNS = [
 	"ref",
 	"graph",
@@ -27,8 +26,6 @@ export function hideColumns(
 	});
 }
 
-/** Reports the commit list, and nothing else, at a width the test sets, so the
- *  virtual list keeps the observer it gets everywhere else. */
 export function observeListAt(width: number) {
 	const list = reportWidthOf(
 		(target) => target.getAttribute("role") === "listbox",
@@ -67,7 +64,6 @@ export function resizeHandle(container: HTMLElement, column: string): Element {
 	) as Element;
 }
 
-/** Drags the divider of `column` sideways by `dx` points. */
 export async function dragColumn(
 	container: HTMLElement,
 	column: string,
@@ -88,7 +84,6 @@ export async function pressOnColumn(
 	await repliesShown();
 }
 
-/** Gives `column` back to its fit. */
 export async function doubleClickColumn(
 	container: HTMLElement,
 	column: string,

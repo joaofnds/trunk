@@ -10,8 +10,6 @@ type RepoViewProps = ComponentProps<typeof RepoView>;
 
 const ignore = () => {};
 
-/** What the app hands a repository's view with nothing the user changed, except
- *  for what `changed` says. */
 export function repoViewProps(
 	changed: Partial<RepoViewProps> = {},
 ): RepoViewProps {

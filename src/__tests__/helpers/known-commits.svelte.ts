@@ -1,4 +1,3 @@
-/** The commits a repository holds, which a fetch can add to. */
 export class KnownCommits {
 	#oids = $state.raw<readonly string[]>([]);
 	readonly visited: string[] = [];

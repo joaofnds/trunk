@@ -58,7 +58,6 @@ export class RepositoryReadHost implements HostChannel {
 	readonly opener = new FakeOpener();
 	readonly webview = new FakeWebview();
 
-	/** A host that answers every command the window sends until the test ends. */
 	static untilTestEnds(): RepositoryReadHost {
 		const host = new RepositoryReadHost();
 		host.install();
@@ -109,8 +108,6 @@ export class RepositoryReadHost implements HostChannel {
 		return this.transport.held.every(command);
 	}
 
-	/** Has the graph read `response` a page at a time, and the stats of its
-	 *  commits with it. */
 	seedGraph(
 		response: GraphResponse,
 		stats: Readonly<Record<string, DiffStat>> = {},
@@ -130,19 +127,16 @@ export class RepositoryReadHost implements HostChannel {
 		this.answers(command, () => response);
 	}
 
-	/** Has each command succeed with nothing to say. */
 	accepts(...commands: readonly SentCommand[]): void {
 		for (const command of commands) this.answerers.set(command, () => null);
 	}
 
-	/** Every call of `command` from now on fails with `error`. */
 	refuses(command: SentCommand, error: TrunkError): void {
 		this.answerers.set(command, () => {
 			throw error;
 		});
 	}
 
-	/** Only the next call of `command` that `matches` fails with `error`. */
 	refusesNext<Command extends SentCommand>(
 		command: Command,
 		error: TrunkError,
@@ -151,7 +145,6 @@ export class RepositoryReadHost implements HostChannel {
 		this.nextReplies.refuse(command, error, matches);
 	}
 
-	/** Works out the answer to each call of `command` from now on. */
 	answers<Command extends SentCommand>(
 		command: Command,
 		answer: Answer<Command>,
@@ -161,12 +154,10 @@ export class RepositoryReadHost implements HostChannel {
 		);
 	}
 
-	/** Every command sent, oldest first. */
 	get commands(): readonly SentCommand[] {
 		return this.requests.map(({ cmd }) => cmd);
 	}
 
-	/** What each call of `command` carried, oldest first. */
 	sent<Command extends SentCommand>(
 		command: Command,
 	): readonly SentArguments[Command][] {
@@ -175,7 +166,6 @@ export class RepositoryReadHost implements HostChannel {
 			.map(({ args }) => args as SentArguments[Command]);
 	}
 
-	/** Leaves the next call of `command` running until the test settles it. */
 	holdNextReply<Command extends SentCommand>(
 		command: Command,
 		matches: Matches<Command> = () => true,
@@ -183,13 +173,11 @@ export class RepositoryReadHost implements HostChannel {
 		return this.nextReplies.hold(command, matches);
 	}
 
-	/** Right-clicks `element`. */
 	async openMenuOn(element: Element): Promise<void> {
 		await fireEvent.contextMenu(element);
 		await repliesShown();
 	}
 
-	/** Picks `label` in the menu on screen. */
 	async choose(label: string): Promise<void> {
 		this.contextMenu.choose(label);
 		await repliesShown();
@@ -256,8 +244,6 @@ export class RepositoryReadHost implements HostChannel {
 		return this.machineAnswer(cmd, args);
 	}
 
-	/** What the window hears of its own events, its preferences and the paths and
-	 *  lines it names, over whatever the repository holds. */
 	private async machineAnswer(
 		cmd: SentCommand,
 		args: Record<string, unknown>,

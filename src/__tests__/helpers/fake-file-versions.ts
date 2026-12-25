@@ -12,8 +12,6 @@ interface Asked {
 	readonly options: DiffRequestOptions;
 }
 
-/** The versions it was seeded with, and every read it was asked for. Held reads
- *  wait until the test lets them go. */
 export class FakeFileVersions implements FileVersions {
 	readonly asked: Asked[] = [];
 	readonly #contents = new Map<string, VersionContent>();
@@ -28,12 +26,10 @@ export class FakeFileVersions implements FileVersions {
 		this.#failures.set(keyOf(file), message);
 	}
 
-	/** Makes every read from now on wait for a release. */
 	hold(): void {
 		this.#held ??= [];
 	}
 
-	/** Answers the held reads, the last one asked first. */
 	releaseLatestFirst(): void {
 		const held = this.#held ?? [];
 		this.#held = null;
@@ -68,8 +64,6 @@ function keyOf(file: FileAtCommit): string {
 	return JSON.stringify([file.commit, file.path]);
 }
 
-/** What `file`'s commit did to it, with every field filled in, so a test names
- *  only what it reads. */
 export function aVersionContent(
 	file: FileAtCommit,
 ): VersionContent & { readonly file: FileDiff } {

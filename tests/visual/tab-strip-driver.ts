@@ -7,7 +7,6 @@ import { leftOf, type Point } from "./measure-element.js";
 import "./page/bindings.js";
 import type { Scene } from "./scene.js";
 
-/** The repository behind a strip of tabs, whose contents the strip never shows. */
 const ONE_COMMIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "readme.md", content: "readme" },
@@ -15,12 +14,10 @@ const ONE_COMMIT: RepoSpec = {
 	],
 };
 
-/** The tabs beside the repository's own, and how all of them are grouped. */
 interface TabStripView extends Omit<RestoredWindow, "prefs"> {
 	readonly groups?: readonly TabGroup[];
 }
 
-/** The strip of a small repository with the tabs and groups of `view`. */
 export function tabStrip({
 	groups = [],
 	...tabs
@@ -37,21 +34,18 @@ export function tabStrip({
 
 export interface Place {
 	readonly id: string;
-	/** Whether it is a tab drawn in a group. */
 	readonly inGroup: boolean;
 	readonly left: number;
 	readonly right: number;
 	readonly bottom: number;
 }
 
-/** Reads and drives the strip of tabs in the title bar. */
 export class TabStripDriver {
 	readonly header: Locator;
 	readonly strip: Locator;
 	readonly selectedTab: Locator;
 	readonly groupHead: Locator;
 	readonly newTab: Locator;
-	/** The rail drawn under a tab held over a group. */
 	readonly railPreview: Locator;
 	readonly groupName: Locator;
 	readonly groupEditor: Locator;
@@ -72,7 +66,6 @@ export class TabStripDriver {
 		this.moveRight = page.getByRole("button", { name: "Move Right" });
 	}
 
-	/** The place in the strip of a tab or a group. */
 	slot(id: string): Locator {
 		return this.strip.locator(`[data-id="${id}"]`);
 	}
@@ -109,19 +102,16 @@ export class TabStripDriver {
 		});
 	}
 
-	/** Every place in the strip, by id, from left to right as drawn. */
 	async order(): Promise<string[]> {
 		const places = await this.places();
 		return places.map(({ id }) => id);
 	}
 
-	/** The tabs drawn in a group, by id, from left to right. */
 	async groupedTabs(): Promise<string[]> {
 		const places = await this.places();
 		return places.filter(({ inGroup }) => inGroup).map(({ id }) => id);
 	}
 
-	/** Every place in the strip, from left to right as drawn. */
 	async places(): Promise<Place[]> {
 		const places = await this.strip
 			.locator(".strip-slot")
@@ -162,7 +152,6 @@ export class TabStripDriver {
 		return this.page.keyboard.press(key);
 	}
 
-	/** Holds `key` down long enough to repeat once. */
 	async holdKey(key: string): Promise<void> {
 		await this.page.keyboard.down(key);
 		await this.page.keyboard.down(key);
@@ -223,7 +212,6 @@ export class TabStripDriver {
 		return leftOf(this.closeButton(tab));
 	}
 
-	/** How many close buttons are drawn. */
 	visibleCloses(): Promise<number> {
 		return this.strip
 			.locator(".tab-close")
@@ -239,7 +227,6 @@ export class TabStripDriver {
 		return this.slot(tab).locator(".tab-close button");
 	}
 
-	/** Moves the pointer out of the strip and stops the motion that starts halfway. */
 	async leaveAndHoldHalfway(): Promise<HeldMotion> {
 		const motion = await this.strip.evaluateHandle((strip) => {
 			strip.dispatchEvent(new PointerEvent("pointerleave"));
@@ -260,8 +247,6 @@ export class TabStripDriver {
 		await this.nextFrame();
 	}
 
-	/** Runs a fold or an unfold of the group beside `neighbor`, which moves
-	 *  `movingTabs` tabs, and reads the strip along the way. */
 	measureToggle(neighbor: Locator, movingTabs: number) {
 		return neighbor.evaluate(
 			(element, movingTabs) =>
@@ -278,12 +263,10 @@ export class TabStripDriver {
 		await this.settle();
 	}
 
-	/** Folds or unfolds `group` and stops the `movingTabs` tabs it moves halfway. */
 	toggleAndHoldHalfway(group: string, movingTabs: number): Promise<void> {
 		return this.clickAndHoldTabs(this.chip(group), movingTabs);
 	}
 
-	/** Opens a tab, stops it halfway through its arrival, and answers its id. */
 	async openTabAndHoldHalfway(): Promise<string> {
 		return this.idOfTabAddedBy(() => this.clickAndHoldTabs(this.newTab, 1));
 	}
@@ -313,7 +296,6 @@ export class TabStripDriver {
 		);
 	}
 
-	/** Lets the motion held halfway run on from the next press. */
 	resumeMotionAtNextPress(): Promise<void> {
 		return this.strip.evaluate((strip) => {
 			const resume = () => {
@@ -334,8 +316,6 @@ export class TabStripDriver {
 		});
 	}
 
-	/** Resolves once no motion runs in the strip. One a test holds halfway stays
-	 *  where it is. */
 	settle(): Promise<void> {
 		return this.strip.evaluate(async (strip) => {
 			await new Promise<void>((resolve) =>
@@ -354,7 +334,6 @@ export class TabStripDriver {
 		await this.page.evaluate(() => new Promise(requestAnimationFrame));
 	}
 
-	/** The colors along a line one pixel thick. */
 	colors(line: Clip): Promise<string[]> {
 		return captureColorLine(this.page, line, this.signal);
 	}
@@ -367,7 +346,6 @@ export class TabStripDriver {
 			);
 	}
 
-	/** How far the strip is scrolled, and the furthest it can be. */
 	scroll(): Promise<{ at: number; limit: number }> {
 		return this.strip.evaluate((strip) => ({
 			at: strip.scrollLeft,
@@ -385,7 +363,6 @@ export class TabStripDriver {
 		return scroll.limit;
 	}
 
-	/** Scrolls until `item` starts `gap` pixels past the start of the strip. */
 	async scrollToStart(item: Locator, gap: number): Promise<void> {
 		await item.evaluate((item, gap) => {
 			const strip = item.closest('[role="tablist"]');
@@ -406,7 +383,6 @@ export class TabStripDriver {
 		await this.nextFrame();
 	}
 
-	/** Whether `item` is drawn whole between the ends of the strip. */
 	isWhole(item: Locator): Promise<boolean> {
 		return item.evaluate((item) => {
 			const strip = item.closest('[role="tablist"]')?.getBoundingClientRect();
@@ -416,14 +392,12 @@ export class TabStripDriver {
 	}
 }
 
-/** Motion stopped halfway, until it is finished. */
 class HeldMotion {
 	constructor(
 		private readonly motions: JSHandle<readonly Animation[]>,
 		private readonly nextFrame: () => Promise<void>,
 	) {}
 
-	/** Ends the motion that a later change did not already replace. */
 	async finish(): Promise<void> {
 		await this.motions.evaluate((motions) => {
 			for (const motion of motions) {

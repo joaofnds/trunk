@@ -21,9 +21,6 @@ import {
 	SearchedGraph,
 } from "../../__tests__/helpers/searched-graph.js";
 
-// The graph opens on one page of commits, so a match below them is selected first
-// and scrolled to once the page that holds it is read.
-
 let host: RepositoryReadHost;
 let search: SearchedGraph;
 

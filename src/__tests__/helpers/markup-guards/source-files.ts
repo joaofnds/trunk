@@ -20,8 +20,6 @@ const named = (extension: string) =>
 export const components = named(".svelte");
 export const stylesheets = named(".css");
 
-/** Every component that draws its controls through the primitives, which are
- *  the components in `lib/ui`. */
 export const callers = components.filter((file) => !file.startsWith("lib/ui/"));
 
 export const sourceOf = (file: string) =>

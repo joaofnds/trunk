@@ -13,7 +13,6 @@ interface CallbackDispatch {
 	runCallback(id: number, payload: unknown): void;
 }
 
-/** One item of the menu on screen, as the user reads it. */
 export interface MenuEntry {
 	readonly label: string;
 	readonly enabled: boolean;
@@ -35,7 +34,6 @@ interface MenuItem {
 	readonly submenu: readonly MenuItem[];
 }
 
-/** An entry of a menu as it crosses to the plugin. */
 interface WireEntry {
 	readonly text?: string;
 	readonly item?: string;
@@ -74,8 +72,6 @@ export class FakeMenu implements TauriFake {
 
 	constructor(private readonly callbacks: CallbackDispatch) {}
 
-	/** Every item of the menu the application popped up, separators dropped, or
-	 *  an empty list while no menu is showing. */
 	items(): MenuEntry[] {
 		return this.showing.items.map((item) => ({
 			label: item.text,
@@ -83,34 +79,26 @@ export class FakeMenu implements TauriFake {
 		}));
 	}
 
-	/** The labels of the menu on screen, as the lines between them divide it. The
-	 *  system's own entries read as the names it knows them by. */
 	groups(): readonly (readonly string[])[] {
 		return this.showing.groups;
 	}
 
-	/** Whether the menu on screen has an item labelled `label`, in a submenu or
-	 *  out of one. */
 	offers(label: string): boolean {
 		return this.find(label) !== undefined;
 	}
 
-	/** The labels in the submenu labelled `label`. */
 	within(label: string): readonly string[] {
 		return this.find(label)?.submenu.map((entry) => entry.text) ?? [];
 	}
 
-	/** Whether every menu opened was freed once it closed. */
 	get allFreed(): boolean {
 		return this.resources.size === 0;
 	}
 
-	/** How many menus have opened. */
 	get openedCount(): number {
 		return this.popups;
 	}
 
-	/** Where the menu on screen opened, or null for one at the pointer. */
 	get openedAt(): unknown {
 		return this.place;
 	}
@@ -119,8 +107,6 @@ export class FakeMenu implements TauriFake {
 		return this.find(label)?.checked;
 	}
 
-	/** Picks an item the way a user does: by the label they read on it, in a
-	 *  submenu or out of one. */
 	choose(label: string): void {
 		const item = this.find(label);
 
@@ -148,7 +134,6 @@ export class FakeMenu implements TauriFake {
 		this.callbacks.runCallback(channel, { index, message });
 	}
 
-	/** Closes the menu on screen without choosing, as a click outside it does. */
 	dismiss(): void {
 		this.showing = NO_MENU;
 	}

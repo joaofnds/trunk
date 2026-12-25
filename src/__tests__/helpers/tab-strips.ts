@@ -19,8 +19,6 @@ export function order(strip: TabStrip<Tab>): string[] {
 	return strip.tabs.map(({ id }) => id);
 }
 
-/** The strip as it is drawn, an open group's chip in parentheses and a closed
- *  one's in brackets. */
 export function places(strip: TabStrip<Tab>): string[] {
 	const drawn = {
 		tab: (id: string) => id,
@@ -64,8 +62,6 @@ export const tab = (id: string): StripItem => ({ kind: "tab", id });
 export const chip = (id: string): StripItem => ({ kind: "chip", id });
 export const closedChip = (id: string): StripItem => ({ kind: "closed", id });
 
-/** The tabs `ids` with the runs over them, and closed chips at the strip's
- *  start, between two tabs, right after a run and two in a row. */
 export function withClosedChips(
 	ids: readonly string[],
 	runs: Record<string, readonly string[]>,

@@ -23,8 +23,6 @@ const REMOVED_BLOCK = ".rendered-diff .md-removed";
 const IMAGE_SIDE = "figure";
 const BINARY_ROW = ".binary-row";
 
-/** The center diff pane's markdown affordance: the source/rendered toggle and
- *  the tinted blocks the rendered view shows. */
 export class DiffPaneDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
@@ -43,14 +41,10 @@ export class DiffPaneDriver {
 		).some((line) => shownText(line) === text);
 	}
 
-	/** The content of every unchanged row in the pane, topmost first. A
-	 *  current-file view is all context, so this is how a test reads it. */
 	contextLines(): string[] {
 		return textsOf(CONTEXT_LINE);
 	}
 
-	/** The path the pane's header says it is showing, which is what a refresh in
-	 *  place must leave alone. */
 	selectedPath(): string | null {
 		return document.querySelector<HTMLElement>(DIFF_PATH)?.dataset.path ?? null;
 	}
@@ -70,20 +64,14 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** Whether the pane is showing a failed read rather than content, which is
-	 *  the presentation that carries the Retry. */
 	showsLoadError(): boolean {
 		return document.querySelector(LOAD_ERROR) !== null;
 	}
 
-	/** Whether the pane is rendering markdown rather than source. The rendered
-	 *  view outranks the failed-read presentation, so it stays up on whatever
-	 *  payload the pane still holds. */
 	rendersMarkdown(): boolean {
 		return document.querySelector(RENDERED_VIEW) !== null;
 	}
 
-	/** Re-asks for the content the pane failed to load. */
 	async retry(): Promise<void> {
 		const button = await waitFor("the pane's retry control", () =>
 			document.querySelector<HTMLButtonElement>(LOAD_ERROR),
@@ -92,7 +80,6 @@ export class DiffPaneDriver {
 		button.click();
 	}
 
-	/** Switches the pane from source to rendered markdown. */
 	async showRendered(): Promise<void> {
 		const button = await waitFor("the rendered-markdown toggle", () =>
 			document.querySelector<HTMLButtonElement>(SHOW_RENDERED),
@@ -109,7 +96,6 @@ export class DiffPaneDriver {
 		button.click();
 	}
 
-	/** Switches the pane from hunk mode to the whole file. */
 	async showFullFile(): Promise<void> {
 		await waitFor("the diff source view", () =>
 			document.querySelector<HTMLElement>(
@@ -129,13 +115,10 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** Whether the pane remains in hunk mode. */
 	isInHunkMode(): boolean {
 		return document.querySelector(SHOW_FULL_FILE) !== null;
 	}
 
-	/** What the hunk view shows, topmost first, as a comment row, a hunk header
-	 *  or a line. The font metrics probe is excluded. */
 	rowsFromTop(): ("comment" | "hunk" | "line")[] {
 		const rows = document.querySelectorAll<HTMLElement>(
 			`.hunk-view :is(${COMMENT_ROW}, ${HUNK_HEADER}, ${DIFF_LINE})`,
@@ -150,9 +133,6 @@ export class DiffPaneDriver {
 			});
 	}
 
-	/** The text of each comment row any diff view shows, hunk, side-by-side or
-	 *  full file, topmost first. The off-screen probes that measure rows are
-	 *  not shown. */
 	commentRows(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(
 			`:is(.hunk-view, .split-view, .full-file) ${COMMENT_ROW}`,
@@ -163,7 +143,6 @@ export class DiffPaneDriver {
 			.map((row) => row.textContent ?? "");
 	}
 
-	/** Switches the pane from inline to side-by-side, if it is not there already. */
 	async showSideBySide(): Promise<void> {
 		const button = await waitFor("the layout toggle", () =>
 			document.querySelector<HTMLButtonElement>(
@@ -178,7 +157,6 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** Closes the center diff and returns to the graph/detail layout. */
 	async close(): Promise<void> {
 		const button = await waitFor("the close-diff control", () =>
 			document.querySelector<HTMLButtonElement>(CLOSE_DIFF),
@@ -189,8 +167,6 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** Presses Escape with the focus on no control, as after a press on the
-	 *  code, and waits until the diff closes. */
 	async escape(): Promise<void> {
 		await waitFor("the close-diff control", () =>
 			document.querySelector(CLOSE_DIFF),
@@ -239,9 +215,6 @@ export class DiffPaneDriver {
 		return found;
 	}
 
-	/** Flips the ignore-whitespace toggle. The view then hides whitespace-only
-	 *  hunks, which is what makes a hunk's position in the view differ from its
-	 *  position in a diff built without the option. */
 	async toggleIgnoreWhitespace(): Promise<void> {
 		const more = await waitFor("the More view options button", () =>
 			document.querySelector<HTMLButtonElement>(MORE),
@@ -254,8 +227,6 @@ export class DiffPaneDriver {
 		this.menu.choose("Ignore whitespace changes");
 	}
 
-	/** Takes the way out an empty file offers when ignoring whitespace hid
-	 *  every change it had, which waits for that offer to appear. */
 	async showWhitespaceChanges(): Promise<void> {
 		const button = await waitFor(
 			"the offer to show whitespace changes",
@@ -269,8 +240,6 @@ export class DiffPaneDriver {
 		button.click();
 	}
 
-	/** Right-clicks the rendered block that reads `text`, returning once the
-	 *  menu it opens is on screen. */
 	async renderedBlockMenu(text: string): Promise<void> {
 		const block = await waitFor(
 			`the rendered block ${text}`,
@@ -285,19 +254,14 @@ export class DiffPaneDriver {
 		await openContextMenu(block, this.menu, text);
 	}
 
-	/** The text of every green (added) rendered block, topmost first. */
 	renderedAdded(): string[] {
 		return textsOf(ADDED_BLOCK);
 	}
 
-	/** The text of every red (removed) rendered block, topmost first. */
 	renderedRemoved(): string[] {
 		return textsOf(REMOVED_BLOCK);
 	}
 
-	/** The text of every rendered block showing no change at all, topmost
-	 *  first: no tint on the block and no word mark inside it. This is the
-	 *  context around a change, which a renamed file must keep. */
 	renderedUnchanged(): string[] {
 		const blocks = document.querySelectorAll<HTMLElement>(
 			".rendered-diff .rendered-block:not(.md-added):not(.md-removed)",
@@ -308,19 +272,14 @@ export class DiffPaneDriver {
 			.map((block) => (block.textContent ?? "").trim());
 	}
 
-	/** The text of every del word mark in the rendered view, topmost first. */
 	renderedWordDeleted(): string[] {
 		return textsOf(".rendered-diff del.md-word-delete");
 	}
 
-	/** The text of every ins word mark in the rendered view, topmost first. */
 	renderedWordAdded(): string[] {
 		return textsOf(".rendered-diff ins.md-word-add");
 	}
 
-	/** The text of every word mark in one side-by-side column, topmost first:
-	 *  what left, read off the before column, or what arrived, read off the
-	 *  after one. Inline has one stream and no columns, so this is empty there. */
 	renderedColumnMarks(side: "before" | "after"): string[] {
 		const cell = `.rendered-diff .split-cell[data-side="${
 			side === "before" ? "left" : "right"
@@ -329,23 +288,14 @@ export class DiffPaneDriver {
 		return textsOf(`${cell} del.md-word-delete, ${cell} ins.md-word-add`);
 	}
 
-	/** The text of every list item the rendered view shows, topmost first. A
-	 *  fold's own gap-note element (`renderedFoldNotes`) is not an item and is
-	 *  excluded, even though it renders as an `<li>` too. */
 	renderedListItems(): string[] {
 		return textsOf(".rendered-diff li:not(.rendered-fold-note)");
 	}
 
-	/** The container fold's "N items hidden" notes, one per gap the fold left,
-	 *  topmost first. Each is a real element the backend spliced into the
-	 *  folded fragment, not a document-level note. */
 	renderedFoldNotes(): string[] {
 		return textsOf(".rendered-diff .rendered-fold-note");
 	}
 
-	/** The fold-note elements themselves, topmost first, for checks on how
-	 *  they render rather than what they say: a list note must draw no bullet,
-	 *  a table note's cell must span the row. */
 	renderedFoldNoteElements(): HTMLElement[] {
 		return Array.from(
 			document.querySelectorAll<HTMLElement>(
@@ -354,13 +304,10 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** The reflow/reasoning note the frontend draws under a block whose two
-	 *  sides render the same visible text ("Reflowed but renders identically"). */
 	renderedBlockNotes(): string[] {
 		return textsOf(".rendered-diff .rendered-fold");
 	}
 
-	/** The rendered blocks still carrying the full background wash. */
 	renderedWashed(): Element[] {
 		return Array.from(
 			document.querySelectorAll(
@@ -369,11 +316,6 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** Every tinted list item, as its text and whether it is a direct child of
-	 *  the block's outermost list — which is what decides whether its highlight
-	 *  bleeds across the prose inset to the pane edge or stops at its own
-	 *  bullet. jsdom lays nothing out, so this reports the structure the CSS
-	 *  keys on, not the painted geometry. */
 	renderedTintedItems(): { text: string; outermost: boolean }[] {
 		return Array.from(
 			document.querySelectorAll<HTMLElement>(
@@ -387,8 +329,6 @@ export class DiffPaneDriver {
 		}));
 	}
 
-	/** Each side an image diff shows, left to right: its caption as one line and
-	 *  the address the picture is read from. */
 	imageSides(): { caption: string; src: string }[] {
 		return Array.from(document.querySelectorAll<HTMLElement>(IMAGE_SIDE)).map(
 			(side) => ({
@@ -398,20 +338,17 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** The address of each image the rendered view shows, topmost first. */
 	renderedImages(): string[] {
 		const images = document.querySelectorAll(`${RENDERED_VIEW} img`);
 
 		return Array.from(images).map((image) => image.getAttribute("src") ?? "");
 	}
 
-	/** What the pane says in place of a binary file's lines. */
 	binaryNotices(): string[] {
 		return textsOf(BINARY_ROW);
 	}
 }
 
-/** The text a code cell shows, without the mark that draws its line break. */
 function shownText(cell: Element): string {
 	const text = cell.textContent ?? "";
 	const mark = cell.querySelector(".line-end")?.textContent ?? "";
@@ -424,8 +361,6 @@ function textsOf(selector: string): string[] {
 	return Array.from(blocks).map((block) => block.textContent?.trim() ?? "");
 }
 
-/** A tag and its classes with the Svelte scope hash removed, so an assertion
- *  failure names the element as its component does. */
 function describe(el: Element): string {
 	const classes = Array.from(el.classList).filter(
 		(c) => !c.startsWith("svelte-"),

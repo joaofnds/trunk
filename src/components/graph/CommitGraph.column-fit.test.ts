@@ -52,8 +52,6 @@ describe("when the fonts change", () => {
 		monospace: INSTALLED_FAMILY,
 	};
 
-	/** What each sized column is laid out by, its header drawn as a word or as an
-	 *  icon, and the branch labels as the pills cut them. */
 	function layoutOf(container: HTMLElement) {
 		return {
 			columns: SIZED_COLUMNS.map((column) => ({
@@ -106,7 +104,6 @@ describe("when the fonts change", () => {
 });
 
 describe("inside a list of known width", () => {
-	/** What a list `width` wide leaves its sized columns beside Message's floor. */
 	function roomIn(width: number): number {
 		return width - 2 * TABLE_INSET_X - MESSAGE_FLOOR;
 	}
@@ -119,8 +116,6 @@ describe("inside a list of known width", () => {
 		expect(sizedTotal(container)).toBe(roomIn(528));
 	});
 
-	// A user width sits outside the budget, so the fits yield to it rather than
-	// pushing Message under its floor.
 	it("narrows the fits to make room for a dragged column", async () => {
 		observeListAt(648);
 		const { container } = await openColumns();
@@ -130,8 +125,6 @@ describe("inside a list of known width", () => {
 		expect(sizedTotal(container)).toBe(roomIn(648));
 	});
 
-	// Message cannot shrink past its floor, so the leading edge of a column right of
-	// it stops there rather than leaving the pointer.
 	it("stops a right-hand column's drag where Message reaches its floor", async () => {
 		observeListAt(1608);
 		const { container } = await openColumns();

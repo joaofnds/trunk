@@ -51,12 +51,10 @@ describe("a press for a file's history", () => {
 		lines: { first: 4, last: 6 },
 	};
 
-	/** The start a press reached that lists the history `scope`. */
 	function startOf({ commit, path, lines }: HistoryScope): PressStart {
 		return { commit, path, lines: lines ?? null };
 	}
 
-	/** A press that reached the histories `starts` list. */
 	function pressedTo(
 		starts: readonly HistoryScope[],
 		steps: readonly PressStep[] = [UNSTAGED],

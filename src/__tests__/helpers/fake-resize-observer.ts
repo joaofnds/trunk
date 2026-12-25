@@ -1,12 +1,5 @@
 import { onTestFinished } from "vitest";
 
-/**
- * Installs a ResizeObserver that reports the elements `reported` picks at a
- * width the test sets, and nothing else, so every other observer behaves like
- * the do-nothing stub in `vitest-setup.ts`. Like the browser's, it reports an
- * element a microtask after it starts observing it. The end of the test removes
- * it.
- */
 export function reportWidthOf(
 	reported: (target: Element) => boolean,
 	width: number,

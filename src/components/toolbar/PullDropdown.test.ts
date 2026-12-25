@@ -175,8 +175,6 @@ describe("PullDropdown", () => {
 	});
 });
 
-/** Whether an Escape reached the repository view's window listener unclaimed,
- *  which is when that view closes the open diff. */
 function escapeSeenBehind(): () => boolean {
 	let seen = false;
 	const listener = (event: KeyboardEvent) => {

@@ -1,7 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 
-/** What `work` comes to, with the page drawing frame after frame until then. */
 export async function drawnUntil<T>(
 	clock: FakeScheduler,
 	work: Promise<T>,

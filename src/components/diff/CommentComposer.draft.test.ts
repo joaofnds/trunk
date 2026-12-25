@@ -22,8 +22,6 @@ describe(CommentComposer, () => {
 		host = composerHost();
 	});
 
-	// The draft row has no review foreign key, so it survives a quit without
-	// stranding a review, but only if the composer reads it back on mount.
 	describe("a draft left behind", () => {
 		it.each([
 			["lines", linesTaken(11, 12)],
@@ -119,9 +117,6 @@ describe(CommentComposer, () => {
 		});
 	});
 
-	// The autosave is an IPC call with no cancel. A discard or submit issued while
-	// one is in flight races it on the backend, and a save that lands last brings
-	// back the draft the user just gave up, so both wait for it to settle.
 	describe.each([
 		{ action: "Cancel", command: "delete_draft" },
 		{ action: "Add comment", command: "add_thread" },

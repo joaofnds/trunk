@@ -5,7 +5,6 @@ import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import CommitDetail from "./CommitDetail.svelte";
 
-/** The line over the file list that counts the files and lines changed. */
 function countsShown() {
 	return {
 		files: screen.getByText(/files? changed$/).textContent,

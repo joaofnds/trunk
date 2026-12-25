@@ -5,8 +5,6 @@ import { waitFor } from "./harness/wait.js";
 describe("the folds of a rendered markdown diff", () => {
 	afterEach(teardown);
 
-	// The pane opens in hunk mode, so this is the default reading of a rules
-	// document whose body is one long list.
 	it("hides a long list's unchanged items in hunk mode, and shows them all in full mode", async () => {
 		const list = (third: string) =>
 			Array.from({ length: 20 }, (_, i) =>
@@ -33,10 +31,6 @@ describe("the folds of a rendered markdown diff", () => {
 			const rendered = app.diffPane.renderedListItems();
 			return rendered.length > 0 ? rendered : null;
 		});
-		// One-line items, so the default 3-line context window reaches three
-		// whole neighbours each side of the change — not all twenty. The
-		// changed item reads "old new": the merged copy carries the del and the
-		// ins together, which is the whole point of the inline view.
 		expect(items).toEqual([
 			"item 7",
 			"item 8",
@@ -46,15 +40,10 @@ describe("the folds of a rendered markdown diff", () => {
 			"item 12",
 			"item 13",
 		]);
-		// Two gaps — items 0-6 above the window, items 14-19 below it — so two
-		// notes rather than one summary count.
 		expect(app.diffPane.renderedFoldNotes()).toEqual([
 			"7 items hidden",
 			"6 items hidden",
 		]);
-		// The note is a real <li> inside the <ul>, not a document-level aside.
-		// jsdom does not implement list-marker rendering, so the no-bullet half
-		// of this (AC #5) is a claim to observe on screen, not to assert here.
 		const notes = app.diffPane.renderedFoldNoteElements();
 		expect(notes.map((note) => note.tagName)).toEqual(["LI", "LI"]);
 
@@ -69,11 +58,6 @@ describe("the folds of a rendered markdown diff", () => {
 		expect(app.diffPane.renderedFoldNotes()).toEqual([]);
 	});
 
-	// João, 2026-09-07: "I still want the block level heading on the hunk view,
-	// so if I'm editing a huge list of items under a heading, the heading shows
-	// as context so I can know where that list is." The heading sits far
-	// outside the context window — the filler paragraph between it and the list
-	// is itself dropped — so only the heading exception puts it on screen.
 	it("keeps the heading above an edited list, while the paragraph between it and the list folds away", async () => {
 		const doc = (third: string) =>
 			[
@@ -147,12 +131,10 @@ describe("the folds of a rendered markdown diff", () => {
 			return rendered.length > 0 ? rendered : null;
 		});
 		expect(items.length).toBeLessThan(20);
-		// The merged copy shows the word that left beside the one that arrived.
 		expect(items.join(" ")).toContain("NINE");
 		expect(app.diffPane.renderedWordAdded()).toEqual(["NINE"]);
 		expect(app.diffPane.renderedFoldNotes().length).toBeGreaterThan(0);
 
-		// And the whole quote is there when the reader asks for it.
 		await app.diffPane.showFullFile();
 		const full = await waitFor("the unfolded quote", () => {
 			const rendered = app.diffPane.renderedListItems();
@@ -161,10 +143,6 @@ describe("the folds of a rendered markdown diff", () => {
 		expect(full[9]).toContain("NINE");
 	});
 
-	// A table is the other container kind, and its rows are leaves too:
-	// the note's cell must carry a colspan that reaches
-	// every column, so it draws as a seam across the row rather than a label
-	// stranded in the row's first cell with empty cells beside it.
 	it("spans a table row with the fold note", async () => {
 		const table = (tenth: string) =>
 			[

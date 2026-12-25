@@ -1,9 +1,6 @@
 import type { ScrollAxisExtent } from "../../lib/scroll/scroll-axis.js";
 import type { Pan } from "../../lib/scroll/scroll-pan.js";
 
-// An offset a component keeps itself across a band of its pane, a column of
-// the table the pane scrolls. The engine never scrolls it, so no scroll event
-// reports it.
 export class FakePan implements Pan {
 	offset = 0;
 

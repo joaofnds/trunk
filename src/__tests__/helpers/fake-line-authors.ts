@@ -11,11 +11,6 @@ import {
 	type LineAuthors,
 } from "../../lib/history/line-author.js";
 
-/** Changes it was seeded with, by line number alone or by side and line, the
- *  sides it refuses, and every span it was asked about. A line nobody seeded is
- *  credited to an author named for its number, since git credits every line of
- *  a span it reads. Held reads wait until the test lets them go, and the rest
- *  are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
 	readonly asked: ShownLines[] = [];
 	readonly #authors = new Map<number, LastChange>();
@@ -24,18 +19,14 @@ export class FakeLineAuthors implements LineAuthors {
 	readonly #failures = new Map<number, Error>();
 	#held: (() => void)[] | null = null;
 
-	/** Seeds the last change to `line` on any side. */
 	seed(line: number, change: LastChange): void {
 		this.#authors.set(line, change);
 	}
 
-	/** Seeds the last change to `line` of the file as `side` shows it, which
-	 *  wins over a change seeded for the line alone. */
 	seedAt(side: RevSpec, line: number, change: LastChange): void {
 		this.#authorsAt.set(keyAt(side, line), change);
 	}
 
-	/** Refuses every line of the file as `side` shows it, for `reason`. */
 	refuse(side: RevSpec, reason: OriginRefusal): void {
 		this.#refusals.set(JSON.stringify(side), reason);
 	}
@@ -44,17 +35,14 @@ export class FakeLineAuthors implements LineAuthors {
 		this.#failures.set(line, new Error(message));
 	}
 
-	/** Fails every read of `line` as git does when it refuses an ignore list. */
 	refuseListOn(line: number, message: string): void {
 		this.#failures.set(line, new IgnoreListRefused(message));
 	}
 
-	/** Makes every read from now on wait for `release`. */
 	hold(): void {
 		this.#held ??= [];
 	}
 
-	/** Answers the held reads in the order they were asked. */
 	release(): void {
 		const held = this.#held ?? [];
 		this.#held = null;
@@ -94,8 +82,6 @@ function keyAt(side: RevSpec, line: number): string {
 	return JSON.stringify([side, line]);
 }
 
-/** A line's author with every field filled in, so a test names only who and,
- *  where it matters, the file before the change. */
 export function aLineAuthor(
 	name: string,
 	before: FileAtCommit | null = null,

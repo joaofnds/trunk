@@ -6,7 +6,6 @@ import { isRunning } from "./harness/processes.js";
 import { waitFor } from "./harness/wait.js";
 
 const SCRIPT = "tests/support/while-input-stays-open";
-/** Says which process it is, then runs until it is told to end. */
 const WAITS = ["sh", "-c", "echo $$; exec sleep 600"];
 
 describe("while-input-stays-open", () => {

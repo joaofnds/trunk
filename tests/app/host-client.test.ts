@@ -235,7 +235,6 @@ function filesUnder(root: string): string[] {
 		.map((entry) => entry.name);
 }
 
-/** Whether `promise` has been answered or refused, read at the moment of asking. */
 function settles(promise: Promise<unknown>): () => boolean {
 	let settled = false;
 	promise.then(
@@ -249,8 +248,6 @@ function settles(promise: Promise<unknown>): () => boolean {
 	return () => settled;
 }
 
-/** Returns once every reaction already queued has run, so a promise answered by
- *  then has been seen to settle. */
 function turnOfTheEventLoop(): Promise<void> {
 	return new Promise((resolve) => setImmediate(resolve));
 }

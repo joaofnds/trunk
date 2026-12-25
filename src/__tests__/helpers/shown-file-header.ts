@@ -5,7 +5,6 @@ import { changedFile } from "./changed-file.js";
 
 type ShownFileHeader = ComponentProps<typeof DiffToolbar>["shown"];
 
-/** What a toolbar reads of a diff open at the file at `path`. */
 export function shownFile(
 	path: string,
 	overrides: Partial<FileDiff> = {},
@@ -21,7 +20,6 @@ export function shownFile(
 	};
 }
 
-/** What a toolbar reads while no file is open. */
 export const NOTHING_SHOWN: ShownFileHeader = {
 	path: null,
 	file: null,

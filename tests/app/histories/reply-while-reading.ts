@@ -8,8 +8,6 @@ export const FILE = "src/main.ts";
 
 const NUMBERED = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
 
-/** One line rewritten near the end, so its hunk has unchanged lines above it to
- *  open. */
 export const LATE_CHANGE: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: fileOf(NUMBERED) },
@@ -23,8 +21,6 @@ export const LATE_CHANGE: RepoSpec = {
 	],
 };
 
-/** Comments the change in the diff on show, and answers with the reply an agent
- *  makes to that comment from outside the app. */
 export async function commentedDiff(
 	app: AppDriver,
 ): Promise<{ agentReplies: () => Promise<void> }> {

@@ -6,7 +6,6 @@ type Answer =
 	| "cancelled"
 	| { readonly submitted: Readonly<Record<string, string>> };
 
-/** A dialog that asks for a branch's name, and what it was answered. */
 export function showInputDialog(
 	props: Partial<ComponentProps<typeof InputDialog>> = {},
 ): readonly Answer[] {

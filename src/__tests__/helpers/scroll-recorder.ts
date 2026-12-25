@@ -5,8 +5,6 @@ interface Scroll {
 	readonly top: number | undefined;
 }
 
-/** Every scroll asked of an element through `scrollTo` until the test ends, oldest
- *  first. jsdom lays nothing out, so nothing moves. */
 export function recordScrolls(): Scroll[] {
 	const scrolls: Scroll[] = [];
 	const native = Element.prototype.scrollTo;

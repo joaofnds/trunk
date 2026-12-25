@@ -98,7 +98,6 @@ describe("closeFailed", () => {
 });
 
 describe("reopenGroup", () => {
-	/** a, [work: b c], d, with work closed */
 	const strip = closeGroup(
 		grouped(["a", "b", "c", "d"], { work: ["b", "c"] }),
 		"work",

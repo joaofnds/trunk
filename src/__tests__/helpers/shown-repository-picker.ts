@@ -13,9 +13,7 @@ export const twoRecent = [
 	{ name: "dotfiles", path: "/Users/test/code/dotfiles" },
 ];
 
-/** The picker of a repository to open, and what it was asked for. */
 export class ShownPicker {
-	/** Each repository picked, or "choose" where a folder choice was asked for. */
 	readonly picked: unknown[] = [];
 	closes = 0;
 	readonly #view = render(RecentReposPicker, {
@@ -40,27 +38,23 @@ export class ShownPicker {
 		return picker;
 	}
 
-	/** Takes the picker off the page. */
 	remove(): void {
 		this.#view.unmount();
 	}
 }
 
-/** The first word of each option, in the list's order. */
 export function optionNames(): string[] {
 	return screen
 		.getAllByRole("option")
 		.map((option) => option.textContent?.trim().split(/\s+/)[0] ?? "");
 }
 
-/** The stretches of the option `name` that a search marks. */
 export function markedIn(name: RegExp): (string | null)[] {
 	return Array.from(
 		screen.getByRole("option", { name }).querySelectorAll("mark"),
 	).map((mark) => mark.textContent);
 }
 
-/** Clicks the option `name` and waits for what it leads to. */
 export async function pick(name: string | RegExp): Promise<void> {
 	await fireEvent.click(screen.getByRole("option", { name }));
 	await repliesShown();
@@ -75,7 +69,6 @@ export async function searchFor(name: string, text: string): Promise<void> {
 	await repliesShown();
 }
 
-/** Presses `key` in the search field `name`. */
 export async function keyIn(
 	name: string,
 	key: string,

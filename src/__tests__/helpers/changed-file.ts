@@ -7,7 +7,6 @@ import type {
 } from "../../lib/command-replies.js";
 import { hunkOf } from "./hunk-of.js";
 
-/** The file a changed file is, where a test names no other. */
 export const PATH = "src/main.ts";
 
 export function added(content: string, newLine: number): DiffLine {
@@ -54,7 +53,6 @@ export function hunkWith(header: string, lines: readonly DiffLine[]): DiffHunk {
 	return { ...hunkOf(header), lines };
 }
 
-/** The diff of the file at `path`, which is `PATH` unless a test compares two. */
 export function changedFile(hunks: readonly DiffHunk[], path = PATH): FileDiff {
 	return {
 		path,
@@ -70,13 +68,10 @@ export function changedFile(hunks: readonly DiffHunk[], path = PATH): FileDiff {
 	};
 }
 
-/** A hunk of `lines`, for a test that reads neither its header nor the spans
- *  the header gives. */
 export function hunkOfLines(lines: readonly DiffLine[]): DiffHunk {
 	return hunkWith(`@@ -1,${lines.length} +1,${lines.length} @@`, lines);
 }
 
-/** The diff of a file whose one hunk is `lines`. */
 export function fileOfLines(
 	lines: readonly DiffLine[],
 	{ path, status = "Modified" }: { path: string; status?: Change | null },

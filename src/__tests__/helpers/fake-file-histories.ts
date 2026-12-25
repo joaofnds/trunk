@@ -16,16 +16,6 @@ interface Asked {
 	readonly skip: number;
 }
 
-/** Histories it was seeded with, served `pageSize` changes at a time, and
- *  every page it was asked for. Held reads wait until the test lets them go. It lists
- *  the files of the commits it was seeded with, and every commit it was asked
- *  about, and holds those reads apart from the pages. It lists the files the
- *  revisions it was seeded with hold, and holds those reads apart as well. A
- *  file's hunks between two commits are the ones it was seeded with, and none
- *  where it was not, as for a file whose text reads the same. A press answers
- *  what it was seeded with for those lines, and a press it was not seeded for
- *  passes no change and reaches no commit. A file's starts are the ones it was
- *  seeded with, and none where it was not. Presses and starts wait while reads are held, as pages do. */
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
 	readonly askedFiles: string[] = [];
@@ -66,24 +56,20 @@ export class FakeFileHistories implements FileHistories {
 		this.#failures.set(keyOf(file), message);
 	}
 
-	/** Makes every read from now on wait for `release`. */
 	hold(): void {
 		this.#held ??= [];
 	}
 
-	/** Answers the held reads in the order they were asked. */
 	release(): void {
 		const held = this.#held ?? [];
 		this.#held = null;
 		for (const answer of held) answer();
 	}
 
-	/** Answers the last read asked, and keeps holding the rest. */
 	releaseLatest(): void {
 		this.#held?.pop()?.();
 	}
 
-	/** Answers the held reads, the last one asked first. */
 	releaseLatestFirst(): void {
 		const held = this.#held ?? [];
 		this.#held = null;
@@ -98,12 +84,10 @@ export class FakeFileHistories implements FileHistories {
 		this.#filesFailures.set(commit, message);
 	}
 
-	/** Makes every read of a commit's files from now on wait for `releaseFilesLatestFirst`. */
 	holdFiles(): void {
 		this.#heldFiles ??= [];
 	}
 
-	/** Answers the held reads of a commit's files, the last one asked first. */
 	releaseFilesLatestFirst(): void {
 		const held = this.#heldFiles ?? [];
 		this.#heldFiles = null;
@@ -215,8 +199,6 @@ function hunksKeyOf(base: string, file: FileAtCommit): string {
 	return JSON.stringify([base, file.commit, file.path]);
 }
 
-/** A change to `src/retry.ts` in `commit`, with every field filled in, so a test
- *  names only what it reads. */
 export function aFileChange(
 	commit: string,
 	overrides: Partial<FileChange> = {},

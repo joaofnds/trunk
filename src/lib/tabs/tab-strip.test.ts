@@ -54,7 +54,6 @@ describe("stripItems", () => {
 });
 
 describe("beside a closed chip", () => {
-	/** a, [work], c, d */
 	const strip = closeGroup(
 		grouped(["a", "b", "c", "d"], { work: ["b"] }),
 		"work",

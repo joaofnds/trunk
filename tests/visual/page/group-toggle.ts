@@ -1,4 +1,3 @@
-/** The times within a fold at which the strip is read, as shares of its length. */
 const SAMPLED = [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.825, 0.9, 0.95];
 
 const TABS_START_WITHIN_MS = 5000;
@@ -9,7 +8,6 @@ export function measureGroupToggle(neighbor: Element, movingTabs: number) {
 	return GroupToggle.beside(neighbor, movingTabs).measure();
 }
 
-/** Clicks `button` and stops the `movingTabs` tabs that it moves halfway. */
 export async function clickAndHoldTabs(
 	button: HTMLElement | SVGElement,
 	movingTabs: number,
@@ -22,10 +20,8 @@ export async function clickAndHoldTabs(
 	await held;
 }
 
-/** How long each motion stopped halfway lasts, in milliseconds. */
 type HeldMotions = Map<Animation, number>;
 
-/** The strip a group is in, and the chip and the slot that head the group. */
 interface GroupParts {
 	readonly strip: Element;
 	readonly chip: Element;
@@ -121,7 +117,6 @@ class GroupToggle {
 		return position;
 	}
 
-	/** Reads the strip along the motion, from its start to its end. */
 	private async sample() {
 		const samples = [];
 		for (const share of SAMPLED) {
@@ -201,7 +196,6 @@ class GroupToggle {
 	}
 }
 
-/** Resolves once `count` tabs have started to come or go, each given to `started`. */
 async function tabsMoving(
 	strip: Element,
 	count: number,

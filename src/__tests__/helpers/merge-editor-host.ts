@@ -13,13 +13,9 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 
 type Props = ComponentProps<typeof MergeEditor>;
 
-/** The machine a merge editor runs on, the conflicted files it reads there, and
- *  the editor open on one of them. */
 export class MergeEditorHost extends RepositoryReadHost {
 	readonly scheduler = new FakeScheduler();
-	/** What the user took and typed, which outlives the editor. */
 	readonly picks = new MergePicksStore();
-	/** How many times the editor asked to close. */
 	closed = 0;
 	#view: RenderResult<typeof MergeEditor> | null = null;
 
@@ -33,12 +29,10 @@ export class MergeEditorHost extends RepositoryReadHost {
 		return host;
 	}
 
-	/** Has every conflicted file read as `sides`. */
 	holds(sides: MergeSides): void {
 		this.seedResponse("get_merge_sides", sides);
 	}
 
-	/** Has each file read as its own sides, and any other file fail the test. */
 	holdsFiles(files: Record<string, MergeSides>): void {
 		this.answers("get_merge_sides", ({ filePath }) => {
 			const sides = files[filePath];
@@ -69,7 +63,6 @@ export class MergeEditorHost extends RepositoryReadHost {
 		return view.container;
 	}
 
-	/** Shows `filePath` in the open editor. */
 	async showFile(filePath: string): Promise<void> {
 		await this.update({ filePath });
 	}
@@ -81,12 +74,10 @@ export class MergeEditorHost extends RepositoryReadHost {
 		await repliesShown();
 	}
 
-	/** Takes the editor off the page, as closing the file does. */
 	leave(): void {
 		this.#view?.unmount();
 	}
 
-	/** The text each save sent, oldest first. */
 	get saved(): readonly unknown[] {
 		return this.sent("save_merge_result").map(({ content }) => content);
 	}

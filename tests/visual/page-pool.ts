@@ -1,6 +1,5 @@
 import type { AppPage } from "./app-page.js";
 
-/** The pages of a suite, each borrowed by one capture at a time. */
 export class PagePool {
 	private readonly idle: Promise<AppPage>[];
 
@@ -22,7 +21,6 @@ export class PagePool {
 		return new PagePool(pages, openPage);
 	}
 
-	/** Every page nobody has borrowed. */
 	idlePages(): Promise<AppPage[]> {
 		return Promise.all(this.idle);
 	}
@@ -43,7 +41,6 @@ export class PagePool {
 		this.idle.push(Promise.resolve(page));
 	}
 
-	/** Opens a page in place of a borrowed one that is not coming back. */
 	replaceBorrowed(): void {
 		const opening = this.openPage();
 		// Whoever borrows the page next hears why it did not open.
@@ -51,7 +48,6 @@ export class PagePool {
 		this.idle.push(opening);
 	}
 
-	/** Resolves once no page is still opening, so each can be closed. */
 	async settled(): Promise<void> {
 		await Promise.allSettled(this.idle);
 	}

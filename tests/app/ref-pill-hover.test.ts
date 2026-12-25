@@ -4,8 +4,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** One commit that two branches point at, so its pill folds `topic` into a
- *  `+1` badge. */
 const TWO_REFS_ON_ONE_COMMIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "base.txt", content: "base" },

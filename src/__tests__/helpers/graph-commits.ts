@@ -14,7 +14,6 @@ export const TWO_COMMITS = [
 	}),
 ];
 
-/** The checked-out commit, on `main`. */
 export const MAIN_TIP = makeCommit({
 	oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",
 	summary: "main tip",
@@ -22,14 +21,12 @@ export const MAIN_TIP = makeCommit({
 	refs: [makeRef({ short_name: "main", is_head: true })],
 });
 
-/** A commit the local branch `feature` points at. */
 export const FEATURE_TIP = makeCommit({
 	oid: "ccc333ccc333ccc3ccc333ccc333ccc3ccc333cc",
 	summary: "feature work",
 	refs: [makeRef({ short_name: "feature" })],
 });
 
-/** A commit only the remote branch `origin/topic` points at. */
 export const REMOTE_TIP = makeCommit({
 	oid: "ddd444ddd444ddd4ddd444ddd444ddd4ddd444dd",
 	summary: "remote work",
@@ -42,11 +39,8 @@ export const REMOTE_TIP = makeCommit({
 	],
 });
 
-/** How many commits one read of the graph answers with. */
 export const PAGE = 200;
 
-/** An answer that holds `commits`. A whole page of them has more below it unless a
- *  test says otherwise. */
 export function graphOf(
 	commits: readonly GraphCommit[],
 	{ max_columns = 1, revision = 1, has_more = commits.length >= PAGE } = {},

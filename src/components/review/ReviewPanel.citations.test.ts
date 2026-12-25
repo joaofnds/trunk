@@ -56,7 +56,6 @@ describe("the lines a comment cites", () => {
 		expect(lineOf("const added = 1;")).toHaveClass("diff-line-add");
 		expect(lineOf("const removed = 2;")).toHaveClass("diff-line-del");
 		expect(lineOf("const ctx = 0;")).toHaveClass("diff-line-context");
-		// The marks sit in cells of their own, so copying the code leaves them out.
 		expect(container.querySelectorAll(".diff-gutter")).toHaveLength(3);
 	});
 });
@@ -115,8 +114,6 @@ describe("a comment whose code is gone", () => {
 		expect(screen.getByText("File gone")).toBeVisible();
 	});
 
-	// The panel looks for the code as it opens, and again once it has read the review
-	// afresh. Looking walks a blob for each comment, so the first can answer last.
 	it("is told from the newest read when an older one answers last", async () => {
 		host.holds({ threads: [lineThread("c1", "stale note")] });
 		const older = host.holdNextReply("resolve_threads");

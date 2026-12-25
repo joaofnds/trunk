@@ -4,7 +4,6 @@ import { aReplyId, aThreadId } from "./review-ids.js";
 import { COMMIT_A } from "./review-panel-host.js";
 import { aReply, aThread } from "./thread-fixture.js";
 
-/** The agent's reply `id`, which reads `text` and nobody has seen. */
 export function anUnseenAnswer(id: string, text: string): Reply {
 	return aReply({
 		id: aReplyId(id),
@@ -15,7 +14,6 @@ export function anUnseenAnswer(id: string, text: string): Reply {
 	});
 }
 
-/** A note on a commit that the agent answered, unseen, without moving its state. */
 export function answered(id: string): Thread {
 	return aThread({
 		id: aThreadId(id),
@@ -25,7 +23,6 @@ export function answered(id: string): Thread {
 	});
 }
 
-/** `answered`, on a file of the commit. */
 export function answeredOnFile(id: string): Thread {
 	return {
 		...answered(id),
@@ -41,7 +38,6 @@ export function answeredOnFile(id: string): Thread {
 	};
 }
 
-/** `thread` once each of its replies is seen. */
 export function seen(thread: Thread): Thread {
 	return {
 		...thread,

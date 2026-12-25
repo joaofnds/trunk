@@ -8,7 +8,6 @@ import {
 	type PerfSink,
 } from "../../lib/perf.js";
 
-/** What each measurement `work` takes says it was about, by its name. */
 export async function measurementsOf(
 	work: () => unknown,
 ): Promise<Map<string, Attrs | undefined>> {

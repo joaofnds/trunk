@@ -8,9 +8,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** A pre-commit hook in the repository at `repoPath` that holds each commit
- *  there until the test lets it go, so a connection can end while the commit
- *  it carries is under way. */
 export class HeldCommit {
 	readonly #directory = mkdtempSync(join(tmpdir(), "trunk-held-commit-"));
 	readonly #started = join(this.#directory, "started");
@@ -33,7 +30,6 @@ export class HeldCommit {
 		writeFileSync(this.#released, "");
 	}
 
-	/** Removes the hook's files, which lets a commit still held go too. */
 	dispose(): void {
 		rmSync(this.#directory, { recursive: true, force: true });
 	}

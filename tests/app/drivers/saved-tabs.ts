@@ -5,7 +5,6 @@ import type { RepoSpec } from "../harness/host-client.js";
 import { remount, setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
 
-/** A group of the second and third tabs. */
 export const work: TabGroup = {
 	id: "work",
 	name: "work",
@@ -21,7 +20,6 @@ export const ONE_COMMIT: RepoSpec = {
 	],
 };
 
-/** Restores saved tabs named for their ids, and the groups saved with them. */
 export async function restore(
 	names: readonly string[],
 	groups: readonly TabGroup[] = [],
@@ -53,8 +51,6 @@ interface Session {
 	readonly machines?: MachineMemory;
 }
 
-/** Seeds a repository for each name and returns the saved tab of each, by
- *  name, its id the name in lowercase. */
 export async function seedRepositories(
 	app: AppDriver,
 	names: readonly string[],
@@ -71,7 +67,6 @@ export async function seedRepositories(
 	};
 }
 
-/** Saves the tabs and groups of a session and launches the app on them. */
 export async function launch(app: AppDriver, session: Session) {
 	await app.seedPref("open_tabs", session.open);
 	await app.seedPref("tab_groups", {
@@ -89,7 +84,6 @@ export async function relaunch(app: AppDriver) {
 	await app.settled();
 }
 
-/** The commands that opened or closed a repository, in order. */
 export function repositoryCommands(app: AppDriver): string[] {
 	return app
 		.invokes()
@@ -97,7 +91,6 @@ export function repositoryCommands(app: AppDriver): string[] {
 		.filter((cmd) => /^(open|close|force_close)_repo$/.test(cmd));
 }
 
-/** The tabs on disk, and which of them is active. */
 export async function savedTabs(app: AppDriver) {
 	return {
 		tabs: await app.readPref<TabInfo[]>("open_tabs"),

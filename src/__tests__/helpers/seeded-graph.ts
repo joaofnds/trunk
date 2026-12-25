@@ -5,17 +5,14 @@ import { PAGE } from "./graph-commits.js";
 
 type PageRead = CommandArguments["get_commit_graph"];
 
-/** The rows a read asks for. */
 interface Span {
 	readonly offset: number;
 	readonly count: number;
 }
 
-/** A commit graph the backend reads a page at a time. */
 export class SeededGraph {
 	constructor(private readonly graph: GraphResponse) {}
 
-	/** The page a read names, or null where no commit is the one it looks for. */
 	page(args: PageRead): GraphResponse | null {
 		if (args.revision != null) this.refuseAnother(args.revision);
 
@@ -24,13 +21,10 @@ export class SeededGraph {
 		return span && this.rows(span);
 	}
 
-	/** The rows a window that holds `loaded` of them reads again. */
 	prefix({ loaded }: CommandArguments["get_graph_prefix"]): GraphResponse {
 		return this.rows({ offset: 0, count: Math.max(loaded, PAGE) });
 	}
 
-	/** The graph read again, or null where the window already shows this
-	 *  revision. */
 	refreshed(
 		args: CommandArguments["refresh_commit_graph"],
 	): GraphResponse | null {
@@ -39,7 +33,6 @@ export class SeededGraph {
 		return this.prefix(args);
 	}
 
-	/** The stats of `all` that belong to the page a read names. */
 	statsPage(
 		all: Readonly<Record<string, DiffStat>>,
 		{ offset, count }: CommandArguments["get_commit_stats"],

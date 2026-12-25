@@ -30,11 +30,6 @@ const GRAPH_VIEWPORT = ".virtual-list-viewport";
 const GRAPH_CONTENT = ".virtual-list-content";
 const GRAPH_ROW = "[data-original-index]";
 
-/**
- * The repository surface, in gestures rather than transport. The harness seeds
- * the repository into the application's recent list, so opening it is the click
- * a user makes on the welcome screen rather than a hand-wired `open_repo`.
- */
 export class RepoDriver {
 	constructor(
 		readonly path: string,
@@ -49,10 +44,6 @@ export class RepoDriver {
 		);
 	}
 
-	/**
-	 * Clicks the recent entry and returns at once, for a test that holds the open
-	 * partway and so cannot wait for the commits the way `open` does.
-	 */
 	async pick(path: string = this.path): Promise<void> {
 		const entry = await waitFor(`the recent entry for ${path}`, () =>
 			recentEntry(path),
@@ -61,10 +52,6 @@ export class RepoDriver {
 		entry.click();
 	}
 
-	/**
-	 * Closes the repository the way the user does: the tab's close control, which is what
-	 * calls `close_repo` and drops the backend's per-repo state.
-	 */
 	async close(): Promise<void> {
 		const close = await waitFor("the tab's close control", () =>
 			document.querySelector<HTMLButtonElement>('[aria-label="Close tab"]'),
@@ -76,15 +63,12 @@ export class RepoDriver {
 		);
 	}
 
-	/** Presses a commit's row and waits for nothing, for a press the test reads
-	 *  the answer to elsewhere. */
 	async pressCommit(summary: string): Promise<void> {
 		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));
 
 		row.click();
 	}
 
-	/** Selects a commit, returning once the detail pane is listing its files. */
 	async selectCommit(summary: string): Promise<void> {
 		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));
 		const expectedSha = row
@@ -103,10 +87,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** Selects the stash the graph shows, whose summary git writes from the
-	 *  branch and the commit it was taken on, returning once the detail pane
-	 *  is listing its files. A stash row shows no SHA, so the pane is matched
-	 *  by that summary. */
 	async selectStash(): Promise<void> {
 		const cell = await waitFor("a stash in the graph", () =>
 			firstMatching(COMMIT_SUMMARY, (text) => text.startsWith("WIP on ")),
@@ -125,11 +105,6 @@ export class RepoDriver {
 		);
 	}
 
-	/**
-	 * Picks a Base → Target compare pair the way the user does: click the base
-	 * commit, then cmd/ctrl-click the target. Returns once the compare panel is
-	 * listing the pair's files.
-	 */
 	async selectCompare(
 		baseSummary: string,
 		targetSummary: string,
@@ -145,8 +120,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** Presses a commit the way that compares it with the one selected,
-	 *  without waiting for what the press leads to. */
 	async pressToCompareWith(summary: string): Promise<void> {
 		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));
 
@@ -155,7 +128,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** What the details pane says of a pressed commit it does not show yet. */
 	pendingCommitSays(): string | null {
 		return (
 			document
@@ -164,8 +136,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** The subject of the commit the graph shows selected, or null while
-	 *  something covers the graph or no commit is selected. */
 	selectedInShownGraph(): string | null {
 		const row = document.querySelector<HTMLElement>(
 			`${COMMIT_ROW}[aria-selected="true"]`,
@@ -175,7 +145,6 @@ export class RepoDriver {
 		return row.querySelector(COMMIT_SUMMARY)?.textContent?.trim() ?? null;
 	}
 
-	/** Whether the graph shows a commit's row as the selected one. */
 	showsAsSelected(summary: string): boolean {
 		return commitRow(summary)?.getAttribute("aria-selected") === "true";
 	}
@@ -199,8 +168,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** Closes the detail pane, or opens it again, with Enter on its splitter,
-	 *  and waits until the pane is drawn closed or open. */
 	async toggleDetailPane(): Promise<void> {
 		const splitter = await waitFor("the detail pane's splitter", () =>
 			document.querySelector<HTMLElement>(DETAIL_SPLITTER),
@@ -215,12 +182,10 @@ export class RepoDriver {
 		);
 	}
 
-	/** Opens a file from the compare panel's file list in the center pane. */
 	async openCompareFile(path: string): Promise<void> {
 		await this.clickFileRow(path, `the ${path} compare row`);
 	}
 
-	/** Opens the selected commit's diff of one file in the center pane. */
 	async openCommitFile(path: string): Promise<void> {
 		await this.clickFileRow(path, `the ${path} row`);
 	}
@@ -231,35 +196,26 @@ export class RepoDriver {
 		row.click();
 	}
 
-	/**
-	 * The files the selected commit's detail pane is listing, topmost first,
-	 * each as its badge letter and path. Runs of layout whitespace collapse to
-	 * one space, so a row reads as a user sees it however its markup nests.
-	 */
 	commitFiles(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(FILE_ROW);
 
 		return Array.from(rows).map(textOf);
 	}
 
-	/** The review count pill on one graph commit, or null when filtering hides it. */
 	commitCommentBadge(summary: string): CommentBadge | null {
 		return commentBadgeIn(commitRow(summary));
 	}
 
-	/** The review count pill on the working-tree graph row. */
 	workingTreeCommentBadge(): CommentBadge | null {
 		return commentBadgeIn(
 			firstMatching(COMMIT_ROW, (text) => text.includes("// WIP")),
 		);
 	}
 
-	/** The review count pill on a selected commit's file row. */
 	commitFileCommentBadge(path: string): CommentBadge | null {
 		return commentBadgeIn(fileRowAt(FILE_ROW, path));
 	}
 
-	/** Right-clicks a commit, returning once the menu it opens is on screen. */
 	async contextMenu(summary: string): Promise<void> {
 		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));
 
@@ -274,7 +230,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** Follows the link the commit pane on screen gives to the first parent. */
 	async followParent(): Promise<void> {
 		const link = await waitFor(
 			"the link to the commit's parent",
@@ -319,12 +274,10 @@ export class RepoDriver {
 		);
 	}
 
-	/** Right-clicks a file in the selected commit's detail pane. */
 	async commitFileContextMenu(path: string): Promise<void> {
 		await this.fileRowContextMenu(path, `the ${path} row`);
 	}
 
-	/** Right-clicks a file in the compare panel's file list. */
 	async compareFileContextMenu(path: string): Promise<void> {
 		await this.fileRowContextMenu(path, `the ${path} compare row`);
 	}
@@ -338,20 +291,16 @@ export class RepoDriver {
 		await openContextMenu(row, this.menu, path);
 	}
 
-	/** Every commit summary the graph is showing, top row first. */
 	commitRows(): string[] {
 		return this.rows().map((row) => row.textContent?.trim() ?? "");
 	}
 
-	/** Whether the graph shows the working-tree row, which stands for every
-	 *  uncommitted change. */
 	showsWorkingTreeRow(): boolean {
 		return (
 			firstMatching(COMMIT_ROW, (text) => text.includes("// WIP")) !== null
 		);
 	}
 
-	/** The short hash the graph shows for each commit, top row first. */
 	commitShas(): string[] {
 		const shas = document.querySelectorAll<HTMLElement>(
 			`${COMMIT_ROW} ${COMMIT_SHA}`,
@@ -360,11 +309,6 @@ export class RepoDriver {
 		return Array.from(shas).map((sha) => sha.textContent?.trim() ?? "");
 	}
 
-	/**
-	 * The ref label on each row the graph gives a pill, top row first. A row
-	 * carrying several refs shows only the highest-priority one and folds the
-	 * rest into a `+N` badge, which is not a label and is dropped here.
-	 */
 	refPills(): string[] {
 		const labels = document.querySelectorAll<SVGElement>(REF_PILL);
 
@@ -373,8 +317,6 @@ export class RepoDriver {
 			.filter((label) => !OVERFLOW_BADGE.test(label));
 	}
 
-	/** Moves the pointer onto the `+N` badge beside a pill, returning once the
-	 *  list of the commit's refs is open. */
 	async hoverOverflowBadge(label: string): Promise<void> {
 		const badge = await waitFor(`the overflow badge beside ${label}`, () =>
 			overflowBadge(label),
@@ -387,7 +329,6 @@ export class RepoDriver {
 		);
 	}
 
-	/** Moves the pointer off the `+N` badge beside a pill. */
 	leaveOverflowBadge(label: string): void {
 		found(
 			`the overflow badge beside ${label}`,
@@ -395,7 +336,6 @@ export class RepoDriver {
 		).dispatchEvent(new MouseEvent("mouseleave"));
 	}
 
-	/** Moves the pointer into the open list of a commit's refs. */
 	enterHoveredRefs(): void {
 		found(
 			"the open list of refs",
@@ -403,7 +343,6 @@ export class RepoDriver {
 		).dispatchEvent(new MouseEvent("mouseenter"));
 	}
 
-	/** The refs the open hover list names, top first, or null while none is open. */
 	hoveredRefs(): string[] | null {
 		const list = document.querySelector(HOVERED_REFS);
 		if (!list) return null;
@@ -413,14 +352,12 @@ export class RepoDriver {
 		);
 	}
 
-	/** Presses the pointer on a ref's pill, which is where a click puts focus. */
 	async pressRefPill(label: string): Promise<void> {
 		const pill = await waitFor(`the ${label} pill`, () => refHitArea(label));
 
 		pill.focus();
 	}
 
-	/** Presses the pointer on a ref in the open list of a commit's refs. */
 	pressHoveredRef(name: string): void {
 		const refs = document.querySelectorAll<HTMLElement>(
 			`${HOVERED_REFS} ${HOVERED_REF}`,
@@ -432,34 +369,26 @@ export class RepoDriver {
 		).focus();
 	}
 
-	/** Moves the pointer onto a ref's pill, clear of any `+N` badge beside it. */
 	async hoverRefPill(label: string): Promise<void> {
 		const pill = await waitFor(`the ${label} pill`, () => refHitArea(label));
 
 		pill.dispatchEvent(new MouseEvent("mouseenter"));
 	}
 
-	/** Whether the commit list holds keyboard focus, so the arrow keys move its
-	 *  selection. */
 	commitListHasFocus(): boolean {
 		return document.activeElement === document.querySelector(COMMIT_LIST);
 	}
 
-	/** Right-clicks a ref's pill, returning once the menu it opens is on screen. */
 	async openRefPillMenu(label: string): Promise<void> {
 		const pill = await waitFor(`the ${label} pill`, () => refHitArea(label));
 
 		await openContextMenu(pill, this.menu, `the ${label} pill`);
 	}
 
-	/** A working-tree file as it stands on disk, which is where a discard lands
-	 *  and what the diff pane is a re-read of. */
 	workingTreeFile(relativePath: string): string {
 		return readFileSync(join(this.path, relativePath), "utf8");
 	}
 
-	/** The same file, or null when it is absent, as a discarded untracked
-	 *  file is. */
 	workingTreeFileIfPresent(relativePath: string): string | null {
 		try {
 			return this.workingTreeFile(relativePath);
@@ -469,16 +398,10 @@ export class RepoDriver {
 		}
 	}
 
-	/** Writes a working-tree file, the edit a user makes in their own editor.
-	 *  Nothing refreshes on it — the watcher is off — so the panel reads the
-	 *  content at the next gesture that reloads status. */
 	writeWorkingTreeFile(relativePath: string, content: string): void {
 		writeFileSync(join(this.path, relativePath), content);
 	}
 
-	/** Deletes a working-tree file, the way a user deletes one outside the app.
-	 *  The path stays in the index, so the file is still tracked and still
-	 *  unreadable. */
 	deleteWorkingTreeFile(relativePath: string): void {
 		rmSync(join(this.path, relativePath));
 	}
@@ -537,8 +460,6 @@ export class RepoDriver {
 		viewport.dispatchEvent(new Event("scroll"));
 	}
 
-	/** How far down the loaded rows the list's window currently reaches, as a
-	 *  count of rows. */
 	private renderedEnd(): number {
 		const rows = document.querySelectorAll<HTMLElement>(GRAPH_ROW);
 
@@ -561,7 +482,6 @@ export class RepoDriver {
 		return Number.isFinite(declared) ? declared : 0;
 	}
 
-	/** The short hash the graph shows for one commit. */
 	shaOf(summary: string): string {
 		const at = this.commitRows().indexOf(summary);
 		if (at === -1) throw new Error(`the graph is not showing ${summary}`);

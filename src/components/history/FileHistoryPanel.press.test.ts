@@ -42,7 +42,6 @@ describe("FileHistoryPanel on a press", () => {
 		lines: { first: 4, last: 6 },
 	};
 
-	/** A press that reached `starts`. */
 	function pressedTo(
 		starts: readonly HistoryScope[],
 		steps: readonly PressStep[] = [UNSTAGED],

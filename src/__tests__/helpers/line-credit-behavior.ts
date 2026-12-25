@@ -28,8 +28,6 @@ interface CreditedLayoutProps {
 	readonly file: FileDiff;
 }
 
-/** What naming the author of the reader's line does, in whichever layout shows
- *  the code. `show` mounts that layout. */
 export function describeLineCredit(
 	show: (props: CreditedLayoutProps) => unknown,
 ) {

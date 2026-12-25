@@ -6,8 +6,6 @@ type ExpressionOf<T extends Expression["type"]> = Extract<
 	{ readonly type: T }
 >;
 type Statement = AST.Script["content"]["body"][number];
-/** The component's own `const` bindings, so a class string a primitive keeps
- *  in its script is read where the markup spreads it. */
 export type Scope = Map<string, Expression>;
 export const OPAQUE = "\u0000";
 const PATTERNS = new Set([
@@ -147,9 +145,6 @@ export function texts(value: Chunks, bindings: Scope): string[] {
 	return acc;
 }
 
-/** The words an attribute can render, a `class` or a `role`. A word holding
- *  OPAQUE has a part the parser cannot see past, and its static prefix is all
- *  that is known of it. */
 export function words(value: Chunks, bindings: Scope): string[] {
 	return Array.from(
 		new Set(

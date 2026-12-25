@@ -12,7 +12,6 @@ import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import SplitView from "./SplitView.svelte";
 
-/** The first element of the shown diff that `selector` matches. */
 function shown(selector: string): HTMLElement {
 	const element = document.querySelector<HTMLElement>(selector);
 	assert(element, `no ${selector} on screen`);
@@ -45,8 +44,6 @@ describe(SplitView, () => {
 			expect(pans).toEqual(["translateX(-88px)", "translateX(-200px)"]);
 		});
 
-		// Moving the clipped window would slide the whole half out of its cell, and
-		// an unclipped one would paint the code across the line numbers.
 		it("moves the code inside a window that clips it and stays put", () => {
 			showSideBySide();
 
@@ -69,7 +66,6 @@ describe(SplitView, () => {
 		});
 
 		it("counts the numbers and margins of a half in how far it pans", () => {
-			// The pane's stand-in gives the 100-character probe a 900px box.
 			const charWidth = 9;
 			const numbers = "12 ".length;
 			const threadCounts = 3;
@@ -107,8 +103,6 @@ describe(SplitView, () => {
 			);
 		});
 
-		// A wrapped half as wide as its text would run past the window rather than
-		// wrap into the height its row was given.
 		it("keeps the code as wide as its window when on", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 

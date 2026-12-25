@@ -3,7 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** One paragraph with one word rewritten, the shape of an edited rules file. */
 const EDITED_PARAGRAPH: RepoSpec = {
 	steps: [
 		{
@@ -23,9 +22,6 @@ const EDITED_PARAGRAPH: RepoSpec = {
 describe("the rendered markdown diff, side by side", () => {
 	afterEach(teardown);
 
-	// The reported defect: the inline view marked the edited words, while the
-	// two columns of the same paragraph came up washed red and green whole.
-	// Finding the edit meant reading both copies, through the wash.
 	it("marks the changed words in each column and washes neither", async () => {
 		const app = await setup({ repo: EDITED_PARAGRAPH });
 		await app.repo.open();
@@ -77,7 +73,6 @@ describe("the rendered markdown diff, side by side", () => {
 			const found = app.diffPane.renderedFoldNotes();
 			return found.length > 0 ? found : null;
 		});
-		// One gap above the window, one below, on EACH column: four notes total.
 		expect(notes).toEqual([
 			"7 items hidden",
 			"6 items hidden",
@@ -86,12 +81,6 @@ describe("the rendered markdown diff, side by side", () => {
 		]);
 	});
 
-	// The reported defect: a changed item's highlight stopped at the list's
-	// border box while a changed whole block ran the full width of the pane, so
-	// the same "this changed" arrived as two different shapes stacked on one
-	// screen. The bleed is keyed on the item being a direct child of the block's
-	// outermost list, so that structure is what this pins; the painted widths
-	// are a WKWebView matter jsdom cannot answer.
 	it("tints a changed item as a child of the block's outermost list", async () => {
 		const doc = (third: string) =>
 			["- alpha", "- beta", `- ${third}`].join("\n");
@@ -118,8 +107,6 @@ describe("the rendered markdown diff, side by side", () => {
 			return found.length > 0 ? found : null;
 		});
 
-		// Both columns tint their own copy of the changed item, and each sits
-		// directly under the block's own <ul> — the selector the bleed keys on.
 		expect(tinted).toEqual([
 			{ text: "old", outermost: true },
 			{ text: "new", outermost: true },

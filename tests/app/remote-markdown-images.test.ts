@@ -13,9 +13,6 @@ const WRITTEN_SINCE = [
 	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x02, 0xff,
 ];
 
-/** A commit that adds an image and a Markdown file showing it beside one the
- *  repository does not hold, then other bytes written over the image that no
- *  commit holds. The bytes tell whether the view read the commit's. */
 const A_PAGE_WHOSE_IMAGE_WAS_REPLACED_SINCE: RepoSpec = {
 	steps: [
 		{ step: "binaryFile", path: "logo.png", bytes: AS_COMMITTED },

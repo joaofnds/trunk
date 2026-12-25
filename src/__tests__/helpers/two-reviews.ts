@@ -12,8 +12,6 @@ import { aThread } from "./thread-fixture.js";
 export const ACTIVE = { id: "r1", title: "Active one", note: "active note" };
 export const OTHER = { id: "r2", title: "Other one", note: "other note" };
 
-/** Two reviews, each with a thread on the one line `first` changes. `ACTIVE` is
- *  the active one. */
 export class TwoReviews {
 	constructor(
 		host: RepoViewHost,
@@ -65,7 +63,6 @@ export class TwoReviews {
 		await this.settle();
 	}
 
-	/** Focuses the shown review's only thread with J and opens its code with Enter. */
 	async openThread(): Promise<void> {
 		await screen.findByRole("button", { name: "Line 1" });
 		await fireEvent.keyDown(window, { key: "j" });

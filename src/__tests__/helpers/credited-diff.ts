@@ -16,19 +16,15 @@ type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 
 export const CREDIT = /^Show where this line last changed\. Ana Lima/;
 export const RUN = /^Show where these lines last changed\. Ana Lima/;
-/** The lines the inline layout shows, each with its cell in the column. */
 export const SHOWN_LINES = 5;
 export const BLAME = "Show who last changed each line";
 export const HEAD = "1111111111111111111111111111111111111111";
 export const NEXT_HEAD = "2222222222222222222222222222222222222222";
 
-/** Has git answer every read of lines with one run over all of them, by a
- *  commit `author` wrote. */
 export function answerBlame(host: RepositoryReadHost, author: string) {
 	host.answers("line_credits", (args) => creditsReply(args, author));
 }
 
-/** Has the backend credit every line it reads to the uncommitted `change`. */
 export function answerUncommitted(
 	host: RepositoryReadHost,
 	change?: UncommittedChangeKind,
@@ -36,7 +32,6 @@ export function answerUncommitted(
 	host.answers("line_credits", (args) => creditsReply(args, null, change));
 }
 
-/** The `side` of each credit read asked so far, in order. */
 export function sidesRead(host: RepositoryReadHost): unknown[] {
 	return host.sent("line_credits").map(({ side }) => side);
 }
@@ -75,8 +70,6 @@ export function renderCreditedChanges(diffKind: "staged" | "unstaged") {
 	});
 }
 
-/** Mounts the panel with HEAD at `HEAD`, where setting `headCommit` on what it
- *  returns signals that prop alone, as a commit does in the app. */
 export function mountAtHead(props: DiffPanelProps) {
 	return mountReactive({ ...props, headCommit: HEAD });
 }

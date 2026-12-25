@@ -115,7 +115,6 @@ describe("branch mutation", () => {
 		);
 	});
 
-	// An edit the new branch's tree does not touch rides along, as git switch -c does.
 	it("creates a branch over an uncommitted edit and carries the edit onto it", async () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await app.repo.open();
@@ -138,7 +137,6 @@ describe("branch mutation", () => {
 		expect(readFileSync(join(app.repo.path, "c1.txt"), "utf8")).toBe("edited");
 	});
 
-	// The remote route reaches the registered command, not a stub of it.
 	it("checks out a remote branch double-clicked in the sidebar", async () => {
 		const app = await setup({
 			repo: {

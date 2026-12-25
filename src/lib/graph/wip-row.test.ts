@@ -23,8 +23,6 @@ describe("withWipRow", () => {
 		expect(rows.map((c) => c.oid)).toEqual(["__wip__", HEAD.oid]);
 	});
 
-	// The rule: the WIP row sits at the head-chain column, so its dashed rail
-	// continues the branch the user is committing to.
 	it("takes its column and colour from the head chain", () => {
 		const [wip] = withWipRow([OTHER, HEAD]);
 

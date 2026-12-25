@@ -48,7 +48,6 @@ function measureByFont(text: string, font: TextFont): number {
 	return measure(text) + (font === PILL_FONT_BOLD ? text.length : 0);
 }
 
-/** The labels the pills show when the ref column is `width` wide. */
 function pillLabels(commits: readonly GraphCommit[], width: number): string[] {
 	const nodes = commits.map((commit, y) => ({
 		oid: commit.oid,
@@ -80,8 +79,6 @@ describe("authorContentWidth", () => {
 		);
 	});
 
-	// The WIP row and stash rows render no author, so measuring their empty or
-	// synthetic names would only ever shrink nothing and confuse the reading.
 	it("ignores the WIP row", () => {
 		const commits = [
 			makeCommit({ oid: "__wip__", author_name: "a very long WIP author" }),
@@ -127,9 +124,6 @@ describe("authorContentWidth", () => {
 });
 
 describe("dateContentWidth", () => {
-	// The cell shows a relative label that changes as the commit ages, so the
-	// column is sized for the widest label the clock can produce — not for
-	// whatever it happens to say right now.
 	it("fits the widest label the relative clock can produce", () => {
 		expect(dateContentWidth(measure)).toBe(measure("12mo ago") + PADDING);
 	});
@@ -185,8 +179,6 @@ describe("graphTargetWidth", () => {
 		expect(graphTargetWidth(0)).toBe(LANE_WIDTH + PADDING);
 	});
 
-	// The header word no longer sets the width: a graph narrower than "Graph"
-	// shows the header's icon, so auto-fit is free to size to the lanes alone.
 	describe("when the lanes are narrower than the header word", () => {
 		it("still fits the lanes rather than the word", () => {
 			expect(graphTargetWidth(1)).toBe(LANE_WIDTH + PADDING);
@@ -239,7 +231,6 @@ describe("columnFloors", () => {
 			}),
 		];
 
-		// Narrower, every pill was cut to a sliver of capsule and icon.
 		it("leaves room for HEAD's `main` pill whole", () => {
 			const floor = columnFloors(measureByFont).ref;
 
@@ -270,9 +261,6 @@ describe("columnFloors", () => {
 		},
 	);
 
-	// A cell that still shows something narrower than its header word shows the
-	// header's icon there, so the word must not set its floor: that dependency
-	// is what kept the graph two lanes wide.
 	it.each(["ref", "graph", "diff", "author"] as const)(
 		"lets %s narrow past its header word",
 		(column) => {
@@ -315,8 +303,6 @@ describe("showsHeaderLabel", () => {
 		expect(showsHeaderLabel(30, { labelMin: 50 })).toBe(false);
 	});
 
-	// At exactly the label's own minimum the word still fits, which is what that
-	// minimum means.
 	it("shows the word at exactly its minimum", () => {
 		expect(showsHeaderLabel(50, { labelMin: 50 })).toBe(true);
 	});
@@ -340,8 +326,6 @@ describe("refContentWidth", () => {
 		expect(pillLabels(page, width)).toEqual(["main", "backup-pre-rebase"]);
 	});
 
-	// A row draws its highest-priority ref and folds the rest into a badge, so
-	// the column is sized to that pill, not to the longest name the row holds.
 	it("leaves the widest pill no room to spare", () => {
 		const width = refContentWidth(page, measureByFont);
 
@@ -361,7 +345,6 @@ describe("refContentWidth", () => {
 		expect(pillLabels(onlyHead, width)).toEqual(["backup-pre-rebase"]);
 	});
 
-	// The WIP row and stash rows draw no pill in this column.
 	it.each([
 		["the WIP row", { oid: "__wip__" }],
 		["a stash row", { oid: "c".repeat(40), is_stash: true }],
@@ -472,8 +455,6 @@ describe("shareBudget", () => {
 	describe("when the fits overrun the budget", () => {
 		const yieldOrder = ["author", "diff", "ref", "graph"] as const;
 
-		// One pixel more than the columns ahead of it can give, so those reach
-		// their floors and this one gives exactly that pixel.
 		it.each(
 			yieldOrder.map((column, i) => [column, yieldOrder.slice(0, i)] as const),
 		)(
@@ -540,8 +521,6 @@ describe("shareBudget", () => {
 			expect(widths).toEqual({ ...wanted, author: floors.author });
 		});
 
-		// A column dragged into Message must not narrow Author, whose edge would
-		// then carry the dragged edge away from the pointer.
 		it("leaves Author alone for a user width the row still has room for", () => {
 			const widths = shareBudget({
 				floors,

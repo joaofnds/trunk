@@ -9,10 +9,8 @@ import {
 	type RepoViewHost,
 } from "./repo-view-host.js";
 
-/** One line of commits, newest first, each with the files it changes. */
 type FilesByCommit = Readonly<Record<string, readonly string[]>>;
 
-/** A history a test walks with a file's diff open. */
 export class CommitHistory {
 	readonly #files: FilesByCommit;
 
@@ -46,7 +44,6 @@ export class CommitHistory {
 		return history;
 	}
 
-	/** The diff of `file` in the commit `oid`, whose only line is `<file> in <oid>`. */
 	diff(file: string, oid: string): FileDiff {
 		return loadedFile(file, `${file} in ${oid}`);
 	}

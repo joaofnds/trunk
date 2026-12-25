@@ -5,7 +5,6 @@ export function listViewport(container: HTMLElement): HTMLElement {
 	return container.querySelector(".virtual-list-viewport") as HTMLElement;
 }
 
-/** Gives the list a sideways range, since jsdom lays nothing out and reports none. */
 export function scrollTableSideways(container: HTMLElement): void {
 	const viewport = listViewport(container);
 	Object.defineProperty(viewport, "scrollWidth", { value: 900 });
@@ -34,7 +33,6 @@ export function sidewaysThumb(): HTMLElement | null {
 	return document.querySelector(`.${THUMB_CLASS}[data-axis=horizontal]`);
 }
 
-/** How far right the sideways thumb reaches, from the list's left edge. */
 export function sidewaysThumbEnd(): number {
 	const thumb = sidewaysThumb();
 

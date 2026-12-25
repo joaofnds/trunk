@@ -13,7 +13,6 @@ import { utility } from "./theme-utilities.js";
 const MARKERS = new Set(["group", "peer"]);
 const NAMED_MARKER = /^(?:group|peer)\/[a-z][a-z-]*$/;
 
-/** A class a script or test reaches for by selector is a hook, styled or not. */
 const SELECTOR = /["'`](?:[^"'`]*[\s>,(+~])?\.(-?[a-zA-Z_][\w-]*)/g;
 const selected = (source: string) =>
 	Array.from(source.matchAll(SELECTOR)).map(([, name]) => name);
@@ -35,8 +34,6 @@ const globalClasses = new Set(
 const isClassSelector = (node: Node): node is Node & AST.CSS.ClassSelector =>
 	node.type === "ClassSelector";
 
-/** Every class something outside the markup vouches for: a stylesheet, the
- *  component's own `<style>`, or a selector in a script or a test. */
 function declaredClasses(file: string): Set<string> {
 	const source = readFileSync(file, "utf8");
 	const ast = parse(source, { modern: true });

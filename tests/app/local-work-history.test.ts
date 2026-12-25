@@ -3,7 +3,6 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-/** A file written, then revised. */
 const NOTES: RepoSpec["steps"] = [
 	{ step: "file", path: "notes.txt", content: "alpha\nbeta\ngamma\n" },
 	{ step: "commit", message: "write the notes" },
@@ -11,8 +10,6 @@ const NOTES: RepoSpec["steps"] = [
 	{ step: "commit", message: "revise the notes" },
 ];
 
-/** The notes with a line added above them in the working tree, and a new
- *  file beside them, for the test to keep as local work. */
 const REVISED_NOTES: RepoSpec = {
 	steps: [
 		...NOTES,
@@ -25,7 +22,6 @@ const REVISED_NOTES: RepoSpec = {
 	],
 };
 
-/** The notes moved to a new name in the working tree, with a line added. */
 const MOVED_NOTES: RepoSpec = {
 	steps: [
 		...NOTES,

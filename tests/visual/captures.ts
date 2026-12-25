@@ -3,7 +3,6 @@ import { availableParallelism } from "node:os";
 /** Five measured fastest on a Mac with cores to spare (docs/visual-regression.md). */
 const MOST_CAPTURES = 5;
 
-/** How many tests a test file runs at once, each on a page of its own. */
 export const CAPTURES_AT_ONCE = capturesAtOnce(
 	process.env.TRUNK_VISUAL_PAGES,
 	availableParallelism(),

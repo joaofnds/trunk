@@ -5,7 +5,6 @@ import {
 	type SideRowsView,
 } from "../../lib/merge/merge-side-rows.js";
 
-/** The rows of a merge shown whole, with no line wrapped or measured. */
 export function sideRowsOf(
 	regions: readonly MergeRegion[],
 	view: Partial<SideRowsView> = {},

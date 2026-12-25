@@ -25,8 +25,6 @@ import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { plainLayout } from "./plain-layout.js";
 
-/** An unchanged line, two removed and one added. Side by side the second
- *  removal faces an empty half. */
 export const rewritten = changedFile([
 	hunkWith("@@ -10,3 +10,2 @@", [
 		unchanged("context before", 10),
@@ -50,8 +48,6 @@ function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 	};
 }
 
-/** The unstaged change `rewritten`, save what a test names, in one column in a
- *  pane 900 by 400. */
 export function showInline(overrides: Partial<HunkLayoutProps> = {}) {
 	givePaneABox();
 	return render(HunkView, {
@@ -60,7 +56,6 @@ export function showInline(overrides: Partial<HunkLayoutProps> = {}) {
 	});
 }
 
-/** The same change with its two sides beside each other. */
 export function showSideBySide({
 	contentMode = "hunk",
 	...overrides
@@ -72,7 +67,6 @@ export function showSideBySide({
 	});
 }
 
-/** Both layouts, for what a reader finds in either. */
 export const HUNK_LAYOUTS = [
 	{ layout: "inline", show: showInline },
 	{ layout: "side by side", show: showSideBySide },
@@ -89,8 +83,6 @@ export async function scrollRowsTo(top: number): Promise<void> {
 	});
 }
 
-/** The given lines of the shown file's hunk selected, with the selection's
- *  actions on the last of them. */
 export function selecting(
 	lines: readonly number[],
 	actions: Partial<SelectionActionsPlace> = {},

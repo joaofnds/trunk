@@ -5,8 +5,6 @@ import { waitFor } from "./harness/wait.js";
 
 const FILE = "notes.txt";
 
-/** One line that gains trailing spaces and nothing else, so ignoring
- *  whitespace leaves the file with no hunk at all. */
 const TRAILING_SPACES_ONLY: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: "first\nsecond\nthird\n" },

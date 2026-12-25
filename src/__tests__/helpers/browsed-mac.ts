@@ -38,13 +38,11 @@ function subfolder(path: string, is: Partial<EntryThere> = {}): EntryThere {
 	};
 }
 
-/** Ada's home folder on m5p, with a hidden folder and one of code. */
 export const home = folder("/Users/ada", [
 	subfolder("/Users/ada/.t3", { hidden: true }),
 	subfolder("/Users/ada/code"),
 ]);
 
-/** What m5p answers for each folder, by the path it is asked with. */
 export const folders: Readonly<Record<string, FolderThere>> = {
 	"~": home,
 	"~/.t3": folder("/Users/ada/.t3", [
@@ -56,8 +54,6 @@ export const folders: Readonly<Record<string, FolderThere>> = {
 	"/gone": { kind: "failed", why: "/gone does not exist" },
 };
 
-/** The one Mac the user has beside this one, m5p, whose folders the picker
- *  browses. */
 export class BrowsedMac {
 	constructor(private readonly host: RepositoryReadHost) {
 		host.preferences.set("recent_repos", twoRecent);
@@ -65,8 +61,6 @@ export class BrowsedMac {
 		this.answerFolders(folders);
 	}
 
-	/** Answers each folder with what `answers` holds under its path, a promise
-	 *  included. */
 	answerFolders(
 		answers: Readonly<Record<string, FolderThere | Promise<FolderThere>>>,
 	): void {
@@ -76,7 +70,6 @@ export class BrowsedMac {
 		);
 	}
 
-	/** Every folder asked for, in order. */
 	get asked(): unknown[] {
 		return this.host.sent("machine_folder").map(({ folder }) => folder);
 	}
@@ -85,7 +78,6 @@ export class BrowsedMac {
 		return searchNamed(FIELD);
 	}
 
-	/** Opens the picker and browses m5p from home. */
 	async browse(): Promise<ShownPicker> {
 		const picker = await ShownPicker.show();
 		await pick(/m5p.*Sharing/);

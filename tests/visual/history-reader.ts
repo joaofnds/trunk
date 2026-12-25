@@ -16,7 +16,6 @@ export class HistoryReader {
 		this.document = app.page.locator(".rendered-diff");
 	}
 
-	/** Scrolls `list` down to `top`, and answers how far down it went. */
 	async scroll(list: Locator, top: number): Promise<number> {
 		await list.evaluate((element, to) => {
 			element.scrollTop = to;
@@ -30,7 +29,6 @@ export class HistoryReader {
 		return list.evaluate((element) => element.scrollTop);
 	}
 
-	/** Presses the branch, and waits for the graph to stop on its commit. */
 	async pressBranch(name: string): Promise<void> {
 		await this.app.page
 			.getByTestId("branch-row")
@@ -69,7 +67,6 @@ export class HistoryReader {
 		await this.settled();
 	}
 
-	/** Shows the Markdown file as a document, and waits for its paragraphs. */
 	async render(): Promise<void> {
 		await this.app.page
 			.getByTitle("Show rendered markdown", { exact: true })
@@ -81,7 +78,6 @@ export class HistoryReader {
 		await this.settled();
 	}
 
-	/** The text of the line of code at the top of the diff, whole or cut off. */
 	topLine(): Promise<string | null> {
 		return this.code.evaluate((viewport) => {
 			const { top } = viewport.getBoundingClientRect();
@@ -93,8 +89,6 @@ export class HistoryReader {
 		});
 	}
 
-	/** Follows the link to the commit's parent, and waits for its diff to show
-	 *  `text`. */
 	async followParent(text: string): Promise<void> {
 		await this.app.page
 			.getByTitle(/^Go to parent/)

@@ -39,10 +39,7 @@ function presetButton(preset: ThreadPreset): HTMLElement | null {
 	return firstMatching(PRESETS, (text) => text.startsWith(label));
 }
 
-/** The review panel, and the review controls and counts in the toolbar. */
 export class ReviewDriver {
-	/** Hides every review thread from the toolbar's threads toggle and waits
-	 *  for its visible effect. */
 	async hideThreads(observePresentation: () => boolean): Promise<void> {
 		const toggle = await waitFor("the review threads toggle", () =>
 			enabledControl('[aria-label="Hide review threads"]'),
@@ -56,9 +53,6 @@ export class ReviewDriver {
 		);
 	}
 
-	/** Shows the review threads again from the toolbar's threads toggle, which
-	 *  restores the threads the panel showed before, and waits for its visible
-	 *  effect. */
 	async showThreads(observePresentation: () => boolean): Promise<void> {
 		const toggle = await waitFor("the review threads toggle", () =>
 			enabledControl(SHOW_THREADS),
@@ -72,8 +66,6 @@ export class ReviewDriver {
 		);
 	}
 
-	/** Presses one of the review panel's presets, which needs the panel open
-	 *  on a review with threads, and waits for its visible effect. */
 	async pickPreset(
 		preset: ThreadPreset,
 		observePresentation: () => boolean,
@@ -89,8 +81,6 @@ export class ReviewDriver {
 		);
 	}
 
-	/** Presses the panel's Show all, which shows every thread again, and waits
-	 *  for its All preset to be pressed. */
 	async showAll(): Promise<void> {
 		const button = await waitFor("the panel's Show all", () =>
 			enabledButton(SHOW_ALL),
@@ -114,8 +104,6 @@ export class ReviewDriver {
 		return pressed?.id ?? null;
 	}
 
-	/** What the review panel says about a read of its review still running or
-	 *  failed, or null when it says neither. */
 	readNotice(): string | null {
 		const notice = document.querySelector<HTMLElement>(
 			`${PANEL} [role="status"], ${PANEL} [role="alert"]`,
@@ -123,14 +111,12 @@ export class ReviewDriver {
 		return notice?.textContent?.trim() ?? null;
 	}
 
-	/** The id of the review the panel marks active, or null when none is. */
 	activeReviewId(): string | null {
 		const radio = document.querySelector<HTMLElement>(ACTIVE_REVIEW_RADIO);
 		const label = radio?.getAttribute("aria-label");
 		return label ? label.slice("Active review ".length) : null;
 	}
 
-	/** The header's Send N, which reads null while the review holds nothing. */
 	sendLabel(): string | null {
 		return (
 			firstMatching("button", (text) => SEND.test(text))?.textContent?.trim() ??
@@ -138,10 +124,6 @@ export class ReviewDriver {
 		);
 	}
 
-	/** Sends the held batch: the header's Send N opens a popover that says
-	 *  what sending does, and its own Send is the press that sends. Resolves
-	 *  once the header stops offering Send N, which it does only once nothing
-	 *  is held. */
 	async send(): Promise<void> {
 		const button = await waitFor("an enabled send button", () => {
 			const found = firstMatching("button", (text) => SEND.test(text));
@@ -163,8 +145,6 @@ export class ReviewDriver {
 		);
 	}
 
-	/** Presses the toolbar's Review button, swapping the center pane to the
-	 *  review panel. */
 	async openPanel(): Promise<void> {
 		const button = await waitFor("the review button", () =>
 			enabledControl(REVIEW),
@@ -176,13 +156,10 @@ export class ReviewDriver {
 		);
 	}
 
-	/** Whether the review panel is what the center pane shows. */
 	panelShown(): boolean {
 		return visibleElement(PANEL) !== null;
 	}
 
-	/** Starts a new review from the panel's review column, which makes it the
-	 *  active one, and returns its id. */
 	async newReview(): Promise<string> {
 		const before = this.activeReviewId();
 		const button = await waitFor("the new review button", () =>
@@ -195,7 +172,6 @@ export class ReviewDriver {
 		});
 	}
 
-	/** Picks a review in the panel's review column, so the panel shows it. */
 	async showReview(id: string): Promise<void> {
 		const button = await waitFor(`review ${id} in the review column`, () =>
 			enabledControl(
@@ -206,7 +182,6 @@ export class ReviewDriver {
 		button.click();
 	}
 
-	/** Closes the review panel and returns to the repository layout. */
 	async closePanel(): Promise<void> {
 		const button = await waitFor("the review button", () =>
 			enabledControl(REVIEW),
@@ -217,15 +192,12 @@ export class ReviewDriver {
 		);
 	}
 
-	/** What the panel's header says about unread threads, or null when it says
-	 *  nothing. */
 	unreadSummary(): string | null {
 		const dot = document.querySelector(`${PANEL_HEADER} ${UNREAD_DOT}`);
 
 		return dot?.parentElement ? textOf(dot.parentElement) : null;
 	}
 
-	/** Reads the badge on the Review button, or null when the count is hidden. */
 	reviewBadgeCount(): number | null {
 		const badge = document.querySelector<HTMLElement>(
 			`${REVIEW} .toolbar-badge`,
@@ -239,7 +211,6 @@ export class ReviewDriver {
 		return Number.isFinite(count) ? count : null;
 	}
 
-	/** The semantic tone on the Review toolbar count pill. */
 	reviewBadgeTone(): string | null {
 		const badge = document.querySelector<HTMLElement>(
 			`${REVIEW} .toolbar-badge`,
@@ -247,21 +218,17 @@ export class ReviewDriver {
 		return badge ? toneOf(badge) : null;
 	}
 
-	/** The count on the toolbar pill for comments in the current diff. */
 	viewBadgeCount(): number | null {
 		const badge = document.querySelector<HTMLElement>(VIEW_BADGE);
 		const count = Number(badge?.textContent?.trim());
 		return badge && Number.isFinite(count) ? count : null;
 	}
 
-	/** The semantic tone on the current-diff toolbar pill. */
 	viewBadgeTone(): string | null {
 		const badge = document.querySelector<HTMLElement>(VIEW_BADGE);
 		return badge ? toneOf(badge) : null;
 	}
 
-	/** The header's Copy: off while the panel shows no thread, and absent when
-	 *  no review header is on screen. */
 	copyState(): "absent" | "disabled" | "enabled" {
 		const button = firstMatching("button", (text) => COPY.test(text));
 		if (!(button instanceof HTMLButtonElement)) return "absent";
@@ -269,7 +236,6 @@ export class ReviewDriver {
 		return button.disabled ? "disabled" : "enabled";
 	}
 
-	/** Copies the review doc, which is what renders it. */
 	async copyDoc(): Promise<void> {
 		const button = await waitFor("an enabled copy button", () =>
 			firstMatching("button:enabled", (text) => COPY.test(text)),

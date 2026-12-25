@@ -7,8 +7,6 @@ import { emptyUndoHistory } from "./undo-history.js";
 
 const REPO = "/test/repo";
 
-/** The machine the undo buttons run on until the test ends, with nothing to undo
- *  or redo yet. */
 export function undoButtonsHost(): RepositoryReadHost {
 	emptyUndoHistory(REPO);
 	const host = RepositoryReadHost.untilTestEnds();
@@ -17,8 +15,6 @@ export function undoButtonsHost(): RepositoryReadHost {
 	return host;
 }
 
-/** Shows the undo buttons of a repository whose graph shows no HEAD yet, save
- *  what a test names. */
 export function showUndoButtons(
 	overrides: Partial<ComponentProps<typeof UndoRedoButtons>> = {},
 ) {

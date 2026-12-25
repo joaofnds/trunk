@@ -1,14 +1,9 @@
-/** Reads the cards and the range edges of the comments drawn in a diff. */
-
 interface DrawnLine {
 	readonly number: number;
 	readonly bottom: number;
 	readonly edge: HTMLElement | null | undefined;
 }
 
-/** Each comment card in `viewport`, from top to bottom: the line it sits under,
- *  the lines its range's edge runs beside, and whether that edge goes on as the
- *  card's own rail. */
 export function readRangeCards(viewport: Element) {
 	const lines = drawnLines(viewport);
 	const cards = Array.from(
@@ -42,8 +37,6 @@ export function readRangeCards(viewport: Element) {
 	});
 }
 
-/** Whether the edge of `card`'s range runs down its `lines` rows without a
- *  break and goes on as the card's rail from its top to its bottom. */
 export function edgeMeetsCard(card: Element, lines: number): boolean {
 	const viewport = card.closest('[data-testid="diff-viewport"]');
 	const threadId = card.getAttribute("data-thread-id");
@@ -65,8 +58,6 @@ export function edgeMeetsCard(card: Element, lines: number): boolean {
 	);
 }
 
-/** Whether the reader can reach the reply `latest` and the composer under it,
- *  and whether there is more history than fits. */
 export function readTail(viewport: Element, latest: string) {
 	const surface = viewport.querySelector(".exact-virtual-surface");
 	const reply = Array.from(
@@ -97,8 +88,6 @@ function drawnLines(viewport: Element): DrawnLine[] {
 	);
 }
 
-/** Where a card under `line` starts: at the line's bottom, or below `previous`
- *  when that card sits under the same line. */
 function topBelow(line: DrawnLine, previous: HTMLElement | undefined): number {
 	const above = previous?.getBoundingClientRect();
 	const group = previous?.parentElement;
@@ -119,7 +108,6 @@ function isDrawn(element: Element): boolean {
 	return width > 0 && height > 0 && visibility === "visible" && opacity !== "0";
 }
 
-/** Whether `edge` and `rail` are one line: the same column and color. */
 function continues(edge: Element, rail: Element): boolean {
 	return (
 		isNear(edge.getBoundingClientRect().x, rail.getBoundingClientRect().x) &&
@@ -152,8 +140,6 @@ function railSpansCard(rail: Element, card: Element): boolean {
 	);
 }
 
-/** Whether the rail and the card stay in the after column of a split diff, which
- *  a diff in one column has none of. */
 function staysOnAfterSide(edge: Element, rail: Element, card: Element) {
 	const after = edge
 		.closest(".range-edge-row")
@@ -178,7 +164,6 @@ function isWithin(target: Element, frame: Element): boolean {
 	);
 }
 
-/** Whether a press in the middle of `target` reaches it. */
 function isOnTop(target: Element): boolean {
 	const { left, top, width, height } = target.getBoundingClientRect();
 	return target.contains(

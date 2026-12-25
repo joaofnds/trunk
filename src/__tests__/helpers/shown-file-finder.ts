@@ -10,8 +10,6 @@ const THREE_FILES: TrackedFile[] = [
 	{ path: "src/gamma.ts", changed: false },
 ];
 
-/** The finder of a file to comment on, over three files, and what it asked
- *  for. */
 export function showFileFinder(
 	props: Partial<ComponentProps<typeof FileFinder>> = {},
 	labels: FileLabelStyle = "filename-first",
@@ -44,14 +42,12 @@ export function selectedResult(): HTMLElement {
 	return screen.getByRole("option", { selected: true });
 }
 
-/** What each result on the page reads, in order. */
 export function resultLabels(): string[] {
 	return screen
 		.getAllByRole("option")
 		.map((result) => result.textContent?.trim() ?? "");
 }
 
-/** Presses each of `keys` in the finder's field, one after the other. */
 export async function pressInFinder(...keys: readonly string[]): Promise<void> {
 	for (const key of keys) await fireEvent.keyDown(finderField(), { key });
 }

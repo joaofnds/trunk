@@ -64,17 +64,12 @@ describe("refreshes that arrive while one is running", () => {
 	});
 });
 
-// A rebuild replaces the whole commit list. It must ask the backend for as many rows
-// as the graph already holds, or every page the user scrolled through is dropped and
-// the author column fits page one alone again.
 describe("a rebuild after the user read a second page", () => {
 	/** The widest author is on the second page only. */
 	const NARROW = { author_name: "Ann" };
 	const WIDE = { author_name: "Wilhelmina Wollstonecraft" };
 	const PAGES = [pageFrom(0, NARROW), pageFrom(PAGE, WIDE)];
 
-	/** Has a rebuild find `available` commits, and answer as many of them as it says
-	 *  the graph holds, never fewer than one page. */
 	function answerRebuildsWith(available: number): void {
 		host.answers("refresh_commit_graph", ({ loaded }) => {
 			const asked = Math.max(loaded, PAGE);
@@ -145,8 +140,6 @@ describe("a rebuild after the user read a second page", () => {
 	});
 });
 
-// Another part of the app rebuilt the cached graph, with its refs changed and its
-// rows the same, so the graph reads the cache again rather than the repository.
 describe("a newer graph in the cache", () => {
 	const SELECTED = oidAt(0);
 

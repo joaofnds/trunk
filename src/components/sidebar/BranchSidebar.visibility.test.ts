@@ -199,8 +199,6 @@ describe("BranchSidebar ref visibility", () => {
 			expect(host.count("set_ref_visibility")).toBe(0);
 		});
 
-		// The push answers with the view's first graph, so a change reported before
-		// the view listens would never reach it.
 		it("waits for the view to listen before laying the graph out", async () => {
 			host.preferences.set("ref_visibility", HIDDEN_TOPIC);
 			let settled = 0;
@@ -222,7 +220,6 @@ describe("BranchSidebar ref visibility", () => {
 			expect(host.count("set_ref_visibility")).toBe(1);
 		});
 
-		// The graph's first page waits for this, so a stuck gate would leave it empty.
 		it("lets the graph load when the hidden set cannot be read", async () => {
 			host.answers("prefs_get", ({ key }) => {
 				if (key === "ref_visibility") throw DISK_FULL;

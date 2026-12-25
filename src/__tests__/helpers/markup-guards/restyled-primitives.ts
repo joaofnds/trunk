@@ -2,9 +2,6 @@ import { type AST, parse, parseCss } from "svelte/compiler";
 import { descendants, type Node } from "./markup-tree.js";
 import { lineAt } from "./source-text.js";
 
-/** What a primitive draws on its own element: its type, its colors, its fill,
- *  its frame and its ring. Placing, sizing and insetting the element stays
- *  with the caller. */
 const LOOK = new Set([
 	"color",
 	"caret-color",
@@ -31,22 +28,16 @@ const LOOK = new Set([
 	"border-radius",
 	"opacity",
 ]);
-/** The elements only a primitive draws, since a raw one fails `rawControls`. */
 const PRIMITIVE_ELEMENT =
 	/(?:^|[\s>+~,(])(?:textarea|input|button|dialog)(?![\w-])/;
 const GLOBAL = /:global\(((?:[^()]|\([^()]*\))*)\)/g;
-/** A `:has()` picks the rule's subject and styles nothing inside it. */
 const HAS = /:has\((?:[^()]|\([^()]*\))*\)/g;
-/** A `:not()` names what the rule leaves alone. */
 const NOT = /:not\((?:[^()]|\([^()]*\))*\)/g;
-/** A part of the element the primitive draws whole. */
 const DRAWN_PART = /::(?:placeholder|selection)/;
 
 const isRule = (node: Node): node is Node & AST.CSS.Rule =>
 	node.type === "Rule";
 
-/** What `rule` sets of a primitive's look, when `reaches` finds a primitive's
- *  element in the element it styles. */
 function restyles(
 	source: string,
 	rule: AST.CSS.Rule,

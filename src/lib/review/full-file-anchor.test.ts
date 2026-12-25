@@ -79,9 +79,6 @@ describe(captureFullFileLines, () => {
 	});
 
 	it("V4: a gap-crossing span keeps a correct blob range and inserts a '… N lines unchanged …' marker", () => {
-		// new_lineno jumps 5 -> 50 across the span (a dropped-hunk boundary). The
-		// range still spans the gap (blob coords are monotonic) and the excerpt
-		// inserts a single marker with N = 50 - 5 - 1 = 44.
 		const lines = [unchanged("before-gap", 5), unchanged("after-gap", 50)];
 		const f = fileOfLines(lines, { path: "src/d.ts" });
 
@@ -135,7 +132,6 @@ describe("fileSelectableIndices", () => {
 			"src/multi.ts",
 		);
 
-		// Flat list: [add, delete, add, add] -> new-side at flat indices 0, 2, 3.
 		expect(fileSelectableIndices(f)).toEqual(new Set([0, 2, 3]));
 	});
 

@@ -18,8 +18,6 @@ describe("createHorizontalScrollSync", () => {
 		expect(c.scrollLeft).toBe(42);
 	});
 
-	// A column's scroll event arrives a frame after the sync wrote its offset, by
-	// which time the column the offset came from may have moved on.
 	it("leaves the source where it is when a mirrored column reports only the offset it was given", () => {
 		const sync = createHorizontalScrollSync();
 		const a = document.createElement("div");
@@ -50,8 +48,6 @@ describe("createHorizontalScrollSync", () => {
 		expect(a.scrollLeft).toBe(30);
 	});
 
-	// 0 and the far end are where a pan stops, so a column is often scrolled back
-	// to exactly the offset the sync last wrote to it.
 	it("follows a mirrored column the user scrolls back to the offset it was given", () => {
 		const sync = createHorizontalScrollSync();
 		const a = document.createElement("div");

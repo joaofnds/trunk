@@ -25,7 +25,6 @@ function showBody(body: string | null) {
 	return ShownCommitDetail.show({ commitDetail: aCommitDetail({ body }) });
 }
 
-/** How much of the body is on screen, and what the button under it offers. */
 function bodyShown() {
 	const body = screen.queryByTestId("commit-body");
 	const button = screen.queryByRole("button", { name: /^Show (more|less)$/ });
@@ -53,8 +52,6 @@ describe(CommitDetail, () => {
 		});
 	});
 
-	// The files are what a reader opens a commit for, and the pane has one
-	// scroller, so a long body would push them out of view.
 	describe("a long body", () => {
 		it("shows whole up to the limit", async () => {
 			await showBody(linesOf(BODY_CLAMP_LINES));
@@ -124,7 +121,6 @@ describe(CommitDetail, () => {
 			return document.querySelector("mark");
 		}
 
-		/** Looks for "null", and gives what the search brings into view. */
 		async function findNull(): Promise<readonly Element[]> {
 			const revealed = recordReveals();
 			onTestFinished(restoreReveals);

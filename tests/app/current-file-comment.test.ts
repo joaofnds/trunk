@@ -7,9 +7,6 @@ import { waitFor } from "./harness/wait.js";
 
 const UNTOUCHED = "src/untouched.ts";
 
-/** One committed file no pending change touches, which is the file a
- *  current-file comment exists to reach: no diff shows it, so before the finder
- *  there was nowhere for a comment about it to live. */
 const ONE_UNTOUCHED_FILE: RepoSpec = {
 	steps: [
 		{
@@ -23,7 +20,6 @@ const ONE_UNTOUCHED_FILE: RepoSpec = {
 	],
 };
 
-/** Opens the untouched file through the finder and leaves the pane on it. */
 async function openTheUntouchedFile(app: Awaited<ReturnType<typeof setup>>) {
 	await app.repo.open();
 	await app.review.openPanel();

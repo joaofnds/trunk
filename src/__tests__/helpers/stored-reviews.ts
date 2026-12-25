@@ -27,8 +27,6 @@ interface HeldReviews {
 	readonly activeReviewId: ReviewId | null;
 }
 
-/** What the store answers while it holds `reviews`, the first of them active unless
- *  `activeReviewId` names another. */
 export function reviewsRead(
 	reviews: readonly StoredReview[],
 	activeReviewId: ReviewId | null = reviews.at(0)?.review.id ?? null,
@@ -55,23 +53,19 @@ export function contentsOf({
 	};
 }
 
-/** "open review", which holds one open thread unless a test says otherwise. */
 export function openReview(
 	threads: readonly Thread[] = [threadOf("open")],
 ): StoredReview {
 	return storedReview("open", threads);
 }
 
-/** "done review", which holds one done thread unless a test says otherwise. */
 export function doneReview(
 	threads: readonly Thread[] = [threadOf("done")],
 ): StoredReview {
 	return storedReview("done", threads);
 }
 
-/** Each repository's reviews, answered to the window as the backend's store does. */
 export class StoredReviews {
-	/** The snapshots of uncommitted work every repository has. */
 	snapshots = NO_SNAPSHOTS;
 	private readonly byPath = new Map<string, HeldReviews>();
 	private refusal: TrunkError | null = null;
@@ -86,12 +80,10 @@ export class StoredReviews {
 		);
 	}
 
-	/** Puts `reviews` in the repository at `path`, the first of them active. */
 	seed(path: string, ...reviews: readonly StoredReview[]): void {
 		this.hold(path, reviews, reviews[0].review.id);
 	}
 
-	/** Puts `reviews` in the repository at `path` in place of what it held. */
 	hold(
 		path: string,
 		reviews: readonly StoredReview[],
@@ -100,7 +92,6 @@ export class StoredReviews {
 		this.byPath.set(path, { reviews, activeReviewId });
 	}
 
-	/** Has every read of all the reviews fail with `error` until the store is told to answer. */
 	refuseToRead(error: TrunkError): void {
 		this.refusal = error;
 	}

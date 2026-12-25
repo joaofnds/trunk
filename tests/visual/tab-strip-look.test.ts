@@ -128,7 +128,6 @@ test("paints two pixels of clear space above the selected tab's group rail", (co
 		expect(railBottom).not.toBe(backdrop);
 	}));
 
-/** Whether a computed `box-shadow` draws anything outside its box. */
 function castsShadow(boxShadow: string): boolean {
 	return boxShadow
 		.replace(/\([^)]*\)/g, "")

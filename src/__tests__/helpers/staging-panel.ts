@@ -7,12 +7,10 @@ export function sectionOf(section: StagingSection): HTMLElement {
 	return screen.getByTestId(`staging-${section}-section`);
 }
 
-/** The path of every file on screen in `section`, top to bottom. */
 export function filesIn(section: StagingSection): (string | undefined)[] {
 	return pathsOf(within(sectionOf(section)).queryAllByTestId("staging-file"));
 }
 
-/** The path of every file on screen, top to bottom. */
 export function filesListed(): (string | undefined)[] {
 	return pathsOf(screen.queryAllByTestId("staging-file"));
 }
@@ -32,7 +30,6 @@ export function fileRow(path: string): HTMLElement {
 	return rowOf(screen.getByTitle(path));
 }
 
-/** The row of the folder shown as `label`, such as `src (2)`. */
 export function folderRow(label: string): HTMLElement {
 	return screen.getByRole("treeitem", {
 		name: (name) => name.startsWith(label),
@@ -61,7 +58,6 @@ export async function filterFiles(text: string): Promise<void> {
 	});
 }
 
-/** How the buttons `names` stand while an operation runs. */
 export function buttonStates(...names: readonly string[]) {
 	return names.map((name) => {
 		const button = screen.getByRole<HTMLButtonElement>("button", { name });

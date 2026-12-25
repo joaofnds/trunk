@@ -180,8 +180,6 @@ describe("ArrowDown", () => {
 		expect(selected).toEqual([FIRST.oid]);
 	});
 
-	// With no commit selected the staging panel shows the uncommitted changes, so
-	// their row is where the arrow keys start from.
 	it("moves from the uncommitted changes to the first commit", async () => {
 		const selected = await pressOnList({ key: "ArrowDown" }, 1);
 
@@ -199,8 +197,6 @@ describe("ArrowDown", () => {
 	});
 });
 
-// A row drops its graph cell when the column is hidden, so the message slides into
-// the band the lanes were painted in.
 describe("the lanes", () => {
 	it("mark each commit with a dot", async () => {
 		const { container } = openGraph();
@@ -318,9 +314,6 @@ describe("a commit's row", () => {
 });
 
 describe("where the graph opens", () => {
-	// openingScrollTop's own tests pin the arithmetic. This pins that the graph opens
-	// through it, with HEAD far enough down that centring it would scroll the row of
-	// uncommitted changes off the top.
 	it("is the top while HEAD's row is on the first screen", async () => {
 		onTestFinished(restoreLayout);
 		stubLayout({ width: 900, height: 600 });

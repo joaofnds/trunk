@@ -15,7 +15,6 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 
 type ComposerProps = ComponentProps<typeof CommentComposer>;
 
-/** A backend holding no draft that takes every comment and draft it is sent. */
 export function composerHost(): RepositoryReadHost {
 	const host = RepositoryReadHost.untilTestEnds();
 	host.accepts(
@@ -29,7 +28,6 @@ export function composerHost(): RepositoryReadHost {
 	return host;
 }
 
-/** What a comment on the new file's lines `first` to `last` is about. */
 export function linesTaken(first: number, last = first): ReviewComposerCapture {
 	return {
 		lines: fileLines(first, last),
@@ -38,7 +36,6 @@ export function linesTaken(first: number, last = first): ReviewComposerCapture {
 	};
 }
 
-/** What a comment on the whole of a three-line file is about. */
 export function wholeFileTaken(): ReviewComposerCapture {
 	return { lines: fileLines(1, 3), cachedExcerpt: "", wholeFile: true };
 }
@@ -53,7 +50,6 @@ function fileLines(first: number, last: number): FileLines {
 	};
 }
 
-/** `PATH` as a commit has it. */
 export const COMMITTED = {
 	context: "normal",
 	kind: "commit",
@@ -61,7 +57,6 @@ export const COMMITTED = {
 	filePath: PATH,
 } as const;
 
-/** What the backend keeps of `text` left unsent on what `captured` holds. */
 export function draftOn(
 	{ lines, wholeFile }: ReviewComposerCapture,
 	text: string,
@@ -74,7 +69,6 @@ export function draftOn(
 	};
 }
 
-/** What the backend is sent of a comment on what `captured` holds. */
 export function threadOn({ lines, ...captured }: ReviewComposerCapture) {
 	return {
 		...captured,
@@ -82,8 +76,6 @@ export function threadOn({ lines, ...captured }: ReviewComposerCapture) {
 	};
 }
 
-/** The composer for a comment on lines 11 and 12 of a commit's `PATH`, save what a test
- *  names, and how often it asked to close. */
 export class ShownComposer {
 	closes = 0;
 	readonly #scheduler = new FakeScheduler();
@@ -126,19 +118,16 @@ export class ShownComposer {
 		await fireEvent.input(this.field, { target: { value: text } });
 	}
 
-	/** Presses Enter in the field, with whatever `modifier` is held. */
 	async pressEnter(modifier: KeyboardEventInit = {}): Promise<void> {
 		await fireEvent.keyDown(this.field, { key: "Enter", ...modifier });
 		await repliesShown();
 	}
 
-	/** Writes `text` and sends it at once. */
 	async submit(text: string): Promise<void> {
 		await this.write(text);
 		await press("Add comment");
 	}
 
-	/** Lets the pause after which the draft is saved pass. */
 	async pauseTyping(): Promise<void> {
 		this.#scheduler.flush();
 		await repliesShown();
@@ -148,12 +137,10 @@ export class ShownComposer {
 		await this.#view.rerender(props);
 	}
 
-	/** Takes the composer off the page, as a diff that draws other rows does. */
 	leave(): void {
 		this.#view.unmount();
 	}
 
-	/** Puts it back over the same draft. */
 	async comeBack(): Promise<void> {
 		this.#view = this.#mount();
 		await repliesShown();

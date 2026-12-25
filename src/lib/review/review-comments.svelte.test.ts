@@ -202,8 +202,6 @@ describe(ReviewComments, () => {
 		});
 
 		it("refreshes on a payload-free event, the store poll's shape", async () => {
-			// The poll can't know which repo a foreign commit touched, so it
-			// announces with no payload and every tab refreshes its own.
 			const comments = await repo.open();
 			const before = comments.revision;
 

@@ -29,7 +29,6 @@ beforeEach(() => {
 	host = diffPanelHost();
 });
 
-/** The file as the working tree holds it, shown whole. */
 const testFileShownWhole: FileDiff = {
 	...testDiff,
 	hunks: [

@@ -15,8 +15,6 @@ const linesOf = (commit: number): string =>
 		(_, line) => `line ${line + 1} of commit ${commit}\n`,
 	).join("");
 
-/** A history too tall for the window, each commit of which writes every line of
- *  one long file. The branch `old` is on the first. */
 const LONG: RepoSpec = {
 	steps: Array.from({ length: COMMITS }, (_, commit) => [
 		{ step: "file" as const, path: FILE, content: linesOf(commit) },
@@ -25,7 +23,6 @@ const LONG: RepoSpec = {
 	]).flat(),
 };
 
-/** Two commits that each write every paragraph of one long document. */
 const DOCUMENTED: RepoSpec = {
 	steps: ["first", "second"].flatMap((draft) => [
 		{

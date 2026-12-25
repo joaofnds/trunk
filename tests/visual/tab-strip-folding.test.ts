@@ -365,7 +365,6 @@ test("fits the expanded group on keyboard activation without a pointer exit", (c
 	);
 });
 
-/** The largest of `offsets` whichever way it goes. */
 function furthest(offsets: readonly number[]): number {
 	return Math.max(...offsets.map(Math.abs));
 }

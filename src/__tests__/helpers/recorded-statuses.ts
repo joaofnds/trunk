@@ -1,7 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 
-/** Every status the page comes to show from here on, in the order shown. */
 export function recordStatuses(): string[] {
 	const said: string[] = [];
 	const observer = new MutationObserver(() => {

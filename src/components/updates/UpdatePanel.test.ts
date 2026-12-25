@@ -183,8 +183,6 @@ describe("update panel", () => {
 	describe("while an update action runs", () => {
 		const unadopted = { ...ready, adopted: false };
 
-		/** The panel over an unadopted copy, whose Check for updates starts its
-		 *  work at once, as the app's does. */
 		function mountStartingWork() {
 			const view = mount(unadopted);
 			view.rerender({ oncheck: () => view.rerender({ busy: true }) });

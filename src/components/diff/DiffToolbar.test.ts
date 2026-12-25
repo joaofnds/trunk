@@ -50,7 +50,6 @@ const baseProps = {
 	backLabel: null,
 };
 
-/** The toggles the toolbar last handed the More menu. */
 let offered: ViewToggle[] = [];
 afterEach(() => {
 	offered = [];
@@ -586,8 +585,6 @@ describe("DiffToolbar word wrap toggle", () => {
 });
 
 describe("DiffToolbar rendered markdown", () => {
-	// Split still shows the before/after columns, so side-by-side stays reachable
-	// for markdown: nothing disables the layout toggle any more.
 	it("leaves the layout toggle enabled for a rendered markdown file", () => {
 		render(DiffToolbar, {
 			props: {

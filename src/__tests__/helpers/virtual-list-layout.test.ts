@@ -23,11 +23,6 @@ describe("the virtual list layout stub", () => {
 		expect(document.createElement("div").clientHeight).toBe(0);
 	});
 
-	/**
-	 * The whole reason this module exists. The stub that preceded it answered one
-	 * height for every element, so a row measured as tall as the viewport that
-	 * held it, one row filled the list, and nothing could scroll.
-	 */
 	it("measures a row and the viewport that holds it as different heights", () => {
 		stubVirtualListLayout({ viewportHeight: 200, rowHeight: 28 });
 

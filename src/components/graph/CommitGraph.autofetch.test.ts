@@ -68,7 +68,6 @@ function mountGraph(
 	);
 }
 
-/** A graph the watcher reported a change against since it was published. */
 function unchecked(revision: number): GraphResponse {
 	return { ...graph(revision), checked: false };
 }
@@ -97,7 +96,6 @@ describe("CommitGraph before its first page", () => {
 });
 
 describe("CommitGraph automatic ref updates", () => {
-	// The view's first graph can predate a change whose event no listener heard.
 	it("refreshes a first page that predates a reported change", async () => {
 		host.seedGraph(unchecked(5));
 		host.seedResponse("refresh_commit_graph", graph(6));
@@ -108,7 +106,6 @@ describe("CommitGraph automatic ref updates", () => {
 		expect(host.count("refresh_commit_graph")).toBe(1);
 	});
 
-	// The listener hears every change after the first graph, so it brings its own refresh.
 	it("shows a later unchecked graph as it stands", async () => {
 		host.seedGraph(graph(5));
 		host.seedResponse("refresh_commit_graph", graph(7));

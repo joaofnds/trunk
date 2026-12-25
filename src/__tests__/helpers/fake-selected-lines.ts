@@ -5,7 +5,6 @@ import type {
 	SelectedLines,
 } from "../../lib/diff/line-selection.svelte.js";
 
-/** The lines of one hunk the test selected, and every line pressed since. */
 export class FakeSelectedLines implements SelectedLines {
 	readonly pressed: HunkLinePlace[] = [];
 	readonly lines: ReadonlySet<number>;
@@ -13,8 +12,6 @@ export class FakeSelectedLines implements SelectedLines {
 	readonly #hunk: HunkPlace;
 	readonly #selects: (line: DiffLine) => boolean;
 
-	/** `changes` are the selected lines that are changes, all of them when left
-	 *  out. */
 	constructor({
 		hunk = { path: "src/main.ts", hunkIndex: 0 },
 		lines = [],

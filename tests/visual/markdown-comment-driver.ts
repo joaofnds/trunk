@@ -13,7 +13,6 @@ const EDITOR = '.comment-composer textarea[aria-label="Comment"]';
 const COMMENT_PREVIEW = ".comment-editor-preview";
 const COMPOSER_FOOTER = ".composer-footer";
 
-/** The diff of the unstaged Markdown `file`. */
 export function markdownDiff(
 	repo: RepoSpec,
 	file: string,
@@ -163,7 +162,6 @@ export class MarkdownCommentDriver {
 			});
 	}
 
-	/** Drags across the rendered `text` and reads the selection it leaves. */
 	selectRendered(text: string): Promise<ProseSelection> {
 		return selectProse(
 			this.page,
@@ -185,7 +183,6 @@ export class MarkdownCommentDriver {
 		);
 	}
 
-	/** Where each split column puts its blocks, down the page. */
 	splitRows() {
 		return this.markdown.evaluate((viewport) => {
 			const rowsOf = (side: "left" | "right") =>

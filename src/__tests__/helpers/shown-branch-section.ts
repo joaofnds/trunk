@@ -3,8 +3,6 @@ import type { ComponentProps } from "svelte";
 import BranchSection from "../../components/sidebar/BranchSection.svelte";
 import { nothingDrawn } from "./nothing-drawn.js";
 
-/** The Branches section, folded, with three branches, and what it asked for.
- *  It offers to hide its refs once a test hands it a `groupState`. */
 export function showBranchSection(
 	props: Partial<ComponentProps<typeof BranchSection>> = {},
 ): readonly string[] {

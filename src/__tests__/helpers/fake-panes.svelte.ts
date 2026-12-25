@@ -14,7 +14,6 @@ export interface PanesAsSet {
 class FakePane implements SidePane {
 	#width: number;
 	#collapsed: boolean;
-	/** The width kept for the next launch, or null when none was. */
 	keptWidth: number | null = null;
 
 	constructor(
@@ -52,9 +51,7 @@ class FakePane implements SidePane {
 	}
 }
 
-/** The window's side panes, held in memory. */
 export class FakePanes implements WindowPanes {
-	/** Every width and collapse asked for, oldest first. */
 	readonly changes: string[] = [];
 	readonly sidebar: FakePane;
 	readonly detailPane: FakePane;

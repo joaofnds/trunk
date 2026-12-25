@@ -9,7 +9,6 @@ import {
 
 afterEach(teardown);
 
-/** A note written in one commit and deleted in the next. */
 const DROPPED_NOTE: RepoSpec = {
 	steps: [
 		{ step: "file", path: "notes.txt", content: "to do\n" },
@@ -19,8 +18,6 @@ const DROPPED_NOTE: RepoSpec = {
 	],
 };
 
-/** A note added after the first commit, so comparing back to that commit
- *  shows the note deleted by a target that never held it. */
 const NOTE_ADDED_LATER: RepoSpec = {
 	steps: [
 		{ step: "file", path: "readme.txt", content: "hello\n" },

@@ -175,8 +175,6 @@ describe(ThreadCard, () => {
 			expect(review).not.toHaveClass("border");
 		});
 
-		// The fold bar lets a press through to its background unless an element
-		// opts back in, and the pointer that never reaches a title shows no tooltip.
 		it("lets the pointer reach the tooltips on its lines and its review", () => {
 			const comment = aLineComment();
 

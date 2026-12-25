@@ -22,8 +22,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-/** The header's background, which folds the card under the pointer. The
- *  chevron is the keyboard's way to the same, so this is hidden from the tree. */
 function headerBackground(): Element {
 	const background = document.querySelector("[data-fold-hit-area]");
 	if (!background) throw new Error("no header folds the card");

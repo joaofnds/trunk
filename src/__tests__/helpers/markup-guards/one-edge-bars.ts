@@ -3,13 +3,9 @@ import { scope, words } from "./class-strings.js";
 import { elementsIn, lineOf } from "./markup-tree.js";
 import { lineAt, withoutComments } from "./source-text.js";
 
-/** A color that marks a state: the accent and its kin, the status hues, a
- *  diff's add and delete, a graph lane. */
 const STATE_HUE =
 	/var\(--(?:[\w-]*-)?(?:accent|warning|warn|danger|err|success|ok|info|diff-add|diff-delete|lane)(?:-[\w-]*)?\)/;
 const OFFSET = String.raw`-?[\d.]+(?:px)?`;
-/** One inset shadow layer: its two offsets, any blur and spread, and its
- *  color, a `var()` or a Svelte expression that picks one. */
 const INSET_LAYER = new RegExp(
 	String.raw`inset\s+(${OFFSET})\s+(${OFFSET})((?:\s+${OFFSET})*)\s+(\{[^}]*\}|var\([^)]*\))`,
 	"g",
@@ -22,7 +18,6 @@ const STATE_BORDER =
 
 const isZero = (offset: string) => Number.parseFloat(offset) === 0;
 
-/** The edge an inset layer offset on one axis draws along. */
 function edgeOf([, x, y]: RegExpMatchArray): string {
 	if (!isZero(x)) return Number.parseFloat(x) > 0 ? "left" : "right";
 	return Number.parseFloat(y) > 0 ? "top" : "bottom";
@@ -35,9 +30,6 @@ const OPPOSITE: Record<string, string> = {
 	bottom: "top",
 };
 
-/** Whether `bar` is one layer of a shadow whose layers, listed together,
- *  draw two opposite edges of the box, which frames it rather than barring
- *  one edge, as a comment's range frames its lines. */
 function framed(
 	bar: RegExpMatchArray,
 	bars: readonly RegExpMatchArray[],
@@ -57,9 +49,6 @@ function framed(
 	return Array.from(edges).some((edge) => edges.has(OPPOSITE[edge]));
 }
 
-/** Every rule or shadow in a stylesheet or a component's text that marks a
- *  state with a bar along one edge, each with its line: an inset shadow
- *  offset on one axis in a state color, or one side's border in one. */
 export function oneEdgeRules(text: string): string[] {
 	const blanked = withoutComments(text);
 	const at = (index: number) => lineAt(blanked, index);
@@ -86,9 +75,6 @@ export function oneEdgeRules(text: string): string[] {
 	return [...shadows, ...borders];
 }
 
-/** Every element a component's markup draws with one side's border in a state
- *  color, from the words its class attributes and class directives can
- *  render, each with its line. */
 export function oneEdgeClasses(source: string): string[] {
 	const ast = parse(source, { modern: true });
 	const bindings = scope(ast.module, ast.instance);

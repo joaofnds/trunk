@@ -25,7 +25,6 @@ describe(StagingPanel, () => {
 			return screen.getByTestId("rebase-footer").style.height;
 		}
 
-		/** Presses `key` often enough to reach either limit. */
 		async function hold(key: string): Promise<void> {
 			for (let count = 0; count < 41; count++) {
 				await fireEvent.keyDown(theHandle(), { key });

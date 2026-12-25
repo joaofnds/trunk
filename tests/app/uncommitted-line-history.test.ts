@@ -9,8 +9,6 @@ const REVISED = ["alpha", "beta, revised", "gamma"];
 const STAGED = ["staged above", ...REVISED];
 const UNSTAGED = ["unstaged above", ...STAGED];
 
-/** A file written, then revised on its second line, with a line added above
- *  it in the working tree for the test to stage. */
 const REVISED_NOTES: RepoSpec = {
 	steps: [
 		{ step: "file", path: "notes.txt", content: `${WRITTEN.join("\n")}\n` },

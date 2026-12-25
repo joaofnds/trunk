@@ -1,6 +1,5 @@
 import type { Page, Request } from "playwright";
 
-/** The files a page has asked its server for and not received yet. */
 export class PageRequests {
 	private readonly unanswered = new Set<Request>();
 

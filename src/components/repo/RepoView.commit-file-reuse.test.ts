@@ -74,7 +74,6 @@ afterEach(() => {
 	restoreDomPolyfills();
 });
 
-/** The diff settings the mounted view reads and changes. */
 let diffPreferences = DiffPreferences.defaults();
 
 async function mountCommit() {

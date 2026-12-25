@@ -10,7 +10,6 @@ import { getScheduler } from "../../lib/scheduler.js";
 interface Props
 	extends Omit<ComponentProps<typeof BranchSidebar>, "refs" | "hidden"> {
 	changes: RepositoryChanges;
-	/** How many rows the graph holds. */
 	loadedRows: number;
 	onlaidout: (graph: GraphResponse) => void;
 	onhiddenknown: () => void;
@@ -19,7 +18,6 @@ interface Props
 const { changes, loadedRows, onlaidout, onhiddenknown, ...sidebar }: Props =
 	$props();
 
-/** What the sidebar lists, as the repository's view hands it over. */
 const path = untrack(() => sidebar.repoPath);
 const refs = new RepoRefs(
 	path,

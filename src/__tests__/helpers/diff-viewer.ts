@@ -15,8 +15,6 @@ import { repliesShown } from "./replies-shown.js";
 
 export type DiffViewerProps = ComponentProps<typeof DiffViewer>;
 
-/** An unstaged diff in inline hunks. A test names the files, and only the other
- *  props its behavior turns on. */
 function diffViewerProps(
 	overrides: Partial<DiffViewerProps> = {},
 ): DiffViewerProps {
@@ -54,8 +52,6 @@ function diffViewerProps(
 	};
 }
 
-/** The viewer in a pane 900 by 600, where rows 18 high show a window of the
- *  lines. */
 export async function showDiffViewer(overrides: Partial<DiffViewerProps> = {}) {
 	stubLayout({ width: 900, height: 600 });
 	onTestFinished(restoreLayout);

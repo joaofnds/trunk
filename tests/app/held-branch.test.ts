@@ -15,7 +15,6 @@ const TWO_COMMITS: RepoSpec = {
 	],
 };
 
-/** `wt-branch` checked out in linked worktree `wt`, and `main` in the main one. */
 function heldByWorktree(...extra: RepoSpec["steps"]): RepoSpec {
 	return {
 		steps: [
@@ -41,8 +40,6 @@ const heldOnItsOwnCommit: RepoSpec = {
 	],
 };
 
-/** Stops an interactive rebase in the linked worktree that has `branch` checked out,
- *  as `git rebase -i` leaves it at an `edit` step, and returns that worktree's path. */
 function stopMidRebase(repoPath: string, branch: string): string {
 	const worktree = git(repoPath, ["worktree", "list", "--porcelain"])
 		.split("\n\n")
@@ -57,7 +54,6 @@ function stopMidRebase(repoPath: string, branch: string): string {
 	return worktree;
 }
 
-/** The worktree path the delete question or refusal names. */
 function askedPath(question: string | undefined): string {
 	const path = question?.match(
 		/[Ww]orktree at (\/[^,\n]*?)(?:,|\.\n| has )/,

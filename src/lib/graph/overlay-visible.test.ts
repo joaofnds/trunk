@@ -9,7 +9,6 @@ import {
 } from "./overlay-visible.js";
 import type { OverlayRefPill } from "./ref-pill-data.js";
 
-/** Factory: minimal OverlayPath with minRow/maxRow */
 function makePath(overrides: {
 	minRow: number;
 	maxRow: number;
@@ -25,7 +24,6 @@ function makePath(overrides: {
 	};
 }
 
-/** Factory: minimal OverlayNode */
 function makeNode(overrides: {
 	oid?: string;
 	x?: number;
@@ -163,10 +161,10 @@ describe("getVisibleOverlayElements", () => {
 
 		it("out-of-range paths are filtered, in-range are kept", () => {
 			const paths = [
-				makePath({ minRow: 0, maxRow: 5 }), // excluded
-				makePath({ minRow: 10, maxRow: 15 }), // included
-				makePath({ minRow: 3, maxRow: 3 }), // excluded
-				makePath({ minRow: 12, maxRow: 12 }), // included
+				makePath({ minRow: 0, maxRow: 5 }),
+				makePath({ minRow: 10, maxRow: 15 }),
+				makePath({ minRow: 3, maxRow: 3 }),
+				makePath({ minRow: 12, maxRow: 12 }),
 			];
 			const result = getVisibleOverlayElements(
 				{ ...NOTHING, paths },
@@ -215,7 +213,6 @@ describe("getVisibleOverlayElements", () => {
 	});
 
 	describe("pill visibility", () => {
-		/** Factory: minimal OverlayRefPill for visibility testing */
 		function makePill(rowIndex: number): OverlayRefPill {
 			const ref = makeRef({ short_name: "main" });
 

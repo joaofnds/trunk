@@ -5,8 +5,6 @@ import { setup, teardown } from "./harness/index.js";
 const WRITTEN = ["alpha", "beta"];
 const REVISED = ["alpha", "beta, revised"];
 
-/** A file written, then revised by the commit a rebase will replay, with a
- *  later commit above it, so the plan holds two commits. */
 const REVISED_NOTES: RepoSpec = {
 	steps: [
 		{ step: "file", path: "notes.txt", content: `${WRITTEN.join("\n")}\n` },

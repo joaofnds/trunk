@@ -21,7 +21,6 @@ export async function threeRepositories() {
 	return { app, tab };
 }
 
-/** A saved tab on a repository that is not there. */
 export function missing(app: AppDriver, repoName: string): TabInfo {
 	return {
 		id: repoName.toLowerCase(),

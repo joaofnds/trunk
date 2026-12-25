@@ -12,9 +12,6 @@ interface OpenGraphOptions {
 	readonly changes?: FakeRepositoryChanges;
 }
 
-/** The commit graph of `/test/repo` in the tab on screen, with nothing reviewed. A
- *  change to the `props` it returns reaches the graph as a parent's would, and what
- *  `changes` announces as the backend's. */
 export function openGraph(
 	given: Partial<Omit<ComponentProps<typeof GraphOnPages>, "changes">> = {},
 	{ scheduler, changes = new FakeRepositoryChanges() }: OpenGraphOptions = {},
