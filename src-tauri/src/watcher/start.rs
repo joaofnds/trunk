@@ -13,7 +13,6 @@ use super::watches::WatcherState;
 use crate::event::Event;
 use crate::repo_path::RepoPath;
 
-/// Tells the window a repository is open but unwatched.
 pub(crate) const WATCH_UNAVAILABLE: Event<WatchUnavailable> = Event::named("watch-unavailable");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
@@ -72,7 +71,6 @@ where
     started.map(Some)
 }
 
-/// Register the watch on `repo` and record it, unless its start `start` was cancelled.
 fn finish_watch<R, F>(repo: &RepoPath, app: &AppHandle<R>, start: u64, register: F) -> Option<Watch>
 where
     R: Runtime,
@@ -99,7 +97,6 @@ where
     }
 }
 
-/// Tells the subscribers of `repo` of its changes until its watch stops.
 fn follow<R: Runtime>(watch: Watch, repo: RepoPath, app: AppHandle<R>) {
     let reconciliations = app.state::<WatcherState>().reconciliations.clone();
     let router = ChangeRouter::new(repo, watch.git_dirs(), app, reconciliations);
@@ -111,7 +108,6 @@ fn follow<R: Runtime>(watch: Watch, repo: RepoPath, app: AppHandle<R>) {
     });
 }
 
-/// Stop watching `path`, or cancel its watch's start. A path with no watch is not an error.
 pub(crate) fn stop_watcher(path: &RepoPath, state: &WatcherState) {
     state.watches.lock().unwrap().stop(path);
 }

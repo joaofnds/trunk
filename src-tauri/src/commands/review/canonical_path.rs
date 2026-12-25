@@ -5,10 +5,8 @@ use super::repo_reviews::canonical_of;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
-/// The canonical path the backend keys this repository's reviews by.
-///
-/// `reviews-changed` carries that path, and the frontend, which cannot
-/// canonicalize one itself, compares the two.
+/// `reviews-changed` carries this path, and the frontend, which cannot canonicalize one
+/// itself, compares the two.
 #[tauri::command]
 pub(crate) async fn canonical_repo_path(
     _activity: crate::activity::Activity,

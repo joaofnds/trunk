@@ -7,11 +7,6 @@ use crate::diff_stat::DiffStat;
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, CommitStatsCache, RepoState};
 
-/// One commit's diff-stat, for `CommitDetail`'s stats bar.
-///
-/// Reuses `commit_stats` when the graph's Diff column (or an earlier call here)
-/// already computed this commit, and never depends on that column's
-/// page/visibility gate.
 #[tauri::command]
 pub(crate) async fn commit_stat(
     activity: crate::activity::Activity,

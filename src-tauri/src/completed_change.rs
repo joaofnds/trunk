@@ -5,11 +5,8 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
-/// Publishes the graph a completed change left in `repository`, the one open as `path`,
-/// and tells every window.
-///
-/// The change stands whatever happens here. Where its graph will not read, the windows
-/// are told without one, so each reads the graph for itself and shows why it cannot. A
+/// The change stands whatever happens here. Where its graph will not read, the windows are
+/// told without one, so each reads the graph for itself and shows why it cannot. A
 /// repository closed since its opening `session` has no window left to tell.
 pub(crate) async fn publish<R: Runtime>(
     activity: &Activity,

@@ -6,11 +6,8 @@ use trunk_review::reviewdb::replies;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::repo_path::RepoPath;
 
-/// Record that the review panel showed the user these agent replies.
-///
-/// It announces the change only when one of them was unseen, so a panel
-/// reporting the same replies again does not refresh every view of the
-/// repository.
+/// Announces the change only when one of them was unseen, so a panel reporting the same
+/// replies again does not refresh every view of the repository.
 #[tauri::command]
 pub(crate) async fn mark_replies_seen<R: Runtime>(
     activity: crate::activity::Activity,

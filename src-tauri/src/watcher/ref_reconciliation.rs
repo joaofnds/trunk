@@ -13,7 +13,6 @@ use crate::state::{
     CommitCache, GraphRebuild, ReconciledGraph, RefVisibilityState, RepoState, RunningOp,
 };
 
-/// The repositories whose graph is being reconciled with their refs, at most once each.
 #[derive(Clone, Default)]
 pub(super) struct RefReconciliations(Arc<Mutex<HashMap<RepoPath, Progress>>>);
 

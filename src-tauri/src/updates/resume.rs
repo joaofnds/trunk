@@ -4,8 +4,6 @@ use crate::activity::{Activity, ActivityError};
 use crate::state::{REVIEWS_CHANGED, RepoState};
 use crate::watcher::{RepoChanged, publish_worktree_change};
 
-/// Refresh what other programs may have changed while Trunk was closed to new work.
-///
 /// # Errors
 ///
 /// Returns busy unless ordinary work has reopened.

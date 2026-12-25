@@ -19,7 +19,7 @@ use super::routing::ChangeRouter;
 use super::watch_refresh::WatchRefresh;
 use crate::repo_path::RepoPath;
 
-/// A live watch, which stops once this drops.
+/// The watch stops once this drops.
 struct LiveWatch(Requests);
 
 impl Drop for LiveWatch {
@@ -28,7 +28,6 @@ impl Drop for LiveWatch {
     }
 }
 
-/// The repositories being watched, and the watch starts not yet finished.
 #[derive(Default)]
 pub struct Watches {
     live: HashMap<RepoPath, LiveWatch>,
@@ -37,7 +36,6 @@ pub struct Watches {
 }
 
 impl Watches {
-    /// The repositories with a live watch, sorted.
     #[cfg(feature = "test-util")]
     #[must_use]
     pub fn live_repositories(&self) -> Vec<RepoPath> {
@@ -66,8 +64,6 @@ impl Watches {
         current
     }
 
-    /// Keeps the watch of `repo` that takes `requests` going until it is stopped or
-    /// another takes its place.
     pub(super) fn record(&mut self, repo: RepoPath, requests: Requests) {
         self.live.insert(repo, LiveWatch(requests));
     }
@@ -112,8 +108,6 @@ impl WatcherState {
         Some(WatchRefresh::request(watch).await)
     }
 
-    /// A state that refuses to watch. The application test harness manages one of
-    /// these, so `open_repo` runs unchanged while no filesystem watch is created.
     #[must_use]
     pub fn disabled() -> Self {
         Self {
@@ -122,7 +116,6 @@ impl WatcherState {
         }
     }
 
-    /// Deliver observed changes and join their ref reconciliation without waiting on a watch.
     /// # Errors
     /// Returns the error when `repo` cannot be read, and `spawn_error` when the
     /// reconciliation task fails to join.

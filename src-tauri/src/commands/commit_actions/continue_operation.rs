@@ -7,8 +7,6 @@ use crate::operation::{Conclusion, Sequencer};
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
-/// Continue `sequencer`'s operation. Without a message, a resolution that needs one is
-/// reported before the graph is read, since nothing in the repository changes.
 pub(super) async fn continue_operation<R: Runtime>(
     sequencer: Sequencer,
     activity: &Activity,

@@ -24,21 +24,15 @@ pub struct RepoChanged {
     pub server_replaced: bool,
 }
 
-/// A repository whose files are watched, and the forms of its root a reported path may
-/// carry.
-///
-/// They are the watched path and its canonical form, because `notify` reports through
-/// resolved symlinks: on macOS a repository under `/var/...` is reported under
-/// `/private/var/...`, and stripping only the watched path would leave every event
-/// unscoped.
 #[derive(Clone)]
 pub struct WatchedRepository {
     pub repo: RepoPath,
+    /// The watched path and its canonical form, since `notify` reports a repository under
+    /// `/var/...` as under `/private/var/...` on macOS.
     pub root_forms: Vec<PathBuf>,
 }
 
 impl RepoChanged {
-    /// A change whose extent is unknown, so every subscriber refreshes.
     #[must_use]
     pub const fn whole_repo(repo: RepoPath) -> Self {
         Self {
@@ -51,7 +45,6 @@ impl RepoChanged {
         }
     }
 
-    /// A finished command requests immediate reads and advertises only a checked graph.
     #[must_use]
     pub fn completed(repo: RepoPath, cache: &crate::state::CommitCache) -> Self {
         let graph_revision = cache.checked_revision(&repo);
@@ -72,9 +65,8 @@ impl RepoChanged {
         }
     }
 
-    /// A change confined to `changed`. A path outside `repository`, or one that
-    /// cannot be made relative to it, leaves the payload unscoped rather than naming a
-    /// file no subscriber can match.
+    /// A path outside `repository`, or one that cannot be made relative to it, leaves the
+    /// payload unscoped rather than naming a file no subscriber can match.
     #[must_use]
     pub fn scoped_to(repository: &WatchedRepository, changed: &[PathBuf]) -> Self {
         let mut paths = Vec::with_capacity(changed.len());
@@ -107,7 +99,6 @@ impl RepoChanged {
     }
 }
 
-/// Marks the cached graph unchecked, then tells subscribers the working tree changed.
 /// # Errors
 /// Returns the emit failure. The cache is already marked unchecked by then.
 pub fn publish_worktree_change<R: Runtime>(

@@ -15,12 +15,6 @@ use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
 use crate::state::RepoState;
 
-/// Who wrote lines `first` to `last` of `file_path` as the view's `side` shows it.
-///
-/// A line's credit is the commit the user's git blames, or the uncommitted change
-/// that wrote it. `ignore_whitespace` is the whitespace setting of the diffs the
-/// view draws, and `shown_id` the id of the version it drew, when it knows it.
-/// Presses on one repository run one at a time, each within the deadline of [`in_turn`].
 #[tauri::command]
 pub(crate) async fn line_credits<R: Runtime>(
     activity: crate::activity::Activity,
@@ -37,8 +31,6 @@ pub(crate) async fn line_credits<R: Runtime>(
     remembered: State<'_, RememberedBlames>,
     app: AppHandle<R>,
 ) -> Result<LineCredits, TrunkError> {
-    // Trunk's line origin walks paths as text. A path git holds as bytes is
-    // refused on every side, as no version of it can be walked.
     let GitPath::Text(file_path) = file_path else {
         return Ok(LineCredits::Refused {
             reason: Refusal::PathNotUtf8,

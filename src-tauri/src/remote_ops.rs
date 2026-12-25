@@ -1,5 +1,3 @@
-//! Which remote operations run, so two never write one repository's refs at once.
-
 mod process;
 mod reconciliation;
 mod reservation;
@@ -39,7 +37,6 @@ pub struct RemoteTarget<'a> {
     pub common: &'a Path,
 }
 
-/// A user operation waiting for a background fetch on its repository to end.
 #[derive(Debug)]
 struct Waiter {
     path: RepoPath,
@@ -47,7 +44,6 @@ struct Waiter {
     cancelled: bool,
 }
 
-/// Atomic reservations, held through process exit and graph reconciliation.
 #[derive(Debug, Default)]
 pub struct RemoteOps {
     operations: HashMap<u64, Operation>,
@@ -91,7 +87,6 @@ impl RemoteOps {
         self.reserve(target, OperationKind::Foreground)
     }
 
-    /// The kind of the one operation holding the repository `target` is in.
     fn holder(&self, target: RemoteTarget<'_>) -> Option<OperationKind> {
         self.operations
             .values()
@@ -121,9 +116,8 @@ impl RemoteOps {
         Ok(self.sequence)
     }
 
-    /// Request cancellation; the executing owner releases its reservation after exit.
-    /// A user operation still waiting for a background fetch is the one cancelled,
-    /// and the fetch it waits for runs on.
+    /// A user operation still waiting for a background fetch is the one cancelled, and the
+    /// fetch it waits for runs on.
     pub fn cancel(&mut self, path: &RepoPath) -> Option<RemoteProcess> {
         let mut waiter_cancelled = false;
         for waiter in self.waiters.values_mut() {
@@ -148,8 +142,8 @@ impl RemoteOps {
         process
     }
 
-    /// Request cancellation of a background fetch on `path`, leaving an operation the
-    /// user started to finish, since stopping a pull partway can leave a rebase half done.
+    /// An operation the user started is left to finish, since stopping a pull partway can
+    /// leave a rebase half done.
     pub(crate) fn cancel_background(&mut self, path: &RepoPath) -> Option<RemoteProcess> {
         let operation = self.operations.values_mut().find(|operation| {
             operation.path == *path && operation.kind == OperationKind::Background
@@ -181,8 +175,6 @@ impl RemoteOps {
         self.sequence
     }
 
-    /// One attempt to admit a user operation, `queued` naming its place in line
-    /// once it has one.
     fn admit_foreground(
         &mut self,
         target: RemoteTarget<'_>,
@@ -214,15 +206,12 @@ impl RemoteOps {
         }
     }
 
-    /// Whether a user operation on `path` waits for a background fetch to end.
     #[cfg(any(test, feature = "test-util"))]
     #[must_use]
     pub(crate) fn waiting(&self, path: &RepoPath) -> bool {
         self.waiters.values().any(|waiter| waiter.path == *path)
     }
 
-    /// Resolve once a user operation on `path` waits for a background fetch.
-    ///
     /// # Panics
     ///
     /// Panics when the registry lock is poisoned.
@@ -231,8 +220,7 @@ impl RemoteOps {
         Self::until(running, |registry| registry.waiting(path).then_some(())).await;
     }
 
-    /// Returns what `settled` answers once it answers something, asking again after each
-    /// change to the registry. The registry is locked while it answers.
+    /// The registry is locked while `settled` answers.
     async fn until<T>(running: &Mutex<Self>, mut settled: impl FnMut(&mut Self) -> Option<T>) -> T {
         let changed = Arc::clone(&running.lock().unwrap().changed);
         loop {
@@ -253,7 +241,6 @@ impl RemoteOps {
     }
 }
 
-/// What one attempt to admit a user operation decided.
 enum Admission {
     Reserved(u64),
     Queued(u64),

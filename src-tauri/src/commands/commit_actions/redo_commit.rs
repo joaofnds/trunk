@@ -25,8 +25,6 @@ pub(crate) async fn redo_commit<R: Runtime>(
     on_repository::change(&activity, &app, path, move |repo| redo(repo, undo)).await
 }
 
-/// The path of the repository an undo ran in, the only one its redo may write to.
-///
 /// Two clones of one repository share every oid, so the position a redo names cannot tell
 /// them apart.
 struct UndoneIn<'a>(&'a RepoPath);

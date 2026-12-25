@@ -6,10 +6,6 @@ use trunk_git::graph_input::GraphSnapshot;
 use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
 
-/// The cached graph for each open repository, keyed by the frontend's path.
-///
-/// A rebuild writes a whole graph rather than mutating one, so a reader either
-/// sees the graph as it was or the graph as it now is, never a half-updated one.
 #[derive(Clone, Debug, Default)]
 pub struct GraphCache {
     repositories: HashMap<RepoPath, RepositoryGraph>,
@@ -17,8 +13,6 @@ pub struct GraphCache {
     sequence: u64,
 }
 
-/// One opening of a repository: the graph published for it, and what decides whether a
-/// write that is still running may replace that graph.
 #[derive(Clone, Debug)]
 struct RepositoryGraph {
     session: u64,
@@ -40,7 +34,6 @@ pub(super) struct PublishedGraph {
 }
 
 impl PublishedGraph {
-    /// The refs the graph still shows, which a change on disk withdraws.
     pub(super) fn checked_refs(&self) -> Option<&RefState> {
         self.refs.as_ref().filter(|_| self.checked)
     }
@@ -50,14 +43,11 @@ impl PublishedGraph {
     }
 }
 
-/// The graph the cache holds once a write has run, whichever write put it there.
 pub(super) struct Publication {
     pub(super) graph: GraphSnapshot,
-    /// Whether this write gave the repository other commits than it had.
     pub(super) replaced_history: bool,
 }
 
-/// Leave to publish one graph, for the opening and the moment it was asked in.
 #[derive(Clone, Copy)]
 pub(crate) struct GraphTicket {
     session: u64,
@@ -67,7 +57,6 @@ pub(crate) struct GraphTicket {
 }
 
 impl GraphTicket {
-    /// The same leave, refused once anything changes while the graph is read.
     pub(super) const fn requiring_fresh(self) -> Self {
         Self {
             require_fresh: true,
@@ -77,13 +66,11 @@ impl GraphTicket {
 }
 
 impl GraphCache {
-    /// The cached graph for `path`, or `None` when nothing has been built yet.
     #[must_use]
     pub fn get(&self, path: &RepoPath) -> Option<&GraphSnapshot> {
         self.published(path).map(|published| &published.graph)
     }
 
-    /// Seed a fixture cache without passing through application publication.
     #[cfg(feature = "test-util")]
     pub fn seed(&mut self, path: &RepoPath, snapshot: GraphSnapshot) {
         self.insert(path, snapshot);
@@ -105,7 +92,6 @@ impl GraphCache {
         }
     }
 
-    /// Refuses a write once another has begun after it.
     pub(super) fn require_latest(
         &self,
         path: &RepoPath,
@@ -150,7 +136,6 @@ impl GraphCache {
         })
     }
 
-    /// Records a change on disk, which leaves the published graph unchecked.
     pub(super) fn invalidate(&mut self, path: &RepoPath) {
         let Some(open) = self.repositories.get_mut(path) else {
             return;
@@ -163,8 +148,6 @@ impl GraphCache {
         }
     }
 
-    /// Publishes `snapshot`, captured from `refs` when they held still, unless a newer write
-    /// has begun.
     pub(super) fn publish(
         &mut self,
         path: &RepoPath,
@@ -211,7 +194,6 @@ impl GraphCache {
         })
     }
 
-    /// Keeps the graph as it is when the repository would not hold still to be read.
     pub(super) fn retain_current(
         &mut self,
         path: &RepoPath,
@@ -257,7 +239,6 @@ impl GraphCache {
         }
     }
 
-    /// The current opening of `path`, begun here when this is the first anyone asks of it.
     fn opening(&mut self, path: &RepoPath) -> &mut RepositoryGraph {
         let sequence = &mut self.sequence;
         self.repositories.entry(path.to_owned()).or_insert_with(|| {

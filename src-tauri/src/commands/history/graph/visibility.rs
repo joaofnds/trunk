@@ -6,10 +6,6 @@ use super::GraphResponse;
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState};
 
-/// Record which refs the user has hidden for a repository and rebuild its graph.
-///
-/// The hidden set is published with the graph for this opening session, so later
-/// rebuilds keep the same refs hidden. The frontend persists it to preferences.
 #[tauri::command]
 pub(crate) async fn set_ref_visibility(
     activity: crate::activity::Activity,

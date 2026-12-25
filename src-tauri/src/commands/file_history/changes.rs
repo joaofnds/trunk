@@ -10,8 +10,6 @@ use crate::git_path::GitPath;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
-/// One page of `file_path`'s changes from `commit` back, following its renames, after
-/// the `skip` newest changes that earlier pages showed.
 #[tauri::command]
 pub(crate) async fn file_history(
     _activity: crate::activity::Activity,

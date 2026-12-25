@@ -11,9 +11,6 @@ use crate::repo_path::RepoPath;
 use crate::shown_side::Side;
 use crate::state::RepoState;
 
-/// The commits and paths File history of `file_path`, as the view's `side` shows
-/// it, reads from, each with the change a commit's side shows. An empty list means
-/// nothing below the side was ever committed.
 #[tauri::command]
 pub(crate) async fn file_history_starts<R: Runtime>(
     activity: crate::activity::Activity,

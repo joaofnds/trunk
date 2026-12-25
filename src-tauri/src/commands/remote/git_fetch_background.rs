@@ -5,8 +5,6 @@ use crate::background_fetch::{self, BackgroundFetch, FetchContext, FetchReport};
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
-/// Check all configured remotes without foreground dialogs.
-/// The reservation spans worker exit and change-aware graph reconciliation.
 #[tauri::command]
 pub(crate) async fn git_fetch_background<R: Runtime>(
     activity: crate::activity::Activity,

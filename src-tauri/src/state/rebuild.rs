@@ -12,8 +12,6 @@ mod visibility;
 
 pub use refresh::ReconciledGraph;
 
-/// Rebuilds a repository's graph and publishes it under the refs the user hides now.
-///
 /// A rebuild's closure hands back a capture, never a laid-out graph, so no caller can
 /// publish one laid out under a visibility of its own choosing.
 ///
@@ -38,14 +36,6 @@ impl<'a> GraphRebuild<'a> {
         }
     }
 
-    /// Look up the visibility set for `path`, run `walk` off the calling task to capture the
-    /// repository, lay the capture out under the visibility just looked up, and write the
-    /// resulting snapshot into the cache under `path`.
-    ///
-    /// Production `walk` closures use `read_graph` to capture and stamp ref inputs.
-    /// The closure cannot choose the published visibility: this owner reads its latest
-    /// value and checks the opening session and publication generation before writing.
-    ///
     /// # Errors
     ///
     /// Returns whatever `walk` returns, and `spawn_error` when the blocking task cannot be
@@ -64,7 +54,6 @@ impl<'a> GraphRebuild<'a> {
         self.rebuild_in_session(path, session, walk).await
     }
 
-    /// `rebuild`, for the opening `session` that owned a completed change.
     pub(crate) async fn rebuild_in_session<F, S>(
         &self,
         path: RepoPath,

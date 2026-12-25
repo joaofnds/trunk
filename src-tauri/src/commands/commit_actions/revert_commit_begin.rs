@@ -7,8 +7,6 @@ use super::on_repository;
 use crate::operation::revert;
 use crate::repo_path::RepoPath;
 
-/// A revert staged without conflicts, whose editor opens on `message`. A conflicted
-/// revert is refused as `conflict_state` instead.
 #[derive(Debug, serde::Serialize, TS)]
 pub(crate) struct RevertBeginResult {
     pub message: Option<String>,

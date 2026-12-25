@@ -12,41 +12,28 @@ use crate::repo_path::RepoPath;
 pub struct RepoState(pub Mutex<OpenRepos>);
 
 impl RepoState {
-    /// A snapshot of the open repositories, taken without holding the lock past
-    /// the clone.
     #[must_use]
     pub(crate) fn snapshot(&self) -> OpenRepos {
         self.0.lock().unwrap().clone()
     }
 
-    /// The repository the frontend addresses as `path`, or `None` once it has closed.
     #[must_use]
     pub(crate) fn repository(&self, path: &RepoPath) -> Option<OpenRepo> {
         self.0.lock().unwrap().repository(path).ok().cloned()
     }
 }
 
-/// The repositories the app currently has open, keyed by the path the frontend
-/// addresses them with.
-///
-/// Commands take a clone of this rather than holding the lock across their work,
-/// so it is a snapshot: a repository closed after the clone still resolves here.
-/// The window is the command's own duration, and the repository it names is the
-/// one the user was looking at when they acted.
+/// Commands take a clone of this rather than holding the lock across their work, so a
+/// repository closed after the clone still resolves here.
 #[derive(Clone, Debug, Default)]
 pub struct OpenRepos(HashMap<RepoPath, OpenRepo>);
 
 impl OpenRepos {
-    /// The repository the frontend addresses as `path`, or `not_open` when the app has no
-    /// such repository open.
-    ///
     /// # Errors
     ///
     /// Returns `not_open` when `path` names no open repository.
     pub fn repository(&self, path: &RepoPath) -> Result<&OpenRepo, TrunkError> {
         self.0.get(path).ok_or_else(|| {
-            // The message reaches the user as a toast, so it names the
-            // repository rather than spelling out where it lives on disk.
             let name = path
                 .location()
                 .file_name()
@@ -57,14 +44,10 @@ impl OpenRepos {
         })
     }
 
-    /// Where `path` lives on disk, or `not_open` when the app has no such
-    /// repository open.
     pub(crate) fn path_for(&self, path: &RepoPath) -> Result<&Path, TrunkError> {
         self.repository(path).map(OpenRepo::location)
     }
 
-    /// List the refs of the repository the frontend addresses as `path`.
-    ///
     /// # Errors
     ///
     /// Returns `not_open` when `path` names no open repository, and whatever
@@ -73,23 +56,19 @@ impl OpenRepos {
         self.repository(path)?.list_refs()
     }
 
-    /// Open the git repository registered for `path`.
     pub(crate) fn open(&self, path: &RepoPath) -> Result<git2::Repository, TrunkError> {
         git2::Repository::open(self.path_for(path)?).map_err(TrunkError::from)
     }
 
-    /// Whether the frontend's `path` names a repository this app has open.
     #[must_use]
     pub fn is_open(&self, path: &RepoPath) -> bool {
         self.0.contains_key(path)
     }
 
-    /// Record `repository` as the one the frontend addresses as `path`.
     pub fn register(&mut self, path: RepoPath, repository: OpenRepo) {
         self.0.insert(path, repository);
     }
 
-    /// Drop the repository the frontend addresses as `path`.
     pub(crate) fn forget(&mut self, path: &RepoPath) {
         self.0.remove(path);
     }
@@ -104,8 +83,7 @@ impl OpenRepos {
             .map(|(path, repository)| (path, repository.location()))
     }
 
-    /// Where each open repository really is, its links followed. One that is gone from the
-    /// disk is left out.
+    /// One that is gone from the disk is left out.
     #[must_use]
     pub fn canonical_locations(&self) -> Vec<PathBuf> {
         self.locations()
@@ -125,8 +103,6 @@ impl FromIterator<(RepoPath, PathBuf)> for OpenRepos {
     }
 }
 
-/// One repository the app has open: where it lives, and what its graph captures and ref
-/// listings have read so far, which goes when the repository closes.
 #[derive(Clone, Debug)]
 pub struct OpenRepo {
     location: PathBuf,
@@ -135,7 +111,6 @@ pub struct OpenRepo {
 }
 
 impl OpenRepo {
-    /// `location`, with nothing read from it yet.
     #[must_use]
     pub fn new(location: PathBuf) -> Self {
         Self {
@@ -150,8 +125,6 @@ impl OpenRepo {
         &self.location
     }
 
-    /// Capture this repository's graph, reading only the commits earlier captures have not.
-    ///
     /// # Errors
     ///
     /// The git error when the repository will not open, and whatever `read_graph` returns.
@@ -160,8 +133,6 @@ impl OpenRepo {
         read_graph(&mut repo, &self.commits)
     }
 
-    /// List this repository's refs, counting how far a branch is from its upstream only
-    /// when either has moved since the last listing.
     pub(crate) fn list_refs(&self) -> Result<Refs, TrunkError> {
         let mut repo = git2::Repository::open(&self.location)?;
         refs::list(&mut repo, &self.ahead_behind)

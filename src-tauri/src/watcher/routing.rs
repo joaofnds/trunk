@@ -11,7 +11,6 @@ use super::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_chang
 use crate::activity::Activity;
 use crate::repo_path::RepoPath;
 
-/// Tells the subscribers of one repository what each batch of changes was to it.
 pub(super) struct ChangeRouter<R: Runtime> {
     repository: WatchedRepository,
     common: PathBuf,
@@ -59,8 +58,6 @@ impl<R: Runtime> ChangeRouter<R> {
         }
     }
 
-    /// Starts reconciling the graph with the refs, unless a reconciliation already running
-    /// will read them again.
     fn reconcile_refs(&self, activity: Activity) -> Option<JoinHandle<()>> {
         let repo = &self.repository.repo;
         if !self.reconciliations.begin(repo) {

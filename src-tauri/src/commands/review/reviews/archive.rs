@@ -6,10 +6,6 @@ use trunk_review::reviewdb::{now_secs, reviews};
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::repo_path::RepoPath;
 
-/// Archiving puts a review away from the list and the agent, never deletes it.
-///
-/// Nothing is removed and the snapshot keepalive refs stay. Archiving the active
-/// review clears the pointer, so the next comment opens a fresh review.
 #[tauri::command]
 pub(crate) async fn archive_review<R: Runtime>(
     activity: crate::activity::Activity,

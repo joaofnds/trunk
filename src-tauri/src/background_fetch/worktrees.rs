@@ -11,8 +11,8 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, OpenRepos};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
-/// The repositories open when a fetch began. One closed since is left alone, and so is one
-/// opened again under the same path.
+/// A repository closed since the fetch began is left alone, and so is one opened again
+/// under the same path.
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
     sessions: HashMap<RepoPath, u64>,
@@ -31,9 +31,7 @@ impl OpenWorktrees {
         }
     }
 
-    /// Bring the graph of every worktree sharing `common` up to date with the refs, after a
-    /// fetch that failed partway too, since it may have moved some. Comparing the refs is
-    /// cheap, and it folds the watcher's later notifications into this revision.
+    /// Runs after a fetch that failed partway too, since it may have moved some refs.
     pub(super) async fn reconcile<R: Runtime>(
         self,
         common: PathBuf,
@@ -91,7 +89,6 @@ impl OpenWorktrees {
     }
 }
 
-/// Have the window read the whole repository again, since its graph may be behind the refs.
 fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &RepoPath, id: u64) {
     if context.session(path, id).is_open() {
         let _ = REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path.clone()));

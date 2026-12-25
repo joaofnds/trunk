@@ -14,12 +14,6 @@ use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
 use crate::state::RepoState;
 
-/// What a press on lines `first` to `last` of `file_path` follows, as the view's
-/// `side` shows it.
-///
-/// It follows the uncommitted changes that wrote or replaced them, and the history
-/// starts below the newest commit. `ignore_whitespace` and `shown_id` are
-/// as [`crate::commands::blame::line_credits`] takes them.
 #[tauri::command]
 pub(crate) async fn history_press<R: Runtime>(
     activity: crate::activity::Activity,
@@ -33,8 +27,6 @@ pub(crate) async fn history_press<R: Runtime>(
     state: State<'_, RepoState>,
     app: AppHandle<R>,
 ) -> Result<HistoryPress, TrunkError> {
-    // The line origin walks paths as text, so no version of a path git holds as
-    // bytes can be walked.
     let GitPath::Text(file_path) = file_path else {
         return Ok(HistoryPress::Refused {
             reason: Refusal::PathNotUtf8,

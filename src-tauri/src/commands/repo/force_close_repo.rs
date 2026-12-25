@@ -5,7 +5,6 @@ use super::close;
 use crate::repo_path::RepoPath;
 use crate::state::RunningOp;
 
-/// Close a repository, killing any remote operation still running on it.
 #[tauri::command]
 pub(crate) async fn force_close_repo<R: Runtime>(
     _activity: crate::activity::Activity,

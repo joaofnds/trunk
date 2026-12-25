@@ -6,8 +6,6 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRead, GraphRebuild, OpenRepo, RefVisibilityState, RepoState};
 use crate::watcher;
 
-/// Open a repository, cache its first graph, and start watching it. It returns
-/// without waiting for the watch, which reports its own failure.
 #[tauri::command]
 pub(crate) async fn open_repo<R: Runtime>(
     activity: crate::activity::Activity,

@@ -9,8 +9,6 @@ use crate::activity::Activity;
 use crate::repo_path::RepoPath;
 use crate::shown_side::{Side, shown_commit};
 
-/// The file `side` shows: a stash or a review's snapshot where the commit it names
-/// is one, read from the repository at `dir` that the window opened as `path`.
 pub(super) async fn shown_of<R: Runtime>(
     activity: &Activity,
     path: &RepoPath,

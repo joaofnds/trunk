@@ -6,8 +6,6 @@ use trunk_review::reviewdb::ids::ReviewId;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::repo_path::RepoPath;
 
-/// Whether each thread of the review still resolves against the repository, so the panel
-/// marks the orphans as it loads.
 #[tauri::command]
 pub(crate) async fn resolve_threads<R: Runtime>(
     activity: crate::activity::Activity,

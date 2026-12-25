@@ -10,12 +10,6 @@ use crate::parallel;
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
 
-/// Lazy diff-stats for a bounded range of the graph's Diff column.
-///
-/// Reads the cached graph to resolve the range's oids, returns already-cached
-/// stats immediately, and computes only the uncached ones on a blocking thread —
-/// caching them immutably (a commit's diff never changes). Gated on the column
-/// being visible by the caller, so a hidden column does zero work.
 #[tauri::command]
 pub(crate) async fn get_commit_stats(
     activity: crate::activity::Activity,
@@ -47,7 +41,6 @@ pub(crate) async fn get_commit_stats(
     .await
 }
 
-/// The rows whose stats a caller asks for, as the graph had them at `revision`.
 struct StatsRange {
     offset: usize,
     count: usize,
@@ -65,7 +58,6 @@ where
     F: FnOnce(Vec<CommitId>) -> C,
     C: std::future::Future<Output = Result<HashMap<CommitId, DiffStat>, TrunkError>>,
 {
-    // Resolve the range's oids from the topology cache (lock dropped immediately).
     let page = cache.read_versioned_with_session(path, Some(range.revision), |graph, _| {
         graph
             .oids()
@@ -76,7 +68,6 @@ where
             .collect::<Vec<_>>()
     })?;
 
-    // Partition into already-cached (return verbatim) and uncached (compute).
     let (uncached, mut result): (Vec<CommitId>, HashMap<CommitId, DiffStat>) = {
         let cached = commit_stats.0.lock().unwrap();
         let mut uncached = Vec::new();
@@ -112,8 +103,8 @@ where
     Ok(result)
 }
 
-/// How much each commit changes. One that cannot be read has no entry, since one bad commit
-/// must not leave a whole page without its stats.
+/// A commit that cannot be read has no entry, since one bad commit must not leave a whole
+/// page without its stats.
 ///
 /// # Errors
 ///

@@ -9,7 +9,6 @@ export type MachineLink = { readonly machine: string,
  */
 readonly connected: boolean, 
 /**
- * Why the last try at connecting failed, in the words the user is shown.
  * `None` when the machine is not connected with no try made.
  */
 readonly reason: string | null, 

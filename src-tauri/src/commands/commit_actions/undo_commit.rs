@@ -10,13 +10,11 @@ use crate::repo_path::RepoPath;
 
 #[derive(Debug, serde::Serialize, Clone, TS)]
 pub(crate) struct UndoResult {
-    /// Where the undo left HEAD. A redo restores the undone commit onto this
-    /// position and nowhere else: replayed after a checkout, a reset or a new
-    /// commit it would move the branch off that history, so the caller carries
-    /// this to tell the two apart.
+    /// A redo restores the undone commit onto this position and nowhere else, since after a
+    /// checkout, a reset or a new commit it would move the branch off that history.
     pub head_oid: CommitId,
-    /// The commit the undo took back. Redo moves the branch back to it, so the
-    /// same commit returns rather than a new one built from today's index.
+    /// Redo moves the branch back to it, so the same commit returns rather than a new one
+    /// built from today's index.
     pub undone_oid: CommitId,
 }
 

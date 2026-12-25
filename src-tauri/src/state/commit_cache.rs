@@ -15,8 +15,6 @@ mod reading;
 
 pub(crate) use reading::GraphVersion;
 
-// Caches the full commit graph per open repo path.
-// Populated on open_repo, cleared on close_repo, sliced by get_commit_graph.
 pub struct CommitCache {
     pub(super) graphs: Mutex<GraphCache>,
     gates: Mutex<HashMap<RepoPath, Arc<tokio::sync::Mutex<()>>>>,
@@ -37,10 +35,9 @@ impl CommitCache {
         }
     }
 
-    /// Tell `observer` of every later publication that replaces a repository's
-    /// captured history, which is the moment a rewritten commit leaves the graph
-    /// whichever route rebuilt it. A relayout, a visibility change or a worktree
-    /// observation over the same history is not one.
+    /// Told only of a publication that replaces a repository's captured history. A
+    /// relayout, a visibility change or a worktree observation over the same history is not
+    /// one.
     pub(crate) fn observe_publications(&self, observer: PublicationObserver) {
         *self.observer.lock().unwrap() = Some(observer);
     }
@@ -70,8 +67,6 @@ impl CommitCache {
         }
     }
 
-    /// Start a new opening session, fencing any earlier close/reopen completion.
-    ///
     /// # Panics
     ///
     /// Panics when the cache lock is poisoned.
@@ -79,7 +74,6 @@ impl CommitCache {
         self.graphs.lock().unwrap().open_session(path);
     }
 
-    /// Serialize capture and visibility publication for one worktree.
     pub(super) async fn lock_rebuild(&self, path: &RepoPath) -> tokio::sync::OwnedMutexGuard<()> {
         let gate = self
             .gates
@@ -91,13 +85,10 @@ impl CommitCache {
         gate.lock_owned().await
     }
 
-    /// Capture the opening session before queueing work, including a first graph read.
     pub(crate) fn capture_session(&self, path: &RepoPath) -> Result<u64, TrunkError> {
         self.graphs.lock().unwrap().capture_session(path)
     }
 
-    /// Reserve publication after the prior capture finishes, within the session
-    /// that queued this work. Waiting work cannot enter a reopened repository.
     pub(crate) async fn begin_rebuild(
         &self,
         path: &RepoPath,
@@ -122,11 +113,8 @@ impl CommitCache {
         self.graphs.lock().unwrap().begin(path)
     }
 
-    /// Keep immutable per-commit statistics across graph revisions, while fencing
-    /// work completed after its repository's opening session closed.
-    ///
-    /// The cache lock remains held through insertion, in the same Cache→Stats
-    /// order used by versioned readers, so close cannot race the session check.
+    /// The cache lock is held through the insertion, in the order the versioned readers
+    /// take the two locks, so a close cannot race the session check.
     pub(crate) fn store_stats_in_session(
         &self,
         path: &RepoPath,
@@ -145,7 +133,6 @@ impl CommitCache {
         Ok(())
     }
 
-    /// Drop the cached graph for `path`.
     #[cfg(test)]
     pub(crate) fn forget(&self, path: &RepoPath) {
         self.graphs.lock().unwrap().forget(path);
@@ -158,8 +145,6 @@ impl CommitCache {
     }
 }
 
-/// Told of each publication that installs a different captured history for a
-/// repository, with that repository's path and the published snapshot.
 pub(crate) type PublicationObserver = Arc<dyn Fn(&RepoPath, &GraphSnapshot) + Send + Sync>;
 
 #[cfg(test)]

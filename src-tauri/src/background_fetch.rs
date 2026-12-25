@@ -1,5 +1,3 @@
-//! Checking a repository's remotes on a timer, without the user asking for it.
-
 mod clock;
 mod fetch_head;
 mod freshness;
@@ -58,8 +56,6 @@ impl BackgroundFetch {
         }
     }
 
-    /// Drive retry and manual freshness observations without a wall-clock wait.
-    ///
     /// # Panics
     ///
     /// Panics when the clock lock is poisoned.
@@ -75,8 +71,6 @@ impl BackgroundFetch {
             .retain(|key, _| key.path != *path);
     }
 
-    /// Notes that a fetch or a pull the user ran just checked `remote`, unless the
-    /// repository closed since `session`.
     pub(crate) fn checked_by_user(
         &self,
         path: &RepoPath,
@@ -93,7 +87,6 @@ impl BackgroundFetch {
         self.with_freshness(session, remote, Freshness::checked_by_user);
     }
 
-    /// The current per-remote freshness, including a just-completed manual check.
     #[must_use]
     pub(crate) fn report(&self, path: &RepoPath, session: u64) -> FetchReport {
         let mut remotes = self
@@ -108,8 +101,6 @@ impl BackgroundFetch {
         FetchReport::of(remotes)
     }
 
-    /// What `remote` answers without being asked, when it was checked too recently or keeps
-    /// failing.
     fn deferred(
         &self,
         session: Session<'_>,
@@ -138,8 +129,8 @@ impl BackgroundFetch {
         .ok_or(Halt::SessionClosed)
     }
 
-    /// What `act` answers from the remote's record, or `None` when the session is over,
-    /// tested under the lock `forget` takes so a closed repository leaves no record behind.
+    /// Tested under the lock `forget` takes, so a closed repository leaves no record
+    /// behind.
     fn with_freshness<T>(
         &self,
         session: Session<'_>,
@@ -166,7 +157,6 @@ impl BackgroundFetch {
     }
 }
 
-/// Shared application state used while checking remotes and publishing refs.
 pub(crate) struct FetchContext<'a, R: Runtime> {
     pub activity: &'a crate::activity::Activity,
     pub state: &'a RepoState,
@@ -187,7 +177,6 @@ impl<R: Runtime> FetchContext<'_, R> {
     }
 }
 
-/// Check configured remotes and reconcile affected open worktrees.
 pub(crate) async fn fetch<R: Runtime>(
     path: &RepoPath,
     interval_ms: u64,

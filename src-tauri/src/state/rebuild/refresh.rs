@@ -9,7 +9,6 @@ use crate::state::graph_read::read_graph;
 use crate::state::open_repos::OpenRepo;
 
 impl GraphRebuild<'_> {
-    /// Refresh worktree state against a checked history, recapturing only changed refs.
     pub(crate) async fn refresh_worktree_in_session(
         &self,
         path: RepoPath,
@@ -22,9 +21,6 @@ impl GraphRebuild<'_> {
             .await
     }
 
-    /// Reconcile a ref notification against the last checked capture, without recapturing
-    /// duplicates from fetch and the filesystem watcher.
-    ///
     /// # Errors
     ///
     /// Returns repository, capture or publication errors.
@@ -42,7 +38,6 @@ impl GraphRebuild<'_> {
             .await
     }
 
-    /// Reconcile only the opening session that admitted a remote job.
     pub(crate) async fn reconcile_refs_in_session(
         &self,
         path: RepoPath,
@@ -123,8 +118,6 @@ pub struct ReconciledGraph {
     pub worktree_context_changed: bool,
 }
 
-/// The graph as it stands, reading only the work tree's state when no ref has moved since
-/// `previous` was captured.
 fn refresh(
     repository: &OpenRepo,
     previous: Option<(GraphSnapshot, RefState)>,

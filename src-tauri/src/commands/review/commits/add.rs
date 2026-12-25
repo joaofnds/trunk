@@ -32,11 +32,8 @@ pub(crate) async fn add_review_commit<R: Runtime>(
         .await
 }
 
-/// The subject a commit joins the review under: a current snapshot's label, else the
-/// commit's own summary, or none of either for a commit the repository no longer has.
-///
-/// Resolved when it is added, because the review document is written with no repository
-/// open, and a snapshot git later collects keeps the label it was added under.
+/// Resolved when the commit is added, because the review document is written with no
+/// repository open, and a snapshot git later collects keeps the label it was added under.
 fn member_subject(
     repo: &git2::Repository,
     snapshots: &snapshots::RepoSnapshots,

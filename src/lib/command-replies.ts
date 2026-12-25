@@ -48,12 +48,7 @@ export type CommitDetail = { readonly oid: CommitId, readonly short_oid: string,
 /**
  * The whole message as written, which `summary` and `body` reshape for display.
  */
-readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, 
-/**
- * The commit is a stash entry, whose own commits record who stashed the changes
- * and when rather than who wrote them.
- */
-readonly is_stash: boolean, };
+readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly is_stash: boolean, };
 
 export type CommitId = string;
 
@@ -216,8 +211,8 @@ readonly checked: boolean, };
 
 export type HeadCommitMessage = { 
 /**
- * The commit the message belongs to. An amend names it, so that the commit
- * replaced is the one the user was shown, not one that landed meanwhile.
+ * An amend names it, so that the commit replaced is the one the user was shown, not
+ * one that landed meanwhile.
  */
 readonly oid: CommitId, readonly subject: string, readonly body: string | null, };
 
@@ -416,11 +411,7 @@ export type Reply = { readonly id: ReplyId, readonly text: string, readonly text
 
 export type ReplyId = string & { readonly [kind]: "ReplyId" };
 
-export type RepositoryReviews = { readonly reviews: ReadonlyArray<Review>, 
-/**
- * What the review new comments land in holds, or null when there is none.
- */
-readonly active: ReviewContents | null, readonly snapshots: ReviewSnapshots, };
+export type RepositoryReviews = { readonly reviews: ReadonlyArray<Review>, readonly active: ReviewContents | null, readonly snapshots: ReviewSnapshots, };
 
 export type RepositoryThere = { 
 /**
@@ -612,15 +603,13 @@ export type UncommittedChangeKind = "staged" | "unstaged" | "untracked" | "stash
 
 export type UndoResult = { 
 /**
- * Where the undo left HEAD. A redo restores the undone commit onto this
- * position and nowhere else: replayed after a checkout, a reset or a new
- * commit it would move the branch off that history, so the caller carries
- * this to tell the two apart.
+ * A redo restores the undone commit onto this position and nowhere else, since after a
+ * checkout, a reset or a new commit it would move the branch off that history.
  */
 readonly head_oid: CommitId, 
 /**
- * The commit the undo took back. Redo moves the branch back to it, so the
- * same commit returns rather than a new one built from today's index.
+ * Redo moves the branch back to it, so the same commit returns rather than a new one
+ * built from today's index.
  */
 readonly undone_oid: CommitId, };
 

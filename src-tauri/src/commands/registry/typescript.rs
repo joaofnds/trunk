@@ -32,7 +32,6 @@ struct Types {
     imported: BTreeSet<String>,
 }
 
-/// A type as the declaration of `command` writes it.
 struct TypeUse<'a> {
     command: &'a str,
     written: &'a str,
@@ -185,7 +184,6 @@ fn write_requested() -> bool {
     std::env::var_os(WRITE_VAR).is_some()
 }
 
-/// A file under `src/lib` written from the Rust types.
 struct GeneratedFile {
     name: &'static str,
     contents: String,

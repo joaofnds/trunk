@@ -1,5 +1,3 @@
-//! What every command on a repository does around its own work.
-
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
 
@@ -9,7 +7,6 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
-/// Runs `work` off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
     activity: &Activity,
     work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
@@ -17,7 +14,6 @@ pub(crate) async fn blocking<T: Send + 'static>(
     activity.run_blocking(work).await
 }
 
-/// Runs `work` on the repository open as `path`.
 pub(crate) async fn run<T: Send + 'static>(
     activity: &Activity,
     state: &RepoState,
@@ -30,7 +26,6 @@ pub(crate) async fn run<T: Send + 'static>(
     .await
 }
 
-/// Runs `work` against the repositories open now.
 pub(crate) async fn read<T: Send + 'static>(
     activity: &Activity,
     state: &RepoState,
@@ -40,11 +35,8 @@ pub(crate) async fn read<T: Send + 'static>(
     blocking(activity, move || work(&open_repos)).await
 }
 
-/// Runs `work`, which changes the repository open as `path`, then publishes the graph it
-/// leaves and tells every window. A failed `work` publishes nothing.
-///
-/// Nothing that reads or lays out the graph waits for `work`, whose git may run the
-/// user's hooks for as long as they take.
+/// Nothing that reads or lays out the graph waits for `work`, whose git may run the user's
+/// hooks for as long as they take.
 pub(crate) async fn change<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
@@ -57,7 +49,6 @@ pub(crate) async fn change<R: Runtime, T: Send + 'static>(
     .await
 }
 
-/// As [`change`], for `work` that needs every open repository.
 pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
@@ -75,9 +66,8 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     Ok(value)
 }
 
-/// Runs `work`, which changes files or the index and no ref, then tells every window. The
-/// published graph still holds, and the windows hear of the change now instead of when the
-/// watcher sees it.
+/// For `work` that changes files or the index and no ref, so the published graph still
+/// holds.
 pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,

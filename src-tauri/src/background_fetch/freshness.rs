@@ -22,7 +22,6 @@ pub(super) struct Freshness {
     pub(super) jitter: std::collections::hash_map::RandomState,
 }
 
-/// What one check of a remote found, and the settings it ran under.
 pub(super) struct Check {
     pub(super) interval: u64,
     pub(super) outcome: Outcome,
@@ -86,8 +85,6 @@ impl Freshness {
         }
     }
 
-    /// Records a check the user ran, which the next timed check within the interval need not
-    /// repeat.
     pub(super) fn checked_by_user(&mut self, now: u64) {
         let interval = if self.interval == 0 {
             DEFAULT_FETCH_INTERVAL_MS

@@ -7,8 +7,6 @@ use crate::repo_path::RepoPath;
 use crate::state::graph_cache::{GraphTicket, Publication};
 
 impl GraphRebuild<'_> {
-    /// Publishes `snapshot` under the refs hidden now, laying it out again when they changed
-    /// while it was read.
     pub(super) async fn publish(
         &self,
         path: &RepoPath,
@@ -41,8 +39,6 @@ impl GraphRebuild<'_> {
         cache.retain_current(path, ticket)
     }
 
-    /// Publishes a graph laid out under a visibility the user has just chosen, and records
-    /// that visibility with it.
     pub(super) fn publish_relayout(
         &self,
         path: &RepoPath,

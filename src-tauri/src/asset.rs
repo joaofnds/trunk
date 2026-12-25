@@ -74,7 +74,6 @@ fn pct_encode(s: &str) -> String {
     out
 }
 
-/// Shared with the frontend, which offers an image view only for these.
 static IMAGE_TYPES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../src/lib/image-types.json"))
         .expect("the image type table is a JSON object of strings")

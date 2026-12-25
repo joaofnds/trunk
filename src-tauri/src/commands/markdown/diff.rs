@@ -48,8 +48,6 @@ pub(crate) async fn render_markdown_diff(
     Ok(diff)
 }
 
-/// The block-aligned diff of a Markdown file's two versions. A side the file is
-/// absent from reads as empty, so the other side still renders.
 pub(crate) fn diff_markdown_file(
     repo: &Repository,
     request: &MarkdownDiffRequest,

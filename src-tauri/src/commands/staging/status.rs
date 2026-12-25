@@ -30,8 +30,6 @@ pub(crate) async fn get_status(
 }
 
 impl WorkingTreeStatus {
-    /// The working tree's staged, unstaged and untracked entries.
-    ///
     /// # Errors
     ///
     /// Returns the git error when the status walk fails.

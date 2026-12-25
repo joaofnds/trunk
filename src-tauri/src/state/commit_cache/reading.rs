@@ -5,8 +5,6 @@ use super::CommitCache;
 use crate::repo_path::RepoPath;
 
 impl CommitCache {
-    /// The cached graph for `path`, or `None` when nothing has been built yet.
-    ///
     /// # Panics
     ///
     /// Panics when the lock is poisoned.
@@ -15,7 +13,6 @@ impl CommitCache {
         self.graphs.lock().unwrap().get(path).cloned()
     }
 
-    /// The graph of the repository open as `path`.
     pub(crate) fn open_snapshot(&self, path: &RepoPath) -> Result<GraphSnapshot, TrunkError> {
         self.snapshot(path)
             .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
@@ -29,7 +26,6 @@ impl CommitCache {
         self.graphs.lock().unwrap().session(path)
     }
 
-    /// A publication still checked against the latest local watcher epoch.
     pub(crate) fn checked_revision(&self, path: &RepoPath) -> Option<u64> {
         self.graphs
             .lock()
@@ -39,7 +35,6 @@ impl CommitCache {
             .map(|published| published.revision)
     }
 
-    /// Read one consistent graph revision, rejecting stale page/stat requests.
     pub(crate) fn read_versioned<T>(
         &self,
         path: &RepoPath,
@@ -50,7 +45,6 @@ impl CommitCache {
             .map(|read| read.value)
     }
 
-    /// Read a graph revision and its opening session atomically.
     pub(crate) fn read_versioned_with_session<T>(
         &self,
         path: &RepoPath,
@@ -78,7 +72,6 @@ impl CommitCache {
         Ok(CachedGraphRead { value, session })
     }
 
-    /// Reject a response whose graph revision changed while its data was computed.
     pub(crate) fn require_revision(
         &self,
         path: &RepoPath,
@@ -88,7 +81,6 @@ impl CommitCache {
     }
 }
 
-/// Which publication a graph read saw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GraphVersion {
     pub revision: u64,

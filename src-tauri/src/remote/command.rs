@@ -12,7 +12,6 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, OpenRepo, RepoState, RunningOp};
 use crate::user_git::{UserGit, refusal};
 
-/// A command the user started against the remotes of the repository open as `path`.
 pub struct RemoteCommand<'a, R: Runtime> {
     pub(super) activity: &'a Activity,
     pub(super) app: &'a AppHandle<R>,
@@ -20,8 +19,6 @@ pub struct RemoteCommand<'a, R: Runtime> {
     pub(super) repository: OpenRepo,
 }
 
-/// The repository's one foreground remote slot, held until this drops, and the opening
-/// of the repository it was taken under.
 pub(super) struct Slot<'a> {
     pub(super) reservation: RemoteReservation<'a>,
     pub(super) session: u64,
@@ -54,7 +51,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         self.repository.location()
     }
 
-    /// Runs `work` on the repository off the async runtime.
     pub(super) async fn in_repository<T: Send + 'static>(
         &self,
         work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
@@ -65,7 +61,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
             .await
     }
 
-    /// Runs git with `args`, then publishes the graph it left.
     pub(super) async fn run(&self, args: &[&str]) -> Result<(), TrunkError> {
         let slot = self.run_in_slot(args).await?;
 
@@ -73,7 +68,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         Ok(())
     }
 
-    /// Runs git with `args`, handing back the slot it ran in for what follows to keep.
     pub(super) async fn run_in_slot(&self, args: &[&str]) -> Result<Slot<'a>, TrunkError> {
         let slot = self.take_slot().await?;
         self.run_git(args, &slot.reservation).await?;
@@ -81,9 +75,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         Ok(slot)
     }
 
-    /// Takes the repository's one foreground remote slot, so nothing else runs git
-    /// against it until the slot drops. A background fetch holding the repository is
-    /// waited for, never failed on.
     pub(super) async fn take_slot(&self) -> Result<Slot<'a>, TrunkError> {
         let cache = self.app.state::<CommitCache>();
         let session = cache
@@ -107,8 +98,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         })
     }
 
-    /// Runs git under `reservation`, where a cancel finds the process to stop. A failure
-    /// is named by [`classify_git_error`].
     pub(super) async fn run_git(
         &self,
         args: &[&str],
@@ -143,7 +132,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         Ok(())
     }
 
-    /// Publishes the graph the command left, for the opening `session` it ran under.
     pub(super) async fn publish_graph(&self, session: u64) {
         completed_change::publish(
             self.activity,

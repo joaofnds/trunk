@@ -9,19 +9,15 @@ use crate::commands::review::rewrites::follow_rewritten_commits;
 use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
-/// Which of a recheck's changes every window is told of.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Announce {
     Every,
     Follows,
 }
 
-/// Follow rewritten commits against the graph published now, then run
-/// `recompute`, announcing what `announce` names.
-///
-/// A follow failure is not the recheck's failure, since the stale markers do
-/// not depend on it, so it is reported to stderr and the recompute still runs.
-/// A follow that committed is announced even when the recompute then fails.
+/// A follow failure is not the recheck's failure, since the stale markers do not depend on
+/// it, so it is reported to stderr and the recompute still runs. A follow that committed is
+/// announced even when the recompute then fails.
 pub(super) async fn follow_then_recompute<R: Runtime>(
     activity: &crate::activity::Activity,
     app: &AppHandle<R>,

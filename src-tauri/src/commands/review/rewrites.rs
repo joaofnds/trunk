@@ -10,14 +10,10 @@ use crate::commands::on_repository::blocking;
 use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
-/// Move threads off the commits a rewrite replaced, onto their copies.
+/// Nothing moves once `cache` holds a newer history than `published`.
 ///
-/// The copies come from the history `published` captured. Nothing moves before
-/// a graph is published, since only a capture says which commits left it, and
-/// nothing moves once `cache` holds a newer history than `published`, checked
-/// inside the store write: a follow decided on an older capture would take a
-/// thread off a copy a newer follow moved it to, back onto the commit the
-/// rewrite replaced.
+/// A follow decided on an older capture would take a thread off a copy a newer follow moved
+/// it to, back onto the commit the rewrite replaced.
 ///
 /// # Errors
 ///
@@ -49,10 +45,6 @@ pub fn follow_rewritten_commits(
     )
 }
 
-/// Run the follow step whenever a graph publication replaces a repository's
-/// history, so a rebase run in a terminal moves its threads as soon as Trunk
-/// sees the rewritten graph, with no later event needed.
-///
 /// # Panics
 ///
 /// Panics when the commit cache's observer lock is poisoned.

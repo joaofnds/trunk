@@ -6,10 +6,8 @@ use super::{GraphResponse, PAGE};
 use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
-/// Reads the page at `offset`.
-///
-/// A page asked for `through` a commit further down extends to it, with up to
-/// `PAGE - 1` rows after it, and is `None` where no row holds that commit.
+/// A page asked for `through` a commit further down extends to it, with up to `PAGE - 1`
+/// rows after it, and is `None` where no row holds that commit.
 #[tauri::command]
 pub(crate) async fn get_commit_graph(
     _activity: crate::activity::Activity,
