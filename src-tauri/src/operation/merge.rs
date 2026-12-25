@@ -35,9 +35,17 @@ pub fn start(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, 
 ///
 /// # Errors
 ///
-/// Returns `merge_error` when `git` will not run, or the commit fails.
+/// Returns `merge_error` when the merge has already ended, `git` will not run, or the
+/// commit fails.
 pub fn conclude(repo: &git2::Repository, message: &str) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
+        if !is_merging(repo) {
+            return Err(TrunkError::new(
+                Code::MergeError,
+                "The merge has already ended, so nothing was committed.",
+            ));
+        }
+
         commit::conclude(repo, message, Code::MergeError)
     })
 }

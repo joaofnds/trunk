@@ -285,3 +285,21 @@ fn a_concluded_merge_commits_the_message_as_it_was_written() {
     assert_eq!(head.message().unwrap().trim_end(), written);
     assert!(!merge_head_path(&dir).exists());
 }
+
+#[test]
+fn concluding_a_merge_ended_elsewhere_commits_none_of_what_is_staged() {
+    let (_dir, repo) = conflict_divergent_repo();
+    start(&repo, "feature").unwrap();
+    abort(&repo).unwrap();
+    trunk_git::test_repo::stage(&repo, &[("f.txt", "unrelated\n")]);
+    let before = repo.head().unwrap().target();
+
+    let refused = conclude(&repo, "Merge branch 'feature'").unwrap_err();
+
+    assert_eq!(refused.code, Code::MergeError);
+    assert_eq!(
+        refused.message,
+        "The merge has already ended, so nothing was committed."
+    );
+    assert_eq!(repo.head().unwrap().target(), before);
+}

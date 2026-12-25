@@ -267,6 +267,44 @@ fn cherry_pick_abort_restores_a_clean_tree() {
     );
 }
 
+mod when_the_pick_was_ended_elsewhere {
+    use super::*;
+
+    fn with_a_file_staged_after_the_pick() -> TestContext {
+        let (ctx, side_oid) = conflicting_cherry_pick_ctx();
+        ctx.cherry_pick(&side_oid).unwrap_err();
+        ctx.cherry_pick_abort().unwrap();
+        resolve_conflict(&ctx);
+
+        ctx
+    }
+
+    #[test]
+    fn continuing_it_commits_none_of_what_is_staged() {
+        let ctx = with_a_file_staged_after_the_pick();
+
+        let refused = ctx
+            .cherry_pick_continue("Pick the side change")
+            .unwrap_err();
+
+        assert_eq!(refused.code, Code::CherryPickError);
+        assert_eq!(
+            refused.message,
+            "The cherry-pick has already ended, so nothing was committed."
+        );
+        assert_eq!(summaries_from_head(&ctx, 1), ["Main change"]);
+    }
+
+    #[test]
+    fn continuing_it_asks_for_no_message() {
+        let ctx = with_a_file_staged_after_the_pick();
+
+        let refused = ctx.cherry_pick_continue_unasked().unwrap_err();
+
+        assert_eq!(refused.code, Code::CherryPickError);
+    }
+}
+
 mod when_another_writer_runs_meanwhile {
     use super::*;
 

@@ -32,7 +32,11 @@ impl Sequencer {
     /// Whether continuing without a message would stop to ask for one, which changes
     /// nothing in the repository.
     pub(crate) fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
-        write_gate::hold_for_git(repo, |repo| Ok(!self.has_nothing_to_commit(repo)?))
+        write_gate::hold_for_git(repo, |repo| {
+            self.refuse_when_ended(repo)?;
+
+            Ok(!self.has_nothing_to_commit(repo)?)
+        })
     }
 
     /// Ends the operation with nothing left to commit by skipping it, and otherwise commits
@@ -42,14 +46,15 @@ impl Sequencer {
     /// # Errors
     ///
     /// Returns `conflict_state` when the rest of a sequence stops on a conflict, and the
-    /// operation's own code carrying git's own message when `git` will not run or the commit
-    /// fails.
+    /// operation's own code when the operation has already ended, or, carrying git's own
+    /// message, when `git` will not run or the commit fails.
     pub fn conclude(
         self,
         repo: &Repository,
         message: Option<&str>,
     ) -> Result<Conclusion, TrunkError> {
         write_gate::hold_for_git(repo, |repo| {
+            self.refuse_when_ended(repo)?;
             if self.has_nothing_to_commit(repo)? {
                 self.skip(repo)?;
                 return Ok(Conclusion::Skipped);
@@ -84,12 +89,32 @@ impl Sequencer {
         })
     }
 
+    /// Committing now would put whatever is staged under this operation's message.
+    fn refuse_when_ended(self, repo: &Repository) -> Result<(), TrunkError> {
+        if self.is_in_progress(repo) {
+            return Ok(());
+        }
+
+        Err(TrunkError::new(
+            self.error_code(),
+            format!(
+                "The {} has already ended, so nothing was committed.",
+                self.operation()
+            ),
+        ))
+    }
+
+    fn is_in_progress(self, repo: &Repository) -> bool {
+        [self.state(), self.sequence_state()].contains(&repo.state())
+    }
+
     /// Whether the operation is still in progress with nothing left to commit: nothing
     /// conflicts and the index holds HEAD's own tree.
     pub(super) fn has_nothing_to_commit(self, repo: &Repository) -> Result<bool, TrunkError> {
-        if ![self.state(), self.sequence_state()].contains(&repo.state()) {
+        if !self.is_in_progress(repo) {
             return Ok(false);
         }
+
         let index = index_git_left(repo)?;
         if index.has_conflicts() {
             return Ok(false);
