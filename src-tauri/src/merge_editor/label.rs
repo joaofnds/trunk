@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use trunk_git::commit_id::CommitId;
+
 pub(super) fn current_label(repo: &git2::Repository, side: &git2::IndexEntry) -> Option<String> {
     let head = repo.head().ok()?;
     let commit = head.peel_to_commit().ok()?;
@@ -9,15 +11,7 @@ pub(super) fn current_label(repo: &git2::Repository, side: &git2::IndexEntry) ->
     if head.is_branch() {
         return head.shorthand().ok().map(str::to_owned);
     }
-    Some(
-        commit
-            .as_object()
-            .short_id()
-            .ok()?
-            .as_str()
-            .ok()?
-            .to_owned(),
-    )
+    Some(CommitId::from(commit.id()).short())
 }
 
 pub(super) fn incoming_label(repo: &git2::Repository, side: &git2::IndexEntry) -> Option<String> {
@@ -50,12 +44,11 @@ pub(super) fn incoming_label(repo: &git2::Repository, side: &git2::IndexEntry) -
             return Some(name);
         }
     }
-    let short = commit.as_object().short_id().ok()?;
-    let id = short.as_str().ok()?;
+    let id = CommitId::from(oid).short();
     Some(if head == "REBASE_HEAD" {
         format!("Replaying {id}")
     } else {
-        id.to_owned()
+        id
     })
 }
 

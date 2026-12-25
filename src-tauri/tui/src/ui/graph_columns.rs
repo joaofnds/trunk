@@ -15,7 +15,7 @@ const BADGE_WIDTH: usize = 4;
 const NAME_FLOOR: usize = 5;
 const DATE_WIDTH: usize = 9;
 /// A short hash, as the GUI sizes its SHA column to `0000000`.
-pub(super) const SHA_WIDTH: usize = 7;
+const SHA_WIDTH: usize = 7;
 const MESSAGE_FLOOR: usize = 24;
 
 /// The cells the graph pane has, and how many of them its rails take.

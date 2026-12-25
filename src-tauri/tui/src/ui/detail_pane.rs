@@ -7,11 +7,11 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use trunk_git::commit::Commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::changed_file::file_line;
 use super::fit::{cells, clipped, text_lines, truncate};
-use super::graph_columns::SHA_WIDTH;
 use super::regions::Regions;
 use super::{GAP, selection};
 use crate::app::{App, Focus, View};
@@ -24,9 +24,10 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.detail_rows.width);
     let (title, Listing { lines, file_rows }) = match app.detail.read() {
         None => (String::new(), Listing::default()),
-        Some(Ok(Detail::Commit(commit, changes))) => {
-            (short_hash(commit.oid), commit_lines(commit, changes, width))
-        }
+        Some(Ok(Detail::Commit(commit, changes))) => (
+            CommitId::from(commit.oid).short(),
+            commit_lines(commit, changes, width),
+        ),
         Some(Ok(Detail::Uncommitted(uncommitted))) => {
             ("WIP".to_owned(), uncommitted_lines(uncommitted, width))
         }
@@ -92,13 +93,6 @@ const fn strong() -> Style {
     Style::new()
         .fg(theme::TEXT_STRONG)
         .add_modifier(Modifier::BOLD)
-}
-
-/// The first seven characters of a hash, as the GUI shortens one.
-fn short_hash(oid: Oid) -> String {
-    let mut hash = oid.to_string();
-    hash.truncate(SHA_WIDTH);
-    hash
 }
 
 /// A pane's lines, and which of them shows each file it lists.
@@ -223,7 +217,7 @@ fn parent_lines(parents: &[Oid], width: usize) -> Vec<Line<'static>> {
     let mut spans = vec![Span::styled(label, Style::new().fg(theme::TEXT_SUBTLE))];
     let mut used = label.len();
     for (index, parent) in parents.iter().enumerate() {
-        let hash = short_hash(*parent);
+        let hash = CommitId::from(*parent).short();
         if used + GAP.len() + hash.len() > width && used > label.len() {
             lines.push(Line::from(std::mem::take(&mut spans)));
             spans.push(Span::raw(" ".repeat(label.len())));

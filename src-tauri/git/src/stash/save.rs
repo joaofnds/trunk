@@ -4,6 +4,7 @@ use git2::{Delta, Index, Repository, Tree};
 
 use super::changed_paths;
 use crate::commit::summary;
+use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::index_change::change_index_in_turn;
 use crate::repository::writing_in_memory;
@@ -149,8 +150,8 @@ fn write_entry(
         "HEAD"
     };
     let base = format!(
-        "{branch}: {:.7} {}",
-        head_commit.id().to_string(),
+        "{branch}: {} {}",
+        CommitId::from(head_commit.id()).short(),
         summary(&head_commit)
     );
     let title = entry_title(

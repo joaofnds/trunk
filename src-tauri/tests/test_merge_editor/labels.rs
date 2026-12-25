@@ -58,7 +58,7 @@ fn merge_side_label_uses_the_merge_commit_when_a_named_ref_has_moved() {
         .unwrap()
         .peel_to_commit()
         .unwrap();
-    let abbreviated = incoming.as_object().short_id().unwrap();
+    let abbreviated = format!("{:.7}", incoming.id().to_string());
     repo.reference(
         "refs/heads/feature",
         repo.head().unwrap().target().unwrap(),
@@ -69,10 +69,7 @@ fn merge_side_label_uses_the_merge_commit_when_a_named_ref_has_moved() {
 
     let sides = ctx.get_merge_sides("file.txt").unwrap();
 
-    assert_eq!(
-        sides.incoming_label.as_deref(),
-        Some(abbreviated.as_str().unwrap())
-    );
+    assert_eq!(sides.incoming_label.as_deref(), Some(abbreviated.as_str()));
 }
 
 #[test]
@@ -91,13 +88,10 @@ fn a_rebase_names_the_detached_target_and_the_replayed_commit() {
         .build();
     let repo = ctx.repo();
     let short = |name| {
-        repo.revparse_single(name)
-            .unwrap()
-            .short_id()
-            .unwrap()
-            .as_str()
-            .unwrap()
-            .to_owned()
+        format!(
+            "{:.7}",
+            repo.revparse_single(name).unwrap().id().to_string()
+        )
     };
     let current = short("refs/heads/main");
     let incoming = format!("Replaying {}", short("refs/heads/topic"));
