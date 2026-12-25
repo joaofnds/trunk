@@ -32,11 +32,13 @@ pub(crate) async fn line_history(
     let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
-    // A signature printed into the log, or paths without the a/ and b/ the user's
-    // config can drop, would break the records Trunk reads.
+    // The user's config can print a signature into the log, drop the a/ and b/ from
+    // paths, or strip the space that opens a blank line, and each breaks the records
+    // Trunk reads. It can also turn off the rename detection the history follows.
     git.args(["-c", "log.showSignature=false"])
+        .args(["-c", "diff.suppressBlankEmpty=false"])
         .args(["log", "--no-color", "--encoding=UTF-8", "--no-textconv"])
-        .args(["--src-prefix=a/", "--dst-prefix=b/"])
+        .args(["--src-prefix=a/", "--dst-prefix=b/", "-M"])
         .arg(format!("--format={FORMAT}%x00"))
         .arg(format!("--max-count={}", query.page.read_to()));
     let lines = &query.lines;

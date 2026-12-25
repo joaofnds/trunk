@@ -249,6 +249,59 @@ async fn a_user_who_drops_the_side_prefixes_from_patches_still_gets_the_paths() 
 }
 
 #[tokio::test]
+async fn a_user_whose_patches_leave_blank_lines_bare_still_gets_the_history() {
+    let (dir, repo) = fixture();
+    commit_files_as(
+        &repo,
+        &[("retry.ts", Some("a\n\nb\n"))],
+        &by("Mia", 100),
+        "Retry",
+    );
+    commit_files_as(
+        &repo,
+        &[("retry.ts", Some("a\n\nB\n"))],
+        &by("Leo", 200),
+        "Shout",
+    );
+    repo.config()
+        .unwrap()
+        .set_bool("diff.suppressBlankEmpty", true)
+        .unwrap();
+
+    let history = history_at_head(dir.path(), "retry.ts", 1, 3).await;
+
+    assert_eq!(paths(&history), ["retry.ts", "retry.ts"]);
+}
+
+#[tokio::test]
+async fn a_user_who_turns_rename_detection_off_still_gets_the_changes_before_a_rename() {
+    let (dir, repo) = fixture();
+    commit_files_as(
+        &repo,
+        &[("backoff.ts", Some(SIX))],
+        &by("Mia", 100),
+        "Retry",
+    );
+    commit_files_as(
+        &repo,
+        &[
+            ("backoff.ts", None),
+            ("retry.ts", Some("one\ntwo\nthree\nfour\nfive\nSIX\n")),
+        ],
+        &by("Leo", 200),
+        "Move and shout",
+    );
+    repo.config()
+        .unwrap()
+        .set_bool("diff.renames", false)
+        .unwrap();
+
+    let history = history_at_head(dir.path(), "retry.ts", 6, 6).await;
+
+    assert_eq!(paths(&history), ["retry.ts", "backoff.ts"]);
+}
+
+#[tokio::test]
 async fn a_path_holding_a_space_reads_back_whole() {
     let (dir, repo) = fixture();
     commit_files_as(
