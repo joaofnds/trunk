@@ -34,7 +34,6 @@ beforeEach(() => {
 async function openPages() {
 	const handedOn: { rows: readonly GraphCommit[]; atEnd: boolean }[] = [];
 	const graph = openGraph({
-		refreshSignal: 0,
 		oncommitschange: (rows, hasMore) =>
 			handedOn.push({ rows, atEnd: !hasMore }),
 	});
@@ -57,7 +56,7 @@ describe("a jump deep into the history", () => {
 		const { graph, handedOn, viewport } = await openPages();
 		followScrolls(viewport);
 		const refresh = host.holdNextReply("refresh_commit_graph");
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await refresh.entered;
 		await jumpTo(graph.component, oidAt(700));
 		const top = viewport.scrollTop;
@@ -94,7 +93,7 @@ describe("a jump deep into the history", () => {
 		const { graph, viewport } = await openPages();
 		followScrolls(viewport);
 		const cached = host.holdNextReply("get_commit_graph");
-		await graph.rerender({ cachedGraphRevision: 2 });
+		await graph.changes.publish(2);
 		await cached.entered;
 		await jumpTo(graph.component, oidAt(700));
 		const grown = [
@@ -122,7 +121,7 @@ describe("a graph replaced by a newer one", () => {
 		const newest = commitAt(0, { summary: "newest tip" });
 		const older = commitAt(0, { summary: "older tip" });
 		const cached = host.holdNextReply("get_commit_graph");
-		await graph.rerender({ cachedGraphRevision: 3 });
+		await graph.changes.publish(3);
 		await cached.entered;
 		graph.component.showGraph(graphOf([older], { revision: 2 }));
 		cached.release(graphOf([newest], { revision: 3 }));
@@ -143,7 +142,7 @@ describe("a graph replaced by a newer one", () => {
 		graph.component.showGraph(firstPage(visible.commits, 2));
 		await depth.entered;
 		host.holdNextReply("refresh_commit_graph");
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 
 		depth.release(visible);
 		await repliesShown();
@@ -158,7 +157,7 @@ describe("a graph replaced by a newer one", () => {
 		host.seedGraph(shorter);
 		const reads = host.count("get_commit_graph");
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(handedOn.at(-1)?.atEnd).toBe(true);
@@ -170,7 +169,7 @@ describe("a graph replaced by a newer one", () => {
 		const { graph, handedOn } = await openPages();
 		const drawn = handedOn.at(-1)?.rows;
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(host.count("refresh_commit_graph")).toBe(1);

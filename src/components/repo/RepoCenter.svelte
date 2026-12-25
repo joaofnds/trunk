@@ -42,7 +42,7 @@ const {
 
 const { repoPath, diffPreferences, contentMode, oncontentmodechange } =
 	$derived(diffContext);
-const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
+const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
 	$derived(workspace);
 </script>
 
@@ -122,12 +122,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				onWipClick={workspace.showUncommitted}
 				onFocusDraftSummary={workspace.focusDraftSummary}
 				{draftSummaryFocused}
-				refreshSignal={signals.graph}
-				consumedRefreshSignal={signals.consumedGraph}
-				onrefreshconsumed={(signal) => signals.consumeGraph(signal)}
-				wipRefreshSignal={signals.worktree}
-				cachedGraphRevision={signals.graphRevision}
-				refreshImmediately={signals.immediately}
+				{changes}
 				selectedCommitOid={workspace.commit.oid}
 				navigationCommitOid={workspace.commit.requestedOid}
 				onopenrebaseeditor={(target) => workspace.rebase.open(target)}
@@ -137,7 +132,6 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				reviewComments={review.comments}
 				compareOids={navigation.compared}
 				visibilityResolved={workspace.hiddenRefsKnown}
-				repoListenerSettled={signals.listening}
 			/>
 		</div>
 	</div>

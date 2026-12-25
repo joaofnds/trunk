@@ -14,7 +14,6 @@ interface GraphDiffStatsView {
 	readonly columns: GraphColumns;
 	readonly tabActive: () => boolean;
 	readonly wipLeads: () => boolean;
-	readonly request: (task: CoalescedTask) => void;
 }
 
 interface Batch {
@@ -36,7 +35,7 @@ export class GraphDiffStats {
 	readonly #commitsRead = new CoalescedTask(getScheduler(), () =>
 		this.#readRendered(),
 	);
-	readonly #worktreeRead = new CoalescedTask(getScheduler(), () =>
+	readonly worktreeRead = new CoalescedTask(getScheduler(), () =>
 		this.#readWorktree(),
 	);
 
@@ -53,7 +52,7 @@ export class GraphDiffStats {
 		onDestroy(() => {
 			this.#mounted = false;
 			this.#commitsRead.dispose();
-			this.#worktreeRead.dispose();
+			this.worktreeRead.dispose();
 		});
 	}
 
@@ -79,15 +78,7 @@ export class GraphDiffStats {
 
 	askAgain(): void {
 		this.#attempted = new Set();
-		if (this.#shown()) this.view.request(this.#commitsRead);
-	}
-
-	readWorktree(): Promise<void> {
-		return this.#worktreeRead.run();
-	}
-
-	requestWorktree(): void {
-		this.view.request(this.#worktreeRead);
+		if (this.#shown()) this.#commitsRead.request();
 	}
 
 	#shown(): boolean {
@@ -98,11 +89,11 @@ export class GraphDiffStats {
 	#follow(shown: boolean): void {
 		if (shown && !this.#wasShown) {
 			this.#attempted = new Set();
-			this.requestWorktree();
+			this.worktreeRead.request();
 		}
 		this.#wasShown = shown;
 
-		if (shown) this.view.request(this.#commitsRead);
+		if (shown) this.#commitsRead.request();
 	}
 
 	async #readRendered(): Promise<void> {

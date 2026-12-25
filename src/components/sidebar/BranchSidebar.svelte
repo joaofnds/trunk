@@ -11,6 +11,7 @@ import { isEmpty, matching } from "../../lib/refs/ref-list.js";
 import { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
 import { SidebarRefs } from "../../lib/refs/sidebar-refs.svelte.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import type { RepositoryChanges } from "../../lib/repository-changes.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import TextField from "../../lib/ui/TextField.svelte";
 import InputDialog from "../InputDialog.svelte";
@@ -36,12 +37,7 @@ interface Props {
 	 *  succeeded or failed. CommitGraph's first page load waits on it so it
 	 *  never paints against the backend's unfiltered default. */
 	onvisibilityresolved: () => void;
-	/** Whether the view's repo-changed listener has registered. The stored set's
-	 *  push, not its read, waits for it, since the push answers with the view's
-	 *  first graph. Defaults to true for a sidebar with no view. */
-	repoListenerSettled: boolean;
-	refreshSignal: number;
-	refreshImmediately: boolean;
+	changes: RepositoryChanges;
 	workingTreeDirty: boolean;
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
 	onopenmessageeditor: OpenMessageEditor;
@@ -56,9 +52,7 @@ const {
 	loadedRows,
 	onrefnavigate,
 	onvisibilityresolved,
-	repoListenerSettled,
-	refreshSignal,
-	refreshImmediately,
+	changes,
 	workingTreeDirty,
 	onopenrebaseeditor,
 	onopenmessageeditor,
@@ -69,17 +63,12 @@ let searchField = $state<HTMLInputElement | null>(null);
 
 const path = untrack(() => repoPath);
 const refs = new SidebarRefs(path, getScheduler(), {
-	get refreshSignal() {
-		return refreshSignal;
-	},
-	get refreshImmediately() {
-		return refreshImmediately;
-	},
+	changes: untrack(() => changes),
 	onread: (read) => onrefschange(read),
 });
 const hidden = new HiddenRefs(path, {
 	get listening() {
-		return repoListenerSettled;
+		return changes.listening;
 	},
 	loadedRows: () => loadedRows() ?? 0,
 	onlaidout: (graph) => onvisibilitychanged(graph),

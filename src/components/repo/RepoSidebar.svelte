@@ -28,7 +28,7 @@ const {
 	onopenmessageeditor,
 }: Props = $props();
 
-const { review, signals, history } = $derived(workspace);
+const { review, changes, history } = $derived(workspace);
 </script>
 
 <!-- The branches stay mounted under what covers them, since the graph's
@@ -46,16 +46,14 @@ const { review, signals, history } = $derived(workspace);
 			workspace.headBranch = refs.local.find((branch) => branch.is_head)?.name;
 		}}
 		{repoPath}
-		onrefreshed={() => signals.refreshAll()}
+		onrefreshed={() => changes.commandCompleted()}
 		onvisibilitychanged={(graph) => workspace.graph?.showGraph(graph)}
 		onvisibilityresolved={() => {
 			workspace.hiddenRefsKnown = true;
 		}}
-		repoListenerSettled={signals.listening}
 		loadedRows={() => workspace.graph?.loadedRows() ?? 0}
 		onrefnavigate={(name) => workspace.navigation.goToRef(name)}
-		refreshSignal={signals.sidebar}
-		refreshImmediately={signals.immediately}
+		{changes}
 		workingTreeDirty={workspace.dirtyCounts.total > 0}
 		onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 		{onopenmessageeditor}

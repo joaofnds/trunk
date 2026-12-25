@@ -211,13 +211,13 @@ describe("once the pan has gone further than the summaries now run", () => {
 			"refresh_commit_graph",
 			graphOf(commitsSaying([SHORT]), { revision: 2 }),
 		);
-		const { container, rerender } = openGraph({ refreshSignal: 0 });
+		const { container, changes } = openGraph();
 		await repliesShown();
 		layOutSummaries(container);
 		wheelAt(container, 50, { deltaX: 1000 });
 		await tick();
 
-		await rerender({ refreshSignal: 1 });
+		await changes.change("graph");
 		await repliesShown();
 		layOutSummaries(container);
 		await repliesShown();

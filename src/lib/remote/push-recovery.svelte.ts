@@ -4,6 +4,7 @@ import type { BranchName, PushTarget, RemoteName } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import { safeInvoke, type TrunkError } from "../invoke.js";
+import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
 import { remoteErrorMessage } from "./remote-error.js";
 import type { RemoteState } from "./remote-state.svelte.js";
@@ -22,7 +23,7 @@ type Recovery =
 interface PushRecoveryView {
 	repository(): string;
 	remote(): RemoteState;
-	changes(): number;
+	readonly changes: RepositoryChanges;
 }
 
 export class PushRecovery {
@@ -47,16 +48,17 @@ export class PushRecovery {
 
 		$effect(() => {
 			const path = view.repository();
-			if (view.remote().failure) return this.#readTarget(path);
+			if (view.remote().failure) {
+				untrack(() => this.#reading.request());
+				return this.#readTarget(path);
+			}
 
 			this.#target = null;
 			this.#operation = "unknown";
 			return;
 		});
-		$effect(() => {
-			view.repository();
-			view.changes();
-			if (view.remote().failure) untrack(() => this.#reading.request());
+		view.changes.follow("operation", (start) => {
+			if (view.remote().failure) start(this.#reading);
 		});
 	}
 

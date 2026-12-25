@@ -59,7 +59,7 @@
 | `App.svelte` | Tab lifecycle, global layout state, keyboard shortcuts, window events, dirty tracking for unvisited tabs | `src/App.svelte` |
 | `RepositoryTabs` | Active-first restoration, preparation queue and visited-view lifetime | `src/lib/tabs/repository-tabs.svelte.ts` |
 | `LazyView.svelte` | Optional module loading, readiness, retry and cancellation | `src/components/LazyView.svelte` |
-| `RepoView.svelte` | Per-repo orchestration: commit selection, staging selection, diff state, `refreshSignal`, repo-changed listener | `src/components/repo/RepoView.svelte` |
+| `RepoView.svelte` | Lays out one repository: sidebar, graph or open file, side panes and dialogs. Its selection, diff, staging and the changes its parts follow are in `src/lib/repo/repo-workspace.svelte.ts` | `src/components/repo/RepoView.svelte` |
 | `CommitGraph.svelte` | Renders the 4-layer graph pipeline. Paging, change counts, search, scrolling and the menus are in `src/lib/graph/graph-pages.svelte.ts`, `graph-diff-stats.svelte.ts`, `graph-search.svelte.ts`, `graph-scroller.svelte.ts` and `graph-menus.svelte.ts` | `src/components/graph/CommitGraph.svelte` |
 | `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes, one component per section in `src/components/sidebar/`. Reading the refs, hiding them and acting on them are in `src/lib/refs/sidebar-refs.svelte.ts`, `hidden-refs.svelte.ts` and `sidebar-ref-actions.svelte.ts` | `src/components/sidebar/BranchSidebar.svelte` |
 | `StagingPanel.svelte` | Shows working tree status, stage/unstage/discard per file and hunk | `src/components/staging/StagingPanel.svelte` |

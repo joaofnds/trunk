@@ -29,6 +29,7 @@ import type { StagingFile } from "../staging/working-tree-file.js";
 import type { TabState } from "../tabs/tab-states.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, ReviewFilter } from "../types.js";
+import { AnnouncedChanges } from "./announced-changes.svelte.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
@@ -41,7 +42,6 @@ import { FindRequest, type Searchable } from "./find-request.svelte.js";
 import { OpenDiffs } from "./open-diffs.svelte.js";
 import { OpenWorkingFiles } from "./open-working-files.svelte.js";
 import { Places } from "./places.svelte.js";
-import { RefreshSignals } from "./refresh-signals.svelte.js";
 import { linkRepoCommits } from "./repo-commit-links.svelte.js";
 import { RepoDrafts } from "./repo-drafts.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
@@ -127,7 +127,7 @@ export class RepoWorkspace<DetailPanel> {
 	);
 
 	readonly review: RepoReview;
-	readonly signals: RefreshSignals;
+	readonly changes: AnnouncedChanges;
 	readonly dirtyCounts: DirtyCounts;
 	readonly drafts: RepoDrafts;
 	readonly finder: FileFinderRequest;
@@ -153,7 +153,7 @@ export class RepoWorkspace<DetailPanel> {
 		loadDetailPanel: () => Promise<{ default: DetailPanel }>,
 	) {
 		this.review = this.#repoReview();
-		this.signals = this.#followRepository();
+		this.changes = this.#announcedChanges();
 		this.dirtyCounts = this.#countDirty();
 		this.#workingFiles = this.#openWorkingFiles();
 		this.finder = this.#fileFinder();
@@ -178,7 +178,7 @@ export class RepoWorkspace<DetailPanel> {
 
 		linkRepoCommits({
 			repoPath: view.repoPath,
-			signals: this.signals,
+			changes: this.changes,
 			navigate: this.#followLink,
 		});
 		this.#showVersionCommits();
@@ -427,8 +427,8 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
-	#followRepository(): RefreshSignals {
-		return new RefreshSignals({
+	#announcedChanges(): AnnouncedChanges {
+		return new AnnouncedChanges({
 			scheduler: this.#scheduler,
 			repository: () => this.view.repoPath,
 			active: () => this.view.tabActive,
@@ -594,7 +594,7 @@ export class RepoWorkspace<DetailPanel> {
 
 	#dispose(): void {
 		this.#gone = true;
-		this.signals.dispose();
+		this.changes.dispose();
 		this.dirtyCounts.refresh.dispose();
 		this.#workingFiles.dispose();
 	}

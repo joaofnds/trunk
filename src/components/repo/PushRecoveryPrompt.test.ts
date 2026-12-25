@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { mount, tick, unmount } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { tick } from "svelte";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aPushTarget } from "../../__tests__/helpers/git-names.js";
-import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
 import {
 	failRemote,
 	idleRemote,
@@ -18,6 +18,7 @@ import { toasts } from "../../lib/toast.svelte.js";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
 let host: RepositoryReadHost;
+let changes: FakeRepositoryChanges;
 
 const NONE_OP: OperationInfo = {
 	op_type: "None",
@@ -52,7 +53,7 @@ function propsFor(rs: RemoteState, overrides = {}) {
 	return {
 		repoPath: "/repo",
 		remoteState: rs,
-		refreshSignal: 0,
+		changes,
 		...overrides,
 	};
 }
@@ -66,6 +67,7 @@ function announced(): string[] {
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
+	changes = new FakeRepositoryChanges();
 	host.seedResponse("get_operation_state", NONE_OP);
 	host.seedResponse("get_push_target", PUSH_TARGET);
 	host.accepts("git_pull", "git_push_force", "git_push_publish");
@@ -564,13 +566,15 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 			let op = stopped;
 			host.answers("get_operation_state", () => op);
 			const rs = await stateWith(err(code), "pull");
-			const props = reactiveProps(propsFor(rs));
 			const clock = new FakeScheduler();
-			render(PushRecoveryPrompt, { props, context: clockContext(clock) });
+			render(PushRecoveryPrompt, {
+				props: propsFor(rs),
+				context: clockContext(clock),
+			});
 			await screen.findByRole("alert");
 
 			op = NONE_OP;
-			props.refreshSignal = 1;
+			await changes.change("operation");
 			await waitFor(() => expect(clock.pending).toBe(1));
 			clock.flush();
 
@@ -593,39 +597,19 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 	});
 });
 
-// svelte's own mount + a fine-grained $state props object: testing-library's
-// rerender replaces its whole props object, re-running EVERY effect, so it cannot
-// prove the gate depends on refreshSignal
-// (memory: testing_library_rerender_reruns_effects).
 describe("PushRecoveryPrompt gate liveness", () => {
-	let target: HTMLElement;
-	let app: Record<string, unknown>;
-
-	beforeEach(() => {
-		target = document.body.appendChild(document.createElement("div"));
-	});
-
-	afterEach(() => {
-		unmount(app);
-		target.remove();
-	});
-
 	it("restores the recovery actions once the repo change clears the merge", async () => {
 		let op = MERGE_OP;
 		host.answers("get_operation_state", () => op);
-		const props = reactiveProps(
-			propsFor(await stateWith(err("non_fast_forward"))),
-		);
 		const clock = new FakeScheduler();
-		app = mount(PushRecoveryPrompt, {
-			target,
-			props,
+		render(PushRecoveryPrompt, {
+			props: propsFor(await stateWith(err("non_fast_forward"))),
 			context: clockContext(clock),
 		});
 		await screen.findByText("Dismiss");
 
 		op = NONE_OP;
-		props.refreshSignal = 1;
+		await changes.change("operation");
 		await waitFor(() => expect(clock.pending).toBe(1));
 		clock.flush();
 
@@ -636,20 +620,15 @@ describe("PushRecoveryPrompt gate liveness", () => {
 		const scheduler = new FakeScheduler();
 		const first = host.holdNextReply("get_operation_state");
 		const catchUp = host.holdNextReply("get_operation_state");
-		const props = reactiveProps(
-			propsFor(await stateWith(err("non_fast_forward"))),
-		);
-		app = mount(PushRecoveryPrompt, {
-			target,
-			props,
+		render(PushRecoveryPrompt, {
+			props: propsFor(await stateWith(err("non_fast_forward"))),
 			context: clockContext(scheduler),
 		});
 		await tick();
 
-		for (let signal = 1; signal <= 5; signal += 1) {
-			props.refreshSignal = signal;
-			await tick();
-		}
+		await changes.change("operation");
+		await changes.change("operation");
+		await changes.change("operation");
 		expect(host.sent("get_operation_state")).toHaveLength(1);
 
 		first.release(MERGE_OP);

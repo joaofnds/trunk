@@ -4,6 +4,8 @@ import type { GraphCommit, GraphResponse } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
+import { readAtOnce } from "../repo-change-subscription.js";
+import type { StartRead } from "../repository-changes.js";
 import { getScheduler } from "../scheduler.js";
 
 type PageResult = "appended" | "target_absent" | "failed" | "stale";
@@ -27,11 +29,6 @@ interface GraphPagesView {
 	 *  changes. A page read before that shows refs the user hid, or a graph whose
 	 *  next change nobody reports. */
 	readonly readable: () => boolean;
-	/** Starts a read nobody waits for. */
-	readonly request: (task: CoalescedTask) => void;
-	/** The repository notification a refresh started now would answer. */
-	readonly notification: () => number;
-	readonly notificationAnswered: (generation: number) => void;
 	/** Reads again what a refresh takes from the working tree and the stashes. */
 	readonly readWorktree: () => Promise<unknown>;
 	readonly appended: (commits: readonly GraphCommit[]) => void;
@@ -67,6 +64,8 @@ export class GraphPages {
 	/** Counts whole graphs, so an older answer never overwrites a newer graph. */
 	#sequence = 0;
 	#recovery: DepthRecovery | undefined;
+	/** Whether a change was heard while no page could be read. */
+	#refreshOwed = false;
 
 	readonly #refresh = new CoalescedTask(getScheduler(), () =>
 		this.#readRefreshed(),
@@ -108,6 +107,15 @@ export class GraphPages {
 		return this.#ready;
 	}
 
+	/** Reads the first page, once pages are readable, and what changed before. */
+	open(): Promise<void> {
+		const firstPage = this.loadNext();
+		if (this.#refreshOwed) this.#refresh.request();
+		this.#refreshOwed = false;
+
+		return firstPage;
+	}
+
 	/** Joins the page in flight or starts the next one. A target below that page
 	 *  extends it, with up to a page of context. */
 	loadMore(through?: string): PageRequest | undefined {
@@ -127,8 +135,9 @@ export class GraphPages {
 	}
 
 	/** Builds the graph again from the repository. */
-	refresh(): void {
-		this.view.request(this.#refresh);
+	refresh(start: StartRead): void {
+		if (this.view.readable()) start(this.#refresh);
+		else this.#refreshOwed = true;
 	}
 
 	/** Reads the graph the backend already rebuilt. */
@@ -137,7 +146,7 @@ export class GraphPages {
 	}
 
 	requestCatchUp(): void {
-		this.view.request(this.#catchUp);
+		readAtOnce(this.#catchUp);
 	}
 
 	/** Forgets the revision of the graph shown, so the next one read is adopted
@@ -205,17 +214,9 @@ export class GraphPages {
 	}
 
 	async #readRefreshed(): Promise<void> {
-		const generation = this.view.notification();
 		const worktree = this.view.readWorktree();
-		const read = this.#replaceWith(
-			(depth) => this.#refreshed(depth),
-			// The backend rejects retained captures. This success answers only the
-			// notification it started with, even if the graph has since unmounted.
-			() => this.view.notificationAnswered(generation),
-		);
-
 		try {
-			await read;
+			await this.#replaceWith((depth) => this.#refreshed(depth));
 		} finally {
 			await worktree;
 		}
@@ -251,13 +252,11 @@ export class GraphPages {
 	 *  fails. */
 	async #replaceWith(
 		read: (depth: number) => Promise<GraphResponse | null>,
-		answered?: () => void,
 	): Promise<void> {
 		const sequence = ++this.#sequence;
 		const depth = this.#commits.length;
 		try {
 			const response = await read(depth);
-			answered?.();
 			if (response === null) this.#keep(sequence);
 			else await this.#adopt(response, sequence);
 		} catch (error) {

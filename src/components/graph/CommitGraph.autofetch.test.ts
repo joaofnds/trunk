@@ -5,7 +5,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -14,6 +14,7 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import { graphOf, showingCommit } from "../../__tests__/helpers/graph-props.js";
@@ -55,18 +56,23 @@ function graph(revision: number): GraphResponse {
 	};
 }
 
+interface GraphOnView extends ComponentProps<typeof CommitGraph> {
+	readonly listening: boolean;
+}
+
 function mountGraph(
-	cachedGraphRevision: number,
-	gates: { visibilityResolved?: boolean; repoListenerSettled?: boolean } = {},
+	revision: number,
+	{ listening = true, ...given }: Partial<GraphOnView> = {},
 ) {
-	return render(CommitGraph, {
-		props: {
-			...graphOf("/repo"),
-			cachedGraphRevision,
-			...gates,
-		},
+	const changes = new FakeRepositoryChanges();
+	changes.graphRevision = revision;
+	changes.listening = listening;
+	const view = render(CommitGraph, {
+		props: { ...graphOf("/repo"), changes, ...given },
 		context: clockContext(clock),
 	});
+
+	return { ...view, changes };
 }
 
 /** A graph the watcher reported a change against since it was published. */
@@ -85,15 +91,7 @@ function graphViewport(container: HTMLElement): HTMLElement {
 describe("CommitGraph before its first page", () => {
 	it("shows no uncommitted changes row alone while the stored ref visibility is read", async () => {
 		host.seedGraph(graph(5));
-		const view = render(CommitGraph, {
-			props: {
-				...graphOf("/repo"),
-				cachedGraphRevision: 5,
-				wipCount: 2,
-				visibilityResolved: false,
-			},
-			context: clockContext(clock),
-		});
+		const view = mountGraph(5, { wipCount: 2, visibilityResolved: false });
 		await tick();
 		const rowsBeforeThePage = screen.queryAllByTestId("commit-row-summary");
 
@@ -143,11 +141,11 @@ describe("CommitGraph automatic ref updates", () => {
 
 	it("reads no page until the view's repo-changed listener is registered", async () => {
 		host.seedGraph(graph(5));
-		const view = mountGraph(5, { repoListenerSettled: false });
+		const view = mountGraph(5, { listening: false });
 		await tick();
 		const pagesBeforeRegistration = host.count("get_commit_graph");
 
-		await view.rerender({ repoListenerSettled: true });
+		view.changes.listening = true;
 
 		expect(pagesBeforeRegistration).toBe(0);
 		await screen.findByText("revision 5");
@@ -174,7 +172,7 @@ describe("CommitGraph automatic ref updates", () => {
 		const view = mountGraph(1);
 		await first.entered;
 
-		await view.rerender({ cachedGraphRevision: 6 });
+		await view.changes.publish(6);
 		expect(host.count("get_commit_graph")).toBe(1);
 		first.release(graph(5));
 		await newer.entered;
@@ -191,8 +189,8 @@ describe("CommitGraph automatic ref updates", () => {
 		await screen.findByText("revision 5");
 		const before = host.count("get_commit_graph");
 
-		await view.rerender({ cachedGraphRevision: 5 });
-		await view.rerender({ cachedGraphRevision: 4 });
+		await view.changes.publish(5);
+		await view.changes.publish(4);
 		clock.advanceBy(200);
 		await tick();
 
@@ -278,7 +276,7 @@ describe("CommitGraph automatic ref updates", () => {
 			revision: 2,
 			checked: true,
 		});
-		await view.rerender({ cachedGraphRevision: 2 });
+		await view.changes.publish(2);
 		await screen.findByText("origin/fetched");
 		const selected = screen
 			.getByText("commit 250")
@@ -335,7 +333,7 @@ describe("CommitGraph automatic ref updates", () => {
 		await oldStats.entered;
 		host.seedGraph(graph(2));
 
-		await view.rerender({ cachedGraphRevision: 2 });
+		await view.changes.publish(2);
 		await screen.findByText("revision 2");
 		oldStats.release({
 			head: { files_changed: 1, insertions: 11, deletions: 0 },

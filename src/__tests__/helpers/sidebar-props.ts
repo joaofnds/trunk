@@ -1,5 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
+import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { idleRemote } from "./remote-state.js";
 
 /** What the sidebar of `repoPath` takes from a tab with a clean working tree
@@ -16,9 +17,7 @@ export function sidebarOf(
 		loadedRows: () => 0,
 		onrefnavigate: () => {},
 		onvisibilityresolved: () => {},
-		repoListenerSettled: true,
-		refreshSignal: 0,
-		refreshImmediately: false,
+		changes: new FakeRepositoryChanges(),
 		workingTreeDirty: false,
 		onopenrebaseeditor: () => {},
 		onopenmessageeditor: async () => null,

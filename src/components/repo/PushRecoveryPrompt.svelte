@@ -1,21 +1,23 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { PushRecovery } from "../../lib/remote/push-recovery.svelte.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import type { RepositoryChanges } from "../../lib/repository-changes.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
 	repoPath: string;
 	remoteState: RemoteState;
-	refreshSignal: number;
+	changes: RepositoryChanges;
 }
 
-let { repoPath, remoteState, refreshSignal }: Props = $props();
+const { repoPath, remoteState, changes }: Props = $props();
 
 const recovery = new PushRecovery(getScheduler(), {
 	repository: () => repoPath,
 	remote: () => remoteState,
-	changes: () => refreshSignal,
+	changes: untrack(() => changes),
 });
 const shown = $derived(recovery.shown);
 </script>

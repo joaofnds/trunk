@@ -2,12 +2,19 @@ import { untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import {
 	type RepoChanged,
+	readAtOnce,
 	requestRepoChange,
 	subscribeToRepoChanges,
 } from "../repo-change-subscription.js";
+import {
+	type RepositoryChanges,
+	type Stale,
+	StaleReads,
+	type StartRead,
+} from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
 
-interface RefreshSignalsView {
+interface AnnouncedChangesView {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string;
 	readonly active: () => boolean;
@@ -16,22 +23,23 @@ interface RefreshSignalsView {
 	readonly readsAfter: (paths: readonly string[]) => readonly CoalescedTask[];
 }
 
-export class RefreshSignals {
-	#repository = $state(0);
-	#graph = $state(0);
-	#consumedGraph = $state(0);
-	#worktree = $state(0);
-	#sidebar = $state(0);
-	#immediately = $state(false);
+/** The changes the backend announces in a repository, told to those who show what
+ *  each one leaves out of date. */
+export class AnnouncedChanges implements RepositoryChanges {
 	#listening = $state(false);
 	#graphRevision = $state<number | undefined>();
 	#waitingRefs = $state<number | undefined>();
+	/** Whether a command made one of the changes `#everything` has yet to read. */
+	#commandCompleted = false;
+	readonly #rereads = new StaleReads();
 	readonly #everything: CoalescedTask;
 
-	constructor(private readonly view: RefreshSignalsView) {
-		this.#everything = new CoalescedTask(view.scheduler, async () =>
-			this.refreshAll(),
-		);
+	constructor(private readonly view: AnnouncedChangesView) {
+		this.#everything = new CoalescedTask(view.scheduler, async () => {
+			const start = startAfter(this.#commandCompleted);
+			this.#commandCompleted = false;
+			this.#refreshAll(start);
+		});
 		$effect(() =>
 			subscribeToRepoChanges(view.repository(), {
 				includeRefs: true,
@@ -44,55 +52,36 @@ export class RefreshSignals {
 		$effect(() => this.#adoptWaitingRefs());
 	}
 
-	get repository() {
-		return this.#repository;
-	}
-
-	get graph() {
-		return this.#graph;
-	}
-
-	get consumedGraph() {
-		return this.#consumedGraph;
-	}
-
-	get worktree() {
-		return this.#worktree;
-	}
-
-	get sidebar() {
-		return this.#sidebar;
-	}
-
-	get immediately() {
-		return this.#immediately;
-	}
-
-	get listening() {
+	get listening(): boolean {
 		return this.#listening;
 	}
 
-	get graphRevision() {
+	get graphRevision(): number | undefined {
 		return this.#graphRevision;
 	}
 
-	refreshAll() {
-		this.view.onrefresh();
-		this.#repository += 1;
-		this.#graph += 1;
-		this.#sidebar += 1;
+	follow(stale: Stale, reread: (start: StartRead) => void): void {
+		this.#rereads.follow(stale, reread);
 	}
 
-	consumeGraph(signal: number) {
-		this.#consumedGraph = Math.max(this.#consumedGraph, signal);
+	/** Reads everything again after a command the view itself ran. */
+	commandCompleted(): void {
+		this.#refreshAll(readAtOnce);
 	}
 
-	dispose() {
+	dispose(): void {
 		this.#everything.dispose();
 	}
 
-	#invalidate(event: RepoChanged) {
-		this.#immediately = event.command_completed ?? false;
+	#refreshAll(start: StartRead): void {
+		this.view.onrefresh();
+		this.#rereads.start("operation", start);
+		this.#rereads.start("graph", start);
+		this.#rereads.start("refs", start);
+	}
+
+	#invalidate(event: RepoChanged): void {
+		const commandCompleted = event.command_completed ?? false;
 		if (event.server_replaced) {
 			this.#graphRevision = undefined;
 			this.#waitingRefs = undefined;
@@ -105,12 +94,14 @@ export class RefreshSignals {
 		}
 
 		if (event.graph_revision === undefined) {
+			this.#commandCompleted ||= commandCompleted;
 			requestRepoChange(this.#everything, event);
 		} else {
+			const start = startAfter(commandCompleted);
 			this.#graphRevision = newest(this.#graphRevision, event.graph_revision);
-			this.#repository += 1;
-			this.#worktree += 1;
-			this.#sidebar += 1;
+			this.#rereads.start("operation", start);
+			this.#rereads.start("worktree", start);
+			this.#rereads.start("refs", start);
 		}
 
 		for (const read of this.view.readsAfter(event.paths)) {
@@ -118,16 +109,22 @@ export class RefreshSignals {
 		}
 	}
 
-	#adoptWaitingRefs() {
+	#adoptWaitingRefs(): void {
 		const revision = this.#waitingRefs;
 		if (!this.view.active() || revision === undefined) return;
 
 		untrack(() => {
 			this.#graphRevision = newest(this.#graphRevision, revision);
 			this.#waitingRefs = undefined;
-			this.#sidebar += 1;
+			this.#rereads.start("refs", startAfter(false));
 		});
 	}
+}
+
+/** A change made outside the app can be one of many, so a read under way keeps the
+ *  pause after it. A command is read as soon as that one ends. */
+function startAfter(commandCompleted: boolean): StartRead {
+	return commandCompleted ? readAtOnce : (read) => read.request();
 }
 
 function newest(held: number | undefined, received: number): number {

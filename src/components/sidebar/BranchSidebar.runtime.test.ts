@@ -17,12 +17,12 @@ import {
 	makeBranch,
 	makeRemoteBranch,
 } from "../../__tests__/helpers/factories.js";
+import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { sidebarOf } from "../../__tests__/helpers/sidebar-props.js";
-import SidebarRefreshHarness from "../../__tests__/helpers/sidebar-refresh-harness.svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
@@ -659,11 +659,10 @@ describe("BranchSidebar ref visibility", () => {
 	it("restores visibility after a prior sidebar leaves while awaiting its listener", async () => {
 		host.preferences.set("ref_visibility", { "/repo": hiddenTopic });
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
+		const changes = new FakeRepositoryChanges();
+		changes.listening = false;
 		const prior = render(BranchSidebar, {
-			props: {
-				...sidebarOf("/repo"),
-				repoListenerSettled: false,
-			},
+			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(),
 		});
 		await screen.findByLabelText("Show topic");
@@ -735,16 +734,18 @@ describe("BranchSidebar ref visibility", () => {
 
 describe("BranchSidebar when its refs cannot be read", () => {
 	it("keeps the refs it read last", async () => {
+		const changes = new FakeRepositoryChanges();
 		host.seedResponse("list_refs", refs("main"));
-		render(SidebarRefreshHarness, {
+		render(BranchSidebar, {
+			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(clock),
 		});
 		await screen.findByText("main");
 		const failing = host.holdNextReply("list_refs");
 		const next = host.holdNextReply("list_refs");
-		await fireEvent.click(screen.getByText("Complete command"));
+		await changes.complete("refs");
 		await failing.entered;
-		await fireEvent.click(screen.getByText("Complete command"));
+		await changes.complete("refs");
 
 		failing.reject({
 			code: "machine_not_connected",
@@ -760,7 +761,8 @@ describe("BranchSidebar when its refs were never read", () => {
 	it("says why they cannot be read", async () => {
 		host.refuses("list_refs", { code: "io_error", message: "disk not ready" });
 
-		render(SidebarRefreshHarness, {
+		render(BranchSidebar, {
+			props: sidebarOf("/repo"),
 			context: clockContext(clock),
 		});
 		await repliesShown();
@@ -774,7 +776,8 @@ describe("BranchSidebar when its refs were never read", () => {
 			message: "Not connected to delta.",
 		});
 
-		render(SidebarRefreshHarness, {
+		render(BranchSidebar, {
+			props: sidebarOf("/repo"),
 			context: clockContext(clock),
 		});
 		await repliesShown();
@@ -785,17 +788,19 @@ describe("BranchSidebar when its refs were never read", () => {
 
 describe("BranchSidebar completed commands", () => {
 	it("updates refs after a busy read without advancing the refresh timer", async () => {
+		const changes = new FakeRepositoryChanges();
 		host.seedResponse("list_refs", refs("initial"));
-		render(SidebarRefreshHarness, {
+		render(BranchSidebar, {
+			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(clock),
 		});
 		await screen.findByText("initial");
 		const first = host.holdNextReply("list_refs");
 		const second = host.holdNextReply("list_refs");
 
-		await fireEvent.click(screen.getByText("Complete command"));
+		await changes.complete("refs");
 		await first.entered;
-		await fireEvent.click(screen.getByText("Complete command"));
+		await changes.complete("refs");
 		expect(host.count("list_refs")).toBe(2);
 		first.release(refs("older"));
 		await second.entered;

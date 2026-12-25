@@ -34,19 +34,18 @@ describe("BranchSidebar", () => {
 		expect(host.sent("list_refs")).toEqual([{ path: "/my/project" }]);
 	});
 
-	it("reads the refs once more for the signals that arrive during a read", async () => {
+	it("reads the refs once more for the changes that arrive during a read", async () => {
 		const scheduler = new FakeScheduler();
 		const first = host.holdNextReply("list_refs");
 		const sidebar = new Sidebar(host, {
 			refs: { local: [main] },
-			props: { refreshSignal: 0 },
 			scheduler,
 		});
 		await first.entered;
 
-		await sidebar.update({ refreshSignal: 1 });
-		await sidebar.update({ refreshSignal: 2 });
-		await sidebar.update({ refreshSignal: 3 });
+		await sidebar.changes.change("refs");
+		await sidebar.changes.change("refs");
+		await sidebar.changes.change("refs");
 		const readsWhileBusy = host.count("list_refs");
 		first.release({ local: [], remote: [], tags: [], stashes: [] });
 		await waitFor(() => expect(scheduler.pending).toBe(1));

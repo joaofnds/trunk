@@ -1,13 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { historyOf } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
-import GraphRefreshHarness from "../../__tests__/helpers/graph-refresh-harness.svelte";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -105,10 +103,10 @@ describe("the numbers in the Diff column", () => {
 
 		it("are asked for again by a refresh that finds the graph unchanged", async () => {
 			host.seedResponse("refresh_commit_graph", null);
-			const graph = openGraph({ refreshSignal: 0 });
+			const graph = openGraph();
 			await repliesShown();
 
-			await graph.rerender({ refreshSignal: 1 });
+			await graph.changes.change("graph");
 
 			expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
 		});
@@ -219,10 +217,10 @@ describe("the numbers of a history longer than the window", () => {
 
 	it("are read for the row that comes into view when the uncommitted changes go", async () => {
 		layOutWindow();
-		const { container } = render(GraphRefreshHarness, {
-			props: { withWip: true },
-			context: clockContext(clock),
-		});
+		const { container, props } = openGraph(
+			{ wipCount: 1 },
+			{ scheduler: clock },
+		);
 		await screen.findByText("commit 0");
 		await scrollToRow(container, 70);
 		await numbersShownOn(90);
@@ -232,7 +230,7 @@ describe("the numbers of a history longer than the window", () => {
 		clock.flush();
 		await repliesShown();
 
-		await fireEvent.click(screen.getByRole("button", { name: "Clear WIP" }));
+		props.wipCount = 0;
 
 		await numbersShownOn(end);
 	});

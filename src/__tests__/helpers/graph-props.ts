@@ -1,5 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type CommitGraph from "../../components/graph/CommitGraph.svelte";
+import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { idleRemote } from "./remote-state.js";
 import { noReviewCounts } from "./review-props.js";
 import { NOTHING_CHANGED } from "./wip-stats.js";
@@ -11,7 +12,6 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 	return {
 		repoPath,
 		headBranch: undefined,
-		cachedGraphRevision: undefined,
 		remoteState: idleRemote(),
 		tabActive: true,
 		...noReviewCounts(),
@@ -28,11 +28,7 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 		onWipClick: () => {},
 		onFocusDraftSummary: () => {},
 		draftSummaryFocused: false,
-		refreshSignal: 0,
-		consumedRefreshSignal: 0,
-		onrefreshconsumed: () => {},
-		wipRefreshSignal: 0,
-		refreshImmediately: false,
+		changes: new FakeRepositoryChanges(),
 		selectedCommitOid: null,
 		navigationCommitOid: null,
 		compareOids: new Set(),
@@ -40,7 +36,6 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 		onopenmessageeditor: async () => null,
 		reviewComments: { oids: new Set(), activeReviewId: null },
 		visibilityResolved: true,
-		repoListenerSettled: true,
 	};
 }
 

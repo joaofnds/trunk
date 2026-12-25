@@ -1,17 +1,15 @@
-import { onDestroy, untrack } from "svelte";
+import { onDestroy } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { RefsResponse } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
+import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
 import { NO_REFS, type RefList, refListOf } from "./ref-list.js";
 
 interface SidebarRefsView {
-	/** Moves each time something may have changed the refs. */
-	readonly refreshSignal: number;
-	/** Whether the signal reads them now, rather than once changes settle. */
-	readonly refreshImmediately: boolean;
+	readonly changes: RepositoryChanges;
 	readonly onread: (refs: RefsResponse) => void;
 }
 
@@ -34,9 +32,7 @@ export class SidebarRefs {
 		});
 
 		void this.reload();
-		$effect(() => {
-			if (view.refreshSignal > 0) untrack(() => this.#refresh());
-		});
+		view.changes.follow("refs", (start) => start(this.#reading));
 	}
 
 	get list(): RefList {
@@ -54,11 +50,6 @@ export class SidebarRefs {
 
 	reload(): Promise<void> {
 		return this.#reading.run();
-	}
-
-	#refresh(): void {
-		if (this.#view.refreshImmediately) void this.#reading.run();
-		else this.#reading.request();
 	}
 
 	async #read(): Promise<void> {

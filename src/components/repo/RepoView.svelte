@@ -141,7 +141,7 @@ function writeMessage({
 	<PushRecoveryPrompt
 		{repoPath}
 		remoteState={tab.remoteState}
-		refreshSignal={workspace.signals.repository}
+		changes={workspace.changes}
 	/>
 	<main
 		class="flex-1 overflow-hidden flex relative"

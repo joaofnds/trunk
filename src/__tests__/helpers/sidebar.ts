@@ -4,25 +4,36 @@ import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
 import type { RefsResponse } from "../../lib/command-replies.js";
 import { clockContext } from "./clock-context.js";
+import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { aRemoteName } from "./git-names.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { sidebarOf } from "./sidebar-props.js";
 
 interface SidebarOptions {
 	readonly refs: Partial<RefsResponse>;
-	readonly props?: Partial<ComponentProps<typeof BranchSidebar>>;
+	readonly props?: Partial<
+		Omit<ComponentProps<typeof BranchSidebar>, "changes">
+	>;
+	readonly changes?: FakeRepositoryChanges;
 	readonly scheduler?: FakeScheduler;
 }
 
 /** The sidebar of `/test/repo`, used the way a user does. */
 export class Sidebar {
+	readonly changes: FakeRepositoryChanges;
 	readonly #host: RepositoryReadHost;
 	readonly #view: ReturnType<typeof render>;
 
 	constructor(
 		host: RepositoryReadHost,
-		{ refs, props, scheduler }: SidebarOptions,
+		{
+			refs,
+			props,
+			changes = new FakeRepositoryChanges(),
+			scheduler,
+		}: SidebarOptions,
 	) {
+		this.changes = changes;
 		this.#host = host;
 		host.seedResponse("list_refs", {
 			local: [],
@@ -36,6 +47,7 @@ export class Sidebar {
 			props: {
 				...sidebarOf("/test/repo"),
 				...props,
+				changes,
 			},
 			context: clockContext(scheduler),
 		});

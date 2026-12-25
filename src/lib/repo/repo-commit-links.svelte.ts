@@ -1,11 +1,11 @@
 import { CommitHashLookups } from "../commit-hash-lookups.js";
 import { safeInvoke } from "../invoke.js";
+import type { RepositoryChanges } from "../repository-changes.js";
 import { provideReviewCommitLinks } from "../review/review-commit-links.svelte.js";
-import type { RefreshSignals } from "./refresh-signals.svelte.js";
 
 interface RepoCommitLinksView {
 	readonly repoPath: string;
-	readonly signals: RefreshSignals;
+	readonly changes: RepositoryChanges;
 	readonly navigate: (oid: string) => void;
 }
 
@@ -13,16 +13,17 @@ interface RepoCommitLinksView {
  *  component initialisation. */
 export function linkRepoCommits({
 	repoPath: path,
-	signals,
+	changes,
 	navigate,
 }: RepoCommitLinksView): void {
-	const lookups = $derived.by(() => {
-		// A fetch or a change of history can bring a commit that was missing.
-		void signals.repository;
-		void signals.graphRevision;
-		return new CommitHashLookups((hashes) =>
+	const newLookups = () =>
+		new CommitHashLookups((hashes) =>
 			safeInvoke("resolve_commit_hashes", { path, hashes }),
 		);
+	let lookups = $state.raw(newLookups());
+	// A fetch or a change of history can bring a commit that was missing.
+	changes.follow("refs", () => {
+		lookups = newLookups();
 	});
 	provideReviewCommitLinks({
 		resolve: (hashes) => lookups.resolve(hashes),

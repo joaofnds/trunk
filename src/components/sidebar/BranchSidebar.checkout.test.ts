@@ -180,12 +180,12 @@ describe("BranchSidebar", () => {
 		it("keeps the explanation through a refresh while the changes remain", async () => {
 			const sidebar = new Sidebar(host, {
 				refs,
-				props: { refreshSignal: 0, workingTreeDirty: true },
+				props: { workingTreeDirty: true },
 			});
 			await sidebar.doubleClick("feature");
 			await screen.findByText(CHECKOUT_CONFLICT_MESSAGE);
 
-			await sidebar.update({ refreshSignal: 1 });
+			await sidebar.changes.change("refs");
 			await repliesShown();
 
 			expect(screen.getByText(CHECKOUT_CONFLICT_MESSAGE)).toBeInTheDocument();

@@ -29,12 +29,12 @@ describe("refreshes that arrive while one is running", () => {
 
 	it("wait for it", async () => {
 		host.holdNextReply("refresh_commit_graph");
-		const graph = openGraph({ refreshSignal: 0 });
+		const graph = openGraph();
 		await screen.findByText("first commit");
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
-		await graph.rerender({ refreshSignal: 2 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(host.count("refresh_commit_graph")).toBe(1);
@@ -44,11 +44,11 @@ describe("refreshes that arrive while one is running", () => {
 		const scheduler = new FakeScheduler();
 		const first = host.holdNextReply("refresh_commit_graph");
 		const catchUp = host.holdNextReply("refresh_commit_graph");
-		const graph = openGraph({ refreshSignal: 0 }, { scheduler });
+		const graph = openGraph({}, { scheduler });
 		await screen.findByText("first commit");
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
-		await graph.rerender({ refreshSignal: 2 });
+		await graph.changes.change("graph");
 		await repliesShown();
 		first.release(graphSaying("first refresh"));
 		await repliesShown();
@@ -88,7 +88,7 @@ describe("a rebuild after the user read a second page", () => {
 		host.answers("get_commit_graph", ({ offset }) =>
 			graphOf(PAGES[offset / PAGE] ?? []),
 		);
-		const graph = openGraph({ refreshSignal: 0 });
+		const graph = openGraph();
 		await screen.findByText("commit 0");
 		await jumpTo(graph.component, oidAt(PAGE));
 		await repliesShown();
@@ -100,7 +100,7 @@ describe("a rebuild after the user read a second page", () => {
 		answerRebuildsWith(2 * PAGE);
 		const graph = await openTwoPages();
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(host.sent("refresh_commit_graph")).toEqual([
@@ -116,7 +116,7 @@ describe("a rebuild after the user read a second page", () => {
 		answerRebuildsWith(2 * PAGE);
 		const graph = await openTwoPages();
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(graph.component.loadedRows()).toBe(2 * PAGE);
@@ -127,7 +127,7 @@ describe("a rebuild after the user read a second page", () => {
 		const graph = await openTwoPages();
 		const widened = columnWidth(graph.container, "author");
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(columnWidth(graph.container, "author")).toBe(widened);
@@ -138,7 +138,7 @@ describe("a rebuild after the user read a second page", () => {
 		const graph = await openTwoPages();
 		const widened = columnWidth(graph.container, "author");
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(columnWidth(graph.container, "author")).toBeLessThan(widened);
@@ -176,7 +176,6 @@ describe("a newer graph in the cache", () => {
 	async function openTwoPages() {
 		const graph = openGraph(
 			{
-				cachedGraphRevision: 1,
 				...showingCommit(SELECTED),
 				oncommitnavigate: (oid) => selections.push(oid),
 				oncommitschange: (commits) => {
@@ -207,7 +206,7 @@ describe("a newer graph in the cache", () => {
 	it("is read, as deep as the one on screen, while the tab is shown", async () => {
 		const graph = await openTwoPages();
 
-		await graph.rerender({ cachedGraphRevision: 2 });
+		await graph.changes.publish(2);
 		await runTimers();
 
 		expect(cachedReads()).toEqual([
@@ -219,7 +218,8 @@ describe("a newer graph in the cache", () => {
 	it("is not read while the tab is hidden", async () => {
 		const graph = await openTwoPages();
 
-		await graph.rerender({ tabActive: false, cachedGraphRevision: 2 });
+		await graph.rerender({ tabActive: false });
+		await graph.changes.publish(2);
 		await runTimers();
 
 		expect(cachedReads()).toEqual([]);
@@ -227,7 +227,8 @@ describe("a newer graph in the cache", () => {
 
 	it("is read once the hidden tab is shown", async () => {
 		const graph = await openTwoPages();
-		await graph.rerender({ tabActive: false, cachedGraphRevision: 2 });
+		await graph.rerender({ tabActive: false });
+		await graph.changes.publish(2);
 
 		await graph.rerender({ tabActive: true });
 		await runTimers();
@@ -239,7 +240,7 @@ describe("a newer graph in the cache", () => {
 	it("keeps the rows read and the selected commit, and reads no repository", async () => {
 		const graph = await openTwoPages();
 
-		await graph.rerender({ cachedGraphRevision: 2 });
+		await graph.changes.publish(2);
 		await runTimers();
 
 		const row = screen

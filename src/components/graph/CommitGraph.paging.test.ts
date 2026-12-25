@@ -57,7 +57,6 @@ describe("a page still loading while the graph is rebuilt", () => {
 		const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
 		const retry = host.holdNextReply("get_commit_graph", isPageTwo);
 		const graph = openGraph({
-			refreshSignal: 0,
 			oncommitschange: (commits) => {
 				shown = commits;
 			},
@@ -94,13 +93,11 @@ describe("a page still loading while the graph is rebuilt", () => {
 		expect(shownOids()).toEqual(pageFrom(0, NEW).map(({ oid }) => oid));
 	});
 
-	// The watcher, a commit and a checkout all rebuild through refreshSignal, not
-	// through a direct showGraph call.
 	it("is dropped when the rebuild came from a refresh", async () => {
 		host.seedResponse("refresh_commit_graph", graphOf(pageFrom(0, NEW)));
 		const { graph, pageTwo, shownOids } = await openWithPageTwoPending();
 
-		await graph.rerender({ refreshSignal: 1 });
+		await graph.changes.change("graph");
 		await repliesShown();
 		pageTwo.release(graphOf(pageFrom(PAGE, OLD)));
 		await repliesShown();

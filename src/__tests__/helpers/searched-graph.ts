@@ -58,6 +58,10 @@ export class SearchedGraph {
 		return this.graph.container;
 	}
 
+	get changes() {
+		return this.graph.changes;
+	}
+
 	get rerender() {
 		return this.graph.rerender;
 	}

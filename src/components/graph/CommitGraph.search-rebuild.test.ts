@@ -257,7 +257,7 @@ describe("a graph rebuilt while its tab is hidden", () => {
 	});
 
 	it("shows none of the old matches while the graph catches up", async () => {
-		await search.rerender({ cachedGraphRevision: 2 });
+		await search.changes.publish(2);
 		const cached = host.holdNextReply("get_commit_graph");
 
 		await search.rerender({ tabActive: true });
@@ -269,7 +269,7 @@ describe("a graph rebuilt while its tab is hidden", () => {
 	});
 
 	it("is searched once the graph caught up", async () => {
-		await search.rerender({ cachedGraphRevision: 2 });
+		await search.changes.publish(2);
 		const cached = host.holdNextReply("get_commit_graph");
 		await search.rerender({ tabActive: true });
 		await cached.entered;

@@ -1,6 +1,5 @@
 <script lang="ts">
 import { onDestroy, tick, untrack } from "svelte";
-import { CoalescedTask } from "../../lib/coalesced-task.js";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphCommit, GraphResponse } from "../../lib/command-replies.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
@@ -26,6 +25,7 @@ import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import type { RepositoryChanges } from "../../lib/repository-changes.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
@@ -61,12 +61,9 @@ interface Props {
 	onWipClick: () => void;
 	onFocusDraftSummary: () => void;
 	draftSummaryFocused: boolean;
-	refreshSignal: number;
-	consumedRefreshSignal: number;
-	onrefreshconsumed: (generation: number) => void;
-	wipRefreshSignal: number;
-	cachedGraphRevision: number | undefined;
-	refreshImmediately: boolean;
+	/** The first page waits until it hears them, so no change falls between that
+	 *  page's read and the listener. */
+	changes: RepositoryChanges;
 	selectedCommitOid: string | null;
 	/** The commit the user chose last, which runs ahead of `selectedCommitOid`
 	 *  while its details are read. */
@@ -80,9 +77,6 @@ interface Props {
 	/** The first page waits for this, since open_repo builds its first graph
 	 *  with nothing hidden. */
 	visibilityResolved: boolean;
-	/** The first page waits for this, so no change falls between that page's
-	 *  read and the listener. */
-	repoListenerSettled: boolean;
 }
 
 let {
@@ -102,12 +96,7 @@ let {
 	onWipClick,
 	onFocusDraftSummary,
 	draftSummaryFocused,
-	refreshSignal,
-	consumedRefreshSignal,
-	onrefreshconsumed,
-	wipRefreshSignal,
-	cachedGraphRevision,
-	refreshImmediately,
+	changes,
 	selectedCommitOid,
 	navigationCommitOid,
 	compareOids,
@@ -117,10 +106,9 @@ let {
 	commentTallies,
 	reviewComments,
 	visibilityResolved: refVisibilityResolved,
-	repoListenerSettled,
 }: Props = $props();
 // Derived, so an update from the parent that changes neither flag starts no page.
-const pagesReadable = $derived(refVisibilityResolved && repoListenerSettled);
+const pagesReadable = $derived(refVisibilityResolved && changes.listening);
 const scheduler = getScheduler();
 const uncommittedChangesShown = $derived(
 	!navigationCommitOid && compareOids.size === 0,
@@ -155,24 +143,11 @@ onDestroy(() => {
 	mounted = false;
 });
 
-function requestRead(task: CoalescedTask) {
-	if (refreshImmediately) {
-		void task
-			.run()
-			.catch((error: unknown) => console.error("Graph refresh failed", error));
-	} else {
-		task.request();
-	}
-}
-
 const pages: GraphPages = new GraphPages({
 	repository: () => repoPath,
 	readable: () => pagesReadable,
-	request: requestRead,
-	notification: () => refreshSignal,
-	notificationAnswered: (generation) => onrefreshconsumed(generation),
 	readWorktree: (): Promise<unknown> =>
-		Promise.all([stats.readWorktree(), menus.stashes.run()]),
+		Promise.all([stats.worktreeRead.run(), menus.stashes.run()]),
 	appended: (commits) => columns.measure(commits),
 	replaced(commits) {
 		columns.remeasure(commits);
@@ -228,7 +203,6 @@ const stats = new GraphDiffStats({
 	columns,
 	tabActive: () => tabActive,
 	wipLeads: () => worktreeDirty,
-	request: requestRead,
 });
 const scroller = new GraphScroller({
 	pages,
@@ -243,7 +217,8 @@ const search = new GraphSearch(scheduler, {
 	pages,
 	tabActive: () => tabActive,
 	graphCurrent: () =>
-		cachedGraphRevision === undefined || cachedGraphRevision <= pages.revision,
+		changes.graphRevision === undefined ||
+		changes.graphRevision <= pages.revision,
 	watchNavigation() {
 		const isUnmoved = scroller.watch();
 		const isParentCurrent = snapshotNavigationIntent();
@@ -324,33 +299,33 @@ export function forgetRevision(): void {
 
 export function showGraph(response: GraphResponse): void {
 	pages.show(response);
-	stats.requestWorktree();
+	stats.worktreeRead.request();
 }
 
 $effect(() => {
 	if (!pages.ready || !tabActive || !refVisibilityResolved) return;
-	if (cachedGraphRevision === undefined) return;
 
-	const revision = cachedGraphRevision;
+	const revision = changes.graphRevision;
+	if (revision === undefined) return;
+
 	untrack(() => {
 		if (revision > pages.revision) pages.requestCatchUp();
 	});
 });
 
-$effect(() => {
-	if (wipRefreshSignal > 0) {
-		untrack(() => {
-			stats.requestWorktree();
-			requestRead(menus.stashes);
-		});
-	}
+untrack(() => {
+	changes.follow("graph", (start) => pages.refresh(start));
+	changes.follow("worktree", (start) => {
+		start(stats.worktreeRead);
+		start(menus.stashes);
+	});
 });
 
 $effect(() => {
 	if (!pagesReadable) return;
 
 	untrack(async () => {
-		await pages.loadNext();
+		await pages.open();
 		await menus.stashes.run();
 	});
 });
@@ -363,16 +338,6 @@ $effect(() => {
 		void tick().then(() => {
 			if (mounted) onready();
 		});
-	});
-});
-
-// The graph read before then still shows the refs the user hid.
-$effect(() => {
-	if (!refVisibilityResolved) return;
-
-	const generation = refreshSignal;
-	untrack(() => {
-		if (generation > consumedRefreshSignal) pages.refresh();
 	});
 });
 

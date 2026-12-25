@@ -5,6 +5,7 @@ import {
 	makeCommit,
 	makeStash,
 } from "../../__tests__/helpers/factories.js";
+import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -205,18 +206,18 @@ describe("BranchSidebar ref visibility", () => {
 		it("waits for the view to listen before laying the graph out", async () => {
 			host.preferences.set("ref_visibility", HIDDEN_TOPIC);
 			let settled = 0;
-			const sidebar = new Sidebar(host, {
+			const changes = new FakeRepositoryChanges();
+			changes.listening = false;
+			new Sidebar(host, {
 				refs,
-				props: {
-					repoListenerSettled: false,
-					onvisibilityresolved: () => settled++,
-				},
+				props: { onvisibilityresolved: () => settled++ },
+				changes,
 			});
 			await screen.findByLabelText("Show all Local refs");
 			await repliesShown();
 			const beforeListening = host.count("set_ref_visibility");
 
-			await sidebar.update({ repoListenerSettled: true });
+			changes.listening = true;
 
 			await waitFor(() => expect(settled).toBe(1));
 			expect(beforeListening).toBe(0);
