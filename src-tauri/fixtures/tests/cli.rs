@@ -5,7 +5,7 @@ use trunk_fixtures::fingerprint;
 
 mod common;
 
-use common::fixtures;
+use common::{case, fixtures};
 
 fn build(case: &str, out: &Path) -> std::process::Output {
     fixtures(&[
@@ -20,13 +20,16 @@ fn build(case: &str, out: &Path) -> std::process::Output {
 fn build_writes_the_named_case_under_out_and_lists_each_repository() {
     let out = tempfile::tempdir().unwrap();
 
-    let output = build("04-graph-lanes", out.path());
+    let output = build("07-remote-branch", out.path());
 
     assert!(output.status.success(), "{output:?}");
     let stdout = String::from_utf8(output.stdout).unwrap();
-    assert!(stdout.contains("graph-lanes/01-behind-only\n"), "{stdout}");
     assert!(
-        out.path().join("graph-lanes/13-tall-linear/.git").is_dir(),
+        stdout.contains("remote-branch/repo\nremote-branch/origin.git\n"),
+        "{stdout}"
+    );
+    assert!(
+        out.path().join("remote-branch/repo/.git").is_dir(),
         "the case was not built under --out"
     );
     assert!(
@@ -52,16 +55,13 @@ fn build_refuses_a_name_that_matches_no_case() {
 fn build_over_a_previous_build_produces_the_same_repositories() {
     trunk_fixtures::isolate();
     let out = tempfile::tempdir().unwrap();
-    let repos = [
-        "graph-lanes/01-behind-only",
-        "graph-lanes/.remotes/01-behind-only-origin.git",
-    ];
-    assert!(build("04-graph-lanes", out.path()).status.success());
-    let first = fingerprint::fingerprint(out.path(), &repos).unwrap();
+    let repos = case("07-remote-branch").repos;
+    assert!(build("07-remote-branch", out.path()).status.success());
+    let first = fingerprint::fingerprint(out.path(), repos).unwrap();
 
-    assert!(build("04-graph-lanes", out.path()).status.success());
+    assert!(build("07-remote-branch", out.path()).status.success());
 
-    let second = fingerprint::fingerprint(out.path(), &repos).unwrap();
+    let second = fingerprint::fingerprint(out.path(), repos).unwrap();
     assert_eq!(second, first);
 }
 

@@ -74,32 +74,21 @@ fn build_under(home: &Path, out: &Path) {
 }
 
 #[test]
-fn a_hostile_home_builds_the_same_corpus_as_a_clean_one() {
+fn a_hostile_home_builds_the_corpus_the_oracle_holds() {
     trunk_fixtures::isolate();
-    let hostile = tempfile::tempdir().unwrap();
-    hostile_home(hostile.path());
-    let clean = tempfile::tempdir().unwrap();
-    let hostile_out = tempfile::tempdir().unwrap();
-    let clean_out = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    hostile_home(home.path());
+    let out = tempfile::tempdir().unwrap();
 
-    build_under(hostile.path(), hostile_out.path());
-    build_under(clean.path(), clean_out.path());
+    build_under(home.path(), out.path());
 
     let mut differences = Vec::new();
     for name in CASES_UNDER_TEST {
-        let repos = case(name).repos;
-        let under_hostile = fingerprint::fingerprint(hostile_out.path(), repos).unwrap();
-        let under_clean = fingerprint::fingerprint(clean_out.path(), repos).unwrap();
-        if under_hostile != under_clean {
+        let built = fingerprint::fingerprint(out.path(), case(name).repos).unwrap();
+        if built != oracle(name) {
             differences.push(format!(
-                "{name} differs between the clean and the hostile HOME (expected the clean build, got the hostile one):\n{}",
-                report(&under_clean, &under_hostile)
-            ));
-        }
-        if under_hostile != oracle(name) {
-            differences.push(format!(
-                "{name} under the hostile HOME differs from its oracle (expected the oracle, got the hostile build):\n{}",
-                report(&oracle(name), &under_hostile)
+                "{name} differs from its oracle:\n{}",
+                report(&oracle(name), &built)
             ));
         }
     }

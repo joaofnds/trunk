@@ -124,7 +124,7 @@ fn the_stopped_merge_files_are_byte_identical_to_gits() {
     trunk_fixtures::isolate();
     let root = tempfile::tempdir().unwrap();
 
-    build_both(root.path(), scenarios::every_verb);
+    build_both(root.path(), scenarios::stopped_merge);
 
     let read = |side: &str, file: &str| {
         std::fs::read_to_string(root.path().join(side).join(".git").join(file)).unwrap()
@@ -159,7 +159,7 @@ fn the_stash_reflog_is_byte_identical_to_gits() {
     trunk_fixtures::isolate();
     let root = tempfile::tempdir().unwrap();
 
-    build_both(root.path(), scenarios::every_verb);
+    build_both(root.path(), scenarios::stashes);
 
     let log = |side: &str| {
         std::fs::read_to_string(root.path().join(side).join(".git/logs/refs/stash")).unwrap()

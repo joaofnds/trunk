@@ -29,6 +29,17 @@ pub(crate) fn every_verb(b: &mut dyn Build) {
     a_merge_stopped_by_conflicts(b);
 }
 
+pub(crate) fn stashes(b: &mut dyn Build) {
+    two_commits(b);
+    a_merge_of_two_topics(b);
+    every_kind_of_stash(b);
+}
+
+pub(crate) fn stopped_merge(b: &mut dyn Build) {
+    two_commits(b);
+    a_merge_stopped_by_conflicts(b);
+}
+
 fn two_commits(b: &mut dyn Build) {
     b.write("README.md", "# Parity\n");
     b.add_all();
