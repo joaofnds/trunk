@@ -65,6 +65,40 @@ async fn reads_each_commit_as_stored_where_a_replace_ref_stands_in_for_it() {
 }
 
 #[tokio::test]
+async fn a_commit_that_carries_no_date_reads_as_time_zero() {
+    let (dir, repo) = fixture();
+    commit_files_as(
+        &repo,
+        &[("retry.ts", Some("a\n"))],
+        &by("Mia", 100),
+        "Retry",
+    );
+    let dated = repo.find_commit(head_commit(&repo)).unwrap();
+    let undated = format!(
+        "tree {}\nauthor Mia <mia@example.invalid>\ncommitter Mia <mia@example.invalid>\n\nRetry\n",
+        dated.tree_id()
+    );
+    let undated = repo
+        .odb()
+        .unwrap()
+        .write(git2::ObjectType::Commit, undated.as_bytes())
+        .unwrap();
+    repo.head()
+        .unwrap()
+        .set_target(undated, "drop the date")
+        .unwrap();
+
+    let history = history_at_head(dir.path(), "retry.ts").await;
+
+    let times: Vec<(i64, i64)> = history
+        .changes
+        .iter()
+        .map(|change| (change.author_timestamp, change.committer_timestamp))
+        .collect();
+    assert_eq!(times, [(0, 0)]);
+}
+
+#[tokio::test]
 async fn a_partial_clone_says_it_lacks_what_a_rename_needs_and_fetches_nothing() {
     let (source, source_repo) = fixture();
     let text: String = (1..=20).fold(String::new(), |mut text, n| {

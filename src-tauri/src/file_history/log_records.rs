@@ -165,7 +165,13 @@ fn commit_id(field: &[u8]) -> Result<CommitId, TrunkError> {
         })
 }
 
+/// Git prints nothing for a commit whose date it cannot read, which the graph reads
+/// as time zero.
 fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {
+    if field.is_empty() {
+        return Ok(0);
+    }
+
     std::str::from_utf8(field)
         .ok()
         .and_then(|text| text.parse().ok())
