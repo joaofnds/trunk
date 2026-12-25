@@ -39,11 +39,6 @@ export class SharedPreference<T> implements Readable<Shown<T>> {
 		this.#shown = writable({ value: defaultValue, resolved: false }, () =>
 			this.#mount(),
 		);
-		finishBeforeUpdate(() =>
-			this.#changes.length > 0
-				? Promise.allSettled([this.#restoring])
-				: this.#writes,
-		);
 	}
 
 	subscribe(run: Subscriber<Shown<T>>, invalidate?: () => void): Unsubscriber {
@@ -59,7 +54,7 @@ export class SharedPreference<T> implements Readable<Shown<T>> {
 		const done = loaded ? this.#save(next) : this.#restore();
 		this.#publish(next, this.#status);
 
-		return done;
+		return finishBeforeUpdate(done);
 	}
 
 	#mount(): () => void {

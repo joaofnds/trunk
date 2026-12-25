@@ -11,14 +11,14 @@ import {
 	savedRecord,
 } from "../settings/saved-values.js";
 import { measureTextWidth, type TextFont } from "../text-measure.js";
-import { showToast } from "../toast.svelte.js";
 
 type Column = "sha" | "author" | "date";
 type Widths = Readonly<Record<Column, number>>;
 type Visibility = Readonly<Record<Column, boolean>>;
 
 const DEFAULT_WIDTHS: Widths = { sha: 80, author: 120, date: 100 };
-const EVERY_COLUMN: Visibility = { sha: true, author: true, date: true };
+/** What a message calls both the widths and which columns show. */
+const SETTING = "the rebase editor's columns";
 
 const widthsPreference = preference("rebase_column_widths", (saved): Widths => {
 	const widths = savedRecord(saved);
@@ -52,8 +52,8 @@ const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 /** The rebase plan's columns, as the user left them. Construct during
  *  component initialisation. */
 export class RebaseColumns {
-	readonly #widths = new LoadedPreference(DEFAULT_WIDTHS);
-	readonly #visibility = new LoadedPreference(EVERY_COLUMN);
+	readonly #widths = new LoadedPreference(widthsPreference, SETTING);
+	readonly #visibility = new LoadedPreference(visibilityPreference, SETTING);
 	readonly #floors: Widths = $derived.by(() => ({
 		sha: headerWidth("SHA"),
 		author: headerWidth("Author"),
@@ -82,8 +82,8 @@ export class RebaseColumns {
 
 	constructor() {
 		onMount(() => {
-			this.#widths.load(widthsPreference.read, reportUnread);
-			this.#visibility.load(visibilityPreference.read, reportUnread);
+			void this.#widths.load();
+			void this.#visibility.load();
 		});
 	}
 
@@ -106,7 +106,7 @@ export class RebaseColumns {
 	step(column: Column, delta: number): void {
 		const before = this.width(column);
 		this.#resize(column, before - delta);
-		if (this.width(column) !== before) this.#saveWidths();
+		if (this.width(column) !== before) void this.#widths.keep();
 	}
 
 	drag(column: Column, press: MouseEvent): void {
@@ -114,7 +114,7 @@ export class RebaseColumns {
 		followDrag(
 			press,
 			({ clientX }) => this.#resize(column, from + press.clientX - clientX),
-			() => this.#saveWidths(),
+			() => void this.#widths.keep(),
 		);
 	}
 
@@ -133,27 +133,15 @@ export class RebaseColumns {
 			...visibility,
 			[column]: !visibility[column],
 		}));
-		void this.#visibility.save(visibilityPreference.save, reportUnsaved);
+		void this.#visibility.keep();
 	}
 
 	#resize(column: Column, to: number): void {
 		const width = Math.max(this.floor(column), Math.min(WIDEST[column], to));
 		this.#widths.change((widths) => ({ ...widths, [column]: width }));
 	}
-
-	#saveWidths(): void {
-		void this.#widths.save(widthsPreference.save, reportUnsaved);
-	}
 }
 
 function headerWidth(label: string): number {
 	return measureTextWidth(label, HEADER_FONT) + 2 * COLUMN_PADDING_X;
-}
-
-function reportUnsaved(): void {
-	showToast("Could not save the rebase editor's columns", "error");
-}
-
-function reportUnread(): void {
-	showToast("Could not load the rebase editor's columns", "error");
 }

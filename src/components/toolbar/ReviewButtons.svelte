@@ -34,7 +34,7 @@ function pressReview(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		aria-pressed={!review.threadsHidden}
 		aria-label={threadsLabel}
 		tooltip={threadsLabel}
-		onclick={() => void review.hideThreads(!review.threadsHidden)}
+		onclick={() => review.hideThreads(!review.threadsHidden)}
 	>
 		<MessageSquare size={14} />
 		{#if comments.view > 0}

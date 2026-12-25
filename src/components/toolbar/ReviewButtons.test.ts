@@ -141,8 +141,8 @@ describe("the review buttons", () => {
 		expect(threadsButton).toHaveAttribute("aria-pressed", "true");
 	});
 
-	it("frames the toggle alone, in neutral, when review threads are hidden", async () => {
-		await review.hideThreads(true);
+	it("frames the toggle alone, in neutral, when review threads are hidden", () => {
+		review.hideThreads(true);
 		showReviewButtons();
 		const threadsButton = screen.getByRole("button", {
 			name: "Show review threads",
@@ -152,8 +152,8 @@ describe("the review buttons", () => {
 		expect(threadsButton.parentElement).not.toHaveClass("bg-accent-bg");
 	});
 
-	it("presses the toggle off when review threads are hidden", async () => {
-		await review.hideThreads(true);
+	it("presses the toggle off when review threads are hidden", () => {
+		review.hideThreads(true);
 		showReviewButtons();
 
 		expect(
@@ -167,7 +167,7 @@ describe("the review buttons", () => {
 	])(
 		"$outcome the review threads when $press is pressed",
 		async ({ hidden, press }) => {
-			await review.hideThreads(hidden);
+			review.hideThreads(hidden);
 			showReviewButtons();
 
 			await fireEvent.click(screen.getByRole("button", { name: press }));

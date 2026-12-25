@@ -1,157 +1,167 @@
-import { setImmediate } from "node:timers/promises";
-import { describe, expect, it } from "vitest";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
+import { clearErrorToasts } from "../toast.svelte.js";
+import { setUpdateFrozen } from "../update-freeze.js";
 import { LoadedPreference } from "./loaded-preference.svelte.js";
+import { flushPreferencesForUpdate, preference } from "./preferences.js";
+import { savedNumber, savedRecord } from "./saved-values.js";
 
-function reads<T>(...answers: readonly (T | Error)[]) {
-	let count = 0;
+const zoomLevel = preference("zoom_level", (saved) => savedNumber(saved, 1));
+const columnWidths = preference("column_widths", (saved) => {
+	const widths = savedRecord(saved);
+
 	return {
-		read: (): Promise<T> => {
-			const answer = answers[count++];
-			if (answer instanceof Error) return Promise.reject(answer);
-
-			return Promise.resolve(answer);
-		},
-		get count() {
-			return count;
-		},
+		sha: savedNumber(widths.sha, 80),
+		author: savedNumber(widths.author, 120),
 	};
-}
+});
 
-function heldRead<T>() {
-	let answer!: (value: T) => void;
-	let fail!: (error: Error) => void;
-	const read = new Promise<T>((resolve, reject) => {
-		answer = resolve;
-		fail = reject;
-	});
-	return { read: () => read, answer, fail };
-}
+let preferences: FakePreferences;
+beforeEach(() => {
+	preferences = FakePreferences.install();
+	clearErrorToasts();
+});
 
 describe("LoadedPreference", () => {
-	it("shows its initial value until the saved one is read, then the saved one", async () => {
-		const zoom = new LoadedPreference(1);
-		const held = heldRead<number>();
-		zoom.load(held.read, () => {});
+	it("shows what an unsaved preference is until the saved one is read, then the saved one", async () => {
+		preferences.saved.set("zoom_level", 1.3);
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
 		const beforeRead = zoom.value;
 
-		held.answer(1.3);
-		await setImmediate();
+		await zoom.load();
 
 		expect([beforeRead, zoom.value]).toEqual([1, 1.3]);
 	});
 
 	it("keeps a value chosen before the saved one is read", async () => {
-		const zoom = new LoadedPreference(1);
-		const held = heldRead<number>();
-		zoom.load(held.read, () => {});
+		preferences.saved.set("zoom_level", 1.3);
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
+		const loaded = zoom.load();
 
 		zoom.choose(1.1);
-		held.answer(1.3);
-		await setImmediate();
+		await loaded;
 
 		expect(zoom.value).toBe(1.1);
 	});
 
-	it("keeps its initial value and reports a saved value it could not read", async () => {
-		const zoom = new LoadedPreference(1);
-		const held = heldRead<number>();
-		const unread: string[] = [];
-		zoom.load(held.read, () => unread.push("zoom"));
+	it("saves a chosen value", async () => {
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
+		await zoom.load();
 
-		held.fail(new Error("disk unreadable"));
-		await setImmediate();
+		zoom.choose(1.1);
+		await nextTurn();
 
-		expect([zoom.value, unread]).toEqual([1, ["zoom"]]);
+		expect(preferences.saved.get("zoom_level")).toBe(1.1);
+	});
+
+	it("saves a change only once it is kept", async () => {
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
+		await zoom.load();
+		zoom.change((level) => level + 1);
+		await nextTurn();
+		const savedBefore = preferences.saved.get("zoom_level");
+
+		await zoom.keep();
+
+		expect([savedBefore, preferences.saved.get("zoom_level")]).toEqual([
+			undefined,
+			2,
+		]);
 	});
 
 	it("replays a change made before the saved value is read over that value", async () => {
-		const widths = new LoadedPreference({ sha: 80, author: 120 });
-		const held = heldRead<{ sha: number; author: number }>();
-		widths.load(held.read, () => {});
+		preferences.saved.set("column_widths", { sha: 100, author: 200 });
+		const widths = new LoadedPreference(columnWidths, "the columns");
+		const loaded = widths.load();
 
 		widths.change((current) => ({ ...current, author: 140 }));
-		held.answer({ sha: 100, author: 200 });
-		await setImmediate();
+		await loaded;
 
 		expect(widths.value).toEqual({ sha: 100, author: 140 });
 	});
 
-	it("saves its value through the write it is given", async () => {
-		const zoom = new LoadedPreference(1);
-		const writes: number[] = [];
-		zoom.load(reads(1.3).read, () => {});
+	it("reads nothing again to keep a value once the saved one was read", async () => {
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
+		await zoom.load();
+
+		await zoom.keep();
+
+		expect(preferences.calls.map(({ command }) => command)).toEqual([
+			"prefs_get",
+			"prefs_set",
+		]);
+	});
+
+	it("says so when a value cannot be saved", async () => {
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
+		await zoom.load();
+		preferences.failNextWriteTo("zoom_level");
+
+		await zoom.keep();
+
+		expect(errorsShown()).toEqual(["Could not save the zoom level"]);
+	});
+
+	it("keeps a choice made before the saved value was read through an update", async () => {
+		const releaseReads = preferences.holdReads();
+		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
+		void zoom.load();
 		zoom.choose(1.1);
+		setUpdateFrozen(true);
+		onTestFinished(() => setUpdateFrozen(false));
 
-		await zoom.save(
-			async (level) => void writes.push(level),
-			() => {},
-		);
+		const flushed = flushPreferencesForUpdate(anUpdatePermit("permit"));
+		await nextTurn();
+		releaseReads();
+		await flushed;
 
-		expect(writes).toEqual([1.1]);
+		expect(preferences.saved.get("zoom_level")).toBe(1.1);
 	});
 
-	it("reads nothing again once the saved value was read", async () => {
-		const zoom = new LoadedPreference(1);
-		const store = reads(1.3);
-		zoom.load(store.read, () => {});
+	describe("when its saved value cannot be read", () => {
+		it("keeps showing what an unsaved preference is and says so", async () => {
+			preferences.saved.set("zoom_level", 1.3);
+			preferences.failNextRead();
+			const zoom = new LoadedPreference(zoomLevel, "the zoom level");
 
-		await zoom.save(
-			async () => {},
-			() => {},
-		);
+			await zoom.load();
 
-		expect(store.count).toBe(1);
-	});
-
-	it("reports a save its write could not make", async () => {
-		const zoom = new LoadedPreference(1);
-		const unsaved: string[] = [];
-		zoom.load(reads(1.3).read, () => {});
-
-		await zoom.save(
-			() => Promise.reject(new Error("disk full")),
-			() => unsaved.push("zoom"),
-		);
-
-		expect(unsaved).toEqual(["zoom"]);
-	});
-
-	describe("when its saved value could not be read", () => {
-		it("reads it again to save, and saves the changes made since over it", async () => {
-			const widths = new LoadedPreference({ sha: 80, author: 120 });
-			const writes: { sha: number; author: number }[] = [];
-			widths.load(
-				reads(new Error("disk unreadable"), { sha: 100, author: 200 }).read,
-				() => {},
-			);
-			widths.change((current) => ({ ...current, author: 140 }));
-
-			await widths.save(
-				async (value) => void writes.push(value),
-				() => {},
-			);
-
-			expect(writes).toEqual([{ sha: 100, author: 140 }]);
+			expect([zoom.value, errorsShown()]).toEqual([
+				1,
+				["Could not load the zoom level"],
+			]);
 		});
 
-		it("saves nothing and reports the save when the second read fails too", async () => {
-			const widths = new LoadedPreference({ sha: 80, author: 120 });
-			const writes: unknown[] = [];
-			const reported: string[] = [];
-			widths.load(
-				reads<{ sha: number; author: number }>(
-					new Error("disk unreadable"),
-					new Error("disk unreadable"),
-				).read,
-				() => reported.push("unread"),
-			);
+		it("reads it again to save, and saves the changes made since over it", async () => {
+			preferences.saved.set("column_widths", { sha: 100, author: 200 });
+			preferences.failNextRead();
+			const widths = new LoadedPreference(columnWidths, "the columns");
+			await widths.load();
+			widths.change((current) => ({ ...current, author: 140 }));
 
-			await widths.save(
-				async (value) => void writes.push(value),
-				() => reported.push("unsaved"),
-			);
+			await widths.keep();
 
-			expect([writes, reported]).toEqual([[], ["unread", "unread", "unsaved"]]);
+			expect(preferences.saved.get("column_widths")).toEqual({
+				sha: 100,
+				author: 140,
+			});
+		});
+
+		it("saves nothing and says so when the second read fails too", async () => {
+			preferences.saved.set("column_widths", { sha: 100, author: 200 });
+			preferences.failNextRead();
+			const widths = new LoadedPreference(columnWidths, "the columns");
+			await widths.load();
+			widths.change((current) => ({ ...current, author: 140 }));
+			preferences.failNextRead();
+
+			await widths.keep();
+
+			expect(preferences.written).toEqual([]);
+			expect(errorsShown()).toContain("Could not save the columns");
 		});
 	});
 });

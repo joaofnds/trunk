@@ -16,14 +16,10 @@ const LARGEST = 3;
 /** How large the window draws its page. Construct during component
  *  initialisation. */
 export class WindowZoom {
-	readonly #level = new LoadedPreference(1);
+	readonly #level = new LoadedPreference(zoomPreference, "the zoom level");
 
 	constructor() {
-		onMount(() =>
-			this.#level.load(zoomPreference.read, () =>
-				showToast("Could not load the zoom level", "error"),
-			),
-		);
+		onMount(() => void this.#level.load());
 		// macOS draws the traffic lights at a fixed size, so the backend centers
 		// them again in a top bar the zoom made taller.
 		$effect(() => {
@@ -57,10 +53,6 @@ export class WindowZoom {
 	}
 
 	#choose(level: number): void {
-		const rounded = Number(level.toFixed(1));
-		this.#level.choose(rounded);
-		void zoomPreference
-			.save(rounded)
-			.catch(() => showToast("Could not save the zoom level", "error"));
+		this.#level.choose(Number(level.toFixed(1)));
 	}
 }

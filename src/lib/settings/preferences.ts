@@ -3,6 +3,8 @@ import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import { WorkQueue } from "../work-queue.js";
 
 export interface Preference<T> {
+	/** What it is until the user first saves it. */
+	readonly unsaved: T;
 	read(): Promise<T>;
 	save(value: T): Promise<void>;
 }
@@ -15,6 +17,7 @@ export function preference<T>(
 	parse: (saved: unknown) => T,
 ): Preference<T> {
 	return {
+		unsaved: parse(null),
 		async read() {
 			const saved = await readPreference(key);
 			return parse(saved);
@@ -37,10 +40,9 @@ export function readPreferenceForUpdate(
 // Two saves of one preference made close together could otherwise land in either
 // order, since the backend answers each on a thread of its own.
 const queues = new Map<string, WorkQueue>();
-const writing = new Set<Promise<void>>();
+const unfinished = new Set<Promise<unknown>>();
 const latest = new Map<string, unknown>();
 const newestSaves = new Map<string, symbol>();
-const unfinished: (() => Promise<unknown> | undefined)[] = [];
 let generation = 0;
 
 /**
@@ -74,17 +76,22 @@ export function updatePreference(
 	});
 }
 
-async function inTurn(key: string, save: () => Promise<void>): Promise<void> {
+function inTurn(key: string, save: () => Promise<void>): Promise<void> {
 	generation += 1;
 	const queue = queues.get(key) ?? new WorkQueue();
 	queues.set(key, queue);
 
-	const saving = queue.run(save);
-	writing.add(saving);
+	return finishBeforeUpdate(queue.run(save));
+}
+
+/** Makes an update that restarts the app wait for `work`, which saves a
+ *  preference after something else. */
+export async function finishBeforeUpdate<T>(work: Promise<T>): Promise<T> {
+	unfinished.add(work);
 	try {
-		await saving;
+		return await work;
 	} finally {
-		writing.delete(saving);
+		unfinished.delete(work);
 	}
 }
 
@@ -110,17 +117,10 @@ export function preferenceGeneration(): number {
 	return generation;
 }
 
-export function finishBeforeUpdate(
-	settled: () => Promise<unknown> | undefined,
-): void {
-	unfinished.push(settled);
-}
-
 export async function flushPreferencesForUpdate(
 	permit: UpdatePermit,
 ): Promise<void> {
-	await Promise.all(unfinished.map((settled) => settled()));
-	await Promise.allSettled(writing);
+	await Promise.allSettled(unfinished);
 
 	for (const [key, value] of new Map(latest)) {
 		await savePreferenceForUpdate(key, value, permit);

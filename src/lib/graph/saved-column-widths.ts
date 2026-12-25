@@ -26,7 +26,6 @@ const COPIED_KEY = "column_user_widths_copied";
 
 // A graph mounting right after a drag would otherwise miss the width it saved.
 const layouts = new WorkQueue();
-finishBeforeUpdate(() => layouts.settled());
 
 export function loadUserWidths(
 	repoPath: string,
@@ -45,7 +44,9 @@ export function saveUserWidths(
 ): Promise<void> {
 	const snapshot = { ...widths };
 
-	return layouts.run(() => savePreference(userWidthsKey(repoPath), snapshot));
+	return finishBeforeUpdate(
+		layouts.run(() => savePreference(userWidthsKey(repoPath), snapshot)),
+	);
 }
 
 /**

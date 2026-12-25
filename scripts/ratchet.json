@@ -245,7 +245,6 @@
 		"src/lib/scroll/scrollbar-activity.test.ts": 12,
 		"src/lib/settings/font-finder.test.ts": 1,
 		"src/lib/settings/font-settings.test.ts": 1,
-		"src/lib/settings/loaded-preference.svelte.test.ts": 2,
 		"src/lib/settings/page-fonts.test.ts": 1,
 		"src/lib/settings/preferences.test.ts": 1,
 		"src/lib/tabs/machine-groups.test.ts": 6,

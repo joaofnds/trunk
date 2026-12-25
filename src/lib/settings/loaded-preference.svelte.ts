@@ -1,3 +1,6 @@
+import { showToast } from "../toast.svelte.js";
+import { finishBeforeUpdate, type Preference } from "./preferences.js";
+
 type Edit<T> = (current: T) => T;
 
 /**
@@ -9,63 +12,69 @@ export class LoadedPreference<T> {
 	#value: T;
 	/** What the user changed before the saved value was read, or null since. */
 	#unreadEdits: Edit<T>[] | null = [];
-	#readSaved: () => Promise<boolean> = () => Promise.resolve(false);
 	#reading: Promise<boolean> = Promise.resolve(false);
 
-	constructor(initial: T) {
-		this.#value = $state(initial);
+	constructor(
+		private readonly preference: Preference<T>,
+		/** What a message calls it. */
+		private readonly name: string,
+	) {
+		this.#value = $state.raw(preference.unsaved);
 	}
 
 	get value(): T {
 		return this.#value;
 	}
 
-	/** Applies the user's change, which a later read replays over what it reads. */
+	async load(): Promise<void> {
+		await this.#read();
+	}
+
+	/** Shows the user's change, which `keep` saves. */
 	change(edit: Edit<T>): void {
 		this.#value = edit(this.#value);
 		this.#unreadEdits?.push(edit);
 	}
 
-	/** Sets the value as the user's choice, which a later read leaves alone. */
+	/** Shows `next` and saves it. */
 	choose(next: T): void {
 		this.change(() => next);
-	}
-
-	load(read: () => Promise<T>, onunread: () => void): void {
-		this.#readSaved = () => {
-			this.#reading = this.#take(read, onunread);
-			return this.#reading;
-		};
-		void this.#readSaved();
+		void this.keep();
 	}
 
 	/**
 	 * Saves the value once the saved one has been read, reading it again when
-	 * the last read failed, and calls `onunsaved` when it cannot. Settles once
-	 * the save is made or reported. The value is saved whole, so a save made
-	 * without the saved value would erase the parts the user did not change.
+	 * the last read failed. The value is saved whole, so a save made without
+	 * the saved value would erase the parts the user did not change.
 	 */
-	async save(
-		write: (value: T) => Promise<void>,
-		onunsaved: () => void,
-	): Promise<void> {
+	keep(): Promise<void> {
+		return finishBeforeUpdate(this.#save());
+	}
+
+	async #save(): Promise<void> {
 		let read = await this.#reading;
-		if (!read) read = await this.#readSaved();
+		if (!read) read = await this.#read();
 		if (!read) {
-			onunsaved();
+			this.#reportUnsaved();
 			return;
 		}
 
-		await write(this.#value).catch(onunsaved);
+		await this.preference.save(this.#value).catch(() => this.#reportUnsaved());
 	}
 
 	/** Answers whether the saved value was read. */
-	async #take(read: () => Promise<T>, onunread: () => void): Promise<boolean> {
+	#read(): Promise<boolean> {
+		this.#reading = this.#take();
+
+		return this.#reading;
+	}
+
+	async #take(): Promise<boolean> {
 		let saved: T;
 		try {
-			saved = await read();
+			saved = await this.preference.read();
 		} catch {
-			onunread();
+			showToast(`Could not load ${this.name}`, "error");
 			return false;
 		}
 
@@ -77,5 +86,9 @@ export class LoadedPreference<T> {
 			this.#unreadEdits = null;
 		}
 		return true;
+	}
+
+	#reportUnsaved(): void {
+		showToast(`Could not save ${this.name}`, "error");
 	}
 }

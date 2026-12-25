@@ -9,8 +9,4 @@ export class WorkQueue {
 
 		return done;
 	}
-
-	settled(): Promise<unknown> {
-		return this.#last;
-	}
 }

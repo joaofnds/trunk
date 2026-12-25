@@ -1,10 +1,6 @@
 import { onMount } from "svelte";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
-import type { Preference } from "../settings/preferences.js";
-import { showToast } from "../toast.svelte.js";
 import {
-	DEFAULT_DETAIL_PANE_WIDTH,
-	DEFAULT_SIDEBAR_WIDTH,
 	detailPaneCollapsedPreference,
 	detailPaneWidthPreference,
 	reviewSidebarCollapsedPreference,
@@ -13,6 +9,10 @@ import {
 } from "./pane-preferences.js";
 import type { SidePane } from "./pane-sizing.js";
 import type { WindowPanes } from "./side-panes.svelte.js";
+
+/** What a message calls every one of them, so a store that fails them all shows
+ *  one toast. */
+const SETTING = "the side pane layout";
 
 interface PaneLayoutView {
 	reviewing(): boolean;
@@ -25,22 +25,22 @@ export class PaneLayout implements WindowPanes {
 	readonly detailPane: SidePane;
 
 	constructor(view: PaneLayoutView) {
-		const sidebarWidth = new KeptSetting(
-			DEFAULT_SIDEBAR_WIDTH,
-			sidebarWidthPreference,
+		const sidebarWidth = new LoadedPreference(sidebarWidthPreference, SETTING);
+		const sidebarCollapsed = new LoadedPreference(
+			sidebarCollapsedPreference,
+			SETTING,
 		);
-		const sidebarCollapsed = new KeptSetting(false, sidebarCollapsedPreference);
-		const reviewSidebarCollapsed = new KeptSetting(
-			false,
+		const reviewSidebarCollapsed = new LoadedPreference(
 			reviewSidebarCollapsedPreference,
+			SETTING,
 		);
-		const detailPaneWidth = new KeptSetting(
-			DEFAULT_DETAIL_PANE_WIDTH,
+		const detailPaneWidth = new LoadedPreference(
 			detailPaneWidthPreference,
+			SETTING,
 		);
-		const detailPaneCollapsed = new KeptSetting(
-			false,
+		const detailPaneCollapsed = new LoadedPreference(
 			detailPaneCollapsedPreference,
+			SETTING,
 		);
 
 		this.sidebar = new KeptPane({
@@ -56,11 +56,11 @@ export class PaneLayout implements WindowPanes {
 		});
 
 		onMount(() => {
-			sidebarWidth.load();
-			detailPaneWidth.load();
-			sidebarCollapsed.load();
-			detailPaneCollapsed.load();
-			reviewSidebarCollapsed.load();
+			void sidebarWidth.load();
+			void detailPaneWidth.load();
+			void sidebarCollapsed.load();
+			void detailPaneCollapsed.load();
+			void reviewSidebarCollapsed.load();
 		});
 	}
 
@@ -74,8 +74,8 @@ export class PaneLayout implements WindowPanes {
 }
 
 interface KeptPaneSettings {
-	readonly width: KeptSetting<number>;
-	collapsed(): KeptSetting<boolean>;
+	readonly width: LoadedPreference<number>;
+	collapsed(): LoadedPreference<boolean>;
 	drawn(): boolean;
 }
 
@@ -91,51 +91,16 @@ class KeptPane implements SidePane {
 	}
 
 	resize(width: number): void {
-		this.settings.width.choose(width);
+		this.settings.width.change(() => width);
 	}
 
 	keepWidth(): void {
-		this.settings.width.keep();
+		void this.settings.width.keep();
 	}
 
 	collapse(collapsed: boolean): void {
 		if (!this.settings.drawn()) return;
 
-		const setting = this.settings.collapsed();
-		setting.choose(collapsed);
-		setting.keep();
-	}
-}
-
-/** One value of the layout, read as the window opens and kept for the next launch.
- *  Every one that fails says the same, so a store that fails them all shows one toast. */
-class KeptSetting<T> {
-	readonly #shown: LoadedPreference<T>;
-
-	constructor(
-		initial: T,
-		private readonly saved: Preference<T>,
-	) {
-		this.#shown = new LoadedPreference(initial);
-	}
-
-	get value(): T {
-		return this.#shown.value;
-	}
-
-	load(): void {
-		this.#shown.load(this.saved.read, () =>
-			showToast("Could not load the side pane layout", "error"),
-		);
-	}
-
-	choose(value: T): void {
-		this.#shown.choose(value);
-	}
-
-	keep(): void {
-		void this.saved
-			.save(this.value)
-			.catch(() => showToast("Could not save the side pane layout", "error"));
+		this.settings.collapsed().choose(collapsed);
 	}
 }
