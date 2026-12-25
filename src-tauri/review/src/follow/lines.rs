@@ -153,6 +153,7 @@ fn map_line(hunks: &[Hunk], line: u32, end: End) -> u32 {
             if line <= hunk.old_start {
                 break;
             }
+
             shift += i64::from(hunk.new_lines);
             continue;
         }

@@ -12,12 +12,14 @@ export function findScope(open: () => void, dismiss?: () => boolean) {
 			dismiss &&
 			on(node, "keydown", (event) => {
 				if (event.defaultPrevented || keyChord(event) !== "Escape") return;
+
 				if (
 					keyInDialog(event) ||
 					focusInEditable(node.ownerDocument.activeElement)
 				) {
 					return;
 				}
+
 				if (dismiss()) event.preventDefault();
 			});
 		return () => {
@@ -37,7 +39,9 @@ export function openFocusedFind(within: HTMLElement): boolean {
 			open();
 			return true;
 		}
+
 		if (node === within) break;
+
 		node = node.parentElement;
 	}
 	return false;

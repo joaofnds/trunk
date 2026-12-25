@@ -136,6 +136,7 @@ impl TimeHeap {
             if !Self::below(nodes, heap[parent], node) {
                 break;
             }
+
             heap[slot] = heap[parent];
             slot = parent;
         }
@@ -156,12 +157,14 @@ impl TimeHeap {
             if kid >= heap.len() {
                 break;
             }
+
             if kid + 1 < heap.len() && Self::below(nodes, heap[kid], heap[kid + 1]) {
                 kid += 1;
             }
             if !Self::below(nodes, last, heap[kid]) {
                 break;
             }
+
             heap[slot] = heap[kid];
             slot = kid;
         }

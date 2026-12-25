@@ -39,6 +39,7 @@ export class FakePreferences {
 					this.#nextReadFails = false;
 					throw JSON.stringify({ code: "io_error", message: "unreadable" });
 				}
+
 				return this.saved.get(key) ?? null;
 			case "prefs_set":
 				this.calls.push({ command, permit: args.__updatePermit });

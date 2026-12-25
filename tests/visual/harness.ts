@@ -70,6 +70,7 @@ export class VisualHarness {
 		]);
 		stopped.throwIfAborted();
 		if (fixtures.status === "rejected") throw fixtures.reason;
+
 		if (browsing.status === "rejected") throw browsing.reason;
 
 		const { browser, pages } = browsing.value;

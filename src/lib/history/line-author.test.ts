@@ -72,6 +72,7 @@ function creditsOfOneLine(run: CreditRun = EDITED_LINE): LineCredits {
 
 function onlyChange(credits: Credits): LastChange {
 	if (credits.status !== "credited") throw new Error("refused");
+
 	const [change] = credits.changes;
 	if (change === undefined) throw new Error("no line credited");
 

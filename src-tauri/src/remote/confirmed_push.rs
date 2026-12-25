@@ -57,6 +57,7 @@ pub async fn force<R: Runtime>(
             "Trunk cannot tell which branch and remote this push would rewrite, so it will not force push.",
         ));
     };
+
     ensure_still_confirmed(&remote, &branch, &confirmed, "a force push")?;
 
     // Naming the ref explicitly is what keeps the push to the branch the user
@@ -87,6 +88,7 @@ pub async fn publish<R: Runtime>(
             "Trunk cannot tell which branch and remote to push to, so nothing was pushed.",
         ));
     };
+
     ensure_still_confirmed(&remote, &branch, &confirmed, "a push")?;
 
     let refspec = format!("HEAD:{}", confirmed.branch.ref_name());

@@ -37,6 +37,7 @@ function submittedValues(): Record<string, string> {
 
 function handleSubmit() {
 	if (!canSubmit) return;
+
 	onsubmit(submittedValues());
 }
 

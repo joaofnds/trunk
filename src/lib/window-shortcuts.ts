@@ -84,6 +84,7 @@ function commandFor(event: KeyboardEvent): Command | undefined {
 		return ({ tabs }) =>
 			tabs.activateAt(place === "9" ? tabs.all.length : Number(place));
 	}
+
 	if (focusInEditable(document.activeElement) && fieldTakes(chord)) {
 		return undefined;
 	}

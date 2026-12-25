@@ -131,6 +131,7 @@ export class WorkingTree {
 			safeInvoke("get_operation_state", { path: this.repo }),
 		]);
 		if (!this.#open) return;
+
 		if (status.status === "rejected") throw status.reason;
 
 		if (change === this.#changes) {
@@ -150,6 +151,7 @@ export class WorkingTree {
 			return await safeInvoke("get_status", { path: this.repo });
 		} catch (e) {
 			if (isTrunkError(e) && e.code === "git_bare_repo") return null;
+
 			throw e;
 		}
 	}

@@ -64,12 +64,14 @@ impl Boundary {
                 "History in this partial clone needs a newer git, one that runs without fetching.",
             );
         }
+
         if self.partial_clone && (self.names_a_missing_object(&reason) || self.lacks_start()) {
             return TrunkError::new(
                 Code::NotDownloaded,
                 "This clone has not downloaded what this history needs, and Trunk does not fetch it.",
             );
         }
+
         TrunkError::new(code, reason)
     }
 
@@ -77,9 +79,11 @@ impl Boundary {
         let Ok(repo) = git2::Repository::open(&self.dir) else {
             return false;
         };
+
         let Ok(odb) = repo.odb() else {
             return false;
         };
+
         reason
             .split(|c: char| !c.is_ascii_hexdigit())
             .filter(|word| word.len() == 40 || word.len() == 64)

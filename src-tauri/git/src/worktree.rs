@@ -97,6 +97,7 @@ pub fn assess(
             reason: Refusal::SeveralHolders,
         });
     }
+
     let Some(user) = users.pop() else {
         return Ok(BranchHold::NotHeld);
     };
@@ -133,6 +134,7 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
     if rebasing {
         return Err(Refusal::Rebasing);
     }
+
     if user.uses.contains(&BranchUse::Bisecting) {
         return Err(Refusal::Bisecting);
     }
@@ -140,6 +142,7 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
     let Worktree::Linked(holder) = &user.worktree else {
         return Err(Refusal::CheckedOut);
     };
+
     if holder.missing {
         Err(Refusal::Missing)
     } else if !points_back(holder) {

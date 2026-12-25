@@ -37,6 +37,7 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
                 "custom HTTP TLS configuration requires a manual fetch",
             ));
         }
+
         for option in ["sslverify", "sslcainfo", "sslcapath", "sslcert", "sslkey"] {
             if let Some(scope) = name
                 .strip_prefix("http.")
@@ -54,6 +55,7 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
             "global HTTP extra headers require a manual fetch",
         ));
     }
+
     Ok(())
 }
 
@@ -103,6 +105,7 @@ pub(super) fn validate_http_proxy(
     if !url.starts_with("http://") {
         return Ok(());
     }
+
     let configured = match remote_proxy {
         RemoteProxy::Through(_) => true,
         RemoteProxy::Disabled => false,
@@ -128,6 +131,7 @@ pub(super) fn validate_http_proxy(
             "the native transport cannot preserve a proxy for a plain HTTP remote; use HTTPS or fetch manually",
         ));
     }
+
     Ok(())
 }
 
@@ -140,6 +144,7 @@ fn environment_http_proxy_applies(url: &str) -> bool {
     if proxy.is_none_or(|proxy| proxy.is_empty()) {
         return false;
     }
+
     let bypass = std::env::var("no_proxy")
         .or_else(|_| std::env::var("NO_PROXY"))
         .unwrap_or_default();
@@ -157,12 +162,14 @@ fn environment_http_proxy_applies(url: &str) -> bool {
         if pattern == "*" {
             return true;
         }
+
         let (domain, pattern_port) = pattern
             .split_once(':')
             .map_or((pattern, None), |(domain, port)| (domain, Some(port)));
         if pattern_port.is_some_and(|pattern_port| pattern_port != port) {
             return false;
         }
+
         domain
             .strip_prefix("*.")
             .or_else(|| domain.strip_prefix('.'))

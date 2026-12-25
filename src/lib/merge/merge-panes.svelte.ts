@@ -245,6 +245,7 @@ export class MergePanes {
 	 *  stay where they are. */
 	#sideTop(pane: Pane, offset: number): number | null {
 		if (pane === "output") return this.#outputMap?.toSide(offset) ?? null;
+
 		if (offset === this.#top) return null;
 
 		this.#reading = pane;
@@ -270,6 +271,7 @@ export class MergePanes {
 		for (const pane of PANES) {
 			const element = this.#elements[pane];
 			if (!element || pane === except) continue;
+
 			if (pane !== "output") {
 				element.scrollTop = top;
 			} else if (this.#outputMap) {

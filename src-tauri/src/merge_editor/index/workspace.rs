@@ -31,6 +31,7 @@ impl Workspace {
                 "The Git index belongs to another account. Ask its owner to stage this resolution or correct the index ownership before retrying.",
             ));
         }
+
         let parent = index_path.parent().ok_or(io::ErrorKind::InvalidInput)?;
         let workspace = if let Ok(stable_parent) = file_id_path(&File::open(parent)?) {
             // Files created on Darwin inherit the directory's group, including a
@@ -60,6 +61,7 @@ impl Workspace {
                 "The private index workspace is on a different volume. Stage the resolution with Git.",
             ));
         }
+
         let probe = tempfile::tempfile_in(workspace.as_ref())?;
         copy_file_access(AccessCopy {
             from: &source,
@@ -75,6 +77,7 @@ impl Workspace {
         if std::fs::read_dir(&path.0)?.next().is_some() {
             return Err(io::Error::other("The new index directory is not empty."));
         }
+
         privatize_new_directory(&directory)?;
         Ok(Self { path, directory })
     }
@@ -118,6 +121,7 @@ fn verify_file_id(metadata: &std::fs::Metadata, directory: &File) -> io::Result<
             "Cannot resolve the index directory by file ID.",
         ));
     }
+
     Ok(())
 }
 

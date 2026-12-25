@@ -80,7 +80,9 @@ function comment() {
 
 function commentFromKeys(e: KeyboardEvent) {
 	if (!props.keysActive || focusInEditable(document.activeElement)) return;
+
 	if (keyChord(e) !== "c" || !commentable) return;
+
 	// The run a held press is dragging is not final until the release.
 	if (actionIndex === null || selection.held) return;
 

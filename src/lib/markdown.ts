@@ -10,6 +10,7 @@ const MARKDOWN_EXTENSIONS = new Set(["md", "markdown", "mdown", "mkd"]);
 export function isMarkdownPath(path: string): boolean {
 	const dot = path.lastIndexOf(".");
 	if (dot === -1) return false;
+
 	return MARKDOWN_EXTENSIONS.has(path.slice(dot + 1).toLowerCase());
 }
 

@@ -25,6 +25,7 @@ export async function mergeBranch({
 			// Returning without continuing leaves the merge in progress on purpose —
 			// the user resumes or aborts it from the operation banner.
 			if (msg == null) return;
+
 			await safeInvoke("merge_continue", { path: repoPath, message: msg });
 		}
 	} catch (e) {

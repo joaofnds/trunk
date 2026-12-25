@@ -36,9 +36,11 @@ impl StoreEvents {
         let Some(mut stream) = self.connect() else {
             return false;
         };
+
         if stream.write_all(&[SYNC_BYTE]).is_err() {
             return false;
         }
+
         drop(stream);
 
         self.synced.recv().is_ok()

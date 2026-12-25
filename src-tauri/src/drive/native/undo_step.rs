@@ -35,6 +35,7 @@ pub(super) fn end_the_undo_step(webview: WebViewAddress) -> Result<()> {
     let Some(closed) = closing else {
         return Ok(());
     };
+
     closed
         .recv_timeout(MAIN_DEADLINE)
         .map_err(|_| "AppKit never closed the last step of Undo".into())

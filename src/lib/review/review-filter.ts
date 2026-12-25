@@ -48,6 +48,7 @@ export const THREAD_PRESETS: readonly {
 
 export function presetOf(filter: ReviewFilter): ThreadPreset | null {
 	if (filter === "none" || !filter.stale) return null;
+
 	const found = THREAD_PRESETS.find((preset) =>
 		THREAD_STATES.every(
 			(state) =>
@@ -74,6 +75,7 @@ export function toggleState(
 
 export function toggleStale(filter: ReviewFilter): ThreadFilter {
 	if (filter === "none") return { states: [], stale: true };
+
 	return { states: filter.states, stale: !filter.stale };
 }
 
@@ -82,6 +84,7 @@ export function threadMatchesFilter(
 	filter: ReviewFilter,
 ): boolean {
 	if (filter === "none") return false;
+
 	return (
 		filter.states.includes(thread.state) && (filter.stale || !thread.stale)
 	);
@@ -92,7 +95,9 @@ export function badgeToneForThread(
 	filter: ReviewFilter,
 ): ReviewTone | null {
 	if (!threadMatchesFilter(thread, filter)) return null;
+
 	if (presetOf(filter) !== "all") return thread.state;
+
 	return isSettled(thread.state) ? null : thread.state;
 }
 
@@ -172,6 +177,7 @@ export function tallyBreakdown(
 	entries: ReturnType<typeof tallyEntries>,
 ): string {
 	if (entries.length < 2) return "";
+
 	const counts = entries.map(({ count, tone }) => `${count} ${tone}`);
 	return `${counts.slice(0, -1).join(", ")} and ${counts.at(-1)}`;
 }

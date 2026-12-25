@@ -61,6 +61,7 @@ export function classOffences(file: string): string[] {
 			const { name } = attribute;
 			return vouchedFor(name, declared) ? [] : [`class:${name}`];
 		}
+
 		if (attribute.type !== "Attribute" || attribute.name !== "class") return [];
 
 		return words(attribute.value, bindings).flatMap((word) =>
@@ -79,6 +80,7 @@ function wordOffences(word: string, declared: Set<string>): string[] {
 	if (/\[|\(--/.test(word)) {
 		return [`${shown} (an arbitrary value; declare a token)`];
 	}
+
 	if (!word.includes(OPAQUE)) return vouchedFor(word, declared) ? [] : [word];
 
 	const prefix = word.slice(0, word.indexOf(OPAQUE));

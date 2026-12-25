@@ -16,6 +16,7 @@ export async function deleteRemoteBranch(
 	remoteState: RemoteState,
 ): Promise<void> {
 	if (remoteState.refusesAnother()) return;
+
 	try {
 		const confirmed = await ask(
 			`Delete remote branch '${forDisplay(branchName)}'? This will remove it from the remote.`,
@@ -84,6 +85,7 @@ export async function runTagAction(
 	}
 
 	if (remoteState.refusesAnother()) return;
+
 	try {
 		const confirmed = await ask(
 			`Delete tag '${forDisplay(tagName)}' from ${forDisplay(action.remote)}? This will remove it from the remote.`,
@@ -194,6 +196,7 @@ function report(outcome: Outcome, done: string): void {
 		showToast(done, "success");
 		return;
 	}
+
 	showToast(
 		isTrunkError(outcome.error)
 			? remoteErrorMessage(outcome.error, "push")

@@ -12,6 +12,7 @@ interface ClickKeys {
 
 export function clickOf(held: ClickKeys): RowClick {
 	if (held.metaKey || held.ctrlKey) return "compare";
+
 	if (held.shiftKey) return "range";
 
 	return "plain";
@@ -42,12 +43,15 @@ export function cmdClick(s: SelectionState, oid: string): SelectionState {
 	if (s.compare) {
 		const { baseOid, targetOid } = s.compare;
 		if (oid === baseOid) return { selectedOid: targetOid, compare: null };
+
 		if (oid === targetOid && baseOid !== null) {
 			return { selectedOid: baseOid, compare: null };
 		}
 	}
 	if (s.selectedOid === null) return { selectedOid: oid, compare: null };
+
 	if (s.selectedOid === oid) return { selectedOid: null, compare: null };
+
 	return {
 		selectedOid: s.selectedOid,
 		compare: {
@@ -67,12 +71,15 @@ export function shiftClick(
 ): SelectionState {
 	const anchor = s.selectedOid;
 	if (anchor === null) return { selectedOid: oid, compare: null };
+
 	if (anchor === oid) return s;
+
 	const anchorIdx = displayOrder.indexOf(anchor);
 	const oidIdx = displayOrder.indexOf(oid);
 	if (anchorIdx === -1 || oidIdx === -1) {
 		return { selectedOid: oid, compare: null };
 	}
+
 	const oldest = anchorIdx > oidIdx ? anchor : oid;
 	const newest = anchorIdx > oidIdx ? oid : anchor;
 	return {
@@ -87,6 +94,7 @@ export function shiftClick(
 
 export function swapCompare(s: SelectionState): SelectionState {
 	if (!s.compare || s.compare.baseOid === null) return s;
+
 	return {
 		selectedOid: s.selectedOid,
 		compare: {

@@ -114,6 +114,7 @@ fn resolve(stopper: Stopper) -> String {
     if let Some(path) = from_path_helper() {
         return path;
     }
+
     std::env::var("PATH").unwrap_or_default()
 }
 
@@ -231,6 +232,7 @@ fn from_path_helper() -> Option<String> {
     if !output.status.success() {
         return None;
     }
+
     parse_path_helper_output(&String::from_utf8_lossy(&output.stdout))
 }
 

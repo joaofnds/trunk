@@ -141,12 +141,15 @@ fn verify_artifact(
     if artifact.version != released {
         return Err(Error::Version);
     }
+
     if artifact.minimum_os_version != policy.minimum_os_version {
         return Err(Error::Baseline);
     }
+
     if artifact.size == 0 || artifact.size > MAX_ARTIFACT_BYTES {
         return Err(Error::Size);
     }
+
     if artifact.size != bytes.len() as u64 || artifact.sha256 != sha256(bytes) {
         return Err(Error::Integrity);
     }
@@ -154,6 +157,7 @@ fn verify_artifact(
     if release_file(version, &artifact.url) != Some(artifact.file.as_str()) {
         return Err(Error::Url);
     }
+
     if !matches_format(artifact, bytes) {
         return Err(Error::Format);
     }

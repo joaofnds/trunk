@@ -23,6 +23,7 @@ pub fn ring(data_dir: &Path) {
         if path.extension().and_then(|e| e.to_str()) != Some("sock") {
             continue;
         }
+
         if UnixStream::connect(&path).is_err() && abandoned(&path) {
             let _ = std::fs::remove_file(&path);
         }
@@ -51,6 +52,7 @@ fn abandoned(path: &Path) -> bool {
     if unsafe { libc::kill(pid, 0) } == 0 {
         return false;
     }
+
     // EPERM means the process exists and belongs to someone else, which is
     // still alive; only ESRCH says there is nobody there.
     std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)

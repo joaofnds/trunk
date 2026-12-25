@@ -259,6 +259,7 @@ export class Tailnet {
 			secured.resume();
 			return;
 		}
+
 		if (sign === "late") {
 			const held = this.held.get(machine) ?? [];
 			held.push(() => this.forward(machine, secured));
@@ -426,5 +427,6 @@ function addressOf(machine: string): string {
 
 function requireStream<T>(stream: T | null): T {
 	if (!stream) throw new Error("the Trunk was spawned without piped stdio");
+
 	return stream;
 }

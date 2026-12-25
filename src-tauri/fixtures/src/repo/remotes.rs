@@ -37,9 +37,11 @@ impl Repo {
         let Ok(bare) = Repository::open(url) else {
             return;
         };
+
         let Ok(their_tip) = bare.refname_to_id(&format!("refs/heads/{branch}")) else {
             return;
         };
+
         let our_tip = self.resolve(&format!("refs/heads/{branch}")).id();
         let fast_forward = our_tip == their_tip
             || self
@@ -64,14 +66,17 @@ impl Repo {
         if self.repo.find_reference(&remote_head).is_ok() {
             return;
         }
+
         let url = handle.url().expect("a remote url is utf-8");
         let Some(branch) = head_branch_of(url) else {
             return;
         };
+
         let tracked = format!("refs/remotes/{remote}/{branch}");
         if self.repo.find_reference(&tracked).is_err() {
             return;
         }
+
         self.repo
             .reference_symbolic(&remote_head, &tracked, false, "remote HEAD")
             .expect("record the remote's HEAD");

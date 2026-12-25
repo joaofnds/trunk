@@ -68,6 +68,7 @@ export function standing(
 	underway: SharingStep | null,
 ): SharingStanding {
 	if (underway === "turn-on") return says("busy", "Turning on…");
+
 	if (underway === "turn-off") return says("busy", "Turning off…");
 
 	switch (state.kind) {

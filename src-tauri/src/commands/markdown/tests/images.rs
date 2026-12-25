@@ -21,6 +21,7 @@ fn an_added_image_is_shown() {
     let [_, MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("an added image: {rows:?}");
     };
+
     assert_has(html, "<img");
 }
 

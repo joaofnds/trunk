@@ -98,6 +98,7 @@ export class AutofetchScheduler {
 		) {
 			return;
 		}
+
 		const due = Math.min(...this.dueAt.values());
 		this.timer = this.scheduler.setTimeout(
 			() => {
@@ -115,6 +116,7 @@ export class AutofetchScheduler {
 		if (this.disposed || this.running || !this.focused || this.manualBusy) {
 			return;
 		}
+
 		const now = this.scheduler.currentTimeMs();
 		const overdue = Array.from(this.dueAt)
 			.filter(([, due]) => due <= now)
@@ -124,6 +126,7 @@ export class AutofetchScheduler {
 			this.arm();
 			return;
 		}
+
 		// The active tab may go first for one interval. An older overdue tab then
 		// wins, so repeated activation cannot indefinitely postpone its check.
 		const preferred =

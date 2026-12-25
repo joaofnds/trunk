@@ -144,6 +144,7 @@ async fn the_listener_on_a_port_is_this_process_when_it_holds_the_port() {
     let Listener::Program(program) = listener else {
         panic!("lsof named no program: {listener:?}");
     };
+
     assert_eq!(
         program.canonicalize().unwrap(),
         std::env::current_exe().unwrap().canonicalize().unwrap()

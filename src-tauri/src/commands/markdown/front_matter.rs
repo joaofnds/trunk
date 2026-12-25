@@ -31,6 +31,7 @@ fn split_front_matter(md: &str) -> Option<(&str, &str)> {
         if content == "---" || content == "..." {
             return Some((&rest[..offset], &rest[offset + line.len()..]));
         }
+
         offset += line.len();
     }
     None
@@ -45,11 +46,13 @@ pub(super) fn prepare_diff_source(md: &str) -> (String, Option<SourceLineRewrite
     let Some((yaml, rest)) = split_front_matter(&normalized) else {
         return (normalized, unsupported);
     };
+
     // A valid YAML mapping participates in the block diff as a key/value table.
     // For other YAML, comrak suppresses the front matter without moving the body.
     let Some(table) = front_matter_table_markdown(yaml) else {
         return (normalized, unsupported);
     };
+
     let rewrite = unsupported.or_else(|| {
         Some(SourceLineRewrite::FrontMatter {
             source_lines: normalized[..normalized.len() - rest.len()].lines().count(),

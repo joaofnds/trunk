@@ -111,6 +111,7 @@ export class Tooltip {
 		const modified =
 			event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 		if (modified || document.activeElement !== this.trigger) return;
+
 		if (!this.#popup?.scrolls) return;
 
 		if (event.key === "PageDown") this.#popup.scrollPage(1);

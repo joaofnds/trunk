@@ -155,6 +155,7 @@ function fixtureRepositoriesIn(directory: string): string[] {
 function processesNaming(directory: string): string[] {
 	const found = spawnSync("pgrep", ["-f", directory], { encoding: "utf8" });
 	if (found.status === 1) return [];
+
 	if (found.status !== 0) throw new Error(`pgrep failed: ${found.stderr}`);
 
 	return found.stdout.split("\n").filter(Boolean);

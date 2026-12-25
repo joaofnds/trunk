@@ -394,6 +394,7 @@ export class RepoDriver {
 			return this.workingTreeFile(relativePath);
 		} catch (e) {
 			if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+
 			throw e;
 		}
 	}

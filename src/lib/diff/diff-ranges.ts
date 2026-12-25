@@ -77,7 +77,9 @@ function drawnRange(
 		const numbers = lineNumbersOf(row);
 		const line = side === "Old" ? numbers?.oldLine : numbers?.newLine;
 		if (line == null) continue;
+
 		if (line !== expected) return null;
+
 		if (line === start) {
 			return { thread, side, startRow: index, commentRow, overlaps: false };
 		}
@@ -140,6 +142,7 @@ function edgeFor(
 	index: number,
 ): RangeEdge | undefined {
 	if (index < range.startRow || index >= range.commentRow) return undefined;
+
 	if (!lineNumbersOf(row)) return undefined;
 
 	return {
@@ -168,6 +171,7 @@ function withoutMarkersOf(row: DiffRow, ranges: RangesByThread): DiffRow {
 		markerFor(marker.threads.filter((thread) => !ranges.has(thread.id)));
 
 	if (row.kind === "line") return { ...row, marker: unshown(row.marker) };
+
 	if (row.kind === "pair") {
 		return {
 			...row,

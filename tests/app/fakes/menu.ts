@@ -63,6 +63,7 @@ export class FakeMenu implements TauriFake {
 			if (command !== "close") {
 				throw new UnknownFakeCommand("resources", command);
 			}
+
 			if (!this.resources.delete(Number(args.rid))) {
 				throw new Error("Unknown menu resource");
 			}
@@ -115,9 +116,11 @@ export class FakeMenu implements TauriFake {
 				`no menu item labelled "${label}"; showing ${this.labels()}`,
 			);
 		}
+
 		if (!item.enabled) {
 			throw new Error(`the menu item labelled "${label}" is disabled`);
 		}
+
 		if (item.channel === null) {
 			throw new Error(`the menu item labelled "${label}" carries no action`);
 		}
@@ -149,6 +152,7 @@ export class FakeMenu implements TauriFake {
 
 	answer(command: string, args: Record<string, unknown>): unknown {
 		if (command === "new") return this.create(onTheWire(args));
+
 		if (command === "popup") {
 			this.popups++;
 			this.showing = this.resources.get(Number(args.rid)) ?? NO_MENU;
@@ -218,6 +222,7 @@ function onTheWire(args: Record<string, unknown>): Record<string, unknown> {
 
 function channelId(handler: unknown): number | null {
 	if (typeof handler !== "string") return null;
+
 	if (!handler.startsWith(CHANNEL_PREFIX)) return null;
 
 	return Number(handler.slice(CHANNEL_PREFIX.length));

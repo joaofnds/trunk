@@ -69,6 +69,7 @@ function measureLayout(editor: Element) {
 	function rect(selector: string) {
 		const match = editor.querySelector(selector);
 		if (!match) throw new Error(`Missing merge editor element: ${selector}`);
+
 		return match.getBoundingClientRect();
 	}
 

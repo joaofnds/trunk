@@ -75,11 +75,13 @@ pub(crate) fn run(
         eprintln!("usage: trunk serve [--port <port>]");
         return 2;
     };
+
     let context = crate::context::<crate::headless::Runtime>();
     if let Err(refusal) = crate::app_identity::refuse_unknown(&context.config().identifier) {
         eprintln!("{refusal}");
         return 1;
     }
+
     let Some(home) = environment.text("HOME") else {
         eprintln!("trunk serve: HOME is not set to a path a message can carry");
         return 1;
@@ -119,6 +121,7 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
         // again every ten seconds until Tailscale is installed.
         return 0;
     };
+
     let secret = secret::Secret::read(&secret::within(&data));
     if secret.is_none() {
         eprintln!("trunk serve: sharing's secret could not be read, so every request is refused");

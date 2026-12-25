@@ -187,6 +187,7 @@ pub(super) fn restore_after_failure(
             ),
         ));
     }
+
     if restore.is_err() {
         return Err(TrunkError::new(
             Code::ConflictChanged,
@@ -224,9 +225,11 @@ fn linux_exclusive(file: &File) -> io::Result<()> {
             io::Error::last_os_error()
         )));
     }
+
     // We join no notification loop. A lease break must not signal the GUI.
     if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETOWN, 0) } == -1 {
         return Err(io::Error::last_os_error());
     }
+
     Ok(())
 }

@@ -45,6 +45,7 @@ export class DiffTextDriver {
 			const node = document.getSelection()?.anchorNode;
 			const element = node instanceof Element ? node : node?.parentElement;
 			if (!element) throw new Error("Nothing is selected.");
+
 			return getComputedStyle(element, "::selection").backgroundColor;
 		});
 	}
@@ -147,6 +148,7 @@ export class DiffTextDriver {
 				const wrapped = cells.filter((cell) => {
 					const mark = cell.querySelector(".line-end");
 					if (!mark) throw new Error("A code cell has no line-break mark.");
+
 					const text = document.createRange();
 					text.selectNodeContents(cell);
 					text.setEndBefore(mark);
@@ -155,6 +157,7 @@ export class DiffTextDriver {
 					);
 					const last = boxes.at(-1);
 					if (!last) return false;
+
 					const markTop = mark.getClientRects()[0]?.top ?? last.top;
 					return Math.round(markTop) > Math.round(last.top);
 				});
@@ -199,6 +202,7 @@ export class DiffTextDriver {
 				if (!surface || !scroller) {
 					throw new Error("The code surface has no scroller.");
 				}
+
 				return {
 					scrollWidth: scroller.scrollWidth,
 					surfaceWidth: Math.ceil(surface.getBoundingClientRect().width),
@@ -383,6 +387,7 @@ export class DiffTextDriver {
 					?.querySelector("[data-gutter-grip]")
 					?.getBoundingClientRect();
 				if (!rect) throw new Error("The line has no line-number grip.");
+
 				return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 			},
 			undefined,
@@ -497,6 +502,7 @@ export class DiffTextDriver {
 					scroller = scroller.parentElement;
 				}
 				if (!scroller) throw new Error("The code has no scroller.");
+
 				scroller.scrollTop = scroller.scrollHeight;
 			},
 			undefined,

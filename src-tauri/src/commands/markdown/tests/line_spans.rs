@@ -68,5 +68,6 @@ fn an_unchanged_row_names_the_kind_of_its_block() {
     let [MarkdownRow::Unchanged { block_kind, .. }] = rows.as_slice() else {
         panic!("one unchanged row: {rows:?}");
     };
+
     assert_eq!(block_kind, "heading");
 }

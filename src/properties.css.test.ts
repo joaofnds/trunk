@@ -12,6 +12,7 @@ function sources(dir = root): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) return sources(full);
+
 		const isSource = /\.(svelte|css|ts)$/.test(entry.name);
 		const isExcluded =
 			entry.name.endsWith(".test.ts") || entry.name === "properties.css";

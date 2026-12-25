@@ -81,6 +81,7 @@ pub(crate) fn set_clipboard(text: String) -> Result<Value> {
         if !pasteboard.setString_forType(&NSString::from_str(&text), kind) {
             return Err("AppKit refused the text".into());
         }
+
         Ok(Value::Null)
     })?
 }

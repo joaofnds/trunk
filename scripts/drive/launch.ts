@@ -99,6 +99,7 @@ async function gone(pid: number, deadlineMs: number): Promise<void> {
 				`the instance ${pid} still runs after ${deadlineMs}ms`,
 			);
 		}
+
 		await pause(LOOK_EVERY_MS);
 	}
 }
@@ -138,6 +139,7 @@ export function listeningIn(
 			child.off("exit", exited);
 			child.off("error", finish);
 			if (!error) return resolve();
+
 			// A detached instance that never announced itself would outlive the caller.
 			child.kill();
 			reject(error);

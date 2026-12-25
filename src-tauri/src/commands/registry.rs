@@ -271,6 +271,7 @@ pub(crate) fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
     if !repository::NAMES.contains(&invoke.message.command()) {
         return app::handle(invoke);
     }
+
     let Some(request) = Request::of(invoke.message.command(), invoke.message.payload()) else {
         return repository::handle(invoke);
     };

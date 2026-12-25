@@ -86,6 +86,7 @@ pub fn run() {
     if fetch_worker::run_if_worker() {
         return;
     }
+
     // git2's HTTPS initialization probes certificate locations and sets process
     // environment on Linux. Complete it before Tauri starts its worker threads.
     drop(git2::Config::new().expect("initialize libgit2 before starting the application"));

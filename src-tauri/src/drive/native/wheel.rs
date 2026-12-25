@@ -48,6 +48,7 @@ fn event(window: &NSWindow, at: CGPoint, turn: Turn) -> Result<Retained<NSEvent>
     if !wheel.respondsToSelector(relative) {
         return Err("this AppKit has no _eventRelativeToWindow:".into());
     }
+
     // SAFETY: NSEvent answered that it responds to this selector, which takes a
     // window and returns the event with its location in that window.
     let wheel: Option<Retained<NSEvent>> =

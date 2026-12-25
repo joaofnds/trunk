@@ -190,6 +190,7 @@ impl App {
             self.quit = action == Action::Quit;
             return None;
         }
+
         if self.search.prompt().is_some() {
             match self.search.apply_to_prompt(action) {
                 Some(Asked::FirstMatch) => self.select_match(Direction::Forward),
@@ -236,6 +237,7 @@ impl App {
         if self.panes.focus() != Focus::Graph {
             return;
         }
+
         let Some(query) = self.search.last() else {
             return;
         };

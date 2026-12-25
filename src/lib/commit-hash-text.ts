@@ -36,6 +36,7 @@ export class CommitHashText {
 	show(resolved: ResolvedHashes): void {
 		for (const text of this.#texts) {
 			if (!this.element.contains(text.node)) continue;
+
 			if (text.hashes.every((hash) => this.#shown[hash] === resolved[hash])) {
 				continue;
 			}

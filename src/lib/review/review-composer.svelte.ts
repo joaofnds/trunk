@@ -46,6 +46,7 @@ export function diffComposerTarget({
 	if (kind !== "commit") {
 		return { context: "normal", kind, commitOid: null, filePath };
 	}
+
 	if (commitOid === null) return null;
 
 	return { context: "normal", kind, commitOid, filePath };

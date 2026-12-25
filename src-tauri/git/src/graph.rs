@@ -184,6 +184,7 @@ fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {
     if !head.is_branch() {
         return None;
     }
+
     let branch = git2::Branch::wrap(head);
     branch.upstream().ok()?.get().target()
 }
@@ -209,6 +210,7 @@ fn parent_map(
             let Ok(commit) = repo.find_commit(oid) else {
                 break;
             };
+
             let list: Vec<git2::Oid> = commit.parent_ids().collect();
             current = list.first().copied();
             parents.insert(oid, list);

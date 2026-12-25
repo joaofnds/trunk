@@ -17,6 +17,7 @@ function components(dir: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) return components(full);
+
 		return entry.name.endsWith(".svelte") ? [full] : [];
 	});
 }

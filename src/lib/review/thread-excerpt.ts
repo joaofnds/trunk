@@ -90,6 +90,7 @@ function lineNumbers(
 	let next = first;
 	return lines.map((line) => {
 		if (line.kind === otherSide) return null;
+
 		if (line.kind === "gap") {
 			next += line.skipped;
 			return null;
@@ -116,6 +117,7 @@ function firstNumber(
 		(line) => line.kind !== otherSide && line.kind !== "gap",
 	).length;
 	if (lines.at(-1)?.kind !== otherSide) return range.end - numbered + 1;
+
 	if (numbered === range.end - range.start + 1) return range.start;
 
 	return null;

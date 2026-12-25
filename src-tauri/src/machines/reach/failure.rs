@@ -19,10 +19,12 @@ pub(crate) fn unreached(failure: &io::Error) -> Unreached {
     if failure.kind() == io::ErrorKind::TimedOut {
         return Unreached::NoAnswer;
     }
+
     let inner = failure.get_ref();
     if let Some(NeedsAChange(_, reason)) = inner.and_then(|inner| inner.downcast_ref()) {
         return *reason;
     }
+
     if let Some(Passing(_, reason)) = inner.and_then(|inner| inner.downcast_ref()) {
         return *reason;
     }

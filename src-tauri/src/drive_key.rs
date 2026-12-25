@@ -74,6 +74,7 @@ fn split(combo: &str) -> Result<(&str, &str), KeyError> {
     let Some(plus) = combo[..last].rfind('+') else {
         return Ok(("", combo));
     };
+
     Ok((&combo[..plus], &combo[plus + 1..]))
 }
 
@@ -98,6 +99,7 @@ fn printed(name: &str, held: Held) -> Option<Key> {
     let (Some(asked), None) = (chars.next(), chars.next()) else {
         return None;
     };
+
     let &(code, plain, shifted) = PRINTED
         .iter()
         .find(|&&(_, plain, shifted)| asked == plain || asked == shifted)?;

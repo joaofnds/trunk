@@ -100,6 +100,7 @@ impl<R: Read> Reader<R> {
         let Some(pending) = self.admit(id) else {
             return ControlFlow::Continue(());
         };
+
         let headless = match &**application {
             Ok(headless) => headless,
             Err(error) => {

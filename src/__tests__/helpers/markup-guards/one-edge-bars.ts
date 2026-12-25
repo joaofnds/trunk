@@ -20,6 +20,7 @@ const isZero = (offset: string) => Number.parseFloat(offset) === 0;
 
 function edgeOf([, x, y]: RegExpMatchArray): string {
 	if (!isZero(x)) return Number.parseFloat(x) > 0 ? "left" : "right";
+
 	return Number.parseFloat(y) > 0 ? "top" : "bottom";
 }
 
@@ -83,9 +84,11 @@ export function oneEdgeClasses(source: string): string[] {
 	return elements.flatMap((element) => {
 		const drawn = element.attributes.flatMap((attribute) => {
 			if (attribute.type === "ClassDirective") return [attribute.name];
+
 			if (attribute.type === "Attribute" && attribute.name === "class") {
 				return words(attribute.value, bindings);
 			}
+
 			return [];
 		});
 		const bare = drawn.map((word) => word.slice(word.lastIndexOf(":") + 1));

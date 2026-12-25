@@ -47,6 +47,7 @@ function renderEditor(
 function frameOf(field: HTMLElement): Element {
 	const frame = field.closest(".comment-editor-framed");
 	if (!frame) throw new Error("the field sits in no frame");
+
 	return frame;
 }
 

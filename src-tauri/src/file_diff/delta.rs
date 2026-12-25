@@ -39,9 +39,11 @@ fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> 
     if !file.exists() {
         return None;
     }
+
     if file.size() > 0 || file.id().is_zero() {
         return Some(file.size());
     }
+
     let stored = repo.odb().and_then(|odb| odb.read_header(file.id()));
     Some(stored.map_or(0, |(length, _)| length as u64))
 }
@@ -70,6 +72,7 @@ pub(super) fn diff_one_file(
     let Some((mut file, sides)) = diff_before_highlighting(diff, repo, file_path, source)? else {
         return Ok(None);
     };
+
     enrich_file_diff(&mut file, &sides);
 
     Ok(Some(file))

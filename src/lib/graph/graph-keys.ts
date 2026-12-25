@@ -37,6 +37,7 @@ export function graphKeyTarget(
 	},
 ): number | null {
 	if (count === 0) return null;
+
 	const last = count - 1;
 	const target = (() => {
 		switch (key) {

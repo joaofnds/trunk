@@ -73,6 +73,7 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 			"The saved update draft differs from the current draft. Both have been retained for recovery.",
 		);
 	}
+
 	await view.comments.refresh();
 	const reviewId = view.comments.activeReviewId;
 	if (!mayLandIn(saved.reviewId, reviewId)) {

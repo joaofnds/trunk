@@ -149,6 +149,7 @@ fn input_drift() -> Vec<String> {
             write(&committed, &rendered);
             continue;
         }
+
         match std::fs::read_to_string(&committed) {
             Ok(found) if found == rendered => {}
             Ok(_) => drifted.push(format!("{name}: changed")),

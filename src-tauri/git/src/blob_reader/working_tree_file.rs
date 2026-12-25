@@ -23,6 +23,7 @@ pub fn merge_text(bytes: &[u8]) -> Option<&str> {
     if is_binary(bytes) {
         return None;
     }
+
     std::str::from_utf8(bytes).ok()
 }
 

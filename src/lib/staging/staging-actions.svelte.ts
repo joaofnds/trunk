@@ -243,5 +243,6 @@ export class StagingActions {
 function cannotBeUndone(files: readonly FileStatus[]): string {
 	const untracked = files.filter(isUntracked).length;
 	if (untracked === 0) return "This cannot be undone.";
+
 	return `This deletes ${plural(untracked, "untracked file")} and cannot be undone.`;
 }

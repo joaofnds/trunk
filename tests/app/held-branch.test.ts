@@ -59,6 +59,7 @@ function askedPath(question: string | undefined): string {
 		/[Ww]orktree at (\/[^,\n]*?)(?:,|\.\n| has )/,
 	)?.[1];
 	if (!path) throw new Error(`no worktree path in: ${question}`);
+
 	return path;
 }
 

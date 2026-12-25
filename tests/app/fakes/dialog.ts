@@ -93,9 +93,11 @@ export class FakeDialog implements TauriFake {
  */
 function okLabelOf(buttons: unknown): string {
 	if (typeof buttons !== "object" || buttons === null) return DEFAULT_OK;
+
 	if ("OkCancelCustom" in buttons && Array.isArray(buttons.OkCancelCustom)) {
 		return String(buttons.OkCancelCustom[0]);
 	}
+
 	if ("OkCustom" in buttons) return String(buttons.OkCustom);
 
 	return DEFAULT_OK;
@@ -105,6 +107,7 @@ function okLabelOf(buttons: unknown): string {
  *  a pair. */
 function offersAChoice(buttons: unknown): boolean {
 	if (typeof buttons === "string") return buttons !== "Ok";
+
 	if (typeof buttons !== "object" || buttons === null) return false;
 
 	return "OkCancelCustom" in buttons || "YesNoCancelCustom" in buttons;

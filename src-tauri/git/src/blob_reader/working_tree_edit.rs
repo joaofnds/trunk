@@ -57,6 +57,7 @@ impl<'a> WorkingTreeEdit<'a> {
         if !self.same_file(&current)? || self.bytes != current.bytes {
             return Err(Self::changed());
         }
+
         if self.bytes == bytes {
             return Ok(());
         }

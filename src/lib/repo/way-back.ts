@@ -108,7 +108,9 @@ function coversSince(
 	{ last }: { readonly last: Place | undefined },
 ): boolean {
 	if (here.cover === null || here.review === "panel") return false;
+
 	if (here.cover === "version" || last === undefined) return true;
+
 	if (here.review === "code") return last.review !== "code";
 
 	return last.cover !== here.cover;

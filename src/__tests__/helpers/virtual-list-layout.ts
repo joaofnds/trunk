@@ -75,6 +75,7 @@ export function restoreVirtualListLayout(): void {
 	restoreLayout();
 
 	if (!installedObserver) return;
+
 	installedObserver = false;
 	if (priorObserver === undefined) {
 		Reflect.deleteProperty(globalThis, "ResizeObserver");
@@ -97,6 +98,7 @@ export function restoreVirtualListLayout(): void {
  */
 function installReportingResizeObserver(): void {
 	if (installedObserver) return;
+
 	installedObserver = true;
 	priorObserver = globalThis.ResizeObserver;
 

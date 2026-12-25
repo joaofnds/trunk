@@ -34,6 +34,7 @@ pub(super) fn ensure_rebase_source(
     if &actual != expected {
         return Err(stale_todo());
     }
+
     Ok(oid)
 }
 

@@ -45,6 +45,7 @@ impl ResolutionFile {
         let Some(parent) = present(input, parent)? else {
             return Ok(None);
         };
+
         let Some(metadata) = present(input, parent.symlink_metadata(path.file_name))? else {
             return Ok(None);
         };

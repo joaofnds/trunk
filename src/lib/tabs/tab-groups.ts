@@ -64,6 +64,7 @@ export function removeFromGroup<T extends Identified>(
 			groups: strip.groups.filter(({ id }) => id !== group.id),
 		};
 	}
+
 	return {
 		...moved,
 		groups: replaceGroup(strip.groups, { ...group, members }),

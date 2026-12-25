@@ -12,6 +12,7 @@ export class HeldFetches {
 	async finish(clock: ObservedScheduler): Promise<void> {
 		const complete = this.completions.shift();
 		if (!complete) throw new Error("no fetch is awaiting completion");
+
 		const armed = clock.whenArmed();
 		complete();
 		await armed;

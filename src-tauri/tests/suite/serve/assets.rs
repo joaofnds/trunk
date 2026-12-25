@@ -23,6 +23,7 @@ fn failure_code(answer: Answer) -> String {
     let Answer::Err(Value::String(failure)) = answer else {
         panic!("not a failure as a command rejects with one: {answer:?}");
     };
+
     let failure: Value = serde_json::from_str(&failure).unwrap();
     failure["code"].as_str().unwrap().to_owned()
 }

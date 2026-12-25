@@ -71,6 +71,7 @@ function optionsIn(
 				`${verb} does not take "${option}" there; quote a name or text that holds spaces, and end with any of ${allowed.join(", ")}`,
 			);
 		}
+
 		if (Object.hasOwn(ALONE, option)) {
 			options = { ...options, ...ALONE[option] };
 			continue;
@@ -79,6 +80,7 @@ function optionsIn(
 		at++;
 		const value = words[at];
 		if (value === undefined) throw new UsageError(`${option} takes a value`);
+
 		options = { ...options, ...VALUED[option](value) };
 	}
 	return options;
@@ -97,6 +99,7 @@ function heldThrough(modifiers: string): Held {
 			if (!Object.hasOwn(MODIFIERS, name)) {
 				throw new UsageError(`"${name}" is not Meta, Shift, Ctrl or Alt`);
 			}
+
 			return [MODIFIERS[name], true];
 		}),
 	);
@@ -107,6 +110,7 @@ export function number(word: string): number {
 	if (word.trim() === "" || !Number.isInteger(read)) {
 		throw new UsageError(`"${word}" is not a whole number`);
 	}
+
 	return read;
 }
 

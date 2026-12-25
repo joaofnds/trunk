@@ -34,6 +34,7 @@ export async function mismatch(
 
 	if (!existsSync(path)) {
 		if (ACCEPTING) return accept(path, capture);
+
 		record(name, "capture", capture);
 		return `${name} has no baseline. Look at ${join(DIFFERENCES, `${name}.capture.png`)}. ${ACCEPT_HINT}`;
 	}
@@ -44,6 +45,7 @@ export async function mismatch(
 	const difference = await differ(baseline, capture);
 	// Rewriting a baseline that draws the same pixels would list it as changed.
 	if (difference.pixels === 0) return null;
+
 	if (ACCEPTING) return accept(path, capture);
 
 	record(name, "capture", capture);

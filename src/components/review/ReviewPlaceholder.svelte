@@ -19,6 +19,7 @@ const active = $derived(review?.id === reviewComments.activeReviewId);
 
 const fillsHow = $derived.by(() => {
 	if (active) return "New comments you write anywhere in this repo land here.";
+
 	return review?.archived
 		? "Unarchive it to collect new comments here."
 		: "Make it active to collect new comments here.";

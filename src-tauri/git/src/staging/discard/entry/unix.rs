@@ -42,6 +42,7 @@ impl Entry<'_> {
                         ),
                     );
                 }
+
                 error
             })?;
         let private = self.parent.open_dir_nofollow(&directory)?;

@@ -81,6 +81,7 @@ pub(crate) fn merged_spans_to_utf16(spans: &mut [MergedSpan], content: &str) {
     let mut advance_to = |target: u32| {
         while byte < target {
             let Some(c) = chars.next() else { break };
+
             byte += u32::from(u8::try_from(c.len_utf8()).unwrap_or(4));
             utf16 += u32::from(u8::try_from(c.len_utf16()).unwrap_or(2));
         }

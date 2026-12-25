@@ -71,6 +71,7 @@ impl DetailView {
             self.file = 0;
             return false;
         }
+
         let Some((changeset, path)) = selected else {
             return true;
         };

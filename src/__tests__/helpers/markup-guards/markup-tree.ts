@@ -9,6 +9,7 @@ export function descendants(tree: unknown, type: string): Node[] {
 	if (Array.isArray(tree)) {
 		return tree.flatMap((child) => descendants(child, type));
 	}
+
 	if (!isNode(tree)) return [];
 
 	const within = Object.values(tree).flatMap((value) =>

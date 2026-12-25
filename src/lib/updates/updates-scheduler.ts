@@ -62,6 +62,7 @@ export class UpdateCheckScheduler {
 	private arm(): void {
 		this.checks.timer.cancel();
 		if (!this.enabled || this.pausedAt !== null || this.running) return;
+
 		const next = Math.min(
 			this.regularAt,
 			this.retryAt ?? Number.POSITIVE_INFINITY,

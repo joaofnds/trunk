@@ -78,6 +78,7 @@ function asDialog(reply: unknown): Dialog {
 	if (!isStrings(texts) || !isStrings(buttons)) {
 		throw new Error(`the alert request answered ${JSON.stringify(reply)}`);
 	}
+
 	return { texts, buttons };
 }
 

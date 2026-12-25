@@ -20,6 +20,7 @@ impl SshAddress {
         else {
             return Ok(None);
         };
+
         if authority.contains('[') != authority.contains(']') {
             return Err(unsupported("invalid SSH host syntax"));
         }

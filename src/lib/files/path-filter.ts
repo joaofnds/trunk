@@ -100,6 +100,7 @@ export function displayPositions(
 	for (const { segment, index } of segmenter.segment(text)) {
 		runeEnd += Array.from(segment).length;
 		if (ordered[cursor] >= runeEnd) continue;
+
 		for (let offset = 0; offset < segment.length; offset++) {
 			mapped.push(index + offset);
 		}

@@ -87,6 +87,7 @@ export function lineNumbersOf(row: DiffRow): LineNumbers | null {
 	if (row.kind === "line") {
 		return { oldLine: row.line.old_lineno, newLine: row.line.new_lineno };
 	}
+
 	if (row.kind === "pair") {
 		return {
 			oldLine: row.row.left?.line.old_lineno ?? null,

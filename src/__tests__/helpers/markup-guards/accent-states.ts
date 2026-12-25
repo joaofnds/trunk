@@ -55,6 +55,7 @@ export function accentStateRules(text: string): string[] {
 	return Array.from(css.matchAll(RULE)).flatMap((rule) => {
 		const selector = rule[1].replace(/\s+/g, " ").trim();
 		if (!STATE_SELECTOR.test(selector)) return [];
+
 		const body = (rule.index ?? 0) + rule[0].indexOf("{") + 1;
 		return Array.from(rule[2].matchAll(DECLARATION))
 			.filter(

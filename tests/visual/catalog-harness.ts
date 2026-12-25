@@ -141,6 +141,7 @@ function textOutside(root: Element, masked: string): string[] {
 		const text = node.textContent?.trim() ?? "";
 		const holder = node.parentElement;
 		if (text === "" || holder === null) continue;
+
 		if (holder.closest(masked) !== null || !holder.checkVisibility()) continue;
 
 		outside.push(text);

@@ -30,6 +30,7 @@ impl TryFrom<Named> for Folders {
         if !home.is_absolute() {
             return Err(no_home());
         }
+
         if !data.is_absolute() {
             return Err(no_data());
         }

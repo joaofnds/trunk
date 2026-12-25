@@ -43,6 +43,7 @@ const shownReviewId = $derived(reviewComments.shownReviewId);
 
 function activate(id: ReviewId) {
 	if (id === activeReviewId) return;
+
 	void activateReview(repoPath, id);
 }
 

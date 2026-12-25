@@ -126,6 +126,7 @@ fn uncommitted_lines(uncommitted: &Uncommitted, width: usize) -> Listing {
         if !shown {
             continue;
         }
+
         listing.push(clipped(
             vec![
                 Span::styled(

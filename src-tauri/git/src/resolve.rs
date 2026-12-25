@@ -35,6 +35,7 @@ pub fn commit_hashes(
         if hash.len() < 4 {
             continue;
         }
+
         let Ok(prefix) = git2::Oid::from_str(hash) else {
             continue;
         };

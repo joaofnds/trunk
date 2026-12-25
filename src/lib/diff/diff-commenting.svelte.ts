@@ -74,6 +74,7 @@ export class DiffCommenting {
 		const { shown, lines, anchor } = this.view.selection;
 		const about = this.mode === "diff" ? this.captured?.lines : undefined;
 		if (!about || !shown || anchor === null || lines.size === 0) return false;
+
 		if (shown.path !== about.file_path) return false;
 
 		const selected = captureDiffLines(shown.file, shown.hunkIndex, lines).lines;
@@ -236,6 +237,7 @@ export class DiffCommenting {
 	async leave(): Promise<boolean> {
 		const session = this.session;
 		if (session.submitting) return false;
+
 		if (session.mode === null) return true;
 
 		if (session.draft.valid) {

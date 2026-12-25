@@ -44,8 +44,10 @@ function goTo(target: string | null) {
 // Arrow keys are left to CommitGraph's own (container-scoped) handler.
 function handlePaneKeydown(e: KeyboardEvent) {
 	if (!pagerKeys) return;
+
 	const chord = keyChord(e);
 	if (chord !== "j" && chord !== "k") return;
+
 	if (
 		e.defaultPrevented ||
 		keyInDialog(e) ||

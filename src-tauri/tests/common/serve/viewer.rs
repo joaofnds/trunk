@@ -142,6 +142,7 @@ impl Viewer {
             if wanted(&message) {
                 return message;
             }
+
             self.passed_over.push(message);
         }
     }
@@ -165,6 +166,7 @@ fn read_messages(mut output: impl BufRead, read: &Sender<Message>) {
         if output.read_line(&mut line).unwrap_or(0) == 0 {
             return;
         }
+
         let line: Value = serde_json::from_str(&line)
             .unwrap_or_else(|error| panic!("a line that is not JSON ({error}): {line:?}"));
         let length = line["bytes"].as_u64().unwrap_or(0);

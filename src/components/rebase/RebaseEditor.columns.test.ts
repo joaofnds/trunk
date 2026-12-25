@@ -269,6 +269,7 @@ describe("RebaseEditor columns", () => {
 		function cannotRead(unreadable: string): void {
 			host.answers("prefs_get", ({ key }) => {
 				if (key === unreadable) throw DISK_FULL;
+
 				return null;
 			});
 		}

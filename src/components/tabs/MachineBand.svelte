@@ -33,6 +33,7 @@ const unconfirmedWrite = $derived(
 );
 const said = $derived.by((): Said | null => {
 	if (machine === null) return null;
+
 	const why = lost?.reason ? asSentence(lost.reason) : null;
 
 	if (unconfirmedWrite !== null) {
@@ -45,6 +46,7 @@ const said = $derived.by((): Said | null => {
 			offers: stands === null ? "dismiss" : "retry",
 		};
 	}
+
 	if (stands === null) return null;
 
 	return {

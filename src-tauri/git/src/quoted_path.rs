@@ -8,6 +8,7 @@ pub fn unquote(field: &[u8]) -> Result<Vec<u8>, &'static str> {
     let Some(quoted) = field.strip_prefix(b"\"") else {
         return Ok(field.to_vec());
     };
+
     let quoted = quoted
         .strip_suffix(b"\"")
         .ok_or("a quoted path has no closing quote")?;

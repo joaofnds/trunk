@@ -38,8 +38,10 @@ impl Acl {
             if error.kind() == io::ErrorKind::NotFound {
                 return Ok(None);
             }
+
             return Err(error);
         };
+
         Ok(Some(Self(ptr)))
     }
 
@@ -53,6 +55,7 @@ impl Acl {
         if unsafe { acl_set_fd(file.as_raw_fd(), self.0.as_ptr()) } != 0 {
             return Err(io::Error::last_os_error());
         }
+
         Ok(())
     }
 
@@ -62,6 +65,7 @@ impl Acl {
         if unsafe { acl_copy_ext(data.as_mut_ptr().cast(), self.0.as_ptr(), size) } != size {
             return Err(io::Error::last_os_error());
         }
+
         Ok(data)
     }
 }
@@ -114,6 +118,7 @@ impl FileAccess {
         if unsafe { fstatx_np(file.as_raw_fd(), stat.as_mut_ptr(), sec) } != 0 {
             return Err(io::Error::last_os_error());
         }
+
         let stat = unsafe { stat.assume_init() };
         let mut raw_acl: *mut c_void = std::ptr::null_mut();
         let acl = if unsafe { filesec_get_property(sec, FILESEC_ACL, (&raw mut raw_acl).cast()) }
@@ -127,6 +132,7 @@ impl FileAccess {
             if error.kind() != io::ErrorKind::NotFound {
                 return Err(error);
             }
+
             // An omitted ACL leaves the destination's ACL intact. Supply an
             // explicit empty ACL so applying this snapshot also clears one.
             let empty = Acl::empty()?;
@@ -134,6 +140,7 @@ impl FileAccess {
             if unsafe { filesec_set_property(sec, FILESEC_ACL, (&raw const ptr).cast()) } != 0 {
                 return Err(io::Error::last_os_error());
             }
+
             None
         };
         Ok(Self {
@@ -155,6 +162,7 @@ impl FileAccess {
         if unsafe { fchmodx_np(file.as_raw_fd(), self.descriptor.0.as_ptr()) } != 0 {
             return Err(io::Error::last_os_error());
         }
+
         Ok(())
     }
 }
@@ -168,6 +176,7 @@ pub(crate) fn withhold_access(file: &File) -> io::Result<()> {
     {
         return Err(io::Error::last_os_error());
     }
+
     file.set_permissions(std::fs::Permissions::from_mode(0o000))?;
     if Acl::read(file)?.is_some() {
         Acl::empty()?.apply(file)?;
@@ -191,6 +200,7 @@ pub fn copy_file_access(AccessCopy { from, to }: AccessCopy<'_>) -> io::Result<(
             "Could not preserve file ownership, permissions and access control list.",
         ));
     }
+
     Ok(())
 }
 
@@ -244,6 +254,7 @@ fn resource_fork_digest(file: &File) -> io::Result<[u8; 32]> {
         if len < buffer.len() {
             return Ok(digest.finalize().into());
         }
+
         position = position.checked_add(CHUNK).ok_or_else(|| {
             io::Error::other("The resource fork exceeds the filesystem comparison range.")
         })?;
@@ -257,6 +268,7 @@ fn verify_directory_owner_mode(dir: &File) -> io::Result<()> {
             "Private directories must belong to you and have mode 0700.",
         ));
     }
+
     Ok(())
 }
 
@@ -279,5 +291,6 @@ pub fn verify_private_directory(dir: &File) -> io::Result<()> {
             "The recovery directory has an access control list.",
         ));
     }
+
     Ok(())
 }

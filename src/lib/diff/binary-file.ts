@@ -13,6 +13,7 @@ const SIZE_UNITS = ["KB", "MB", "GB", "TB"];
 export function isImagePath(path: string): boolean {
 	const dot = path.lastIndexOf(".");
 	if (dot === -1) return false;
+
 	return Object.hasOwn(IMAGE_TYPES, path.slice(dot + 1).toLowerCase());
 }
 
@@ -37,12 +38,15 @@ export function binarySummary(
 	if (status === "New" && after !== null) {
 		return `Binary file added, ${formatSize(after)}`;
 	}
+
 	if (status === "Deleted" && before !== null) {
 		return `Binary file deleted, ${formatSize(before)}`;
 	}
+
 	if (before !== null && after !== null) {
 		return `Binary file, ${formatSize(before)} → ${formatSize(after)}`;
 	}
+
 	const known = after ?? before;
 	return known === null ? "Binary file" : `Binary file, ${formatSize(known)}`;
 }

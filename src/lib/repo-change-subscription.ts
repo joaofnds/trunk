@@ -38,6 +38,7 @@ export function subscribeToRepoChanges(
 
 	const { registered, stop } = subscribeToAppEvent("repo-changed", (event) => {
 		if (event.repo !== repoPath) return;
+
 		if (event.refs_only && !subscriber.includeRefs) return;
 
 		requestRepoChange(subscriber, event);

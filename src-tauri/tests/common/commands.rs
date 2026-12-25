@@ -57,6 +57,7 @@ fn collect_commands(stream: TokenStream, found: &mut Vec<Result<Declared, String
         let TokenTree::Group(group) = token else {
             continue;
         };
+
         collect_commands(group.stream(), found);
 
         let is_attribute = group.delimiter() == Delimiter::Bracket
@@ -107,6 +108,7 @@ fn function_after(tokens: &[TokenTree]) -> Option<Declared> {
     if words.next()?.1 != "fn" {
         return None;
     }
+
     let (at, name) = words.next()?;
 
     Some(Declared {

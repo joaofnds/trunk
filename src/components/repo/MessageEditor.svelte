@@ -27,6 +27,7 @@ export function open(defaultValue: string): Promise<string | null> {
 
 function close(result: string | null) {
 	if (!isOpen) return;
+
 	isOpen = false;
 	const resolver = resolveFn;
 	resolveFn = null;

@@ -177,6 +177,7 @@ function tabBehind<T extends Identified>(
 	for (;;) {
 		const group = closed.find(({ id }) => id === current);
 		if (group === undefined) return current;
+
 		current = group.after;
 	}
 }

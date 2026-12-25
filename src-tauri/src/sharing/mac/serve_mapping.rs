@@ -20,8 +20,10 @@ pub(super) fn mapped_to(printed: &[u8]) -> Result<Option<String>, TrunkError> {
         if let Some(proxy) = handlers.get("/").and_then(|root| root.proxy.clone()) {
             return Ok(Some(proxy));
         }
+
         return Ok(Some(described(handlers)));
     }
+
     let Some(listened) = status.tcp.get(&SERVE_PORT.to_string()) else {
         return Ok(None);
     };

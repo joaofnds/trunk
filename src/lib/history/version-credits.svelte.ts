@@ -212,6 +212,7 @@ function covers(read: LinesRead, line: number): boolean {
 
 function foundAt(read: LinesRead, line: number): Found {
 	if (read.status === "refused") return read;
+
 	if (read.status === "failed") {
 		const { message, listRefused } = read;
 		return { status: "failed", message, listRefused };

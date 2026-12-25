@@ -17,10 +17,12 @@ impl WorkingTreeEdit<'_> {
         if !self.matches_displaced(&file)? || file.metadata().map_err(write_error)?.nlink() != 1 {
             return Err(Self::changed());
         }
+
         if let Err(error) = overwrite(&mut file, bytes) {
             overwrite(&mut file, &self.bytes).map_err(write_error)?;
             return Err(write_error(error));
         }
+
         Ok(())
     }
 }

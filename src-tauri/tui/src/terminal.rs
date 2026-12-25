@@ -77,6 +77,7 @@ fn ask_version() -> std::io::Result<Vec<u8>> {
     if !std::io::stdin().is_terminal() {
         return Ok(Vec::new());
     }
+
     let mut stdout = std::io::stdout();
     stdout.write_all(b"\x1b[>0q\x1b[c")?;
     stdout.flush()?;
@@ -90,13 +91,16 @@ fn ask_version() -> std::io::Result<Vec<u8>> {
         if left.is_zero() {
             break;
         }
+
         if !clock::readable_within(stdin, left)? {
             break;
         }
+
         let read = rustix::io::read(stdin, &mut chunk)?;
         if read == 0 {
             break;
         }
+
         reply.extend_from_slice(&chunk[..read]);
     }
 

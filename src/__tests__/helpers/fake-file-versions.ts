@@ -56,6 +56,7 @@ export class FakeFileVersions implements FileVersions {
 
 		const content = this.#contents.get(keyOf(file));
 		if (content === undefined) throw new Error(`no version ${keyOf(file)}`);
+
 		return content;
 	}
 }

@@ -48,6 +48,7 @@ fn oklch(value: &str) -> Color {
     let [lightness, chroma, hue] = parts[..] else {
         panic!("{value} does not hold three numbers");
     };
+
     let (sin, cos) = hue.to_radians().sin_cos();
     let (a, b) = (chroma * cos, chroma * sin);
 

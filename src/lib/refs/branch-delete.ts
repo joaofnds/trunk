@@ -45,6 +45,7 @@ export async function deleteBranch(
 		return await askThenDelete(repoPath, branchName);
 	} catch (e) {
 		if (!isTrunkError(e) || !ASK_AGAIN.has(e.code)) throw e;
+
 		return await askThenDelete(repoPath, branchName);
 	}
 }
@@ -88,6 +89,7 @@ async function askThenDelete(
 		// The message names worktree paths and the files left behind, which the
 		// repository chose, so it is flattened like the question was.
 		if (!isTrunkError(e)) throw e;
+
 		throw { ...e, message: forDisplay(e.message, MAX_MESSAGE_CHARS) };
 	}
 	// A removed worktree cannot come back, which the question already said, so

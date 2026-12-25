@@ -7,6 +7,7 @@ export function files(dir: string, extension: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) return files(full, extension);
+
 		return entry.name.endsWith(extension) ? [full] : [];
 	});
 }

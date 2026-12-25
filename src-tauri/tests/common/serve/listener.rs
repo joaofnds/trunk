@@ -118,6 +118,7 @@ impl ServeHarness {
         std::thread::spawn(move || {
             for line in BufReader::new(output).lines() {
                 let Ok(line) = line else { return };
+
                 if said.send(line).is_err() {
                     return;
                 }

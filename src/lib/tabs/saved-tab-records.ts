@@ -60,6 +60,7 @@ export function readBesideGroups(value: unknown): Record<string, unknown> {
 function readTab(value: unknown): TabInfo[] {
 	const { id, repoPath, repoName, fallback } = savedRecord(value);
 	if (!isName(id) || typeof repoName !== "string") return [];
+
 	if (repoPath !== null && typeof repoPath !== "string") return [];
 
 	const tab = { id, repoPath, repoName };
@@ -71,6 +72,7 @@ function readGroup(value: unknown): TabGroup[] {
 	const label = readLabel(saved);
 	const { folded, members } = saved;
 	if (label === null || typeof folded !== "boolean") return [];
+
 	if (!isStrings(members)) return [];
 
 	return [{ ...label, folded, members }];
@@ -80,6 +82,7 @@ function readClosedGroup(value: unknown): ClosedGroup<TabInfo>[] {
 	const saved = savedRecord(value);
 	const label = readLabel(saved);
 	if (label === null) return [];
+
 	if (saved.after !== null && typeof saved.after !== "string") return [];
 
 	return [{ ...label, after: saved.after, tabs: readSavedTabs(saved.tabs) }];
@@ -88,6 +91,7 @@ function readClosedGroup(value: unknown): ClosedGroup<TabInfo>[] {
 function readMachine(value: unknown): MachineGroup[] {
 	const { machine, group, color } = savedRecord(value);
 	if (!isName(machine) || typeof group !== "string") return [];
+
 	if (!isLaneColor(color)) return [];
 
 	return [{ machine, group, color }];
@@ -98,6 +102,7 @@ function readLabel(
 ): { id: string; name: string; color: LaneColor } | null {
 	const { id, name, color } = saved;
 	if (!isName(id) || typeof name !== "string") return null;
+
 	if (!isLaneColor(color)) return null;
 
 	return { id, name, color };

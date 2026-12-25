@@ -217,6 +217,7 @@ function draftsBlocker(drafts: readonly DraftText[]): string | null {
 	if (drafts.some((draft) => draft.sending !== null)) {
 		return "Wait for the review save to finish before restarting.";
 	}
+
 	if (drafts.some((draft) => draft.text.length > 0)) {
 		return "Finish or cancel your review note, thread edit or reply before restarting.";
 	}
@@ -230,9 +231,11 @@ function composersBlocker(
 	if (composers.length > 1) {
 		return "Finish the multiple open comment drafts before restarting.";
 	}
+
 	if (composers.some(({ session }) => session.submitting)) {
 		return "Wait for the comment submission to finish.";
 	}
+
 	if (
 		composers.some(
 			({ reviewId, session }) => session.forUpdate(reviewId) === null,

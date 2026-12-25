@@ -269,6 +269,7 @@ $effect(() => {
 let readyReported = false;
 $effect(() => {
 	if (readyReported || pages.loading || pages.awaitingFirst) return;
+
 	readyReported = true;
 	untrack(() => {
 		void tick().then(() => {
@@ -305,6 +306,7 @@ function handleRowSelect(oid: string, click: RowClick) {
 function handleKeydown(e: KeyboardEvent) {
 	const chord = keyChord(e);
 	if (!isGraphKey(chord)) return;
+
 	if (focusInEditable(document.activeElement)) return;
 
 	e.preventDefault();

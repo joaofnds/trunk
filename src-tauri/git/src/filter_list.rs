@@ -65,6 +65,7 @@ impl FilterList {
         if code < 0 {
             return Err(git2::Error::last_error(code).into());
         }
+
         Ok(Self(list))
     }
 
@@ -77,6 +78,7 @@ impl FilterList {
         if self.0.is_null() {
             return Ok(raw.to_vec());
         }
+
         let mut out = git_buf {
             ptr: ptr::null_mut(),
             reserved: 0,
@@ -98,6 +100,7 @@ impl FilterList {
         if code < 0 {
             return Err(git2::Error::last_error(code).into());
         }
+
         Ok(text)
     }
 }

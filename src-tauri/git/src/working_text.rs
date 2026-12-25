@@ -26,13 +26,16 @@ pub fn cleaned(
     if names_a_value(repo, file, "filter")? {
         return Ok(Err(Refusal::FilterDriver));
     }
+
     if names_a_value(repo, file, "working-tree-encoding")? {
         return Ok(Err(Refusal::WorkingTreeEncoding));
     }
+
     let text = FilterList::load(repo, path, ALLOW_UNSAFE)?.apply(raw)?;
     if is_set(repo, file, "ident")? && (Cleaned { raw, text: &text }).ident_differs_from_gits() {
         return Ok(Err(Refusal::IdentCleanedDifferently));
     }
+
     Ok(Ok(text))
 }
 
@@ -90,11 +93,13 @@ fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
         let Some(dollar) = position(&text[start..start + len], b'$').map(|at| start + at) else {
             return Vec::new();
         };
+
         found = Some(dollar);
         let remaining = end - dollar - 1;
         if remaining < 3 {
             return Vec::new();
         }
+
         start = dollar + 1;
         len = remaining;
         if text[start] == b'I' && text[start + 1] == b'd' {
@@ -104,9 +109,11 @@ fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
     let Some(id_start) = found.filter(|_| len >= 3) else {
         return Vec::new();
     };
+
     let Some(close) = position(&text[start + 2..start + len], b'$') else {
         return Vec::new();
     };
+
     changing(
         text,
         std::iter::once(id_start..start + 2 + close + 1).collect(),
@@ -124,12 +131,15 @@ fn git_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
         if rest.len() <= 3 || !rest.starts_with(b"Id:") {
             continue;
         }
+
         let Some(close) = position(&rest[3..], b'$') else {
             break;
         };
+
         if rest[3..3 + close].contains(&b'\n') {
             continue;
         }
+
         let span_end = at + 3 + close + 1;
         spans.push(dollar..span_end);
         at = span_end;

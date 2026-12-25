@@ -71,6 +71,7 @@ impl<'a> Cleaning<'a> {
                     ),
                 ));
             }
+
             return self.restore(file.path, head);
         }
 
@@ -164,9 +165,11 @@ impl StagedFile<'_> {
         let (Some(head), Some(staged)) = (&self.head, &self.staged) else {
             return Ok(None);
         };
+
         if edit.contains(Status::WT_DELETED) || needs_users_git(work, self.path)? {
             return Ok(None);
         }
+
         let Some(edited) = as_git_stores_it(work, self.path)? else {
             return Ok(None);
         };
@@ -208,6 +211,7 @@ fn text<'r>(work: &'r Repository, entry: &IndexEntry) -> Result<Option<Blob<'r>>
     if !file_mode::is_regular_file(entry.mode) {
         return Ok(None);
     }
+
     let blob = work.find_blob(entry.id)?;
 
     Ok((!blob.is_binary()).then_some(blob))

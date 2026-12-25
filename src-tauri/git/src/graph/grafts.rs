@@ -44,6 +44,7 @@ impl<T> GraftMemo<T> {
         let Some(grafts) = recalled.grafts else {
             return;
         };
+
         if Grafts::read(repo).as_ref() != Some(&grafts) {
             return;
         }

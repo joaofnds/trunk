@@ -98,9 +98,11 @@ fn serve(
         let Ok(mut stream) = stream else {
             return;
         };
+
         if stopping.load(Ordering::Acquire) {
             return;
         }
+
         let Some(request) = read_request(&mut stream) else {
             continue;
         };
@@ -128,18 +130,22 @@ impl Answers {
                 self.address
             ));
         }
+
         if request.method == "CONNECT" {
             return Response::empty("502 Bad Gateway", String::new());
         }
+
         if !matches!(self.gate, Gate::Open) && request.authorization.as_deref() != Some(SIGNED_IN) {
             return Response::empty(
                 "401 Unauthorized",
                 "WWW-Authenticate: Basic realm=\"fetch-fixture\"\r\n".to_string(),
             );
         }
+
         if let Gate::SignInThenRedirect { location } = &self.gate {
             return Response::redirect(location);
         }
+
         if request.method == "GET" {
             return Response::of(
                 "application/x-git-upload-pack-advertisement",
@@ -244,9 +250,11 @@ fn read_headers(reader: &mut impl BufRead) -> Option<BTreeMap<String, String>> {
         if reader.read_line(&mut line).ok()? == 0 {
             return None;
         }
+
         if line == "\r\n" {
             return Some(headers);
         }
+
         let (name, value) = line.split_once(':')?;
         headers.insert(name.to_ascii_lowercase(), value.trim().to_owned());
     }
@@ -258,6 +266,7 @@ fn skip_body(reader: &mut impl BufRead, headers: &BTreeMap<String, String>) -> O
         let mut body = vec![0; length.parse().ok()?];
         return reader.read_exact(&mut body).ok();
     }
+
     if headers
         .get("transfer-encoding")
         .is_some_and(|it| it == "chunked")

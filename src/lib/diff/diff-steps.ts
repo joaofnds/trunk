@@ -37,6 +37,7 @@ export function changeRunEnd(model: DiffRowModel, start: number): number {
 
 function isChangeRow(row: DiffRow): boolean {
 	if (row.kind === "line") return isChange(row.line);
+
 	if (row.kind !== "pair") return false;
 
 	const { left, right } = row.row;

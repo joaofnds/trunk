@@ -14,6 +14,7 @@ export function exactLabel(
 	opts?: { locale?: string; timeZone?: string },
 ): string {
 	if (tsSeconds === 0) return "";
+
 	return new Intl.DateTimeFormat(opts?.locale, {
 		dateStyle: "medium",
 		timeStyle: "long",
@@ -26,6 +27,7 @@ export function dateTimeLabel(
 	opts?: { locale?: string; timeZone?: string },
 ): string {
 	if (tsSeconds === 0) return "";
+
 	return new Intl.DateTimeFormat(opts?.locale, {
 		dateStyle: "medium",
 		timeStyle: "short",
@@ -38,18 +40,24 @@ export function relativeLabel(
 	{ nowMinute }: { readonly nowMinute: number },
 ): string {
 	if (tsSeconds === 0) return "";
+
 	const minutesAgo = nowMinute - Math.floor(tsSeconds / SECONDS_PER_MINUTE);
 	if (minutesAgo <= 0) return "just now";
+
 	if (minutesAgo < MINUTES_PER_HOUR) return `${minutesAgo}m ago`;
+
 	if (minutesAgo < MINUTES_PER_DAY) {
 		return `${Math.floor(minutesAgo / MINUTES_PER_HOUR)}h ago`;
 	}
+
 	if (minutesAgo < MINUTES_PER_MONTH) {
 		return `${Math.floor(minutesAgo / MINUTES_PER_DAY)}d ago`;
 	}
+
 	if (minutesAgo < MINUTES_PER_YEAR) {
 		return `${Math.floor(minutesAgo / MINUTES_PER_MONTH)}mo ago`;
 	}
+
 	return `${Math.floor(minutesAgo / MINUTES_PER_YEAR)}y ago`;
 }
 

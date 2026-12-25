@@ -22,6 +22,7 @@ pub fn at_head(
     let Some(head) = head::commit(repo)?.filter(|head| head.id() != commit) else {
         return Ok(None);
     };
+
     let tree = head.tree()?;
     let path = if tree_entry::at(&tree, git_path(path)?)?.is_some() {
         path.to_vec()

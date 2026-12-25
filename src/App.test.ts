@@ -37,9 +37,11 @@ function refHeaderWidth(container: HTMLElement): string | undefined {
 		"[data-testid=column-header] > [data-column=ref]",
 	);
 	if (!cell) return undefined;
+
 	const width = getComputedStyle(cell).width;
 	const reference = /^var\((--[\w-]+)\)$/.exec(width);
 	if (!reference) return width;
+
 	return getComputedStyle(cell).getPropertyValue(reference[1]).trim();
 }
 

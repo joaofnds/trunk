@@ -112,5 +112,6 @@ fn reads_each_merge_head_once() {
     let Version::Uncommitted(staged) = version else {
         panic!("the index is an uncommitted version");
     };
+
     assert_eq!(staged.below.len(), 2);
 }

@@ -56,6 +56,7 @@ impl CrateModules {
             if module == end {
                 return true;
             }
+
             if seen.insert(module) {
                 ahead.extend(self.0[module].iter().map(String::as_str));
             }
@@ -111,6 +112,7 @@ fn after_the_root(tokens: &[TokenTree], depth: usize) -> Option<&[TokenTree]> {
         if !is_ident(rest.first()?, "super") {
             return None;
         }
+
         rest = after_colons(&rest[1..])?;
     }
     Some(rest)

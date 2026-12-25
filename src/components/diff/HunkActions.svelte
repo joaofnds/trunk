@@ -36,6 +36,7 @@ const commentDisabledReason = $derived(
 
 function scopeLabel(count: number): string {
 	if (count === 0) return "Hunk";
+
 	return plural(count, "line");
 }
 

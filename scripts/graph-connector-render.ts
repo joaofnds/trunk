@@ -235,13 +235,16 @@ export function marker(n: OverlayNode): string {
 	if (n.isWip) {
 		return `<path d="${wipMarkerPath(x, y, DOT_RADIUS)}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}"/>`;
 	}
+
 	if (n.isStash) {
 		const side = DOT_RADIUS * 2;
 		return `<rect x="${x - DOT_RADIUS}" y="${y - DOT_RADIUS}" width="${side}" height="${side}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}" stroke-dasharray="${DASH} ${DASH}"/>`;
 	}
+
 	if (n.isMerge) {
 		return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="var(--bg-1)" stroke="${color}" stroke-width="${MERGE_STROKE}"/>`;
 	}
+
 	return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="${color}"/>`;
 }
 

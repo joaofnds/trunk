@@ -19,6 +19,7 @@ import {
 function preset(id: (typeof THREAD_PRESETS)[number]["id"]): ReviewFilter {
 	const found = THREAD_PRESETS.find((candidate) => candidate.id === id);
 	if (!found) throw new Error(`no preset ${id}`);
+
 	return found.filter;
 }
 

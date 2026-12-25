@@ -162,6 +162,7 @@ impl GraphCache {
                 replaced_history: false,
             });
         }
+
         let changed_since = self.repositories[path].input_epoch != ticket.input_epoch;
         if ticket.require_fresh && changed_since {
             return Err(TrunkError::new(

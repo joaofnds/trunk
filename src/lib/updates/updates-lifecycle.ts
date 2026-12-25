@@ -40,6 +40,7 @@ export class UpdatePreparation {
 
 	async install(version: string): Promise<void> {
 		if (this.running) throw new Error("An update is already being prepared.");
+
 		this.running = true;
 		try {
 			this.refuseBlocked();
@@ -131,6 +132,7 @@ export class UpdatePreparation {
 				"Open editors changed while preparing the update. Try again.",
 			);
 		}
+
 		for (const { participant, capture } of captures) {
 			const current = participant.capture();
 			if (

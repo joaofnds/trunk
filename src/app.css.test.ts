@@ -85,6 +85,7 @@ function svelteAndCssSources(): string[] {
 		readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 			const full = join(dir, entry.name);
 			if (entry.isDirectory()) return walk(full);
+
 			return /\.(svelte|css|ts)$/.test(entry.name) &&
 				!entry.name.endsWith(".test.ts")
 				? [readFileSync(full, "utf8")]

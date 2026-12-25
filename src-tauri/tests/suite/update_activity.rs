@@ -25,6 +25,7 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
             if !line.trim_start().starts_with("#[tauri::command") {
                 continue;
             }
+
             let mut signature = String::new();
             for line in lines.by_ref() {
                 signature.push_str(line.split('{').next().unwrap());
@@ -35,6 +36,7 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
             if signature.contains("fn updates_") {
                 continue;
             }
+
             assert!(
                 signature.contains(": crate::activity::Activity")
                     || signature.contains(": activity::Activity"),

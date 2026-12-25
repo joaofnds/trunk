@@ -97,6 +97,7 @@ impl Upgrade {
         let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
             return Err(Refused::NotAnUpgrade);
         };
+
         let through_serve = secret
             .zip(request.path)
             .is_some_and(|(secret, path)| secret.admits(path));
@@ -108,6 +109,7 @@ impl Upgrade {
         if has(&request, "origin") {
             return Err(Refused::FromAWebPage);
         }
+
         let host = header(&request, "host").ok_or(Refused::NotTheOwner)?;
         let login = header(&request, LOGIN).ok_or(Refused::NotTheOwner)?;
         let source = header(&request, SOURCE)

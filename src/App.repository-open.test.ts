@@ -334,6 +334,7 @@ describe("opening a recent repository", () => {
 			.getByRole("tab", { name: activeTab.repoName, selected: true })
 			.closest(".tab-item");
 		if (!item) throw new Error("Missing active tab");
+
 		let revealed = false;
 		item.scrollIntoView = () => {
 			revealed = true;

@@ -167,10 +167,12 @@ pub(super) fn prune_guarded(
         if reference.symbolic_target().map_err(fetch_error)?.is_some() {
             continue;
         }
+
         let name = reference.name().map_err(fetch_error)?;
         if protected.contains(name) {
             continue;
         }
+
         let mut candidate = false;
         let mut retained = false;
         for spec in configured
@@ -204,6 +206,7 @@ fn check_ref_update(
             "a local branch fetch destination must point to a commit",
         ));
     }
+
     let current = match repo.refname_to_id(destination) {
         Ok(current) => current,
         Err(error) if error.code() == git2::ErrorCode::NotFound => return Ok(()),
@@ -212,12 +215,14 @@ fn check_ref_update(
     if current == next || forced {
         return Ok(());
     }
+
     if destination.starts_with("refs/tags/") {
         return Err(TrunkError::new(
             Code::FetchTagConflict,
             "a remote tag changed; its configured refspec does not allow replacing the local tag",
         ));
     }
+
     if destination.starts_with("refs/heads/")
         && !repo
             .graph_descendant_of(next, current)
@@ -228,6 +233,7 @@ fn check_ref_update(
             "the configured refspec does not allow rewinding its local branch destination",
         ));
     }
+
     Ok(())
 }
 
@@ -246,9 +252,11 @@ pub(super) fn record_remote_head(
     let Ok(default_branch) = remote.default_branch() else {
         return Ok(());
     };
+
     let Ok(default_branch) = default_branch.as_str() else {
         return Err(unsupported("remote HEAD is not UTF-8"));
     };
+
     for spec in configured
         .fetch_specs()
         .filter(|spec| spec.src_matches(default_branch))
@@ -257,6 +265,7 @@ pub(super) fn record_remote_head(
         let Ok(destination) = destination.as_str() else {
             return Err(unsupported("fetch destination is not UTF-8"));
         };
+
         if destination.starts_with(&format!("refs/remotes/{name}/"))
             && repo.find_reference(destination).is_ok()
         {

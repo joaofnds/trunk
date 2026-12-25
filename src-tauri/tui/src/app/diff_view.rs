@@ -68,6 +68,7 @@ impl DiffView {
         let Some(diff) = self.of(change) else {
             return;
         };
+
         let mut starts = diff.hunk_starts().into_iter();
         let start = match direction {
             Direction::Forward => starts.find(|&start| start > self.row),

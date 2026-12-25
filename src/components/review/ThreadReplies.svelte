@@ -111,6 +111,7 @@ const disclosureLabel = $derived.by(() => {
 	if (expanded) {
 		return repliesOnly ? "Hide earlier replies" : "Hide earlier activity";
 	}
+
 	return repliesOnly
 		? `Show ${earlierCount} earlier replies`
 		: `Show earlier activity (${earlierCount})`;

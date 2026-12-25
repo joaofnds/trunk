@@ -49,6 +49,7 @@ impl GraphRead {
                 "Repository changed while refreshing its graph",
             ));
         }
+
         Ok((GraphSnapshot::new(self.source, visibility), self.ref_state))
     }
 

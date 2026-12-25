@@ -53,6 +53,7 @@ pub(super) fn open_window(view: &WKWebView) -> Result<Retained<NSWindow>> {
             "a dialog holds the window; read it with alert and answer it with press".into(),
         );
     }
+
     Ok(window)
 }
 

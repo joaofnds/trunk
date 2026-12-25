@@ -41,6 +41,7 @@ function judged(
 
 	const giving = drawings.filter(({ given }) => given.has(prop)).length;
 	if (giving === 0) return [`${component} is never given ${prop}`];
+
 	if (giving === drawings.length) {
 		return [`${component} is always given ${prop}`];
 	}

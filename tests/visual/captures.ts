@@ -22,5 +22,6 @@ export function capturesAtOnce(
 			`TRUNK_VISUAL_PAGES must be a whole number of at least 1, not "${setting}"`,
 		);
 	}
+
 	return captures;
 }

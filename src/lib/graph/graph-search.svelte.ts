@@ -131,6 +131,7 @@ export class GraphSearch {
 	#activate(): (() => void) | undefined {
 		const query = this.#query;
 		if (!this.view.tabActive() || !query) return;
+
 		if (query.path !== this.view.repository()) return;
 
 		const activate = () => {
@@ -152,7 +153,9 @@ export class GraphSearch {
 		const query = this.#activation?.query;
 		const { ready, revision } = this.view.pages;
 		if (!this.#inFront || !ready || !query || query !== this.#query) return;
+
 		if (query.path !== this.view.repository()) return;
+
 		if (untrack(() => this.#results !== undefined)) return;
 
 		const read = { query, revision };

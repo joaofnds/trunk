@@ -121,6 +121,7 @@ impl Trunk<'_> {
                 "this build of Trunk ({identifier}) is not the released one, which alone shares"
             ));
         }
+
         let bundle = program.ancestors().find(|ancestor| {
             ancestor
                 .extension()

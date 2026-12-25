@@ -69,9 +69,11 @@ export function machinePlacement<T extends Identified>(
 	if (known && strip.groups.some(({ id }) => id === known.group)) {
 		return { kind: "join", group: known.group };
 	}
+
 	if (known && strip.closed.some(({ id }) => id === known.group)) {
 		return { kind: "reopen", group: known.group };
 	}
+
 	return { kind: "make", machine };
 }
 
@@ -165,6 +167,7 @@ function noteMoved(
 ): MachineMemory {
 	const machine = machineOf(path);
 	if (machine === null || from === to) return memory;
+
 	if (memory.ungrouped.includes(machine)) return memory;
 
 	const own = memory.groups.find((entry) => entry.machine === machine);
@@ -216,6 +219,7 @@ export function gatherMachines<
 	let gathered = ungathered;
 	for (const { id, repoPath } of ungathered.strip.tabs) {
 		if (repoPath === null) continue;
+
 		if (groupOf(gathered.strip.groups, id) !== undefined) continue;
 
 		const placement = machinePlacement(gathered, id, {

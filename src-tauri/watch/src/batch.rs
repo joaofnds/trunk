@@ -48,6 +48,7 @@ impl Filter {
             let Some(kind) = self.git.classify(&path) else {
                 continue;
             };
+
             let is_ignored = kind == PathKind::Worktree
                 && ignores
                     .as_ref()

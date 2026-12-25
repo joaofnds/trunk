@@ -100,6 +100,7 @@ export function bumpCargoToml(
 	if (!CARGO_VERSION_LINE.test(contents)) {
 		throw new ReleaseError("no [package] version line found in Cargo.toml");
 	}
+
 	// A replacer function, not a template string: String.replace treats "$&",
 	// "$1", etc. in a string replacement as its own substitution syntax, which
 	// would corrupt output for a version containing a literal "$".
@@ -120,6 +121,7 @@ export function bumpCargoLock(
 			'no [[package]] entry named "trunk" found in Cargo.lock',
 		);
 	}
+
 	// A replacer function so a "$" in version is never read as replacement
 	// syntax — same reason as bumpCargoToml above.
 	return contents.replace(

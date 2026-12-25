@@ -31,6 +31,7 @@ function surface(markup: string, hasLine = () => true) {
 function element(selector: string): Element {
 	const found = document.querySelector(selector);
 	if (!found) throw new Error(`Missing ${selector}`);
+
 	return found;
 }
 

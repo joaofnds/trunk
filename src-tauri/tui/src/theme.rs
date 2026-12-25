@@ -68,6 +68,7 @@ impl Mix {
         let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (self.color, self.base) else {
             return self.color;
         };
+
         Color::Rgb(
             Channel { color: r, base: br }.at(percent),
             Channel { color: g, base: bg }.at(percent),

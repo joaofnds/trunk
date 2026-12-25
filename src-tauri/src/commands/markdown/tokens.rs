@@ -77,11 +77,13 @@ pub(super) fn classify_tag(tag: &str) -> TagClass {
     if inner.starts_with('!') || inner.ends_with('/') {
         return TagClass::Passthrough;
     }
+
     let is_close = inner.starts_with('/');
     let name = tag_name(tag);
     if !INLINE_TAGS.contains(&name.as_str()) || (!is_close && VOID_TAGS.contains(&name.as_str())) {
         return TagClass::Passthrough;
     }
+
     if is_close {
         TagClass::InlineClose
     } else {

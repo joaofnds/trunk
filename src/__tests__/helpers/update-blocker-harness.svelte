@@ -13,6 +13,7 @@ provideUpdatePreparation(untrack(() => preparation));
 let message: MessageEditor | undefined = $state();
 export function openMessage(): Promise<string | null> {
 	if (!message) throw new Error("message editor is not mounted");
+
 	return message.open("unfinished message");
 }
 </script>

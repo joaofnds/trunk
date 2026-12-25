@@ -5,6 +5,7 @@ import type { DiffHunk } from "../../lib/command-replies.js";
 export function hunkOf(header: string): DiffHunk {
 	const span = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@$/.exec(header);
 	if (span === null) throw new Error(`not a hunk header: ${header}`);
+
 	const [, oldStart, oldLines = "1", newStart, newLines = "1"] = span;
 
 	return {

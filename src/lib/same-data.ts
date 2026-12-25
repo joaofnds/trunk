@@ -1,7 +1,9 @@
 /** A key holding `undefined` counts as absent, the way JSON drops it. */
 export function sameData(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
+
 	if (Array.isArray(a) && Array.isArray(b)) return sameItems(a, b);
+
 	if (Array.isArray(a) || Array.isArray(b)) return false;
 
 	return hasFields(a) && hasFields(b) && sameFields(a, b);

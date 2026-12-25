@@ -25,6 +25,7 @@ export function decodeGitName(bytes: readonly number[]): string | undefined {
  * Show each valid component as the user knows it and keep escapes on the rest. */
 export function filePathText(path: string, bytes?: readonly number[]): string {
 	if (!bytes) return path;
+
 	let start = 0;
 	return path
 		.split("/")

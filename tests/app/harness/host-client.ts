@@ -302,6 +302,7 @@ export class HostClient {
 	 */
 	async quit({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.closing) return;
+
 		this.closing = true;
 		this.cliRuns.end();
 		if (this.exited) return;
@@ -321,6 +322,7 @@ export class HostClient {
 	 */
 	async shutdown({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.removed) return;
+
 		this.removed = true;
 
 		await this.quit({ graceMs });
@@ -346,6 +348,7 @@ export class HostClient {
 		onReply?: (value: unknown) => void,
 	): Promise<unknown> {
 		if (this.closing) return new Promise(() => {});
+
 		if (this.exited) return Promise.reject(new Error(this.exited));
 
 		const id = this.nextId++;
@@ -415,6 +418,7 @@ export class HostClient {
 
 		const waiter = this.pending.get(message.id as number);
 		if (!waiter) return false;
+
 		this.pending.delete(message.id as number);
 		clearTimeout(waiter.stallTimer);
 		this.sampler.answered(
@@ -443,11 +447,13 @@ export class HostClient {
 
 	private reaped(): Promise<void> {
 		if (this.exited) return Promise.resolve();
+
 		return new Promise((resolve) => this.child.once("exit", () => resolve()));
 	}
 }
 
 function requireStream<T>(stream: T | null): T {
 	if (!stream) throw new Error("the host was spawned without piped stdio");
+
 	return stream;
 }

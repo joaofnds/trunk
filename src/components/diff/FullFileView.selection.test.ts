@@ -25,6 +25,7 @@ function numberOf(text: string): HTMLElement {
 function rowOf(text: string): HTMLElement {
 	const row = screen.getByText(text).closest<HTMLElement>(".diff-line");
 	if (!row) throw new Error(`no line reads "${text}"`);
+
 	return row;
 }
 
@@ -157,6 +158,7 @@ describe("FullFileView line selection", () => {
 		async function scrollToLine(index: number): Promise<void> {
 			const viewport = document.querySelector(".exact-virtual-viewport");
 			if (!viewport) throw new Error("the file is not on screen");
+
 			viewport.scrollTop = index * 18;
 			await fireEvent.scroll(viewport);
 		}

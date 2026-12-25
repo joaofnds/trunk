@@ -36,6 +36,7 @@ pub(crate) async fn open_repo<R: Runtime>(
             "Repository session was closed",
         ));
     }
+
     repositories.register(path.clone(), entry);
     let watching = watcher::watch_in_background(path.clone(), app.clone());
     drop(repositories);

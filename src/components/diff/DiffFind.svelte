@@ -84,6 +84,7 @@ function step(direction: number) {
 
 export function closeFind(): boolean {
 	if (!open) return false;
+
 	open = false;
 	if (previousFocus?.isConnected && previousFocus !== document.body) {
 		previousFocus.focus({ preventScroll: true });

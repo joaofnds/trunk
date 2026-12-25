@@ -20,6 +20,7 @@ fn guest_enabled(preferences: Option<&[u8]>) -> io::Result<bool> {
     let Some(preferences) = preferences else {
         return Ok(false);
     };
+
     let preferences: plist::Value = plist::from_bytes(preferences).map_err(|error| {
         io::Error::other(format!(
             "the login window's preferences could not be read: {error}"

@@ -66,6 +66,7 @@ fn put_back(
     if repo.find_reference(old_ref).is_ok() {
         return error;
     }
+
     match repo.reference(
         old_ref,
         tip,

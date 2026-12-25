@@ -104,6 +104,7 @@ export class Comparison {
 
 		const loaded = await loadedFrom(read);
 		if (!read.current()) return;
+
 		if (!loaded) {
 			this.close();
 			return;
@@ -126,6 +127,7 @@ export class Comparison {
 		const fileUnchanged = this.diff.intent();
 		const loaded = await loadedFrom(read);
 		if (!read.current()) return;
+
 		if (!loaded) {
 			this.#pending = null;
 			return;

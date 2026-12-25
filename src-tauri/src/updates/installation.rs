@@ -21,10 +21,12 @@ pub(super) fn installation(environment: &Environment) -> Option<Installation> {
     if cfg!(any(debug_assertions, feature = "drive")) {
         return None;
     }
+
     let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
     if !executable.is_file() || blocked_path(&executable) {
         return None;
     }
+
     let bundle = tauri::utils::platform::bundle_type()?;
     let (target, installed) = match (std::env::consts::OS, std::env::consts::ARCH, bundle) {
         ("macos", arch @ ("aarch64" | "x86_64"), BundleType::App)
@@ -36,6 +38,7 @@ pub(super) fn installation(environment: &Environment) -> Option<Installation> {
             if !windows_local_executable(&executable) {
                 return None;
             }
+
             (format!("windows-x86_64-{kind}"), executable)
         }
         ("linux", "x86_64", BundleType::AppImage) => {
@@ -43,6 +46,7 @@ pub(super) fn installation(environment: &Environment) -> Option<Installation> {
             if !image.is_file() || blocked_path(&image) {
                 return None;
             }
+
             ("linux-x86_64-appimage".into(), image)
         }
         _ => return None,
@@ -59,6 +63,7 @@ fn blocked_path(path: &Path) -> bool {
         let Component::Normal(part) = part else {
             return false;
         };
+
         matches!(
             part.to_string_lossy().to_ascii_lowercase().as_str(),
             "volumes" | "apptranslocation" | "caskroom" | "cellar" | "nix" | "snap" | "flatpak"
@@ -70,9 +75,11 @@ fn mac_bundle_executable(path: &Path) -> bool {
     let Some(macos) = path.parent() else {
         return false;
     };
+
     let Some(contents) = macos.parent() else {
         return false;
     };
+
     let Some(bundle) = contents.parent() else {
         return false;
     };

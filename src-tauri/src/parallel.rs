@@ -13,6 +13,7 @@ pub(crate) fn map<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) 
             let Some(item) = items.get(index) else {
                 return answers;
             };
+
             answers.push((index, work(item)));
         }
     };

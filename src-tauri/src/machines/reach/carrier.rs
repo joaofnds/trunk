@@ -105,6 +105,7 @@ impl Read for Arriving {
             let Ok(bytes) = self.arriving.recv() else {
                 return Ok(0);
             };
+
             self.unread = Cursor::new(bytes?);
         }
 

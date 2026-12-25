@@ -116,6 +116,7 @@ async function settledOverlay(
 	if (!svg) {
 		throw new Error("no graph overlay <svg> rendered");
 	}
+
 	throw new Error(
 		`graph overlay truncated: expected ${expectedRows} rows, rendered ${dots(svg).length} after ${SETTLE_ROUNDS} settle rounds`,
 	);
@@ -290,6 +291,7 @@ async function settledScroll(
 		) {
 			return;
 		}
+
 		settled = painted;
 	}
 
@@ -403,6 +405,7 @@ function rowCentre(dot: Element): number {
 		const height = Number.parseFloat(dot.getAttribute("height") ?? "");
 		return top + height / 2;
 	}
+
 	if (dot.tagName === "circle") {
 		return Number.parseFloat(dot.getAttribute("cy") ?? "");
 	}
@@ -471,6 +474,7 @@ function serializeInto(
 			serializeInto(child as Element, depth + 1, lines, false);
 			continue;
 		}
+
 		const text = child.nodeType === Node.TEXT_NODE && child.textContent?.trim();
 		if (text) lines.push(`${indent}  "${text}"`);
 	}
@@ -521,6 +525,7 @@ export function renderVariants(): RenderVariant[] {
 		};
 
 		if (fixture.wipCount === 0) return [clean];
+
 		return [clean, wipVariant(name, fixture, fixture.wipCount)];
 	});
 
@@ -586,6 +591,7 @@ export function expectMatchesGolden(name: string, markup: string): void {
 			`no render golden committed for ${name}.\n\n${ACCEPT_HINT}`,
 		);
 	}
+
 	const golden = readFileSync(path, "utf8");
 	expect(withoutStyleScopes(markup), ACCEPT_HINT).toBe(
 		withoutStyleScopes(golden),

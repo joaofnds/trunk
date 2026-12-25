@@ -31,6 +31,7 @@ impl Request {
         let InvokeBody::Json(Value::Object(arguments)) = payload else {
             return None;
         };
+
         let named = arguments.get(PATH)?.as_str()?;
         let name = Name::parse(named)?;
         let mut arguments = arguments.clone();

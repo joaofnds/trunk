@@ -88,6 +88,7 @@ async fn run_pull<R: Runtime>(
     let Err(mut refused) = command.run_git(args, &slot.reservation).await else {
         return Ok(());
     };
+
     let after = command
         .in_repository(|repo| ConflictStop::read(repo))
         .await?;
@@ -134,6 +135,7 @@ async fn finish_pull<R: Runtime>(
             "Pull finished, but restoring your local changes conflicted. Resolve the conflicts before continuing. Your changes are also saved in the stash.",
         ));
     }
+
     Ok(())
 }
 

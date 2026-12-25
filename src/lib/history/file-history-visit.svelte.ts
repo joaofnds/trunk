@@ -137,7 +137,9 @@ export class FileHistoryVisit {
 	get showsListedFile(): boolean {
 		const { version, file } = this;
 		if (version === null) return false;
+
 		if (file === null) return this.#pressingFor(version);
+
 		if (file.commit === version.commit && file.path === version.path) {
 			return true;
 		}
@@ -151,6 +153,7 @@ export class FileHistoryVisit {
 
 	async retry(): Promise<void> {
 		if (this.file !== null) return this.#listing.list(this.file);
+
 		if (this.pressed?.state.status !== "failed") return;
 
 		await this.press(this.pressed.target);

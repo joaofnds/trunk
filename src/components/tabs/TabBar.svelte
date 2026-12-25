@@ -161,10 +161,12 @@ function transitionDuration(slot: Slot): number {
 	if (slot.kind !== "tab" || drag.dragging || closing.width !== undefined) {
 		return 0;
 	}
+
 	// Opening a group can also retire the selected member of another folded group.
 	if (folds.requested !== null) return folds.requested;
 
 	if (slot.tab.fallback || tabs.length < 2) return 0;
+
 	const isBlank = slot.id === activeTabId && slot.tab.repoPath === null;
 	return isBlank ? motionDuration(OPEN_BLANK_MS) : 0;
 }

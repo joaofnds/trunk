@@ -176,6 +176,7 @@ fn validate_url(value: &str) -> Result<Url, TrunkError> {
             "Update URL is outside the trusted release service",
         ));
     }
+
     if url.host_str() == Some("github.com") && !url.path().starts_with("/joaofnds/trunk/releases/")
     {
         return Err(untrusted(

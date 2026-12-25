@@ -37,6 +37,7 @@ impl Directory {
         if let Some(printed) = variable("TRUNK_ACCOUNTS") {
             return Self::Printed(printed.into());
         }
+
         #[cfg(not(feature = "test-util"))]
         let _ = variable;
 

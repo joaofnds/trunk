@@ -159,7 +159,9 @@ export class LineSelection {
 
 	async toggle(place: HunkLinePlace, event: MouseEvent): Promise<void> {
 		if (!this.#selectsAt(place)) return;
+
 		if (event.shiftKey && this.view.stretchComment(place)) return;
+
 		if (this.view.commenting()) {
 			const left = await this.view.leaveComment();
 			if (!left) return;
@@ -191,6 +193,7 @@ export class LineSelection {
 		this.#held = true;
 
 		if (event.shiftKey && this.view.stretchComment(place)) return;
+
 		if (this.view.commenting()) {
 			const left = await this.view.leaveComment();
 			if (!left) return;

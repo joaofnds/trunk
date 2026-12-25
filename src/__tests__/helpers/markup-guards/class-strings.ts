@@ -28,7 +28,9 @@ export function scope(...scripts: readonly (AST.Script | null)[]): Scope {
 				? statement.declaration
 				: statement;
 		if (declaration?.type !== "VariableDeclaration") continue;
+
 		if (declaration.kind !== "const") continue;
+
 		for (const { id, init } of declaration.declarations) {
 			if (id.type === "Identifier" && init) bindings.set(id.name, init);
 		}
@@ -102,6 +104,7 @@ function keyText(
 
 	const { key } = property;
 	if (key.type === "Identifier") return key.name;
+
 	return key.type === "Literal" ? String(key.value) : OPAQUE;
 }
 
@@ -126,6 +129,7 @@ function product(
 	if (combined.length > 512) {
 		throw new Error("class expression too wide to enumerate");
 	}
+
 	return combined;
 }
 
@@ -134,6 +138,7 @@ type Chunks = AST.Attribute["value"];
  *  part the parser cannot see past. */
 export function texts(value: Chunks, bindings: Scope): string[] {
 	if (value === true) return [""];
+
 	let acc = [""];
 	for (const chunk of Array.isArray(value) ? value : [value]) {
 		const options =

@@ -25,6 +25,7 @@ const ranges = $derived.by(() => {
 	for (const position of positions) {
 		const start = position - offset;
 		if (start < 0) continue;
+
 		if (start >= text.length) break;
 
 		const space = spaceSeparator.test(

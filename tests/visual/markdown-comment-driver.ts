@@ -130,6 +130,7 @@ export class MarkdownCommentDriver {
 			(toolbar, width) => {
 				const pane = toolbar.parentElement;
 				if (!pane) throw new Error("Toolbar has no diff pane");
+
 				pane.style.width = `${width}px`;
 			},
 			width,

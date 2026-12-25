@@ -31,6 +31,7 @@ pub(crate) fn host(
     if !macos {
         return Ok(Host::OtherSystem);
     }
+
     let program = program().map_err(|error| {
         TrunkError::new(
             Code::NoProgram,

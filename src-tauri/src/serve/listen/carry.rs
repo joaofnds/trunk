@@ -17,6 +17,7 @@ pub(super) async fn carry(
     let Some((mut session, mut ending)) = sessions.start(room)? else {
         return Ok(());
     };
+
     let id = session
         .id()
         .expect("a session not yet waited for has an id");

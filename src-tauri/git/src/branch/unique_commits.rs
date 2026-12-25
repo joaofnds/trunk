@@ -18,6 +18,7 @@ pub fn commits_only_on(repo: &git2::Repository, name: &BranchName) -> Result<usi
         if reference.name_bytes() == own_ref.as_slice() {
             continue;
         }
+
         if let Ok(commit) = reference.peel_to_commit() {
             walk.hide(commit.id())?;
         }

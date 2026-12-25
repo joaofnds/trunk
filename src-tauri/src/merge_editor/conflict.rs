@@ -59,6 +59,7 @@ pub(super) fn sides_with_text<'a>(
         };
         return Err(TrunkError::new(Code::DeleteConflict, message));
     };
+
     for side in [our, their] {
         let kind = match side.mode {
             mode if file_mode::is_regular_file(mode) => continue,

@@ -109,6 +109,7 @@ fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
     let Some(excerpt) = t.cached_excerpt.as_deref() else {
         return Vec::new();
     };
+
     let (path, diff) = match &t.target {
         Target::Diff { anchor, .. } => (
             Some(anchor.lines.file_path.as_str()),

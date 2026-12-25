@@ -58,6 +58,7 @@ impl OpenWorktrees {
             let Some(&id) = sessions.get(&path) else {
                 continue;
             };
+
             if !context.session(&path, id).is_open() {
                 continue;
             }

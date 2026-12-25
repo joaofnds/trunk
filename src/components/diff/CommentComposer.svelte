@@ -129,6 +129,7 @@ function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 	return async (text) => {
 		await session.settleAutosave();
 		if (!mayLandIn(reviewId, activeReviewId)) return false;
+
 		if (sent.kind === "current_file") {
 			return addCurrentFileThread(path, {
 				...about,
@@ -141,6 +142,7 @@ function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 
 		const commit_oid = await commitToCommentOn(path, sent);
 		if (commit_oid === null) return false;
+
 		if (!mayLandIn(reviewId, activeReviewId)) return false;
 
 		return addThread(path, {

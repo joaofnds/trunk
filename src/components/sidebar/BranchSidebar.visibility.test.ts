@@ -223,6 +223,7 @@ describe("BranchSidebar ref visibility", () => {
 		it("lets the graph load when the hidden set cannot be read", async () => {
 			host.answers("prefs_get", ({ key }) => {
 				if (key === "ref_visibility") throw DISK_FULL;
+
 				return null;
 			});
 			let settled = 0;

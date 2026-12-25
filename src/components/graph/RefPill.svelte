@@ -54,6 +54,7 @@ const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
 
 function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 	if (isGhost) return { line: 0.45, fill: 0.06 };
+
 	if (isRemoteOnly) return { line: 0.67, fill: 0.1 };
 
 	return { line: 1, fill: 0.14 };

@@ -74,6 +74,7 @@ impl Folder {
         let Ok(answered) = serde_json::from_value::<Answered>(answer) else {
             return not_understood();
         };
+
         let folder = Name {
             machine,
             path: &answered.path,
@@ -120,6 +121,7 @@ fn entry(folder: &Name<'_>, subfolder: &Value) -> Option<Entry> {
     if matches!(subfolder.name.as_str(), "" | "." | "..") || subfolder.name.contains('/') {
         return None;
     }
+
     let path = format!("{}/{}", folder.path.trim_end_matches('/'), subfolder.name);
     let name = Name {
         machine: folder.machine,

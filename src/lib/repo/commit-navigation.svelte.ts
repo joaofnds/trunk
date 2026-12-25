@@ -224,6 +224,7 @@ export class CommitNavigation {
 
 	#compare(pair: ComparePair | null) {
 		if (pair === this.view.comparison.requested) return;
+
 		if (pair === null) return this.closeComparison();
 
 		this.#intent += 1;

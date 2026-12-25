@@ -116,6 +116,7 @@ export class ShownThreads {
 	 *  search. */
 	hides(threads: readonly Thread[]): boolean {
 		if (threads.length === 0) return this.searching;
+
 		return !threads.some((thread) => this.shows(thread));
 	}
 

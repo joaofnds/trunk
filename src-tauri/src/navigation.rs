@@ -11,6 +11,7 @@ pub(crate) fn guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             if is_internal_url(url) {
                 return true;
             }
+
             if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
                 open_outside(webview, url);
             }

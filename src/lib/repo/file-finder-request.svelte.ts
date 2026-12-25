@@ -48,6 +48,7 @@ export class FileFinderRequest {
 	async open(purpose: FinderPurpose) {
 		const repository = this.view.repository();
 		if (repository === null || !this.view.available(purpose)) return;
+
 		if (untrack(() => this.#request) !== null) return;
 
 		const request: FinderRequest = { repository, purpose, files: null };

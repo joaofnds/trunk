@@ -33,6 +33,7 @@ pub(crate) fn thread_count(store: &reviewdb::Store, canonical: &std::path::Path)
             let Some(review_id) = reviewdb::reviews::active(connection, canonical)? else {
                 return Ok(0);
             };
+
             Ok(reviewdb::threads::list_for_review(connection, &review_id, Channel::Human)?.len())
         })
         .unwrap()

@@ -87,6 +87,7 @@ impl ActivityState {
         if admission.phase != Phase::Preparing(permit.clone()) {
             return Err(ActivityError::invalid());
         }
+
         if admission.is_active() {
             return Err(ActivityError::busy());
         }

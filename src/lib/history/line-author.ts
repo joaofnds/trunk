@@ -186,6 +186,7 @@ export class GitLineAuthors implements LineAuthors {
 			if (isTrunkError(e) && e.code === "blame_ignore_list") {
 				throw new IgnoreListRefused(e.message);
 			}
+
 			throw e;
 		});
 		if (credits.status === "refused") return credits;

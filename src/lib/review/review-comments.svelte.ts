@@ -208,6 +208,7 @@ export class ReviewComments {
 			"reviews-changed",
 			(changedPath) => {
 				if (this.#canonicalPath === null) return;
+
 				if (changedPath !== null && changedPath !== this.#canonicalPath) return;
 
 				this.#fullRefreshPending = true;

@@ -64,6 +64,7 @@ mod a_whole_block {
         let [_, _, MarkdownRow::Added { html, .. }] = rows.as_slice() else {
             panic!("an added third row: {rows:?}");
         };
+
         assert_has(html, "new para");
     }
 
@@ -74,6 +75,7 @@ mod a_whole_block {
         let [_, _, MarkdownRow::Removed { html, .. }] = rows.as_slice() else {
             panic!("a removed third row: {rows:?}");
         };
+
         assert_has(html, "new para");
     }
 

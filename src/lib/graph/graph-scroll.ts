@@ -15,5 +15,6 @@ export function openingScrollTop(
 	geometry: RowGeometry,
 ): number {
 	if ((headIndex + 1) * geometry.rowHeight <= geometry.viewportHeight) return 0;
+
 	return centredRowTop(headIndex, geometry);
 }

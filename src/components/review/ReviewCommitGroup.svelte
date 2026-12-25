@@ -53,7 +53,9 @@ const FOLD_NOUNS: Record<ReviewGroup["kind"], string> = {
 const folded = $derived(threads.isGroupFolded(group));
 const label = $derived.by(() => {
 	if (group.kind === "current") return "Current file content";
+
 	if (group.kind === "uncommitted") return "Uncommitted changes";
+
 	return `Commit ${group.commit?.short_oid}`;
 });
 </script>

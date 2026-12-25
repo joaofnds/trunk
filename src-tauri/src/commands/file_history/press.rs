@@ -32,6 +32,7 @@ pub(crate) async fn history_press<R: Runtime>(
             reason: Refusal::PathNotUtf8,
         });
     };
+
     let side = Side::try_from(side)?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
 

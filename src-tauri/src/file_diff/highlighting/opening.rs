@@ -69,6 +69,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
         let Some(tag) = above.iter().rposition(|line| opens(line) || closes(line)) else {
             return 0..0;
         };
+
         if closes(above[tag]) {
             return tag + 1..tag + 1;
         }
@@ -84,6 +85,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
         let Some(first) = self.lines[above.end..].iter().find(|line| !is_blank(line)) else {
             return Vec::new();
         };
+
         let mut indent = indent_of(first);
         let mut continues = is_continuation(first);
 

@@ -130,6 +130,7 @@ export class MachinesDriver {
 				"the time for a try at connecting ran out and no try had begun",
 			);
 		}
+
 		await this.connectionsStopWaiting();
 		await this.clock.settled();
 	}
@@ -158,6 +159,7 @@ export class MachinesDriver {
 				"the grace of a try at connecting ran out and no try had begun",
 			);
 		}
+
 		await this.clock.settled();
 	}
 }

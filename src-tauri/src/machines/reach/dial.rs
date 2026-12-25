@@ -24,6 +24,7 @@ pub(super) async fn dial(
     if !is_a_machine_name(machine) {
         return Err(needing_a_change("it is no name a machine can have"));
     }
+
     let status = tailscale.status().await.map_err(|failure| {
         if crate::tailscale::may_pass(&failure) {
             failure
@@ -37,6 +38,7 @@ pub(super) async fn dial(
             "it is this machine, whose repositories open here without the tailnet",
         ));
     }
+
     match status.is_own(machine) {
         Some(true) => {}
         Some(false) if status.login.is_none() => {

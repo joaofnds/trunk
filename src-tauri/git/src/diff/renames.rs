@@ -132,6 +132,7 @@ impl<'r> Source<'r, '_> {
         if diff.deltas().len() != paths.len() {
             return Err(Stop::Overlapping);
         }
+
         Ok(diff)
     }
 }

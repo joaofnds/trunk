@@ -105,6 +105,7 @@ export class StagingMenus {
 		if (section === "conflicted") {
 			return [{ text: label("Resolve"), action: () => actions.resolve(files) }];
 		}
+
 		if (section === "staged") {
 			return [{ text: label("Unstage"), action: () => actions.unstage(files) }];
 		}

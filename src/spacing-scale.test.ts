@@ -9,6 +9,7 @@ function svelteFiles(dir: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) return svelteFiles(full);
+
 		return /\.(svelte|css)$/.test(entry.name) ? [full] : [];
 	});
 }
@@ -23,6 +24,7 @@ function offences(pattern: RegExp, allowed: (value: string) => boolean) {
 		for (const match of source.matchAll(pattern)) {
 			const value = match[match.length - 1].trim();
 			if (allowed(value)) continue;
+
 			found.push(`${relative(root, file)}: ${match[0].trim()}`);
 		}
 	}

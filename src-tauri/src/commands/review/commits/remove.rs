@@ -20,6 +20,7 @@ pub(crate) async fn remove_review_commit<R: Runtime>(
                 let Some(review_id) = reviews::active(tx, repo)? else {
                     return Ok(());
                 };
+
                 commits::remove(tx, &review_id, oid)
             })
         })

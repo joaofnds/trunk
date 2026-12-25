@@ -600,6 +600,7 @@ describe("review update recovery", () => {
 		);
 		expect(saved).not.toBeNull();
 		if (!saved) throw new Error("fixture snapshot missing");
+
 		const newEditors = new ReviewEditorStore();
 
 		await restoreReviewUpdateComposer(newEditors, saved, aReviewId("review-a"));

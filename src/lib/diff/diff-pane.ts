@@ -47,15 +47,23 @@ export function paneOf(request: PaneRequest): DiffPane {
 	const file = held.file;
 	const refreshing = loading || held.stale;
 	if (request.superseded) return "loading";
+
 	if (file === null && !held.ofCommit && !refreshing && !failed) {
 		return "placeholder";
 	}
+
 	if (request.emptyCommit) return "empty-commit";
+
 	if (rendersDocument(request)) return "rendered";
+
 	if (failed) return "error";
+
 	if (refreshing && !holdsContent(held)) return "loading";
+
 	if (hasNoDiff(request)) return "no-changes";
+
 	if (file === null) return "blank";
+
 	if (drawsAsImage(file)) return "image";
 
 	return sourcePane(request);

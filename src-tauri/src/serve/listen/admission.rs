@@ -56,6 +56,7 @@ pub(crate) fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usi
     if let Some(count) = variable("TRUNK_SERVE_SESSIONS").and_then(|count| count.parse().ok()) {
         return count;
     }
+
     #[cfg(not(feature = "test-util"))]
     let _ = variable;
 
@@ -131,6 +132,7 @@ impl Admissions {
         if connection.write_all(accepted.as_bytes()).await.is_err() {
             return;
         }
+
         drop(place);
 
         let socket = WebSocketStream::from_partially_read(
@@ -204,6 +206,7 @@ async fn head(connection: &mut TcpStream) -> std::io::Result<(Vec<u8>, Vec<u8>)>
             let rest = read.split_off(end + 4);
             return Ok((read, rest));
         }
+
         if read.len() > door::LONGEST_HEAD {
             return Err(std::io::Error::other("the request head is too long"));
         }
@@ -212,6 +215,7 @@ async fn head(connection: &mut TcpStream) -> std::io::Result<(Vec<u8>, Vec<u8>)>
         if more == 0 {
             return Err(std::io::ErrorKind::UnexpectedEof.into());
         }
+
         read.extend_from_slice(&chunk[..more]);
     }
 }

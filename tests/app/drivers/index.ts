@@ -340,6 +340,7 @@ export class AppDriver implements AppClock {
 		return waitFor(description, () => {
 			const value = condition();
 			if (value !== null) return value;
+
 			this.scheduler.flushForeground();
 
 			return null;

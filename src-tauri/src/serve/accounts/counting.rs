@@ -20,9 +20,11 @@ pub(super) fn counted(records: &[u8]) -> io::Result<Vec<Account>> {
         let Some((name, uid)) = record.account() else {
             continue;
         };
+
         if !record.counts(uid) || counted.iter().any(|known| known.uid == Some(uid)) {
             continue;
         }
+
         counted.push(Account {
             name,
             uid: Some(uid),

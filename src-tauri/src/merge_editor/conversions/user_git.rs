@@ -37,6 +37,7 @@ pub(super) fn read(
         let Some(&attribute) = ATTRIBUTES.iter().find(|a| a.as_bytes() == name) else {
             continue;
         };
+
         let is_state = match State::printed_as(value) {
             Some(state) => states.has(path, attribute, state)?,
             None => false,

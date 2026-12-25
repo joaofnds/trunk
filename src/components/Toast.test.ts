@@ -117,6 +117,7 @@ describe("Toast", () => {
 		const firstCard = screen.getAllByRole("status")[0];
 		const viewport = firstCard.parentElement?.parentElement;
 		if (!viewport) throw new Error("Missing notification viewport");
+
 		Object.defineProperty(viewport, "scrollHeight", { value: 180 });
 		Object.defineProperty(viewport, "clientHeight", { value: 120 });
 		vi.spyOn(firstCard, "getBoundingClientRect").mockReturnValue(

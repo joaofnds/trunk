@@ -6,7 +6,7 @@
 //! checks.
 use std::path::{Path, PathBuf};
 
-use crate::shipped_code::workspace_crate_roots;
+use crate::shipped_code::{rust_files_under, workspace_crate_roots};
 
 struct Fence {
     file: PathBuf,
@@ -31,9 +31,11 @@ fn is_runnable(info: &str) -> bool {
     {
         return false;
     }
+
     if attrs.is_empty() {
         return true;
     }
+
     // Only the words rustdoc knows keep a block Rust. An unknown word (`text`, `json`,
     // `console`) marks it as another language, which rustdoc never runs.
     attrs.iter().any(|a| {
@@ -64,10 +66,12 @@ fn fences(path: &Path) -> Vec<Fence> {
         else {
             continue;
         };
+
         let rest = rest.trim_start();
         let Some(info) = rest.strip_prefix("```") else {
             continue;
         };
+
         if open.take().is_none() {
             open = Some(info.to_string());
             found.push(Fence {
@@ -81,27 +85,13 @@ fn fences(path: &Path) -> Vec<Fence> {
     found
 }
 
-fn rust_sources(root: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(root).expect("read a source directory") {
-        let path = entry.expect("a directory entry").path();
-        if path.is_dir() {
-            if path.file_name().is_some_and(|n| n == "target") {
-                continue;
-            }
-            rust_sources(&path, out);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-}
-
 #[test]
 fn no_doc_comment_carries_a_runnable_example() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut sources = Vec::new();
-    for crate_root in workspace_crate_roots() {
-        rust_sources(&crate_root.join("src"), &mut sources);
-    }
+    let sources: Vec<PathBuf> = workspace_crate_roots()
+        .iter()
+        .flat_map(|crate_root| rust_files_under(&crate_root.join("src")))
+        .collect();
     assert!(
         !sources.is_empty(),
         "found no Rust sources to scan; this guard would pass vacuously",

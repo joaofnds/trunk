@@ -42,6 +42,7 @@ fn main() {
     if trunk_lib::fetch_worker::run_if_worker() {
         return;
     }
+
     let mut host = Host::boot();
 
     host.output.send(&json!({ "ready": true }));

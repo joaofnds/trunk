@@ -14,6 +14,7 @@ pub(super) fn validate_configuration(
             "the repository has an unfinished Git operation",
         ));
     }
+
     let config = repo
         .config()
         .and_then(|mut live| live.snapshot())
@@ -42,6 +43,7 @@ pub(super) fn validate_configuration(
             "recursive submodule fetching requires a manual fetch; set fetch.recurseSubmodules=false for background checks",
         ));
     }
+
     Ok(config)
 }
 
@@ -57,6 +59,7 @@ fn refuse_unsupported_setting(
     if name == format!("remote.{remote}.fetch") {
         return refuse_unsupported_refspec(value);
     }
+
     if name == "extensions.partialclone"
         || (name == format!("remote.{remote}.promisor")
             && Config::parse_bool(value).map_err(fetch_error)?)
@@ -65,6 +68,7 @@ fn refuse_unsupported_setting(
             "partial-clone object filters require a manual fetch",
         ));
     }
+
     if name == format!("remote.{remote}.uploadpack") && value != "git-upload-pack" {
         return Err(unsupported(
             "a custom upload-pack command requires a manual fetch",
@@ -88,6 +92,7 @@ fn refuse_unsupported_refspec(spec: &str) -> Result<(), TrunkError> {
             "fetch destinations outside refs/ require a manual fetch",
         ));
     }
+
     if !source.starts_with("refs/") && source != "HEAD" && git2::Oid::from_str(source).is_err() {
         return Err(unsupported(
             "abbreviated fetch sources require a manual fetch",
@@ -104,6 +109,7 @@ pub(super) fn validate_url(repo: &Repository, url: &str) -> Result<(), TrunkErro
                 "this remote URL requires a transport helper that background fetch does not support",
             ));
         }
+
         if matches!(scheme, "http" | "https")
             && rest
                 .split(['/', '?', '#'])
@@ -126,5 +132,6 @@ pub(super) fn validate_url(repo: &Repository, url: &str) -> Result<(), TrunkErro
             "automatic fetching of shallow repositories is unavailable; fetch manually",
         ));
     }
+
     Ok(())
 }

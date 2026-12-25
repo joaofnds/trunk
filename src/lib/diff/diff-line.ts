@@ -5,7 +5,9 @@ import type { PanelDiffKind } from "../files/diff-kind.js";
  *  on a removed line and on the added line that replaced it. */
 export function gripLabel(line: DiffLine): string {
 	if (line.origin === "Add") return `Select added line ${line.new_lineno}`;
+
 	if (line.origin === "Delete") return `Select removed line ${line.old_lineno}`;
+
 	return `Select line ${line.new_lineno}`;
 }
 
@@ -20,6 +22,7 @@ export function takesNewComment(
 	line: DiffLine,
 ): boolean {
 	if (line.origin === "NoNewline") return false;
+
 	return !(diffKind === "unstaged" && line.origin === "Delete");
 }
 

@@ -21,6 +21,7 @@ pub(super) fn truncate(text: &str, width: usize) -> String {
         if used + grapheme_width + 1 > width {
             break;
         }
+
         cut.push_str(grapheme);
         used += grapheme_width;
     }
@@ -41,6 +42,7 @@ pub(super) fn clipped(spans: Vec<Span<'static>>, width: usize) -> Line<'static> 
             kept.push(span);
             continue;
         }
+
         let room = width - used;
         if room > 0 {
             kept.push(Span::styled(truncate(&span.content, room), span.style));
@@ -59,6 +61,7 @@ pub(super) fn tail(text: &str, width: usize) -> &str {
         if used > width {
             break;
         }
+
         start = index;
     }
 
@@ -89,6 +92,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
                 used += 1 + word_width;
                 continue;
             }
+
             if index > 0 {
                 lines.push(std::mem::take(&mut line));
                 used = 0;

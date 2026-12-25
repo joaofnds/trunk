@@ -6,6 +6,7 @@ const WHOLE_FILE = "Whole file";
 
 export function linesInWords({ start, end, wholeFile }: ThreadLocation) {
 	if (wholeFile) return WHOLE_FILE;
+
 	if (start === end) return `Line ${start}`;
 
 	return `Lines ${start}–${end}`;
@@ -33,6 +34,7 @@ export function diffLabel(
 
 	const { start, end, wholeFile } = location;
 	if (wholeFile) return WHOLE_FILE;
+
 	if (start === end) return `L${start}`;
 
 	return `Comment on ${sideWord(thread, split)}lines ${start}–${end}`;
@@ -40,6 +42,7 @@ export function diffLabel(
 
 function sideWord(thread: Thread, split: boolean) {
 	if (rangeOn(thread, "Old")) return "before ";
+
 	if (split && rangeOn(thread, "New")) return "after ";
 
 	return "";

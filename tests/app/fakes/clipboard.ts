@@ -22,6 +22,7 @@ export class FakeClipboard implements TauriFake {
 		if (command !== "write_text") {
 			throw new UnknownFakeCommand(this.plugin, command);
 		}
+
 		if (this.refusal !== null) throw this.refusal;
 
 		this.copied = String(args.text);

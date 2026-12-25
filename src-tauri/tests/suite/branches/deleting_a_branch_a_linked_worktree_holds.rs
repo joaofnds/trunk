@@ -84,6 +84,7 @@ fn snapshot(ctx: &TestContext, path: &std::path::Path) -> Vec<(std::path::PathBu
             out.push((dir.to_path_buf(), b"<unreadable>".to_vec()));
             return;
         };
+
         for entry in entries.flatten() {
             let entry_path = entry.path();
             if entry_path.is_dir() {

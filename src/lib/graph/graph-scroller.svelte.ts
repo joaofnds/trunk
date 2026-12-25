@@ -42,6 +42,7 @@ export class GraphScroller {
 	constructor(private readonly view: GraphScrollerView) {
 		$effect(() => {
 			if (this.#opened || !view.list() || view.pages.rows.length === 0) return;
+
 			this.#open();
 		});
 		onDestroy(() => {

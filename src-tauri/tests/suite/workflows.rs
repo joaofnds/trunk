@@ -142,6 +142,7 @@ mod branching {
         let MergeBeginResult::Ready { message } = ctx.merge_branch_begin("feature").unwrap() else {
             panic!("expected a clean merge waiting for its message");
         };
+
         ctx.merge_continue(&message).unwrap();
 
         ctx.assert_head_at("main");

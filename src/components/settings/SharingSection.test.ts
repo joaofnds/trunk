@@ -49,6 +49,7 @@ function details(): HTMLElement {
 	const summary = screen.getByText("Details");
 	const folded = summary.closest("details");
 	if (folded === null) throw new Error("Details is not a disclosure");
+
 	return folded;
 }
 

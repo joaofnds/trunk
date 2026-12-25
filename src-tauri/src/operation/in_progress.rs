@@ -91,6 +91,7 @@ fn rebase_in_progress(repo: &git2::Repository) -> Result<OperationInfo, TrunkErr
     let Some(rebase) = RebaseFiles::of(repo.path()) else {
         return Ok(operation(OperationType::None));
     };
+
     let rebased = rebase.head_name()?;
     let onto_oid = rebase.onto()?;
     let target_branch = match onto_oid {

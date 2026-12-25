@@ -12,6 +12,7 @@ pub(crate) fn recent_repositories(data: &Path) -> Vec<String> {
     let Ok(kept) = std::fs::read(data.join(FILE)) else {
         return Vec::new();
     };
+
     let Ok(preferences) = serde_json::from_slice::<Preferences>(&kept) else {
         return Vec::new();
     };

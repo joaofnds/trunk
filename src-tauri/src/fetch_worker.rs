@@ -31,6 +31,7 @@ pub fn run_if_worker() -> bool {
     if arguments.next().as_deref() != Some(WORKER_ARGUMENT) {
         return false;
     }
+
     let asks = arguments.next().as_deref() == Some(ASKING_ARGUMENT);
     let mut input = std::io::stdin().lock();
     let mut output = std::io::stdout().lock();

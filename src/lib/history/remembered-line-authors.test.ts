@@ -99,6 +99,7 @@ describe(RememberedLineAuthors, () => {
 				creditsOf: () => {
 					const read = reads.shift();
 					if (!read) throw new Error("asked for more than two reads");
+
 					return read.promise;
 				},
 			},

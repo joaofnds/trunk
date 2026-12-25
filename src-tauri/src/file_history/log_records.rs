@@ -69,6 +69,7 @@ impl<'a> Raw<'a> {
         let [_old_mode, _new_mode, old_blob, new_blob, status] = parts[..] else {
             return Err(malformed("a change line does not hold five parts"));
         };
+
         let status = *status
             .first()
             .ok_or_else(|| malformed("a change line names no status"))?;

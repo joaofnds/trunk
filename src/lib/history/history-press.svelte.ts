@@ -161,6 +161,7 @@ function startScope(start: PressStart): HistoryScope {
 
 function sameTarget(a: PressTarget, b: PressTarget): boolean {
 	if (!sameShownFile(a.shown, b.shown)) return false;
+
 	if (a.kind === "file" || b.kind === "file") return a.kind === b.kind;
 
 	return (

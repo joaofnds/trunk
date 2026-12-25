@@ -75,6 +75,7 @@ impl Lanes {
                 self.slots.resize(target + 1, None);
                 return target;
             }
+
             if self.slots[target].is_none() {
                 return target;
             }
@@ -85,9 +86,11 @@ impl Lanes {
                 self.slots.resize(right + 1, None);
                 return right;
             }
+
             if self.slots[right].is_none() {
                 return right;
             }
+
             if delta <= target {
                 let left = target - delta;
                 if left >= min_col && self.slots[left].is_none() {

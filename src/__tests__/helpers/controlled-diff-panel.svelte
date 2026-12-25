@@ -50,6 +50,7 @@ $effect(() => {
 		diffPreferences = suppliedPreferences;
 		return;
 	}
+
 	void DiffPreferences.load().then((preferences) => {
 		diffPreferences = preferences;
 	});
@@ -66,6 +67,7 @@ export function scrollToLine(line: number, side: Side) {
 
 export function jumpToThread(thread: Thread, line: number, side: Side) {
 	if (!diffPanel) throw new Error("the panel mounts once its settings load");
+
 	diffPanel.jumpToThread(thread, line, side);
 }
 </script>

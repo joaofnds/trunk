@@ -125,6 +125,8 @@ function lineOf({ check, ratio, met }: Measured): string {
 
 function gradeOf(ratio: number): string {
 	if (ratio >= AAA) return "AAA ";
+
 	if (ratio >= AA) return "AA  ";
+
 	return "FAIL";
 }

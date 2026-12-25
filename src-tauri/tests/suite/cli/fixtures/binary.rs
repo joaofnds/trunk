@@ -17,6 +17,7 @@ pub(crate) fn wait_or_kill(child: Child, deadline: Duration) -> Output {
         end(pid, libc::SIGKILL);
         panic!("the process did not exit — the review branch fell through to the GUI");
     };
+
     output.expect("wait_with_output failed")
 }
 

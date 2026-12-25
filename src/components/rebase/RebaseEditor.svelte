@@ -160,6 +160,7 @@ function reorderable(node: HTMLElement) {
 		},
 		onEnd: ({ oldIndex, newIndex }) => {
 			if (oldIndex === undefined || newIndex === undefined) return;
+
 			if (oldIndex !== newIndex) move(oldIndex, newIndex);
 		},
 	});

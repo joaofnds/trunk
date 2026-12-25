@@ -117,9 +117,11 @@ fn typed_name(repo: &git2::Repository, branch: &str) -> String {
     let Ok(reference) = repo.find_reference(branch) else {
         return branch.to_owned();
     };
+
     let Ok(short) = reference.shorthand() else {
         return branch.to_owned();
     };
+
     let resolves_back = repo
         .resolve_reference_from_short_name(short)
         .is_ok_and(|found| found.name_bytes() == reference.name_bytes());

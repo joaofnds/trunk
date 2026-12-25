@@ -44,6 +44,7 @@ export class StalledHostSampler {
 
 	private sample(waitingOn: string): void {
 		if (this.sampled || this.host.ended) return;
+
 		this.sampled = true;
 
 		const { pid } = this.host;

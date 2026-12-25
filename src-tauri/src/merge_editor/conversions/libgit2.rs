@@ -19,6 +19,7 @@ pub(super) fn read(
         let Some(rules) = rules_of(repo, config, path)? else {
             return Ok(None);
         };
+
         read.paths.insert(path.as_bytes().to_vec(), rules);
     }
 
@@ -43,6 +44,7 @@ fn rules_of(
             let Ok(driver) = std::str::from_utf8(driver) else {
                 return Ok(None);
             };
+
             for option in DRIVER {
                 rules.extend(setting(config, &format!("filter.{driver}.{option}"))?);
             }

@@ -17,6 +17,7 @@ fn discard_error(error: io::Error) -> io::Error {
             "Another program has the file open. Close it there, then try again.",
         );
     }
+
     error
 }
 
@@ -49,6 +50,7 @@ pub(super) fn require_only_open(file: &cap_std::fs::File) -> io::Result<()> {
     if result == 0 {
         return Ok(());
     }
+
     Err(discard_error(io::Error::last_os_error()))
 }
 

@@ -97,6 +97,7 @@ pub(crate) fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
         if close == 0 {
             return None;
         }
+
         after = &scope[close + 1..];
     }
     after = after.strip_prefix('!').unwrap_or(after);

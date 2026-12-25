@@ -112,6 +112,7 @@ where
         if app.quit {
             return Ok(Next::Quit);
         }
+
         if changed || (index_changed && repo.index_moved()) {
             repo.refresh(app);
         }

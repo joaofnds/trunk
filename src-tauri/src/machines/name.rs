@@ -26,6 +26,7 @@ impl<'a> Name<'a> {
         if !path.starts_with('/') || path.len() > LONGEST || path.chars().any(char::is_control) {
             return None;
         }
+
         let name = self.to_string();
         let read = Name::parse(&name)?;
 

@@ -26,6 +26,7 @@ function drawnBlock(block: Element): string {
 
 function signOf({ classList }: Element): "-" | "+" | " " {
 	if (classList.contains("md-removed")) return "-";
+
 	if (classList.contains("md-added")) return "+";
 
 	return " ";

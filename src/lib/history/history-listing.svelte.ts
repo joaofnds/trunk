@@ -77,6 +77,7 @@ export class HistoryListing {
 
 		for (let page = 0; page < PAGES_TO_REACH; page++) {
 			if (this.scope !== scope || this.status?.status !== "ready") return;
+
 			if (!this.more || this.indexOf(change) >= 0) return;
 
 			await this.loadOlder();
@@ -86,6 +87,7 @@ export class HistoryListing {
 	loadOlder(): Promise<void> {
 		const listed = this.#listed;
 		if (listed === null || !listed.more) return Promise.resolve();
+
 		if (listed.status.status === "loading") return this.#reading;
 
 		return this.#read(listed);

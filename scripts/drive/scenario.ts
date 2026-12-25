@@ -48,6 +48,7 @@ export async function driveScenario(
 		activations.process.kill();
 		for (const [i, quit] of quits.entries()) {
 			if (quit.status === "fulfilled") continue;
+
 			console.error(`${instances[i].dir} did not quit: ${quit.reason}`);
 			process.exitCode = 1;
 		}
@@ -65,6 +66,7 @@ export async function driveScenario(
 		);
 		return;
 	}
+
 	for (const instance of instances) {
 		rmSync(instance.dir, { recursive: true, force: true });
 	}
@@ -90,6 +92,7 @@ export function check(
 		console.log(`ok: ${ok}`);
 		return;
 	}
+
 	console.error(failure);
 	process.exitCode = 1;
 }

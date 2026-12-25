@@ -68,6 +68,7 @@ impl DiffStat {
                 let Some(path) = delta.new_file().path().or_else(|| delta.old_file().path()) else {
                     continue;
                 };
+
                 if delta.status() == Delta::Deleted && sparse_checkout::leaves_out(&index, path) {
                     continue;
                 }

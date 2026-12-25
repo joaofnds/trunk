@@ -40,6 +40,7 @@ where
     if let Some(stat) = commit_stats.0.lock().unwrap().get(path, oid) {
         return Ok(stat.clone());
     }
+
     let stat = compute().await?;
     cache.store_stats_in_session(path, session, commit_stats, [(oid, stat.clone())])?;
     Ok(stat)

@@ -52,6 +52,7 @@ export function displayColumns(
 			columns += invisibles ? 1 : tabSize - (columns % tabSize);
 			continue;
 		}
+
 		if (code < 0x300) {
 			columns++;
 			continue;
@@ -92,6 +93,7 @@ export function columnsUpTo(
 function widthOf(text: string, index: number, tabWidth: number): number {
 	const code = text.charCodeAt(index);
 	if (code === TAB) return tabWidth;
+
 	if (code < 0x300) return 1;
 
 	return wideWidthAt(text, index);
@@ -118,6 +120,7 @@ function pairsWith(code: number, next: number): boolean {
 function isWide(codePoint: number): boolean {
 	for (const [start, end] of WIDE_RANGES) {
 		if (codePoint < start) return false;
+
 		if (codePoint <= end) return true;
 	}
 

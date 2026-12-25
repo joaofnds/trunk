@@ -84,9 +84,11 @@ export class StripDrag {
 
 	press(event: PointerEvent) {
 		if (this.#press !== null || event.button !== 0 || !event.isPrimary) return;
+
 		if (this.view.slots().length < 2 || !(event.target instanceof Element)) {
 			return;
 		}
+
 		if (event.target.closest(".tab-close")) return;
 
 		const { elements, folds } = this.view;
@@ -97,6 +99,7 @@ export class StripDrag {
 		) {
 			return;
 		}
+
 		const key = slot.dataset.slotKey;
 		if (key === undefined) return;
 
@@ -155,6 +158,7 @@ export class StripDrag {
 		);
 		this.clear();
 		if (landing === null) return;
+
 		if (!landing.moved && group?.id === source.group?.id) return;
 
 		onarrange(

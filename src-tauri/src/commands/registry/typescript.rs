@@ -147,6 +147,7 @@ impl TypeVisitor for Types {
             if self.imports::<T>() {
                 return;
             }
+
             self.declare::<T>();
             T::visit_dependencies(self);
         }

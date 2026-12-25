@@ -11,6 +11,7 @@ export function findInPlan(plan: RebasePlan, query: string): PlanMatch[] {
 	return plan.items.flatMap(({ oid }, row): PlanMatch[] => {
 		const found = rangeIn(plan.messageAt(row).shown, { needle });
 		if (found) return [{ row, field: "message", ...found }];
+
 		if (oid.startsWith(needle)) {
 			return [{ row, field: "sha", start: 0, end: query.length }];
 		}

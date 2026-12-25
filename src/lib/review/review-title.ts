@@ -7,6 +7,7 @@ import type { Review } from "../command-replies.js";
 export function reviewTitle(review: Pick<Review, "id" | "title">): string {
 	const suffix = ` · ${review.id}`;
 	if (!review.title.endsWith(suffix)) return review.title;
+
 	const head = review.title.slice(0, -suffix.length);
 	return /^Review \d{4}-\d{2}-\d{2}$/.test(head) ? head : review.title;
 }

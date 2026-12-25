@@ -14,6 +14,7 @@ function field(marked: string) {
 		const value = marked.slice(0, caret) + marked.slice(caret + 1);
 		return { value, selectionStart: caret, selectionEnd: caret };
 	}
+
 	const start = marked.indexOf("[");
 	const end = marked.indexOf("]") - 1;
 	const value = marked.replace("[", "").replace("]", "");
@@ -25,6 +26,7 @@ function marked(value: string, edit: TextEdit): string {
 	if (edit.selectionStart === edit.selectionEnd) {
 		return `${next.slice(0, edit.selectionStart)}|${next.slice(edit.selectionStart)}`;
 	}
+
 	return `${next.slice(0, edit.selectionStart)}[${next.slice(edit.selectionStart, edit.selectionEnd)}]${next.slice(edit.selectionEnd)}`;
 }
 

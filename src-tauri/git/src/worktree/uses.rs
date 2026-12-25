@@ -132,6 +132,7 @@ fn linked(name: &str, admin: PathBuf) -> Result<Option<LinkedWorktree>, TrunkErr
     let Some(gitfile) = recorded_gitfile(&admin)? else {
         return Ok(None);
     };
+
     let Some(recorded) = gitfile.parent() else {
         return Ok(None);
     };
@@ -172,9 +173,11 @@ pub(crate) fn points_back(holder: &LinkedWorktree) -> bool {
     if holder.gitfile.file_name() != Some(".git".as_ref()) {
         return false;
     }
+
     let Some(contents) = read_lossy(&holder.gitfile) else {
         return false;
     };
+
     let Some(target) = contents.strip_prefix("gitdir:") else {
         return false;
     };

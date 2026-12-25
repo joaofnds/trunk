@@ -67,6 +67,7 @@ fn await_event_naming(events: &Receiver<String>, relative_path: &str) -> RepoCha
         let Ok(payload) = events.recv_timeout(remaining) else {
             break;
         };
+
         let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
 
         if emitted.paths.iter().any(|path| path == relative_path) {

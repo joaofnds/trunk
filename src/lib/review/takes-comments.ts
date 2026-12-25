@@ -8,6 +8,8 @@ export function diffTakesComments(view: {
 	threadsHidden: boolean;
 }): boolean {
 	if (!diffCanTakeComments(view)) return false;
+
 	if (view.reviewMode) return true;
+
 	return !view.threadsHidden;
 }

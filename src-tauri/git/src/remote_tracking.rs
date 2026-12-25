@@ -25,12 +25,15 @@ pub fn is_remote_head_alias<'loaded, 'repo: 'loaded>(
     let Ok(Some(destination)) = reference.symbolic_target() else {
         return false;
     };
+
     let Ok(name) = reference.name() else {
         return false;
     };
+
     let Some(namespace) = name.strip_suffix("/HEAD") else {
         return false;
     };
+
     let Some(remote) = namespace.strip_prefix("refs/remotes/") else {
         return false;
     };
@@ -107,6 +110,7 @@ impl<'repo> Remotes<'repo> {
         let Some(names) = &self.configured_names else {
             return false;
         };
+
         if alias.remote.contains('/')
             && !names
                 .iter()

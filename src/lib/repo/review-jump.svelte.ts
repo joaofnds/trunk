@@ -91,6 +91,7 @@ export class ReviewJumps {
 			this.#landing = null;
 			return;
 		}
+
 		if (diff === null) return;
 
 		this.#landing = null;

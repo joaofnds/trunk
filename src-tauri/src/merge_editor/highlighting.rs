@@ -56,6 +56,7 @@ impl Pane {
         if tokens.is_empty() && words.is_empty() {
             return;
         }
+
         let mut spans = syntax::merge_spans(
             &tokens,
             words,
@@ -70,6 +71,7 @@ impl Pane {
             self.number += lines.len();
             return;
         }
+
         for (i, line) in lines.iter().enumerate() {
             self.line(line, words.get(i).map_or(&[], Vec::as_slice));
         }
@@ -83,6 +85,7 @@ pub(crate) fn text(ext: Extension<'_>, text: &str) -> Option<MergeLineSpans> {
         if pane.parser.is_none() {
             break;
         }
+
         pane.line(line, &[]);
     }
     Some(pane.spans)

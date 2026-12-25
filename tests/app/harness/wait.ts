@@ -59,6 +59,7 @@ export function abandonWaits(): string[] {
 /** Never lets a failing diagnostic replace the failure being diagnosed. */
 function diagnostics(): string {
 	if (!describeHost) return "";
+
 	try {
 		return `\n\n${describeHost()}`;
 	} catch (error) {

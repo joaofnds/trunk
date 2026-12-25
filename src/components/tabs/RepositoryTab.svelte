@@ -64,6 +64,7 @@ const title = $derived(
 );
 const named = $derived.by(() => {
 	if (parent) return `${tab.repoName}, ${tab.repoPath}`;
+
 	return machine || long ? tab.repoName : undefined;
 });
 

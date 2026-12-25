@@ -8,6 +8,7 @@ pub(super) fn next_line(output: &mut impl BufRead) -> std::io::Result<Vec<u8>> {
             "the connection ended before its server answered",
         ));
     }
+
     if line.ends_with(b"\n") {
         line.pop();
     }

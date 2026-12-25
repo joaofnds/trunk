@@ -26,6 +26,7 @@ pub fn restore(
             "There is no deleted branch to put back",
         ));
     };
+
     let name = &deleted.name;
 
     // Undo chose between this delete and a commit by where HEAD was, so a commit that
@@ -36,9 +37,11 @@ pub fn restore(
             "HEAD has moved since Undo was pressed, so nothing was undone",
         ));
     }
+
     if repo.find_branch(name.as_str(), BranchType::Local).is_ok() {
         return Err(name_taken(name));
     }
+
     let tip = match repo.find_commit(deleted.tip.oid()) {
         Ok(tip) => tip,
         Err(error) if error.code() == git2::ErrorCode::NotFound => {

@@ -72,6 +72,7 @@ export class SavedCommitDraft {
 		$effect(() => {
 			const draft = this.view.form.draft;
 			if (!this.#loaded) return;
+
 			if (restoring) {
 				restoring = false;
 				return;

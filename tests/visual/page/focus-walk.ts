@@ -75,6 +75,7 @@ export class FocusWalk {
 		if (focused.matches(":read-write")) {
 			return this.faultInField(focused, ringed);
 		}
+
 		if (ringed) return undefined;
 
 		const others = drawn.map(markOf).join("; ");

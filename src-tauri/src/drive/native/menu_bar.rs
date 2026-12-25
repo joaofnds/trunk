@@ -31,9 +31,11 @@ pub(crate) fn choose_menu_bar(path: Vec<String>) -> Result<Value> {
         if !item.isEnabled() {
             return Err(format!("the menu bar item titled {title} is disabled").into());
         }
+
         if item.hasSubmenu() {
             return Err(format!("{title} opens a submenu; name one of its items too").into());
         }
+
         let action = item
             .action()
             .ok_or_else(|| format!("{title} does nothing"))?;

@@ -42,10 +42,12 @@ pub fn stage_paths(
                 index.remove_path(path)?;
                 continue;
             }
+
             if user_converted::is_at(repo, path)? {
                 user_converted.push(path);
                 continue;
             }
+
             // An ordinary directory in place of a tracked file is that
             // file's deletion. libgit2 stages a Git submodule at a directory.
             match add_path(index, path) {

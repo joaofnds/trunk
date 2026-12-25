@@ -214,6 +214,7 @@ pub fn edit(
     let Some(channel) = channel else {
         return Err(not_found(id));
     };
+
     channel.require_editable()?;
 
     conn.run(

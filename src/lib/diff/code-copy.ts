@@ -63,6 +63,7 @@ function pointAt(
 		const contents = contentsOf(cell);
 		const place = contents.comparePoint(node, offset);
 		if (place < 0) return { row: rowOf(cell), column: 0 };
+
 		if (place > 0) continue;
 
 		contents.setEnd(node, offset);
@@ -75,6 +76,7 @@ function pointAt(
 
 	const last = cells.at(-1);
 	if (!last) throw new Error("A code selection needs a cell to start in.");
+
 	const row = rowOf(last);
 	return { row, column: measure(row).length };
 }
@@ -99,6 +101,7 @@ function endsOf(selection: Selection): SelectedEnds | undefined {
 	const surface = closest(anchorCell ?? null, SURFACE);
 	const source = surface && sources.get(surface);
 	if (!anchorCell || !surface || !source) return;
+
 	if (closest(focusNode, SURFACE) !== surface || closest(focusNode, PROSE)) {
 		return;
 	}
@@ -150,6 +153,7 @@ function editable(target: EventTarget | null) {
 export function installCodeCopy(document: Document) {
 	function copy(event: ClipboardEvent) {
 		if (event.defaultPrevented || !event.clipboardData) return;
+
 		if (editable(event.target)) return;
 
 		const selection = document.getSelection();

@@ -96,6 +96,7 @@ async function drawsWhileCovered(instance: Instance): Promise<void> {
 	if (!isDrawing(drawing)) {
 		throw new Error(`drawing answered ${JSON.stringify(drawing)}`);
 	}
+
 	check(drawing.whileCovered, {
 		ok: "the page is set to keep drawing while other windows cover it",
 		failure: `the page stops drawing while covered, so transitions stall (${instance.dir}/app.log says why)`,

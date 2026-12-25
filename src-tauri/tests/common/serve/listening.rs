@@ -128,6 +128,7 @@ impl Listening {
                 self.address = address;
                 return before;
             }
+
             before.push(line);
         }
     }

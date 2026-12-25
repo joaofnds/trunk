@@ -68,7 +68,9 @@ export function deletionToUndo(
 ): DeletedBranch | null {
 	const deletion = deletions.latest(repoPath);
 	if (deletion === null) return null;
+
 	if (deletion.head_oid === now.headOid || !now.canUndoCommit) return deletion;
+
 	return null;
 }
 

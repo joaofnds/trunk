@@ -97,6 +97,7 @@ export class ThreadResolutions {
 			if (read === this.#read) this.#all = all;
 		} catch (error) {
 			if (read !== this.#read) return;
+
 			if (this.view.visible()) {
 				this.view.onfailure(error);
 			} else {
@@ -127,6 +128,7 @@ export class ThreadResolutions {
 			this.#all = [...this.#all.filter(({ id }) => !ids.has(id)), ...moved];
 		} catch (error) {
 			if (read !== this.#read) return;
+
 			if (this.view.visible()) this.view.onfailure(error);
 			else this.#refsOwed = true;
 		}

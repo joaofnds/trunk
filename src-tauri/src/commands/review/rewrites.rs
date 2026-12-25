@@ -54,6 +54,7 @@ pub(crate) fn follow_on_publication<R: Runtime>(app: &AppHandle<R>) {
         let Ok(activity) = crate::activity::Activity::for_app(&handle) else {
             return;
         };
+
         tauri::async_runtime::spawn(async move {
             if let Err(error) = follow_published(&activity, &handle, path, published).await {
                 eprintln!("following rewritten commits failed: {error}");

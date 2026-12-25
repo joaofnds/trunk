@@ -72,6 +72,7 @@ pub(super) fn has_url_scheme(url: &str) -> bool {
         if c == ':' {
             return true;
         }
+
         if !(c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) {
             return false;
         }

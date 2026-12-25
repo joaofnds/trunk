@@ -13,6 +13,7 @@ impl Connections {
         let (Some(settings), Some(known)) = (&self.settings, reached.get(machine)) else {
             return;
         };
+
         if !known.may_be_tried_again() {
             return;
         }
@@ -37,9 +38,11 @@ impl Connections {
         let (Some(settings), Some(known)) = (&self.settings, reached.get_mut(machine)) else {
             return;
         };
+
         if known.lost || !known.ended_with_repositories_open() {
             return;
         }
+
         if known.unused {
             known.lost = true;
             tell(Notice::not_connected(machine, None));

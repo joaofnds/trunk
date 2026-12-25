@@ -25,6 +25,7 @@ export function gapsOf(
 		const start = endOfContext(lines, { from: read, number: startOf(hunk) });
 		const inWhole = lines.slice(start, start + hunk.lines.length);
 		if (!reaches(lines, { from: read, to: start }, startOf(hunk))) return null;
+
 		if (!sameLines(hunk.lines, inWhole)) return null;
 
 		gaps.push(lines.slice(startOfRun(lines, { from: read, to: start }), start));

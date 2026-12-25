@@ -8,6 +8,7 @@ impl Read for Chunks {
         let Some(chunk) = self.0.pop_front() else {
             return Ok(0);
         };
+
         into[..chunk.len()].copy_from_slice(chunk);
         Ok(chunk.len())
     }

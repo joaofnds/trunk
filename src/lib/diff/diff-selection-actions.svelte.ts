@@ -76,6 +76,7 @@ export class DiffSelectionActions {
 
 	#commentCount(file: FileDiff, lines: readonly DiffLine[]): number | null {
 		if (!this.view.takesComments()) return null;
+
 		if (!this.view.comments.takesLines(file, lines)) return null;
 
 		const { start_line, end_line } = sourceLineRange(

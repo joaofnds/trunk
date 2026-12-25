@@ -95,6 +95,7 @@ fn branch_in_the_path_of(
         let Some(existing) = branch.name()? else {
             continue;
         };
+
         let existing_key = fold(existing);
         if name_key.starts_with(&format!("{existing_key}/"))
             || existing_key.starts_with(&format!("{name_key}/"))

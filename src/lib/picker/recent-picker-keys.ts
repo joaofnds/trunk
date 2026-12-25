@@ -101,7 +101,9 @@ export function nextHighlightedIdx(
 	{ current, length }: { readonly current: number; readonly length: number },
 ): number {
 	if (length === 0) return 0;
+
 	if (direction === "down") return Math.min(length - 1, current + 1);
+
 	return Math.max(0, current - 1);
 }
 
@@ -110,7 +112,10 @@ export function clampHighlightedIdx(
 	{ length }: { readonly length: number },
 ): number {
 	if (length === 0) return 0;
+
 	if (idx > length - 1) return length - 1;
+
 	if (idx < 0) return 0;
+
 	return idx;
 }

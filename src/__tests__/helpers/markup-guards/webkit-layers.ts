@@ -58,6 +58,7 @@ function layeredClasses(css: string): Set<string> {
 	const names = new Set<string>();
 	for (const [, selector, body] of css.matchAll(RULE)) {
 		if (!layers(body)) continue;
+
 		for (const [, name] of selector.matchAll(CLASS_NAME)) names.add(name);
 	}
 	return names;
@@ -86,6 +87,7 @@ function importedComponents(file: string, ast: AST.Root): Map<string, string> {
 	);
 	for (const statement of statements) {
 		if (statement.type !== "ImportDeclaration") continue;
+
 		const from = String(statement.source.value);
 		if (!from.startsWith(".") || !from.endsWith(".svelte")) continue;
 
@@ -149,6 +151,7 @@ const styleValue = ({ value }: AST.StyleDirective) =>
 
 function transitionKind({ intro, outro }: AST.TransitionDirective): string {
 	if (intro && outro) return "transition";
+
 	return intro ? "in" : "out";
 }
 
@@ -162,6 +165,7 @@ function writtenMarks({ name, value }: AST.Attribute, at: Drawing): string[] {
 				: words(value, at.bindings).filter((word) => layeredClass(word, at));
 		case "style":
 			if (unread) return [`style=${UNREAD}`];
+
 			return written.some(layers) ? ["style"] : [];
 		default:
 			return written.some((text) => layering(name, text)) ? [`${name}=`] : [];
@@ -186,7 +190,9 @@ function layeredElements(
 		if (!file) {
 			return [...marks, `${where}, a component this guard cannot read`];
 		}
+
 		if (seen.has(file)) return marks;
+
 		seen.add(file);
 		const inner = drawing(file, read);
 		return [

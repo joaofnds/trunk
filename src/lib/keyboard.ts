@@ -17,6 +17,7 @@ export function keyChord(e: KeyboardEvent): string {
 	if (e.shiftKey) held.push("Shift");
 
 	if (isModifierName(e.key)) return held.join("+");
+
 	return [...held, normalizeKey(e.key)].join("+");
 }
 
@@ -54,6 +55,7 @@ export function keyInDialog(event?: KeyboardEvent): boolean {
 
 export function focusInEditable(active: Element | null): boolean {
 	if (!(active instanceof HTMLElement)) return false;
+
 	if (
 		active instanceof HTMLInputElement ||
 		active instanceof HTMLTextAreaElement ||
@@ -61,6 +63,7 @@ export function focusInEditable(active: Element | null): boolean {
 	) {
 		return true;
 	}
+
 	return (
 		active.isContentEditable ||
 		active.getAttribute("contenteditable") === "true"
@@ -78,5 +81,6 @@ export function onMac(): boolean {
  */
 export function shortcutModifier(e: KeyboardEvent): boolean {
 	if (onMac()) return e.metaKey;
+
 	return e.ctrlKey || e.metaKey;
 }

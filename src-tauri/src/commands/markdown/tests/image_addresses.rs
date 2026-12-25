@@ -13,6 +13,7 @@ fn a_remote_image_keeps_its_own_address() {
     let [MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("one added row: {rows:?}");
     };
+
     assert_has(html, r#"src="https://example.com/x.png""#);
 }
 
@@ -29,6 +30,7 @@ fn an_image_names_its_repository_as_the_window_does() {
     let [MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("one added row: {rows:?}");
     };
+
     assert_has(
         html,
         r#"src="trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta%2Fr&amp;rev=working-tree&amp;path=logo.png""#,

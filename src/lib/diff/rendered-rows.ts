@@ -21,7 +21,9 @@ export function absentSide(
 	rows: readonly MarkdownRow[],
 ): "before" | "after" | null {
 	if (rows.length === 0) return null;
+
 	if (rows.every((row) => row.kind === "added")) return "before";
+
 	if (rows.every((row) => row.kind === "removed")) return "after";
 
 	return null;

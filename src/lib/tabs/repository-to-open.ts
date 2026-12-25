@@ -11,6 +11,7 @@ export async function repositoryToOpen(
 		path: folder,
 	});
 	if (!isCurrent()) return null;
+
 	if (enclosing === null) return folder;
 
 	const chosen = await shownPath(folder);

@@ -36,6 +36,7 @@ fn authors(credits: &LineCredits) -> Vec<(u32, u32, String)> {
     let LineCredits::Credited { runs, commits } = credits else {
         panic!("refused: {credits:?}");
     };
+
     runs.iter()
         .map(|run| {
             let who = match &run.source {
@@ -148,6 +149,7 @@ async fn a_staged_rename_keeps_the_credit_at_the_old_path() {
     let LineCredits::Credited { runs, .. } = &credits else {
         panic!("refused: {credits:?}");
     };
+
     assert!(runs.iter().all(|run| matches!(
         &run.source,
         RunSource::Committed(lines) if lines.source_path == "a.txt"

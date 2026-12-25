@@ -51,6 +51,7 @@ pub fn lead_own_session(command: &mut Command) {
             if libc::setsid() == -1 {
                 return Err(std::io::Error::last_os_error());
             }
+
             Ok(())
         });
     }

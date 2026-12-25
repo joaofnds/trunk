@@ -72,6 +72,7 @@ fn gitlink_risk(worktree: &Repository, root: &Path) -> Option<RemovalRisk> {
     let Ok(index) = worktree.index() else {
         return Some(RemovalRisk::Unchecked);
     };
+
     let populated = index.iter().any(|entry| {
         file_mode::is_submodule(entry.mode)
             && std::str::from_utf8(&entry.path).map_or(true, |path| {

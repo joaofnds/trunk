@@ -42,9 +42,11 @@ pub(super) fn deliver(
                 if !link.is_waited_for(id) {
                     break;
                 }
+
                 let Ok(bytes) = following(&mut output, bytes) else {
                     break;
                 };
+
                 if let Some(waiting) = link.waiting_for(id) {
                     waiting.bytes(bytes);
                 }

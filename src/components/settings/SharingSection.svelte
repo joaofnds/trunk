@@ -33,6 +33,7 @@ const busy = $derived(underway !== null);
 const off = $derived(current?.kind === "off" && underway === null);
 const says: SharingStanding | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
+
 	if (current === null || off) return null;
 
 	return standing(current, underway);
@@ -40,6 +41,7 @@ const says: SharingStanding | null = $derived.by(() => {
 
 function switchedOn(state: SharingState): boolean {
 	if (underway === "turn-on") return true;
+
 	if (underway === "turn-off") return false;
 
 	return state.canTurnOff;

@@ -47,12 +47,14 @@ function firstLine(): Element | null {
 function lineArea(): HTMLElement {
 	const area = document.querySelector<HTMLElement>(".list-area");
 	if (!area) throw new Error("the file is not on screen");
+
 	return area;
 }
 
 function viewport(): Element {
 	const scroller = document.querySelector(".exact-virtual-viewport");
 	if (!scroller) throw new Error("the file is not on screen");
+
 	return scroller;
 }
 

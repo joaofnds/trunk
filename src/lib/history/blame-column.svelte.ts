@@ -138,6 +138,7 @@ export class BlameColumn {
 			previous = credit;
 
 			if (credit === null) return { kind: "none" };
+
 			if (credit.kind === "refused") {
 				return { kind: "refused", reason: credit.reason, starts: !continues };
 			}

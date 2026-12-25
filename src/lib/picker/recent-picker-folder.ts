@@ -17,6 +17,7 @@ export interface FieldPath {
  *  home nor the root. */
 export function fieldPath(value: string): FieldPath | null {
 	if (value === "~") return { folder: "~", filter: "" };
+
 	if (!value.startsWith("/") && !value.startsWith("~/")) return null;
 
 	const cut = value.lastIndexOf("/");
@@ -31,9 +32,11 @@ export function fieldItems(
 	if (field === null) {
 		return [{ kind: "notice", text: "Type a path that starts with ~/ or /" }];
 	}
+
 	if (folder === undefined) {
 		return [{ kind: "notice", text: "Listing folders…" }];
 	}
+
 	if (folder.kind !== "listed") return [];
 
 	const shown = folder.entries.filter(
@@ -147,6 +150,8 @@ export function shownPath({
 	readonly home: string | undefined;
 }): string {
 	if (home === undefined) return path;
+
 	if (path === home) return "~";
+
 	return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
 }

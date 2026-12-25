@@ -71,6 +71,7 @@ fn hint_spans(hints: &[Hint], room: usize, words: Style) -> Vec<Span<'static>> {
         if end > room {
             break;
         }
+
         spans.push(Span::styled(keys, key));
         spans.push(Span::styled(format!(" {meaning}{SPACING}"), words));
         used = end + SPACING.len();

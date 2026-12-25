@@ -104,6 +104,7 @@ fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
         if !from.exists() {
             continue;
         }
+
         let to = sidecar_path(&path.with_extension(format!("db.{suffix}")), sidecar);
         std::fs::rename(&from, &to)?;
     }

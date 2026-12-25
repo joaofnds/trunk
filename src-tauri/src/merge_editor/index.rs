@@ -123,6 +123,7 @@ pub(super) fn stage_entry(
     let Some((id, mode)) = object else {
         return Ok(());
     };
+
     index.add(&trunk_git::index_entry::index_entry(
         path.as_bytes(),
         id,

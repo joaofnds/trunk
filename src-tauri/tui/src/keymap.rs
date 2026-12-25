@@ -8,6 +8,7 @@ pub(crate) fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
     if key.kind != KeyEventKind::Press {
         return None;
     }
+
     let pressed = if app.prompt().is_some() {
         prompt_action(key)
     } else {
@@ -18,6 +19,7 @@ pub(crate) fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
         app.dismiss_help();
         return None;
     };
+
     let page = ui::page(area, app);
 
     app.apply(action, page)

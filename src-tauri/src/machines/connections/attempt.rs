@@ -201,6 +201,7 @@ impl Connections {
         let Some(known) = reached.get_mut(machine) else {
             return;
         };
+
         if !known.is_kept_waiting_by(number) {
             return;
         }

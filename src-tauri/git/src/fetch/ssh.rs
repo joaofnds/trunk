@@ -42,6 +42,7 @@ pub(super) fn resolve_ssh(
     {
         return Err(unsupported("custom SSH commands require a manual fetch"));
     }
+
     let effective = ssh_configuration(address, SshFiles::Users)?;
     let defaults = ssh_configuration(address, SshFiles::Ignored)?;
     let home =
@@ -240,6 +241,7 @@ fn ssh_configuration(
             "OpenSSH could not resolve this remote's SSH configuration",
         ));
     }
+
     let output = String::from_utf8(output.stdout)
         .map_err(|_| unsupported("SSH configuration is not UTF-8"))?;
     let mut entries = SshConfiguration::new();
@@ -260,11 +262,13 @@ fn expand_home(path: &str, home: Option<&Path>) -> Result<PathBuf, TrunkError> {
             .map(|home| home.join(path))
             .ok_or_else(|| unsupported("home directory is unavailable for SSH configuration"));
     }
+
     if path.contains('%') || path.starts_with('~') || path.starts_with('$') {
         return Err(unsupported(
             "unresolved SSH IdentityFile expansion requires a manual fetch",
         ));
     }
+
     Ok(path.into())
 }
 

@@ -36,6 +36,7 @@ export function rowIndexForReadingLine(
 
 		const number = lineNumbersOf(row)?.[side] ?? null;
 		if (number === null) continue;
+
 		if (number >= line) return index;
 
 		last = index;
@@ -62,7 +63,9 @@ export function rowIndexForLine(
 	for (let index = nav.rowIndex; index < rows.length; index++) {
 		const row = rows[index];
 		if (row.kind === "binary") break;
+
 		if (row.path !== path || row.hunkIndex !== hunkIndex) break;
+
 		if (drawsLine(row, lineIndex)) return index;
 	}
 
@@ -91,6 +94,7 @@ export function rowIndexForThread(
 
 function drawsLine(row: DiffRow, lineIndex: number): boolean {
 	if (row.kind === "line") return row.lineIndex === lineIndex;
+
 	if (row.kind !== "pair") return false;
 
 	const { left, right } = row.row;

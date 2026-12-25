@@ -17,6 +17,7 @@ fn an_added_block_shows_its_source() {
     let [_, MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("an added block: {rows:?}");
     };
+
     assert_ne!(words(html), "");
 }
 
@@ -27,5 +28,6 @@ fn an_unchanged_block_shows_its_source() {
     let [MarkdownRow::Unchanged { html, .. }, _] = rows.as_slice() else {
         panic!("an unchanged block first: {rows:?}");
     };
+
     assert_ne!(words(html), "");
 }

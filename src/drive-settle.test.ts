@@ -23,6 +23,7 @@ describe(settled, () => {
 		const shownAt = clock.time + 100;
 		const read = () => {
 			if (clock.time < shownAt) throw new NotYet("the dialog does not show");
+
 			return "dialog";
 		};
 

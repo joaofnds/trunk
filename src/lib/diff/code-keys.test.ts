@@ -124,6 +124,7 @@ describe(codeKeys, () => {
 		document.body.innerHTML = `<div id="code"></div>`;
 		const code = document.querySelector<HTMLElement>("#code");
 		if (!code) throw new Error("Missing code fixture");
+
 		const detach = codeKeys({ step: () => {}, open: () => {} })(code);
 
 		detach?.();
@@ -137,6 +138,7 @@ describe(codeKeys, () => {
 		document.body.innerHTML = `<div id="code"></div>`;
 		const code = document.querySelector<HTMLElement>("#code");
 		if (!code) throw new Error("Missing code fixture");
+
 		const pressed: string[] = [];
 		const detach = codeKeys({
 			step: (by) => pressed.push(`step ${by}`),

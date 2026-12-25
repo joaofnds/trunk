@@ -134,6 +134,7 @@ describe("looking for a commit that never arrives", () => {
 		host.answers("get_commit_graph", () => {
 			const asked = host.count("get_commit_graph");
 			if (asked === 1) return graphOf(pageFrom(0));
+
 			if (asked > RUNAWAY + 1) return graphOf([]);
 
 			return answer();

@@ -23,6 +23,7 @@ const NOT_GLYPHS = new Set(["Avatar"]);
 function numberIn(value: AST.Attribute["value"]): number | null {
 	const tag = Array.isArray(value) ? value[0] : value;
 	if (typeof tag !== "object" || tag.type !== "ExpressionTag") return null;
+
 	const { expression } = tag;
 	return expression.type === "Literal" && typeof expression.value === "number"
 		? expression.value
@@ -47,7 +48,9 @@ function offScaleMarks(
 	attribute: AST.ElementLike["attributes"][number],
 ): string[] {
 	if (attribute.type !== "Attribute") return [];
+
 	if (attribute.name === "strokeWidth") return ["strokeWidth"];
+
 	if (attribute.name !== "size") return [];
 
 	const size = numberIn(attribute.value);
@@ -64,8 +67,10 @@ function foldGlyphNames(ast: AST.Root): Map<string, string> {
 	for (const script of [ast.module, ast.instance]) {
 		for (const statement of script?.content.body ?? []) {
 			if (statement.type !== "ImportDeclaration") continue;
+
 			const from = String(statement.source.value);
 			if (!FOLD_GLYPHS.has(from)) continue;
+
 			for (const specifier of statement.specifiers) {
 				names.set(specifier.local.name, from);
 			}

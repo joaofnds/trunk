@@ -75,6 +75,7 @@ pub(super) fn serve<R: Runtime>(
             if peer_uid(&stream) != Some(effective_uid()) {
                 continue;
             }
+
             hear(&idle);
             let app = app.clone();
             let page = Arc::clone(&page);
@@ -93,6 +94,7 @@ fn answer<R: Runtime>(app: &AppHandle<R>, page: &Page, mut stream: UnixStream) {
     if stream.set_read_timeout(Some(PAGE_DEADLINE)).is_err() {
         return;
     }
+
     let mut line = String::new();
     if BufReader::new(&stream).read_line(&mut line).is_err() {
         return;

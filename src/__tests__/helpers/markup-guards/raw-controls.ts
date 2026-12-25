@@ -28,6 +28,7 @@ function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
 
 	const types = type.value === true ? [""] : words(type.value, bindings);
 	if (types.some((t) => t.includes(OPAQUE))) return `<input type=${UNREAD}>`;
+
 	if (types.length === 0) return '<input type="">';
 
 	const drawn = types.find((t) => !UNGUARDED_TYPES.includes(t.toLowerCase()));
@@ -40,8 +41,11 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 
 function tagMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	if (element.type === "SvelteElement") return thisMarks(element, bindings);
+
 	if (element.type !== "RegularElement") return [];
+
 	if (RAW_TAGS.includes(element.name)) return [`<${element.name}>`];
+
 	if (element.name !== "input") return [];
 
 	const mark = inputMark(element, bindings);

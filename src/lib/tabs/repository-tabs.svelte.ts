@@ -87,6 +87,7 @@ export class RepositoryTabs {
 			current.ready = true;
 			return;
 		}
+
 		const session = new RepositorySession(tab);
 		session.ready = true;
 		this.sessions.set(tab.id, session);
@@ -120,6 +121,7 @@ export class RepositoryTabs {
 
 	async closeUnused(path: string): Promise<void> {
 		if (this.requestedOpens.get(repositoryPathKey(path))?.path === path) return;
+
 		await this.lifecycle.close(path);
 	}
 
@@ -168,13 +170,17 @@ export class RepositoryTabs {
 
 	private async prepare(session: RepositorySession): Promise<void> {
 		if (session.ready || this.disposed) return;
+
 		if (session.preparation) return session.preparation;
+
 		if (this.opening) return;
+
 		this.opening = session;
 		session.preparation = (async () => {
 			try {
 				await this.openSession(session);
 				if (!session.ready || this.sessions.get(session.id) !== session) return;
+
 				this.releaseOpen(session);
 				if (!session.visited) {
 					await this.lifecycle.loadUnvisitedBadge({
@@ -195,6 +201,7 @@ export class RepositoryTabs {
 		try {
 			await this.openForTab(session.path, () => {
 				if (!isCurrent()) return;
+
 				session.ready = true;
 				if (session.id === this.activeId) session.visited = true;
 			});
@@ -211,6 +218,7 @@ export class RepositoryTabs {
 
 	private releaseOpen(session: RepositorySession): void {
 		if (this.opening !== session) return;
+
 		this.opening = undefined;
 		const active = this.sessions.get(this.activeId);
 		if (active && !active.ready) void this.prepare(active);
@@ -226,8 +234,10 @@ export class RepositoryTabs {
 		) {
 			return;
 		}
+
 		const active = this.sessions.get(this.activeId);
 		if (active && !active.viewReady) return;
+
 		if (
 			!Array.from(this.sessions.values()).some(
 				(session) => !session.ready && !session.preparation,
@@ -235,6 +245,7 @@ export class RepositoryTabs {
 		) {
 			return;
 		}
+
 		// Yield after the foreground render and between repositories.
 		this.timer = this.scheduler.setTimeout(() => {
 			this.timer = undefined;
@@ -245,10 +256,12 @@ export class RepositoryTabs {
 	private async prepareNext(): Promise<void> {
 		const active = this.sessions.get(this.activeId);
 		if (this.disposed || (active && !active.viewReady)) return;
+
 		const next = Array.from(this.sessions.values()).find(
 			(session) => !session.ready && !session.preparation,
 		);
 		if (!next) return;
+
 		this.backgroundRunning = true;
 		try {
 			await this.prepare(next);

@@ -74,6 +74,7 @@ export async function safeInvoke(
 	args?: CommandArguments[CommandWithArguments],
 ): Promise<unknown> {
 	if (isUpdateCommand(cmd)) return send(cmd, args);
+
 	if (isUpdateFrozen()) {
 		throw {
 			code: "update_preparing",
@@ -108,6 +109,7 @@ function send<Command extends CommandName>(
 
 function asTrunkError(e: unknown): TrunkError {
 	if (isTrunkError(e)) return e;
+
 	if (typeof e !== "string") {
 		return { code: "unknown_error", message: "An unexpected error occurred" };
 	}

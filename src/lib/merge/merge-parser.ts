@@ -28,6 +28,7 @@ export function outputRegions(
 ): (readonly string[])[] {
 	return regions.map((region, i) => {
 		if (region.type === "merged") return region.mergedLines;
+
 		return Array.from(
 			pickedConflictLines(region, i, takenLines),
 			(line) => line.text,
@@ -76,6 +77,7 @@ function sideKeys(
 	const region = regions[regionIdx];
 	const lines = side === "ours" ? region.oursLines : region.theirsLines;
 	if (lines.length === 0) return [pickKey(side, regionIdx, "none")];
+
 	return lines.map((_, j) => pickKey(side, regionIdx, j));
 }
 
@@ -180,6 +182,7 @@ export function outputLayout(
 			for (const _ of region.mergedLines) sources.push(null);
 			return;
 		}
+
 		if (isUnresolved(i, regions, takenLines)) {
 			seams.push({ region: i, line: sources.length });
 		}

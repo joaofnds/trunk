@@ -66,6 +66,7 @@ impl CommitCache {
                 "The graph revision changed",
             ));
         }
+
         let value = render(&published.graph, version);
         drop(cache);
 

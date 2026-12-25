@@ -77,6 +77,7 @@ function graphViewport(container: HTMLElement): HTMLElement {
 		".virtual-list-viewport",
 	);
 	if (!viewport) throw new Error("missing graph viewport");
+
 	return viewport;
 }
 

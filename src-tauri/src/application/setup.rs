@@ -37,6 +37,7 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
     let Ok(_activity) = activity::Activity::for_app(app.handle()) else {
         return;
     };
+
     match data_folder::of_reviews(app.handle()) {
         Ok(data_dir) => {
             let handle = app.handle().clone();
@@ -44,6 +45,7 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
                 let Ok(_activity) = activity::Activity::for_app(&handle) else {
                     return;
                 };
+
                 let _ = REVIEWS_CHANGED.emit(&handle, &None);
             }));
         }
@@ -55,12 +57,14 @@ fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
     if !cfg!(target_os = "macos") {
         return;
     }
+
     let (Ok(program), Ok(folders)) = (
         std::env::current_exe(),
         sharing::folders(&app.state::<Environment>()),
     ) else {
         return;
     };
+
     let places = sharing::places(&app.config().identifier, program, &folders);
     if let Err(error) = sharing::repair(&places) {
         eprintln!("sharing's launch agent could not be repaired: {error}");

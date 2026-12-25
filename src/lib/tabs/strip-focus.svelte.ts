@@ -88,6 +88,7 @@ export class StripFocus {
 		const focused = this.#focused;
 		const activeElement = document.activeElement;
 		if (!focused) return;
+
 		if (activeElement !== document.body && activeElement !== focused) return;
 
 		if (this.#followsSelection || !focused.isConnected) {

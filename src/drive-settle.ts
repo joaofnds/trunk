@@ -18,9 +18,11 @@ export async function settled<T>(
 			const value = read();
 			const now = JSON.stringify(value);
 			if (now === last) return value;
+
 			last = now;
 		} catch (error) {
 			if (!(error instanceof NotYet)) throw error;
+
 			reason = error;
 			last = null;
 		}
@@ -28,6 +30,7 @@ export async function settled<T>(
 		if (scheduler.currentTimeMs() >= deadline) {
 			throw new Error(`waited ${deadlineMs}ms, and ${reason.message}`);
 		}
+
 		await new Promise((drawn) => scheduler.requestFrame(drawn));
 	}
 }

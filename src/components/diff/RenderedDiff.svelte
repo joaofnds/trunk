@@ -78,6 +78,7 @@ const rows = $derived(
 );
 const unchangedNote = $derived.by(() => {
 	if (!diff || contentMode !== "hunk") return null;
+
 	if (diff.rows.length === 0 || hasChanges(diff.rows)) return null;
 
 	return diff.whitespaceOnly

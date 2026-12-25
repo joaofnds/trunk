@@ -65,6 +65,7 @@ async function moreToggle(text: string): Promise<ViewToggle> {
 	await openMore();
 	const toggle = offered.find((offer) => offer.text === text);
 	if (toggle === undefined) throw new Error(`More offers no "${text}"`);
+
 	return toggle;
 }
 

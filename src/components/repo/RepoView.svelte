@@ -50,6 +50,7 @@ const sidePanes = untrack(
 		new SidePanes({
 			view: () => {
 				if (center.showsRebase) return "rebase";
+
 				return review.open ? "review" : "main";
 			},
 			listsHistory: () => workspace.history.shown,

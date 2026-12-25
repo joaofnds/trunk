@@ -16,6 +16,7 @@ export class FakeOpener implements TauriFake {
 		if (command !== "open_url") {
 			throw new UnknownFakeCommand(this.plugin, command);
 		}
+
 		this.urls.push(String(args.url));
 
 		return null;

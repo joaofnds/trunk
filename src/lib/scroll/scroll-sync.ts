@@ -12,6 +12,7 @@ export function createHorizontalScrollSync() {
 
 		function onScroll() {
 			if (syncing) return;
+
 			// The scroll event for an offset this sync wrote arrives a frame later,
 			// when the column it came from may have moved on. Mirrored back, it
 			// drags that column to where it was, and every per-frame scroll stalls.
@@ -24,6 +25,7 @@ export function createHorizontalScrollSync() {
 			syncing = true;
 			for (const col of cols) {
 				if (col === node) continue;
+
 				col.scrollLeft = node.scrollLeft;
 				written.set(col, col.scrollLeft);
 			}

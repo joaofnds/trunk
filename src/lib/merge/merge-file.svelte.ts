@@ -239,6 +239,7 @@ export class MergeFile {
 			});
 			return;
 		}
+
 		if (settled) {
 			this.view.onclose();
 			return;

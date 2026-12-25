@@ -21,6 +21,7 @@ try {
 	line = parse(process.argv.slice(2));
 } catch (error) {
 	if (!(error instanceof UsageError)) throw error;
+
 	console.error(error.message);
 	process.exit(2);
 }
@@ -31,6 +32,7 @@ function instance(): Instance {
 	if (!dir) {
 		throw new UsageError("set TRUNK_DRIVE_DIR to the directory launch printed");
 	}
+
 	if (!existsSync(dir)) {
 		throw new UsageError(
 			`${dir} is gone: an instance removes it when it quits, and it quits after 15 minutes without a request`,

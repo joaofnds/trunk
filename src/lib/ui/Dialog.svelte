@@ -131,6 +131,7 @@ const TITLES: Record<"modal" | "anchored", string> = {
 
 $effect(() => {
 	if (!el || el.open) return;
+
 	if (variant === "anchored") el.show();
 	else el.showModal();
 	if (variant === "window") el.focus();

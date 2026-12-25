@@ -38,6 +38,7 @@ export function pointOver(target: Target): Point {
 	if (!point) {
 		throw new NotYet(`${described(target)} is ${whatIsAt(element)}`);
 	}
+
 	return point;
 }
 
@@ -61,6 +62,7 @@ export function pointToDrag(target: Target): Point {
 			`${described(target)} is a link or an image, whose drag macOS would show on the user's screen`,
 		);
 	}
+
 	return point;
 }
 
@@ -95,6 +97,7 @@ export function fieldOf(
 	) {
 		throw new Error(`${described(target)} takes no typed text`);
 	}
+
 	if (!isEnabled(field) || field.readOnly) {
 		throw new NotYet(`${described(target)} takes no typing`);
 	}
@@ -169,7 +172,9 @@ function meets(
 	let node = document.elementFromPoint(point.x, point.y);
 	while (node && node !== element) {
 		if (labels.some((label) => label === node)) return true;
+
 		if (OPERABLE.has(roleOf(node) ?? "")) return false;
+
 		node = node.parentElement;
 	}
 	return node === element;

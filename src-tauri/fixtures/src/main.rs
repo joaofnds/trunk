@@ -93,6 +93,7 @@ fn select_cases(wanted: &[&str]) -> Result<Vec<&'static Case>, Failure> {
     if wanted.is_empty() {
         return Ok(CASES.iter().collect());
     }
+
     for want in wanted {
         if !CASES.iter().any(|case| case.name.contains(want)) {
             return Err(Failure::NoCase((*want).to_owned()));

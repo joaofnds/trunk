@@ -35,6 +35,7 @@ pub(super) fn parse(output: &[u8]) -> Result<Blame, TrunkError> {
         if !blame.commits.contains_key(&header.commit) {
             return Err(malformed(&format!("no details for {}", header.commit)));
         }
+
         if let Some(file) = fields.file()? {
             files.insert(header.commit, file);
         }

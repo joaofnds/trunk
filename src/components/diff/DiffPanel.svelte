@@ -383,6 +383,7 @@ async function readWhole(filePath: string): Promise<FileDiff | null> {
 	if (contentMode === "full" && settled) {
 		return unfolded.file;
 	}
+
 	if (!onloadfullfile) return null;
 
 	try {

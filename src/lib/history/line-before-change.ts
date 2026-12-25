@@ -17,6 +17,7 @@ export function lineBeforeChange(
 			shift = after(hunk.old_start, hunk.old_lines) - newAfter;
 			continue;
 		}
+
 		if (hunk.new_lines === 0 || line < hunk.new_start) return line + shift;
 
 		return replacedLine(hunk, line);

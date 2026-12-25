@@ -73,6 +73,7 @@ impl IgnoreView<'_> {
         else {
             return false;
         };
+
         if is_never_ignored(relative)
             || self.tracks(relative)
             || self.tracks_something_under(relative)

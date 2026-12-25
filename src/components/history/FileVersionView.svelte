@@ -45,6 +45,7 @@ const load = loadOf({
 const openAt = $derived.by((): ReadingAnchor | null => {
 	const version = visit.version;
 	if (resumeAt !== null || version === null) return resumeAt;
+
 	if (version.line === null) return null;
 
 	const path = displayPath(version.path);

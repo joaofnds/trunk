@@ -37,6 +37,7 @@ fn accept<R: Runtime>(message: &InvokeMessage<R>) -> Result<(Activity, TabSave),
     let InvokeBody::Json(payload) = message.payload() else {
         return Err(TrunkError::new(Code::InvalidArgs, "Expected a JSON tab snapshot").into());
     };
+
     let save = TabSave::deserialize(payload)
         .map_err(|error| TrunkError::new(Code::InvalidArgs, error.to_string()))?;
 

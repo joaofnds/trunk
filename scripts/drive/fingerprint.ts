@@ -10,6 +10,7 @@ export function fingerprint(...dirs: readonly string[]): Map<string, string> {
 			withFileTypes: true,
 		})) {
 			if (!entry.isFile()) continue;
+
 			const path = join(entry.parentPath, entry.name);
 			const hash = createHash("sha256").update(readFileSync(path));
 			hashes.set(`${dir}:${relative(dir, path)}`, hash.digest("hex"));

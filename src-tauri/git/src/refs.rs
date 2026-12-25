@@ -190,6 +190,7 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
             {
                 return None;
             }
+
             let name = lossy(branch.name_bytes().ok()?);
 
             Some(RemoteTrackingBranch {

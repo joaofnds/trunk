@@ -161,6 +161,7 @@ function problemIn(items: readonly PlannedCommit[]): PlanProblem | null {
 	if (oldestKept === -1) {
 		return { index: items.length - 1, message: "Cannot drop all commits" };
 	}
+
 	if (items[oldestKept].action === "squash") {
 		return { index: oldestKept, message: "Cannot squash the first commit" };
 	}

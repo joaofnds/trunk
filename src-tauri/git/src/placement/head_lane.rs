@@ -93,6 +93,7 @@ fn rows_above(input: &PlacementInput, head_tip: Oid) -> &[Oid] {
     let Some(row) = input.oids.iter().position(|&oid| oid == head_tip) else {
         return &input.oids;
     };
+
     &input.oids[..row]
 }
 

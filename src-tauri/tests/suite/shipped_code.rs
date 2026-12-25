@@ -16,6 +16,21 @@ pub(crate) fn workspace_crate_roots() -> Vec<PathBuf> {
     roots
 }
 
+pub(crate) fn rust_files_under(folder: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(folder)
+        .expect("read a source directory")
+        .map(|entry| entry.expect("a directory entry").path())
+        .flat_map(|path| {
+            if path.is_dir() {
+                rust_files_under(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .filter(|path| path.extension().is_some_and(|extension| extension == "rs"))
+        .collect()
+}
+
 pub(crate) fn items_of(file: &Path) -> Vec<Item> {
     let source = std::fs::read_to_string(file).unwrap_or_else(|error| {
         panic!("{} cannot be read: {error}", file.display());

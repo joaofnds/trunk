@@ -93,6 +93,7 @@ fn text_in(repo: &Repository, tree: &Tree<'_>, path: &str) -> String {
     let Some(entry) = tree_entry::at(tree, Path::new(path)).unwrap() else {
         return String::new();
     };
+
     let blob = repo.find_blob(entry.id()).unwrap();
 
     String::from_utf8(blob.content().to_vec()).unwrap()

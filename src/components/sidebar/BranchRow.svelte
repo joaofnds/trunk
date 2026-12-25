@@ -40,6 +40,7 @@ let {
 
 function rowTone(): RowTone {
 	if (isHead) return "current";
+
 	if (isLoading || hidden) return "muted";
 
 	return "plain";

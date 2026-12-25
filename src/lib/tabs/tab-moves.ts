@@ -23,7 +23,9 @@ export function canMoveTab<T extends Identified>(
 ): boolean {
 	const index = indexOf(strip.tabs, tabId);
 	if (index === -1) return false;
+
 	if (groupOf(strip.groups, tabId) !== undefined) return true;
+
 	if (closedBeside(strip, tabId, step) !== undefined) return true;
 
 	const to = index + step;
@@ -50,6 +52,7 @@ export function moveTab<T extends Identified>(
 	const neighbor = strip.tabs[indexOf(strip.tabs, tabId) + step].id;
 	const target = groupOf(strip.groups, neighbor);
 	if (target === undefined) return stepPast(strip, tabId, { step, neighbor });
+
 	if (target.folded) {
 		const farEnd = step === 1 ? lastMember(target) : target.members[0];
 		return stepPast(strip, tabId, { step, neighbor: farEnd });

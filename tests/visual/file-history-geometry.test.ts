@@ -139,6 +139,7 @@ function measureLines(history: Element) {
 	function find(scope: Element | null, selector: string): Element {
 		const match = scope?.querySelector(selector);
 		if (!match) throw new Error(`Missing file history element: ${selector}`);
+
 		return match;
 	}
 
@@ -153,6 +154,7 @@ function measureLines(history: Element) {
 		(span) => span.textContent === "retry.ts",
 	);
 	if (!name) throw new Error("Missing the file's name in its history");
+
 	const close = find(history, 'button[aria-label="Close file history"]');
 	const versions = Array.from(
 		history.querySelectorAll('[role="option"]'),

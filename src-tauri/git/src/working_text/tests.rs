@@ -197,6 +197,7 @@ fn stores_every_ident_file_it_does_not_refuse_as_git_does() {
             refused += 1;
             continue;
         };
+
         if text != raw {
             collapsed += 1;
         }

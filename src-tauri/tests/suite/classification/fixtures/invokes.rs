@@ -19,6 +19,7 @@ pub(crate) fn collect_given_the_invoke(stream: TokenStream, found: &mut Vec<Stri
         else {
             continue;
         };
+
         let parameters = tokens[index + 2..].iter().find_map(|token| match token {
             TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis => {
                 Some(group.stream())

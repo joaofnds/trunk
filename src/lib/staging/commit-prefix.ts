@@ -13,6 +13,7 @@ const CONVENTIONAL = /^(\w+)(\([^)]+\))?(!?):\s*(.*)$/;
 export function parseSummary(summary: string): ParsedSummary {
 	const m = summary.match(CONVENTIONAL);
 	if (!m) return { prefix: null, scope: null, bang: null, rest: summary };
+
 	return { prefix: m[1], scope: m[2] ?? "", bang: m[3] ?? "", rest: m[4] };
 }
 

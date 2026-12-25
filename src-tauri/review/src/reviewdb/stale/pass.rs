@@ -74,6 +74,7 @@ fn plan(
                 let Ok(text) = read_file(&pin.file_path) else {
                     continue;
                 };
+
                 Verdict::on_pin(pin, *scope, text)
             }
             Target::Diff {
@@ -103,6 +104,7 @@ fn plan_from_refs(
         let Some(oid) = thread.target.commit() else {
             continue;
         };
+
         let Some(standing) = standing(oid, thread.provenance)? else {
             continue;
         };

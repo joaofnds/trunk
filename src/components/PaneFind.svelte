@@ -27,6 +27,7 @@ export function openFind() {
 		bar?.focusQuery();
 		return;
 	}
+
 	changeQuery("");
 	open = true;
 }
@@ -44,6 +45,7 @@ function step(delta: number) {
 
 export function closeFind(): boolean {
 	if (!open) return false;
+
 	const current = currentMatch();
 	open = false;
 	onclose(current);

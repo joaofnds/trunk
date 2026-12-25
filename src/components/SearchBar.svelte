@@ -61,6 +61,7 @@ let atBottom = $state(false);
 
 export function avoidCovering(mark: HTMLElement, clip: Element | null) {
 	if (!bar) return;
+
 	const bounds = bar.getBoundingClientRect();
 	const visible = clip?.getBoundingClientRect() ?? bounds;
 	if (

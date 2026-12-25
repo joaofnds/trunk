@@ -59,6 +59,7 @@ export async function cherryPick(path: string, commit: Commit): Promise<void> {
 		await safeInvoke("cherry_pick", { path, oid: commit.oid });
 	} catch (e) {
 		if (stoppedOnConflict(e)) return;
+
 		if (isTrunkError(e) && e.code === "cherry_pick_empty") {
 			showToast(
 				`HEAD already has the changes in ${named(commit)}, so there was nothing to cherry-pick.`,
@@ -100,6 +101,7 @@ export async function revertCommit(
 		}
 	} catch (e) {
 		if (stoppedOnConflict(e)) return;
+
 		if (isTrunkError(e) && e.code === "revert_empty") {
 			showToast(
 				`HEAD already undoes the changes in ${named(commit)}, so there was nothing to revert.`,

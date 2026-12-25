@@ -33,6 +33,7 @@ pub(super) fn instance_dir(environment: &Environment) -> Result<PathBuf> {
         )
         .into());
     }
+
     Ok(dir)
 }
 
@@ -56,6 +57,7 @@ pub(super) fn quit_when_idle<R: Runtime>(app: AppHandle<R>, idle: Arc<Mutex<Idle
                 .expect("the idle lock")
                 .remaining(Instant::now());
             let Some(wait) = remaining else { break };
+
             std::thread::sleep(wait);
         }
 

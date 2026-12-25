@@ -29,6 +29,7 @@ let earlier = $state(0);
 
 function measure() {
 	if (!viewport || !list) return;
+
 	const top = viewport.getBoundingClientRect().top;
 	overflow = viewport.scrollHeight > viewport.clientHeight;
 	earlier = Array.from(list.children).filter(
@@ -38,6 +39,7 @@ function measure() {
 
 $effect(() => {
 	if (!viewport || !list) return;
+
 	const observer = new ResizeObserver(measure);
 	observer.observe(list);
 	observer.observe(viewport);

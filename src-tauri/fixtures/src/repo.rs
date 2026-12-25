@@ -154,6 +154,7 @@ impl Repo {
             if current == self.workdir || std::fs::remove_dir(current).is_err() {
                 break;
             }
+
             dir = current.parent();
         }
     }

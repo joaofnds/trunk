@@ -158,6 +158,7 @@ impl<'text> Window<'text, '_> {
         let Some(mut highlighter) = ext.highlighter() else {
             return Vec::new();
         };
+
         for line in &self.openings {
             syntax::highlight_line_with(&mut highlighter, line);
         }

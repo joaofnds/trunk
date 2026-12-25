@@ -27,6 +27,7 @@ export function distanceInto({
 	readonly row: Band;
 }): number {
 	if (row.top < open.top) return row.top - open.top;
+
 	if (row.bottom > open.bottom) return row.bottom - open.bottom;
 
 	return 0;

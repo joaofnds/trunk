@@ -45,6 +45,7 @@ export const remembered: MachineMemory = {
 export async function openShownTabMenu(app: AppDriver, label: string) {
 	const tab = shownTab(label);
 	if (tab === undefined) throw new Error(`no tab shows ${label}`);
+
 	await openContextMenu(tab, app.contextMenu, `the ${label} tab`);
 }
 

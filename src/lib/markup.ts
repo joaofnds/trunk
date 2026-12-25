@@ -18,6 +18,7 @@ declare const sanitized: unique symbol;
 export function markup(rendered: Markup): string {
 	const arrived: unknown = rendered;
 	if (typeof arrived !== "object" || arrived === null) return "";
+
 	if (!("markup" in arrived) || typeof arrived.markup !== "string") return "";
 
 	return arrived.markup;

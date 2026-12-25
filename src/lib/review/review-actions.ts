@@ -69,6 +69,7 @@ export async function renameReview(
 ): Promise<void> {
 	const title = typed.trim();
 	if (title.length === 0) return;
+
 	try {
 		await safeInvoke("rename_review", { path: repoPath, reviewId, title });
 	} catch (e) {

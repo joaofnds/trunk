@@ -206,6 +206,7 @@ export class RebasePreview {
 
 function baseOf({ base_oid, base_branch }: RebaseTodo): RebaseBase {
 	if (base_oid === null) return { kind: "root" };
+
 	if (base_branch) return { kind: "branch", name: base_branch };
 
 	return { kind: "commit", oid: base_oid };

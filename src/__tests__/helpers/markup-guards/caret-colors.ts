@@ -16,6 +16,7 @@ export function caretColors(file: string): string[] {
 			found.push("style:caret-color");
 		}
 		if (attribute.type !== "Attribute" || attribute.name !== "class") continue;
+
 		found.push(
 			...words(attribute.value, bindings).filter(
 				(word) =>

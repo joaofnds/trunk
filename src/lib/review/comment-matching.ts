@@ -17,8 +17,11 @@ export interface ViewDescriptor {
 
 export function resolveViewOid(view: ViewDescriptor): string | null {
 	if (view.kind === "commit") return view.commitOid;
+
 	if (view.kind === "unstaged") return view.snapshots.working_tree_snapshot;
+
 	if (view.kind === "staged") return view.snapshots.index_snapshot;
+
 	return null;
 }
 
@@ -90,6 +93,7 @@ class ThreadsByLine {
 		const right = this.on("New", newLine);
 		const left = this.on("Old", oldLine);
 		if (right.length === 0) return left;
+
 		if (left.length === 0) return right;
 
 		return right.concat(left);

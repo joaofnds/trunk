@@ -11,7 +11,9 @@ export function externalLinks(node: HTMLElement) {
 
 		const href = event.target.closest("a")?.getAttribute("href");
 		if (!href) return;
+
 		if (href.startsWith("#")) return;
+
 		event.preventDefault();
 		if (/^(https?|mailto|tel):/i.test(href)) {
 			openUrl(href).catch((error: unknown) =>

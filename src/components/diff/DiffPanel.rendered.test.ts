@@ -223,7 +223,9 @@ describe("DiffPanel navigation of rendered changes", () => {
 				if (el.matches(".rendered-diff")) {
 					return { top: paneTop, height: geometry.viewportHeight };
 				}
+
 				if (!el.matches(".rendered-block")) return;
+
 				const block = el.querySelector<HTMLElement>("[data-test-top]");
 				const viewport = el.closest<HTMLElement>(".rendered-diff");
 				if (!block || !viewport) return;
@@ -250,6 +252,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		const text = await screen.findByText(block);
 		const viewport = text.closest<HTMLElement>(".rendered-diff");
 		if (!viewport) throw new Error("rendered diff viewport missing");
+
 		clampScrollTop(viewport, geometry.contentHeight);
 
 		return viewport;

@@ -105,6 +105,7 @@ export class StartupHarness {
 	async close(name: string): Promise<void> {
 		const item = screen.getByRole("tab", { name }).parentElement;
 		if (!item) throw new Error("tab has no container");
+
 		await fireEvent.click(
 			within(item).getByRole("button", { name: "Close tab" }),
 		);
@@ -123,6 +124,7 @@ export class StartupHarness {
 	dirty(name: string): boolean {
 		const item = screen.getByRole("tab", { name }).parentElement;
 		if (!item) throw new Error("tab has no container");
+
 		return item.querySelector(".dirty-dot") !== null;
 	}
 
@@ -159,6 +161,7 @@ export class StartupHarness {
 		if (!(root instanceof HTMLElement)) {
 			throw new Error("the app is not mounted");
 		}
+
 		return root.inert;
 	}
 

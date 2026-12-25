@@ -48,6 +48,7 @@ export class StagingLists {
 
 	get showsUnstaged(): boolean {
 		if (this.tree.rebasing) return false;
+
 		return this.tree.resolved || this.unstaged.files.length > 0;
 	}
 
@@ -61,6 +62,7 @@ export class StagingLists {
 
 	bulkLabel(verb: string, count: number, unfiltered: string): string {
 		if (!this.query) return unfiltered;
+
 		return `${verb} ${count} ${count === 1 ? "match" : "matches"}`;
 	}
 

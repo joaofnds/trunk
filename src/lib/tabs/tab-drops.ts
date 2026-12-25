@@ -101,11 +101,14 @@ function tabLanding<T extends Identified>(
 	previous: StripItem | null,
 ): string | null {
 	if (previous === null) return null;
+
 	if (previous.kind !== "chip") return previous.id;
 
 	const group = rest.groups.find(({ id }) => id === previous.id);
 	if (group === undefined || group.members.length === 0) return null;
+
 	if (group.folded) return lastMember(group);
+
 	return itemBefore(rest, group.members[0]);
 }
 

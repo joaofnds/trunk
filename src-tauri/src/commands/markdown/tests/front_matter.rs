@@ -24,6 +24,7 @@ fn nested_values_are_written_on_one_line() {
     let MarkdownRow::Unchanged { html, .. } = &rows[0] else {
         panic!("an unchanged table: {rows:?}");
     };
+
     assert_has(html, "<table");
     assert_has(html, "grill");
     assert_has(html, "type: workflow");

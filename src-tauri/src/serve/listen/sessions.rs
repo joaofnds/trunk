@@ -46,9 +46,11 @@ impl Sessions {
         if running.ending {
             return Err(Refused::Ending);
         }
+
         if running.ids.len() + running.rooms >= at_once {
             return Err(Refused::Full);
         }
+
         running.rooms += 1;
         drop(running);
 
@@ -112,6 +114,7 @@ impl Sessions {
             if self.running.lock().unwrap().ids.is_empty() {
                 return;
             }
+
             changed.await;
         }
     }

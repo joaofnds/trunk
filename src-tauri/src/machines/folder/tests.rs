@@ -30,6 +30,7 @@ fn entries_and_dropped(folder: Folder) -> (Vec<Entry>, usize) {
     else {
         panic!("expected a listed folder, got {folder:?}");
     };
+
     (entries, dropped)
 }
 

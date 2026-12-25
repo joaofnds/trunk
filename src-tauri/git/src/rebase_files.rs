@@ -103,6 +103,7 @@ impl RebaseFiles {
         let Some(prepared) = self.text(self.message_file())? else {
             return Ok(None);
         };
+
         if step.is_some_and(|step| step.folds_into_the_one_before()) {
             return Ok(Some(without_squash_headings(&prepared)));
         }

@@ -141,6 +141,7 @@ unsafe fn is_too_large_to_show(source: *const RawFilterSource) -> bool {
         if root.is_null() || file.is_null() {
             return false;
         }
+
         (CStr::from_ptr(root), CStr::from_ptr(file))
     };
 

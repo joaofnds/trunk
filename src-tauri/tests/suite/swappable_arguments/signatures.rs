@@ -87,6 +87,7 @@ impl Reader {
             let [(first, first_type), (second, second_type)] = pair else {
                 continue;
             };
+
             if first_type == second_type && !is_conventional(first, second) {
                 self.found.push(Found {
                     file: self.file.clone(),
@@ -144,6 +145,7 @@ fn named(argument: &FnArg) -> Option<(String, String)> {
     let FnArg::Typed(typed) = argument else {
         return None;
     };
+
     let name = match typed.pat.as_ref() {
         Pat::Ident(name) => name.ident.to_string(),
         pattern => pattern.to_token_stream().to_string(),

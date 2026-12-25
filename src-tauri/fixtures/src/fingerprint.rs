@@ -209,6 +209,7 @@ fn porcelain(status: Status) -> String {
     if status.contains(Status::CONFLICTED) {
         return "UU".to_owned();
     }
+
     let index = [
         (Status::INDEX_NEW, 'A'),
         (Status::INDEX_MODIFIED, 'M'),
@@ -243,11 +244,13 @@ fn worktree_blob(path: &Path) -> Result<String, git2::Error> {
     let Ok(metadata) = std::fs::symlink_metadata(path) else {
         return Ok("-".to_owned());
     };
+
     if metadata.file_type().is_symlink() {
         let target = std::fs::read_link(path).expect("a symlink has a target");
         let bytes = target.as_os_str().as_encoded_bytes();
         return Ok(Oid::hash_object(ObjectType::Blob, bytes)?.to_string());
     }
+
     if !metadata.is_file() {
         return Ok("-".to_owned());
     }

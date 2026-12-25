@@ -127,10 +127,12 @@ async function take(step: SharingStep) {
  *  it replaces any failure shown; one that fails says the read failed. */
 async function reread() {
 	if (underway !== null) return;
+
 	const before = started;
 	try {
 		const latest = await sharing.state();
 		if (before !== started) return;
+
 		sharingState = latest;
 		trouble = null;
 	} catch (error) {

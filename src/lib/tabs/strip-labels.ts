@@ -142,6 +142,7 @@ function distinctEnding(
 	for (const separator of name.matchAll(/[-_. ]+/g)) {
 		const ending = name.slice(separator.index + separator[0].length);
 		if (ending === "" || ending.length > LONGEST_FOLDER) continue;
+
 		if (!peers.some((peer) => peer.endsWith(ending))) return `…${ending}`;
 	}
 

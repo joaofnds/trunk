@@ -18,6 +18,7 @@ pub(super) fn reject_checked_out_destinations(
             "the repository has an unfinished Git operation",
         ));
     }
+
     let mut branches = BTreeSet::new();
     let common = Repository::open(repo.commondir()).map_err(fetch_error)?;
     if !common.is_bare() {
@@ -39,6 +40,7 @@ pub(super) fn reject_checked_out_destinations(
             "a fetch destination is checked out in this repository or a linked worktree",
         ));
     }
+
     Ok(())
 }
 

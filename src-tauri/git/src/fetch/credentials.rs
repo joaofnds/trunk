@@ -17,20 +17,24 @@ pub(super) fn credentials<'a>(
             refused_http_auth.set(true);
             return Err(credential_input_error());
         }
+
         validate_credential_input(url, username)?;
 
         let username = ssh.map_or_else(|| username.unwrap_or("git"), |ssh| ssh.username.as_str());
         if allowed.contains(CredentialType::USERNAME) {
             return Cred::username(username);
         }
+
         if allowed.contains(CredentialType::SSH_KEY)
             && let Some(key) = keys.offer(username)
         {
             return Ok(key);
         }
+
         if allowed.contains(CredentialType::DEFAULT) {
             return Cred::default();
         }
+
         Err(git2::Error::new(
             git2::ErrorCode::Auth,
             git2::ErrorClass::Ssh,
@@ -96,6 +100,7 @@ fn validate_credential_input(url: &str, username: Option<&str>) -> Result<(), gi
     {
         return Err(credential_input_error());
     }
+
     Ok(())
 }
 

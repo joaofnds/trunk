@@ -46,6 +46,7 @@ fn add_what_libgit2_converts(
         if conflicted.contains(name) || left_out.contains(name) {
             return SKIP;
         }
+
         // libgit2 offers a repository nested in this one under a name it then refuses.
         if name.ends_with(b"/") {
             nested_repositories.push(file.to_path_buf());
@@ -73,6 +74,7 @@ fn add_what_libgit2_converts(
     if let Some(error) = unreadable {
         return Err(error);
     }
+
     added?;
 
     for nested in nested_repositories {

@@ -61,6 +61,7 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
             let Some(sender) = sender.lock().expect("the sender lock").take() else {
                 return;
             };
+
             // SAFETY: WebKit passes either a live image or a live error.
             let result = match unsafe { (image.as_ref(), error.as_ref()) } {
                 (Some(image), _) => png(image),

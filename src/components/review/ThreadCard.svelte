@@ -94,6 +94,7 @@ const orphanReason = $derived(
 );
 const keysActOn: KeysActOn = $derived.by(() => {
 	if (variant !== "panel") return "none";
+
 	return focused ? "this" : "another";
 });
 

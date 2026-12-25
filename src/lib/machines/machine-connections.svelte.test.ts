@@ -12,6 +12,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 	const connections = new MachineConnections(clock, async (machine) => {
 		triedAt.push(clock.time);
 		if (tries === "cannot be made") throw new Error("preparing an update");
+
 		if (tries === "never end") await new Promise(() => {});
 		connections.heard({
 			machine,

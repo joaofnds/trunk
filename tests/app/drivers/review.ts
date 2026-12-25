@@ -31,6 +31,7 @@ const NEW_REVIEW = 'nav[aria-label="Reviews"] [aria-label="New review"]';
 function presetLabel(preset: ThreadPreset): string {
 	const found = THREAD_PRESETS.find((candidate) => candidate.id === preset);
 	if (!found) throw new Error(`no preset ${preset}`);
+
 	return found.label;
 }
 
@@ -97,6 +98,7 @@ export class ReviewDriver {
 	 *  mounted. */
 	preset(): ThreadPreset | "none" | null {
 		if (document.querySelector(SHOW_THREADS)) return "none";
+
 		const pressed = THREAD_PRESETS.find(
 			(candidate) =>
 				presetButton(candidate.id)?.getAttribute("aria-pressed") === "true",

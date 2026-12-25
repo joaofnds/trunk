@@ -49,6 +49,7 @@ pub(crate) fn report(expected: &str, actual: &str) -> String {
         if want == got {
             continue;
         }
+
         writeln!(out, "  {}", want.0).unwrap();
         let longest = want.1.len().max(got.1.len());
         for i in 0..longest {

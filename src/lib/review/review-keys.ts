@@ -41,6 +41,7 @@ export function onReviewKeys(view: ReviewKeysView): void {
 
 		const focused = document.activeElement;
 		if (focused === null || focused === document.body) return true;
+
 		return view.owns(focused) && !focusInEditable(focused);
 	}
 

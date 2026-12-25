@@ -20,10 +20,12 @@ fn main() -> ExitCode {
         eprintln!("usage: frame <repo> <width> <height> [html|text] [keys]");
         return ExitCode::FAILURE;
     };
+
     let (Ok(width), Ok(height)) = (width.parse::<u16>(), height.parse::<u16>()) else {
         eprintln!("frame: width and height are numbers of cells");
         return ExitCode::FAILURE;
     };
+
     let format = rest.first().map_or("text", String::as_str);
     let keys = rest.get(1).map_or("", String::as_str);
 

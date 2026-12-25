@@ -283,17 +283,21 @@ export class RepoWorkspace {
 
 	readonly #followLink = (oid: string): void => {
 		if (!this.view.tabActive) return;
+
 		if (this.center.showsRebase) void this.rebase.focus(oid);
 		else this.followCommit(oid);
 	};
 
 	#commentsInFront(): readonly Thread[] {
 		if (this.comparison.requested) return [];
+
 		if (this.center.showsRebase) {
 			const { diff, shownDetail } = this.rebase;
 			if (diff.path) return this.rebaseComments;
+
 			return shownDetail ? this.review.notesOn(shownDetail.oid) : [];
 		}
+
 		if (this.diffs.path !== null) return this.diffComments;
 
 		const { oid, details } = this.commit;
@@ -586,7 +590,9 @@ export class RepoWorkspace {
 			active: () => this.view.tabActive,
 			searchable: (route) => {
 				if (route === "graph") return this.graph;
+
 				if (route === "version") return this.versionView;
+
 				if (route === "diff") return this.diffView;
 
 				return this.rebaseView?.findTarget() ?? null;

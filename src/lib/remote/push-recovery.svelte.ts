@@ -124,8 +124,11 @@ export class PushRecovery {
 
 	#recoveryOf(refused: TrunkError): PushRecoveryKind | null {
 		if (refused.code === "no_upstream") return "publish";
+
 		if (this.#operation !== "none") return null;
+
 		if (refused.code === "non_fast_forward") return "diverged";
+
 		if (refused.code === "push_lease_refused") return "force_refused";
 
 		return null;

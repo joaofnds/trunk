@@ -75,6 +75,7 @@ impl Fake {
                 format!("{call} failed"),
             ));
         }
+
         Ok(())
     }
 
@@ -99,6 +100,7 @@ impl System for Fake {
         if let Err(why) = self.answered("accounts") {
             return self.once_asked(Err(why));
         }
+
         let mac = self.mac().clone();
         let sign_ins = SignIns {
             accounts: mac
@@ -151,6 +153,7 @@ impl System for Fake {
         if let Err(why) = self.answered("loaded") {
             return self.once_asked(Err(why));
         }
+
         let mut underway = self.underway.lock().unwrap();
         let mut mac = self.mac();
         match underway.ending {
@@ -214,6 +217,7 @@ impl System for Fake {
         if let Err(why) = self.answered("listener") {
             return self.once_asked(Err(why));
         }
+
         let mut underway = self.underway.lock().unwrap();
         let mut mac = self.mac();
         match underway.answering.take() {

@@ -18,8 +18,11 @@ export function mapOffset(
 ): number {
 	const last = from.length - 1;
 	if (last <= 0) return y;
+
 	if (y >= from[last]) return to[last] + (y - from[last]);
+
 	if (y < 0) return 0;
+
 	const lo = regionAt(from, y);
 	const height = from[lo + 1] - from[lo];
 	const fraction = height === 0 ? 0 : (y - from[lo]) / height;

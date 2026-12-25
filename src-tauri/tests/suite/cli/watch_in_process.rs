@@ -28,6 +28,7 @@ impl WatchThread {
             use std::io::BufRead;
             for line in std::io::BufReader::new(reader).lines() {
                 let Ok(line) = line else { return };
+
                 if sender.send(line).is_err() {
                     return;
                 }

@@ -128,7 +128,9 @@ export class DiffPaneDriver {
 			.filter((row) => !row.closest(METRICS_PROBE))
 			.map((row) => {
 				if (row.matches(COMMENT_ROW)) return "comment";
+
 				if (row.matches(HUNK_HEADER)) return "hunk";
+
 				return "line";
 			});
 	}

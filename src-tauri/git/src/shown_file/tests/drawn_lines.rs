@@ -50,9 +50,11 @@ fn added_lines(diff: &git2::Diff<'_>, path: &str) -> Vec<u32> {
     else {
         return Vec::new();
     };
+
     let Some(drawn) = git2::Patch::from_diff(diff, delta).unwrap() else {
         return Vec::new();
     };
+
     let mut added = Vec::new();
     for hunk in 0..drawn.num_hunks() {
         for line in 0..drawn.num_lines_in_hunk(hunk).unwrap() {

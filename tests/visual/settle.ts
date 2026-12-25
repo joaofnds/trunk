@@ -8,6 +8,7 @@ export async function settled(capture: () => Promise<Buffer>): Promise<Buffer> {
 	for (let attempt = 0; attempt < SETTLE_ATTEMPTS; attempt++) {
 		const current = await capture();
 		if (previous?.equals(current)) return current;
+
 		previous = current;
 	}
 

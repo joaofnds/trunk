@@ -63,12 +63,14 @@ function parentFolder({
 	const normalized = forwardSlashes(displayed, separator).replace(/\/+$/, "");
 	const last = normalized.lastIndexOf("/");
 	if (last === -1) return "";
+
 	if (
 		last === 0 ||
 		(separator === "\\" && /^[a-z]:\//i.test(normalized) && last === 2)
 	) {
 		return displayed.slice(0, last + 1);
 	}
+
 	return displayed.slice(0, last);
 }
 

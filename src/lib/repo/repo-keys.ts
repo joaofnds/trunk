@@ -32,9 +32,11 @@ export class RepoKeys {
 
 	readonly press = (event: KeyboardEvent): void => {
 		if (!this.view.tabActive() || isUpdateFrozen()) return;
+
 		// The diff's own Escape, which clears a line selection, has already run,
 		// and a key typed into a field, the merge output included, is the field's.
 		if (event.defaultPrevented || keyInDialog(event)) return;
+
 		if (focusInEditable(document.activeElement)) return;
 
 		const run =
@@ -61,13 +63,17 @@ export class RepoKeys {
 		const { center, commit, comparison, diffs, history, navigation } =
 			this.view;
 		if (history.shown || center.showsVersion) return () => history.close();
+
 		// The diff or merge editor under the review panel is the one ending the
 		// review returns to, so an Escape on the panel leaves it.
 		if (center.showsReview) return null;
+
 		// The plan the rebase editor holds is lost when it closes, so Escape only
 		// closes the diff open over it.
 		if (center.showsRebase) return this.#rebaseDiffClosed();
+
 		if (diffs.open) return this.view.closeDiff;
+
 		if (comparison.requested !== null) {
 			return () => navigation.closeComparison();
 		}
@@ -78,11 +84,15 @@ export class RepoKeys {
 	#chordKey(chord: string): (() => void) | null {
 		const { center, history } = this.view;
 		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) return this.#back();
+
 		if (chord === (onMac() ? "Meta+]" : "Alt+ArrowRight")) {
 			return this.#forward();
 		}
+
 		if (center.showsRebase || !history.shown) return null;
+
 		if (chord === "Ctrl+n") return () => void history.older();
+
 		if (chord === "Ctrl+p") return () => void history.newer();
 
 		return null;
@@ -90,6 +100,7 @@ export class RepoKeys {
 
 	#mouseButton(button: number): (() => void) | null {
 		if (button === MOUSE_BACK) return this.#back();
+
 		if (button === MOUSE_FORWARD) return this.#forward();
 
 		return null;

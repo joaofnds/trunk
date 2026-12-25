@@ -22,6 +22,7 @@ pub fn check_out_remote(
             format!("'{remote_ref}' is not a remote branch"),
         ));
     }
+
     let tracking = Tracking::of(repo, remote_ref)?;
     let name = tracking.name;
 

@@ -39,6 +39,7 @@ function removedLines(row: MarkdownRow): LineSpan | null {
 	if (row.kind === "removed") {
 		return { first: row.beforeStart, last: row.beforeEnd };
 	}
+
 	if (row.kind === "changed") {
 		return { first: row.beforeSpan[0], last: row.beforeSpan[1] };
 	}
@@ -63,6 +64,7 @@ function renderedLines(
 	rewrite: SourceLineRewrite | undefined,
 ): LineSpan | null {
 	if (!rewrite) return { first, last };
+
 	if (rewrite.kind === "unsupported") return null;
 
 	const { sourceLines, renderedLines: lines } = rewrite;

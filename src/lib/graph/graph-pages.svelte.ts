@@ -125,6 +125,7 @@ export class GraphPages {
 
 	loadMore(through?: string): PageRequest | undefined {
 		if (!this.#mounted || !this.#readable || !this.#hasMore) return;
+
 		if (this.#pending) return this.#pending;
 
 		this.#error = null;
@@ -169,6 +170,7 @@ export class GraphPages {
 	#followPublished(): void {
 		const published = this.view.changes.graphRevision;
 		if (!this.#ready || !this.#readable || !this.view.inFront()) return;
+
 		if (published === undefined) return;
 
 		untrack(() => {
@@ -184,6 +186,7 @@ export class GraphPages {
 			// before choosing an offset and revision for another page.
 			while (this.#recovery) await this.#recovery.result;
 			if (!this.#mounted) return "stale";
+
 			if (!this.#hasMore) return "target_absent";
 
 			sequence = this.#sequence;
@@ -191,12 +194,14 @@ export class GraphPages {
 			// These rows were laid out under a graph that is gone, and the offset now
 			// indexes the new one. The list asks again for whatever it still needs.
 			if (isStale()) return "stale";
+
 			if (response === null) return "target_absent";
 
 			this.#append(response);
 			return "appended";
 		} catch (error) {
 			if (isStale()) return "stale";
+
 			if (isTrunkError(error) && error.code === "graph_changed") {
 				await this.catchUp();
 				return "stale";
@@ -256,6 +261,7 @@ export class GraphPages {
 			else await this.#adopt(response, sequence);
 		} catch (error) {
 			if (!this.#mounted || sequence !== this.#sequence) return;
+
 			if (failedForNoConnection(error)) return;
 
 			this.#fail(error);

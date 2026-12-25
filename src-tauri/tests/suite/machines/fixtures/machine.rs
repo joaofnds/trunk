@@ -372,6 +372,7 @@ pub(crate) fn said(sent: &Value) -> String {
     let Some(path) = sent["args"]["path"].as_str() else {
         return command.into();
     };
+
     let command = format!("{command} {path}");
     let Some(hidden) = sent["args"]["visibility"]["hiddenRefs"].as_array() else {
         return command;

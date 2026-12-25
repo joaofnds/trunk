@@ -121,6 +121,7 @@ export class GraphDiffStats {
 			});
 		} catch (error) {
 			if (!this.#mounted) return;
+
 			if (!isTrunkError(error) || error.code !== "graph_changed") throw error;
 
 			this.view.pages.requestCatchUp();
@@ -152,6 +153,7 @@ export class GraphDiffStats {
 	 *  state, so the stats are ready when the row appears. */
 	async #readWorktree(): Promise<void> {
 		if (!this.#mounted || !this.view.tabActive()) return;
+
 		if (!this.#shown()) {
 			this.#worktree = undefined;
 			return;

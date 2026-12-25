@@ -55,6 +55,7 @@ function readTarget(target: SavedFields): ReviewComposerTarget {
 	if (kind === "commit" && commitOid !== null) {
 		return { context, kind, commitOid, filePath };
 	}
+
 	if (kind !== "commit" && commitOid === null) {
 		return { context, kind, commitOid, filePath };
 	}

@@ -79,6 +79,7 @@ function keyOf(row: MergeSideRow): string {
 
 function hiddenLabel(count: number): string {
 	if (count === 0) return "hidden context on other side";
+
 	return plural(count, "hidden line");
 }
 </script>

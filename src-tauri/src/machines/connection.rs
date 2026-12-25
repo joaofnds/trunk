@@ -209,6 +209,7 @@ impl Connection {
         if self.link.has_ended() {
             return Err((waiting, Err(self.ended.clone())));
         }
+
         if !admit() {
             return Err((waiting, Ok(Value::Null)));
         }

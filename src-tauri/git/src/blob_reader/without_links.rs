@@ -54,6 +54,7 @@ pub(crate) fn read_working_tree_bytes_without_links(
     if is_link {
         return Ok(BoundedRead::Link);
     }
+
     let mut bytes = Vec::new();
     open_regular_file(&directory, &path)?
         .take(limit.saturating_add(1))
@@ -120,6 +121,7 @@ impl<'a> ValidatedRelativePath<'a> {
             let std::path::Component::Normal(name) = component else {
                 return Err(not_found(input));
             };
+
             names.push(name);
         }
         let Some(file_name) = names.pop() else {

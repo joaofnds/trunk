@@ -137,13 +137,16 @@ export class TauriInternals {
 		args: Record<string, unknown>,
 	): Promise<unknown> {
 		if (this.closed) return null;
+
 		const record = { cmd, args };
 		this.records.push(record);
 		const hold = this.held.ofCall(record);
 		if (hold) await hold.wait();
 
 		if (cmd === LISTEN) return await this.listen(args);
+
 		if (cmd === UNLISTEN) return await this.host.invoke(cmd, args);
+
 		if (!cmd.startsWith("plugin:")) {
 			const heldReply = this.held.ofReply(record);
 			const result = await this.host.invoke(cmd, args);
@@ -163,6 +166,7 @@ export class TauriInternals {
 	private fake(cmd: SentCommand): TauriFake {
 		const fake = this.fakes.get(pluginOf(cmd));
 		if (!fake) throw new Error(`no route for ${cmd}`);
+
 		return fake;
 	}
 
@@ -238,6 +242,7 @@ export class TauriInternals {
 	runCallback(id: number, payload: unknown): void {
 		const callback = this.callbacks.get(id);
 		if (!callback) return;
+
 		if (callback.once) this.callbacks.delete(id);
 		callback.handler(payload);
 	}
@@ -245,6 +250,7 @@ export class TauriInternals {
 	private unregisterListener(eventId: number): void {
 		const listener = this.listeners.get(eventId);
 		if (!listener) return;
+
 		this.listeners.delete(eventId);
 		this.callbacks.delete(listener.callbackId);
 	}
@@ -260,6 +266,7 @@ export class TauriInternals {
 		);
 		for (const [eventId, listener] of this.listeners) {
 			if (listener.event !== event) continue;
+
 			this.runCallback(listener.callbackId, {
 				event,
 				id: eventId,
@@ -276,8 +283,10 @@ export class TauriInternals {
 
 function graphContent(value: unknown): string {
 	if (typeof value !== "object" || value === null) return "";
+
 	const { commits, revision, checked } = value as Partial<GraphResponse>;
 	if (!Array.isArray(commits) || typeof revision !== "number") return "";
+
 	const subjects = commits.map((commit) => commit.summary);
 
 	return ` ${JSON.stringify({ revision, checked, subjects })}`;

@@ -99,6 +99,7 @@ pub fn edit(
             format!("no reply with id {id}"),
         ));
     };
+
     channel.require_editable()?;
 
     conn.run(

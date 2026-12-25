@@ -105,6 +105,7 @@ export function breaches(held: Counts, recorded: Counts): string[] {
 		if (now > allowed) {
 			return `${path} holds ${now}, and only ${allowed} are recorded. Take the new one out.`;
 		}
+
 		if (now === allowed) return [];
 
 		const remedy =
@@ -119,6 +120,7 @@ function countHeld(rule: Rule, paths: readonly string[]): Counts {
 	const held: Counts = {};
 	for (const path of paths) {
 		if (!rule.covers(path)) continue;
+
 		const count = rule.count(readFileSync(path, "utf8"));
 		if (count > 0) held[path] = count;
 	}

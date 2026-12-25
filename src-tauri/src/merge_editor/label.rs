@@ -17,6 +17,7 @@ pub(super) fn current_label(
     let Some(head) = head::reference(repo)? else {
         return Ok(None);
     };
+
     let commit = head.peel_to_commit()?;
     if !supplies(&commit, side)? {
         return Ok(None);
@@ -47,6 +48,7 @@ pub(super) fn incoming_label(
     let Some(commit) = incoming else {
         return Ok(None);
     };
+
     if !supplies(&commit, side)? {
         return Ok(None);
     }

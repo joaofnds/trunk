@@ -171,6 +171,7 @@ export class AppPage {
 		const host = await HostClient.spawn();
 		host.onEvent((event, payload) => {
 			if (this.host !== host) return;
+
 			void this.page
 				.evaluate(([e, p]) => window.__trunkDeliver(e, p), [
 					event,
@@ -216,6 +217,7 @@ export class AppPage {
 		if (this.host === null) {
 			throw new Error("no host: capture a repository first");
 		}
+
 		return this.host;
 	}
 }

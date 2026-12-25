@@ -44,6 +44,7 @@ export function provideFileLabelStyle(): void {
 			.catch(reportLoadError)
 			.then(async () => {
 				if (disposed || chosen) return;
+
 				const saved = await safeInvoke("get_file_label_style");
 				if (!disposed && !chosen) current = saved;
 			})

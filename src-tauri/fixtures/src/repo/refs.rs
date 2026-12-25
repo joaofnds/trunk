@@ -50,6 +50,7 @@ impl Repo {
             if path.file_name().is_some_and(|name| name == ".git") {
                 continue;
             }
+
             if path.is_dir() {
                 std::fs::remove_dir_all(&path).expect("empty the worktree");
             } else {

@@ -64,6 +64,7 @@ fn cut(reason: &str) -> String {
     if reason.len() <= MOST {
         return reason.to_owned();
     }
+
     format!("{}…", &reason[..reason.floor_char_boundary(MOST)])
 }
 

@@ -55,6 +55,7 @@ const copyCount = $derived(
 );
 const copyTitle = $derived.by(() => {
 	if (copied === 0) return "No threads shown to copy";
+
 	return threads.searching
 		? "Copy the shown threads as a prompt for an agent"
 		: "Copy the threads in this state preset as a prompt for an agent";

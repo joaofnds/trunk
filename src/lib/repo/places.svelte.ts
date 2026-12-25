@@ -57,6 +57,7 @@ export class Places {
 	constructor(private readonly view: PlacesView) {
 		$effect(() => {
 			if (this.#returned === null || this.#returning) return;
+
 			if (view.diffs.name !== this.#returned.diffName) this.#returned = null;
 		});
 	}
@@ -152,6 +153,7 @@ export class Places {
 	#cover(): Cover | null {
 		const { comparison, diffs, history } = this.view;
 		if (history.version !== null) return "version";
+
 		if (diffs.open) return "diff";
 
 		return comparison.requested === null ? null : "comparison";

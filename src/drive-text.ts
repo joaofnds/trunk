@@ -17,9 +17,11 @@ export function rangeOf({ from, to }: TextSpan, { within }: Scope): Range {
 
 	const start = text.indexOf(from);
 	if (from === "" || start === -1) throw new NotYet(`no "${from}" shows`);
+
 	if (text.includes(from, start + 1)) {
 		throw new AmbiguousControl(`"${from}" shows more than once`);
 	}
+
 	const ending = text.indexOf(to, start);
 	if (ending === -1) throw new NotYet(`no "${to}" shows after "${from}"`);
 
@@ -56,6 +58,7 @@ function placeOf(nodes: readonly Text[], index: number): [Text, number] {
 	let before = 0;
 	for (const node of nodes) {
 		if (index < before + node.length) return [node, index - before];
+
 		before += node.length;
 	}
 	throw new Error(`the text is shorter than ${index} characters`);

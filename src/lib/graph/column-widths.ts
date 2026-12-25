@@ -152,6 +152,7 @@ export function authorContentWidth(
 	let widest = 0;
 	for (const commit of commits) {
 		if (isWipRow(commit) || commit.is_stash) continue;
+
 		const width =
 			Math.ceil(measure(commit.author_name, AUTHOR_CONTENT_FONT)) +
 			CELL_PAD +
@@ -194,6 +195,7 @@ export function refContentWidth(
 	let widest = 0;
 	for (const commit of commits) {
 		if (isWipRow(commit) || commit.is_stash) continue;
+
 		if (commit.refs.length === 0) continue;
 
 		const { primary, font } = rowPill(commit.refs);
@@ -268,6 +270,7 @@ function yieldWidth(
 
 	for (const column of order) {
 		if (overrun <= 0) return;
+
 		const width = widths[column];
 		if (width === undefined) continue;
 

@@ -65,6 +65,7 @@ impl Deadlines {
         if variable("TRUNK_SERVE_DEADLINES").as_deref() == Some("input") {
             return Self::told_by_input();
         }
+
         #[cfg(not(feature = "test-util"))]
         let _ = variable;
 

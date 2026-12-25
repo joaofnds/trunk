@@ -177,6 +177,7 @@ fn untracked_blob(path: &Path) -> (u32, Vec<u8>) {
         let target = std::fs::read_link(path).expect("read the symlink target");
         return (0o120_000, target.as_os_str().as_encoded_bytes().to_vec());
     }
+
     let bytes = std::fs::read(path).expect("read the untracked file");
     let mode = if metadata.permissions().mode() & 0o111 != 0 {
         0o100_755

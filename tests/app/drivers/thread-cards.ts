@@ -41,6 +41,7 @@ export class ThreadCardsDriver {
 		return cards().map((card) => {
 			const id = card.dataset.threadId;
 			if (id === undefined) throw new Error("a thread card names no thread");
+
 			return id;
 		});
 	}
@@ -129,6 +130,7 @@ export class ThreadCardsDriver {
 		);
 		const reply = body.closest("li");
 		if (!reply) throw new Error(`the reply reading ${text} is in no list`);
+
 		const card = reply.closest<HTMLElement>(CARD);
 		if (!card) throw new Error(`the reply reading ${text} is in no card`);
 

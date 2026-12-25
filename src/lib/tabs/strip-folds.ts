@@ -87,6 +87,7 @@ export class StripFolds {
 	finishDeparting() {
 		for (const tab of this.#tabs) {
 			if (!tab.hasAttribute("inert")) continue;
+
 			for (const animation of tab.getAnimations()) animation.finish();
 		}
 	}

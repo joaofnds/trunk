@@ -18,12 +18,14 @@ export class FakePath implements TauriFake {
 		if (command !== "resolve_directory") {
 			throw new UnknownFakeCommand(this.plugin, command);
 		}
+
 		if (args.directory !== BaseDirectory.Home) {
 			throw new UnknownFakeCommand(
 				this.plugin,
 				`${command} for directory ${String(args.directory)}`,
 			);
 		}
+
 		return this.home;
 	}
 }

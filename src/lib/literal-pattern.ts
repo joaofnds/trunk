@@ -39,6 +39,7 @@ export function findLiteralMatches<Location extends object>(
 			length++;
 			for (let i = 1; i < MATCHES_PER_CHECKPOINT; i++) {
 				if (!pattern.test(content)) return;
+
 				length++;
 			}
 		}

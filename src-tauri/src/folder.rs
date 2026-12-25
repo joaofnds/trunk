@@ -81,6 +81,7 @@ fn entry(found: &std::fs::DirEntry, asked_about: &[PathBuf]) -> Option<Entry> {
         if !metadata.is_dir() {
             return None;
         }
+
         metadata
     };
     let name = found.file_name().to_string_lossy().into_owned();
@@ -104,6 +105,7 @@ fn leads_into(link: &Path, asked_about: &[PathBuf]) -> bool {
     let (Some(folder), Ok(target)) = (link.parent(), std::fs::read_link(link)) else {
         return false;
     };
+
     let mut led: Vec<String> = Vec::new();
     for part in folder.join(target).components() {
         match part {

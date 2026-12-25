@@ -16,8 +16,10 @@ export function canFastForward(
 	const pending = [target];
 	for (let oid = pending.pop(); oid !== undefined; oid = pending.pop()) {
 		if (oid === head) return true;
+
 		const row = rowOf.get(oid);
 		if (row === undefined || row >= headRow || seen.has(oid)) continue;
+
 		seen.add(oid);
 		pending.push(...commits[row].parent_oids);
 	}

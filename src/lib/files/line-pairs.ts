@@ -60,6 +60,7 @@ export function* pairedIndices(
 			yield [current, -1];
 			continue;
 		}
+
 		while (incoming < partner) yield [-1, incoming++];
 		yield [current, incoming++];
 	}

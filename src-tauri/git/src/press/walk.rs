@@ -214,9 +214,11 @@ fn owns_hunk_at(below: &[Below], position: u32) -> bool {
     let Some((first, others)) = below.split_first() else {
         return false;
     };
+
     let Some(hunk) = first.diff.touching(position) else {
         return false;
     };
+
     if others
         .iter()
         .any(|below| below.diff.touching(position).is_none())

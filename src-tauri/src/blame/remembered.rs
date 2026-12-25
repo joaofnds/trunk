@@ -116,6 +116,7 @@ fn last_change(repo: &Repository, start: &HistoryStart) -> Result<CommitId, Trun
         let Some(same) = commit.parents().find(|parent| text(parent) == shown) else {
             return Ok(commit.id().into());
         };
+
         commit = same;
     }
 
@@ -161,6 +162,7 @@ impl Blame {
                 if run.line > *lines.end() {
                     break;
                 }
+
                 if run.line > next {
                     unread.push(next..=run.line - 1);
                 }

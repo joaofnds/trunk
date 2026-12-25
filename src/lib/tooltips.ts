@@ -31,7 +31,9 @@ class Tooltips {
 
 	#attend(trigger: EventTarget | null): void {
 		if (!(trigger instanceof HTMLElement)) return;
+
 		if (trigger.dataset.tooltip === undefined) return;
+
 		if (this.#attended.has(trigger)) return;
 
 		const leave = () => this.#attended.delete(trigger);

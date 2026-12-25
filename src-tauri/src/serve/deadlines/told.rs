@@ -31,10 +31,12 @@ impl Told {
         std::thread::spawn(move || {
             for line in std::io::BufReader::new(input).lines() {
                 let Ok(line) = line else { return };
+
                 let Some(&(_, deadline)) = NAMED.iter().find(|(name, _)| *name == line.trim())
                 else {
                     continue;
                 };
+
                 if let Some(passing) = telling.of(deadline) {
                     passing.add_permits(1);
                 }

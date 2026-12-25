@@ -39,6 +39,7 @@ const THUMBS = {
 
 function stanceOf(asked: { disabled: boolean; busy: boolean }): Stance {
 	if (asked.disabled) return "disabled";
+
 	if (asked.busy) return "busy";
 
 	return "free";

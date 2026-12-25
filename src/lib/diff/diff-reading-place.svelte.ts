@@ -64,6 +64,7 @@ export class DiffReadingPlace {
 		this.#appliedStart = start;
 		void tick().then(() => {
 			if (list !== this.view.list() || start !== this.view.startAt()) return;
+
 			if (start.thread && list.restoreThread(start.thread)) return;
 
 			const line = start.line;

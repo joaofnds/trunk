@@ -36,6 +36,7 @@ export function lintReport({
 		{ encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
 	);
 	if (run.stdout === "") throw new Error(run.stderr);
+
 	const report: Report = JSON.parse(run.stdout);
 
 	return report.diagnostics;

@@ -37,9 +37,11 @@ pub(super) fn on_main<T: Send + 'static>(
         if skip.load(Ordering::SeqCst) {
             return;
         }
+
         let Some(work) = work.lock().expect("the work lock").take() else {
             return;
         };
+
         let main = MainThreadMarker::new().expect("the main queue runs on the main thread");
         let _ = sender.send(work(main));
     });

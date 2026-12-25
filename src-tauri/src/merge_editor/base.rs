@@ -87,6 +87,7 @@ fn marked_block(
     let Ok(WorkingTreeFile::Text(bytes)) = read_working_file(repo, file) else {
         return Ok(None);
     };
+
     let Ok(working) = std::str::from_utf8(&bytes) else {
         return Ok(None);
     };

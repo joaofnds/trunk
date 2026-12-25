@@ -102,6 +102,7 @@ impl RemoteOps {
         if self.holder(target).is_some() {
             return Err(operation_in_progress());
         }
+
         self.sequence += 1;
         self.operations.insert(
             self.sequence,
@@ -184,6 +185,7 @@ impl RemoteOps {
         if !valid() {
             return Err(session_closed());
         }
+
         if queued.is_some_and(|id| self.waiters[&id].cancelled) {
             return Err(operation_cancelled());
         }
@@ -230,6 +232,7 @@ impl RemoteOps {
             if let Some(answer) = answer {
                 return answer;
             }
+
             notified.await;
         }
     }

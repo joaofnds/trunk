@@ -125,6 +125,7 @@ export class FakeFileHistories implements FileHistories {
 
 		const pressed = this.#presses.get(pressKeyOf(shown));
 		if (pressed instanceof Error) throw pressed;
+
 		return pressed ?? { status: "pressed", steps: [], starts: [] };
 	}
 
@@ -134,6 +135,7 @@ export class FakeFileHistories implements FileHistories {
 
 		const starts = this.#starts.get(startsKeyOf(shown));
 		if (starts instanceof Error) throw starts;
+
 		return starts ?? [];
 	}
 

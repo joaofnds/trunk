@@ -42,6 +42,7 @@ impl Connections {
                 if !closes_what_cannot_be_reached(&mut reached, request, tell) {
                     return Err(refusal);
                 }
+
                 Route::Here
             }
         };
@@ -73,6 +74,7 @@ fn closes_what_cannot_be_reached(
     let Some(known) = reached.get(&request.machine) else {
         return false;
     };
+
     if !known.lost || !request.closes() {
         return false;
     }

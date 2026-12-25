@@ -55,6 +55,7 @@ describe(codeClicks, () => {
 		);
 		const text = document.querySelector("#code")?.firstChild;
 		if (!text) throw new Error("Missing text");
+
 		document.getSelection()?.setBaseAndExtent(text, 0, text, 5);
 
 		click("#code");
@@ -91,6 +92,7 @@ describe(codeClicks, () => {
 			"[data-code-selection]",
 		);
 		if (!element) throw new Error("Missing surface fixture");
+
 		const clicked: number[] = [];
 		const detach = codeClicks((row) => clicked.push(row))(element);
 

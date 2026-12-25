@@ -59,6 +59,7 @@ fn the_command_scan_reads_the_name_and_the_type_of_each_parameter() {
     let [Ok(command)] = found.as_slice() else {
         panic!("{found:?}");
     };
+
     let read: Vec<(&str, &str)> = command
         .parameters
         .iter()

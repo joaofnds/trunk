@@ -72,6 +72,7 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
             format!("path escapes repository root: {file_path}"),
         ));
     }
+
     Ok(std::fs::read(&target)?)
 }
 

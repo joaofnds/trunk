@@ -17,12 +17,15 @@ export function resolveSide(
 	selected: readonly DiffLine[],
 ): Side {
 	if (status === "New" || status === "Renamed") return "New";
+
 	if (status === "Deleted") return "Old";
 
 	const hasAdd = selected.some((l) => l.origin === "Add");
 	if (hasAdd) return "New";
+
 	const hasDelete = selected.some((l) => l.origin === "Delete");
 	if (hasDelete) return "Old";
+
 	return "New";
 }
 
@@ -33,7 +36,9 @@ export function lineText(line: DiffLine): string {
 function prefixLine(line: DiffLine): string {
 	const content = lineText(line);
 	if (line.origin === "Add") return `+${content}`;
+
 	if (line.origin === "Delete") return `-${content}`;
+
 	return ` ${content}`;
 }
 

@@ -19,6 +19,7 @@ fn collect_given(function: &str, stream: TokenStream, found: &mut Vec<String>) {
         let TokenTree::Group(group) = token else {
             continue;
         };
+
         collect_given(function, group.stream(), found);
 
         let called = index

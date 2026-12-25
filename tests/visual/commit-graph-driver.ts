@@ -115,6 +115,7 @@ function graphColumn(): {
 	if (cell === null || list === null || rows.length === 0) {
 		throw new Error("the commit list or its graph column is not on the page");
 	}
+
 	if (list.scrollHeight > list.clientHeight) {
 		throw new Error(
 			"the commit list scrolls, so its last rows would go uncaptured: raise VIEWPORT's height",

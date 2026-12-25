@@ -84,6 +84,7 @@ impl Selection {
         if self.revision != revision {
             return false;
         }
+
         self.current = saved;
         true
     }
@@ -203,6 +204,7 @@ pub(crate) fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
             choices.mark(current);
             return;
         };
+
         let first = labels.0.lock().unwrap().choose(requested, lease);
         choices.publish(app, requested);
         if let Some(first) = first {
@@ -231,6 +233,7 @@ fn write_choices<R: Runtime>(app: &AppHandle<R>, choices: &Arc<Choices<R>>, mut 
         let Some(next) = labels.0.lock().unwrap().next_save() else {
             return;
         };
+
         save = next;
     }
 }

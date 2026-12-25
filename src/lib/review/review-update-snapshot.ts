@@ -48,6 +48,7 @@ export async function restoreReviewUpdateComposer(
 	if (!saved.target.filePath) {
 		throw new Error("The saved comment file is missing.");
 	}
+
 	const session = editors.composer(saved.target, reviewId);
 	const opened =
 		saved.mode === "full-file"
@@ -62,6 +63,7 @@ export async function restoreReviewUpdateComposer(
 			"Finish the open comment before restoring the saved draft.",
 		);
 	}
+
 	session.draft.text = saved.text;
 	await session.restoreDraft(async () => null);
 }

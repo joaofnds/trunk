@@ -63,6 +63,7 @@ export async function seedRepositories(
 	return (name: string): TabInfo => {
 		const tab = tabs.get(name);
 		if (tab === undefined) throw new Error(`no repository named ${name}`);
+
 		return tab;
 	};
 }

@@ -39,6 +39,7 @@ pub fn remove(
     if root.symlink_metadata().is_err() {
         return Ok(());
     }
+
     Err(TrunkError::new(
         Code::WorktreePartlyRemoved,
         format!(
@@ -143,10 +144,12 @@ fn collect_left_behind(dir: &Path, limit: usize, left: &mut Vec<String>) {
         left.push(dir.display().to_string());
         return;
     };
+
     for entry in entries.flatten() {
         if left.len() >= limit {
             return;
         }
+
         let path = entry.path();
         if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
             collect_left_behind(&path, limit, left);

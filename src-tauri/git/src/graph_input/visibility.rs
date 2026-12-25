@@ -144,6 +144,7 @@ fn reachable_from(placement: &PlacementInput, roots: &[Oid]) -> OidSet {
         let Some(parents) = placement.parents.get(&oid) else {
             continue;
         };
+
         for &parent in parents {
             if placement.parents.contains_key(&parent) && seen.insert(parent) {
                 stack.push(parent);

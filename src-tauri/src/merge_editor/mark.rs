@@ -175,6 +175,7 @@ impl Snapshot {
                 ),
             ));
         }
+
         Ok(snapshot)
     }
 }

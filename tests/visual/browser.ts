@@ -28,5 +28,6 @@ async function launchWebKit(): Promise<Browser> {
 			"Playwright's WebKit is not installed. Install it once with: mise exec -- bunx playwright install webkit",
 		);
 	}
+
 	return webkit.launch();
 }

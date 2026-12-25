@@ -59,6 +59,7 @@ function parseInvoke(
 	body: string | undefined,
 ): { cmd: string; args: Record<string, unknown> } | null {
 	if (body === undefined) return null;
+
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(body);
@@ -66,11 +67,14 @@ function parseInvoke(
 		return null;
 	}
 	if (typeof parsed !== "object" || parsed === null) return null;
+
 	const { cmd, args } = parsed as { cmd?: unknown; args?: unknown };
 	if (typeof cmd !== "string") return null;
+
 	if (args !== undefined && (typeof args !== "object" || args === null)) {
 		return null;
 	}
+
 	return { cmd, args: (args ?? {}) as Record<string, unknown> };
 }
 

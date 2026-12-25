@@ -17,6 +17,7 @@ export function describeExpansion(
 	{ open }: { readonly open: ReadonlySet<string> },
 ): DirectoryExpansion {
 	if (folders.size === 0) return "empty";
+
 	return open.size === folders.size ? "expanded" : "expandable";
 }
 
@@ -24,6 +25,7 @@ export function combinedExpansion(
 	expansions: readonly DirectoryExpansion[],
 ): DirectoryExpansion {
 	if (expansions.includes("expandable")) return "expandable";
+
 	return expansions.includes("expanded") ? "expanded" : "empty";
 }
 
@@ -54,6 +56,7 @@ export class FileTreeExpansion {
 	): ReadonlySet<string> {
 		const { expanded, exceptions } = this.#current;
 		if (paths.size === 0) return paths;
+
 		if (exceptions.size === 0) return expanded ? paths : NO_PATHS;
 
 		const isOpen = (path: string) => expanded !== exceptions.has(path);

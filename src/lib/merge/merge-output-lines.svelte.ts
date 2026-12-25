@@ -53,6 +53,7 @@ export class OutputLines {
 		const { text, sources } = this.#view;
 		const painted = this.painted;
 		if (painted === null || sources === null) return null;
+
 		if (sources.length !== text.split("\n").length) return null;
 
 		const starts = this.#starts;

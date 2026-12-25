@@ -98,6 +98,7 @@ impl<'a> DiscardBatch<'a> {
                     format!("{} is no longer tracked", path.display()),
                 ));
             }
+
             destinations.push(
                 self.take(path)
                     .map_err(|error| cannot_restore(path, &error))?,
@@ -165,6 +166,7 @@ impl<'a> DiscardBatch<'a> {
             let Some(name) = folder.file_name() else {
                 return;
             };
+
             let removed = self
                 .root
                 .try_clone()

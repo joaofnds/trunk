@@ -59,6 +59,7 @@ impl ShownLines {
                 format!("Lines {first} to {last} are no range of lines."),
             ));
         }
+
         refuse_git_dir(self.path.as_bytes())?;
 
         Ok(git2::Repository::open(dir)?)

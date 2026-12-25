@@ -145,6 +145,7 @@ impl TerminalApp {
                 self.waited_past += at + text.len();
                 return Waited::Drawn;
             }
+
             if !self.read_more() {
                 return Waited::Ended(self.ended_with());
             }

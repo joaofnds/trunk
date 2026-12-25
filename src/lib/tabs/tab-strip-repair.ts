@@ -42,6 +42,7 @@ function gatherRuns<T extends Identified>(
 	return tabs.flatMap((tab) => {
 		const owner = owners.get(tab.id);
 		if (owner === undefined) return [tab];
+
 		if (gathered.has(owner)) return [];
 
 		gathered.add(owner);

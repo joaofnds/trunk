@@ -42,9 +42,11 @@ export function roleOf(element: Element): string | null {
 	if (element instanceof HTMLInputElement) {
 		return INPUT_ROLES[element.type] ?? null;
 	}
+
 	if (element instanceof HTMLAnchorElement) {
 		return element.hasAttribute("href") ? "link" : null;
 	}
+
 	return IMPLICIT_ROLES[element.tagName] ?? null;
 }
 
@@ -83,6 +85,7 @@ export function nameOf(element: Element): string {
 				.join(" "),
 		);
 		if (labels) return labels;
+
 		const placeholder = collapse(element.getAttribute("placeholder"));
 		if (placeholder) return placeholder;
 	} else {
@@ -95,6 +98,7 @@ export function nameOf(element: Element): string {
 
 function announcedText(node: Node): string {
 	if (node instanceof Element && isHiddenItself(node)) return "";
+
 	if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
 
 	return Array.from(node.childNodes).map(announcedText).join("");
@@ -170,6 +174,7 @@ export function findByRole({
 			`${matches.length} shown ${role}s are named "${name}"`,
 		);
 	}
+
 	const match = matches[0];
 	return match instanceof HTMLElement ? match : null;
 }
@@ -279,11 +284,13 @@ const MODIFIERS: Record<string, "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> =
 export function pressKey(combo: string): void {
 	const [, held, key] = /^(?:(.*)\+)?(.+)$/.exec(combo) ?? [];
 	if (!key) throw new Error("name a key to press");
+
 	const init: KeyboardEventInit = { key, bubbles: true, cancelable: true };
 	const parts = held ? held.split("+") : [];
 	for (const modifier of parts) {
 		const flag = MODIFIERS[modifier];
 		if (!flag) throw new Error(`"${modifier}" is not a modifier`);
+
 		init[flag] = true;
 	}
 	const target = document.activeElement ?? document.body;

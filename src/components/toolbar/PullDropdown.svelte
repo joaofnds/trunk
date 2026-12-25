@@ -25,6 +25,7 @@ const pulling = $derived(
 );
 const pullTooltip = $derived.by(() => {
 	if (!pulling) return fetchStatus;
+
 	return remoteState.running === "fetch" ? "Fetching…" : "Pulling…";
 });
 
@@ -90,6 +91,7 @@ let optionsButton: HTMLButtonElement | undefined;
 // neither clears its diff's selected lines nor closes the diff.
 function closeOnEscape(e: KeyboardEvent) {
 	if (!open || e.key !== "Escape") return;
+
 	if (focusInEditable(document.activeElement)) return;
 
 	e.preventDefault();

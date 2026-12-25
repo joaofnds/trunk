@@ -42,6 +42,7 @@ export function sanitizeUserWidths(
 	const widths: WidthsByColumn = {};
 	for (const [column, value] of Object.entries(stored)) {
 		if (!isSizedColumn(column) || !isUsableWidth(value)) continue;
+
 		widths[column] = Math.max(floors[column], Math.round(value));
 	}
 

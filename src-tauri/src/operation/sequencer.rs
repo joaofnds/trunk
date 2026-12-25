@@ -48,6 +48,7 @@ impl Sequencer {
                 self.skip(repo)?;
                 return Ok(Conclusion::Skipped);
             }
+
             let Some(message) = message else {
                 return Ok(Conclusion::NeedsMessage);
             };
