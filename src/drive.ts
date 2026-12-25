@@ -106,7 +106,7 @@ async function run(id: number, expression: string): Promise<void> {
 }
 
 function until(expression: string): Promise<unknown> {
-	return waitFor(expression, compile(expression), PAGE_WAIT);
+	return waitFor(() => expression, compile(expression), PAGE_WAIT);
 }
 
 async function clickControl(target: Target): Promise<void> {

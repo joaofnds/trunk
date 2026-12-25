@@ -6,6 +6,7 @@ import {
 	nameOf,
 	roleOf,
 	type Scope,
+	shownInstead,
 	type Target,
 } from "./drive-gestures.js";
 import { rangeOf, type TextSpan } from "./drive-text.js";
@@ -107,7 +108,11 @@ const NEAREST = { block: "nearest", inline: "nearest" } as const;
 
 function shown(target: Target): HTMLElement {
 	const element = findByRole(target);
-	if (!element) throw new NotYet(`${described(target)} does not show`);
+	if (!element) {
+		throw new NotYet(
+			`${described(target)} does not show. ${shownInstead(target.role)}`,
+		);
+	}
 
 	return element;
 }

@@ -116,6 +116,17 @@ describe("fieldOf", () => {
 		expect(() => fieldOf({ role: "textbox", name: "Name" })).toThrow(NotYet);
 	});
 
+	it("names the fields that show when none has the name asked for", () => {
+		document.body.innerHTML =
+			'<input aria-label="Filter"><textarea aria-label="Description"></textarea>';
+
+		expect(() => fieldOf({ role: "textbox", name: "Summary" })).toThrow(
+			new NotYet(
+				'the textbox named "Summary" does not show. Shown with the role textbox: "Filter", "Description"',
+			),
+		);
+	});
+
 	it("refuses a control that takes no text", () => {
 		document.body.innerHTML = "<button>Commit</button>";
 

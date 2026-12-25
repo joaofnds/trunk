@@ -356,13 +356,30 @@ describe(control, () => {
 	});
 
 	describe("when the control never shows", () => {
-		it("rejects naming the control it waited for", async () => {
+		it("rejects naming the control it waited for and the ones that show", async () => {
+			document.body.innerHTML = "<button>Pull</button>";
+			const waiting = control({ role: "button", name: "Push" }, limit);
+			document.body.innerHTML += "<button>Fetch</button>";
+
+			clock.advanceBy(1_000);
+
+			await expect(waiting).rejects.toThrow(
+				new Error(
+					'waited 1000ms for the button named "Push" to show enabled. Shown with the role button: "Pull", "Fetch"',
+				),
+			);
+		});
+
+		it("says so when nothing shows with its role", async () => {
+			document.body.innerHTML = "";
 			const waiting = control({ role: "button", name: "Push" }, limit);
 
 			clock.advanceBy(1_000);
 
 			await expect(waiting).rejects.toThrow(
-				'waited 1000ms for the button named "Push" to show enabled',
+				new Error(
+					'waited 1000ms for the button named "Push" to show enabled. Nothing shows with the role button',
+				),
 			);
 		});
 	});

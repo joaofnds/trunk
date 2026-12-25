@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Target } from "../../src/drive-gestures.js";
-import { type DriveRequest, Instance } from "./client.js";
+import { DriveError, type DriveRequest, Instance } from "./client.js";
 import {
 	type CommandLine,
 	exactly,
@@ -156,7 +156,10 @@ try {
 		printable(typeof value === "string" ? value : JSON.stringify(value)),
 	);
 } catch (error) {
-	if (!(error instanceof UsageError)) throw error;
-	console.error(error.message);
-	process.exit(2);
+	if (!(error instanceof UsageError || error instanceof DriveError)) {
+		throw error;
+	}
+
+	console.error(printable(error.message));
+	process.exit(error instanceof UsageError ? 2 : 1);
 }

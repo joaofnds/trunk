@@ -184,8 +184,15 @@ export function isEnabled(element: HTMLElement): boolean {
 	return element.closest('[aria-disabled="true"]') === null;
 }
 
+export function shownInstead(role: string): string {
+	const names = namesOf(role).map((name) => `"${name}"`);
+	if (names.length === 0) return `Nothing shows with the role ${role}`;
+
+	return `Shown with the role ${role}: ${names.join(", ")}`;
+}
+
 export function waitFor<T>(
-	awaited: string,
+	awaited: () => string,
 	read: () => T | null | undefined | false,
 	{ scheduler, deadlineMs }: WaitLimit,
 ): Promise<T> {
@@ -193,7 +200,7 @@ export function waitFor<T>(
 		const observer = new MutationObserver(check);
 		const timer = scheduler.setTimeout(() => {
 			observer.disconnect();
-			reject(new Error(`waited ${deadlineMs}ms for ${awaited}`));
+			reject(new Error(`waited ${deadlineMs}ms for ${awaited()}`));
 		}, deadlineMs);
 		function check() {
 			let value: ReturnType<typeof read>;
@@ -227,7 +234,7 @@ export function control(
 	limit: WaitLimit,
 ): Promise<HTMLElement> {
 	return waitFor(
-		`${described(target)} to show enabled`,
+		() => `${described(target)} to show enabled. ${shownInstead(target.role)}`,
 		() => {
 			const found = findByRole(target);
 			return found && isEnabled(found) ? found : null;
