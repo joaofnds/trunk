@@ -9,7 +9,6 @@ paths:
   - "src-tauri/git/src/layout_dump.rs"
   - "src-tauri/git/src/status.rs"
   - "src-tauri/git/src/types.rs"
-  - "src/lib/types.ts"
   - "src/lib/graph/**"
   - "src/lib/refs/ref-visibility.ts"
   - "src/lib/refs/ref-visibility.test.ts"
@@ -32,7 +31,6 @@ paths:
   - "scripts/graph-mutation-sweep.py"
   - "scripts/graph-fixture-render.ts"
   - "scripts/graph-connector-render.ts"
-  - "src/__tests__/helpers/graph-refresh-harness.svelte"
   - "tests/visual/graph.test.ts"
   - "tests/visual/harness.ts"
   - "tests/visual/page/boot.ts"
@@ -106,7 +104,7 @@ then mirror the same edit into the changelog.
   amend all four together, and state no entry count in any of them — the counts drift and
   nothing checks them
 - Where a reference doc under `docs/` disagrees with the pipeline source — `graph.rs`,
-  `placement.rs`, `graph_input.rs`, `status.rs`, `types.rs`, `layout_dump.rs`, `types.ts`,
+  `placement.rs`, `graph_input.rs`, `status.rs`, `types.rs`, `layout_dump.rs`, `command-replies.ts`,
   `wip-row.ts`, `active-lanes.ts`, `overlay-paths.ts`, `overlay-visible.ts`,
   `graph-constants.ts`, `CommitGraph.svelte` and `GraphOverlay.svelte`, with the modules under
   `graph/`, `placement/` and `graph_input/` in `src-tauri/git/src/` — or with the graph test suites, the code

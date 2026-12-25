@@ -19,7 +19,7 @@ just quick        # Static only: fmt, biome, svelte-check (~5s)
 just fix          # Write Biome's fixes, in place of `biome check --write`, which breaks Svelte markup
 just front        # biome, svelte-check, vitest (~25s)
 just rust         # Everything that touches Rust (~30s; longer after an edit)
-just check        # Run all checks
+just check        # Run every check a commit needs, which leaves the file-watch tests to just file-events and CI
 just audit        # Dependency advisories (cargo-audit + bun audit)
 just mutants      # Which mutations the Rust tests miss (slow, opt-in)
 just fixtures     # Build the fixture corpus into repos/ (`just fixtures nested` for one case)
@@ -39,7 +39,7 @@ the `check-parity` job fails if that list and the workflow drift apart.
 - **Frontend:** Svelte 5 (runes: `$state`, `$derived`), Vite 8, TypeScript strict, Tailwind CSS 4
 - **Backend:** Tauri 2, git2 0.21 (libgit2), notify 8 (fs watcher), tokio 1
 - **Frontend→Backend:** `invoke("command_name", args)` calls Rust `#[tauri::command]` fns
-- **Paths:** `$lib` → `src/lib`, commands in `src-tauri/src/commands/`
+- **Paths:** frontend modules in `src/lib/`, commands in `src-tauri/src/commands/`
 
 ## Rules
 
