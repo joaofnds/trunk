@@ -6,6 +6,7 @@ mod conversions;
 pub(crate) mod highlighting;
 mod index;
 mod label;
+mod line_endings;
 mod mark;
 mod mode;
 mod save;

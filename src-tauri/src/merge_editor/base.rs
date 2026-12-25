@@ -6,6 +6,7 @@ use trunk_git::object_id::ObjectId;
 use ts_rs::TS;
 
 use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
+use super::line_endings::LineEndings;
 
 /// The merge base an editor was shown for a file, which a later merge can replace.
 #[derive(Clone, Copy)]
@@ -98,6 +99,7 @@ fn marked_block(
         theirs: &selected.theirs,
     };
     let marker_size = conflict_marker_size(repo, file)?;
-    let block = conflicted_file::marked_ancestor(working, marker_size, shown, base);
+    let base = LineEndings::of(working).given_to(base);
+    let block = conflicted_file::marked_ancestor(working, marker_size, shown, &base);
     Ok(block.map(|lines| lines.into_iter().map(str::to_owned).collect()))
 }

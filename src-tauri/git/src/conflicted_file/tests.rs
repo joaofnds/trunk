@@ -1,55 +1,33 @@
+mod every_merge;
 mod git_merges;
 mod regions;
 
 use super::{MergeRegion, ReadError, Side, Sides, regions, unmerged_regions};
-use git_merges::{Lcg, merge, text};
+use every_merge::{LineEndings, assert_every_merge_reads_back, with_carriage_returns};
 use regions::{MARKER_SIZE, conflicts, lines, merged_output, pane, taking};
 
 #[test]
 fn every_merge_git_writes_reads_back_as_both_sides_and_both_resolutions() {
-    let mut generator = Lcg(7);
-    for case in 0..2_000 {
-        let base = generator.file();
-        let ours = text(&generator.edit(&base), generator.ends_in_newline());
-        let theirs = text(&generator.edit(&base), generator.ends_in_newline());
-        let base = text(&base, generator.ends_in_newline());
-        let style = case % 3;
-        let working = merge(&base, &ours, &theirs, |options| {
-            options.style_diff3(style == 1).style_zdiff3(style == 2);
-        });
-        let favoring = |favor| {
-            merge(&base, &ours, &theirs, |options| {
-                options.favor(favor);
-            })
-        };
+    assert_every_merge_reads_back(LineEndings {
+        in_the_index: str::to_owned,
+        added_at_checkout: str::to_owned,
+    });
+}
 
-        let regions = regions(
-            Sides {
-                ours: &ours,
-                theirs: &theirs,
-            },
-            &working,
-            MARKER_SIZE,
-        )
-        .unwrap();
+#[test]
+fn every_merge_of_files_stored_with_carriage_returns_reads_back() {
+    assert_every_merge_reads_back(LineEndings {
+        in_the_index: with_carriage_returns,
+        added_at_checkout: str::to_owned,
+    });
+}
 
-        let found = (
-            pane(&regions, Side::Ours),
-            pane(&regions, Side::Theirs),
-            taking(&regions, Side::Ours),
-            taking(&regions, Side::Theirs),
-        );
-        let wanted = (
-            ours.clone(),
-            theirs.clone(),
-            favoring(git2::FileFavor::Ours),
-            favoring(git2::FileFavor::Theirs),
-        );
-        assert_eq!(
-            found, wanted,
-            "case {case}: base {base:?} ours {ours:?} theirs {theirs:?} working {working:?}"
-        );
-    }
+#[test]
+fn every_merge_checked_out_with_carriage_returns_reads_back() {
+    assert_every_merge_reads_back(LineEndings {
+        in_the_index: str::to_owned,
+        added_at_checkout: with_carriage_returns,
+    });
 }
 
 #[test]

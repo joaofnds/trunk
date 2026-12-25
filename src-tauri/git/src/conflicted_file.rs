@@ -50,7 +50,7 @@ impl MergeRegion {
     }
 }
 
-/// The two versions a conflict is between, as the index holds them.
+/// The two versions a conflict is between, with the line endings the file has on disk.
 #[derive(Clone, Copy)]
 pub struct Sides<'a> {
     pub ours: &'a str,
@@ -132,7 +132,7 @@ fn regions_of(sides: Sides<'_>, pieces: &[Piece<'_>]) -> Result<Vec<MergeRegion>
         })
         .collect();
 
-    give_the_final_newline_to_its_sides(&mut regions);
+    give_the_final_newline_to_its_sides(&mut regions, sides);
 
     Ok(regions)
 }
@@ -141,7 +141,7 @@ fn regions_of(sides: Sides<'_>, pieces: &[Piece<'_>]) -> Result<Vec<MergeRegion>
 /// conflict ends the file, the newline after it belongs to the sides that have one. Kept
 /// as merged text, it would end the file in a newline that taking a side without one
 /// does not give.
-fn give_the_final_newline_to_its_sides(regions: &mut Vec<MergeRegion>) {
+fn give_the_final_newline_to_its_sides(regions: &mut Vec<MergeRegion>, sides: Sides<'_>) {
     let [
         ..,
         MergeRegion::Conflict {
@@ -168,9 +168,26 @@ fn give_the_final_newline_to_its_sides(regions: &mut Vec<MergeRegion>) {
         return;
     }
 
+    if ours_lines.is_empty() {
+        drop_added_carriage_return(ours_conflict, sides.ours);
+    }
+    if theirs_lines.is_empty() {
+        drop_added_carriage_return(theirs_conflict, sides.theirs);
+    }
     ours_conflict.append(ours_lines);
     theirs_conflict.append(theirs_lines);
     regions.pop();
+}
+
+/// Where the file's lines end in carriage returns, so does the newline git adds after a
+/// side that ends without one.
+fn drop_added_carriage_return(conflict: &mut [String], side: &str) {
+    if let Some(last) = conflict.last_mut()
+        && last.ends_with('\r')
+        && !side.ends_with('\r')
+    {
+        last.pop();
+    }
 }
 
 /// The lines the sides share at each end stay merged, and the rest is the conflict.

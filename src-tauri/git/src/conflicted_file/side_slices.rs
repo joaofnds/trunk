@@ -72,11 +72,12 @@ fn line_hunks(compared: Compared<'_>) -> Result<Vec<Hunk>, git2::Error> {
         .collect()
 }
 
-/// `lines` as text that libgit2 splits into exactly these lines.
+/// `lines` as text that libgit2 splits into exactly these lines. The carriage return of
+/// a line ending stays out, since a side's last line can lack the one the file has.
 fn each_ending_in_a_newline(lines: &[&str]) -> Vec<u8> {
     let mut text = Vec::with_capacity(lines.iter().map(|line| line.len() + 1).sum());
     for line in lines {
-        text.extend_from_slice(line.as_bytes());
+        text.extend_from_slice(line.strip_suffix('\r').unwrap_or(line).as_bytes());
         text.push(b'\n');
     }
 

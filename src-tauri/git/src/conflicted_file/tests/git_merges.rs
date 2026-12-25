@@ -20,7 +20,7 @@ impl Lcg {
         ["a", "b", "c", "}", "", "d"][self.below(6)].to_owned()
     }
 
-    pub(super) fn edit(&mut self, base: &[String]) -> Vec<String> {
+    fn edit(&mut self, base: &[String]) -> Vec<String> {
         let mut lines = base.to_vec();
         for _ in 0..=self.below(4) {
             let at = self.below(lines.len() + 1);
@@ -33,18 +33,20 @@ impl Lcg {
         lines
     }
 
-    /// Most files end in a newline, and a few do not.
-    pub(super) fn ends_in_newline(&mut self) -> bool {
-        self.below(4) != 0
+    pub(super) fn edited(&mut self, base: &[String]) -> String {
+        let lines = self.edit(base);
+        self.text(&lines)
     }
-}
 
-pub(super) fn text(lines: &[String], ends_in_newline: bool) -> String {
-    let text = lines.join("\n");
-    if ends_in_newline && !text.is_empty() {
-        text + "\n"
-    } else {
-        text
+    /// Most files end in a newline, and a few do not.
+    pub(super) fn text(&mut self, lines: &[String]) -> String {
+        let text = lines.join("\n");
+        let ends_in_newline = self.below(4) != 0;
+        if ends_in_newline && !text.is_empty() {
+            text + "\n"
+        } else {
+            text
+        }
     }
 }
 

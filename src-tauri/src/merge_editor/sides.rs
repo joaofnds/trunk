@@ -12,6 +12,7 @@ use super::conflict::{
 };
 use super::highlighting::{self, MergePresentation};
 use super::label::{current_label, incoming_label, is_whole_side};
+use super::line_endings::LineEndings;
 use crate::word_spans::WordDiffBudget;
 
 #[derive(Debug, Serialize, Clone, TS)]
@@ -59,11 +60,16 @@ impl MergeSides {
         let (our, their) = sides_with_text(&conflict, file_path)?;
         let our_blob = repo.find_blob(our.id)?;
         let their_blob = repo.find_blob(their.id)?;
-        let sides = Sides {
+        let stored = Sides {
             ours: text_side(&our_blob, file_path)?,
             theirs: text_side(&their_blob, file_path)?,
         };
         let working = read_working_text(repo, file_path)?;
+        let line_endings = LineEndings::of(&working);
+        let sides = Sides {
+            ours: &line_endings.given_to(stored.ours),
+            theirs: &line_endings.given_to(stored.theirs),
+        };
         let attributes = MergeAttributes::read(repo, file_path)?;
 
         let regions = if working == sides.ours && !attributes.merges_text {

@@ -44,6 +44,29 @@ pub(crate) fn conflicted_file() -> TestContext {
         .build()
 }
 
+/// What `file.txt` holds on each side of a merge and where the two branches parted.
+pub(crate) struct Versions<'a> {
+    pub(crate) base: &'a str,
+    pub(crate) ours: &'a str,
+    pub(crate) theirs: &'a str,
+}
+
+/// A repository merging `feature` into `main`, stopped on `file.txt`.
+pub(crate) fn conflicted_between(versions: &Versions<'_>) -> TestContext {
+    TestContext::builder()
+        .with_file("file.txt", versions.base)
+        .with_commit("base")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("file.txt", versions.theirs)
+        .with_commit("feature")
+        .checkout("main")
+        .with_file("file.txt", versions.ours)
+        .with_commit("main")
+        .with_conflict("feature")
+        .build()
+}
+
 /// A merge stopped on every one of `paths`, each changed on both sides.
 pub(crate) fn conflicted_files(paths: &[&str]) -> TestContext {
     let mut builder = TestContext::builder();
@@ -61,6 +84,11 @@ fn write_to_each(builder: &mut RepositoryBuilder<TestContext>, paths: &[&str], t
     for path in paths {
         builder.with_file(path, text);
     }
+}
+
+/// Leaves `text` in the working tree's `file.txt` as `core.autocrlf` checks it out.
+pub(crate) fn check_out_with_carriage_returns(ctx: &TestContext, text: &str) {
+    std::fs::write(ctx.repo_path().join("file.txt"), text.replace('\n', "\r\n")).unwrap();
 }
 
 pub(crate) fn conflicted_binary_file() -> TestContext {
