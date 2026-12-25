@@ -12,7 +12,7 @@ use tokio::sync::oneshot::{Receiver, channel, error::RecvError};
 use trunk_git::error::TrunkError;
 
 use crate::background_fetch::worker::FetchWorker;
-use crate::fetch_worker::WorkerRequest;
+use crate::fetch_worker::{FetchOutcome, WorkerRequest};
 use crate::remote_ops::{RemoteOps, RemoteReservation, RemoteTarget};
 use crate::repo_path::fixture::REPO;
 
@@ -83,6 +83,50 @@ impl ScriptedWorker {
         });
 
         (answer.err().unwrap(), pid)
+    }
+
+    pub(super) async fn takes_most_of_a_deadline_at_each(
+        &self,
+        steps: [Receiver<i32>; 2],
+    ) -> Result<FetchOutcome, TrunkError> {
+        let running = Mutex::new(RemoteOps::default());
+        let reservation = reserved(&running);
+        let request = request();
+        let worker = FetchWorker::new(Some(self.script()));
+
+        let (outcome, ()) = tokio::join!(worker.run(&request, &reservation, DEADLINE), async {
+            for step in steps {
+                step.await.unwrap();
+                tokio::time::pause();
+                tokio::time::advance(DEADLINE * 2 / 3).await;
+                tokio::time::resume();
+                self.unblock().await;
+            }
+        });
+
+        outcome
+    }
+
+    pub(super) async fn is_cancelled_before_it_asks(&self, started: Receiver<i32>) -> TrunkError {
+        let running = Mutex::new(RemoteOps::default());
+        let reservation = reserved(&running);
+        let request = request();
+        let worker = FetchWorker::new(Some(self.script()));
+
+        let (answer, ()) = tokio::join!(worker.run(&request, &reservation, DEADLINE), async {
+            started.await.unwrap();
+            running.lock().unwrap().cancel(&REPO);
+            self.unblock().await;
+        });
+
+        answer.err().unwrap()
+    }
+
+    async fn unblock(&self) {
+        let path = self.directory.path().join("blocked");
+        tokio::task::spawn_blocking(move || std::fs::write(path, "go\n").unwrap())
+            .await
+            .unwrap();
     }
 
     pub(super) async fn cannot_start(&self) -> TrunkError {

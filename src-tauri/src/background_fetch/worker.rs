@@ -2,11 +2,15 @@ use std::path::PathBuf;
 use std::process::{ExitStatus, Stdio};
 use std::time::Duration;
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::process::{Child, Command};
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, Command};
+use tokio::time::{Instant, timeout_at};
 use trunk_git::error::{Code, TrunkError};
 
-use crate::fetch_worker::{FetchOutcome, RESOLVED_PATH_VARIABLE, WorkerRequest, WorkerResult};
+use crate::fetch_worker::{
+    ASKING_ARGUMENT, ASKS_TO_WRITE, FetchOutcome, MAY_WRITE, RESOLVED_PATH_VARIABLE,
+    WORKER_ARGUMENT, WorkerRequest, WorkerResult,
+};
 use crate::remote_ops::{RemoteProcess, RemoteReservation};
 
 const LONGEST_ANSWER: u64 = 65_536;
@@ -24,6 +28,10 @@ impl FetchWorker {
 
     /// Run one request to its end. The worker has exited when this returns, whatever it
     /// returns, so the caller may release the reservation.
+    ///
+    /// Stopping the worker while it moves a branch would leave the branch locked, and every
+    /// later fetch refused. So a cancellation no longer reaches it once it may write, and
+    /// the writes get a `deadline` of their own.
     pub(super) async fn run(
         &self,
         request: &WorkerRequest,
@@ -31,7 +39,7 @@ impl FetchWorker {
         deadline: Duration,
     ) -> Result<FetchOutcome, TrunkError> {
         refuse_cancelled(reservation)?;
-        let request = serde_json::to_vec(request).map_err(|_| {
+        let request = serde_json::to_string(request).map_err(|_| {
             TrunkError::new(Code::WorkerProtocol, "Fetch request could not be encoded")
         })?;
         let mut child = self.spawn()?;
@@ -43,17 +51,15 @@ impl FetchWorker {
         })?);
         reservation.attach(process);
 
-        let answered = tokio::time::timeout(deadline, converse(&mut child, &request)).await;
-        if !matches!(answered, Ok(Ok(_))) {
+        let answered = converse(&mut child, &request, reservation, deadline).await;
+        if answered.is_err() {
             process.stop();
             let _ = child.wait().await;
         }
         reservation.exited();
         refuse_cancelled(reservation)?;
 
-        let (status, answer) = answered.map_err(|_| {
-            TrunkError::new(Code::TimedOut, "Automatic fetch exceeded its deadline")
-        })??;
+        let (status, answer) = answered?;
         read_answer(status, &answer)
     }
 
@@ -63,7 +69,7 @@ impl FetchWorker {
         })?;
         let mut command = Command::from(trunk_git::child::command(executable));
         command
-            .arg("--background-fetch-worker")
+            .args([WORKER_ARGUMENT, ASKING_ARGUMENT])
             .env("GIT_TERMINAL_PROMPT", "0")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -95,9 +101,14 @@ fn refuse_cancelled(reservation: &RemoteReservation<'_>) -> Result<(), TrunkErro
     Ok(())
 }
 
-/// Hand the worker its request, then wait for its exit and for the end of its output,
-/// which a process it started can hold open after it.
-async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<u8>), TrunkError> {
+/// Hand the worker its request, let it write once it asks to, then wait for its exit and
+/// for the end of its output, which a process it started can hold open after it.
+async fn converse(
+    child: &mut Child,
+    request: &str,
+    reservation: &RemoteReservation<'_>,
+    deadline: Duration,
+) -> Result<(ExitStatus, String), TrunkError> {
     let mut input = child
         .stdin
         .take()
@@ -106,17 +117,56 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
         .stdout
         .take()
         .ok_or_else(|| TrunkError::new(Code::WorkerProtocol, "Fetch worker output unavailable"))?;
+    let mut output = BufReader::new(output.take(LONGEST_ANSWER));
 
-    input.write_all(request).await.map_err(|error| {
-        TrunkError::new(
-            Code::WorkerInput,
-            format!("Fetch worker input could not be written: {error}"),
-        )
-    })?;
+    let mut by = Instant::now() + deadline;
+    within(by, tell(&mut input, request)).await?;
+    let mut answer = within(by, next_line(&mut output)).await?;
+    if answer.trim_end() == ASKS_TO_WRITE {
+        reservation.let_finish()?;
+        by = Instant::now() + deadline;
+        within(by, tell(&mut input, MAY_WRITE)).await?;
+        answer = within(by, next_line(&mut output)).await?;
+    }
     drop(input);
 
-    let mut answer = Vec::new();
-    let mut limited = output.take(LONGEST_ANSWER);
+    let status = within(by, ended(child, &mut output)).await?;
+    Ok((status, answer))
+}
+
+async fn within<T>(
+    by: Instant,
+    step: impl Future<Output = Result<T, TrunkError>>,
+) -> Result<T, TrunkError> {
+    timeout_at(by, step)
+        .await
+        .map_err(|_| TrunkError::new(Code::TimedOut, "Automatic fetch exceeded its deadline"))?
+}
+
+async fn tell(input: &mut ChildStdin, line: &str) -> Result<(), TrunkError> {
+    input
+        .write_all(format!("{line}\n").as_bytes())
+        .await
+        .map_err(|error| {
+            TrunkError::new(
+                Code::WorkerInput,
+                format!("Fetch worker input could not be written: {error}"),
+            )
+        })
+}
+
+async fn next_line(output: &mut (impl AsyncBufRead + Unpin)) -> Result<String, TrunkError> {
+    let mut line = String::new();
+    output.read_line(&mut line).await.map_err(unread)?;
+
+    Ok(line)
+}
+
+async fn ended(
+    child: &mut Child,
+    output: &mut (impl AsyncBufRead + Unpin),
+) -> Result<ExitStatus, TrunkError> {
+    let mut rest = Vec::new();
     let (status, _) = tokio::try_join!(
         async {
             child.wait().await.map_err(|error| {
@@ -126,20 +176,20 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
                 )
             })
         },
-        async {
-            limited.read_to_end(&mut answer).await.map_err(|error| {
-                TrunkError::new(
-                    Code::WorkerOutput,
-                    format!("Fetch worker output could not be read: {error}"),
-                )
-            })
-        }
+        async { output.read_to_end(&mut rest).await.map_err(unread) }
     )?;
 
-    Ok((status, answer))
+    Ok(status)
 }
 
-fn read_answer(status: ExitStatus, answer: &[u8]) -> Result<FetchOutcome, TrunkError> {
+fn unread(error: std::io::Error) -> TrunkError {
+    TrunkError::new(
+        Code::WorkerOutput,
+        format!("Fetch worker output could not be read: {error}"),
+    )
+}
+
+fn read_answer(status: ExitStatus, answer: &str) -> Result<FetchOutcome, TrunkError> {
     if !status.success() {
         return Err(TrunkError::new(
             Code::WorkerFailed,
@@ -147,7 +197,7 @@ fn read_answer(status: ExitStatus, answer: &[u8]) -> Result<FetchOutcome, TrunkE
         ));
     }
 
-    let answer: WorkerResult = serde_json::from_slice(answer).map_err(|_| {
+    let answer: WorkerResult = serde_json::from_str(answer).map_err(|_| {
         TrunkError::new(
             Code::WorkerProtocol,
             "Fetch worker returned an invalid result",

@@ -201,12 +201,26 @@ pub(super) fn refusal(request: &FetchRequest) -> Code {
 }
 
 pub(super) fn outcome(request: &FetchRequest) -> FetchOutcome {
+    outcome_once_downloaded(request, || {})
+}
+
+/// `meanwhile` runs between the download and the first write.
+pub(super) fn outcome_once_downloaded(
+    request: &FetchRequest,
+    meanwhile: impl FnOnce(),
+) -> FetchOutcome {
     let repo = Repository::open(&request.path).unwrap();
     isolate(&repo);
 
-    execute_repository(&repo, request, append_fetch_head).unwrap_or_else(|error| FetchOutcome {
-        result: Err(error),
-        metadata_written: false,
+    let may_write = || {
+        meanwhile();
+        Ok(())
+    };
+    execute_repository(&repo, request, may_write, append_fetch_head).unwrap_or_else(|error| {
+        FetchOutcome {
+            result: Err(error),
+            metadata_written: false,
+        }
     })
 }
 

@@ -113,6 +113,23 @@ impl RemoteFixture {
 
         head_commit(&repo)
     }
+
+    pub(crate) fn move_other_to_main(&self) {
+        let remote = self.remote();
+        let main = remote.refname_to_id("refs/heads/main").unwrap();
+        remote
+            .reference("refs/heads/other", main, true, "fixture")
+            .unwrap();
+    }
+
+    pub(crate) fn locked_branches(&self) -> Vec<String> {
+        let branches = self.clone().path().join("refs/remotes/origin");
+        std::fs::read_dir(branches)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter_map(|name| name.strip_suffix(".lock").map(str::to_owned))
+            .collect()
+    }
 }
 
 pub(crate) fn remote_outcome<'a>(report: &'a Value, remote: &str) -> &'a Value {

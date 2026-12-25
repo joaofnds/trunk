@@ -1,4 +1,4 @@
-use super::fixtures::{FetchFixture, refusal, request_in};
+use super::fixtures::{FetchFixture, outcome_once_downloaded, refusal, request_in};
 use crate::error::Code;
 use crate::test_repo::HeldMode;
 use std::fs;
@@ -27,6 +27,24 @@ fn the_branch_checked_out_here_is_refused_before_anything_is_written() {
 
     assert_refused(&fixture, "main");
 
+    assert_eq!(fixture.metadata(), metadata);
+}
+
+#[test]
+fn a_branch_checked_out_after_the_download_is_refused_before_anything_is_written() {
+    let fixture = FetchFixture::fetched();
+    fetching_into(&fixture, "held");
+    let metadata = fixture.metadata();
+
+    let outcome = outcome_once_downloaded(&fixture.request(), || {
+        fixture.linked("held");
+    });
+
+    assert_eq!(
+        outcome.result.unwrap_err().code,
+        Code::FetchDestinationCheckedOut
+    );
+    assert_eq!(fixture.local_ref("refs/heads/held"), Some(fixture.first));
     assert_eq!(fixture.metadata(), metadata);
 }
 

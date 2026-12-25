@@ -92,9 +92,12 @@ fn metadata_was_written_even_when_the_earlier_part_cannot_be_put_back() {
     let fixture = FetchFixture::fetched();
     let second = fixture.advance();
 
-    let outcome = execute_repository(&fixture.local, &appending(&fixture), |_, _| {
-        Err(fetch_head::unpreserved("the disk is full"))
-    })
+    let outcome = execute_repository(
+        &fixture.local,
+        &appending(&fixture),
+        || Ok(()),
+        |_, _| Err(fetch_head::unpreserved("the disk is full")),
+    )
     .unwrap();
 
     assert_eq!(outcome.result.unwrap_err().code, Code::FetchMetadata);

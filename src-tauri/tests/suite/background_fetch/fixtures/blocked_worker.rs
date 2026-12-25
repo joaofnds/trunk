@@ -60,7 +60,7 @@ impl BlockedWorker {
         write_program(
             &worker.executable,
             &format!(
-                "#!/bin/sh\nexport SHELL={}\nexec {} --background-fetch-worker\n",
+                "#!/bin/sh\nexport SHELL={}\nexec {} \"$@\"\n",
                 shell_quote(&shell),
                 shell_quote(Path::new(env!("CARGO_BIN_EXE_trunk"))),
             ),
@@ -125,7 +125,7 @@ pub(crate) enum FetchEvent {
 
 fn worker_blocked_by(descendant: &Path) -> String {
     format!(
-        "#!/bin/sh\nIFS= read -r request || [ -n \"$request\" ]\ncase \"$request\" in\n  *'\"remote\":\"blocked\"'*) /bin/sh {} & descendant=$!; wait \"$descendant\" ;;\n  *) printf '%s' \"$request\" | {} --background-fetch-worker ;;\nesac\n",
+        "#!/bin/sh\nIFS= read -r request\ncase \"$request\" in\n  *'\"remote\":\"blocked\"'*) /bin/sh {} & descendant=$!; wait \"$descendant\" ;;\n  *) {{ printf '%s\\n' \"$request\"; cat; }} | {} \"$@\" ;;\nesac\n",
         shell_quote(descendant),
         shell_quote(Path::new(env!("CARGO_BIN_EXE_trunk"))),
     )

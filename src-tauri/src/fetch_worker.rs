@@ -1,36 +1,58 @@
 use serde::{Deserialize, Serialize};
-use std::io::{Read, Write};
+use std::io::{BufRead, Read, Write};
 use trunk_git::error::{Code, TrunkError};
 pub use trunk_git::fetch::{FetchOutcome, FetchRequest as WorkerRequest, execute_with_receipt};
 
+/// The worker's last line.
 #[derive(Debug, Deserialize, Serialize)]
 pub(crate) struct WorkerResult {
     pub error: Option<TrunkError>,
     pub metadata_written: bool,
 }
 
+pub(crate) const WORKER_ARGUMENT: &str = "--background-fetch-worker";
+
+/// Has the worker ask before it moves the first branch. Trunk up to 0.86.7 leaves it out and
+/// would take the question for a broken result, and one still open when a newer Trunk is
+/// installed over it runs the newer worker.
+pub(crate) const ASKING_ARGUMENT: &str = "--ask-before-writing";
+
+pub(crate) const ASKS_TO_WRITE: &str = "asks to write";
+pub(crate) const MAY_WRITE: &str = "write";
+
+const LONGEST_REQUEST: u64 = 1024 * 1024;
+
 pub const RESOLVED_PATH_VARIABLE: &str = "TRUNK_RESOLVED_PATH";
 
 /// Handle the private worker entry point before Tauri or its runtime starts.
 #[must_use]
 pub fn run_if_worker() -> bool {
-    if std::env::args().nth(1).as_deref() != Some("--background-fetch-worker") {
+    let mut arguments = std::env::args().skip(1);
+    if arguments.next().as_deref() != Some(WORKER_ARGUMENT) {
         return false;
     }
-    let outcome = match configure_worker().and_then(|()| read_request()) {
-        Ok(request) => execute_with_receipt(&request),
+    let asks = arguments.next().as_deref() == Some(ASKING_ARGUMENT);
+    let mut input = std::io::stdin().lock();
+    let mut output = std::io::stdout().lock();
+    let outcome = match configure_worker().and_then(|()| read_request(&mut input)) {
+        Ok(request) => execute_with_receipt(&request, || {
+            if asks {
+                ask_to_write(&mut input, &mut output)
+            } else {
+                Ok(())
+            }
+        }),
         Err(error) => FetchOutcome {
             result: Err(error),
             metadata_written: false,
         },
     };
-    let response = WorkerResult {
+    let result = WorkerResult {
         error: outcome.result.err(),
         metadata_written: outcome.metadata_written,
     };
-    let mut stdout = std::io::stdout().lock();
-    let _ = serde_json::to_writer(&mut stdout, &response);
-    let _ = stdout.write_all(b"\n");
+    let _ = serde_json::to_writer(&mut output, &result);
+    let _ = output.write_all(b"\n");
     true
 }
 
@@ -63,17 +85,43 @@ fn worker_setup_error(error: git2::Error) -> TrunkError {
     )
 }
 
-fn read_request() -> Result<WorkerRequest, TrunkError> {
-    let mut input = String::new();
-    std::io::stdin()
-        .take(1024 * 1024)
-        .read_to_string(&mut input)
+fn read_request(input: &mut impl BufRead) -> Result<WorkerRequest, TrunkError> {
+    let request = read_line(input)?;
+
+    serde_json::from_str(&request)
+        .map_err(|_| TrunkError::new(Code::WorkerRequest, "invalid fetch request"))
+}
+
+fn ask_to_write(input: &mut impl BufRead, output: &mut impl Write) -> Result<(), TrunkError> {
+    writeln!(output, "{ASKS_TO_WRITE}")
+        .and_then(|()| output.flush())
+        .map_err(|error| {
+            TrunkError::new(
+                Code::WorkerOutput,
+                format!("could not ask to write the fetched branches: {error}"),
+            )
+        })?;
+    if read_line(input)?.trim_end() != MAY_WRITE {
+        return Err(TrunkError::new(
+            Code::Cancelled,
+            "the fetched branches were not to be written",
+        ));
+    }
+
+    Ok(())
+}
+
+fn read_line(input: &mut impl BufRead) -> Result<String, TrunkError> {
+    let mut line = String::new();
+    input
+        .take(LONGEST_REQUEST)
+        .read_line(&mut line)
         .map_err(|error| {
             TrunkError::new(
                 Code::WorkerRequest,
-                format!("could not read fetch request: {error}"),
+                format!("could not read from Trunk: {error}"),
             )
         })?;
-    serde_json::from_str(&input)
-        .map_err(|_| TrunkError::new(Code::WorkerRequest, "invalid fetch request"))
+
+    Ok(line)
 }

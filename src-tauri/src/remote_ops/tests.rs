@@ -52,6 +52,32 @@ fn cancelling_does_not_admit_a_new_operation_before_the_old_one_exits() {
     assert_eq!(next.unwrap_err().code, Code::OpInProgress);
 }
 
+#[test]
+fn cancelling_stops_nothing_once_the_process_is_let_finish() {
+    let running = Mutex::new(RemoteOps::default());
+    let reservation =
+        RemoteReservation::acquire_background_checked(&running, repo(), || true).unwrap();
+    reservation.attach(RemoteProcess::background(0));
+
+    reservation.let_finish().unwrap();
+
+    let stopped = running.lock().unwrap().cancel(repo().path);
+    assert!(stopped.is_none());
+    assert!(reservation.cancelled());
+}
+
+#[test]
+fn a_cancelled_operation_is_not_let_finish() {
+    let running = Mutex::new(RemoteOps::default());
+    let reservation =
+        RemoteReservation::acquire_background_checked(&running, repo(), || true).unwrap();
+    running.lock().unwrap().cancel(repo().path);
+
+    let refused = reservation.let_finish();
+
+    assert_eq!(refused.unwrap_err().code, Code::Cancelled);
+}
+
 #[tokio::test]
 async fn no_background_fetch_starts_while_a_user_operation_waits() {
     let running = Mutex::new(RemoteOps::default());

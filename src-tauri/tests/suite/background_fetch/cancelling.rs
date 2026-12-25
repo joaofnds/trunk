@@ -87,6 +87,37 @@ mod while_the_worker_waits_on_a_remote {
     }
 }
 
+mod while_the_worker_writes_branches {
+    use std::thread;
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::background_fetch::fixtures::piped_log::PipedLog;
+    use crate::common::application::invoke;
+
+    #[test]
+    fn closing_the_repository_leaves_no_branch_locked() {
+        let fixture = RemoteFixture::new();
+        fixture.advance_main();
+        fixture.move_other_to_main();
+        let first = PipedLog::of(&fixture.clone(), "main");
+        let second = PipedLog::of(&fixture.clone(), "other");
+        let mut harness = Harness::setup();
+        harness.open(fixture.clone.path());
+        let caller = harness.caller();
+        let request = json!({ "path": fixture.path(), "intervalMs": 60_000 });
+        let fetching = thread::spawn(move || invoke(&caller, "git_fetch_background", request));
+        first.wait_until_written();
+
+        harness.close(fixture.clone.path());
+
+        let _writes = second.takes_writes();
+        fetching.join().unwrap().unwrap();
+        assert_eq!(fixture.locked_branches(), [] as [String; 0]);
+    }
+}
+
 mod when_fetch_head_cannot_be_repaired {
     use super::*;
 

@@ -96,11 +96,15 @@ pub struct FetchOutcome {
     pub metadata_written: bool,
 }
 
+/// Downloads what the request asks for, then moves the branches once `may_write` lets it.
 #[must_use]
-pub fn execute_with_receipt(request: &FetchRequest) -> FetchOutcome {
+pub fn execute_with_receipt(
+    request: &FetchRequest,
+    may_write: impl FnOnce() -> Result<(), TrunkError>,
+) -> FetchOutcome {
     match Repository::open(&request.path)
         .map_err(fetch_error)
-        .and_then(|repo| execute_repository(&repo, request, append_fetch_head))
+        .and_then(|repo| execute_repository(&repo, request, may_write, append_fetch_head))
     {
         Ok(outcome) => outcome,
         Err(error) => FetchOutcome {
@@ -113,6 +117,7 @@ pub fn execute_with_receipt(request: &FetchRequest) -> FetchOutcome {
 fn execute_repository(
     repo: &Repository,
     request: &FetchRequest,
+    may_write: impl FnOnce() -> Result<(), TrunkError>,
     preserve_metadata: impl FnOnce(&Path, &[u8]) -> Result<(), TrunkError>,
 ) -> Result<FetchOutcome, TrunkError> {
     let config = validate_configuration(repo, &request.remote)?;
@@ -123,6 +128,10 @@ fn execute_repository(
         config,
     };
     let mut downloaded = attempt.download()?;
+    may_write()?;
+    // Whatever came before only wrote objects. A branch checked out meanwhile must be
+    // found before update_tips or prune touches any ref.
+    attempt.reject_checked_out_destinations()?;
 
     let earlier = if request.append_fetch_head {
         read_fetch_head(repo.path())?
@@ -170,9 +179,6 @@ impl<'repo> Attempt<'repo> {
             &[]
         };
         downloads.fetch(&mut transport.remote, named)?;
-        // Download only writes objects. A checkout or ref change while it was in
-        // progress must be considered before update_tips or prune touches any ref.
-        self.reject_checked_out_destinations()?;
         let updates = ref_updates(self.repo, &transport.remote, &self.configured)?;
         if updates.refusal.is_some() {
             return self.download_without_refused(&transport.remote, &mut downloads, &specs);
@@ -196,10 +202,8 @@ impl<'repo> Attempt<'repo> {
         // The second advertisement may contain new refs or objects. Download
         // the entire original scope before recomputing safe destinations.
         downloads.fetch(&mut remote, specs)?;
-        self.reject_checked_out_destinations()?;
         let updates = ref_updates(self.repo, &remote, &self.configured)?;
         downloads.narrow_to(&mut remote, &updates.specs)?;
-        self.reject_checked_out_destinations()?;
 
         Ok(Downloaded {
             remote,

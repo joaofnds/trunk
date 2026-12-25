@@ -303,7 +303,7 @@ the fetch runs is not in it.
 
 1. `App.svelte` owns `AutofetchScheduler`: one completion-based deadline for prepared repositories. Repositories added together are staggered across the configured interval (default 60 seconds; `0` disables). Restored tabs join individually after their backends open, each with a full interval before its first fetch (about 60 seconds by default). Focus loss and manual remote work disarm it. The active tab gets preference while overdue inactive tabs retain fairness.
 2. `git_fetch_background` acquires an atomic reservation keyed by canonical Git common directory. One complete background job, including graph reconciliation, can run application-wide; a manual operation on the same shared repository waits for it to end, and no new background job starts while one waits. The operation identity controls cleanup after execution exits.
-3. A private worker entry point in the Trunk executable runs git2 before GUI/runtime startup. Its parent bounds each remote to 60 seconds, kills the owned process group on cancellation/deadline and joins it before releasing exclusion. Foreground fetch/pull/push retain their existing Git subprocess path.
+3. A private worker entry point in the Trunk executable runs git2 before GUI/runtime startup. The worker downloads, then asks its parent before it moves the first branch, because git leaves a branch locked when the process moving it is killed and then refuses every later fetch of it. The parent kills the owned process group on cancellation until it has said yes, and on a deadline at any time, and joins it before releasing exclusion. A worker whose parent is gone gets no answer and moves nothing. Foreground fetch/pull/push retain their existing Git subprocess path.
 4. The worker checks configured remotes with all tags and pruning, honors `skipFetchAll`, guards checked-out destinations across linked worktrees, preserves accumulated per-worktree FETCH_HEAD metadata and creates a missing remote HEAD. The parent compares lightweight ref state and reconciles successful updates even after a later remote fails.
 5. Unchanged input causes no history capture or repository event. Changed refs build one graph per affected open worktree and publish a path-scoped revision. The active view consumes its cached head at the loaded depth; inactive views retain the newest revision until activation. Ref-only events leave status, WIP and file-diff readers idle. Index, HEAD, config, stash and local file events retain their worktree refresh path.
 6. Typed per-remote results keep last success separate from attempt and graph publication. Transient failures double their retry ceiling up to 15 minutes (or the configured interval, if longer), with jitter between 80% and 100% of the ceiling and never below the configured interval. Unsupported configurations use the same capped jittered retry or retry after a configuration change. Manual checks clear backoff and defer automatic checks for the remotes checked. Repeated manual checks can keep postponing the background tag/prune check; manual and background fetch scope is not identical. Pull exposes freshness, failure and retry through its accessible description.
@@ -315,9 +315,10 @@ starts no later remote. The parent passes the login shell's PATH to the worker i
 Before then the worker resolves it itself, so a stuck startup script remains cancellable and
 bounded by its deadline. Worker input,
 output and exit-observation failures have distinct
-codes. The deadline covers one remote, including its credential descendants; it is not a
-whole-job budget. Several stalled remotes can therefore hold the reservation for several
-deadlines, followed by reconciliation. Ownership lasts until process exit and publication.
+codes. One deadline of 60 seconds covers a remote's download, including its credential
+descendants, and a second one covers moving its branches. Neither is a whole-job budget.
+Several stalled remotes can therefore hold the reservation for several deadlines, followed
+by reconciliation. Ownership lasts until process exit and publication.
 
 The libgit2 worker supports local, unauthenticated HTTP(S) and SSH transports, SSH agent
 authentication, simple OpenSSH Host/IdentityFile settings, URL rewrites and native HTTPS
