@@ -1,8 +1,3 @@
-//! The variables a process was started with, read once where it starts.
-//!
-//! Code below an entry point takes this value, so a caller that names its own folders
-//! gets those and never the ones in the shell that started it.
-
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
@@ -11,7 +6,6 @@ use std::path::PathBuf;
 pub struct Environment(HashMap<OsString, OsString>);
 
 impl Environment {
-    /// Every variable this process has now.
     #[must_use]
     #[expect(
         clippy::disallowed_methods,
@@ -26,7 +20,6 @@ impl Environment {
         self.0.get(&spelled(name.into())).map(OsString::as_os_str)
     }
 
-    /// The value of `name`, when it is UTF-8.
     #[must_use]
     pub fn text(&self, name: &str) -> Option<String> {
         self.value(name)?.to_str().map(str::to_owned)

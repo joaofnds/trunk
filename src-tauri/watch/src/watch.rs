@@ -1,5 +1,3 @@
-//! A watch of one repository, from its registration to its end.
-
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -39,9 +37,6 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// Watches the repository at `root`, with `register` telling the watcher which paths
-    /// to watch, as [`registration::register`] does.
-    ///
     /// # Errors
     ///
     /// Returns why the repository would not open, its directories would not resolve, or
@@ -80,15 +75,11 @@ impl Watch {
         &self.git
     }
 
-    /// What asks things of this watch from another thread while it is followed.
     #[must_use]
     pub fn requests(&self) -> Requests {
         self.requests.clone()
     }
 
-    /// Hands `deliver` each batch of changes as it falls due, until `deliver` breaks or
-    /// the watch is told to stop. The first is unscoped, for what changed before the watch
-    /// was registered.
     #[expect(
         clippy::disallowed_methods,
         reason = "this loop is the real clock and the real timed wait, and its follower takes the time as an argument"
@@ -123,12 +114,10 @@ impl Watch {
     }
 }
 
-/// Asks things of a watch. Asking one that ended does nothing.
 #[derive(Clone)]
 pub struct Requests(Sender<Message>);
 
 impl Requests {
-    /// Has the watch deliver an unscoped batch.
     pub fn catch_up(&self) {
         drop(self.0.send(Message::CatchUp));
     }
@@ -141,7 +130,6 @@ impl Requests {
         drop(self.0.send(Message::CoverPending(Box::new(receipt))));
     }
 
-    /// Ends the watch, and stops it on its own thread.
     pub fn stop(&self) {
         drop(self.0.send(Message::Stop));
     }

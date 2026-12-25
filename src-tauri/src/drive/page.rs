@@ -1,5 +1,3 @@
-//! The page half of the route, `src/drive.ts`: when it is ready, and what it answers.
-
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, mpsc};
@@ -14,7 +12,6 @@ use super::native::{MAIN_DEADLINE, WebViewAddress};
 
 const READY_EVENT: &str = "trunk-drive:ready";
 const REPLY_EVENT: &str = "trunk-drive:reply";
-/// Carries the type of an event the page has handled.
 const HEARD_EVENT: &str = "trunk-drive:heard";
 /// How long an evaluation may wait, once for the page to say it is ready and once
 /// for its answer, before it is answered with a failure. Both waits together stay
@@ -22,11 +19,8 @@ const HEARD_EVENT: &str = "trunk-drive:heard";
 /// evaluation whose caller was already told it failed.
 pub(super) const PAGE_DEADLINE: Duration = Duration::from_secs(25);
 
-/// The main window's `WKWebView`, recorded once tauri creates it.
 pub(super) static WEBVIEW: OnceLock<WebViewAddress> = OnceLock::new();
 
-/// What the server knows of the page: whether it has said it is ready, and the
-/// evaluations still waiting on its answer.
 #[derive(Default)]
 pub(super) struct Page {
     ready: Mutex<bool>,

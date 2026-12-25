@@ -1,5 +1,3 @@
-//! What the repository as it stands during one pass says about an anchor.
-
 use crate::content_pin;
 use crate::reviewdb::minted::Provenance;
 use crate::snapshot::index_holds;
@@ -10,12 +8,9 @@ use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// Where a thread's anchor oid stands against the repository right now.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub(in crate::reviewdb) enum SnapshotStanding {
-    /// A snapshot capturing what the repo would capture now.
     Current,
-    /// A snapshot of a state the repo has moved past.
     Superseded,
     /// An oid this repository holds no commit for. Collection is the cause in
     /// practice, but the check cannot tell that from an oid naming a tree, a
@@ -24,13 +19,10 @@ pub(in crate::reviewdb) enum SnapshotStanding {
     /// can be. A commit that is present and will not read is not this, and fails
     /// the pass.
     Collected,
-    /// A real commit, which never goes stale.
     NotASnapshot,
 }
 
 impl SnapshotStanding {
-    /// Whether a thread anchored here is stale. `code_changed` says a follow left
-    /// its lines different from the ones it was written on.
     pub(in crate::reviewdb) const fn is_stale(self, code_changed: bool) -> bool {
         code_changed || matches!(self, Self::Superseded | Self::Collected)
     }
@@ -45,7 +37,6 @@ pub(super) struct Checkout<'a> {
 
 enum Anchor<'repo> {
     Snapshot(git2::Commit<'repo>),
-    /// Anything else, which the refs alone decide.
     Other(SnapshotStanding),
 }
 
@@ -105,7 +96,6 @@ impl<'a> Checkout<'a> {
         })
     }
 
-    /// Read once for the pass, since it looks at every working file.
     fn working_files(&self) -> Result<&git2::Index, TrunkError> {
         if let Some(index) = self.working_files.get() {
             return Ok(index);

@@ -14,8 +14,6 @@ fn row(digit: char, summary: &str) -> GraphCommit {
     }
 }
 
-/// Five commits, top to bottom "feat: draw the graph", "fix: the footer", "docs: the
-/// readme", "fix: the scroll" and "feat: first".
 fn searched_commits() -> Vec<GraphCommit> {
     vec![
         row('e', "feat: draw the graph"),
@@ -26,7 +24,6 @@ fn searched_commits() -> Vec<GraphCommit> {
     ]
 }
 
-/// The app on [`searched_commits`].
 fn search_app() -> App {
     App::new(
         "repo".to_owned(),
@@ -36,8 +33,6 @@ fn search_app() -> App {
     )
 }
 
-/// Opens the search prompt, types `query` and confirms it, as `/`, the query and
-/// enter do.
 fn search(app: &mut App, query: &str) {
     app.apply(Action::Find, 10);
     for character in query.chars() {

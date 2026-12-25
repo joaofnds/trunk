@@ -1,5 +1,3 @@
-//! Discarding a change without losing a save the user makes meanwhile.
-
 mod batch;
 #[cfg(unix)]
 mod checkout;

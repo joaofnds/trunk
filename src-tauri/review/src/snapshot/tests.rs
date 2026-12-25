@@ -7,8 +7,6 @@ fn sig() -> git2::Signature<'static> {
     git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
 }
 
-/// Init a repo and write one committed file on HEAD so the snapshot has a
-/// real parent. Returns the `TempDir` (keep alive) and the open repo.
 fn repo_with_initial_commit() -> (TempDir, git2::Repository) {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();
@@ -35,7 +33,6 @@ fn tree_contains(repo: &git2::Repository, oid: git2::Oid, path: &str) -> bool {
         .is_some()
 }
 
-// Test A: an untracked-but-not-ignored workdir file IS present in the snapshot.
 #[test]
 fn untracked_file_is_included_in_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
@@ -49,8 +46,6 @@ fn untracked_file_is_included_in_snapshot() {
     );
 }
 
-// C3: keep_snapshot_ref pins the snapshot under refs/trunk/review-snapshots/ so gc
-// can't prune it; it is idempotent; prune_snapshot_ref removes one specific pin.
 #[test]
 fn keepalive_ref_pins_the_snapshot_commit() {
     let (dir, repo) = repo_with_initial_commit();
@@ -102,7 +97,6 @@ fn pruning_an_unpinned_oid_is_idempotent() {
     prune_snapshot_ref(&repo, oid).unwrap();
 }
 
-// Test B: a file matching a .gitignore pattern is NOT present in the snapshot.
 #[test]
 fn ignored_file_is_excluded_from_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
@@ -156,15 +150,12 @@ fn a_linked_worktree_captures_its_own_files() {
     assert_eq!(blob_at(&linked, oid, "committed.txt"), b"in the worktree\n");
 }
 
-// Test C: the user's real .git/index is byte-for-byte unchanged by the call.
 #[test]
 fn real_index_is_untouched() {
     let (dir, repo) = repo_with_initial_commit();
-    // The initial commit wrote a real .git/index. Capture its bytes.
     let index_path = dir.path().join(".git").join("index");
     let before = fs::read(&index_path).expect("repo with a commit has a .git/index");
 
-    // Stage nothing extra; just snapshot a dirty workdir.
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
     snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
@@ -175,8 +166,6 @@ fn real_index_is_untouched() {
     );
 }
 
-// working_files::write_tree: two calls on an UNCHANGED workdir return the SAME oid,
-// and it equals the tree of a snapshot commit (deterministic).
 #[test]
 fn the_working_files_tree_is_stable_and_matches_snapshot_tree() {
     let (dir, repo) = repo_with_initial_commit();
@@ -230,8 +219,6 @@ fn a_repository_with_no_snapshot_yet_gets_one() {
     assert!(tree_contains(&repo, first, "new.txt"));
 }
 
-// Test D: a freshly init'd repo with zero commits (unborn HEAD) snapshots
-// without error and yields a parent-less commit reflecting the workdir.
 #[test]
 fn unborn_head_snapshots_without_parent() {
     let dir = TempDir::new().unwrap();
@@ -252,7 +239,6 @@ fn unborn_head_snapshots_without_parent() {
     );
 }
 
-// Read a file's blob bytes out of a snapshot commit's tree.
 fn blob_at(repo: &git2::Repository, commit_oid: git2::Oid, path: &str) -> Vec<u8> {
     let tree = repo.find_commit(commit_oid).unwrap().tree().unwrap();
     let entry = tree_entry::at(&tree, std::path::Path::new(path))
@@ -261,12 +247,9 @@ fn blob_at(repo: &git2::Repository, commit_oid: git2::Oid, path: &str) -> Vec<u8
     repo.find_blob(entry.id()).unwrap().content().to_vec()
 }
 
-// The INDEX snapshot captures staged content, NOT the working tree.
-// For a partially-staged file the two diverge — this is exactly why staged comments
-// anchor to the index snapshot, not the workdir one.
 #[test]
 fn index_snapshot_captures_staged_not_workdir() {
-    let (dir, repo) = repo_with_initial_commit(); // committed.txt = "original\n"
+    let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("committed.txt"), b"staged\n").unwrap();
     {
         let mut idx = repo.index().unwrap();

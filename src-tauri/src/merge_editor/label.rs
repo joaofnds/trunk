@@ -93,8 +93,6 @@ fn supplies(commit: &Commit<'_>, side: &IndexEntry) -> Result<bool, TrunkError> 
     Ok(entry.is_some_and(|entry| entry.id() == side.id))
 }
 
-/// Whether `text` is all of the side whose lines `regions` holds, so the pane that shows
-/// them shows that revision's file.
 pub(super) fn is_whole_side<'a>(regions: impl Iterator<Item = &'a [String]>, text: &str) -> bool {
     regions.flatten().map(String::as_str).eq(text.split('\n'))
 }

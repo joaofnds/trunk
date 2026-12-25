@@ -7,7 +7,6 @@ use trunk_review::thread_state::ThreadState;
 use super::review_repo::ReviewRepo;
 use super::stored::only_review;
 
-/// A comment the reviewer sent at 1,000, and what each side does with it after.
 pub(crate) struct Conversation {
     repo: ReviewRepo,
     thread: ThreadId,

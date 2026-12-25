@@ -7,7 +7,6 @@ use crate::interactive_rebase::fixtures::reading::oids_oldest_first;
 use crate::interactive_rebase::fixtures::reading::summaries_newest_first;
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
-/// Five commits, each touching its own file, so nothing conflicts.
 fn five_commit_ctx() -> (TestContext, Vec<git2::Oid>) {
     let ctx = TestContext::builder()
         .with_file("f1.txt", "one")
@@ -80,7 +79,6 @@ fn a_squash_run_does_not_leave_a_message_behind_for_a_later_reword() {
 
 #[test]
 fn a_message_survives_a_conflict_and_lands_when_the_rebase_continues() {
-    // Every commit rewrites the same file, so omitting one makes the next conflict.
     let ctx = TestContext::builder()
         .with_file("g.txt", "one\n")
         .with_commit("G1 commit")
@@ -94,7 +92,6 @@ fn a_message_survives_a_conflict_and_lands_when_the_rebase_continues() {
     without_commit_signing(&ctx);
     let oids = oids_oldest_first(&ctx);
 
-    // G2 is dropped, so G3 cannot apply cleanly.
     ctx.start_interactive_rebase(
         Some(oids[0].into()),
         &[

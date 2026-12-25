@@ -1,5 +1,3 @@
-//! What a commit's own menu does: checking it out, tagging it, picking, reverting and undoing it.
-
 mod checkout;
 mod checkout_commit_when_another_writer_runs_meanwhile;
 mod cherry_pick;

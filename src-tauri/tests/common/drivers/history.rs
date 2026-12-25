@@ -8,8 +8,6 @@ use trunk_lib::commands::history;
 use trunk_lib::diff_stat::DiffStat;
 
 impl TestContext {
-    /// Search commits by query string (matches SHA, message, ref, author).
-    /// Requires `cache_map` to be populated first via `populate_cache()`.
     pub(crate) fn search_commits(&self, query: &str) -> Vec<SearchResult> {
         search(
             self.cache_map.get(self.path()).expect("populate_cache ran"),

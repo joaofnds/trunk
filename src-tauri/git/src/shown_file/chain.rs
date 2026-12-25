@@ -1,5 +1,3 @@
-//! The chain of versions below a shown one, each step a diff a view draws.
-
 use std::path::Path;
 
 use git2::{Delta, ObjectType, Oid, Repository};
@@ -16,7 +14,6 @@ use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVe
 use crate::tree_entry;
 use crate::working_text::cleaned;
 
-/// Why building a chain stopped: a refusal to report, or a failure to raise.
 pub(super) enum Stop {
     Refused(Refusal),
     Failed(TrunkError),
@@ -40,7 +37,6 @@ impl From<git2::Error> for Stop {
     }
 }
 
-/// The versions below a shown one, each read up to `limit` bytes.
 pub(super) struct Chains<'r> {
     pub(super) repo: &'r Repository,
     pub(super) limit: u64,
@@ -63,8 +59,6 @@ impl Chains<'_> {
         }
     }
 
-    /// The history start at `commit` and `path`, or `None` where the commit has no
-    /// file there.
     fn start(&self, commit: Oid, path: &str) -> Result<Option<Version>, Stop> {
         let tree = self.repo.find_commit(commit)?.tree()?;
 
@@ -98,7 +92,6 @@ impl Chains<'_> {
         Ok(self.repo.find_blob(id)?.content().to_vec())
     }
 
-    /// The index's stage-0 text at `path`, or `None` where the index has no entry.
     fn index_text(&self, index: &git2::Index, path: &str) -> Result<Option<Vec<u8>>, Stop> {
         if let Some(entry) = index.get_path(Path::new(path), 0) {
             refuse_special_mode(entry.mode)?;
@@ -135,7 +128,6 @@ impl Chains<'_> {
         self.working_tree_read(path).map(|(_, version)| version)
     }
 
-    /// The working tree's version at `path`, with the bytes it was read from.
     fn working_tree_read(&self, path: &str) -> Result<(Vec<u8>, Version), Stop> {
         let index = self.repo.index()?;
         let entry = index.get_path(Path::new(path), 0);
@@ -176,7 +168,6 @@ impl Chains<'_> {
         Ok((bytes, version))
     }
 
-    /// A stash or a review snapshot, one change over its first parent.
     fn over_parent(
         &self,
         commit: Oid,
@@ -201,8 +192,6 @@ impl Chains<'_> {
         }))
     }
 
-    /// The start at `commit` for `path`, followed back through the rename `diff`
-    /// pairs, or `None` where the step added the file.
     fn start_below(
         &self,
         diff: &git2::Diff<'_>,
@@ -213,7 +202,6 @@ impl Chains<'_> {
     }
 }
 
-/// A submodule's or a link's entry mode, whose side has no lines.
 fn refuse_special_mode(mode: u32) -> Result<(), Stop> {
     if file_mode::is_submodule(mode) {
         return Err(Refusal::Submodule.into());
@@ -226,13 +214,10 @@ fn refuse_special_mode(mode: u32) -> Result<(), Stop> {
     Ok(())
 }
 
-/// Whether the index holds `path` only at the conflict stages 1 to 3.
 fn is_conflicted(index: &git2::Index, path: &str) -> bool {
     (1..=3).any(|stage| index.get_path(Path::new(path), stage).is_some())
 }
 
-/// The path `path` had before `diff`'s step, or `None` where the step added it. A
-/// path the step left alone has no delta and keeps its name.
 fn path_below(diff: &git2::Diff<'_>, path: &str) -> Result<Option<String>, Stop> {
     let delta = diff
         .deltas()

@@ -1,7 +1,3 @@
-//! One scenario built twice, once through `Repo` and once through the `git` binary the
-//! shell corpus used, and compared by fingerprint. The OIDs are the acceptance: a verb that
-//! writes different bytes from git moves every fixture built with it.
-
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -20,8 +16,6 @@ const FIXTURE: Identity = Identity {
     email: "fixture@trunk.test",
 };
 
-/// The working repository and every bare repository beside it, as the fingerprint lists
-/// them.
 fn side(root: &Path, name: &str) -> Vec<String> {
     let remotes = match std::fs::read_dir(root.join(format!("{name}.remotes"))) {
         Ok(entries) => entries,
@@ -77,7 +71,6 @@ fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &str) {
     }
 }
 
-/// A scenario built on both sides, under `root/git` and `root/repo`.
 fn build_both(root: &Path, scenario: fn(&mut dyn Build)) {
     let mut git = GitCli::init(&root.join("git"), "main", FIXTURE);
     let mut repo = Repo::init(&root.join("repo"), "main", FIXTURE);

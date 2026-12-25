@@ -1,5 +1,3 @@
-//! When a batch of the changes a watch reports goes out, and what holds it back.
-
 use std::time::Duration;
 
 use crate::changes::Changes;
@@ -25,14 +23,10 @@ pub(crate) const LOCK_PATIENCE: Duration = Duration::from_secs(1);
 /// already have been reported.
 pub(crate) const APP_WRITE_RECHECK: Duration = Duration::from_millis(20);
 
-/// What a held batch waits for once it is due.
 #[derive(Clone, Copy)]
 enum Wait {
-    /// Nothing yet: it goes out at its due time unless someone is writing then.
     Nothing,
-    /// Git has held the index lock since this time.
     IndexLock { since: Duration },
-    /// The app was writing the repository, so the batch looks again at this time.
     AppWrite { look_again: Duration },
 }
 
@@ -54,7 +48,6 @@ pub(crate) struct Pacer {
 }
 
 impl Pacer {
-    /// Adds `changes`, seen at `now`, to the batch held for release.
     pub(crate) fn record(&mut self, now: Duration, changes: Changes) {
         if let Some(held) = &mut self.held {
             held.changes.absorb(changes);
@@ -73,7 +66,6 @@ impl Pacer {
         });
     }
 
-    /// When the held batch next needs looking at, or `None` when nothing is held.
     #[must_use]
     pub(crate) fn deadline(&self) -> Option<Duration> {
         self.held.as_ref().map(|held| match held.wait {
@@ -135,7 +127,6 @@ impl Pacer {
         self.held.is_some()
     }
 
-    /// Drops the held batch, for a refresh that covers it.
     pub(crate) fn discard(&mut self) {
         self.held = None;
     }

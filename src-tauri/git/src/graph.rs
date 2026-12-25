@@ -1,5 +1,3 @@
-//! Every git2 read of the commit-graph pipeline, into the plain data the later stages take.
-
 mod commit_memo;
 pub(crate) mod grafts;
 mod stashes;
@@ -22,13 +20,6 @@ use crate::placement::PlacementInput;
 use crate::ref_map;
 use crate::status;
 
-/// The whole history laid out under `visibility`, together with the capture it came from,
-/// which is what the commit cache holds so a later visibility change needs no repository.
-///
-/// It remembers nothing between calls, so every call is a cold capture, which is what the
-/// benches built on it measure. The app captures through `capture_remembering` with the
-/// memo its open repository owns, and wraps the result in `GraphSnapshot::new` itself.
-///
 /// # Errors
 ///
 /// Returns whatever `capture` returns.
@@ -40,8 +31,6 @@ pub fn snapshot(
     Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))
 }
 
-/// `capture_remembering`, with nothing remembered.
-///
 /// # Errors
 ///
 /// As `capture_remembering`.
@@ -50,11 +39,6 @@ pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {
     capture_with_worktree_reader(repo, &CommitMemo::default(), status::worktree_dirty)
 }
 
-/// Everything one walk reads from the repository, in one pass.
-///
-/// It parses only the commits `memo` does not hold yet, and leaves it holding what this
-/// capture walked. Pass the same memo for every capture of one open repository.
-///
 /// # Errors
 ///
 /// Returns the git error when a commit the walk reaches or the refs will not read, or when
@@ -66,8 +50,6 @@ pub fn capture_remembering(
     capture_with_worktree_reader(repo, memo, status::worktree_dirty)
 }
 
-/// Capture with a controlled worktree observation for concurrent-input fixtures.
-///
 /// # Errors
 ///
 /// Returns repository capture errors.
@@ -178,8 +160,6 @@ fn walk_tips(repo: &git2::Repository, stashes: &[git2::Oid]) -> Result<Vec<git2:
     Ok(tips)
 }
 
-/// The walk from `tips`, with everything it read from each commit. A commit `previous`
-/// holds is answered from it, so only the commits it lacks are read from `objects`.
 fn walk_reading(
     objects: &git2::Repository,
     tips: &[git2::Oid],

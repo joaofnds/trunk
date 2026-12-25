@@ -69,7 +69,6 @@ impl BlockedWorker {
         worker
     }
 
-    /// Let the blocked remote's fetch end, as a remote that answers at last.
     pub(crate) fn release(&self) {
         let mut blocked = OpenOptions::new()
             .write(true)

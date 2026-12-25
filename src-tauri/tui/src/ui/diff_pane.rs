@@ -1,6 +1,3 @@
-//! Draws the open diff in the graph's place, as the GUI's `HunkView.svelte` draws its
-//! inline layout.
-
 use std::iter;
 use std::ops::Range;
 
@@ -55,7 +52,6 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     frame.render_widget(Paragraph::new(lines), regions.graph_rows);
 }
 
-/// What the pane holds: the diff's rows, or a message in their place.
 enum Body<'a> {
     Diff(&'a FileDiff),
     Message(Vec<Line<'static>>),
@@ -109,7 +105,6 @@ impl<'a> Body<'a> {
     }
 }
 
-/// A row the diff is drawn in.
 enum Row<'a> {
     Header(&'a Hunk),
     Line(&'a DiffLine),
@@ -136,8 +131,6 @@ fn failure_lines(error: &TrunkError, width: usize) -> Vec<Line<'static>> {
     lines
 }
 
-/// Which of the detail's files the diff is of, as ` 2/4 `, so stepping through them
-/// shows where you are.
 fn position(app: &App) -> String {
     let files = app.detail.files().len();
     if files == 0 {
@@ -147,8 +140,6 @@ fn position(app: &App) -> String {
     format!(" {}/{files} ", app.detail.file() + 1)
 }
 
-/// The pane's title, accented while it has the focus as the detail pane's is, then the
-/// file the diff is of.
 fn header(app: &App, width: usize) -> Line<'static> {
     let title = " DIFF";
     let colour = if app.focus() == Focus::Diff {
@@ -168,7 +159,6 @@ fn header(app: &App, width: usize) -> Line<'static> {
     Line::from(spans)
 }
 
-/// The cells the widest line number takes.
 fn gutter_width(hunks: &[Hunk]) -> usize {
     let widest = hunks
         .iter()
@@ -200,13 +190,10 @@ fn hunk_header(header: &str, width: usize) -> Line<'static> {
 }
 
 struct Widths {
-    /// The cells each column of line numbers takes.
     gutter: usize,
     row: usize,
 }
 
-/// One line of a hunk: a rail coloured by its change, the old and new line numbers, then
-/// its text, the whole row tinted for an added or deleted line.
 fn diff_line(line: &DiffLine, widths: &Widths) -> Line<'static> {
     let (rail, tint): (Color, Option<Color>) = match line.origin {
         Origin::Add => (theme::SUCCESS, Some(theme::over_panel(theme::SUCCESS, 11))),
@@ -243,7 +230,6 @@ fn diff_line(line: &DiffLine, widths: &Widths) -> Line<'static> {
     }
 }
 
-/// `text` with each tab replaced by the spaces up to the next tab stop.
 fn expanded(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut column = 0;

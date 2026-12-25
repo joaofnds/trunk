@@ -1,10 +1,7 @@
 use std::io;
 
-/// The node of the accounts this Mac keeps itself.
 const THIS_MACS_NODE: &str = "/Local/Default";
 
-/// The node of each directory server in the search paths dscl printed as `printed`,
-/// once each.
 pub(super) fn named(printed: &[u8]) -> io::Result<Vec<String>> {
     let paths: SearchPaths = plist::from_bytes(printed)
         .map_err(|error| io::Error::other(format!("dscl printed no search path: {error}")))?;

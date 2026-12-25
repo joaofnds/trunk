@@ -1,7 +1,3 @@
-//! Case 04: HEAD-lane placement, one repository per shape (behind, ahead, diverged,
-//! detached, tag-only chains, two remotes), with a bare remote beside each one that
-//! pushes.
-
 use std::path::{Path, PathBuf};
 
 use super::{Case, QA_FIXTURE};
@@ -37,7 +33,6 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// One repository under `graph-lanes/`, with its name kept for the remotes it adds.
 struct Lane {
     repo: Repo,
     name: String,
@@ -55,13 +50,11 @@ fn init_repo(out: &Path, name: &str) -> Lane {
     }
 }
 
-/// `slug`: the message with spaces as dashes, the file each commit writes.
 fn slug(msg: &str) -> String {
     msg.replace(' ', "-")
 }
 
 impl Lane {
-    /// `commit <repo> <day> <message>`: write `<slug>.txt`, stage everything, commit.
     fn commit(&mut self, on: i64, msg: &str) {
         self.repo
             .write(&format!("{}.txt", slug(msg)), &format!("{msg}\n"));
@@ -69,7 +62,6 @@ impl Lane {
         self.repo.commit(QA_FIXTURE.on_day(on), msg);
     }
 
-    /// `commit_split <repo> <author-day> <committer-day> <message>`.
     fn commit_split(&mut self, author_day: i64, committer_day: i64, msg: &str) {
         self.repo
             .write(&format!("{}.txt", slug(msg)), &format!("{msg}\n"));
@@ -81,13 +73,10 @@ impl Lane {
         );
     }
 
-    /// `stash <repo> <day> <message>`.
     fn stash(&mut self, on: i64, msg: &str) {
         self.repo.stash(QA_FIXTURE.on_day(on), msg);
     }
 
-    /// `add_remote <repo> <remote-name>`: a bare repository at
-    /// `.remotes/<repo>-<remote>.git`, initialised with no branch.
     fn add_remote(&mut self, remote: &str) {
         let bare = self
             .out

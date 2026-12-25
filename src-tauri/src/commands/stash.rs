@@ -1,5 +1,3 @@
-//! The commands on stashes.
-
 mod apply;
 mod drop;
 mod list;

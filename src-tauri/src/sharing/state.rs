@@ -1,5 +1,3 @@
-//! How sharing stands on this Mac, and everything the Sharing section shows of it.
-
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -8,7 +6,6 @@ use super::look::look;
 use super::system::System;
 use crate::serve::{SERVE_PORT, TIME_FOR_SESSIONS, last_exit};
 
-/// Read how sharing stands on `host`, whose pieces `system` reads.
 pub(crate) async fn read(system: &impl System, host: &Host) -> State {
     match host {
         Host::Mac(places) => read_mac(system, places).await,
@@ -27,7 +24,6 @@ pub(crate) async fn read(system: &impl System, host: &Host) -> State {
     }
 }
 
-/// Read how sharing stands on the Mac `system` reads, with its files at `places`.
 async fn read_mac(system: &impl System, places: &Places) -> State {
     let seen = look(system, places).await;
 
@@ -50,65 +46,45 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
     }
 }
 
-/// How sharing stands, with everything the Sharing section shows of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingState")]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct State {
     pub kind: Kind,
-    /// Why this Mac cannot share, one for each cause.
     pub reasons: Vec<String>,
-    /// The port other Macs reach this one at.
     pub port: u16,
-    /// What the port maps to, when that blocks sharing.
     pub mapping: Option<String>,
-    /// What holds the listener's port, when it blocks sharing.
     pub squatter: Option<String>,
-    /// Why the listener stopped, when sharing is on and nothing answers.
     pub stopped: Option<String>,
     pub can_turn_on: bool,
     pub can_turn_off: bool,
-    /// This Mac, on a Mac that Tailscale or its network names.
     pub machine: Option<Machine>,
-    /// How long a push still running when sharing turns off has before it is cut.
     pub cut_after_seconds: u64,
 }
 
-/// How sharing stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingKind")]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum Kind {
-    /// Trunk runs on a system other than macOS, where sharing is not built.
     OtherSystem,
-    /// This Mac cannot share, for every reason listed.
     Unavailable,
-    /// The sharing port maps to something other than Trunk's listener.
     BlockedByMapping,
-    /// Something other than Trunk's listener holds the listener's port.
     BlockedBySquatter,
-    /// The user turned the listener off in Login Items.
     TurnedOffInLoginItems,
     Off,
     On,
-    /// The plist and the mapping are there, and no Trunk listener answers.
     OnNotAnswering,
-    /// Some of the plist, the job, the listener and the mapping are there.
     PartlyOn,
 }
 
-/// This Mac, as the Sharing section names it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingMachine")]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Machine {
-    /// The first label of its name on the tailnet, or its host name off a tailnet.
     pub name: String,
 }
 
 impl Machine {
-    /// This Mac as `tailnet_name` names it, or as `host_name` does when Tailscale
-    /// gives no name, or nothing when neither names it.
     fn named(
         tailnet_name: Option<String>,
         host_name: impl FnOnce() -> Option<String>,

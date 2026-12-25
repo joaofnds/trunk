@@ -16,8 +16,6 @@ pub(crate) const REVIEWS_CHANGED: Event<Option<String>> = Event::named("reviews-
 /// so the open is deferred to the first command that needs it.
 pub(crate) struct ReviewStoreState(pub StoreSlot);
 
-/// The store handle, shared so the open can run on the blocking pool rather than
-/// the async runtime.
 #[derive(Default)]
 pub(crate) struct StoreSlot(Arc<Mutex<Option<Arc<Store>>>>);
 
@@ -37,13 +35,11 @@ impl StoreSlot {
 pub struct SweptRepos(Arc<Mutex<HashSet<PathBuf>>>);
 
 impl SweptRepos {
-    /// A handle the blocking pool can own, mirroring `StoreSlot`.
     #[must_use]
     pub(crate) fn clone_handle(&self) -> Self {
         Self(Arc::clone(&self.0))
     }
 
-    /// True the first time it is asked about a repo, false forever after.
     #[must_use]
     pub(crate) fn claim(&self, canonical: &Path) -> bool {
         self.0.lock().unwrap().insert(canonical.to_path_buf())

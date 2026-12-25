@@ -1,5 +1,3 @@
-//! The sidebar: the repository's refs by section, and which of them is selected.
-
 use std::collections::BTreeMap;
 
 use trunk_git::commit_id::CommitId;
@@ -17,8 +15,6 @@ pub enum Section {
     Stashes,
 }
 
-/// One line of the sidebar: the gap before a section, its heading, the remote a group
-/// of remote branches tracks, or a ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
     Gap,
@@ -35,7 +31,6 @@ pub enum Entry {
         id: String,
         label: String,
         is_head: bool,
-        /// The commit the ref opens, when it leads to one.
         tip: Option<CommitId>,
         ahead: usize,
         behind: usize,
@@ -63,7 +58,6 @@ impl Entry {
     }
 }
 
-/// The two names of an [`Entry::Ref`].
 struct Named {
     id: String,
     label: String,
@@ -72,8 +66,6 @@ struct Named {
 pub struct Sidebar {
     entries: Vec<Entry>,
     row: usize,
-    /// The first row shown, kept between frames so the view scrolls only as far as the
-    /// selection needs.
     pub offset: usize,
 }
 
@@ -99,7 +91,6 @@ impl Sidebar {
         self.row
     }
 
-    /// The commit the selected ref opens, when it leads to one.
     pub(super) fn selected_tip(&self) -> Option<CommitId> {
         match self.entries.get(self.row)? {
             Entry::Ref { tip, .. } => *tip,
@@ -107,7 +98,6 @@ impl Sidebar {
         }
     }
 
-    /// Takes the refs as they are now, keeping the selected one selected while it exists.
     pub(super) fn reload(&mut self, refs: &Refs) {
         let selected = self
             .entries
@@ -130,9 +120,6 @@ impl Sidebar {
         self.offset = view.offset_with_selection_at(self.row);
     }
 
-    /// Moves among the refs only; a heading is never selected. A page is `page` lines,
-    /// so it lands on the farthest ref the page reaches, or the next one when it reaches
-    /// none.
     pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
         let refs: Vec<usize> = self
             .entries
@@ -170,7 +157,6 @@ impl Sidebar {
     }
 }
 
-/// The sidebar's lines: each section that has refs, under a heading that counts them.
 fn entries(refs: &Refs) -> Vec<Entry> {
     let sections: [(Section, usize, Vec<Entry>); 4] = [
         (
@@ -245,7 +231,6 @@ fn stash_entry(stash: &Stash) -> Entry {
     )
 }
 
-/// Remote branches under the remote each tracks, the remotes in name order.
 fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
     let mut by_remote: BTreeMap<Option<&str>, Vec<(&str, &RemoteTrackingBranch)>> = BTreeMap::new();
     for branch in branches {

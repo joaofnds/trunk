@@ -19,14 +19,9 @@ const PATH_END: &str = "__TRUNK_PATH_END__";
 
 const LOGIN_SHELL_DEADLINE: Duration = Duration::from_secs(10);
 
-/// Who stops a login shell whose startup files never finish.
 #[derive(Clone, Copy)]
 enum Stopper {
-    /// The lookup, once [`LOGIN_SHELL_DEADLINE`] passes, along with every process
-    /// the shell started.
     Deadline,
-    /// The caller's process group, which the app stops when a fetch worker's
-    /// fetch is cancelled or out of time.
     CallerGroup,
 }
 
@@ -48,8 +43,6 @@ pub(crate) fn system_path() -> &'static str {
     SHELL_PATH.get_or_init(|| resolve(Stopper::Deadline))
 }
 
-/// Resolve [`system_path`] on a thread of its own, so the user's first commit,
-/// merge or push does not wait for their shell's startup files.
 pub(crate) fn resolve_in_background() {
     let resolving = std::thread::Builder::new()
         .name("shell-path".into())
@@ -95,12 +88,10 @@ fn resolving_in_background() -> MutexGuard<'static, Option<JoinHandle<&'static s
         .expect("no thread panics while it holds the lookup")
 }
 
-/// [`system_path`], when it has already been resolved.
 pub(crate) fn resolved_path() -> Option<&'static str> {
     SHELL_PATH.get().map(String::as_str)
 }
 
-/// The terminal's PATH for a fetch worker, whose process group the app stops.
 #[must_use]
 pub(crate) fn worker_path() -> String {
     resolve(Stopper::CallerGroup)
@@ -142,8 +133,6 @@ fn from_login_shell(shell: &str, stopper: Stopper) -> Option<String> {
     }
 }
 
-/// Run `shell` for its `$PATH`, with `wait` returning the shell's answer, or
-/// `None` once the shell is out of time.
 fn ask_login_shell(
     shell: &str,
     stopper: Stopper,
@@ -221,8 +210,6 @@ fn reap(mut child: Child) {
     drop(reaping);
 }
 
-/// Extract the PATH the shell printed between our markers. Returns `None` when a
-/// marker is missing or the value is empty, so `resolve` falls through.
 fn parse_marked_path(stdout: &str) -> Option<String> {
     let start = stdout.find(PATH_BEGIN)? + PATH_BEGIN.len();
     let end = start + stdout[start..].find(PATH_END)?;

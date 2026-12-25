@@ -1,6 +1,3 @@
-//! The text of a patch that takes some lines of one hunk of a file's diff, as git writes
-//! one, for libgit2 to apply to the index or the working tree.
-
 mod header;
 mod hunk;
 
@@ -9,12 +6,9 @@ use header::PatchHeader;
 use hunk::HunkBody;
 use std::collections::HashSet;
 
-/// Which way a patch takes the lines it holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Direction {
-    /// From the hunk's old side to its new side.
     Apply,
-    /// Back from the hunk's new side to its old side.
     Revert,
 }
 

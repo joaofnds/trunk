@@ -1,7 +1,6 @@
 use super::*;
 use crate::repo_path::fixture::REPO;
 
-/// The repository at `/repo`, whose events are reported under that path.
 fn repository() -> WatchedRepository {
     WatchedRepository {
         repo: REPO.clone(),
@@ -72,9 +71,6 @@ fn a_path_reported_under_the_resolved_root_is_still_named() {
     assert_eq!(payload.paths, vec!["a.txt"]);
 }
 
-// Stripping the root against itself yields an empty relative path, which
-// names no file any subscriber can match. It is the same "could not say"
-// condition an empty batch is, so it takes the same answer.
 #[test]
 fn the_repository_root_itself_leaves_the_change_unscoped() {
     let payload = RepoChanged::scoped_to(&repository(), &[PathBuf::from("/repo")]);

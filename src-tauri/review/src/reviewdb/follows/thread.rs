@@ -1,5 +1,3 @@
-//! Moving one thread to the commit that replaced its own.
-
 use super::super::ids::ThreadId;
 use crate::anchor::Side;
 use crate::reviewdb::anchor;
@@ -20,7 +18,6 @@ pub(crate) struct LineRange {
     pub(crate) end: u32,
 }
 
-/// Where a diff thread sits within one commit.
 #[derive(Clone)]
 pub(crate) struct Lines {
     pub(crate) file_path: String,
@@ -30,7 +27,6 @@ pub(crate) struct Lines {
 }
 
 impl Lines {
-    /// A thread on a commit as a whole has none.
     pub(crate) fn of(target: Target) -> Option<Self> {
         let Target::Diff { anchor, scope } = target else {
             return None;
@@ -48,13 +44,11 @@ impl Lines {
     }
 }
 
-/// Where lines land in another commit, and whether any of them changed there.
 pub(crate) struct Landed {
     pub(crate) range: LineRange,
     pub(crate) changed: bool,
 }
 
-/// A thread that names a commit, as the follow step needs it.
 pub(crate) struct AnchoredThread {
     id: ThreadId,
     pub(crate) commit_oid: CommitId,
@@ -63,7 +57,6 @@ pub(crate) struct AnchoredThread {
     pub(crate) written_on: Option<Original>,
 }
 
-/// The commit and lines a thread was written on, from its first follow.
 pub(crate) struct Original {
     pub(crate) oid: CommitId,
     /// None on a thread about its commit as a whole.
@@ -88,8 +81,6 @@ impl Original {
 }
 
 impl AnchoredThread {
-    /// The move onto `to_oid`, where its lines landed. A thread on a commit as a
-    /// whole has no lines to land.
     pub(crate) fn moved_to(self, to_oid: CommitId, landed: Option<Landed>) -> Move {
         Move {
             id: self.id,
@@ -142,7 +133,6 @@ pub(super) fn on_commits(
     )
 }
 
-/// Write each move whose thread still sits where it was read, and record it.
 pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in moves {

@@ -37,9 +37,6 @@ fn an_edited_item_alone_in_its_quoted_list_is_marked_inside_the_list() {
     assert_eq!(marks(outside), 0);
 }
 
-/// A quote that wraps one list or table is compared part by part, and any other is compared
-/// whole, so the two sides of one row can be of different kinds. The side of the other kind
-/// once came out blank.
 mod shows_both_sides {
     use super::*;
 

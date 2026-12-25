@@ -1,6 +1,3 @@
-//! The private directory in a worktree's Git directory that keeps each file an edit
-//! displaced.
-
 use crate::error::{Code, TrunkError};
 use crate::macos_metadata::{privatize_new_directory, verify_private_directory};
 use cap_fs_ext::DirExt;
@@ -10,16 +7,11 @@ use std::path::PathBuf;
 
 use super::write_error;
 
-/// The displaced file's name in its entry, and the edit's own until the two are
-/// exchanged.
 pub(super) const ORIGINAL: &str = "original";
-/// The name there of the file's path in the worktree.
 const PATH: &str = "path";
 
-/// One displaced file's entry in the store.
 pub(super) struct Recovery {
     pub(super) entry: Dir,
-    /// Where the displaced file is, as a user is told.
     pub(super) original: PathBuf,
 }
 
@@ -60,7 +52,6 @@ impl Recovery {
         manifest.sync_all()
     }
 
-    /// Remove an entry that holds no displaced file.
     pub(super) fn discard(self) {
         let _ = self.entry.remove_file(ORIGINAL);
         let _ = self.entry.remove_file(PATH);

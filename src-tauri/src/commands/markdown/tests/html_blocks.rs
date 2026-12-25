@@ -1,8 +1,6 @@
 use super::fixtures::{assert_has, changed, diff_rows, words};
 use crate::commands::markdown::MarkdownRow;
 
-// The sanitizer leaves nothing of an unknown element, so a block of one is shown as source.
-
 #[test]
 fn an_edited_block_shows_the_source_of_both_sides() {
     let block = changed("<examples>\n<foo>\n", "<examples>\n<bar>\n");

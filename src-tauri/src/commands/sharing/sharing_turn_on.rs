@@ -5,7 +5,6 @@ use super::{host, mac, waits};
 use crate::serve::secret::Secret;
 use crate::sharing::{State, one_at_a_time, turn_on};
 
-/// Turn sharing on, and say how it stands then.
 #[tauri::command]
 pub(crate) async fn sharing_turn_on<R: Runtime>(
     _activity: crate::activity::Activity,

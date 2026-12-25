@@ -18,7 +18,6 @@ use crate::reviewdb::fixtures::stored::{only_review, only_thread};
 
 pub(crate) const NO_PINS: [CommitId; 0] = [];
 
-/// A repository with one committed file, `a.txt`, beside the store holding its reviews.
 pub(crate) struct ReviewRepo {
     pub ctx: TestContext,
     pub store: reviewdb::Store,
@@ -30,7 +29,6 @@ impl ReviewRepo {
         Self::holding("one")
     }
 
-    /// A repository whose committed `a.txt` reads `content`.
     pub(crate) fn holding(content: &str) -> Self {
         Self::over(
             TestContext::builder()
@@ -51,15 +49,12 @@ impl ReviewRepo {
         }
     }
 
-    /// The same repository with its reviews in the store under `data_dir`, created when it is
-    /// not there yet.
     pub(crate) fn storing_under(self, data_dir: &Path) -> Self {
         let store = reviewdb::open(data_dir).unwrap();
 
         Self { store, ..self }
     }
 
-    /// How many times a review changed in the store.
     pub(crate) fn revision(&self) -> i64 {
         self.store.read(reviewdb::revision).unwrap()
     }
@@ -84,8 +79,6 @@ impl ReviewRepo {
         index.write().unwrap();
     }
 
-    /// Edit the file to `content` and snapshot the working tree, superseding the snapshot
-    /// before it.
     pub(crate) fn snapshot(&self, content: &str, now: i64) -> CommitId {
         self.edit(content);
         self.snapshot_kind(SnapshotKind::Workdir, now)
@@ -95,9 +88,6 @@ impl ReviewRepo {
         snapshot_pins::ensure(&self.store, &self.canonical, kind, now).unwrap()
     }
 
-    /// Edit the file to `content` and snapshot the working tree while another process
-    /// writes `meanwhile` to the store. That process lets go of the store once the snapshot
-    /// has read the file, or has given up waiting for the store.
     pub(crate) fn snapshot_during_a_write(
         &self,
         content: &str,
@@ -135,7 +125,6 @@ impl ReviewRepo {
         submit(&self.store, &self.canonical, a_diff_thread_on(oid), now).unwrap()
     }
 
-    /// Comment on lines `start` to `end` of the file as it reads now.
     pub(crate) fn comment_on_current_lines(&self, start: u32, end: u32) {
         let comment = CurrentFileComment {
             file_path: "a.txt".to_owned(),
@@ -151,12 +140,10 @@ impl ReviewRepo {
         only_thread(&self.store, &self.canonical)
     }
 
-    /// Bring every thread's stale marker up to date, and return how many threads changed.
     pub(crate) fn recompute_stale(&self) -> usize {
         reviewdb::stale::recompute(&self.store, &self.canonical).unwrap()
     }
 
-    /// Wind the store back to what a v8 build left and open it as this build does.
     pub(crate) fn upgraded_from_v8(self) -> Self {
         let store = upgraded_from_v8(&self.ctx, self.store);
 
@@ -176,8 +163,6 @@ impl ReviewRepo {
             .unwrap();
     }
 
-    /// A snapshot that carried a thread and carries none now, so a sweep may reclaim it
-    /// without waiting out the grace window.
     pub(crate) fn snapshot_with_a_deleted_thread(&self, content: &str, now: i64) -> CommitId {
         let oid = self.snapshot(content, now);
         let thread = self.comment_on(oid, now);
@@ -193,7 +178,6 @@ impl ReviewRepo {
         snapshot_pins::sweep(&self.store, &self.canonical, now)
     }
 
-    /// The snapshots holding a keepalive ref, as git lists them.
     pub(crate) fn pins(&self) -> Vec<CommitId> {
         pinned_snapshot_oids(&self.ctx.repo())
             .unwrap()
@@ -206,12 +190,10 @@ impl ReviewRepo {
         self.pins().contains(&oid)
     }
 
-    /// Delete the keepalive ref and leave its record, as another tool would.
     pub(crate) fn delete_ref(&self, oid: CommitId) {
         trunk_review::snapshot::prune_snapshot_ref(&self.ctx.repo(), oid.oid()).unwrap();
     }
 
-    /// Delete the record and leave its ref, as a build older than the record would.
     pub(crate) fn forget(&self, oid: CommitId) {
         self.store
             .write(|tx| reviewdb::pins::forget(tx, &self.canonical, &[oid]))

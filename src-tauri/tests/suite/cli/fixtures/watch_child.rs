@@ -3,9 +3,6 @@ use std::time::Duration;
 
 use crate::common::context::TestContext;
 
-/// A running `trunk review watch` child whose stdout arrives line by line
-/// over a channel, so a test can wait on output with a deadline while the
-/// process itself blocks on the store's doorbell.
 pub(crate) struct WatchChild {
     pub child: Child,
     pub lines: std::sync::mpsc::Receiver<String>,
@@ -57,7 +54,6 @@ impl WatchChild {
         self.lines.recv_timeout(timeout).ok()
     }
 
-    /// The next `--json` event, parsed, failing the test when none arrives.
     pub(crate) fn next_event(&self) -> serde_json::Value {
         serde_json::from_str(&self.next_line(Duration::from_secs(10)).unwrap()).unwrap()
     }

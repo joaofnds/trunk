@@ -1,15 +1,10 @@
-//! The program a listener runs, and whether an update replaced it.
-
 use std::path::{Path, PathBuf};
 
-/// The program a listener runs, and how it was when the listener started, so an
-/// update that replaces it can be told.
 pub(crate) struct Executable {
     path: PathBuf,
     identity: Option<Identity>,
 }
 
-/// What tells one file at a path from another put there in its place.
 #[derive(PartialEq, Eq)]
 struct Identity {
     device: u64,
@@ -32,8 +27,6 @@ impl Executable {
         Identity::of(&self.path).is_some_and(|now| self.identity.as_ref() != Some(&now))
     }
 
-    /// Run the program now at the path, with the arguments and environment this
-    /// one had, in this process. Returns only why it could not.
     pub(crate) fn replace_this_process(&self) -> std::io::Error {
         use std::os::unix::process::CommandExt;
 

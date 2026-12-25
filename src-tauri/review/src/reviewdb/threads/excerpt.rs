@@ -1,5 +1,3 @@
-//! Mending the excerpts older builds stored with a blank line after every line.
-
 use crate::anchor::Anchor;
 
 /// Every line of a diff excerpt carries a `+`, `-` or space prefix, so an empty
@@ -49,7 +47,6 @@ pub(super) fn undouble_full_file(excerpt: String, anchor: &Anchor) -> String {
     }
 }
 
-/// How many lines of the file an excerpt stands for.
 fn lines_covered(lines: &[&str]) -> u64 {
     lines
         .iter()

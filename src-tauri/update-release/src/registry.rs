@@ -33,8 +33,6 @@ pub struct TargetPolicy {
 }
 
 impl TargetRegistry {
-    /// Parses the locally trusted lane registry.
-    ///
     /// # Errors
     /// Rejects malformed, duplicated, unsupported or incompletely configured lanes.
     pub fn parse(json: &str) -> Result<Self, Error> {

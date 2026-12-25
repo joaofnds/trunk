@@ -3,7 +3,6 @@ use std::marker::PhantomData;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Runtime};
 
-/// What the backend tells the window unasked, heard by `name` and carrying a `Payload`.
 pub(crate) struct Event<Payload> {
     pub name: &'static str,
     carries: PhantomData<fn(&Payload)>,

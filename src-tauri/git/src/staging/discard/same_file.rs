@@ -1,5 +1,3 @@
-//! Whether a file is still the one the discard was asked for.
-
 use std::ffi::OsStr;
 use std::io::{self, Read};
 

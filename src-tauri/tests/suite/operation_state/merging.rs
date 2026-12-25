@@ -6,7 +6,6 @@ use crate::common::context::TestContext;
 
 #[test]
 fn merge_branch_begin_fast_forward_when_linear() {
-    // Feature ahead, main not diverged -> fast-forward, no editor, 1-parent HEAD.
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -23,7 +22,6 @@ fn merge_branch_begin_fast_forward_when_linear() {
         "expected FastForwarded, got {result:?}"
     );
 
-    // Fast-forward merge: HEAD has 1 parent (not a merge commit).
     let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
     assert_eq!(head.parent_count(), 1);
@@ -31,8 +29,6 @@ fn merge_branch_begin_fast_forward_when_linear() {
 
 #[test]
 fn merge_branch_begin_with_conflict_returns_conflicts() {
-    // A conflicting non-ff merge returns the Conflicts variant (NOT an Err) and
-    // leaves MERGE_HEAD set for the continue UI.
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -58,11 +54,9 @@ fn merge_branch_begin_with_conflict_returns_conflicts() {
 fn merge_abort_clears_merge_state() {
     let ctx = conflicted_file_txt();
 
-    // Repo is now in merge state (from with_conflict)
     let info = ctx.get_operation_state();
     assert_eq!(info.op_type, OperationType::Merge);
 
-    // Abort the merge
     let result = ctx.merge_abort();
     assert!(result.is_ok(), "merge_abort should succeed: {result:?}");
 

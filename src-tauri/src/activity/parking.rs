@@ -1,5 +1,3 @@
-//! Blocking until admission changes, and letting a test see that a waiter is blocked.
-
 use std::sync::MutexGuard;
 
 use super::ActivityState;
@@ -19,8 +17,6 @@ impl ActivityState {
         Self::unpark(settled)
     }
 
-    /// Block until a waiter is parked on the gate, so a test can end what it waits for
-    /// knowing the wake, not the first check, is what the waiter observes.
     #[cfg(test)]
     pub(crate) fn wait_until_parked(&self) {
         let admission = self.lock();

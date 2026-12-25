@@ -4,8 +4,6 @@ use ts_rs::TS;
 
 use crate::channel::Channel;
 
-/// Where a thread stands. `Open` is where it starts, `Addressed` is the agent's claim
-/// to have dealt with it, and `Done` and `Dismissed` are how the user settles it.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ThreadState {
@@ -18,8 +16,6 @@ pub enum ThreadState {
 impl ThreadState {
     pub const ALL: [Self; 4] = [Self::Open, Self::Addressed, Self::Done, Self::Dismissed];
 
-    /// Whether a thread in this state waits on nobody. One that is not settled still
-    /// needs the user.
     #[must_use]
     pub const fn is_settled(self) -> bool {
         match self {
@@ -28,11 +24,6 @@ impl ThreadState {
         }
     }
 
-    /// The state a thread in this one moves to when `by` asks for `next`.
-    ///
-    /// The user settles a thread, reopens it, or rejects the agent's claim. The agent
-    /// claims an open thread and nothing else. Asking for the state a thread is already
-    /// in is refused too, so a second claim fails and names the state it found.
     pub(crate) fn transition(self, next: Self, by: Channel) -> Result<Self, TrunkError> {
         use Channel::{Agent, Human};
         use ThreadState::{Addressed, Dismissed, Done, Open};

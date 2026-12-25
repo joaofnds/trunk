@@ -5,8 +5,6 @@ use super::FileDiff;
 use super::delta::{DiffSource, diff_before_highlighting, diff_one_file};
 use super::side_content::SideContent;
 
-/// One file's unstaged diff, index to working tree, or `None` where it has none.
-///
 /// # Errors
 ///
 /// Returns the git error when the diff will not build.
@@ -20,9 +18,6 @@ pub fn unstaged_file(
     diff_one_file(&diff, repo, file_path.as_bytes(), DiffSource::Unstaged)
 }
 
-/// One file's unstaged diff before it is highlighted, and the text of its two sides that
-/// the highlighter reads.
-///
 /// # Errors
 ///
 /// Returns the git error when the diff will not build.
@@ -36,8 +31,6 @@ pub fn unstaged_diff_for_highlighting(
     diff_before_highlighting(&diff, repo, file_path.as_bytes(), DiffSource::Unstaged)
 }
 
-/// One file's staged diff, HEAD to index, or `None` where it has none.
-///
 /// # Errors
 ///
 /// Returns the git error when the diff will not build.

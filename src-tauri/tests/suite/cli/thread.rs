@@ -41,8 +41,6 @@ fn cli_thread_prints_the_chain_from_one_thread() {
     assert_eq!(missing, Vec::<&str>::new(), "{stdout}");
 }
 
-/// The `thread` verb's whole reason for existing: an agent that reads one
-/// thread sees exactly the section it would have read in the document.
 #[test]
 fn cli_thread_markdown_matches_the_documents_section() {
     let ctx = repo_with_one_file();
@@ -103,10 +101,6 @@ fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
     assert!(of_unsent.stdout.is_empty(), "no partial write");
 }
 
-/// Every other markdown `thread` test seeds an anchored thread, so the other
-/// two shapes reach the verb only through `--json`. A commit-level or
-/// no-target thread losing its comment body would print a heading and a
-/// trailer with nothing between them, and no test would notice.
 mod cli_thread_prints_the_comment_of {
     use trunk_review::reviewdb::threads::NewThread;
 

@@ -19,8 +19,6 @@ fn write_tree(repo: &git2::Repository, entries: &[(&str, git2::Oid, i32)]) -> gi
     tree.write().unwrap()
 }
 
-/// The tree of the working files, once the capture in memory is known to hold the same
-/// and to have left the repository alone.
 fn captured_tree(ctx: &TestContext) -> git2::Oid {
     let repo = ctx.repo();
     let written = working_files::write_tree(&repo).unwrap();

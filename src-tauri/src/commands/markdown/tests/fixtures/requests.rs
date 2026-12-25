@@ -1,11 +1,8 @@
 use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_file};
 use trunk_git::blob_reader::RevSpec;
 
-/// The context the app shows before the user picks another.
 const DEFAULT_CONTEXT_LINES: u32 = 3;
 
-/// What a window asks for to see how `file_path` changed between two revisions, where no
-/// repository is read.
 pub(crate) fn asking(
     file_path: &str,
     before_rev: RevSpec,
@@ -14,7 +11,6 @@ pub(crate) fn asking(
     asking_at("/r", file_path, before_rev, after_rev)
 }
 
-/// What a window asks for to see how `file_path` changed in `repo`.
 pub(crate) fn asking_in(
     repo: &git2::Repository,
     file_path: &str,

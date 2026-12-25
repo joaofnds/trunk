@@ -1,7 +1,3 @@
-//! Whose move a thread waits on: the channel of its latest action. An agent
-//! that starts after the reviewer acted has no event to tell it so, and reads
-//! this instead of guessing from the order of the replies.
-
 use trunk_review::channel::Channel;
 
 use crate::reviewdb::fixtures::conversation::Conversation;

@@ -7,8 +7,6 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use super::{KEYS, centred, draw, spelt};
 use crate::keymap;
 
-/// Every key a terminal reports without a modifier or with Control alone, which are
-/// the keys the map can bind.
 fn every_key() -> Vec<KeyEvent> {
     let named = [
         KeyCode::Esc,
@@ -80,7 +78,6 @@ fn a_box_larger_than_the_area_shrinks_to_fill_it() {
     assert_eq!(centred(area, 40, 10), area);
 }
 
-/// The column and row of the first cell drawn as `corner`.
 fn find(rows: &[Vec<String>], corner: &str) -> (usize, usize) {
     rows.iter()
         .enumerate()

@@ -4,7 +4,6 @@ use trunk_git::error::Code;
 #[test]
 fn open_invalid_path_returns_error() {
     let dir = tempfile::tempdir().unwrap();
-    // dir is a real directory but NOT a git repo
     let result = trunk_git::repository::validate_and_open(dir.path());
     assert!(result.is_err());
     assert_eq!(result.unwrap_err().code, Code::NotAGitRepo);

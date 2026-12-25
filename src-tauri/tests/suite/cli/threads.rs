@@ -80,9 +80,6 @@ fn cli_threads_indexes_a_published_reviews_threads() {
     );
 }
 
-/// The index carries one location spelling per thread shape, and an agent
-/// reads the shape off that column: `file:start-end` anchored, the short oid
-/// for a commit-level note, `no target` for neither.
 #[test]
 fn cli_threads_names_each_thread_shapes_location() {
     let ctx = repo_with_one_file();

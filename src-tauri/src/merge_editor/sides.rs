@@ -34,9 +34,6 @@ pub enum MergeReadPurpose {
 }
 
 impl MergeSides {
-    /// The regions of a conflicted file as git left it in the working tree, beside the
-    /// two sides the index holds.
-    ///
     /// # Errors
     ///
     /// Returns `no_workdir` for a bare repository, `not_conflicted` when the index holds

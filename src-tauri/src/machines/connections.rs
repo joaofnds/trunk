@@ -17,16 +17,11 @@ mod route;
 
 pub(super) use route::Route;
 
-/// The machines this Trunk has reached, each with one connection. The commands share it
-/// with the threads that read the connections.
 pub(super) struct Connections {
     pub(super) settings: Option<Settings>,
     deadline: Deadline,
     pub(super) reached: Mutex<HashMap<String, Reached>>,
-    /// Notified each time a try at connecting is over or has run out of grace,
-    /// for whatever waited for it.
     tried: Condvar,
-    /// How many tries at connecting began, which numbers the next one.
     tries: AtomicU64,
 }
 
@@ -41,8 +36,6 @@ impl Connections {
         }
     }
 
-    /// The connection a question about `machine` itself is sent on. A try at the
-    /// machine that a request waits for is waited for first.
     pub(super) fn connection_to(
         self: &Arc<Self>,
         machine: &str,
@@ -78,8 +71,6 @@ impl Connections {
         self.connected(reached, &asset.machine, tell).1
     }
 
-    /// The lock on the machines, taken once no try at `machine` is under way that a
-    /// request for it waits for.
     fn once_no_try_keeps_a_request(&self, machine: &str) -> Locked<'_> {
         self.tried
             .wait_while(self.reached.lock().unwrap(), |reached| {
@@ -105,8 +96,6 @@ impl Connections {
         (reached, made.map_err(|refused| refused.rejection(machine)))
     }
 
-    /// The connection a request for `machine` is sent on, with why no connection could be had as the window tells
-    /// one case from another.
     fn connection_of<'a>(
         self: &'a Arc<Self>,
         reached: Locked<'a>,

@@ -28,7 +28,6 @@ const fn app_writing() -> Writer {
     Writer::App
 }
 
-/// What `pacer` releases at `now`, delivered to a view that refreshes with it.
 fn released(pacer: &mut Pacer, now: Duration, writer: impl FnOnce() -> Writer) -> Option<Changes> {
     let mut delivered = None;
     pacer.release(now, writer, |changes| {
@@ -39,7 +38,6 @@ fn released(pacer: &mut Pacer, now: Duration, writer: impl FnOnce() -> Writer) -
     delivered
 }
 
-/// A pacer that released a batch at the returned time and refreshed a view with it.
 fn refreshed_once() -> (Pacer, Duration) {
     let delivered = START + GATHER_WINDOW;
     let mut pacer = Pacer::default();
@@ -270,8 +268,6 @@ mod when_the_index_is_locked {
     }
 }
 
-/// Trunk's own git run, such as a pull that rebases, writes the repository for
-/// seconds. Released midway, its batches showed each step of the run.
 mod when_the_app_is_writing_the_repository {
     use super::*;
 

@@ -5,23 +5,16 @@ use super::stream::{PipeReader, PipeWriter, pipe_holding};
 use super::viewer::Viewer;
 use super::waiting::DEADLINE;
 
-/// The secret a listener's harness writes where Turn On writes it.
 pub(crate) const SECRET: &str = "0123456789abcdef0123456789abcdef";
 
-/// `path` as Tailscale Serve forwards it to the listener, behind the secret.
 pub(crate) fn through_serve(path: &str) -> String {
     format!("/{SECRET}{path}")
 }
 
-/// The login Tailscale Serve names on a request it forwards, or none, as for a
-/// tagged device.
 pub(crate) type Login<'a> = Option<&'a str>;
 
-/// The tailnet address of gamma, which Serve names as the source of a request it
-/// forwards from there.
 pub(crate) const FROM_GAMMA: &str = "X-Forwarded-For: 100.101.102.103\r\n";
 
-/// An upgrade sent to the listener and not yet answered.
 pub(crate) struct Upgrading {
     answer: Receiver<u16>,
     sending: Sending,
@@ -29,7 +22,6 @@ pub(crate) struct Upgrading {
 }
 
 impl Upgrading {
-    /// Send `request` to the listener at `address` from a thread of its own.
     pub(super) fn start(address: String, request: String) -> Self {
         let (to_server, from_viewer) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
         let (written, from_server) = pipe_holding(1024);
@@ -49,7 +41,6 @@ impl Upgrading {
         }
     }
 
-    /// The viewer, once the listener has let the upgrade in.
     pub(crate) fn answered(self) -> Result<Viewer, u16> {
         let status = self
             .answer
@@ -71,8 +62,6 @@ pub(super) fn status_of(status_line: &str) -> u16 {
         .unwrap_or_else(|| panic!("no status in {status_line:?}"))
 }
 
-/// The viewer's writes, in messages no longer than the 64 KiB one carries, as the
-/// viewing side writes them.
 struct Sending(tokio::sync::mpsc::UnboundedSender<Vec<u8>>);
 
 impl Write for Sending {
@@ -89,10 +78,6 @@ impl Write for Sending {
     }
 }
 
-/// Send `request` to the listener at `address`, hand `answered` the status it was
-/// answered with, and once it is a WebSocket carry the viewer's messages to it and
-/// its messages to `written`, until either side ends. The viewer's end closes the
-/// WebSocket as a viewer does when it lets go.
 async fn carry(
     address: String,
     request: String,

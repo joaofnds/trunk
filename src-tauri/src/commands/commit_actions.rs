@@ -1,6 +1,3 @@
-//! The commands that take a commit: check it out, tag it, pick or revert it, reset to it,
-//! undo it and redo it.
-
 mod check_undo_available;
 mod checkout_commit;
 mod cherry_pick;

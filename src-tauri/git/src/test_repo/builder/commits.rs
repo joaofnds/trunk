@@ -1,4 +1,3 @@
-/// The commit HEAD names, or none while its branch is unborn.
 pub(super) fn head_commit(repo: &git2::Repository) -> Option<git2::Commit<'_>> {
     match repo.head() {
         Ok(head) => Some(head.peel_to_commit().unwrap()),
@@ -7,7 +6,6 @@ pub(super) fn head_commit(repo: &git2::Repository) -> Option<git2::Commit<'_>> {
     }
 }
 
-/// Commit the index's tree onto `parent` without moving any ref.
 pub(super) fn commit_index(
     repo: &git2::Repository,
     index: &mut git2::Index,

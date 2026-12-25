@@ -9,12 +9,10 @@ use ts_rs::TS;
 
 use super::threads::RenderedThread;
 
-/// What one review holds.
 #[derive(Debug, Serialize, Clone, TS)]
 pub(crate) struct ReviewContents {
     pub review_id: ReviewId,
     pub threads: Vec<RenderedThread>,
-    /// In graph order.
     pub commits: Vec<SessionCommit>,
 }
 

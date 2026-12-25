@@ -1,12 +1,3 @@
-//! Renders one frame of a repository's screen without a terminal, for a reviewer to
-//! look at: `cargo run --example frame -- <repo> <width> <height> [html|text] [keys]`.
-//!
-//! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `h` and `l`
-//! focus the pane beside, `t` and `T` cycle the panes right and left, `[` and `]`
-//! toggle the sidebar and the detail pane, `J` and `K` step through the files, `}`
-//! and `{` through the hunks, `o` opens, `b` goes back, `q` closes
-//! and `?` lists the keys.
-
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -63,8 +54,6 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Applies the action each of `keys` stands for, reading what it wants shown before the
-/// next one.
 fn press(app: &mut App, repository: &Repo, keys: &str, height: u16) {
     let page = usize::from(height.saturating_sub(3));
 

@@ -13,8 +13,6 @@ use crate::reviewdb::fixtures::comments::held;
 use crate::reviewdb::fixtures::sent_review::sent_review_with;
 use crate::reviewdb::fixtures::stored::only_review;
 
-/// Marks a thread as pointing at code that is gone. The real pass needs the
-/// repository to move, which is not what these tests are about.
 fn mark_stale(store: &Store, thread_id: &ThreadId) {
     store
         .write(|tx| {
@@ -199,8 +197,6 @@ fn sending_an_all_resolved_batch_derives_settled() {
     let thread_id = submit(&store, &canonical, held("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
 
-    // Resolve BEFORE sending: the review derives directly to settled the
-    // moment the batch is sent, with no intermediate `open`.
     store
         .write(|tx| {
             reviewdb::threads::set_state(

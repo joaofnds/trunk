@@ -3,13 +3,10 @@ use trunk_git::error::Code;
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 use crate::common::context::TestContext;
 
-// --- cherry_pick tests ---
-
 #[test]
 fn cherry_pick_applies_commit() {
     let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
 
-    // Create a branch from the first commit, then cherry-pick the second
     {
         let repo = ctx.repo();
         let head = repo.head().unwrap().peel_to_commit().unwrap();

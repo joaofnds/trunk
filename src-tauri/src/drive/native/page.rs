@@ -1,5 +1,3 @@
-//! The page's own drawing: whether it draws while covered, and what it shows.
-
 use std::path::Path;
 use std::sync::{Mutex, mpsc};
 
@@ -31,9 +29,6 @@ pub(crate) fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
     Ok(())
 }
 
-/// Whether the page keeps drawing while covered, which is false when
-/// `keep_drawing_when_covered` failed, and whether other windows cover the
-/// drive window now.
 pub(crate) fn drawing(webview: WebViewAddress) -> Result<Value> {
     on_main(move |main| {
         let webview = webview.webview(main);
@@ -57,7 +52,6 @@ fn detects_occlusion(webview: &WKWebView) -> Result<bool> {
     Ok(unsafe { msg_send![webview, _windowOcclusionDetectionEnabled] })
 }
 
-/// Writes a PNG of what the page shows to `path`, and answers its size.
 pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
     let (sender, receiver) = mpsc::channel();
     on_main(move |main| {

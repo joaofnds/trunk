@@ -6,12 +6,10 @@ use crate::graph_input::hand_walk::{
 use crate::layout_dump;
 use crate::types::GraphResult;
 
-/// The graph as it reads with `visibility` applied to `source`.
 fn laid_out_under(visibility: &RefVisibility, source: &GraphSource) -> GraphResult {
     every_row(&apply_visibility(source, visibility))
 }
 
-/// `main` and `origin/topic`, one commit each off a shared root.
 fn main_beside_a_remote_topic() -> GraphSource {
     let [topic, tip, root] = commit_ids();
 

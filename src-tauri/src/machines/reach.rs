@@ -1,7 +1,3 @@
-//! How this Trunk reaches the Trunk on another machine: a WebSocket to Tailscale Serve
-//! there, which forwards it to `trunk serve --port` (`docs/architecture/serve-wire.md`,
-//! under Listening and The viewing side).
-
 mod carrier;
 mod dial;
 mod failure;
@@ -25,21 +21,16 @@ pub(super) use failure::needing_a_change;
 pub(super) use failure::needing_a_change_as;
 pub(super) use failure::{needs_a_change, unreached};
 
-/// What reaches another machine.
 #[derive(Clone)]
 pub struct Settings(Route);
 
 #[derive(Clone)]
 enum Route {
-    /// Through Tailscale, as the client on this machine says it stands on its
-    /// tailnet.
     Tailnet {
         tailscale: Tailscale,
         #[cfg(feature = "test-util")]
         stand_in: StandIn,
     },
-    /// Over the input and output of a program started for each connection, with the
-    /// machine's name as its argument.
     #[cfg(feature = "test-util")]
     Program(std::path::PathBuf),
 }
@@ -64,8 +55,6 @@ impl Settings {
         }))
     }
 
-    /// The Tailscale client `settings` reaches machines through, `None` when there is
-    /// none.
     pub(super) fn tailscale(settings: Option<&Self>) -> Option<&Tailscale> {
         match &settings?.0 {
             Route::Tailnet { tailscale, .. } => Some(tailscale),
@@ -74,8 +63,6 @@ impl Settings {
         }
     }
 
-    /// What reaches every machine by starting `program` with the machine's name, and
-    /// reading and writing the stream over its output and input.
     #[cfg(feature = "test-util")]
     #[must_use]
     pub fn program(program: impl Into<std::path::PathBuf>) -> Self {

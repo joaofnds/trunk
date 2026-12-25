@@ -78,7 +78,6 @@ fn refuse_to_wait_on_this_thread(repo: &Path) {
     );
 }
 
-/// One repository's gate, held until this drops, on whichever thread it drops.
 #[must_use = "the gate is freed as soon as the turn drops"]
 pub struct Turn {
     gate: Arc<Gate>,
@@ -143,7 +142,6 @@ pub fn is_held(key: &GateKey) -> bool {
     gate.is_some_and(|gate| *gate.taken.lock().unwrap_or_else(PoisonError::into_inner))
 }
 
-/// The gate of one repository, held by this thread until it drops.
 struct Held {
     repo: PathBuf,
     _turn: Turn,
@@ -218,7 +216,6 @@ pub fn hold_for_git<R: Borrow<git2::Repository>, T>(
 #[cfg(feature = "test-util")]
 type Hook = Box<dyn FnOnce() + Send>;
 
-/// What a test runs at a point inside the gate that no outside caller can reach.
 #[cfg(feature = "test-util")]
 #[derive(Default)]
 struct Hooks {
@@ -240,8 +237,6 @@ impl Gate {
     }
 }
 
-/// Run `hook` when the next [`hold`] or [`wait_for_turn`] of `repo` finds the gate
-/// taken, just before it waits, so a test can act once a command is known to be queued.
 #[cfg(feature = "test-util")]
 pub fn on_next_wait(repo: &git2::Repository, hook: impl FnOnce() + Send + 'static) {
     gate_of(repo.path()).set_hook(|hooks| &mut hooks.on_wait, Box::new(hook));

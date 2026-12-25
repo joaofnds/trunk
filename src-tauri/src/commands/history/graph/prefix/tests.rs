@@ -5,7 +5,6 @@ use crate::commands::history::fixture::{HistoryFixture, activity};
 use crate::commands::history::graph::PAGE;
 use crate::repo_path::fixture::REPO;
 
-/// The top of a history of `rows` commits, for a caller holding `loaded` of them.
 fn prefix(rows: usize, loaded: usize) -> GraphResponse {
     let fixture = HistoryFixture::with_rows(rows);
 

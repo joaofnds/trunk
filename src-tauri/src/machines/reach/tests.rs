@@ -2,8 +2,6 @@ use std::io;
 
 use super::*;
 
-/// A Tailscale client that prints `status`, in a folder that lasts as long as
-/// the first value does.
 fn tailscale_printing(status: &serde_json::Value) -> (tempfile::TempDir, std::path::PathBuf) {
     let client = tempfile::tempdir().unwrap();
     let printed = client.path().join("status.json");
@@ -23,14 +21,10 @@ fn tailscale_printing(status: &serde_json::Value) -> (tempfile::TempDir, std::pa
     (client, program)
 }
 
-/// Why the stream to `machine` failed, in words, through a Tailscale client that
-/// prints `status`, when it fails before any connection is made.
 fn reached_through(status: &serde_json::Value, machine: &str) -> String {
     failed_through(status, machine).to_string()
 }
 
-/// How the stream to `machine` failed, through a Tailscale client that prints
-/// `status`, when it fails before any connection is made.
 fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
     let (_client, program) = tailscale_printing(status);
     let settings =
@@ -41,8 +35,6 @@ fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
     carrier.output.read(&mut [0; 8]).unwrap_err()
 }
 
-/// How the stream to delta failed, through a Tailscale client that says delta
-/// is this login's, when Serve on delta is reached at `at`.
 fn failed_dialing(at: &str) -> io::Error {
     let (_client, program) = tailscale_printing(&signed_in(7, &[]));
     let settings = Settings::from_environment(
@@ -60,8 +52,6 @@ fn failed_dialing(at: &str) -> io::Error {
     carrier.output.read(&mut [0; 8]).unwrap_err()
 }
 
-/// An address on this machine where nothing listens, so a connection to it is
-/// refused.
 fn where_nothing_listens() -> String {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
 

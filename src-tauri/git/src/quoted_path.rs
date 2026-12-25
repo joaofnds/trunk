@@ -1,9 +1,6 @@
 const UNKNOWN_ESCAPE: &str = "a quoted path holds an unknown escape";
 const BROKEN_OCTAL: &str = "a quoted path holds a broken octal escape";
 
-/// A path as git prints it in its porcelain and patch headers: in double quotes with C
-/// escapes when it holds a byte that needs one, else as it is.
-///
 /// # Errors
 ///
 /// Returns what breaks the quoting, for the caller to name in its own error.
@@ -27,7 +24,6 @@ pub fn unquote(field: &[u8]) -> Result<Vec<u8>, &'static str> {
     Ok(path)
 }
 
-/// The byte the escape after a backslash stands for.
 fn escaped(bytes: &mut impl Iterator<Item = u8>) -> Result<u8, &'static str> {
     let escape = bytes.next().ok_or("a quoted path ends in a backslash")?;
 

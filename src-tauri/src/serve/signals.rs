@@ -1,5 +1,3 @@
-//! The signals that end the server from outside its stream.
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -77,7 +75,6 @@ impl Signals {
     }
 }
 
-/// Set `came` whenever `signal` arrives, from then on.
 fn note_arrivals(signal: libc::c_int, came: Arc<AtomicBool>) -> std::io::Result<()> {
     // SAFETY: the action only stores to an atomic, which a signal handler may do.
     unsafe { signal_hook_registry::register(signal, move || came.store(true, Ordering::SeqCst)) }?;

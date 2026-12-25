@@ -1,5 +1,3 @@
-//! Edits to long documents, which the rendered view folds.
-
 use super::Defect;
 
 pub(super) fn unbolded_step() -> Defect {
@@ -120,7 +118,6 @@ row is a leaf like a list item, and its note must respect the table's shape.",
     }
 }
 
-/// Twenty steps, `prefix` before each, with `text` added to the one at `changed_at`.
 fn long_list(changed_at: usize, text: &str, prefix: &str) -> String {
     let step = |i: usize| {
         if i == changed_at {
@@ -145,7 +142,6 @@ fn two_far_changes(text: &str) -> String {
     (0..30).map(step).collect::<Vec<_>>().join("\n")
 }
 
-/// The rows of a table, with `text` in the one at `changed_at`.
 fn table_rows(changed_at: usize, text: &str) -> String {
     let row = |i: usize| {
         let detail = if i == changed_at { text } else { "v" };

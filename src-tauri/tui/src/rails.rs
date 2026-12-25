@@ -1,6 +1,3 @@
-//! The graph column drawn in terminal cells: two per lane, one for the lane itself and
-//! one for the gap a horizontal run crosses.
-
 mod canvas;
 mod cell;
 
@@ -8,7 +5,6 @@ pub use cell::{Cell, Glyphs, Shape};
 
 use canvas::{Canvas, Ends, Point};
 
-/// What a row's node is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Marker {
     Commit,
@@ -17,7 +13,6 @@ pub enum Marker {
     Wip,
 }
 
-/// A line from a row down to the row its parent sits on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Link {
     pub parent_row: usize,
@@ -25,7 +20,6 @@ pub struct Link {
     pub dashed: bool,
 }
 
-/// One row of the graph: where its node sits and the links leaving it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Node {
     pub column: usize,
@@ -34,8 +28,6 @@ pub struct Node {
     pub links: Vec<Link>,
 }
 
-/// Draws every node and every link to its parent, one row of cells per node, as wide as
-/// the rightmost node's lane.
 #[must_use]
 pub fn rasterize(nodes: &[Node]) -> Vec<Vec<Cell>> {
     let lanes = nodes.iter().map(|node| node.column + 1).max().unwrap_or(0);
@@ -70,7 +62,6 @@ pub fn rasterize(nodes: &[Node]) -> Vec<Vec<Cell>> {
         .collect()
 }
 
-/// The cell a lane's rail runs down: a lane is two cells wide.
 #[must_use]
 pub const fn lane_x(column: usize) -> usize {
     column * 2

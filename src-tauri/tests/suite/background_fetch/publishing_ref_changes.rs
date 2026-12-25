@@ -285,7 +285,6 @@ mod when_the_watcher_reports_refs_too {
         ));
     }
 
-    /// Reserve the clone as a push, pull or fetch of the user's does while it runs.
     fn hold_the_repository<'op>(
         running: &'op RunningOp,
         fixture: &RemoteFixture,

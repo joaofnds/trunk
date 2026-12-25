@@ -1,5 +1,3 @@
-//! Pushing, pulling, fetching and deleting on a remote, against a real bare repository.
-
 mod cancelled_pull;
 #[cfg(unix)]
 mod cancelled_too_late;

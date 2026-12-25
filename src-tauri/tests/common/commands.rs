@@ -11,7 +11,6 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::punctuated::Punctuated;
 
-/// The application's own sources, each as its path under `src` and its text.
 pub(crate) fn sources() -> Vec<(String, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     sources::rust_sources(&root)
@@ -32,27 +31,20 @@ pub(crate) fn tokens_of(source: &str) -> TokenStream {
     source.parse().expect("the guard must lex every source")
 }
 
-/// A function carrying `#[tauri::command]`.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Declared {
     pub name: String,
     pub is_async: bool,
-    /// Each parameter, the ones Tauri fills in included.
     pub parameters: Vec<Parameter>,
-    /// The type it answers with when it succeeds, as written without spaces.
     pub reply: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Parameter {
     pub name: String,
-    /// Its type as written, without spaces.
     pub written: String,
 }
 
-/// Every `#[tauri::command]` in a source. One the sets cannot name carries what is
-/// wrong with it: the attribute is not on a function, or it renames the command, and a
-/// set names a command by its function.
 pub(crate) fn declared_commands(source: &str) -> Vec<Result<Declared, String>> {
     let mut found = Vec::new();
     collect_commands(tokens_of(source), &mut found);
@@ -101,7 +93,6 @@ fn collect_commands(stream: TokenStream, found: &mut Vec<Result<Declared, String
     }
 }
 
-/// The function an attribute sits on, past the other attributes and the visibility.
 fn function_after(tokens: &[TokenTree]) -> Option<Declared> {
     let mut words = tokens
         .iter()
@@ -126,7 +117,6 @@ fn function_after(tokens: &[TokenTree]) -> Option<Declared> {
     })
 }
 
-/// What the first parameter list in `tokens` declares.
 fn parameters_after(tokens: &[TokenTree]) -> Vec<Parameter> {
     let listed = tokens.iter().find_map(|token| match token {
         TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis => {
@@ -158,7 +148,6 @@ fn parameters_after(tokens: &[TokenTree]) -> Vec<Parameter> {
         .collect()
 }
 
-/// The name the window gives the argument a command declares as `parameter`.
 pub(crate) fn as_the_window_writes(parameter: &str) -> String {
     let mut words = parameter.split('_');
     let first = words.next().unwrap_or_default().to_string();
@@ -169,7 +158,6 @@ pub(crate) fn as_the_window_writes(parameter: &str) -> String {
     })
 }
 
-/// One `#[tauri::command]` in the application's sources.
 pub(crate) struct CommandSite {
     pub file: String,
     pub declared: Result<Declared, String>,
@@ -189,7 +177,6 @@ pub(crate) fn command_sites() -> Vec<CommandSite> {
         .collect()
 }
 
-/// How many times a source names `word`, at any depth.
 pub(crate) fn mentions(stream: TokenStream, word: &str) -> usize {
     stream
         .into_iter()
@@ -201,8 +188,6 @@ pub(crate) fn mentions(stream: TokenStream, word: &str) -> usize {
         .sum()
 }
 
-/// The type written after the arrow in the signature `tokens` start with, without the
-/// `Result` around it, or `()` where there is no arrow.
 fn reply_after(tokens: &[TokenTree]) -> String {
     let written: String = tokens
         .iter()

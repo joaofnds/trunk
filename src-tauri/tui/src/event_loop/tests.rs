@@ -14,7 +14,6 @@ use crate::fixture::commit_files;
 use crate::keyboard::Keyboard;
 use crate::loader;
 
-/// When the fixture's commits were made, in seconds since the epoch.
 const COMMITTED: u64 = 90_000;
 
 fn opened() -> (TempDir, App, loader::Repo) {
@@ -27,7 +26,6 @@ fn opened() -> (TempDir, App, loader::Repo) {
 
 type TestScreen = Screen<TestBackend, Keyboard, FakeEditor>;
 
-/// A screen reading the keyboard returned with it, which wakes the receiver.
 fn screen() -> (TestScreen, Keyboard, Receiver<Cause>) {
     let (wake, causes) = mpsc::channel();
     let terminal = Terminal::new(TestBackend::new(200, 20)).unwrap();

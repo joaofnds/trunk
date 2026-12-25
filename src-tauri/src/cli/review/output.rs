@@ -1,5 +1,3 @@
-//! How a verb answers: as text or JSON, written to its caller's sink.
-
 use std::io::Write;
 use trunk_git::error::TrunkError;
 
@@ -10,7 +8,6 @@ pub enum Format {
 }
 
 impl Format {
-    /// What `--json`, given or not, asks for.
     #[must_use]
     pub(crate) const fn asked(json: bool) -> Self {
         if json { Self::Json } else { Self::Text }

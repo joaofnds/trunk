@@ -1,13 +1,9 @@
-//! The launch agent that keeps a sharing listener running with no Trunk window open,
-//! and where a Trunk must be installed to share.
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::app_identity::RELEASED;
 use crate::serve::TIME_FOR_SESSIONS;
 
-/// The label launchd knows the listener's job by.
 pub(crate) const LABEL: &str = "com.joaofnds.trunk.serve";
 
 /// The loopback port the listener answers on, as a literal, so the port and the Serve
@@ -22,11 +18,8 @@ macro_rules! listener_port {
 /// every port Serve itself listens on, so the two never collide.
 pub(crate) const LISTENER_PORT: u16 = listener_port!();
 
-/// Trunk's listener as Serve reaches it, which Turn On maps the sharing port to
-/// behind a secret.
 pub(crate) const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
 
-/// Whether Serve's `target` is Trunk's listener, behind any secret or none.
 #[must_use]
 pub(crate) fn is_the_listener(target: &str) -> bool {
     target
@@ -38,18 +31,14 @@ pub(crate) fn is_the_listener(target: &str) -> bool {
 /// waits before it kills it.
 pub(crate) const TIME_TO_STOP: Duration = TIME_FOR_SESSIONS.saturating_add(Duration::from_secs(5));
 
-/// Where the launch agent's plist lives under `home`.
 #[must_use]
 pub(crate) fn plist_path(home: &Path) -> PathBuf {
     home.join("Library/LaunchAgents")
         .join(format!("{LABEL}.plist"))
 }
 
-/// The job launchd runs the listener as.
 pub(crate) struct Job<'a> {
     pub program: &'a Path,
-    /// The folder the listener keeps its files and store in, which the Trunk that turned
-    /// sharing on wrote its secret to.
     pub data: &'a Path,
 }
 
@@ -102,7 +91,6 @@ impl Job<'_> {
     }
 }
 
-/// The program the plist `written` runs, or `None` when it is no plist a [`Job`] writes.
 #[must_use]
 pub(crate) fn program_of(written: &[u8]) -> Option<PathBuf> {
     let agent: plist::Value = plist::from_bytes(written).ok()?;
@@ -111,10 +99,8 @@ pub(crate) fn program_of(written: &[u8]) -> Option<PathBuf> {
     Some(arguments.first()?.as_string()?.into())
 }
 
-/// A Trunk that may share or not.
 pub(crate) struct Trunk<'a> {
     pub program: &'a Path,
-    /// The identifier it was built under.
     pub identifier: &'a str,
 }
 

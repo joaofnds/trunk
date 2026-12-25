@@ -16,12 +16,9 @@ use crate::file_mode;
 use crate::repository::writing_in_memory;
 use crate::staging::lines::stale_hunk;
 
-/// Which executable bit a file rewritten by a discard ends with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExecutableBit {
-    /// The one Git has for it.
     Restored,
-    /// The one it had on disk.
     Kept,
 }
 
@@ -171,7 +168,6 @@ fn prepare(
     Ok((scratch, prepared))
 }
 
-/// Files prepared away from the working tree at `root`, on their way into it.
 struct Checkout<'a> {
     repo: &'a Repository,
     root: &'a Dir,

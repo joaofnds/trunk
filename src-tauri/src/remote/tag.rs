@@ -5,16 +5,12 @@ use trunk_git::tag_name::TagName;
 
 use super::command::RemoteCommand;
 
-/// A tag and the configured remote a change to it goes to.
 #[derive(Clone)]
 pub struct TagOnRemote {
     pub remote: RemoteName,
     pub tag: TagName,
 }
 
-/// Push a local tag to a remote. It changes no ref here, since no remote-tracking ref
-/// follows a remote's tags, so the graph stays.
-///
 /// # Errors
 ///
 /// Returns `invalid_ref` when the remote is not configured or the tag does not exist
@@ -41,8 +37,6 @@ pub async fn push<R: Runtime>(
     Ok(())
 }
 
-/// Delete a tag from a remote, which changes no ref here either.
-///
 /// # Errors
 ///
 /// As [`push`], for a tag this repository need not have.

@@ -21,8 +21,6 @@ fn config(setting: &str) -> Vec<String> {
     vec![setting.to_owned()]
 }
 
-/// Check again the moment each wait ends, failing `times` times, and answer when the last
-/// wait ends.
 fn fail_repeatedly(freshness: &mut Freshness, times: u32) -> u64 {
     let mut now = 1_000;
     for _ in 0..times {

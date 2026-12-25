@@ -12,8 +12,6 @@ use super::ssh::{SshAddress, SshSettings, resolve_ssh};
 use super::{fetch_error, unsupported};
 use crate::error::TrunkError;
 
-/// The remote to download from, once nothing about its address or its configuration needs
-/// a manual fetch.
 pub(super) struct Transport<'repo> {
     pub(super) remote: Remote<'repo>,
     pub(super) ssh: Option<SshSettings>,
@@ -76,7 +74,6 @@ pub(super) fn unrewritten_remote<'repo>(
     Ok(remote)
 }
 
-/// Every download of one fetch, which share credentials already tried and refused.
 pub(super) struct Downloads<'a> {
     options: FetchOptions<'a>,
     refused_http_auth: &'a Cell<bool>,

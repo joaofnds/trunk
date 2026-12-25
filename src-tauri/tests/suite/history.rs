@@ -6,8 +6,6 @@ use trunk_git::search::MatchType;
 use trunk_git::test_repo::leave_out;
 use trunk_lib::diff_stat::DiffStat;
 
-/// Build a `TestContext` with a merge topology and populate its cache.
-/// Topology: Initial commit -> Feature commit -> Merge feature into main
 fn build_search_ctx() -> TestContext {
     let mut ctx = TestContext::builder()
         .with_file("README.md", "hello")
@@ -73,7 +71,6 @@ fn message_summary_match() {
 
 #[test]
 fn message_body_none_does_not_crash() {
-    // Commits from builder have no body -- should still match on summary
     let ctx = build_search_ctx();
     let results = ctx.search_commits("feature commit");
     assert!(!results.is_empty(), "expected match on 'feature commit'");
@@ -171,8 +168,6 @@ fn no_match_returns_empty() {
     );
 }
 
-// ── Diff-stat pipeline (Diff column) ──────────────────────────────────────────
-
 #[test]
 fn commit_stat_counts_insertions_and_deletions() {
     let ctx = TestContext::builder()
@@ -233,7 +228,6 @@ fn commit_stat_merge_uses_first_parent() {
     let head_oid = repo.head().unwrap().target().unwrap().to_string();
     drop(repo);
 
-    // First parent is the main tip; merge tree only adds b.txt relative to it.
     let stat = ctx.commit_stat(&head_oid).expect("commit_stat failed");
     assert_eq!(stat.insertions, 1, "only b.txt added vs first parent");
     assert_eq!(stat.deletions, 0);
@@ -247,7 +241,6 @@ fn commit_stat_detects_rename_as_zero_lines() {
         .with_commit("add old")
         .build();
 
-    // A pure rename: same content, new path. Pairing must collapse it to 0/0.
     let rename_oid = {
         let repo = ctx.repo();
         let sig = repo.signature().unwrap();
@@ -363,7 +356,6 @@ fn wip_diff_stats_combines_staged_unstaged_and_untracked() {
         .with_commit("init b")
         .build();
 
-    // Staged: +1 line on a.txt (HEAD→index).
     std::fs::write(ctx.repo_path().join("a.txt"), "a1\na2\na3\na4\n").unwrap();
     {
         let repo = ctx.repo();
@@ -371,9 +363,7 @@ fn wip_diff_stats_combines_staged_unstaged_and_untracked() {
         index.add_path(std::path::Path::new("a.txt")).unwrap();
         index.write().unwrap();
     }
-    // Unstaged: 1 del + 1 add on b.txt (index→workdir).
     std::fs::write(ctx.repo_path().join("b.txt"), "b1\nCHANGED\nb3\n").unwrap();
-    // Untracked: +2 insertions.
     std::fs::write(ctx.repo_path().join("new.txt"), "n1\nn2\n").unwrap();
 
     let stat = ctx.wip_diff_stats().expect("wip_diff_stats failed");
@@ -409,7 +399,6 @@ fn wip_diff_stats_dedups_a_file_changed_both_staged_and_unstaged() {
         .with_commit("init")
         .build();
 
-    // Stage a change to a.txt (HEAD→index).
     std::fs::write(ctx.repo_path().join("a.txt"), "l1\nl2\nl3\nSTAGED\n").unwrap();
     {
         let repo = ctx.repo();
@@ -417,8 +406,6 @@ fn wip_diff_stats_dedups_a_file_changed_both_staged_and_unstaged() {
         index.add_path(std::path::Path::new("a.txt")).unwrap();
         index.write().unwrap();
     }
-    // Modify the SAME file again in the workdir (index→workdir). It now appears in
-    // both the staged and unstaged diffs.
     std::fs::write(
         ctx.repo_path().join("a.txt"),
         "l1\nl2\nl3\nSTAGED\nUNSTAGED\n",
@@ -454,11 +441,9 @@ fn wip_diff_stats_counts_untracked_as_insertions() {
 fn results_in_graph_order() {
     let ctx = build_search_ctx();
     let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
-    // "test" matches author_name "Test User" on all commits
     let results = ctx.search_commits("test");
     assert!(results.len() >= 2, "expected at least 2 results");
 
-    // Results should be in same order as graph commits
     let result_oids: Vec<CommitId> = results.iter().map(|r| r.oid).collect();
     let graph_oids: Vec<CommitId> = commits.iter().map(|c| c.oid).collect();
 
@@ -467,8 +452,6 @@ fn results_in_graph_order() {
     assert_eq!(result_oids, in_graph_order);
 }
 
-/// A visibility change re-lays out the cached capture and never opens the
-/// repository, which is what keeps a sidebar toggle at a few milliseconds.
 #[test]
 fn a_visibility_change_re_lays_out_the_cached_graph_without_the_repository() {
     let mut ctx = TestContext::builder()

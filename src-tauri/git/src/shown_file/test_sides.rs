@@ -1,5 +1,3 @@
-//! Repositories a shown file's versions come from, and what the versions' lines say.
-
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
@@ -45,7 +43,6 @@ pub(crate) fn signature() -> Signature<'static> {
     Signature::new("Fixture", "fixture@example.invalid", &Time::new(0, 0)).unwrap()
 }
 
-/// A commit on HEAD's parent line that no ref names, holding `files` over HEAD's tree.
 pub(crate) fn commit_beside_head(repo: &Repository, files: &[(&str, &str)]) -> Oid {
     let head = repo.find_commit(head_commit(repo)).unwrap();
     let mut tree = repo.treebuilder(Some(&head.tree().unwrap())).unwrap();
@@ -81,8 +78,6 @@ pub(crate) fn stage_entry(repo: &Repository, path: &[u8], id: Oid, mode: u32) {
     index.write().unwrap();
 }
 
-/// Commits `caf\xe9.txt`, a Latin-1 name, and stages its rename to `cafe.txt`,
-/// answering the commit.
 #[cfg(unix)]
 pub(crate) fn staged_rename_from_latin1(repo: &Repository) -> Oid {
     commit_files(repo, &[("other", Some("x\n"))]);

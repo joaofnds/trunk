@@ -1,12 +1,8 @@
-//! The patch `git log -L` prints for a commit.
-
 use super::{LineRange, RangeLine};
 use crate::file_history::malformed;
 use trunk_git::error::TrunkError;
 use trunk_git::quoted_path::unquote;
 
-/// What a commit's patch for the lines says: the file's path before and after it, and
-/// the lines as it left them.
 pub(super) struct Patch {
     /// None where the commit added the file.
     pub(super) old_path: Option<Vec<u8>>,
@@ -54,10 +50,8 @@ impl Patch {
     }
 }
 
-/// A hunk as far as it was read.
 struct Hunk {
     range: LineRange,
-    /// How many lines its header says the commit left.
     count: usize,
 }
 

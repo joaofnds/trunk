@@ -7,8 +7,6 @@ use trunk_git::write_gate;
 
 use crate::user_git::{UserGit, refusal};
 
-/// Rebase the current branch onto another.
-///
 /// # Errors
 ///
 /// Returns `rebase_error` carrying git's own message when `git` will not run or the rebase
@@ -22,9 +20,6 @@ pub fn start(repo: &git2::Repository, onto_branch: &str) -> Result<(), TrunkErro
     })
 }
 
-/// Continue a paused rebase past the conflict just resolved, under `message` when the
-/// stopped commit is given a new one.
-///
 /// # Errors
 ///
 /// Returns `unresolved_conflicts` when a file is still conflicted, and `rebase_error`
@@ -50,8 +45,6 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
     })
 }
 
-/// Skip the commit a rebase is stuck on and carry on.
-///
 /// # Errors
 ///
 /// Returns `rebase_error` carrying git's own message when `git` will not run or the skip
@@ -60,8 +53,6 @@ pub fn skip(repo: &git2::Repository) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| resume_with(repo, "--skip"))
 }
 
-/// Abandon an in-progress rebase and restore the original branch.
-///
 /// # Errors
 ///
 /// Returns `rebase_error` carrying git's own message when `git` will not run or the abort
@@ -90,8 +81,6 @@ fn resume_with(repo: &git2::Repository, step: &str) -> Result<(), TrunkError> {
     )
 }
 
-/// Runs a git command that starts or resumes a rebase. A conflict stop it reaches is a
-/// pause the user works through, not a failure.
 fn run(repo: &git2::Repository, rebase: &mut UserGit) -> Result<(), TrunkError> {
     let before = ConflictStop::read(repo)?;
 

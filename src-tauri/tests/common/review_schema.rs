@@ -1,6 +1,3 @@
-//! Winding a review store back to an older schema, so a test can watch the
-//! migration ladder carry real rows forward.
-
 use rusqlite::Connection;
 
 /// The undo of each schema step from v11 up, newest first. A step added to the

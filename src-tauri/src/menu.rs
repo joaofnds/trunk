@@ -1,5 +1,3 @@
-//! The native menu bar, and the event each of its items sends the window.
-
 use tauri::menu::{MenuBuilder, MenuEvent, MenuItemBuilder, Submenu, SubmenuBuilder};
 use tauri::{App, AppHandle, Runtime};
 
@@ -13,7 +11,6 @@ pub(crate) const SEARCH_TOGGLE: Event<()> = Event::named("search-toggle");
 pub(crate) const REVIEW_TOGGLE: Event<()> = Event::named("review-toggle");
 pub(crate) const FILE_HISTORY_FIND: Event<()> = Event::named("file-history-find");
 
-/// Give the application its menu bar.
 pub(crate) fn install<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .item(&application(app)?)
@@ -79,8 +76,6 @@ fn view<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
         .build()
 }
 
-/// Tell the window which item was chosen. Settings and updates open even while an
-/// update holds the application still, and the rest wait for it to be over.
 fn chosen<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent) {
     let sent = match event.id().as_ref() {
         "updates-open" => UPDATES_OPEN.emit(app, &()),

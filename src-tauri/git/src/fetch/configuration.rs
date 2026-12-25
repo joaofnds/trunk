@@ -45,7 +45,6 @@ pub(super) fn validate_configuration(
     Ok(config)
 }
 
-/// One line of the configuration.
 struct Setting<'a> {
     name: &'a str,
     value: &'a str,

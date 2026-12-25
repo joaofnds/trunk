@@ -1,6 +1,3 @@
-//! Case 01: one repository per path where Trunk decides whether to open a message editor,
-//! what to pre-fill it with, and what an empty message does.
-
 use std::path::Path;
 
 use super::{Case, FIXTURE};
@@ -19,7 +16,6 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// `fixture_repo <name>`.
 fn fixture_repo(out: &Path, name: &str) -> Repo {
     let mut repo = Repo::init(&out.join(name), "main", FIXTURE);
     repo.config("commit.gpgsign", "false");
@@ -27,17 +23,14 @@ fn fixture_repo(out: &Path, name: &str) -> Repo {
     repo
 }
 
-/// `fixture_write <repo> <path> <content>`: the content plus one newline.
 fn fixture_write(repo: &mut Repo, rel: &str, content: &str) {
     repo.write(rel, &format!("{content}\n"));
 }
 
-/// `fixture_scenario <repo> <text>`: SCENARIO.md, the text plus one newline.
 fn fixture_scenario(repo: &mut Repo, text: &str) {
     repo.write("SCENARIO.md", &format!("{text}\n"));
 }
 
-/// `fixture_commit <repo> <day> <message>` with no paths: stage everything.
 fn fixture_commit(repo: &mut Repo, on: i64, msg: &str) {
     repo.add_all();
     repo.commit(FIXTURE.on_day(on), msg);

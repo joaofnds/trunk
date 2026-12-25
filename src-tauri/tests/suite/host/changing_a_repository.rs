@@ -8,7 +8,6 @@ use crate::common::hooks::PausedHook;
 use crate::host::fixtures::application::boot;
 use crate::host::fixtures::repositories::diverged_on_one_line;
 
-/// A repository with a second file staged and `topic` beside the branch checked out.
 fn with_a_staged_file() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -37,8 +36,6 @@ fn commit(caller: &Caller, ctx: &TestContext) -> Result<Value, Value> {
     )
 }
 
-/// Has `hook` leave a branch at a commit the repository does not hold, which no graph can
-/// be read past.
 fn break_the_graph_in(ctx: &TestContext, hook: &str) {
     let branch = ctx.repo_path().join(".git/refs/heads/broken");
     let absent = "1".repeat(40);

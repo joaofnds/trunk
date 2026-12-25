@@ -1,8 +1,6 @@
 use crate::commands::tokens_of;
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
-/// Every function in a source that takes the whole `Invoke`, which is how a command
-/// is written without `#[tauri::command]`.
 pub(crate) fn functions_given_the_invoke(source: &str) -> Vec<String> {
     let mut found = Vec::new();
     collect_given_the_invoke(tokens_of(source), &mut found);

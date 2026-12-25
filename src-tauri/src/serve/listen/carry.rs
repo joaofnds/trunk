@@ -1,5 +1,3 @@
-//! One session's bytes, from the viewer's connection to a process and back.
-
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -11,8 +9,6 @@ use tokio_tungstenite::tungstenite::Message;
 use super::sessions::{Room, Sessions};
 use crate::serve::wire::MESSAGE_BYTES;
 
-/// Carry a session of a `trunk serve` started for `socket` alone, until either ends.
-/// Once the listener is ending, no session starts, and one running is told to end.
 pub(super) async fn carry(
     socket: WebSocketStream<TcpStream>,
     sessions: &Sessions,
@@ -57,9 +53,6 @@ pub(super) async fn carry(
     Ok(())
 }
 
-/// Write what the viewer sends to the session's input, and close that input once the
-/// viewer has closed the connection or it has failed, which ends the session once
-/// each command it took has answered.
 async fn into_session(mut stream: SplitStream<WebSocketStream<TcpStream>>, mut input: ChildStdin) {
     while let Some(Ok(message)) = stream.next().await {
         let bytes = match message {
@@ -74,8 +67,6 @@ async fn into_session(mut stream: SplitStream<WebSocketStream<TcpStream>>, mut i
     }
 }
 
-/// Send the session's output to the viewer until the session ends or the connection
-/// fails, then close the connection.
 async fn from_session(
     mut output: ChildStdout,
     mut sink: SplitSink<WebSocketStream<TcpStream>, Message>,

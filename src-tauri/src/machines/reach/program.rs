@@ -2,8 +2,6 @@ use std::sync::Arc;
 
 use super::carrier::Carrier;
 
-/// The stream over `program`'s output and input, started with `machine` as its
-/// argument and ended when the stream is let go of.
 pub(super) fn run(program: &std::path::Path, machine: &str) -> Carrier {
     use std::process::Stdio;
 

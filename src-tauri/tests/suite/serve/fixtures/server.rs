@@ -15,5 +15,4 @@ pub(crate) fn repository() -> TestContext {
         .build()
 }
 
-/// The login delta is signed in to Tailscale with, which `DELTA_STATUS` names.
 pub(crate) const OWNER: Login = Some("ada@example.com");

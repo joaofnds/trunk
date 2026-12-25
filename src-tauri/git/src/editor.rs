@@ -1,6 +1,3 @@
-//! The editor an interactive rebase runs. Git decides how many times it opens and for
-//! which commit, so no single message can be handed to it up front.
-
 use std::path::Path;
 
 use tempfile::TempPath;
@@ -69,16 +66,12 @@ impl KeyedRebaseEditor {
         Ok(Self { script })
     }
 
-    /// The value for `GIT_EDITOR`.
     #[must_use]
     pub fn command(&self) -> String {
         editor_command(&self.script)
     }
 }
 
-/// Writes an editor script, with the name of the folder that holds the planned messages
-/// put in where `body` leaves a place for it.
-///
 /// # Errors
 ///
 /// Returns `io_error` when the script will not write.

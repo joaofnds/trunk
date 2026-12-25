@@ -13,10 +13,8 @@ use trunk_git::environment::Environment;
 use crate::clock::{self, Stopwatch};
 use crate::rails::Glyphs;
 
-/// Overrides the choice: `branch` or `box`.
 pub const OVERRIDE: &str = "TRUNK_TUI_GLYPHS";
 
-/// The set the environment settles, read through `var`, or `None` when it settles none.
 #[must_use]
 pub fn from_env(var: impl Fn(&str) -> Option<String>) -> Option<Glyphs> {
     match var(OVERRIDE).as_deref() {
@@ -74,7 +72,6 @@ pub fn detect(environment: &Environment) -> Glyphs {
 /// and reads until that answer arrives, so a terminal that ignores XTVERSION costs one
 /// round trip rather than a timeout.
 fn ask_version() -> std::io::Result<Vec<u8>> {
-    /// How long a terminal that answers nothing at all holds up the start.
     const PATIENCE: Duration = Duration::from_millis(500);
 
     if !std::io::stdin().is_terminal() {

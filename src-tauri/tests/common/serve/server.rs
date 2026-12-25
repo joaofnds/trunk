@@ -5,8 +5,6 @@ use std::sync::mpsc::{Receiver, channel};
 use super::waiting::DEADLINE;
 use crate::common::process::{end, signal_group};
 
-/// A running `trunk serve` process, in a process group of its own, so that what it
-/// started can be told from everything else on the machine.
 pub(crate) struct Server {
     pid: u32,
     exits: Receiver<ExitStatus>,
@@ -36,8 +34,6 @@ impl Server {
         end(self.pid, libc::SIGTERM);
     }
 
-    /// Whether the process started is the parent of the running process `child`,
-    /// as `ps` says.
     pub(crate) fn is_parent_of(&self, child: u32) -> bool {
         let printed = Command::new("ps")
             .args(["-o", "ppid=", "-p", &child.to_string()])
@@ -48,7 +44,6 @@ impl Server {
         String::from_utf8_lossy(&printed.stdout).trim() == self.pid.to_string()
     }
 
-    /// Wait for the process to exit.
     pub(crate) fn exit(&mut self) -> ExitStatus {
         let status = self
             .exits
@@ -58,13 +53,10 @@ impl Server {
         status
     }
 
-    /// Whether a process the server started is still running. Ask once the server
-    /// has exited.
     pub(crate) fn left_a_process_running(&self) -> bool {
         signal_group(self.pid, 0)
     }
 
-    /// Kill it and what it started at once.
     pub(super) fn kill(&self) {
         signal_group(self.pid, libc::SIGKILL);
     }

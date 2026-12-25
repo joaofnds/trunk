@@ -5,12 +5,10 @@ use git2::{Oid, Repository, Signature};
 use tempfile::TempDir;
 use trunk_git::test_repo::{commit_files, delete_loose_object, head_commit};
 
-/// Deterministic signature so commits are reproducible (F.I.R.S.T.: no clock).
 fn sig() -> Signature<'static> {
     Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
 }
 
-/// Commit a single empty-tree commit with the given parents, returning its OID.
 fn commit(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
     let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
     let tree = repo.find_tree(tree_oid).unwrap();
@@ -24,20 +22,11 @@ fn commit(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
         .unwrap()
 }
 
-// ── resolve_all classifier (eager orphan detection) ──────────────────────
-// Real git2 commits/trees/blobs via make_file_repo (classical TDD, no mocks).
-// make_repo's empty-tree commits can't exercise FileGone/LineOutOfRange, so a
-// sibling helper commits a known-line-count file; make_repo stays untouched.
-
-/// A repo with two commits: A (root, no files) → B (adds `foo.rs`, a blob with
-/// exactly three lines and a trailing newline). `str::lines()` counts 3. Note
-/// the path is a top-level entry: a `git2::TreeBuilder` inserts ONE level only
-/// (a `/` in the name is rejected), which is sufficient for the bound check.
 struct FileRepo {
     _dir: TempDir,
     repo: Repository,
-    root: Oid,      // A: empty tree, no files
-    with_file: Oid, // B: foo.rs present (3 lines)
+    root: Oid,
+    with_file: Oid,
 }
 
 fn commit_with_file(
@@ -82,7 +71,6 @@ fn make_file_repo() -> FileRepo {
     }
 }
 
-/// A comment on lines `start_line..=end_line` of `file_path` on `side` of `commit`.
 fn line_comment(
     id: &str,
     commit: Oid,
@@ -190,7 +178,6 @@ fn resolve_all_classifies_missing_file_as_file_gone() {
 #[test]
 fn resolve_all_classifies_old_side_on_root_commit_as_file_gone() {
     let t = make_file_repo();
-    // The root commit has no parent, so the Old side has no tree to read.
     let root = t.root;
     let comments = vec![line_comment("r", root, "foo.rs", Side::Old, 1, 1)];
 
@@ -202,8 +189,6 @@ fn resolve_all_classifies_old_side_on_root_commit_as_file_gone() {
 #[test]
 fn resolve_all_reads_old_side_from_parent_tree() {
     let t = make_file_repo();
-    // B's parent is the root A, which has NO foo.rs → Old side is FileGone,
-    // proving Old reads the PARENT tree (B's own tree does have the file).
     let b = t.with_file;
     let comments = vec![line_comment("old", b, "foo.rs", Side::Old, 1, 1)];
 
@@ -216,8 +201,6 @@ fn resolve_all_reads_old_side_from_parent_tree() {
     );
 }
 
-/// What a partial clone or a damaged object store leaves: the commit is there and the
-/// file's text is not.
 #[test]
 fn resolve_all_tells_code_that_will_not_read_from_a_file_that_is_gone() {
     let t = make_file_repo();
@@ -260,7 +243,6 @@ fn resolve_all_tells_a_folder_that_will_not_read_from_a_file_that_is_gone() {
 fn resolve_all_treats_last_line_as_in_range() {
     let t = make_file_repo();
     let b = t.with_file;
-    // foo.rs has exactly 3 lines.
     let comments = vec![
         line_comment("last", b, "foo.rs", Side::New, 3, 3),
         line_comment("past", b, "foo.rs", Side::New, 4, 4),
@@ -283,11 +265,6 @@ fn resolve_all_treats_last_line_as_in_range() {
 fn resolve_all_rejects_inverted_line_range() {
     let t = make_file_repo();
     let b = t.with_file;
-    // start_line > end_line on a 3-line file: the bound check would pass
-    // (start_line >= 1, end_line <= line_count) without the inverted-range
-    // guard, and the panel would render a normal jump affordance against an
-    // empty/inverted span. classify_anchor is the one chokepoint, so it
-    // enforces start_line <= end_line.
     let comments = vec![line_comment("inverted", b, "foo.rs", Side::New, 3, 2)];
 
     let out = resolve_all(comments, &t.repo);

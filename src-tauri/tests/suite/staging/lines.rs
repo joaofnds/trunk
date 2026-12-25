@@ -8,7 +8,6 @@ use crate::staging::fixtures::files::{committed, edited, joined, two_rewrites};
 const BEFORE: &str = "one\ntwo\nthree\n";
 const AFTER: &str = "one\nTWO\ntwo and a half\nthree\n";
 
-/// `lines.txt` with its second line rewritten and another added below it.
 fn rewritten_and_added_to() -> TestContext {
     edited("lines.txt", BEFORE, AFTER)
 }

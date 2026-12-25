@@ -27,7 +27,6 @@ fn a_root_commit_shows_its_file_as_added() {
         .with_commit("Initial commit")
         .build();
 
-    // Walk to find root commit (parent_count == 0)
     let repo = ctx.repo();
     let mut revwalk = repo.revwalk().unwrap();
     revwalk.push_head().unwrap();

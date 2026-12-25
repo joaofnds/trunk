@@ -3,8 +3,6 @@ use std::time::{Duration, SystemTime};
 
 use super::{Entry, Folder};
 
-/// A home folder to list in, made fresh for one test, held by the path the
-/// file system gives it, as a listing answers it.
 struct Home {
     _made: tempfile::TempDir,
     path: PathBuf,
@@ -21,12 +19,10 @@ impl Home {
         &self.path
     }
 
-    /// The absolute path of `relative` in this home.
     fn at(&self, relative: &str) -> String {
         self.path().join(relative).to_string_lossy().into_owned()
     }
 
-    /// Makes the folder `relative`, last changed at `seconds` past the epoch.
     fn folder(&self, relative: &str, seconds: u64) -> PathBuf {
         let made = self.path().join(relative);
         std::fs::create_dir_all(&made).unwrap();
@@ -34,8 +30,6 @@ impl Home {
         made
     }
 
-    /// Makes the folder `relative` a repository, as a clone or a linked
-    /// worktree (whose `.git` is a file) is one.
     fn repository(&self, relative: &str, git: Git, seconds: u64) {
         let made = self.path().join(relative);
         std::fs::create_dir_all(&made).unwrap();
@@ -242,7 +236,6 @@ fn lists_a_link_to_a_folder_elsewhere_as_that_folder_without_looking_into_it() {
     assert_eq!(atlas, Some(entry("atlas", 1)));
 }
 
-/// When the link at `path` itself last changed, not what it leads to.
 fn link_changed(path: &str) -> u64 {
     std::fs::symlink_metadata(path)
         .unwrap()

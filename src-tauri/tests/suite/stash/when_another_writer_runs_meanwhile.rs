@@ -18,7 +18,6 @@ fn stash_staged(ctx: &TestContext, file_path: &str, message: &str) -> CommitId {
     ctx.top_stash_oid()
 }
 
-/// Another writer stashing `file_path`, staged, with git2's own stash.
 fn stash_with_git2(repo: &mut git2::Repository, file_path: &str) {
     std::fs::write(repo.workdir().unwrap().join(file_path), file_path).unwrap();
     let mut index = repo.index().unwrap();

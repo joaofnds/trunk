@@ -6,7 +6,6 @@ use tempfile::TempDir;
 use super::super::test_repo::{commit_file, make_repo};
 use super::*;
 
-/// A repository whose tip the soft reset an undo makes has just taken back.
 fn undone_child_repo() -> (TempDir, Repository, Undo) {
     let (dir, repo) = make_repo();
     let base = commit_file(&repo, "base", &[], "f.txt", b"base\n");
@@ -51,8 +50,6 @@ fn redo_keeps_what_was_staged_and_written_since_the_undo() {
     );
 }
 
-/// The git binary does the reset so the user's own git finds what a reset of
-/// theirs would leave: `ORIG_HEAD` naming where the branch was.
 #[test]
 fn redo_leaves_orig_head_where_the_branch_was() {
     let (dir, repo, undo) = undone_child_repo();

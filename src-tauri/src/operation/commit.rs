@@ -7,7 +7,6 @@ use ts_rs::TS;
 
 use crate::user_git::UserGit;
 
-/// A commit message as the forms send it.
 #[derive(Deserialize, TS)]
 pub struct NewMessage {
     pub subject: String,
@@ -35,18 +34,11 @@ pub fn create(repo: &git2::Repository, message: &NewMessage) -> Result<(), Trunk
     write_gate::hold_for_git(repo, |repo| run_commit(repo, &["-m", &message.text()]))
 }
 
-/// The message an amend leaves on the commit.
 pub enum AmendMessage {
-    /// The commit's own message, byte for byte, as `git commit --amend --no-edit`.
     Keep,
     Replace(NewMessage),
 }
 
-/// Replace HEAD's commit through `git commit --amend`, with the current index.
-///
-/// `expected_head` is the commit the user chose to amend, HEAD when they did. The original
-/// author stays, as in the terminal.
-///
 /// # Errors
 ///
 /// Returns `amend_stale` when HEAD is no longer `expected_head`, the git error when HEAD

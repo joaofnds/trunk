@@ -2,8 +2,6 @@ use crate::branch_name::BranchName;
 use crate::checkout;
 use crate::error::{Code, TrunkError};
 
-/// Check out a local branch, carrying every uncommitted change it does not touch.
-///
 /// # Errors
 ///
 /// Returns `branch_in_worktree` when another worktree has the branch checked out,

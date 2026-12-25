@@ -1,6 +1,3 @@
-//! `trunk serve` as a test meets it: a harness that starts the built binary on a
-//! machine of its own, and the viewer's end of the wire.
-
 pub(crate) mod answer;
 pub(crate) mod harness;
 pub(crate) mod hung_login_shell;

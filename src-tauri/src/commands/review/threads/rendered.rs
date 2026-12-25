@@ -17,11 +17,6 @@ use crate::commands::markdown::render_comment_text;
 use crate::markup::Markup;
 use crate::syntax::{self, MergedSpan};
 
-/// A stored thread plus its markdown body rendered to sanitized HTML and its replies.
-///
-/// The persisted body stays raw source (the composer round-trips it); `text_html` is
-/// derived at list time so the frontend can `{@html}` the body without a per-card
-/// render IPC.
 #[derive(Debug, Serialize, Clone, TS)]
 #[ts(rename = "Thread")]
 pub struct RenderedThread {
@@ -39,19 +34,9 @@ pub struct RenderedThread {
     pub state: ThreadState,
     pub stale: bool,
     pub channel: Channel,
-    /// Held in the review's batch: the agent cannot read it until the user
-    /// sends the batch.
     pub pending: bool,
-    /// About the whole file rather than the lines its anchor spans.
     pub whole_file: bool,
-    /// Whether the thread's review holds a batch, which every comment the user
-    /// adds to it joins until they send it, so the card offers no way to send
-    /// a reply alone.
     pub batch_held: bool,
-    // The states a UI gesture may legally move this thread to, in the order
-    // the card presents them — `ThreadState::allowed_transitions` for
-    // `Channel::Human`, precomputed here so the card never re-derives the
-    // matrix. The CLI claims `Channel::Agent` and computes its own set.
     pub allowed_transitions: Vec<ThreadState>,
     pub text_html: Markup,
     /// Syntax spans for each line of `cached_excerpt`, over the line's code
@@ -59,19 +44,13 @@ pub struct RenderedThread {
     /// slices by. Empty when there is no excerpt.
     pub excerpt_spans: Vec<Vec<MergedSpan>>,
     pub replies: Vec<RenderedReply>,
-    /// Each state change the thread went through, oldest first, which the
-    /// card draws among the replies by time.
     pub history: Vec<StateChange>,
-    /// Each move onto the rewritten copy of the thread's commit, oldest first,
-    /// which the card draws among the replies by time like a state change.
     pub follows: Vec<Followed>,
     /// Wall-clock seconds when the root comment was submitted, which the card
     /// shows as an age beside the author, as each reply shows its own.
     pub created_at: i64,
 }
 
-/// A stored reply plus its markdown body rendered to sanitized HTML, matching
-/// `RenderedThread`'s `text_html` treatment.
 #[derive(Debug, Serialize, Clone, TS)]
 #[ts(rename = "Reply")]
 pub struct RenderedReply {
@@ -85,7 +64,6 @@ pub struct RenderedReply {
 }
 
 impl RenderedThread {
-    /// `stored`, in a review that holds a batch or not.
     #[must_use]
     pub fn of(stored: StoredThread, batch_held: bool) -> Self {
         let StoredThread {

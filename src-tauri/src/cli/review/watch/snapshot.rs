@@ -13,7 +13,6 @@ use trunk_review::reviewdb::replies::Reply;
 use trunk_review::reviewdb::reviews::{self, Review, ReviewState};
 use trunk_review::reviewdb::threads::{self, Thread};
 
-/// By review id.
 pub(super) type Snapshot = BTreeMap<ReviewId, ReviewSnap>;
 
 pub(super) struct ReviewSnap {
@@ -30,8 +29,6 @@ pub(super) struct ThreadSnap {
     pub(super) replies: BTreeMap<ReplyId, Reply>,
 }
 
-/// The reviews the agent was sent in this repository. An unsent one is left
-/// out, so its edits are never reported.
 pub(super) fn read(store: &Store, canonical: &Path) -> Result<Snapshot, TrunkError> {
     store.read(|conn| {
         let mut snapshot = Snapshot::new();

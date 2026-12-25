@@ -43,8 +43,6 @@ fn the_ordinal_picks_which_occurrence_to_render_against() {
     assert_eq!(pinned("dup", 1).line_in(&text), Some(3));
 }
 
-/// Deleting an earlier twin leaves one occurrence, and the thread renders
-/// against it rather than going stale: an edit elsewhere is not staleness.
 #[test]
 fn deleting_an_earlier_twin_is_not_stale() {
     let text = file(&["other", "dup"]);
@@ -52,9 +50,6 @@ fn deleting_an_earlier_twin_is_not_stale() {
     assert_eq!(pinned("dup", 1).line_in(&text), Some(2));
 }
 
-/// The occurrence the user anchored to is
-/// gone, a byte-identical one survives, and no marker is raised. Staleness
-/// is block presence alone.
 #[test]
 fn deleting_the_anchored_occurrence_with_a_twin_alive_is_not_stale() {
     let text = file(&["dup", "other"]);
@@ -86,9 +81,6 @@ fn a_lone_cr_file_matches_its_own_pinned_block() {
     assert_eq!(pinned("two", 0).line_in(text), Some(2));
 }
 
-/// A one-line selection on a blank line yields an empty block. Without a
-/// refusal the thread is stale the instant it is written, on a file nobody
-/// touched, and nothing can ever clear it: an empty block occurs nowhere.
 #[test]
 fn pinning_a_blank_line_is_refused() {
     let err = (TextFile {

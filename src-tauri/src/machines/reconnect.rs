@@ -4,10 +4,6 @@ use trunk_git::error::TrunkError;
 use super::Machines;
 use super::window::telling;
 
-/// Try once more to connect to `machine`, which the window was told is not connected.
-///
-/// The window hears how that went as `machine-connection-changed`. It runs on the
-/// blocking pool, since it waits for the connection.
 #[tauri::command]
 pub(crate) async fn reconnect_machine<R: Runtime>(
     activity: crate::activity::Activity,

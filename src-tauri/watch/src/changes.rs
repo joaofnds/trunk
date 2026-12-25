@@ -1,23 +1,16 @@
-//! What the changes a watch's file system reports say changed on disk.
-
 use std::collections::{BTreeSet, btree_set};
 use std::path::PathBuf;
 
 use notify::event::{AccessKind, AccessMode};
 use notify::{Event, EventKind};
 
-/// What changed on disk.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Changes {
-    /// The paths the file system named.
     Paths(Paths),
-    /// The file system lost track of what changed, so every view refreshes.
     Unscoped,
 }
 
 impl Changes {
-    /// What `event` says changed, or `None` when it changed nothing: it names no
-    /// path, or it only read a file.
     #[must_use]
     pub(crate) fn of(event: notify::Result<Event>) -> Option<Self> {
         let Ok(event) = event else {
@@ -44,12 +37,10 @@ impl Changes {
     }
 }
 
-/// The paths a change named: at least one, and each once.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Paths(BTreeSet<PathBuf>);
 
 impl Paths {
-    /// `paths`, or `None` when there are none.
     #[must_use]
     pub fn of(paths: impl IntoIterator<Item = PathBuf>) -> Option<Self> {
         let paths: BTreeSet<PathBuf> = paths.into_iter().collect();
@@ -71,8 +62,6 @@ impl IntoIterator for Paths {
     }
 }
 
-/// An access that left the file as it was: anything but closing a handle opened
-/// for writing.
 fn is_a_read(kind: EventKind) -> bool {
     matches!(kind, EventKind::Access(access) if access != AccessKind::Close(AccessMode::Write))
 }

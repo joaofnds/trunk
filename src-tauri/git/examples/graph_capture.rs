@@ -1,12 +1,3 @@
-//! Dump everything `graph::snapshot` reads from one repository, as a committed fixture input.
-//!
-//!     cargo run --example graph_capture -- <repo-path>
-//!
-//! Driven by `scripts/graph-capture.sh`, which builds the three graph cases of the fixture
-//! corpus (`docs/fixtures.md`) into a throwaway directory, runs this over each repository and
-//! writes `src-tauri/git/graph-corpus/inputs/`. The golden suite reads those files instead of building
-//! repositories, so this is the only place a built fixture still reaches the graph suites.
-
 use trunk_git::graph::capture;
 use trunk_git::graph_input::{CapturedGraph, FixtureInput};
 

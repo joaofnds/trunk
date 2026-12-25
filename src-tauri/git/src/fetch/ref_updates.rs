@@ -6,16 +6,13 @@ use super::configured::Configured;
 use super::{fetch_error, unsupported};
 use crate::error::{Code, TrunkError};
 
-/// What a fetch would do to the refs of this repository.
 #[derive(Default)]
 pub(super) struct RefUpdates {
     pub(super) protected: BTreeSet<String>,
-    /// Refspecs that fetch everything but the refused destinations.
     pub(super) specs: BTreeSet<String>,
     pub(super) refusal: Option<TrunkError>,
 }
 
-/// What the remote has at `source`, on its way to the local ref `destination`.
 struct RefUpdate<'a> {
     source: &'a str,
     destination: &'a str,

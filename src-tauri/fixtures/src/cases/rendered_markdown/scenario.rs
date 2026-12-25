@@ -1,5 +1,3 @@
-//! What to look at in the repository, kept in it.
-
 pub(super) const SCENARIO: &str = r"# Rendered markdown diff
 
 Fourteen defects and design cases, one commit pair each. Open a commit,

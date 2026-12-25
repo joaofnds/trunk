@@ -57,7 +57,6 @@ fn when_a_clean_worktree_is_sparse() {
     assert_offered(&ctx, &path);
 }
 
-/// `to` relative to directory `from`, both absolute and canonical.
 fn relative(from: &std::path::Path, to: &std::path::Path) -> std::path::PathBuf {
     let from: Vec<_> = from.components().collect();
     let to: Vec<_> = to.components().collect();

@@ -32,14 +32,12 @@ impl TestContext {
         staging::discard_paths(&self.repo(), &paths)
     }
 
-    /// Discard every unstaged change, as the panel does once the user confirms the list
     pub(crate) fn discard_all(&self) -> Result<(), TrunkError> {
         let shown = self.get_status()?.unstaged;
         let paths: Vec<&str> = shown.iter().map(|file| file.path.as_str()).collect();
         self.discard_all_of(&paths)
     }
 
-    /// Discard the unstaged changes the user confirmed, whatever else changed since
     pub(crate) fn discard_all_of(&self, confirmed: &[&str]) -> Result<(), TrunkError> {
         let paths: Vec<String> = confirmed.iter().map(|path| (*path).to_owned()).collect();
         staging::discard_all(&self.repo(), &paths)
@@ -49,7 +47,6 @@ impl TestContext {
         staging::stage_all(&self.repo(), user_git::command)
     }
 
-    /// The hunk at `hunk_index` of the file's unstaged diff, as the view shows it now.
     pub(crate) fn shown_unstaged_hunk(&self, file_path: &str, hunk_index: u32) -> ShownHunk {
         self.shown_unstaged_hunk_with_options(file_path, hunk_index, &DiffRequestOptions::default())
     }
@@ -66,7 +63,6 @@ impl TestContext {
         shown(&diff, hunk_index)
     }
 
-    /// The hunk at `hunk_index` of the file's staged diff, as the view shows it now.
     pub(crate) fn shown_staged_hunk(&self, file_path: &str, hunk_index: u32) -> ShownHunk {
         self.shown_staged_hunk_with_options(file_path, hunk_index, &DiffRequestOptions::default())
     }
@@ -339,12 +335,10 @@ impl TestContext {
         staging::unstage_paths(&self.repo(), &paths)
     }
 
-    /// The text a path holds in the index, as staging left it.
     pub(crate) fn staged_content(&self, file_path: &str) -> String {
         String::from_utf8_lossy(&self.staged_bytes(file_path)).into_owned()
     }
 
-    /// The bytes a path holds in the index, as staging left them.
     pub(crate) fn staged_bytes(&self, file_path: &str) -> Vec<u8> {
         let repo = self.repo();
         let entry = self.staged_entry(file_path);
@@ -353,7 +347,6 @@ impl TestContext {
         blob.content().to_vec()
     }
 
-    /// The mode a path holds in the index, such as `0o100_755` for an executable.
     pub(crate) fn staged_mode(&self, file_path: &str) -> u32 {
         self.staged_entry(file_path).mode
     }
@@ -381,8 +374,6 @@ impl TestContext {
         paths
     }
 
-    /// Runs `act` while another writer creates `file_path` and stages it. See
-    /// `act_while_another_writer`.
     pub(crate) fn act_while_another_writer_stages<T: Send>(
         &mut self,
         file_path: &str,
@@ -433,9 +424,6 @@ impl TestContext {
         })
     }
 
-    /// Runs `act`, and `write` as another writer the moment `act`'s first hold of the
-    /// repository releases it, before `act` goes on, so whatever `act` does after its
-    /// gated body meets that writer's change.
     pub(crate) fn act_then_another_writer_at_release(
         &mut self,
         write: impl FnOnce(&mut git2::Repository) + Send + 'static,
@@ -455,14 +443,12 @@ impl TestContext {
     }
 }
 
-/// What a second writer's Stage leaves: `file_path` staged as it reads on disk.
 pub(crate) fn stage_path(repo: &git2::Repository, file_path: &str) {
     let mut index = repo.index().unwrap();
     index.add_path(std::path::Path::new(file_path)).unwrap();
     index.write().unwrap();
 }
 
-/// What a second writer's Unstage All leaves: the index set back to HEAD's tree.
 pub(crate) fn unstage_everything(repo: &git2::Repository) {
     let head = repo.head().unwrap().peel_to_tree().unwrap();
     let mut index = repo.index().unwrap();
@@ -470,7 +456,6 @@ pub(crate) fn unstage_everything(repo: &git2::Repository) {
     index.write().unwrap();
 }
 
-/// What the view sends for the hunk at `hunk_index` of a file's diff.
 fn shown(diff: &FileDiff, hunk_index: u32) -> ShownHunk {
     let hunk = &diff.hunks[hunk_index as usize];
 

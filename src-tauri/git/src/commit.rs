@@ -1,17 +1,12 @@
-//! A commit's own record read as text: its message, who wrote and committed it and
-//! when, and its parents.
-
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 
-/// Who wrote or committed a commit, and when.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Signature {
     pub name: String,
     pub email: String,
     /// Seconds since the epoch.
     pub time: i64,
-    /// Their offset from UTC when they signed.
     pub offset_minutes: i32,
 }
 
@@ -32,7 +27,6 @@ pub struct Commit {
     pub oid: CommitId,
     pub summary: String,
     pub body: Option<String>,
-    /// The whole message as written, which `summary` and `body` reshape for display.
     pub message: String,
     pub author: Signature,
     pub committer: Signature,
@@ -54,8 +48,6 @@ impl Commit {
     }
 }
 
-/// The commit, or none when the repository holds no commit of that id.
-///
 /// # Errors
 ///
 /// Returns the git error when the commit is there and will not read.
@@ -70,7 +62,6 @@ pub fn find(
     }
 }
 
-/// The message's first paragraph, its lines joined, as git shows a commit in one line.
 #[must_use]
 pub fn summary(commit: &git2::Commit<'_>) -> String {
     commit
@@ -79,7 +70,6 @@ pub fn summary(commit: &git2::Commit<'_>) -> String {
         .unwrap_or_default()
 }
 
-/// The message after its summary, or none when there is nothing after it.
 #[must_use]
 pub fn body(commit: &git2::Commit<'_>) -> Option<String> {
     commit

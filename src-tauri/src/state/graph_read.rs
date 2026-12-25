@@ -4,7 +4,6 @@ use trunk_git::graph_input::{GraphSnapshot, GraphSource, RefVisibility};
 
 use crate::ref_state::RefState;
 
-/// Capture after a command's mutation, retrying concurrent input changes.
 pub(crate) fn read_graph(
     repo: &mut git2::Repository,
     memo: &CommitMemo,
@@ -32,7 +31,6 @@ pub(super) fn read_graph_with_capture(
     }
 }
 
-/// A capture and the inexpensive input state it was checked against.
 #[derive(Debug)]
 pub struct GraphRead {
     pub source: GraphSource,
@@ -41,7 +39,6 @@ pub struct GraphRead {
 }
 
 impl GraphRead {
-    /// The graph this capture shows, refused when the repository changed while it was read.
     pub(super) fn laid_out(
         self,
         visibility: RefVisibility,

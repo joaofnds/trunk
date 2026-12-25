@@ -9,7 +9,6 @@ use fixtures::{base, code_at, edit, on_code, on_commit, on_current_file, on_noth
 use std::path::PathBuf;
 use trunk_git::commit_id::CommitId;
 
-/// The lines a markdown reader takes for the document's own structure.
 fn headings(document: &str) -> Vec<&str> {
     document
         .lines()
@@ -17,7 +16,6 @@ fn headings(document: &str) -> Vec<&str> {
         .collect()
 }
 
-/// `on_code`, about `line` of `file` as `commit_oid` left it.
 fn on_line(id: &str, file: &str, commit_oid: CommitId, line: u32) -> DocThread {
     DocThread {
         target: Target::Diff {
@@ -36,8 +34,6 @@ fn on_line(id: &str, file: &str, commit_oid: CommitId, line: u32) -> DocThread {
     }
 }
 
-/// The document is the whole prompt an agent works from, so its example is kept as the
-/// agent reads it.
 #[test]
 fn a_review_reads_as_the_example_does() {
     let mut review = review(vec![
@@ -152,7 +148,6 @@ mod comments_on_code {
         );
     }
 
-    /// The name of a file in a git tree may hold a newline.
     #[test]
     fn keep_a_file_name_with_a_newline_on_one_line() {
         assert_headings_under_anchored(

@@ -2,7 +2,6 @@ use super::fixtures::{assert_has, assert_lacks, diff_rows};
 use crate::commands::markdown::rendering::{build_options, format_node, render_html};
 use crate::syntax;
 
-/// `markdown` as Trunk renders a whole file.
 fn render(markdown: &str) -> String {
     render_html(markdown, &build_options()).to_string()
 }

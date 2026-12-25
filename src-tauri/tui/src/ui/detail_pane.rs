@@ -1,6 +1,3 @@
-//! Draws the selected row's detail: a commit's message, author, parents and files, or the
-//! working tree's changes.
-
 use ratatui::Frame;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -17,8 +14,6 @@ use crate::app::{App, Focus, View};
 use crate::detail::{ChangedFile, Changes, Detail, Group, Uncommitted};
 use crate::{labels, theme};
 
-/// The selected row's detail, as the GUI's `CommitDetail` lays it out: the short hash in
-/// the bar, then the message, the author, the parents and the changed files, scrolled.
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.detail_rows.width);
     let (title, Listing { lines, file_rows }) = match app.detail.read() {
@@ -93,7 +88,6 @@ const fn strong() -> Style {
         .add_modifier(Modifier::BOLD)
 }
 
-/// A pane's lines, and which of them shows each file it lists.
 #[derive(Default)]
 struct Listing {
     lines: Vec<Line<'static>>,
@@ -118,9 +112,6 @@ impl Listing {
     }
 }
 
-/// The working tree's changes in the sections of the GUI's staging panel: the conflicts
-/// when there are any, the unstaged files unless they are none beside conflicts, then the
-/// staged files.
 fn uncommitted_lines(uncommitted: &Uncommitted, width: usize) -> Listing {
     let mut listing = Listing::of(text_lines("Uncommitted changes", width, strong()));
     listing.push(Line::default());
@@ -203,8 +194,6 @@ fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {
     listing
 }
 
-/// "Parent" or "Parents", then each parent's short hash, the first in the accent tone
-/// as the GUI's first-parent chip is, running on to further lines when they fill one.
 fn parent_lines(parents: &[CommitId], width: usize) -> Vec<Line<'static>> {
     let label = if parents.len() > 1 {
         "Parents"
@@ -236,8 +225,6 @@ fn parent_lines(parents: &[CommitId], width: usize) -> Vec<Line<'static>> {
     lines
 }
 
-/// The count of files changed with the lines added and removed, as the GUI's
-/// `ChangedFileList` heads its files.
 fn changes_header(changes: &Changes, width: usize) -> Line<'static> {
     let count = changes.files.len();
     let noun = if count == 1 { "file" } else { "files" };

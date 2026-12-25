@@ -1,10 +1,3 @@
-//! The review document: one review as the markdown an agent is handed.
-//!
-//! [`render_review_doc`] and [`render_thread_doc`] read a review's stored rows,
-//! and [`render`] turns them into text without the repository, so the CLI prints
-//! the same document with the repository closed. What a row lacks is said in the
-//! text rather than returned as an error.
-
 mod answering_binary;
 mod commit_labels;
 mod input;
@@ -40,11 +33,8 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
-/// Which of the review's threads the document holds.
 pub enum Shown<'a> {
-    /// Every thread the reader may see: the agent's document through the CLI.
     Every,
-    /// Only the threads with these ids: the app copies what its panel shows.
     Only(&'a [ThreadId]),
 }
 
@@ -57,15 +47,12 @@ impl Shown<'_> {
     }
 }
 
-/// Which review the document is of, and who reads it.
 pub struct ReviewDoc<'a> {
     pub review_id: &'a ReviewId,
     pub reader: Channel,
     pub shown: Shown<'a>,
 }
 
-/// Where the document says the repository is, which its caller knows without this crate
-/// opening it.
 pub struct CheckoutPaths<'a> {
     pub workdir: Option<&'a Path>,
     pub git_dir: &'a Path,
@@ -81,8 +68,6 @@ impl<'a> CheckoutPaths<'a> {
     }
 }
 
-/// The document of a review, from its stored rows.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `doc` names no review, `no_threads` when it would show none, and
@@ -131,8 +116,6 @@ pub fn render_review_doc(
     Ok(render(&input))
 }
 
-/// Render one thread as the whole document would, from stored rows.
-///
 /// # Errors
 ///
 /// Returns whatever the store returns when the read fails.
@@ -150,7 +133,6 @@ pub fn render_thread_doc(
     ))
 }
 
-/// The whole document, as markdown.
 #[must_use]
 pub(crate) fn render(session: &RenderInput) -> String {
     let threads = session.threads.iter();
@@ -212,8 +194,6 @@ fn emit_commits(out: &mut String, session: &RenderInput) {
     out.push('\n');
 }
 
-/// The comments on a commit's code, under a heading for each file and commit and in line
-/// order within it.
 fn emit_anchored(out: &mut String, session: &RenderInput) {
     let mut groups: BTreeMap<(&str, CommitId), Vec<(u32, &DocThread)>> = BTreeMap::new();
     for thread in &session.threads {
@@ -239,7 +219,6 @@ fn emit_anchored(out: &mut String, session: &RenderInput) {
     }
 }
 
-/// What a section says before its comments.
 struct Opening<'a> {
     heading: &'a str,
     explanation: &'a str,

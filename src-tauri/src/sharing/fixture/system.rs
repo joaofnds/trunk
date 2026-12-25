@@ -1,5 +1,3 @@
-//! The Mac's launchd, Tailscale and accounts, answering from a [`Mac`] a test set up.
-
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -15,7 +13,6 @@ use crate::sharing::agent;
 use crate::sharing::system::{Listener, System};
 use crate::tailscale::Status;
 
-/// A listener on its way up or down, and how many more looks it takes.
 #[derive(Default)]
 pub(in crate::sharing) struct Underway {
     answering: Option<(PathBuf, usize)>,
@@ -26,9 +23,7 @@ pub(in crate::sharing) struct Fake {
     mac: Mutex<Mac>,
     underway: Mutex<Underway>,
     calls: Mutex<Vec<&'static str>>,
-    /// Where the listener writes its last exit.
     last_exit: Option<PathBuf>,
-    /// Holds every piece's answer back until each has been asked for.
     asked_together: Option<Barrier>,
 }
 
@@ -87,7 +82,6 @@ impl Fake {
         self.calls.lock().unwrap().clone()
     }
 
-    /// The listener's process ends, writing its last exit as the real one does.
     fn ended(&self, mac: &mut Mac) {
         mac.loaded = false;
         if let (Some(path), Some(reason)) = (&self.last_exit, mac.exits_with) {

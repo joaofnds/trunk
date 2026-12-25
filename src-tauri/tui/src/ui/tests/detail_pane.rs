@@ -16,8 +16,6 @@ use crate::ui::tests::apps::{
 };
 use crate::ui::tests::drawing::{NOW, line_with, style_of};
 
-/// The style `text` starts with in the detail pane, columns 92 on of a 132-cell
-/// screen.
 fn style_in_the_detail_pane(app: &mut App, text: &str) -> Style {
     let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
     terminal

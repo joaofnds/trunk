@@ -31,8 +31,6 @@ fn line(
     }
 }
 
-/// The lines a view shows of `path`, whose sides read as `side` says, one hunk after
-/// another.
 pub(super) fn highlighted<const HUNKS: usize>(
     path: &str,
     hunks: [Vec<DiffLine>; HUNKS],

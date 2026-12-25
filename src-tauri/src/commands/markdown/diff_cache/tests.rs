@@ -3,7 +3,6 @@ use crate::commands::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::commit_id::CommitId;
 
-/// The commit whose id is `digit` over and over.
 fn commit(digit: char) -> RevSpec {
     RevSpec::Commit {
         oid: CommitId::repeating(digit),

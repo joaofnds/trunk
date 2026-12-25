@@ -1,6 +1,3 @@
-//! The background fetch, its command and its worker as the app runs them, against isolated
-//! local remotes.
-
 #[cfg(unix)]
 mod beside_a_user_fetch;
 #[cfg(unix)]

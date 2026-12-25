@@ -6,7 +6,6 @@ use crate::common::context::TestContext;
 
 pub(crate) const COPY: Option<&str> = Some("Trunk: changes before pull");
 
-/// The tree of the stash entry whose message names the pull safety copy, if one exists.
 pub(crate) fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
     let entry = ctx
         .list_stashes()

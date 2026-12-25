@@ -76,8 +76,6 @@ fn assert_head_signature_verifies(ctx: &TestContext) {
 
 const TRAILER_HOOK: &str = "printf '\\nHook-Ran: yes\\n' >> \"$1\"";
 
-// -- create_commit tests --
-
 #[test]
 fn create_commit_creates_new_commit() {
     let ctx = TestContext::builder()
@@ -85,7 +83,6 @@ fn create_commit_creates_new_commit() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage a new file
     std::fs::write(ctx.repo_path().join("new_file.txt"), "content").unwrap();
     {
         let repo = ctx.repo();
@@ -131,7 +128,6 @@ fn create_commit_works_on_unborn_head() {
 fn create_commit_uses_configured_signature() {
     let ctx = TestContext::new_empty();
 
-    // Override default user config with a specific identity
     {
         let repo = ctx.repo();
         let mut cfg = repo.config().unwrap();
@@ -267,8 +263,6 @@ fn create_commit_during_a_revert_concludes_it() {
     assert!(!ctx.repo_path().join(".git").join("REVERT_HEAD").exists());
 }
 
-// -- amend_commit tests --
-
 #[test]
 fn amend_commit_updates_message() {
     let ctx = TestContext::builder()
@@ -348,7 +342,6 @@ fn amend_commit_includes_newly_staged_files() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage a new file before amending
     std::fs::write(ctx.repo_path().join("staged_file.txt"), "staged content").unwrap();
     {
         let repo = ctx.repo();
@@ -447,8 +440,6 @@ fn amend_commit_runs_the_post_rewrite_hook() {
     assert_eq!(ran.unwrap().trim(), "amend");
 }
 
-// -- get_user_name tests --
-
 #[test]
 fn get_user_name_reads_the_name_commits_are_signed_with() {
     let ctx = TestContext::new_empty();
@@ -464,13 +455,10 @@ fn get_user_name_reads_the_name_commits_are_signed_with() {
     );
 }
 
-// -- get_head_commit_message tests --
-
 #[test]
 fn get_head_commit_message_returns_subject_and_body() {
     let ctx = TestContext::new_empty();
 
-    // Create a commit with subject and body
     {
         let repo = ctx.repo();
         let sig = git2::Signature::now("Test User", "test@example.com").unwrap();
@@ -498,8 +486,6 @@ mod when_another_writer_runs_meanwhile {
     use crate::common::hooks::PausedHook;
     use trunk_git::error::{Code, TrunkError};
 
-    /// Runs `create_commit` and, once its pre-commit hook has started, another writer
-    /// that stages `file_path`. The hook is let go once that writer waits or ends.
     fn commit_while_another_writer_stages_during_the_hook(
         ctx: &TestContext,
         file_path: &str,

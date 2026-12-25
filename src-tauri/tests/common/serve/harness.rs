@@ -10,24 +10,17 @@ use super::viewer::Viewer;
 use super::waiting::DEADLINE;
 use crate::common::process::end;
 
-/// A home directory and a review store no other test or program shares, and the
-/// `trunk` processes that run under them.
 pub(crate) struct ServeHarness {
     trunk: PathBuf,
     home: Arc<tempfile::TempDir>,
     data_dir: Option<Arc<tempfile::TempDir>>,
     login_shell: PathBuf,
-    /// Whether a listener finds sharing's secret where Turn On writes it.
     pub(super) secret: bool,
-    /// How many sessions a listener runs at once, when not as many as it would.
     pub(super) sessions_at_once: Option<usize>,
-    /// Where the copy of `trunk` that only this harness runs is installed.
     installed: Option<Arc<tempfile::TempDir>>,
 }
 
 impl ServeHarness {
-    /// `trunk` is the built binary, which only a test crate can name:
-    /// `env!("CARGO_BIN_EXE_trunk")`.
     pub(crate) fn setup(trunk: &str) -> Self {
         Self {
             trunk: PathBuf::from(trunk),
@@ -40,20 +33,16 @@ impl ServeHarness {
         }
     }
 
-    /// Start each listener running no more than `count` sessions at once.
     #[must_use]
     pub(crate) const fn with_sessions_at_once(mut self, count: usize) -> Self {
         self.sessions_at_once = Some(count);
         self
     }
 
-    /// Make each of `accounts` one a person signs in to on the listener's Mac, from
-    /// now on.
     pub(crate) fn accounts_are(&self, accounts: &[&str]) {
         std::fs::write(self.accounts(), as_dscl_prints(accounts)).unwrap();
     }
 
-    /// Make the listener's Mac fail to list its accounts, from now on.
     pub(crate) fn accounts_cannot_be_read(&self) {
         std::fs::remove_file(self.accounts()).unwrap();
     }
@@ -62,15 +51,12 @@ impl ServeHarness {
         self.home.path().join("accounts.plist")
     }
 
-    /// Start each listener with no secret where Turn On writes it.
     #[must_use]
     pub(crate) const fn with_no_secret(mut self) -> Self {
         self.secret = false;
         self
     }
 
-    /// Run a copy of the built `trunk` that only this harness runs, so that
-    /// `update_trunk` can replace it.
     #[must_use]
     pub(crate) fn with_a_trunk_of_its_own(mut self) -> Self {
         let installed = tempfile::tempdir().unwrap();
@@ -81,8 +67,6 @@ impl ServeHarness {
         self
     }
 
-    /// Put another program at the path of the `trunk` this harness runs, as an
-    /// update does: a copy, renamed over it.
     pub(crate) fn update_trunk(&self) {
         let installed = self
             .installed
@@ -93,13 +77,11 @@ impl ServeHarness {
         std::fs::rename(&updated, &self.trunk).unwrap();
     }
 
-    /// Leave the store where Trunk puts it under the home directory.
     pub(crate) fn with_the_store_under_home(mut self) -> Self {
         self.data_dir = None;
         self
     }
 
-    /// Run `shell` where the server asks its user's login shell for the PATH.
     pub(crate) fn with_login_shell(mut self, shell: &Path) -> Self {
         self.login_shell = shell.to_path_buf();
         self
@@ -109,18 +91,14 @@ impl ServeHarness {
         self.home.path()
     }
 
-    /// Start a server and read its first message.
     pub(crate) fn serve(&self) -> (Server, Viewer) {
         self.connect(self.trunk_command().arg("serve"))
     }
 
-    /// Run `trunk` with `arguments` to its end.
     pub(crate) fn trunk(&self, arguments: &[&str]) -> Output {
         run_to_its_end(self.trunk_command().args(arguments))
     }
 
-    /// Run `trunk review` with `arguments` to its end, from inside `repository`, as
-    /// an agent on the server's machine does.
     pub(crate) fn trunk_review(&self, repository: &Path, arguments: &[&str]) -> Output {
         let mut command = self.trunk_command();
         run_to_its_end(
@@ -131,7 +109,6 @@ impl ServeHarness {
         )
     }
 
-    /// Start the server `command` runs and read its first message.
     fn connect(&self, command: &mut Command) -> (Server, Viewer) {
         let mut child = command
             .process_group(0)
@@ -148,12 +125,10 @@ impl ServeHarness {
         (server, viewer)
     }
 
-    /// What a process started here runs under, kept for as long as it runs.
     pub(super) fn directories(&self) -> Directories {
         (self.home.clone(), self.data_dir.clone())
     }
 
-    /// The store, in a directory of the harness's own.
     pub(super) fn store(&self) -> &Path {
         self.data_dir
             .as_ref()
@@ -167,8 +142,6 @@ impl ServeHarness {
         command
     }
 
-    /// Give `command` this harness's home and store, no display, and none of the
-    /// developer's shell or git configuration.
     fn on_this_machine<'a>(&self, command: &'a mut Command) -> &'a mut Command {
         command
             .env("HOME", self.home.path())

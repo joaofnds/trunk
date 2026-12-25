@@ -42,8 +42,6 @@ fn a_whole_file_thread_keeps_none_of_the_file_as_its_excerpt() {
     assert_eq!(threads[0].cached_excerpt, None);
 }
 
-/// The same doubling reached full-file captures, where an empty line can also
-/// be the file's own, so only the range can tell the two shapes apart.
 #[test]
 fn a_listed_full_file_excerpt_loses_the_doubled_newlines_of_its_capture() {
     let ctx = TestContext::new_empty();
@@ -78,8 +76,6 @@ fn a_listed_full_file_excerpt_keeps_the_file_s_own_empty_lines() {
     assert_eq!(threads[0].cached_excerpt.as_deref(), Some("a\n\nb"));
 }
 
-/// An anchor arrives over IPC without a validating constructor, so a stored
-/// range can run backwards; listing it must not fail.
 #[test]
 fn a_listed_full_file_excerpt_with_a_reversed_range_keeps_its_stored_text() {
     let ctx = TestContext::new_empty();
@@ -98,9 +94,6 @@ fn a_listed_full_file_excerpt_with_a_reversed_range_keeps_its_stored_text() {
     assert_eq!(threads[0].cached_excerpt.as_deref(), Some("a\n\nb"));
 }
 
-/// A line followed by code rather than an empty one breaks the doubled shape,
-/// so the excerpt is the file's own and stays, even where dropping its other
-/// empty lines would happen to fit the range.
 #[test]
 fn a_listed_full_file_excerpt_that_is_not_doubled_throughout_keeps_its_stored_text() {
     let ctx = TestContext::new_empty();

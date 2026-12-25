@@ -1,5 +1,3 @@
-//! The shapes every `--json` answer is built from, so one reader parses them all.
-
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
@@ -10,7 +8,6 @@ use trunk_review::reviewdb::threads::Thread;
 use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
 
-/// `value` as one line of NDJSON, its newline included.
 pub(super) fn line(value: &impl Serialize) -> Result<String, TrunkError> {
     let json =
         serde_json::to_string(value).map_err(|e| TrunkError::new(Code::Json, e.to_string()))?;
@@ -70,7 +67,6 @@ pub(super) struct PinJson {
 }
 
 impl PinJson {
-    /// The pin a thread on a current file shows, in the shape its scope calls for.
     pub(super) fn of(target: &Target) -> Option<Self> {
         let Target::CurrentFile { pin, scope } = target else {
             return None;

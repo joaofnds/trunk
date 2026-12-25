@@ -1,5 +1,3 @@
-//! Key presses and text given to the page.
-
 use objc2::msg_send;
 use objc2::rc::Retained;
 use objc2_app_kit::{
@@ -52,8 +50,6 @@ pub(crate) fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
     })?
 }
 
-/// Types `text` where the page's caret is, as an input method hands over what
-/// it composed, so any character arrives whatever the user's keyboard layout.
 pub(crate) fn insert_text(webview: WebViewAddress, text: String) -> Result<Value> {
     end_the_undo_step(webview)?;
     on_main(move |main| {
@@ -105,8 +101,6 @@ pub(super) fn held_flags(held: Held) -> NSEventModifierFlags {
     flags
 }
 
-/// The title of the menu item outside the Edit menu whose key equivalent is
-/// `key`, as "Trunk > Quit Trunk", searched from the menu bar down.
 fn owner_outside_edit(menu_bar: &NSMenu, key: Key) -> Option<String> {
     (0..menu_bar.numberOfItems())
         .filter_map(|index| menu_bar.itemAtIndex(index))

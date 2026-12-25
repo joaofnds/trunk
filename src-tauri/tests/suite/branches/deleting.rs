@@ -13,7 +13,6 @@ fn delete_branch_removes_ref() {
         .with_commit("Initial commit")
         .build();
 
-    // Create a branch, switch back to main, then delete it
     ctx.create_branch("to-delete", None).unwrap();
     ctx.checkout_branch("main").unwrap();
 
@@ -34,7 +33,6 @@ fn delete_head_branch_fails() {
         .with_commit("Initial commit")
         .build();
 
-    // Try to delete main (which is HEAD)
     let result = ctx.delete_branch("main");
     assert!(result.is_err(), "deleting HEAD branch should fail");
     assert_eq!(result.unwrap_err().code, Code::CannotDeleteHead);

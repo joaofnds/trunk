@@ -12,10 +12,6 @@ pub(crate) fn repo_with_one_file() -> TestContext {
         .build()
 }
 
-/// A store seeded the way the app would seed it: one unsent review (title
-/// "draft in progress") and one published review (title "ready for reading")
-/// with a single thread, both keyed by the repo's canonical path. Returns the
-/// two review ids `(unsent, published)`.
 pub(crate) fn seed_reviews(ctx: &TestContext) -> (ReviewId, ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -44,7 +40,6 @@ pub(crate) fn archive(ctx: &TestContext, review: &ReviewId) {
         .unwrap();
 }
 
-/// The thread living in the published review seeded by `seed_reviews`.
 pub(crate) fn published_thread_id(ctx: &TestContext, published: &ReviewId) -> ThreadId {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     store

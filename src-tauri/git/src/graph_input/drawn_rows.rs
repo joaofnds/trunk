@@ -1,5 +1,3 @@
-//! What a laid-out graph shows on its rows, in the order it draws them.
-
 use super::{GraphSource, layout};
 use crate::types::{GraphCommit, GraphResult};
 use git2::Oid;
@@ -19,7 +17,6 @@ pub(super) fn pills(row: &GraphCommit) -> Vec<&str> {
         .collect()
 }
 
-/// The ref naming the lane the row sits in.
 pub(super) fn lane_name(row: &GraphCommit) -> Option<&str> {
     row.lane_ref.as_ref().map(|label| label.short_name.as_str())
 }

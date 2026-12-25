@@ -14,9 +14,6 @@ use crate::reviewdb::fixtures::comments::{on_lines, submission};
 /// so a test that wants the grace window's protection asks for it explicitly.
 pub(crate) const SWEEP_NOW: i64 = 10_000 + trunk_review::reviewdb::pins::IN_FLIGHT_GRACE_SECS;
 
-/// A repo with an edited `a.txt`, a workdir snapshot of that edit, and a thread
-/// anchored to the snapshot. Returns the context, the store and the snapshot
-/// oid, which is what the staleness tests then move the repo away from.
 pub(crate) fn a_thread_on_a_workdir_snapshot(
     text: &str,
 ) -> (TestContext, reviewdb::Store, CommitId) {
@@ -63,7 +60,6 @@ pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewd
     (ctx, store)
 }
 
-/// A request for a one-line diff thread on `a.txt` as `commit_oid` holds it.
 pub(crate) fn a_diff_thread_on(commit_oid: CommitId) -> NewThread {
     let mut request = submission("about the fetched commit");
     request.target = on_lines(Anchor {
@@ -74,8 +70,6 @@ pub(crate) fn a_diff_thread_on(commit_oid: CommitId) -> NewThread {
     request
 }
 
-/// A repo holding `file` at `path`, with a current-file thread pinned to
-/// `block` at occurrence `ordinal`. Returns the context and the store.
 pub(crate) fn a_repo_with_a_pinned_block(
     path: &str,
     contents: &str,

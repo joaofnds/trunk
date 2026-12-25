@@ -64,7 +64,6 @@ fn main() {
         }
     }
 
-    // Whatever read the answers has gone, so nothing waits for an orderly end.
     eprintln!("app_host: its input ended before it was asked to shut down");
     std::process::exit(1)
 }
@@ -179,8 +178,6 @@ impl Host {
         Ok(())
     }
 
-    /// Ends as the application does when it quits, with the commands still running left
-    /// unanswered.
     fn end(self) -> ! {
         drop(self.repos);
         drop(self.application);
@@ -188,10 +185,6 @@ impl Host {
     }
 }
 
-/// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
-/// unchanged while no filesystem watch is created. A try at connecting to
-/// another machine is out of grace, and has had its time, and a link to one is cut
-/// for its silence, when `connecting` says so, and never by the clock.
 #[expect(clippy::disallowed_methods, reason = "the test host starts here")]
 fn boot(connecting: &Deadlines) -> Headless {
     let builder = trunk_lib::configure(
@@ -239,8 +232,6 @@ fn watched(host: &Headless) -> usize {
     watches.live_repositories().len()
 }
 
-/// What the webview is answered with when it asks for the picture at `url`, from
-/// the function the asset protocol answers it with.
 fn asset(host: &Headless, url: &str) -> Value {
     let response = trunk_lib::serve_trunk_asset(host.app().handle(), url);
     let headers: serde_json::Map<String, Value> = response

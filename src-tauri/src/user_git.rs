@@ -12,13 +12,11 @@ pub(crate) use config::UserConfig;
 pub(crate) use running::RunningGit;
 pub use trunk_git::users_git::refusal;
 
-/// The git [`UserGit::in_repository`] starts, for the shared crate to run.
 #[must_use]
 pub fn command(repo: &git2::Repository) -> Command {
     UserGit::in_repository(repo).0
 }
 
-/// The git the user's terminal runs.
 pub(crate) struct UserGit(Command);
 
 impl UserGit {
@@ -32,7 +30,6 @@ impl UserGit {
         git
     }
 
-    /// Git started for `repo`, as [`users_git::start_in`] does.
     #[must_use]
     pub(crate) fn in_repository(repo: &git2::Repository) -> Self {
         let mut git = Self::on_login_path();
@@ -68,7 +65,6 @@ impl UserGit {
         self
     }
 
-    /// Runs git for a caller that needs only whether it succeeded.
     pub(crate) fn run(&mut self, code: Code) -> Result<(), TrunkError> {
         let output = self
             .output()
@@ -80,7 +76,6 @@ impl UserGit {
         }
     }
 
-    /// Runs git with no input and returns what it printed, once it exits.
     pub(crate) fn output(&mut self) -> io::Result<Output> {
         users_git::output(&mut self.0, Stdio::null())
     }

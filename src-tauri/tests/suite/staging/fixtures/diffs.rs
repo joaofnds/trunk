@@ -8,7 +8,6 @@ pub(crate) fn ignore_whitespace() -> DiffRequestOptions {
     }
 }
 
-/// The indices of a hunk's changed lines, additions and deletions both.
 pub(crate) fn changed_lines(diff: &FileDiff, hunk: usize) -> Vec<u32> {
     diff.hunks[hunk]
         .lines
@@ -19,7 +18,6 @@ pub(crate) fn changed_lines(diff: &FileDiff, hunk: usize) -> Vec<u32> {
         .collect()
 }
 
-/// The indices of the first hunk's lines that a patch writes as `wanted`, sign included.
 pub(crate) fn lines_reading(diff: &FileDiff, wanted: &[&str]) -> Vec<u32> {
     let lines: Vec<String> = diff.hunks[0].lines.iter().map(as_in_a_patch).collect();
 

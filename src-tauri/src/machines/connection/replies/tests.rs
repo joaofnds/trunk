@@ -12,7 +12,6 @@ use crate::machines::connection::fixture::Written;
 use crate::machines::connection::rejections::rejection;
 use crate::serve::wire;
 
-/// The line a server pushes for an event named `name` that carries `payload`.
 fn pushed(name: &str, payload: &RepoChanged) -> String {
     wire::event(wire::Event {
         name,
@@ -20,7 +19,6 @@ fn pushed(name: &str, payload: &RepoChanged) -> String {
     })
 }
 
-/// A link with one request of each kind waiting, and what each is answered with.
 fn waiting_for_an_asset_then_a_command() -> (Link, Answers<Vec<u8>>, Answers<Value>) {
     let connection = Connection::over(Link::over(Written::default()), Value::Null, usize::MAX);
     let (served, bytes) = mpsc::channel();
@@ -41,7 +39,6 @@ fn waiting_for_an_asset_then_a_command() -> (Link, Answers<Vec<u8>>, Answers<Val
 
 type Answers<T> = mpsc::Receiver<Result<T, Value>>;
 
-/// The code of the failure a request was rejected with.
 fn code_of<T: std::fmt::Debug>(answer: Result<T, Value>) -> String {
     answer.unwrap_err()["code"].as_str().unwrap().to_owned()
 }
@@ -148,8 +145,6 @@ fn a_reply_rejects_its_request_with_the_commands_own_failure() {
     assert_eq!(answers.recv().unwrap(), Err(json!("not_open")));
 }
 
-/// What the request waiting in `link` is answered with when its server answers
-/// `ok`.
 fn answered_with(ok: &Value) -> Answer {
     let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
     let reply = json!({ "id": 2, "ok": ok });
@@ -199,7 +194,6 @@ misanswers! {
     markup_that_holds_null_rejects_its_request => Value::Null;
 }
 
-/// What the request waiting in a link is rejected with when its server refuses it.
 fn rejected_with(refusal: &wire::Refusal<'_>) -> Value {
     let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
 
@@ -314,8 +308,6 @@ fn a_beat_a_server_writes_is_heard_on_its_link() {
     assert!(heard.since_asked());
 }
 
-/// A server's output of which a part arrives with each read, and whether its link
-/// was heard since the read before.
 struct InParts {
     parts: VecDeque<Vec<u8>>,
     heard: Heard,
@@ -332,7 +324,6 @@ impl Read for InParts {
     }
 }
 
-/// Whether the link was heard before each read of `parts` and before their end.
 fn heard_while_reading(parts: impl IntoIterator<Item = Vec<u8>>) -> Vec<bool> {
     let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
     let heard = Heard::default();

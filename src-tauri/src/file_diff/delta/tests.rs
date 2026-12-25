@@ -4,8 +4,6 @@ use std::fs;
 use tempfile::TempDir;
 use trunk_git::diff::DiffRequestOptions;
 
-/// A repo whose committed `f.txt` holds `before`, with `after` in the
-/// working tree, so the diff is the one the staging view renders.
 fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();

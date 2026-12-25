@@ -12,11 +12,6 @@ pub(super) enum Token {
     Space(String),
 }
 
-/// Split a raw HTML fragment into atomic tokens. A `<` opens a tag that runs to
-/// the next `>` (attributes and entities inside ride along untouched); the rest is
-/// split into alternating whitespace `Space` runs and non-space `Word` runs. A `<`
-/// with no closing `>` is treated as a trailing word so tokenization always
-/// terminates and stays rejoinable.
 pub(super) fn tokenize(fragment: &str) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut rest = fragment;
@@ -58,8 +53,6 @@ const INLINE_TAGS: &[&str] = &[
     "samp", "small", "span", "strong", "sub", "sup", "time", "tt", "u", "var",
 ];
 
-/// Void / self-contained tags that never open a context (they have no matching
-/// close). Treated as opaque passthrough content, diffable like a word.
 pub(super) const VOID_TAGS: &[&str] = &[
     "area", "br", "col", "embed", "hr", "img", "input", "source", "wbr",
 ];
@@ -70,7 +63,6 @@ pub(super) enum TagClass {
     Passthrough,
 }
 
-/// The lowercase element name of a tag string (`<a href="x">` → `a`, `</strong>` → `strong`).
 pub(super) fn tag_name(tag: &str) -> String {
     tag.trim_start_matches('<')
         .trim_start_matches('/')
@@ -80,9 +72,6 @@ pub(super) fn tag_name(tag: &str) -> String {
         .to_ascii_lowercase()
 }
 
-/// Categorize a full `<…>` tag string for the context stack. Self-closing (`<x/>`),
-/// declarations (`<!…>`), void tags, and any non-inline element are passthrough
-/// content; only paired inline elements open/close context.
 pub(super) fn classify_tag(tag: &str) -> TagClass {
     let inner = tag.trim_start_matches('<').trim_end_matches('>');
     if inner.starts_with('!') || inner.ends_with('/') {

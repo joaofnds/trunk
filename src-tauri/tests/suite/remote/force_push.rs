@@ -8,8 +8,6 @@ use crate::remote::fixtures::remote::{
 };
 use crate::remote::fixtures::repo::{checkout_branch, set_config};
 
-/// On `main`, beside a `release` branch, in a repository whose configuration has a bare push
-/// send every branch, whichever one is checked out.
 fn on_main_with_a_push_of_every_branch() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")

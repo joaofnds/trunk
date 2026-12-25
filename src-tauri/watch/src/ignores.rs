@@ -1,5 +1,3 @@
-//! Which worktree paths git ignores, so that build output and the like refresh nothing.
-
 use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
@@ -25,7 +23,6 @@ struct KeptIndex {
     ignore_case: bool,
 }
 
-/// One batch's answers: the repository and its index as they are on disk now.
 pub(crate) struct IgnoreView<'a> {
     repo: Repository,
     index: &'a Index,
@@ -33,8 +30,6 @@ pub(crate) struct IgnoreView<'a> {
 }
 
 impl Ignores {
-    /// Answers for the worktree at `worktree`, about paths under any form of it a reported
-    /// event may carry.
     #[must_use]
     pub(crate) fn of(worktree: &Path) -> Self {
         Self {
@@ -44,7 +39,6 @@ impl Ignores {
         }
     }
 
-    /// This batch's answers.
     pub(crate) fn view(&mut self) -> Result<IgnoreView<'_>, git2::Error> {
         let repo = Repository::open(&self.worktree)?;
         let ignore_case = setting::boolean(&repo.config()?, "core.ignorecase")?.unwrap_or(false);
@@ -70,7 +64,6 @@ impl Ignores {
 }
 
 impl IgnoreView<'_> {
-    /// Whether git ignores `path`. A path outside the worktree is not ignored.
     #[must_use]
     pub(crate) fn ignores(&self, path: &Path) -> bool {
         let Some(relative) = self
@@ -108,8 +101,6 @@ impl IgnoreView<'_> {
         )
     }
 
-    /// Whether a directory above `relative` is a submodule, whose files the index keeps
-    /// as one entry.
     fn is_inside_a_submodule(&self, relative: &Path) -> bool {
         relative
             .ancestors()
@@ -125,8 +116,6 @@ impl IgnoreView<'_> {
     }
 }
 
-/// The worktree's root, its ignore files, its git directory, and any path that is not
-/// plain names, which always count.
 fn is_never_ignored(relative: &Path) -> bool {
     relative.as_os_str().is_empty()
         || relative.file_name() == Some(OsStr::new(".gitignore"))

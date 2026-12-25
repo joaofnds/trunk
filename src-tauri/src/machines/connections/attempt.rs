@@ -15,11 +15,8 @@ use crate::machines::{Name, Settings};
 pub(super) struct Try {
     connections: Arc<Connections>,
     pub(super) machine: String,
-    /// What tells this try from every other at its machine, for what times it.
     number: u64,
-    /// Where the repositories open on the machine are kept.
     open: OpenRepositories,
-    /// Whether it was said to be over under a hold of the lock.
     over: bool,
 }
 
@@ -73,8 +70,6 @@ impl Connections {
         self.makes(trying, settings, tell)
     }
 
-    /// A try at `machine`, which is known, begins under the hold of the lock that
-    /// `reached` is.
     pub(super) fn begins_a_try(
         self: &Arc<Self>,
         reached: &mut HashMap<String, Reached>,
@@ -95,9 +90,6 @@ impl Connections {
         }
     }
 
-    /// What `attempt` does once its try has begun: wait for the connection with the
-    /// lock on the machines let go, then keep the connection when one was made and
-    /// end the try under one hold of the lock, which is returned.
     pub(super) fn makes<'a>(
         self: &'a Arc<Self>,
         trying: Try,

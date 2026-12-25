@@ -3,11 +3,6 @@ use crate::error::{Code, TrunkError};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Which version of a file to read.
-///
-/// Shared by the block-diff renderer and the `trunk-asset://` protocol handler so
-/// both agree on what "the file at this rev" means. The frontend derives it
-/// from `diffKind` + side.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum RevSpec {
@@ -40,8 +35,6 @@ impl RevSpec {
         }
     }
 
-    /// The rev a `trunk-asset://` URL token names.
-    ///
     /// # Errors
     ///
     /// Returns `invalid_rev` when the token is not one of the fixed names and

@@ -3,10 +3,6 @@ use ts_rs::TS;
 
 use crate::commit_id::CommitId;
 
-// CRITICAL: All fields use owned types (String, Vec, i64, u32, usize, bool, Option<T>).
-// NO git2 types (Commit<'repo>, Diff<'repo>, etc.) — those carry lifetimes and cannot be stored.
-// Every git2 access converts immediately: commit_to_dto(c: &Commit) -> GraphCommit
-
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum EdgeType {
     Straight,

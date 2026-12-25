@@ -1,11 +1,3 @@
-//! The commit facts lane assignment does not read, and the hydration that turns a layout
-//! back into `GraphResult`.
-//!
-//! `GraphSource` is everything the pipeline learns from a repository. Production builds it
-//! with `graph::capture_remembering`; the golden suite parses it from a committed file. Both
-//! reach the same `layout`, so a golden stays evidence about production for that half of the
-//! pipeline.
-
 #[cfg(any(test, feature = "test-util"))]
 mod captured;
 #[cfg(test)]

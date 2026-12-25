@@ -6,7 +6,6 @@ use crate::common::application::invoke;
 use crate::common::context::TestContext;
 use crate::host::fixtures::application::boot;
 
-/// Two branches that each changed a file of their own, open in the app.
 struct Diverged {
     ctx: TestContext,
     host: Headless,

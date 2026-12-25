@@ -90,8 +90,6 @@ impl Header {
     }
 }
 
-/// The file a commit's lines came from, and that file before the commit, which git
-/// prints together.
 struct File {
     path: String,
     path_bytes: Option<Vec<u8>>,
@@ -103,7 +101,6 @@ struct File {
 struct Fields<'a>(HashMap<&'a [u8], &'a [u8]>);
 
 impl<'a> Fields<'a> {
-    /// Reads `lines` past the text that ends the fields.
     fn read(lines: &mut impl Iterator<Item = &'a [u8]>) -> Result<Self, TrunkError> {
         let mut fields = HashMap::new();
         for line in lines {
@@ -118,7 +115,6 @@ impl<'a> Fields<'a> {
         Err(malformed("a line ends before its text"))
     }
 
-    /// The commit's details, which git prints the first time a commit appears.
     fn commit(&self) -> Result<Option<BlameCommit>, TrunkError> {
         if !self.0.contains_key(&b"author"[..]) {
             return Ok(None);
@@ -190,7 +186,6 @@ impl<'a> Fields<'a> {
     }
 }
 
-/// The file a `previous` line names, by a commit and the file's path in it.
 fn previous(field: &[u8]) -> Result<FileAtCommit, TrunkError> {
     let (commit, path) = split_at_space(field);
     let path = path.ok_or_else(|| malformed("a previous line names no path"))?;
@@ -207,7 +202,6 @@ fn previous(field: &[u8]) -> Result<FileAtCommit, TrunkError> {
     })
 }
 
-/// What stands before the first space of `line`, and what stands after it.
 fn split_at_space(line: &[u8]) -> (&[u8], Option<&[u8]>) {
     line.iter()
         .position(|byte| *byte == b' ')

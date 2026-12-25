@@ -1,5 +1,3 @@
-//! The walk against libgit2's own, over generated histories.
-
 use git2::{ErrorCode, Oid, Repository, Sort};
 
 use super::super::{WalkedCommit, walk_order, walk_tips};

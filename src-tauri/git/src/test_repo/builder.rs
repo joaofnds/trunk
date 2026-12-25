@@ -1,6 +1,3 @@
-//! A repository described one step at a time and built with a clock of its own, so two builds
-//! of one description hold the same commits.
-
 mod clock;
 mod commits;
 mod pack;
@@ -14,8 +11,6 @@ use tempfile::TempDir;
 pub use steps::RemoteCommit;
 use steps::{Build, BuildStep};
 
-/// The steps a repository is built from. `build` hands its directory over as a `T`, which is
-/// the type a suite holds its repositories in.
 pub struct RepositoryBuilder<T = TempDir> {
     steps: Vec<BuildStep>,
     packed: bool,
@@ -38,8 +33,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         }
     }
 
-    /// Keep the objects `build` writes in memory and write them to disk as one pack at
-    /// the end, instead of one loose file each.
     pub const fn packed(&mut self) -> &mut Self {
         self.packed = true;
         self
@@ -57,7 +50,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    /// A file with its executable bits set, so the next commit records it as 100755.
     #[cfg(unix)]
     pub fn with_executable_file(&mut self, path: &str, content: &str) -> &mut Self {
         self.with_file(path, content);
@@ -67,9 +59,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    /// Delete a tracked file from the workdir and the index, so the next commit
-    /// records the removal. Paired with `with_file` under a new name, this is how
-    /// a fixture states a rename that git must detect by content similarity.
     pub fn with_removed_file(&mut self, path: &str) -> &mut Self {
         self.steps.push(BuildStep::RemoveFile {
             path: path.to_string(),
@@ -85,8 +74,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    /// A commit at the timestamp the caller names, leaving the day-spacing clock
-    /// `with_commit` reads exactly where it was.
     pub fn with_commit_at(&mut self, message: &str, secs: i64) -> &mut Self {
         self.steps.push(BuildStep::Commit {
             message: message.to_string(),
@@ -144,8 +131,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    /// Points `branch` at `remote`, which `with_remote` deliberately leaves
-    /// unconfigured, so a bare `git pull`/`git push` has a target.
     pub fn with_tracking(&mut self, remote: &str, branch: &str) -> &mut Self {
         self.steps.push(BuildStep::Tracking {
             remote: remote.to_string(),
@@ -154,8 +139,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    /// Publishes `branch` to `remote` and points the tracking ref at it, standing
-    /// in for the clone the repository would have come from.
     pub fn with_pushed(&mut self, remote: &str, branch: &str) -> &mut Self {
         self.steps.push(BuildStep::Pushed {
             remote: remote.to_string(),
@@ -171,8 +154,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    /// Builds the repository in a directory removed when it drops.
-    ///
     /// # Panics
     ///
     /// When a step fails, or a packed build holds a conflict.

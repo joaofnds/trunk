@@ -6,8 +6,6 @@ pub(crate) fn lines(text: &str) -> Vec<String> {
     text.split('\n').map(str::to_owned).collect()
 }
 
-/// Rewrites the conflict's two sides in the index as `mode`, standing in for a
-/// merge of two branches that each hold a symbolic link or a submodule there.
 pub(crate) fn record_both_sides_as(ctx: &TestContext, file_path: &str, mode: u32) {
     const STAGE_SHIFT: u16 = 12;
     let repo = ctx.repo();
@@ -44,14 +42,12 @@ pub(crate) fn conflicted_file() -> TestContext {
         .build()
 }
 
-/// What `file.txt` holds on each side of a merge and where the two branches parted.
 pub(crate) struct Versions<'a> {
     pub(crate) base: &'a str,
     pub(crate) ours: &'a str,
     pub(crate) theirs: &'a str,
 }
 
-/// A repository merging `feature` into `main`, stopped on `file.txt`.
 pub(crate) fn conflicted_between(versions: &Versions<'_>) -> TestContext {
     TestContext::builder()
         .with_file("file.txt", versions.base)
@@ -67,7 +63,6 @@ pub(crate) fn conflicted_between(versions: &Versions<'_>) -> TestContext {
         .build()
 }
 
-/// A merge stopped on every one of `paths`, each changed on both sides.
 pub(crate) fn conflicted_files(paths: &[&str]) -> TestContext {
     let mut builder = TestContext::builder();
     write_to_each(&mut builder, paths, "original");
@@ -86,7 +81,6 @@ fn write_to_each(builder: &mut RepositoryBuilder<TestContext>, paths: &[&str], t
     }
 }
 
-/// Leaves `text` in the working tree's `file.txt` as `core.autocrlf` checks it out.
 pub(crate) fn check_out_with_carriage_returns(ctx: &TestContext, text: &str) {
     std::fs::write(ctx.repo_path().join("file.txt"), text.replace('\n', "\r\n")).unwrap();
 }

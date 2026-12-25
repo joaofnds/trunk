@@ -60,8 +60,6 @@ impl<'a> DiscardBatch<'a> {
             .ok_or_else(|| io::Error::other("File was not selected for discard"))?
     }
 
-    /// Refuses the selection when any of its paths cannot be replaced, naming the first by
-    /// name.
     pub(crate) fn refuse_blocked(&self) -> Result<(), TrunkError> {
         let blocked = self
             .selected
@@ -72,7 +70,6 @@ impl<'a> DiscardBatch<'a> {
         blocked.map_or(Ok(()), |(path, error)| Err(cannot_restore(path, error)))
     }
 
-    /// Restore the tracked selection, leaving the index untouched.
     pub(crate) fn restore_from_index(
         &mut self,
         paths: &[impl AsRef<Path>],
@@ -82,8 +79,6 @@ impl<'a> DiscardBatch<'a> {
         self.restore_from(&mut index, paths)
     }
 
-    /// Restore `paths` to what `source` holds for them, leaving the repository's index
-    /// untouched.
     pub(crate) fn restore_from(
         &mut self,
         source: &mut Index,
@@ -132,7 +127,6 @@ impl<'a> DiscardBatch<'a> {
         }
     }
 
-    /// Remove one untracked file only if it still matches the selection.
     pub(crate) fn remove_untracked(&mut self, path: &Path, empty: EmptyParent) -> io::Result<()> {
         let destination = self.take(path)?;
         let name = path
@@ -166,7 +160,6 @@ impl<'a> DiscardBatch<'a> {
         Ok(())
     }
 
-    /// Stops at the first folder that still holds something, which will not go.
     fn remove_emptied_folders(&self, path: &Path) {
         for folder in path.ancestors().skip(1) {
             let Some(name) = folder.file_name() else {
@@ -191,7 +184,6 @@ fn cannot_restore(path: &Path, error: &io::Error) -> TrunkError {
     )
 }
 
-/// What to do with the folders a removal leaves empty.
 pub(crate) enum EmptyParent {
     Keep,
     Remove,

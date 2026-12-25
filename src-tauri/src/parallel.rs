@@ -1,13 +1,9 @@
-//! Independent pieces of one answer, worked on at the same time.
-
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The most threads one answer takes, the caller's included, which leaves cores for the
 /// window and for the other requests it is waiting on.
 pub(crate) const MOST_THREADS: usize = 4;
 
-/// What `work` answers for each of `items`, in their order. The caller's thread takes part,
-/// so one item starts no thread.
 pub(crate) fn map<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let take_items = || {

@@ -2,8 +2,6 @@ use crate::serve::wire::RefusalCode;
 use serde_json::{Value, json};
 use trunk_git::error::{Code, TrunkError};
 
-/// What a request is rejected with when its server answers a command with bytes,
-/// an asset with a value, or with markup that holds anything but text.
 pub(super) fn mismatch() -> Value {
     rejection(
         Code::MachineMisanswered,
@@ -11,7 +9,6 @@ pub(super) fn mismatch() -> Value {
     )
 }
 
-/// What a request is rejected with when its server turned it away.
 pub(super) fn refused(reason: RefusalCode) -> Value {
     let message = match reason {
         RefusalCode::UnknownCommand => {
@@ -43,7 +40,6 @@ pub(super) fn refused(reason: RefusalCode) -> Value {
     rejection(Code::MachineRefused, message)
 }
 
-/// A failure of this Trunk's own, in the shape a command rejects with.
 pub(crate) fn rejection(code: Code, message: &str) -> Value {
     json!(TrunkError::new(code, message))
 }

@@ -1,10 +1,3 @@
-//! A textual fingerprint of everything Trunk can observe in a repository.
-//!
-//! It covers references, the stash reflog, HEAD, the repository state, a stopped merge's
-//! files, unmerged index stages, worktree status with index and worktree blob ids, ignored
-//! paths and branch upstreams. Two builds of one fixture are compared by their
-//! fingerprints.
-
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
@@ -16,9 +9,6 @@ use git2::{ErrorCode, ObjectType, Oid, Repository, RepositoryState, Status, Stat
 const STAGE_MASK: u16 = 0x3000;
 const STAGE_SHIFT: u16 = 12;
 
-/// The fingerprint of every repository at `repos` (relative to `root`), one block each,
-/// in the order given, separated by a blank line.
-///
 /// # Errors
 ///
 /// Returns the git error when a path is no repository or one will not read.

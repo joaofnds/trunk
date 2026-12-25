@@ -1,6 +1,3 @@
-//! Repositories tests build, each in a directory removed when it drops. The crates that
-//! depend on this one share them through the `test-util` feature.
-
 mod builder;
 
 use std::fs;
@@ -17,8 +14,6 @@ pub use builder::{RemoteCommit, RepositoryBuilder};
 #[cfg(test)]
 use crate::status::{Change, ChangedFile};
 
-/// A repository just initialised, with nothing committed.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -68,8 +63,6 @@ pub fn commit_files(repo: &Repository, files: &[(&str, Option<&str>)]) {
     commit_files_as(repo, files, &signature, "change");
 }
 
-/// Commits `files` as `commit_files` does, by `signature` and saying `message`.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -99,8 +92,6 @@ pub fn commit_files_as(
         .unwrap();
 }
 
-/// The signature of `name`, `seconds` after the epoch.
-///
 /// # Panics
 ///
 /// When `name` holds a character git refuses in a signature.
@@ -114,8 +105,6 @@ pub fn by(name: &str, seconds: i64) -> Signature<'static> {
     .unwrap()
 }
 
-/// Set a file's executable bits, which `add_path` then records as mode 100755.
-///
 /// # Panics
 ///
 /// When the file is missing or its permissions will not change.
@@ -124,8 +113,6 @@ pub fn make_executable(path: &Path) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-/// The commit HEAD points at.
-///
 /// # Panics
 ///
 /// When HEAD does not point at a commit.
@@ -134,8 +121,6 @@ pub fn head_commit(repo: &Repository) -> Oid {
     repo.head().unwrap().peel_to_commit().unwrap().id()
 }
 
-/// Writes files git keeps in its own directory, as an operation it stopped leaves them.
-///
 /// # Panics
 ///
 /// When a write fails.
@@ -147,9 +132,6 @@ pub fn keep_git_files(repo: &Repository, files: &[(&str, &str)]) {
     }
 }
 
-/// Puts a directory where git keeps the file `name`, so the file is there and will not
-/// read.
-///
 /// # Panics
 ///
 /// When the directory will not be made.
@@ -203,9 +185,6 @@ pub fn merging_into_a_rename(repo: &Repository) -> (Oid, Oid) {
     (ours, theirs)
 }
 
-/// A signed copy of the commit HEAD points at, which no ref names, in a repository set
-/// to show signatures in its log through a gpg that accepts any signature.
-///
 /// # Panics
 ///
 /// When HEAD names no commit with a parent, or a write fails.
@@ -242,8 +221,6 @@ pub fn signed_head_shown_in_log(repo: &Repository) -> Oid {
     signed
 }
 
-/// Writes each `(name, contents)` and stages it.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -257,8 +234,6 @@ pub fn stage(repo: &Repository, files: &[(&str, &str)]) {
     index.write().unwrap();
 }
 
-/// Moves the file `from` to `to` in the working tree and stages the move.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -271,16 +246,12 @@ pub fn stage_move(repo: &Repository, from: &str, to: &str) {
     index.write().unwrap();
 }
 
-/// Marks the staged file `name` as `git update-index --skip-worktree` does, so
-/// status passes over any edit to it in the working tree.
 pub(crate) fn skip_worktree(repo: &Repository, name: &str) {
     rewrite_entry(repo, name, |entry| {
         entry.flags_extended |= IndexEntryExtendedFlag::SKIP_WORKTREE.bits();
     });
 }
 
-/// Takes the committed file `name` out of the working tree as `git sparse-checkout` does.
-///
 /// # Panics
 ///
 /// When the index will not read or write, or the file is not there.
@@ -297,9 +268,6 @@ fn rewrite_entry(repo: &Repository, name: &str, change: impl FnOnce(&mut IndexEn
     index.write().unwrap();
 }
 
-/// Commits `name` holding `base`, then `ours` on HEAD and `theirs` on a commit beside
-/// it, and merges that commit into HEAD, which leaves `name` conflicted.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -322,7 +290,6 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
     repo.merge(&[&theirs], None, None).unwrap();
 }
 
-/// A file changed `change`, named by `path`, that no rename brought there.
 #[cfg(test)]
 pub(crate) fn file(path: &str, change: Change) -> ChangedFile {
     ChangedFile {
@@ -332,8 +299,6 @@ pub(crate) fn file(path: &str, change: Change) -> ChangedFile {
     }
 }
 
-/// Swaps the file `name` for a directory of that name holding one file, `nested`.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -344,8 +309,6 @@ pub fn replace_with_a_directory(repo: &Repository, name: &str) {
     fs::write(item.join("nested"), "new\n").unwrap();
 }
 
-/// Swaps the file `name` for a link to `target`.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.
@@ -356,8 +319,6 @@ pub fn replace_with_a_link(repo: &Repository, name: &str, target: &str) {
     std::os::unix::fs::symlink(target, item).unwrap();
 }
 
-/// Swaps the file `name` for a link to `target` and stages the link.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.

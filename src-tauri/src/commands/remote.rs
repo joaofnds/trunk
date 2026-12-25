@@ -1,5 +1,3 @@
-//! The commands that talk to a repository's remotes.
-
 mod cancel_remote_op;
 mod delete_remote_branch;
 mod delete_remote_tag;

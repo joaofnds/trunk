@@ -1,14 +1,10 @@
-//! A document cut into its top-level blocks.
-
 use super::document::Document;
 use super::legibility::shows_nothing;
 use super::rendering::{build_options, format_node};
 use crate::markup::Markup;
 use comrak::nodes::{AstNode, NodeValue};
 
-/// A top-level block reduced to what the diff needs.
 pub(super) struct Block {
-    /// Its node kind. A paragraph never pairs with a heading.
     pub(super) kind: String,
     pub(super) html: Markup,
     /// The block's own markdown lines, which name it whatever revision rendered
@@ -29,20 +25,16 @@ pub(super) enum Content {
     Leaves(Container),
 }
 
-/// A table or a list.
 pub(super) struct Container {
     pub(super) leaves: Vec<Leaf>,
     /// The container's unsanitized HTML with each element's source position on it.
     pub(super) annotated_html: String,
 }
 
-/// One row of a table or item of a list.
 pub(super) struct Leaf {
     /// Its kind and visible text, which the leaf diff compares, so a reflowed leaf
     /// matches its old self.
     pub(super) signature: String,
-    /// Its `data-sourcepos`, which with its tag finds its element in the
-    /// container's HTML.
     pub(super) sourcepos: String,
     /// The HTML tag it renders as: `li`, `tr`, or nothing for any other node.
     pub(super) tag: &'static str,
@@ -76,7 +68,6 @@ pub(super) fn extract_blocks(markdown: &str, document: Document<'_>) -> Vec<Bloc
         .collect()
 }
 
-/// The document's lines and the two ways its nodes are rendered.
 struct Source<'a> {
     lines: Vec<&'a str>,
     plain: comrak::Options<'static>,
@@ -142,8 +133,6 @@ fn shown(rendered: Markup, source: &str) -> Markup {
     rendered
 }
 
-/// The source in the element fenced code uses, with no language class, since the
-/// block's language is unknown.
 fn as_code(source: &str) -> String {
     let mut escaped = String::new();
     comrak::html::escape(&mut escaped, source).expect("escaping to a String cannot fail");
@@ -166,7 +155,6 @@ fn without_table_section(html: &str) -> &str {
     row
 }
 
-/// A leaf's kind and its whitespace-collapsed text.
 fn signature<'n>(node: &'n AstNode<'n>) -> String {
     let mut text = String::new();
     for inner in node.descendants() {
@@ -196,12 +184,6 @@ fn leaf_tag<'n>(node: &'n AstNode<'n>) -> &'static str {
     }
 }
 
-/// The node whose children are a block's leaves, or `None` when the block has
-/// none.
-///
-/// A quote holding one list or table and nothing else lends its leaves from it, so
-/// a quoted list marks and folds as the same list unquoted does. A quote around
-/// prose is read as one fragment.
 fn leaf_parent<'n>(node: &'n AstNode<'n>) -> Option<&'n AstNode<'n>> {
     let has_leaves = |node: &'n AstNode<'n>| matches!(kind(node), "table" | "list");
     if has_leaves(node) {

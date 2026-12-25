@@ -1,7 +1,5 @@
 use crate::common::context::TestContext;
 
-/// The rename commit and the commit before it, as oid strings, for the compare
-/// surfaces that diff any two trees.
 pub(crate) fn head_and_parent(ctx: &TestContext) -> (String, String) {
     let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();

@@ -7,7 +7,6 @@ use super::nodes;
 use crate::gui_cases::assert_each;
 use crate::rails::{Link, Marker, Node};
 
-/// The commit `letter` stands for.
 fn id(letter: char) -> CommitId {
     format!("{:040x}", u32::from(letter)).parse().unwrap()
 }
@@ -55,7 +54,6 @@ struct CaseCommit {
     oid: char,
     column: usize,
     color: usize,
-    /// The colour of the lane that leaves the commit, when it is not its own.
     lane_color: Option<usize>,
     #[serde(default)]
     parents: Vec<char>,

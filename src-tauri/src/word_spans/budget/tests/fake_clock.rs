@@ -5,7 +5,6 @@ use std::time::{Duration, Instant};
 /// is handed with the machine's clock and would otherwise stop on a stalled machine.
 const AHEAD: Duration = Duration::from_hours(1);
 
-/// A clock that moves only when a test says so.
 pub(crate) struct FakeClock(Cell<Instant>);
 
 impl FakeClock {

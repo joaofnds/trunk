@@ -4,7 +4,6 @@ use crate::cli::fixtures::store::{archive, published_thread_id, repo_with_one_fi
 use crate::common::context::TestContext;
 use trunk_review::reviewdb::ids::ReviewId;
 
-/// Send a thread into `review`, which hands it to the agent.
 fn send_thread(ctx: &TestContext, review: &ReviewId) {
     add_comment(ctx, review, comment("sent"), 400);
 }

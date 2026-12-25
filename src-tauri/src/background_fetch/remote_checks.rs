@@ -14,7 +14,6 @@ use crate::remote_ops::RemoteReservation;
 
 const WORKER_DEADLINE: Duration = Duration::from_secs(60);
 
-/// Why the remotes left in the list go unchecked.
 pub(super) enum Halt {
     SessionClosed,
     Cancelled,

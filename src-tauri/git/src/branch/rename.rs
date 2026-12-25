@@ -5,8 +5,6 @@ use crate::error::{Code, TrunkError};
 
 use super::settings_edit::SettingsEdit;
 
-/// Rename a local branch, moving its settings with it.
-///
 /// # Errors
 ///
 /// Returns `invalid_branch_name` when git would make no branch called `new_name`,
@@ -26,7 +24,6 @@ pub fn rename(
     )
 }
 
-/// Rename `branch` from `old_name` to `new_name`, moving its settings with it.
 fn rename_local(
     repo: &git2::Repository,
     branch: &mut git2::Branch<'_>,

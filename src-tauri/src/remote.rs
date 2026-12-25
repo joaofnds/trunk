@@ -1,5 +1,3 @@
-//! What the user asks of a repository's remotes, run by their own git one at a time.
-
 pub mod branch;
 mod command;
 pub mod confirmed_push;

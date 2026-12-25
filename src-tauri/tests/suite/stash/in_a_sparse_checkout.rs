@@ -2,7 +2,6 @@ use trunk_git::test_repo::leave_out;
 
 use crate::common::context::TestContext;
 
-/// `file.txt` is in the working tree and `left-out.txt` is not.
 fn sparse() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "base")

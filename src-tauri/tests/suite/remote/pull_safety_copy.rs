@@ -13,7 +13,6 @@ use crate::remote::fixtures::repo::{git, read, set_config, write};
 use crate::remote::fixtures::safety_copy::{COPY, blob_at, pull_safety_copy_tree, stash_names};
 use crate::remote::fixtures::script_barrier::shell_quote;
 
-/// Holds the lock git takes to write the stash list, so no entry can be saved.
 fn lock_the_stash_list(ctx: &TestContext) {
     std::fs::write(ctx.repo_path().join(".git/refs/stash.lock"), "").unwrap();
 }
@@ -227,8 +226,6 @@ fn merge_pull_that_conflicts_with_merge_autostash_keeps_the_copy() {
     assert_eq!(blob_at(&ctx, copy, "notes.txt"), "uncommitted notes");
 }
 
-/// While the pull fetches, a terminal stashes something else, so the copy is no longer
-/// at the top of the list when the pull drops it.
 #[cfg(unix)]
 #[test]
 fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_it() {

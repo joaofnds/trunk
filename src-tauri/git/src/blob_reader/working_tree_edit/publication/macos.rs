@@ -16,10 +16,8 @@ use rustix::fs::{RenameFlags, renameat_with};
 use std::ffi::OsStr;
 use std::io;
 
-/// The name in the recovery entry of an edit that was taken back.
 const WITHDRAWN: &str = "withdrawn";
 
-/// The edited file's name in the working tree, as opposed to its recovery entry.
 #[derive(Clone, Copy)]
 struct WorkingName<'a> {
     directory: &'a Dir,
@@ -60,8 +58,6 @@ impl WorkingTreeEdit<'_> {
         }
     }
 
-    /// The working file, held open and locked, while it is still the one the edit was
-    /// opened on.
     fn lock_source(&self) -> Result<std::fs::File, TrunkError> {
         // A replacement must require the same write access as editing the original.
         let source = self
@@ -123,8 +119,6 @@ impl WorkingTreeEdit<'_> {
             .or_else(|error| self.undo_exchange(recovery, &prepared.file, error, exchange_original))
     }
 
-    /// Refuses unless the resolution is at the working path, in the directory the edit
-    /// was opened in, and the original is in the recovery entry with no other name.
     fn verify_exchange(
         &self,
         repo: &git2::Repository,
@@ -219,7 +213,6 @@ impl WorkingTreeEdit<'_> {
     }
 }
 
-/// The failure of an edit whose original is back in its place.
 fn restored(reason: TrunkError, recovery: &Recovery, withdrawn: &std::fs::File) -> TrunkError {
     use std::os::unix::fs::PermissionsExt;
     // Whether or not validation got as far as installing the working permissions, the
@@ -249,7 +242,6 @@ fn exchange_original(entry: &Dir, working: WorkingName<'_>) -> io::Result<()> {
     .map_err(Into::into)
 }
 
-/// Which file a name leads to.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Inode {
     device: u64,

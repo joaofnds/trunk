@@ -8,7 +8,6 @@ mod support;
 
 use linear_repo::{BenchRepo, make_linear_repo};
 
-// OnceLock-cached fixtures -- created once, reused across all iterations
 static REPO_100: OnceLock<BenchRepo> = OnceLock::new();
 static REPO_1K: OnceLock<BenchRepo> = OnceLock::new();
 static REPO_10K: OnceLock<BenchRepo> = OnceLock::new();
@@ -27,7 +26,6 @@ fn bench_snapshot(c: &mut Criterion) {
     for &(label, size, lock) in configs {
         let bench_repo = lock.get_or_init(|| make_linear_repo(size));
 
-        // Use smaller sample size for the 10k case since each iteration is slower
         if size >= 10_000 {
             group.sample_size(20);
         }
@@ -53,8 +51,6 @@ fn bench_snapshot(c: &mut Criterion) {
 static TOGGLE_REPO_1K: OnceLock<BenchRepo> = OnceLock::new();
 static TOGGLE_REPO_10K: OnceLock<BenchRepo> = OnceLock::new();
 
-/// A sidebar toggle against a walk of the same repository: the toggle re-lays out the
-/// cached capture, so its cost is the visibility pass plus placement, never git.
 fn bench_toggle_visibility(c: &mut Criterion) {
     use trunk_git::graph_input::RefVisibility;
 

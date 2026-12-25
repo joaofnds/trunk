@@ -22,41 +22,21 @@ export type BranchInfo = { readonly name: BranchName, readonly is_head: boolean,
 
 export type BranchName = string & { readonly [kind]: "BranchName" };
 
-export type CameFrom = { readonly old_path: string, readonly old_path_bytes?: ReadonlyArray<number>, 
-/**
- * Whether the file's text changed in the same commit.
- */
-readonly edited: boolean, };
+export type CameFrom = { readonly old_path: string, readonly old_path_bytes?: ReadonlyArray<number>, readonly edited: boolean, };
 
 export type Change = "New" | "Modified" | "Deleted" | "Renamed" | "Typechange" | "Conflicted";
 
 export type Channel = "human" | "agent";
 
-export type CommandError = { readonly code: ErrorCode, readonly message: string, 
-/**
- * The message of the pull safety copy the failed pull kept in the stash list.
- */
-readonly pull_safety_copy?: string, 
-/**
- * Why the pull ran without a pull safety copy of changes it had to guard.
- */
-readonly pull_safety_copy_refused?: string, readonly working_revision?: string, };
+export type CommandError = { readonly code: ErrorCode, readonly message: string, readonly pull_safety_copy?: string, readonly pull_safety_copy_refused?: string, readonly working_revision?: string, };
 
 export type CommentResolution = { readonly id: ThreadId, readonly resolvable: boolean, readonly reason: OrphanReason | null, };
 
-export type CommitDetail = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, 
-/**
- * The whole message as written, which `summary` and `body` reshape for display.
- */
-readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly is_stash: boolean, };
+export type CommitDetail = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly is_stash: boolean, };
 
 export type CommitId = string;
 
-export type CommittedLines = { readonly commit: CommitId, readonly source_path: string, readonly source_path_bytes?: ReadonlyArray<number>, readonly source_line: number, readonly credit: Credit, 
-/**
- * The file as it stood in the parent the commit changed it from.
- */
-readonly before?: FileAtCommit, };
+export type CommittedLines = { readonly commit: CommitId, readonly source_path: string, readonly source_path_bytes?: ReadonlyArray<number>, readonly source_line: number, readonly credit: Credit, readonly before?: FileAtCommit, };
 
 export type Conclusion = "committed" | "skipped" | "needs_message";
 
@@ -72,12 +52,7 @@ export type CreditRun = {
  */
 readonly line: number, readonly count: number, } & ({ readonly "kind": "committed" } & CommittedLines | { readonly "kind": "uncommitted", readonly change: UncommittedChangeKind, });
 
-export type DeletedBranch = { readonly deletion: number, readonly name: BranchName, readonly tip: CommitId, 
-/**
- * Where HEAD was when the branch went, or None on an unborn HEAD. Undo takes the
- * delete back before a commit only while HEAD is still here.
- */
-readonly head_oid: CommitId | null, };
+export type DeletedBranch = { readonly deletion: number, readonly name: BranchName, readonly tip: CommitId, readonly head_oid: CommitId | null, };
 
 export type DiffHunk = { readonly header: string, readonly old_start: number, readonly old_lines: number, readonly new_start: number, readonly new_lines: number, readonly fingerprint?: string, readonly lines: ReadonlyArray<DiffLine>, };
 
@@ -96,23 +71,7 @@ export type Draft = { readonly text: string, readonly commit_oid: CommitId | nul
 
 export type EdgeType = "Straight" | "MergeLeft" | "MergeRight" | "ForkLeft" | "ForkRight";
 
-export type EntryThere = { 
-/**
- * The subfolder as the window names it, `tailnet://<machine><path>`.
- */
-readonly name: string, 
-/**
- * Its path on its machine.
- */
-readonly path: string, 
-/**
- * Whether it is a repository.
- */
-readonly repository: boolean, 
-/**
- * Whether Finder hides it there.
- */
-readonly hidden: boolean, 
+export type EntryThere = { readonly name: string, readonly path: string, readonly repository: boolean, readonly hidden: boolean, 
 /**
  * When it last changed, in seconds since the Unix epoch.
  */
@@ -140,11 +99,7 @@ readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyA
 /**
  * `None` for a file shown whole, which shows no change.
  */
-readonly status: Change | null, 
-/**
- * Whether git holds no version of the file, so discarding it deletes the only copy.
- */
-readonly untracked: boolean, readonly is_binary: boolean, 
+readonly status: Change | null, readonly untracked: boolean, readonly is_binary: boolean, 
 /**
  * `None` on a side that holds no file, and on both sides of a current file's text.
  */
@@ -154,11 +109,7 @@ readonly old_size: number | null, readonly new_size: number | null,
  */
 readonly old_id: ObjectId | null, readonly new_id: ObjectId | null, readonly hunks: ReadonlyArray<DiffHunk>, };
 
-export type FileHistory = { readonly changes: ReadonlyArray<FileChange>, 
-/**
- * Older changes stand behind the last one, for a later page to read.
- */
-readonly more: boolean, };
+export type FileHistory = { readonly changes: ReadonlyArray<FileChange>, readonly more: boolean, };
 
 export type FileLabelStyle = "filename-first" | "full-path";
 
@@ -171,19 +122,11 @@ export type FileStart = { readonly commit: CommitId, readonly path: string, read
  */
 readonly change: CommitId | null, };
 
-export type FileStatus = { readonly path: string, 
-/**
- * Where a renamed file came from.
- */
-readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, };
+export type FileStatus = { readonly path: string, readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, };
 
 export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
 
-export type FontFamily = { readonly name: string, 
-/**
- * Whether its letters and digits are all the same width.
- */
-readonly monospace: boolean, };
+export type FontFamily = { readonly name: string, readonly monospace: boolean, };
 
 export type GraphCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly column: number, readonly color_index: number, readonly edges: ReadonlyArray<GraphEdge>, readonly refs: ReadonlyArray<RefLabel>, readonly is_head: boolean, readonly is_merge: boolean, readonly is_branch_tip: boolean, readonly is_stash: boolean, readonly in_head_chain: boolean, 
 /**
@@ -198,11 +141,7 @@ readonly lane_ref: RefLabel | null, };
 
 export type GraphEdge = { readonly from_column: number, readonly to_column: number, readonly edge_type: EdgeType, readonly color_index: number, readonly dashed: boolean, };
 
-export type GraphResponse = { readonly commits: ReadonlyArray<GraphCommit>, 
-/**
- * Whether the graph holds rows below `commits`.
- */
-readonly has_more: boolean, readonly max_columns: number, readonly revision: number, 
+export type GraphResponse = { readonly commits: ReadonlyArray<GraphCommit>, readonly has_more: boolean, readonly max_columns: number, readonly revision: number, 
 /**
  * False when the graph may predate a change the watcher reported, which a
  * refresh brings in.
@@ -239,17 +178,9 @@ readonly ranges: ReadonlyArray<LineRange>, readonly commit: CommitId, readonly p
  */
 readonly path: string, readonly path_bytes?: ReadonlyArray<number>, } & ({ readonly "kind": "added" } | { readonly "kind": "edited" } | { readonly "kind": "mode_changed" } | { readonly "kind": "deleted" } | { readonly "kind": "renamed" } & CameFrom | { readonly "kind": "copied" } & CameFrom | { readonly "kind": "type_changed" });
 
-export type LineCredits = { readonly "status": "credited", readonly runs: ReadonlyArray<CreditRun>, 
-/**
- * Each commit a run credits.
- */
-readonly commits: { readonly [key in CommitId]: BlameCommit }, } | { readonly "status": "refused", readonly reason: OriginRefusal, };
+export type LineCredits = { readonly "status": "credited", readonly runs: ReadonlyArray<CreditRun>, readonly commits: { readonly [key in CommitId]: BlameCommit }, } | { readonly "status": "refused", readonly reason: OriginRefusal, };
 
-export type LineHistory = { readonly changes: ReadonlyArray<LineChange>, 
-/**
- * Older changes stand behind the last one, for a later page to read.
- */
-readonly more: boolean, };
+export type LineHistory = { readonly changes: ReadonlyArray<LineChange>, readonly more: boolean, };
 
 export type LinePairing = { readonly "kind": "partner", readonly line: number, } | { readonly "kind": "alone" } | { readonly "kind": "unknown" };
 
@@ -261,20 +192,7 @@ readonly start: number, readonly lines: ReadonlyArray<RangeLine>, };
 
 export type LineSpan = { readonly first: number, readonly last: number, };
 
-export type Mac = { 
-/**
- * Its short name, the one a tab and the dial use.
- */
-readonly name: string, 
-/**
- * Whether the tailnet holds it connected now.
- */
-readonly online: boolean, 
-/**
- * When the tailnet last saw it connected, as Tailscale writes the time, for a Mac
- * that is offline.
- */
-readonly last_seen: string | null, };
+export type Mac = { readonly name: string, readonly online: boolean, readonly last_seen: string | null, };
 
 export type Macs = { readonly "kind": "no_tailscale" } | { readonly "kind": "off", readonly why: string, } | { readonly "kind": "tagged" } | { readonly "kind": "no_magic_dns" } | { readonly "kind": "listed", readonly macs: ReadonlyArray<Mac>, readonly https: boolean, };
 
@@ -314,26 +232,14 @@ readonly mergedHtml?: Markup,
  * highlight alone. False on every row that has nothing to point at, which
  * must keep the wash or render as two identical copies.
  */
-readonly hasTints?: boolean, 
-/**
- * Whether the two sides render to the same visible text. A rewrap
- * changes the source lines but not one rendered word, so the row is
- * `Changed` with nothing to tint, and the frontend says so instead of
- * showing an unexplained block.
- */
-readonly rendersIdentically?: boolean, 
+readonly hasTints?: boolean, readonly rendersIdentically?: boolean, 
 /**
  * The hunk-mode copy of a changed container: `merged_html` with every
  * run of unchanged leaves outside the context window removed. `None` for
  * a block with no leaves, and whenever nothing was dropped, and the
  * frontend then renders `merged_html` in both modes.
  */
-readonly hunkMergedHtml?: Markup, 
-/**
- * The same fold applied to the two split-column fragments. Absent
- * under the same conditions as `hunk_merged_html`.
- */
-readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afterStart: number, readonly afterEnd: number, };
+readonly hunkMergedHtml?: Markup, readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afterStart: number, readonly afterEnd: number, };
 
 export type MatchType = "Sha" | "Message" | "Ref" | "Author";
 
@@ -351,11 +257,7 @@ export type ObjectId = string & { readonly [kind]: "ObjectId" };
 
 export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
 
-export type OperationInfo = { readonly op_type: OperationType, readonly source_branch: string | null, readonly target_branch: string | null, 
-/**
- * The commit a rebase replays onto, whether or not a branch names it.
- */
-readonly onto_oid: CommitId | null, readonly progress: string | null, readonly rebase_message: string | null, 
+export type OperationInfo = { readonly op_type: OperationType, readonly source_branch: string | null, readonly target_branch: string | null, readonly onto_oid: CommitId | null, readonly progress: string | null, readonly rebase_message: string | null, 
 /**
  * The commit a cherry-pick applies or a revert undoes. None for a merge or a rebase.
  */
@@ -369,21 +271,13 @@ export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "Conte
 
 export type PushTarget = { readonly remote: RemoteName | null, readonly branch: BranchName | null, };
 
-export type RangeLine = { readonly text: string, 
-/**
- * The commit wrote this line, where it left the others as they were.
- */
-readonly changed: boolean, };
+export type RangeLine = { readonly text: string, readonly changed: boolean, };
 
 export type RebaseSource = { readonly ref_name: string, readonly tip_oid: CommitId, };
 
 export type RebaseStartResult = { readonly "kind": "completed" } | { readonly "kind": "stopped" };
 
-export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: CommitId | null, 
-/**
- * The branch pointing to the resolved base, when there is a plan to show.
- */
-readonly base_branch: string | null, readonly items: ReadonlyArray<RebaseTodoItem>, };
+export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: CommitId | null, readonly base_branch: string | null, readonly items: ReadonlyArray<RebaseTodoItem>, };
 
 export type RebaseTodoItem = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_timestamp: number, };
 
@@ -395,11 +289,7 @@ export type RefType = "LocalBranch" | "RemoteBranch" | "Tag" | "Stash";
 
 export type RefsResponse = { readonly local: ReadonlyArray<BranchInfo>, readonly remote: ReadonlyArray<RemoteBranchInfo>, readonly tags: ReadonlyArray<RefLabel>, readonly stashes: ReadonlyArray<StashEntry>, };
 
-export type RemoteBranchInfo = { readonly name: string, 
-/**
- * The remote it is listed under, when its name holds one.
- */
-readonly remote: string | null, readonly name_in_remote: string, };
+export type RemoteBranchInfo = { readonly name: string, readonly remote: string | null, readonly name_in_remote: string, };
 
 export type RemoteFetchOutcome = { readonly remote: string, readonly outcome: FetchOutcome, readonly last_attempt_ms: number | null, readonly last_success_ms: number | null, readonly retry_at_ms: number | null, readonly error_code: ErrorCode | null, readonly error_message: string | null, readonly metadata_error_code: ErrorCode | null, readonly metadata_error_message: string | null, };
 
@@ -413,43 +303,13 @@ export type ReplyId = string & { readonly [kind]: "ReplyId" };
 
 export type RepositoryReviews = { readonly reviews: ReadonlyArray<Review>, readonly active: ReviewContents | null, readonly snapshots: ReviewSnapshots, };
 
-export type RepositoryThere = { 
-/**
- * The repository as the window names it, `tailnet://<machine><path>`.
- */
-readonly name: string, 
-/**
- * Its path on its machine.
- */
-readonly path: string, };
+export type RepositoryThere = { readonly name: string, readonly path: string, };
 
 export type RevertBeginResult = { readonly message: string | null, };
 
-export type Review = { readonly id: ReviewId, readonly title: string, readonly state: ReviewState, 
-/**
- * Whether the agent may read this review through the CLI and watch: a
- * review that was sent a thread and that the user has not put away.
- */
-readonly visible_to_agent: boolean, 
-/**
- * Put away by the user: listed apart in the app and unseen by the agent.
- */
-readonly archived: boolean, readonly thread_count: number, 
-/**
- * Threads still waiting on someone: sent, and open or addressed.
- */
-readonly unresolved_count: number, 
-/**
- * Held threads and replies, which the agent receives when the user sends
- * the batch.
- */
-readonly pending_count: number, readonly created_at: number, };
+export type Review = { readonly id: ReviewId, readonly title: string, readonly state: ReviewState, readonly visible_to_agent: boolean, readonly archived: boolean, readonly thread_count: number, readonly unresolved_count: number, readonly pending_count: number, readonly created_at: number, };
 
-export type ReviewContents = { readonly review_id: ReviewId, readonly threads: ReadonlyArray<Thread>, 
-/**
- * In graph order.
- */
-readonly commits: ReadonlyArray<SessionCommit>, };
+export type ReviewContents = { readonly review_id: ReviewId, readonly threads: ReadonlyArray<Thread>, readonly commits: ReadonlyArray<SessionCommit>, };
 
 export type ReviewId = string & { readonly [kind]: "ReviewId" };
 
@@ -459,67 +319,13 @@ export type ReviewState = "open" | "stale" | "settled";
 
 export type SearchResult = { readonly oid: CommitId, readonly match_types: ReadonlyArray<MatchType>, };
 
-export type SessionCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, 
-/**
- * True for a commit Trunk made to hold uncommitted work.
- */
-readonly is_snapshot: boolean, 
-/**
- * The ref naming the line of history the graph drew this commit on, so the
- * panel can gather a review's commits by branch. None off the graph.
- */
-readonly lane_ref: RefLabel | null, 
-/**
- * The graph's lane colour for this commit. None off the graph.
- */
-readonly color_index: number | null, readonly author_timestamp: number | null, 
-/**
- * False when the repository no longer has the commit at all.
- */
-readonly exists: boolean, 
-/**
- * True when someone added the commit to the review; false for a commit
- * that is in it only because a thread was left on it.
- */
-readonly picked: boolean, };
+export type SessionCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly is_snapshot: boolean, readonly lane_ref: RefLabel | null, readonly color_index: number | null, readonly author_timestamp: number | null, readonly exists: boolean, readonly picked: boolean, };
 
 export type SharingKind = "other-system" | "unavailable" | "blocked-by-mapping" | "blocked-by-squatter" | "turned-off-in-login-items" | "off" | "on" | "on-not-answering" | "partly-on";
 
-export type SharingMachine = { 
-/**
- * The first label of its name on the tailnet, or its host name off a tailnet.
- */
-readonly name: string, };
+export type SharingMachine = { readonly name: string, };
 
-export type SharingState = { readonly kind: SharingKind, 
-/**
- * Why this Mac cannot share, one for each cause.
- */
-readonly reasons: ReadonlyArray<string>, 
-/**
- * The port other Macs reach this one at.
- */
-readonly port: number, 
-/**
- * What the port maps to, when that blocks sharing.
- */
-readonly mapping: string | null, 
-/**
- * What holds the listener's port, when it blocks sharing.
- */
-readonly squatter: string | null, 
-/**
- * Why the listener stopped, when sharing is on and nothing answers.
- */
-readonly stopped: string | null, readonly canTurnOn: boolean, readonly canTurnOff: boolean, 
-/**
- * This Mac, on a Mac that Tailscale or its network names.
- */
-readonly machine: SharingMachine | null, 
-/**
- * How long a push still running when sharing turns off has before it is cut.
- */
-readonly cutAfterSeconds: number, };
+export type SharingState = { readonly kind: SharingKind, readonly reasons: ReadonlyArray<string>, readonly port: number, readonly mapping: string | null, readonly squatter: string | null, readonly stopped: string | null, readonly canTurnOn: boolean, readonly canTurnOff: boolean, readonly machine: SharingMachine | null, readonly cutAfterSeconds: number, };
 
 export type SharingTurnedOff = { readonly state: SharingState, readonly left: ReadonlyArray<string>, };
 
@@ -535,11 +341,7 @@ export type SourceLineRewrite = { readonly "kind": "frontMatter", readonly sourc
 
 export type StashEntry = { readonly index: number, readonly name: string, readonly short_name: string, readonly oid: CommitId, readonly parent_oid: CommitId | null, };
 
-export type StateChange = { readonly state: ThreadState, readonly channel: Channel, 
-/**
- * The commit an agent named as the fix when it claimed addressed.
- */
-readonly commit: CommitId | null, readonly created_at: number, };
+export type StateChange = { readonly state: ThreadState, readonly channel: Channel, readonly commit: CommitId | null, readonly created_at: number, };
 
 export type TabSession = { readonly writer: number, readonly tabs: unknown, readonly tabGroups: unknown, readonly activeTabId: unknown, };
 
@@ -549,38 +351,13 @@ export type Thread = { readonly id: ThreadId, readonly review_id: ReviewId, read
  * renders at this line and performs no occurrence search of its own, so
  * the two sides cannot disagree about what an occurrence is.
  */
-readonly resolved_start_line: number | null, readonly state: ThreadState, readonly stale: boolean, readonly channel: Channel, 
-/**
- * Held in the review's batch: the agent cannot read it until the user
- * sends the batch.
- */
-readonly pending: boolean, 
-/**
- * About the whole file rather than the lines its anchor spans.
- */
-readonly whole_file: boolean, 
-/**
- * Whether the thread's review holds a batch, which every comment the user
- * adds to it joins until they send it, so the card offers no way to send
- * a reply alone.
- */
-readonly batch_held: boolean, readonly allowed_transitions: ReadonlyArray<ThreadState>, readonly text_html: Markup, 
+readonly resolved_start_line: number | null, readonly state: ThreadState, readonly stale: boolean, readonly channel: Channel, readonly pending: boolean, readonly whole_file: boolean, readonly batch_held: boolean, readonly allowed_transitions: ReadonlyArray<ThreadState>, readonly text_html: Markup, 
 /**
  * Syntax spans for each line of `cached_excerpt`, over the line's code
  * past the gutter a diff excerpt carries, in the UTF-16 offsets the card
  * slices by. Empty when there is no excerpt.
  */
-readonly excerpt_spans: ReadonlyArray<ReadonlyArray<MergedSpan>>, readonly replies: ReadonlyArray<Reply>, 
-/**
- * Each state change the thread went through, oldest first, which the
- * card draws among the replies by time.
- */
-readonly history: ReadonlyArray<StateChange>, 
-/**
- * Each move onto the rewritten copy of the thread's commit, oldest first,
- * which the card draws among the replies by time like a state change.
- */
-readonly follows: ReadonlyArray<ThreadFollow>, 
+readonly excerpt_spans: ReadonlyArray<ReadonlyArray<MergedSpan>>, readonly replies: ReadonlyArray<Reply>, readonly history: ReadonlyArray<StateChange>, readonly follows: ReadonlyArray<ThreadFollow>, 
 /**
  * Wall-clock seconds when the root comment was submitted, which the card
  * shows as an age beside the author, as each reply shows its own.
@@ -593,11 +370,7 @@ export type ThreadId = string & { readonly [kind]: "ThreadId" };
 
 export type ThreadState = "open" | "addressed" | "done" | "dismissed";
 
-export type TrackedFile = { readonly path: string, 
-/**
- * Whether a staged or unstaged change touches this file.
- */
-readonly changed: boolean, };
+export type TrackedFile = { readonly path: string, readonly changed: boolean, };
 
 export type UncommittedChangeKind = "staged" | "unstaged" | "untracked" | "stashed" | "keptByReview";
 
@@ -606,12 +379,7 @@ export type UndoResult = {
  * A redo restores the undone commit onto this position and nowhere else, since after a
  * checkout, a reset or a new commit it would move the branch off that history.
  */
-readonly head_oid: CommitId, 
-/**
- * Redo moves the branch back to it, so the same commit returns rather than a new one
- * built from today's index.
- */
-readonly undone_oid: CommitId, };
+readonly head_oid: CommitId, readonly undone_oid: CommitId, };
 
 export type Unreached = "not_sharing" | "no_answer" | "other_version" | "full" | "busy" | "not_serving" | "broken_sharing" | "other";
 

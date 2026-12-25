@@ -1,7 +1,3 @@
-//! The persistent review store: one SQLite database in the app data dir holding
-//! every repo's reviews, threads, drafts, pointers and snapshot OIDs, keyed by
-//! canonical repo path as data.
-
 mod anchor;
 pub mod commits;
 mod data_dir;
@@ -35,7 +31,6 @@ pub use data_dir::data_dir_for;
 pub use opening::{open, verify_readable};
 use statements::Statements;
 
-/// The database file name under the app data dir, where the CLI finds it too.
 pub const DB_FILE: &str = "reviews.db";
 
 #[derive(Debug)]
@@ -45,7 +40,6 @@ pub struct Store {
 }
 
 impl Store {
-    /// Where this store lives, which a subscriber hands to `events::subscribe`.
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
     }
@@ -162,9 +156,6 @@ impl Store {
     }
 }
 
-/// The store's mutation counter, which the poll compares to decide whether a
-/// `data_version` movement deserves an emit.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -201,9 +192,6 @@ pub(crate) fn repo_key(repo_path: &Path) -> String {
     repo_path.to_string_lossy().into_owned()
 }
 
-/// Wall-clock seconds, for `created_at` / `updated_at`. Every store function
-/// takes the timestamp as an argument instead of reading the clock itself, so a
-/// test can pin it.
 #[must_use]
 #[expect(clippy::disallowed_methods, reason = "this is the real wall clock")]
 pub fn now_secs() -> i64 {

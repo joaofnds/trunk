@@ -133,7 +133,6 @@ fn cli_illegal_transition_names_the_current_state_and_writes_nothing() {
     );
 }
 
-/// Resolution is the human's, or an agent could settle a review.
 mod the_cli_has_no_verb_that {
     use super::*;
 
@@ -161,8 +160,6 @@ mod the_cli_has_no_verb_that {
     }
 }
 
-/// Criterion 2's CLI clause: any operation on one review leaves the others'
-/// CLI-printed content unchanged, byte for byte.
 #[test]
 fn mutating_one_review_leaves_anothers_cli_output_byte_identical() {
     let ctx = repo_with_one_file();

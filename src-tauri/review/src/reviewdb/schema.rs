@@ -8,10 +8,8 @@ use super::statements::Statements;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use trunk_git::error::{Code, TrunkError};
 
-/// The schema this build writes: the version of the last step.
 pub const CURRENT_VERSION: i64 = STEPS[STEPS.len() - 1].0;
 
-/// Each version and what brings a store of the version before it there, oldest first.
 const STEPS: &[(i64, &str)] = &[
     (1, include_str!("schema/01_reviews_threads_and_drafts.sql")),
     (2, include_str!("schema/02_replies.sql")),
@@ -66,8 +64,6 @@ fn threads_pin_content(conn: &Connection) -> Result<bool, TrunkError> {
     )
 }
 
-/// The schema version stamped on the store.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the pragma will not read.
@@ -76,8 +72,6 @@ pub fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
         .map_err(sqlite_error)
 }
 
-/// Refuse a store whose schema this build does not know. Explicit, never silent,
-/// never destructive — the caller surfaces a restart prompt.
 pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
     if user_version(conn)? > CURRENT_VERSION {
         return Err(TrunkError::new(

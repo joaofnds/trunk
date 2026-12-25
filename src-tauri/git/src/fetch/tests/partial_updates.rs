@@ -2,9 +2,6 @@ use super::fixtures::{FetchFixture, Gate, HttpRemote};
 use crate::error::Code;
 use git2::Oid;
 
-// A refused ref keeps its place, and every other ref of the same fetch still moves.
-
-/// Moves the remote's `main` and the tag `v1` with it, which the fetch refuses.
 fn move_the_tag(fixture: &FetchFixture) -> Oid {
     let second = fixture.advance();
     fixture.set_remote_ref("refs/tags/v1", second);

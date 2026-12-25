@@ -1,5 +1,3 @@
-//! The git the user's terminal runs, which alone runs their hooks and filters.
-
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::process::{Command, ExitStatus, Output, Stdio};
@@ -14,7 +12,6 @@ use crate::child;
 /// shell for the PATH that a terminal already has.
 pub(crate) type UsersGit = fn(&Repository) -> Command;
 
-/// The first git on this process's own PATH.
 #[must_use]
 pub fn on_path(repo: &Repository) -> Command {
     let mut git = child::command("git");
@@ -93,8 +90,6 @@ fn silent_refusal(status: ExitStatus) -> String {
     )
 }
 
-/// Everything written to `file` so far.
-///
 /// # Errors
 ///
 /// When the file will not read.

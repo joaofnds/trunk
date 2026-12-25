@@ -19,7 +19,6 @@ pub(super) struct RefReconciliations(Arc<Mutex<HashMap<RepoPath, Progress>>>);
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Progress {
     Running,
-    /// The refs changed again, so the running reconciliation has to read them once more.
     Outdated,
 }
 
@@ -58,8 +57,6 @@ impl RefReconciliations {
 
 pub(super) struct RefReconciliation<R: Runtime> {
     pub(super) repo: RepoPath,
-    /// The Git directory the repository shares with its worktrees, whose background fetch
-    /// is waited for.
     pub(super) common: PathBuf,
     pub(super) app: AppHandle<R>,
     pub(super) activity: Activity,

@@ -9,9 +9,6 @@ use super::rules::{
     WHAT_THE_COMMANDS_DO,
 };
 
-/// The instruction half of the document: what the agent is asked to do, where, and what it
-/// must not touch. Nothing wraps the document on its way to the agent, so this is all it is
-/// told.
 pub(super) fn emit_header(out: &mut String, session: &RenderInput) {
     let settled = session
         .threads
@@ -60,7 +57,6 @@ fn emit_title(out: &mut String, session: &RenderInput) {
     emit_paragraph(out, &format!("Review `{}`: {title}", session.review_id));
 }
 
-/// The name of the folder the repository is in, or of a bare repository's own.
 fn repo_name(session: &RenderInput) -> String {
     session
         .workdir
@@ -112,7 +108,6 @@ fn quoted_path(path: &Path) -> String {
     inline_code(&sanitize_heading_text(&path.display().to_string()))
 }
 
-/// The commands that answer the review through `binary`.
 fn emit_review_commands(out: &mut String, binary: &Path) {
     let trunk = shell_word(binary);
     let commands = [
@@ -138,7 +133,6 @@ fn emit_review_commands(out: &mut String, binary: &Path) {
     emit_paragraph(out, WATCH_STALE_DELAY);
 }
 
-/// The lines the agent's reply must end with, one for each comment it was asked to work.
 fn emit_report_format(out: &mut String, count: usize) {
     let lines = if count == 1 { "line" } else { "lines" };
 
@@ -162,8 +156,6 @@ fn emit_paragraph(out: &mut String, text: &str) {
     out.push_str("\n\n");
 }
 
-/// `path` as one shell word: bare when every character is safe unquoted,
-/// otherwise single-quoted, so an agent can paste a printed command as is.
 #[must_use]
 pub(crate) fn shell_word(path: &Path) -> String {
     let text = path.display().to_string();

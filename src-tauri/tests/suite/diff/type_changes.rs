@@ -13,7 +13,6 @@ fn one_file() -> TestContext {
         .build()
 }
 
-/// The commit that turned `a.txt` into a link to `elsewhere`.
 fn commit_as_a_link(ctx: &TestContext) -> String {
     let repo = ctx.repo();
     stage_link(&repo, "a.txt", "elsewhere");

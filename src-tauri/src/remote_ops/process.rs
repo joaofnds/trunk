@@ -1,9 +1,6 @@
-//! The process a remote operation runs in, and how it is stopped.
-
 #[derive(Clone, Copy, Debug)]
 pub struct RemoteProcess {
     pub pid: u32,
-    /// What stopping it sends. Windows ends a process one way only.
     #[cfg(unix)]
     signal: libc::c_int,
 }
@@ -27,7 +24,6 @@ impl RemoteProcess {
         }
     }
 
-    /// Stop the operation and its credential/transport children.
     pub fn stop(self) {
         #[cfg(unix)]
         if let Ok(pid) = i32::try_from(self.pid)

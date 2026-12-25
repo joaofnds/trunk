@@ -13,19 +13,15 @@ pub(crate) struct Hunk {
 }
 
 impl Hunk {
-    /// The first old line the hunk covers, or the line after an empty side.
     pub(crate) const fn old_first(&self) -> u32 {
         first_line_of(self.old_start, self.old_lines)
     }
 
-    /// The first new line the hunk covers, or the line after an empty side.
     pub(crate) const fn new_first(&self) -> u32 {
         first_line_of(self.new_start, self.new_lines)
     }
 }
 
-/// The hunks of the diff from `old` to `new` that the views draw, with no context
-/// and no lines between hunks, so each hunk holds only changed lines.
 pub(crate) fn hunks(
     old: &[u8],
     new: &[u8],
@@ -51,7 +47,6 @@ pub(crate) fn hunks(
         .collect()
 }
 
-/// The first line a hunk side covers. An empty side names the line before it.
 const fn first_line_of(start: u32, lines: u32) -> u32 {
     if lines == 0 { start + 1 } else { start }
 }

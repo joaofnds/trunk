@@ -8,8 +8,6 @@ use crate::machines::reached::{Locked, Reached};
 use crate::machines::{Refused, Settings};
 
 impl Connections {
-    /// Try once more to connect to `machine`, which is not connected. A try already
-    /// under way is the one this asks for.
     pub(in crate::machines) fn reconnect(self: &Arc<Self>, machine: &str, tell: &Tell) {
         let reached = self.reached.lock().unwrap();
         let (Some(settings), Some(known)) = (&self.settings, reached.get(machine)) else {
@@ -81,12 +79,6 @@ impl Connections {
         (reached, made)
     }
 
-    /// Make a connection to `machine` in place of the one that ended, for the
-    /// repositories open there. It is made with no request waiting to be sent on
-    /// it. When none was made the machine is not connected from then on, and `tell`
-    /// is told so with why the try failed. A machine the window closed its last
-    /// repository on while it was tried is forgotten instead, as the close would
-    /// have forgotten it.
     fn remake(
         self: &Arc<Self>,
         mut reached: Locked<'_>,
@@ -100,8 +92,6 @@ impl Connections {
         self.remakes(trying, settings, tell);
     }
 
-    /// What `remake` does once its try has begun, which is all of it that waits
-    /// for the connection.
     fn remakes(self: &Arc<Self>, trying: Try, settings: &Settings, tell: &Tell) {
         let machine = trying.machine.clone();
         let (mut reached, made) = self.makes(trying, settings, tell);

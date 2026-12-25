@@ -1,7 +1,3 @@
-//! The whole application on the mock runtime, as an integration test meets it: built
-//! as `run()` builds it, minus the runtime and the two plugins `configure` leaves to
-//! `run()`, and called through its `main` webview with the real capability set.
-
 use std::path::PathBuf;
 use std::sync::mpsc;
 
@@ -14,8 +10,6 @@ use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::traffic_lights::TrafficLights;
 use trunk_lib::watcher::{RepoChanged, WatcherState};
 
-/// What a test chooses about the application it boots. Everything else is as `run()`
-/// builds it.
 pub(crate) struct ApplicationHarness {
     environment: Environment,
     watcher: WatcherState,
@@ -24,10 +18,6 @@ pub(crate) struct ApplicationHarness {
 }
 
 impl ApplicationHarness {
-    /// An application that watches no repository, fetches with `trunk`, the built
-    /// binary, which only a test crate can name (`env!("CARGO_BIN_EXE_trunk")`), and
-    /// finds no release when it checks for one. A test that checks names the releases it
-    /// is offered, so no test asks the network.
     #[expect(
         clippy::disallowed_methods,
         reason = "Tauri finds the preferences through the process, so the review store has to as well"
@@ -83,13 +73,10 @@ impl ApplicationHarness {
     }
 }
 
-/// Call `command` with `args` as the webview would, and wait for the value it answers
-/// or the error it rejects with.
 pub(crate) fn invoke(caller: &Caller, command: &str, args: Value) -> Result<Value, Value> {
     super::calls::in_json(super::calls::answer(caller, command, args))
 }
 
-/// The changes to a repository `app` announces from here on, in the order it does.
 pub(crate) fn announced_changes(app: &App<headless::Runtime>) -> mpsc::Receiver<RepoChanged> {
     let (heard, changes) = mpsc::channel();
     app.listen_any("repo-changed", move |event| {

@@ -194,8 +194,6 @@ fn a_conflict_that_ends_a_file_without_a_newline_resolves_without_one() {
     );
 }
 
-/// Inside the conflict, the newline both sides end on would be taken once per
-/// side, so taking both sides would leave a blank line between them.
 #[test]
 fn a_newline_both_sides_end_on_stays_out_of_the_last_conflict() {
     let working = "<<<<<<< HEAD\nmine\n=======\nyours\n>>>>>>> feature\n";

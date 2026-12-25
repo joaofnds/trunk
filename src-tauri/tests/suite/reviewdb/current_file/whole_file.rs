@@ -7,7 +7,6 @@ use trunk_review::submission::{CurrentFileComment, submit_on_current_file};
 use crate::common::context::TestContext;
 use crate::reviewdb::fixtures::stored::only_thread;
 
-/// A store holding one whole-file comment on `a.txt` as it reads now.
 fn a_whole_file_comment_on(contents: &str) -> (TestContext, reviewdb::Store, std::path::PathBuf) {
     let ctx = TestContext::builder()
         .with_file("a.txt", contents)
@@ -31,7 +30,6 @@ fn a_whole_file_comment_on(contents: &str) -> (TestContext, reviewdb::Store, std
     (ctx, store, canonical)
 }
 
-/// The whole-file comment on `before` once `a.txt` reads `after`.
 fn whole_file_comment_after_edit(before: &str, after: &str) -> reviewdb::threads::Thread {
     let (ctx, store, canonical) = a_whole_file_comment_on(before);
 
@@ -41,8 +39,6 @@ fn whole_file_comment_after_edit(before: &str, after: &str) -> reviewdb::threads
     only_thread(&store, &canonical)
 }
 
-/// Appending leaves the old content intact as a block, which is the edit a
-/// block search alone would miss.
 #[test]
 fn a_whole_file_current_file_thread_goes_stale_when_a_line_is_appended() {
     let thread = whole_file_comment_after_edit("one\ntwo\nthree\n", "one\ntwo\nthree\nfour\n");

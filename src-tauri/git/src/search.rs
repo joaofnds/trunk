@@ -1,6 +1,3 @@
-//! Finding a commit by what a reader remembers of it: the start of its SHA, words of its
-//! message, the name of a ref on it, or its author's name, whatever their case.
-
 use std::fmt;
 use ts_rs::TS;
 
@@ -10,7 +7,6 @@ use crate::commit_id::CommitId;
 use crate::graph_input::GraphSnapshot;
 use crate::types::{GraphCommit, RefLabel};
 
-/// The part of a commit a query matched.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum MatchType {
     Sha,
@@ -19,14 +15,12 @@ pub enum MatchType {
     Author,
 }
 
-/// A commit a query matched, with every part of it that matched.
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct SearchResult {
     pub oid: CommitId,
     pub match_types: Vec<MatchType>,
 }
 
-/// The parts of a commit a query is matched against.
 #[derive(Debug, Clone, Copy)]
 pub struct CommitText<'a> {
     pub oid: CommitId,
@@ -48,7 +42,6 @@ impl<'a> From<&'a GraphCommit> for CommitText<'a> {
     }
 }
 
-/// What a reader searches the history for, as they typed it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {
     typed: String,
@@ -56,8 +49,6 @@ pub struct Query {
 }
 
 impl Query {
-    /// The query `typed` asks for, without the spaces around it, or none when it is
-    /// blank.
     #[must_use]
     pub fn new(typed: &str) -> Option<Self> {
         let typed = typed.trim();
@@ -68,8 +59,6 @@ impl Query {
         })
     }
 
-    /// Every part of `commit` the query matches: a SHA that starts with it, then a
-    /// message, a ref's short name or an author's name that holds it.
     #[must_use]
     pub fn matches(&self, commit: &CommitText<'_>) -> Vec<MatchType> {
         let holds = |text: &str| text.to_lowercase().contains(&self.lowered);
@@ -96,15 +85,12 @@ impl Query {
     }
 }
 
-/// The query as the reader typed it.
 impl fmt::Display for Query {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.typed)
     }
 }
 
-/// The commits `graph` shows that match what a reader typed, in the graph's order. A blank
-/// query matches none.
 #[must_use]
 pub fn search(graph: &GraphSnapshot, typed: &str) -> Vec<SearchResult> {
     let Some(query) = Query::new(typed) else {

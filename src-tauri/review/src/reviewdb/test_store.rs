@@ -1,5 +1,3 @@
-//! Reviews written straight into a store, for the tests of the store itself.
-
 use super::{Store, sqlite_error};
 
 pub(super) fn count_reviews(store: &Store) -> i64 {

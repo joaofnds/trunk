@@ -1,5 +1,3 @@
-//! Depends on neither Tauri nor the review domain.
-
 pub mod blob_reader;
 pub mod branch;
 pub mod branch_name;

@@ -46,8 +46,6 @@ fn poll_stays_silent_when_another_connection_only_creates_the_store() {
     assert_eq!(poll.changes_after_a_cycle(), 0);
 }
 
-/// Read on the poll's own thread, the baseline would take in a commit that landed before that
-/// thread first ran, and never announce it.
 #[test]
 fn the_poll_baseline_is_read_on_the_calling_thread() {
     let repo = ReviewRepo::new();

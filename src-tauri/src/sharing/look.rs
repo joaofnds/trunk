@@ -1,5 +1,3 @@
-//! A look at each piece of sharing on the Mac, and at what keeps the Mac from sharing.
-
 use std::path::Path;
 
 use trunk_git::error::TrunkError;
@@ -12,10 +10,6 @@ use crate::serve::accounts::{OthersSignIn, SignIns};
 use crate::serve::secret::Secret;
 use crate::tailscale::Status;
 
-/// Look at each piece of sharing on the Mac `system` reads, with its files at
-/// `places`, and at what keeps this Mac from sharing.
-///
-/// Each piece is asked of a program of its own, so they are asked at the same time.
 pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
     let ((tailscale, mapping), sign_ins, loaded, disabled, listener) = tokio::join!(
         tailnet(system),
@@ -56,28 +50,20 @@ pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
     }
 }
 
-/// What a look at the Mac found of sharing, before it is read as a state.
 pub(super) struct Seen {
-    /// Why this Mac cannot share, one for each cause, a look that failed among them.
     pub(super) reasons: Vec<String>,
-    /// This Mac's name on its tailnet, when Tailscale says it.
     pub(super) tailnet_name: Option<String>,
     plist: bool,
     loaded: bool,
     disabled: bool,
-    /// Whether the job launchd holds runs the listener on the port.
     trunks_listener: bool,
-    /// What else holds the listener's port.
     pub(super) squatter: Option<String>,
     pub(super) mapping: Option<String>,
-    /// Whether the port maps to Trunk's listener, behind any secret.
     trunks_mapping: bool,
-    /// Whether it maps to the listener behind the secret the listener admits by.
     mapped_to_admitted: bool,
 }
 
 impl Seen {
-    /// The pieces sharing is made of, each there or not.
     pub(super) const fn pieces(&self) -> [bool; 4] {
         [
             self.plist,
@@ -110,8 +96,6 @@ impl Seen {
     }
 }
 
-/// How this Mac stands on its tailnet, and what Serve maps the sharing port to, which
-/// a Mac whose Tailscale does not answer is not asked.
 async fn tailnet(
     system: &impl System,
 ) -> (
@@ -127,8 +111,6 @@ async fn tailnet(
     (tailscale, mapping)
 }
 
-/// What `answer` tells, or nothing found and why it could not be told added to
-/// `reasons`.
 fn told<T: Default>(answer: Result<T, TrunkError>, reasons: &mut Vec<String>) -> T {
     answer.unwrap_or_else(|error| {
         reasons.push(error.message);
@@ -136,7 +118,6 @@ fn told<T: Default>(answer: Result<T, TrunkError>, reasons: &mut Vec<String>) ->
     })
 }
 
-/// Why this Mac cannot share, as far as its tailnet goes.
 fn kept_by_tailscale(tailscale: &Result<Status, TrunkError>) -> Vec<String> {
     let status = match tailscale {
         Ok(status) => status,
@@ -157,7 +138,6 @@ fn kept_by_tailscale(tailscale: &Result<Status, TrunkError>) -> Vec<String> {
     .collect()
 }
 
-/// Why this Mac cannot share, as far as who signs in to it goes.
 fn kept_by_sign_ins(sign_ins: Result<SignIns, TrunkError>) -> Option<String> {
     match sign_ins.map(|sign_ins| sign_ins.others()) {
         Err(error) => Some(error.message),
@@ -170,7 +150,6 @@ fn kept_by_sign_ins(sign_ins: Result<SignIns, TrunkError>) -> Option<String> {
     }
 }
 
-/// Who listens on the listener's port, in this account or another.
 async fn listener(system: &impl System) -> Result<Listener, TrunkError> {
     let listener = system.listener().await?;
     if listener == Listener::Nobody && system.port_answers().await {
@@ -180,8 +159,6 @@ async fn listener(system: &impl System) -> Result<Listener, TrunkError> {
     Ok(listener)
 }
 
-/// Whether `listener` runs this Trunk's program, or the program the plist names
-/// when it is `named`.
 fn is_trunks(listener: &Listener, places: &Places, named: Option<&Path>) -> bool {
     match listener {
         Listener::Program(program) => program == &places.program || named == Some(program),
@@ -189,7 +166,6 @@ fn is_trunks(listener: &Listener, places: &Places, named: Option<&Path>) -> bool
     }
 }
 
-/// What holds the listener's port, given that Trunk's listener does not.
 fn squatter(listener: Listener) -> Option<String> {
     match listener {
         Listener::Program(program) => Some(program.display().to_string()),

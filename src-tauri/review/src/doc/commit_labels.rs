@@ -1,5 +1,3 @@
-//! What the document calls each commit a comment names.
-
 use super::markdown::sanitize_heading_text;
 use crate::commit_set::CommitSet;
 use crate::reviewdb::commits::{self, ReviewCommit};
@@ -10,10 +8,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 pub(crate) struct CommitLabels {
-    /// The review's commits, each with the subject it was added under. Stored,
-    /// not resolved, since the CLI needs no repository.
     pub commits: Vec<ReviewCommit>,
-    /// The commits Trunk made to hold uncommitted work.
     pub snapshots: Vec<CommitId>,
 }
 
@@ -29,7 +24,6 @@ impl CommitLabels {
         })
     }
 
-    /// The commit's short hash, and its subject where the store has one.
     pub(super) fn name(&self, oid: CommitId) -> String {
         let short = oid.short();
 

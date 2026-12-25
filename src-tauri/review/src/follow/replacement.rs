@@ -1,5 +1,3 @@
-//! Finding the commit a rewrite replaced another with.
-
 use super::lines::first_parent_tree;
 use git2::{Commit, Oid, Repository};
 use std::collections::HashMap;
@@ -60,7 +58,6 @@ fn single(oids: Vec<Oid>) -> Option<Oid> {
     }
 }
 
-/// The commit's patch-id against its first parent, `git patch-id --stable`'s.
 fn patch_id(repo: &Repository, commit: &Commit<'_>) -> Result<Oid, TrunkError> {
     let parent = first_parent_tree(commit)?;
     let diff = repo.diff_tree_to_tree(parent.as_ref(), Some(&commit.tree()?), None)?;

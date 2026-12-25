@@ -1,9 +1,3 @@
-//! Case 09: every graph shape at once.
-//!
-//! Eighteen branches, five tags of both kinds, three stashes, an orphan root, a
-//! criss-cross merge, a fast-forward, and a dirty worktree. A running day counter advances
-//! after every commit, merge and stash, and the annotated tags read it as it stands.
-
 use std::path::Path;
 
 use super::{Case, FIXTURE};
@@ -16,7 +10,6 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// The repository, and the day of its next commit.
 struct Sink {
     repo: Repo,
     day: i64,
@@ -27,7 +20,6 @@ impl Sink {
         FIXTURE.on_day(self.day)
     }
 
-    /// Commits `file` with one line, `content`, in it.
     fn commit(&mut self, file: &str, content: &str, msg: &str) {
         self.repo.write(file, &format!("{content}\n"));
         self.repo.add(&[file]);

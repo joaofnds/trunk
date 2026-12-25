@@ -5,8 +5,8 @@ use super::shapes::opened;
 use crate::graph_input::RefVisibility;
 use crate::test_repo::delete_loose_object;
 
-/// R3: pushing stashes into the walk newly exposes their objects to it. A corrupt or
-/// manually-pruned object store must cost the graph that one stash, not every row in the repo.
+/// A corrupt or manually-pruned object store must cost the graph that one stash, not every row
+/// in the repo.
 #[test]
 fn unreadable_stash_commit_is_skipped() {
     let (directory, repo) = backdated_stash_repo();

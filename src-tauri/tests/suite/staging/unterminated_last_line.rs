@@ -1,6 +1,3 @@
-//! A file whose last line has no newline at its end, which a patch marks beside the line, on
-//! each side that lacks one.
-
 use crate::staging::fixtures::diffs::lines_reading;
 use crate::staging::fixtures::files::edited;
 

@@ -20,8 +20,6 @@ fn head_body(repo: &Repository) -> String {
         .to_string()
 }
 
-/// A two-commit linear repo: base then a "v2" change to `f.txt`. Worktree
-/// synced to HEAD so subprocess `git revert` sees a clean tree.
 fn two_commit_repo() -> (TempDir, Repository, git2::Oid) {
     let (dir, repo) = make_repo();
     let base = commit_file(&repo, "Important change to x", &[], "f.txt", b"base\n");
@@ -31,14 +29,10 @@ fn two_commit_repo() -> (TempDir, Repository, git2::Oid) {
     (dir, repo, v2)
 }
 
-/// A repo where reverting the tip commit conflicts: the tip changes `f.txt`,
-/// then a later commit changes `f.txt` again, so reverting the middle commit
-/// can't apply cleanly. HEAD's tip is returned as the OID to revert.
 fn conflicting_revert_repo() -> (TempDir, Repository, git2::Oid) {
     let (dir, repo) = make_repo();
     let base = commit_file(&repo, "base", &[], "f.txt", b"base\n");
     let mid = commit_file(&repo, "mid change to v2", &[base], "f.txt", b"v2\n");
-    // A later commit rewrites the same file so reverting `mid` conflicts.
     commit_file(&repo, "later change to v3", &[mid], "f.txt", b"v3\n");
     repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force()))
         .unwrap();

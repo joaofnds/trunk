@@ -1,5 +1,3 @@
-//! The instance's own directory and how long the instance lives.
-
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,8 +15,6 @@ use crate::idle::Idle;
 /// leave the hidden app and its web processes running until the user finds them.
 pub(super) const IDLE_LIMIT: Duration = Duration::from_mins(15);
 
-/// The instance's directory, and whether it goes at exit because nobody will
-/// read it again: the instance quit for idleness, or its launcher asked.
 pub(super) static INSTANCE_DIR: OnceLock<PathBuf> = OnceLock::new();
 pub(super) static DISCARD_AT_EXIT: AtomicBool = AtomicBool::new(false);
 
@@ -48,7 +44,6 @@ pub(super) fn hear(idle: &Mutex<Idle>) {
     idle.lock().expect("the idle lock").heard(Instant::now());
 }
 
-/// Quits once the instance has heard no request for `IDLE_LIMIT`.
 #[expect(
     clippy::disallowed_methods,
     reason = "an instance is idle by the real clock"

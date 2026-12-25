@@ -3,8 +3,6 @@ use std::path::Path;
 use crate::common::context::TestContext;
 use crate::remote::fixtures::repo::{git, set_config};
 
-/// Point `branch` at the remote so a bare `git pull`/`git push` has a target.
-/// `with_remote` registers the remote but configures no tracking.
 pub(crate) fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
     set_config(
         ctx,
@@ -22,7 +20,6 @@ pub(crate) fn bare_remote(ctx: &TestContext, remote: &str) -> std::path::PathBuf
     ctx.repo_path().join(format!("{remote}.git"))
 }
 
-/// Commit straight into the bare remote, standing in for another clone pushing to it.
 pub(crate) fn commit_on_remote(
     bare: &Path,
     branch: &str,
@@ -69,8 +66,6 @@ pub(crate) fn has_branch(bare: &Path, branch: &str) -> bool {
         .is_ok()
 }
 
-/// Replace `branch`'s tip with a fresh commit on the same parent, as an amend or
-/// an interactive rebase would.
 pub(crate) fn rewrite_tip(ctx: &TestContext, branch: &str, content: &str) {
     let repo = ctx.repo();
     let tip = repo

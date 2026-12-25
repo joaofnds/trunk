@@ -1,5 +1,3 @@
-//! The socket's requests, each answered on a thread of its own.
-
 use std::io::{BufRead, BufReader, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;

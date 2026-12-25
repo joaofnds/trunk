@@ -1,10 +1,8 @@
 use super::shown::{added, highlighted, new_side, syntax_classes};
 use crate::file_diff::highlighting::SYNTAX_LOOKBACK_LINES;
 
-/// A method whose parameters and body stand on lines of their own, as most do.
 const METHOD: &str = "\tprivate async mayRemove(\n\t\tremover: Granter,\n\t): Promise<boolean> {\n\t\tconst grants = await this.grantsOf(remover);\n\n\t\treturn grants.mayRemove(remover.role);\n\t}\n\n";
 
-/// The classes of the last line that reads `line` in `text`, when it is all a diff shows.
 fn classes_alone(path: &str, text: &str, line: &str) -> Vec<String> {
     let number = text
         .lines()

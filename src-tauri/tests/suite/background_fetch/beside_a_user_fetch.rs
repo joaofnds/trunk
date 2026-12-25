@@ -5,7 +5,6 @@ use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 use crate::common::application::invoke;
 
-/// Start a user fetch of the repository a background fetch holds, and return once it waits.
 fn user_fetch_behind(blocked: &BlockedFetch) -> JoinHandle<Result<Value, Value>> {
     let caller = blocked.harness.caller();
     let path = blocked.path().to_owned();

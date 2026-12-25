@@ -10,7 +10,6 @@ use std::fs;
 use std::path::PathBuf;
 use tempfile::TempDir;
 
-/// A repository whose `origin` holds `main` and the tag `v1`, both at `first`.
 pub(crate) struct FetchFixture {
     pub directory: TempDir,
     pub remote: Repository,
@@ -38,7 +37,6 @@ impl FetchFixture {
         fixture
     }
 
-    /// `new`, with everything the remote holds already fetched.
     pub(super) fn fetched() -> Self {
         let fixture = Self::new();
         fixture.fetch().unwrap();
@@ -54,7 +52,6 @@ impl FetchFixture {
         fetch(&self.request())
     }
 
-    /// Why the fetch failed.
     pub(super) fn refusal(&self) -> Code {
         refusal(&self.request())
     }
@@ -69,12 +66,10 @@ impl FetchFixture {
         self.local.remote(name, path).unwrap();
     }
 
-    /// Puts `origin` at `url`.
     pub(crate) fn move_remote_to(&self, url: &str) {
         self.local.remote_set_url("origin", url).unwrap();
     }
 
-    /// Puts a commit on top of the remote's `main`.
     pub(super) fn advance(&self) -> Oid {
         commit_to_main(&self.remote, "next")
     }
@@ -95,7 +90,6 @@ impl FetchFixture {
         self.local.refname_to_id(name).ok()
     }
 
-    /// Where the last fetch left the remote's `main`.
     pub(crate) fn fetched_main(&self) -> Option<Oid> {
         self.local_ref("refs/remotes/origin/main")
     }
@@ -104,7 +98,6 @@ impl FetchFixture {
         self.local.config().unwrap().set_str(key, value).unwrap();
     }
 
-    /// Fetches `refspec` alone from `origin`.
     pub(crate) fn fetch_only(&self, refspec: &str) {
         self.configure("remote.origin.fetch", refspec);
     }
@@ -121,12 +114,10 @@ impl FetchFixture {
         .unwrap();
     }
 
-    /// The `FETCH_HEAD` file, empty where there is none.
     pub(super) fn metadata(&self) -> String {
         metadata_of(&self.local)
     }
 
-    /// A worktree with a new branch of its name checked out.
     pub(super) fn linked(&self, branch: &str) -> Repository {
         self.set_local_ref(&format!("refs/heads/{branch}"), self.first);
         let reference = self
@@ -143,7 +134,6 @@ impl FetchFixture {
         Repository::open_from_worktree(&worktree).unwrap()
     }
 
-    /// Configures a credential helper that would sign in to any remote.
     pub(crate) fn credential_helper(&self) -> CredentialHelper {
         let input = self.directory.path().join("helper-input");
         let path = input.to_str().unwrap().replace('\'', "'\\''");
@@ -157,7 +147,6 @@ impl FetchFixture {
 }
 
 pub(crate) struct CredentialHelper {
-    /// Where the helper writes what it is asked.
     input: PathBuf,
 }
 

@@ -1,5 +1,3 @@
-//! The steps Undo takes.
-
 use std::cell::Cell;
 use std::ptr::NonNull;
 use std::rc::Rc;
@@ -42,7 +40,6 @@ pub(super) fn end_the_undo_step(webview: WebViewAddress) -> Result<()> {
         .map_err(|_| "AppKit never closed the last step of Undo".into())
 }
 
-/// Hears once when the open step of `steps` closes, then stops listening.
 fn closing_of(steps: &NSUndoManager) -> mpsc::Receiver<()> {
     let (sender, closed) = mpsc::channel();
     let observer = Rc::new(Cell::new(None));

@@ -51,7 +51,6 @@ pub(super) fn prepared_app() -> tauri::App<tauri::test::MockRuntime> {
     app
 }
 
-/// The release `2.0.0`, whose artifact holds `test`, as the feed offers it.
 fn signed_update(app: &tauri::App<tauri::test::MockRuntime>) -> Update {
     let policy = TargetPolicy {
         public_key: PUBLIC_KEY.into(),

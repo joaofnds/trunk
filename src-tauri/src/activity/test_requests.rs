@@ -1,5 +1,3 @@
-//! Asking for admission the way the window and the native menu do.
-
 use super::admission::Request;
 use super::{Activity, ActivityError, ActivityState, UpdatePermit};
 

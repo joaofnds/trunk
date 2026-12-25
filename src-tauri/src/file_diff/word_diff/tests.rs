@@ -93,10 +93,6 @@ fn emphasizes_changed_words_on_both_sides() {
     assert_eq!(emphasized(&lines[1], &spans[1]), vec!["b", "2"]);
 }
 
-// The dotfiles baccec9 repro: deleting one sentence from a hard-wrapped
-// paragraph reflows the two lines after it. Positional per-line pairing
-// emphasized nearly every word of every line; run-level inline diff must
-// emphasize exactly the removed sentence and leave the added side clean.
 #[test]
 fn reflowed_prose_emphasizes_only_the_removed_sentence() {
     let lines = vec![
@@ -166,11 +162,6 @@ fn whitespace_only_emphasis_does_not_survive() {
     assert_eq!(blank, Vec::<String>::new());
 }
 
-// The dotfiles a113532 repro: a bullet whose head and tail survive while
-// the middle grows by two whole lines. A per-line coverage verdict marked
-// the lightly-changed lines and left the fully-added middle unmarked, so
-// the biggest change read as untouched. The edit-vs-rewrite verdict is one
-// per run: a run that reads as an edit emphasizes all its changed regions.
 #[test]
 fn an_edited_run_emphasizes_its_fully_added_middle_lines() {
     let lines = vec![

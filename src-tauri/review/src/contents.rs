@@ -1,5 +1,3 @@
-//! What one review holds, as the store has it at one moment.
-
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -17,12 +15,10 @@ use crate::reviewdb::threads::{self, Thread};
 pub struct StoredContents {
     pub review_id: ReviewId,
     pub threads: Vec<StoredThread>,
-    /// Whether the review holds a batch of comments the user has not sent.
     pub batch_held: bool,
     pub commits: CommitSet,
 }
 
-/// A thread with all that happened to it, each list oldest first.
 pub struct StoredThread {
     pub thread: Thread,
     pub replies: Vec<Reply>,
@@ -31,8 +27,6 @@ pub struct StoredThread {
 }
 
 impl StoredContents {
-    /// What `review_id`, one of the repository's reviews, holds for its user to read.
-    ///
     /// # Errors
     ///
     /// Returns the store's error when a read fails.

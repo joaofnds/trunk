@@ -79,7 +79,6 @@ impl<'a> Location<'a> {
     }
 }
 
-/// The colon that ends the host of `host:path`, which a slash before it turns into a path.
 fn scp_separator(url: &str) -> Option<usize> {
     let mut brackets = 0;
     for (index, character) in url.char_indices() {
@@ -94,8 +93,6 @@ fn scp_separator(url: &str) -> Option<usize> {
     None
 }
 
-/// Reads `user@[host]` and `[user@host]` alike, returning the host without its opening
-/// bracket.
 fn split_username(authority: &str) -> (Option<&str>, &str) {
     match authority.rsplit_once('@') {
         Some((username, host)) => (Some(without_bracket(username)), without_bracket(host)),
@@ -107,8 +104,6 @@ fn without_bracket(text: &str) -> &str {
     text.strip_prefix('[').unwrap_or(text)
 }
 
-/// A port follows the closing bracket in a URL, and sits inside the brackets in
-/// `[host:port]:path`.
 fn split_port(host: &str) -> (&str, Option<&str>) {
     let Some((inside, after)) = host.split_once(']') else {
         return match host.rsplit_once(':') {

@@ -1,5 +1,3 @@
-//! Comments follow their commit onto the copy a rewrite makes of it.
-
 mod commit_sets;
 mod fixtures;
 mod look_alikes;

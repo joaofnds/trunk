@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 
 use crate::shipped_code::workspace_crate_roots;
 
-/// A fenced block inside a doc comment, and the attributes on its opening fence.
 struct Fence {
     file: PathBuf,
     line: usize,
@@ -52,12 +51,6 @@ fn is_runnable(info: &str) -> bool {
     })
 }
 
-/// Every fenced block opened inside a `///` or `//!` comment in one file.
-///
-/// Fences are matched only on doc-comment lines, so a fence inside ordinary code — a
-/// string literal holding markdown, of which this repository has several — is never
-/// seen. The opening fence's info string is what decides runnability; the closing
-/// fence of a pair carries none, so fences alternate and only the odd ones are read.
 fn fences(path: &Path) -> Vec<Fence> {
     let text = std::fs::read_to_string(path).expect("read a source file");
     let mut found = Vec::new();
@@ -75,10 +68,6 @@ fn fences(path: &Path) -> Vec<Fence> {
         let Some(info) = rest.strip_prefix("```") else {
             continue;
         };
-        // An inline `` ``` `` inside prose is escaped in backticks and never starts a
-        // line's content, so reaching here means a real fence.
-        // A closing fence's info string is not an attribute list, so only an
-        // opening one is recorded.
         if open.take().is_none() {
             open = Some(info.to_string());
             found.push(Fence {
@@ -110,8 +99,6 @@ fn rust_sources(root: &Path, out: &mut Vec<PathBuf>) {
 fn no_doc_comment_carries_a_runnable_example() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut sources = Vec::new();
-    // Every crate in the workspace: a doctest in any of them is one `--doc` would
-    // have run and nextest will not.
     for crate_root in workspace_crate_roots() {
         rust_sources(&crate_root.join("src"), &mut sources);
     }

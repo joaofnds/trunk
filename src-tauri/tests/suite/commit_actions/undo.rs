@@ -4,8 +4,6 @@ use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 use crate::commit_actions::fixtures::terminal::terminal_git;
 use crate::common::context::TestContext;
 
-// --- undo_commit tests ---
-
 #[test]
 fn undo_commit_refuses_when_head_is_not_the_commit_it_was_pressed_on() {
     let (ctx, first, second) = build_two_commit_ctx();
@@ -44,7 +42,6 @@ fn undo_commit_captures_message() {
     );
     let undo = result.unwrap();
 
-    // Verify HEAD moved back to initial commit
     ctx.assert_head_message("Initial commit");
     let repo = ctx.repo();
     let head = repo.head().unwrap().target().unwrap();

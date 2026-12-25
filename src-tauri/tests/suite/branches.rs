@@ -1,6 +1,3 @@
-//! Listing, checking out, creating, renaming and deleting branches, on a real
-//! repository.
-
 mod checking_out;
 mod checking_out_a_remote_branch;
 mod commits_only_on;

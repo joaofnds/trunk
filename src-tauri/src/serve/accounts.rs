@@ -24,18 +24,13 @@ mod sign_ins;
 use counting::{counted, with_the_guest};
 pub(crate) use sign_ins::{Account, OthersSignIn, SignIns};
 
-/// Where the accounts on this Mac are read from.
 pub(crate) enum Directory {
-    /// dscl, and the login window's preferences for the guest account.
     Dscl,
-    /// A file holding records as dscl prints them, with the guest account off.
     #[cfg(feature = "test-util")]
     Printed(PathBuf),
 }
 
 impl Directory {
-    /// The directory `TRUNK_ACCOUNTS` in `variable` names, in a build for tests, and
-    /// dscl otherwise.
     #[must_use]
     pub(crate) fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
         #[cfg(feature = "test-util")]
@@ -48,7 +43,6 @@ impl Directory {
         Self::Dscl
     }
 
-    /// Who can sign in to this Mac, unless `expired` completes first.
     pub(crate) async fn signs_in(&self, expired: impl Future<Output = ()>) -> io::Result<SignIns> {
         match self {
             Self::Dscl => {

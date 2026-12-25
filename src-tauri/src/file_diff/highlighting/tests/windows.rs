@@ -7,19 +7,16 @@ const LET_LINE: &str = "let total = 1;";
 /// one. Only a parse that reads this line colours the lines below it as a string.
 const OPEN_STRING: &str = "let text = \"an unterminated string";
 
-/// `count` lines of plain Rust.
 fn rust_file(count: u32) -> String {
     vec![LET_LINE; count as usize].join("\n")
 }
 
-/// `count` lines of plain Rust, with the line numbered `at` reading `line`.
 fn rust_file_with(count: u32, at: u32, line: &str) -> String {
     let mut lines = vec![LET_LINE; count as usize];
     lines[at as usize - 1] = line;
     lines.join("\n")
 }
 
-/// The classes of each line numbered in `shown`, when each is a hunk of its own.
 fn classes_of<const N: usize>(shown: [u32; N], file: &str) -> [Vec<String>; N] {
     let hunks = shown.map(|lineno| vec![added(lineno, LET_LINE)]);
     let lines = highlighted("window.rs", hunks, new_side(file));
@@ -32,7 +29,6 @@ fn classes_of<const N: usize>(shown: [u32; N], file: &str) -> [Vec<String>; N] {
     std::array::from_fn(|_| classes.next().unwrap())
 }
 
-/// Whether a file of `count` added lines is colored to its last line.
 fn colors_an_added_file_of(count: u32) -> bool {
     let whole = (1..=count).map(|lineno| added(lineno, LET_LINE)).collect();
     let lines = highlighted("window.rs", [whole], new_side(&rust_file(count)));
@@ -143,8 +139,6 @@ fn an_added_file_one_line_longer_is_left_plain() {
     assert!(!colors_an_added_file_of(MAX_SYNTAX_PARSE_LINES + 1));
 }
 
-/// Windows that overlap are read once, so a thousand hunks in a row cost a thousand
-/// lines and not a thousand windows.
 #[test]
 fn a_thousand_hunks_in_a_row_are_colored() {
     let shown: [u32; 1_000] =

@@ -56,7 +56,6 @@ impl Harness {
         self.host.app()
     }
 
-    /// A caller another thread can take, to call while this one waits.
     pub(crate) fn caller(&self) -> Caller {
         self.host.caller().clone()
     }
@@ -71,7 +70,6 @@ impl Harness {
         self.opened.push(path.to_owned());
     }
 
-    /// Open `path` and return once its watch is live, so an edit made next is reported.
     pub(crate) fn open_watched(&mut self, path: &Path) {
         let live = RepoChanged::whole_repo(path.to_str().unwrap().into());
         let seen = self.changes().len();
@@ -85,7 +83,6 @@ impl Harness {
         );
     }
 
-    /// Return once the window has been told that `file` changed.
     pub(crate) fn wait_until_told_of(&self, file: &str) {
         assert!(
             self.told.told_within(LONGEST_WAIT, 0, |change| change
@@ -101,7 +98,6 @@ impl Harness {
             .unwrap();
     }
 
-    /// Hand the watcher the repository files it would have seen change.
     pub(crate) fn deliver_change(&self, path: &Path, file: &str) {
         let changed = path.canonicalize().unwrap().join(file);
         tauri::async_runtime::block_on(self.app().state::<WatcherState>().deliver_changes(
@@ -120,7 +116,6 @@ impl Harness {
         .unwrap()
     }
 
-    /// Set the clock the background fetches read.
     pub(crate) fn set_time_ms(&self, now: u64) {
         self.app().state::<BackgroundFetch>().set_time_ms(now);
     }

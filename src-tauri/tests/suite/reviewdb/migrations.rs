@@ -83,8 +83,6 @@ CREATE TABLE repo_snapshots (
 PRAGMA user_version = 1;
 ";
 
-/// The v1 `threads` CHECK lists the anchor kinds v1 knew, and a migrated store
-/// still carries that constraint, so widening it needs the table rebuilt.
 #[test]
 fn a_migrated_store_accepts_the_current_file_anchor_kind() {
     let ctx = TestContext::new_empty();
@@ -107,9 +105,6 @@ fn a_migrated_store_accepts_the_current_file_anchor_kind() {
     );
 }
 
-/// Rebuilding `threads` means dropping it, and `replies` cascades from it. With
-/// foreign keys left on for the rebuild every reply in the store is deleted on
-/// the way to a schema change that was supposed to add columns.
 #[test]
 fn the_v8_rebuild_keeps_the_replies_hanging_off_a_thread() {
     let ctx = TestContext::new_empty();
@@ -134,7 +129,6 @@ fn the_v8_rebuild_keeps_the_replies_hanging_off_a_thread() {
         id
     };
 
-    // Wind the store back to v7's shape and let the ladder run v8 over real data.
     {
         let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
         review_schema::undo_steps_after(&conn, 10);
@@ -196,7 +190,6 @@ mod from_v1 {
 
     const REPO: &str = "/repo";
 
-    /// A v1 store holding a review of one thread and one commit, opened by this build.
     fn migrated() -> (tempfile::TempDir, reviewdb::Store) {
         let dir = tempfile::tempdir().unwrap();
         let v1 = rusqlite::Connection::open(dir.path().join(reviewdb::DB_FILE)).unwrap();
@@ -295,9 +288,6 @@ fn a_store_from_the_earlier_v5_is_reconciled() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
-    // Reproduce that store: a current one, wound back to exactly what the
-    // earlier v5 produced — its table gone, the dead one present, no column a
-    // later rung adds, stamped 5.
     reviewdb::open(ctx.data_dir()).unwrap();
     {
         let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
@@ -354,8 +344,6 @@ fn a_store_from_the_unreleased_v8_is_accepted() {
     assert_eq!(threads.len(), 1, "a v8 dev store must still take a comment");
 }
 
-/// The renumber is for that one known shape only. A store stamped 8 by anything
-/// else — a future build — is still refused, untouched.
 #[test]
 fn a_store_newer_than_the_current_version_is_still_refused() {
     let ctx = TestContext::new_empty();
@@ -437,9 +425,6 @@ fn a_store_stamped_eight_without_the_pin_columns_is_migrated() {
     );
 }
 
-/// The ordinary v8 store: several comments on one unchanged tree share a
-/// snapshot, a draft names it too, and another repo's draft names nothing.
-/// The upgrade must take all of it, or the store refuses to open.
 #[test]
 fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let ctx = TestContext::builder()

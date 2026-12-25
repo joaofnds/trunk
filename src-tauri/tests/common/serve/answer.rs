@@ -1,6 +1,5 @@
 use serde_json::Value;
 
-/// What the server answered one request with.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Answer {
     Ok(Value),
@@ -9,7 +8,6 @@ pub(crate) enum Answer {
     Raw { mime: String, bytes: Vec<u8> },
 }
 
-/// One message from the server: its line, and the raw bytes the line names.
 pub(super) struct Message {
     pub(super) line: Value,
     pub(super) raw: Vec<u8>,

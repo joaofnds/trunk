@@ -9,7 +9,6 @@ use crate::background_fetch::fixtures::graph::{has_ref, has_stash, head_oid};
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 
-/// A clone and a worktree linked to it, which share their refs.
 struct Worktrees {
     clone: RemoteFixture,
     linked: PathBuf,

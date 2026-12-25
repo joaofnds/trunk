@@ -80,8 +80,6 @@ fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<
     Ok(())
 }
 
-/// The repo's draft, or `None` when it has none.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -104,8 +102,6 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
     )
 }
 
-/// Discard the repo's draft. A repo with none is not an error.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.

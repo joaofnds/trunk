@@ -1,5 +1,3 @@
-//! Making, checking out, renaming, deleting and putting back local branches.
-
 mod check_out;
 mod check_out_remote;
 mod create;

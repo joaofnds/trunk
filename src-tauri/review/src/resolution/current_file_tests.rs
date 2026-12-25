@@ -52,8 +52,6 @@ fn a_pinned_block_in_a_nested_file_resolves() {
     assert!(resolved[0].resolvable);
 }
 
-/// Without a working-tree arm this fell to the neither-anchor-nor-commit
-/// case and every current-file thread wore a "commit gone" badge.
 #[test]
 fn a_pinned_block_gone_from_the_file_reports_content_gone() {
     let (_dir, repo) = a_repo_holding("a.txt", "one\nthree\n");
@@ -63,8 +61,6 @@ fn a_pinned_block_gone_from_the_file_reports_content_gone() {
     assert_eq!(resolved[0].reason, Some(OrphanReason::ContentGone));
 }
 
-/// An edit makes a whole-file comment stale, never an orphan: the file it
-/// is about is still there to open.
 #[test]
 fn a_whole_file_pin_on_an_edited_file_resolves() {
     let (_dir, repo) = a_repo_holding("a.txt", "one\nTWO\nthree\n");

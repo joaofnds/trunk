@@ -1,10 +1,7 @@
-//! The one hunk of a patch, rewritten to hold only the selected lines.
-
 use super::Direction;
 use crate::error::TrunkError;
 use std::collections::HashSet;
 
-/// One hunk's rewritten lines, with the line counts its header must declare.
 #[derive(Default)]
 pub(super) struct HunkBody {
     lines: Vec<Vec<u8>>,
@@ -18,10 +15,6 @@ pub(super) struct HunkBody {
 }
 
 impl HunkBody {
-    /// Rewrite one hunk's lines, keeping only what the selection stages.
-    ///
-    /// Each line becomes an addition, a deletion, context, or nothing, per the origin
-    /// and selection table on `partial_patch_text`.
     pub(super) fn rewrite(
         patch: &git2::Patch<'_>,
         hunk_idx: usize,
@@ -114,7 +107,6 @@ impl HunkBody {
         self.old_count += 1;
     }
 
-    /// A line on both sides, as context.
     fn keep(&mut self, content: &[u8]) {
         self.run.flush_into(&mut self.lines);
         self.lines.push(patch_line(b' ', content));
@@ -122,7 +114,6 @@ impl HunkBody {
         self.new_count += 1;
     }
 
-    /// Give the old side's unterminated last line its newline.
     fn terminate(&mut self, content: &[u8]) {
         let copy = [content, b"\n"].concat();
         self.delete(content);
@@ -131,16 +122,12 @@ impl HunkBody {
     }
 }
 
-/// A line of the hunk as the patch's direction reads it.
 struct SelectableLine<'a> {
     origin: char,
     content: &'a [u8],
     is_selected: bool,
 }
 
-/// The hunk's lines, without the markers of a missing final newline. Reverting swaps
-/// the sides, so a line added reads as one to delete and a line deleted as one to
-/// add.
 fn selectable_lines<'a>(
     patch: &'a git2::Patch<'_>,
     hunk_idx: usize,

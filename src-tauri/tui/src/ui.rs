@@ -1,6 +1,3 @@
-//! Draws the app: tab bar, sidebar, graph pane or diff, detail pane, key hints, and the
-//! list of every key over them when it is open.
-
 mod changed_file;
 mod detail_pane;
 mod diff_pane;
@@ -23,11 +20,8 @@ use crate::clock::Minute;
 use crate::theme;
 use regions::Regions;
 
-/// What stands between two columns or two facts on a line.
 const GAP: &str = "  ";
 
-/// How many rows a page is in `app`'s focused pane on a screen of `area`: the rows it
-/// shows.
 #[must_use]
 pub fn page(area: Rect, app: &App) -> usize {
     let regions = Regions::of(area, app);
@@ -40,7 +34,6 @@ pub fn page(area: Rect, app: &App) -> usize {
     usize::from(pane.height)
 }
 
-/// Draws `app`, dating commits relative to `now`.
 pub fn draw(frame: &mut Frame<'_>, app: &mut App, now: Minute) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::new().bg(theme::PANEL)), area);
@@ -100,8 +93,6 @@ fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
     frame.render_widget(Paragraph::new(lines), area);
 }
 
-/// The selected line's background in `pane`: strong while it has the focus, and in the
-/// files while the selected file's diff has it, since that is the file being read.
 const fn selection(app: &App, pane: Focus) -> Color {
     if matches!(
         (app.focus(), pane),

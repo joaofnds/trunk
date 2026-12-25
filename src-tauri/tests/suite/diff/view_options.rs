@@ -52,10 +52,8 @@ fn diff_unstaged_ignores_whitespace_when_enabled() {
         .with_commit("Initial commit")
         .build();
 
-    // Only change whitespace (add extra spaces)
     std::fs::write(ctx.repo_path().join("ws.txt"), "hello  world  \n").unwrap();
 
-    // Without whitespace ignore -- should show changes
     let opts_normal = DiffRequestOptions::default();
     let result_normal = ctx
         .diff_unstaged_with_options("ws.txt", &opts_normal)
@@ -63,7 +61,6 @@ fn diff_unstaged_ignores_whitespace_when_enabled() {
     let has_changes = result_normal.hunks.iter().any(|h| !h.lines.is_empty());
     assert!(has_changes, "expected changes in normal diff");
 
-    // With whitespace ignore -- should show no meaningful changes
     let opts_ignore = DiffRequestOptions {
         ignore_whitespace: true,
         ..Default::default()
@@ -91,20 +88,17 @@ fn diff_unstaged_ignores_whitespace_when_enabled() {
 
 #[test]
 fn diff_unstaged_ignores_indentation_whitespace() {
-    // Create a file with unindented content
     let ctx = TestContext::builder()
         .with_file("indent.rs", "fn main() {\nreturn 0;\n}\n")
         .with_commit("Initial commit")
         .build();
 
-    // Modify to indent the body (add 4-space indentation)
     std::fs::write(
         ctx.repo_path().join("indent.rs"),
         "fn main() {\n    return 0;\n}\n",
     )
     .unwrap();
 
-    // With ignore_whitespace: true -- indentation-only change should be invisible
     let opts_ignore = DiffRequestOptions {
         ignore_whitespace: true,
         ..Default::default()
@@ -128,7 +122,6 @@ fn diff_unstaged_ignores_indentation_whitespace() {
         "expected no add/delete lines when ignoring indentation-only whitespace change, got {ignore_add_del}"
     );
 
-    // Without ignore_whitespace (default) -- indentation change should be visible
     let opts_normal = DiffRequestOptions::default();
     let result_normal = ctx
         .diff_unstaged_with_options("indent.rs", &opts_normal)
@@ -179,7 +172,6 @@ fn diff_unstaged_show_full_file_returns_all_lines() {
     let result = ctx.diff_unstaged_with_options("full.txt", &opts).unwrap();
     let total_lines: usize = result.hunks.iter().map(|h| h.lines.len()).sum();
 
-    // Full file should have at least 50 lines (50 original context + 1 delete + 1 add = ~52)
     assert!(
         total_lines >= 50,
         "show_full_file should return all lines, got {total_lines}"

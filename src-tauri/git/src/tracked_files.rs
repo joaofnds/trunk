@@ -16,19 +16,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use ts_rs::TS;
 
-/// One row of the finder's source list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct TrackedFile {
     pub path: String,
-    /// Whether a staged or unstaged change touches this file.
     pub changed: bool,
 }
 
-/// List every file the repository tracks, marking the ones a pending change touches.
-///
-/// Paths are the index's own, forward-slash separated and relative to the repo
-/// root, sorted so the listing is stable across calls.
-///
 /// # Errors
 ///
 /// Returns the git error when the index or the status scan will not read.
@@ -50,7 +43,6 @@ pub fn tracked_files(repo: &git2::Repository) -> Result<Vec<TrackedFile>, TrunkE
     Ok(files)
 }
 
-/// The paths a staged or unstaged change touches, by the app's one definition of dirty.
 fn changed_paths(repo: &git2::Repository) -> Result<HashSet<String>, TrunkError> {
     let mut opts = dirty_status_options();
     let entries = Entries::read(repo, &mut opts)?;

@@ -1,14 +1,3 @@
-//! A thread's history: every state change it went through.
-//!
-//! Each change keeps who made it and when, and for an agent's addressed claim
-//! the commit it names as the fix. The card draws these between the replies,
-//! so a reader sees that the agent claimed a fix in a3f9c21 before the
-//! reviewer confirmed it.
-//!
-//! Each row is written by `threads::set_state` in the same transaction as the
-//! state it records, so a refused or rolled-back change leaves no row, and a
-//! thread's deletion cascades to its history.
-
 use super::commits::Rewrite;
 use super::ids::ThreadId;
 use super::repo_key;
@@ -28,12 +17,10 @@ use ts_rs::TS;
 pub struct StateChange {
     pub state: ThreadState,
     pub channel: Channel,
-    /// The commit an agent named as the fix when it claimed addressed.
     pub commit: Option<CommitId>,
     pub created_at: i64,
 }
 
-/// Record that `thread_id` moved to `state`.
 pub(crate) fn record(
     conn: &Connection,
     thread_id: &ThreadId,
@@ -50,9 +37,6 @@ pub(crate) fn record(
     Ok(())
 }
 
-/// The history of each thread named, oldest first. A thread with no state
-/// change has no entry.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the read fails or a stored state or channel is one
@@ -90,7 +74,6 @@ pub fn list_for_threads(
     Ok(by_id(rows))
 }
 
-/// Every commit a fix claim in the repository names, archived reviews included.
 pub(crate) fn fix_commits_in_repo(
     conn: &Connection,
     repo_path: &Path,
@@ -104,8 +87,6 @@ pub(crate) fn fix_commits_in_repo(
     )
 }
 
-/// Point each fix claim in the repository that names the replaced commit at
-/// its copy. Returns how many claims changed.
 pub(crate) fn replace_fix_commit(
     conn: &Connection,
     repo_path: &Path,

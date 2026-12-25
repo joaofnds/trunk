@@ -7,7 +7,6 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 
-/// A tag's name as git shows it, without `refs/tags/`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, TS)]
 pub struct TagName(String);
 
@@ -17,7 +16,6 @@ impl TagName {
         &self.0
     }
 
-    /// The ref the tag lives in, `refs/tags/<name>`.
     #[must_use]
     pub fn ref_name(&self) -> String {
         format!("refs/tags/{}", self.0)

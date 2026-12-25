@@ -1,5 +1,3 @@
-//! What the tests write into the repositories trunk-git's `test_repo` builds.
-
 use git2::{Oid, Repository, Signature, Time};
 use trunk_git::commit::{self, Commit};
 use trunk_git::commit_id::CommitId;
@@ -25,8 +23,6 @@ pub(crate) fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {
     index.write().unwrap();
 }
 
-/// Commits `files` as trunk-git's `commit_files` does, by [`signature`] and saying
-/// `message`, and answers the commit's id.
 pub(crate) fn commit_files(
     repo: &Repository,
     files: &[(&str, Option<&str>)],
@@ -37,7 +33,6 @@ pub(crate) fn commit_files(
     head_commit(repo)
 }
 
-/// The record of the commit `oid`, with no message, no parents, and nobody's name on it.
 pub(crate) fn blank_commit(oid: CommitId) -> Commit {
     let nobody = commit::Signature {
         name: String::new(),
@@ -57,7 +52,6 @@ pub(crate) fn blank_commit(oid: CommitId) -> Commit {
     }
 }
 
-/// A line of a hunk holding `content` and its newline.
 pub(crate) fn diff_line(
     origin: Origin,
     content: &str,
@@ -72,8 +66,6 @@ pub(crate) fn diff_line(
     }
 }
 
-/// A hunk drawn under `header`, starting on line `start` of both sides and spanning as
-/// many lines on each as it holds.
 pub(crate) fn hunk(header: &str, start: u32, lines: Vec<Line>) -> Hunk {
     let span = u32::try_from(lines.len()).unwrap();
 

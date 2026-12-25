@@ -1,5 +1,3 @@
-//! The files every scenario starts from.
-
 use std::fmt::Write as _;
 
 use crate::repo::Repo;

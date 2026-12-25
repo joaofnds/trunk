@@ -16,7 +16,6 @@ fn stage_all(repo: &Repository) -> Result<(), TrunkError> {
 mod when_an_untracked_repository_is_nested_in_the_working_tree {
     use super::*;
 
-    /// The mode Git gives an entry that names a commit of another repository.
     const COMMIT_OF_ANOTHER_REPOSITORY: u32 = 0o160_000;
 
     fn nested_repository(parent: &Path) -> git2::Oid {

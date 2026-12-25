@@ -19,7 +19,6 @@ fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
     assert!(repo.is_pinned(anchored));
 }
 
-/// Git collects an unpinned commit, and the thread's diff then has nothing to show.
 #[test]
 fn the_sweep_never_reclaims_an_anchored_snapshot() {
     let repo = ReviewRepo::new();
@@ -33,8 +32,6 @@ fn the_sweep_never_reclaims_an_anchored_snapshot() {
     assert!(repo.has_commit(anchored));
 }
 
-/// Handing the snapshot out and storing the comment are two calls, so anything may happen
-/// between them.
 mod when_a_comment_is_still_being_written {
     use super::*;
 
@@ -87,8 +84,6 @@ mod when_a_comment_is_still_being_written {
         assert!(repo.is_pinned(in_flight));
     }
 
-    /// Undoing an edit hands out a snapshot whose earlier thread is gone, which on its own
-    /// makes a pin collectable.
     #[test]
     fn a_sweep_keeps_the_pin_of_a_snapshot_handed_out_again() {
         let repo = ReviewRepo::new();
@@ -116,7 +111,6 @@ mod when_a_comment_is_still_being_written {
     }
 }
 
-/// A machine that slept with the composer open sends the comment after its pin is gone.
 mod when_a_comment_outlives_the_grace_window {
     use super::*;
 
@@ -133,8 +127,6 @@ mod when_a_comment_outlives_the_grace_window {
         assert!(repo.has_commit(stale));
     }
 
-    /// The thread is stored before its pin is repaired, so a failure would say the comment
-    /// was lost while the store holds it, and invite sending it twice.
     #[test]
     fn it_is_kept_even_where_gc_took_its_commit() {
         let repo = ReviewRepo::new();
@@ -150,8 +142,6 @@ mod when_a_comment_outlives_the_grace_window {
     }
 }
 
-/// The keepalive refs answer whether a commit is a snapshot Trunk made, so no other commit
-/// may take one.
 mod when_the_commit_is_not_a_snapshot {
     use super::*;
 

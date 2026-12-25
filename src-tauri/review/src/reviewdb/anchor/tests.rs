@@ -54,7 +54,6 @@ fn a_thread_about_nothing_maps_to_the_none_kind() {
     assert_eq!(Columns::of(&Target::None).kind, Kind::None);
 }
 
-/// Reads one row's target back through `from_row`, as `select` spells the row.
 fn read_row(select: &str) -> Result<Target, TrunkError> {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
 
@@ -92,9 +91,6 @@ fn part_of_a_commit_id_is_a_corrupt_row() {
     assert_eq!(err.code, Code::Store);
 }
 
-/// Without the range check this wrapped: `4_294_967_299` truncates to 3, so
-/// a corrupt row rendered a comment against a plausible-looking line rather
-/// than reporting itself.
 #[test]
 fn a_line_number_too_large_for_a_line_number_is_a_corrupt_row() {
     let err = read_lines_from(i64::from(u32::MAX) + 4).expect_err("out of range is refused");

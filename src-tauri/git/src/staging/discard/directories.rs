@@ -1,5 +1,3 @@
-//! Directories of the working tree, opened without following a link.
-
 use std::io;
 use std::path::Path;
 

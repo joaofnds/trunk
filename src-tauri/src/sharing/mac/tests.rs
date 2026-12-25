@@ -26,8 +26,6 @@ fn with_tailscale(tailscale: &Path) -> Mac {
     }
 }
 
-/// A Tailscale client that writes each call's arguments as a line to `called`
-/// beside it, prints `said` on its error output, and exits with `status`.
 fn stand_in(folder: &Path, said: &str, status: i32) -> PathBuf {
     program(
         folder.join("tailscale"),
@@ -35,7 +33,6 @@ fn stand_in(folder: &Path, said: &str, status: i32) -> PathBuf {
     )
 }
 
-/// The shell script `steps`, written to `path` as a program that can be run.
 fn program(path: PathBuf, steps: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
     std::fs::write(&path, format!("#!/bin/sh\n{steps}\n")).unwrap();
@@ -169,8 +166,6 @@ async fn a_port_nothing_holds_has_no_listener_and_does_not_answer() {
     assert!(!mac.port_answers().await);
 }
 
-/// An `lsof` that finds nothing on the port and warns of a disk that went away meanwhile,
-/// unless it is asked for no warnings.
 const WARNING_LSOF: &str = r#"case " $* " in
 *" -w "*) ;;
 *) echo "lsof: WARNING: can't stat() hfs file system /Volumes/gone" >&2 ;;

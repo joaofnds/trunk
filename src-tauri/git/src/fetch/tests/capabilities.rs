@@ -5,9 +5,6 @@ use crate::fetch::preflight;
 use crate::test_repo::add_to_config;
 use std::fs;
 
-// What the native fetch cannot do as the user's git would is refused, so the caller can hand
-// it to git.
-
 #[track_caller]
 fn assert_left_to_git(fixture: &FetchFixture) {
     assert_eq!(fixture.refusal(), Code::UnsupportedTransport);

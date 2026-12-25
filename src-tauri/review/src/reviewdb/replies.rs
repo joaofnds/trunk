@@ -16,7 +16,6 @@ pub struct Reply {
     pub text: String,
     pub channel: Channel,
     pub created_at: i64,
-    /// Held in the review's batch, so the agent cannot see it yet.
     pub pending: bool,
     /// The app has shown it to the user. A human reply is seen as it is written.
     pub seen: bool,
@@ -71,12 +70,6 @@ pub fn add(
     Ok(id)
 }
 
-/// Update a reply's text.
-///
-/// Same refusal shape as `threads::edit`: agent-attributed text is not editable from
-/// the UI (`not_editable`), publication gates nothing here (criterion 4), and a missing
-/// id is `not_found`.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no reply in `repo_path`,
@@ -116,10 +109,6 @@ pub fn edit(
     Ok(())
 }
 
-/// Remove a reply, whichever channel wrote it.
-///
-/// A missing id, or one belonging to another repository, is an idempotent no-op.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails.
@@ -137,11 +126,6 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &ReplyId) -> Result<(), T
     Ok(())
 }
 
-/// Record that the app showed the user these agent replies.
-///
-/// Returns how many were not seen before. Ids from another repository, human
-/// replies, and replies already seen change nothing, so a repeat returns 0.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the update fails.

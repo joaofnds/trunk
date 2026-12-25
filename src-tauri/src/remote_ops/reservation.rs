@@ -1,13 +1,9 @@
-//! Holding a repository for one remote operation, from its start until its process has
-//! ended.
-
 use std::sync::Mutex;
 
 use trunk_git::error::TrunkError;
 
 use super::{Admission, RemoteOps, RemoteProcess, RemoteTarget, session_closed};
 
-/// A user operation's place in line behind a background fetch, given up on drop.
 struct WaitingForeground<'a> {
     running: &'a Mutex<RemoteOps>,
     id: u64,
@@ -80,8 +76,6 @@ impl<'a> RemoteReservation<'a> {
         admitted.map(|id| Self { running, id })
     }
 
-    /// Resolve once the user cancels this operation or its reservation is gone, for an
-    /// operation that waits on something else before it starts its process.
     pub(crate) async fn until_cancelled(&self) {
         RemoteOps::until(self.running, |registry| {
             registry.is_cancelled(self.id).then_some(())

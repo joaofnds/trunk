@@ -6,8 +6,6 @@ use std::ops::RangeInclusive;
 /// long to run.
 pub(crate) const MAX_RANGES: usize = 256;
 
-/// `lines` as the fewest ranges of consecutive lines, joined into one past
-/// [`MAX_RANGES`].
 #[must_use]
 pub(crate) fn ranges(lines: &BTreeSet<u32>) -> Vec<RangeInclusive<u32>> {
     let mut ranges: Vec<RangeInclusive<u32>> = Vec::new();

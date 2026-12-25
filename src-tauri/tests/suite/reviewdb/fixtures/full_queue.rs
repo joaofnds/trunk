@@ -2,11 +2,8 @@ use std::os::fd::FromRawFd;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 
-/// Far more connections than any accept queue holds.
 const MORE_THAN_A_QUEUE_HOLDS: usize = 10_000;
 
-/// A listener kept busy with a peer that says nothing, behind which connections queued until
-/// the next was refused. Dropping this lets them all go.
 pub(crate) struct FullQueue {
     _pending: Vec<UnixStream>,
     _silent_peer: UnixStream,

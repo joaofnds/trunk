@@ -1,6 +1,3 @@
-//! Characterizes `reviews-changed`: every review mutation command must fire it,
-//! so a command that forgets the emit is a silently stale panel.
-
 use crate::common::context::TestContext;
 use crate::review_driver::ReviewDriver;
 use trunk_git::commit_id::CommitId;

@@ -6,7 +6,6 @@ use crate::test_repo::{commit_files, fixture, head_commit};
 
 const GONE: &str = "0123456789abcdef0123456789abcdef01234567";
 
-/// A base commit with one commit made on it.
 fn two_commits() -> (TempDir, Repository, Undo) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("f", Some("base\n"))]);
@@ -20,7 +19,6 @@ fn two_commits() -> (TempDir, Repository, Undo) {
     (dir, repo, undo)
 }
 
-/// As [`two_commits`], after a soft reset has taken the second one back.
 fn undone() -> (TempDir, Repository, Undo) {
     let (dir, repo, undo) = two_commits();
     move_head(&repo, undo.lands_on.oid(), UNDO_ACTION);
@@ -28,7 +26,6 @@ fn undone() -> (TempDir, Repository, Undo) {
     (dir, repo, undo)
 }
 
-/// Moves HEAD's branch, as a soft reset does, under `action` in its log.
 fn move_head(repo: &Repository, to: Oid, action: &str) {
     repo.head().unwrap().set_target(to, action).unwrap();
 }
@@ -41,7 +38,6 @@ fn stay_in_place(repo: &Repository, action: &str) {
     log.write().unwrap();
 }
 
-/// A commit on `parents` that no branch points at.
 fn loose_commit(repo: &Repository, parents: &[Oid]) -> CommitId {
     let parents: Vec<_> = parents
         .iter()

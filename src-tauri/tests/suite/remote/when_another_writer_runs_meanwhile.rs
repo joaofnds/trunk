@@ -1,5 +1,3 @@
-//! A pull and another writer of the same repository overlapping.
-
 use std::sync::mpsc;
 use trunk_git::error::Code;
 

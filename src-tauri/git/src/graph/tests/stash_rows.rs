@@ -1,5 +1,3 @@
-//! The row a stash takes, above the commit it was made on and only once.
-
 use super::rows::{laid_out, row_of, summaries};
 use super::rule_inputs;
 use super::shapes::backdated_stashes::{tagged_stash_repo, two_backdated_stashes_repo};
@@ -42,8 +40,6 @@ fn assert_no_stash_internals(commits: &[GraphCommit]) {
     assert_eq!(internals, Vec::<&str>::new());
 }
 
-/// A ref pointing at a stash used to push it into the walk a second time, and the duplicate
-/// row lost its `is_stash` flag to `per_oid_data.remove`, recomputing itself as a merge.
 #[test]
 fn tagged_stash_is_not_duplicated() {
     let (_directory, mut repo) = tagged_stash_repo();
@@ -96,9 +92,6 @@ fn stash_on_stash_chain_orders_child_first() {
     assert_no_stash_internals(&commits);
 }
 
-/// The shape QA fixture 07 already documents for two ordinary stashes: the first one placed
-/// takes the parent's lane, the second finds it held and branches one column right. Being
-/// backdated changes nothing about it.
 #[test]
 fn two_backdated_stashes_on_one_parent() {
     let (_directory, mut repo) = two_backdated_stashes_repo();
@@ -209,7 +202,6 @@ mod first_parent_never_sorts_above_its_child {
     }
 }
 
-/// Asserted over the same shapes.
 mod no_oid_appears_twice {
     use super::super::rows::summaries;
     use super::super::rule_inputs;

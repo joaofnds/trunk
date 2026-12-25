@@ -19,15 +19,10 @@ pub(crate) struct Carrier {
     pub cut: Cut,
 }
 
-/// How many messages wait to be sent before a write waits for the link, as a write
-/// to a pipe waits once the pipe is full.
 const WAITING_TO_BE_SENT: usize = 16;
 
-/// A WebSocket to the Trunk on `machine`, as Serve there forwards it.
 pub(super) type Socket = WebSocketStream<tokio_rustls::client::TlsStream<TcpStream>>;
 
-/// The stream over the socket `dialed` opens, carried by a task of its own until
-/// either end closes it or the stream is let go of.
 pub(super) fn carried(
     dialed: impl Future<Output = io::Result<Socket>> + Send + 'static,
 ) -> Carrier {
@@ -66,8 +61,6 @@ pub(super) fn carried(
     }
 }
 
-/// Hand each message `socket` brings to `arrived` and send each message `sending`
-/// brings, until either side has ended or `cut` is told to end it.
 async fn carry(
     socket: Socket,
     arrived: &mpsc::Sender<io::Result<Vec<u8>>>,
@@ -101,8 +94,6 @@ async fn carry(
     }
 }
 
-/// What the Trunk there wrote, as a stream: the bytes of each message in turn, then
-/// the failure to reach it or the end.
 pub(super) struct Arriving {
     pub(super) arriving: mpsc::Receiver<io::Result<Vec<u8>>>,
     pub(super) unread: Cursor<Vec<u8>>,
@@ -121,8 +112,6 @@ impl Read for Arriving {
     }
 }
 
-/// What is written to the Trunk there, in messages no longer than one carries. A
-/// write waits while the link is behind, as a write to a full pipe does.
 pub(super) struct Departing(mpsc::SyncSender<Vec<u8>>);
 
 impl Write for Departing {

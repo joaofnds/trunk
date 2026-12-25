@@ -8,9 +8,6 @@ use crate::head;
 use super::deletions::Deletions;
 use super::settings_edit::SettingsEdit;
 
-/// Put back the branch `deletion` took, at the commit it pointed at and with its settings.
-/// `seen_head` is where HEAD was when Undo was pressed.
-///
 /// # Errors
 ///
 /// Returns `undo_stale` when HEAD has moved since Undo was pressed, `branch_exists` when a

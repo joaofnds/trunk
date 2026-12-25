@@ -1,5 +1,3 @@
-//! The repository a review verb runs in.
-
 use std::path::PathBuf;
 use trunk_git::error::{Code, TrunkError};
 

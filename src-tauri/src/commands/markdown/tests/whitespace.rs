@@ -113,8 +113,6 @@ mod whitespace_only {
     }
 }
 
-/// The parser ends a line at a lone carriage return, which `str::lines` does not, so the
-/// two once disagreed on where a block was.
 #[test]
 fn a_document_of_lone_carriage_returns_splits_into_its_paragraphs() {
     assert_eq!(kinds(&diff_rows("", "para one\r\rpara two")), "AA");

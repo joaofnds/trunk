@@ -1,6 +1,3 @@
-//! What a test asks a subscription, to tell "no event" from "not yet" without
-//! waiting on a duration.
-
 use std::io::Write;
 use std::os::unix::net::UnixStream;
 
@@ -11,16 +8,11 @@ use super::{StoreEvent, StoreEvents};
 const ATTEMPTS: usize = 512;
 
 impl StoreEvents {
-    /// The event already queued, if any.
     #[must_use]
     pub fn try_recv(&self) -> Option<StoreEvent> {
         self.receiver.try_recv().ok()
     }
 
-    /// The revision this subscriber has accounted for, whether by reading it at
-    /// subscribe or by announcing its way up to it. A commit above it that has no
-    /// event has been lost.
-    ///
     /// # Panics
     ///
     /// Panics when the revision lock is poisoned.

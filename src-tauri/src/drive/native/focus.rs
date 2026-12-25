@@ -1,5 +1,3 @@
-//! What keeps the app from ever taking the user's focus.
-
 use objc2::runtime::{Bool, Imp, Sel};
 use objc2::{ClassType, sel};
 use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};

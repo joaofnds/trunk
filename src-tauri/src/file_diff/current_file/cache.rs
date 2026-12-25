@@ -21,8 +21,6 @@ struct Entry {
 }
 
 impl CurrentSourceCache {
-    /// Read and display one indexed working-tree file, reusing only the last
-    /// matching text result after validating the current path and bytes.
     pub(crate) fn current_file_diff(
         &self,
         repo: &git2::Repository,
@@ -72,8 +70,6 @@ impl CurrentSourceCache {
 }
 
 impl Entry {
-    /// Counts the owned capacity retained by an entry, including nested diff
-    /// collections and strings. The Arc control block is an approximate allowance.
     fn retained_bytes(&self) -> usize {
         let file = self.result.as_ref();
 

@@ -1,9 +1,6 @@
 use trunk_git::error::Code;
 use trunk_lib::remote::classify_git_error;
 
-// --- classify_git_error tests ---
-// classify_git_error is a pure function (string -> TrunkError). No TestContext needed.
-
 #[test]
 fn classify_auth_failure_password() {
     let err =
@@ -101,8 +98,6 @@ fn classify_plain_divergence_is_not_a_lease_refusal() {
 
 #[test]
 fn classify_hook_forged_lease_markers_are_not_a_lease_refusal() {
-    // A remote can print either marker on its own lines. Unscoped, that would make an
-    // ordinary divergence render as a refusal and withhold the force-push remedy.
     let err = classify_git_error(
         "remote: error: your push contains stale info, please retry\nremote: error: remote ref updated since checkout\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'origin'",
     );

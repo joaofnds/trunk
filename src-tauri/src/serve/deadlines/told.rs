@@ -5,7 +5,6 @@ use tokio::sync::Semaphore;
 
 use super::Deadline;
 
-/// Each deadline a test tells, by the name it writes.
 const NAMED: [(&str, Deadline); 4] = [
     ("head", Deadline::Head),
     ("tailscale", Deadline::Tailscale),
@@ -13,7 +12,6 @@ const NAMED: [(&str, Deadline); 4] = [
     ("update", Deadline::Update),
 ];
 
-/// The deadlines a test has said passed and no wait has taken yet, by name.
 pub(super) struct Told {
     head: Semaphore,
     tailscale: Semaphore,
@@ -22,7 +20,6 @@ pub(super) struct Told {
 }
 
 impl Told {
-    /// Read the names of passed deadlines from `input` on a thread of its own.
     pub(super) fn reading(input: impl std::io::Read + Send + 'static) -> Arc<Self> {
         let told = Arc::new(Self {
             head: Semaphore::new(0),
@@ -62,8 +59,6 @@ impl Told {
         }
     }
 
-    /// What a test tells by when `deadline` passes, or `None` for one no test
-    /// tells.
     const fn of(&self, deadline: Deadline) -> Option<&Semaphore> {
         match deadline {
             Deadline::Head => Some(&self.head),

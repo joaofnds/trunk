@@ -6,12 +6,6 @@ use super::check_out::check_out;
 use super::create::create_and_check_out;
 use super::settings_edit::SettingsEdit;
 
-/// Check out remote-tracking ref `remote_ref` as `git switch <branch>` does.
-///
-/// An existing local branch of that name is checked out where it is, and otherwise a new
-/// one is created at the remote branch, tracking it, with the same carry-over and refusals
-/// as `create`.
-///
 /// # Errors
 ///
 /// Returns `not_a_remote_branch` when `remote_ref` is not under `refs/remotes/` or its
@@ -51,12 +45,8 @@ pub fn check_out_remote(
     Ok(name)
 }
 
-/// What a remote-tracking ref stands for, read through the fetch refspec that wrote
-/// it, as git reads it when it sets an upstream.
 struct Tracking {
-    /// The remote that fetches into the ref.
     remote: String,
-    /// The local branch name: the part of the ref the refspec's `*` matched.
     name: BranchName,
     /// The branch on the remote, which a renaming refspec makes differ from `name`.
     merge: String,

@@ -10,7 +10,6 @@ use trunk_git::status::changed_files;
 use trunk_git::working_tree_diff::index_to_working_tree;
 use ts_rs::TS;
 
-/// How much a commit or the working tree changes, for the graph's Diff column.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct DiffStat {
     pub insertions: usize,
@@ -19,9 +18,6 @@ pub struct DiffStat {
 }
 
 impl DiffStat {
-    /// A commit's changes against its first parent, or against no files for a root commit.
-    /// A pure move counts as no line changed, since renames are paired.
-    ///
     /// # Errors
     ///
     /// Returns the git error when the commit is missing or its diff will not build.
@@ -35,7 +31,6 @@ impl DiffStat {
         )?)
     }
 
-    /// How much `diff` changes, read without building the lines of each patch.
     pub(crate) fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
         let stats = diff.stats()?;
 

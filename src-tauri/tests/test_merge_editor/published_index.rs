@@ -99,8 +99,6 @@ mod in_a_linked_worktree {
     use super::*;
     use crate::common::context::TestContext;
 
-    /// The main worktree with a conflict of its own, and a linked worktree that
-    /// conflicts over the same file.
     fn both_conflicted() -> (TestContext, Repository) {
         let ctx = conflicted_file_txt();
         let repo = Repository::open(ctx.add_linked_worktree("linked", "feature")).unwrap();

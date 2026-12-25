@@ -1,5 +1,3 @@
-//! Writing units back as HTML, with the changed ones marked.
-
 use super::super::tokens::{TagClass, classify_tag, tag_name};
 use super::units::Unit;
 use std::fmt::Write;
@@ -22,7 +20,6 @@ impl Mark {
 #[derive(Default)]
 pub(super) struct Writer {
     html: String,
-    /// The inline elements open where the next unit goes.
     open: Vec<String>,
     marked: bool,
 }
@@ -72,8 +69,6 @@ fn write_units(html: &mut String, open: &mut Vec<String>, units: &[Unit]) {
     }
 }
 
-/// Close and open inline elements until `target` are the ones open, keeping those
-/// the two share.
 fn move_into(html: &mut String, open: &mut Vec<String>, target: &[String]) {
     let shared = open
         .iter()
@@ -90,7 +85,6 @@ fn move_into(html: &mut String, open: &mut Vec<String>, target: &[String]) {
     }
 }
 
-/// Whether the fragment's inline tags nest.
 pub(crate) fn is_balanced(html: &str) -> bool {
     let mut open: Vec<String> = Vec::new();
     let mut rest = html;

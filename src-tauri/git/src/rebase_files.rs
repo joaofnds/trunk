@@ -1,5 +1,3 @@
-//! What git keeps on disk of a rebase it has not finished.
-
 use std::path::{Path, PathBuf};
 
 use crate::commit_id::CommitId;
@@ -12,7 +10,6 @@ use crate::message_comments::{without_conflict_list, without_squash_headings};
 /// rebase, however that ends.
 pub const PLANNED_MESSAGES: &str = "trunk-messages";
 
-/// Git's two ways to rebase, which record the same facts in files of different names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Backend {
     Merge,
@@ -27,7 +24,6 @@ pub struct RebaseFiles {
 }
 
 impl RebaseFiles {
-    /// Those `git_dir` holds, or none when it holds no rebase.
     #[must_use]
     pub fn of(git_dir: &Path) -> Option<Self> {
         [
@@ -51,7 +47,6 @@ impl RebaseFiles {
         self.recorded("head-name")
     }
 
-    /// The full names of the refs `--update-refs` moves when the rebase finishes.
     pub(crate) fn refs_to_move(&self) -> Result<Vec<Vec<u8>>, TrunkError> {
         let Some(update_refs) = self.recorded("update-refs")? else {
             return Ok(Vec::new());
@@ -67,8 +62,6 @@ impl RebaseFiles {
         Ok(names)
     }
 
-    /// The commit it replays onto.
-    ///
     /// # Errors
     ///
     /// Returns `io_error` when the file will not read, and `invalid_oid` when it names no
@@ -77,8 +70,6 @@ impl RebaseFiles {
         self.text("onto")?.map(|onto| onto.parse()).transpose()
     }
 
-    /// The commit it stopped at and how many there are, as in `2/5`.
-    ///
     /// # Errors
     ///
     /// Returns `io_error` when a file will not read.
@@ -155,8 +146,6 @@ impl RebaseFiles {
         self.backend == Backend::Apply
     }
 
-    /// Whether git refused its todo before it ran any of it. Only the merge backend runs
-    /// one.
     #[must_use]
     pub fn refused_its_todo(&self) -> bool {
         self.backend == Backend::Merge && !self.directory.join("done").exists()
@@ -187,11 +176,9 @@ impl RebaseFiles {
     }
 }
 
-/// One line of the todo, as in `squash <commit> # <subject>`.
 struct Step(String);
 
 impl Step {
-    /// Where a message planned for its commit would be.
     fn planned_message(&self) -> Option<String> {
         let commit: CommitId = self.0.split_whitespace().nth(1)?.parse().ok()?;
 

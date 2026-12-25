@@ -18,9 +18,6 @@ use crate::serve::lines::{Line, Lines};
 use crate::serve::output::Output;
 use crate::serve::wire::{self, Refusal, Request};
 
-/// The thread that reads the viewer's lines. It hands each command to the
-/// application and each answer of its own to the output, and goes back to reading,
-/// so it waits for neither a command nor a viewer that reads slowly.
 pub(super) struct Reader<R> {
     pub(super) lines: Lines<R>,
     pub(super) max_request_bytes: usize,
@@ -55,7 +52,6 @@ impl<R: Read> Reader<R> {
         }
     }
 
-    /// Answer one line, or break when the server cannot go on.
     fn take(&self, line: Line, application: &Built) -> ControlFlow<()> {
         let Line::Whole(line) = line else {
             let limit = self.max_request_bytes;
@@ -95,8 +91,6 @@ impl<R: Read> Reader<R> {
         ControlFlow::Continue(())
     }
 
-    /// Give the request `id` a place and start its `work`, which answers it from
-    /// another thread. Break when there is no application to do the work.
     fn start(
         &self,
         application: &Built,
@@ -120,7 +114,6 @@ impl<R: Read> Reader<R> {
         ControlFlow::Continue(())
     }
 
-    /// A place for the request `id`, or `None` once it has been refused one.
     fn admit(&self, id: u64) -> Option<Pending> {
         match self.gate.admit() {
             Ok(place) => Some(Pending {
@@ -211,7 +204,6 @@ impl Pending {
         self.settle(wire::refused(Some(self.id), refusal), Vec::new());
     }
 
-    /// Hand over the request's one reply.
     fn settle(&mut self, line: String, bytes: Vec<u8>) {
         if let Some(place) = self.place.take() {
             self.output.reply(place, line, bytes);

@@ -84,8 +84,6 @@ fn a_merge_of_a_tip_two_branches_share_names_no_source() {
 
 #[test]
 fn merge_branch_begin_non_conflicting_then_continue_creates_merge_commit() {
-    // Divergent changes on DIFFERENT files -> non-ff clean merge. The two-step
-    // flow stages on begin (Ready), then merge_continue finalizes the commit.
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -103,14 +101,11 @@ fn merge_branch_begin_non_conflicting_then_continue_creates_merge_commit() {
         MergeBeginResult::Ready { message, .. } => message,
         other => panic!("expected Ready for a clean non-ff merge, got {other:?}"),
     };
-    // Begin staged without committing: still mid-merge with MERGE_HEAD set.
     let info = ctx.get_operation_state();
     assert_eq!(info.op_type, OperationType::Merge);
 
-    // Finalize with the default message.
     ctx.merge_continue(&message).unwrap();
 
-    // After continue, repo is clean and HEAD is a 2-parent merge commit.
     let info = ctx.get_operation_state();
     assert_eq!(info.op_type, OperationType::None);
     let repo = ctx.repo();

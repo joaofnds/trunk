@@ -6,7 +6,6 @@ use crate::common::context::TestContext;
 use crate::host::fixtures::application::{boot, graph_revision};
 use crate::host::fixtures::repositories::diverged_on_one_line;
 
-/// The root commit, which is the base a four-commit listing rebases onto.
 fn oldest_commit_oid(ctx: &TestContext) -> String {
     let repo = ctx.repo();
     let mut walk = repo.revwalk().unwrap();

@@ -6,9 +6,6 @@ use crate::reviewdb::fixtures::anchored_threads::{
 };
 use crate::reviewdb::fixtures::stored::only_thread;
 
-/// The production sequence exactly: the app advances `repo_snapshots` only when
-/// a comment is submitted, so the recompute must decide against the repository
-/// as it stands rather than against that pointer.
 #[test]
 fn a_thread_on_a_superseded_snapshot_goes_stale_when_the_file_changes() {
     let (ctx, store, _) = a_thread_on_a_workdir_snapshot("this line is wrong");

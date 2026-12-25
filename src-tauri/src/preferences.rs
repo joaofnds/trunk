@@ -39,7 +39,6 @@ struct Kept {
 }
 
 impl Preferences {
-    /// One preference, or `None` when the key is unset.
     pub(crate) fn get(&self, data_dir: &Path, key: &str) -> Result<Option<Value>, TrunkError> {
         let mut kept = self.0.lock().unwrap();
         let value = kept.values(data_dir)?.get(key).cloned();
@@ -48,7 +47,6 @@ impl Preferences {
         Ok(value)
     }
 
-    /// Store one preference, rolling the in-memory value back if the write fails.
     pub(crate) fn set(&self, data_dir: &Path, key: String, value: Value) -> Result<(), TrunkError> {
         // The lock is held across the write so the rollback restores the value this
         // call replaced, not one a concurrent write left behind.
@@ -70,8 +68,6 @@ impl Kept {
     }
 }
 
-/// The preferences on disk, or none when the file is missing or was set aside because it
-/// would not parse.
 fn load(data_dir: &Path) -> Result<HashMap<String, Value>, TrunkError> {
     let path = file_in(data_dir);
     let raw = match fs::read_to_string(&path) {

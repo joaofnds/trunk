@@ -82,7 +82,6 @@ pub struct FileDiff {
     pub old_path_bytes: Option<Vec<u8>>,
     /// `None` for a file shown whole, which shows no change.
     pub status: Option<Change>,
-    /// Whether git holds no version of the file, so discarding it deletes the only copy.
     pub untracked: bool,
     pub is_binary: bool,
     /// `None` on a side that holds no file, and on both sides of a current file's text.

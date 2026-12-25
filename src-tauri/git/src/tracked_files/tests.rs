@@ -6,7 +6,6 @@ fn sig() -> git2::Signature<'static> {
     git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
 }
 
-/// Init a repo and commit the named files, so each is tracked and unchanged.
 fn repo_tracking(files: &[(&str, &str)]) -> (TempDir, git2::Repository) {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();

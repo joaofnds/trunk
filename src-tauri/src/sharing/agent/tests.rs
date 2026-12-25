@@ -9,7 +9,6 @@ fn job() -> Job<'static> {
     }
 }
 
-/// Why the released Trunk at `program` may not share from Ada's Mac.
 fn refusal(program: &str) -> Option<String> {
     let trunk = Trunk {
         program: Path::new(program),
@@ -71,7 +70,6 @@ fn the_released_trunk_in_either_applications_folder_shares() {
     );
 }
 
-/// Whether the released Trunk at `program` is refused for where it runs from.
 fn refused_where_it_runs(program: &str) -> bool {
     refusal(program).as_deref() == Some("Trunk is not installed in Applications")
 }

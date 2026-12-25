@@ -11,8 +11,6 @@ use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, OpenRepos};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
-/// A repository closed since the fetch began is left alone, and so is one opened again
-/// under the same path.
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
     sessions: HashMap<RepoPath, u64>,

@@ -17,8 +17,6 @@ const fn ms(millis: u64) -> Duration {
     Duration::from_millis(millis)
 }
 
-/// A follower of a repository with `src.rs` committed, and the repository's canonical
-/// path.
 fn follower() -> (TempDir, Repository, Follower, PathBuf) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("src.rs", Some("fn main() {}\n"))]);
@@ -33,7 +31,6 @@ fn written(root: &Path, relative: &str) -> Changes {
     Changes::Paths(Paths::of([root.join(relative)]).unwrap())
 }
 
-/// The batch of one edited worktree file.
 fn edit(root: &Path, relative: &str) -> Batch {
     Batch::Paths(vec![(root.join(relative), PathKind::Worktree)])
 }

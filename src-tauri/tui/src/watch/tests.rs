@@ -9,7 +9,6 @@ use trunk_watch::git_dirs::PathKind;
 use super::Report;
 use crate::fixture::commit_files;
 
-/// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
 fn ignoring_target() -> (TempDir, Repository, PathBuf) {
     let (dir, repo) = fixture();
     commit_files(

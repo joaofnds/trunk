@@ -18,10 +18,8 @@ fn rebase_abort_clears_rebase_state() {
         .checkout("feature")
         .build();
 
-    // Start conflicting rebase (will leave repo in rebase state)
     let _result = ctx.rebase_branch("main");
 
-    // Abort it
     let result = ctx.rebase_abort();
     assert!(result.is_ok(), "rebase_abort should succeed: {result:?}");
 
@@ -43,7 +41,6 @@ mod with_an_editor_configured_that_cannot_run {
             .unwrap();
     }
 
-    /// Start a rebase that stops on its first commit and rewords its second.
     fn stop_a_rebase_before_a_reword(ctx: &TestContext) {
         let reword_the_second = "awk 'NR==2 && /^pick/ { sub(/^pick/, \"reword\") } { print }' \
             \"$1\" > \"$1.new\" && mv \"$1.new\" \"$1\"";

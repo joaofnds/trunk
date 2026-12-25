@@ -21,8 +21,6 @@ fn store_events_survive_a_peer_that_connects_and_says_nothing() {
     assert_eq!(feed.announced(), [StoreEvent::Changed { revision }]);
 }
 
-/// A live subscriber too busy to take a connection refuses it as a dead one does, and removing
-/// its socket would leave it deaf for good.
 #[test]
 fn store_events_survive_a_doorbell_that_cannot_connect() {
     let repo = ReviewRepo::new();

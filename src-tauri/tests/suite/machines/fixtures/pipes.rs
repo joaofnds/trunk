@@ -30,8 +30,6 @@ impl Hold {
         Self { pipe, reading }
     }
 
-    /// A reading end of the pipe, once a script has it open to write. Opening a
-    /// pipe to read waits for that.
     pub(crate) fn read_once_a_script_writes(&self) -> File {
         let pipe = self.pipe.clone();
         let (opened, open) = mpsc::channel();
@@ -42,7 +40,6 @@ impl Hold {
             .unwrap()
     }
 
-    /// What a script keeps back at the pipe, once it has come that far.
     pub(crate) fn kept_back(&self) -> KeptBack {
         KeptBack {
             pipe: self.pipe.clone(),
@@ -51,21 +48,17 @@ impl Hold {
     }
 }
 
-/// What a script keeps back, its first message or its answer to an opening, for as
-/// long as this is held.
 pub(crate) struct KeptBack {
     pub pipe: PathBuf,
     pub reading: File,
 }
 
 impl KeptBack {
-    /// The script says what it kept back, having written all it had to write here.
     pub(crate) fn let_go(self) {
         read_to_its_end(&self.pipe, self.reading);
     }
 }
 
-/// How many bytes `reading` took from `pipe` until nothing held it open to write.
 pub(crate) fn read_to_its_end(pipe: &Path, mut reading: File) -> usize {
     let (ended, end) = mpsc::channel();
     std::thread::spawn(move || ended.send(reading.read_to_end(&mut Vec::new())));
@@ -88,7 +81,6 @@ pub(crate) fn holders_of(pipe: &Path) -> String {
         .join("\n")
 }
 
-/// A new pipe at `path`.
 pub(crate) fn pipe_at(path: PathBuf) -> PathBuf {
     make_fifo(&path);
 

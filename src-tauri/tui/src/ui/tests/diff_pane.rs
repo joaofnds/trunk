@@ -23,7 +23,6 @@ fn hunk_header_colour() -> Color {
     mix.at(6)
 }
 
-/// The style of the graph pane's last column on the row that shows `text`.
 fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style {
     let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
     terminal
@@ -40,7 +39,6 @@ fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style {
     buffer[(90, row)].style()
 }
 
-/// A diff of one hunk holding `lines`, each a context line numbered from 1.
 fn context_diff(lines: &[&str]) -> FileDiff {
     FileDiff {
         binary: false,

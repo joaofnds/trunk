@@ -1,5 +1,3 @@
-//! The commands that resolve a conflicted file.
-
 mod can_take_sides;
 mod get_merge_base;
 mod get_merge_sides;

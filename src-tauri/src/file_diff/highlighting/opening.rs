@@ -8,7 +8,6 @@ use std::ops::Range;
 
 use crate::syntax::Extension;
 
-/// Files that begin as markup and hold another language only after the tag that opens it.
 const MARKUP_FIRST: [&str; 7] = ["astro", "htm", "html", "php", "svelte", "vue", "xhtml"];
 
 /// The strings and comments that run over several lines, as the text that starts one and the
@@ -22,12 +21,9 @@ const BLOCKS: [(&str, &str); 5] = [
     ("<!--", "-->"),
 ];
 
-/// One side's lines, read down to the last window's start for where each string and comment
-/// that spans lines begins.
 pub(super) struct Source<'lines, 'text> {
     lines: &'lines [&'text str],
     ext: Extension<'lines>,
-    /// For each line that starts inside a string or comment, the line that opened it.
     opened_at: Vec<Option<usize>>,
 }
 
@@ -45,8 +41,6 @@ impl<'lines, 'text> Source<'lines, 'text> {
         }
     }
 
-    /// The lines above `start`, the index a window starts at, that opened what it is inside of,
-    /// outermost first.
     pub(super) fn openings_of(&self, start: usize) -> Vec<&'text str> {
         let tag = self.language_tag(start);
         let mut openings = self.lines[tag.clone()].to_vec();
@@ -86,9 +80,6 @@ impl<'lines, 'text> Source<'lines, 'text> {
         tag..tag + length
     }
 
-    /// The lines `above` that the line after them is nested in, by indentation. A line that closes
-    /// one part of a construct and opens the next, `} else {` or the `): Result {` that ends a
-    /// parameter list, brings the line its construct began on. So does a closing tag.
     fn enclosing(&self, above: Range<usize>) -> Vec<&'text str> {
         let Some(first) = self.lines[above.end..].iter().find(|line| !is_blank(line)) else {
             return Vec::new();
@@ -137,7 +128,6 @@ fn is_continuation(line: &str) -> bool {
     starts_with_any(line, &[")", "]", "}", ">", "/>", "</"])
 }
 
-/// For each line that starts inside one of [`BLOCKS`], the line that opened it.
 fn block_openings(lines: &[&str]) -> Vec<Option<usize>> {
     let mut open: Option<(&str, usize)> = None;
     let mut openings = Vec::with_capacity(lines.len());
@@ -173,7 +163,6 @@ fn block_openings(lines: &[&str]) -> Vec<Option<usize>> {
     openings
 }
 
-/// The bytes [`block_openings`] stops at: the first of every marker, a quote, and a backslash.
 static MARKS: [bool; 256] = {
     let mut marks = [false; 256];
     let bytes = b"/*`\"'<-\\";
@@ -185,8 +174,6 @@ static MARKS: [bool; 256] = {
     marks
 };
 
-/// The length of the quoted text `rest` starts with, or nothing when it starts with none or
-/// the quote does not close on its line.
 fn quoted_length(rest: &[u8]) -> Option<usize> {
     let quote = *rest
         .first()

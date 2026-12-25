@@ -1,5 +1,3 @@
-//! What stays selected, and where, as the repository changes around it.
-
 use trunk_git::test_repo::fixture;
 
 use crate::app::Entry;
@@ -41,8 +39,6 @@ fn the_selected_file_stays_selected_across_a_refresh() {
     );
 }
 
-/// The app open on forty commits, "commit 00" to "commit 39", in a terminal that shows a
-/// few of them, scrolled down with "commit 20" selected a line above the view's bottom.
 fn scrolled_among_forty_commits() -> Session {
     let (dir, repo) = fixture();
     for number in 0..40 {

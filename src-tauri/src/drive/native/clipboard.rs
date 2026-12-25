@@ -1,6 +1,3 @@
-//! The instance's own clipboard, so nothing it copies replaces what the user
-//! copied, and nothing they copied is pasted into it.
-
 use std::sync::OnceLock;
 
 use objc2::rc::Retained;
@@ -13,12 +10,8 @@ use serde_json::{Value, json};
 use super::main_thread::on_main;
 use crate::drive::Result;
 
-/// `+[NSPasteboard pasteboardWithName:]` as `AppKit` wrote it.
 static WITH_NAME: OnceLock<WithName> = OnceLock::new();
 
-/// Has everything in the app that asks for the general pasteboard, the
-/// clipboard plugin and the page's own copy and paste alike, get one that
-/// belongs to this process.
 pub(crate) fn keep_own_clipboard() {
     let general = NSPasteboard::class()
         .class_method(sel!(generalPasteboard))
@@ -70,7 +63,6 @@ fn own_name() -> Retained<NSString> {
     NSString::from_str(&format!("trunk-drive-{}", std::process::id()))
 }
 
-/// The text the instance last copied, or null when it copied none.
 pub(crate) fn clipboard() -> Result<Value> {
     on_main(|_| {
         // SAFETY: AppKit's own constant, which lives as long as the process.
@@ -80,7 +72,6 @@ pub(crate) fn clipboard() -> Result<Value> {
     })
 }
 
-/// Puts `text` on the instance's clipboard, for the app to paste.
 pub(crate) fn set_clipboard(text: String) -> Result<Value> {
     on_main(move |_| {
         let pasteboard = NSPasteboard::generalPasteboard();

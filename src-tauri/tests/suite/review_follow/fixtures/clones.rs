@@ -11,8 +11,6 @@ pub(crate) const UPSTREAM: &str = "zero\none\ntwo\nthree\n";
 
 pub(crate) const LOCAL: &str = "one\ntwo\nthree\nfour\n";
 
-/// A clone one commit behind its remote, whose upstream inserted a line at the top
-/// of `a.txt`, with a local commit adding a line at the bottom.
 pub(crate) fn behind_upstream() -> TestContext {
     TestContext::builder()
         .with_file("a.txt", BASE)
@@ -50,8 +48,6 @@ pub(crate) fn git(ctx: &TestContext, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// Rewrites the local commit's own line, the way an agent's fixup squashed into
-/// the commented commit does.
 pub(crate) fn amend_line_four(ctx: &TestContext, text: &str) {
     std::fs::write(
         ctx.repo_path().join("a.txt"),
@@ -63,8 +59,6 @@ pub(crate) fn amend_line_four(ctx: &TestContext, text: &str) {
 
 pub(crate) const SAME_SECOND: i64 = 1_800_000_000;
 
-/// Two local commits authored in the same second, as an agent's quick
-/// successive commits are, the second adding line four.
 pub(crate) fn same_second_pair() -> TestContext {
     TestContext::builder()
         .with_file("a.txt", BASE)

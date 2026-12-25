@@ -11,7 +11,6 @@ pub(super) const OPEN_TABS: &str = "open_tabs";
 pub(super) const ACTIVE_TAB_ID: &str = "active_tab_id";
 const TAB_GROUPS: &str = "tab_groups";
 
-/// The tabs a mounting window restores, and the writer it saves them as from then on.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TabSession {
@@ -36,7 +35,6 @@ pub(crate) struct TabSave {
     pub(super) active_tab_id: String,
 }
 
-/// Which windows may save the tabs, and the latest save one of them asked for.
 #[derive(Default)]
 pub(super) struct TabWriters {
     issued: u64,
@@ -71,7 +69,6 @@ impl TabWriters {
 }
 
 impl Preferences {
-    /// The saved tabs, their groups and the active tab, with a new writer ID.
     pub(crate) fn open_tabs(&self, data_dir: &Path) -> Result<TabSession, TrunkError> {
         let mut kept = self.0.lock().unwrap();
         let values = kept.values(data_dir)?;

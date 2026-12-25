@@ -6,7 +6,6 @@ use tokio::time::Instant;
 use super::*;
 use crate::serve::refusals;
 
-/// Arrivals whose every try takes the next of `tries`, logging in `directory`.
 fn arrivals_of(
     directory: &std::path::Path,
     tries: Vec<io::Result<u8>>,

@@ -1,6 +1,3 @@
-//! What the app holds for as long as it runs: the repositories it has open and what it has
-//! read from each.
-
 mod commit_cache;
 mod commit_stats;
 #[cfg(test)]

@@ -1,5 +1,3 @@
-//! Edits whose blocks the rendered view once drew wrong.
-
 use super::Defect;
 
 pub(super) fn badge() -> Defect {

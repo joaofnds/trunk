@@ -5,7 +5,6 @@ use trunk_git::error::{Code, TrunkError};
 
 use crate::activity::Activity;
 
-/// What `FETCH_HEAD` holds, empty when there is none.
 pub(super) async fn read(activity: &Activity, path: PathBuf) -> Result<Vec<u8>, TrunkError> {
     activity
         .spawn_blocking(move || contents(&path, "Fetch metadata could not be read"))

@@ -17,7 +17,6 @@ pub mod snapshot_impostor;
 pub mod staging_ignore_ws;
 pub mod stash_lanes;
 
-/// The authors of the cases that need no one in particular.
 const FIXTURE: Identity = Identity {
     name: "Trunk Fixture",
     email: "fixture@trunk.test",
@@ -31,8 +30,6 @@ const TRUNK_QA: Identity = Identity {
     email: "qa@example.invalid",
 };
 
-/// One case of the corpus: the repositories it builds under the output root, and the
-/// function that builds them.
 pub struct Case {
     pub name: &'static str,
     pub summary: &'static str,
@@ -41,7 +38,6 @@ pub struct Case {
     pub build: fn(&Path),
 }
 
-/// The catalogue, in case order. There is no discovery: a case exists when it is here.
 pub const CASES: &[Case] = &[
     commit_message::CASE,
     diff_scenarios::CASE,
@@ -59,7 +55,6 @@ pub const CASES: &[Case] = &[
     merge_line_history::CASE,
 ];
 
-/// Where `fixtures build` lands without `--out`: `repos/` at the repository root.
 pub fn default_out() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()

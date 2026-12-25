@@ -1,8 +1,6 @@
 use super::IndexedDiff;
 use crate::line_origin::{OriginOptions, hunks};
 
-/// The walk's lookups, as one scan over every hunk, which is too slow for a
-/// large file but plainly right.
 mod scanned {
     use crate::line_origin::Hunk;
 
@@ -39,7 +37,6 @@ mod scanned {
 
 #[test]
 fn finds_each_hunk_as_a_scan_over_every_hunk_does() {
-    // Every text of up to five lines drawn from two, against every other.
     let texts: Vec<String> = (0..=5u32)
         .flat_map(|length| {
             (0..1u32 << length).map(move |bits| {

@@ -5,7 +5,6 @@ use crate::target::Target;
 use crate::thread_state::ThreadState;
 use tempfile::TempDir;
 
-/// Whether a review with one thread, delivered so and in `state`, still waits on someone.
 fn waits_on_someone(delivery: Delivery, state: ThreadState) -> bool {
     let dir = TempDir::new().unwrap();
     let store = super::super::open(dir.path()).unwrap();

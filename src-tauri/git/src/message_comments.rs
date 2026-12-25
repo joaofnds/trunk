@@ -1,6 +1,3 @@
-//! The comments git adds to a message it leaves for the user to edit. Each begins with
-//! git's comment character, `#` unless the user chose another.
-
 const CUT_LINE: &str = " ------------------------ >8 ------------------------\n";
 
 /// `message` without the list of conflicted files git adds under one it could not commit.
@@ -22,7 +19,6 @@ pub fn without_conflict_list(message: &str) -> &str {
     message[..end].trim_end()
 }
 
-/// Where the list starts, when `message` ends with one.
 fn conflict_list(message: &str) -> Option<usize> {
     let title = message.rfind(" Conflicts:\n")?;
     let start = line_start(message, title);

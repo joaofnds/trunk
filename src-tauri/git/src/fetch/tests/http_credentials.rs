@@ -1,9 +1,6 @@
 use super::fixtures::{FetchFixture, Gate, HttpRemote};
 use crate::error::Code;
 
-// A remote that asks for a sign in is left to the user's git, so no credential of theirs
-// passes through this fetch.
-
 #[track_caller]
 fn assert_refused_without_a_trace(fixture: &FetchFixture) {
     let outcome = fixture.outcome();

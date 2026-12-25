@@ -91,7 +91,6 @@ fn a_draft_on_an_uncommitted_change_reads_back_with_no_commit() {
     assert_eq!(draft.commit_oid, None);
 }
 
-/// An older Trunk open on the same store refuses to read a draft whose commit is null.
 #[test]
 fn a_draft_on_an_uncommitted_change_stays_readable_to_an_older_trunk() {
     let ctx = TestContext::new_empty();

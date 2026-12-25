@@ -19,10 +19,8 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// What Trunk's own records say an anchor oid is.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Provenance {
-    /// Trunk minted it as a snapshot.
     Minted,
     /// A thread or draft named it before the store kept a mint record, so only
     /// the commit's author can still say whether it was a snapshot.
@@ -32,7 +30,6 @@ pub enum Provenance {
     Unrecorded,
 }
 
-/// Which of the store's two records name a commit.
 struct Records {
     minted: bool,
     legacy: bool,
@@ -52,8 +49,6 @@ impl From<Records> for Provenance {
 }
 
 impl Provenance {
-    /// Whether `commit`, the commit this provenance was read for, is a review
-    /// snapshot.
     #[must_use]
     pub fn names_a_snapshot(self, commit: &git2::Commit<'_>) -> bool {
         match self {
@@ -79,9 +74,6 @@ pub fn record(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<(), 
     Ok(())
 }
 
-/// What Trunk's records say `oid` is in this repo: minted as a snapshot, named
-/// by a thread before mint records existed, or neither.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when a query fails.
@@ -101,8 +93,6 @@ pub fn provenance_of(
     Ok(Provenance::from(Records { minted, legacy }))
 }
 
-/// Every oid either record names in one repo, for a pass that asks about each of
-/// its threads.
 pub(crate) struct Snapshots {
     minted: HashSet<CommitId>,
     legacy: HashSet<CommitId>,
@@ -124,7 +114,6 @@ impl Snapshots {
         })
     }
 
-    /// As [`provenance_of`], from what was read.
     pub(crate) fn provenance(&self, oid: CommitId) -> Provenance {
         Provenance::from(Records {
             minted: self.minted.contains(&oid),
@@ -141,7 +130,6 @@ fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<Commit
     Ok(oids.into_iter().collect())
 }
 
-/// Whether Trunk minted `oid` as a snapshot for this repo.
 pub(crate) fn was_minted(
     conn: &Connection,
     repo_path: &Path,

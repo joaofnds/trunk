@@ -11,7 +11,6 @@ use super::state::{State, read};
 use super::system::System;
 use super::waits::{Wait, Waits};
 
-/// What Turn Off did, and each piece it could not remove.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingTurnedOff")]
 #[serde(rename_all = "camelCase")]
@@ -45,7 +44,6 @@ where
     }
 }
 
-/// Remove each piece of sharing, and say which are left and why.
 async fn remove_pieces<Paused, Expired>(
     system: &impl System,
     places: &Places,
@@ -69,7 +67,6 @@ where
     left
 }
 
-/// Remove the sharing port's mapping when it is Trunk's.
 async fn unmap(system: &impl System) -> Result<(), TrunkError> {
     match system.mapping().await? {
         Some(target) if agent::is_the_listener(&target) => system.unmap().await,
@@ -77,7 +74,6 @@ async fn unmap(system: &impl System) -> Result<(), TrunkError> {
     }
 }
 
-/// Stop the listener's job and see launchd release it, or say what is left of it.
 async fn stop_job<Paused, Expired>(
     system: &impl System,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
@@ -105,7 +101,6 @@ where
     Ok(())
 }
 
-/// Remove the listener's files, and say which could not be.
 fn remove_files(places: &Places) -> Vec<String> {
     [
         ("the launch agent", &places.plist),

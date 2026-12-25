@@ -3,14 +3,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// How many lines the log keeps.
 const KEPT: usize = 100;
 
 /// The most bytes of a reason a line keeps, so the log stays under 52 KB whatever
 /// Tailscale writes on its standard error.
 const MOST: usize = 500;
 
-/// The refusal log at one path, which a listener's connections write in turn.
 #[derive(Debug)]
 pub(crate) struct Refusals {
     path: PathBuf,
@@ -19,8 +17,6 @@ pub(crate) struct Refusals {
 }
 
 impl Refusals {
-    /// The log at `path`, which need not exist yet, its lines written at the time
-    /// `now` gives.
     #[must_use]
     pub(crate) const fn at(path: PathBuf, now: fn() -> SystemTime) -> Self {
         Self {
@@ -30,8 +26,6 @@ impl Refusals {
         }
     }
 
-    /// Say `reason` on standard error and keep it as the log's newest line, or say
-    /// there why it could not be kept.
     pub(crate) fn record(&self, reason: &str) {
         eprintln!("trunk serve: {reason}");
         let _writing = self
@@ -66,8 +60,6 @@ fn write(path: &Path, at: SystemTime, reason: &str) -> io::Result<()> {
     Ok(())
 }
 
-/// `reason`, or its first [`MOST`] bytes up to a whole character and a mark that
-/// says the rest was cut.
 fn cut(reason: &str) -> String {
     if reason.len() <= MOST {
         return reason.to_owned();

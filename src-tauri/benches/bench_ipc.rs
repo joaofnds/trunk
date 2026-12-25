@@ -11,12 +11,10 @@ mod support;
 
 use linear_repo::{BenchRepo, make_linear_repo};
 
-/// Create a repo with branches and unstaged changes for combined benchmarks.
 fn make_startup_repo() -> BenchRepo {
     let (dir, repo) = support::init_repo_on_main();
     let sig = git2::Signature::now("Bench", "bench@test.com").unwrap();
 
-    // Create 100 commits
     let mut parent_oid: Option<git2::Oid> = None;
     for i in 0..100 {
         std::fs::write(
@@ -51,25 +49,20 @@ fn make_startup_repo() -> BenchRepo {
         parent_oid = Some(oid);
     }
 
-    // Create 10 branches
     let head_commit = repo.find_commit(parent_oid.unwrap()).unwrap();
     for b in 0..10 {
         repo.branch(&format!("feature-{b}"), &head_commit, false)
             .unwrap();
     }
 
-    // Create unstaged changes
     std::fs::write(dir.path().join("file0.txt"), "modified content").unwrap();
 
     BenchRepo::holding(dir)
 }
 
-// OnceLock fixtures
 static REPO_1K: OnceLock<BenchRepo> = OnceLock::new();
 static REPO_STARTUP: OnceLock<BenchRepo> = OnceLock::new();
 
-/// BENCH-03: Measure IPC round-trip cost = inner function + serde serialization.
-/// This captures the server-side processing time that dominates each `invoke()` call.
 fn bench_ipc_get_graph(c: &mut Criterion) {
     let mut group = c.benchmark_group("ipc_round_trip");
     group.warm_up_time(Duration::from_secs(3));
@@ -77,7 +70,6 @@ fn bench_ipc_get_graph(c: &mut Criterion) {
 
     let bench_repo = REPO_1K.get_or_init(|| make_linear_repo(1_000));
 
-    // Measure: graph::snapshot (compute) + serde_json::to_string (serialize)
     group.bench_function("get_commit_graph", |b| {
         b.iter(|| {
             let mut repo = git2::Repository::open(&bench_repo.path).unwrap();
@@ -87,7 +79,6 @@ fn bench_ipc_get_graph(c: &mut Criterion) {
             )
             .unwrap()
             .page(0, 200);
-            // Simulate the command boundary: slice to 200 commits + serialize
             let response = trunk_lib::commands::history::GraphResponse {
                 commits: result.commits,
                 max_columns: result.max_columns,
@@ -109,7 +100,6 @@ fn bench_ipc_list_refs(c: &mut Criterion) {
     let path = RepoPath::from(bench_repo.path.to_str().unwrap());
     let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
-    // Measure: OpenRepos::list_refs (compute) + serde_json::to_string (serialize)
     group.bench_function("list_refs", |b| {
         b.iter(|| {
             let result = RefsResponse::from(state_map.list_refs(&path).unwrap());
@@ -125,7 +115,6 @@ fn bench_ipc_diff_unstaged(c: &mut Criterion) {
 
     let bench_repo = REPO_STARTUP.get_or_init(make_startup_repo);
 
-    // Measure: unstaged_file (compute) + serde_json::to_string (serialize)
     group.bench_function("diff_unstaged", |b| {
         b.iter(|| {
             let result = trunk_lib::file_diff::unstaged_file(
@@ -141,9 +130,6 @@ fn bench_ipc_diff_unstaged(c: &mut Criterion) {
     group.finish();
 }
 
-/// BENCH-04: Measure cold-start sequence — the sequential operations that must complete
-/// before the app can show its first meaningful paint:
-///   open repo → `graph::snapshot` → `list_refs` → `get_status`
 fn bench_startup_sequence(c: &mut Criterion) {
     let mut group = c.benchmark_group("startup");
     group.warm_up_time(Duration::from_secs(3));
@@ -162,10 +148,8 @@ fn bench_startup_sequence(c: &mut Criterion) {
             &(&bench_repo.path, &path, &state_map),
             |b, &(repo_path, path, smap)| {
                 b.iter(|| {
-                    // 1. Open repository
                     let mut repo = git2::Repository::open(repo_path).unwrap();
 
-                    // 2. Walk commits (populates graph cache in real app)
                     let graph = trunk_git::graph::snapshot(
                         &mut repo,
                         &trunk_git::graph_input::RefVisibility::default(),
@@ -181,11 +165,9 @@ fn bench_startup_sequence(c: &mut Criterion) {
                     })
                     .unwrap();
 
-                    // 3. List refs (populates sidebar)
                     let refs = RefsResponse::from(smap.list_refs(path).unwrap());
                     let _ = serde_json::to_string(&refs).unwrap();
 
-                    // 4. Get status (populates staging panel)
                     let status = trunk_lib::commands::staging::WorkingTreeStatus::read(
                         &git2::Repository::open(path.location()).unwrap(),
                     )

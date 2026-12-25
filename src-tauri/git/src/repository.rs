@@ -1,9 +1,5 @@
 use crate::error::{Code, TrunkError};
 
-/// The name the repository's commits are signed with, `user.name` read
-/// through its whole config chain, or `None` when no level sets it. The review
-/// shows the reviewer's initials from it.
-///
 /// # Errors
 ///
 /// Returns the git error when the config will not load.
@@ -16,9 +12,6 @@ pub fn user_name(repo: &git2::Repository) -> Result<Option<String>, TrunkError> 
     }
 }
 
-/// The Git directory all the repository's worktrees share, by the path it resolves to,
-/// so every worktree names the one they hold in common the same way.
-///
 /// # Errors
 ///
 /// Returns `git_error` when the directory does not resolve.
@@ -44,8 +37,6 @@ pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Reposit
     Ok(second)
 }
 
-/// Check that `path` is a repository this build can open.
-///
 /// # Errors
 ///
 /// Returns `not_a_git_repo` carrying git's own message when it is not.

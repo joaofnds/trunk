@@ -1,5 +1,3 @@
-//! The application the user opens: a window on the desktop, started and ended.
-
 use tauri::Manager;
 use trunk_git::environment::Environment;
 
@@ -14,8 +12,6 @@ use crate::updates::{self, ReleaseSource};
 use crate::watcher::WatcherState;
 use crate::{activity, app_identity, machines};
 
-/// Build and start the GUI application. Never returns. Exits before starting
-/// when the build carries an identifier Trunk does not run under.
 pub(crate) fn run(environment: Environment) {
     let context = crate::context();
     if let Err(refusal) = app_identity::refuse_unknown(&context.config().identifier) {
@@ -58,7 +54,6 @@ pub(crate) fn run(environment: Environment) {
     });
 }
 
-/// The shipped app hands a second launch to the running one.
 #[cfg(not(feature = "drive"))]
 fn builder() -> tauri::Builder<tauri::Wry> {
     tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {

@@ -14,7 +14,6 @@ pub struct ManualTicker {
     baseline_thread: Arc<OnceLock<ThreadId>>,
 }
 
-/// The test's end of a [`ManualTicker`]. Dropping it ends the poll loop.
 pub struct PollDriver {
     ticks: SyncSender<()>,
     done: Receiver<()>,
@@ -65,7 +64,6 @@ impl PollDriver {
         self.ticks.send(()).is_ok() && self.done.recv().is_ok()
     }
 
-    /// The thread the baseline was read on, or `None` before it was read.
     #[must_use]
     pub fn baseline_thread(&self) -> Option<ThreadId> {
         self.baseline_thread.get().copied()

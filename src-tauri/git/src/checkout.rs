@@ -1,12 +1,7 @@
-//! Moving the working tree to another commit without losing uncommitted changes.
-
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::write_gate;
 
-/// Detach HEAD onto a commit, carrying every uncommitted change the commit does not
-/// touch, as a branch checkout does.
-///
 /// # Errors
 ///
 /// Returns `dirty_workdir` when the checkout would overwrite an uncommitted change, and
@@ -34,8 +29,6 @@ pub(crate) fn safely(
     })
 }
 
-/// A safe checkout refuses with `Conflict` only when uncommitted work would be
-/// overwritten, which the branch commands report as `dirty_workdir`.
 fn refusal(e: git2::Error) -> TrunkError {
     if e.code() == git2::ErrorCode::Conflict {
         return TrunkError::new(

@@ -72,8 +72,6 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
     assert_eq!(printed, [told.clone(), told]);
 }
 
-/// Unread is the app's own bookkeeping, so marking a reply seen rings the
-/// store but tells the agent nothing.
 #[test]
 fn watch_stays_silent_when_the_app_marks_a_reply_seen() {
     let ctx = TestContext::new_empty();
@@ -145,8 +143,6 @@ fn watch_json_reports_a_retitle_before_the_thread_change_written_with_it() {
     );
 }
 
-/// `--json` exists so a harness never refetches and rediffs: each line is one
-/// self-contained event carrying the change's full data.
 mod watch_json_streams_the_full_data_of {
     use super::*;
 

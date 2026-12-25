@@ -1,5 +1,3 @@
-//! The editor git would open, and the command that opens a file in it at a line.
-
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::Command;
@@ -16,9 +14,6 @@ pub(crate) struct Settings {
 }
 
 impl Settings {
-    /// Reads `core.editor` from `repo`'s configuration, and the rest from `environment`,
-    /// which looks a variable up by name.
-    ///
     /// # Errors
     ///
     /// Returns git's error when the configuration will not read, as git itself stops
@@ -41,7 +36,6 @@ impl Settings {
         })
     }
 
-    /// The first editor set, or vi when none is.
     #[must_use]
     pub(crate) fn chosen(self) -> Program {
         let setting = self
@@ -54,7 +48,6 @@ impl Settings {
     }
 }
 
-/// The editor program a setting names, a shell command that the file to open follows.
 #[derive(Debug)]
 pub(crate) struct Program(String);
 
@@ -108,13 +101,9 @@ impl Program {
     }
 }
 
-/// How an editor takes the line to open a file at.
 enum LineForm {
-    /// `+N file`.
     Plus,
-    /// `file:N`.
     Suffix,
-    /// `--goto file:N`.
     Goto,
     /// Not known, so the file opens without a line rather than with an argument the
     /// editor might read as another file.

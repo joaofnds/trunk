@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// `file.txt` holds `lines` ending in CRLF in the working tree and in LF in git.
 fn checked_out_with_crlf(lines: &str) -> TestContext {
     let ctx = TestContext::builder()
         .with_file(".gitattributes", "*.txt text eol=crlf\n")

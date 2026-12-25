@@ -27,8 +27,6 @@ fn with_an_unstaged_file(text: &str) -> (tempfile::TempDir, Repository) {
     (dir, repo)
 }
 
-/// The text `diff` adds when the file at `path` is emptied as soon as its first hunk
-/// is reached.
 fn added_while_emptying(diff: &Diff<'_>, path: &Path) -> String {
     let mut added = String::new();
     diff.foreach(

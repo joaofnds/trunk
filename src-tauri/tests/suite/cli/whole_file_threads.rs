@@ -9,8 +9,6 @@ use crate::cli::fixtures::store::seed_reviews;
 use crate::cli::fixtures::threads::seed_whole_file_thread;
 use crate::common::context::TestContext;
 
-/// A whole-file thread on a commit, the shape Comment File makes outside the
-/// current-file view: located by its anchor, with no pin.
 fn seed_anchored_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
@@ -59,8 +57,6 @@ fn cli_threads_locates_a_whole_file_thread_by_its_file_alone() {
     assert!(!stdout.contains("a.txt:1-3"), "{stdout}");
 }
 
-/// The pin's block is the whole file, which the comment is about rather than
-/// quoting, so the line names the file and leaves its text out.
 #[test]
 fn cli_threads_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
     let ctx = TestContext::builder()
@@ -91,9 +87,6 @@ fn cli_threads_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
     );
 }
 
-/// The agent is told which file the comment is about and is never shown the
-/// file: it can read the file itself, and a whole file printed into the
-/// thread buries the comment.
 #[test]
 fn cli_thread_on_a_whole_file_thread_names_the_file_and_prints_no_code() {
     let ctx = TestContext::builder()

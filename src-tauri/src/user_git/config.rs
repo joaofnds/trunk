@@ -42,7 +42,6 @@ impl UserConfig {
         Self(entries)
     }
 
-    /// Whether `name` is set at all, with or without a value.
     #[must_use]
     pub(crate) fn is_set(&self, name: &str) -> bool {
         self.0.iter().any(|(entry, _)| entry == name)

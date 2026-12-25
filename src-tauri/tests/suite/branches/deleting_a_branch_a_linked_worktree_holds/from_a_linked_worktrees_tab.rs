@@ -8,8 +8,6 @@ fn main_root(ctx: &TestContext) -> String {
         .to_string()
 }
 
-/// Commit an edit in the worktree at `path`, then start a bisect there and leave HEAD
-/// detached, as a bisect does once it checks out a commit to test.
 fn start_bisect(path: &std::path::Path) {
     std::fs::write(path.join("README.md"), "bisected").unwrap();
     let committed = git_in(path, &["commit", "-qam", "bisected"]);

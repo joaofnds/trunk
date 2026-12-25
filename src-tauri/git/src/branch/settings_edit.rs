@@ -21,7 +21,6 @@ pub(super) struct SettingsEdit {
 }
 
 impl SettingsEdit {
-    /// Run `change`, and take back every settings change it made when it fails.
     pub(super) fn apply<T>(
         repo: &git2::Repository,
         change: impl FnOnce(&mut Self) -> Result<T, TrunkError>,
@@ -33,16 +32,12 @@ impl SettingsEdit {
         change(&mut edit).map_err(|error| edit.take_back(error))
     }
 
-    /// Remove every setting of branch `name`, handing back the ones a later write can
-    /// put back.
     pub(super) fn clear(&mut self, name: &BranchName) -> Result<Settings, TrunkError> {
         let variables = self.variables_of(name)?;
 
         self.remove(name, variables)
     }
 
-    /// Set each variable `settings` names to the values given there and nothing else,
-    /// leaving branch `name`'s other settings as they are.
     pub(super) fn replace(
         &mut self,
         name: &BranchName,
@@ -104,7 +99,6 @@ impl SettingsEdit {
             .collect())
     }
 
-    /// The variables set for branch `name`, in the order the file first names them.
     fn variables_of(&self, name: &BranchName) -> Result<Vec<Variable>, TrunkError> {
         let prefix = prefix(name);
         let mut variables: Vec<Variable> = Vec::new();
@@ -152,8 +146,6 @@ impl SettingsEdit {
         Ok(outcome?)
     }
 
-    /// Take back every change, latest first, and hand back `error`, saying so when a
-    /// change would not come back.
     fn take_back(mut self, error: TrunkError) -> TrunkError {
         let mut stuck = None;
         for made in std::mem::take(&mut self.made).into_iter().rev() {
@@ -190,18 +182,13 @@ fn prefix(name: &BranchName) -> String {
 }
 
 enum Made {
-    /// The keys `add` wrote, each once.
     Added(Vec<String>),
-    /// The keys `clear` removed, each with its values, in file order.
     Cleared(Vec<(String, Vec<String>)>),
 }
 
-/// One variable of a branch's settings, as it stands before a change.
 struct Variable {
     name: String,
-    /// How many times the config sets it, the settings `values` leaves out included.
     entries: usize,
-    /// Whether one of them is written with no value.
     valueless: bool,
     values: Vec<String>,
 }

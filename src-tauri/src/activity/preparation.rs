@@ -1,12 +1,9 @@
-//! Closing Trunk to new work so an update can be installed, and opening it again.
-
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::admission::Phase;
 use super::{ActivityError, ActivityState};
 
-/// Names one preparation of an update, so a step meant for an earlier one is refused.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(type = "string")]
 pub struct UpdatePermit(String);
@@ -24,8 +21,6 @@ impl From<&str> for UpdatePermit {
 }
 
 impl ActivityState {
-    /// Close Trunk to new work, when nothing is running.
-    ///
     /// # Errors
     ///
     /// Returns busy if work or another preparation is active.
@@ -46,9 +41,6 @@ impl ActivityState {
         Ok(permit)
     }
 
-    /// Close Trunk to new work now, and enter preparation once the work already running
-    /// has settled.
-    ///
     /// # Errors
     ///
     /// Returns busy if another preparation is active or Trunk began to exit.
@@ -70,8 +62,6 @@ impl ActivityState {
         Ok(permit)
     }
 
-    /// Block until this drain becomes preparation.
-    ///
     /// # Errors
     ///
     /// Returns invalid once the drain was cancelled or Trunk began to exit.
@@ -92,7 +82,6 @@ impl ActivityState {
         }
     }
 
-    /// Move on to the install, once the window has written what it had not saved.
     pub(crate) fn finish_prepare(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Preparing(permit.clone()) {
@@ -108,8 +97,6 @@ impl ActivityState {
         Ok(())
     }
 
-    /// End a drain at once, or preparation once its writes have settled.
-    ///
     /// # Errors
     ///
     /// Returns invalid once installation began or for a stale permit, and busy while a
@@ -137,7 +124,6 @@ impl ActivityState {
         Ok(())
     }
 
-    /// Open Trunk again after an install that left the running program intact.
     pub(crate) fn recover_install(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Installing(permit.clone()) {

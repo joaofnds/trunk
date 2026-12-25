@@ -47,9 +47,6 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
     );
 }
 
-/// Git lets a commit claim any author, so the author a snapshot carries proves
-/// nothing about who minted it. A comment on a fetched commit is a commit-diff
-/// thread, and a commit-diff thread never goes stale.
 #[test]
 fn a_commit_claiming_the_snapshot_author_never_goes_stale() {
     let ctx = TestContext::builder()
@@ -100,9 +97,6 @@ fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
     );
 }
 
-/// The excerpt is the only surviving copy of the code once the anchor object is
-/// collected, so the comment cannot be checked against anything. A reader told
-/// the thread is fresh is told the dangerous falsehood.
 #[test]
 fn a_thread_whose_anchor_object_is_collected_is_stale() {
     let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("this line is wrong");
@@ -118,9 +112,6 @@ fn a_thread_whose_anchor_object_is_collected_is_stale() {
     );
 }
 
-/// A commit that will not read is not a commit that is gone. A repack can fail
-/// a read of a live commit for one pass, and a marker written from that failure
-/// tells the reader the code is unrecoverable when it is one retry away.
 #[test]
 fn a_thread_whose_anchor_object_will_not_read_is_not_marked_stale() {
     let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("this line is wrong");

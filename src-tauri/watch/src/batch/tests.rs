@@ -8,7 +8,6 @@ use super::{Batch, Filter};
 use crate::changes::{Changes, Paths};
 use crate::git_dirs::{GitDirs, PathKind};
 
-/// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
 fn ignoring_target() -> (TempDir, Repository, PathBuf) {
     let (dir, repo) = fixture();
     commit_files(
@@ -27,7 +26,6 @@ fn changed(root: &Path, relative: &[&str]) -> Changes {
     Changes::Paths(Paths::of(relative.iter().map(|path| root.join(path))).unwrap())
 }
 
-/// What a filter lets through of a change to `relative`, under the worktree's root.
 fn let_through(relative: &[&str]) -> Vec<(String, PathKind)> {
     let (_dir, repo, root) = ignoring_target();
     let mut filter = Filter::of(&root, GitDirs::of(&repo).unwrap());

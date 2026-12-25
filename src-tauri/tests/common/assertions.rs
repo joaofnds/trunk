@@ -122,8 +122,6 @@ impl TestContext {
         );
     }
 
-    /// What the stash entry captured, which `assert_file_content` cannot see: the
-    /// worktree after a stash holds what was left behind, not what was taken.
     pub(crate) fn assert_stash_content(&self, oid: CommitId, file: &str, expected: &str) {
         let repo = self.repo();
         let commit = repo

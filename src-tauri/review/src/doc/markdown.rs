@@ -21,7 +21,6 @@ pub(super) fn fence_length(body: &str) -> usize {
     std::cmp::max(3, longest_backtick_run(body) + 1)
 }
 
-/// The language a fence names for a file.
 pub(super) fn fence_language(file_path: &str) -> &'static str {
     let ext = std::path::Path::new(file_path)
         .extension()
@@ -47,7 +46,6 @@ pub(super) fn fence_language(file_path: &str) -> &'static str {
     }
 }
 
-/// `s` as inline code. A backtick at either end of it is set apart by a space.
 pub(super) fn inline_code(s: &str) -> String {
     let delim = "`".repeat(longest_backtick_run(s) + 1);
     if s.starts_with('`') || s.ends_with('`') {
@@ -66,7 +64,6 @@ pub fn sanitize_heading_text(s: &str) -> String {
         .collect()
 }
 
-/// A fenced block of code, and what its opening fence says of it.
 pub(super) struct Fence<'a> {
     pub(super) info: &'a str,
     pub(super) body: &'a str,

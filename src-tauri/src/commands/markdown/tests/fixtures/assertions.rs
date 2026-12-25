@@ -26,8 +26,6 @@ pub(crate) fn assert_tag_balanced(html: &str) {
     assert!(open.is_empty(), "{open:?} never close in {html}");
 }
 
-/// The names of the tags of `html` that open or close an element, a closing one with its
-/// slash.
 fn tags(html: &str) -> Vec<String> {
     html.split('<')
         .skip(1)

@@ -35,7 +35,6 @@ const LANES: [(u8, u8, u8); 8] = [
     (0xb9, 0xb0, 0xa3),
 ];
 
-/// A lane past the eighth reuses one, as the GUI's `laneColor` does.
 #[must_use]
 pub(crate) const fn lane(index: usize) -> Color {
     let (r, g, b) = LANES[index % LANES.len()];
@@ -64,7 +63,6 @@ pub(crate) struct Mix {
 }
 
 impl Mix {
-    /// `percent` of the colour mixed into the base.
     #[must_use]
     pub(crate) const fn at(self, percent: u16) -> Color {
         let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (self.color, self.base) else {

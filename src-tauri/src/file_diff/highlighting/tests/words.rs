@@ -1,7 +1,6 @@
 use super::shown::{added, both_sides, deleted, highlighted, syntax_classes};
 use crate::file_diff::DiffLine;
 
-/// The deleted and the added line of a file whose one line was edited.
 fn edited(path: &str, old: &str, new: &str) -> Vec<DiffLine> {
     highlighted(
         path,
@@ -10,7 +9,6 @@ fn edited(path: &str, old: &str, new: &str) -> Vec<DiffLine> {
     )
 }
 
-/// The text the views read for a span, which they cut by UTF-16 units.
 fn utf16_slice(content: &str, start: u32, end: u32) -> String {
     let units: Vec<u16> = content.encode_utf16().collect();
     String::from_utf16_lossy(&units[start as usize..end as usize])

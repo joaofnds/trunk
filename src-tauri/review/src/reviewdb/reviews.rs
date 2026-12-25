@@ -1,8 +1,3 @@
-//! Reviews: create, list, rename, send the held batch, archive and delete.
-//!
-//! `open` / `stale` / `settled` and the sent-thread count are computed from the
-//! threads on every read, never stored, so no code path can desynchronise them.
-
 mod active;
 mod archive;
 mod batch;
@@ -27,18 +22,13 @@ use ts_rs::TS;
 #[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ReviewState {
-    /// A sent thread still waits on someone and points at code that is there.
     Open,
-    /// Every sent thread still waiting on someone points at code that is gone.
     Stale,
-    /// No sent thread waits on anyone.
     Settled,
 }
 
-/// The sent threads of a review still waiting on someone.
 struct Unresolved {
     threads: i64,
-    /// The ones pointing at code that is gone.
     stale: i64,
 }
 
@@ -59,20 +49,14 @@ pub struct Review {
     pub id: ReviewId,
     pub title: String,
     pub state: ReviewState,
-    /// Whether the agent may read this review through the CLI and watch: a
-    /// review that was sent a thread and that the user has not put away.
     pub visible_to_agent: bool,
-    /// Put away by the user: listed apart in the app and unseen by the agent.
     pub archived: bool,
     pub thread_count: i64,
     /// Threads the agent was sent, the count the CLI may print. The app shows
     /// `thread_count`, which includes the user's held threads.
     #[serde(skip)]
     pub sent_thread_count: i64,
-    /// Threads still waiting on someone: sent, and open or addressed.
     pub unresolved_count: i64,
-    /// Held threads and replies, which the agent receives when the user sends
-    /// the batch.
     pub pending_count: i64,
     pub created_at: i64,
 }
@@ -100,8 +84,6 @@ const SELECT: &str = "
              + (SELECT COUNT(*) FROM replies p JOIN threads t ON t.id = p.thread_id
                 WHERE t.review_id = r.id AND p.pending = 1) AS pending_count";
 
-/// Create an empty review for `repo_path`, titled with its date, and return its id.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when minting the id or inserting the row fails.
@@ -117,8 +99,6 @@ pub fn create(conn: &Connection, repo_path: &Path, now: i64) -> Result<ReviewId,
     Ok(id)
 }
 
-/// Every review for `repo_path`, oldest first.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -128,8 +108,6 @@ pub fn list(conn: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkErr
     conn.all(&sql, [repo_key(repo_path)], read_review)
 }
 
-/// The review with `id`, or `None` when no review has it.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -161,8 +139,6 @@ fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
     })
 }
 
-/// Retitle a review.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
@@ -211,12 +187,6 @@ pub fn belongs_to(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<
     Ok(())
 }
 
-/// Delete a review.
-///
-/// `threads`, `review_commits` and `active_review` all cascade, which is what `PRAGMA
-/// foreign_keys = ON` buys. `SQLite` defaults it off, and a cascade that silently does
-/// not fire leaves a dangling pointer row.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails. Deleting a review that is

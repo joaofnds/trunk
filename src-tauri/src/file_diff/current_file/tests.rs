@@ -4,8 +4,6 @@ use std::sync::Arc;
 use tempfile::TempDir;
 use trunk_git::error::Code;
 
-/// A repo tracking one file, since a current-file view refuses anything the
-/// index does not hold.
 fn repo_with_file(path: &str, content: &str) -> (TempDir, git2::Repository) {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();

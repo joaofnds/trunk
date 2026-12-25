@@ -3,7 +3,6 @@ use crate::commit_id::CommitId;
 use crate::test_rows::blank_row;
 use crate::types::{GraphCommit, RefLabel, RefType};
 
-/// A commit whose id starts with `9f3a0c1d`.
 fn sha() -> CommitId {
     format!("9f3a0c1d{}", "0".repeat(32)).parse().unwrap()
 }

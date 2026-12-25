@@ -1,8 +1,5 @@
 use super::*;
 
-/// Generates, for one way a worktree may hold work: the preflight warns with
-/// `$reasons`, a delete without the go-ahead changes nothing, and a delete with it
-/// removes the worktree and the branch.
 macro_rules! warns_then_removes_on_the_go_ahead {
     ($case:ident, $arrange:expr, $reasons:expr) => {
         mod $case {
@@ -141,8 +138,6 @@ warns_then_removes_on_the_go_ahead!(
     vec![RemovalRisk::Submodules]
 );
 
-/// A repository inside the worktree with a commit of its own, staged and committed
-/// in the worktree as a gitlink, which leaves the worktree's status clean.
 fn add_embedded_repository(worktree: &std::path::Path, name: &str) {
     let inner = git2::Repository::init(worktree.join(name)).unwrap();
     std::fs::write(worktree.join(name).join("only-here.txt"), "precious").unwrap();
@@ -230,7 +225,6 @@ mod when_a_directory_cannot_be_read {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
-    /// Restores search permission so the temporary directory can be cleaned up.
     struct Unreadable(std::path::PathBuf);
 
     impl Drop for Unreadable {

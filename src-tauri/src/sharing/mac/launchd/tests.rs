@@ -1,6 +1,5 @@
 use super::*;
 
-/// What launchd prints of the jobs turned off, with the listener's label as `listed`.
 fn printed_with(listed: &str) -> String {
     format!("disabled services = {{\n\t{listed}\n}}\n")
 }

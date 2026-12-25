@@ -1,5 +1,3 @@
-//! `trunk review show`: one review as its full document.
-
 use super::output::print;
 use std::io::Write;
 use std::path::Path;

@@ -90,10 +90,8 @@ pub fn mark_anchored(
     Ok(Anchored::Restored)
 }
 
-/// Whether the anchored snapshot was already on record, or had to be put back.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Anchored {
-    /// The snapshot was on record, as every ordinary submit finds it.
     Marked,
     /// No record: either an ordinary commit, which has no pin and needs none,
     /// or a snapshot whose pin the sweep reclaimed while this submit was in
@@ -185,8 +183,6 @@ pub fn reconcile(
     Ok(())
 }
 
-/// Whether this repo's row for `oid` was minted at or after `since`, which
-/// means it postdates the caller's view of the refs on disk.
 fn minted_since(
     conn: &Connection,
     repo_path: &Path,
@@ -202,8 +198,6 @@ fn minted_since(
     Ok(minted.is_some_and(|m| m >= since))
 }
 
-/// Whether this repo has a record for `oid`.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -216,10 +210,6 @@ pub fn recorded(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<bo
     )
 }
 
-/// Drop this repo's records for `oids`, the pins that have been reclaimed.
-///
-/// An oid with no record is not an error.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.

@@ -1,7 +1,3 @@
-//! `fixtures build [CASE...] [--out DIR]` builds the corpus, `fixtures list` prints the
-//! catalogue, `fixtures fingerprint --root DIR PATH...` prints the fingerprint of each
-//! repository at PATH under DIR.
-
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -93,8 +89,6 @@ fn build(args: &[String]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// The cases whose name contains any of `wanted`, in catalogue order; every case when
-/// nothing is wanted.
 fn select_cases(wanted: &[&str]) -> Result<Vec<&'static Case>, Failure> {
     if wanted.is_empty() {
         return Ok(CASES.iter().collect());
@@ -111,7 +105,6 @@ fn select_cases(wanted: &[&str]) -> Result<Vec<&'static Case>, Failure> {
         .collect())
 }
 
-/// `rm -rf` of whatever a previous run left at a repository's path.
 fn remove_stale(path: &Path) -> Result<(), Failure> {
     let removal = if path.is_dir() {
         std::fs::remove_dir_all(path)
@@ -124,8 +117,6 @@ fn remove_stale(path: &Path) -> Result<(), Failure> {
     removal.map_err(|source| Failure::NotRemoved(path.to_owned(), source))
 }
 
-/// Whether the case built. A verb panics when a fixture cannot be built, and the panic
-/// hook has already printed where and why; the case is named at the end.
 fn build_case(case: &Case, out: &Path) -> bool {
     std::panic::catch_unwind(|| (case.build)(out)).is_ok()
 }

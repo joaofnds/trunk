@@ -1,8 +1,5 @@
-//! The bundle identifiers Trunk runs under.
-
 use std::fmt;
 
-/// The released build's identifier, the only build that shares.
 pub(crate) const RELEASED: &str = "com.joaofnds.trunk";
 
 /// macOS files an app's preferences, caches and web data in folders named by its
@@ -14,7 +11,6 @@ const IDENTIFIERS: [&str; 3] = [
     "com.joaofnds.trunk.drive",
 ];
 
-/// A build under an identifier that is none of Trunk's.
 #[derive(Debug)]
 pub(crate) struct UnknownIdentifier(String);
 

@@ -28,7 +28,6 @@ fn builder_creates_branch_and_merge() {
 
     ctx.assert_head_at("main");
     ctx.assert_branch_exists("feature");
-    // merge commit + feature commit + initial = 3 commits on main
     ctx.assert_commit_count(3);
 }
 
@@ -113,7 +112,6 @@ fn status_clean_after_commit() {
     ctx.assert_status_clean();
 }
 
-/// Committer times on `main`, oldest first.
 fn commit_times(ctx: &TestContext) -> Vec<i64> {
     let repo = ctx.repo();
     let mut walk = repo.revwalk().unwrap();
@@ -153,7 +151,6 @@ fn a_pinned_commit_leaves_day_spacing_untouched() {
     assert_eq!(commit_times(&pinned)[1], commit_times(&spaced)[0]);
 }
 
-/// A history with a branch, a merge, a push and a stash.
 fn every_seed_step(
     builder: &mut RepositoryBuilder<TestContext>,
 ) -> &mut RepositoryBuilder<TestContext> {
@@ -188,7 +185,6 @@ fn pack_files(ctx: &TestContext) -> usize {
         .count()
 }
 
-/// Every ref's name and target, sorted.
 fn ref_targets(ctx: &TestContext) -> Vec<(String, git2::Oid)> {
     let repo = ctx.repo();
     let mut targets: Vec<(String, git2::Oid)> = repo

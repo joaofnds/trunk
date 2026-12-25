@@ -7,7 +7,6 @@ use super::{root_forms, watched_paths};
 use crate::git_dirs::GitDirs;
 use trunk_git::test_repo::{commit_files, fixture};
 
-/// A repository with one commit, and its worktree's canonical path.
 fn committed() -> (TempDir, Repository, PathBuf) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a.txt", Some("a\n"))]);
@@ -39,9 +38,6 @@ fn a_linked_worktree_is_watched_with_the_git_directory_it_shares() {
     assert_eq!(watched, [linked_root, common]);
 }
 
-/// A linked worktree whose private git directory was moved away from the shared one
-/// and pointed at by hand, with the directories that hold it, its worktree's path,
-/// and the canonical paths of its shared and private git directories.
 fn worktree_with_its_git_directory_apart() -> (TempDir, TempDir, PathBuf, PathBuf, PathBuf) {
     let (dir, repo, _) = committed();
     let apart = TempDir::new().unwrap();

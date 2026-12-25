@@ -10,7 +10,6 @@ use crate::cli::fixtures::store::{published_thread_id, seed_reviews};
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
 
-/// Hold a comment in `review`'s batch, as the app's "Add to batch" does.
 fn hold_thread(ctx: &TestContext, review: &ReviewId, text: &str) -> ThreadId {
     let held = NewThread {
         delivery: Delivery::Hold,

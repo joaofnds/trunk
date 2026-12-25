@@ -1,12 +1,3 @@
-//! The drive route: a socket an agent's commands reach the running app through,
-//! compiled only into the drive build (`just drive-build`) and never shipped.
-//!
-//! The instance owns one directory, named by `TRUNK_DRIVE_DIR`, which must be
-//! private to the user. The socket lives there, and a peer whose uid is not the
-//! user's is refused. Each connection carries one JSON request line and gets one
-//! JSON reply, then closes. The page half, `src/drive.ts`, answers evaluations
-//! and says when it is ready.
-
 mod instance;
 mod native;
 mod page;
@@ -25,12 +16,8 @@ use page::{Page, WEBVIEW};
 
 use crate::idle::Idle;
 
-/// The reply to a request is the only reader of a failure, and it reads the words, so a
-/// failure needs no type of its own.
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
-/// The drive route's plugin: it opens the socket at setup and keeps the window
-/// behind every other one, so a launch never covers the user's work.
 pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("trunk-drive")
         .setup(|app, _api| start(app).map_err(|error| error as Box<dyn std::error::Error>))

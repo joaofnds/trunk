@@ -30,11 +30,9 @@ fn stash_save_takes_only_staged_changes_and_preserves_other_unstaged_files() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage a change to README.md
     std::fs::write(ctx.repo_path().join("README.md"), "staged readme").unwrap();
     ctx.stage_file("README.md").unwrap();
 
-    // Leave an unstaged change in unstaged.txt
     std::fs::write(
         ctx.repo_path().join("unstaged.txt"),
         "unstaged modification",
@@ -46,14 +44,11 @@ fn stash_save_takes_only_staged_changes_and_preserves_other_unstaged_files() {
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 1);
 
-    // Staged change was stashed, so README.md reverts to HEAD content
     ctx.assert_file_content("README.md", "initial readme");
 
-    // Unstaged change in unstaged.txt is preserved in worktree and still unstaged
     ctx.assert_file_content("unstaged.txt", "unstaged modification");
     ctx.assert_file_unstaged("unstaged.txt");
 
-    // Index is clean
     let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&ctx.repo()).unwrap();
     assert!(status.staged.is_empty());
 }
@@ -86,13 +81,11 @@ fn stash_save_partially_staged_file_non_overlapping_preserves_unstaged_edit() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage an edit to line 1
     let staged_content =
         "line 1 STAGED\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n";
     std::fs::write(ctx.repo_path().join("file.txt"), staged_content).unwrap();
     ctx.stage_file("file.txt").unwrap();
 
-    // Unstaged edit to line 10 in working tree
     let worktree_content = "line 1 STAGED\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10 UNSTAGED\n";
     std::fs::write(ctx.repo_path().join("file.txt"), worktree_content).unwrap();
 
@@ -101,7 +94,6 @@ fn stash_save_partially_staged_file_non_overlapping_preserves_unstaged_edit() {
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 1);
 
-    // In worktree: line 1 reverted to HEAD ("line 1\n"), while line 10 kept the unstaged edit
     let expected_worktree = "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10 UNSTAGED\n";
     ctx.assert_file_content("file.txt", expected_worktree);
     ctx.assert_file_unstaged("file.txt");
@@ -134,11 +126,9 @@ fn stash_save_partially_staged_file_overlapping_refuses_with_cannot_separate_cha
         .with_commit("Initial commit")
         .build();
 
-    // Stage edit
     std::fs::write(ctx.repo_path().join("file.txt"), "staged edit\n").unwrap();
     ctx.stage_file("file.txt").unwrap();
 
-    // Overlapping unstaged edit
     std::fs::write(ctx.repo_path().join("file.txt"), "unstaged edit\n").unwrap();
 
     let err = ctx.stash_save("test").unwrap_err();
@@ -149,7 +139,6 @@ fn stash_save_partially_staged_file_overlapping_refuses_with_cannot_separate_cha
     );
     assert_eq!(ctx.list_stashes().unwrap().len(), 0);
 
-    // Working tree is untouched
     ctx.assert_file_content("file.txt", "unstaged edit\n");
     ctx.assert_file_staged("file.txt");
     ctx.assert_file_unstaged("file.txt");
@@ -162,11 +151,9 @@ fn stash_save_staged_add_further_edited_in_worktree_refuses() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage a new file
     std::fs::write(ctx.repo_path().join("new.txt"), "initial new content\n").unwrap();
     ctx.stage_file("new.txt").unwrap();
 
-    // Unstaged edit to the new file
     std::fs::write(ctx.repo_path().join("new.txt"), "diverged new content\n").unwrap();
 
     let err = ctx.stash_save("test").unwrap_err();
@@ -187,7 +174,6 @@ fn stash_save_staged_deletion_with_the_file_recreated_unstaged_refuses() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage the deletion
     std::fs::remove_file(ctx.repo_path().join("file.txt")).unwrap();
     {
         let repo = ctx.repo();
@@ -196,7 +182,6 @@ fn stash_save_staged_deletion_with_the_file_recreated_unstaged_refuses() {
         index.write().unwrap();
     }
 
-    // The user writes a new file at the same path, unstaged
     std::fs::write(
         ctx.repo_path().join("file.txt"),
         "recreated, never staged\n",

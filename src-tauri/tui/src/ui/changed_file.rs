@@ -1,5 +1,3 @@
-//! A changed file on one line, as the detail pane lists it and the diff heads itself.
-
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use trunk_git::status::Change;
@@ -8,9 +6,6 @@ use super::fit::clipped;
 use crate::detail::ChangedFile;
 use crate::theme;
 
-/// A changed file in the GUI's default "filename first" style: its status letter, its
-/// name, then its folder muted. A rename names the old file before the new one, and a
-/// move names both folders.
 pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
     let (letter, colour) = match file.change {
         Change::New => ('A', theme::SUCCESS),
@@ -67,7 +62,6 @@ pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
     clipped(spans, width)
 }
 
-/// A path's folder and file name, the folder empty at the root.
 fn split_path(path: &str) -> (&str, &str) {
     path.rsplit_once('/').unwrap_or(("", path))
 }

@@ -1,5 +1,3 @@
-//! What a dirty worktree moves in the graph, and what reads it as dirty.
-
 use std::path::Path;
 
 use git2::Repository;
@@ -113,7 +111,6 @@ fn dirtiness_recolors_branches_below_the_stash_parent() {
     assert_eq!(dirty, (2, 1, 2), "dirty: (max_columns, T1 col, T1 color)");
 }
 
-/// (column, colour) for one row, the pair the rule file's dirty-path bullet demands.
 fn place(commits: &[GraphCommit], summary: &str) -> (usize, usize) {
     let c = row(commits, summary);
 

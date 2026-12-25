@@ -1,5 +1,3 @@
-//! What becomes of a message written before the rebase began once git stops on its commit.
-
 use trunk_lib::operation::interactive_rebase::RebaseAction;
 
 use crate::interactive_rebase::fixtures::reading::full_message_of_head;

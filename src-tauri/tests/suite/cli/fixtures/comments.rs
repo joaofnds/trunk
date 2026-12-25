@@ -9,7 +9,6 @@ use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
 
-/// Save `comment` in `review` at the Unix time `at` and return its thread's id.
 pub(crate) fn add_comment(
     ctx: &TestContext,
     review: &ReviewId,
@@ -22,12 +21,10 @@ pub(crate) fn add_comment(
         .unwrap()
 }
 
-/// A sent comment about the review as a whole.
 pub(crate) fn comment(text: &str) -> NewThread {
     comment_on(text, Target::None)
 }
 
-/// A sent comment that saved no excerpt.
 pub(crate) fn comment_on(text: &str, target: Target) -> NewThread {
     NewThread {
         text: text.to_string(),
@@ -37,7 +34,6 @@ pub(crate) fn comment_on(text: &str, target: Target) -> NewThread {
     }
 }
 
-/// `lines` as they read after a commit no test looks up.
 pub(crate) fn on_lines(lines: FileLines) -> Target {
     on_lines_in(CommitId::repeating('a'), lines)
 }

@@ -1,4 +1,3 @@
-/// An object recorded from Git has no worktree stat information.
 #[must_use]
 pub fn index_entry(path: &[u8], id: git2::Oid, mode: u32) -> git2::IndexEntry {
     git2::IndexEntry {

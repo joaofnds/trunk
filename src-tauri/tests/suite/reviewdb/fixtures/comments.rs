@@ -8,7 +8,6 @@ use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::{Scope, Target};
 
-/// An unsent comment on an uncommitted change.
 pub(crate) fn draft(text: &str) -> Draft {
     Draft {
         text: text.to_string(),
@@ -18,7 +17,6 @@ pub(crate) fn draft(text: &str) -> Draft {
     }
 }
 
-/// A comment on `anchor`'s lines rather than its whole file.
 pub(crate) const fn on_lines(anchor: Anchor) -> Target {
     Target::Diff {
         anchor,
@@ -103,7 +101,6 @@ pub(crate) fn reply_from(
         .unwrap()
 }
 
-/// Store the reviewer's reply `text`, at the same time whatever the text.
 pub(crate) fn human_reply(
     store: &reviewdb::Store,
     repo: &std::path::Path,
@@ -116,7 +113,6 @@ pub(crate) fn human_reply(
         .unwrap()
 }
 
-/// A commit-set member with the subject a test stores it under.
 pub(crate) fn member(oid: CommitId, subject: &str) -> reviewdb::commits::ReviewCommit {
     reviewdb::commits::ReviewCommit {
         oid,

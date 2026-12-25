@@ -1,7 +1,5 @@
 use super::named;
 
-/// The search paths as `dscl -plist /Search -read / SearchPath CSPSearchPath`
-/// prints them.
 fn printed_search_paths(search_path: &[&str], custom: &[&str]) -> Vec<u8> {
     let nodes = |nodes: &[&str]| -> String {
         let strings: Vec<String> = nodes

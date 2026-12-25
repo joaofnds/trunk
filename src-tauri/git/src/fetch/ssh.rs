@@ -10,10 +10,8 @@ use super::unsupported;
 use crate::error::TrunkError;
 pub(super) use address::SshAddress;
 
-/// What `ssh -G` prints: each keyword in lower case, with every value it was given.
 type SshConfiguration = BTreeMap<String, Vec<String>>;
 
-/// The SSH configuration files `ssh -G` reads before it answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SshFiles {
     Users,
@@ -58,7 +56,6 @@ pub(super) fn resolve_ssh(
     )
 }
 
-/// What ssh answers for an address when it reads the user's files, and when it reads none.
 #[derive(Clone, Copy)]
 struct Answered<'a> {
     effective: &'a SshConfiguration,

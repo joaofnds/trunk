@@ -7,8 +7,6 @@ use trunk_git::shown_file::ShownFile;
 use trunk_git::stash;
 use trunk_review::reviewdb::minted::Provenance;
 
-/// What one side of a view names: a file Trunk knows the kind of, or a commit that
-/// may be a stash or a review's snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Side {
     Shown(ShownFile),
@@ -32,8 +30,6 @@ impl TryFrom<RevSpec> for Side {
     }
 }
 
-/// What a view's commit side shows: a stash, a review's snapshot by its
-/// `provenance` in the review store, or a commit.
 pub(crate) fn shown_commit(
     dir: &Path,
     oid: Oid,

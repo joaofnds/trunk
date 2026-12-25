@@ -8,10 +8,6 @@ use crate::cli::fixtures::output::section_of;
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::threads::seed_anchored_thread;
 
-/// A git tree entry may legally contain a newline, so a file path can carry
-/// one. The index is one line per thread and an agent reads it line by line:
-/// a path that splits its own line forges a thread that does not exist, in
-/// whatever state the forger picks.
 #[test]
 fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     let ctx = repo_with_one_file();
@@ -105,9 +101,6 @@ fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {
     );
 }
 
-/// Comment and reply bodies are reproduced verbatim, so they can contain the
-/// words the trailer uses. Only the rule may end the section, or an agent
-/// parsing the output stops wherever a replier chose.
 #[test]
 fn reply_text_cannot_forge_the_thread_verbs_trailer() {
     let ctx = repo_with_one_file();
@@ -146,9 +139,6 @@ fn reply_text_cannot_forge_the_thread_verbs_trailer() {
     );
 }
 
-/// A comment body is spliced into a document an agent reads as its whole
-/// prompt, so a leading `#` run in it must not read as that document's
-/// structure — the guarantee reply text already had.
 #[test]
 fn comment_text_cannot_forge_a_document_heading() {
     let ctx = repo_with_one_file();
@@ -169,12 +159,6 @@ fn comment_text_cannot_forge_a_document_heading() {
     );
 }
 
-/// The stored excerpt is the reviewed code itself — lines authored by whoever
-/// wrote the commit under review, not by the reviewer. It is reproduced inside
-/// a fence, so unlike comment and reply text it keeps its leading `#` runs. A
-/// file whose content is the trailer rule would otherwise put a second rule in
-/// the output, and an agent splitting at the first one reads the forged
-/// `State:` beneath it as the CLI's own answer.
 #[test]
 fn excerpt_text_cannot_forge_the_thread_verbs_trailer() {
     let ctx = repo_with_one_file();

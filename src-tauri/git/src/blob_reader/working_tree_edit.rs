@@ -5,7 +5,6 @@ use crate::error::{Code, TrunkError};
 use cap_std::fs::Dir;
 use std::io::{self, Read};
 
-/// An open destination and the bytes a resolution must still agree with.
 pub struct WorkingTreeEdit<'a> {
     directory: Dir,
     path: ValidatedRelativePath<'a>,

@@ -1,5 +1,3 @@
-//! Versions of a file built from their text, for tests of what a line comes from.
-
 use crate::commit_id::CommitId;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{
@@ -15,7 +13,6 @@ pub(crate) const IGNORING_WHITESPACE: OriginOptions = OriginOptions {
     ignore_whitespace: true,
 };
 
-/// The file at `commit`, which holds `text` there.
 pub(crate) fn start(commit: &str, text: &str) -> Version {
     Version::Start(StartVersion {
         start: start_at(commit),

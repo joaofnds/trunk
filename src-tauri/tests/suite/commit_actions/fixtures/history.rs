@@ -1,7 +1,5 @@
 use crate::common::context::TestContext;
 
-/// Build a context with two commits for checkout/cherry-pick/revert/reset tests.
-/// Returns (ctx, `first_oid`, `second_oid`).
 pub(crate) fn build_two_commit_ctx() -> (TestContext, String, String) {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")

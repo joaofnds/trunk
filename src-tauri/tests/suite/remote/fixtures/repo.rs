@@ -37,9 +37,6 @@ pub(crate) fn checkout_branch(ctx: &TestContext, branch: &str) {
         .unwrap();
 }
 
-// The four-step chain git itself walks: branch.<n>.pushRemote -> remote.pushDefault
-// -> branch.<n>.remote -> origin-by-name.
-
 pub(crate) fn repo_on_main() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")

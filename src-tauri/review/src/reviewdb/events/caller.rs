@@ -2,15 +2,12 @@ use std::io::Read;
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
-/// What a barrier writes. A writer's `ring` sends nothing and hangs up.
 pub(super) const SYNC_BYTE: u8 = b's';
 
 /// How long the listener waits for a connection to identify itself. Without it, a peer
 /// that connects and says nothing keeps the listener from ever accepting again.
 const IDENTIFY_TIMEOUT: Duration = Duration::from_millis(250);
 
-/// What a peer turned out to be: a writer saying that the store moved, or a barrier
-/// asking to be let through once everything before it is done.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Caller {
     Doorbell,

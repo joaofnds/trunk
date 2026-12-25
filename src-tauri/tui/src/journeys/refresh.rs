@@ -1,6 +1,3 @@
-//! Journeys where the repository changes under the app, as it does when someone edits,
-//! commits or checks out in the next pane, and the app refreshes.
-
 mod arrivals;
 mod notices;
 mod selection_gone;

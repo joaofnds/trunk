@@ -13,7 +13,6 @@ use crate::detail::{ChangedFile, Changeset, Uncommitted, uncommitted};
 use crate::diff;
 use crate::fixture::commit_files;
 
-/// Thirty numbered lines, each one in `rewritten` reading "rewritten" after its number.
 fn numbered(rewritten: &[u32]) -> String {
     (1..=30)
         .map(|number| {
@@ -26,7 +25,6 @@ fn numbered(rewritten: &[u32]) -> String {
         .collect()
 }
 
-/// The hunk at `position` in the diff `changeset` shows the file `path` in.
 fn shown_hunk(repo: &Repository, changeset: &Changeset, path: &str, position: usize) -> Hunk {
     diff::read(repo, changeset, &path.into())
         .unwrap()
@@ -34,7 +32,6 @@ fn shown_hunk(repo: &Repository, changeset: &Changeset, path: &str, position: us
         .swap_remove(position)
 }
 
-/// What the index on disk holds for the file `path`.
 fn staged_text(repo: &Repository, path: &str) -> String {
     let mut index = repo.index().unwrap();
     index.read(true).unwrap();

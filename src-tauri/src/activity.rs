@@ -1,6 +1,3 @@
-//! What Trunk is doing right now, so an update waits for it and nothing new starts while
-//! one is being installed.
-
 mod admission;
 mod error;
 mod invoke;
@@ -30,8 +27,6 @@ struct Gate {
 }
 
 impl ActivityState {
-    /// Admit ordinary work while no update is being prepared.
-    ///
     /// # Errors
     ///
     /// Returns busy once update preparation has begun.
@@ -77,7 +72,6 @@ impl ActivityState {
         true
     }
 
-    /// Finish the settings writes already admitted before the desktop runtime exits.
     pub(crate) fn finish_saves_at_exit(&self) {
         self.lock().phase = Phase::Exiting;
         self.0.changed.notify_all();

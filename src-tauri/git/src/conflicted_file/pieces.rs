@@ -1,12 +1,7 @@
-//! The file git wrote, read into what stands between its conflicts and each conflict.
-
 use super::markers::Markers;
 
-/// The marker size git writes when no `conflict-marker-size` attribute sets one.
 pub const DEFAULT_MARKER_SIZE: usize = 7;
 
-/// Whether `working` still holds a conflict git wrote with markers of `marker_size`,
-/// or of the default size, closed or not.
 #[must_use]
 pub fn holds_conflict(working: &str, marker_size: usize) -> bool {
     !matches!(read(working, marker_size), Reading::NoConflict)
@@ -34,7 +29,6 @@ pub(super) enum Side {
 }
 
 impl<'a> Piece<'a> {
-    /// What the file holds here once every conflict is resolved to `side`.
     pub(super) fn resolved_to(&self, side: Side) -> &[&'a str] {
         match (self, side) {
             (Self::Merged(merged), _) => merged,
@@ -43,7 +37,6 @@ impl<'a> Piece<'a> {
         }
     }
 
-    /// What the sides both changed here, or None where git's markers leave it out.
     pub(super) fn base(&self) -> Option<&[&'a str]> {
         match self {
             Self::Merged(merged) => Some(merged),
@@ -122,7 +115,6 @@ enum Progress {
     Closed,
 }
 
-/// A conflict whose closing marker has not been read yet.
 struct OpenConflict<'a> {
     section: Section,
     lines: ConflictLines<'a>,

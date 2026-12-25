@@ -1,5 +1,3 @@
-//! Which batches a watch hands on, and when.
-
 use std::time::Duration;
 
 use crate::batch::{Batch, Filter};
@@ -28,7 +26,6 @@ impl Follower {
         self.pacer.record(now, changes);
     }
 
-    /// Holds an unscoped change, for whatever changed while nothing was recorded.
     pub(crate) fn catch_up(&mut self, now: Duration) {
         self.pacer.record(now, Changes::Unscoped);
     }
@@ -42,13 +39,10 @@ impl Follower {
         }
     }
 
-    /// When the held changes next need looking at, or `None` when nothing is held.
     pub(crate) fn deadline(&self) -> Option<Duration> {
         self.pacer.deadline()
     }
 
-    /// Takes the batch that is due at `now`. One that shows nothing is dropped, and does
-    /// not pace the next.
     pub(crate) fn take_due(&mut self, now: Duration) -> Option<Batch> {
         let mut batch = None;
 

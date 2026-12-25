@@ -87,7 +87,6 @@ fn every_row_of_a_lane_names_the_ref_that_claimed_it() {
     assert_eq!(drawn_rows::lane_names(&result), [Some("main"); 3]);
 }
 
-/// A lane a tag cuts in two would read as two different branches.
 #[test]
 fn a_tag_inside_a_branchs_lane_does_not_name_it() {
     let [tip, tagged, root] = commit_ids();
@@ -103,8 +102,6 @@ fn a_tag_inside_a_branchs_lane_does_not_name_it() {
     assert_eq!(drawn_rows::lane_names(&result), [Some("main"); 3]);
 }
 
-/// Deleting a branch whose tip is tagged leaves the tag as all that keeps its commits on the
-/// graph.
 #[test]
 fn a_lane_only_a_tag_holds_is_named_by_that_tag() {
     let [head, tagged, root] = commit_ids();
@@ -139,7 +136,6 @@ fn a_lane_whose_claiming_ref_is_beyond_the_page_still_names_it() {
     );
 }
 
-/// The ghost pill is drawn from `lane_ref` on the line it names.
 #[test]
 fn a_lane_ref_carries_the_lanes_own_colour() {
     let [topic, other, root] = commit_ids();

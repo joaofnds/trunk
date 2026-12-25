@@ -1,5 +1,3 @@
-//! The list of every key, drawn over the panes while `?` has it open.
-
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
@@ -10,7 +8,6 @@ use ratatui::widgets::{Block, Clear, Paragraph};
 use super::fit::cells;
 use crate::theme;
 
-/// Each key and what it does, in the order a newcomer needs them.
 const KEYS: &[(&[KeyEvent], &str)] = &[
     (
         &[
@@ -84,7 +81,6 @@ const fn control(character: char) -> KeyEvent {
     KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL)
 }
 
-/// `keys` as the list writes them, a slash between each.
 pub(super) fn spelt(keys: &[KeyEvent]) -> String {
     keys.iter().map(spelling).collect::<Vec<_>>().join("/")
 }
@@ -147,7 +143,6 @@ pub(super) fn draw(frame: &mut Frame<'_>, area: Rect) {
     frame.render_widget(Paragraph::new(lines).block(block), popup);
 }
 
-/// A `width` by `height` box in the middle of `area`, shrunk to fit it.
 fn centred(area: Rect, width: usize, height: usize) -> Rect {
     let width = u16::try_from(width).unwrap_or(u16::MAX).min(area.width);
     let height = u16::try_from(height).unwrap_or(u16::MAX).min(area.height);

@@ -1,17 +1,6 @@
-//! The crates beneath the app stay free of what only the app may use.
-//!
-//! `trunk-git` and `trunk-review` are what the CLI runs on before any Tauri machinery
-//! starts, so neither may depend on Tauri. Nor may `trunk-watch`, which trunk-tui
-//! watches a repository with. `trunk-review` also renders the review document without
-//! highlighting its code fences, so neither it nor `trunk-git`, which it builds
-//! on, may depend on a highlighter. The compiler refuses a `use` of any
-//! of these only while the crate's manifest does not declare it, and this suite is what
-//! stops the manifest from declaring it. It also keeps the `test-util` features to test
-//! builds.
 use std::path::Path;
 use std::process::Command;
 
-/// What each workspace member's manifest declares, as `cargo metadata` prints it.
 fn members() -> Vec<serde_json::Value> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
     let output = Command::new(env!("CARGO"))
@@ -37,7 +26,6 @@ fn members() -> Vec<serde_json::Value> {
     list(&metadata["packages"]).to_vec()
 }
 
-/// The packages `package` declares, as normal, build or dev dependencies, on any target.
 fn declared_dependencies(package: &str) -> Vec<String> {
     let members = members();
     let found = members
@@ -51,7 +39,6 @@ fn declared_dependencies(package: &str) -> Vec<String> {
         .collect()
 }
 
-/// Each dependency a shipped build of `member` compiles with `test-util` turned on.
 fn shipped_dependencies_with_test_util(member: &serde_json::Value) -> Vec<String> {
     list(&member["dependencies"])
         .iter()
@@ -65,8 +52,6 @@ fn shipped_dependencies_with_test_util(member: &serde_json::Value) -> Vec<String
         .collect()
 }
 
-/// Each feature of `member`, `default` included, that turns `test-util` on in it or in a
-/// dependency.
 fn features_that_enable_test_util(member: &serde_json::Value) -> Vec<String> {
     member["features"]
         .as_object()
@@ -119,8 +104,6 @@ depends_on_none_of! {
     the_repository_watch_depends_on_no_tauri_crate: "trunk-watch" declares none of TAURI;
 }
 
-/// `test-util` compiles in what only tests may reach, a trust root the environment names
-/// among it, so nothing a release builds may turn it on.
 #[test]
 fn no_shipped_dependency_turns_the_test_affordances_on() {
     let found: Vec<String> = members()

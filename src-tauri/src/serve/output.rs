@@ -12,7 +12,6 @@ pub(super) struct Output {
     queue: Mutex<Queue>,
     changed: Condvar,
     gate: Arc<Gate>,
-    /// How many events may wait to be written, and how many refusals.
     bound: usize,
 }
 
@@ -57,8 +56,6 @@ impl Message {
 }
 
 impl Output {
-    /// Start the thread that writes `sink`. `bound` events may wait to be written,
-    /// and as many refusals.
     pub(super) fn start(
         sink: impl Write + Send + 'static,
         gate: Arc<Gate>,
@@ -84,7 +81,6 @@ impl Output {
         Ok(output)
     }
 
-    /// Hand over a line of the opening, which is owed like a reply.
     pub(super) fn opening(&self, line: String) {
         let owed = self.gate.owe();
         let mut queue = self.queue();
@@ -150,8 +146,6 @@ impl Output {
         self.changed.notify_all();
     }
 
-    /// Hand over an event, waiting while as many events as the bound allows are
-    /// unwritten. Closing the output ends the wait.
     pub(super) fn event(&self, line: String) {
         let mut queue = self
             .changed
@@ -174,8 +168,6 @@ impl Output {
         self.changed.notify_all();
     }
 
-    /// Have a beat written next. Beats that fall due before one is written are
-    /// written as that one.
     pub(super) fn beat(&self) {
         self.queue().beat_due = true;
         self.changed.notify_all();
@@ -207,8 +199,6 @@ impl Output {
         }
     }
 
-    /// The next message to write, once there is one, or `None` once the output is
-    /// closed.
     fn next(&self) -> Option<Message> {
         let mut queue = self
             .changed

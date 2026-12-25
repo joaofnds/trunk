@@ -28,33 +28,26 @@ use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoreEvent {
-    /// Another connection committed a revision-bumping write.
-    Changed { revision: i64 },
+    Changed {
+        revision: i64,
+    },
     /// The store now refuses this build (a newer Trunk migrated it). Final:
     /// no further events follow.
     Refused,
 }
 
-/// A live subscription. Dropping it unbinds the doorbell and removes its
-/// socket file.
 pub struct StoreEvents {
     receiver: mpsc::Receiver<StoreEvent>,
     stop: Arc<AtomicBool>,
     socket_path: PathBuf,
     thread: Option<std::thread::JoinHandle<()>>,
-    /// Rung by [`StoreEvents::sync`] and acknowledged by the listener once it
-    /// has finished the ring that carried it.
     #[cfg(feature = "test-util")]
     synced: mpsc::Receiver<()>,
-    /// The revision the subscriber has accounted for: read once at subscribe
-    /// and advanced by the listener as it announces. Shared with the listener
-    /// thread, which is the only writer.
     #[cfg(feature = "test-util")]
     last_revision: Arc<Mutex<Option<i64>>>,
 }
 
 impl StoreEvents {
-    /// Block until the next event. `None` means the feed ended.
     #[must_use]
     pub fn recv(&self) -> Option<StoreEvent> {
         self.receiver.recv().ok()
@@ -133,8 +126,6 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
     })
 }
 
-/// The listening end of a subscription, which owns its socket and answers it on a
-/// thread of its own.
 struct Listening {
     conn: Connection,
     listener: UnixListener,
@@ -166,8 +157,6 @@ impl Listening {
         }
     }
 
-    /// Announce a movement of the store's revision exactly once. The feed ends when
-    /// the store refuses this build.
     fn announce_if_moved(&self) -> ControlFlow<()> {
         match schema::version_guard(&self.conn) {
             Err(e) if e.code == Code::StoreNewer => {

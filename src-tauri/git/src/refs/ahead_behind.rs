@@ -12,7 +12,6 @@ use crate::graph::grafts::GraftMemo;
 #[derive(Debug, Default)]
 pub struct AheadBehindMemo(GraftMemo<HashMap<Tips, AheadBehind>>);
 
-/// The commits a branch and its upstream point at, which settle the count between them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct Tips {
     pub(super) branch: Oid,

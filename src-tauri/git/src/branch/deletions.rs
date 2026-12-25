@@ -49,7 +49,6 @@ struct DeletionLog {
 
 #[derive(Clone)]
 pub(super) struct Deletion {
-    /// The git directory of the worktree the delete was made from, since each is a tab.
     pub(super) git_dir: PathBuf,
     pub(super) name: BranchName,
     pub(super) tip: CommitId,

@@ -5,17 +5,13 @@ use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use ts_rs::TS;
 
-/// The commit that last changed each line of a range, and what Trunk shows of it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Blame {
-    /// In the order of their lines.
     pub runs: Vec<BlameRun>,
-    /// Each commit a run credits.
     pub commits: BTreeMap<CommitId, BlameCommit>,
 }
 
 impl Blame {
-    /// Marks each credited commit among `edges` as one the history stops at.
     pub(super) fn mark_edges(&mut self, edges: &[CommitId]) {
         for edge in edges {
             if let Some(commit) = self.commits.get_mut(edge) {
@@ -25,15 +21,12 @@ impl Blame {
     }
 }
 
-/// Consecutive lines one commit last changed, which also stood together in that commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BlameRun {
     /// The run's first line in the blamed file, numbered from 1.
     pub line: u32,
     pub count: u32,
     pub commit: CommitId,
-    /// Where the lines stood in that commit, which differs from the blamed file's
-    /// path and line when the file was renamed or the lines moved since.
     pub source_path: String,
     pub source_path_bytes: Option<Vec<u8>>,
     pub source_line: u32,
@@ -44,12 +37,10 @@ pub(crate) struct BlameRun {
 }
 
 impl BlameRun {
-    /// Whether the run credits `line` of the blamed file.
     pub(crate) const fn covers(&self, line: u32) -> bool {
         self.line <= line && line < self.line + self.count
     }
 
-    /// The part of the run inside `lines`, or `None` where they do not meet.
     pub(super) fn within(&self, lines: &RangeInclusive<u32>) -> Option<Self> {
         let first = self.line.max(*lines.start());
         let last = (self.line + self.count - 1).min(*lines.end());
@@ -63,7 +54,6 @@ impl BlameRun {
     }
 }
 
-/// A file as one commit holds it.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FileAtCommit {
     pub commit: CommitId,
@@ -73,16 +63,11 @@ pub(crate) struct FileAtCommit {
     pub path_bytes: Option<Vec<u8>>,
 }
 
-/// Why the run's commit holds the credit.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Credit {
-    /// The commit changed these lines.
     Changed,
-    /// A commit the ignore list names changed them later, and the credit passed back
-    /// over it to this one.
     PassedOverIgnored,
-    /// The ignore list names this commit, but no earlier commit holds these lines.
     Unblamable,
 }
 

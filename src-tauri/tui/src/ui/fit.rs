@@ -1,11 +1,8 @@
-//! Text made to fit the cells there are for it.
-
 use ratatui::buffer::CellWidth;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use unicode_segmentation::UnicodeSegmentation;
 
-/// `text` cut or padded to exactly `width` display cells.
 pub(super) fn fit(text: &str, width: usize) -> String {
     let cut = truncate(text, width);
     let padding = width.saturating_sub(cells(&cut));
@@ -13,7 +10,6 @@ pub(super) fn fit(text: &str, width: usize) -> String {
     format!("{cut}{}", " ".repeat(padding))
 }
 
-/// `text` cut to `width` display cells, ending in `…` when cut.
 pub(super) fn truncate(text: &str, width: usize) -> String {
     if cells(text) <= width {
         return text.to_owned();
@@ -35,7 +31,6 @@ pub(super) fn truncate(text: &str, width: usize) -> String {
     cut
 }
 
-/// `spans` cut to `width` cells, the last one shown ending in `…` when cut.
 pub(super) fn clipped(spans: Vec<Span<'static>>, width: usize) -> Line<'static> {
     let mut used = 0;
     let mut kept = Vec::new();
@@ -56,7 +51,6 @@ pub(super) fn clipped(spans: Vec<Span<'static>>, width: usize) -> Line<'static> 
     Line::from(kept)
 }
 
-/// The end of `text` that fits in `width` cells.
 pub(super) fn tail(text: &str, width: usize) -> &str {
     let mut used = 0;
     let mut start = text.len();
@@ -78,8 +72,6 @@ pub(super) fn text_lines(text: &str, width: usize, style: Style) -> Vec<Line<'st
         .collect()
 }
 
-/// `text` broken into lines of at most `width` cells at its spaces, a word wider than
-/// that broken wherever it must be. Each line of `text` starts a line.
 fn wrap(text: &str, width: usize) -> Vec<String> {
     if width == 0 {
         return Vec::new();
@@ -116,7 +108,6 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
-/// The cells `text` takes once ratatui draws it.
 pub(super) fn cells(text: &str) -> usize {
     graphemes(text).map(|(_, width)| width).sum()
 }

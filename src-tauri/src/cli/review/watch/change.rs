@@ -1,5 +1,3 @@
-//! What `watch` reports: one event for each thing that changed.
-
 use crate::cli::review::json::PinJson;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
@@ -65,8 +63,6 @@ pub(super) enum WatchChange {
         thread: ThreadId,
         stale: bool,
     },
-    /// The thread's commit was rewritten and the thread moved to the copy,
-    /// at the lines its code now sits on when it has lines.
     ThreadFollowed {
         review: ReviewId,
         thread: ThreadId,

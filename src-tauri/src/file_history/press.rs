@@ -1,6 +1,3 @@
-//! What a press on a view's lines follows: the uncommitted changes the line origin
-//! walks above the newest commit, and the history starts below it.
-
 use std::path::Path;
 use ts_rs::TS;
 
@@ -13,7 +10,6 @@ use trunk_git::press::{Press, PressStart, press};
 
 use crate::shown_lines::ShownLines;
 
-/// What a press follows, or why the file's lines have no origin Trunk can name.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub(crate) enum HistoryPress {
@@ -26,8 +22,6 @@ pub(crate) enum HistoryPress {
     },
 }
 
-/// A change a press passed through. The view names it and lists none of its hunks,
-/// since the change's own diff shows them.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct ShownStep {
     pub change: UncommittedChange,
@@ -62,7 +56,6 @@ pub(crate) struct LineSpan {
     pub last: u32,
 }
 
-/// The press on `shown` in the repository at `dir`.
 pub(crate) fn press_of(dir: &Path, shown: &ShownLines) -> Result<HistoryPress, TrunkError> {
     match shown.version(dir)? {
         Ok(version) => {

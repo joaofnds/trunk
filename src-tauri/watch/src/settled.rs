@@ -1,5 +1,3 @@
-//! A barrier for a test that writes files and then starts a watch of them.
-
 use std::path::Path;
 use std::sync::mpsc;
 

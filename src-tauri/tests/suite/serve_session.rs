@@ -1,6 +1,3 @@
-//! One `trunk serve` session inside the test process, over in-memory streams, with a
-//! small application of the test's own and beats that fall due when the test says.
-//! What only the built binary can show is in `serve.rs`.
 #![cfg(unix)]
 
 use std::io::{BufRead, BufReader};
@@ -20,7 +17,6 @@ use trunk_lib::serve::{Application, Limits, Pace, Session};
 
 const COMMANDS: &[&[&str]] = &[&["echoes", "held", "panics", "announces"]];
 
-/// What `held` waits on.
 struct Hold(Mutex<Receiver<()>>);
 
 #[tauri::command]
@@ -55,8 +51,6 @@ async fn announces<R: Runtime>(app: AppHandle<R>) {
     }
 }
 
-/// The moments a beat falls due, handed to the session when the test says. The session
-/// asks for the next one only after it has acted on the one before.
 struct Beats {
     due: Receiver<Instant>,
     asked: Sender<()>,
@@ -71,7 +65,6 @@ impl Iterator for Beats {
     }
 }
 
-/// The test's hold on a session's clock and on its `held` commands.
 struct Driven {
     session: Session,
     started: Instant,
@@ -80,7 +73,6 @@ struct Driven {
     held: Sender<()>,
 }
 
-/// The application the tests ask, whose `held` commands wait on `release`.
 fn four_commands(release: Receiver<()>) -> Application {
     Application::new(COMMANDS, move || {
         Headless::boot(
@@ -126,8 +118,6 @@ impl Driven {
         driven
     }
 
-    /// Let a beat fall due `after` the session began, and return once the session
-    /// has acted on it: written a beat, or ended for the silence.
     fn beat_due(&self, after: Duration) {
         self.beats.send(self.started + after).unwrap();
         self.until_the_session_has_acted("on a beat that fell due");
@@ -142,18 +132,15 @@ impl Driven {
         }
     }
 
-    /// Let one `held` command go.
     fn let_go(&self) {
         self.held.send(()).unwrap();
     }
 
-    /// The session's exit code, once it has ended.
     fn exit_code(self) -> i32 {
         before_the_deadline("the session ends", move || self.session.wait())
     }
 }
 
-/// A session with a viewer that reads everything the link carries to it.
 struct Served {
     driven: Driven,
     viewer: Viewer,
@@ -177,8 +164,6 @@ fn serve_what(application: impl FnOnce(Receiver<()>) -> Application, limits: &Li
     }
 }
 
-/// A session whose first message was read and nothing after it, with
-/// the reader's end still open, as a link that has stopped carrying bytes leaves it.
 struct Unread {
     driven: Driven,
     output: BufReader<PipeReader>,

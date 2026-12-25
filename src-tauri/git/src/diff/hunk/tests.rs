@@ -1,6 +1,5 @@
 use super::*;
 
-/// The hunks that turn `old` into `new`.
 fn hunks_between(old: &[u8], new: &[u8]) -> Vec<Hunk> {
     let patch = git2::Patch::from_buffers(old, None, new, None, None).unwrap();
 
@@ -74,7 +73,6 @@ fn a_hunk_carries_its_header_and_the_lines_it_spans() {
     );
 }
 
-/// A shown hunk rewriting "old" as "new" under one line of context, from `old_start`.
 fn rewrite_at(old_start: u32) -> Hunk {
     let line = |origin, content: &[u8]| Line {
         origin,

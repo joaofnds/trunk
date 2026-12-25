@@ -9,8 +9,6 @@ use crate::oid_map::OidSet;
 use crate::placement::PlacementInput;
 use crate::types::RefLabel;
 
-/// One fixture's committed input: the capture, plus the `wipCount` the app would pass
-/// alongside the layout.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FixtureInput {
     #[serde(rename = "wipCount")]

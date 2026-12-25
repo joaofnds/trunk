@@ -10,7 +10,6 @@ fn color_index_deterministic() {
     assert_eq!(colors(&result1.commits), colors(&result2.commits));
 }
 
-/// Each row's colour and the colours of its edges.
 fn colors(commits: &[GraphCommit]) -> Vec<(&str, usize, Vec<usize>)> {
     commits
         .iter()

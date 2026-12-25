@@ -128,8 +128,6 @@ fn rejects_working_tree_path_escape() {
     let (_dir, repo, _oid) = with_three_revs();
     let err =
         read_file_at(&repo, "../../../../../../etc/hosts", &RevSpec::WorkingTree).unwrap_err();
-    // A path resolving outside the repo is either rejected as an escape or
-    // never found — both keep the file's bytes from leaving the sandbox.
     assert!(
         err.code == Code::PathEscape || err.code == Code::NotFound,
         "expected escape/not_found, got {:?}",

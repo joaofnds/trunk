@@ -1,5 +1,3 @@
-//! The word each of the review's closed sets is stored as, both ways.
-
 use rusqlite::ToSql;
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef};
 

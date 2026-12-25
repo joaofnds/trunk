@@ -11,7 +11,6 @@ pub(crate) struct BenchRepo {
 }
 
 impl BenchRepo {
-    /// A repository whose one file, `name`, is committed holding `contents`.
     pub(crate) fn committed(name: &str, contents: &str) -> Self {
         let signature = Signature::now("Bench", "bench@test.com").unwrap();
         let (dir, repo) = support::init_repo_on_main();
@@ -29,7 +28,6 @@ impl BenchRepo {
         Self { dir }
     }
 
-    /// The same repository with `name` rewritten in its working tree alone.
     pub(crate) fn edited(self, name: &str, contents: &str) -> Self {
         fs::write(self.file(name), contents).unwrap();
 

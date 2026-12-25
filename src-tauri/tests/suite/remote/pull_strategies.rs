@@ -7,8 +7,6 @@ use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstr
 use crate::remote::fixtures::repo::{read, set_config, write};
 use crate::remote::fixtures::safety_copy::stash_names;
 
-/// A local commit on `notes.txt` and an upstream commit on `file.txt`, so the branch
-/// and its upstream have diverged and either way of combining them succeeds.
 fn diverged_apart() -> TestContext {
     let ctx = pushed("false");
     upstream_changes_file_txt(&ctx);
@@ -18,9 +16,6 @@ fn diverged_apart() -> TestContext {
     ctx
 }
 
-/// `file.txt` pushed with no autostash configured, an upstream commit that changes its
-/// first line, and an uncommitted change to its last, so git refuses the pull unless it
-/// stashes the change around it.
 fn dirty_where_upstream_changed_another_line() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "one\ntwo\nthree\n")
@@ -42,8 +37,6 @@ fn dirty_where_upstream_changed_another_line() -> TestContext {
 
 const CARRIED: &str = "ONE\ntwo\nTHREE\n";
 
-/// Pulls over an uncommitted change with `config` set, and returns the file the pull
-/// left, or why it refused.
 fn file_after_pull(
     config: &[(&str, &str)],
     strategy: Option<PullStrategy>,
@@ -58,8 +51,6 @@ fn file_after_pull(
     Ok(read(&ctx, "file.txt"))
 }
 
-/// Pulls over an uncommitted change where `config` forbids stashing it, and returns
-/// the refusal's code with the file the refusal left.
 fn refused_pull(config: &[(&str, &str)], strategy: Option<PullStrategy>) -> (Code, String) {
     let ctx = dirty_where_upstream_changed_another_line();
     set_config(&ctx, config);

@@ -1,24 +1,14 @@
 use ts_rs::TS;
 
-/// Why a shown file's lines have no origin Trunk can name, said instead of a guess.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[ts(rename = "OriginRefusal")]
 #[serde(rename_all = "camelCase")]
 pub enum Refusal {
-    /// Binary by the rule the diff views follow: libgit2's content check, or the
-    /// `binary` and `-diff` attributes, with a set `diff` forcing text.
     Binary,
-    /// A submodule, whose side is a commit and has no lines.
     Submodule,
-    /// A symbolic link, whose own side has no lines. A view that follows the link
-    /// asks for the target's path instead.
     Symlink,
-    /// The shown path, or the path of a version below, is not UTF-8, which the
-    /// line origin's paths cannot carry.
     PathNotUtf8,
-    /// A version over [`MAX_TEXT_BYTES`] or [`MAX_LINES`].
     TooLarge,
-    /// A conflicted path, whose lines only the merge editor draws.
     Conflicted,
     /// A working-tree file with a `filter=` driver, Git LFS among them, which
     /// libgit2 does not run.

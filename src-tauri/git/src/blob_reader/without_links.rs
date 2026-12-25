@@ -1,8 +1,3 @@
-//! Reads of working-tree files that follow no link below the working directory.
-//!
-//! Each opens every part of the path relative to a directory handle and reads from
-//! the handle it ends at, so a rename cannot swap the checked object.
-
 use super::working_tree_file::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
@@ -34,14 +29,10 @@ pub fn read_working_tree_file_without_links(
     read_validated_working_tree_file(repo, &path).map(WorkingTreeFile::classify)
 }
 
-/// What a bounded read of a working-tree path found.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum BoundedRead {
-    /// The raw bytes of a regular file within the limit.
     Bytes(Vec<u8>),
-    /// A regular file over the limit, never read whole.
     OverLimit,
-    /// A symbolic link, left unfollowed.
     Link,
 }
 
@@ -91,8 +82,6 @@ pub fn working_tree_diff_source(
     (git2::Oid::hash_object(git2::ObjectType::Blob, &bytes).ok()? == expected).then_some(bytes)
 }
 
-/// Read a current-file path only when the index records it as a regular file.
-///
 /// # Errors
 ///
 /// Returns `not_found` when the path is not an admissible index path or its
@@ -114,8 +103,6 @@ pub fn read_tracked_working_tree_file(
     read_validated_working_tree_file(repo, &path).map(WorkingTreeFile::classify)
 }
 
-/// A path whose every part is a plain name, so none can lead out of the
-/// repository by itself.
 pub(super) struct ValidatedRelativePath<'a> {
     pub(super) input: &'a str,
     pub(super) parents: Vec<&'a OsStr>,

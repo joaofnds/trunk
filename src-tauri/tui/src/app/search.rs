@@ -1,17 +1,13 @@
-//! The search of the graph: the query being typed, and the last one looked for.
-
 use trunk_git::search::Query;
 
 use super::Action;
 
 #[derive(Debug, Default)]
 pub(crate) struct Search {
-    /// The query typed after `/`, while its prompt is open.
     prompt: Option<String>,
     last: Option<Query>,
 }
 
-/// What a key typed into the prompt asks of the app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Asked {
     FirstMatch,
@@ -31,8 +27,6 @@ impl Search {
         self.last.as_ref()
     }
 
-    /// Applies `action` to the open prompt, and returns what it asks of the app, if it asks
-    /// anything.
     pub(super) fn apply_to_prompt(&mut self, action: Action) -> Option<Asked> {
         let mut query = self.prompt.take()?;
 

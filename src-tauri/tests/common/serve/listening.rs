@@ -9,7 +9,6 @@ use super::viewer::Viewer;
 use super::waiting::DEADLINE;
 use super::web_socket::{FROM_GAMMA, Login, Upgrading, status_of, through_serve};
 
-/// A running `trunk serve --port`, reached as Tailscale Serve reaches it.
 pub(crate) struct Listening {
     pub server: Server,
     pub tailscale: TailscaleStandIn,
@@ -20,33 +19,23 @@ pub(crate) struct Listening {
 }
 
 impl Listening {
-    /// Tell a listener whose deadlines are told that `deadline` has passed.
     pub(crate) fn passes(&mut self, deadline: &str) {
         writeln!(self.deadlines, "{deadline}").unwrap();
     }
 
-    /// Open a WebSocket as Serve forwards one from this machine itself, whose own
-    /// address it names as the source.
     pub(crate) fn upgrade_from_this_machine(&self, login: Login) -> Result<Viewer, u16> {
         self.send_upgrade(login, "X-Forwarded-For: 100.111.161.6\r\n", "")
             .answered()
     }
 
-    /// Open a WebSocket as one does that reached the listener's port without
-    /// Tailscale Serve, from another account or a container on its machine, whose
-    /// path does not start with the secret.
     pub(crate) fn upgrade_not_through_serve(&self, login: Login) -> Result<Viewer, u16> {
         self.send_upgrade_to("/", login, FROM_GAMMA, "").answered()
     }
 
-    /// Open a WebSocket to the listener as Tailscale Serve forwards one from a device
-    /// signed in as `login`, and read the session's first message.
     pub(crate) fn upgrade(&self, login: Login) -> Result<Viewer, u16> {
         self.upgrade_with(login, "")
     }
 
-    /// Open a WebSocket as a web page at `origin` does from a device signed in as
-    /// `login`, which its browser sends with the page's origin.
     pub(crate) fn upgrade_from_a_web_page(
         &self,
         login: Login,
@@ -55,7 +44,6 @@ impl Listening {
         self.upgrade_with(login, &format!("Origin: {origin}\r\n"))
     }
 
-    /// Start opening a WebSocket as `upgrade` does, and return what finishes it.
     pub(crate) fn upgrade_waiting(&self, login: Login) -> Upgrading {
         self.send_upgrade(login, FROM_GAMMA, "")
     }
@@ -79,14 +67,10 @@ impl Listening {
         Upgrading::start(self.address.clone(), request)
     }
 
-    /// Open a connection that sends nothing, as one stuck before its request does.
     pub(crate) fn connect_saying_nothing(&self) -> TcpStream {
         TcpStream::connect(&self.address).unwrap()
     }
 
-    /// Tell a listener whose deadlines are told to look whether its Trunk was
-    /// updated, and return once it has, so whatever the look said is in `said`
-    /// before anything the test does next reaches it.
     pub(crate) fn looks(&mut self) {
         let looked = self.looked() + 1;
         self.passes("update");
@@ -102,14 +86,12 @@ impl Listening {
             .count()
     }
 
-    /// Returns once the listener has said a line that starts with `start`.
     pub(crate) fn says(&mut self, start: &str) {
         while !self.said.iter().any(|line| line.starts_with(start)) {
             self.hear();
         }
     }
 
-    /// Send `request` as it is, and return the response's status.
     pub(crate) fn request(&self, request: &str) -> u16 {
         let mut connection = TcpStream::connect(&self.address).unwrap();
         connection.write_all(request.as_bytes()).unwrap();
@@ -119,8 +101,6 @@ impl Listening {
         status_of(&response)
     }
 
-    /// The process of each session that began, running or ended, in the order they
-    /// began, once the listener has said so of `count`.
     pub(crate) fn sessions(&mut self, count: usize) -> Vec<u32> {
         let began = |said: &[String]| -> Vec<u32> {
             said.iter()
@@ -135,14 +115,10 @@ impl Listening {
         began(&self.said)
     }
 
-    /// Returns once the listener has said the session `pid` ended.
     pub(crate) fn ended(&mut self, pid: u32) {
         self.says(&format!("session {pid} ended"));
     }
 
-    /// Wait until the listener says it listens again, as it does once it has
-    /// replaced itself, reach it where it listens now, and return what it said
-    /// before that, from where the test last read.
     pub(crate) fn listening_again(&mut self) -> Vec<String> {
         let mut before = Vec::new();
         loop {
@@ -156,7 +132,6 @@ impl Listening {
         }
     }
 
-    /// The next line the listener says.
     fn hear(&mut self) -> String {
         let line = self
             .lines
@@ -167,7 +142,6 @@ impl Listening {
         line
     }
 
-    /// Everything the listener said up to now, waiting for nothing.
     pub(crate) fn said(&mut self) -> &[String] {
         self.said.extend(self.lines.try_iter());
         &self.said

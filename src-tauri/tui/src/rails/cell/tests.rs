@@ -52,7 +52,6 @@ mod combined_lines_draw_as_kittys {
     }
 }
 
-/// Kitty and Ghostty order the dots by the edges their lines reach, filled then hollow.
 mod a_dot_draws_as_kittys_with_lines {
     use super::*;
 

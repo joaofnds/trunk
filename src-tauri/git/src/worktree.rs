@@ -1,5 +1,3 @@
-//! Which worktree holds a branch, and what removing a linked one would lose.
-
 mod removal;
 mod risk;
 mod uses;
@@ -20,7 +18,6 @@ use uses::{BranchUse, LinkedWorktree, User, Worktree, points_back, users};
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 
-/// What deleting a local branch would have to do about the worktree holding it.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum BranchHold {
@@ -34,7 +31,6 @@ pub enum BranchHold {
         path: String,
         reasons: Vec<RemovalRisk>,
     },
-    /// Removing would be wrong whatever the user agrees to, so nothing is offered.
     Refuse {
         paths: Vec<String>,
         reason: Refusal,
@@ -51,7 +47,6 @@ pub enum Refusal {
     SeveralHolders,
     /// The tab's watcher and any remote operation it runs live on this directory.
     OpenInTab,
-    /// The main worktree has it checked out, and Trunk never removes the main worktree.
     CheckedOut,
     /// Deleting the branch under a rebase makes `git rebase --continue` fail.
     Rebasing,
@@ -82,12 +77,6 @@ impl Refusal {
     }
 }
 
-/// Find which worktrees use `branch`, the tab's own included.
-///
-/// When one linked worktree has it checked out, also find whether removing that worktree
-/// would free it, and what removing it would lose. `open_tabs` are the locations of the
-/// repositories open in Trunk.
-///
 /// # Errors
 ///
 /// Returns the git error when the repository's worktrees will not list.
@@ -136,8 +125,6 @@ pub fn assess(
     }
 }
 
-/// The linked worktree whose removal would free the branch `user` holds, or why
-/// removing it would be wrong whatever the user agrees to.
 fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWorktree, Refusal> {
     let rebasing = user
         .uses
@@ -164,9 +151,6 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
     }
 }
 
-/// The worktree, other than `repo`'s own, that has `branch` checked out, under a
-/// rebase or under a bisect, since git will not check out a branch another worktree
-/// uses in any of those ways.
 pub(crate) fn held_elsewhere(
     repo: &Repository,
     branch: &BranchName,
@@ -179,7 +163,6 @@ pub(crate) fn held_elsewhere(
         .map(|user| user.worktree.root().to_path_buf()))
 }
 
-/// Check that no worktree uses `branch`, as when the user was asked to delete it.
 pub(crate) fn ensure_not_held(
     repo: &Repository,
     branch: &BranchName,

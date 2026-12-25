@@ -1,9 +1,3 @@
-//! Case 08: a merge left stopped with five conflicting lines in one long file.
-//!
-//! They are in three regions, so the merge editor's header bars can be compared against
-//! each other. Its commits are dated in UTC, so the build does not depend on the machine's
-//! time zone.
-
 use std::path::Path;
 
 use super::{Case, TRUNK_QA};
@@ -41,8 +35,6 @@ export const THEME = \"dark\";
 export const DENSITY = \"comfortable\";
 ";
 
-/// `sed -e 's/old/new/'` on a line the base holds once: the substitution must land
-/// exactly once or the fixture is not the one the script describes.
 fn replace_once(repo: &mut Repo, rel: &str, old: &str, new: &str) {
     let text = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
     assert!(

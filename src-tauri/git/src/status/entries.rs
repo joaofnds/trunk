@@ -11,7 +11,6 @@ pub struct Entries<'r> {
     index: Index,
 }
 
-/// One file's status against the index and HEAD.
 pub struct Entry<'e> {
     libgit2: StatusEntry<'e>,
     status: Status,
@@ -68,7 +67,6 @@ impl Entry<'_> {
         self.libgit2.path_bytes()
     }
 
-    /// What the working tree changes in the file, or `None` where it changes nothing.
     #[must_use]
     pub(crate) fn unstaged(&self) -> Option<DiffDelta<'_>> {
         self.libgit2.index_to_workdir()

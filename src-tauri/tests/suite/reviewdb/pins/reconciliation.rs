@@ -6,7 +6,6 @@ use crate::common::repository_manifest::repository_manifest;
 use crate::reviewdb::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::fixtures::review_repo::ReviewRepo;
 
-/// A pin made by a build older than the record has a ref and no row.
 mod when_a_pin_has_no_record {
     use super::*;
 
@@ -14,7 +13,6 @@ mod when_a_pin_has_no_record {
     /// time counts as recent.
     const NOW: i64 = 1_756_000_000;
 
-    /// An unknown ref proves nothing about whether a comment still needs it.
     #[test]
     fn the_first_sweep_keeps_it() {
         let repo = ReviewRepo::new();
@@ -67,8 +65,6 @@ mod when_a_pin_has_no_record {
     }
 }
 
-/// A manual gc or another tool can delete the ref and leave its row, which nothing else
-/// would ever remove.
 mod when_a_record_has_no_ref {
     use super::*;
 
@@ -95,7 +91,6 @@ mod when_a_record_has_no_ref {
         assert_eq!(reclaimed, 0);
     }
 
-    /// The refs are walked first, so a snapshot minted since has a ref the walk never saw.
     #[test]
     fn reconciling_keeps_one_minted_after_the_refs_were_walked() {
         let repo = ReviewRepo::new();
@@ -112,8 +107,6 @@ mod when_a_record_has_no_ref {
     }
 }
 
-/// A concurrent gc can lock a ref, or a permission refuse its deletion. The rest of the
-/// batch must not be stranded with it.
 #[cfg(unix)]
 mod when_no_ref_can_be_deleted {
     use std::fs::Permissions;

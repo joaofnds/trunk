@@ -1,5 +1,3 @@
-//! The commits git records while a merge, a cherry-pick, a revert or a rebase waits.
-
 use git2::Repository;
 
 use crate::commit_id::CommitId;
@@ -26,9 +24,6 @@ pub fn merge_heads(repo: &Repository) -> Result<Vec<CommitId>, TrunkError> {
         .collect()
 }
 
-/// The commit `name` records, such as `CHERRY_PICK_HEAD`, or none when git records none
-/// there.
-///
 /// # Errors
 ///
 /// Returns the git error when the ref or its commit will not read.

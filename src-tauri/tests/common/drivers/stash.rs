@@ -12,7 +12,6 @@ impl TestContext {
         stash::save_staged(&self.repo(), message)
     }
 
-    /// The most recent stash, for tests whose subject is not which entry is picked.
     pub(crate) fn top_stash_oid(&self) -> CommitId {
         self.list_stashes().unwrap()[0].oid
     }

@@ -3,7 +3,6 @@ use std::time::Duration;
 use tokio::sync::oneshot;
 use trunk_watch::watch::Requests;
 
-/// Upper bound on how long pull waits for a busy watcher before refreshing on its own.
 const COVER_PENDING_TIMEOUT: Duration = Duration::from_millis(50);
 
 /// A full refresh can cover changes already queued by this watch. If the refresh

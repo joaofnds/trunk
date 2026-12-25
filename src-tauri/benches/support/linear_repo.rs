@@ -4,7 +4,6 @@ use tempfile::TempDir;
 
 use crate::support;
 
-/// A repository that lasts as long as this value.
 pub(crate) struct BenchRepo {
     _dir: TempDir,
     pub(crate) path: PathBuf,
@@ -19,10 +18,6 @@ impl BenchRepo {
     }
 }
 
-/// Create a linear repo with `n` commits on a single `refs/heads/main` branch.
-///
-/// Uses git2's in-memory blob + treebuilder API to avoid filesystem I/O.
-/// Each commit gets its own single-file tree (not cumulative) to keep creation fast.
 pub(crate) fn make_linear_repo(n: usize) -> BenchRepo {
     let (dir, repo) = support::init_repo_on_main();
     let sig = git2::Signature::now("Bench", "bench@test.com").unwrap();

@@ -3,9 +3,6 @@ use super::fifo::make_fifo;
 use super::program::write_program;
 use super::serve::waiting::before_the_deadline;
 
-/// A process a hook started in the background, holding git's output open for as
-/// long as the directory it watches exists, which [`LeftRunning::release`] or the
-/// drop removes.
 pub(crate) struct LeftRunning {
     gate: tempfile::TempDir,
 }
@@ -71,14 +68,11 @@ impl PausedHook {
     }
 }
 
-/// A merge driver that says it has started, records what its standard input is and
-/// what one read from it returns, and leaves the file as the checked-out side has it.
 pub(crate) struct RecordingMergeDriver {
     files: tempfile::TempDir,
 }
 
 impl RecordingMergeDriver {
-    /// Have git merge every path whose `merge` attribute is `name` through the driver.
     pub(crate) fn install(ctx: &TestContext, name: &str) -> Self {
         let files = tempfile::tempdir().unwrap();
         make_fifo(&files.path().join("started"));
@@ -112,7 +106,6 @@ impl RecordingMergeDriver {
         .unwrap();
     }
 
-    /// What the driver wrote down. Read it once the merge has finished.
     pub(crate) fn record(&self) -> String {
         std::fs::read_to_string(self.file("record")).unwrap()
     }
@@ -124,9 +117,6 @@ impl TestContext {
         write_program(&hook, &format!("#!/bin/sh\n{script}\n"));
     }
 
-    /// Installs a `name` hook that starts a process in the background and exits.
-    /// Every process each run of the hook starts watches the same directory, so
-    /// removing it ends them all, however many runs there were.
     pub(crate) fn install_hook_leaving_a_process_running(&self, name: &str) -> LeftRunning {
         let gate = tempfile::tempdir().unwrap();
         let quoted = gate.path().display().to_string().replace('\'', r"'\''");

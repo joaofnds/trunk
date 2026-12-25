@@ -6,7 +6,6 @@ use tempfile::TempDir;
 use super::super::test_repo::{commit_file, make_repo};
 use super::*;
 
-/// Point `branch` at `oid` (creating it) without moving HEAD.
 fn set_branch(repo: &Repository, branch: &str, oid: git2::Oid) {
     let commit = repo.find_commit(oid).unwrap();
     repo.branch(branch, &commit, true).unwrap();
@@ -20,17 +19,11 @@ fn read_merge_msg(dir: &TempDir) -> String {
     std::fs::read_to_string(dir.path().join(".git").join("MERGE_MSG")).unwrap()
 }
 
-/// A repo where `feature` is strictly ahead of `main` (no divergence) so a
-/// merge is a pure fast-forward. HEAD stays on `main`.
 fn ff_repo() -> (TempDir, Repository) {
-    // init.defaultBranch is honored by Repository::init: the first commit on
-    // HEAD establishes `main` (or whatever the default is) — no force needed.
     let (dir, repo) = make_repo();
     let base = commit_file(&repo, "base", &[], "base.txt", b"base\n");
-    // feature advances strictly ahead of main.
     let ahead = commit_file(&repo, "ahead", &[base], "ahead.txt", b"ahead\n");
     set_branch(&repo, "feature", ahead);
-    // Rewind HEAD back to base so feature is strictly ahead (ff-able).
     repo.reset(
         &repo.find_object(base, None).unwrap(),
         git2::ResetType::Hard,
@@ -40,14 +33,11 @@ fn ff_repo() -> (TempDir, Repository) {
     (dir, repo)
 }
 
-/// Divergent branches that merge cleanly (different files). HEAD on `main`.
 fn clean_divergent_repo() -> (TempDir, Repository) {
     let (dir, repo) = make_repo();
     let base = commit_file(&repo, "base", &[], "base.txt", b"base\n");
-    // feature: add feature.txt
     let feat = commit_file(&repo, "feat", &[base], "feature.txt", b"feature\n");
     set_branch(&repo, "feature", feat);
-    // main diverges: rewind to base, add main.txt
     repo.reset(
         &repo.find_object(base, None).unwrap(),
         git2::ResetType::Hard,
@@ -62,7 +52,6 @@ fn clean_divergent_repo() -> (TempDir, Repository) {
     (dir, repo)
 }
 
-/// Conflicting divergent branches (same file, different content). HEAD on `main`.
 fn conflict_divergent_repo() -> (TempDir, Repository) {
     let (dir, repo) = make_repo();
     let base = commit_file(&repo, "base", &[], "f.txt", b"base\n");
@@ -246,7 +235,6 @@ fn merging_a_branch_named_dash_merges_the_branch() {
 #[test]
 fn merge_branch_begin_into_non_default_branch_has_into_suffix() {
     let (_dir, repo) = clean_divergent_repo();
-    // Re-point HEAD onto a non-default branch `devel` at the current tip.
     let head_oid = repo.head().unwrap().target().unwrap();
     set_branch(&repo, "devel", head_oid);
     repo.set_head("refs/heads/devel").unwrap();

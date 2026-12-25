@@ -10,8 +10,6 @@ use super::commands::{mentions, sources::rust_sources};
 
 const CRATES: [&str; 3] = ["src", "git/src", "review/src"];
 
-/// The fields of a source's reply types that serde can leave out and TypeScript is told
-/// are always there.
 fn promised(source: &str) -> Vec<String> {
     let mut fields = PromisedFields(Vec::new());
     fields.visit_file(&syn::parse_file(source).unwrap());
@@ -52,7 +50,6 @@ impl<'ast> Visit<'ast> for PromisedFields {
     }
 }
 
-/// A word written inside an attribute, as `optional` is in `#[ts(optional)]`.
 struct Written {
     attribute: &'static str,
     word: &'static str,

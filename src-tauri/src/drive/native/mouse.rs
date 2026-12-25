@@ -1,7 +1,3 @@
-//! Mouse events given to the page, which meets them as it meets a real mouse:
-//! trusted, aimed at whatever is drawn under the point, and with the page's
-//! hover state following them. The user's own pointer never moves.
-
 use std::ffi::c_float;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, mpsc};
@@ -194,7 +190,6 @@ fn event(view: &WKWebView, window: &NSWindow, step: MouseStep) -> Result<Retaine
     }
 }
 
-/// Where a point of the page, in CSS pixels from its top left, is in its window.
 pub(super) fn in_window(view: &WKWebView, x: f64, y: f64) -> NSPoint {
     // SAFETY: read on the main thread, where every caller holds the view.
     let zoom = unsafe { view.pageZoom() };
@@ -216,8 +211,6 @@ fn middle(event: &NSEvent) -> Result<Retained<NSEvent>> {
     NSEvent::eventWithCGEvent(&core).ok_or_else(|| "AppKit made no middle button event".into())
 }
 
-/// The buttons the drive holds down, as `+[NSEvent pressedMouseButtons]` counts
-/// them.
 static HELD: AtomicUsize = AtomicUsize::new(0);
 
 /// Has the app read the drive's own buttons as the ones held, where `WebKit`

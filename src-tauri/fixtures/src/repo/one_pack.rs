@@ -1,5 +1,3 @@
-//! Building many commits without a loose object for each.
-
 use git2::{Buf, Odb, Repository};
 use std::io::Write as _;
 

@@ -1,6 +1,3 @@
-//! Each merge and rebase step run while another writer holds the repository: that
-//! writer read before the step started, and writes once the step waits for it.
-
 use trunk_git::error::Code;
 
 use crate::common::conflicts::conflicted_file_txt;

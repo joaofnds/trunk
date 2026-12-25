@@ -1,8 +1,3 @@
-//! Case 02: one diff-rendering scenario per commit.
-//!
-//! Each commit's subject names the scenario and its body says what the diff views should
-//! show; the working tree ends with one staged and two unstaged edits.
-
 mod base_files;
 mod code;
 mod markdown;
@@ -20,21 +15,18 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// One commit, whose message says what the diff views should show of its edits.
 struct Scenario {
     subject: &'static str,
     body: &'static str,
     edits: &'static [Edit],
 }
 
-/// Puts `new` in the one place `file` holds `old`.
 struct Edit {
     file: &'static str,
     old: &'static str,
     new: &'static str,
 }
 
-/// The repository, and the day of its next commit.
 struct Scenarios {
     repo: Repo,
     day: i64,

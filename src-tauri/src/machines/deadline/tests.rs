@@ -40,10 +40,6 @@ fn a_link_that_carries_something_starts_its_silence_over() {
     );
 }
 
-/// A link listened to by the clock whose beat is a millisecond, and what hears
-/// of it being cut. `over` keeps it going while it is held.
-/// Listens by the clock to a link whose end is `over`, and returns what says
-/// the link was cut.
 fn listened_by_the_clock(over: mpsc::Receiver<Infallible>) -> mpsc::Receiver<()> {
     let (was_cut, cut) = mpsc::channel();
 

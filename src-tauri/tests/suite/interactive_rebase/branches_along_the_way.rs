@@ -1,5 +1,3 @@
-//! What `rebase.updateRefs` asks of a rebase: that each branch in the range moves with it.
-
 use trunk_lib::operation::interactive_rebase::RebaseAction;
 
 use crate::common::context::TestContext;
@@ -7,8 +5,6 @@ use crate::interactive_rebase::fixtures::history::four_commit_ctx;
 use crate::interactive_rebase::fixtures::reading::{oid_of, oids_oldest_first};
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
-/// Four commits with `along` on the third, in a repository where git writes its todo as
-/// `settings` say.
 fn with_a_branch_on_the_third(settings: &[&str]) -> (TestContext, Vec<git2::Oid>) {
     let (ctx, oids) = four_commit_ctx();
     move_branches_along(&ctx, oids[2], settings);

@@ -5,7 +5,6 @@ use crate::index_change::change_index_in_turn;
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, file, fixture, stage};
 
-/// Unstages what was staged before `another_git` staged its own.
 fn unstage_after(repo: &Repository, another_git: impl Fn(&Repository)) {
     let head = repo.head().unwrap().peel_to_tree().unwrap();
     let stashed = staged_tree(repo, &head).unwrap();

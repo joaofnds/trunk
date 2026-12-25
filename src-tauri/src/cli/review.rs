@@ -113,12 +113,6 @@ fn parse_state(raw: &str) -> Result<ThreadState, TrunkError> {
         })
 }
 
-/// Run a parsed command against the store the compiled-in identifier names,
-/// writing its output through `out`.
-///
-/// Output is markdown, and an error leaves nothing written. Every verb writes through the same sink so a caller owns
-/// process I/O at one boundary and a test can drive `watch` into a buffer
-/// with no process.
 pub(crate) fn run(
     cmd: ReviewCmd,
     identifier: &str,

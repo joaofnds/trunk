@@ -1,5 +1,3 @@
-//! Carrying a thread's lines from one commit to another.
-
 use crate::anchor::Side;
 use crate::reviewdb::follows::{Landed, LineRange, Lines};
 use crate::target::Scope;
@@ -8,14 +6,12 @@ use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_git::tree_entry;
 
-/// A commit, and the copy that replaced it.
 #[derive(Clone, Copy)]
 pub(super) struct Replaced<'a, 'r> {
     pub(super) original: &'a Commit<'r>,
     pub(super) replacement: &'a Commit<'r>,
 }
 
-/// Carry `lines` from the original to its replacement.
 pub(super) fn carry(
     repo: &Repository,
     commits: Replaced<'_, '_>,
@@ -49,7 +45,6 @@ pub(super) fn carry(
     })
 }
 
-/// The tree a thread's side reads: the commit's own, or its first parent's.
 fn side_tree<'r>(commit: &Commit<'r>, side: &Side) -> Result<Option<Tree<'r>>, TrunkError> {
     match side {
         Side::New => Ok(Some(commit.tree()?)),
@@ -135,7 +130,6 @@ const fn overlaps(hunk: &Hunk, range: LineRange) -> bool {
     hunk.old_start <= range.end && hunk.old_start + hunk.old_lines > range.start
 }
 
-/// Where the range lands, kept inside a file of `length` lines.
 fn map_range(hunks: &[Hunk], range: LineRange, length: u32) -> LineRange {
     let start = map_line(hunks, range.start, End::Start).clamp(1, length.max(1));
     let end = map_line(hunks, range.end, End::End).clamp(start, length.max(start));

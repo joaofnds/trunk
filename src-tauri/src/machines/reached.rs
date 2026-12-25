@@ -4,7 +4,6 @@ use std::sync::{Arc, MutexGuard};
 use super::connection::Connection;
 use super::open_repositories::OpenRepositories;
 
-/// The machines reached, for as long as the lock on them is held.
 pub(super) type Locked<'a> = MutexGuard<'a, HashMap<String, Reached>>;
 
 /// A machine's connection, and the repositories the window has opened there. A
@@ -13,8 +12,6 @@ pub(super) type Locked<'a> = MutexGuard<'a, HashMap<String, Reached>>;
 /// that ended opens them again and hides in each what the window hid.
 #[derive(Default)]
 pub(super) struct Reached {
-    /// The connection made last, which may have ended. `None` until a first one
-    /// was made.
     pub(super) last_connection: Option<Arc<Connection>>,
     pub(super) open: OpenRepositories,
     /// The connection ended with repositories open and none could be made in its
@@ -42,38 +39,25 @@ pub(super) struct Reached {
     pub(super) trying: Option<Trying>,
 }
 
-/// How far the try under way at a machine has come.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Trying {
-    /// The try with this number has heard from no server.
     Unanswered(u64),
     Answered,
 }
 
 impl Reached {
-    /// Whether a request for the machine waits before it is answered: a try at
-    /// connecting is under way that may yet hand the request a connection, since
-    /// the machine was connected until now or its server has answered the try.
     pub(super) const fn keeps_a_request(&self) -> bool {
         self.trying.is_some() && !self.lost
     }
 
-    /// Whether one more try at connecting is made when the window asks for one:
-    /// the machine is not connected, and no try is under way already.
     pub(super) const fn may_be_tried_again(&self) -> bool {
         self.lost && self.trying.is_none()
     }
 
-    /// Whether the try numbered `number` is one the window waits for without
-    /// having heard of it: no server has answered it, the window has repositories
-    /// open on the machine, and it was not told the machine is not connected. The
-    /// first try at a machine is none, since nothing is open there until it is over.
     pub(super) fn is_kept_waiting_by(&self, number: u64) -> bool {
         self.trying == Some(Trying::Unanswered(number)) && !self.lost && !self.open.is_empty()
     }
 
-    /// Whether its connection ended with repositories open, which is when one is
-    /// made in its place with no request.
     pub(super) fn ended_with_repositories_open(&self) -> bool {
         self.connection().is_none() && !self.open.is_empty()
     }

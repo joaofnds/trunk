@@ -1,5 +1,3 @@
-//! What the detail pane shows for the selected row, as the window's own pane shows it.
-
 use std::ffi::OsStr;
 use std::fmt;
 use std::os::unix::ffi::OsStrExt;
@@ -12,14 +10,12 @@ use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::TrunkError;
 use trunk_git::status::{self, Change, working_tree};
 
-/// The graph row the pane describes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Selection {
     Wip,
     Commit(CommitId),
 }
 
-/// What the pane shows for a [`Selection`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detail {
     Uncommitted(Uncommitted),
@@ -27,14 +23,11 @@ pub enum Detail {
 }
 
 impl Detail {
-    /// The detail of `commit`, which made `changes`.
     #[must_use]
     pub fn of_commit(commit: Commit, changes: Changes) -> Self {
         Self::Commit(Box::new(commit), changes)
     }
 
-    /// Every file the pane lists, in the order it lists them, each with the changes its
-    /// diff shows.
     #[must_use]
     pub fn files(&self) -> Vec<Listed<'_>> {
         match self {
@@ -60,43 +53,28 @@ impl Detail {
     }
 }
 
-/// Which changes a file's diff shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Changeset {
-    /// A commit's, against its first parent.
     Commit(CommitId),
-    /// A conflicted file's, as the working tree holds it against HEAD, its conflict
-    /// markers among them.
     Conflicted,
-    /// The working tree's that the index does not hold.
     Unstaged,
-    /// The index's that HEAD does not hold.
     Staged,
 }
 
-/// A file a detail lists, and the changes its diff shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listed<'d> {
     pub changeset: Changeset,
     pub file: &'d ChangedFile,
 }
 
-/// The working tree's changes, each on the side it is on, as the GUI's staging panel
-/// lists them. A file changed on both sides is on both.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Uncommitted {
-    /// Files the index holds a conflict for, which are on neither side until resolved.
     pub conflicted: Vec<ChangedFile>,
-    /// Changes the working tree holds that the index does not, untracked files among
-    /// them.
     pub unstaged: Vec<ChangedFile>,
-    /// Changes the index holds that HEAD does not.
     pub staged: Vec<ChangedFile>,
 }
 
 impl Uncommitted {
-    /// Each group of files, in the order the pane lists them: a conflict first, then
-    /// what is unstaged, then what is staged, as the GUI's staging panel orders them.
     #[must_use]
     pub fn groups(&self) -> [(Group, &[ChangedFile]); 3] {
         [
@@ -107,7 +85,6 @@ impl Uncommitted {
     }
 }
 
-/// Which of the uncommitted changes' lists a file is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
     Conflicted,
@@ -116,7 +93,6 @@ pub enum Group {
 }
 
 impl Group {
-    /// The changes a diff of a file in this group shows.
     #[must_use]
     pub const fn changeset(self) -> Changeset {
         match self {
@@ -127,8 +103,6 @@ impl Group {
     }
 }
 
-/// The detail of `selection`.
-///
 /// # Errors
 ///
 /// Returns the git error when the hash does not parse or [`commit`] or [`uncommitted`]
@@ -143,7 +117,6 @@ pub(crate) fn read(repo: &Repository, selection: &Selection) -> Result<Detail, T
     }
 }
 
-/// The files a change touched and the lines it added and removed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Changes {
     pub files: Vec<ChangedFile>,
@@ -154,7 +127,6 @@ pub struct Changes {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangedFile {
     pub path: RepoPath,
-    /// Where a renamed file's content came from.
     pub old_path: Option<RepoPath>,
     pub change: Change,
 }
@@ -188,16 +160,12 @@ impl From<&str> for RepoPath {
     }
 }
 
-/// The path to read, with each byte sequence that is not UTF-8 drawn as U+FFFD.
 impl fmt::Display for RepoPath {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&String::from_utf8_lossy(&self.0))
     }
 }
 
-/// The commit `oid` and its changes against its first parent, or against nothing for a
-/// root commit.
-///
 /// # Errors
 ///
 /// Returns the git error when the commit, its trees or its diff will not read.
@@ -208,8 +176,6 @@ pub(crate) fn commit(repo: &Repository, oid: CommitId) -> Result<(Commit, Change
     Ok((Commit::of(&commit), changes(&diff)?))
 }
 
-/// The working tree's changes, as trunk-git reads them for the GUI's staging list.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
@@ -235,7 +201,6 @@ impl From<status::ChangedFile> for ChangedFile {
     }
 }
 
-/// The diff's files and the lines it added and removed.
 fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
     let totals = diff.stats()?;
 

@@ -9,8 +9,6 @@ use ts_rs::TS;
 pub struct RemoteName(pub String);
 
 impl RemoteName {
-    /// The remotes the repository's config names.
-    ///
     /// # Errors
     ///
     /// Returns the git error when the config will not read.

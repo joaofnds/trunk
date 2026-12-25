@@ -14,7 +14,6 @@ use libgit2_sys::{GIT_PASSTHROUGH, git_repository, git_repository_workdir, git_w
 use crate::error::TrunkError;
 use crate::filter_list::{ALLOW_UNSAFE, TO_ODB};
 
-/// libgit2's `git_filter`, with the callbacks this filter leaves out as null pointers.
 #[repr(C)]
 struct RawFilter {
     version: c_uint,
@@ -38,7 +37,6 @@ struct RawFilter {
     cleanup: *const c_void,
 }
 
-/// libgit2's opaque `git_filter_source`.
 #[repr(C)]
 struct RawFilterSource {
     _private: [u8; 0],
@@ -65,7 +63,6 @@ unsafe extern "C" {
     fn git_filter_source_flags(source: *const RawFilterSource) -> u32;
 }
 
-/// Registers the filter once for the process, which every repository in it shares.
 pub(super) fn register() -> Result<(), TrunkError> {
     static REGISTERED: Mutex<bool> = Mutex::new(false);
 

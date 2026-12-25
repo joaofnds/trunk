@@ -1,6 +1,3 @@
-//! The Sharing section's commands: how sharing stands on this Mac, and turning it
-//! on and off.
-
 mod sharing_open_login_items;
 mod sharing_state;
 mod sharing_turn_off;
@@ -25,7 +22,6 @@ pub(crate) use sharing_turn_on::*;
 /// milliseconds, once dscl has listed the accounts.
 const TIME_TO_LISTEN: Duration = Duration::from_secs(10);
 
-/// How often a step that waits on the listener looks again.
 const LOOK_AGAIN: Duration = Duration::from_millis(100);
 
 fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, TrunkError> {
@@ -37,8 +33,6 @@ fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, TrunkError> {
     )
 }
 
-/// The pace of the looks at a listener starting or stopping, and how long each
-/// wait for it lasts.
 #[expect(
     clippy::disallowed_methods,
     reason = "the waits it hands on are the real ones"

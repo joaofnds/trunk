@@ -18,7 +18,6 @@ pub(crate) fn render_comment_text(text: &str) -> Markup {
     render_html(text, &options)
 }
 
-/// A comment's text as its card will show it, for the editor's preview.
 #[tauri::command]
 #[must_use]
 pub(crate) fn render_comment_preview(_activity: crate::activity::Activity, text: &str) -> Markup {

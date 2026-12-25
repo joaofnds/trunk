@@ -1,5 +1,3 @@
-/// Git's conflict markers at one size: a run of exactly that many marker characters,
-/// then the end of the line, or a space and a label where git writes one.
 pub(super) struct Markers {
     size: usize,
 }

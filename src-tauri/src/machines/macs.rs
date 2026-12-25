@@ -1,5 +1,3 @@
-//! The user's other Macs, as the window lists them to open a repository on one.
-
 use std::io;
 use ts_rs::TS;
 
@@ -10,27 +8,23 @@ use trunk_git::error::TrunkError;
 use super::Machines;
 use crate::tailscale::{Mac, Status};
 
-/// The user's other Macs, or why this Mac lists none.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Macs {
-    /// No Tailscale client is installed here.
     NoTailscale,
-    /// Tailscale here is not connected, or could not say how it stands, in its words.
-    Off { why: String },
+    Off {
+        why: String,
+    },
     /// This Mac is tagged in Tailscale, so it belongs to no login and no Mac is its own.
     Tagged,
-    /// The tailnet does not name its machines through `MagicDNS`, so no Mac can be
-    /// reached by name.
     NoMagicDns,
-    /// The other Macs signed in with this Mac's login, and whether the tailnet lets
-    /// this Mac have HTTPS certificates, which no Mac can share without.
-    Listed { macs: Vec<Mac>, https: bool },
+    Listed {
+        macs: Vec<Mac>,
+        https: bool,
+    },
 }
 
 impl Macs {
-    /// What this Mac lists from the `status` its Tailscale client gave, `None` when
-    /// it has no client.
     #[must_use]
     pub(crate) fn of(status: Option<io::Result<Status>>) -> Self {
         match status {
@@ -48,7 +42,6 @@ impl Macs {
     }
 }
 
-/// The user's other Macs, as Tailscale on this Mac sees them, or why it lists none.
 #[tauri::command]
 pub(crate) async fn list_macs<R: Runtime>(
     _activity: crate::activity::Activity,

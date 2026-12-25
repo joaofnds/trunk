@@ -1,5 +1,3 @@
-//! Turns of the mouse wheel over the page.
-
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObjectProtocol};
 use objc2::{msg_send, sel};
@@ -57,8 +55,6 @@ fn event(window: &NSWindow, at: CGPoint, turn: Turn) -> Result<Retained<NSEvent>
     wheel.ok_or_else(|| "the wheel event is in no window".into())
 }
 
-/// Where a point of the window is on the screen as `CoreGraphics` counts it, read
-/// off a mouse event `AppKit` places there.
 fn on_screen(window: &NSWindow, at: CGPoint) -> Result<CGPoint> {
     let placed = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
         NSEventType::MouseMoved,

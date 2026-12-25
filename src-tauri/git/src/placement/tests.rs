@@ -4,14 +4,12 @@ use super::*;
 use crate::graph_input::hand_walk::{Walk, commit_ids};
 use crate::oid_map::OidSet;
 
-/// The column and the colour a commit is drawn in.
 fn lane_of(layout: &Layout, commit: Oid) -> (usize, usize) {
     let placement = &layout.placements[&commit];
 
     (placement.column, placement.color_index)
 }
 
-/// The commit that claimed the lane a commit sits in.
 fn lane_claim_of(layout: &Layout, commit: Oid) -> Option<Oid> {
     layout.placements[&commit].lane_claim
 }
@@ -91,8 +89,6 @@ fn a_stash_never_extends_the_head_lane() {
     assert_eq!(lane_of(&layout, stash), (0, 0));
 }
 
-/// A detached HEAD can sit on a commit the walk never lists as a row, a stash's index commit
-/// among them, while a branch continues it.
 #[test]
 fn a_commit_continuing_a_head_tip_that_is_no_row_extends_the_head_lane() {
     let [above, tip] = commit_ids();
@@ -330,8 +326,6 @@ fn a_commit_names_the_tip_that_claimed_its_lane() {
     );
 }
 
-/// Naming a row by the nearest ref up its column would name `branch_a`, which does not
-/// contain `branch_b`.
 #[test]
 fn a_reused_column_names_the_tip_that_claimed_it_this_time() {
     let [main3, branch_b, main2, merge, branch_a, main1, root] = commit_ids();
@@ -370,8 +364,6 @@ fn a_merged_branch_keeps_naming_itself_below_the_merge() {
     assert_eq!(lane_claim_of(&layout, merge), Some(merge));
 }
 
-/// The clean-worktree extension claims column 0 for `above` before the walk reaches `tip`,
-/// which carries its own ref and takes the claim back.
 #[test]
 fn a_head_tip_behind_its_upstream_names_itself_not_the_upstream() {
     let [above, tip, root] = commit_ids();
@@ -386,8 +378,6 @@ fn a_head_tip_behind_its_upstream_names_itself_not_the_upstream() {
     assert_eq!(lane_claim_of(&layout, tip), Some(tip));
 }
 
-/// A stash names a state, not a line of history, so the lane it tops still belongs to the
-/// branch continuing below it.
 #[test]
 fn a_stash_never_claims_the_lane_it_inlines_into() {
     let [stash, tip, root] = commit_ids();
@@ -407,7 +397,6 @@ fn a_stash_never_claims_the_lane_it_inlines_into() {
     assert_eq!(lane_claim_of(&layout, root), Some(tip));
 }
 
-/// The merge-13-freed-column-left fixture has this shape.
 #[test]
 fn a_tip_taking_a_freed_column_claims_it_from_the_previous_holder() {
     let [head, orphan, delta, root] = commit_ids();
@@ -432,8 +421,6 @@ fn a_tip_taking_a_freed_column_claims_it_from_the_previous_holder() {
     assert_eq!(lane_claim_of(&layout, delta), Some(delta));
 }
 
-/// The stash opens the freed column without a claim, so the commit below it would inherit
-/// `orphan`'s if that one were left behind.
 #[test]
 fn a_stash_taking_a_freed_column_clears_the_previous_holders_claim() {
     let [head, orphan, stash, below_stash, root] = commit_ids();

@@ -32,7 +32,6 @@ async fn credits(dir: &Path, query: &CreditQuery) -> Result<LineCredits, TrunkEr
     }
 }
 
-/// Each run's lines with its author's name, or the change that wrote them.
 fn authors(credits: &LineCredits) -> Vec<(u32, u32, String)> {
     let LineCredits::Credited { runs, commits } = credits else {
         panic!("refused: {credits:?}");

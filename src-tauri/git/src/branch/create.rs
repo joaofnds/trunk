@@ -6,9 +6,6 @@ use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::setting;
 
-/// Create local branch `name` at `from_oid`, or at HEAD when it is `None`, and check it out
-/// with every uncommitted change it does not conflict with.
-///
 /// # Errors
 ///
 /// Returns `dirty_workdir` when the checkout would overwrite uncommitted changes,

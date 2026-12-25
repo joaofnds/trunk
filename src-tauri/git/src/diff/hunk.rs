@@ -2,8 +2,6 @@ use std::sync::Arc;
 
 use crate::error::TrunkError;
 
-/// Every hunk of one patch, with its lines.
-///
 /// # Errors
 ///
 /// Returns the git error when a hunk or a line will not read.
@@ -35,17 +33,14 @@ pub fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<Hunk>, TrunkError> {
     Ok(hunks)
 }
 
-/// Which side of a hunk a line is on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
     Context,
     Add,
     Delete,
-    /// Git's note that a side ends without a newline.
     NoNewline,
 }
 
-/// One line of a hunk as git holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
     pub origin: Origin,
@@ -86,7 +81,6 @@ impl Line {
     }
 }
 
-/// The path and mode a patch can create, move or remove.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PatchFile {
     pub path: Vec<u8>,
@@ -106,13 +100,10 @@ impl PatchFile {
     }
 }
 
-/// One hunk of a file's patch, with its lines in libgit2's patch order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hunk {
-    /// A patch can move a file. The same lines under a new name are a different action.
     pub old_file: Option<Arc<PatchFile>>,
     pub new_file: Option<Arc<PatchFile>>,
-    /// The `@@ -a,b +c,d @@` line as git writes it, with its newline.
     pub header: Vec<u8>,
     pub old_start: u32,
     pub old_lines: u32,
@@ -142,7 +133,6 @@ impl Hunk {
                 .all(|(line, shown)| line.origin == shown.origin && line.content == shown.content)
     }
 
-    /// The index of every added or deleted line, which is the whole hunk to act on.
     #[must_use]
     pub(crate) fn changed_lines(&self) -> Vec<u32> {
         (0..)

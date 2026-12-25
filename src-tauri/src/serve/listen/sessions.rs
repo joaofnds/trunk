@@ -1,5 +1,3 @@
-//! The sessions a listener runs.
-
 use std::collections::HashSet;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
@@ -10,7 +8,6 @@ use tokio::sync::{Notify, watch};
 use super::say;
 use crate::serve::door::Refused;
 
-/// The sessions running, by process id, and whether the listener is ending.
 #[derive(Clone)]
 pub(crate) struct Sessions {
     running: Arc<Mutex<Running>>,
@@ -21,13 +18,10 @@ pub(crate) struct Sessions {
 #[derive(Default)]
 struct Running {
     ids: HashSet<u32>,
-    /// Sessions let in and not yet started.
     rooms: usize,
     ending: bool,
 }
 
-/// The place a session let in holds among those that run at once, from the
-/// response that lets it in until it starts or fails to.
 pub(crate) struct Room(Arc<Mutex<Running>>);
 
 impl Drop for Room {
@@ -47,8 +41,6 @@ impl Default for Sessions {
 }
 
 impl Sessions {
-    /// A room for a session, when fewer than `at_once` run or are let in and the
-    /// listener is not ending.
     pub(super) fn room(&self, at_once: usize) -> Result<Room, Refused> {
         let mut running = self.running.lock().unwrap();
         if running.ending {
@@ -103,21 +95,17 @@ impl Sessions {
         self.changed.notify_waiters();
     }
 
-    /// Start no more sessions, and tell each one running to end, which it does once
-    /// each command it took has answered.
     pub(crate) fn end_each(&self) {
         self.running.lock().unwrap().ending = true;
         self.ending.send_replace(true);
     }
 
-    /// Whether no session runs or has been let in.
     pub(crate) fn none_running(&self) -> bool {
         let running = self.running.lock().unwrap();
 
         running.ids.is_empty() && running.rooms == 0
     }
 
-    /// Returns once no session runs.
     pub(crate) async fn all_ended(&self) {
         loop {
             let changed = self.changed.notified();

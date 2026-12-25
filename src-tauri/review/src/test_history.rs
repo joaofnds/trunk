@@ -1,10 +1,6 @@
-//! A small history the tests of this crate read commits from.
-
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 
-/// `root`, `fork`, `middle` and `main` in a line, `side` branched off `fork`, and `merged`
-/// joining `side` into `main`.
 pub(crate) struct TestHistory {
     pub repo: Repository,
     pub root: Oid,
@@ -39,13 +35,11 @@ impl TestHistory {
         }
     }
 
-    /// A new commit on top of `parents`, or a new root when there are none.
     pub(crate) fn commit(&self, summary: &str, parents: &[Oid]) -> Oid {
         commit(&self.repo, summary, parents)
     }
 }
 
-/// An id no commit of any test history has.
 pub(crate) fn missing_commit() -> Oid {
     Oid::from_bytes(&[1; 20]).unwrap()
 }

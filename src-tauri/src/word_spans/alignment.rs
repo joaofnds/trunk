@@ -1,9 +1,6 @@
-//! Which deleted line became which added one.
-
 use super::budget::WordDiffDeadline;
 use std::collections::HashMap;
 
-/// The most entries the score table may have, which is 64 KiB of them.
 const SCORES_MAX: usize = 16_384;
 
 /// The strongest set of pairs that preserves source order, each an index into `old`
@@ -24,7 +21,6 @@ pub(super) fn align(
     align_by_score(old, new, deadline)
 }
 
-/// Pair the lines as they come, skipping the surplus side first on a mismatch.
 fn align_in_one_scan(
     old: &[&str],
     new: &[&str],
@@ -82,7 +78,6 @@ fn align_by_score(old: &[&str], new: &[&str], deadline: &WordDiffDeadline) -> Ve
     pairs
 }
 
-/// How many times a line says each of its words.
 struct Words<'a> {
     counts: HashMap<&'a str, usize>,
     bytes: usize,

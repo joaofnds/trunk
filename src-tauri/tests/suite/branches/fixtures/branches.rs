@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// `main` holds `a`, `b` and `c` at "base"; `feat` changes `a` and `b`.
 pub(crate) fn repo_where_feat_changes_a_and_b() -> TestContext {
     TestContext::builder()
         .with_file("a", "base")

@@ -1,9 +1,5 @@
-//! The records dscl prints for a Mac's accounts, for the tests that read them.
-
 use super::Account;
 
-/// A record as dscl prints it, with `authority` as its one authentication
-/// authority, or none.
 pub(super) fn record(name: &str, uid: i64, authority: Option<&str>) -> String {
     let authority = authority.map_or_else(String::new, |authority| {
             format!(

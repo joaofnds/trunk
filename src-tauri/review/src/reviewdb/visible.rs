@@ -17,8 +17,6 @@ use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
 
-/// The thread `raw` names among those the agent was sent in this repo.
-///
 /// # Errors
 ///
 /// Returns `not_found` when no visible thread matches, `ambiguous_id` when several do,
@@ -37,8 +35,6 @@ pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, 
     .named(raw)
 }
 
-/// The review `raw` names among those the agent may read in this repo.
-///
 /// # Errors
 ///
 /// As [`thread`].
@@ -65,7 +61,6 @@ struct Candidates<T, IdOf: Fn(&T) -> &str> {
 }
 
 impl<T, IdOf: Fn(&T) -> &str> Candidates<T, IdOf> {
-    /// The one candidate whose id `raw` is, or is the start of.
     fn named(self, raw: &str) -> Result<T, TrunkError> {
         let Self { noun, all, id_of } = self;
         let needle = ids::normalize(raw);

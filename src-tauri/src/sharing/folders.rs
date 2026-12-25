@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
-/// The folders `environment` names.
 pub(crate) fn folders(environment: &Environment) -> Result<Folders, TrunkError> {
     let home = environment.path("HOME").ok_or_else(no_home)?;
     let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)?;
@@ -11,11 +10,8 @@ pub(crate) fn folders(environment: &Environment) -> Result<Folders, TrunkError> 
     Folders::try_from(Named { home, data })
 }
 
-/// The folders an environment names, which may be relative.
 pub(crate) struct Named {
-    /// The account's home.
     pub home: PathBuf,
-    /// The released Trunk's data folder.
     pub data: PathBuf,
 }
 
@@ -23,9 +19,7 @@ pub(crate) struct Named {
 /// data folder to a listener launchd starts in another working folder than Trunk's.
 #[derive(Debug)]
 pub(crate) struct Folders {
-    /// This account's home, which holds the launch agent.
     pub(super) home: PathBuf,
-    /// The folder the released Trunk keeps its data in, which holds the listener's files.
     pub(super) data: PathBuf,
 }
 

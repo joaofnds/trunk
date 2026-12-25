@@ -9,7 +9,6 @@ fn stash_save_creates_entry() {
         .with_commit("Initial commit")
         .build();
 
-    // Create dirty state: write + stage a file
     std::fs::write(ctx.repo_path().join("file.txt"), "hello").unwrap();
     {
         let repo = ctx.repo();

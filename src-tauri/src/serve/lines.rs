@@ -1,5 +1,3 @@
-//! The viewer's lines, read without ever holding more than one request's worth.
-
 use std::io::{ErrorKind, Read};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -8,9 +6,7 @@ const CHUNK: usize = 64 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Line {
-    /// A line no longer than the limit, without its newline.
     Whole(Vec<u8>),
-    /// A line longer than the limit, discarded up to its newline.
     Oversized,
 }
 
@@ -34,7 +30,6 @@ impl<R: Read> Lines<R> {
         }
     }
 
-    /// The next line, or `None` once the input has ended.
     pub(super) fn next(&mut self) -> Option<Line> {
         let mut discarding = false;
         let mut searched = 0;
@@ -65,7 +60,6 @@ impl<R: Read> Lines<R> {
         }
     }
 
-    /// Whether the input gave more bytes. It gives none once it has ended or failed.
     fn read_more(&mut self) -> bool {
         loop {
             match self.input.read(&mut self.chunk) {

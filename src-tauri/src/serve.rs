@@ -1,7 +1,3 @@
-//! The design is in
-//! `docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`
-//! and `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`.
-
 pub(crate) mod accounts;
 #[cfg(unix)]
 mod arrivals;
@@ -40,7 +36,6 @@ use crate::watcher::{REPO_CHANGED, WATCH_UNAVAILABLE};
 /// launchd waits as long for a listener told to stop before it kills it.
 pub(crate) const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
 
-/// The same on every machine.
 pub(crate) const SERVE_PORT: u16 = 47801;
 
 /// The events about a repository. No other leaves a server, so one that belongs to the
@@ -143,7 +138,6 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
     listen::run(port, admission, &last_exit)
 }
 
-/// The server ends on a signal, and that is not built for this platform.
 #[cfg(not(unix))]
 #[must_use]
 pub(crate) fn run(

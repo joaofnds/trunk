@@ -1,5 +1,3 @@
-//! One TypeScript file of about 3,000 lines, with a line or two changed in it.
-
 use std::fs;
 
 use criterion::measurement::WallTime;
@@ -64,8 +62,6 @@ fn edit_and_save(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_blo
     });
 }
 
-/// The uniform blocks, with `total_line` deciding each block's `total` statement --
-/// which is the only line any version of this file varies.
 fn large_typescript_file_with(total_line: impl Fn(usize) -> String) -> String {
     let mut lines = vec![
         "import type { FileDiff } from \"../lib/types\";".to_string(),

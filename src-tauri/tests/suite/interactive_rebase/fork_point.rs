@@ -6,7 +6,6 @@ use crate::interactive_rebase::fixtures::history::make_three_commit_ctx;
 fn get_fork_point_returns_merge_base() {
     let (ctx, oids) = make_three_commit_ctx();
 
-    // Create a branch at the initial commit
     {
         let repo = ctx.repo();
         let initial_commit = repo.find_commit(oids[0]).unwrap();

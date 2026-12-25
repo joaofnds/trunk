@@ -1,5 +1,3 @@
-//! What the Tailscale client prints of this machine and its tailnet.
-
 use super::{Passing, unasked};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -7,7 +5,6 @@ use std::io;
 use std::net::IpAddr;
 use ts_rs::TS;
 
-/// This machine as its Tailscale client sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Status {
     /// The login this machine is signed in to the tailnet with. `None` for a tagged
@@ -15,38 +12,24 @@ pub(crate) struct Status {
     pub login: Option<String>,
     /// This machine's name on the tailnet, `delta.tail1234.ts.net`, with no final dot.
     pub name: String,
-    /// What a machine's short name is followed by to make its name on the tailnet,
-    /// `tail1234.ts.net`.
     pub suffix: String,
     /// Each machine on the tailnet by its short name in lowercase, this one among
     /// them, and whether it is signed in with this machine's login.
     pub machines: HashMap<String, bool>,
-    /// This machine's own addresses on the tailnet.
     pub addresses: Vec<IpAddr>,
-    /// Whether the tailnet names its machines through `MagicDNS`, which Serve's
-    /// certificates need.
     pub magic_dns: bool,
-    /// Whether the tailnet lets this machine have HTTPS certificates.
     pub https: bool,
-    /// The other Macs signed in with this machine's login, the machines that can share
-    /// with it, by short name. None for a tagged machine, which has no login.
     pub macs: Vec<Mac>,
 }
 
-/// A Mac signed in with this machine's login, as the tailnet last saw it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, TS)]
 pub(crate) struct Mac {
-    /// Its short name, the one a tab and the dial use.
     pub name: String,
-    /// Whether the tailnet holds it connected now.
     pub online: bool,
-    /// When the tailnet last saw it connected, as Tailscale writes the time, for a Mac
-    /// that is offline.
     pub last_seen: Option<String>,
 }
 
 impl Status {
-    /// The status the client printed as `json`.
     pub(crate) fn read(json: &[u8]) -> io::Result<Self> {
         let printed: Printed = serde_json::from_slice(json).map_err(|_| {
             unasked("Tailscale on this machine said something Trunk does not understand")
@@ -99,7 +82,6 @@ fn not_running(state: &str) -> io::Error {
     unasked("Tailscale is not connected on this machine")
 }
 
-/// Who a machine is signed in as.
 struct Owner {
     user_id: u64,
     /// `None` for a tagged machine, which has no login.
@@ -123,7 +105,6 @@ impl Owner {
         self.login.is_some() && machine.tags.is_empty() && machine.user_id == self.user_id
     }
 
-    /// The owner's Macs among `machines`, by name.
     fn macs<'a>(&self, machines: impl Iterator<Item = &'a Machine>) -> Vec<Mac> {
         let mut macs: Vec<Mac> = machines
             .filter(|machine| self.has(machine) && machine.os == MAC_OS)
@@ -139,7 +120,6 @@ impl Owner {
     }
 }
 
-/// What Tailscale's status names a Mac's operating system, the only one sharing runs on.
 const MAC_OS: &str = "macOS";
 
 /// The states Tailscale passes through on its way to `Running` with no one
@@ -151,8 +131,6 @@ const STARTING: [&str; 2] = ["NoState", "Starting"];
 /// `cmd/tailscale/cli/serve_legacy.go`).
 const HTTPS: &str = "https";
 
-/// The first label of the machine named `dns_name` on the tailnet, in lowercase,
-/// the name the tailnet's machines go by.
 #[must_use]
 pub(crate) fn short_name(dns_name: &str) -> String {
     dns_name
@@ -162,7 +140,6 @@ pub(crate) fn short_name(dns_name: &str) -> String {
         .to_ascii_lowercase()
 }
 
-/// What this side reads of `tailscale status --json`.
 #[derive(Deserialize)]
 struct Printed {
     #[serde(rename = "BackendState")]
@@ -170,10 +147,8 @@ struct Printed {
     /// This machine, which a client signed out of the tailnet may leave out.
     #[serde(rename = "Self", default)]
     this_machine: Option<Machine>,
-    /// Every other machine on the tailnet, by its node key.
     #[serde(rename = "Peer", default)]
     peers: HashMap<String, Machine>,
-    /// Each login on the tailnet, by its id written as text.
     #[serde(rename = "User", default)]
     users: HashMap<String, User>,
     /// The tailnet, `null` while the client is signed out.

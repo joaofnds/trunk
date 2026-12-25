@@ -38,8 +38,6 @@ fn a_changed_revision_in_inline_code_is_marked() {
     );
 }
 
-/// Without a mark to point at the change, the wash over the whole block is the only sign of
-/// it, so the block must not claim to carry any.
 mod keeps_the_wash {
     use super::*;
 
@@ -81,7 +79,6 @@ mod keeps_the_wash {
         );
     }
 
-    /// The tags of the heading change, so the marks would cover every word of it.
     #[test]
     fn over_a_heading_that_changed_its_level() {
         assert_washed("## a title", "### a title");

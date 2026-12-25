@@ -1,12 +1,7 @@
-//! One terminal cell of the graph column, and the character it is drawn as.
-
 use super::Marker;
 
-/// The characters the graph is drawn in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Glyphs {
-    /// Unicode box drawing and geometric shapes, which every terminal font has. A node is a
-    /// dot in the middle of its cell, so it never touches the lines above and below it.
     Box,
     /// The branch drawing characters, U+F5D0 to U+F60D, which kitty, Ghostty and terminals
     /// built on them draw themselves: a node with lines out to the cell edges, and a curve
@@ -19,7 +14,6 @@ pub(super) const DOWN: u8 = 2;
 pub(super) const LEFT: u8 = 4;
 pub(super) const RIGHT: u8 = 8;
 
-/// Two cell edges one line joins: straight through, or turning a corner.
 pub(super) const UP_DOWN: u8 = 1;
 pub(super) const LEFT_RIGHT: u8 = 2;
 pub(super) const UP_LEFT: u8 = 4;
@@ -27,25 +21,13 @@ pub(super) const UP_RIGHT: u8 = 8;
 pub(super) const DOWN_LEFT: u8 = 16;
 pub(super) const DOWN_RIGHT: u8 = 32;
 
-/// What one terminal cell of the graph column draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
     Empty,
-    /// A row's node, and the cell edges its lines leave by.
-    Node {
-        marker: Marker,
-        edges: u8,
-    },
-    /// Lines crossing the cell, each joining two of its edges. An end that stops in the
-    /// cell rather than crossing it is in `ends`.
-    Lines {
-        pairs: u8,
-        ends: u8,
-        solid: bool,
-    },
+    Node { marker: Marker, edges: u8 },
+    Lines { pairs: u8, ends: u8, solid: bool },
 }
 
-/// One terminal cell of the graph column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cell {
     pub shape: Shape,
@@ -58,7 +40,6 @@ impl Cell {
         matches!(self.shape, Shape::Empty)
     }
 
-    /// The cell with a line into its node from the left edge, where a ref's rule meets it.
     #[must_use]
     pub const fn joined_from_left(self) -> Self {
         match self.shape {
@@ -92,7 +73,6 @@ impl Cell {
     }
 }
 
-/// Every edge the lines in `pairs` reach.
 pub(super) const fn directions(pairs: u8) -> u8 {
     let mut edges = 0;
     if pairs & UP_DOWN != 0 {

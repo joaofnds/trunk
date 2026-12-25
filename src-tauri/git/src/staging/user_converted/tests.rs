@@ -14,8 +14,6 @@ use crate::users_git;
 
 const HIDES: &str = "sed s/secret/hidden/";
 
-/// A repository that sends each `.key` file through the filter `hide`, whose clean
-/// command is `clean`, as git-crypt sends the files it hides.
 fn hiding_keys_with(clean: &str) -> (TempDir, Repository) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[(".gitattributes", Some("*.key filter=hide\n"))]);
@@ -26,7 +24,6 @@ fn hiding_keys_with(clean: &str) -> (TempDir, Repository) {
     (dir, repo)
 }
 
-/// What the index on disk holds for `path`.
 fn staged_text(repo: &Repository, path: &str) -> Option<String> {
     let mut index = repo.index().unwrap();
     index.read(true).unwrap();

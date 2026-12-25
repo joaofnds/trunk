@@ -1,12 +1,7 @@
 use crate::line_origin::Hunk;
 
-/// One diff's hunks, in the order they sit in the new text, with the lines
-/// removed and added before each, so a line or position finds its hunk by binary
-/// search and a large file walks in time near linear in its hunks.
 pub(super) struct IndexedDiff {
     pub(super) hunks: Vec<Hunk>,
-    /// The lines removed and added by the hunks before each, and by all of them
-    /// last.
     before: Vec<(u32, u32)>,
 }
 
@@ -22,7 +17,6 @@ impl IndexedDiff {
         Self { hunks, before }
     }
 
-    /// The hunk that adds new line `line`.
     pub(super) fn adding(&self, line: u32) -> Option<usize> {
         let from = self
             .hunks
@@ -47,8 +41,6 @@ impl IndexedDiff {
             .map(|at| from + at)
     }
 
-    /// The old line or position of a new line or position no hunk adds or
-    /// touches.
     pub(super) fn old_of(&self, new: u32) -> u32 {
         let before = self.hunks.partition_point(|hunk| {
             if hunk.new_lines == 0 {
@@ -62,8 +54,6 @@ impl IndexedDiff {
     }
 }
 
-/// The first position a hunk touches: the one before its added lines, or the one
-/// where it removed lines and added none.
 const fn first_touched(hunk: &Hunk) -> u32 {
     if hunk.new_lines == 0 {
         hunk.new_start
@@ -72,8 +62,6 @@ const fn first_touched(hunk: &Hunk) -> u32 {
     }
 }
 
-/// The last position a hunk touches: the one before its last added line, or the one
-/// where it removed lines and added none.
 const fn last_touched(hunk: &Hunk) -> u32 {
     if hunk.new_lines == 0 {
         hunk.new_start

@@ -1,5 +1,3 @@
-//! `trunk review thread`: one thread in full, with its replies.
-
 use super::json::{self, ThreadLine};
 use super::output::{Format, print};
 use serde::Serialize;
@@ -40,8 +38,6 @@ pub(super) fn thread(
     print(out, &text)
 }
 
-/// The thread as the document prints it, followed by its review, its state and
-/// the moves the agent may make from it.
 fn with_trailer(
     store: &Store,
     canonical: &Path,
@@ -85,13 +81,6 @@ fn trailer_rule_for(section: &str) -> String {
     format!("{}{TRAILER_RULE_TEXT}", "#".repeat(longest.max(4) + 1))
 }
 
-/// The verbs the agent may run against a thread in `state`, named as verbs
-/// because a state is not something an agent can type. `reply` is always
-/// available; the rest are whatever the one transition matrix legalizes for
-/// the agent channel, each named by the verb that reaches it, so a
-/// `done` thread offers the reply alone. Legalizing a second agent transition
-/// adds it here on its own, so this line and `--json`'s `allowed_transitions`
-/// cannot drift apart.
 fn agent_actions(state: ThreadState) -> String {
     let verbs: Vec<&str> = std::iter::once("reply")
         .chain(
@@ -118,8 +107,6 @@ const fn claiming_verb(next: ThreadState) -> &'static str {
     }
 }
 
-/// One `thread --json` object: the index line's fields plus everything the
-/// chain adds.
 #[derive(Serialize)]
 struct ThreadChain<'a> {
     #[serde(flatten)]

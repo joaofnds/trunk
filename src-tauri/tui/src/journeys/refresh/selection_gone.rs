@@ -1,5 +1,3 @@
-//! Where the selection goes when what it was on is gone.
-
 use trunk_git::test_repo::fixture;
 
 use crate::app::{Focus, Row};

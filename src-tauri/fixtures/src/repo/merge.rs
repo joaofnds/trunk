@@ -1,5 +1,3 @@
-//! Merges, and the state one leaves when it stops.
-
 use git2::build::CheckoutBuilder;
 use git2::{Commit, Oid};
 use std::fmt::Write as _;
@@ -8,9 +6,6 @@ use std::path::Path;
 use super::{Repo, Signature};
 
 impl Repo {
-    /// `git merge --no-ff -m <msg> <heads...>`: one commit on HEAD with the current commit
-    /// and every head as parents, each head's tree merged in order onto the running
-    /// result. Panics if any head conflicts.
     pub fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]) -> Oid {
         let ours = self.head_commit().expect("a merge needs a HEAD commit");
         let theirs: Vec<Commit> = heads.iter().map(|head| self.resolve(head)).collect();
@@ -62,8 +57,6 @@ impl Repo {
         merge
     }
 
-    /// `git merge <branch>` where the branch descends from HEAD: the current branch's ref
-    /// moves to the tip and the worktree follows; no commit is made.
     pub fn merge_ff(&mut self, branch: &str) {
         let head = self.repo.head().expect("a fast-forward needs a HEAD");
         let current = head.name().expect("a reference name is utf-8").to_owned();
@@ -148,8 +141,6 @@ impl Repo {
         std::fs::write(self.repo.path().join("MERGE_MODE"), "no-ff").expect("write MERGE_MODE");
     }
 
-    /// Merges `branch` into the index and working tree with libgit2, leaving `MERGE_HEAD`,
-    /// and returns the paths it conflicted in.
     fn start_merge(&self, branch: &str) -> Vec<String> {
         let their = self.resolve(branch).id();
         let annotated = self
@@ -232,7 +223,6 @@ impl Repo {
     }
 }
 
-/// A merge the fixture expected to stop went through clean.
 #[derive(Debug)]
 pub struct MergeDidNotConflict {
     pub branch: String,
@@ -250,8 +240,6 @@ impl std::fmt::Display for MergeDidNotConflict {
 
 impl std::error::Error for MergeDidNotConflict {}
 
-/// git's `MERGE_MSG` for a stopped merge: the subject, a blank line, and the conflicted
-/// paths under `# Conflicts:`, one tab-indented per line.
 fn merge_msg(subject: &str, conflicted: &[String]) -> String {
     let mut message = format!("{subject}\n\n# Conflicts:\n");
     for path in conflicted {

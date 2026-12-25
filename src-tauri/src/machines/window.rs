@@ -1,5 +1,3 @@
-//! How the window is answered from another machine and told what changes there.
-
 use std::sync::mpsc;
 
 use serde_json::Value;
@@ -12,8 +10,6 @@ use super::{
 use crate::state::REVIEWS_CHANGED;
 use crate::watcher::REPO_CHANGED;
 
-/// What tells the window of `app` each thing the machines have to say about a
-/// repository it has open there.
 pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
     let window = app.clone();
 
@@ -81,5 +77,4 @@ pub(super) fn asked_and_answered<R: Runtime>(
     Ok(answer.recv().ok())
 }
 
-/// Why a machine that was asked gave no answer.
 pub(super) const ENDED_UNANSWERED: &str = "the connection ended before it answered";

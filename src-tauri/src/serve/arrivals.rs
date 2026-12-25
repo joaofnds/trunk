@@ -1,13 +1,9 @@
-//! The connections a sharing listener takes, one after another.
-
 use std::io;
 use std::sync::Arc;
 
 use super::deadlines::{Deadline, Deadlines};
 use super::refusals::Refusals;
 
-/// Takes connections through `accept`, and outlasts the tries that fail, as each one
-/// does while the process has no file descriptor left to give.
 pub(crate) struct Arrivals<Accept> {
     accept: Accept,
     deadlines: Deadlines,

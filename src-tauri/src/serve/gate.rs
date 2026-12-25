@@ -1,10 +1,5 @@
-//! How many requests the server has admitted, how many of those are still running,
-//! what it still owes its viewer, and whether it has ended.
-
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-/// The server ends once the gate is closed, no command is running, and nothing is
-/// still owed to a viewer that could read it.
 pub(super) struct Gate {
     bound: usize,
     counts: Mutex<Counts>,
@@ -42,7 +37,6 @@ impl Counts {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum NotAdmitted {
-    /// As many requests as the bound allows hold a place.
     Full,
     Closed,
 }
@@ -85,12 +79,10 @@ impl Gate {
         }
     }
 
-    /// Admit nothing more. The server ends once what was admitted has finished.
     pub(super) fn close(&self) {
         self.change(|counts| counts.open = false);
     }
 
-    /// Stop waiting for what is owed to be written, because no viewer can read it.
     pub(crate) fn abandon(&self) {
         self.change(|counts| counts.abandoned = true);
     }
@@ -124,7 +116,6 @@ pub(crate) struct Place {
 }
 
 impl Place {
-    /// The command has answered.
     pub(super) fn finished(&mut self) {
         if self.running {
             self.running = false;
@@ -140,8 +131,6 @@ impl Drop for Place {
     }
 }
 
-/// One message the viewer is owed, from the moment it is handed over to be written
-/// until its last byte is flushed.
 pub(crate) struct Owed {
     gate: Arc<Gate>,
 }

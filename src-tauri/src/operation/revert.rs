@@ -5,9 +5,6 @@ use trunk_git::write_gate;
 use super::{Sequencer, prepared_message};
 use crate::user_git::UserGit;
 
-/// Stage a revert without committing, so the message can be edited first, and answer the
-/// message git wrote for it.
-///
 /// # Errors
 ///
 /// Returns `conflict_in_progress` when files are already conflicted, `staged_changes` when

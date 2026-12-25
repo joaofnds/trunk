@@ -84,8 +84,6 @@ fn an_upstream_with_no_value_is_read() {
     assert_ne!(before, after);
 }
 
-/// `main` tracks `origin/main`, and `alternate/main` points at another commit, so a fetch
-/// mapping decides which of the two is its upstream.
 fn repository_with_two_upstream_destinations() -> (TempDir, Repository) {
     let (directory, repo) = fixture();
     commit_files(&repo, &[("a.txt", Some("first\n"))]);

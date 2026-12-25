@@ -1,5 +1,3 @@
-//! The lines the harness and the host exchange.
-
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
@@ -18,41 +16,16 @@ pub(crate) struct Request {
 #[derive(Deserialize)]
 #[serde(tag = "verb", rename_all = "camelCase")]
 pub(crate) enum Verb {
-    SeedRepo {
-        spec: RepoSpec,
-    },
-    Invoke {
-        cmd: String,
-        args: Value,
-    },
-    Emit {
-        event: String,
-        payload: Value,
-    },
-    WorktreeChange {
-        repo: String,
-        paths: Vec<String>,
-    },
+    SeedRepo { spec: RepoSpec },
+    Invoke { cmd: String, args: Value },
+    Emit { event: String, payload: Value },
+    WorktreeChange { repo: String, paths: Vec<String> },
     WatcherCount,
-    Asset {
-        url: String,
-    },
-    /// Update preparation begins, as `updates_prepare` begins it for an update
-    /// that has been downloaded: ordinary work is no longer admitted. Answered
-    /// with the preparation's token.
+    Asset { url: String },
     PrepareUpdate,
-    /// Every try at connecting to another machine being made now has gone on for
-    /// longer than goes unsaid. Answered with how many were told so.
     ConnectGracePasses,
-    /// The time a try at connecting to another machine may take runs out, for
-    /// every try being made now, each of which runs out of grace first when it
-    /// had not. Answered with how many tries that was.
     ConnectDeadlinePasses,
-    /// Every link to another machine made now has carried nothing for as long as
-    /// a link may, and is cut, which a link otherwise is by the clock. Answered
-    /// with how many links that was.
     LinkSilenceRunsOut,
-    /// The application quits: it does what it does as it exits, and the host ends.
     Shutdown,
 }
 
@@ -77,8 +50,6 @@ impl Output {
         Self(Arc::new(Mutex::new(std::io::stdout())))
     }
 
-    /// Answers the request `id` with the value a command or a verb gives, or with
-    /// what a command rejected with.
     pub(crate) fn answer(&self, id: u64, answer: Result<Value, Value>) {
         self.send(&match answer {
             Ok(value) => json!({ "id": id, "ok": value }),
@@ -86,7 +57,6 @@ impl Output {
         });
     }
 
-    /// Answers the request `id` with why the host itself could not serve it.
     pub(crate) fn fail(&self, id: u64, failure: &str) {
         self.send(&json!({ "id": id, "hostError": failure }));
     }

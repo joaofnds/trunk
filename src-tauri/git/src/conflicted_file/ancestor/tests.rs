@@ -3,7 +3,6 @@ use super::*;
 const REPLACED: &str =
     "top\n<<<<<<< HEAD\nmine\n||||||| base\nold\n=======\nyours\n>>>>>>> topic\nbottom";
 
-/// The ancestor's lines at the first conflict of `working`, shown as "mine" over "yours".
 fn first_ancestor<'a>(working: &'a str, ancestor: &str) -> Option<Vec<&'a str>> {
     let shown = ShownConflict {
         ordinal: 0,

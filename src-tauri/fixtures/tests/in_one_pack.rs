@@ -1,6 +1,3 @@
-//! `Repo::in_one_pack`: what a build commits reaches the disk as one pack, and a build
-//! that leaves a name on an object no commit reaches fails rather than losing it.
-
 use git2::Repository;
 use trunk_fixtures::repo::{Identity, Repo};
 

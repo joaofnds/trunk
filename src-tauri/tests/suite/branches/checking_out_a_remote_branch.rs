@@ -4,8 +4,6 @@ use crate::branches::fixtures::branches::repo_where_feat_changes_a_and_b;
 use crate::branches::fixtures::locks::lock_config;
 use crate::common::context::TestContext;
 
-/// `repo_where_feat_changes_a_and_b`, with `remote` holding branch `topic` at
-/// `feat`'s commit and no local `topic`.
 pub(super) fn repo_with_remote_topic(remote: &str) -> TestContext {
     let ctx = repo_where_feat_changes_a_and_b();
     let repo = ctx.repo();
@@ -93,8 +91,6 @@ fn names_the_local_branch_after_the_remote_prefix_when_the_remote_name_holds_a_s
     assert_eq!(upstream(&ctx, "topic").as_deref(), Some("my/fork/topic"));
 }
 
-/// `repo_where_feat_changes_a_and_b`, with remote `remote` fetching through
-/// `fetch` and its tracking ref `tracking` at `feat`'s commit.
 pub(super) fn repo_with_remote_fetching(remote: &str, fetch: &str, tracking: &str) -> TestContext {
     let ctx = repo_where_feat_changes_a_and_b();
     let repo = ctx.repo();
@@ -117,8 +113,6 @@ fn merge_config(ctx: &TestContext, branch: &str) -> String {
         .to_owned()
 }
 
-/// git maps the tracking ref back through the fetch refspec, so the upstream names
-/// the branch on the remote, not one guessed from the local name.
 #[test]
 fn tracks_the_remote_branch_a_renaming_refspec_fetched() {
     let ctx = repo_with_remote_fetching(

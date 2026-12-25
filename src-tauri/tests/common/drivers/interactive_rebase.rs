@@ -32,7 +32,6 @@ impl TestContext {
         )
     }
 
-    /// Runs the real `git rebase -i`, editor scripts and all.
     pub(crate) fn start_interactive_rebase(
         &self,
         base_oid: Option<CommitId>,

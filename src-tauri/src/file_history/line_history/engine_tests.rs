@@ -6,15 +6,12 @@ use trunk_git::error::Code;
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
-/// The history of `first..=last` of `path` from HEAD of the repository in `dir`,
-/// opened here so the future holds no borrowed repository across the wait.
 async fn history_at_head(dir: &Path, path: &str, first: u32, last: u32) -> LineHistory {
     history_at_head_result(dir, path, first, last)
         .await
         .unwrap()
 }
 
-/// The history [`history_at_head`] reads, or git's refusal of it.
 async fn history_at_head_result(
     dir: &Path,
     path: &str,

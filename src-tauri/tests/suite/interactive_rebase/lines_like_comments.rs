@@ -1,6 +1,3 @@
-//! A line that begins with `#`, which git takes for a comment of its own wherever a rebase
-//! opens an editor on the message.
-
 use trunk_lib::operation::interactive_rebase::RebaseAction;
 
 use crate::common::context::TestContext;

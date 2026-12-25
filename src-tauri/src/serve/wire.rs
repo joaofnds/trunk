@@ -1,6 +1,3 @@
-//! The messages `trunk serve` reads and writes, as text. A message is one line of
-//! JSON, optionally followed by exactly the number of raw bytes that line names.
-
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -11,8 +8,6 @@ use super::Limits;
 /// a line of any length the limits allow crosses as many messages as it needs.
 pub(crate) const MESSAGE_BYTES: usize = 64 * 1024;
 
-/// The bounds of a WebSocket that carries the stream, which turn away a message
-/// longer than `MESSAGE_BYTES`.
 #[must_use]
 pub(crate) fn carrying() -> tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
     tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
@@ -33,8 +28,6 @@ struct Hello<'a> {
     silence_ms: u128,
 }
 
-/// The first message: the version a viewer compares with its own, the home
-/// directory it shortens paths with, and the limits it has to stay inside.
 pub(crate) fn hello(home: &str, limits: &Limits) -> String {
     encoded(&Hello {
         trunk: env!("CARGO_PKG_VERSION"),
@@ -46,7 +39,6 @@ pub(crate) fn hello(home: &str, limits: &Limits) -> String {
     })
 }
 
-/// One line a viewer wrote.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Request {
     Beat,
@@ -61,7 +53,6 @@ pub(crate) enum Request {
     },
 }
 
-/// A line that is no request, with the id it carries when one can be read.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Malformed {
     pub id: Option<u64>,
@@ -110,7 +101,6 @@ fn id_of(line: &[u8]) -> Option<u64> {
     line.get("id")?.as_u64()
 }
 
-/// Why the server, and not a command, turned a request away.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Refusal<'a> {
     UnknownCommand(&'a str),
@@ -148,7 +138,6 @@ impl Refusal<'_> {
     }
 }
 
-/// A refusal as both ends of the wire name it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum RefusalCode {
@@ -201,15 +190,12 @@ pub(crate) fn err(id: u64, error: &Value) -> String {
     encoded(&json!({ "id": id, "err": written }))
 }
 
-/// The line in front of `length` raw bytes.
 pub(crate) fn raw(id: u64, length: usize, mime: &str) -> String {
     encoded(&json!({ "id": id, "bytes": length, "mime": mime }))
 }
 
-/// An event the backend emitted.
 pub(crate) struct Event<'a> {
     pub name: &'a str,
-    /// The event's own JSON, spliced as it is.
     pub payload: &'a str,
 }
 

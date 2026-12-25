@@ -39,8 +39,6 @@ struct StagedChange {
     entry: Option<IndexEntry>,
 }
 
-/// Point the in-memory index at HEAD's entries and return what it staged over them,
-/// leaving the index file alone.
 fn unstage_in_memory(
     repo: &Repository,
     index: &mut Index,
@@ -98,7 +96,6 @@ fn refuse_overlap(staged: &[StagedChange], written: &HashSet<PathBuf>) -> Result
     ))
 }
 
-/// Every path the stash would write: its worktree changes and its untracked files.
 fn stash_paths(repo: &Repository, stash: &Commit) -> Result<HashSet<PathBuf>, git2::Error> {
     let base = stash.parent(0)?.tree()?;
     let tracked = repo.diff_tree_to_tree(Some(&base), Some(&stash.tree()?), None)?;

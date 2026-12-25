@@ -1,6 +1,3 @@
-//! What the Tailscale client on this machine says of the machine and its tailnet
-//! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
-
 mod status;
 
 pub(crate) use status::{Mac, Status, short_name};
@@ -10,29 +7,20 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-/// How long the client is given to say how this machine stands. It answers from the
-/// daemon beside it, so one that takes longer is stuck.
 const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 
-/// Where the Tailscale client is installed, in the order it is looked for: inside
-/// the app Tailscale's Standalone and App Store builds install, then where its
-/// command line is linked on the path.
 const INSTALLED_AT: [&str; 3] = [
     "/Applications/Tailscale.app/Contents/MacOS/tailscale",
     "/usr/local/bin/tailscale",
     "/opt/homebrew/bin/tailscale",
 ];
 
-/// The Tailscale client on this machine.
 #[derive(Debug, Clone)]
 pub(crate) struct Tailscale {
     program: PathBuf,
 }
 
 impl Tailscale {
-    /// The client the variable `TRUNK_TAILSCALE` names in `variable`, or else the
-    /// first place it is installed at that `installed` says holds it. `None` when
-    /// neither finds one.
     pub(crate) fn from_environment(
         variable: impl Fn(&str) -> Option<String>,
         installed: impl Fn(&Path) -> bool,
@@ -50,7 +38,6 @@ impl Tailscale {
         Some(Self { program })
     }
 
-    /// How this machine stands on its tailnet, read from `tailscale status --json`.
     #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
     pub(crate) async fn status(&self) -> io::Result<Status> {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
@@ -72,8 +59,6 @@ impl Tailscale {
         command
     }
 
-    /// How this machine stands on its tailnet, as `status` reads it, unless
-    /// `expired` completes first.
     pub(crate) async fn status_before(
         &self,
         expired: impl Future<Output = ()>,
@@ -106,11 +91,6 @@ impl Tailscale {
     }
 }
 
-/// Whether `failure`, from `status`, may pass with no change made anywhere.
-///
-/// It may when the client did not answer in time or Tailscale is still starting.
-/// Any other failure stays until something changes on this machine or in
-/// Tailscale.
 #[must_use]
 pub(crate) fn may_pass(failure: &io::Error) -> bool {
     let Some(inner) = failure.get_ref() else {
@@ -120,8 +100,6 @@ pub(crate) fn may_pass(failure: &io::Error) -> bool {
     inner.is::<Passing>()
 }
 
-/// A failure to learn this machine's status, in words a user is shown, that may
-/// pass by itself.
 #[derive(Debug)]
 struct Passing(&'static str);
 
@@ -133,7 +111,6 @@ impl std::fmt::Display for Passing {
 
 impl std::error::Error for Passing {}
 
-/// A failure to learn this machine's status, in words a user is shown.
 fn unasked(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::NotConnected, why)
 }

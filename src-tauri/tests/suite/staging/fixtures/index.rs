@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// The staging list's staged rows, each named by its path.
 pub(crate) fn staged_rows(ctx: &TestContext) -> Vec<String> {
     ctx.get_status()
         .unwrap()

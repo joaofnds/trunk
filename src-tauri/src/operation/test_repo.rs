@@ -1,7 +1,6 @@
 use git2::{Repository, Signature};
 use tempfile::TempDir;
 
-/// A repository whose config carries the committer identity the user's git needs.
 pub(super) fn make_repo() -> (TempDir, Repository) {
     let dir = TempDir::new().unwrap();
     let repo = Repository::init(dir.path()).unwrap();
@@ -17,8 +16,6 @@ pub(super) fn sig() -> Signature<'static> {
     Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
 }
 
-/// Commit `file`=`content` onto `parents`, carrying the first parent's tree
-/// forward so existing files persist (faithful linear history). Returns OID.
 pub(super) fn commit_file(
     repo: &Repository,
     message: &str,

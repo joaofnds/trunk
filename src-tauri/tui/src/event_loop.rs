@@ -1,10 +1,3 @@
-//! What the app does each time it wakes: apply the terminal's input, read the repository
-//! again when it changed, and draw.
-//!
-//! `main` keeps only the waiting, so a test drives each wake. The decision record
-//! `docs/decisions/2026-12-04-terminal-app-live-refresh-and-event-loop.md` says why the loop waits
-//! as it does.
-
 use std::io;
 use std::path::Path;
 use std::pin::Pin;
@@ -24,29 +17,21 @@ use crate::clock::Minute;
 use crate::watch::Report;
 use crate::{clock, keymap, loader, ui};
 
-/// What woke the loop.
 #[derive(Debug)]
 pub enum Cause {
-    /// The terminal has input ready.
     Input,
     Watch(Report),
 }
 
-/// What the loop does once a wake is over.
 #[derive(Debug)]
 pub enum Next {
     Quit,
-    /// Waits for the next cause, or until this long has passed, when the rows' dates
-    /// move on.
     WaitAtMost(Duration),
 }
 
-/// Why the loop stopped before the reader quit.
 #[derive(Debug)]
 pub enum Fault<E> {
-    /// The terminal's input would not read.
     Input(io::Error),
-    /// The terminal would not draw, say its size, or pass to the editor and back.
     Screen(E),
 }
 
@@ -58,11 +43,7 @@ impl From<Fault<Self>> for io::Error {
     }
 }
 
-/// The editor the screen hands its terminal to.
 pub trait Editor<B: Backend> {
-    /// Opens `file`, at `line` where one is given, on `backend`'s terminal, and returns
-    /// once the editor closes, with how it failed if it did.
-    ///
     /// # Errors
     ///
     /// Returns the backend's error when the terminal would not pass to the editor and
@@ -75,13 +56,10 @@ pub trait Editor<B: Backend> {
     ) -> Result<Result<(), EditorFailure>, B::Error>;
 }
 
-/// The terminal the app draws on and reads its input from, and the editor it hands the
-/// terminal to.
 pub struct Screen<B: Backend, I, E> {
     terminal: Terminal<B>,
     input: I,
     editor: E,
-    /// Sends [`Cause::Input`] when `input` has an event ready.
     waker: Waker,
 }
 
@@ -91,8 +69,6 @@ where
     I: Stream<Item = io::Result<Event>> + Unpin,
     E: Editor<B>,
 {
-    /// The screen drawing on `terminal`, reading `input`, which tells `wake` when it has
-    /// input ready, and handing the terminal to `editor`.
     pub fn new(terminal: Terminal<B>, input: I, editor: E, wake: Sender<Cause>) -> Self {
         Self {
             terminal,
@@ -102,9 +78,6 @@ where
         }
     }
 
-    /// Takes in what woke the loop, applies the input that is ready, reads the
-    /// repository again if it changed, and draws `app` as of `since_epoch`.
-    ///
     /// # Errors
     ///
     /// Returns the fault when the terminal's input will not read, or the terminal will
@@ -180,9 +153,6 @@ where
         Ok(None)
     }
 
-    /// Hands the terminal to the editor on `edit`'s file in the working tree at `workdir`,
-    /// then has the next draw paint every cell over what the editor left, or notes that
-    /// the path is no file there, as it never is in a repository without a working tree.
     fn edit(
         &mut self,
         app: &mut App,
@@ -214,13 +184,11 @@ where
 
 #[cfg(test)]
 impl<B: Backend, I, E> Screen<B, I, E> {
-    /// The terminal as last drawn.
     pub(crate) const fn backend(&self) -> &B {
         self.terminal.backend()
     }
 }
 
-/// Wakes the loop when the terminal has input ready.
 struct InputReady(Sender<Cause>);
 
 impl Wake for InputReady {
@@ -229,7 +197,6 @@ impl Wake for InputReady {
     }
 }
 
-/// The causes sent before `timeout` ends, waiting for the first: none when it ends first.
 #[must_use]
 pub fn woken(causes: &Receiver<Cause>, timeout: Duration) -> Vec<Cause> {
     let first = clock::receive_within(causes, timeout).ok();

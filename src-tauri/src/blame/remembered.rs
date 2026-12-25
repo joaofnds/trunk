@@ -42,8 +42,6 @@ impl RememberedBlames {
         }
     }
 
-    /// Who last changed the lines of `query`, asking git only for the lines no blame
-    /// of the same version read.
     pub(crate) async fn blame(&self, dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
         let version = Version::read(dir, query).await?;
         let mut held = self.kept.lock().unwrap().recall(&version);
@@ -65,11 +63,9 @@ impl RememberedBlames {
     }
 }
 
-/// One text of a file with one history below it, blamed one way.
 #[derive(PartialEq, Eq)]
 struct Version {
     dir: PathBuf,
-    /// At the commit that last changed the file, or the nearest one looked at.
     start: HistoryStart,
     ignore_lists: IgnoreLists,
     detection: Detection,
@@ -157,7 +153,6 @@ impl Kept {
 }
 
 impl Blame {
-    /// The lines of `asked` no run credits.
     fn unread(&self, asked: &[RangeInclusive<u32>]) -> Vec<RangeInclusive<u32>> {
         let mut unread = Vec::new();
         for lines in asked {
@@ -185,7 +180,6 @@ impl Blame {
         self.commits.extend(other.commits);
     }
 
-    /// The part of the blame that credits `asked`.
     fn of(&self, asked: &[RangeInclusive<u32>]) -> Self {
         let runs: Vec<_> = asked
             .iter()

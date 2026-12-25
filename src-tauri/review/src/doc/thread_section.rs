@@ -9,7 +9,6 @@ use crate::channel::Channel;
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
 
-/// Which tree the lines and the excerpt of an anchor come from.
 const fn side_label(side: &Side) -> &'static str {
     match side {
         Side::New => "after",
@@ -17,7 +16,6 @@ const fn side_label(side: &Side) -> &'static str {
     }
 }
 
-/// A comment or a reply.
 struct Written<'a> {
     author: &'a str,
     text: &'a str,
@@ -34,8 +32,6 @@ fn emit_text(out: &mut String, Written { author, text }: Written<'_>) {
     out.push('\n');
 }
 
-/// One thread's section of the document, which the CLI's `thread` verb prints too, so an agent
-/// reads one format in both.
 pub(super) fn render_thread_section(commits: &CommitLabels, thread: &DocThread) -> String {
     let mut out = String::new();
     emit_thread_section(&mut out, commits, thread);
@@ -63,15 +59,11 @@ fn emit_excerpt(out: &mut String, thread: &DocThread, scope: Scope, info: &str) 
     }
 }
 
-/// What the heading of a thread ends with when the code it was written against is gone.
 #[must_use]
 pub const fn stale_marker(stale: bool) -> &'static str {
     if stale { " (stale)" } else { "" }
 }
 
-/// How a heading names what its thread is about: a `:Lstart-Lend` range after
-/// the file, or `whole file, ` inside the parenthesis. A thread about the whole
-/// file prints no range, since its lines are only where the file spanned.
 fn heading_scope(scope: Scope, start: u32, end: u32) -> (String, &'static str) {
     match scope {
         Scope::WholeFile => (String::new(), "whole file, "),
@@ -79,9 +71,6 @@ fn heading_scope(scope: Scope, start: u32, end: u32) -> (String, &'static str) {
     }
 }
 
-/// What a thread is about comes from its stored row alone, so a note on a commit reads the
-/// same whether or not the commit still exists. A thread on a commit's code sits under the
-/// `###` heading of its file, and the others under the `##` heading of their section.
 pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thread: &DocThread) {
     match &thread.target {
         Target::Diff { anchor, scope } => {

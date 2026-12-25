@@ -1,5 +1,3 @@
-//! The `fixtures` binary's contract: what a script or a recipe can rely on.
-
 use std::path::Path;
 
 use trunk_fixtures::cases::CASES;
@@ -9,7 +7,6 @@ mod common;
 
 use common::fixtures;
 
-/// `fixtures build <case> --out <out>`.
 fn build(case: &str, out: &Path) -> std::process::Output {
     fixtures(&[
         "build".as_ref(),

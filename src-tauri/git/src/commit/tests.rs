@@ -13,8 +13,6 @@ fn fixture() -> (TempDir, Repository) {
     (dir, repo)
 }
 
-/// Commits the empty tree with `message` on `parents`, written by Ada at UTC+1 and
-/// committed by Grace at UTC-5.
 fn commit(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
     let author =
         git2::Signature::new("Ada", "ada@example.invalid", &Time::new(WRITTEN_AT, 60)).unwrap();
@@ -83,8 +81,6 @@ fn a_commit_without_a_body_has_none() {
     assert_eq!(read.body, None);
 }
 
-/// A commit written straight into the object store, so its signatures and message
-/// can hold bytes that are not UTF-8.
 fn raw_commit(repo: &Repository, author: &[u8], message: &[u8]) -> Oid {
     let tree = repo.index().unwrap().write_tree().unwrap();
     let mut raw = format!("tree {tree}\nauthor ").into_bytes();

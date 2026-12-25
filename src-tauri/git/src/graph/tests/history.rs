@@ -1,9 +1,6 @@
-//! Generated histories, each rebuilt from its seed.
-
 use git2::{Commit, Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 
-/// A seeded xorshift, so a failing history can be rebuilt from its seed.
 struct Seeded(u64);
 
 impl Seeded {
@@ -41,8 +38,6 @@ pub(super) fn walk_history(seed: u64) -> (TempDir, Repository) {
     (directory, repo)
 }
 
-/// A history of merges, forks and commits sharing a second or going back in time, with
-/// branches, remote branches, lightweight and annotated tags on random commits.
 fn populate_history(repo: &Repository, seed: u64) {
     let mut random = Seeded(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     let history = Commits::generated(repo, &mut random);
@@ -120,8 +115,6 @@ impl Commits {
     }
 }
 
-/// One of the last four of `earlier` as the first parent, and now and then any other of them
-/// as a second. A history's first commit has none.
 fn random_parents(earlier: &[Oid], random: &mut Seeded) -> Vec<Oid> {
     if earlier.is_empty() {
         return Vec::new();

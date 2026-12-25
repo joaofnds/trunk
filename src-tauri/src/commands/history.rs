@@ -1,5 +1,3 @@
-//! The commit graph a window shows, and the stats and searches that read it.
-
 mod commit_stat;
 mod commit_stats;
 #[cfg(test)]

@@ -4,10 +4,6 @@ use crate::common::context::TestContext;
 use crate::stash::fixtures::conflicting_stash::ctx_with_a_conflicting_stash;
 use crate::stash::fixtures::staged_content::staged_content;
 
-// `git stash apply` merges into whatever is staged and leaves it staged, so a
-// partly staged change never has to be unstaged to bring a stash back.
-
-/// Stash an edit to `file.txt`, then stage a new `other.txt`.
 fn ctx_with_a_stash_and_another_file_staged() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "base")
@@ -169,7 +165,6 @@ mod when_the_stash_changes_a_staged_file {
 mod when_the_apply_fails_over_a_staged_file {
     use super::*;
 
-    /// An unstaged edit to the file the stash changes makes libgit2's checkout refuse.
     fn ctx_with_an_unstaged_edit_in_the_way() -> TestContext {
         let ctx = ctx_with_a_stash_and_another_file_staged();
         std::fs::write(ctx.repo_path().join("file.txt"), "unstaged edit").unwrap();
@@ -189,8 +184,6 @@ mod when_the_apply_fails_over_a_staged_file {
 mod when_a_conflict_is_in_progress {
     use super::*;
 
-    /// Stash an edit to `other.txt`, then leave `file.txt` conflicted by restoring a
-    /// second stash over a commit that changed it.
     fn ctx_with_a_stash_and_a_conflict() -> TestContext {
         let ctx = ctx_with_a_conflicting_stash();
         std::fs::write(ctx.repo_path().join("other.txt"), "stashed").unwrap();
@@ -223,7 +216,6 @@ mod when_a_conflict_is_in_progress {
 mod when_an_unstaged_edit_is_in_the_way {
     use super::*;
 
-    /// Stash an edit to `file.txt`, then edit it again without staging.
     fn ctx_with_an_edit_over_the_stashed_file() -> TestContext {
         let ctx = TestContext::builder()
             .with_file("file.txt", "base")

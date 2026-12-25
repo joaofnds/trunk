@@ -2,8 +2,6 @@ use std::path::Path;
 
 use git2::{Error, ErrorCode, Tree, TreeEntry};
 
-/// What `tree` holds at `path`, or `None` where it has nothing there.
-///
 /// # Errors
 ///
 /// Returns the git error when a folder on the way will not read.

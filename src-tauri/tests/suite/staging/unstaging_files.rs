@@ -7,7 +7,6 @@ fn unstage_file_moves_back_to_unstaged() {
         .with_commit("Initial commit")
         .build();
 
-    // Modify and stage
     std::fs::write(
         ctx.repo_path().join("README.md"),
         "to be staged then unstaged",
@@ -34,7 +33,6 @@ fn unstage_file_moves_back_to_unstaged() {
 fn unstage_file_works_on_unborn_head() {
     let ctx = TestContext::new_empty();
 
-    // Create a new file and stage it (no commits yet)
     std::fs::write(ctx.repo_path().join("new_file.txt"), "content").unwrap();
     {
         let repo = ctx.repo();
@@ -59,7 +57,6 @@ fn unstage_all_clears_staged() {
         .with_commit("Initial commit")
         .build();
 
-    // Modify and stage
     std::fs::write(
         ctx.repo_path().join("README.md"),
         "staged for unstage_all test",
@@ -94,7 +91,6 @@ fn unstage_files_unstages_multiple_files() {
     std::fs::write(ctx.repo_path().join("dir/b.txt"), "b modified").unwrap();
     std::fs::write(ctx.repo_path().join("dir/c.txt"), "c modified").unwrap();
 
-    // Stage all first
     ctx.stage_all().expect("stage_all failed");
 
     let status_before = ctx.get_status().expect("get_status failed");
@@ -123,7 +119,6 @@ fn unstage_files_unstages_multiple_files() {
 fn unstage_files_on_unborn_head() {
     let ctx = TestContext::new_empty();
 
-    // Create files and stage them (no commits yet)
     std::fs::write(ctx.repo_path().join("a.txt"), "a").unwrap();
     std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
     {
@@ -155,7 +150,6 @@ fn unstage_files_empty_vec_is_noop() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage a file
     std::fs::write(ctx.repo_path().join("README.md"), "modified").unwrap();
     ctx.stage_file("README.md").expect("stage_file failed");
 

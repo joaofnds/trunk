@@ -1,6 +1,3 @@
-//! The bottom line: the keys worth knowing in the focused pane, a notice or the search
-//! being typed, with how many commits there are at its end.
-
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
@@ -15,10 +12,8 @@ use crate::app::{App, Focus, NOT_FOLLOWING};
 use crate::staging::{Part, Staging};
 use crate::theme;
 
-/// What follows each hint.
 const SPACING: &str = "   ";
 
-/// What the footer shows before the query of a search being typed.
 const PROMPT: &str = "/";
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &App, area: Rect) {
@@ -38,7 +33,6 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &App, area: Rect) {
         words,
     ));
     let status = Line::from(status).right_aligned();
-    // What shows on the left ends a gap's width short of the status.
     let room = usize::from(area.width).saturating_sub(status.width() + GAP.len());
 
     let mut spans = vec![Span::raw(" ")];
@@ -64,8 +58,6 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &App, area: Rect) {
     frame.render_widget(Paragraph::new(status), area);
 }
 
-/// The `hints`, each shown whole, as many as end within `room` cells of the footer's
-/// start.
 fn hint_spans(hints: &[Hint], room: usize, words: Style) -> Vec<Span<'static>> {
     let key = Style::new()
         .fg(theme::TEXT_MUTED)
@@ -87,7 +79,6 @@ fn hint_spans(hints: &[Hint], room: usize, words: Style) -> Vec<Span<'static>> {
     spans
 }
 
-/// A key and what it does.
 type Hint = (&'static [KeyEvent], &'static str);
 
 const HELP: &[KeyEvent] = &[plain('?')];
@@ -144,7 +135,6 @@ pub(super) fn hints(app: &App) -> Vec<Hint> {
     }
 }
 
-/// The key that does `staging`, when there is one to do.
 fn staging_hint(staging: Option<Staging>) -> Option<Hint> {
     match staging? {
         Staging::Stage(Part::File(_)) => Some((STAGE, "stage")),

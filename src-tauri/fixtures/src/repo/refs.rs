@@ -1,11 +1,8 @@
-//! Branches, tags and where HEAD is.
-
 use git2::build::CheckoutBuilder;
 
 use super::{Repo, Signature};
 
 impl Repo {
-    /// `git branch <name>` at HEAD.
     pub fn branch(&mut self, name: &str) {
         let head = self
             .head_commit()
@@ -15,7 +12,6 @@ impl Repo {
             .expect("create the branch");
     }
 
-    /// `git branch <name> <revspec>`.
     pub fn branch_at(&mut self, name: &str, revspec: &str) {
         let commit = self.resolve(revspec);
         self.repo
@@ -23,7 +19,6 @@ impl Repo {
             .expect("create the branch");
     }
 
-    /// `git checkout <branch>`: HEAD moves to the branch and the worktree follows.
     pub fn checkout(&mut self, branch: &str) {
         self.repo
             .set_head(&format!("refs/heads/{branch}"))
@@ -31,7 +26,6 @@ impl Repo {
         self.checkout_head();
     }
 
-    /// `git checkout --detach <revspec>`.
     pub fn checkout_detached(&mut self, revspec: &str) {
         let commit = self.resolve(revspec);
         self.repo
@@ -64,7 +58,6 @@ impl Repo {
         }
     }
 
-    /// `git branch -M <old> <new>`; HEAD follows when it pointed at the old name.
     pub fn rename_branch(&mut self, old: &str, new: &str) {
         self.repo
             .find_branch(old, git2::BranchType::Local)
@@ -73,7 +66,6 @@ impl Repo {
             .expect("rename the branch");
     }
 
-    /// `git branch -D <name>`.
     pub fn delete_branch(&mut self, name: &str) {
         self.repo
             .find_branch(name, git2::BranchType::Local)
@@ -82,7 +74,6 @@ impl Repo {
             .expect("delete the branch");
     }
 
-    /// `git tag <name> <revspec>`.
     pub fn tag(&mut self, name: &str, revspec: &str) {
         let target = self
             .repo
@@ -93,7 +84,6 @@ impl Repo {
             .expect("create the tag");
     }
 
-    /// `git tag -a <name> -m <msg>` on HEAD, at a pinned date.
     pub fn tag_annotated(&mut self, name: &str, sig: Signature, msg: &str) {
         let head = self
             .head_commit()
@@ -109,7 +99,6 @@ impl Repo {
             .expect("create the annotated tag");
     }
 
-    /// `git reset --hard <revspec>`.
     pub fn reset_hard(&mut self, revspec: &str) {
         let commit = self.resolve(revspec);
         self.repo

@@ -22,7 +22,6 @@ impl Activity {
         Self(Arc::new(Lease { state, save }))
     }
 
-    /// Admit an independently scheduled worker.
     pub(crate) fn for_app<R: Runtime>(app: &AppHandle<R>) -> Result<Self, ActivityError> {
         app.state::<ActivityState>().acquire()
     }
@@ -40,7 +39,6 @@ impl Activity {
         })
     }
 
-    /// Runs `work` as [`spawn_blocking`](Self::spawn_blocking) does and waits for its answer.
     pub(crate) async fn run_blocking<T: Send + 'static>(
         &self,
         work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,

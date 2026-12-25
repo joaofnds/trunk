@@ -16,8 +16,6 @@ use crate::state::CommitCache;
 use crate::user_git::UserConfig;
 use crate::watcher::WatcherState;
 
-/// How the user asked this pull to combine the two sides, in place of what their
-/// configuration says.
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum PullStrategy {
@@ -36,8 +34,6 @@ impl PullStrategy {
     }
 }
 
-/// Pull with the chosen strategy, then rebuild the graph.
-///
 /// # Errors
 ///
 /// Returns a `git_*` code when the repository will not open, `spawn_error` when a blocking
@@ -80,8 +76,6 @@ pub async fn run<R: Runtime>(
     left.named_on(finished)
 }
 
-/// Runs the pull, and names a conflict stop it reaches, which the app has its own words
-/// and controls for.
 async fn run_pull<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     args: &[&str],
@@ -106,7 +100,6 @@ async fn run_pull<R: Runtime>(
     Err(refused)
 }
 
-/// Publishes what a finished pull left, and reports the conflicts its autostash made.
 async fn finish_pull<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     turn: Turn,
@@ -171,8 +164,6 @@ fn upstream_remote(repo: &git2::Repository) -> Result<String, git2::Error> {
         .map(str::to_owned)
 }
 
-/// What the user's configuration already says about how a pull combines a branch that
-/// diverged from its upstream and what it does with uncommitted changes, as git reads it.
 struct PullConfig {
     ff: bool,
     merge_autostash: bool,

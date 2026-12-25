@@ -1,7 +1,3 @@
-//! The fixture corpus Trunk is tested against, built with git2, the library the app reads
-//! repositories with. Every repository is build output of a case module; the byte-level
-//! acceptance for each case is the fingerprint oracle under `oracle/`.
-
 #![expect(
     clippy::missing_panics_doc,
     reason = "every builder here panics on a git error, since a fixture that cannot be built is broken"

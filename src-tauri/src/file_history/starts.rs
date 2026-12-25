@@ -124,7 +124,6 @@ async fn lists(dir: &Path, head: &HistoryStart, change: CommitId) -> bool {
         .is_ok_and(|history| history.changes.iter().any(|listed| listed.commit == change))
 }
 
-/// Past this the reader would scroll through more rows than the list is of use for.
 const MOST_LISTED: u32 = 1000;
 
 async fn touched(

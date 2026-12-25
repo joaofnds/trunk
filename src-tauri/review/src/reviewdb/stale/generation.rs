@@ -15,7 +15,6 @@ pub(super) enum Looked {
     AtTheRefs,
 }
 
-/// How many passes over each have started.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Generation {
     working_tree: u64,
@@ -23,7 +22,6 @@ pub(super) struct Generation {
 }
 
 impl Generation {
-    /// Whether nothing started a newer look at the same thing after `pass`.
     pub(super) const fn is_still(self, pass: Self, looked: Looked) -> bool {
         match looked {
             Looked::AtTheWorkingTree => self.working_tree == pass.working_tree,
@@ -32,7 +30,6 @@ impl Generation {
     }
 }
 
-/// One repository's count, shared by every pass over it.
 pub(super) struct Clock(Arc<Mutex<Generation>>);
 
 impl Clock {
@@ -56,7 +53,6 @@ impl Clock {
         Self(clock)
     }
 
-    /// Start a pass over the working tree and the refs.
     pub(super) fn start_full(&self) -> Generation {
         let mut current = self.0.lock().unwrap();
         current.working_tree = current.working_tree.wrapping_add(1);
@@ -65,7 +61,6 @@ impl Clock {
         *current
     }
 
-    /// Start a pass over the refs alone.
     pub(super) fn start_refs(&self) -> Generation {
         let mut current = self.0.lock().unwrap();
         current.refs = current.refs.wrapping_add(1);

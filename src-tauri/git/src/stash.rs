@@ -1,6 +1,3 @@
-//! The stash: the entries git keeps in the log of `refs/stash`, and saving, applying and
-//! dropping one.
-
 mod apply;
 mod removal;
 mod save;
@@ -28,20 +25,16 @@ pub struct Stash {
     pub index: usize,
     pub message: String,
     pub oid: CommitId,
-    /// The commit the stash was made on.
     pub parent_oid: Option<CommitId>,
 }
 
 impl Stash {
-    /// The name git gives it now, `stash@{0}` for the newest.
     #[must_use]
     pub fn label(&self) -> String {
         format!("stash@{{{}}}", self.index)
     }
 }
 
-/// Every stash, newest first.
-///
 /// # Errors
 ///
 /// Returns the git error when the stash list cannot be read.
@@ -69,8 +62,6 @@ pub fn list(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
     Ok(stashes)
 }
 
-/// Whether `oid` is a stash in the list now.
-///
 /// # Errors
 ///
 /// Returns the git error when the stash list cannot be read.
@@ -92,8 +83,6 @@ fn position(repo: &mut Repository, oid: CommitId) -> Result<Option<usize>, git2:
     Ok(found)
 }
 
-/// Apply a stash and drop it, keeping it when the apply conflicts.
-///
 /// # Errors
 ///
 /// Returns `stash_not_found` when `oid` is no longer in the stash list, `conflict_state`
@@ -115,8 +104,6 @@ pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     })
 }
 
-/// Apply a stash, leaving it in the stash list.
-///
 /// # Errors
 ///
 /// Returns `stash_not_found` when `oid` is no longer in the stash list, `conflict_state`
@@ -132,8 +119,6 @@ pub fn apply(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     })
 }
 
-/// Drop a stash without applying it.
-///
 /// # Errors
 ///
 /// Returns `stash_not_found` when `oid` is no longer in the stash list, and the git error

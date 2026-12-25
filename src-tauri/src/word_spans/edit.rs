@@ -1,5 +1,3 @@
-//! The words one edit changed, and the rules that keep their marks readable.
-
 use super::alignment::align;
 use super::budget::WordDiffDeadline;
 use crate::word_spans::WordSpan;
@@ -12,11 +10,8 @@ use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 ///
 /// A fraction rather than a float so the comparison is exact integer arithmetic.
 const COVERAGE_MAX: (usize, usize) = (7, 10);
-/// An unemphasized whitespace gap this short between two emphasized spans is
-/// visual confetti; bridging it yields fewer, larger spans.
 const GAP_BRIDGE_MAX: u32 = 2;
 
-/// Neighbouring lines replaced by others, each with the words that changed.
 pub(super) struct Edit<'a> {
     pub(super) old: Vec<EditedLine<'a>>,
     pub(super) new: Vec<EditedLine<'a>>,
@@ -25,9 +20,7 @@ pub(super) struct Edit<'a> {
 pub(super) struct EditedLine<'a> {
     text: &'a str,
     pub(super) spans: Vec<WordSpan>,
-    /// How much of the text the diff left unchanged.
     retained_bytes: usize,
-    /// The line of the other side this one is a version of.
     pub(super) partner: Option<usize>,
 }
 
@@ -148,7 +141,6 @@ impl<'a> Edit<'a> {
         }
         let (most, of) = COVERAGE_MAX;
 
-        // emphasized / changed > most / of, cross-multiplied so nothing rounds.
         changed > 0 && emphasized * of > changed * most
     }
 
@@ -175,7 +167,6 @@ impl<'a> EditedLine<'a> {
         }
     }
 
-    /// Mark the changed ones among `segments`, which cover the line in order.
     fn mark(&mut self, segments: &[(bool, &str)]) {
         let mut offset = 0;
         for (changed, segment) in segments {
@@ -192,8 +183,6 @@ impl<'a> EditedLine<'a> {
             .retain(|span| !is_blank(self.text, span.start, span.end));
     }
 
-    /// Add a span after the others, joined to the last one across a tiny gap of
-    /// whitespace.
     fn add_span(&mut self, start: u32, end: u32) {
         if let Some(last) = self.spans.last_mut()
             && start - last.end <= GAP_BRIDGE_MAX

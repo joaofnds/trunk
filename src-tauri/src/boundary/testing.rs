@@ -5,8 +5,6 @@ use git2::Repository;
 use tempfile::TempDir;
 use trunk_git::tree_entry;
 
-/// A blob-less partial clone of `source`, made by the user's git, which holds only the
-/// blobs its checkout of HEAD needed.
 pub(crate) fn blobless_clone(source: &Path) -> TempDir {
     let clone = tempfile::tempdir().unwrap();
     Repository::open(source)
@@ -26,8 +24,6 @@ pub(crate) fn blobless_clone(source: &Path) -> TempDir {
     clone
 }
 
-/// The id of the blob named `<revision>:<path>` in the repository at `dir`, after
-/// asserting the repository has not downloaded it.
 #[must_use]
 pub(crate) fn missing_blob(dir: &Path, name: &str) -> git2::Oid {
     let repo = Repository::open(dir).unwrap();

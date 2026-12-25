@@ -9,18 +9,14 @@ use super::reached::Reached;
 use super::refused::not_connected;
 use super::*;
 
-/// `command` for `/repository` on `delta`.
 fn request(command: &str) -> Request {
     let arguments = json!({ "path": "tailnet://delta/repository" });
 
     Request::of(command, &InvokeBody::Json(arguments)).unwrap()
 }
 
-/// Why a connection to a machine that does not answer was not made.
 const NEVER_ANSWERED: &str = "the connection ended before its server answered";
 
-/// `delta` while it does not answer. Each connection to it is a script that adds
-/// a line to `tries` and ends.
 struct DeltaNotAnswering {
     machines: Machines,
     tries: std::path::PathBuf,
@@ -29,8 +25,6 @@ struct DeltaNotAnswering {
 }
 
 impl DeltaNotAnswering {
-    /// With `/repository` open on it, between the end of its connection and
-    /// what is done about that.
     fn just_ended() -> Self {
         let delta = Self::never_reached();
         let ended = Reached {
@@ -84,7 +78,6 @@ impl DeltaNotAnswering {
         }
     }
 
-    /// What `command` answers for `/repository`.
     fn answer(&self, command: &str) -> Answer {
         let (answered, answers) = mpsc::channel();
 
@@ -96,7 +89,6 @@ impl DeltaNotAnswering {
         answers.recv().unwrap()
     }
 
-    /// The thread that read the connection gets to what it does at its end.
     fn its_end_is_acted_on(&self) {
         let tell = Tell::new(self.telling());
         self.machines.connections.replace("delta", &tell);

@@ -9,7 +9,6 @@ use syn::{
 
 use crate::shipped_code::{file_of, is_test_only, items_of, workspace_crate_roots};
 
-/// The pairs whose order readers already know, so a call that swaps them reads as wrong.
 const CONVENTIONS: [(&str, &str); 17] = [
     ("a", "b"),
     ("before", "after"),
@@ -30,7 +29,6 @@ const CONVENTIONS: [(&str, &str); 17] = [
     ("x", "y"),
 ];
 
-/// Each pair of arguments a call to a function in `source` could swap.
 pub(super) fn swappable_in(source: &str) -> Vec<String> {
     let mut reader = Reader::default();
     reader.visit_file(&syn::parse_file(source).unwrap());
@@ -38,8 +36,6 @@ pub(super) fn swappable_in(source: &str) -> Vec<String> {
     reader.found.into_iter().map(|found| found.pair).collect()
 }
 
-/// Each such pair in the code this workspace ships, after the file that holds it. The
-/// crate that builds the fixture corpus is no part of it.
 pub(super) fn swappable_in_the_workspace() -> Vec<String> {
     let mut reader = Reader::default();
     let mut crate_roots = workspace_crate_roots();
@@ -71,7 +67,6 @@ struct Found {
 
 #[derive(Default)]
 struct Reader {
-    /// Where the files of the modules declared here are.
     folder: PathBuf,
     file: PathBuf,
     found: Vec<Found>,
@@ -176,7 +171,6 @@ fn without_lifetimes(tokens: TokenStream) -> String {
     words.join(" ")
 }
 
-/// Whether the two names, less an ending they share, are a pair in the usual order.
 fn is_conventional(first: &str, second: &str) -> bool {
     let stems = match (first.rsplit_once('_'), second.rsplit_once('_')) {
         (Some((first, ending)), Some((second, other))) if ending == other => (first, second),
@@ -186,7 +180,6 @@ fn is_conventional(first: &str, second: &str) -> bool {
     CONVENTIONS.contains(&stems)
 }
 
-/// Whether the window calls the function, which it does with each argument under its name.
 fn is_command(attributes: &[Attribute]) -> bool {
     attributes.iter().any(|attribute| {
         let segments = &attribute.path().segments;

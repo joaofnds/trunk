@@ -2,8 +2,6 @@ use trunk_git::error::Code;
 
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 
-// --- create_tag tests ---
-
 #[test]
 fn create_tag_annotated() {
     let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
@@ -39,8 +37,6 @@ fn create_tag_duplicate_fails() {
     assert!(result.is_err(), "duplicate tag should fail");
     assert_eq!(result.unwrap_err().code, Code::GitExists);
 }
-
-// --- delete_tag tests ---
 
 #[test]
 fn delete_tag_removes_ref() {

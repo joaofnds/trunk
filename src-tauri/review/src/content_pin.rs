@@ -147,8 +147,6 @@ fn occurrences(lines: &[&str], block: &str) -> Vec<usize> {
         .collect()
 }
 
-/// CRLF and lone CR both become LF, so a block pinned from one file's bytes
-/// matches the same content read back whatever its line endings are.
 fn normalize_endings(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }

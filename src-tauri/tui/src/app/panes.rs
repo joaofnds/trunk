@@ -1,5 +1,3 @@
-//! Which panes are on screen, and which of them has the focus.
-
 use super::motion::{Direction, Place};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -7,7 +5,6 @@ pub enum Focus {
     Sidebar,
     Graph,
     Detail,
-    /// The diff of a file in the detail pane, shown in the graph's place.
     Diff,
 }
 
@@ -17,7 +14,6 @@ pub(super) struct Panes {
     focus: Focus,
     sidebar: bool,
     detail: bool,
-    /// Whether a diff covers the graph.
     diff: bool,
 }
 
@@ -61,7 +57,6 @@ impl Panes {
         }
     }
 
-    /// Uncovers the graph and focuses it.
     pub(super) const fn enter_graph(&mut self) {
         self.diff = false;
         self.focus = Focus::Graph;
@@ -77,8 +72,6 @@ impl Panes {
         self.focus = Focus::Diff;
     }
 
-    /// Closes the diff, moving the focus when the diff had it to the files, or to the
-    /// graph while they are hidden.
     pub(super) const fn close_diff(&mut self) {
         self.diff = false;
         if matches!(self.focus, Focus::Diff) {
@@ -90,7 +83,6 @@ impl Panes {
         }
     }
 
-    /// Backs out one level, and says whether there was one to back out of.
     pub(super) const fn back(&mut self) -> bool {
         match self.focus {
             Focus::Graph => false,
@@ -113,22 +105,18 @@ impl Panes {
         }
     }
 
-    /// Focuses the shown pane beside the focused one in `direction`, wrapping round.
     pub(super) fn focus_next(&mut self, direction: Direction) {
         let panes = self.shown_panes();
 
         self.focus = panes[self.place_among(&panes).wrapping(direction, 1)];
     }
 
-    /// Focuses the shown pane beside the focused one in `direction`, staying put at
-    /// either edge.
     pub(super) fn focus_beside(&mut self, direction: Direction) {
         let panes = self.shown_panes();
 
         self.focus = panes[self.place_among(&panes).beside(direction)];
     }
 
-    /// The panes on screen, left to right.
     fn shown_panes(self) -> Vec<Focus> {
         [
             (Focus::Sidebar, self.sidebar),
@@ -151,7 +139,6 @@ impl Panes {
         }
     }
 
-    /// The pane in the centre: the diff when one is open, else the graph.
     const fn centre(self) -> Focus {
         if self.diff { Focus::Diff } else { Focus::Graph }
     }

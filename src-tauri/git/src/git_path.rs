@@ -1,5 +1,3 @@
-//! A path as git holds it: checked to name a file of the repository, and written for a reader.
-
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -46,13 +44,10 @@ pub fn index_name(path: &Path) -> &Path {
     path.components().as_path()
 }
 
-/// Each of `paths` as a path from the repository's root.
 pub(crate) fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path>, TrunkError> {
     paths.iter().map(|p| git_path(p.as_ref())).collect()
 }
 
-/// The readable label for a path git holds and, when the label needs escapes, the
-/// original name.
 #[must_use]
 pub fn display_git_path(bytes: &[u8]) -> (String, Option<Vec<u8>>) {
     std::str::from_utf8(bytes).map_or_else(
@@ -61,7 +56,6 @@ pub fn display_git_path(bytes: &[u8]) -> (String, Option<Vec<u8>>) {
     )
 }
 
-/// [`display_git_path`] for the path a file had, which only a renamed one has.
 #[must_use]
 pub fn display_old_git_path(bytes: Option<&[u8]>) -> (Option<String>, Option<Vec<u8>>) {
     bytes

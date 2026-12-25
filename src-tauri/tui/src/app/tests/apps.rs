@@ -32,8 +32,6 @@ pub(crate) fn app() -> App {
     App::new("repo".to_owned(), &refs, commits, false)
 }
 
-/// [`app`] with uncommitted changes in its worktree, so the WIP row above `c` is
-/// selected.
 pub(crate) fn wip_app() -> App {
     let (refs, commits) = main_at_c();
 
@@ -68,7 +66,6 @@ pub(crate) fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
     }
 }
 
-/// `main` at `c`, on `b`, on `a`, which `v1` tags.
 pub(crate) fn main_at_c() -> (Refs, Vec<GraphCommit>) {
     let refs = Refs {
         head: Head::Branch("main".to_owned()),
@@ -81,7 +78,6 @@ pub(crate) fn main_at_c() -> (Refs, Vec<GraphCommit>) {
     (refs, commits)
 }
 
-/// The sidebar `0 LOCAL, 1 a, 2 b, 3 gap, 4 TAGS, 5 t1 .. 9 t5`, focused on `a`.
 pub(crate) fn sidebar_app() -> App {
     let refs = Refs {
         local: vec![local("a", false, None), local("b", false, None)],
@@ -108,7 +104,6 @@ pub(crate) fn file(path: &str) -> ChangedFile {
     }
 }
 
-/// The WIP row's detail, with `unstaged` and `staged` files.
 pub(crate) fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
     Detail::Uncommitted(Uncommitted {
         conflicted: Vec::new(),
@@ -117,7 +112,6 @@ pub(crate) fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
     })
 }
 
-/// Commit `c`, which changed `files`.
 pub(crate) fn commit_c(files: Vec<ChangedFile>) -> Detail {
     Detail::of_commit(
         blank_commit(CommitId::repeating('c')),
@@ -128,8 +122,6 @@ pub(crate) fn commit_c(files: Vec<ChangedFile>) -> Detail {
     )
 }
 
-/// The app with commit `c`'s detail shown, its files `one`, `two` and `three`, and
-/// the detail pane focused.
 pub(crate) fn files_app() -> App {
     let mut app = app();
     app.show_detail(
@@ -140,7 +132,6 @@ pub(crate) fn files_app() -> App {
     app
 }
 
-/// The app on the WIP row's files, `a` unstaged above `b` staged, the cursor on `a`.
 pub(crate) fn wip_files_app() -> App {
     let mut app = wip_app();
     app.show_detail(Selection::Wip, Ok(wip(&["a"], &["b"])));
@@ -148,7 +139,6 @@ pub(crate) fn wip_files_app() -> App {
     app
 }
 
-/// The app on the WIP row's files, the one listed being `c`, which has a conflict.
 pub(crate) fn conflicted_files_app() -> App {
     let mut app = wip_app();
     let conflicted = Uncommitted {
@@ -160,8 +150,6 @@ pub(crate) fn conflicted_files_app() -> App {
     app
 }
 
-/// The app on the WIP row's files with the diff of `a`, unstaged, open on its two
-/// hunks.
 pub(crate) fn unstaged_diff_app() -> App {
     let mut app = wip_files_app();
     app.apply(Action::Open, 10);
@@ -169,8 +157,6 @@ pub(crate) fn unstaged_diff_app() -> App {
     app
 }
 
-/// A diff of two hunks, whose headers are its lines 0 and 4 as drawn, keeping lines
-/// 1 to 3 and 9 to 10 of the file.
 pub(crate) fn two_hunks() -> FileDiff {
     let kept = |header: &str, lines: std::ops::RangeInclusive<u32>| {
         let start = *lines.start();

@@ -1,5 +1,3 @@
-//! Journeys between the panes and through what they hold.
-
 use super::session::Session;
 use super::two_files::{session, two_files_changed};
 

@@ -33,8 +33,6 @@ fn lock_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
     found
 }
 
-/// Nothing moved: HEAD on main, `a` and `b` as main holds them, `c` keeping its
-/// edit, the index as it was, and no ref lock left behind.
 fn assert_refused_untouched(ctx: &TestContext, index_before: git2::Oid) {
     ctx.assert_head_at("main");
     ctx.assert_file_content("b", "base");

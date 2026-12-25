@@ -1,5 +1,3 @@
-//! One changed file's diff, as the GUI's view reads it with trunk-git.
-
 use std::borrow::Cow;
 
 use git2::{Diff, Patch, Repository};
@@ -13,7 +11,6 @@ use trunk_git::working_tree_diff::tree_to_working_tree;
 
 use crate::detail::{Changeset, RepoPath};
 
-/// A file's hunks, or none for a binary file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FileDiff {
     pub binary: bool,
@@ -21,8 +18,6 @@ pub struct FileDiff {
 }
 
 impl FileDiff {
-    /// The line each hunk starts on, as the diff is drawn: each hunk's header, then its
-    /// lines.
     #[must_use]
     pub fn hunk_starts(&self) -> Vec<usize> {
         let mut starts = Vec::with_capacity(self.hunks.len());
@@ -35,14 +30,11 @@ impl FileDiff {
         starts
     }
 
-    /// How many rows the diff is drawn in: each hunk's header, then its lines.
     #[must_use]
     pub fn rows(&self) -> usize {
         self.hunks.iter().map(|hunk| 1 + hunk.lines.len()).sum()
     }
 
-    /// The hunk whose header or lines, as the diff is drawn, are on `row`: none past the
-    /// last.
     #[must_use]
     pub fn hunk_at(&self, row: usize) -> Option<&Hunk> {
         self.hunks
@@ -52,8 +44,6 @@ impl FileDiff {
             .map(|(hunk, _)| hunk)
     }
 
-    /// The line of the file as it is now that the diff shows first from `row` down, as
-    /// the diff is drawn: none when no row from there has one.
     #[must_use]
     pub fn new_line_at(&self, row: usize) -> Option<u32> {
         let new_lines = self.hunks.iter().flat_map(|hunk| {
@@ -65,8 +55,6 @@ impl FileDiff {
     }
 }
 
-/// A line or a hunk header to read: without its line ending, with each byte sequence
-/// that is not UTF-8 drawn as U+FFFD.
 #[must_use]
 pub(crate) fn text(bytes: &[u8]) -> Cow<'_, str> {
     match String::from_utf8_lossy(bytes) {
@@ -75,9 +63,6 @@ pub(crate) fn text(bytes: &[u8]) -> Cow<'_, str> {
     }
 }
 
-/// The diff of the file at `file_path` in `changeset`. A path the changeset did not
-/// change has no hunks.
-///
 /// # Errors
 ///
 /// Returns the git error when the diff or the file's patch will not build.
@@ -107,8 +92,6 @@ pub(crate) fn view_options() -> DiffRequestOptions {
     DiffRequestOptions::default()
 }
 
-/// The diff `changeset` shows the file at `file_path` in, as the GUI's view builds it
-/// with the view's options.
 fn diff_of<'r>(
     repo: &'r Repository,
     changeset: &Changeset,

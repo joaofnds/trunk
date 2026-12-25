@@ -32,9 +32,6 @@ fn an_exact_id_wins_over_a_longer_candidate_it_prefixes() {
 
 #[test]
 fn a_prefix_matching_two_candidates_is_ambiguous_not_a_silent_pick() {
-    // Ambiguity is judged after the caller's visibility filter, so this
-    // arm is what stops a colliding prefix from resolving to whichever
-    // row the store happened to return first.
     let err = resolve(&["3F7K2QAB", "3F7K9ZZZ"], "3F7").unwrap_err();
 
     assert_eq!(err.code, Code::AmbiguousId);
@@ -55,7 +52,5 @@ fn a_prefix_matching_nothing_is_not_found() {
 
 #[test]
 fn an_empty_id_matches_nothing_rather_than_everything() {
-    // Every id starts with "", so without the emptiness guard a bare
-    // prefix would resolve to the only review a repo has.
     assert_eq!(resolve(&["3F7K2QAB"], "").unwrap_err().code, Code::NotFound);
 }

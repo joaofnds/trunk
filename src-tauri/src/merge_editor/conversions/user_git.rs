@@ -13,7 +13,6 @@ use crate::user_git::UserGit;
 const DEADLINE: Duration = Duration::from_secs(30);
 const TIMED_OUT: &str = "Reading Git conversion attributes timed out.";
 
-/// The conversion inputs of `paths` as the user's git reads them.
 pub(super) fn read(
     repo: &git2::Repository,
     index: &Path,
@@ -59,7 +58,6 @@ pub(super) fn read(
     Ok(read)
 }
 
-/// Git's own attributes for `paths`, and the conversion settings it reads.
 fn ask_git(
     repo: &git2::Repository,
     index: &Path,
@@ -159,7 +157,6 @@ impl State {
         }
     }
 
-    /// What a pathspec writes before the attribute to match this state.
     const fn sign(self) -> &'static str {
         match self {
             Self::Set => "",
@@ -274,8 +271,6 @@ fn path_git(repo: &git2::Repository, index: &Path) -> Result<UserGit, TrunkError
     Ok(git)
 }
 
-/// What `git` printed, unless it runs past `deadline`, which stops it and fails with
-/// `timed_out`.
 async fn output_within(
     deadline: Duration,
     git: UserGit,

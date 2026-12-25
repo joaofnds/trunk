@@ -4,8 +4,6 @@ use tempfile::TempDir;
 use super::{commit_file, fixture};
 use crate::refs::{AheadBehindMemo, RemoteTrackingBranch, list};
 
-/// A repository whose remote `remote` fetches through `fetch`, with a commit at the
-/// remote-tracking ref `tracking`.
 fn repo_with_remote_fetching(
     remote: &str,
     fetch: &str,
@@ -20,7 +18,6 @@ fn repo_with_remote_fetching(
     (dir, repo, tip)
 }
 
-/// A repository whose remote `remote` holds branch `topic`.
 fn repo_with_remote_topic(remote: &str) -> (TempDir, Repository, Oid) {
     repo_with_remote_fetching(
         remote,

@@ -7,8 +7,6 @@ use trunk_watch::watch::Watch;
 
 use super::*;
 
-/// What asks things of a watch of the repository at `root`, followed on a thread of its
-/// own, and the batches it delivers.
 fn followed(root: &Path) -> (Requests, Receiver<Batch>) {
     let root = root.to_owned();
     let (delivered, batches) = mpsc::channel();

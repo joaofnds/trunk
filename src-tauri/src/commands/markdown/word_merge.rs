@@ -16,13 +16,9 @@ use runs::{Run, runs};
 use units::{Unit, units};
 use writer::{Mark, Writer};
 
-/// Past either size a word diff costs more than it shows, and the open file is
-/// rendered again on every save.
 const MAX_BYTES: usize = 20_000;
 const MAX_TOKENS: usize = 2_000;
 
-/// The share of words past which an edit is a rewrite, and marking its words is
-/// noise. A fraction, so comparing it is exact.
 const MAX_CHANGED_SHARE: (usize, usize) = (1, 2);
 
 /// Merge two versions of a block into one copy, its removed words in
@@ -64,11 +60,6 @@ pub(super) fn html_token_merge(before: &str, after: &str) -> Option<String> {
         .and_then(|(html, marked)| marked.then_some(html))
 }
 
-/// Mark two versions of a block side by side: what left on the before copy, what
-/// arrived on the after one.
-///
-/// `None` when a guard refuses the pair, or when neither copy would be marked,
-/// which would hide that anything changed.
 pub(super) fn leaf_word_merge(before: &str, after: &str) -> Option<(String, String)> {
     let merge = Merge::of(before, after)?;
     let (before, before_marked) = merge.side(&merge.before, |run| &run.before, Mark::Deleted)?;
@@ -143,8 +134,6 @@ fn is_rewrite(before: &[Token], after: &[Token]) -> bool {
     changed * whole > (words(before) + words(after)) * part
 }
 
-/// Whether the text after `units` is inside a `<pre>`, given whether they start in
-/// one.
 fn ends_preformatted(units: &[Unit], starts: bool) -> bool {
     units
         .iter()

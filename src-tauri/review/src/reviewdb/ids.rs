@@ -1,6 +1,3 @@
-//! The ids of reviews, threads and replies: 8-char random Crockford base32,
-//! uppercase-canonical, resolved by unambiguous prefix.
-
 use super::statements::Statements;
 use rusqlite::Connection;
 use rusqlite::types::{FromSql, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
@@ -16,7 +13,6 @@ const ALPHABET: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 const ID_LEN: usize = 8;
 
-/// An id type of its own per table, so a thread's id cannot stand in for its review's.
 macro_rules! id {
     ($name:ident, $table:literal) => {
         #[derive(
@@ -81,8 +77,6 @@ fn mint() -> String {
         .collect()
 }
 
-/// Fold a typed or pasted id to its canonical form: uppercase, with the glyphs
-/// Crockford treats as confusable mapped onto the digits they resemble.
 #[must_use]
 pub(crate) fn normalize(raw: &str) -> String {
     raw.trim()
@@ -96,8 +90,6 @@ pub(crate) fn normalize(raw: &str) -> String {
         .collect()
 }
 
-/// Take candidates from `next` until one is free in `table`, so a test can force the
-/// conflict a random source reaches once in 32^8 tries.
 fn mint_unique_with(
     conn: &Connection,
     table: &'static str,

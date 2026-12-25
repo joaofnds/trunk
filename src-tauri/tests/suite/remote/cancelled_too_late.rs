@@ -1,5 +1,3 @@
-//! A cancel that arrives once git has finished, which stops nothing.
-
 use trunk_git::error::Code;
 use trunk_lib::remote::PullStrategy;
 

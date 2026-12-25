@@ -9,8 +9,6 @@ use objc2_web_kit::WKWebView;
 
 use crate::drive::Result;
 
-/// How long a request may wait on the main thread before it is answered with a
-/// failure, which is the answer a probe needs when the main thread is stuck.
 pub(crate) const MAIN_DEADLINE: Duration = Duration::from_secs(10);
 
 /// The page's `WKWebView`, as the address tauri reports. It lives as long as the

@@ -7,8 +7,6 @@ use trunk_git::remote_name::RemoteName;
 use super::command::RemoteCommand;
 use super::push_target::{PushTarget, push_config};
 
-/// Push HEAD to its target, then rebuild the graph.
-///
 /// # Errors
 ///
 /// Returns `no_upstream` when HEAD has no push target, `non_fast_forward` when the remote
@@ -18,8 +16,6 @@ pub async fn head<R: Runtime>(command: &RemoteCommand<'_, R>) -> Result<(), Trun
     command.run(&["push"]).await
 }
 
-/// Push a local branch that tracks a remote one, checked out or not.
-///
 /// # Errors
 ///
 /// Returns `invalid_ref` when the repository has no such branch, `no_push_target` when no
@@ -42,8 +38,6 @@ pub async fn branch<R: Runtime>(
         .await
 }
 
-/// Push a local branch, checked out or not, and track it there when it tracks nothing yet.
-///
 /// # Errors
 ///
 /// Returns `invalid_ref` when the repository has no such branch, `no_push_target` when no

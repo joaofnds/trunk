@@ -8,13 +8,6 @@ use trunk_git::error::{Code, TrunkError};
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Open (creating if absent) the review store under `data_dir`, applying migrations
-/// under the write lock.
-///
-/// A store whose `user_version` exceeds this build is refused with `store_newer` and
-/// left untouched; an unreadable one is quarantined together with its `-wal` and `-shm`
-/// sidecars and started empty.
-///
 /// # Errors
 ///
 /// Returns `store_newer` when the store's schema is newer than this build,
@@ -36,8 +29,6 @@ pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
     }
 }
 
-/// Verify an existing store in one read-only snapshot without migrating or quarantining it.
-///
 /// # Errors
 /// Returns `store_newer` for an unsupported schema, or the SQLite error when
 /// the existing database or its revision record cannot be read.

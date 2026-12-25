@@ -10,7 +10,6 @@ use crate::interactive_rebase::fixtures::reading::head_of_main;
 use crate::interactive_rebase::fixtures::reading::oid_of;
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
-/// A, B, then a side commit S merged back as M, then C on top.
 fn merge_in_range_ctx() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("a.txt", "a")

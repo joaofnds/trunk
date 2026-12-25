@@ -42,13 +42,11 @@ pub(super) fn side_slices(
     Ok(slices)
 }
 
-/// A side's lines, and the file's with every conflict resolved to that side.
 struct Compared<'a> {
     side: &'a [&'a str],
     resolved: &'a [&'a str],
 }
 
-/// One change between a side and the resolved file, as line ranges in each.
 struct Hunk {
     side: Range<usize>,
     resolved: Range<usize>,

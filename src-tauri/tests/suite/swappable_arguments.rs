@@ -1,5 +1,3 @@
-//! No shipped function takes two arguments a call could swap and still compile.
-
 mod signatures;
 
 use signatures::{swappable_in, swappable_in_the_workspace};

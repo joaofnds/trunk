@@ -3,9 +3,6 @@ use std::io::Write;
 use super::fixture::{Closed, Written};
 use super::*;
 
-/// What takes nothing written to it until the test lets it, as a stream to a
-/// machine that has stopped reading does once it is full, and says when a write
-/// to it has begun.
 struct TakesNothing {
     begun: mpsc::Sender<()>,
     until: mpsc::Receiver<()>,

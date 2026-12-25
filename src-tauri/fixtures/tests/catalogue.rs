@@ -14,8 +14,6 @@ fn every_case_has_a_summary() {
     assert_eq!(without, Vec::<&str>::new());
 }
 
-/// The oracle suite checks each case's build for its documents, so a case without a
-/// test there would ship a repository nobody checked.
 #[test]
 fn every_case_has_an_oracle_test() {
     let suite = include_str!("oracle.rs");

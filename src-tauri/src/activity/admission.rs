@@ -1,9 +1,5 @@
-//! Which work may start in each phase of an update, and how much of it is running.
-
 use super::UpdatePermit;
 
-/// The commands that write what is not saved yet, which the window still sends while an
-/// update waits to be installed.
 const FLUSHES: [&str; 6] = [
     "prefs_get",
     "prefs_set",
@@ -17,9 +13,7 @@ const FLUSHES: [&str; 6] = [
 pub(super) enum Phase {
     #[default]
     Open,
-    /// Nothing new starts, and the work already running has not settled.
     Draining(UpdatePermit),
-    /// Everything settled, and the window writes what it has not saved.
     Preparing(UpdatePermit),
     Installing(UpdatePermit),
     Exiting,
@@ -27,13 +21,11 @@ pub(super) enum Phase {
 
 #[derive(Debug)]
 pub(super) enum Request<'a> {
-    /// Work Trunk starts on its own.
     OwnWork,
     Command {
         name: &'a str,
         permit: Option<UpdatePermit>,
     },
-    /// A setting picked from the native menu.
     MenuSave,
 }
 
@@ -47,7 +39,6 @@ impl Request<'_> {
     }
 }
 
-/// A settings write a quit waits for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Save {
     Tabs,
@@ -100,7 +91,6 @@ impl Admission {
         self.settle_drain();
     }
 
-    /// Turns a drain into preparation once nothing admitted before it still runs.
     pub(super) fn settle_drain(&mut self) {
         if self.is_active() {
             return;

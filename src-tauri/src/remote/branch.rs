@@ -4,9 +4,6 @@ use trunk_git::remote_tracking::Remotes;
 
 use super::command::RemoteCommand;
 
-/// Delete `branch_name`, a remote-tracking name such as `origin/feature`, from its
-/// remote, then rebuild the graph.
-///
 /// # Errors
 ///
 /// Returns `not_open` when the repository closes during the delete, `invalid_ref` when no

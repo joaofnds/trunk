@@ -1,8 +1,3 @@
-//! Commits a thread can anchor to without Trunk minting them, a `git gc` that
-//! collects an anchor, and an anchor object that is present and will not read,
-//! for the tests about what makes an oid a snapshot and what a thread reads
-//! once its anchor is gone or unreadable.
-
 use std::path::PathBuf;
 
 use super::context::TestContext;
@@ -49,8 +44,6 @@ pub(crate) fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> CommitId {
     )
 }
 
-/// A commit by an ordinary author that no ref reaches, as a commit rebased away
-/// leaves behind. Trunk never minted it, and `collect_the_object` can collect it.
 pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> CommitId {
     let author = git2::Signature::new("Ada", "ada@example.com", &git2::Time::new(1, 0)).unwrap();
     commit_on_head(
@@ -62,8 +55,6 @@ pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> CommitId {
     )
 }
 
-/// A child of HEAD that replaces `a.txt` with `a_txt`, written under `update_ref`
-/// or under no ref at all.
 fn commit_on_head(
     ctx: &TestContext,
     update_ref: Option<&str>,
@@ -83,7 +74,6 @@ fn commit_on_head(
         .into()
 }
 
-/// The file git keeps the unpacked object `oid` in.
 pub(crate) fn loose_object(ctx: &TestContext, oid: CommitId) -> PathBuf {
     let written = oid.to_string();
 
@@ -93,9 +83,6 @@ pub(crate) fn loose_object(ctx: &TestContext, oid: CommitId) -> PathBuf {
         .join(&written[2..])
 }
 
-/// Overwrite the loose object `oid` with bytes that are not a git object, as a
-/// torn write or a failing disk leaves it. The object is still there, so a read
-/// fails with something other than not-found.
 pub(crate) fn make_the_object_unreadable(ctx: &TestContext, oid: CommitId) {
     let loose = loose_object(ctx, oid);
     std::fs::remove_file(&loose).unwrap();

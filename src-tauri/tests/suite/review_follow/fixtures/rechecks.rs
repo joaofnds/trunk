@@ -11,14 +11,12 @@ pub(crate) fn follow(store: &Store, ctx: &TestContext) -> usize {
         .unwrap()
 }
 
-/// The full pass a working-tree change runs.
 pub(crate) fn full_recheck(store: &Store, ctx: &TestContext) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     trunk_review::reviewdb::stale::recompute(store, &canonical).unwrap();
 }
 
-/// The narrower pass a ref change runs.
 pub(crate) fn ref_recheck(store: &Store, ctx: &TestContext) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 

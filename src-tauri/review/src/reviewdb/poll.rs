@@ -44,7 +44,6 @@ pub fn spawn(data_dir: &Path, on_change: impl Fn() + Send + 'static) -> PollHand
     }
 }
 
-/// [`spawn`], with each cycle released by the ticker's [`PollDriver`].
 #[cfg(any(test, feature = "test-util"))]
 pub fn spawn_ticked(
     data_dir: &Path,
@@ -58,8 +57,6 @@ pub fn spawn_ticked(
     }
 }
 
-/// Stops the loop when dropped. The loop also ends by itself once a newer build has
-/// migrated the store.
 pub struct PollHandle {
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -91,12 +88,10 @@ impl Drop for PollHandle {
     }
 }
 
-/// Paces the poll loop, and is told what the loop has done.
 trait Ticker: Send + 'static {
     /// Blocks until the next cycle is due, and answers `false` when the loop should end.
     fn wait(&self) -> bool;
 
-    /// Called on the thread that read the baseline, right after it did.
     fn baseline_read(&self) {}
 
     fn cycle_done(&self) {}
@@ -151,7 +146,6 @@ fn run(conn: &Connection, mut seen: Seen, ticker: &impl Ticker, on_change: impl 
     }
 }
 
-/// What the store held at the last look.
 struct Seen {
     data_version: i64,
     revision: i64,
@@ -170,8 +164,6 @@ impl Seen {
         }
     }
 
-    /// Breaks once a newer build has migrated the store, which every later look would
-    /// only refuse again.
     fn look_again(&mut self, conn: &Connection) -> Result<ControlFlow<(), Moved>, TrunkError> {
         if schema::user_version(conn)? > schema::CURRENT_VERSION {
             return Ok(ControlFlow::Break(()));

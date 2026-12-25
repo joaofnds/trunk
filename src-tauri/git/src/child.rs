@@ -1,9 +1,3 @@
-//! How a program Trunk starts is set apart from Trunk itself.
-//!
-//! Every program Trunk starts is made with [`command`], and the
-//! machine-hygiene check refuses a `Command::new` anywhere else in the
-//! application's shipped code.
-
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::process::Command;

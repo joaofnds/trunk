@@ -1,5 +1,3 @@
-//! The follows a thread's timeline shows.
-
 use super::super::ids::ThreadId;
 use crate::reviewdb::statements::{Statements, by_id, placeholders};
 use crate::reviewdb::stored_commit::StoredCommit;
@@ -10,8 +8,6 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
-/// One follow as a thread's timeline shows it: the commit it left, the copy it
-/// moved to, and when.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(rename = "ThreadFollow")]
 pub struct Followed {
@@ -20,9 +16,6 @@ pub struct Followed {
     pub created_at: i64,
 }
 
-/// The follows of each thread named, oldest first. A thread that never
-/// followed has no entry.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the read fails.

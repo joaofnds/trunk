@@ -1,5 +1,3 @@
-//! Rereading a repository's refs with no background fetch writing them.
-
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 

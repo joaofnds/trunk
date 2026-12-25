@@ -20,8 +20,6 @@ pub(crate) async fn open_repo<R: Runtime>(
     cache.open_session(&path);
     let opening_session = cache.session_id(&path);
     let rebuild = GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    // The repository is registered with the memo its first capture filled, so the next
-    // capture reads only what changed.
     let entry = OpenRepo::new(path.location().to_path_buf());
     let opening = entry.clone();
     rebuild

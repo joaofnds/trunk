@@ -8,8 +8,6 @@ use super::{FileDiff, read, text};
 use crate::detail::{self, Changeset};
 use crate::fixture::{commit_files, diff_line as line, hunk, stage_unwritten};
 
-/// Two hunks: the first keeps line 4, deletes a line and adds line 5; the second
-/// keeps line 20. Drawn, they are rows 0 to 4 and 5 to 6.
 fn two_hunks() -> FileDiff {
     FileDiff {
         binary: false,
@@ -144,8 +142,6 @@ fn an_untracked_file_is_all_added_among_the_unstaged_changes() {
     );
 }
 
-/// Changes `a` from "one" to "staged" in the index and to "unstaged" in the working
-/// tree.
 fn changed_on_both_sides() -> (tempfile::TempDir, git2::Repository) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\n"))], "first");

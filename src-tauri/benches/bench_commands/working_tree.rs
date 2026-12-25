@@ -1,5 +1,3 @@
-//! A repository whose one-line README was rewritten and not staged.
-
 use criterion::{BatchSize, Criterion};
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::staging::{LineSelection, stage_lines};
@@ -60,7 +58,6 @@ fn rewritten_readme_line() -> BenchRepo {
     BenchRepo::committed(README, "initial content\n").edited(README, "modified content\n")
 }
 
-/// The hunk the view shows for the rewritten line.
 fn shown_rewrite() -> ShownHunk {
     let bench_repo = rewritten_readme_line();
     let file = unstaged_file(&bench_repo.open(), README, &DiffRequestOptions::default())

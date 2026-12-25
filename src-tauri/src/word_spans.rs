@@ -37,8 +37,6 @@ pub enum LinePairing {
     Unknown,
 }
 
-/// Beyond these the content is a rewrite or generated text, where emphasis is noise and
-/// the diff cost is unbounded.
 const RUN_BYTES_MAX: usize = 100_000;
 const LINE_BYTES_MAX: usize = 500;
 

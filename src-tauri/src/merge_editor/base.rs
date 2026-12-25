@@ -8,7 +8,6 @@ use ts_rs::TS;
 use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
 use super::line_endings::LineEndings;
 
-/// The merge base an editor was shown for a file, which a later merge can replace.
 #[derive(Clone, Copy)]
 pub struct ShownBase<'a> {
     pub file: &'a str,
@@ -79,7 +78,6 @@ fn base_text(repo: &git2::Repository, shown: ShownBase<'_>) -> Result<String, Tr
         })
 }
 
-/// The base lines git wrote inside the selected conflict's markers, where it wrote any.
 fn marked_block(
     repo: &git2::Repository,
     file: &str,

@@ -1,7 +1,3 @@
-//! Comments reach the agent the moment they are submitted, unless the user
-//! holds them in a batch, as GitHub's Start a review does. Sending the batch
-//! hands every held comment over at once.
-
 use crate::common::context::TestContext;
 use crate::common::rendered_threads::rendered_threads;
 use std::path::{Path, PathBuf};
@@ -302,8 +298,6 @@ mod migrating_from_v11 {
     use super::*;
     use rusqlite::Connection;
 
-    /// A v11 store holding one unpublished review and one published review,
-    /// each with a thread carrying a human reply.
     fn a_v11_store(ctx: &TestContext, canonical: &Path) -> (ReviewId, ReviewId) {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         let unpublished = a_review(&store, canonical);

@@ -53,19 +53,16 @@ impl RemoteFixture {
         }
     }
 
-    /// A clone with a second remote, which a `BlockedFetch` never hears back from.
     pub(crate) fn with_a_blocked_remote() -> Self {
         let fixture = Self::new();
         fixture.add_remote("blocked");
         fixture
     }
 
-    /// Give the clone another remote at the same address as its origin.
     pub(crate) fn add_remote(&self, name: &str) {
         self.clone().remote(name, self.address()).unwrap();
     }
 
-    /// Give the clone a remote whose address holds no repository.
     pub(crate) fn add_missing_remote(&self, name: &str) {
         self.clone().remote(name, &self.missing_address()).unwrap();
     }
@@ -86,7 +83,6 @@ impl RemoteFixture {
         self.clone().path().join("FETCH_HEAD")
     }
 
-    /// The commit the clone last saw on origin's main branch.
     pub(crate) fn seen_main(&self) -> Option<Oid> {
         self.clone()
             .find_reference("refs/remotes/origin/main")

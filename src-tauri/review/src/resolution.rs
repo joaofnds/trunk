@@ -1,10 +1,3 @@
-//! Comment resolvability: eager orphan classification.
-//!
-//! The panel needs orphan badges at load time, so every comment is
-//! resolved up-front against the live object DB — a frontend "is the oid in
-//! session.commits" check can't catch a deleted/renamed file or an
-//! out-of-bounds range. Every comment gets one entry, resolved or not.
-
 use crate::anchor::{Anchor, Side};
 use crate::channel::Channel;
 use crate::content_pin::{self, ContentPin};
@@ -19,31 +12,15 @@ use trunk_git::error::TrunkError;
 use trunk_git::tree_entry;
 use ts_rs::TS;
 
-/// Why a comment no longer resolves against the repo.
-///
-/// `PascalCase` strings, NO `rename_all`, as `Source` and `Side` have; the TS
-/// `OrphanReason` union mirrors these variant names string-for-string.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum OrphanReason {
-    /// The anchor/comment's commit is unknown to the repo.
     CommitGone,
-    /// The file does not exist in the commit's tree on the anchor's side
-    /// (includes a `Side::Old` anchor on a root commit, which has no parent tree).
     FileGone,
-    /// The anchor's line range falls outside the blob's line count.
     LineOutOfRange,
-    /// A current-file comment's pinned block occurs nowhere in the file. The
-    /// file itself is present: a missing one is `FileGone`.
     ContentGone,
-    /// The code may be there, and the repository or the file would not read.
     Unreadable,
 }
 
-/// Per-comment resolvability.
-///
-/// Serialize, `snake_case` fields; `reason` is `None` (JSON `null`) when resolvable.
-/// Mirrors the TS `CommentResolution` interface — do NOT
-/// `skip_serializing_if` `reason`, the TS side expects the field present-and-null.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct CommentResolution {
     pub id: ThreadId,
@@ -51,9 +28,6 @@ pub struct CommentResolution {
     pub reason: Option<OrphanReason>,
 }
 
-/// How each thread of the review `review_id` names, or of the active one, resolves against
-/// the repository. No review means no threads.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `review_id` names no review of this repository, and the store or
@@ -69,9 +43,6 @@ pub fn of_review(
     Ok(resolve_all(threads, &repo))
 }
 
-/// As [`of_review`], for the threads whose target is in the history, which are the ones a
-/// change to the refs can orphan.
-///
 /// # Errors
 ///
 /// As [`of_review`].
@@ -108,8 +79,6 @@ fn targets(
         .collect())
 }
 
-/// Resolve every thread, given as its id and what it is about, against the repo: exactly
-/// one `CommentResolution` for each, never dropping one or panicking.
 fn resolve_all(
     threads: impl IntoIterator<Item = (ThreadId, Target)>,
     repo: &git2::Repository,
@@ -128,9 +97,6 @@ fn resolve_all(
         .collect()
 }
 
-/// Classify the line range of a line-anchored comment against the repo. Returns
-/// `Ok(())` when resolvable, `Err(reason)` for the orphan kind. Pure helper so
-/// `resolve_all` reads as a flat per-comment match; never panics.
 fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), OrphanReason> {
     let commit = find_commit(repo, anchor.commit_oid)?;
 
@@ -171,11 +137,6 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
     }
 }
 
-/// Classify a content pin against the working tree. The file must be readable
-/// and its pinned block must still occur in it; where it does not, the thread
-/// is an orphan even though nothing about the repository's history changed. A
-/// thread about the whole file needs only the file: an edit makes it stale,
-/// and the file is still there to open.
 fn classify_pin(
     pin: &ContentPin,
     scope: Scope,
@@ -192,7 +153,6 @@ fn classify_pin(
     }
 }
 
-/// A note on a whole commit resolves for as long as the commit exists.
 fn classify_commit(oid: CommitId, repo: &git2::Repository) -> Result<(), OrphanReason> {
     find_commit(repo, oid).map(|_| ())
 }

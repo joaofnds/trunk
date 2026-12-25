@@ -1,5 +1,3 @@
-//! An HTML fragment as the pieces a word merge compares.
-
 use super::super::tokens::{TagClass, Token, classify_tag, tag_name};
 use super::strip_asset_rev;
 use std::cmp::Ordering;

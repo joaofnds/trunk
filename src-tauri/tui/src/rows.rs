@@ -7,9 +7,6 @@ use trunk_git::types::GraphCommit;
 
 use crate::rails::{Link, Marker, Node};
 
-/// One node per commit, in the same order, below a WIP row when the worktree is dirty.
-///
-/// A parent missing from `commits` gets no link.
 #[must_use]
 pub(crate) fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> {
     let wip_rows = usize::from(worktree_dirty);
@@ -54,8 +51,6 @@ pub(crate) fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> 
     nodes
 }
 
-/// The WIP row sits in the lane of the first head-chain commit, with a dashed link down
-/// to it. Without a head chain it sits in lane 0 and links nowhere.
 fn wip_node(commits: &[GraphCommit], wip_rows: usize) -> Node {
     let head = commits
         .iter()
@@ -99,8 +94,6 @@ struct Edge<'a> {
 }
 
 impl Edge<'_> {
-    /// An edge in one lane is that lane's colour; a merge brings in the parent's branch, so it
-    /// takes the parent's colour; a fork starts the child's branch, so it takes the child's.
     fn color(&self) -> usize {
         let Self { child, parent } = self;
 

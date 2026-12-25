@@ -1,5 +1,3 @@
-//! Reading what decides a thread's staleness, and writing the verdict back.
-
 use super::super::ids::ThreadId;
 use super::generation::Looked;
 use crate::reviewdb::anchor;
@@ -11,15 +9,12 @@ use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
-/// A thread's staleness inputs.
 pub(super) struct Marked {
     pub(super) id: ThreadId,
     pub(super) target: Target,
     pub(super) provenance: Provenance,
     pub(super) was_stale: bool,
     pub(super) resolved_start_line: Option<u32>,
-    /// A follow left the thread's own code different from the code it was
-    /// written on, so it is stale while its commit exists.
     pub(super) code_changed: bool,
 }
 

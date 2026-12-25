@@ -35,7 +35,6 @@ where
     Ok(read(system, host).await)
 }
 
-/// The places of the Mac to turn sharing on for, when `state` offers it.
 fn allowed<'host>(host: &'host Host, state: &State) -> Result<&'host Places, TrunkError> {
     match host {
         Host::Mac(places) if state.can_turn_on => Ok(places),
@@ -46,7 +45,6 @@ fn allowed<'host>(host: &'host Host, state: &State) -> Result<&'host Places, Tru
     }
 }
 
-/// Why `state` offers no Turn On, in words a user is shown.
 fn refusal(state: &State) -> String {
     match state.kind {
         Kind::OtherSystem => "sharing is available on macOS".to_owned(),
@@ -87,8 +85,6 @@ where
     Ok(())
 }
 
-/// Write the files the listener starts from, and remove the last exit an earlier
-/// run left.
 fn write_files(places: &Places, secret: &Secret) -> Result<(), TrunkError> {
     secret.write(&places.secret).map_err(|error| {
         unwritten(format!(

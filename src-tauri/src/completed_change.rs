@@ -34,7 +34,6 @@ pub(crate) fn announce_failed<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, s
     announce(app, path, session);
 }
 
-/// A repository closed since its opening `session` has no window left to tell.
 pub(crate) fn announce<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, session: u64) {
     let cache = app.state::<CommitCache>();
     if cache.session_id(path) != Some(session) {

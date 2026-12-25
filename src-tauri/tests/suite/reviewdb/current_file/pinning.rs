@@ -1,6 +1,3 @@
-//! A thread on the current file anchors to the file's content, so it stores the lines the
-//! user selected and which occurrence of them they picked.
-
 use crate::common::rendered_threads::rendered_threads;
 use trunk_review::content_pin::{ContentPin, Selection};
 use trunk_review::delivery::Delivery;
@@ -60,8 +57,6 @@ fn pinning_a_line_range_captures_that_range_from_the_file() {
     );
 }
 
-/// Stored with the thread, the line lets the comment draw inside the file at once instead
-/// of after the next change to the repository.
 #[test]
 fn submitting_a_current_file_thread_stores_the_line_the_user_selected() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\nfour\n");
@@ -71,7 +66,6 @@ fn submitting_a_current_file_thread_stores_the_line_the_user_selected() {
     assert_eq!(repo.only_thread().resolved_start_line, Some(2));
 }
 
-/// A search for the block finds its first occurrence, which is not the one selected.
 #[test]
 fn submitting_against_a_later_twin_stores_that_twins_line_and_ordinal() {
     let repo = ReviewRepo::holding("dup\nother\ndup\n");

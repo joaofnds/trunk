@@ -1,5 +1,3 @@
-//! Removing the linked worktree that holds a branch.
-
 use std::path::{Path, PathBuf};
 
 use git2::{Repository, WorktreePruneOptions};
@@ -10,7 +8,6 @@ use super::{BranchHold, assess};
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 
-/// The linked worktree the user agreed to remove so its branch can be deleted.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq, TS)]
 pub struct WorktreeRemoval {
     pub name: String,
@@ -18,9 +15,6 @@ pub struct WorktreeRemoval {
     pub go_ahead: bool,
 }
 
-/// Remove the worktree the user agreed to remove, after checking it is still the one
-/// holding `branch` and, without the go-ahead, that it still risks nothing.
-///
 /// # Errors
 ///
 /// Returns `worktree_refused` when removing it would be wrong whatever the user agrees
@@ -55,7 +49,6 @@ pub fn remove(
     ))
 }
 
-/// Check that `hold` is still what the user agreed to remove.
 fn ensure_agreed(
     hold: BranchHold,
     branch: &BranchName,

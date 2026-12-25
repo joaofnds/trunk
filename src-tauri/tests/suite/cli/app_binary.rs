@@ -4,9 +4,6 @@ use trunk_git::environment::Environment;
 use crate::cli::fixtures::binary::{trunk, trunk_with_env};
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
 
-/// An `AppImage` file beside a scratch dir, and the environment its runtime
-/// gives a binary running from the mount this test binary's directory stands
-/// in for.
 fn appimage(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
     let image = dir.join("Trunk.AppImage");
     std::fs::write(&image, b"").unwrap();
@@ -17,11 +14,6 @@ fn appimage(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
     (image, mount)
 }
 
-/// One store, two discoverers: the app resolves its data dir through Tauri's
-/// path resolver, the CLI derives it from the compiled-in identifier alone.
-/// The two must name the same directory or app and CLI silently run two
-/// stores. (`TRUNK_DATA_DIR` overrides both sides; the built-binary tests
-/// cover that per-process.)
 #[test]
 #[expect(
     clippy::disallowed_methods,

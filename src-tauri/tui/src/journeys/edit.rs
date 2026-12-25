@@ -1,5 +1,3 @@
-//! Journeys where the reader opens a file in their editor and comes back to the app.
-
 use tempfile::TempDir;
 use trunk_git::test_repo::fixture;
 

@@ -1,5 +1,3 @@
-//! Journeys through finding a commit in the graph.
-
 use super::two_files::session;
 
 #[test]

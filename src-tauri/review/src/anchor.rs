@@ -1,5 +1,3 @@
-//! The lines of a commit's file a comment is left on.
-
 use serde::{Deserialize, Serialize};
 use trunk_git::commit_id::CommitId;
 use ts_rs::TS;

@@ -1,5 +1,3 @@
-//! What this process was started as.
-
 /// A process is a CLI invocation, a server for a window on another machine, or a
 /// GUI launch.
 ///
@@ -8,18 +6,12 @@
 /// `trunk`, not a mistyped verb.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Launch<'a> {
-    /// argv addresses the CLI. Carries the whole command line.
     Cli(&'a [String]),
-    /// argv asks for the server. Carries the words after `serve`.
     Serve(&'a [String]),
-    /// argv is a launch of the app: a bare `trunk`, or the paths a bundled
-    /// app is handed to open.
     Gui,
 }
 
 impl<'a> Launch<'a> {
-    /// argv's second word routes to the CLI when it is one of these, to the server
-    /// when it is `serve`, and to the GUI otherwise.
     const CLI_WORDS: [&'static str; 6] = ["review", "help", "--help", "-h", "--version", "-V"];
 
     #[must_use]

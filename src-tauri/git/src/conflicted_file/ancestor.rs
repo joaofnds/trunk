@@ -1,7 +1,5 @@
 use super::pieces::{Piece, Reading, read};
 
-/// A conflict as the merge editor shows it: its place among the file's conflicts, and
-/// both sides' lines.
 #[derive(Debug, Clone, Copy)]
 pub struct ShownConflict<'a> {
     pub ordinal: usize,

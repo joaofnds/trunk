@@ -8,12 +8,9 @@ use crate::common::fifo::make_fifo;
 use crate::common::process::{end, signal_group};
 use crate::common::program::write_program;
 
-/// A login shell that says it has started and then never answers, as one does whose
-/// startup files hang.
 pub(crate) struct HungLoginShell {
     files: tempfile::TempDir,
     started: Cell<Option<u32>>,
-    /// The reading end of a pipe the shell holds open for as long as it runs.
     held_open: RefCell<Option<File>>,
 }
 
@@ -54,7 +51,6 @@ impl HungLoginShell {
         self.held_open.replace(Some(held_open));
     }
 
-    /// Wait until the shell that started has ended, which closes its end of the pipe.
     pub(crate) fn wait_until_gone(&self) {
         let mut held_open = self.held_open.take().expect("the shell has started");
         before_the_deadline("the login shell ends", move || {

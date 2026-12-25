@@ -19,8 +19,6 @@ fn footer(app: &mut App) -> String {
     screen(app, 132, 12)[11].clone()
 }
 
-/// An app on uncommitted changes with `a.rs` open in the diff from `changeset`, after
-/// `moves` among the files.
 fn wip_diff_app(moves: &[Action], changeset: Changeset) -> App {
     let mut app = wip_app(uncommitted(Vec::new()));
     app.apply(Action::FocusRight, 1);

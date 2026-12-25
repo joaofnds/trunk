@@ -8,8 +8,6 @@ use crate::cli::fixtures::binary::review_cli;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::common::context::TestContext;
 
-/// `watch` driven straight through `run`'s sink on a background thread, with
-/// no child process.
 struct WatchThread {
     lines: std::sync::mpsc::Receiver<String>,
     handle: Option<std::thread::JoinHandle<()>>,

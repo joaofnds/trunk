@@ -1,5 +1,3 @@
-//! Finding the commits that names and shortened ids stand for.
-
 use std::collections::HashMap;
 
 use crate::commit_id::CommitId;
@@ -7,8 +5,6 @@ use crate::error::{Code, TrunkError};
 
 const MAX_HASHES: usize = 128;
 
-/// The commit `name` resolves to, through an annotated tag when it names one.
-///
 /// # Errors
 ///
 /// Returns the git error when `name` does not resolve or does not lead to a commit.
@@ -18,9 +14,6 @@ pub fn commit_named(repo: &git2::Repository, name: &str) -> Result<CommitId, Tru
     Ok(commit.id().into())
 }
 
-/// The commits that `hashes`, whole ids or their first characters, name in this repository.
-/// A hash that names none, or more than one, is left out.
-///
 /// # Errors
 ///
 /// Returns `too_many_hashes` for an oversized batch, and the git error when the object

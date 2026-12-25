@@ -1,5 +1,3 @@
-//! The graph pane's columns: how wide each one is and which the room leaves out.
-
 use ratatui::style::{Modifier, Style};
 use ratatui::text::Line;
 
@@ -18,7 +16,6 @@ const DATE_WIDTH: usize = 9;
 const SHA_WIDTH: usize = 7;
 const MESSAGE_FLOOR: usize = 24;
 
-/// The cells the graph pane has, and how many of them its rails take.
 pub(super) struct Widths {
     pub(super) pane: usize,
     pub(super) rails: usize,
@@ -72,7 +69,6 @@ impl Columns {
             .unwrap_or(narrowest)
     }
 
-    /// The cells right of the message: the author, the date and the SHA, with their gaps.
     pub(super) fn trailing(&self) -> usize {
         [Some(self.author), self.date, self.sha]
             .into_iter()

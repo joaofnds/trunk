@@ -5,7 +5,6 @@ use crate::shown_file::{ShownFile, version_of};
 use crate::test_repo::{commit_files, fixture, stage};
 use std::path::Path;
 
-/// A fixed-seed generator, so a failing case reproduces.
 struct Lcg(u64);
 
 impl Lcg {

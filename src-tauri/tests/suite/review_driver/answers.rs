@@ -1,5 +1,3 @@
-//! What the application answers about reviews, as much of it as the tests read.
-
 use serde::Deserialize;
 use trunk_lib::syntax::MergedSpan;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};

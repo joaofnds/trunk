@@ -44,7 +44,6 @@ fn keep_the_wire_from_children() -> std::io::Result<(std::fs::File, std::fs::Fil
     Ok((input.into(), output.into()))
 }
 
-/// What is read from or written to `descriptor` goes to the file `to` is open on.
 struct Redirection {
     descriptor: libc::c_int,
     to: libc::c_int,

@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use trunk_git::users_git::read_from_start;
 
-/// A git started by [`UserGit::spawn`](super::UserGit::spawn).
 pub(crate) struct RunningGit {
     pub(super) child: tokio::process::Child,
     pub(super) stdout: File,
@@ -36,7 +35,6 @@ impl RunningGit {
         ))
     }
 
-    /// Waits for git to exit and returns its status and what it printed.
     pub(crate) async fn wait(mut self) -> io::Result<Output> {
         let status = match self.child.wait().await {
             Ok(status) => status,

@@ -1,13 +1,9 @@
-//! The fonts installed on the machine the window runs on, for the user to choose from.
-
 use serde::Serialize;
 use ts_rs::TS;
 
-/// A font family the user can choose, by the name the page asks for it by.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 pub(crate) struct FontFamily {
     name: String,
-    /// Whether its letters and digits are all the same width.
     monospace: bool,
 }
 
@@ -16,8 +12,6 @@ pub(crate) const fn installed() -> Vec<FontFamily> {
     Vec::new()
 }
 
-/// The families installed here, in the order the system sorts them. Only macOS is
-/// asked, so the list is empty anywhere else.
 #[cfg(target_os = "macos")]
 pub(crate) fn installed() -> Vec<FontFamily> {
     use objc2_core_foundation::{CFArray, CFRetained, CFString};

@@ -1,5 +1,3 @@
-//! The line of history column 0 belongs to: HEAD's own ancestry and what continues it.
-
 use git2::Oid;
 
 use super::PlacementInput;
@@ -98,8 +96,6 @@ fn rows_above(input: &PlacementInput, head_tip: Oid) -> &[Oid] {
     &input.oids[..row]
 }
 
-/// The first-parent commits between HEAD's tracked upstream and `head_tip`, newest first,
-/// or `None` when no upstream reaches `head_tip` by first parent.
 fn path_from_upstream(input: &PlacementInput, head_tip: Oid) -> Option<Vec<Oid>> {
     let mut path = Vec::new();
     let mut current = input.tracked_upstream?;

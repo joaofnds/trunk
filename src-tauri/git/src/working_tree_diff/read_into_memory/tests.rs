@@ -7,8 +7,6 @@ use crate::test_repo::fixture;
 /// `GIT_FILTER_DEFAULT`, which libgit2 passes to write a file into the repository.
 const TO_WRITE: u32 = 0;
 
-/// Whether libgit2 reads a file of `size` bytes, with no attributes, into memory of its
-/// own under `options`.
 fn is_read_into_memory(size: u64, options: u32) -> bool {
     let (dir, repo) = fixture();
     File::create(dir.path().join("f"))

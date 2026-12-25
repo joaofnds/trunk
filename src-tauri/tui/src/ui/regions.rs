@@ -1,5 +1,3 @@
-//! Where each part of the screen goes.
-
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 
 use crate::app::App;
@@ -7,11 +5,9 @@ use crate::app::App;
 const WIDE_TERMINAL: u16 = 120;
 const WIDE_SIDEBAR: u16 = 32;
 const NARROW_SIDEBAR: u16 = 24;
-/// The detail pane's cells beside its divider.
 const WIDE_DETAIL: u16 = 39;
 const NARROW_DETAIL: u16 = 29;
 
-/// Where each part of the screen goes in `area`.
 pub(super) struct Regions {
     pub(super) tabs: Rect,
     pub(super) sidebar: Rect,
@@ -48,8 +44,6 @@ impl Regions {
         } else {
             NARROW_DETAIL
         };
-        // The graph's last column stops a cell short of the detail pane's divider, as the
-        // sidebar's text stops short of its own.
         let [sidebar, divider, graph, _, detail_divider, detail] = Layout::horizontal([
             Constraint::Length(sidebar_width),
             Constraint::Length(u16::from(sidebar_shown)),
@@ -61,7 +55,6 @@ impl Regions {
         .areas(body);
         let [graph_header, graph_rows] =
             Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(graph);
-        // One cell of margin either side of the text, as the GUI pads its panel.
         let detail = detail.inner(Margin::new(1, 0));
         let [detail_header, detail_rows] =
             Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(detail);

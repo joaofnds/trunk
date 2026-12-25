@@ -5,8 +5,6 @@ use trunk_git::write_gate;
 use super::Sequencer;
 use crate::user_git::{UserGit, refusal};
 
-/// Cherry-pick a commit onto HEAD.
-///
 /// # Errors
 ///
 /// Returns `conflict_in_progress` when files are already conflicted, `conflict_state` when

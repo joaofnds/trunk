@@ -1,5 +1,3 @@
-//! A repository's published history, built without a repository.
-
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
@@ -19,7 +17,6 @@ pub(super) fn activity() -> crate::activity::Activity {
     crate::activity::ActivityState::default().acquire().unwrap()
 }
 
-/// The one commit `source` holds.
 pub(super) fn source_commit() -> CommitId {
     format!("{:040x}", 1).parse().unwrap()
 }
@@ -68,7 +65,6 @@ pub(super) fn cache() -> CommitCache {
     CommitCache::new(graphs)
 }
 
-/// The revision `cache` publishes its one repository at.
 pub(super) fn revision_of(cache: &CommitCache) -> u64 {
     cache
         .read_versioned(&REPO, None, |_, version| version.revision)

@@ -14,7 +14,6 @@ pub enum StoppedOperation {
     Rebase,
 }
 
-/// The commit whose changes did not combine cleanly, and the operation waiting on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConflictStop {
     pub operation: StoppedOperation,

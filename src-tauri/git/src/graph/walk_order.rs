@@ -25,19 +25,16 @@ pub(super) fn walk_order(
     Ok(history.in_order(&starts))
 }
 
-/// The commits of one walk, each held by the place it was first met at.
 #[derive(Default)]
 struct History {
     nodes: Vec<WalkNode>,
     places: OidMap<usize>,
 }
 
-/// One commit as the walk sees it.
 struct WalkNode {
     oid: Oid,
     parents: Vec<usize>,
     committer_time: i64,
-    /// A commit is ready to go out once none of its children are left to.
     children_left: usize,
 }
 

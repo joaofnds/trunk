@@ -1,6 +1,3 @@
-//! The detail pane: the selected row's detail as last read, and which of its files is
-//! selected.
-
 use trunk_git::error::TrunkError;
 
 use super::Motion;
@@ -12,19 +9,15 @@ use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
 pub struct DetailView {
     shown: Option<Shown<Selection, Detail>>,
     file: usize,
-    /// The first line shown, kept between frames so the view scrolls only as far as the
-    /// selected file needs.
     pub offset: usize,
 }
 
 impl DetailView {
-    /// The detail last shown, or the error that reading it failed with.
     #[must_use]
     pub fn read(&self) -> Option<&Result<Detail, TrunkError>> {
         self.shown.as_ref().map(|shown| &shown.read)
     }
 
-    /// The files the detail lists, or none when it holds an error.
     #[must_use]
     pub fn files(&self) -> Vec<Listed<'_>> {
         match self.read() {
@@ -33,19 +26,16 @@ impl DetailView {
         }
     }
 
-    /// Which of the files is selected.
     #[must_use]
     pub const fn file(&self) -> usize {
         self.file
     }
 
-    /// The selected file, with the changes its diff shows.
     #[must_use]
     pub fn selected(&self) -> Option<Listed<'_>> {
         self.files().into_iter().nth(self.file)
     }
 
-    /// The changes and path of the selected file.
     pub(super) fn selected_change(&self) -> Option<(Changeset, RepoPath)> {
         let listed = self.selected()?;
 
@@ -58,10 +48,6 @@ impl DetailView {
             .is_some_and(|shown| shown.answers(selection, revision))
     }
 
-    /// Shows `read` as the detail of `selection`, and says whether a diff open on the
-    /// selected file is still of it. Another row's detail shows from its first line. The
-    /// same row's, read again, keeps the scroll and the selected file, by its changes and
-    /// path.
     pub(super) fn show(
         &mut self,
         selection: Selection,

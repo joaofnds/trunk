@@ -1,10 +1,7 @@
-//! The verbs both sides are driven with.
-
 use std::path::{Path, PathBuf};
 
 use trunk_fixtures::repo::{Repo, Signature};
 
-/// The verbs a scenario is written in, so it can drive either side.
 pub(crate) trait Build {
     fn write(&mut self, rel: &str, content: &str);
     fn add_all(&mut self);
@@ -28,19 +25,14 @@ pub(crate) trait Build {
     fn mv(&mut self, from: &str, to: &str);
     fn merge_ff(&mut self, branch: &str);
     fn reset_hard(&mut self, revspec: &str);
-    /// A bare repository at `<dir>.remotes/<name>.git`, added as the remote `name`.
     fn remote(&mut self, name: &str);
     fn push(&mut self, remote: &str, branch: &str);
     fn push_tracking(&mut self, remote: &str, branch: &str);
     fn fetch(&mut self, remote: &str);
-    /// A bare clone of this repository at `<dir>.remotes/<name>.git`.
     fn clone_bare(&mut self, name: &str);
-    /// The bare repository `name` already beside the driver, added as a remote.
     fn remote_existing(&mut self, name: &str);
     fn config(&mut self, key: &str, value: &str);
-    /// A merge that conflicts and stops; `msg` is `--no-ff -m <msg>`.
     fn merge_stopped(&mut self, msg: Option<&str>, branch: &str);
-    /// A merge that does not conflict, stopped before its commit.
     fn merge_no_commit(&mut self, branch: &str);
     fn recheckout_diff3(&mut self, rel: &str);
 }

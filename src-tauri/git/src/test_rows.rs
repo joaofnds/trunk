@@ -1,9 +1,6 @@
-//! A graph row for the tests that give one only the fields they are about.
-
 use crate::commit_id::CommitId;
 use crate::types::GraphCommit;
 
-/// The row of `oid`, in the first lane, with no text, no parents and no refs.
 #[must_use]
 pub fn blank_row(oid: CommitId) -> GraphCommit {
     GraphCommit {

@@ -1,5 +1,3 @@
-//! The columns the walk is drawing down: who holds each, its colour and what claimed it.
-
 use std::collections::HashMap;
 
 use git2::Oid;
@@ -49,13 +47,11 @@ impl Lanes {
         self.slots.len()
     }
 
-    /// Keep column 0 for HEAD's chain before the walk reaches any of it.
     pub(super) fn reserve_head_lane(&mut self) {
         self.slots.push(None);
         self.colors.insert(0, 0);
     }
 
-    /// Draw the head lane in a colour of its own until the walk reaches HEAD's tip.
     pub(super) fn recolor_head_lane(&mut self) {
         self.colors.insert(0, self.next_color);
         self.next_color += 1;
@@ -70,15 +66,10 @@ impl Lanes {
         self.claims.insert(0, head_tip);
     }
 
-    /// Find a free column nearest to `target`, spiraling outward (±1, ±2, …).
-    /// Inspired by gitamine's `insertCommit` proximity search, which keeps branches
-    /// compact by placing new lanes near related commits instead of at the first
-    /// globally-available slot.
     pub(super) fn find_free_column_near(
         &mut self,
         Preference { target, min_col }: Preference,
     ) -> usize {
-        // Try target column first
         if target >= min_col {
             if target >= self.slots.len() {
                 self.slots.resize(target + 1, None);
@@ -88,9 +79,7 @@ impl Lanes {
                 return target;
             }
         }
-        // Spiral outward: +1, -1, +2, -2, ...
         for delta in 1usize.. {
-            // Try right (target + delta)
             let right = target + delta;
             if right >= self.slots.len() {
                 self.slots.resize(right + 1, None);
@@ -99,7 +88,6 @@ impl Lanes {
             if self.slots[right].is_none() {
                 return right;
             }
-            // Try left (target - delta), if within bounds and above min_col
             if delta <= target {
                 let left = target - delta;
                 if left >= min_col && self.slots[left].is_none() {
@@ -207,7 +195,6 @@ impl Lanes {
         edges
     }
 
-    /// The edge that carries the lane at `col` straight down through a row.
     pub(super) fn straight_edge(&self, col: usize, dashed: bool) -> GraphEdge {
         GraphEdge {
             from_column: col,
@@ -218,7 +205,6 @@ impl Lanes {
         }
     }
 
-    /// The colour an edge into the lane at `col` is drawn in.
     pub(super) fn drawn_color(&self, col: usize) -> usize {
         self.color(col).unwrap_or(col)
     }

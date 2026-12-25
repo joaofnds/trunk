@@ -4,7 +4,6 @@ use std::thread::ThreadId;
 
 use trunk_review::reviewdb::poll::{ManualTicker, PollDriver, PollHandle, spawn_ticked};
 
-/// A poll of the store under a directory, which runs a cycle only when told to.
 pub(crate) struct PolledStore {
     announcements: Receiver<()>,
     driver: PollDriver,
@@ -24,7 +23,6 @@ impl PolledStore {
         }
     }
 
-    /// Run one cycle, and return how many changes it announced.
     pub(crate) fn changes_after_a_cycle(&self) -> usize {
         assert!(self.driver.run_cycle(), "the poll has ended");
 

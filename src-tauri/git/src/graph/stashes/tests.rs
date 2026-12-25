@@ -5,7 +5,6 @@ use git2::Repository;
 use crate::graph::capture;
 use crate::test_repo::{by, commit_files, fixture, keep_an_unreadable_git_file, stage};
 
-/// The graph would otherwise look like that of a repository with no stash.
 #[test]
 fn a_stash_list_that_will_not_read_fails_the_capture() {
     let (_directory, mut repo) = fixture();

@@ -39,7 +39,6 @@ type Directory = workspace::Workspace;
 #[cfg(not(target_os = "macos"))]
 type Directory = tempfile::TempDir;
 
-/// A private directory beside an index, which its next version is written in.
 pub(super) struct IndexWorkspace<'a> {
     pub(super) index: &'a Path,
     directory: Directory,

@@ -17,8 +17,6 @@ fn write_file(ctx: &TestContext, file: &str, content: &str) {
     std::fs::write(path, content).unwrap();
 }
 
-/// `main` adds a file that `feature` has only as an untracked file, so git refuses to
-/// write over it. `feature` is checked out.
 fn an_untracked_file_in_the_way() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
@@ -34,7 +32,6 @@ fn an_untracked_file_in_the_way() -> TestContext {
     ctx
 }
 
-/// Two commits on `feature` that each conflict with `main`, checked out on `feature`.
 fn two_conflicting_commits() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")

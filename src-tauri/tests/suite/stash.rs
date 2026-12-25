@@ -1,5 +1,3 @@
-//! Saving, listing, restoring and dropping stashes.
-
 mod fixtures;
 mod in_a_sparse_checkout;
 mod list_and_restore;

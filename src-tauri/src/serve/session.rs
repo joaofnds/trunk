@@ -135,7 +135,6 @@ impl Session {
         Ok(Self { gate, failed })
     }
 
-    /// The session ends once each request it took is answered.
     #[cfg(unix)]
     pub(crate) fn end(&self) {
         self.gate.close();

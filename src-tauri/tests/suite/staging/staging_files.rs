@@ -64,10 +64,8 @@ fn stage_file_handles_deleted_file() {
         .with_commit("Initial commit")
         .build();
 
-    // Delete the file from the working directory
     std::fs::remove_file(ctx.repo_path().join("to_delete.txt")).unwrap();
 
-    // Staging a deleted file should succeed (stages the deletion)
     ctx.stage_file("to_delete.txt")
         .expect("stage_file should handle deleted files");
 
@@ -123,9 +121,6 @@ fn stage_all_keeps_a_file_a_sparse_checkout_leaves_out() {
     assert_eq!(paths, ["kept.txt"]);
 }
 
-/// Stage All acts on the unstaged list. A conflicted file sits in its own list, where
-/// marking it resolved first checks it for conflict markers, so Stage All must not
-/// mark it resolved behind that check.
 #[test]
 fn stage_all_leaves_a_conflicted_file_unresolved() {
     let ctx = conflicted_file_txt();
@@ -229,9 +224,6 @@ fn stage_files_empty_vec_is_noop() {
     );
 }
 
-/// Staging stages a file's deletion only when the file is gone. A file under a
-/// directory that will not open is still there, so staging it refuses and leaves the
-/// index as it was.
 #[cfg(unix)]
 #[test]
 fn staging_a_file_in_a_directory_that_will_not_open_stages_nothing() {
@@ -259,7 +251,6 @@ fn staging_a_file_in_a_directory_that_will_not_open_stages_nothing() {
     assert_eq!(staged_rows(&ctx), Vec::<String>::new());
 }
 
-/// A file whose directory a file replaced is gone, so staging it stages its deletion.
 #[test]
 fn staging_a_file_whose_directory_a_file_replaced_stages_its_deletion() {
     let ctx = TestContext::builder()

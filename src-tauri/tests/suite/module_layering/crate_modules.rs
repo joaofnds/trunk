@@ -7,12 +7,9 @@ use syn::{Item, ItemMod};
 
 use crate::shipped_code::{file_of, is_test_only, items_of};
 
-/// The modules at the root of a crate, each with the others its code names. Code only
-/// tests build is left out.
 pub(super) struct CrateModules(BTreeMap<String, BTreeSet<String>>);
 
 impl CrateModules {
-    /// Reads the crate whose root file is `root`, a path from this package's folder.
     pub(super) fn of(root: &str) -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(root);
         let folder = root.parent().unwrap();
@@ -43,7 +40,6 @@ impl CrateModules {
         Self(imports)
     }
 
-    /// Each import whose module leads back to the one that imports it, as `one -> other`.
     pub(super) fn rings(&self) -> Vec<String> {
         self.0
             .iter()
@@ -53,7 +49,6 @@ impl CrateModules {
             .collect()
     }
 
-    /// Whether following imports from `start` arrives at `end`.
     fn leads(&self, start: &str, end: &str) -> bool {
         let mut seen = BTreeSet::new();
         let mut ahead = vec![start];
@@ -70,7 +65,6 @@ impl CrateModules {
     }
 }
 
-/// The names of root modules that `source` holds, for code `depth` modules below the root.
 pub(super) fn names_in(source: &str, depth: usize) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for item in syn::parse_file(source).unwrap().items {
@@ -107,7 +101,6 @@ fn collect_named(stream: TokenStream, depth: usize, names: &mut BTreeSet<String>
     }
 }
 
-/// What follows a path's way up to the crate's root, when `tokens` begins with one.
 fn after_the_root(tokens: &[TokenTree], depth: usize) -> Option<&[TokenTree]> {
     if is_ident(tokens.first()?, "crate") {
         return after_colons(&tokens[1..]);
@@ -134,7 +127,6 @@ fn after_colons(tokens: &[TokenTree]) -> Option<&[TokenTree]> {
     }
 }
 
-/// The first segment of the path `tokens` begins with, or of each path in its braces.
 fn collect_first_segments(tokens: &[TokenTree], names: &mut BTreeSet<String>) {
     match tokens.first() {
         Some(TokenTree::Ident(name)) => {

@@ -1,6 +1,3 @@
-//! One database holds every repository, and two of them with identical trees give a
-//! snapshot the same oid, so each record belongs to a repository and an oid together.
-
 use trunk_git::commit_id::CommitId;
 use trunk_review::reviewdb::pins;
 use trunk_review::submission::submit;
@@ -12,8 +9,6 @@ fn shared() -> CommitId {
     CommitId::repeating('1')
 }
 
-/// A repository and the path of a second one in the same store, each recorded as holding
-/// `shared`.
 fn two_repos_holding_one_oid() -> (ReviewRepo, ReviewRepo) {
     let (mine, other) = (ReviewRepo::new(), ReviewRepo::new());
     mine.store
@@ -52,8 +47,6 @@ fn forgetting_one_repos_pin_leaves_anothers_record_alone() {
     assert!(kept);
 }
 
-/// Marked by mistake, the other repository's snapshot would be reclaimable while the
-/// comment it was handed out for is still being written.
 #[test]
 fn anchoring_in_one_repo_does_not_mark_anothers_snapshot() {
     let (mine, other) = two_repos_holding_one_oid();

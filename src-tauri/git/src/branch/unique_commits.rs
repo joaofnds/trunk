@@ -4,9 +4,6 @@ use crate::branch_name::BranchName;
 use crate::error::TrunkError;
 use crate::head;
 
-/// How many commits deleting local branch `name` would leave on no other branch,
-/// remote-tracking branch, tag, stash or HEAD.
-///
 /// # Errors
 ///
 /// Returns the git error when the branch is missing or the history will not walk.

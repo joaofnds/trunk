@@ -5,7 +5,6 @@ use tempfile::TempDir;
 use super::{GitDirs, PathKind};
 use trunk_git::test_repo::{commit_files, fixture};
 
-/// What `relative`, under the main worktree's git directory, is to a view of it.
 fn kind_in_git_dir(relative: &str) -> Option<PathKind> {
     let (_dir, repo) = fixture();
     let dirs = GitDirs::of(&repo).unwrap();
@@ -71,7 +70,6 @@ fn git_directories_gone_since_the_repository_opened_say_why_they_will_not_resolv
     );
 }
 
-/// A worktree added beside a repository with one commit, and the repository.
 fn linked_worktree() -> (TempDir, TempDir, git2::Repository) {
     let (main, repo) = fixture();
     commit_files(&repo, &[("a.txt", Some("a\n"))]);
@@ -83,8 +81,6 @@ fn linked_worktree() -> (TempDir, TempDir, git2::Repository) {
     (main, beside, linked)
 }
 
-/// What `relative`, under the common git directory a linked worktree shares, is to
-/// a view of that worktree.
 fn kind_in_common_dir_of_a_linked_worktree(relative: &str) -> Option<PathKind> {
     let (_main, _beside, linked) = linked_worktree();
     let dirs = GitDirs::of(&linked).unwrap();

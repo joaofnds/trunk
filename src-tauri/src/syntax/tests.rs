@@ -8,7 +8,6 @@ fn tokens_of(line: &str, extension: &str) -> Vec<SyntaxToken> {
     highlight_line_with(&mut highlighter, line)
 }
 
-/// The parts of `line` drawn as `scope`.
 fn drawn_as<'line>(scope: &str, line: &'line str, extension: &str) -> Vec<&'line str> {
     tokens_of(line, extension)
         .iter()

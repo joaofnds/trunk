@@ -17,7 +17,6 @@ const PLAIN: Detection = Detection {
 
 const ROOM: usize = 100;
 
-/// Commits Mia's `retry.ts`, then Leo's change to its second line.
 fn mia_then_leo(repo: &Repository) {
     let (mia, leo) = (by("Mia", 100), by("Leo", 200));
     commit_files_as(repo, &[("retry.ts", Some("a\nb\nc\n"))], &mia, "Retry");
@@ -51,8 +50,6 @@ fn commit_at(repo: &Repository, revision: &str) -> Oid {
     repo.revparse_single(revision).unwrap().id()
 }
 
-/// Deletes the text `path` held in `revision`, so git cannot blame past it and only
-/// a remembered blame still answers.
 fn lose_text(repo: &Repository, revision: &str, path: &str) {
     delete_loose_object(repo, commit_at(repo, &format!("{revision}:{path}")));
 }
@@ -181,8 +178,6 @@ async fn a_text_put_back_is_credited_to_the_commit_that_put_it_back() {
     );
 }
 
-/// Merges two commits that each wrote `b` over Mia's `a`, Leo's as the first parent
-/// and Ann's as the second, and returns Ann's.
 fn merge_of_the_same_change(repo: &Repository) -> Oid {
     commit_files_as(repo, &[("retry.ts", Some("a\n"))], &by("Mia", 100), "Retry");
     let base = repo.find_commit(head_commit(repo)).unwrap();
@@ -295,7 +290,6 @@ async fn a_path_the_commit_lacks_is_refused_as_git_refuses_it() {
 mod when_it_is_full {
     use super::*;
 
-    /// Two files, each written by Mia and changed by Leo.
     fn two_files(repo: &Repository) {
         let (mia, leo) = (by("Mia", 100), by("Leo", 200));
         let first = [("one.ts", Some("a\nb\n")), ("two.ts", Some("c\nd\n"))];
@@ -365,7 +359,6 @@ mod when_it_is_full {
 mod when_what_decides_a_blame_changes {
     use super::*;
 
-    /// Blames that hold `retry.ts` as it is at HEAD.
     async fn having_blamed(dir: &Path, head: Oid) -> RememberedBlames {
         let blames = RememberedBlames::new(ROOM);
         blames

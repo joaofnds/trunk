@@ -4,9 +4,7 @@ use crate::error::TrunkError;
 use crate::oid_map::OidSet;
 use crate::stash::{self, Stash};
 
-/// The stashes a capture found.
 pub(super) struct Stashes {
-    /// Every one of them, in the order git lists them.
     pub(super) all: Vec<Stash>,
     /// Those that join the walk. One does only once every object the walk will reach
     /// through it reads back, because the walk fails as a unit: skipping an unreadable

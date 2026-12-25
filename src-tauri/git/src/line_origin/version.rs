@@ -29,7 +29,6 @@ pub struct UncommittedVersion {
     pub(crate) below: Vec<Version>,
 }
 
-/// A version of a file: a history start, or a version an uncommitted change made.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Version {
     Start(StartVersion),
@@ -47,13 +46,11 @@ impl Version {
         Ok(Oid::hash_object(git2::ObjectType::Blob, self.text())?)
     }
 
-    /// How many lines the version has, as libgit2 counts them.
     #[must_use]
     pub fn line_count(&self) -> u32 {
         line_count(self.text())
     }
 
-    /// The version's text, in the form Git stores it.
     #[must_use]
     pub(crate) fn text(&self) -> &[u8] {
         match self {
@@ -62,7 +59,6 @@ impl Version {
         }
     }
 
-    /// Whether `test` holds for the text of this version or of any below it.
     pub(crate) fn any(&self, test: &impl Fn(&[u8]) -> bool) -> bool {
         test(self.text())
             || match self {

@@ -45,7 +45,6 @@ fn a_page_through_a_commit_already_loaded_is_one_page() {
     assert_eq!(page.commits[0].oid, fixture.oids[400]);
 }
 
-/// The page at `offset`, extended to `through` where one is given.
 fn page(
     fixture: &HistoryFixture,
     offset: usize,

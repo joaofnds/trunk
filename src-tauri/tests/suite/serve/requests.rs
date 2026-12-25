@@ -13,8 +13,6 @@ use crate::serve::fixtures::held_commit::hold_a_commit;
 use crate::serve::fixtures::server::harness;
 use crate::serve::fixtures::server::repository;
 
-/// A repository whose pull has to merge `a.txt`, which it merges through the
-/// `recorded` merge driver.
 fn diverged_from_origin() -> TestContext {
     TestContext::builder()
         .with_file(".gitattributes", "a.txt merge=recorded\n")

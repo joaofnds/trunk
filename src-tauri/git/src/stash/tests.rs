@@ -4,7 +4,6 @@ use super::{list, remove};
 use crate::commit_id::CommitId;
 use crate::test_repo::{by, commit_files, fixture, stage};
 
-/// Saves a stash as another git does, and hands back its id.
 fn save_stash(repo: &mut Repository, content: &str) -> CommitId {
     stage(repo, &[("a", content)]);
 
@@ -21,12 +20,10 @@ fn stashes(repo: &mut Repository) -> Vec<CommitId> {
         .collect()
 }
 
-/// What `refs/stash` names, which is the stash git takes for the newest.
 fn newest_by_ref(repo: &Repository) -> Option<CommitId> {
     repo.refname_to_id("refs/stash").ok().map(CommitId::from)
 }
 
-/// Removes the stash at `position` of three, and checks what is left.
 fn assert_removal_leaves_the_others_in_order(position: usize) {
     let (_dir, mut repo) = fixture();
     commit_files(&repo, &[("a", Some("1\n"))]);

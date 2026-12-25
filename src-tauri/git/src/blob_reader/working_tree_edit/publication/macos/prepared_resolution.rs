@@ -6,8 +6,6 @@ use cap_std::fs::Dir;
 use std::io::{self, Write};
 use std::os::fd::AsRawFd;
 
-/// The edit's bytes in the recovery entry, with the working file's metadata and none of its
-/// access rules.
 pub(super) struct PreparedResolution {
     pub(super) file: std::fs::File,
     access: FileAccess,
@@ -51,8 +49,6 @@ impl PreparedResolution {
         })
     }
 
-    /// Give the resolution the access rules `source` has, unless they or its other
-    /// metadata changed since they were read.
     pub(super) fn take_access_of(&self, source: &std::fs::File) -> Result<(), TrunkError> {
         let is_unchanged = FileAttributes::capture(source).map_err(write_error)? == self.attributes
             && self.access.matches(source).map_err(write_error)?;

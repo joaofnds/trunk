@@ -2,8 +2,6 @@ use trunk_git::error::Code;
 
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 
-// --- checkout_commit tests ---
-
 #[test]
 fn checkout_commit_detaches_head() {
     let (ctx, first_oid, _second_oid) = build_two_commit_ctx();

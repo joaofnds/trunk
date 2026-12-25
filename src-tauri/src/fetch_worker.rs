@@ -1,5 +1,3 @@
-//! Process-private background-fetch adapter. Native Git behavior lives in trunk-git.
-
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use trunk_git::error::{Code, TrunkError};
@@ -11,8 +9,6 @@ pub(crate) struct WorkerResult {
     pub metadata_written: bool,
 }
 
-/// The variable the app passes its resolved PATH to a worker in, so the worker
-/// skips the login shell.
 pub const RESOLVED_PATH_VARIABLE: &str = "TRUNK_RESOLVED_PATH";
 
 /// Handle the private worker entry point before Tauri or its runtime starts.

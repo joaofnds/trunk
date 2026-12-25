@@ -1,6 +1,3 @@
-//! Starting, continuing, skipping and aborting a merge or a rebase, and what the banner
-//! says of one under way.
-
 mod conflict_words;
 mod failing;
 mod fixtures;

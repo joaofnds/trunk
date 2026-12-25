@@ -5,8 +5,6 @@ use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
-/// Hand every held thread and reply in the review to the agent.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
@@ -36,8 +34,6 @@ pub fn send_batch(
     Ok(())
 }
 
-/// Whether the review holds a batch, which a comment submitted to send joins
-/// rather than overtaking.
 pub(crate) fn holds_batch(conn: &Connection, id: &ReviewId) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS (SELECT 1 FROM threads WHERE review_id = ?1 AND pending = 1)

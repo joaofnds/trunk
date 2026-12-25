@@ -1,7 +1,6 @@
 use super::*;
 use std::collections::VecDeque;
 
-/// Hands out its chunks one read at a time, as a stream would.
 struct Chunks(VecDeque<&'static [u8]>);
 
 impl Read for Chunks {

@@ -1,5 +1,3 @@
-//! launchd, asked about the listener's job and told to change it.
-
 use std::future::Future;
 use std::path::{Path, PathBuf};
 
@@ -15,9 +13,7 @@ const LAUNCHCTL: &str = "/bin/launchctl";
 const NOT_LOADED: i32 = 113;
 
 pub(super) struct Launchd {
-    /// Its domain for this account's login session, `gui/<uid>`.
     pub(super) domain: String,
-    /// The program that asks it about the listener's job and changes it.
     pub(super) program: PathBuf,
 }
 
@@ -81,8 +77,6 @@ impl Launchd {
     }
 }
 
-/// Whether the job `launchctl print` exited with `code` about is loaded, or why
-/// that cannot be told from it.
 fn loaded_from(code: Option<i32>, said: impl FnOnce() -> String) -> Result<bool, TrunkError> {
     match code {
         Some(0) => Ok(true),
@@ -94,8 +88,6 @@ fn loaded_from(code: Option<i32>, said: impl FnOnce() -> String) -> Result<bool,
     }
 }
 
-/// Whether `printed`, what `launchctl print-disabled` prints, lists the listener's
-/// label as turned off.
 fn is_disabled(printed: &str) -> bool {
     let quoted = format!("\"{LABEL}\"");
     printed.lines().any(|line| {

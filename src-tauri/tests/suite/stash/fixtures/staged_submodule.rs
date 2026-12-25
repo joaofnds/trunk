@@ -4,7 +4,6 @@ use trunk_git::test_repo::commit_files;
 
 use crate::common::context::TestContext;
 
-/// The submodule `name` is committed at its first commit and staged at its second.
 pub(crate) fn staged_submodule_bump(name: &str) -> TestContext {
     let ctx = TestContext::builder()
         .with_file("file.txt", "base")

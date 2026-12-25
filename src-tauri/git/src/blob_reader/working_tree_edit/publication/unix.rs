@@ -1,6 +1,3 @@
-//! The original is moved into a private directory beside it, edited there where no
-//! other program can open it, and moved back under its own name.
-
 use super::super::super::without_links::{
     ValidatedRelativePath, no_link_open_options, open_regular_file,
 };
@@ -14,9 +11,7 @@ use std::ffi::OsStr;
 use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
-/// The displaced original's name in the private directory.
 const ORIGINAL: &str = "original";
-/// The name there of the bytes the original held before the edit.
 const BEFORE: &str = "before";
 
 impl WorkingTreeEdit<'_> {
@@ -92,7 +87,6 @@ impl WorkingTreeEdit<'_> {
     }
 }
 
-/// The displaced original, held open for writing.
 struct Displaced<'a> {
     file: File,
     private: &'a Dir,
@@ -114,8 +108,6 @@ impl<'a> Displaced<'a> {
         })
     }
 
-    /// Keep the original's bytes beside it, once they are still the ones the edit
-    /// was opened on.
     fn back_up(&mut self) -> Result<(), TrunkError> {
         let mut backup = self
             .private
@@ -142,8 +134,6 @@ impl<'a> Displaced<'a> {
         overwrite(&mut self.file, bytes).map_err(|error| self.roll_back(&error))
     }
 
-    /// Give the file its name back. Where another file has taken the name, the bytes
-    /// written here are taken back too, unless another program changed them.
     fn install(mut self, bytes: &[u8], directory: &Dir, file: &OsStr) -> Result<(), TrunkError> {
         let Err(error) = install_new(self.private, OsStr::new(ORIGINAL), directory, file) else {
             return Ok(());
@@ -161,7 +151,6 @@ impl<'a> Displaced<'a> {
         Err(self.roll_back(&error))
     }
 
-    /// Put the original bytes back after `error`, and answer what went wrong.
     fn roll_back(&mut self, error: &io::Error) -> TrunkError {
         match overwrite(&mut self.file, self.before) {
             Ok(()) => write_error(error),
@@ -175,13 +164,10 @@ impl<'a> Displaced<'a> {
     }
 }
 
-/// Whether `now` is the file `before` was, with no second name for it.
 fn is_alone_at(before: &Metadata, now: &Metadata) -> bool {
     before.dev() == now.dev() && before.ino() == now.ino() && now.nlink() == 1
 }
 
-/// Put the displaced file back under its name, and answer with `error` and where
-/// anything that could not go back is kept.
 pub(super) fn restore_after_failure(
     private: Dir,
     parent: &Dir,

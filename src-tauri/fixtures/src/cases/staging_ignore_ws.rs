@@ -1,7 +1,3 @@
-//! Case 03: staging must act on the hunks the view shows, not the ones it hid.
-//! One repository per gesture, each with a whitespace-only change ahead of
-//! two real edits.
-
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -22,7 +18,6 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// The committed file: forty plain numbered lines.
 fn base() -> String {
     let mut text = String::new();
     for i in 1..=40 {
@@ -32,7 +27,6 @@ fn base() -> String {
     text
 }
 
-/// The working-tree edit: trailing spaces on line 2, real edits on 21 and 39.
 fn edits() -> String {
     (1..=40)
         .map(|i| match i {
@@ -44,14 +38,12 @@ fn edits() -> String {
         .collect()
 }
 
-/// A copy of the repository, for one thing to try in it.
 struct Scenario {
     repo: &'static str,
     notes: Notes,
     document: &'static str,
 }
 
-/// Where the edits to `notes.txt` are when the repository is opened.
 #[derive(PartialEq, Eq)]
 enum Notes {
     Unstaged,

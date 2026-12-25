@@ -1,5 +1,3 @@
-//! Draws the commit graph: a row's ref, its rails, its message, and who wrote it when.
-
 use ratatui::Frame;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -104,7 +102,6 @@ fn commit_spans(
     spans
 }
 
-/// Who wrote a commit, when, and its short hash, in the columns there is room for.
 fn authorship_spans(commit: &GraphCommit, columns: &Columns, now: Minute) -> Vec<Span<'static>> {
     let muted = Style::new().fg(theme::TEXT_MUTED);
 
@@ -123,7 +120,6 @@ fn authorship_spans(commit: &GraphCommit, columns: &Columns, now: Minute) -> Vec
     spans
 }
 
-/// The author's initials badge, then as much of the name as `width` leaves room for.
 fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     let badge = format!(" {:<2} ", labels::initials(name));
     let name_width = width.saturating_sub(cells(&badge));
@@ -145,8 +141,6 @@ fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     spans
 }
 
-/// The ref the GUI shows first. A stash's own ref is not shown: its row already reads as
-/// a stash.
 fn shown_ref(commit: &GraphCommit) -> Option<&RefLabel> {
     pill_refs(commit).min_by_key(|label| label.precedence())
 }
@@ -158,8 +152,6 @@ fn pill_refs(commit: &GraphCommit) -> impl Iterator<Item = &RefLabel> + Clone {
         .filter(|label| !matches!(label.ref_type, RefType::Stash))
 }
 
-/// A pill naming the ref, then a rule in its colour running to the graph column, which
-/// `rail_spans` carries on to the node, as the GUI joins a pill to its commit.
 fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static>> {
     let Some(label) = label else {
         return vec![Span::raw(" ".repeat(REF_WIDTH + GAP.len()))];
@@ -199,8 +191,6 @@ fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static
     ]
 }
 
-/// The row's rail cells, padded to `width`. On a row with a ref, the empty cells left of
-/// the node carry the ref's rule through to it, and the node reaches out to meet it.
 fn rail_spans(
     (rails, glyphs): (&[Cell], Glyphs),
     width: usize,

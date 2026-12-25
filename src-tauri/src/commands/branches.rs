@@ -1,5 +1,3 @@
-//! The commands on local, remote-tracking and deleted branches.
-
 mod branch_hold;
 mod checkout_branch;
 mod checkout_remote_branch;

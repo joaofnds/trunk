@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 /// socket paths cap near 104 bytes on macOS.
 const RING_DIR: &str = "w";
 
-/// Where the subscribers of the store under `data_dir` bind their sockets.
 pub(super) fn ring_dir(data_dir: &Path) -> PathBuf {
     data_dir.join(RING_DIR)
 }
@@ -44,7 +43,6 @@ fn abandoned(path: &Path) -> bool {
         .and_then(|stem| stem.split('-').next())
         .and_then(|pid| pid.parse::<i32>().ok())
     else {
-        // Not a name this module wrote; leave it alone.
         return false;
     };
 

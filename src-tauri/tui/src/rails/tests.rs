@@ -109,7 +109,6 @@ const FILLED_UP_DOWN: &str = "\u{F5FA}";
 const FILLED_UP_RIGHT: &str = "\u{F600}";
 const FILLED_LEFT: &str = "\u{F5F2}";
 const HOLLOW_RIGHT_DOWN: &str = "\u{F5FD}";
-/// A line straight down with a curve from the left edge into it below.
 const DOWN_THROUGH_WITH_LEFT_TURNING_DOWN: &str = "\u{F5DE}";
 
 #[test]

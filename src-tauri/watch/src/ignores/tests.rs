@@ -8,7 +8,6 @@ use super::Ignores;
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{commit_files, fixture};
 
-/// A repository ignoring `target/` and `*.log`, with `kept.log` tracked anyway.
 fn ignoring_build_output() -> TempDir {
     let (dir, repo) = fixture();
     commit_files(
@@ -22,19 +21,16 @@ fn ignoring_build_output() -> TempDir {
     dir
 }
 
-/// Answers for the worktree at `dir`, by its canonical path.
 fn answers_for(dir: &TempDir) -> Ignores {
     Ignores::of(&dir.path().canonicalize().unwrap())
 }
 
-/// Whether `answers` say the repository at `dir` ignores `relative`.
 fn ignored_by(answers: &mut Ignores, dir: &TempDir, relative: &str) -> bool {
     let path = dir.path().canonicalize().unwrap().join(relative);
 
     answers.view().is_ok_and(|view| view.ignores(&path))
 }
 
-/// Whether the repository at `dir`, read afresh, ignores `relative`.
 fn ignores(dir: &TempDir, relative: &str) -> bool {
     ignored_by(&mut answers_for(dir), dir, relative)
 }

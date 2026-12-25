@@ -86,7 +86,6 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
     })
 }
 
-/// The object and mode each of `files` is staged as, the deleted ones left out.
 fn objects_to_stage<'a>(
     repo: &git2::Repository,
     index: &git2::Index,
@@ -180,7 +179,6 @@ impl Snapshot {
     }
 }
 
-/// What a file is staged as once it is marked resolved.
 struct Resolution {
     bytes: Vec<u8>,
     mode: FileMode,

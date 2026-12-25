@@ -1,8 +1,3 @@
-//! Every case builds to its committed fingerprint: one test per case, against the oracle
-//! file captured from the shell corpus before the port, or from the Rust builder for a
-//! case added since. The same build is checked for the document a person opening each
-//! repository reads, so no test has to build the whole corpus in one go.
-
 use std::path::Path;
 
 use trunk_fixtures::fingerprint;
@@ -30,8 +25,6 @@ fn assert_matches_oracle(name: &str) -> tempfile::TempDir {
     out
 }
 
-/// 04 and 05 carry no document of their own (the catalogue is theirs); 06 and 07 carry
-/// one for the whole corpus, named here.
 const CORPUS_DOCUMENTS: [(&str, &str); 4] = [
     ("graph-lanes/", ""),
     ("graph-merges/", ""),

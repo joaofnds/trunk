@@ -54,7 +54,6 @@ pub(super) enum BuildStep {
     RemoteCommit(RemoteCommit),
 }
 
-/// A commit to `path` on a remote's `branch`.
 pub struct RemoteCommit {
     pub remote: String,
     pub branch: String,
@@ -64,9 +63,6 @@ pub struct RemoteCommit {
 }
 
 impl BuildStep {
-    /// Whether the step may read or move a branch, and so needs a run of
-    /// commits on HEAD's branch before it runs. Only file edits and commits
-    /// leave the branch alone.
     const fn needs_branch_written(&self) -> bool {
         match self {
             Self::WriteFile { .. } | Self::RemoveFile { .. } | Self::Commit { .. } => false,
@@ -77,7 +73,6 @@ impl BuildStep {
     }
 }
 
-/// A repository partway through a builder's steps.
 pub(super) struct Build<'a> {
     repo: git2::Repository,
     root: &'a Path,
@@ -152,7 +147,6 @@ impl<'a> Build<'a> {
         }
     }
 
-    /// Write a file into the working tree and queue it for the next commit.
     fn write_file(&mut self, path: &str, content: &[u8]) {
         let full_path = self.root.join(path);
         if let Some(parent) = full_path.parent() {
@@ -162,13 +156,11 @@ impl<'a> Build<'a> {
         self.pending.push(PendingChange::Add(path.to_string()));
     }
 
-    /// Delete a file from the working tree and queue its removal.
     fn remove_file(&mut self, path: &str) {
         std::fs::remove_file(self.root.join(path)).unwrap();
         self.pending.push(PendingChange::Remove(path.to_string()));
     }
 
-    /// Commit every queued change, taking the next day off the clock unless pinned.
     fn commit(&mut self, message: &str, secs: Option<i64>) {
         let sig = secs.map_or_else(|| self.clock.next_day(), pinned_signature);
         let mut index = self.repo.index().unwrap();
@@ -188,7 +180,6 @@ impl<'a> Build<'a> {
         self.unwritten_tip = Some(tip);
     }
 
-    /// Merge a branch into HEAD, committing the result.
     fn merge(&mut self, branch: &str) {
         let sig = self.clock.next_day();
         let repo = &self.repo;
@@ -208,8 +199,6 @@ impl<'a> Build<'a> {
             .unwrap();
     }
 
-    /// Stash a modification, committing a marker file the first time so there is
-    /// something tracked to stash.
     fn stash(&mut self, message: Option<&str>) {
         let sig = self.clock.next_day();
         let marker = self.root.join(".stash_marker");
@@ -241,7 +230,6 @@ impl<'a> Build<'a> {
         write_branch(&self.repo, commit);
     }
 
-    /// Commit directly into the bare remote, so the local branch falls behind.
     fn remote_commit(&mut self, commit: &RemoteCommit) {
         let sig = self.clock.next_day();
         let bare =
@@ -264,8 +252,6 @@ impl<'a> Build<'a> {
     }
 }
 
-/// One index edit waiting for the next commit, kept in the order the caller
-/// declared it.
 enum PendingChange {
     Add(String),
     Remove(String),

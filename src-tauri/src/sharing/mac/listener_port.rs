@@ -1,5 +1,3 @@
-//! The loopback port the listener answers on, and who holds it.
-
 use std::future::Future;
 use std::path::PathBuf;
 use std::process::Output;
@@ -70,8 +68,6 @@ fn listener_from(printed: &Output) -> Result<Option<u32>, TrunkError> {
     }
 }
 
-/// The program process `pid` runs, read from the kernel's process table, which
-/// every account can read for its own processes.
 #[cfg(target_os = "macos")]
 fn executable(pid: u32) -> Option<PathBuf> {
     let mut path = vec![0_u8; libc::PROC_PIDPATHINFO_MAXSIZE.unsigned_abs() as usize];

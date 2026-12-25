@@ -1,5 +1,3 @@
-//! The graph's line and dot glyphs as svg.
-
 use std::fmt::Write as _;
 
 /// One cell, 60 by 135: the ratio of a 13px monospace cell at a line height of 1.35.
@@ -8,9 +6,6 @@ const HEIGHT: f32 = 135.0;
 const CENTRE: (f32, f32) = (WIDTH / 2.0, HEIGHT / 2.0);
 const STROKE: f32 = 7.0;
 
-/// A line or branch glyph drawn as kitty draws it, a sprite filling the whole cell, so the
-/// lines of adjacent rows meet as they do in the terminal rather than leaving the gap a
-/// browser font leaves. `None` for any other character.
 pub(crate) fn svg(glyph: char, color: &str, background: &str) -> Option<String> {
     let body = match Sprite::of(glyph)? {
         Sprite::Lines(lines) => format!(
@@ -29,8 +24,6 @@ pub(crate) fn svg(glyph: char, color: &str, background: &str) -> Option<String> 
     ))
 }
 
-/// What a glyph draws. A line is named by the edges it joins, or by the one edge it
-/// reaches from the centre.
 enum Sprite {
     Lines(&'static [&'static str]),
     Dashed(&'static str),
@@ -131,7 +124,6 @@ const fn edge(side: char) -> (f32, f32) {
     }
 }
 
-/// A corner rounded to a radius of half the cell's width, as kitty rounds one.
 fn corner(from: char, to: char) -> String {
     let (cx, cy) = CENTRE;
     let turn = |side: char| {

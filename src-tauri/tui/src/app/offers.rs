@@ -1,14 +1,9 @@
-//! What the file or the hunk the reader is on can be asked to do.
-
 use crate::detail::Changeset;
 use crate::staging::{Part, Staging};
 
 use super::{Action, App, Edit, Focus, Job};
 
 impl App {
-    /// What staging offers where the focus is: the selected file while the files have it,
-    /// the hunk under the cursor while the diff has it. A commit's file or a conflicted
-    /// one is offered nothing.
     #[must_use]
     pub fn staging_offered(&self) -> Option<Staging> {
         let listed = self.detail.selected()?;
@@ -26,7 +21,6 @@ impl App {
         }
     }
 
-    /// The staging `action` asks for, when it is the one offered.
     pub(super) fn staging_asked(&self, action: Action) -> Option<Job> {
         let staging = self.staging_offered()?;
         let offered = match staging {
@@ -37,8 +31,6 @@ impl App {
         (offered == action).then_some(Job::Staging(staging))
     }
 
-    /// The selected file to open in the editor, at the line under the diff's cursor when
-    /// the diff is open, while the files or the diff have the focus.
     pub(super) fn edit(&self) -> Option<Edit> {
         match self.panes.focus() {
             Focus::Detail | Focus::Diff => self.detail.selected().map(|listed| Edit {

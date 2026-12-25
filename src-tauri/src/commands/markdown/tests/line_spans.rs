@@ -37,8 +37,6 @@ fn a_block_removed_from_the_end_sits_past_the_last_line() {
     assert_eq!(outline(&rows), ["U 1-1", "R 3-3 at 2"]);
 }
 
-/// The second paragraph has no changed line, so it once came out as unchanged beside the
-/// block that had taken its text.
 #[test]
 fn a_paragraph_joined_into_the_one_above_is_removed() {
     let rows = diff_rows("para1\n\npara2", "para1\npara2");

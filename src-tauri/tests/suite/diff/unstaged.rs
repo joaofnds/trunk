@@ -41,8 +41,6 @@ fn a_clean_file_has_no_unstaged_diff() {
     assert!(!ctx.has_unstaged_diff("README.md"));
 }
 
-/// The path names both the file that left and the folder that took its place, whose
-/// files are changes of their own.
 #[test]
 fn a_file_replaced_by_a_folder_shows_its_own_removal() {
     let ctx = TestContext::builder()

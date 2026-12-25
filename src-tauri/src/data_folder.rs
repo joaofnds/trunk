@@ -4,8 +4,6 @@ use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
-/// A drive instance keeps them under the `TRUNK_DATA_DIR` its launcher gives it, so
-/// parallel instances share nothing.
 pub(crate) fn of<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, TrunkError> {
     #[cfg(feature = "drive")]
     if let Some(folder) = app.state::<Environment>().path("TRUNK_DATA_DIR") {

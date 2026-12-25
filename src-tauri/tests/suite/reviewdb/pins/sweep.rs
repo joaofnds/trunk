@@ -76,8 +76,6 @@ fn review_deletion_touches_no_refs() {
     assert!(repo.is_pinned(snapshot));
 }
 
-/// The submit that asked for the snapshot may still be in flight, and nothing the sweep
-/// can observe distinguishes that from an abandoned one.
 #[test]
 fn a_snapshot_that_never_carried_a_thread_survives_repeated_sweeps() {
     let repo = ReviewRepo::new();
@@ -115,8 +113,6 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
     assert!(!repo.is_pinned(anchored));
 }
 
-/// The current pins carry no thread until someone comments, and they are what the next
-/// comment anchors to.
 #[test]
 fn the_sweep_never_reclaims_a_current_pin() {
     let repo = ReviewRepo::new();
@@ -128,7 +124,6 @@ fn the_sweep_never_reclaims_a_current_pin() {
     assert!(repo.is_pinned(current));
 }
 
-/// `sweep_once` is what listing the threads runs.
 #[test]
 fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
     let repo = ReviewRepo::new();
@@ -140,7 +135,6 @@ fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
     assert!(!repo.is_pinned(stranded));
 }
 
-/// Sweeping on every read of the panel would put ref I/O on the path of each comment.
 #[test]
 fn the_sweep_runs_once_per_process_per_repo() {
     let repo = ReviewRepo::new();
@@ -165,8 +159,6 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
     assert!(!repo.is_pinned(snapshot));
 }
 
-/// The deletion is stored before its sweep runs, so a command that failed with the sweep
-/// would tell the user a deleted review is still there.
 #[test]
 fn a_review_is_deleted_where_the_sweep_after_it_fails() {
     let repo = ReviewRepo::new();
@@ -184,8 +176,6 @@ fn a_review_is_deleted_where_the_sweep_after_it_fails() {
     assert!(reviews.is_empty());
 }
 
-/// Listing the threads runs the sweep, so a bump would make every other window and the CLI
-/// fetch every thread again each time a panel opens.
 #[test]
 fn the_sweep_does_not_bump_the_store_revision() {
     let repo = ReviewRepo::new();
@@ -199,8 +189,6 @@ fn the_sweep_does_not_bump_the_store_revision() {
     assert_eq!(repo.store.read(reviewdb::revision).unwrap(), before);
 }
 
-/// Nothing else could ever remove a row left behind for a ref that is gone, so the table
-/// would grow without bound.
 #[test]
 fn reclaiming_a_pin_forgets_its_record() {
     let repo = ReviewRepo::new();
@@ -212,7 +200,6 @@ fn reclaiming_a_pin_forgets_its_record() {
     assert!(!repo.is_recorded(gone));
 }
 
-/// The two kinds share one table keyed by oid alone.
 #[test]
 fn superseding_one_kind_does_not_expose_the_others_current_pin() {
     let repo = ReviewRepo::new();
@@ -227,7 +214,6 @@ fn superseding_one_kind_does_not_expose_the_others_current_pin() {
     assert!(repo.is_pinned(index));
 }
 
-/// Snapshot oids come from the tree, so undoing an edit hands out the same oid again.
 #[test]
 fn a_snapshot_handed_out_again_is_not_reclaimed() {
     let repo = ReviewRepo::new();
@@ -241,8 +227,6 @@ fn a_snapshot_handed_out_again_is_not_reclaimed() {
     assert!(repo.is_pinned(snapshot));
 }
 
-/// The sweep holds the store's lock across its git work, so the two cannot interleave. This
-/// drives them against each other to give that claim a chance to break.
 #[test]
 fn a_snapshot_handed_out_under_a_concurrent_sweep_is_pinned() {
     let repo = ReviewRepo::new();

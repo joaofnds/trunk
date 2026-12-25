@@ -1,12 +1,7 @@
-//! What a machine's answer says when it is not the answer a question asked for: a
-//! rejection, in the machine's words, or something the window cannot read.
-
 use serde_json::{Map, Value};
 
-/// Why an answer the window could not read failed.
 pub(super) const NOT_UNDERSTOOD: &str = "it answered with something Trunk does not understand";
 
-/// What a machine said when it rejected a question without saying why.
 const UNSAID: &str = "it failed without saying why";
 
 /// What a machine said when it rejected a question: the message of the error a

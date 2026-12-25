@@ -14,8 +14,6 @@ fn a_toggle_does_not_overwrite_a_rebuild_that_landed_while_it_relaid_out() {
     cache.graphs.lock().unwrap().insert(&REPO, read.clone());
     let ticket = cache.begin_write(&REPO).unwrap();
 
-    // A commit's rebuild replaces the entry with a fresh capture while the toggle's
-    // relayout of the stale one is still in flight off-thread.
     let fresher = tagged_graph("post-commit");
     cache.graphs.lock().unwrap().insert(&REPO, fresher.clone());
 

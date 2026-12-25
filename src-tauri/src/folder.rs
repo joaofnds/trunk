@@ -1,17 +1,11 @@
-//! A folder on this machine, listed for a window on another machine that looks for a
-//! repository this Trunk never opened.
-
 use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
 
-/// A folder on this machine, as a window on another machine browses it.
 #[derive(Debug, Serialize)]
 pub(crate) struct Folder {
-    /// Its full path here.
     path: String,
-    /// Whether it is a repository itself.
     repository: bool,
     /// Its subfolders, in no order.
     entries: Vec<Entry>,
@@ -54,13 +48,11 @@ impl Folder {
     }
 }
 
-/// A subfolder of a folder being browsed.
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct Entry {
     name: String,
     /// Whether it holds a `.git` folder, or the `.git` file of a linked worktree.
     repository: bool,
-    /// Whether Finder hides it.
     hidden: bool,
     /// When it last changed, in seconds since the Unix epoch.
     modified: u64,
@@ -152,7 +144,6 @@ const fn flagged_hidden(_metadata: &std::fs::Metadata) -> bool {
     false
 }
 
-/// What a window is told when the folder `shown` could not be read.
 fn unreadable(shown: &str, failed: &std::io::Error) -> TrunkError {
     let why = match failed.kind() {
         std::io::ErrorKind::NotFound => format!("{shown} does not exist"),

@@ -15,8 +15,6 @@ fn discard_all_deletes_nested_untracked_file() {
         .with_commit("Initial commit")
         .build();
 
-    // Neutral nested path — see discard_file_deletes_untracked_file_in_subdirectory
-    // for why .claude/settings.local.json is unsafe as a fixture name.
     let sub = ctx.repo_path().join("nested/dir");
     std::fs::create_dir_all(&sub).unwrap();
     std::fs::write(sub.join("untracked.txt"), "{}").unwrap();
@@ -183,7 +181,6 @@ fn discard_all_reverts_all_changes() {
 
     let original = std::fs::read_to_string(ctx.repo_path().join("README.md")).unwrap();
 
-    // Modify tracked file + create untracked file
     std::fs::write(
         ctx.repo_path().join("README.md"),
         "modified for discard_all",

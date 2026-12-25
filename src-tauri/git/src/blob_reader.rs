@@ -1,22 +1,3 @@
-//! Reading a file's bytes at a given revision, the sandbox that keeps those
-//! reads inside the repository, and the one rule that says whether a
-//! working-tree file is text at all.
-//!
-//! Committed revs (Head/Index/Commit) resolve through git2 against a tree or the
-//! index, so they can only name objects the repo already contains. `WorkingTree`
-//! is the one variant that touches the filesystem, and it is therefore the only
-//! one that needs a guard: [`read_working_tree_file`] canonicalizes both the repo
-//! root and the target before comparing them, which defeats `..` traversal and
-//! symlinks that point outside the tree.
-//!
-//! The guard is private and every path into it runs through
-//! [`read_file_at`], so a caller cannot reach the filesystem read without
-//! passing the check.
-//!
-//! This module is independent of Tauri, `RepoState`, and IPC. Its generic
-//! working-tree reader uses `std::fs`; current-file reads use capability-based
-//! directory handles so no path component is followed as a link.
-
 mod resolution_file;
 mod rev_spec;
 mod without_links;
@@ -128,7 +109,6 @@ fn read_tree_blob(
     Ok(blob.content().to_vec())
 }
 
-/// A repository whose one file reads differently in each place it can be read from.
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
 

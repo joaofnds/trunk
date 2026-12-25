@@ -1,5 +1,3 @@
-//! Admitting a command as the window invokes it.
-
 use tauri::ipc::{CommandArg, CommandItem, InvokeBody, InvokeError, InvokeMessage};
 use tauri::{Manager, Runtime};
 

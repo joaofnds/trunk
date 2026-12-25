@@ -1,11 +1,7 @@
-//! Making and deleting a tag.
-
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::tag_name::TagName;
 
-/// Create an annotated tag on a commit, saying the tag's own name when `message` is blank.
-///
 /// # Errors
 ///
 /// Returns the git error when `oid` is missing, the signature is unset, or the tag name is

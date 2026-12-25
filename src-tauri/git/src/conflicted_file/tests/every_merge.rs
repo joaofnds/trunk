@@ -2,7 +2,6 @@ use super::super::{Side, Sides, regions};
 use super::git_merges::{Lcg, merge};
 use super::regions::{MARKER_SIZE, pane, taking};
 
-/// What git keeps of a generated file, and what checking it out makes of that.
 #[derive(Clone, Copy)]
 pub(super) struct LineEndings {
     pub(super) in_the_index: fn(&str) -> String,
@@ -13,8 +12,6 @@ pub(super) fn with_carriage_returns(text: &str) -> String {
     text.replace('\n', "\r\n")
 }
 
-/// Generated merges read back as both sides whole, and as the file git writes when it is
-/// told to favor either.
 pub(super) fn assert_every_merge_reads_back(line_endings: LineEndings) {
     let mut generator = Lcg(7);
     for case in 0..2_000 {

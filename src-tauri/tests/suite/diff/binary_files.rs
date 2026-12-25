@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// A commit whose second commit changes `logo.png`, a file of raw bytes.
 fn binary_change() -> (TestContext, String) {
     let ctx = TestContext::builder()
         .with_binary_file("logo.png", &[0x89, b'P', b'N', b'G', 0x00, 0x01])

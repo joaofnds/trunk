@@ -14,7 +14,6 @@ use crate::test_repo::{commit_files, fixture, replace_with_a_link, stage_link};
 
 const LINK: &str = "120000";
 
-/// The committed file `a`, replaced by a link on disk.
 fn replaced_by_a_link() -> (TempDir, Repository) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo\n"))]);

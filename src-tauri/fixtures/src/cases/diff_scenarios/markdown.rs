@@ -1,5 +1,3 @@
-//! Edits to documents, which the rendered view shows too.
-
 use super::{Edit, Scenario};
 
 pub(super) const SCENARIOS: &[Scenario] = &[

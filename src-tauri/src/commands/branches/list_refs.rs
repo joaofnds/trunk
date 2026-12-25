@@ -25,7 +25,6 @@ pub struct BranchInfo {
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct RemoteBranchInfo {
     pub name: String,
-    /// The remote it is listed under, when its name holds one.
     pub remote: Option<String>,
     pub name_in_remote: String,
 }

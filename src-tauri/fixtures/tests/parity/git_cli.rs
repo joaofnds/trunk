@@ -1,5 +1,3 @@
-//! The side built by the git binary.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -7,8 +5,6 @@ use trunk_fixtures::repo::{Identity, Signature};
 
 use crate::verbs::{Build, remote_path};
 
-/// The git binary, driven the way lib/fixture.sh drove it: isolated config, identity and
-/// pinned dates through the environment.
 pub(crate) struct GitCli {
     dir: PathBuf,
 }

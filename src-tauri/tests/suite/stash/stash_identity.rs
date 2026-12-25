@@ -1,8 +1,3 @@
-//! `stash@{n}` is a position in a stack anything can renumber — a second window,
-//! a terminal, or this app on another tab. A UI listing captured before the
-//! renumbering names one stash and reaches another, and the toast still says
-//! success.
-
 use trunk_git::error::Code;
 
 use crate::common::context::TestContext;
@@ -27,12 +22,10 @@ fn drop_removes_the_stash_the_caller_named_after_a_renumbering() {
     dirty(&ctx, "keep.txt", "keep");
     ctx.stash_save("keep").unwrap();
 
-    // What the UI listed: keep@{0}, target@{1}.
     let listed = ctx.list_stashes().unwrap();
     let target_oid = listed[1].oid;
     assert!(listed[1].message.contains("target"));
 
-    // Another window stashes, and every index shifts by one.
     dirty(&ctx, "newer.txt", "newer");
     ctx.stash_save("newer").unwrap();
 

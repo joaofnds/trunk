@@ -1,6 +1,3 @@
-//! A conflicted file git checked out with carriage returns the index does not hold, as
-//! `core.autocrlf` and `eol=crlf` have it do.
-
 use trunk_git::conflicted_file::MergeRegion;
 use trunk_lib::merge_editor::{MergeBaseSelection, MergeBaseView, ShownBase};
 

@@ -36,7 +36,6 @@ fn app_with(state: WatcherState) -> tauri::App<tauri::test::MockRuntime> {
         .unwrap()
 }
 
-/// An empty repository and the path a watch of it is asked for by.
 fn repository() -> (TempDir, RepoPath) {
     let directory = tempfile::tempdir().unwrap();
     git2::Repository::init(directory.path()).unwrap();
@@ -53,7 +52,6 @@ fn recorded(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<RepoPath> {
         .live_repositories()
 }
 
-/// The repositories `app` tells its subscribers changed, as it tells them.
 fn changed_reports(app: &tauri::App<tauri::test::MockRuntime>) -> Receiver<RepoChanged> {
     let (reported, reports) = mpsc::channel();
     tauri::Listener::listen(app.handle(), REPO_CHANGED.name, move |event| {
@@ -86,8 +84,6 @@ fn start(
     watch_in_background_with_registration(repo.clone(), app.handle().clone(), register).unwrap()
 }
 
-/// Watches `repo` and returns once the watch is live, which it tells by reporting the
-/// whole repository as changed.
 fn watched(app: &tauri::App<tauri::test::MockRuntime>, repo: &RepoPath) {
     let reports = changed_reports(app);
     start(app, repo, registering()).unwrap();
@@ -98,7 +94,6 @@ fn watched(app: &tauri::App<tauri::test::MockRuntime>, repo: &RepoPath) {
     );
 }
 
-/// Starts a watch of `repo` that comes to nothing, and returns once its thread ended.
 fn refused(
     app: &tauri::App<tauri::test::MockRuntime>,
     repo: &RepoPath,
@@ -107,7 +102,6 @@ fn refused(
     start(app, repo, register).unwrap().join().unwrap();
 }
 
-/// A registration that returns `result` once the returned sender is sent to.
 fn held(result: notify::Result<()>) -> (Sender<()>, impl Registration) {
     let (release, released) = mpsc::channel::<()>();
 

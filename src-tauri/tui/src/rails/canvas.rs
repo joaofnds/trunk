@@ -1,12 +1,9 @@
-//! The lines between the rows, drawn segment by segment.
-
 use super::cell::{
     Cell, DOWN, DOWN_LEFT, DOWN_RIGHT, LEFT, LEFT_RIGHT, RIGHT, Shape, UP, UP_DOWN, UP_LEFT,
     UP_RIGHT, directions,
 };
 use super::{Link, Marker, Node, lane_x};
 
-/// The line segments meeting in one cell, before they become a glyph.
 #[derive(Debug, Clone, Copy, Default)]
 struct Joint {
     pairs: u8,
@@ -34,7 +31,6 @@ impl Joint {
     }
 }
 
-/// A cell of the canvas, by its row and how far along the row it is.
 #[derive(Clone, Copy)]
 pub(super) struct Point {
     pub(super) row: usize,
@@ -42,7 +38,6 @@ pub(super) struct Point {
 }
 
 impl Point {
-    /// The edge of this cell that faces `other`, its neighbour.
     const fn toward(self, other: Self) -> u8 {
         if other.row < self.row {
             UP
@@ -56,7 +51,6 @@ impl Point {
     }
 }
 
-/// The nodes a link joins, each with its row.
 pub(super) struct Ends<'a> {
     pub(super) child: (usize, &'a Node),
     pub(super) parent: (usize, &'a Node),
@@ -73,9 +67,6 @@ impl Canvas {
         }
     }
 
-    /// The GUI's three connection shapes: a straight run down one lane; a merge, which
-    /// crosses its own row to the parent's lane and turns down it; and a fork, which runs
-    /// down its own lane and turns across the parent's row.
     pub(super) fn link(&mut self, ends: &Ends<'_>, link: &Link) {
         let (child_row, child_node) = ends.child;
         let (parent_row, parent_node) = ends.parent;
@@ -103,8 +94,6 @@ impl Canvas {
         self.path(&cells, link);
     }
 
-    /// Draws `link` through `cells`, each next to the one before. Each cell joins the edges
-    /// toward its neighbours on the path; the first and last join only one.
     fn path(&mut self, cells: &[Point], link: &Link) {
         for (index, &cell) in cells.iter().enumerate() {
             let before = index.checked_sub(1).map(|before| cells[before]);
@@ -122,12 +111,10 @@ impl Canvas {
         }
     }
 
-    /// What each cell of `row` draws, before the row's node is put on it.
     pub(super) fn lines(&self, row: usize) -> Vec<Cell> {
         self.joints[row].iter().map(|joint| joint.cell()).collect()
     }
 
-    /// The cell edges the lines drawn at `point` leave by.
     pub(super) fn edges(&self, point: Point) -> u8 {
         let joint = self.joints[point.row][point.x];
 
@@ -135,7 +122,6 @@ impl Canvas {
     }
 }
 
-/// Where the rails of a link's two nodes run.
 #[derive(Clone, Copy)]
 struct Lanes {
     child_x: usize,
@@ -143,7 +129,6 @@ struct Lanes {
 }
 
 impl Lanes {
-    /// The cells from the child's rail to the parent's, both included, in that order.
     fn between(self) -> Box<dyn Iterator<Item = usize>> {
         let Self { child_x, parent_x } = self;
         if child_x <= parent_x {
@@ -154,7 +139,6 @@ impl Lanes {
     }
 }
 
-/// The line joining two edges, or `None` for a lone edge.
 const fn pair(edges: u8) -> Option<u8> {
     match edges {
         0b0011 => Some(UP_DOWN),

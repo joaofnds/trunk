@@ -107,7 +107,6 @@ fn verified(candidate: &Candidate, bytes: Vec<u8>) -> Result<Vec<u8>, TrunkError
     Ok(bytes)
 }
 
-/// How many bytes of a download have arrived.
 #[derive(Clone, Copy)]
 struct Progress {
     downloaded: u64,
@@ -126,8 +125,6 @@ impl Default for ProgressGate {
 }
 
 impl ProgressGate {
-    /// The percent to show, rounded as the panel rounds it, or `None` when the panel
-    /// already shows it.
     fn admit(&self, Progress { downloaded, total }: Progress) -> Option<u64> {
         let percent = if total == 0 {
             0

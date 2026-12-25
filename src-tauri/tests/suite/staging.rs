@@ -1,6 +1,3 @@
-//! Staging, unstaging and discarding by the file, the hunk and the line, on a real
-//! repository.
-
 mod added_and_deleted_files;
 mod concurrent_writers;
 mod discarding_all;

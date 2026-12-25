@@ -1,6 +1,5 @@
 use super::*;
 
-/// The working tree git reports for a git run in `repo`.
 fn top_level(repo: &git2::Repository) -> String {
     let output = UserGit::in_repository(repo)
         .args(["rev-parse", "--show-toplevel"])

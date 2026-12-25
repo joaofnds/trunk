@@ -2,7 +2,6 @@ use trunk_lib::file_diff::DiffLine;
 
 use crate::common::context::TestContext;
 
-/// The first hunk's lines once `file`, committed as `before`, reads `after` on disk.
 pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLine> {
     let ctx = TestContext::builder()
         .with_file(file, before)
@@ -14,7 +13,6 @@ pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLi
     diff.hunks.remove(0).lines
 }
 
-/// Check that a line's spans run from its start to its end without a gap.
 pub(crate) fn assert_spans_cover(line: &DiffLine) {
     let mut covered = 0;
     for span in &line.spans {

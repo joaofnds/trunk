@@ -1,6 +1,5 @@
 use trunk_git::error::{Code, TrunkError};
 
-/// Classifies git stderr output into structured error codes.
 #[must_use]
 pub fn classify_git_error(stderr: &str) -> TrunkError {
     let lower = stderr.to_lowercase();

@@ -94,7 +94,6 @@ mod a_whole_block {
     }
 }
 
-/// An edit with changed lines on one side only once shifted every block after it.
 mod an_edit_inside_a_list_leaves_the_block_after_it_unchanged {
     use super::*;
 

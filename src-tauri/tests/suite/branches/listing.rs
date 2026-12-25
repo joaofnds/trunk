@@ -70,7 +70,6 @@ fn list_refs_head_flag_tracks_current_branch() {
     assert!(!main.is_head, "expected main branch NOT to be HEAD");
 }
 
-/// `main`, tracking `origin/main`, with two commits it has not pushed.
 fn two_commits_ahead() -> TestContext {
     TestContext::builder()
         .with_file("a", "1")

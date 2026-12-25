@@ -19,8 +19,6 @@ fn only_the_changed_words_are_marked() {
     );
 }
 
-/// The spaces two versions of a sentence share once anchored the diff of its words, which
-/// broke one rewrite into pairs of single words.
 #[test]
 fn a_rewritten_sentence_is_one_removal_and_one_addition() {
     let merged = merge(

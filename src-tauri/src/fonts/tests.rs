@@ -1,6 +1,5 @@
 use super::*;
 
-/// The families of `names` that are installed, in the order they are listed.
 fn found(names: &[&str]) -> Vec<FontFamily> {
     installed()
         .into_iter()

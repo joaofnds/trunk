@@ -1,12 +1,8 @@
-//! Which blocks the changed lines reach.
-
 use super::super::blocks::Block;
 use super::lines::{ChangedLines, LineDiff, Sides};
 
 pub(super) struct Touched {
-    /// A flag for each block of each side.
     pub(super) blocks: Sides<Vec<bool>>,
-    /// Whether a document with no block at all lost an edit, which no row shows.
     pub(super) lost_an_edit: bool,
 }
 
@@ -95,16 +91,12 @@ fn spread(before: &mut [bool], after: &mut [bool], pairs: &[(usize, usize)]) {
     }
 }
 
-/// The block whose span contains `line`. Blocks are disjoint and in order, so only
-/// the last one starting at or before the line can.
 fn block_at(blocks: &[Block], line: u32) -> Option<usize> {
     blocks_up_to(blocks, line)
         .checked_sub(1)
         .filter(|&at| line <= blocks[at].end_line)
 }
 
-/// How many blocks start at or before `line`, which is also the index of the
-/// block after it.
 fn blocks_up_to(blocks: &[Block], line: u32) -> usize {
     blocks.partition_point(|block| block.start_line <= line)
 }

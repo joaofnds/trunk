@@ -7,7 +7,6 @@ use trunk_lib::commands::registry;
 use trunk_lib::headless;
 use trunk_lib::headless::{Answer, Headless};
 
-/// What every call of `function` in a source is given, as written without spaces.
 fn given_to(function: &str, source: &str) -> Vec<String> {
     let mut found = Vec::new();
     collect_given(function, tokens_of(source), &mut found);
@@ -38,7 +37,6 @@ const REGISTRY_HANDLERS: [&str; 3] = [
     "commands::registry::served",
 ];
 
-/// The answer an application built from the repository set alone gives `command`.
 fn repository_application_answer(command: &str, arguments: Value) -> Answer {
     let builder = headless::builder()
         .manage(ActivityState::default())
@@ -48,7 +46,6 @@ fn repository_application_answer(command: &str, arguments: Value) -> Answer {
     crate::common::calls::answer(host.caller(), command, arguments)
 }
 
-/// The answer an application built as a server builds it gives `command`.
 fn served_application_answer(command: &str, arguments: Value) -> Answer {
     let data = tempfile::tempdir().unwrap();
     let builder = headless::builder()

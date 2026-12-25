@@ -1,6 +1,3 @@
-//! Shared durable-file primitives: atomic JSON writes and corrupt-file
-//! quarantine, for the preferences and the record of a pending update.
-
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;

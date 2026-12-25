@@ -1,17 +1,9 @@
-//! What each key does: the one map from a key to an [`Action`], which the terminal's
-//! loop and the tests both press keys through.
-
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
 
 use crate::app::{Action, App, Job, Motion};
 use crate::ui;
 
-/// Applies what `key` does to `app`, drawn in `area`, which sets how far a page moves,
-/// and returns the job it asks of the loop, if it asks one.
-///
-/// A key's release changes nothing, a key typed into the search prompt is text, and a
-/// key that does nothing else closes the key list, which says any key closes it.
 pub(crate) fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
     if key.kind != KeyEventKind::Press {
         return None;
@@ -89,8 +81,6 @@ const fn unmodified(code: KeyCode) -> Option<Action> {
     }
 }
 
-/// What `key` does while the search prompt is open: a character types itself and
-/// backspace erases one, and every other key does what it does anywhere.
 #[must_use]
 pub(crate) const fn prompt_action(key: KeyEvent) -> Option<Action> {
     match key.code {

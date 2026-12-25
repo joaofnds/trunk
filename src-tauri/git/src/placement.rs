@@ -1,9 +1,3 @@
-//! Lane assignment for the commit graph, as a pure function over plain data.
-//!
-//! The algorithm needs no repository: it reads a walk order, a parent map and a stash
-//! set, and returns a column, a colour and edges per commit. `graph.rs` gathers those
-//! values from git2; a test can write them as a literal.
-
 use std::hash::BuildHasherDefault;
 
 use git2::Oid;
@@ -58,7 +52,6 @@ pub(crate) struct Layout {
     pub max_columns: usize,
 }
 
-/// Assign every commit a column, a colour and its edges.
 #[must_use]
 pub(crate) fn assign_lanes(input: &PlacementInput) -> Layout {
     let mut walk = LaneWalk::new(input);
@@ -76,7 +69,6 @@ pub(crate) fn assign_lanes(input: &PlacementInput) -> Layout {
 struct LaneWalk<'a> {
     input: &'a PlacementInput,
     head_chain: OidSet,
-    /// The commits above HEAD's tip that share its lane, newest first.
     head_lane_ext: Vec<Oid>,
     lanes: Lanes,
     /// The column a child already reserved for each commit the walk has yet to reach.
@@ -151,9 +143,6 @@ impl<'a> LaneWalk<'a> {
         );
     }
 
-    /// The column for a commit no child reserved one for: a branch tip or a stash.
-    ///
-    /// A stash that can sit on its parent's own line takes that column and opens no lane.
     fn start_lane(&mut self, oid: Oid, parent_oid: Option<Oid>, is_stash: bool) -> usize {
         let parent_col = parent_oid.and_then(|pid| self.pending_parents.get(&pid).copied());
 
@@ -198,7 +187,6 @@ impl<'a> LaneWalk<'a> {
         })
     }
 
-    /// The first column a lane that is not HEAD's may take.
     fn min_col(&self) -> usize {
         usize::from(!self.head_chain.is_empty())
     }
@@ -216,7 +204,6 @@ impl<'a> LaneWalk<'a> {
         }
     }
 
-    /// Hand each parent a column and draw the edge that reaches it.
     fn descend(
         &mut self,
         col: usize,
@@ -273,8 +260,6 @@ impl<'a> LaneWalk<'a> {
         self.lanes.straight_edge(edge_col, is_stash)
     }
 
-    /// The column of a parent past the first, opening a lane near the merge when no child has
-    /// reserved one.
     fn column_of_merged_parent(&mut self, col: usize, parent_oid: Oid) -> usize {
         if let Some(&reserved) = self.pending_parents.get(&parent_oid) {
             return reserved;

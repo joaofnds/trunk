@@ -1,5 +1,3 @@
-//! Resolving a conflicted file: its sides, its base, and staging what the user settled on.
-
 mod base;
 mod conflict;
 mod conversions;

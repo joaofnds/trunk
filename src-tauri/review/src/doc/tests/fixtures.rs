@@ -17,7 +17,6 @@ pub(crate) fn edit() -> CommitId {
     CommitId::repeating('2')
 }
 
-/// An unsent review of `base` and `edit` in the working tree at `/work/pager`.
 pub(crate) fn review(threads: Vec<DocThread>) -> RenderInput {
     RenderInput {
         review_id: ReviewId::from("3F7K2QAB"),
@@ -30,7 +29,6 @@ pub(crate) fn review(threads: Vec<DocThread>) -> RenderInput {
     }
 }
 
-/// The same review in the bare repository at `/srv/pager.git`.
 pub(crate) fn bare_review(threads: Vec<DocThread>) -> RenderInput {
     RenderInput {
         workdir: None,
@@ -54,7 +52,6 @@ pub(crate) fn labels() -> CommitLabels {
     }
 }
 
-/// An open comment of the reviewer's about nothing in particular.
 pub(crate) fn on_nothing(id: &str) -> DocThread {
     DocThread {
         id: ThreadId::from(id),
@@ -103,7 +100,6 @@ pub(crate) fn on_current_file(id: &str) -> DocThread {
     }
 }
 
-/// Two lines of a file as `edit` left it.
 pub(crate) fn code_at() -> Anchor {
     Anchor {
         commit_oid: edit(),

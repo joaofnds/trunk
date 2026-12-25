@@ -83,8 +83,6 @@ fn a_side_that_could_not_be_read_leaves_only_the_changed_words() {
     assert!(lines[1].spans.iter().any(|span| span.emphasized));
 }
 
-/// A checkin filter, or a write between the two reads, makes a diff line differ from
-/// the line the file holds.
 #[test]
 fn a_line_that_differs_from_its_file_is_the_only_one_left_plain() {
     let lines = highlighted(

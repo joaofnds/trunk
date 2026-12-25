@@ -21,7 +21,6 @@ pub struct OperationInfo {
     pub op_type: OperationType,
     pub source_branch: Option<String>,
     pub target_branch: Option<String>,
-    /// The commit a rebase replays onto, whether or not a branch names it.
     pub onto_oid: Option<CommitId>,
     pub progress: Option<String>,
     pub rebase_message: Option<String>,
@@ -29,7 +28,6 @@ pub struct OperationInfo {
     pub commit: Option<OperationCommit>,
 }
 
-/// A commit an operation in progress is applying, as its banner names it.
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct OperationCommit {
     pub oid: CommitId,
@@ -37,8 +35,6 @@ pub struct OperationCommit {
 }
 
 impl OperationInfo {
-    /// Which operation the repository is in the middle of, if any.
-    ///
     /// # Errors
     ///
     /// Returns `io_error` when a file git recorded the operation in will not read,
@@ -65,7 +61,6 @@ impl OperationInfo {
     }
 }
 
-/// `op_type` with nothing yet known about it.
 const fn operation(op_type: OperationType) -> OperationInfo {
     OperationInfo {
         op_type,
@@ -114,7 +109,6 @@ fn rebase_in_progress(repo: &git2::Repository) -> Result<OperationInfo, TrunkErr
     })
 }
 
-/// The commit `name` records, as a cherry-pick or a revert in progress leaves it.
 fn operation_commit(
     repo: &git2::Repository,
     name: &str,

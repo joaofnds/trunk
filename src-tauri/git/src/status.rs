@@ -35,13 +35,10 @@ pub(crate) const UNSTAGED_BITS: Status = Status::WT_NEW
     .union(Status::WT_RENAMED)
     .union(Status::WT_TYPECHANGE);
 
-/// A change to a file git tracks, a conflicted one left out.
 const TRACKED_CHANGE_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS.difference(Status::WT_NEW));
 
 pub(crate) const DIRTY_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS).union(Status::CONFLICTED);
 
-/// Whether the working tree or the index holds a change, an untracked file included.
-///
 /// # Errors
 ///
 /// Returns the git error when the status walk fails.
@@ -79,7 +76,6 @@ pub fn has_tracked_changes(repo: &Repository) -> Result<bool, TrunkError> {
         .any(|entry| entry.status().intersects(TRACKED_CHANGE_BITS)))
 }
 
-/// What became of a file between one side of the repository and the next.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 pub enum Change {
     New,
@@ -91,8 +87,6 @@ pub enum Change {
 }
 
 impl Change {
-    /// What `delta` says became of its file, or `None` where the file is as it was or
-    /// cannot be read.
     #[must_use]
     pub const fn of(delta: Delta) -> Option<Self> {
         match delta {
@@ -107,18 +101,14 @@ impl Change {
     }
 }
 
-/// A file one side of the repository holds changed, by the path git holds it under.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangedFile {
     pub path: Vec<u8>,
-    /// Where a renamed file came from.
     pub old_path: Option<Vec<u8>>,
     pub change: Change,
 }
 
 impl ChangedFile {
-    /// The file `delta` names, which for a rename is the path it moved to, or `None` where
-    /// the file is as it was or cannot be read.
     #[must_use]
     pub fn of(delta: &DiffDelta<'_>) -> Option<Self> {
         let change = Change::of(delta.status())?;
@@ -157,8 +147,6 @@ pub fn changed_files(diff: &Diff<'_>) -> Vec<ChangedFile> {
     files
 }
 
-/// Every changed file, on the side it changed on: the index against HEAD is staged, the
-/// working tree against the index is unstaged, and a conflicted file is on neither.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WorkingTree {
     pub staged: Vec<ChangedFile>,
@@ -166,8 +154,6 @@ pub struct WorkingTree {
     pub conflicted: Vec<ChangedFile>,
 }
 
-/// The working tree's changed files, each staged rename paired into one.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.

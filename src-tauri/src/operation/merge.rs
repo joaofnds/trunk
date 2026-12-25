@@ -7,21 +7,14 @@ use ts_rs::TS;
 use super::{commit, prepared_message};
 use crate::user_git::{UserGit, refusal};
 
-/// What `merge_branch_begin` did, which the frontend tells apart by `kind`. Each has
-/// changed the repository by the time the editor opens.
 #[derive(Debug, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MergeBeginResult {
-    /// The branch moved forward, with no merge commit and no message to write.
     FastForwarded,
-    /// The merge stopped on conflicts, which the operation banner takes from here.
     Conflicts,
-    /// A clean merge is staged, and the editor opens on `message`.
     Ready { message: String },
 }
 
-/// Start a merge without committing, so the message can be edited first.
-///
 /// # Errors
 ///
 /// Returns a `git_*` code when libgit2 cannot read the repository, `merge_error`
@@ -31,8 +24,6 @@ pub fn start(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, 
     write_gate::hold_for_git(repo, |repo| merge(repo, &typed_name(repo, branch)))
 }
 
-/// Conclude a conflicted merge by committing the resolved tree.
-///
 /// # Errors
 ///
 /// Returns `merge_error` when the merge has already ended, `git` will not run, or the
@@ -50,8 +41,6 @@ pub fn conclude(repo: &git2::Repository, message: &str) -> Result<(), TrunkError
     })
 }
 
-/// Abandon an in-progress merge and restore the previous tree.
-///
 /// # Errors
 ///
 /// Returns `merge_error` carrying git's own message when `git` will not run or the abort
@@ -64,9 +53,6 @@ pub fn abort(repo: &git2::Repository) -> Result<(), TrunkError> {
     })
 }
 
-/// Fast-forward the checked-out branch to `target`, refusing anything that
-/// is not a fast-forward.
-///
 /// # Errors
 ///
 /// Returns `merge_error` when `git` will not run, and `not_fast_forward` carrying git's own

@@ -2,10 +2,6 @@ use criterion::Criterion;
 use trunk_review::anchor::{FileLines, Side, Source};
 use trunk_review::reviewdb::{self, drafts};
 
-/// The debounced draft autosave, which is the write the `synchronous = NORMAL`
-/// pragma choice trades against. A number here is readable over time; the same
-/// measurement as a threshold in the correctness suite only reports how loaded
-/// the CI runner was.
 pub(crate) fn autosave(c: &mut Criterion) {
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("repo");

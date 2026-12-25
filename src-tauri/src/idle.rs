@@ -1,8 +1,5 @@
-//! How long a process that answers requests waits for the next one before it quits.
-
 use std::time::{Duration, Instant};
 
-/// When the instance last heard a request, and so how long it has left.
 pub(crate) struct Idle {
     limit: Duration,
     last: Instant,

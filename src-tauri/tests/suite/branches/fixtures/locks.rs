@@ -1,13 +1,9 @@
 use crate::common::context::TestContext;
 
-/// Holds `.git/config.lock`, as another git process writing the config does, until
-/// dropped.
 pub(crate) fn lock_config(ctx: &TestContext) -> LockFile {
     lock(ctx, "config")
 }
 
-/// Holds the lock on branch `name`, as another git process moving it does, until
-/// dropped.
 pub(crate) fn lock_branch(ctx: &TestContext, name: &str) -> LockFile {
     lock(ctx, &format!("refs/heads/{name}"))
 }

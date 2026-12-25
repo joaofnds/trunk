@@ -124,8 +124,6 @@ mod a_long_list {
     }
 }
 
-/// An edit to the markup of an item leaves its words as they were, so the fold has to look
-/// for it apart from the edited lines around it.
 mod an_item_whose_markup_alone_changed {
     use super::*;
 

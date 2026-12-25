@@ -1,5 +1,3 @@
-//! The persistent review store, on a real repository.
-
 mod access;
 mod commits;
 mod current_file;

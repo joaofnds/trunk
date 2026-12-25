@@ -16,12 +16,10 @@ pub(crate) struct TestContext {
 }
 
 impl TestContext {
-    /// Entry point for building test fixtures
     pub(crate) const fn builder() -> RepositoryBuilder<Self> {
         RepositoryBuilder::new()
     }
 
-    /// Create a minimal context with an empty git repo (no commits)
     pub(crate) fn new_empty() -> Self {
         let dir = tempfile::tempdir().expect("failed to create tempdir");
         let repo = git2::Repository::init(dir.path()).expect("failed to init repo");
@@ -35,27 +33,22 @@ impl TestContext {
         Self::from(dir)
     }
 
-    /// The key the repository is open under.
     pub(crate) const fn path(&self) -> &RepoPath {
         &self.path
     }
 
-    /// Filesystem path to the temporary repo
     pub(crate) fn repo_path(&self) -> &Path {
         self.dir.path()
     }
 
-    /// Temporary directory standing in for `app_data_dir` in persistence tests.
     pub(crate) fn data_dir(&self) -> &Path {
         self.data_dir.path()
     }
 
-    /// Where linked worktrees of the test repo are created, outside its checkout.
     pub(crate) fn worktrees_dir(&self) -> &Path {
         self.worktrees_dir.path()
     }
 
-    /// Open a fresh `git2::Repository` handle
     pub(crate) fn repo(&self) -> git2::Repository {
         git2::Repository::open(self.dir.path()).unwrap()
     }

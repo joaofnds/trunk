@@ -2,7 +2,6 @@ use trunk_git::error::{Code, TrunkError};
 
 use crate::perf_samples;
 
-/// Starts a fresh measurement session and answers where to read it.
 #[tauri::command]
 pub(crate) fn perf_reset(_activity: crate::activity::Activity) -> Result<String, TrunkError> {
     if !cfg!(debug_assertions) {

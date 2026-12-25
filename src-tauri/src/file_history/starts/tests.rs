@@ -14,7 +14,6 @@ fn file_start(commit: Oid, path: &str) -> FileStart {
     }
 }
 
-/// The start at `commit` that lists `change`, for a file a commit shows.
 fn start_listing(commit: Oid, path: &str, change: Oid) -> FileStart {
     FileStart {
         change: Some(change.into()),
@@ -32,7 +31,6 @@ fn committed(repo: &Repository, text: &str) -> Oid {
     head_commit(repo)
 }
 
-/// Commits `files` one second after HEAD and returns the commit.
 fn next(repo: &Repository, files: &[(&str, Option<&str>)]) -> Oid {
     let after = repo.head().ok().map_or(100, |head| {
         head.peel_to_commit().unwrap().time().seconds() + 1

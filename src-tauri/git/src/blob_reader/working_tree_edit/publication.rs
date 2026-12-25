@@ -1,6 +1,3 @@
-//! Putting an edit's bytes in the place of the file it was opened on, in the way
-//! each platform can keep another program's write from being lost.
-
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(all(unix, not(target_os = "macos")))]

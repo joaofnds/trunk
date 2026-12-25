@@ -15,8 +15,6 @@ impl MarkdownDiffCache {
         self.0.lock().unwrap().get(request).cloned()
     }
 
-    /// Keep a diff between two commits. A full cache is emptied first, since a rare
-    /// full miss costs less than keeping track of what was used last.
     pub(super) fn keep(&self, request: MarkdownDiffRequest, diff: &MarkdownDiff) {
         if !request.is_between_commits() {
             return;

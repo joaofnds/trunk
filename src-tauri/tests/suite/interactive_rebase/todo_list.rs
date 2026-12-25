@@ -22,7 +22,7 @@ fn get_rebase_todo_returns_commits_oldest_first() {
 #[test]
 fn get_rebase_todo_inclusive_includes_base_commit() {
     let (ctx, oids) = make_three_commit_ctx();
-    let base_oid = oids[1].to_string(); // Second commit
+    let base_oid = oids[1].to_string();
 
     let items = ctx.get_rebase_todo(&base_oid, true).unwrap().items;
 
@@ -37,7 +37,7 @@ fn get_rebase_todo_inclusive_includes_base_commit() {
 #[test]
 fn get_rebase_todo_returns_empty_when_base_equals_head() {
     let (ctx, oids) = make_three_commit_ctx();
-    let base_oid = oids[2].to_string(); // HEAD commit as base
+    let base_oid = oids[2].to_string();
 
     let items = ctx.get_rebase_todo(&base_oid, false).unwrap().items;
 

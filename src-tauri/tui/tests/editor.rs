@@ -1,6 +1,3 @@
-//! The terminal handed to the reader's editor and taken back, with the app run as a
-//! reader runs it.
-
 mod support;
 
 use std::os::unix::process::ExitStatusExt;

@@ -1,5 +1,3 @@
-//! Draws the sidebar: the branches, remotes, tags and stashes, by section.
-
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -75,9 +73,6 @@ fn entry_line(entry: &Entry, width: usize) -> Line<'static> {
     }
 }
 
-/// A ref's sidebar line: its icon, its name cut to fit, how far it is ahead of and behind
-/// its upstream, and the HEAD badge on the checked-out branch. A remote branch sits one
-/// step in, under its remote.
 fn ref_line(
     section: Section,
     label: &str,

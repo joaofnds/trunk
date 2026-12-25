@@ -114,7 +114,6 @@ mod a_removed_item {
     }
 }
 
-/// The words of the item are the same on both sides, so only its markup says it changed.
 mod an_edit_to_the_markup_of_an_item {
     use super::*;
 

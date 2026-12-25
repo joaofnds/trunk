@@ -6,7 +6,6 @@ use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{activity, author, cache_of, capture_repository, tagged_graph};
 use crate::state::{CommitCache, GraphCache, RefVisibilityState};
 
-/// Commits onto HEAD, then has `metadata` hide the new commit's parent.
 fn commit_behind_a_boundary(repo: &git2::Repository, metadata: &str) {
     let parent = repo.head().unwrap().peel_to_commit().unwrap();
     let author = author(2_000);

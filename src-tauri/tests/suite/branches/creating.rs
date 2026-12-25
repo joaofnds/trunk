@@ -23,7 +23,6 @@ fn create_branch_duplicate_fails() {
         .with_commit("Initial commit")
         .build();
 
-    // "main" already exists
     let result = ctx.create_branch("main", None);
     assert!(
         result.is_err(),
@@ -43,10 +42,8 @@ fn create_branch_from_specific_oid() {
         .with_commit("Initial commit")
         .build();
 
-    // Get the first commit OID, then create a second commit
     let first_oid = ctx.repo().head().unwrap().target().unwrap().to_string();
 
-    // Add a second commit by writing a file and creating a commit via the repo directly
     std::fs::write(ctx.repo_path().join("extra.txt"), "content").unwrap();
     {
         let repo = ctx.repo();
@@ -75,7 +72,6 @@ fn create_branch_from_specific_oid() {
         result.err()
     );
 
-    // Verify the branch points at the first commit
     let repo = ctx.repo();
     let branch = repo
         .find_branch("from-first", git2::BranchType::Local)

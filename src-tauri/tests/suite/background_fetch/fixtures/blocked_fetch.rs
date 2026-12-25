@@ -11,7 +11,6 @@ use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 use crate::common::application::invoke;
 
-/// A background fetch of an open clone, held in its worker until it is cancelled or released.
 pub(crate) struct BlockedFetch {
     pub harness: Harness,
     worker: BlockedWorker,
@@ -23,7 +22,6 @@ pub(crate) struct BlockedFetch {
 }
 
 impl BlockedFetch {
-    /// Hold the fetch at the clone's remote named `blocked`.
     pub(crate) fn at_a_remote(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(fixture, WatcherState::disabled(), BlockedWorker::setup);
         held.harness.open(held.path.location());
@@ -31,7 +29,6 @@ impl BlockedFetch {
         held
     }
 
-    /// Hold the fetch at the clone's remote named `blocked`, with the clone's watch live.
     pub(crate) fn at_a_remote_while_watched(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(fixture, WatcherState::default(), BlockedWorker::setup);
         held.harness.open_watched(held.path.location());
@@ -40,7 +37,6 @@ impl BlockedFetch {
         held
     }
 
-    /// Hold the fetch before its worker reads a remote, in the user's login shell.
     pub(crate) fn in_the_login_shell(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(
             fixture,
@@ -114,7 +110,6 @@ impl BlockedFetch {
             .busy(&self.path)
     }
 
-    /// Wait for the window to be told that one of `files` changed.
     pub(crate) fn next_change_to(&self, files: &[&str]) -> RepoChanged {
         loop {
             match self.observations.recv().unwrap() {
@@ -140,7 +135,6 @@ impl BlockedFetch {
         }
     }
 
-    /// Wait until a remote operation of the user's queues behind the held fetch.
     pub(crate) fn until_another_waits(&self) {
         let running = self.harness.app().state::<RunningOp>();
         tauri::async_runtime::block_on(trunk_lib::remote_ops::RemoteOps::until_waiting(
@@ -155,13 +149,11 @@ impl BlockedFetch {
         self.finished()
     }
 
-    /// Let the blocked remote answer.
     pub(crate) fn release(&mut self) -> Value {
         self.worker.release();
         self.finished()
     }
 
-    /// Close the repository and open it again before the closed one's fetch has ended.
     pub(crate) fn reopen_repository(&mut self) -> Value {
         self.harness
             .invoke("close_repo", json!({ "path": self.path }))

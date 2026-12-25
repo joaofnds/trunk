@@ -28,7 +28,6 @@ fn the_merged_copy_is_one_table_with_both_marks() {
     assert_has(table.merged_copy(), &added("99"));
 }
 
-/// A row rendered on its own brings the tags of the section around it.
 #[test]
 fn an_edited_header_stays_in_one_header_section() {
     let table = changed(

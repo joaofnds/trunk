@@ -1,7 +1,3 @@
-//! A file's history read from the user's git, following the file through its renames
-//! as `git log --follow` does in their terminal
-//! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
-
 pub(crate) mod line_history;
 mod log_records;
 pub(crate) mod page;
@@ -24,15 +20,12 @@ use page::Page;
 
 pub(crate) use log_records::{CommitFields, FORMAT, malformed, read_fields};
 
-/// The changes to one file from a commit back, newest first, a page at a time.
 pub(crate) struct FileHistoryQuery {
     pub start: HistoryStart,
-    /// The oldest commit to read back to, or none to read to the file's first.
     pub since: Option<CommitId>,
     pub page: Page,
 }
 
-/// Reads the history `query` asks for in the repository at `dir` with the user's git.
 pub(crate) async fn file_history(
     dir: &Path,
     query: &FileHistoryQuery,
@@ -67,7 +60,6 @@ pub(crate) async fn file_history(
     Ok(FileHistory { changes, more })
 }
 
-/// What `git` printed, once it exits within its deadline.
 pub(crate) async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
     let output = LOG.run(git).await?;
     if !output.status.success() {
@@ -83,15 +75,12 @@ const LOG: ReadCommand = ReadCommand {
     timed_out: Code::FileHistoryTimeout,
 };
 
-/// One page of a file's history.
 #[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FileHistory {
     pub changes: Vec<FileChange>,
-    /// Older changes stand behind the last one, for a later page to read.
     pub more: bool,
 }
 
-/// One commit's change to the file.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FileChange {
     pub commit: CommitId,
@@ -112,31 +101,24 @@ pub(crate) struct FileChange {
     pub change: Change,
 }
 
-/// What the commit did to the file.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Change {
     Added,
     Edited,
-    /// Only the file's mode changed, as when it was made executable.
     ModeChanged,
     Deleted,
-    /// The file moved here from another path.
     Renamed(CameFrom),
-    /// The file began as a copy of another, which stayed where it was.
     Copied(CameFrom),
-    /// The file became a symlink or a submodule, or stopped being one.
     TypeChanged,
 }
 
-/// The path a renamed or copied file came from.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct CameFrom {
     pub old_path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub old_path_bytes: Option<Vec<u8>>,
-    /// Whether the file's text changed in the same commit.
     pub edited: bool,
 }
 

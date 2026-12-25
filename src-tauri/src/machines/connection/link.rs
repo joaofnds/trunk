@@ -14,12 +14,9 @@ use crate::machines::Answer;
 pub(super) struct Link {
     requests: Mutex<Requests>,
     unanswered: Mutex<HashMap<u64, Waiting>>,
-    /// Set once the server's output has ended, after which nothing is answered, and
-    /// once a line could not be written, after which the server hears nothing.
     ended: AtomicBool,
 }
 
-/// What requests are written to, held for as long as the stream takes to carry one.
 pub(super) struct Requests {
     input: Box<dyn Write + Send>,
     next_id: u64,
@@ -71,19 +68,16 @@ impl Link {
         written
     }
 
-    /// Hand `answer` to the request `id` names, when one still waits.
     pub(super) fn answer(&self, id: u64, answer: Answer) {
         if let Some(waiting) = self.waiting_for(id) {
             waiting.answer(answer);
         }
     }
 
-    /// Whether a request `id` names waits for its answer.
     pub(super) fn is_waited_for(&self, id: u64) -> bool {
         self.unanswered().contains_key(&id)
     }
 
-    /// The request `id` names, which no longer waits once this has returned it.
     pub(super) fn waiting_for(&self, id: u64) -> Option<Waiting> {
         self.unanswered().remove(&id)
     }

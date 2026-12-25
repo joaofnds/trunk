@@ -67,7 +67,6 @@ pub(crate) fn date_time(timestamp: i64, offset_minutes: i32) -> String {
     )
 }
 
-/// The first letters of the first and last words of `name`, upper-cased.
 #[must_use]
 pub(crate) fn initials(name: &str) -> String {
     let mut words = name.split_whitespace();

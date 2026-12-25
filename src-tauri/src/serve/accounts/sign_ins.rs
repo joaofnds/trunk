@@ -1,11 +1,8 @@
 use std::fmt;
 
-/// Who can sign in to this Mac.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SignIns {
-    /// Each account this Mac keeps that counts.
     pub accounts: Vec<Account>,
-    /// The node of each directory server this Mac also signs accounts in from.
     pub directories: Vec<String>,
 }
 
@@ -30,12 +27,9 @@ impl SignIns {
     }
 }
 
-/// Who besides one account can sign in to a Mac, which keeps it from sharing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum OthersSignIn {
-    /// Each account that counts, by name.
     Accounts(Vec<String>),
-    /// The node of each directory server it also signs accounts in from.
     Directories(Vec<String>),
 }
 
@@ -56,7 +50,6 @@ impl fmt::Display for OthersSignIn {
     }
 }
 
-/// An account a person can sign in to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Account {
     pub name: String,

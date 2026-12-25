@@ -1,5 +1,3 @@
-//! The files a commit, a comparison or the working tree changes, and what changed in each.
-
 mod commit_detail;
 mod compare_stat;
 mod diff_commit_file;

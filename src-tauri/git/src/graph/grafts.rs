@@ -15,14 +15,12 @@ struct Kept<T> {
     read: T,
 }
 
-/// What a `GraftMemo` held when a read began, and the graft files as they were then.
 pub(crate) struct Recalled<T> {
     grafts: Option<Grafts>,
     kept: Option<Arc<Kept<T>>>,
 }
 
 impl<T> Recalled<T> {
-    /// What the last read kept, when it was made under the graft files there are now.
     pub(crate) fn read(&self) -> Option<&T> {
         self.kept.as_ref().map(|kept| &kept.read)
     }
@@ -42,7 +40,6 @@ impl<T> GraftMemo<T> {
         Recalled { grafts, kept }
     }
 
-    /// Keeps `read`, unless the graft files have changed since `recalled` or will not read.
     pub(crate) fn keep(&self, repo: &git2::Repository, recalled: Recalled<T>, read: T) {
         let Some(grafts) = recalled.grafts else {
             return;

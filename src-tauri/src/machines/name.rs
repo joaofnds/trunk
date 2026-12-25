@@ -1,12 +1,8 @@
-//! The name the window gives a repository on another machine.
-
 const SCHEME: &str = "tailnet://";
 
-/// A repository on another machine: `tailnet://<machine><absolute path>`.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Name<'a> {
     pub machine: &'a str,
-    /// The repository's path on that machine.
     pub path: &'a str,
 }
 

@@ -1,6 +1,3 @@
-//! A hunk or a line is chosen in a view, whose options decide which hunks there are. An action
-//! that rebuilt the diff without them would find another hunk under the same number, or none.
-
 use trunk_git::diff::DiffRequestOptions;
 
 use crate::common::context::TestContext;
@@ -11,8 +8,6 @@ const TRAILING_SPACE: (&str, &str) = ("line 2\n", "line 2   \n");
 const EARLIER: (&str, &str) = ("line 21\n", "REAL line 21\n");
 const LATER: (&str, &str) = ("line 39\n", "REAL line 39\n");
 
-/// `ws.txt` with a change to whitespace alone above two real ones. The default view shows three
-/// hunks, ignoring whitespace shows the last two, and wide context shows all three as one.
 fn whitespace_change_before_real_ones() -> TestContext {
     edited("ws.txt", &forty_lines(&[]), &all_changed())
 }

@@ -6,8 +6,6 @@ use crate::fixtures::conflicts::{
     conflicted_binary_file, deleted_on_the_incoming_side, record_both_sides_as,
 };
 
-/// Read as empty, a file missing from the working tree would show no conflicts, and
-/// saving it would stage an empty file over both sides.
 #[test]
 fn get_merge_sides_refuses_a_file_missing_from_the_working_tree() {
     let ctx = conflicted_file_txt();
@@ -18,8 +16,6 @@ fn get_merge_sides_refuses_a_file_missing_from_the_working_tree() {
     assert_eq!(err.code, Code::MissingFile);
 }
 
-/// A link conflict leaves the link itself in the working tree, so reading the path
-/// would show, and saving it would overwrite, whatever the link points at.
 #[test]
 fn get_merge_sides_refuses_a_conflict_between_two_links() {
     let ctx = conflicted_file_txt();
@@ -30,8 +26,6 @@ fn get_merge_sides_refuses_a_conflict_between_two_links() {
     assert_eq!(err.code, Code::LinkConflict);
 }
 
-/// A link standing where the conflicted file should be would show a file from
-/// outside the repository as the merge.
 #[cfg(unix)]
 #[test]
 fn get_merge_sides_does_not_follow_a_link_in_the_working_tree() {
@@ -52,7 +46,6 @@ fn get_merge_sides_does_not_follow_a_link_in_the_working_tree() {
     assert_eq!(err.code, Code::MissingFile);
 }
 
-/// Read lossily, the replacement characters would be saved over the file.
 #[test]
 fn get_merge_sides_refuses_a_working_file_that_is_not_utf8() {
     let ctx = conflicted_file_txt();
@@ -67,8 +60,6 @@ fn get_merge_sides_refuses_a_working_file_that_is_not_utf8() {
     assert_eq!(err.code, Code::BinaryConflict);
 }
 
-/// Read as text, a conflict that never closes would be saved and staged with its
-/// markers in it.
 #[test]
 fn get_merge_sides_refuses_a_conflict_whose_markers_do_not_close() {
     let ctx = conflicted_file_txt();
@@ -83,9 +74,6 @@ fn get_merge_sides_refuses_a_conflict_whose_markers_do_not_close() {
     assert_eq!(err.code, Code::UnclosedConflict);
 }
 
-/// A PNG carries no text sides. Reading it through `String::from_utf8_lossy`
-/// replaces every invalid byte with U+FFFD, and saving that back writes the
-/// replacement characters over the file with both original sides already gone.
 #[test]
 fn get_merge_sides_refuses_a_binary_conflict() {
     let ctx = conflicted_binary_file();
@@ -95,8 +83,6 @@ fn get_merge_sides_refuses_a_binary_conflict() {
     assert_eq!(err.code, Code::BinaryConflict);
 }
 
-/// A side that deleted the file has no blob. Read as empty text, taking that side
-/// saved an empty file and staged it, so the merge kept a file the side removed.
 #[test]
 fn get_merge_sides_refuses_a_conflict_where_one_side_deleted_the_file() {
     let ctx = deleted_on_the_incoming_side();

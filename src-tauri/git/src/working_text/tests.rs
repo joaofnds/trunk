@@ -214,7 +214,6 @@ fn stores_every_ident_file_it_does_not_refuse_as_git_does() {
     );
 }
 
-/// A fixed-seed generator, so a failing case reproduces.
 fn random_below(state: &mut u64, bound: usize) -> usize {
     *state = state
         .wrapping_mul(6_364_136_223_846_793_005)

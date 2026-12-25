@@ -44,10 +44,8 @@ suspected defect, not a stale artifact. The tests reading it are pinned against 
 repository no longer produces. Investigate first; re-capture with `just graph-capture` only \
 once you know why it moved, and only at the user's explicit direction.";
 
-/// A captured input's name, and the repository it is captured from.
 type NamedShape = (&'static str, fn() -> Shape);
 
-/// Every repository shape a migrated placement test reads.
 const SHAPES: &[NamedShape] = &[
     ("linear-topology", linear_topology_repo),
     ("linear-300-commits", linear_300_commits_repo),
@@ -121,8 +119,6 @@ fn update_requested() -> bool {
     std::env::var_os(UPDATE_VAR).is_some()
 }
 
-/// Everything `graph::snapshot` reads from `repo`, rendered as the committed file. The wip count
-/// is the one `RepoView.svelte` passes alongside the layout.
 fn render(repo: &mut Repository) -> String {
     let tree = working_tree(repo).expect("read the changed files");
 

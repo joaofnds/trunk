@@ -1,11 +1,8 @@
-//! Why a repository could not be watched.
-
 use std::{error, fmt, io};
 
 #[derive(Debug)]
 pub enum WatchError {
     Open(git2::Error),
-    /// The worktree or its git directories would not resolve to paths to watch.
     Resolve(io::Error),
     Watch(notify::Error),
 }

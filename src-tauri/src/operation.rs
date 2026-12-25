@@ -1,6 +1,3 @@
-//! What moves a repository's history by running the user's own git, and the operation such
-//! a step leaves in progress when it stops.
-
 pub mod cherry_pick;
 pub mod commit;
 pub mod in_progress;

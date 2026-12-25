@@ -6,10 +6,6 @@ use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
-/// Put a review away. Archiving the active review clears the repo's pointer,
-/// so the next comment opens a fresh review rather than landing in one the
-/// user put away.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
@@ -34,8 +30,6 @@ pub fn archive(
     Ok(())
 }
 
-/// Bring an archived review back as it was.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no review in `repo_path`, and the

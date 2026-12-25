@@ -6,8 +6,6 @@ use crate::review_follow::fixtures::clones::{
 };
 use crate::review_follow::fixtures::comments::{comment_on, thread};
 
-/// Runs SQL on the store behind its back, which is how a test breaks the follow's
-/// own table to fail every follow while the stale recheck's tables stay intact.
 fn behind_the_stores_back(ctx: &TestContext, sql: &str) {
     rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))
         .unwrap()

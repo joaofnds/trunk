@@ -1,11 +1,3 @@
-//! Repositories on other machines.
-//!
-//! A repository command whose path names one is answered by the Trunk on that
-//! machine, in a session this Trunk opens through Tailscale Serve there on the first
-//! such command and keeps for the ones that follow
-//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`,
-//! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
-
 mod answer;
 mod asset_request;
 mod connection;
@@ -52,17 +44,13 @@ pub(crate) use window::{asset, forward};
 pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::Link> =
     Event::named("machine-connection-changed");
 
-/// What a command answered on another machine: its value, or what it rejected with.
 pub type Answer = Result<Value, Value>;
 
-/// The machines this Trunk has reached, each with one connection.
 pub struct Machines {
     connections: Arc<Connections>,
 }
 
 impl Machines {
-    /// The machines `settings` reaches, with each try at connecting to one given
-    /// up when `deadline` says it has had its time.
     #[must_use]
     pub fn new(settings: Option<Settings>, deadline: Deadline) -> Self {
         Self {
@@ -70,9 +58,6 @@ impl Machines {
         }
     }
 
-    /// Ask `question`, and hand `answered` what comes back. It connects as `send`
-    /// does, and the connection it makes keeps no repository open.
-    ///
     /// # Errors
     ///
     /// Returns why it was not sent: this Trunk reaches no machine, the window was
@@ -94,8 +79,6 @@ impl Machines {
         Ok(())
     }
 
-    /// The Tailscale client these machines are reached through, `None` when there is
-    /// none.
     #[must_use]
     pub(crate) fn tailscale(&self) -> Option<crate::tailscale::Tailscale> {
         Settings::tailscale(self.connections.settings.as_ref()).cloned()

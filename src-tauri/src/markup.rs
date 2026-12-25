@@ -13,7 +13,6 @@ use ts_rs::TS;
 use serde::Serialize;
 use serde_json::Value;
 
-/// The field that holds markup in a value the window is answered with.
 const MARKUP: &str = "markup";
 
 /// The `syn-*` classes `syntax::color_to_css_class` emits, the only classes a
@@ -31,9 +30,6 @@ const SYN_CLASSES: &[&str] = &[
     "syn-property",
 ];
 
-/// The classes that tint a whole `<tr>` or `<li>` of a changed table or list. The tint of a
-/// whole block lives on the window's wrapper, outside the markup. An edited row or item is
-/// removed on the before side and added on the after side, as an edited line of source is.
 pub(crate) const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 
 /// The classes of the `<del>` and `<ins>` that mark changed words. The sanitizer strips any
@@ -41,8 +37,6 @@ pub(crate) const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 /// through is never tinted.
 pub(crate) const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 
-/// The class of the note a fold leaves in each gap, a `<li>` or a `<tr>`. What the reader
-/// sees of a fragment is counted without it.
 pub(crate) const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
 /// Rendered HTML, as the window is handed it: sanitized to what Trunk renders, and
@@ -54,7 +48,6 @@ pub struct Markup {
 }
 
 impl Markup {
-    /// `html` sanitized to what Trunk renders.
     #[must_use]
     pub(crate) fn sanitized(html: &str) -> Self {
         Self {
@@ -77,8 +70,6 @@ impl fmt::Display for Markup {
     }
 }
 
-/// `html` with everything taken out that Trunk does not render: any tag, attribute,
-/// class or URL scheme outside the policy.
 #[must_use]
 fn sanitize(html: &str) -> String {
     let mut builder = ammonia::Builder::default();

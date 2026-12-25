@@ -4,8 +4,6 @@ use crate::Error;
 
 const DOWNLOADS: &str = "https://github.com/joaofnds/trunk/releases/download";
 
-/// Parses the version of a stable release, spelled the way its tag spells it.
-///
 /// # Errors
 /// Rejects a pre-release, build metadata and any other spelling of a version.
 pub fn stable_version(text: &str) -> Result<Version, Error> {
@@ -17,7 +15,6 @@ pub fn stable_version(text: &str) -> Result<Version, Error> {
     Ok(version)
 }
 
-/// The file of a release that a download address names, or `None` for any other address.
 #[must_use]
 pub fn release_file<'a>(version: &Version, url: &'a str) -> Option<&'a str> {
     url.strip_prefix(&format!("{DOWNLOADS}/v{version}/"))

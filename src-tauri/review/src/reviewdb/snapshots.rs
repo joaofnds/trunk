@@ -1,9 +1,3 @@
-//! The snapshot commits a repository's working tree and index are pinned at, shared by
-//! every review of it.
-//!
-//! Each new snapshot is compared with the one pinned here, and the same content keeps its
-//! commit. The frontend finds a comment on uncommitted work by these oids.
-
 use super::repo_key;
 use super::statements::Statements;
 use super::stored_commit::StoredCommit;
@@ -23,7 +17,6 @@ pub struct RepoSnapshots {
 }
 
 impl RepoSnapshots {
-    /// The stored oid for one kind, if the repo has one.
     #[must_use]
     pub const fn for_kind(&self, kind: SnapshotKind) -> Option<CommitId> {
         match kind {
@@ -32,7 +25,6 @@ impl RepoSnapshots {
         }
     }
 
-    /// Every snapshot oid this repo has pinned.
     #[must_use]
     pub(crate) fn oids(&self) -> Vec<CommitId> {
         [self.working_tree_snapshot, self.index_snapshot]
@@ -42,8 +34,6 @@ impl RepoSnapshots {
     }
 }
 
-/// The repo's pinned snapshots. A repo with none gets the empty pair.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -68,8 +58,6 @@ fn read(row: &Row<'_>, column: &str) -> rusqlite::Result<Option<CommitId>> {
     Ok(pinned.map(StoredCommit::id))
 }
 
-/// Point one of the repo's snapshot fields at `oid`, leaving the other alone.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.

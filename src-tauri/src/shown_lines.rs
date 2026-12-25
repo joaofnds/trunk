@@ -6,7 +6,6 @@ use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, Version, line_o
 use trunk_git::object_id::ObjectId;
 use trunk_git::shown_file::{ShownFile, version_of};
 
-/// Lines a view drew of one side's file.
 #[derive(Debug, Clone)]
 pub(crate) struct ShownLines {
     pub shown: ShownFile,
@@ -22,8 +21,6 @@ pub(crate) struct ShownLines {
 }
 
 impl ShownLines {
-    /// The origin of each line, first line first, or why the file's lines have none
-    /// Trunk can name.
     pub(crate) fn origins(
         &self,
         dir: &Path,
@@ -43,8 +40,6 @@ impl ShownLines {
         Ok(Ok(origins))
     }
 
-    /// The version holding the lines, with every version below it, or why its
-    /// lines have no origin Trunk can name.
     pub(crate) fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
         let repo = self.open(dir)?;
         let version = match version_of(&repo, self.shown, &self.path)? {
@@ -69,8 +64,6 @@ impl ShownLines {
         Ok(git2::Repository::open(dir)?)
     }
 
-    /// Refuses `version` where it is not the version the view drew, or the lines run
-    /// past its end.
     fn check(&self, version: &Version) -> Result<(), TrunkError> {
         let redrawn = match self.shown_id {
             Some(id) => id.oid() != version.id()?,
@@ -87,7 +80,6 @@ impl ShownLines {
     }
 }
 
-/// Refuses a path inside Git's own directory, which no view shows as a file.
 pub(crate) fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
     if path
         .split(|byte| matches!(byte, b'/' | b'\\'))

@@ -1,8 +1,3 @@
-//! The commits that changed a range of a file's lines, through the file's renames.
-//!
-//! The user's git reads them with `git log -L`, as it would in their terminal
-//! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
-
 mod patch;
 
 use std::ffi::OsString;
@@ -21,8 +16,6 @@ use crate::file_history::{
 };
 use patch::Patch;
 
-/// The changes to a block of one file's lines from a commit back, newest first, a
-/// page at a time.
 pub(crate) struct LineHistoryQuery {
     pub start: HistoryStart,
     /// The lines followed, numbered from 1, the last part of them. One block, since
@@ -32,7 +25,6 @@ pub(crate) struct LineHistoryQuery {
     pub page: Page,
 }
 
-/// Reads the history `query` asks for in the repository at `dir` with the user's git.
 pub(crate) async fn line_history(
     dir: &Path,
     query: &LineHistoryQuery,
@@ -63,15 +55,12 @@ pub(crate) async fn line_history(
     Ok(LineHistory { changes, more })
 }
 
-/// One page of a range's history.
 #[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct LineHistory {
     pub changes: Vec<LineChange>,
-    /// Older changes stand behind the last one, for a later page to read.
     pub more: bool,
 }
 
-/// One commit's change to the lines.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct LineChange {
     #[serde(flatten)]
@@ -82,7 +71,6 @@ pub(crate) struct LineChange {
     pub ranges: Vec<LineRange>,
 }
 
-/// A run of the followed lines in the file a commit left.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct LineRange {
     /// The number of the run's first line, from 1.
@@ -90,17 +78,13 @@ pub(crate) struct LineRange {
     pub lines: Vec<RangeLine>,
 }
 
-/// One followed line as a commit left it.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct RangeLine {
     pub text: String,
-    /// The commit wrote this line, where it left the others as they were.
     pub changed: bool,
 }
 
-/// What `git log -L` printed for [`FORMAT`].
 struct LineLog<'a> {
-    /// The file's path at the commit the history starts at.
     path: &'a [u8],
     records: &'a [u8],
 }
@@ -135,8 +119,6 @@ impl LineLog<'_> {
     }
 }
 
-/// A commit's change to the lines, and the path the lines had before it where the
-/// patch names one.
 struct ReadChange {
     change: LineChange,
     earlier_path: Option<Vec<u8>>,

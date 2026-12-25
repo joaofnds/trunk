@@ -18,8 +18,6 @@ use crate::repo_path::fixture::REPO;
 
 const DEADLINE: Duration = Duration::from_secs(60);
 
-/// A shell script run in place of the fetch worker. It reads and writes named pipes in its
-/// own directory, and nothing ever writes to the one named `blocked`.
 pub(super) struct ScriptedWorker {
     directory: TempDir,
 }
@@ -67,7 +65,6 @@ impl ScriptedWorker {
         std::fs::set_permissions(&path, Permissions::from_mode(0o700)).unwrap();
     }
 
-    /// Run the worker until its deadline passes, which happens once `started` answers.
     pub(super) async fn outlasts_its_deadline(
         &self,
         started: impl Future<Output = Result<i32, RecvError>>,
@@ -88,7 +85,6 @@ impl ScriptedWorker {
         (answer.err().unwrap(), pid)
     }
 
-    /// What running a worker that has no script answers.
     pub(super) async fn cannot_start(&self) -> TrunkError {
         let running = Mutex::new(RemoteOps::default());
         let reservation = reserved(&running);

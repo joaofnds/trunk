@@ -54,7 +54,6 @@ pub(crate) fn app_of(commit: GraphCommit) -> App {
     };
 
     let mut app = App::new("trunk".to_owned(), &refs, vec![commit], false);
-    // The graph's tests measure its columns across the width the detail pane leaves.
     app.apply(Action::ToggleDetail, 1);
     app
 }
@@ -94,7 +93,6 @@ pub(crate) fn detail_changes() -> Changes {
     }
 }
 
-/// The app with its detail pane shown, holding `read` for the selected commit `c`.
 pub(crate) fn detail_app(read: Result<Detail, TrunkError>) -> App {
     let mut app = app();
     app.apply(Action::ToggleDetail, 1);
@@ -102,15 +100,12 @@ pub(crate) fn detail_app(read: Result<Detail, TrunkError>) -> App {
     app
 }
 
-/// The app on a worktree with uncommitted changes, its detail pane showing `changes`
-/// for the selected WIP row.
 pub(crate) fn wip_app(changes: Uncommitted) -> App {
     let mut app = App::new("trunk".to_owned(), &Refs::default(), vec![commit()], true);
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(changes)));
     app
 }
 
-/// The detail pane's columns of the screen, which on a 132-cell screen are its last 40.
 pub(crate) fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
     cells(app, 132, height)
         .into_iter()
@@ -118,7 +113,6 @@ pub(crate) fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
         .collect()
 }
 
-/// `a.rs` changed on both sides and `new.rs` untracked, with `conflicted` conflicts.
 pub(crate) fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
     Uncommitted {
         conflicted,
@@ -146,8 +140,6 @@ pub(crate) fn sample_diff() -> FileDiff {
     }
 }
 
-/// The app with the detail of [`detail_changes`] shown and the diff of its first
-/// file, `src/app.rs`, open and focused.
 pub(crate) fn diff_app(read: Result<FileDiff, TrunkError>) -> App {
     let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
     app.apply(Action::NextPane, 1);

@@ -28,7 +28,6 @@ fn assert_leaves_out(header: &str, part: &str) {
     assert!(!header.contains(part), "unexpected {part:?} in:\n{header}");
 }
 
-/// The count is what lets an agent check its own report for a missing line.
 mod the_count_of_comments {
     use super::*;
 

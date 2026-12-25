@@ -15,9 +15,6 @@ use crate::tree_entry;
 use crate::write_gate;
 use cleaning::Cleaning;
 
-/// Stash what the index stages over HEAD, then take those changes out of the working tree
-/// and the index, leaving every unstaged edit in place.
-///
 /// # Errors
 ///
 /// Returns `nothing_to_stash` when the index has no staged changes and
@@ -67,7 +64,6 @@ fn save_what_is_staged(repo: &Repository, message: &str) -> Result<(), TrunkErro
         .map_err(|cause| TrunkError::new(Code::StashIncomplete, incomplete_message(&cause)))
 }
 
-/// The two trees a stash of what is staged was made from.
 #[derive(Clone, Copy)]
 struct Stashed<'a, 'repo> {
     head: &'a Tree<'repo>,
@@ -177,10 +173,8 @@ fn write_entry(
     Ok(())
 }
 
-/// Where HEAD was when a stash was made, as git words it.
 struct StashedOn<'a> {
     branch: &'a str,
-    /// The branch, and the commit's short id and summary.
     commit: &'a str,
 }
 

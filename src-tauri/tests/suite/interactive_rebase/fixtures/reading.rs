@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// Commits oldest-first, so `oids[0]` is the root.
 pub(crate) fn oids_oldest_first(ctx: &TestContext) -> Vec<git2::Oid> {
     let repo = ctx.repo();
     let mut revwalk = repo.revwalk().unwrap();
@@ -11,7 +10,6 @@ pub(crate) fn oids_oldest_first(ctx: &TestContext) -> Vec<git2::Oid> {
     revwalk.map(|r| r.unwrap()).collect()
 }
 
-/// Commit summaries reachable from HEAD, newest first.
 pub(crate) fn summaries_newest_first(ctx: &TestContext) -> Vec<String> {
     let repo = ctx.repo();
     let mut revwalk = repo.revwalk().unwrap();

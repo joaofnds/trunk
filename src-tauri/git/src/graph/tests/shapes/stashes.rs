@@ -1,9 +1,6 @@
-//! Stashes placed inline or beside their parent.
-
 use super::{History, MAIN, Shape, TOPIC, opened};
 use crate::test_repo::RepositoryBuilder;
 
-/// C0 -> C1 -> C2 on `main`, with one stash on the tip. The builder pins its own clock.
 pub(crate) fn stash_on_head_tip_repo() -> Shape {
     let directory = RepositoryBuilder::new()
         .with_file("f0.txt", "f0")
@@ -18,7 +15,6 @@ pub(crate) fn stash_on_head_tip_repo() -> Shape {
     opened(directory)
 }
 
-/// C0 -> C1 on `main` with two stashes on C1, the HEAD tip.
 pub(crate) fn two_stashes_one_parent_repo() -> Shape {
     let mut history = History::new();
     let main = history.on(MAIN);
@@ -50,7 +46,6 @@ pub(crate) fn stash_on_mid_chain_repo() -> Shape {
     history.finish()
 }
 
-/// A stash on the HEAD tip with a topic branch off C0 holding another column.
 pub(crate) fn stash_with_topic_branch_repo() -> Shape {
     let mut history = History::new();
     let main = history.on(MAIN);
@@ -84,7 +79,6 @@ pub(crate) fn stash_on_tip_with_ignore_repo() -> Shape {
     opened(directory)
 }
 
-/// The same shape with a tracked file modified, so `worktree_dirty` is true.
 pub(crate) fn stash_on_tip_dirty_tracked_repo() -> Shape {
     let (directory, repo) = stash_on_tip_with_ignore_repo();
     std::fs::write(directory.path().join("f2.txt"), "modified").unwrap();
@@ -92,7 +86,6 @@ pub(crate) fn stash_on_tip_dirty_tracked_repo() -> Shape {
     (directory, repo)
 }
 
-/// Dirty by an untracked file alone.
 pub(crate) fn stash_on_tip_untracked_repo() -> Shape {
     let (directory, repo) = stash_on_tip_with_ignore_repo();
     std::fs::write(directory.path().join("untracked.txt"), "u").unwrap();
@@ -100,7 +93,6 @@ pub(crate) fn stash_on_tip_untracked_repo() -> Shape {
     (directory, repo)
 }
 
-/// Dirty by a staged addition alone.
 pub(crate) fn stash_on_tip_staged_repo() -> Shape {
     let (directory, repo) = stash_on_tip_with_ignore_repo();
     std::fs::write(directory.path().join("staged.txt"), "s").unwrap();
@@ -128,12 +120,10 @@ pub(crate) fn topic_and_stash_repo(t1_secs: i64) -> Shape {
     history.finish()
 }
 
-/// The topic-below-C1 shape, left clean.
 pub(crate) fn topic_below_clean_repo() -> Shape {
     topic_and_stash_repo(1500)
 }
 
-/// The same shape with the worktree dirtied, which costs the stash its inline lane.
 pub(crate) fn topic_below_dirty_repo() -> Shape {
     let (directory, repo) = topic_and_stash_repo(1500);
     std::fs::write(directory.path().join("f1.txt"), "dirty").unwrap();

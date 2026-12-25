@@ -1,5 +1,3 @@
-//! Walks written out by hand, for the tests whose input is the walk itself.
-
 use std::sync::Arc;
 
 use super::{CommitFacts, GraphSource, RefVisibility};
@@ -11,14 +9,12 @@ use git2::Oid;
 /// that still shows it was never recoloured.
 pub(crate) const CAPTURED_COLOR: usize = 99;
 
-/// Distinct commit ids, numbered from one.
 pub(crate) fn commit_ids<const N: usize>() -> [Oid; N] {
     std::array::from_fn(|index| {
         Oid::from_str(&format!("{:040x}", index + 1)).expect("forty hex digits are an oid")
     })
 }
 
-/// Hides the refs with these full names.
 pub(crate) fn hiding<const N: usize>(names: [&str; N]) -> RefVisibility {
     RefVisibility {
         hidden_refs: names.map(str::to_owned).into(),
@@ -26,8 +22,6 @@ pub(crate) fn hiding<const N: usize>(names: [&str; N]) -> RefVisibility {
     }
 }
 
-/// A repository's history as the graph reads it, listed newest row first. The worktree is
-/// clean and HEAD is unborn until the test says otherwise.
 #[derive(Default)]
 pub(crate) struct Walk(GraphSource);
 
@@ -39,7 +33,6 @@ impl Walk {
         self.unlisted(commit, parents)
     }
 
-    /// Rows that are each the only parent of the one before, down to a root.
     pub(crate) fn line<const N: usize>(mut self, commits: [Oid; N]) -> Self {
         for pair in commits.windows(2) {
             self = self.row(pair[0], [pair[1]]);
@@ -55,7 +48,6 @@ impl Walk {
         self.row(commit, parents)
     }
 
-    /// A commit whose parents the capture read although no row shows it.
     pub(crate) fn unlisted<const N: usize>(mut self, commit: Oid, parents: [Oid; N]) -> Self {
         self.0.placement.parents.insert(commit, parents.into());
         self
@@ -81,7 +73,6 @@ impl Walk {
         self
     }
 
-    /// The branch HEAD is on.
     pub(crate) fn checked_out(self, commit: Oid, branch: &str) -> Self {
         let label = RefLabel {
             is_head: true,
@@ -117,8 +108,6 @@ impl Walk {
     }
 }
 
-/// A source exercising every field the committed form carries: two stashes whose order is
-/// not the walk's, refs, a tracked upstream, a dirty worktree and a commit with a body.
 pub(crate) fn source_using_every_captured_field() -> GraphSource {
     let [newer_stash, older_stash, tip, root, index] = commit_ids();
     let facts = CommitFacts {
@@ -137,7 +126,6 @@ pub(crate) fn source_using_every_captured_field() -> GraphSource {
         .source()
 }
 
-/// Two rows, with `main` and `origin/main` both on the tip.
 pub(crate) fn tip_with_local_and_remote_main() -> GraphSource {
     let [tip, root] = commit_ids();
 
@@ -148,7 +136,6 @@ pub(crate) fn tip_with_local_and_remote_main() -> GraphSource {
         .source()
 }
 
-/// What a commit reads when the test names nothing of its text.
 pub(crate) fn facts(commit: Oid) -> CommitFacts {
     CommitFacts {
         summary: format!("commit {commit}"),

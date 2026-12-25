@@ -1,5 +1,3 @@
-//! The header of a patch, as git writes it.
-
 use super::Direction;
 use git2::{Delta, DiffDelta, FileMode, Oid};
 
@@ -77,7 +75,6 @@ impl PatchHeader {
         }
     }
 
-    /// The header, newline-terminated.
     pub(super) fn text(&self) -> Vec<u8> {
         let old_side = Spelled::Before.path(&self.before.path);
         let new_side = Spelled::After.path(&self.after.path);
@@ -99,8 +96,6 @@ impl PatchHeader {
         .concat()
     }
 
-    /// The lines between the first and the two paths, which say what happens to the
-    /// file as a whole.
     fn extended_lines(&self) -> Vec<u8> {
         let (before, after) = (&self.before, &self.after);
         let (before_mode, after_mode) = (u32::from(before.mode), u32::from(after.mode));
@@ -129,7 +124,6 @@ impl PatchHeader {
 /// `apply.c`, libgit2 1.9.7), so any percentage does.
 const RENAME_SIMILARITY: u8 = 100;
 
-/// Where in a patch header a path stands, which decides what goes in front of it.
 #[derive(Clone, Copy)]
 enum Spelled {
     Before,

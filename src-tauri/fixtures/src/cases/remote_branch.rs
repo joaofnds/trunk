@@ -1,9 +1,3 @@
-//! Case 07: the checkout and create-branch walk against a real origin.
-//!
-//! The origin carries two remote-only branches, and the working tree an uncommitted edit
-//! to a tracked file none of the branches touch. Its commits are dated in UTC, so the
-//! build does not depend on the machine's time zone.
-
 use std::path::Path;
 
 use super::{Case, TRUNK_QA};
@@ -19,20 +13,17 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// The working repository and the clock the script advances before each commit.
 struct Walk {
     repo: Repo,
     stamp: i64,
 }
 
 impl Walk {
-    /// `commit <message>`: the stamp advances an hour, everything is already staged.
     fn commit(&mut self, msg: &str) {
         self.stamp += HOUR_SECS;
         self.repo.commit(TRUNK_QA.at(self.stamp), msg);
     }
 
-    /// `printf ... >>"$WORK/<rel>"`.
     fn append(&mut self, rel: &str, text: &str) {
         let mut content =
             std::fs::read_to_string(self.repo.path().join(rel)).expect("read the file");
@@ -89,9 +80,6 @@ fn build(out: &Path) {
     std::fs::write(dest.join("WALKTHROUGH.md"), WALKTHROUGH).expect("write the walkthrough");
 }
 
-/// The walk's instructions: each of the seven routes that creates or checks out a
-/// branch, over an uncommitted edit none of the branches touch, then each route that
-/// moves the tree over an edit they do.
 const WALKTHROUGH: &str = r#"# Checking out and creating branches over uncommitted changes: manual walk
 
 Open the repo at `repo/` in Trunk. `just dev-app` builds a debug app you can drive

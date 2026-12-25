@@ -63,22 +63,15 @@ pub(super) fn run(port: u16, admission: Admission, last_exit: &Path) -> i32 {
     code
 }
 
-/// Say on standard error why the listener failed, and return its exit status and
-/// that reason.
 fn failed(reason: &str) -> (i32, String) {
     eprintln!("trunk serve: {reason}");
     (1, reason.to_owned())
 }
 
-/// Why a listener stopped listening.
 enum Ended {
-    /// A signal told it to.
     Told,
-    /// A second signal told it to while its sessions ended.
     ToldAgain,
-    /// Someone besides one account can sign in to this Mac.
     OthersSignIn(OthersSignIn),
-    /// Its Trunk was updated under it.
     Replaced,
 }
 
@@ -143,8 +136,6 @@ async fn listen(
     Ok(ended)
 }
 
-/// Returns once every session has ended. One that outlasts its deadline does not keep
-/// an updated Trunk from starting.
 async fn wind_down(ended: &Ended, sessions: &Sessions, deadlines: &Deadlines) {
     if !matches!(ended, Ended::Replaced) {
         return sessions.all_ended().await;

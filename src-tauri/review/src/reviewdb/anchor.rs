@@ -1,8 +1,3 @@
-//! Mapping between a `Target` and the columns `threads` and `drafts` store it in.
-//!
-//! Every target persists as one column set, and `anchor_kind` tells them apart. Only
-//! `threads` has the content pin columns, so a draft never names a current file.
-
 use super::drafts::Draft;
 use super::stored_commit::StoredCommit;
 use crate::anchor::{Anchor, FileLines, Side, Source};
@@ -11,7 +6,6 @@ use crate::target::{Scope, Target};
 use rusqlite::Row;
 use trunk_git::commit_id::CommitId;
 
-/// Which target a row's columns hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
     Diff,
@@ -20,7 +14,6 @@ pub(super) enum Kind {
     None,
 }
 
-/// The anchor columns, ready to bind.
 pub(super) struct Columns<'a> {
     pub(super) kind: Kind,
     pub(super) commit_oid: Option<String>,
@@ -99,7 +92,6 @@ impl<'a> Columns<'a> {
     }
 }
 
-/// Read a row's target back.
 pub(super) fn from_row(row: &Row<'_>) -> rusqlite::Result<Target> {
     Ok(match row.get("anchor_kind")? {
         Kind::Diff => Target::Diff {

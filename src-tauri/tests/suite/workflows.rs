@@ -1,6 +1,3 @@
-//! Runs of commands as a user strings them together. Each command has a suite of its own,
-//! and these hold what one leaves for the next.
-
 use std::path::Path;
 
 use crate::common::conflicts::conflicted_file_txt;
@@ -16,7 +13,6 @@ fn one_commit() -> TestContext {
         .build()
 }
 
-/// `main` checked out, with `feature` on the same commit.
 fn two_branches() -> TestContext {
     TestContext::builder()
         .with_file("README.md", "hello")
@@ -25,8 +21,6 @@ fn two_branches() -> TestContext {
         .build()
 }
 
-/// `feature` checked out beside `main`, one commit each off a shared one, both changing
-/// `file.txt`.
 fn feature_diverged_from_main() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")
@@ -132,7 +126,6 @@ mod committing {
 mod branching {
     use super::*;
 
-    /// `main` checked out behind `feature`, which adds `feature.txt`.
     fn main_behind_feature() -> TestContext {
         let ctx = one_commit();
         ctx.create_branch("feature", None).unwrap();

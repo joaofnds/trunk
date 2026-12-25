@@ -1,7 +1,6 @@
 use super::diff_rows;
 use crate::commands::markdown::MarkdownRow;
 
-/// A changed block as the window is handed it.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ChangedBlock {
     pub before: String,
@@ -15,7 +14,6 @@ pub(crate) struct ChangedBlock {
     pub before_lines: [u32; 2],
 }
 
-/// The one block that differs between two documents.
 #[track_caller]
 pub(crate) fn changed(before: &str, after: &str) -> ChangedBlock {
     ChangedBlock::only_one_in(&diff_rows(before, after))
@@ -60,13 +58,11 @@ impl ChangedBlock {
         })
     }
 
-    /// The single copy the inline view shows.
     #[track_caller]
     pub(crate) fn merged_copy(&self) -> &str {
         self.merged.as_deref().expect("one merged copy")
     }
 
-    /// The copy hunk mode shows in the inline view, with distant leaves left out.
     #[track_caller]
     pub(crate) fn folded_copy(&self) -> &str {
         self.folded.as_deref().expect("the block folds")

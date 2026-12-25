@@ -1,6 +1,3 @@
-//! The drive window's size, and its standing as the active window, which macOS
-//! never gives it because the app never becomes active.
-
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use objc2::rc::Retained;
@@ -18,10 +15,6 @@ use crate::drive::Result;
 
 static ACTIVE: AtomicBool = AtomicBool::new(true);
 
-/// Has the app take its window for the active one, so the page has the focus,
-/// draws its carets and hover states, and answers the pointer as it does for a
-/// user in front of it, and so the Edit menu acts on it. The user's own active
-/// window stays what it is.
 pub(crate) fn stand_as_active() {
     let is_key = NSWindow::class()
         .instance_method(sel!(isKeyWindow))
@@ -67,8 +60,6 @@ pub(crate) fn is_active() -> bool {
     ACTIVE.load(Ordering::SeqCst)
 }
 
-/// Brings the window forward or sends it behind another app's, as the page
-/// knows it, and moves nothing on the screen.
 pub(crate) fn set_active(webview: WebViewAddress, active: bool) -> Result<Value> {
     on_main(move |main| {
         let window = webview

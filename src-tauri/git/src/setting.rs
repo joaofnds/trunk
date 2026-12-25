@@ -1,7 +1,5 @@
 use git2::{Config, ConfigEntry, ErrorCode};
 
-/// What the boolean setting `name` says, or `None` where nothing sets it.
-///
 /// # Errors
 ///
 /// Fails when the setting holds something other than a boolean.

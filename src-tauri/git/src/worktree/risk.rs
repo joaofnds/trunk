@@ -1,5 +1,3 @@
-//! What removing a linked worktree may lose.
-
 use std::path::Path;
 
 use git2::Repository;
@@ -11,13 +9,10 @@ use super::uses::LinkedWorktree;
 use crate::file_mode;
 use crate::status::{Entries, dirty_status_options};
 
-/// Why removing a linked worktree may lose work.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RemovalRisk {
-    /// Uncommitted, staged, conflicted or untracked changes.
     Changes,
-    /// The status could not be read at all.
     Unchecked,
     Locked {
         reason: Option<String>,

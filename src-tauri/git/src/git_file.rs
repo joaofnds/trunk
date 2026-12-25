@@ -1,12 +1,8 @@
-//! A file git keeps in its own directory while it has something to record there.
-
 use std::io::ErrorKind;
 use std::path::Path;
 
 use crate::error::{Code, TrunkError};
 
-/// What the file at `path` holds, or none when git keeps no such file now.
-///
 /// # Errors
 ///
 /// Returns `io_error` when the file is there and will not read.
@@ -21,7 +17,6 @@ pub fn read(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
     }
 }
 
-/// [`read`], without the space around it.
 pub(crate) fn read_trimmed(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
     Ok(read(path)?.map(|contents| contents.trim_ascii().to_vec()))
 }

@@ -1,4 +1,3 @@
-/// A fixed-seed generator, so a failure names an input that reproduces.
 pub(super) struct Lcg(pub(super) u64);
 
 impl Lcg {
@@ -10,7 +9,6 @@ impl Lcg {
         usize::try_from(self.0 >> 33).unwrap() % bound
     }
 
-    /// Lines drawn from a few that repeat, as braces and blank lines repeat in code.
     pub(super) fn file(&mut self) -> Vec<String> {
         let len = 4 + self.below(24);
         (0..len).map(|_| self.line()).collect()
@@ -38,7 +36,6 @@ impl Lcg {
         self.text(&lines)
     }
 
-    /// Most files end in a newline, and a few do not.
     pub(super) fn text(&mut self, lines: &[String]) -> String {
         let text = lines.join("\n");
         let ends_in_newline = self.below(4) != 0;

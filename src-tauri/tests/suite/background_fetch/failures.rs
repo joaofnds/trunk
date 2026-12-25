@@ -3,7 +3,6 @@ use crate::background_fetch::fixtures::remotes::RemoteFixture;
 
 const FIRST_FETCH_MS: u64 = 10_000;
 
-/// Open the clone with the background fetches' clock at the first fetch.
 fn opened(fixture: &RemoteFixture) -> Harness {
     let mut harness = Harness::setup();
     harness.open(fixture.clone.path());

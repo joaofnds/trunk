@@ -62,8 +62,6 @@ fn checkout_in_a_linked_worktree_of_the_main_worktrees_branch_leaves_it_untouche
     assert_eq!(std::fs::read_to_string(linked.join("a")).unwrap(), "feat");
 }
 
-/// The guard skips the worktree asking, so a worktree re-checking out the branch
-/// it already holds is not refused as if someone else held it.
 #[test]
 fn a_worktree_may_check_out_the_branch_it_holds() {
     let mut ctx = repo_where_feat_changes_a_and_b();

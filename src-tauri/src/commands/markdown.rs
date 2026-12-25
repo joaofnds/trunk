@@ -1,8 +1,3 @@
-//! Markdown files and comments as sanitized HTML, and a file's changes block by block.
-//!
-//! The rule for which files a render may read is `trunk_git::blob_reader`'s, and the asset
-//! URL's form is `crate::asset`'s.
-
 mod block_diff;
 mod blocks;
 mod comments;

@@ -28,8 +28,6 @@ pub(crate) fn freed_column_reuse_repo() -> Shape {
     history.finish()
 }
 
-/// A merge commit whose parents are one commit each side of a root: `main` C0 -> C1, `feature`
-/// C0 -> F1, merged as M on `main`.
 pub(crate) fn merge_two_parents_repo() -> Shape {
     let history = History::new();
     let main = history.on(MAIN);
@@ -43,8 +41,6 @@ pub(crate) fn merge_two_parents_repo() -> Shape {
     history.finish()
 }
 
-/// Two branches off one root, merged back: Root -> A1 on `main`, Root -> B1 on `branch-b`,
-/// Merge-AB on `main`.
 pub(crate) fn criss_cross_merge_repo() -> Shape {
     let history = History::new();
     let main = history.on(MAIN);
@@ -58,8 +54,6 @@ pub(crate) fn criss_cross_merge_repo() -> Shape {
     history.finish()
 }
 
-/// A root, a commit on `main`, and `branches` as siblings off the root, all merged at once.
-/// `octopus_merge_compact` and `octopus_no_column_zero_theft` differ only in how many.
 fn octopus_repo(branches: &[&str]) -> Shape {
     let history = History::new();
     let main = history.on(MAIN);
@@ -91,9 +85,6 @@ pub(crate) fn octopus_two_branches_repo() -> Shape {
     octopus_repo(&["a", "b"])
 }
 
-/// `main` runs C0 -> C1 -> C2; `topic` diverges from C1 with B0. Timestamps follow creation
-/// order — the shape was built with `Signature::now`, which put every commit in one second and
-/// left the `TOPOLOGICAL | TIME` sort resolving by tie-break.
 pub(crate) fn branch_fork_repo() -> Shape {
     let history = History::new();
     let main = history.on(MAIN);
@@ -107,7 +98,6 @@ pub(crate) fn branch_fork_repo() -> Shape {
     history.finish()
 }
 
-/// `main` with one commit, `feature` one commit off it, merged back into `main`.
 pub(crate) fn merge_feature_repo() -> Shape {
     let directory = RepositoryBuilder::new()
         .with_file("README.md", "hello")

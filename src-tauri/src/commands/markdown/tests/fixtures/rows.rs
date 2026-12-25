@@ -34,7 +34,6 @@ pub(crate) fn diff_rows(before: &str, after: &str) -> Vec<MarkdownRow> {
     diff_md(before, after).rows
 }
 
-/// One letter per row in reading order: Unchanged, Added, Removed, Changed.
 pub(crate) fn kinds(rows: &[MarkdownRow]) -> String {
     rows.iter().map(kind).collect()
 }
@@ -48,8 +47,6 @@ const fn kind(row: &MarkdownRow) -> char {
     }
 }
 
-/// Each row's letter and the lines it covers. A removed row covers lines of the before
-/// side, and names the line of the after side it sits at.
 pub(crate) fn outline(rows: &[MarkdownRow]) -> Vec<String> {
     rows.iter()
         .map(|row| match row {

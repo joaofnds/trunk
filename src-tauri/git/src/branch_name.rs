@@ -30,7 +30,6 @@ impl BranchName {
         &self.0
     }
 
-    /// The ref the branch lives in, `refs/heads/<name>`.
     #[must_use]
     pub fn ref_name(&self) -> String {
         format!("refs/heads/{}", self.0)

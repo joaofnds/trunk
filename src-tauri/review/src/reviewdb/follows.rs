@@ -1,7 +1,3 @@
-//! What the store records when a thread, a commit set or a fix claim follows its
-//! commit onto the copy that replaced it. `crate::follow` reads the repository
-//! and decides the moves written here.
-
 mod thread;
 mod timeline;
 
@@ -16,10 +12,8 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// Everything a repository's reviews name a commit by, read in one transaction.
 pub(crate) struct References {
     pub(crate) threads: Vec<AnchoredThread>,
-    /// The commit-set members and fix commits, which carry no lines.
     pub(crate) oids: Vec<CommitId>,
     pub(crate) snapshots: Snapshots,
 }
@@ -34,7 +28,6 @@ impl References {
     }
 }
 
-/// The commits the repository's commit sets hold and its fix claims name.
 fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitId>, TrunkError> {
     let mut oids = commits::in_repo(conn, repo_path)?;
     oids.extend(history::fix_commits_in_repo(conn, repo_path)?);
@@ -42,8 +35,6 @@ fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitId
     Ok(oids)
 }
 
-/// Write each move, and point every commit set and fix claim at the copies,
-/// returning how many references moved.
 pub(crate) fn apply(
     conn: &Connection,
     repo_path: &Path,
@@ -57,7 +48,6 @@ pub(crate) fn apply(
     Ok(threads + others)
 }
 
-/// Point each commit set and fix claim at the copy.
 fn rewrite_references(
     conn: &Connection,
     repo_path: &Path,

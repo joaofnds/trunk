@@ -19,7 +19,6 @@ use crate::file_mode;
 use crate::git_path::git_path;
 use crate::staging::lines::stale_hunk;
 
-/// A file of the working tree a discard removes, as it was before its diff was read.
 pub(in crate::staging) struct Entry<'a> {
     pub(super) parent: Dir,
     pub(super) path: &'a Path,

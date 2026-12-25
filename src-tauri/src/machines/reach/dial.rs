@@ -16,8 +16,6 @@ use super::stand_in::StandIn;
 use crate::serve::{SERVE_PORT, wire};
 use crate::tailscale::Tailscale;
 
-/// Open a WebSocket to the Trunk on `machine`, through Serve on its name on the
-/// tailnet, trusting the certificate Serve answers with as the system trusts it.
 pub(super) async fn dial(
     tailscale: &Tailscale,
     #[cfg(feature = "test-util")] stand_in: &StandIn,
@@ -69,8 +67,6 @@ pub(super) async fn dial(
     upgrade(tcp, &name, trusting(roots)?).await
 }
 
-/// The WebSocket to Trunk that Serve at `name` forwards, over `tcp`, once Serve's
-/// certificate is one `trusted` trusts.
 async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Result<Socket> {
     let server = ServerName::try_from(name.to_owned())
         .map_err(|_| needing_a_change(&format!("{name} is no name a machine can have")))?;
@@ -100,7 +96,6 @@ async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Resul
     Ok(socket)
 }
 
-/// What trusts a certificate the system trusts, or one of `roots` signed.
 fn trusting(roots: Vec<CertificateDer<'static>>) -> io::Result<ClientConfig> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let verifier =
@@ -115,7 +110,6 @@ fn trusting(roots: Vec<CertificateDer<'static>>) -> io::Result<ClientConfig> {
         .with_no_client_auth())
 }
 
-/// Why the upgrade `failure` ended, in words a user is shown.
 pub(super) fn refused(failure: &tungstenite::Error) -> io::Error {
     let tungstenite::Error::Http(response) = failure else {
         return could_not_be_reached();
@@ -145,8 +139,6 @@ pub(super) fn refused(failure: &tungstenite::Error) -> io::Error {
     }
 }
 
-/// Whether `machine` can be a machine's short name on a tailnet: a DNS label of
-/// letters, digits and hyphens, neither starting nor ending with a hyphen.
 fn is_a_machine_name(machine: &str) -> bool {
     (1..=63).contains(&machine.len())
         && machine

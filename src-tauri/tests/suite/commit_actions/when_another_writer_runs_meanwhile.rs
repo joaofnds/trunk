@@ -1,6 +1,3 @@
-//! Each git action run while another writer holds the repository: that writer read
-//! before the action started, and writes once the action waits for it.
-
 use trunk_git::error::Code;
 use trunk_lib::operation::reset::ResetMode;
 

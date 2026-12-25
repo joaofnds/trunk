@@ -7,8 +7,6 @@ use trunk_review::{reviewdb, snapshot_pins};
 use crate::common::context::TestContext;
 use crate::reviewdb::fixtures::comments::{draft, submission};
 
-/// A check made only at open would let a running older app keep reading a store
-/// that a newer command-line tool has just migrated.
 #[test]
 fn a_newer_store_refuses_open_write_and_poll() {
     let ctx = TestContext::new_empty();
@@ -89,7 +87,6 @@ fn a_store_migrated_underneath_a_running_process_refuses_reads_and_writes() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    // A newer build migrates the store while this process holds it open.
     {
         let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
         conn.pragma_update(None, "user_version", reviewdb::schema::CURRENT_VERSION + 1)

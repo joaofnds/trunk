@@ -1,10 +1,6 @@
-//! Which parts of a changed container stay in hunk mode.
-
 use super::leaf_diff::LeafDiff;
 use super::lines::{ChangedLines, Side, Sides};
 
-/// The part of a changed container hunk mode shows: what lies within
-/// `context_lines` of a changed line.
 pub(super) struct Window<'a> {
     pub(super) changed: &'a Sides<ChangedLines>,
     pub(super) context_lines: u32,

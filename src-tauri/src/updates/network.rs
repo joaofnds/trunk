@@ -41,7 +41,6 @@ impl Cancellation {
     }
 }
 
-/// How large an answer may be and how long it may take to arrive.
 pub(super) struct Bounds {
     pub(super) bytes: usize,
     pub(super) time: Duration,

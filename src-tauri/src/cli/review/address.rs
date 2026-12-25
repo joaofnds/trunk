@@ -1,5 +1,3 @@
-//! `trunk review address`: claim an open thread as addressed.
-
 use super::output::print;
 use std::io::Write;
 use std::path::Path;
@@ -9,7 +7,6 @@ use trunk_review::channel::Channel;
 use trunk_review::reviewdb::{Store, now_secs, threads, visible};
 use trunk_review::thread_state::ThreadState;
 
-/// Claim a visible thread as addressed, on the agent channel.
 pub(super) fn address(
     store: &Store,
     canonical: &Path,
@@ -39,8 +36,6 @@ pub(super) fn address(
     print(out, &format!("{} claimed as addressed\n", thread.id))
 }
 
-/// The full oid of the commit `rev` names in the repo, so the history keeps a
-/// name that a later branch move cannot change.
 fn resolve_commit(repo: &Path, rev: &str) -> Result<CommitId, TrunkError> {
     let not_found = || TrunkError::new(Code::BadRequest, format!("no commit named {rev}"));
     let repo = git2::Repository::open(repo)?;

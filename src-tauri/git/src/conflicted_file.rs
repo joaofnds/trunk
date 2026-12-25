@@ -1,6 +1,3 @@
-//! A conflicted file as git left it in the working tree, read into the regions the
-//! merge editor shows: what git merged, and each conflict with both sides' lines.
-
 mod ancestor;
 mod markers;
 mod pieces;
@@ -18,7 +15,6 @@ use side_slices::side_slices;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum MergeRegion {
-    /// Lines git merged without a conflict, beside what each side holds there.
     #[serde(rename_all = "camelCase")]
     Merged {
         ours_lines: Vec<String>,
@@ -33,7 +29,6 @@ pub enum MergeRegion {
 }
 
 impl MergeRegion {
-    /// What the current side holds here.
     #[must_use]
     pub fn ours(&self) -> &[String] {
         match self {
@@ -41,7 +36,6 @@ impl MergeRegion {
         }
     }
 
-    /// What the incoming side holds here.
     #[must_use]
     pub fn theirs(&self) -> &[String] {
         match self {
@@ -50,7 +44,6 @@ impl MergeRegion {
     }
 }
 
-/// The two versions a conflict is between, with the line endings the file has on disk.
 #[derive(Clone, Copy)]
 pub struct Sides<'a> {
     pub ours: &'a str,
@@ -59,7 +52,6 @@ pub struct Sides<'a> {
 
 #[derive(Debug)]
 pub enum ReadError {
-    /// A conflict opens and never closes, so the file cannot be read as git wrote it.
     UnclosedConflict,
     Git(git2::Error),
 }
@@ -95,9 +87,6 @@ pub fn regions(
     Ok(regions_of(sides, &pieces)?)
 }
 
-/// The regions of a file git did not merge, which it leaves as the current side: one
-/// conflict between the sides, with the lines they share at each end merged.
-///
 /// # Errors
 ///
 /// Returns the git error when a side will not diff against the file.
@@ -190,7 +179,6 @@ fn drop_added_carriage_return(conflict: &mut [String], side: &str) {
     }
 }
 
-/// The lines the sides share at each end stay merged, and the rest is the conflict.
 fn whole_file_conflict(sides: Sides<'_>) -> Vec<Piece<'_>> {
     let ours = split_lines(sides.ours);
     let theirs = split_lines(sides.theirs);

@@ -1,5 +1,3 @@
-//! Changing the index without losing what another git stages meanwhile.
-
 use std::time::SystemTime;
 
 use git2::{Index, Repository};
@@ -7,7 +5,6 @@ use git2::{Index, Repository};
 use crate::error::{Code, TrunkError};
 use crate::write_gate;
 
-/// How often a change is made again because another git wrote the index meanwhile.
 const TRIES: usize = 3;
 
 /// Runs `change` on the index as it is on disk now, and writes what it made. A change
@@ -59,7 +56,6 @@ fn change_and_write(
     ))
 }
 
-/// What tells one write of the index file from the next, or `None` where there is no file.
 fn version_on_disk(index: &Index) -> Option<(SystemTime, u64)> {
     let file = std::fs::metadata(index.path()?).ok()?;
 

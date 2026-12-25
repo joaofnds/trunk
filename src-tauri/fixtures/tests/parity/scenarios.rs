@@ -1,5 +1,3 @@
-//! The histories both sides build.
-
 use trunk_fixtures::repo::Identity;
 
 use crate::FIXTURE;
@@ -12,8 +10,6 @@ const SNAPSHOT_AUTHOR: Identity = Identity {
     email: "review@trunk.local",
 };
 
-/// Every verb the corpus uses, in the shapes it uses them, each step on the repository
-/// the one before it left.
 pub(crate) fn every_verb(b: &mut dyn Build) {
     two_commits(b);
     a_merged_branch_and_a_split_date_commit(b);
@@ -272,7 +268,6 @@ fn regions(side: &str) -> String {
     )
 }
 
-/// Case 08's shape: a merge with no message that stops.
 pub(crate) fn stopped_merge_without_message(b: &mut dyn Build) {
     b.write("settings.txt", "base\n");
     b.add_all();
@@ -289,7 +284,6 @@ pub(crate) fn stopped_merge_without_message(b: &mut dyn Build) {
     b.merge_stopped(None, "topic");
 }
 
-/// Case 14's shape: each side edits its own lines, and the merge stops before its commit.
 pub(crate) fn merge_without_commit(b: &mut dyn Build) {
     b.write("settings.txt", "one\ntwo\nthree\n");
     b.add_all();

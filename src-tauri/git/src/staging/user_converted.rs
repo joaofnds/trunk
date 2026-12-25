@@ -15,7 +15,6 @@ use crate::git_path::{display_git_path, git_path};
 use crate::users_git::{self, UsersGit};
 use crate::working_text;
 
-/// Whether the working tree holds a file at `path` that only the user's git can convert.
 pub(super) fn is_at(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
     let holds_a_file = repo.workdir().is_some_and(|workdir| {
         workdir
@@ -43,11 +42,6 @@ pub(super) fn refuse_lines(repo: &Repository, file_path: &[u8]) -> Result<(), Tr
     Ok(())
 }
 
-/// Adds the files at `paths` to `index` as the user's git converts them, or fails when
-/// it refuses one. `index` is not written.
-///
-/// Git writes an index of its own, so what `index` does with every other file, and with
-/// a file and a directory at one path, does not depend on which files are converted.
 pub(super) fn add(
     repo: &Repository,
     index: &mut Index,

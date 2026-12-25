@@ -304,8 +304,6 @@ fn the_confirmation_lists_a_file_holding_markers_of_the_size_the_attributes_set(
     assert_eq!(found, vec!["file.txt".to_string()]);
 }
 
-/// A Markdown heading underlined with `=======` is not a conflict, so only a
-/// file holding the opening and closing markers too is listed.
 #[test]
 fn the_confirmation_omits_a_file_with_only_a_separator_line() {
     let ctx = conflicted_file();

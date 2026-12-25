@@ -1,5 +1,3 @@
-//! Comparing images by what they show rather than which revision rendered them.
-
 use crate::asset;
 
 /// Blank the `rev` value, and the directory half of the `path` value, of every
@@ -58,7 +56,6 @@ impl Param {
         }
     }
 
-    /// The end of `value` that says what the image shows.
     fn kept(self, value: &str) -> &str {
         match self {
             Self::Rev => "",

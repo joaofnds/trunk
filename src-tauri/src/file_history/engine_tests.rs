@@ -6,8 +6,6 @@ use git2::Repository;
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
-/// The history of `path` from HEAD of the repository in `dir`, opened here so the
-/// future holds no borrowed repository across the wait.
 async fn history_at_head(dir: &Path, path: &str) -> FileHistory {
     let query = FileHistoryQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
@@ -18,7 +16,6 @@ async fn history_at_head(dir: &Path, path: &str) -> FileHistory {
     file_history(dir, &query).await.unwrap()
 }
 
-/// The history of `path` from HEAD of the repository in `dir`, or git's refusal.
 async fn history_result(dir: &Path, path: &str) -> Result<FileHistory, TrunkError> {
     let query = FileHistoryQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),

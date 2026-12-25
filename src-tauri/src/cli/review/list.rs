@@ -1,5 +1,3 @@
-//! `trunk review list`: the reviews an agent can read.
-
 use super::output::print;
 use std::fmt::Write as _;
 use std::io::Write;

@@ -1,5 +1,3 @@
-//! How a connection is let in: read, checked at the door, and given a session.
-
 use std::sync::Arc;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -22,25 +20,19 @@ use crate::serve::secret::Secret;
 use crate::serve::wire;
 use crate::tailscale::Tailscale;
 
-/// What the listener lets a connection in by.
 #[derive(Clone)]
 pub(crate) struct Admission {
     pub tailscale: Tailscale,
     pub deadlines: Deadlines,
-    /// The accounts on this Mac, of which only one may count, at start and at each
-    /// upgrade.
     pub directory: Arc<Directory>,
-    /// How many sessions run at once.
     pub sessions_at_once: usize,
     /// What every request's path starts with when Serve forwarded it, or `None`
     /// when it could not be read, which lets nothing in.
     pub secret: Option<Secret>,
-    /// Where it keeps why it refused each connection.
     pub refusals: Arc<Refusals>,
 }
 
 impl Admission {
-    /// Who besides one account can sign in to this Mac, when anyone can.
     pub(crate) async fn others(&self) -> std::io::Result<Option<OthersSignIn>> {
         let signs_in = self
             .directory
@@ -58,8 +50,6 @@ impl Admission {
 /// many windows as it can.
 pub(crate) const SESSIONS_AT_ONCE: usize = 16;
 
-/// How many sessions `TRUNK_SERVE_SESSIONS` in `variable` lets run at once, in a
-/// build for tests, and `SESSIONS_AT_ONCE` otherwise.
 #[must_use]
 pub(crate) fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usize {
     #[cfg(feature = "test-util")]
@@ -77,7 +67,6 @@ pub(crate) fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usi
 /// than these, each with one Tailscale client asked how the machine stands.
 const ADMITTED_AT_ONCE: usize = 8;
 
-/// The connections being let in, and what each needs.
 #[derive(Clone)]
 pub(crate) struct Admissions {
     by: Admission,
@@ -88,7 +77,6 @@ pub(crate) struct Admissions {
 }
 
 impl Admissions {
-    /// Refusing one connection may end the listener, which `ends` is told.
     pub(super) fn new(
         by: Admission,
         executable: Arc<Executable>,
@@ -104,8 +92,6 @@ impl Admissions {
         }
     }
 
-    /// Let `connection` in on a task of its own, or close it at once when every place
-    /// is taken.
     pub(super) fn begin(&self, connection: TcpStream) {
         let Ok(place) = Arc::clone(&self.places).try_acquire_owned() else {
             say(&format!(
@@ -129,8 +115,6 @@ impl Admissions {
         none_checked && self.sessions.none_running()
     }
 
-    /// Read the request on `connection` and serve a session on it when the door lets it
-    /// in. A request refused starts nothing. `place` is held until then.
     async fn admit(self, mut connection: TcpStream, place: OwnedSemaphorePermit) {
         let read = tokio::select! {
             read = head(&mut connection) => read,
@@ -212,8 +196,6 @@ impl Admissions {
     }
 }
 
-/// The request head on `connection`, and the bytes read past it. An error when the
-/// connection ends first or the head is longer than the door reads.
 async fn head(connection: &mut TcpStream) -> std::io::Result<(Vec<u8>, Vec<u8>)> {
     let mut read = Vec::new();
     let mut chunk = [0; 4096];

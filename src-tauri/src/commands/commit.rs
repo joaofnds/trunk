@@ -1,5 +1,3 @@
-//! The commands on the commit being written and the one HEAD is on.
-
 mod amend_commit;
 mod create_commit;
 mod head_message;

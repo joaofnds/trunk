@@ -1,5 +1,3 @@
-//! Which review a repository's next comment lands in.
-
 use super::super::ids::ReviewId;
 use super::{belongs_to, create, get};
 use crate::reviewdb::repo_key;
@@ -8,8 +6,6 @@ use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
 
-/// The id of the review the repo points at, or `None` when it points at nothing.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -21,8 +17,6 @@ pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<ReviewId>, T
     )
 }
 
-/// The review a read asked for by id, or the active one when it named none.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `requested` names a review outside `repo_path`, and
@@ -84,9 +78,6 @@ pub fn ensure_active(
     Ok(id)
 }
 
-/// Point the repo at `review_id`, refusing an id that belongs to another repo
-/// and a review the user archived, since new comments land in the active one.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `review_id` belongs to another repo or to none,

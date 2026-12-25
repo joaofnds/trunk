@@ -5,8 +5,6 @@ use trunk_git::error::TrunkError;
 use super::Asset;
 use crate::state::RepoState;
 
-/// The bytes the asset URL `uri` names, from a repository open here, and the type they
-/// are served as.
 pub(crate) fn read<R: Runtime>(
     app: &AppHandle<R>,
     uri: &str,

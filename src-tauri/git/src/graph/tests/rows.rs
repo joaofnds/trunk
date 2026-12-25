@@ -1,5 +1,3 @@
-//! A laid-out graph read by its commits' subjects.
-
 use git2::Repository;
 
 use super::super::snapshot;

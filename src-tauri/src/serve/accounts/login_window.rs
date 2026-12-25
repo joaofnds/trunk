@@ -1,15 +1,11 @@
 use std::io;
 
-/// The login window's preferences, which say whether it offers the guest account.
-/// Every account can read them.
 const LOGIN_WINDOW: &str = "/Library/Preferences/com.apple.loginwindow.plist";
 
-/// Whether the login window offers the guest account.
 pub(super) fn offers_guest() -> io::Result<bool> {
     guest_enabled(preferences()?.as_deref())
 }
 
-/// The login window's preferences as macOS keeps them, or `None` when there are none.
 fn preferences() -> io::Result<Option<Vec<u8>>> {
     match std::fs::read(LOGIN_WINDOW) {
         Ok(bytes) => Ok(Some(bytes)),

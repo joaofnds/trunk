@@ -7,9 +7,6 @@ use trunk_review::{reviewdb, snapshot_pins};
 use crate::common::context::TestContext;
 use crate::reviewdb::fixtures::comments::{draft, on_lines, submission};
 
-/// The poll emits only when `store_revision` moved: every mutation
-/// bumps it, EXCEPT the per-keystroke draft autosave — a draft bump would
-/// refetch every thread several times a second while the user types.
 #[test]
 fn every_write_bumps_the_revision_except_the_draft_autosave() {
     let ctx = TestContext::builder()

@@ -17,7 +17,6 @@ fn merge_spans_covers_full_range() {
     let word = vec![];
     let merged = merge_spans(&syntax, &word, 10);
 
-    // Should cover 0..10 with no gaps
     assert_eq!(merged[0].start, 0);
     assert_eq!(merged.last().unwrap().end, 10);
     assert!(merged.windows(2).all(|pair| pair[0].end == pair[1].start));
@@ -44,13 +43,11 @@ fn merge_spans_with_emphasis() {
     ];
     let merged = merge_spans(&syntax, &word, 5);
 
-    // Should have at least 2 spans due to word span boundary at 3
     let emph_spans: Vec<_> = merged.iter().filter(|s| s.emphasized).collect();
     assert!(
         !emph_spans.is_empty(),
         "Should have emphasized spans from word diff"
     );
-    // The emphasized span should also carry the syntax class
     assert!(emph_spans.iter().all(|s| s.syntax_class == "syn-keyword"));
 }
 
@@ -123,8 +120,6 @@ fn span_at(start: u32, end: u32) -> MergedSpan {
     }
 }
 
-// Each CJK character is 3 UTF-8 bytes but 1 UTF-16 unit, so byte offsets
-// triple-count what JS counts once.
 #[test]
 fn utf16_conversion_counts_cjk_as_one_unit() {
     let content = "日本語 code";

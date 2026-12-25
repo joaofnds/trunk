@@ -18,7 +18,6 @@ struct RepositoryGraph {
     session: u64,
     /// The newest write begun. An older one gives way to it.
     generation: u64,
-    /// The last change on disk the watcher reported.
     input_epoch: u64,
     published: Option<PublishedGraph>,
 }

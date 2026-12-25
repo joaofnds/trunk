@@ -1,7 +1,5 @@
 use crate::common::context::TestContext;
 
-/// A repository whose branches left one commit holding `a.txt` as `one`: `main` changed it to
-/// `two`, and `feature` added `f.txt`.
 pub(crate) struct Divergence {
     pub ctx: TestContext,
     pub main: String,

@@ -1,5 +1,3 @@
-//! The application answering its commands over real IPC, on a mock runtime.
-
 #[cfg(unix)]
 mod changing_a_repository;
 #[cfg(unix)]

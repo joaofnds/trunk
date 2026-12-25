@@ -3,8 +3,6 @@ use std::sync::{Arc, Condvar, Mutex};
 
 use super::waiting::DEADLINE;
 
-/// The test's hold on a server's output: while it carries nothing, a write to it
-/// waits, as one does on a link that has stopped carrying bytes without closing.
 pub(crate) struct Link(Arc<Carrying>);
 
 struct Carrying {
@@ -18,7 +16,6 @@ struct LinkState {
 }
 
 impl Link {
-    /// Put the link in front of `onto`, carrying.
     pub(crate) fn onto<W: Write>(onto: W) -> (Carried<W>, Self) {
         let carrying = Arc::new(Carrying {
             state: Mutex::new(LinkState {
@@ -44,7 +41,6 @@ impl Link {
         self.0.changed.notify_all();
     }
 
-    /// Wait until the server is in a write the link is not carrying.
     pub(crate) fn until_a_write_waits(&self) {
         let nothing_written = self
             .0

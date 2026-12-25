@@ -1,9 +1,3 @@
-//! Case 10: a merge stopped across four directory levels.
-//!
-//! One more file git calls resolved still holds diff3 markers. No generator survived for
-//! the original, so each commit's tree is replayed from the snapshots under
-//! content/nested-conflict.
-
 use std::path::{Path, PathBuf};
 
 use super::{Case, FIXTURE};
@@ -49,7 +43,6 @@ fn empty_worktree(workdir: &Path) {
     }
 }
 
-/// `cp -R <from>/. <to>/`, dotfiles included.
 fn copy_tree(from: &Path, to: &Path) {
     for entry in std::fs::read_dir(from).expect("list the snapshot") {
         let entry = entry.expect("read a snapshot entry");
@@ -154,7 +147,6 @@ fn stop_the_merge(repo: &mut Repo) {
     );
 }
 
-/// The scenario, verbatim from the script; `fixture_scenario` adds the final newline.
 fn scenario(conflicted: usize) -> String {
     format!(
         r"# Nested conflict — a stopped merge across a deep tree

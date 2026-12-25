@@ -1,5 +1,3 @@
-//! The frame as a web page, one span to a cell.
-
 use ratatui::buffer::{Buffer, Cell};
 use ratatui::style::{Color, Modifier};
 

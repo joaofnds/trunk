@@ -12,7 +12,6 @@ fn worktree<'a>(path: &'a RepoPath, common: &'a str) -> RemoteTarget<'a> {
     }
 }
 
-/// Drive `user` until it waits behind the background fetch, and say whether it did.
 async fn waits_behind_background<F: std::future::Future + Unpin>(
     running: &Mutex<RemoteOps>,
     user: &mut F,

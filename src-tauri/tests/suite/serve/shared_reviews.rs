@@ -10,7 +10,6 @@ use crate::serve::fixtures::answers::strings;
 use crate::serve::fixtures::server::harness;
 use crate::serve::fixtures::server::repository;
 
-/// Comment on the first line of `notes.md` in the commit that added it, and send it.
 fn comment(viewer: &mut Viewer, repository: &TestContext, text: &str) {
     let anchor = json!({
         "commit_oid": head(repository),
@@ -33,14 +32,12 @@ fn comment(viewer: &mut Viewer, repository: &TestContext, text: &str) {
     );
 }
 
-/// The threads of the active review, as a window reads them.
 fn threads_shown_by(viewer: &mut Viewer, repository: &TestContext) -> Value {
     let reviews = viewer.call("read_reviews", json!({ "path": repository.path() }));
 
     reviews["active"]["threads"].clone()
 }
 
-/// The id of a comment sent through a server that has since ended.
 fn a_sent_comment(harness: &ServeHarness, repository: &TestContext) -> String {
     let (mut server, mut viewer) = harness.serve();
     viewer.call("open_repo", json!({ "path": repository.path() }));

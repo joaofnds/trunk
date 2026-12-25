@@ -1,6 +1,3 @@
-//! A v8 build minted snapshots without recording them, so after an upgrade an oid it named
-//! is judged by its author.
-
 use trunk_git::commit_id::CommitId;
 use trunk_review::reviewdb::drafts::{self, Draft};
 use trunk_review::snapshot::{SnapshotKind, snapshot};
@@ -11,7 +8,6 @@ use crate::reviewdb::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::fixtures::comments::draft;
 use crate::reviewdb::fixtures::review_repo::{NO_PINS, ReviewRepo};
 
-/// A snapshot of the working tree that no pin and no record names.
 fn unrecorded_snapshot(repo: &ReviewRepo) -> CommitId {
     repo.edit("edited");
 
@@ -41,7 +37,6 @@ fn a_thread_on_a_snapshot_goes_stale() {
     assert!(repo.only_thread().stale);
 }
 
-/// A draft outlives a restart, so one written before the upgrade can be sent after it.
 #[test]
 fn a_draft_on_a_snapshot_goes_stale_once_submitted() {
     let repo = ReviewRepo::new();
@@ -78,8 +73,6 @@ fn a_thread_on_a_real_commit_never_goes_stale() {
     assert!(!repo.only_thread().stale);
 }
 
-/// The accepted cost of judging by the author, which only a commit commented on before the
-/// upgrade pays.
 #[test]
 fn a_thread_on_a_commit_claiming_the_snapshot_author_goes_stale() {
     let repo = ReviewRepo::new();
@@ -92,7 +85,6 @@ fn a_thread_on_a_commit_claiming_the_snapshot_author_goes_stale() {
     assert!(repo.only_thread().stale);
 }
 
-/// The excerpt is the only copy of the code left, whoever made the commit.
 #[test]
 fn a_thread_on_a_collected_commit_trunk_never_minted_goes_stale() {
     let repo = ReviewRepo::new();
@@ -105,8 +97,6 @@ fn a_thread_on_a_collected_commit_trunk_never_minted_goes_stale() {
     assert!(repo.only_thread().stale);
 }
 
-/// Only the mint record may say an oid is Trunk's to pin, so this snapshot stays unpinned.
-/// That is an accepted cost, and a change that pins it reverses the decision.
 #[test]
 fn a_submit_after_the_upgrade_does_not_pin_a_snapshot_only_a_draft_named() {
     let repo = ReviewRepo::new();
@@ -119,8 +109,6 @@ fn a_submit_after_the_upgrade_does_not_pin_a_snapshot_only_a_draft_named() {
     assert_eq!(repo.pins(), NO_PINS);
 }
 
-/// A v8 store names its two current snapshots, which the upgrade copies into the mint
-/// record, whether or not a thread or a draft names them too.
 mod when_the_snapshot_was_current {
     use super::*;
 

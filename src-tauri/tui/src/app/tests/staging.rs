@@ -7,7 +7,6 @@ use crate::app::{Action, App, Job, Motion};
 use crate::detail::Changeset;
 use crate::staging::{Part, Staging};
 
-/// The app on the WIP row's files with the diff of `b`, staged, open on its two hunks.
 fn staged_diff_app() -> App {
     let mut app = wip_files_app();
     app.apply(Action::Move(Motion::Down), 10);

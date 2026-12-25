@@ -1,6 +1,3 @@
-//! Case 05: merge, multi-branch, ordering and column-pressure shapes, including the
-//! octopus and the criss-cross.
-
 use std::path::Path;
 
 use super::{Case, QA_FIXTURE};
@@ -35,7 +32,6 @@ fn init_repo(out: &Path, name: &str) -> Repo {
     repo
 }
 
-/// `commit <repo> <day> <message>`: write `<slug>.txt`, stage everything, commit.
 fn commit(repo: &mut Repo, on: i64, msg: &str) {
     repo.write(
         &format!("{}.txt", msg.replace(' ', "-")),
@@ -45,7 +41,6 @@ fn commit(repo: &mut Repo, on: i64, msg: &str) {
     repo.commit(QA_FIXTURE.on_day(on), msg);
 }
 
-/// `git checkout -b <name> [<start>]`.
 fn checkout_new(repo: &mut Repo, name: &str, start: Option<&str>) {
     match start {
         Some(start) => repo.branch_at(name, start),
@@ -54,7 +49,6 @@ fn checkout_new(repo: &mut Repo, name: &str, start: Option<&str>) {
     repo.checkout(name);
 }
 
-/// `merge <repo> <day> <message> <committish...>`: always --no-ff.
 fn merge(repo: &mut Repo, on: i64, msg: &str, heads: &[&str]) {
     repo.merge(QA_FIXTURE.on_day(on), msg, heads);
 }

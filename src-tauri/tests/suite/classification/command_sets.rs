@@ -12,10 +12,8 @@ const COMMAND_SETS: [(&str, &[&str]); 3] = [
     ("app", registry::app::NAMES),
 ];
 
-/// The parameter a repository command is sent to another machine by.
 const ROUTED_BY: &str = "path";
 
-/// Parameters that name a file inside the repository a command acts on.
 const INSIDE_THE_REPOSITORY: [&str; 3] = ["file_path", "file_paths", "old_path"];
 
 /// Parameters that name the repository a command acts on as the window names it. The
@@ -24,12 +22,8 @@ const INSIDE_THE_REPOSITORY: [&str; 3] = ["file_path", "file_paths", "old_path"]
 /// machine out of it.
 const AS_THE_WINDOW_NAMES_IT: [&str; 1] = ["asset_repo"];
 
-/// The words a parameter that names a place on a machine is written with.
 const PLACE_WORDS: [&str; 2] = ["path", "repo"];
 
-/// What keeps the routing from sending `command` to another machine whole: no
-/// parameter it is routed by, or a parameter that names a place the routing would
-/// leave as the window wrote it.
 fn left_unrouted(command: &Declared) -> Vec<String> {
     let names = || {
         command
@@ -54,14 +48,11 @@ fn left_unrouted(command: &Declared) -> Vec<String> {
         .collect()
 }
 
-/// The registry's own dispatchers take the `Invoke` to hand it to a command.
 const DISPATCHERS: [(&str, &str); 2] = [
     ("commands/registry.rs", "handle"),
     ("commands/registry.rs", "served"),
 ];
 
-/// Each function outside the registry's dispatchers that takes the whole `Invoke`, with
-/// the file that declares it.
 fn commands_dispatched_by_hand() -> Vec<(String, String)> {
     sources()
         .into_iter()

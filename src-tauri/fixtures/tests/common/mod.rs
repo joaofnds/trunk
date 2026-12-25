@@ -16,7 +16,6 @@ pub(crate) fn case(name: &str) -> &'static Case {
         .unwrap_or_else(|| panic!("{name} is not in CASES"))
 }
 
-/// The objects stored loose under `repo`'s fan-out directories, as opposed to packed.
 pub(crate) fn loose_objects(repo: &Path) -> usize {
     std::fs::read_dir(repo.join(".git/objects"))
         .unwrap()
@@ -34,8 +33,6 @@ pub(crate) fn oracle(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 
-/// The differing lines between two corpus fingerprints, block by block, so a failure
-/// names the repository and the line.
 pub(crate) fn report(expected: &str, actual: &str) -> String {
     let blocks = |text: &str| {
         text.split("\n\n")
@@ -80,8 +77,6 @@ pub(crate) fn report(expected: &str, actual: &str) -> String {
     out
 }
 
-/// The `fixtures` binary, ready to run: a caller that needs to set the environment
-/// the binary sees keeps that setup at its own call site.
 pub(crate) fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_fixtures"));
     command.args(args);
@@ -89,7 +84,6 @@ pub(crate) fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
     command
 }
 
-/// The `fixtures` binary, run with the environment it inherits.
 pub(crate) fn fixtures(args: &[&std::ffi::OsStr]) -> Output {
     fixtures_command(args).output().unwrap()
 }

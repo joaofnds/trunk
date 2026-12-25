@@ -82,8 +82,6 @@ fn removing_only_the_index_entry_keeps_a_matching_current_file_thread_fresh() {
     assert!(!only_thread(&store, &canonical).stale);
 }
 
-/// The ratified bend of criterion 9. The anchored occurrence is deleted, a
-/// byte-identical twin survives, and no marker is raised.
 #[test]
 fn deleting_the_anchored_occurrence_with_a_twin_alive_raises_no_marker() {
     let (ctx, store) = a_repo_with_a_pinned_block("a.txt", "dup\nother\ndup\n", "dup", 1);
@@ -151,8 +149,6 @@ fn a_current_file_thread_whose_file_turned_binary_is_stale() {
     );
 }
 
-/// A rename leaves nothing at the pinned path, so it collapses to the same rule
-/// as a deletion: no content, no match, stale. No rename detection is needed.
 #[test]
 fn a_current_file_thread_whose_file_was_renamed_is_stale() {
     let (ctx, store) = a_repo_with_a_pinned_block("a.txt", "one\ntwo\nthree\n", "two", 0);
@@ -167,9 +163,6 @@ fn a_current_file_thread_whose_file_was_renamed_is_stale() {
     );
 }
 
-/// The marker clears the moment the content comes back — the spec's own
-/// branch-switch example, which is what separates content staleness from
-/// snapshot supersession.
 #[test]
 fn the_marker_clears_when_the_block_returns() {
     let (ctx, store) = a_repo_with_a_pinned_block("a.txt", "one\ntwo\nthree\n", "two", 0);

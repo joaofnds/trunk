@@ -1,5 +1,3 @@
-//! The reader's editor, run on the app's terminal while the app waits for it.
-
 use std::fs::File;
 use std::io::{self, Write};
 use std::os::fd::{AsFd, BorrowedFd};
@@ -23,8 +21,6 @@ use crate::app::EditorFailure;
 use crate::editor::Settings;
 use crate::event_loop::Editor;
 
-/// Opens files in the editor git would choose for the repository at its root, and hands
-/// the terminal back with the settings the app found it in.
 pub struct TerminalEditor {
     root: PathBuf,
     environment: Environment,
@@ -104,7 +100,6 @@ impl<W: Write> Editor<CrosstermBackend<W>> for TerminalEditor {
     }
 }
 
-/// How an editor whose run returned `status` closed.
 fn how_it_closed(status: io::Result<ExitStatus>) -> Result<(), EditorFailure> {
     match status {
         Ok(status) if status.success() => Ok(()),

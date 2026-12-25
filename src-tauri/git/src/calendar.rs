@@ -1,12 +1,7 @@
-//! Dates on the calendar, which is all the review titles and the terminal app's
-//! commit dates need, and no reason to take a date dependency.
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CivilDate {
     pub year: i64,
-    /// 1 to 12.
     pub month: u8,
-    /// 1 to 31.
     pub day: u8,
 }
 

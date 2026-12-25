@@ -5,8 +5,6 @@ use trunk_git::error::TrunkError;
 
 use super::action::{RebaseAction, RebaseTodoAction};
 
-/// Writes the messages the user edited before the rebase began into a new `folder`, each
-/// filed under the commit git will name when it opens the editor.
 pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<(), TrunkError> {
     std::fs::create_dir(folder)?;
     for (oid, message) in message_bindings(todo_items) {

@@ -1,6 +1,3 @@
-//! How a watch of a worktree is set up: what its watcher is built with, and how its
-//! paths are registered.
-
 use std::path::PathBuf;
 
 use notify::{Config, RecursiveMode, Watcher};

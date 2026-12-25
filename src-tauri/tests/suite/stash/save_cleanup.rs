@@ -9,7 +9,6 @@ fn stash_save_staged_deletion_reverts_file_in_worktree() {
         .with_commit("Initial commit")
         .build();
 
-    // Delete file and stage deletion
     std::fs::remove_file(ctx.repo_path().join("to_delete.txt")).unwrap();
     {
         let repo = ctx.repo();
@@ -25,7 +24,6 @@ fn stash_save_staged_deletion_reverts_file_in_worktree() {
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 1);
 
-    // In worktree: file was restored from HEAD and is clean
     ctx.assert_file_content("to_delete.txt", "content to delete");
     ctx.assert_status_clean();
 }
@@ -45,8 +43,6 @@ fn stash_save_removes_the_folders_a_staged_new_file_leaves_empty() {
     assert!(!ctx.repo_path().join("new").exists());
 }
 
-/// The entry is written before the worktree is cleaned, so that a failure here leaves
-/// the staged work in the entry as well as the index. The user needs to be told that.
 #[cfg(unix)]
 #[test]
 fn stash_save_reports_the_entry_it_kept_when_the_worktree_cannot_be_cleaned() {
@@ -85,9 +81,6 @@ fn stash_save_reports_the_entry_it_kept_when_the_worktree_cannot_be_cleaned() {
     ctx.assert_file_staged("locked/file.txt");
 }
 
-/// Removing the old path is what keeps the write from following it. A symlink left in
-/// place because the remove failed would take the write to whatever it points at, so a
-/// failed remove has to stop the stash rather than be discarded.
 #[cfg(unix)]
 #[test]
 fn stash_save_never_writes_through_a_symlink_it_could_not_remove() {
@@ -99,7 +92,6 @@ fn stash_save_never_writes_through_a_symlink_it_could_not_remove() {
         .with_commit("Initial commit")
         .build();
 
-    // Stage a typechange: the regular file becomes a link pointing outside the plan.
     std::fs::remove_file(ctx.repo_path().join("locked/f.txt")).unwrap();
     std::os::unix::fs::symlink("../victim.txt", ctx.repo_path().join("locked/f.txt")).unwrap();
     ctx.stage_file("locked/f.txt").unwrap();
@@ -113,8 +105,6 @@ fn stash_save_never_writes_through_a_symlink_it_could_not_remove() {
     ctx.assert_file_content("victim.txt", "never staged, never planned\n");
 }
 
-/// A staged symlink change is reverted by recreating the link HEAD holds, not by
-/// writing its target string into a regular file.
 #[cfg(unix)]
 #[test]
 fn stash_save_restores_the_symlink_head_holds() {
@@ -129,7 +119,6 @@ fn stash_save_restores_the_symlink_head_holds() {
     ctx.stage_file("link").unwrap();
     ctx.create_commit("add the link", None).unwrap();
 
-    // Retarget it and stage that
     std::fs::remove_file(&link).unwrap();
     std::os::unix::fs::symlink("second.txt", &link).unwrap();
     ctx.stage_file("link").unwrap();

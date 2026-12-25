@@ -1,5 +1,3 @@
-//! The alert or sheet the app is showing.
-
 use std::cell::OnceCell;
 use std::ptr::NonNull;
 use std::sync::{Mutex, mpsc};
@@ -17,18 +15,13 @@ use serde_json::{Value, json};
 use super::main_thread::{MAIN_DEADLINE, on_main};
 use crate::drive::Result;
 
-/// Requests waiting for a dialog, released when a window begins a sheet.
 static AWAITING_SHEET: Mutex<Vec<mpsc::Sender<()>>> = Mutex::new(Vec::new());
 
 thread_local! {
-    /// The observer that releases `AWAITING_SHEET`, registered on the main
-    /// thread the first time a request waits, and kept for the app's life.
     static SHEET_OBSERVER: OnceCell<Retained<ProtocolObject<dyn NSObjectProtocol>>> =
         const { OnceCell::new() };
 }
 
-/// Returns once a dialog shows: at once when one is up, or else when a window
-/// next begins a sheet, which is how the dialog plugin shows its message.
 fn await_dialog() -> Result<()> {
     let (sender, receiver) = mpsc::channel();
     on_main(move |main| {
@@ -72,8 +65,6 @@ fn observe_sheets() -> Retained<ProtocolObject<dyn NSObjectProtocol>> {
     }
 }
 
-/// The texts and button titles of the dialog the app is showing, or of the
-/// one it shows next, waiting up to the main thread's deadline for it.
 pub(crate) fn alert() -> Result<Value> {
     await_dialog()?;
     on_main(|main| {
@@ -92,7 +83,6 @@ pub(crate) fn alert() -> Result<Value> {
     })?
 }
 
-/// Presses the showing dialog's button titled `title`.
 pub(crate) fn press(title: String) -> Result<Value> {
     on_main(move |main| {
         let content = showing_dialog(main)?;

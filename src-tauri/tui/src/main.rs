@@ -49,8 +49,6 @@ fn main() -> ExitCode {
     }
 }
 
-/// Wakes the screen, then waits for input, a change to the repository, or the next
-/// minute, and wakes it again, until the reader quits.
 fn run(
     terminal: ratatui::DefaultTerminal,
     editor: TerminalEditor,

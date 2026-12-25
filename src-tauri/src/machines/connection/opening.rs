@@ -9,18 +9,14 @@ use super::output::next_line;
 use crate::machines::GiveUp;
 use crate::machines::reach::{Unreached, needing_a_change_as};
 
-/// What the server's first message asks of this side.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Opening {
-    /// How often it has to be written a beat.
     pub(super) beat: Duration,
     pub(super) max_request_bytes: usize,
 }
 
-/// An opening, and the output that follows it.
 pub(super) type Opened<Output> = (Opening, BufReader<Output>);
 
-/// Read the first message `output` holds on a thread of its own, and hand it to `opened`.
 pub(super) fn read_opening<Output: Read + Send + 'static>(
     output: Output,
     opened: mpsc::Sender<std::io::Result<Opened<Output>>>,
@@ -34,8 +30,6 @@ pub(super) fn read_opening<Output: Read + Send + 'static>(
         .map(drop)
 }
 
-/// What gives up a try whose opening `opened` hands on: the try is handed that it
-/// took too long, in place of the opening. A try that is over ignores it.
 pub(super) fn gives_up<Opening: Send + 'static>(
     opened: mpsc::Sender<std::io::Result<Opening>>,
 ) -> GiveUp {
@@ -47,7 +41,6 @@ pub(super) fn gives_up<Opening: Send + 'static>(
     })
 }
 
-/// The version of the Trunk this window runs.
 fn this_trunk() -> semver::Version {
     semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo writes a version")
 }
@@ -85,7 +78,6 @@ fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result
     }
 }
 
-/// What this side reads of the server's first message.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Hello {

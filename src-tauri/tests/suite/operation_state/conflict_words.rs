@@ -1,8 +1,6 @@
 use crate::commands::sources;
 use std::path::Path;
 
-/// The lines before a source's tests that search a text for the words git reports a
-/// conflict in.
 fn searches_for_a_conflict_in_text(source: &str) -> Vec<&str> {
     let production = source.split("#[cfg(test)]").next().unwrap();
     production

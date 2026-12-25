@@ -7,8 +7,6 @@ use git2::FileMode;
 use std::io::{self, Read};
 use std::path::Path;
 
-/// The working bytes and filesystem identity that a Mark Resolved confirmation covers.
-/// A link carries its target bytes.
 pub struct ResolutionFile {
     pub bytes: Vec<u8>,
     pub mode: FileMode,
@@ -28,8 +26,6 @@ impl ResolutionFile {
         }
     }
 
-    /// The entry at `input`, or `None` where nothing is there.
-    ///
     /// # Errors
     ///
     /// Refuses linked parents and working entries Git cannot stage as a file.
@@ -64,7 +60,6 @@ impl ResolutionFile {
     }
 }
 
-/// What `found` holds, or `None` where there is nothing at the path.
 fn present<T>(input: &str, found: io::Result<T>) -> Result<Option<T>, TrunkError> {
     match found {
         Ok(found) => Ok(Some(found)),
@@ -86,7 +81,6 @@ fn read_link(
     Ok(ResolutionFile::of(bytes, FileMode::Link, metadata))
 }
 
-/// A directory stands for the commit the repository inside it is on.
 fn read_submodule(
     parent: &Dir,
     path: &ValidatedRelativePath<'_>,

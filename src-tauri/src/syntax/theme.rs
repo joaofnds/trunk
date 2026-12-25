@@ -36,26 +36,17 @@ pub(super) static THEME: LazyLock<Theme> = LazyLock::new(|| {
 pub(super) const fn color_to_css_class(color: Color) -> &'static str {
     match (color.r, color.g, color.b) {
         PROPERTY_RGB => "syn-property",
-        // Keywords: fn, let, if, return, class, def, pub, use, mod, etc.
         (180, 142, 173) => "syn-keyword",
-        // Strings: "hello", 'world'
         (163, 190, 140) => "syn-string",
-        // Comments: //, #, /* */
         (101, 115, 126) => "syn-comment",
-        // Numbers and built-in constants: 42, true, false, null
         (208, 135, 112) => "syn-number",
-        // Function names: main, foo
         (143, 161, 179) => "syn-function",
-        // Type/class names: Bar, MyStruct (entity.name.class)
         (235, 203, 139) => "syn-type",
-        // Variables/parameters (Python scope: variable.parameter)
         (191, 97, 106) => "syn-variable",
         // Interpolation / JSX-expression braces: {#if}, {label}, JSX {…} (two-face)
         (171, 121, 103) => "syn-punctuation",
         // Event-directive prefix: the `on` in Svelte's on:click (two-face)
         (150, 181, 180) => "syn-attribute",
-        // Default foreground text (punctuation, operators, identifiers) falls in
-        // with the catch-all: neither gets a class.
         _ => "",
     }
 }

@@ -9,12 +9,6 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// Move a thread's state, enforcing `ThreadState::transition` inside the same
-/// read-then-write pass.
-///
-/// A missing id is `not_found`, matching `edit`'s convention: state changes target by
-/// id, never by list position.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no thread in `repo_path`,
@@ -31,9 +25,6 @@ pub fn set_state(
     set_state_at_commit(conn, repo_path, id, next, channel, None, now)
 }
 
-/// `set_state`, naming the commit the change rests on, as an agent's addressed
-/// claim names its fix. The change and the commit go into the thread's history.
-///
 /// # Errors
 ///
 /// As `set_state`.

@@ -9,7 +9,6 @@ use libgit2_sys::{git_blob, git_buf, git_buf_dispose, git_repository};
 
 use crate::error::{Code, TrunkError};
 
-/// libgit2's opaque `git_filter_list`.
 #[repr(C)]
 struct RawFilterList {
     _private: [u8; 0],
@@ -47,8 +46,6 @@ unsafe extern "C" {
 pub(crate) struct FilterList(*mut RawFilterList);
 
 impl FilterList {
-    /// The filters libgit2 cleans the file at `path` with under `options`, its
-    /// `git_filter_flag_t`.
     pub(crate) fn load(repo: &Repository, path: &str, options: u32) -> Result<Self, TrunkError> {
         let path = CString::new(path)
             .map_err(|_| TrunkError::new(Code::InvalidPath, "a path cannot hold a NUL byte"))?;

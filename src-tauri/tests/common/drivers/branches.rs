@@ -10,22 +10,18 @@ use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::operation::merge;
 
 impl TestContext {
-    /// List all refs (branches, tags, stashes) in the test repo
     pub(crate) fn list_refs(&self) -> Result<RefsResponse, TrunkError> {
         self.state_map.list_refs(&self.path).map(RefsResponse::from)
     }
 
-    /// Resolve a ref name to its OID string
     pub(crate) fn resolve_ref(&self, ref_name: &str) -> Result<String, TrunkError> {
         resolve::commit_named(&self.repo(), ref_name).map(|oid| oid.to_string())
     }
 
-    /// Checkout a branch by name
     pub(crate) fn checkout_branch(&self, name: &str) -> Result<(), TrunkError> {
         branch::check_out(&self.repo(), &name.parse()?)
     }
 
-    /// Delete a local branch
     pub(crate) fn delete_branch(&self, name: &str) -> Result<DeletedBranch, TrunkError> {
         branch::delete(
             &self.repo(),
@@ -35,12 +31,10 @@ impl TestContext {
         )
     }
 
-    /// Bring back a branch a delete took, as Undo does with HEAD where it is now
     pub(crate) fn restore_branch(&self, deleted: &DeletedBranch) -> Result<(), TrunkError> {
         self.restore_branch_with_head(deleted, head::commit_id(&self.repo())?)
     }
 
-    /// Bring back a branch a delete took, as Undo does when pressed with HEAD at `seen`
     pub(crate) fn restore_branch_seen_at(
         &self,
         deleted: &DeletedBranch,
@@ -58,7 +52,6 @@ impl TestContext {
         branch::restore(&self.repo(), deleted.deletion, seen_head, &self.deletions)
     }
 
-    /// Delete `name` again, as Redo does after an undone delete, only while it is at `tip`
     pub(crate) fn redo_branch_delete(
         &self,
         name: &str,
@@ -73,12 +66,10 @@ impl TestContext {
         )
     }
 
-    /// Which worktree holds `name`, and what removing it would lose
     pub(crate) fn branch_hold(&self, name: &str) -> Result<BranchHold, TrunkError> {
         worktree::assess(&self.repo(), &name.parse()?, &self.open_tabs())
     }
 
-    /// Which worktree holds `name`, asked from the worktree at `location`, opened in its own tab
     pub(crate) fn branch_hold_in(
         &mut self,
         location: &std::path::Path,
@@ -92,7 +83,6 @@ impl TestContext {
         )
     }
 
-    /// How many commits deleting `name` would leave on no branch, tag or HEAD
     pub(crate) fn commits_only_on(&self, name: &str) -> Result<usize, TrunkError> {
         branch::commits_only_on(&self.repo(), &name.parse()?)
     }
@@ -101,7 +91,6 @@ impl TestContext {
         self.state_map.canonical_locations()
     }
 
-    /// Open `location` in a tab of its own, as the frontend does for another repository
     pub(crate) fn open_in_tab(&mut self, location: &std::path::Path) {
         self.state_map.register(
             location.to_str().unwrap().into(),
@@ -109,7 +98,6 @@ impl TestContext {
         );
     }
 
-    /// Check out a local branch from the worktree at `location`, opened in its own tab
     pub(crate) fn checkout_branch_in(
         &mut self,
         location: &std::path::Path,
@@ -119,7 +107,6 @@ impl TestContext {
         branch::check_out(&git2::Repository::open(location)?, &name.parse()?)
     }
 
-    /// Delete a local branch from the worktree at `location`, opened in its own tab
     pub(crate) fn delete_branch_in(
         &mut self,
         location: &std::path::Path,
@@ -134,7 +121,6 @@ impl TestContext {
         )
     }
 
-    /// Delete a local branch, removing the linked worktree the user agreed to remove
     pub(crate) fn delete_branch_removing(
         &self,
         name: &str,
@@ -149,7 +135,6 @@ impl TestContext {
         )
     }
 
-    /// Add linked worktree `name` under `worktrees_dir`, checked out on existing `branch`
     pub(crate) fn add_linked_worktree(&self, name: &str, branch: &str) -> std::path::PathBuf {
         let repo = self.repo();
         let path = self.worktrees_dir().join(name);
@@ -164,17 +149,14 @@ impl TestContext {
         path.canonicalize().expect("worktree path")
     }
 
-    /// Rename a local branch
     pub(crate) fn rename_branch(&self, old: &str, new: &str) -> Result<(), TrunkError> {
         branch::rename(&self.repo(), &old.parse()?, new)
     }
 
-    /// Fast-forward merge to a target OID
     pub(crate) fn fast_forward_to(&self, target_oid: &str) -> Result<(), TrunkError> {
         merge::fast_forward(&self.repo(), target_oid.parse()?)
     }
 
-    /// Create a new branch, optionally from a specific OID
     pub(crate) fn create_branch(
         &self,
         name: &str,
@@ -183,7 +165,6 @@ impl TestContext {
         branch::create(&self.repo(), name, from_oid.map(str::parse).transpose()?)
     }
 
-    /// Check out remote-tracking ref `remote_ref` as a local branch, returning its name
     pub(crate) fn checkout_remote_branch(
         &self,
         remote_ref: &str,

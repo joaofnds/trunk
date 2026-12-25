@@ -27,8 +27,6 @@ fn head(ctx: &TestContext) -> CommitId {
     ctx.repo().head().unwrap().target().unwrap().into()
 }
 
-/// A review whose one comment is on the last commit, and an empty review made active
-/// after it.
 fn a_review_left_for_another(ctx: &TestContext, store: &Store) -> (ReviewId, ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     submit(store, &canonical, a_diff_thread_on(head(ctx)), 1_000).unwrap();

@@ -1,13 +1,9 @@
-//! Every file git would commit from the working tree as it stands, tracked or untracked.
-
 use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{git_path, index_name};
 use trunk_git::sparse_checkout;
 use trunk_git::working_tree_diff::index_to_working_tree;
 
-/// The tree the working files make, written to the repository's object database.
-///
 /// # Errors
 ///
 /// Returns the git error when the index will not read, or a file or the tree will not
@@ -18,9 +14,6 @@ pub fn write_tree(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
     Ok(index_of(&capture)?.write_tree()?)
 }
 
-/// The index the working files make, which writes nothing to the repository and leaves
-/// the times of its objects alone.
-///
 /// # Errors
 ///
 /// Returns the git error when the repository or its index will not read.

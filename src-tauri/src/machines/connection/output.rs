@@ -1,6 +1,5 @@
 use std::io::{BufRead, Read};
 
-/// The next line without its newline, or `UnexpectedEof` once the output has ended.
 pub(super) fn next_line(output: &mut impl BufRead) -> std::io::Result<Vec<u8>> {
     let mut line = Vec::new();
     if output.read_until(b'\n', &mut line)? == 0 {

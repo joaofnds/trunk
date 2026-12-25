@@ -126,13 +126,11 @@ fn delete_untracked(batch: &mut DiscardBatch<'_>, paths: &[PathBuf]) -> Result<(
     }
 }
 
-/// Paths with a working-tree change, by whether the index holds the file.
 struct ChangedPaths<'a> {
     tracked: Vec<&'a Path>,
     untracked: Vec<&'a Path>,
 }
 
-/// Sorts `paths` by what discarding each takes, refusing one with nothing to discard.
 fn changed_paths<'a>(
     repo: &Repository,
     paths: &HashSet<&'a Path>,
@@ -170,7 +168,6 @@ fn changed_paths<'a>(
     Ok(changed)
 }
 
-/// A working-tree change to a file the index already tracks.
 const TRACKED_WORKTREE_CHANGE: Status = Status::WT_MODIFIED
     .union(Status::WT_DELETED)
     .union(Status::WT_RENAMED)

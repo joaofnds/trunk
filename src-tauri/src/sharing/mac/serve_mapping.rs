@@ -1,5 +1,3 @@
-//! What Serve maps the sharing port to, as `tailscale serve status --json` prints it.
-
 use std::collections::{BTreeMap, HashMap};
 
 use serde::Deserialize;
@@ -8,8 +6,6 @@ use trunk_git::error::TrunkError;
 use super::program::unanswered;
 use crate::serve::SERVE_PORT;
 
-/// What `tailscale serve status --json`, printed as `printed`, maps the sharing port
-/// to, or `None` when it maps it to nothing.
 pub(super) fn mapped_to(printed: &[u8]) -> Result<Option<String>, TrunkError> {
     let status: ServeStatus = serde_json::from_slice(printed).map_err(|_| {
         unanswered("Tailscale said something Trunk does not understand about Serve")
@@ -36,7 +32,6 @@ pub(super) fn mapped_to(printed: &[u8]) -> Result<Option<String>, TrunkError> {
     )))
 }
 
-/// The handlers of a port that does not proxy its root, as a user is shown them.
 fn described(handlers: &BTreeMap<String, Handler>) -> String {
     handlers
         .iter()
@@ -52,20 +47,16 @@ fn described(handlers: &BTreeMap<String, Handler>) -> String {
         .join(", ")
 }
 
-/// What `tailscale serve status --json` prints, as far as the sharing port goes.
 #[derive(Deserialize)]
 struct ServeStatus {
-    /// The ports served over HTTP or HTTPS, keyed by `<host>:<port>`.
     #[serde(rename = "Web", default)]
     web: HashMap<String, Served>,
-    /// Every port Serve listens on, keyed by its number.
     #[serde(rename = "TCP", default)]
     tcp: HashMap<String, Listened>,
 }
 
 #[derive(Deserialize)]
 struct Served {
-    /// What each path on the port is handed to, keyed by the path.
     #[serde(rename = "Handlers", default)]
     handlers: BTreeMap<String, Handler>,
 }

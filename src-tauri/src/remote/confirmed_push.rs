@@ -22,8 +22,6 @@ pub struct ConfirmedPush {
 /// requires the remote tip to be in the local reflog. Never a bare `--force`.
 pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-if-includes"];
 
-/// Force-push HEAD with a lease, refusing if the remote moved unexpectedly.
-///
 /// # Errors
 ///
 /// Returns `op_in_progress_local` in the middle of a merge, rebase or cherry-pick,
@@ -70,8 +68,6 @@ pub async fn force<R: Runtime>(
     command.run(&args).await
 }
 
-/// Push HEAD's branch to the confirmed remote under its own name and track it there.
-///
 /// # Errors
 ///
 /// Returns `no_push_target` when HEAD names no branch or no remote, `push_target_changed`

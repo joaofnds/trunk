@@ -1,6 +1,3 @@
-//! Noninteractive native fetching and Git ref/metadata safety checks.
-//! The caller runs this blocking transport in an isolated process with a deadline.
-
 mod configuration;
 mod configured;
 mod credentials;
@@ -37,8 +34,6 @@ pub struct FetchRequest {
     pub append_fetch_head: bool,
 }
 
-/// Configured remotes included by an all-remotes fetch.
-///
 /// # Errors
 /// Returns a repository or configuration read error.
 pub fn applicable_remotes(repo: &Repository) -> Result<Vec<String>, TrunkError> {
@@ -54,7 +49,6 @@ pub fn applicable_remotes(repo: &Repository) -> Result<Vec<String>, TrunkError> 
     Ok(names)
 }
 
-/// Repository state and configuration needed before reserving an automatic fetch.
 pub struct FetchPreflight {
     pub common: PathBuf,
     pub fetch_head: PathBuf,
@@ -62,8 +56,6 @@ pub struct FetchPreflight {
     pub clean: bool,
 }
 
-/// Read applicable remotes and their effective configuration fingerprints.
-///
 /// # Errors
 /// Returns a repository, configuration or shared-directory read error.
 pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
@@ -79,7 +71,6 @@ pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
                 fingerprint.push(spec.to_owned());
             }
         }
-        // Capability failures are reconsidered when any applicable transport setting changes.
         config.entries(None)?.for_each(|entry| {
             if let (Ok(name), Ok(value)) = (entry.name(), setting::value_of(entry))
                 && !name.starts_with("branch.")

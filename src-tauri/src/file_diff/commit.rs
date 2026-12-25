@@ -7,8 +7,6 @@ use super::FileDiff;
 use super::current_file::build_current_file_diff;
 use super::delta::{DiffSource, diff_one_file};
 
-/// The files a commit changes against its first parent, sorted by path.
-///
 /// # Errors
 ///
 /// Returns the git error when the commit is missing or the diff will not build.

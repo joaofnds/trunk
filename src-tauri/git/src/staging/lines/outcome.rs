@@ -6,7 +6,6 @@ use crate::diff::{DiffRequestOptions, new_diff_options, unstaged_view_diff};
 use crate::error::TrunkError;
 use crate::head;
 
-/// What a hunk or line action leaves of the file on the side it acted on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct LineActionOutcome {
     /// Whether the file still differs on that side, counting the whitespace and mode

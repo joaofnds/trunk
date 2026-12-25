@@ -18,7 +18,6 @@ pub(crate) use visibility::*;
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct GraphResponse {
     pub commits: Vec<GraphCommit>,
-    /// Whether the graph holds rows below `commits`.
     pub has_more: bool,
     pub max_columns: usize,
     pub revision: u64,
@@ -28,7 +27,6 @@ pub struct GraphResponse {
 }
 
 impl GraphResponse {
-    /// The rows from the top down to the `loaded` ones a caller holds, a page at least.
     fn prefix(graph: &GraphSnapshot, loaded: usize, version: GraphVersion) -> Self {
         Self::cached(graph, 0, loaded.max(PAGE), version)
     }
@@ -47,7 +45,6 @@ impl GraphResponse {
     }
 }
 
-/// Rows per page.
 pub(super) const PAGE: usize = 200;
 
 #[cfg(test)]

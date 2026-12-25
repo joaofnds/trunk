@@ -18,7 +18,6 @@ use trunk_git::error::{Code, TrunkError};
 
 const REPO: &str = "/repo";
 
-/// Each commit is the id of its digit over and over.
 const OLD_SNAPSHOT: char = '1';
 const NEW_SNAPSHOT: char = '2';
 const SNAPSHOT: char = '3';
@@ -70,8 +69,6 @@ fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
         .unwrap()
 }
 
-/// No thread in these tests carries a content pin, so the block search is
-/// never reached and every file reads as absent.
 #[expect(
     clippy::unnecessary_wraps,
     reason = "stands in for a read that can fail"

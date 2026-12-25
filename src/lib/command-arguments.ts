@@ -9,19 +9,7 @@ declare const kind: unique symbol;
 
 export type Delivery = "send" | "hold";
 
-export type Detection = { 
-/**
- * Changes that only changed whitespace (`-w`).
- */
-readonly ignoreWhitespace: boolean, 
-/**
- * Lines moved or copied within the file (`-M`).
- */
-readonly moves: boolean, 
-/**
- * Lines moved or copied from other files the same commit changed (`-C`).
- */
-readonly copies: boolean, };
+export type Detection = { readonly ignoreWhitespace: boolean, readonly moves: boolean, readonly copies: boolean, };
 
 export type DiffRequestOptions = { readonly contextLines: number, readonly ignoreWhitespace: boolean, readonly showFullFile: boolean, };
 
@@ -43,11 +31,7 @@ export type RebasePreviewTarget = { readonly "kind": "commit", readonly oid: Com
 
 export type RebaseTodoAction = { readonly oid: CommitId, readonly action: RebaseAction, readonly newMessage: string | null, };
 
-export type RefVisibility = { 
-/**
- * Full ref names, as `RefLabel::name` carries them.
- */
-readonly hiddenRefs: ReadonlyArray<string>, 
+export type RefVisibility = { readonly hiddenRefs: ReadonlyArray<string>, 
 /**
  * Stash commit OIDs in hex. A stash has no stable name, so it is keyed by its commit.
  */

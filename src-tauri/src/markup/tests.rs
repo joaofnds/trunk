@@ -3,8 +3,6 @@ use trunk_git::blob_reader::RevSpec;
 use super::*;
 use crate::commands::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 
-/// A Markdown change whose rendering carries every class, tag and scheme the
-/// policy adds to ammonia's own.
 fn trunk_rendered() -> Value {
     let document = |word: &str, step: &str, cell: &str, call: &str| {
         let list = (0..20)

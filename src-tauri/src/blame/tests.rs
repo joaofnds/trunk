@@ -8,8 +8,6 @@ const PLAIN: Detection = Detection {
     copies: false,
 };
 
-/// Blames `path` at HEAD of the repository in `dir`, opened here so the future
-/// holds no borrowed repository across the wait.
 async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
     let query = BlameQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
@@ -21,8 +19,6 @@ async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Bl
     blame(dir, &query).await.unwrap()
 }
 
-/// Commits Mia's `retry.ts`, then Leo's commit that only strips the trailing
-/// spaces from its second line, and returns Leo's.
 fn reformatted(repo: &Repository) -> git2::Oid {
     commit_files_as(
         repo,
@@ -40,7 +36,6 @@ fn reformatted(repo: &Repository) -> git2::Oid {
     head_commit(repo)
 }
 
-/// Writes the list at `name` in the working tree of `dir`, naming `commit`.
 fn list(dir: &Path, name: &str, commit: git2::Oid) {
     std::fs::write(dir.join(name), format!("{commit}\n")).unwrap();
 }
@@ -52,8 +47,6 @@ fn configure_list(repo: &Repository, name: &str) {
         .unwrap();
 }
 
-/// Blames the second line of `retry.ts` at HEAD of the repository in `dir`,
-/// with the repository's ignore lists or without them.
 async fn blame_line_two(dir: &Path, ignore_lists: IgnoreLists) -> Result<Blame, TrunkError> {
     let query = BlameQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), "retry.ts"),
@@ -79,8 +72,6 @@ fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
         .collect()
 }
 
-/// Blames `path` at HEAD of the repository in `dir`, looking past the changes
-/// `detection` names.
 async fn blame_detecting(
     dir: &Path,
     path: &str,

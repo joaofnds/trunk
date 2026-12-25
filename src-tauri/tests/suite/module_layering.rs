@@ -1,6 +1,3 @@
-//! The modules at a crate's root name each other one way, so each can be read, tested and
-//! changed knowing only the ones beneath it.
-
 mod crate_modules;
 
 use crate_modules::{CrateModules, names_in};

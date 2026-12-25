@@ -5,7 +5,6 @@ use crate::interactive_rebase::fixtures::history::four_commit_ctx;
 use crate::interactive_rebase::fixtures::reading::summaries_newest_first;
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
-/// A todo row as the editor sends it over IPC.
 fn wire_row(oid: &str, action: &str, summary: &str) -> String {
     serde_json::json!({ "oid": oid, "action": action, "summary": summary, "newMessage": null })
         .to_string()

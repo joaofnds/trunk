@@ -1,9 +1,6 @@
-//! The word diff, regrouped into the runs the reader sees.
-
 use super::units::Unit;
 use std::ops::Range;
 
-/// A stretch that is the same on both sides, or was rewritten.
 pub(super) struct Run {
     pub(super) rewritten: bool,
     pub(super) before: Range<usize>,

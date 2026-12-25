@@ -21,7 +21,6 @@ fn a_step_asked_for_while_another_runs_starts_once_that_one_ends() {
     assert!(polled(second.as_mut()).is_ready());
 }
 
-/// Poll `step` once, as a runtime would when it first runs it.
 fn polled<T>(step: Pin<&mut impl Future<Output = T>>) -> Poll<T> {
     step.poll(&mut Context::from_waker(Waker::noop()))
 }

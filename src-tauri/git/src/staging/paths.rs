@@ -9,9 +9,6 @@ use crate::git_path::{display_git_path, index_name, selected_paths};
 use crate::index_change::change_index;
 use crate::users_git::UsersGit;
 
-/// Stages each path in `file_paths` as the working tree holds it, or its deletion when
-/// the working tree holds nothing there, in one index write.
-///
 /// # Errors
 ///
 /// Returns `bare_repo` for a repository with no working tree, `invalid_path` for a path
@@ -65,8 +62,6 @@ pub fn stage_paths(
     })
 }
 
-/// Adds what the working tree holds at `path` to `index`: a file, a link, or the commit a
-/// nested repository is at.
 pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError> {
     index.add_path(path).map_err(|error| {
         if error.code() == git2::ErrorCode::UnbornBranch {

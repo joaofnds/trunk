@@ -1,5 +1,3 @@
-//! Marking a repository's threads from what a look at it says.
-
 use super::checkout::SnapshotStanding;
 use super::generation::{Clock, Looked};
 use super::thread::{self, Change, Marked};
@@ -118,10 +116,8 @@ fn plan_from_refs(
     Ok(changes)
 }
 
-/// What a look at the repository says about one thread.
 struct Verdict {
     stale: bool,
-    /// Where a pinned block sits now.
     line: Option<u32>,
     looked: Looked,
 }
@@ -179,7 +175,6 @@ impl Verdict {
         }
     }
 
-    /// The write that brings `thread` to this verdict, or none where it holds.
     fn change(self, thread: Marked) -> Option<Change> {
         if self.stale == thread.was_stale && self.line == thread.resolved_start_line {
             return None;

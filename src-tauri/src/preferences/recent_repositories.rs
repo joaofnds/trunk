@@ -25,7 +25,6 @@ pub(crate) fn recent_repositories(data: &Path) -> Vec<String> {
         .collect()
 }
 
-/// What this side reads of the preferences file.
 #[derive(Deserialize)]
 struct Preferences {
     #[serde(default)]

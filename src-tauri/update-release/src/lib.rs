@@ -1,4 +1,3 @@
-//! Validation shared by updater release tooling and the installed client.
 mod naming;
 mod registry;
 
@@ -62,8 +61,6 @@ pub struct AcceptanceRecord {
 }
 
 impl AcceptanceRecord {
-    /// Checks that durable packaged acceptance covers the lane's fixed baseline.
-    ///
     /// # Errors
     /// Rejects unaccepted, unsigned, baseline-mismatched or undocumented records.
     pub fn validate(&self, target: &str, policy: &TargetPolicy) -> Result<(), Error> {
@@ -91,8 +88,6 @@ pub fn sha256(bytes: &[u8]) -> String {
         })
 }
 
-/// Assembles the complete stable feed from verified, once-built artifact bytes.
-///
 /// # Errors
 /// Rejects any incomplete, unverifiable, oversized or inconsistent release.
 pub fn assemble(

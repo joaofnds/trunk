@@ -83,7 +83,6 @@ impl OpenRepos {
             .map(|(path, repository)| (path, repository.location()))
     }
 
-    /// One that is gone from the disk is left out.
     #[must_use]
     pub fn canonical_locations(&self) -> Vec<PathBuf> {
         self.locations()

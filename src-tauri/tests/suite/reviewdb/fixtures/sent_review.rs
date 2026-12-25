@@ -9,8 +9,6 @@ use crate::common::context::TestContext;
 use crate::reviewdb::fixtures::comments::submission;
 use crate::reviewdb::fixtures::stored::only_review;
 
-/// A review holding one sent thread, driven from `open` to `state` through a
-/// real transition (never a direct `UPDATE`).
 pub(crate) fn sent_review_with(state: ThreadState) -> (TestContext, Store, ReviewId, ThreadId) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();

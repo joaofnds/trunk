@@ -1,9 +1,6 @@
 use super::*;
 use clap::Parser;
 
-/// `ReviewCmd` is a clap `Subcommand`, not a standalone `Parser`: wrap it
-/// the same way `crate::cli::Command::Review` does, so a test drives the
-/// exact grammar the binary parses.
 #[derive(Parser)]
 struct Harness {
     #[command(subcommand)]
@@ -84,8 +81,6 @@ fn threads_parses_its_review_id_and_optional_filters() {
     );
 }
 
-/// Silently ignoring `--state` would answer a narrowed question with the
-/// unnarrowed result.
 mod a_state_filter_is_refused_by {
     use super::*;
 
@@ -121,10 +116,6 @@ mod a_state_filter_is_refused_by {
     }
 }
 
-/// `trunk review thread --json` is a forgotten id, not a request for a
-/// thread named `--json`. Reading it as an id spends the store lookup
-/// and answers `not_found`, which sends the agent hunting for an id it
-/// never had.
 mod a_flag_is_never_taken_as_a_missing_positional {
     use super::*;
 

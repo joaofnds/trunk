@@ -22,7 +22,6 @@ impl LineEndings {
         }
     }
 
-    /// `stored`, a file's text as the index holds it, as it reads on disk.
     pub(super) fn given_to(self, stored: &str) -> Cow<'_, str> {
         match self {
             Self::CarriageReturns => Cow::Owned(stored.replace("\r\n", "\n").replace('\n', "\r\n")),

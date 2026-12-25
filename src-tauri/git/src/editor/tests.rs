@@ -34,7 +34,6 @@ fn the_shell_finds_a_script_whatever_its_folder_is_called() {
     fs::write(&script, "#!/bin/sh\necho \"$1\"\n").unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
 
-    // As git runs an editor whose name the shell has to read.
     let as_git_does = format!("{} \"$@\"", editor_command(&script));
     let output = Command::new("sh")
         .args(["-c", &as_git_does, "editor", "todo"])

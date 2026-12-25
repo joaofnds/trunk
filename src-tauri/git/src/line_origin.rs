@@ -1,5 +1,3 @@
-//! Where each line of a shown file comes from, above the newest commit.
-
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 
@@ -40,7 +38,6 @@ enum Origin {
 }
 
 impl LineOrigins {
-    /// Each line's origin, first line first.
     pub fn iter(&self) -> impl Iterator<Item = LineOrigin> + '_ {
         self.lines.iter().map(|origin| match *origin {
             Origin::Held { start, line } => LineOrigin::Held {
@@ -51,7 +48,6 @@ impl LineOrigins {
         })
     }
 
-    /// Each history start that holds a line, in the order the lines first reach it.
     pub(crate) fn into_holding(self) -> Vec<HistoryStart> {
         let mut starts: Vec<Option<HistoryStart>> = self.starts.into_iter().map(Some).collect();
 
@@ -65,9 +61,6 @@ impl LineOrigins {
     }
 }
 
-/// Each line of `version`: held by its start, or, above one, by the first version
-/// below that keeps it, or written by the version's own change when none does.
-///
 /// # Errors
 ///
 /// Returns libgit2's error when a diff cannot be computed.
@@ -117,8 +110,6 @@ fn uncommitted_origins(
     })
 }
 
-/// For each line of `new`, the line of `old` it keeps, or `None` where the diff
-/// adds it.
 fn kept_lines(
     old: &[u8],
     new: &[u8],

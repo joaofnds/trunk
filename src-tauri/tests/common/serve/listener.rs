@@ -10,10 +10,8 @@ use super::tailscale_stand_in::TailscaleStandIn;
 use super::waiting::DEADLINE;
 use super::web_socket::SECRET;
 
-/// The account the listener's Mac has when a test names no other.
 pub(crate) const THE_OWNERS_ACCOUNT: &str = "ada";
 
-/// Records of `accounts`, each one a person signs in to, as dscl prints them.
 pub(super) fn as_dscl_prints(accounts: &[&str]) -> String {
     let records: Vec<String> = accounts
         .iter()
@@ -31,22 +29,17 @@ pub(super) fn as_dscl_prints(accounts: &[&str]) -> String {
     )
 }
 
-/// When a listener's deadlines pass.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Deadlines {
     ByTheClock,
-    /// Only when the test says so, through `Listening::passes`.
     Told,
 }
 
 impl ServeHarness {
-    /// Start `trunk serve --port 0` with a Tailscale client that says `DELTA_STATUS`,
-    /// and read where it listens.
     pub(crate) fn listen(&self) -> Listening {
         self.listen_with(Deadlines::ByTheClock)
     }
 
-    /// Start `trunk serve --port 0` as `listen` does, with `deadlines`.
     pub(crate) fn listen_with(&self, deadlines: Deadlines) -> Listening {
         let (child, client) = self.start_listener(deadlines, &[THE_OWNERS_ACCOUNT]);
         self.listening(child, client)
@@ -75,7 +68,6 @@ impl ServeHarness {
         (server.exit(), said)
     }
 
-    /// Why the listener last exited, as the line it leaves says.
     pub(crate) fn last_exit(&self) -> Option<String> {
         let line = std::fs::read_to_string(self.store().join("sharing-last-exit")).ok()?;
         let (_at, reason) = line.trim_end().split_once(' ')?;
@@ -83,8 +75,6 @@ impl ServeHarness {
         Some(reason.to_owned())
     }
 
-    /// Why the listener refused each connection it kept a reason for, oldest first,
-    /// as its refusal log says after each line's time.
     pub(crate) fn refusals(&self) -> Vec<String> {
         let log =
             std::fs::read_to_string(self.store().join("sharing-refusals")).unwrap_or_default();

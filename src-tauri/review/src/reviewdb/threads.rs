@@ -1,6 +1,3 @@
-//! A thread: the comment that started it, where it is anchored, its state and
-//! who wrote it.
-
 mod excerpt;
 mod state;
 
@@ -40,16 +37,13 @@ pub struct Thread {
     pub resolved_start_line: Option<u32>,
     /// Wall-clock seconds when the root comment was submitted.
     pub created_at: i64,
-    /// Held in the review's batch, so the agent cannot see it yet.
     pub pending: bool,
 }
 
-/// A comment to start a thread with.
 #[derive(Debug)]
 pub struct NewThread {
     pub text: String,
     pub target: Target,
-    /// Dropped from a thread about a whole file, which is never shown its code.
     pub cached_excerpt: Option<String>,
     pub delivery: Delivery,
 }
@@ -61,8 +55,6 @@ const SELECT: &str = "
            whole_file
     FROM threads";
 
-/// Add a thread to a review and return its id.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when minting the id or inserting the row fails.
@@ -113,9 +105,6 @@ pub fn insert(
     Ok(id)
 }
 
-/// The review's threads as `reader` may see them, oldest first: the agent
-/// never sees a held thread.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails or a row's state or channel is not
@@ -135,8 +124,6 @@ pub fn list_for_review(
     conn.all(&sql, [review_id], read_thread)
 }
 
-/// Each of the review's threads paired with its replies, fetched in one query.
-///
 /// # Errors
 ///
 /// Returns whatever reading the threads or their replies returns.
@@ -205,12 +192,6 @@ pub(crate) fn anchored_oids(
     Ok(oids.into_iter().collect())
 }
 
-/// Human-authored text is editable at any time, in any review, sent or held.
-///
-/// Refusing an agent-authored edit with `not_editable`, distinct from `not_found`,
-/// means an agent-authored id is never indistinguishable from a missing one. Edits
-/// target by id, never by list position.
-///
 /// # Errors
 ///
 /// Returns `not_found` when `id` names no thread in `repo_path`,
@@ -243,9 +224,6 @@ pub fn edit(
     Ok(())
 }
 
-/// A missing id, or one belonging to another repository, is an idempotent no-op, so a
-/// double-delete or a stale id from another window never errors.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails.

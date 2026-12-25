@@ -1,14 +1,9 @@
-//! What changed between two snapshots, as the events that say it.
-
 use super::change::WatchChange;
 use super::snapshot::{ReviewSnap, Snapshot, ThreadSnap};
 use crate::cli::review::json::PinJson;
 use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::replies::Reply;
 
-/// Every change from `old` to `new`, ordered by review id, then threads, then
-/// replies. A newly visible review unrolls into its full content, so the watcher
-/// gets everything without a fetch.
 pub(super) fn compare(old: &Snapshot, new: &Snapshot) -> Vec<WatchChange> {
     let mut changes = Vec::new();
 

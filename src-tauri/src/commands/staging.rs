@@ -1,5 +1,3 @@
-//! The commands on what is staged, unstaged and discarded.
-
 mod discard_all;
 mod discard_file;
 mod discard_files;

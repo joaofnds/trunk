@@ -5,9 +5,6 @@ use trunk_git::write_gate;
 
 use crate::user_git::UserGit;
 
-/// Soft-reset HEAD by one commit, returning the commit it took back and where HEAD landed, so
-/// a redo can restore that commit onto that position.
-///
 /// # Errors
 ///
 /// Returns `undo_stale` when HEAD is no longer `expected_head`, the commit the user pressed
@@ -28,12 +25,6 @@ pub fn undo(repo: &git2::Repository, expected_head: CommitId) -> Result<Undo, Tr
     })
 }
 
-/// Restore the commit `undo` took back, refusing if HEAD has moved.
-///
-/// The inverse of the undo's soft reset: HEAD returns to the same commit, and the index and
-/// files stay as the user left them, so anything staged since the undo is still staged, on
-/// top of it.
-///
 /// # Errors
 ///
 /// Returns `redo_stale` when HEAD has moved since the undo or the undone commit's one parent

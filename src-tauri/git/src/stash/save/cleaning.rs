@@ -12,18 +12,14 @@ use crate::status;
 use crate::tree_entry;
 use crate::working_text::needs_users_git;
 
-/// What takes the staged changes out of the working tree and keeps every unstaged edit.
 pub(super) struct Cleaning<'a> {
     files: DiscardBatch<'a>,
-    /// What each file of `restored` goes back to.
     source: Index,
     restored: Vec<&'a Path>,
     removed: Vec<&'a Path>,
 }
 
 impl<'a> Cleaning<'a> {
-    /// Works out what to do for the paths `staged` names, touching nothing. `work` keeps
-    /// the files it makes out of the user's object database.
     pub(super) fn plan(
         work: &'a Repository,
         head: &Tree,
@@ -114,7 +110,6 @@ impl<'a> Cleaning<'a> {
     }
 }
 
-/// Each file with an unstaged change, by its path, with what kind of change it is.
 fn edited_since_staged(work: &Repository) -> Result<HashMap<Vec<u8>, Status>, TrunkError> {
     let entries = status::Entries::read(work, &mut status::dirty_status_options())?;
 
@@ -151,7 +146,6 @@ fn refuse_inseparable(files: BTreeSet<String>) -> Result<(), TrunkError> {
     ))
 }
 
-/// A path the index stages over HEAD, `None` on a side that has no file there.
 struct StagedFile<'a> {
     path: &'a Path,
     head: Option<IndexEntry>,
@@ -203,8 +197,6 @@ impl StagedFile<'_> {
     }
 }
 
-/// The working tree's file at `path` as staging it would, or `None` where it is not a
-/// file git can stage.
 fn as_git_stores_it(work: &Repository, path: &Path) -> Result<Option<IndexEntry>, TrunkError> {
     let mut index = work.index()?;
     index.add_path(path)?;
@@ -212,7 +204,6 @@ fn as_git_stores_it(work: &Repository, path: &Path) -> Result<Option<IndexEntry>
     Ok(index.get_path(path, 0))
 }
 
-/// What `entry` holds, or `None` where it is a link, a submodule or a binary file.
 fn text<'r>(work: &'r Repository, entry: &IndexEntry) -> Result<Option<Blob<'r>>, TrunkError> {
     if !file_mode::is_regular_file(entry.mode) {
         return Ok(None);

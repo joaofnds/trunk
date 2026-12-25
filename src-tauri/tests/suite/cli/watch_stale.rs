@@ -14,8 +14,6 @@ use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
 
-/// A published review holding one thread anchored to a fresh workdir snapshot
-/// of an edited `a.txt`. Returns the review id and the snapshot oid.
 fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, CommitId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(ctx);
@@ -114,7 +112,6 @@ fn settle_the_seeded_thread(ctx: &TestContext, published: &ReviewId) -> ThreadId
 mod after_the_commented_commit_is_rewritten {
     use super::*;
 
-    /// Comment on line 4 of `a.txt` as HEAD has it.
     fn comment_on_the_fourth_line(ctx: &TestContext, review: &ReviewId) -> ThreadId {
         let fourth_line = on_lines_in(head_of(ctx), lines_of("a.txt", 4..=4));
         add_comment(ctx, review, comment_on("why four?", fourth_line), 400)
@@ -133,7 +130,6 @@ mod after_the_commented_commit_is_rewritten {
         assert!(ran.success());
     }
 
-    /// Move the threads of rewritten commits, as the app does when it reads the graph.
     fn follow_rewrites(ctx: &TestContext) {
         let canonical = ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(ctx.data_dir()).unwrap();

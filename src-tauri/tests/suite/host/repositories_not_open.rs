@@ -1,6 +1,3 @@
-//! A command on a repository that is not open answers `not_open`, whichever of the two
-//! ways it opens one.
-
 use serde_json::{Value, json};
 use trunk_lib::watcher::WatcherState;
 

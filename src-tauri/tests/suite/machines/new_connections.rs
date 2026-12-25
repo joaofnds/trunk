@@ -4,8 +4,6 @@ use crate::machines::fixtures::machine::Delta;
 use crate::machines::fixtures::notices::replaced;
 use crate::machines::fixtures::scripts::{HANGS_UP, MAX_REQUEST_BYTES};
 
-/// What a second connection is sent after the window opened a repository and closed
-/// it with `closes` on the first.
 fn heard_after_closing_with(closes: &str) -> Vec<String> {
     let delta = Delta::reachable();
     delta.answer("open_repo", "/repository").unwrap();

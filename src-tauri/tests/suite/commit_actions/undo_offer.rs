@@ -6,8 +6,6 @@ use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 use crate::commit_actions::fixtures::terminal::terminal_git;
 use crate::common::context::TestContext;
 
-// --- what Undo takes back ---
-
 fn on_main_beside_a_feature_branch() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")

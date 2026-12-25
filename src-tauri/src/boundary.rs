@@ -1,6 +1,3 @@
-//! How every git run below the line origin reads the repository, so it reads the
-//! text the line origin read (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
-
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -12,18 +9,14 @@ use trunk_git::setting;
 
 use crate::user_git::{UserGit, refusal};
 
-/// What a repository needs of each git run below the line origin, and the file the
-/// run starts from.
 pub(crate) struct Boundary {
     dir: PathBuf,
     /// A partial clone, where git would fetch a missing object and must not.
     partial_clone: bool,
-    /// The commit and path the run reads first.
     start: HistoryStart,
 }
 
 impl Boundary {
-    /// The boundary for a run in the repository at `dir` that starts from `start`.
     pub(crate) fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
         let config = git2::Repository::open(dir)?.config()?.snapshot()?;
         // Git marks each remote a partial clone fetches from as a promisor. libgit2
@@ -80,7 +73,6 @@ impl Boundary {
         TrunkError::new(code, reason)
     }
 
-    /// Whether `reason` names an object id this repository does not hold.
     fn names_a_missing_object(&self, reason: &str) -> bool {
         let Ok(repo) = git2::Repository::open(&self.dir) else {
             return false;
@@ -112,8 +104,6 @@ impl Boundary {
     }
 }
 
-/// A git command that reads history: what its messages call it, and the codes its
-/// failures carry.
 #[derive(Clone, Copy)]
 pub(crate) struct ReadCommand {
     pub name: &'static str,

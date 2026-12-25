@@ -10,15 +10,12 @@ use super::index::{IndexWorkspace, index_lock, stage_entry, stage_error};
 use super::mode::mode_to_stage;
 use crate::user_git;
 
-/// What the user settled on, tied to the working file and index stages it was built from.
 #[derive(Clone, Copy)]
 pub struct Draft<'a> {
     pub text: &'a str,
     pub revision: &'a str,
 }
 
-/// Write the resolved content over the file and stage it, clearing the conflict.
-///
 /// # Errors
 ///
 /// Returns `no_workdir` for a bare repository, `not_conflicted` when the index holds
@@ -73,7 +70,6 @@ fn conflicted_index(repo: &git2::Repository, path: &str) -> Result<std::path::Pa
     }
 }
 
-/// The resolution as it now stands in the working tree, still conflicted in the index.
 struct WrittenFile<'a> {
     path: &'a str,
     revision: &'a str,

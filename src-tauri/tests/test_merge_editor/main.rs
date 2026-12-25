@@ -1,6 +1,3 @@
-//! Reading a conflicted file for the merge editor, saving what the user made of it and
-//! marking files resolved, on a real repository.
-
 mod cleaning;
 #[path = "../common/mod.rs"]
 #[expect(

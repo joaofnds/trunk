@@ -72,14 +72,12 @@ enum Line {
         id: u64,
         err: Value,
     },
-    /// `bytes` raw bytes follow the line.
     Raw {
         id: u64,
         bytes: u64,
         #[serde(rename = "mime")]
         _mime: String,
     },
-    /// The server turned a request away, or a line it could read no id from.
     Refused {
         id: Option<u64>,
         refused: Reason,
@@ -94,13 +92,11 @@ enum Line {
     },
 }
 
-/// Why the server turned a request away.
 #[derive(Deserialize)]
 struct Reason {
     code: RefusalCode,
 }
 
-/// The next line as the message it is, or `InvalidData` for a line that is none.
 fn next_message(output: &mut impl BufRead) -> std::io::Result<Line> {
     let line = next_line(output)?;
 
@@ -112,13 +108,9 @@ fn next_message(output: &mut impl BufRead) -> std::io::Result<Line> {
     })
 }
 
-/// What a server reports unasked.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Reported {
-    /// A repository it serves changed.
     Change(RepoChanged),
-    /// Its machine's review store was written, by a command it ran or by anything
-    /// else there, a `trunk review reply` among them.
     ReviewsWritten,
 }
 

@@ -1,6 +1,3 @@
-//! The refs a repository has, as its sidebar lists them: the local branches with what
-//! they track, the remote-tracking branches, the tags and the stashes.
-
 mod ahead_behind;
 
 use git2::{Branch, BranchType, Repository};
@@ -13,7 +10,6 @@ use crate::error::TrunkError;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
 use crate::stash::{self, Stash};
 
-/// Where HEAD points: a branch, which may have no commit yet, or a bare commit.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Head {
     Branch(String),
@@ -25,11 +21,8 @@ pub enum Head {
 pub struct LocalBranch {
     pub name: String,
     pub is_head: bool,
-    /// The remote-tracking branch it tracks, such as `origin/main`.
     pub upstream: Option<String>,
-    /// The commit it points at, when it leads to one.
     pub tip: Option<CommitId>,
-    /// Commits on the branch and not on its upstream, and the other way round.
     pub ahead: usize,
     pub behind: usize,
     pub last_commit_timestamp: i64,
@@ -72,7 +65,6 @@ pub struct Tag {
     /// The tag's full ref name, such as `refs/tags/v1`.
     pub name: String,
     pub short_name: String,
-    /// The commit it peels to, when it peels to one.
     pub tip: Option<CommitId>,
 }
 
@@ -156,8 +148,6 @@ fn local_branches(
     Ok(branches)
 }
 
-/// `branch` as neither ahead of its upstream nor behind it, and the two commits to count
-/// between when it has both.
 fn uncounted_branch(
     branch: &Branch<'_>,
     checked_out: Option<&[u8]>,
@@ -187,8 +177,6 @@ fn uncounted_branch(
     (listed, tips)
 }
 
-/// Every remote-tracking branch but a remote's HEAD, and but a symbolic ref that
-/// leads nowhere, named with its remote.
 fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranch>, TrunkError> {
     let remotes = Remotes::read(repo)?;
     let branches = repo
@@ -215,7 +203,6 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
     Ok(branches)
 }
 
-/// Every tag, including one that names a tree or a blob, which has no commit to open.
 fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {
     let mut found = Vec::new();
     repo.tag_foreach(|oid, name| {
@@ -239,8 +226,6 @@ fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {
     Ok(tags)
 }
 
-/// A ref's name as text, with any bytes that are not UTF-8 replaced, so that the
-/// reader still sees which ref it is.
 fn lossy(name: &[u8]) -> String {
     String::from_utf8_lossy(name).into_owned()
 }

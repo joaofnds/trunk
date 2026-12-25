@@ -1,5 +1,3 @@
-//! The graph pane: the history as last read, and which of its rows is selected.
-
 use trunk_git::commit_id::CommitId;
 use trunk_git::search::{CommitText, Query};
 use trunk_git::types::GraphCommit;
@@ -10,7 +8,6 @@ use crate::detail::Selection;
 use crate::rails::{self, Cell};
 use crate::rows;
 
-/// One line of the graph: the WIP row, or a commit.
 #[derive(Debug, Clone, Copy)]
 pub enum Row<'a> {
     Wip,
@@ -23,8 +20,6 @@ pub struct Graph {
     /// Drawn from `commits`, so whatever replaces them draws it again.
     rails: Vec<Vec<Cell>>,
     row: usize,
-    /// The first row shown, kept between frames so the view scrolls only as far as the
-    /// selection needs.
     pub offset: usize,
 }
 
@@ -44,13 +39,11 @@ impl Graph {
         self.commits.len()
     }
 
-    /// The cells the rails take across every row.
     #[must_use]
     pub fn rails_width(&self) -> usize {
         self.rails.first().map_or(0, Vec::len)
     }
 
-    /// The rail cells of row `index`.
     #[must_use]
     pub fn rails(&self, index: usize) -> &[Cell] {
         &self.rails[index]
@@ -68,13 +61,11 @@ impl Graph {
             .map_or(Row::Wip, |commit| Row::Commit(&self.commits[commit]))
     }
 
-    /// The index of the selected row.
     #[must_use]
     pub const fn row(&self) -> usize {
         self.row
     }
 
-    /// What the selected row stands for, when the graph has any row.
     pub(super) fn selected(&self) -> Option<Selection> {
         if self.row >= self.row_count() {
             return None;
@@ -86,8 +77,6 @@ impl Graph {
         })
     }
 
-    /// Takes the history as it is now, keeping the selected commit selected while the
-    /// history holds it, and else the same place among the commits.
     pub(super) fn reload(&mut self, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         let selected = self.selected();
         let view = View {
@@ -117,7 +106,6 @@ impl Graph {
         self.row = self.place().moved(motion, page);
     }
 
-    /// Selects the commit `oid`, and says whether the history holds it.
     pub(super) fn select_commit(&mut self, oid: CommitId) -> bool {
         let Some(row) = self.commit_row(oid) else {
             return false;
@@ -127,9 +115,6 @@ impl Graph {
         true
     }
 
-    /// Selects the first row `query` matches in `direction` from the selection, wrapping
-    /// round at either end of the graph and ending at the selection itself, and says
-    /// whether there is one.
     pub(super) fn select_match(&mut self, query: &Query, direction: Direction) -> bool {
         let place = self.place();
         let found = (1..=place.count)
@@ -146,7 +131,6 @@ impl Graph {
         true
     }
 
-    /// The row standing for `selection`, when the history holds it.
     fn row_of(&self, selection: &Selection) -> Option<usize> {
         match selection {
             Selection::Wip => self.worktree_dirty.then_some(0),
@@ -161,7 +145,6 @@ impl Graph {
             .map(|index| index + self.first_commit_row())
     }
 
-    /// The row of the newest commit, below the WIP row when there is one.
     const fn first_commit_row(&self) -> usize {
         if self.worktree_dirty { 1 } else { 0 }
     }

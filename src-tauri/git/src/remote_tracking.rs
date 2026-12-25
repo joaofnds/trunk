@@ -1,6 +1,3 @@
-//! Which remote a remote-tracking ref belongs to, and which branch there it
-//! stands for, read through the repository's fetch refspecs.
-
 /// The repository's remotes, read once so that naming the remote of every
 /// remote-tracking ref does not reread the config per ref, as
 /// `Repository::branch_remote_name` does.
@@ -10,20 +7,17 @@ pub struct Remotes<'repo> {
     remotes: Vec<git2::Remote<'repo>>,
 }
 
-/// A branch on a remote, as `git push --delete <remote> <branch>` names it.
 pub struct RemoteBranch {
     pub remote: String,
     pub branch: String,
 }
 
-/// `refs/remotes/<remote>/HEAD`, and the ref it stands for.
 struct HeadAlias<'a> {
     remote: &'a str,
     name: &'a str,
     destination: &'a str,
 }
 
-/// A symbolic default-branch alias points into its remote's own namespace.
 pub fn is_remote_head_alias<'loaded, 'repo: 'loaded>(
     reference: &git2::Reference<'_>,
     remotes: impl FnOnce() -> &'loaded Remotes<'repo>,
@@ -70,8 +64,6 @@ impl<'repo> Remotes<'repo> {
         })
     }
 
-    /// The one remote whose fetch refspec writes `remote_ref`, or `None` when no
-    /// remote does or more than one does, the cases `branch_remote_name` refuses.
     #[must_use]
     pub(crate) fn name_of(&self, remote_ref: &str) -> Option<String> {
         self.writer_of(remote_ref)

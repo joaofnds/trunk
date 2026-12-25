@@ -1,5 +1,3 @@
-//! Edits to code, which the source view shows.
-
 use super::{Edit, Scenario};
 
 pub(super) const SCENARIOS: &[Scenario] = &[

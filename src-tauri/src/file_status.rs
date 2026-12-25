@@ -3,11 +3,9 @@ use trunk_git::git_path::{display_git_path, display_old_git_path};
 use trunk_git::status::{Change, ChangedFile};
 use ts_rs::TS;
 
-/// One row of a list of changed files, its paths shown as text where they are UTF-8.
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct FileStatus {
     pub path: String,
-    /// Where a renamed file came from.
     pub old_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

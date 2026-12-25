@@ -16,7 +16,6 @@ use crate::reviewdb::fixtures::comments::{diff_anchor, held, member, on_lines, s
 use crate::reviewdb::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::fixtures::stored::only_review;
 
-/// The document the panel copies while it shows the threads `shown` names.
 fn panel_doc(
     ctx: &TestContext,
     store: &reviewdb::Store,
@@ -50,7 +49,6 @@ fn every_thread(store: &Store, review_id: &ReviewId) -> Vec<ThreadId> {
 mod of_a_review_the_agent_was_not_sent {
     use super::*;
 
-    /// The document of an unsent review holding two notes and the commit they are on.
     fn rendered(head: CommitId, ctx: &TestContext) -> (ReviewId, String) {
         let canonical = ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -224,7 +222,6 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
 mod names_the_commit_a_note_is_on {
     use super::*;
 
-    /// The heading of a note on `commit`, once the working tree has changed since.
     fn heading_of_a_note_on(repo: &ReviewRepo, commit: CommitId) -> String {
         let note = NewThread {
             target: Target::Commit(commit),

@@ -1,6 +1,3 @@
-//! The operation a repository is in the middle of, and the commands that start, continue
-//! and end a merge or a rebase.
-
 mod get_operation_state;
 mod merge_abort;
 mod merge_branch_begin;

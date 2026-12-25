@@ -30,8 +30,6 @@ fn delta() -> Status {
     }
 }
 
-/// An upgrade to delta's Trunk that Serve forwarded from gamma, with `extra`
-/// headers beside the upgrade's own.
 fn upgrade(extra: &str) -> Vec<u8> {
     upgrade_from(FROM_GAMMA, extra)
 }

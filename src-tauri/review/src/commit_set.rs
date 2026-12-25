@@ -1,5 +1,3 @@
-//! The commits a review is about, as its panel lists them and the graph marks them.
-
 use crate::reviewdb::ids::ReviewId;
 use std::collections::HashSet;
 use std::path::Path;
@@ -17,11 +15,8 @@ use crate::reviewdb::{commits, minted, snapshots};
 
 #[derive(Debug, Default)]
 pub struct CommitSet {
-    /// Commits someone added to the review.
     pub picked: Vec<CommitId>,
-    /// Commits a thread of the review is about, picked or not.
     pub threaded: Vec<CommitId>,
-    /// Commits Trunk made to hold uncommitted work under review.
     pub snapshots: Vec<CommitId>,
 }
 
@@ -30,23 +25,15 @@ pub struct SessionCommit {
     pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
-    /// True for a commit Trunk made to hold uncommitted work.
     pub is_snapshot: bool,
-    /// The ref naming the line of history the graph drew this commit on, so the
-    /// panel can gather a review's commits by branch. None off the graph.
     pub lane_ref: Option<RefLabel>,
-    /// The graph's lane colour for this commit. None off the graph.
     pub color_index: Option<usize>,
     pub author_timestamp: Option<i64>,
-    /// False when the repository no longer has the commit at all.
     pub exists: bool,
-    /// True when someone added the commit to the review; false for a commit
-    /// that is in it only because a thread was left on it.
     pub picked: bool,
 }
 
 impl CommitSet {
-    /// The commits of `review`, which is one of the repository's.
     pub(crate) fn read(
         conn: &Connection,
         repo_path: &Path,
@@ -76,8 +63,6 @@ impl CommitSet {
         self.picked.iter().chain(&self.threaded).copied()
     }
 
-    /// The commits `graph` drew in its order, then the ones it did not.
-    ///
     /// # Errors
     ///
     /// Returns the git error when a commit the graph did not draw will not read. One the

@@ -5,7 +5,6 @@ use ts_rs::TS;
 
 use crate::user_git::UserConfig;
 
-/// Where a bare `git push` would send the current branch.
 #[derive(Debug, serde::Serialize, TS)]
 pub struct PushTarget {
     pub remote: Option<RemoteName>,
@@ -76,8 +75,6 @@ impl PushTarget {
     }
 }
 
-/// The settings a bare push reads to pick its remote and branch, as the user's git
-/// reads them.
 pub(super) fn push_config(repo: &git2::Repository) -> Result<UserConfig, TrunkError> {
     UserConfig::read(
         repo.workdir().unwrap_or_else(|| repo.path()),

@@ -1,5 +1,3 @@
-//! What a change made elsewhere brings on screen.
-
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
@@ -79,8 +77,6 @@ fn a_deepened_shallow_clone_shows_the_parent_its_boundary_commit_gained() {
     );
 }
 
-/// Makes the repository at `workdir` a shallow clone whose history begins at HEAD, as
-/// `git clone --depth 1` does, and returns the file that records it.
 fn make_shallow_at_head(workdir: &Path) -> PathBuf {
     let repo = Repository::open(workdir).unwrap();
     let head = repo.head().unwrap().target().unwrap();

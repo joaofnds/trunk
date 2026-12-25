@@ -2,8 +2,6 @@ use super::shown::{added, highlighted, new_side, syntax_classes};
 
 const CODE: &str = "const total = 1;";
 
-/// The classes of `line`, 400 lines into a file that starts with `opening` and repeats
-/// `filler` down to it.
 fn classes_far_below(path: &str, opening: &str, filler: &str, line: &str) -> Vec<String> {
     let mut file: Vec<&str> = opening.lines().collect();
     file.resize(399, filler);

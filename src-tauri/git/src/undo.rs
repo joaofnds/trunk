@@ -1,6 +1,3 @@
-//! Which commit Undo takes back and Redo restores, and when each may. The caller runs the
-//! soft reset itself, under [`UNDO_ACTION`] or [`REDO_ACTION`].
-
 use git2::{Commit, Reflog, Repository};
 
 use crate::commit_id::CommitId;
@@ -12,8 +9,6 @@ use crate::head;
 pub const UNDO_ACTION: &str = "trunk undo";
 pub const REDO_ACTION: &str = "trunk redo";
 
-/// The commit an undo takes back, and its parent, where HEAD lands. That parent is the only
-/// position a redo of the commit belongs on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Undo {
     pub undone: CommitId,
@@ -21,9 +16,6 @@ pub struct Undo {
 }
 
 impl Undo {
-    /// The undo of the commit HEAD is on, which is `expected_head`, the one the user
-    /// pressed Undo on.
-    ///
     /// # Errors
     ///
     /// Returns `undo_stale` when HEAD is no longer `expected_head`, `nothing_to_undo` for
@@ -58,8 +50,6 @@ impl Undo {
     }
 }
 
-/// Whether HEAD is on a commit an undo would take back.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD's log will not read. An unborn or unreadable HEAD is not

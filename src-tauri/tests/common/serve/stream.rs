@@ -7,8 +7,6 @@ pub(crate) fn pipe() -> (PipeWriter, PipeReader) {
     pipe_holding(0)
 }
 
-/// One direction of an in-memory stream that takes `writes` writes before a writer
-/// has to wait for the reader.
 pub(crate) fn pipe_holding(writes: usize) -> (PipeWriter, PipeReader) {
     let (written, reads) = sync_channel(writes);
     (

@@ -1,6 +1,3 @@
-//! A thread's line and its stale marker are one condition, because the frontend draws a
-//! comment inside the file from the line alone.
-
 use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt as _;
 
@@ -49,8 +46,6 @@ fn restoring_the_pinned_block_restores_the_resolved_line() {
     assert_eq!(line_and_marker(&repo), (Some(2), false));
 }
 
-/// The marker is stored, so one refused read would otherwise tell every later reader
-/// that code nobody touched is gone.
 #[test]
 fn a_pinned_file_that_will_not_read_keeps_its_threads_marker_and_line() {
     let repo = repo_with_a_comment_on_bravo();

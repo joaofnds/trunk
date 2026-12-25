@@ -34,24 +34,14 @@ pub(crate) struct BlameQuery {
     pub detection: Detection,
 }
 
-/// The changes blame looks past to the commit that wrote a line's text, each off as
-/// in a plain `git blame`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Detection {
-    /// Changes that only changed whitespace (`-w`).
     pub ignore_whitespace: bool,
-    /// Lines moved or copied within the file (`-M`).
     pub moves: bool,
-    /// Lines moved or copied from other files the same commit changed (`-C`).
     pub copies: bool,
 }
 
-/// Whether blame passes over the commits the repository's ignore lists name.
-///
-/// A line such a commit changed is credited to the commit before it. The lists are the
-/// ones the user's git configuration names in `blame.ignoreRevsFile`, and the root
-/// `.git-blame-ignore-revs`, which GitHub applies and git reads only where configured to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum IgnoreLists {
@@ -59,7 +49,6 @@ pub(crate) enum IgnoreLists {
     LeftOut,
 }
 
-/// The list at the root of the repository at `dir`, where it has one.
 fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
     let repo = git2::Repository::open(dir)?;
 
@@ -69,8 +58,6 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
         .filter(|list| list.is_file()))
 }
 
-/// Blames `query` in the repository at `dir` with the user's git, so their mailmap
-/// and ignore lists apply.
 pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
@@ -109,7 +96,6 @@ fn shallow_edges(dir: &Path) -> Result<Vec<CommitId>, TrunkError> {
     edges.lines().map(str::parse).collect()
 }
 
-/// Runs git blame for `query`, with the repository's ignore lists or without them.
 async fn run(
     dir: &Path,
     boundary: &Boundary,

@@ -20,7 +20,6 @@ use std::path::Path;
 use git2::{Oid, Repository};
 use tempfile::TempDir;
 
-/// A repository, and the directory it is removed with.
 pub(super) type Shape = (TempDir, Repository);
 
 pub(super) const MAIN: &str = "refs/heads/main";
@@ -38,7 +37,6 @@ pub(super) fn opened(directory: TempDir) -> Shape {
     (directory, repo)
 }
 
-/// A repository written one commit at a time, with HEAD on `main` from the start.
 pub(super) struct History {
     dir: TempDir,
     pub(super) repo: Repository,
@@ -115,14 +113,12 @@ impl History {
     }
 }
 
-/// The ref a commit lands on, which need not be the one HEAD names.
 pub(super) struct Branch<'a> {
     pub(super) repo: &'a Repository,
     pub(super) refname: &'a str,
 }
 
 impl Branch<'_> {
-    /// Commit everything in the index with `file` added to it.
     pub(super) fn commit(
         &self,
         secs: i64,

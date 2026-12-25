@@ -1,6 +1,3 @@
-//! The pull safety copy: a stash entry of the user's tracked changes, saved before git
-//! runs a pull and kept only when the pull leaves the repository mid-operation.
-
 use crate::error::TrunkError;
 use crate::mid_operation::has_unmerged_paths;
 use crate::rebase_files::RebaseFiles;
@@ -12,7 +9,6 @@ pub const MESSAGE: &str = "Trunk: changes before pull";
 const FALLBACK_NAME: &str = "Trunk";
 const FALLBACK_EMAIL: &str = "trunk@localhost";
 
-/// What leaves a repository mid-operation after a pull.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Markers {
     pub rebase: bool,
@@ -35,7 +31,6 @@ impl Markers {
         })
     }
 
-    /// Whether `after` holds a marker this reading did not.
     #[must_use]
     pub(crate) const fn gained_in(self, after: Self) -> bool {
         (after.rebase && !self.rebase)
@@ -45,7 +40,6 @@ impl Markers {
     }
 }
 
-/// A copy saved before a pull, with the markers the repository held at that moment.
 #[derive(Debug)]
 pub struct PullSafetyCopy {
     oid: git2::Oid,

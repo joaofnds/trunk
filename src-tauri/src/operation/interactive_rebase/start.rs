@@ -15,8 +15,6 @@ use super::sequence_editor;
 use super::source::{RebaseSource, ensure_rebase_source};
 use crate::user_git::{UserGit, refusal};
 
-/// Run an interactive rebase from a prepared todo list.
-///
 /// # Errors
 ///
 /// Returns the git error when the range walk fails, `rebase_has_merge` when the range holds
@@ -38,9 +36,6 @@ pub fn start(
     })
 }
 
-/// How a started rebase ended.
-///
-/// `Stopped` is a pause the staging panel's banner owns, not a failure.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RebaseStartResult {

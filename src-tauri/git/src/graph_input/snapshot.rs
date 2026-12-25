@@ -9,11 +9,6 @@ use crate::oid_map::OidMap;
 use crate::placement;
 use crate::types::{GraphResult, RefLabel};
 
-/// A captured history and its clean and dirty lane placements, each laid out the first
-/// time an observation of that worktree state asks for it.
-///
-/// Row facts are hydrated only when a caller requests them; worktree changes select a plan
-/// without walking or cloning the history again, and lay it out only once per history.
 #[derive(Debug, Clone)]
 pub struct GraphSnapshot {
     capture: Arc<GraphSource>,
@@ -24,7 +19,6 @@ pub struct GraphSnapshot {
     worktree_dirty: bool,
 }
 
-/// Explicit full-graph serialization, used by graph capture and fixture tools.
 impl Serialize for GraphSnapshot {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.layout().serialize(serializer)
@@ -38,14 +32,11 @@ impl GraphSnapshot {
         Self::prepare(Arc::new(capture), visibility, worktree_dirty)
     }
 
-    /// The same history under another visibility, preserving its latest worktree state.
     #[must_use]
     pub fn with_visibility(&self, visibility: RefVisibility) -> Self {
         Self::prepare(Arc::clone(&self.capture), visibility, self.worktree_dirty)
     }
 
-    /// The same history under another worktree observation, its layout laid out now if no
-    /// earlier observation of that state did; the immutable history remains shared.
     #[must_use]
     pub fn with_worktree_dirty(&self, worktree_dirty: bool) -> Self {
         Self {
@@ -65,14 +56,11 @@ impl GraphSnapshot {
         &self.visibility
     }
 
-    /// History identity and the worktree observation, used by publication fences.
     #[must_use]
     pub fn same_capture_as(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.capture, &other.capture) && self.worktree_dirty == other.worktree_dirty
     }
 
-    /// Whether both hold the same captured history, whatever their visibility or
-    /// worktree observation.
     #[must_use]
     pub fn same_history_as(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.capture, &other.capture)
@@ -85,13 +73,11 @@ impl GraphSnapshot {
         &self.capture.commits
     }
 
-    /// Visible history order, without hydrating rows or cloning commit text.
     #[must_use]
     pub fn oids(&self) -> &[Oid] {
         &self.visible.placement.oids
     }
 
-    /// Facts for history search; querying does not materialize graph rows.
     pub(crate) fn commits(&self) -> impl Iterator<Item = (Oid, &CommitFacts, &[RefLabel])> {
         self.oids().iter().map(|&oid| {
             (
@@ -111,13 +97,11 @@ impl GraphSnapshot {
         )
     }
 
-    /// The row a commit sits in, when the graph shows it.
     #[must_use]
     pub fn row_of(&self, oid: Oid) -> Option<usize> {
         self.positions.get(&oid).copied()
     }
 
-    /// Requested review members in graph order, without hydrating unrelated history.
     #[must_use]
     pub fn select(&self, oids: impl Iterator<Item = Oid>) -> GraphResult {
         let mut positions: Vec<_> = oids
@@ -135,7 +119,6 @@ impl GraphSnapshot {
         hydrate(&self.visible, self.plan(), &oids)
     }
 
-    /// Materialize the full graph only for callers explicitly asking for every row.
     #[must_use]
     pub fn layout(&self) -> GraphResult {
         self.page(0, usize::MAX)
@@ -168,8 +151,6 @@ impl GraphSnapshot {
         .laid_out()
     }
 
-    /// This observation with its own plan laid out, so that reading its rows never lays out
-    /// a history while a reader waits.
     fn laid_out(self) -> Self {
         self.plan();
         self
@@ -185,7 +166,6 @@ impl GraphSnapshot {
         self.plan_for(self.worktree_dirty)
     }
 
-    /// The layout for `worktree_dirty`, laid out the first time it is asked for.
     fn plan_for(&self, worktree_dirty: bool) -> &placement::Layout {
         self.layouts[usize::from(worktree_dirty)].get_or_init(|| {
             let mut input = self.visible.placement.clone();

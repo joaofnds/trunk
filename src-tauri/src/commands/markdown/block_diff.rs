@@ -1,8 +1,3 @@
-//! Two versions of a document as aligned rows, one per top-level block.
-//!
-//! Which rows changed follows the plain-text line diff of the two sources, the
-//! diff the Source view shows, mapped onto blocks by the lines each covers.
-
 mod changed;
 mod container_copy;
 mod folding;
@@ -73,10 +68,6 @@ pub(crate) enum MarkdownRow {
         #[serde(skip_serializing_if = "is_false")]
         #[ts(optional, as = "Option<_>")]
         has_tints: bool,
-        /// Whether the two sides render to the same visible text. A rewrap
-        /// changes the source lines but not one rendered word, so the row is
-        /// `Changed` with nothing to tint, and the frontend says so instead of
-        /// showing an unexplained block.
         #[serde(skip_serializing_if = "is_false")]
         #[ts(optional, as = "Option<_>")]
         renders_identically: bool,
@@ -87,8 +78,6 @@ pub(crate) enum MarkdownRow {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         hunk_merged_html: Option<Markup>,
-        /// The same fold applied to the two split-column fragments. Absent
-        /// under the same conditions as `hunk_merged_html`.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         hunk_before_html: Option<Markup>,
@@ -104,7 +93,6 @@ const fn is_false(b: &bool) -> bool {
     !*b
 }
 
-/// A rendered-markdown diff crossing IPC.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MarkdownDiff {

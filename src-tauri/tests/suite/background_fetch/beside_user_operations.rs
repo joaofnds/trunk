@@ -9,7 +9,6 @@ const USER_MS: u64 = 20_000;
 mod after_the_user_fetches_from_a_remote_that_had_failed {
     use super::*;
 
-    /// A clone whose origin failed its background check and then answered the user's fetch.
     fn fetched_by_the_user() -> (RemoteFixture, Harness, Value) {
         let fixture = RemoteFixture::new();
         let repo = fixture.clone();

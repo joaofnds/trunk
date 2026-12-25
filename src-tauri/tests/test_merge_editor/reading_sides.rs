@@ -23,8 +23,6 @@ fn merge_sides_highlight_the_displayed_code_and_the_changed_shortcut() {
         .with_commit("main")
         .with_conflict("feature")
         .build();
-    // A user edited both marker sections, including an extra line only on
-    // Current. Span positions must follow that working text.
     let current = "const shortcut = '🌍 Ctrl+O';";
     let incoming = "const shortcut = '🌍 Ctrl+K';";
     let working =
@@ -156,8 +154,6 @@ fn get_merge_sides_reads_a_file_the_user_already_resolved_as_merged() {
     );
 }
 
-/// A file the user resolved to the current side has no markers and equals that side,
-/// as a file git did not merge does, but git did merge it, so it reads as merged.
 #[test]
 fn get_merge_sides_reads_a_file_the_user_resolved_to_the_current_side_as_merged() {
     let ctx = conflicted_file_txt();

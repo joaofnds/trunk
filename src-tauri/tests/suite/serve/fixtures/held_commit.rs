@@ -6,7 +6,6 @@ use crate::common::serve::server::Server;
 use crate::common::serve::viewer::Viewer;
 use crate::serve::fixtures::server::harness;
 
-/// A server that was asked for a commit a `pre-commit` hook is now holding.
 pub(crate) struct HeldCommit {
     pub hook: PausedHook,
     pub server: Server,
@@ -26,8 +25,6 @@ pub(crate) fn hold_a_commit(repository: &TestContext) -> HeldCommit {
     }
 }
 
-/// Ask `viewer` for a commit in `repository` that a `pre-commit` hook holds until it
-/// is let go, and return the hook and the commit's request.
 pub(crate) fn commit_held_by_a_hook(
     viewer: &mut Viewer,
     repository: &TestContext,

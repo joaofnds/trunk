@@ -77,10 +77,6 @@ fn cli_thread_json_names_whose_action_came_last() {
     assert_eq!(after_the_reviewer_dismisses, "human");
 }
 
-/// `watch` omits an absent `anchor` or `commit_oid` rather than sending null,
-/// so a reader tells a thread's shape by which key is present. The docs
-/// promise one reader parses both streams, which only holds if these verbs
-/// omit them too.
 mod json_names_only_the_location_a_thread_has {
     use super::*;
 

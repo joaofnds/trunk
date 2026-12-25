@@ -1,5 +1,3 @@
-//! The repositories the harness asks for.
-
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -14,8 +12,6 @@ pub(crate) struct RepoSpec {
     steps: Vec<SpecStep>,
 }
 
-/// The builder vocabulary the protocol exposes, one variant per
-/// `RepositoryBuilder` verb the suite needs.
 #[derive(Deserialize)]
 #[serde(tag = "step", rename_all = "camelCase")]
 pub(crate) enum SpecStep {
@@ -23,13 +19,10 @@ pub(crate) enum SpecStep {
         path: String,
         content: String,
     },
-    /// A file whose bytes are no text, such as a picture.
     BinaryFile {
         path: String,
         bytes: Vec<u8>,
     },
-    /// Delete a tracked file. Paired with a `File` step under a new name, this
-    /// is how a spec states a rename for git to detect by content similarity.
     RemoveFile {
         path: String,
     },
@@ -49,7 +42,6 @@ pub(crate) enum SpecStep {
     Checkout {
         name: String,
     },
-    /// Merge a branch into HEAD with a merge commit, even when it could fast-forward.
     Merge {
         branch: String,
     },
@@ -71,13 +63,10 @@ pub(crate) enum SpecStep {
         content: String,
         message: String,
     },
-    /// A linked worktree checked out on an existing branch, added once the repository
-    /// is built.
     Worktree {
         name: String,
         branch: String,
     },
-    /// Write a file into a linked worktree an earlier step added, leaving it uncommitted.
     WorktreeFile {
         worktree: String,
         path: String,

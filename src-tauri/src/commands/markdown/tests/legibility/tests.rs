@@ -16,7 +16,6 @@ fn merged(before: &str, after: &str, merged: &str) -> ChangedBlock {
     }
 }
 
-/// A list whose one added item is tinted, folded to `folded` in hunk mode.
 fn folded_to(folded: &str) -> ChangedBlock {
     let full = r#"<ul><li class="md-added">a</li><li>b</li></ul>"#;
 

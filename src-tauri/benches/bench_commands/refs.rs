@@ -39,7 +39,6 @@ fn repo_with_branches() -> BenchRepo {
     BenchRepo::holding(dir)
 }
 
-/// Moves `reference` to a commit on `parent` that holds one file, `name`.
 fn commit_file(repo: &Repository, reference: &str, parent: Option<Oid>, name: &str) -> Oid {
     let signature = Signature::now("Bench", "bench@test.com").unwrap();
     let blob = repo.blob(name.as_bytes()).unwrap();

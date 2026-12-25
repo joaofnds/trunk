@@ -1,22 +1,17 @@
-//! The colours the GUI's stylesheet declares, as sRGB.
-
 use ratatui::style::Color;
 
 const TOKENS_CSS: &str = include_str!("../../../src/tokens.css");
 
-/// The colour `token`, such as `--color-success`, resolves to in the stylesheet.
 pub(crate) fn token(token: &str) -> Color {
     let value = declared(token);
 
     var_name(value).map_or_else(|| oklch(value), self::token)
 }
 
-/// The colour a `var(--token)` in the GUI's code names.
 pub(crate) fn css_var(value: &str) -> Color {
     token(var_name(value).unwrap_or_else(|| panic!("{value} is not a var()")))
 }
 
-/// The colours of the graph's lanes, in the order the stylesheet declares them.
 pub(crate) fn lanes() -> Vec<Color> {
     TOKENS_CSS
         .lines()

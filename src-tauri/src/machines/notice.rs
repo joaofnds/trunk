@@ -49,8 +49,6 @@ pub struct Link {
     connected: bool,
     /// `None` when the machine is not connected with no try made.
     reason: Option<String>,
-    /// The last try failed for something a later try alone does not mend, such as
-    /// Tailscale off on this machine or Trunk not serving on that one.
     needs_a_change: bool,
 }
 

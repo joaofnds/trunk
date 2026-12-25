@@ -1,12 +1,6 @@
-//! What HEAD names, with a branch that has no commit yet told apart from a HEAD that will
-//! not read.
-
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 
-/// The branch HEAD is on, or HEAD itself when it is detached, or `None` on a branch with
-/// no commit yet.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD will not read.
@@ -18,8 +12,6 @@ pub fn reference(repo: &git2::Repository) -> Result<Option<git2::Reference<'_>>,
     }
 }
 
-/// HEAD's commit, or `None` on a branch with no commit yet.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD or its commit will not read.
@@ -31,8 +23,6 @@ pub fn commit(repo: &git2::Repository) -> Result<Option<git2::Commit<'_>>, Trunk
     Ok(Some(head.peel_to_commit()?))
 }
 
-/// The id of HEAD's commit, or `None` on a branch with no commit yet.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD or its commit will not read.
@@ -40,8 +30,6 @@ pub fn commit_id(repo: &git2::Repository) -> Result<Option<CommitId>, TrunkError
     Ok(commit(repo)?.map(|commit| commit.id().into()))
 }
 
-/// HEAD's tree, or `None` on a branch with no commit yet.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD, its commit or the commit's tree will not read.

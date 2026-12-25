@@ -1,5 +1,3 @@
-//! A home whose sharing files are its own.
-
 use std::path::Path;
 
 use super::PROGRAM;
@@ -30,7 +28,6 @@ pub(in crate::sharing) fn home() -> Home {
 }
 
 impl Home {
-    /// The Mac this home is on.
     pub(in crate::sharing) fn host(&self) -> Host {
         Host::Mac(Box::new(self.places.clone()))
     }
@@ -58,7 +55,6 @@ impl Home {
         self
     }
 
-    /// What Serve maps the sharing port to behind the secret written here.
     pub(in crate::sharing) fn mapped(&self) -> String {
         Secret::read(&self.places.secret).unwrap().target(TARGET)
     }

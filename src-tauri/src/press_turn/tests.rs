@@ -1,8 +1,6 @@
 use super::*;
 use tokio::sync::oneshot;
 
-/// The order two presses end in, where the first one asked for ends only after the
-/// second had its chance to run.
 async fn order_of_ends(first: &str, second: &str) -> Vec<&'static str> {
     let ends = Mutex::new(Vec::new());
     let (let_first_end, held) = oneshot::channel();

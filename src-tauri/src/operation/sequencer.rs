@@ -9,19 +9,14 @@ use ts_rs::TS;
 use super::commit;
 use crate::user_git::{UserGit, refusal};
 
-/// How continuing a cherry-pick or revert ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Conclusion {
-    /// The resolved changes were committed.
     Committed,
-    /// The resolution left nothing to commit, so the operation ended without a commit.
     Skipped,
-    /// The resolution changes something, and committing it needs a message.
     NeedsMessage,
 }
 
-/// The git operations that stop on a conflict and are continued one commit at a time.
 #[derive(Debug, Clone, Copy)]
 pub enum Sequencer {
     CherryPick,
@@ -29,8 +24,6 @@ pub enum Sequencer {
 }
 
 impl Sequencer {
-    /// Whether continuing without a message would stop to ask for one, which changes
-    /// nothing in the repository.
     pub(crate) fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
         write_gate::hold_for_git(repo, |repo| {
             self.refuse_when_ended(repo)?;
@@ -39,10 +32,6 @@ impl Sequencer {
         })
     }
 
-    /// Ends the operation with nothing left to commit by skipping it, and otherwise commits
-    /// it with `message`, or leaves it in progress as `NeedsMessage` when there is none. An
-    /// operation on several commits started in a terminal then applies the rest.
-    ///
     /// # Errors
     ///
     /// Returns `conflict_state` when the rest of a sequence stops on a conflict, and the
@@ -75,8 +64,6 @@ impl Sequencer {
         })
     }
 
-    /// Abandons the operation and puts back the tree it started from.
-    ///
     /// # Errors
     ///
     /// Returns the operation's own code carrying git's own message when `git` will not run
@@ -108,8 +95,6 @@ impl Sequencer {
         [self.state(), self.sequence_state()].contains(&repo.state())
     }
 
-    /// Whether the operation is still in progress with nothing left to commit: nothing
-    /// conflicts and the index holds HEAD's own tree.
     pub(super) fn has_nothing_to_commit(self, repo: &Repository) -> Result<bool, TrunkError> {
         if !self.is_in_progress(repo) {
             return Ok(false);
@@ -126,8 +111,6 @@ impl Sequencer {
         Ok(staged.deltas().len() == 0)
     }
 
-    /// Moves the stopped operation past its current commit, applying the rest of a
-    /// sequence started in a terminal.
     pub(super) fn skip(self, repo: &Repository) -> Result<(), TrunkError> {
         self.step(repo, "--skip")
     }
@@ -169,8 +152,6 @@ impl Sequencer {
         }
     }
 
-    /// The state of a pick or revert of several commits, which git applies one at
-    /// a time from its todo list.
     const fn sequence_state(self) -> RepositoryState {
         match self {
             Self::CherryPick => RepositoryState::CherryPickSequence,

@@ -7,9 +7,6 @@ pub(crate) fn sig() -> git2::Signature<'static> {
     git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
 }
 
-/// Repo with `doc.md` committed as "committed", staged as "staged", and left
-/// as "workdir" in the working tree — so each rev returns a distinct value.
-///
 /// # Panics
 ///
 /// When the temporary directory or any git write fails.

@@ -5,8 +5,6 @@ use std::time::Duration;
 /// and short of the runner's own limit, so a hang is reported with what was awaited.
 pub(crate) const DEADLINE: Duration = Duration::from_mins(1);
 
-/// What `wait` returns, or a panic naming `what` when it has not returned by the
-/// deadline, so that a hang fails as what was awaited.
 pub(crate) fn before_the_deadline<T: Send + 'static>(
     what: &str,
     wait: impl FnOnce() -> T + Send + 'static,

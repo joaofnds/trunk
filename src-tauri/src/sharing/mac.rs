@@ -1,7 +1,3 @@
-//! The Mac sharing runs on: its Tailscale client, its accounts, launchd, and the
-//! socket table. Each read here only reads; each change is one the Sharing section
-//! asked for.
-
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -26,13 +22,10 @@ mod listener_port;
 mod program;
 mod serve_mapping;
 
-/// How long each program asked here is given to answer. Each answers from the
-/// daemon beside it in well under a second, so one that takes longer is stuck.
 const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 
 const NOT_INSTALLED: &str = "Tailscale is not installed on this Mac";
 
-/// This Mac, as the account running Trunk sees it.
 pub(crate) struct Mac {
     tailscale: Option<Tailscale>,
     directory: Directory,
@@ -42,20 +35,15 @@ pub(crate) struct Mac {
     /// The port the listener answers on, which a test host leaves alone: nothing
     /// listens on it there.
     listener_port: Option<ListenerPort>,
-    /// The deadline of each call but the one that stops the listener.
     answer_by: CallDeadline,
     /// The deadline of the call that stops the listener, which launchd answers once
     /// the listener has ended its sessions or been killed.
     stop_by: CallDeadline,
 }
 
-/// Makes the deadline of one call when the call starts.
 type CallDeadline = fn() -> Pin<Box<dyn Future<Output = ()> + Send>>;
 
 impl Mac {
-    /// The Mac `variable` describes: its Tailscale client, and in a build for tests
-    /// the accounts a test names in place of dscl's and, with `TRUNK_LAUNCHD` set to
-    /// `absent`, a launchd and a listener's port it leaves alone.
     #[must_use]
     #[expect(
         clippy::disallowed_methods,

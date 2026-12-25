@@ -32,7 +32,6 @@ const INSET_X: f64 = 19.0;
 /// so the resize observer's Objective-C block can read it without capturing.
 static ZOOM_BITS: AtomicU64 = AtomicU64::new(1.0f64.to_bits());
 
-/// Report the current webview zoom factor (called from the frontend on change).
 pub(crate) fn set_zoom(zoom: f64) {
     ZOOM_BITS.store(zoom.to_bits(), Ordering::Relaxed);
 }
@@ -114,7 +113,6 @@ fn inset(window: &NSWindow, bar_height: f64) {
     let space_between = miniaturize.frame().origin.x - close_rect.origin.x;
     for (i, button) in [close, miniaturize, zoom].into_iter().enumerate() {
         let mut origin = button.frame().origin;
-        // Three buttons, so the index always fits.
         let i = f64::from(u8::try_from(i).unwrap_or(u8::MAX));
         origin.x = i.mul_add(space_between, INSET_X);
         button.setFrameOrigin(origin);

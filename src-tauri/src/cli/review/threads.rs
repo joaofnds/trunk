@@ -1,5 +1,3 @@
-//! `trunk review threads`: a review's threads, one line each.
-
 use super::json::{self, ThreadLine};
 use super::output::{Format, print};
 use std::fmt::Write as _;
@@ -13,7 +11,6 @@ use trunk_review::reviewdb::{Store, visible};
 use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
 
-/// A visible review's threads, optionally narrowed to one state.
 pub(super) fn threads(
     store: &Store,
     canonical: &Path,
@@ -40,16 +37,6 @@ pub(super) fn threads(
     print(out, &text)
 }
 
-/// One line per thread: id, state, whether it is stale, where it points, and
-/// the first line of its text. It is the index an agent scans before asking for a
-/// thread in full. A stale thread carries the marker here as well as in the
-/// document, because the location it prints is where the code no longer is. The
-/// location is the content pin's or the anchor's `file:start-end`, or
-/// `file (whole file)` for a thread about the whole file, a commit-level
-/// thread's short oid, or `no target`, mirroring the document's
-/// thread shapes. A file path may legally contain a newline, so the location
-/// passes through the renderer's sanitizer: one thread must never print as two
-/// lines, or the second is a thread an agent will act on that nobody wrote.
 fn index(threads: &[Thread]) -> String {
     threads.iter().fold(String::new(), |mut out, t| {
         let _ = writeln!(
@@ -65,7 +52,6 @@ fn index(threads: &[Thread]) -> String {
     })
 }
 
-/// Where a thread points, in the index's one-line spelling.
 fn thread_location(thread: &Thread) -> String {
     match &thread.target {
         Target::Diff { anchor, scope } => code_location(

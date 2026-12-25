@@ -1,5 +1,3 @@
-//! The lane a stash takes, inline at its parent or beside it.
-
 use super::rows::{columns, has_fork_right, row, stash_and_parent};
 use super::rule_inputs;
 use crate::types::{EdgeType, GraphCommit};

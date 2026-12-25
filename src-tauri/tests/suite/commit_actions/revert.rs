@@ -28,8 +28,6 @@ fn revert_refused_by_a_conflicted_merge_says_why_and_leaves_the_merge() {
     assert_eq!(ctx.repo().state(), git2::RepositoryState::Merge);
 }
 
-// --- revert (two-step begin/continue/abort) tests ---
-
 #[test]
 fn revert_commit_begin_stages_removal_and_carries_default_message() {
     let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
@@ -37,7 +35,6 @@ fn revert_commit_begin_stages_removal_and_carries_default_message() {
     let result = ctx.revert_commit_begin(&second_oid);
     let begin = result.expect("clean revert begin should succeed");
 
-    // The default message git wrote to MERGE_MSG, including the full OID.
     let message = begin.expect("clean revert carries a message");
     assert!(
         message.starts_with("Revert \"Second commit\""),
@@ -47,7 +44,6 @@ fn revert_commit_begin_stages_removal_and_carries_default_message() {
         message.contains(&format!("This reverts commit {second_oid}.")),
         "message must carry the full 40-char OID; got: {message:?}"
     );
-    // begin stages the revert without committing: REVERT_HEAD set, file gone.
     assert!(
         ctx.repo_path().join(".git").join("REVERT_HEAD").exists(),
         "begin sets REVERT_HEAD (not committed yet)"

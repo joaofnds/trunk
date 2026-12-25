@@ -12,21 +12,14 @@ use crate::error::{Code, TrunkError};
 use crate::head;
 use crate::worktree::{self, WorktreeRemoval};
 
-/// A local branch as its delete found it. An undo names the delete by `deletion`, and
-/// the backend puts the branch back with the settings it kept under that number.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct DeletedBranch {
     pub deletion: u64,
     pub name: BranchName,
     pub tip: CommitId,
-    /// Where HEAD was when the branch went, or None on an unborn HEAD. Undo takes the
-    /// delete back before a commit only while HEAD is still here.
     pub head_oid: Option<CommitId>,
 }
 
-/// Delete a local branch, keeping its settings in `deletions` for an undo to put back.
-/// `open_tabs` are the locations of the repositories open in Trunk.
-///
 /// # Errors
 ///
 /// Returns `cannot_delete_head` when `name` is the checked-out branch, `worktree_changed`
@@ -43,9 +36,6 @@ pub fn delete(
     Doomed::new(repo, branch, name)?.delete(open_tabs, deletions)
 }
 
-/// As [`delete`], once the linked worktree that holds the branch is gone. `worktree` is the
-/// one the user agreed to remove.
-///
 /// # Errors
 ///
 /// Returns every error [`delete`] and [`worktree::remove`] name, and `branch_not_deleted`
@@ -120,7 +110,6 @@ pub fn delete_again(
         })
 }
 
-/// A branch about to be deleted, with what an undo needs to know about it.
 struct Doomed<'a> {
     repo: &'a git2::Repository,
     branch: git2::Branch<'a>,
@@ -172,8 +161,6 @@ impl<'a> Doomed<'a> {
         })
     }
 
-    /// Delete the branch and its settings, handing the settings back, refusing while any
-    /// worktree has it checked out or is rebasing or bisecting it, as git does.
     fn delete_unused(&mut self, open_tabs: &[PathBuf]) -> Result<Settings, TrunkError> {
         worktree::ensure_not_held(self.repo, self.name, open_tabs)?;
 

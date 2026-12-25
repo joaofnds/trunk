@@ -14,8 +14,6 @@ use std::path::Path;
 use super::{Case, FIXTURE};
 use crate::repo::{Identity, Repo};
 
-/// The author Trunk's minted snapshots carry, claimed here by a commit Trunk never
-/// minted.
 const CLAIMED: Identity = Identity {
     name: "Trunk",
     email: "review@trunk.local",

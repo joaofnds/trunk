@@ -13,9 +13,6 @@ use crate::error::TrunkError;
 use crate::filter_list::{ALLOW_UNSAFE, FilterList};
 use crate::line_origin::Refusal;
 
-/// `raw`, the bytes of the working-tree file at `path`, as Git would store them, or
-/// why libgit2 cannot clean them as the user's git does.
-///
 /// # Errors
 ///
 /// When the attributes cannot be read, or libgit2 cannot load the path's filters or a
@@ -39,13 +36,10 @@ pub fn cleaned(
     Ok(Ok(text))
 }
 
-/// Whether only the user's git can turn the file at `path` into what a commit stores,
-/// through a filter driver or from another encoding.
 pub(crate) fn needs_users_git(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
     Ok(names_a_value(repo, path, "filter")? || names_a_value(repo, path, "working-tree-encoding")?)
 }
 
-/// What libgit2's filters made of a file's `raw` bytes.
 struct Cleaned<'a> {
     raw: &'a [u8],
     text: &'a [u8],

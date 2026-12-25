@@ -69,7 +69,6 @@ fn run(args: &[String]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// The repository whose acceptance records the registry's lanes name.
 struct Checkout<'a> {
     root: &'a Path,
 }

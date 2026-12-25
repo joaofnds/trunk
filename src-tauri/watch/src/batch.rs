@@ -1,23 +1,16 @@
-//! What a batch of changes is to a view of the repository.
-
 use std::path::{Path, PathBuf};
 
 use crate::changes::Changes;
 use crate::git_dirs::{GitDirs, PathKind};
 use crate::ignores::Ignores;
 
-/// Changes that reach something a view of the repository shows.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Batch {
-    /// The paths that changed, at least one, each with what it is to a view.
     Paths(Vec<(PathBuf, PathKind)>),
-    /// The file system lost track of what changed, so every view refreshes.
     Unscoped,
 }
 
 impl Batch {
-    /// Whether every path that changed is a `kind`, which nobody can say of an unscoped
-    /// batch.
     #[must_use]
     pub fn is_only(&self, kind: PathKind) -> bool {
         match self {
@@ -27,8 +20,6 @@ impl Batch {
     }
 }
 
-/// Drops from a worktree's changes what no view of it shows: git's bookkeeping, and the
-/// paths git ignores.
 pub struct Filter {
     git: GitDirs,
     ignores: Ignores,

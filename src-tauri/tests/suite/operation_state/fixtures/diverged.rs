@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// A feature branch whose one commit conflicts with `main`, checked out on `feature`.
 pub(crate) fn diverged_on_one_file() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")

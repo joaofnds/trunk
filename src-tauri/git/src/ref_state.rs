@@ -2,7 +2,6 @@ use crate::error::{Code, TrunkError};
 use crate::setting;
 use git2::ErrorCode;
 
-/// Ref identities, stash order and upstream configuration, without a history or status walk.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RefState {
     refs: Vec<RefIdentity>,
@@ -15,8 +14,6 @@ pub struct RefState {
 }
 
 impl RefState {
-    /// Read refs, the worktree's HEAD, stash order and configured upstream mappings.
-    ///
     /// # Errors
     ///
     /// Returns repository reference, configuration or reflog errors.
@@ -47,7 +44,6 @@ impl RefState {
     }
 }
 
-/// A ref's name and what it points at.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct RefIdentity {
     name: Vec<u8>,
@@ -79,7 +75,6 @@ struct ConfigEntry {
     value: String,
 }
 
-/// Every ref, and HEAD as it is written, in order.
 fn refs(repo: &git2::Repository) -> Result<Vec<RefIdentity>, TrunkError> {
     let mut refs = repo
         .references()?
@@ -95,7 +90,6 @@ fn refs(repo: &git2::Repository) -> Result<Vec<RefIdentity>, TrunkError> {
     Ok(refs)
 }
 
-/// What HEAD resolves to, or `None` on a branch with no commit.
 fn head(repo: &git2::Repository) -> Result<Option<RefIdentity>, TrunkError> {
     match repo.head() {
         Ok(head) => Ok(Some(RefIdentity::of(&head))),
@@ -106,7 +100,6 @@ fn head(repo: &git2::Repository) -> Result<Option<RefIdentity>, TrunkError> {
     }
 }
 
-/// The stashes, newest first.
 fn stashes(repo: &git2::Repository) -> Result<Vec<git2::Oid>, TrunkError> {
     // libgit2 creates the reflog it is asked to read when none exists, so the log
     // is read only behind the ref that keeps it, and reading writes nothing.
@@ -121,7 +114,6 @@ fn stashes(repo: &git2::Repository) -> Result<Vec<git2::Oid>, TrunkError> {
     }
 }
 
-/// The entries `glob` finds whose last part is one of `keys`, as configured.
 fn entries(
     config: &git2::Config,
     glob: &str,

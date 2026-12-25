@@ -1,6 +1,3 @@
-//! Moving a file's changes between the working tree and the index. Each change holds its
-//! repository, so two of them running at once do not lose one another's work.
-
 mod discard;
 mod lines;
 mod paths;

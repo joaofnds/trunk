@@ -14,28 +14,21 @@ use tauri::{App, WebviewWindow};
 /// `http://tauri.localhost`, and the refusal reads like a missing plugin.
 const ORIGIN: &str = "tauri://localhost";
 
-/// The runtime the application runs on here. A host names it from this file, so a move
-/// of the type in Tauri's `test` module is met here too.
 pub type Runtime = tauri::test::MockRuntime;
 
-/// What a command answered: its value, or the error it rejected with.
 pub type Answer = Result<InvokeResponseBody, Value>;
 
-/// A builder for an application that runs on the mock runtime.
 #[must_use]
 pub fn builder() -> tauri::Builder<Runtime> {
     tauri::test::mock_builder()
 }
 
-/// A built application, and the caller that delivers commands to its one webview.
 pub struct Headless {
     app: App<Runtime>,
     caller: Caller,
 }
 
 impl Headless {
-    /// Build the application under Trunk's own context and create its `main` webview.
-    ///
     /// # Errors
     ///
     /// Returns Tauri's error when the application or its webview cannot be built.
@@ -63,7 +56,6 @@ impl Headless {
     }
 }
 
-/// Delivers commands to an application's `main` webview as the webview would.
 #[derive(Clone)]
 pub struct Caller {
     webview: WebviewWindow<Runtime>,

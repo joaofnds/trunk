@@ -1,5 +1,3 @@
-//! How the store holds a commit id, which is its whole text.
-
 use rusqlite::ToSql;
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef};
 use trunk_git::commit_id::CommitId;

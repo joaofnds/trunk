@@ -1,16 +1,11 @@
-//! Who is midway through writing a worktree.
-
 use std::path::PathBuf;
 
 use git2::Repository;
 use trunk_git::write_gate::{self, GateKey};
 
-/// Who is midway through writing the repository when a batch falls due.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Writer {
     Nobody,
-    /// A git process holds the index lock. It may be one run outside the app, or one
-    /// left behind by a crash.
     Git,
     /// A writer in this app holds the repository, such as a pull running git. Its
     /// writes are shown once it ends rather than halfway through. No patience
@@ -19,15 +14,12 @@ pub(crate) enum Writer {
     App,
 }
 
-/// Where to look for a writer midway through a worktree.
 pub(crate) struct Writers {
     index_lock: PathBuf,
     gate: GateKey,
 }
 
 impl Writers {
-    /// The writers of `repo`'s worktree: git, by the lock it takes on the index, and
-    /// this process, by the write gate.
     #[must_use]
     pub(crate) fn of(repo: &Repository) -> Self {
         Self {

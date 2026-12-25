@@ -24,7 +24,6 @@ use crate::types::RefLabel;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RefVisibility {
-    /// Full ref names, as `RefLabel::name` carries them.
     pub hidden_refs: HashSet<String>,
     /// Stash commit OIDs in hex. A stash has no stable name, so it is keyed by its commit.
     pub hidden_stashes: HashSet<String>,
@@ -93,7 +92,6 @@ pub(crate) fn apply_visibility(source: &GraphSource, visibility: &RefVisibility)
     }
 }
 
-/// The labels `visibility` leaves, less every commit it leaves none on.
 fn visible_refs(refs: &OidMap<Vec<RefLabel>>, visibility: &RefVisibility) -> OidMap<Vec<RefLabel>> {
     let mut visible = OidMap::default();
     for (&oid, labels) in refs {

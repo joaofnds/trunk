@@ -78,7 +78,6 @@ fn admin_dir(ctx: &TestContext, name: &str) -> std::path::PathBuf {
     ctx.repo().commondir().join("worktrees").join(name)
 }
 
-/// Every path under the worktree and its admin entry, with each file's bytes.
 fn snapshot(ctx: &TestContext, path: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
     fn walk(dir: &std::path::Path, out: &mut Vec<(std::path::PathBuf, Vec<u8>)>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
@@ -137,8 +136,6 @@ fn git_in(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
         .unwrap()
 }
 
-/// Commit two edits of README.md in the worktree at `path`, then run
-/// `git rebase <args>` there, which must stop: at an `edit` step, or on a conflict.
 fn stop_mid_rebase(path: &std::path::Path, args: &[&str]) {
     for content in ["first edit", "second edit"] {
         std::fs::write(path.join("README.md"), content).unwrap();
@@ -155,7 +152,6 @@ fn stop_mid_rebase(path: &std::path::Path, args: &[&str]) {
     );
 }
 
-/// The worktree path `git branch -D` names when it refuses to delete `branch`.
 fn path_git_names(ctx: &TestContext, branch: &str) -> String {
     let output = git_in(ctx.repo_path(), &["branch", "-D", branch]);
     let stderr = String::from_utf8(output.stderr).unwrap();

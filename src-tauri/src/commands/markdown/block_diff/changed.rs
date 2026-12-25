@@ -1,5 +1,3 @@
-//! The row of a block that changed.
-
 use super::super::blocks::{Block, Container, Content};
 use super::super::legibility::{has_word_mark, marks_point_at_words, tinted};
 use super::super::word_merge::{html_token_merge, leaf_word_merge};
@@ -37,7 +35,6 @@ pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) ->
     }
 }
 
-/// The copies of a changed block each view shows.
 struct Copies {
     before: Markup,
     after: Markup,
@@ -48,7 +45,6 @@ struct Copies {
 }
 
 impl Copies {
-    /// The two sides with nothing marked, which the view shows as a washed pair.
     fn plain(before: &Block, after: &Block) -> Self {
         Self {
             before: before.html.clone(),
@@ -77,8 +73,6 @@ fn holds_a_fence(block: &Block, raw_html: &str) -> bool {
     block.kind == "code_block" || raw_html.contains("<pre>")
 }
 
-/// A block with no rows or items inside, its changed words marked where a guard
-/// does not refuse them.
 fn whole_copies(
     before: &Block,
     after: &Block,
@@ -113,7 +107,6 @@ fn whole_copies(
     }
 }
 
-/// A table or a list, with the rows or items that changed pointed at.
 fn container_copies(before: &Container, after: &Container, window: &Window<'_>) -> Copies {
     let diff = LeafDiff::new(before, after);
     let columns = columns(&diff);
@@ -139,8 +132,6 @@ fn container_copies(before: &Container, after: &Container, window: &Window<'_>) 
     }
 }
 
-/// The two sides, each showing what it lost or gained. An edited leaf has its
-/// words marked in both, or is tinted whole in both.
 fn columns<'a>(diff: &LeafDiff<'a>) -> Sides<ContainerCopy<'a>> {
     let mut old = ContainerCopy::of(diff.before);
     let mut new = ContainerCopy::of(diff.after);
@@ -175,8 +166,6 @@ fn columns<'a>(diff: &LeafDiff<'a>) -> Sides<ContainerCopy<'a>> {
     }
 }
 
-/// The after side with the removed leaves put back, or `None` where one has no
-/// place in it.
 fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
     let mut copy = ContainerCopy::of(diff.after);
     for change in &diff.changes {

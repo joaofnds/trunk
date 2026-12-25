@@ -58,7 +58,6 @@ fn check_replacement_during_rollback(replace_inside_exchange: bool) {
         RenameFlags::EXCHANGE,
     )
     .unwrap();
-    // The later editor installed a different inode at the working pathname.
     fs::write(root.path().join("incoming"), b"a competing replacement").unwrap();
     let mut contender = Some(root.path().join("incoming"));
     if !replace_inside_exchange {

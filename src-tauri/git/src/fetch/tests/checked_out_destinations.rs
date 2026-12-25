@@ -3,7 +3,6 @@ use crate::error::Code;
 use crate::test_repo::HeldMode;
 use std::fs;
 
-/// A fetch by force into `branch`, which a worktree holds, with a new commit to bring.
 fn fetching_into(fixture: &FetchFixture, branch: &str) {
     fixture.fetch_only(&format!("+refs/heads/main:refs/heads/{branch}"));
     fixture.advance();

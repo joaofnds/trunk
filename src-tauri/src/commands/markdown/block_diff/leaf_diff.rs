@@ -1,12 +1,8 @@
-//! Which rows or items of a changed table or list changed.
-
 use super::super::blocks::{Container, Leaf};
 use super::super::legibility::visible;
 use super::super::word_merge::strip_asset_rev;
 use super::lines::Side;
 
-/// How the leaves of a container's two versions line up. Leaves match on their
-/// visible text, so one whose only edit is markup matches its old self.
 pub(super) struct LeafDiff<'a> {
     pub(super) before: &'a Container,
     pub(super) after: &'a Container,
@@ -14,15 +10,12 @@ pub(super) struct LeafDiff<'a> {
     pub(super) changes: Vec<LeafChange>,
 }
 
-/// What happened to a leaf. Each number is an index into one side's leaves.
 #[derive(Clone, Copy)]
 pub(super) enum LeafChange {
-    /// The same text rendered differently: an unbolded phrase, a new link target.
     Restyled {
         before: usize,
         after: usize,
     },
-    /// One leaf rewritten in place, as far as their order can say.
     Edited {
         before: usize,
         after: usize,
@@ -38,8 +31,6 @@ pub(super) enum LeafChange {
 }
 
 impl LeafChange {
-    /// The leaf that changed on one side, or `None` where only the other side has
-    /// it.
     pub(super) const fn leaf(self, side: Side) -> Option<usize> {
         match (self, side) {
             (

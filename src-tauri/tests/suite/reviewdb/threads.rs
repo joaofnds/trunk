@@ -198,8 +198,6 @@ fn a_thread_anchor_round_trips_every_field() {
     let threads = store
         .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
         .unwrap();
-    // Anchor derives no PartialEq, so compare the whole shape rather than the
-    // one field a partial assertion would happen to cover.
     assert_eq!(
         serde_json::to_value(threads[0].target.anchor().unwrap()).unwrap(),
         serde_json::to_value(&anchor).unwrap(),

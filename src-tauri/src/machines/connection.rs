@@ -36,13 +36,10 @@ pub(super) use replies::Reported;
 pub(super) struct Connection {
     link: Arc<Link>,
     max_request_bytes: usize,
-    /// What a request is rejected with when the connection ends before its answer.
     ended: Value,
 }
 
 impl Connection {
-    /// The connection over `link`, whose requests are rejected with `ended` once
-    /// it has ended.
     fn over(link: Link, ended: Value, max_request_bytes: usize) -> Self {
         Self {
             link: Arc::new(link),
@@ -124,8 +121,6 @@ impl Connection {
         Ok(open)
     }
 
-    /// Read `output` on a thread of its own until it ends, then end the connection and
-    /// call `when_ended`.
     fn hand_on_replies(
         &self,
         output: impl BufRead + Send + 'static,
@@ -153,7 +148,6 @@ impl Connection {
         self.link.has_ended()
     }
 
-    /// Write the command, and hand `answered` its answer when it arrives.
     pub(super) fn send(&self, command: &str, arguments: Map<String, Value>, answered: Answered) {
         self.send_if(command, &arguments, answered, || true);
     }
@@ -183,7 +177,6 @@ impl Connection {
         );
     }
 
-    /// Write the request, or answer it where it is when it cannot be sent.
     fn write(
         &self,
         request: impl FnOnce(u64) -> Value,
@@ -238,8 +231,6 @@ impl Connection {
 
 #[cfg(test)]
 impl Connection {
-    /// A connection whose server's output has ended, as one is between its end and
-    /// what is done about it.
     pub(super) fn ended() -> Self {
         let link = Link::over(std::io::sink());
         link.end(&Value::Null);

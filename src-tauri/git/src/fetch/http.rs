@@ -57,7 +57,6 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
     Ok(())
 }
 
-/// The address an `http.<url>.*` setting is for.
 struct HttpScope<'a>(&'a str);
 
 impl HttpScope<'_> {
@@ -79,8 +78,6 @@ impl HttpScope<'_> {
     }
 }
 
-/// What a remote's own `remote.<name>.proxy` says, which git reads before `http.proxy`
-/// and the environment.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum RemoteProxy<'config> {
     Through(&'config str),

@@ -17,14 +17,11 @@ pub(super) struct BlameSettings {
     mailmap_blob: Option<Oid>,
 }
 
-/// The id of a file's bytes, or why it cannot be read, which git answers in its own
-/// way.
 type Content = Result<Oid, ErrorKind>;
 
 /// The configuration a blame of committed text reads.
 const READ_BY_BLAME: &str = r"^(blame|core|diff|i18n|mailmap)\.";
 
-/// The settings whose values name files a blame reads.
 const NAMING_FILES: [&str; 2] = ["blame.ignorerevsfile", "mailmap.file"];
 
 impl BlameSettings {
@@ -63,7 +60,6 @@ fn content(path: &Path) -> Content {
     Oid::hash_object(ObjectType::Blob, &bytes).map_err(|_| ErrorKind::Other)
 }
 
-/// The paths `name` is set to, with a leading `~` expanded as git expands it.
 fn paths(dir: &Path, name: &str) -> Result<Vec<String>, TrunkError> {
     let output = UserGit::in_dir(dir)
         .args(["config", "--null", "--type=path", "--get-all", name])

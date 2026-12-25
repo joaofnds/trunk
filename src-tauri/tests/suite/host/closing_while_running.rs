@@ -6,7 +6,6 @@ use crate::common::application::invoke;
 use crate::common::context::TestContext;
 use crate::host::fixtures::application::boot;
 
-/// A repository with one commit its remote lacks, so `git_push` has work to do.
 fn ahead_of_origin() -> TestContext {
     TestContext::builder()
         .with_file("a.txt", "one")
@@ -19,8 +18,6 @@ fn ahead_of_origin() -> TestContext {
         .build()
 }
 
-/// A repository whose remote has a commit it lacks, so `git_pull` and `git_fetch` have
-/// work to do.
 fn behind_origin() -> TestContext {
     TestContext::builder()
         .with_file("a.txt", "one")
@@ -38,8 +35,6 @@ fn behind_origin() -> TestContext {
         .build()
 }
 
-/// Starts `command`, runs `close` once the `hook` it reaches has started, and returns
-/// the command's answer.
 fn closed_while_running(
     ctx: &TestContext,
     command: &str,
@@ -71,8 +66,6 @@ fn origin_main(ctx: &TestContext) -> git2::Oid {
         .unwrap()
 }
 
-/// Closing a tab is not a cancel: the push the user started still reaches the remote.
-/// A pull stopped partway can leave a rebase half done, so only a force close stops one.
 #[test]
 fn closing_a_repository_lets_the_push_it_started_finish() {
     let ctx = ahead_of_origin();

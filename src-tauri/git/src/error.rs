@@ -12,11 +12,9 @@ pub use code::Code;
 pub struct TrunkError {
     pub code: Code,
     pub message: String,
-    /// The message of the pull safety copy the failed pull kept in the stash list.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pull_safety_copy: Option<String>,
-    /// Why the pull ran without a pull safety copy of changes it had to guard.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pull_safety_copy_refused: Option<String>,

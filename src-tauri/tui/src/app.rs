@@ -1,5 +1,3 @@
-//! What the screen shows and which row is selected, and how a key changes that.
-
 mod action;
 mod detail_view;
 mod diff_view;
@@ -35,7 +33,6 @@ use search::{Asked, Search};
 use sidebar::Sidebar;
 pub use sidebar::{Entry, Section};
 
-/// The repository as last read, and the view of it.
 pub struct App {
     repo_name: String,
     head: String,
@@ -44,12 +41,8 @@ pub struct App {
     pub detail: DetailView,
     pub diff: DiffView,
     panes: Panes,
-    /// The characters the graph is drawn in, which depend on the terminal.
     pub glyphs: Glyphs,
-    /// How many times the repository has been read again since the app opened, which
-    /// tells a detail or diff read before the latest reload from one read after it.
     revision: u64,
-    /// Whether the list of every key is open over the panes.
     help: bool,
     search: Search,
     notices: Notices,
@@ -81,12 +74,10 @@ impl App {
         }
     }
 
-    /// Notes `notice` over the others, in place of one of its kind.
     pub fn note(&mut self, notice: Notice) {
         self.notices.note(notice);
     }
 
-    /// Notes that changes on disk are no longer followed, for `reason`.
     pub fn stop_following(&mut self, reason: String) {
         self.notices.stop_following(reason);
     }
@@ -96,14 +87,11 @@ impl App {
         self.notices.not_following()
     }
 
-    /// The newest notice in force.
     #[must_use]
     pub fn notice(&self) -> Option<&Notice> {
         self.notices.newest()
     }
 
-    /// Takes the repository's refs and history as they are now, keeping the reader's
-    /// place, and reads the shown detail and diff again.
     pub fn reload(&mut self, refs: &Refs, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         self.head = head_name(refs);
         self.sidebar.reload(refs);
@@ -117,7 +105,6 @@ impl App {
         &self.repo_name
     }
 
-    /// The checked-out branch's name, or "detached HEAD".
     #[must_use]
     pub fn head(&self) -> &str {
         &self.head
@@ -148,20 +135,16 @@ impl App {
         self.help
     }
 
-    /// The query typed so far, while the search prompt is open.
     #[must_use]
     pub fn prompt(&self) -> Option<&str> {
         self.search.prompt()
     }
 
-    /// Whether a search has run, so `n` and `N` have something to find.
     #[must_use]
     pub const fn searched(&self) -> bool {
         self.search.last().is_some()
     }
 
-    /// The row whose detail needs read, when the pane shows it or a diff is open on one
-    /// of its files, and the detail held is another row's.
     #[must_use]
     pub fn detail_wanted(&self) -> Option<Selection> {
         if !self.panes.detail_shown() && !self.panes.diff_shown() {
@@ -173,23 +156,18 @@ impl App {
             .filter(|selection| !self.detail.holds(selection, self.revision))
     }
 
-    /// Shows `read` as the detail of `selection`, and closes the diff when the file it is
-    /// of is no longer the selected one.
     pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, TrunkError>) {
         if !self.detail.show(selection, self.revision, read) {
             self.panes.close_diff();
         }
     }
 
-    /// The changes and file path whose diff needs read, when the diff is shown and holds
-    /// another file's.
     #[must_use]
     pub fn diff_wanted(&self) -> Option<(Changeset, RepoPath)> {
         self.open_change()
             .filter(|change| !self.diff.holds(change, self.revision))
     }
 
-    /// Shows `read` as the diff of `path` in `changeset`.
     pub fn show_diff(
         &mut self,
         changeset: Changeset,
@@ -199,13 +177,10 @@ impl App {
         self.diff.show((changeset, path), self.revision, read);
     }
 
-    /// Closes the key list, if it is open.
     pub const fn dismiss_help(&mut self) {
         self.help = false;
     }
 
-    /// Applies `action`, where a page is `page` rows of the focused pane, and returns the
-    /// job it asks of the loop, if it asks one.
     pub fn apply(&mut self, action: Action, page: usize) -> Option<Job> {
         self.notices.key_pressed();
 
@@ -256,8 +231,6 @@ impl App {
         None
     }
 
-    /// Selects the next row the last search finds in `direction` from the selection, while
-    /// the graph has the focus.
     fn select_match(&mut self, direction: Direction) {
         if self.panes.focus() != Focus::Graph {
             return;
@@ -271,8 +244,6 @@ impl App {
         }
     }
 
-    /// Goes one level in: from a ref to its commit, from a commit to its files, and from a
-    /// file to its diff.
     fn open(&mut self) {
         match self.panes.focus() {
             Focus::Sidebar => self.open_ref(),
@@ -282,7 +253,6 @@ impl App {
         }
     }
 
-    /// Selects the sidebar ref's commit in the graph, when the graph holds it.
     fn open_ref(&mut self) {
         let Some(tip) = self.sidebar.selected_tip() else {
             return;
@@ -293,7 +263,6 @@ impl App {
         }
     }
 
-    /// Moves the focused pane's selection by `motion`, where a page is `page` rows.
     fn move_selection(&mut self, motion: Motion, page: usize) {
         match self.panes.focus() {
             Focus::Graph => self.graph.move_by(motion, page),
@@ -313,12 +282,10 @@ impl App {
         }
     }
 
-    /// The diff open on the selected file, once it is read.
     fn open_diff(&self) -> Option<&FileDiff> {
         self.diff.of(&self.open_change()?)
     }
 
-    /// The changes and path of the file whose diff is open.
     fn open_change(&self) -> Option<(Changeset, RepoPath)> {
         if !self.panes.diff_shown() {
             return None;
@@ -328,7 +295,6 @@ impl App {
     }
 }
 
-/// The checked-out branch's name, or "detached HEAD".
 fn head_name(refs: &Refs) -> String {
     match &refs.head {
         Head::Branch(name) => name.clone(),

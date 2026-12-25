@@ -9,21 +9,13 @@ use std::thread::JoinHandle;
 /// The header of a request signed in as `fetcher` with the password `secret`.
 const SIGNED_IN: &str = "Basic ZmV0Y2hlcjpzZWNyZXQ=";
 
-/// What a request meets before the remote serves the repository.
 pub(crate) enum Gate {
     Open,
     SignIn,
-    /// Sends the first request to the remote's own IP address, under `username`, and asks it
-    /// to sign in there.
-    RedirectThenSignIn {
-        username: &'static str,
-    },
-    SignInThenRedirect {
-        location: String,
-    },
+    RedirectThenSignIn { username: &'static str },
+    SignInThenRedirect { location: String },
 }
 
-/// Serves `main` and the tag `v1` at one commit over plain HTTP, until it is dropped.
 pub(crate) struct HttpRemote {
     address: SocketAddr,
     stopping: Arc<AtomicBool>,
@@ -66,12 +58,10 @@ impl HttpRemote {
         self.address
     }
 
-    /// The repository, on the host `localhost`.
     pub(crate) fn url(&self) -> String {
         format!("http://localhost:{}/remote.git", self.address.port())
     }
 
-    /// The repository, on the host's IP address.
     pub(crate) fn ip_url(&self) -> String {
         format!("http://{}/remote.git", self.address)
     }
@@ -80,7 +70,6 @@ impl HttpRemote {
         self.requests.lock().unwrap().clone()
     }
 
-    /// Every `Authorization` header a request carried.
     pub(crate) fn authorizations(&self) -> Vec<String> {
         self.requests()
             .into_iter()

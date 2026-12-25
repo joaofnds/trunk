@@ -34,7 +34,6 @@ fn commit_file(repo: &Repository, path: &str, content: &str, message: &str) -> O
         .unwrap()
 }
 
-/// One commit, a branch, a lightweight tag, a modified tracked file and an untracked file.
 fn small_repository(dir: &Path) -> Oid {
     let repo = init(dir);
     let commit = commit_file(&repo, "README.md", "hello\n", "feat: first\n");
@@ -51,7 +50,6 @@ fn blob(content: &str) -> Oid {
     Oid::hash_object(ObjectType::Blob, content.as_bytes()).unwrap()
 }
 
-/// The block `small_repository` fingerprints to.
 fn small_block(name: &str, commit: Oid) -> String {
     format!(
         "repo {name}\n\

@@ -33,7 +33,6 @@ struct CaseRef {
     is_head: bool,
 }
 
-/// The cell the date starts in on the row whose message is `summary`.
 fn date_cell(summary: &str, width: u16) -> Option<usize> {
     let mut commit = commit();
     commit.summary = summary.to_owned();

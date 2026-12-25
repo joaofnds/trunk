@@ -1,7 +1,6 @@
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
-/// What was written to a server, readable after the link took its writing end.
 #[derive(Clone, Default)]
 pub(super) struct Written(Arc<Mutex<Vec<u8>>>);
 
@@ -21,7 +20,6 @@ impl Written {
     }
 }
 
-/// The writing end of a stream whose other end has gone.
 pub(super) struct Closed;
 
 impl Write for Closed {

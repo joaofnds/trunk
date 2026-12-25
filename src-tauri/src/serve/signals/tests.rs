@@ -40,7 +40,6 @@ mod when_the_process_is_given_away {
     }
 }
 
-/// What the process does with `signal`.
 fn handling(signal: libc::c_int) -> libc::sighandler_t {
     let mut action = std::mem::MaybeUninit::<libc::sigaction>::uninit();
     // SAFETY: with no new action, `sigaction` only writes the present one to

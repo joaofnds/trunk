@@ -13,8 +13,6 @@ pub(crate) struct UndoResult {
     /// A redo restores the undone commit onto this position and nowhere else, since after a
     /// checkout, a reset or a new commit it would move the branch off that history.
     pub head_oid: CommitId,
-    /// Redo moves the branch back to it, so the same commit returns rather than a new one
-    /// built from today's index.
     pub undone_oid: CommitId,
 }
 

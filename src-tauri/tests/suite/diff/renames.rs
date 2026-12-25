@@ -6,9 +6,6 @@ use trunk_lib::file_diff::DiffOrigin;
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
 
-/// A file moved to a new path with one line changed. Git reports it as one
-/// renamed delta at ~80% similarity; without pairing libgit2 reports
-/// two unrelated deltas and the file list misstates what happened.
 fn renamed_with_one_edit() -> TestContext {
     let original = (1..=20).fold(String::new(), |mut out, n| {
         let _ = writeln!(out, "export const value{n} = {n};");
@@ -43,7 +40,6 @@ fn renamed_without_an_edit() -> TestContext {
         .build()
 }
 
-/// `util.ts`, as a list names it once a commit moved it to `path`.
 fn moved_to(path: &str) -> ChangedFile {
     ChangedFile {
         path: path.into(),
@@ -254,10 +250,6 @@ fn rewriting_a_removed_path_in_one_commit_keeps_the_file() {
     assert_eq!(blob.content(), b"v2\n");
 }
 
-/// Detection must reach every surface that shows or counts a diff, not only the
-/// commit listing. Reading an unpaired diff at any one call site leaves the
-/// rest green, which is how a staging defect shipped under a full suite: these
-/// pin the compare and staged paths against that.
 #[test]
 fn compare_lists_a_rename_as_one_entry() {
     let ctx = renamed_with_one_edit();
@@ -289,8 +281,6 @@ fn comparing_a_renamed_file_diffs_only_the_changed_line() {
     assert_eq!(changed, 2, "one line replaced, so one delete and one add");
 }
 
-/// A rename collapses to the lines actually edited: 1 insertion and 1 deletion,
-/// not the 20 the file holds. `git show --stat` reports the same.
 #[test]
 fn compare_stats_count_a_rename_as_its_edit_only() {
     let ctx = renamed_with_one_edit();

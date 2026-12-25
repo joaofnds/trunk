@@ -1,5 +1,3 @@
-//! The walk from a version of a file down through its uncommitted changes.
-
 use super::indexed_diff::IndexedDiff;
 use super::{Press, PressStart, PressStep};
 use crate::error::TrunkError;
@@ -40,9 +38,6 @@ impl Carried {
         self.lines.is_empty() && self.positions.is_empty()
     }
 
-    /// What `hunk` replaced: its removed lines and the positions between them, as
-    /// a press carries the positions between its lines, or the position where it
-    /// added lines when it removed none.
     fn replaced_by(&mut self, hunk: &Hunk) {
         if hunk.old_lines == 0 {
             self.position(hunk.old_start);
@@ -55,7 +50,6 @@ impl Carried {
     }
 }
 
-/// A start the walk reached, with the lines it was reached through.
 struct Reached {
     start: HistoryStart,
     lines: BTreeSet<u32>,
@@ -94,7 +88,6 @@ impl Walk {
         }
     }
 
-    /// Carries `carried` into `version`.
     pub(super) fn visit(&mut self, version: &Version, carried: Carried) -> Result<(), TrunkError> {
         match version {
             Version::Start(version) => {
@@ -146,7 +139,6 @@ impl Walk {
     }
 }
 
-/// Carry each line below, and say whether the change wrote any.
 fn carry_lines(lines: &BTreeSet<u32>, below: &mut [Below]) -> bool {
     let mut wrote = false;
     for &line in lines {
@@ -167,7 +159,6 @@ fn carry_lines(lines: &BTreeSet<u32>, below: &mut [Below]) -> bool {
     wrote
 }
 
-/// Carry each position below, and say whether the change owns a hunk at any.
 fn carry_positions(positions: &BTreeSet<u32>, below: &mut [Below]) -> bool {
     let mut owns = false;
     for &position in positions {
@@ -189,7 +180,6 @@ fn carry_positions(positions: &BTreeSet<u32>, below: &mut [Below]) -> bool {
     owns
 }
 
-/// A version below the change, as the lines and positions reach it.
 struct Below {
     diff: IndexedDiff,
     carried: Carried,
@@ -239,8 +229,6 @@ fn owns_hunk_at(below: &[Below], position: u32) -> bool {
     !added_lines.any(|line| others.iter().any(|below| below.diff.adding(line).is_none()))
 }
 
-/// The old position beside `hunk`'s removed lines, on the side new position
-/// `position` sits of its added lines.
 const fn beside(hunk: &Hunk, position: u32) -> u32 {
     let before = hunk.old_first() - 1;
     if position < hunk.new_first() {

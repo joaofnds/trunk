@@ -1,5 +1,3 @@
-//! The terminal's input as a test types it.
-
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::io;
@@ -10,10 +8,6 @@ use std::task::{Context, Poll, Waker};
 use futures_core::Stream;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 
-/// Hands each event typed into it to the loop in turn, then has nothing ready, as the
-/// terminal does once its input is read, and wakes whoever found nothing ready when the
-/// next event is typed. A clone is the same keyboard, so what another program on the
-/// terminal sees waiting can be told.
 #[derive(Default, Clone)]
 pub(crate) struct Keyboard(Rc<RefCell<Typed>>);
 
@@ -24,7 +18,6 @@ struct Typed {
 }
 
 impl Keyboard {
-    /// Types `keys` in turn, as [`parse`] reads them.
     pub(crate) fn type_keys(&self, keys: &str) {
         for key in parse(keys) {
             self.type_key(key);
@@ -35,12 +28,10 @@ impl Keyboard {
         self.arrive(Ok(Event::Key(key)));
     }
 
-    /// Makes the next read of the terminal fail with `error`.
     pub(crate) fn fail(&self, error: io::Error) {
         self.arrive(Err(error));
     }
 
-    /// How many typed events the loop has not taken.
     pub(crate) fn untaken(&self) -> usize {
         self.0.borrow().events.len()
     }
@@ -72,8 +63,6 @@ impl Stream for Keyboard {
     }
 }
 
-/// The keys `keys` names in turn: each character is its key, and `<enter>`, `<esc>` and
-/// `<c-d>` name the others.
 pub(crate) fn parse(keys: &str) -> Vec<KeyEvent> {
     let mut events = Vec::new();
     let mut rest = keys;

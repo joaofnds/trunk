@@ -1,6 +1,3 @@
-//! Reads a repository into an `App`, again as it changes, and the selected row's detail
-//! and open diff, and moves the changes the reader stages or unstages.
-
 use std::fmt;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
@@ -45,19 +42,13 @@ impl From<TrunkError> for OpenError {
     }
 }
 
-/// The repository the app shows, and what the last read of it found, so the next read
-/// takes from git only what is new.
 pub struct Repo {
     root: PathBuf,
     handle: Repository,
     memos: Memos,
-    /// The index file the last read found, or `None` when it would not tell.
     index_read: Option<IndexFile>,
 }
 
-/// The repository holding `path`, with its whole history laid out and every ref shown,
-/// and the repository kept open to read each selected row's detail from.
-///
 /// # Errors
 ///
 /// Returns the git error when no repository holds `path` or its refs will not read, and
@@ -87,21 +78,16 @@ pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
 }
 
 impl Repo {
-    /// The worktree's directory, or the git directory of a repository without one.
     #[must_use]
     pub fn root(&self) -> &Path {
         &self.root
     }
 
-    /// The working tree's directory, which a bare repository lacks.
     #[must_use]
     pub fn workdir(&self) -> Option<&Path> {
         self.handle.workdir()
     }
 
-    /// Reads the refs and history again into `app`, which keeps the reader's place, then
-    /// what it wants shown, so the reader's next key acts on what the read found. When
-    /// they will not read, `app` keeps what it showed and notes why.
     pub fn refresh(&mut self, app: &mut App) {
         if let Err(error) = self.reload(app) {
             app.note(Notice::ReadFailed(error.to_string()));
@@ -121,9 +107,6 @@ impl Repo {
         }
     }
 
-    /// Moves the changes `staging` names, noting in `app` why they stayed if they did,
-    /// then reads the repository again into `app`, so the reader's next key acts on the
-    /// lists as the move left them.
     pub fn move_changes(&mut self, app: &mut App, staging: Staging) {
         if let Err(refusal) = staging.run(&self.handle) {
             app.note(Notice::NotMoved(staging, refusal));
@@ -147,8 +130,6 @@ impl Repo {
         Ok(())
     }
 
-    /// Reads the detail `app`'s selection wants, then the diff its selected file wants,
-    /// when they want one. A read that fails is shown as its error.
     pub fn show_wanted(&self, app: &mut App) {
         if let Some(selection) = app.detail_wanted() {
             let read = detail::read(&self.handle, &selection);
@@ -172,8 +153,6 @@ struct IndexFile {
 }
 
 impl IndexFile {
-    /// The index file in `git_dir`, or `None` when it would not tell, as when there is
-    /// none.
     fn of(git_dir: &Path) -> Option<Self> {
         let metadata = fs::metadata(git_dir.join("index")).ok()?;
 
@@ -185,14 +164,12 @@ impl IndexFile {
     }
 }
 
-/// The commits the last capture walked, and how far each branch was from its upstream.
 #[derive(Default)]
 struct Memos {
     commits: CommitMemo,
     ahead_behind: AheadBehindMemo,
 }
 
-/// The refs and the laid-out history, as the repository holds them now.
 struct History {
     refs: Refs,
     commits: Vec<GraphCommit>,

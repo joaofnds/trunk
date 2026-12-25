@@ -1,5 +1,3 @@
-//! Graphs and repositories the state's tests build their cases from.
-
 use std::sync::{Arc, mpsc};
 
 use trunk_git::error::TrunkError;
@@ -100,8 +98,6 @@ pub(super) fn two_root_source_with_topic_tip() -> GraphSource {
     }
 }
 
-/// An empty graph tagged by the ref it hides, so a test can tell two snapshots apart
-/// by their visibility while both carry an empty capture.
 pub(super) fn tagged_graph(tag: &str) -> GraphSnapshot {
     let mut visibility = RefVisibility::default();
     visibility.hidden_refs.insert(format!("refs/tags/{tag}"));
@@ -123,7 +119,6 @@ pub(super) fn cache_holding(graph: GraphSnapshot) -> CommitCache {
     cache
 }
 
-/// A cache whose graph of `repo` was read and published as `path`.
 pub(super) fn cache_of(mut repo: git2::Repository, path: &RepoPath) -> CommitCache {
     let cache = CommitCache::new(GraphCache::default());
     tauri::async_runtime::block_on(
@@ -136,7 +131,6 @@ pub(super) fn cache_of(mut repo: git2::Repository, path: &RepoPath) -> CommitCac
     cache
 }
 
-/// A capture of `repo` that a new branch interrupts at every attempt.
 pub(super) fn read_while_refs_move(mut repo: git2::Repository) -> Result<GraphRead, TrunkError> {
     let mut attempts = 0;
     let read = read_graph_with_capture(&mut repo, |repo| {
@@ -155,7 +149,6 @@ pub(super) fn read_while_refs_move(mut repo: git2::Repository) -> Result<GraphRe
     Ok(read)
 }
 
-/// A rebuild of `/repo` on its own thread, stopped inside its capture until it is finished.
 pub(super) struct HeldRebuild {
     resume: mpsc::Sender<()>,
     rebuild: std::thread::JoinHandle<Result<GraphSnapshot, TrunkError>>,

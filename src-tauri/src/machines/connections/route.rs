@@ -10,9 +10,7 @@ use crate::machines::notice::{Notice, Tell};
 use crate::machines::open_repositories::OpenRepositories;
 use crate::machines::reached::Reached;
 
-/// Where a request is answered.
 pub(in crate::machines) enum Route {
-    /// On its machine, over this connection.
     There(Arc<Connection>, OpenRepositories),
     /// Where it is made, with nothing: it closes a repository no server holds, on a
     /// machine that is not connected or where the window has it not open.

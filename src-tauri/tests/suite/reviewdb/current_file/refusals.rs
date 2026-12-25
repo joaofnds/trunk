@@ -7,11 +7,6 @@ use trunk_review::submission::{CurrentFileComment, submit_on_current_file};
 use crate::common::context::TestContext;
 use crate::reviewdb::fixtures::stored::thread_count;
 
-/// The pin copies the file's bytes into the store, as `pin_block` and as the
-/// excerpt the panel and the published document both render. A path the index
-/// does not hold as a regular file must never reach that read: a gitignored
-/// `.env` and `.git/config` both sit inside the repository root, so the escape
-/// guard alone does not refuse them.
 #[test]
 fn pinning_refuses_an_untracked_file() {
     assert_pinning_finds_nothing_at("secret.env");
@@ -47,8 +42,6 @@ fn assert_pinning_finds_nothing_at(path: &str) {
     assert_eq!(err.code, Code::NotFound);
 }
 
-/// A symlink the index tracks points wherever it likes, and the read follows it.
-/// The index mode is what tells a regular file from one.
 #[test]
 fn pinning_refuses_a_tracked_symlink() {
     let ctx = TestContext::builder()

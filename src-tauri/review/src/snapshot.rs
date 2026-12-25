@@ -1,6 +1,3 @@
-//! The uncommitted changes as a commit no branch reaches, so a review reads them the way
-//! it reads any commit: HEAD is its parent and the old side, its own tree the new one.
-
 use crate::working_files;
 use serde::Deserialize;
 use trunk_git::commit;
@@ -30,13 +27,10 @@ pub fn index_holds(
     Ok(diff.deltas().len() == 0)
 }
 
-/// The tree of what is staged. The index file stays as it is.
 pub(crate) fn index_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
     Ok(repo.index()?.write_tree()?)
 }
 
-/// Which uncommitted changes a snapshot holds: the working tree's, or the staged ones
-/// alone, whose lines sit elsewhere in a file staged in part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum SnapshotKind {
@@ -60,8 +54,6 @@ impl SnapshotKind {
     }
 }
 
-/// A snapshot of what the repository holds now for `kind`: `prior` when its tree is still
-/// the current one, else a new commit, as when git collected `prior`.
 pub(crate) fn current(
     repo: &git2::Repository,
     kind: SnapshotKind,
@@ -135,8 +127,6 @@ pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
 /// and tags, so the graph never draws them.
 pub(crate) const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 
-/// Keeps a snapshot, and the comments anchored to it, from `git gc`.
-///
 /// # Errors
 ///
 /// Returns the git error when the ref will not write.
@@ -146,8 +136,6 @@ pub fn keep_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), 
     Ok(())
 }
 
-/// Every snapshot this repository keeps.
-///
 /// # Errors
 ///
 /// Returns the git error when the refs will not enumerate.

@@ -16,9 +16,6 @@ use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{CommitCache, RepoState, RunningOp};
 use trunk_lib::watcher::RepoChanged;
 
-/// Drives the remote commands against a real `git` subprocess and a real bare
-/// remote, in an application a test can read the `CommitCache` of at the moment a
-/// command returns.
 pub(crate) struct RemoteDriver<'a> {
     ctx: &'a TestContext,
     application: Headless,
@@ -43,10 +40,6 @@ impl RemoteDriver<'_> {
         self.block_on(async |command| remote::pull::run(command, strategy).await)
     }
 
-    /// Pull, and once `reached` returns, cancel the pull as `cancel_remote_op` does,
-    /// which is also how closing the repository stops it. `reached` blocks until git is
-    /// where the test wants it stopped. A pull that ends first returns its own result,
-    /// so the test fails on it rather than waiting on a cancel that never comes.
     pub(crate) fn pull_cancelled_once(
         &self,
         strategy: Option<PullStrategy>,
@@ -96,8 +89,6 @@ impl RemoteDriver<'_> {
         )
     }
 
-    /// Runs `operation` until its git is where `reached` waits for it, and cancels it with
-    /// the signal arriving only after `release` has let git run to its own end.
     #[cfg(unix)]
     fn cancelled_too_late(
         &self,
@@ -139,18 +130,15 @@ impl RemoteDriver<'_> {
         self.block_on(async |command| remote::fetch::every_remote(command).await)
     }
 
-    /// Delete `name`, a remote-tracking name such as `origin/feature`, from its remote.
     pub(crate) fn delete_remote_branch(&self, name: &str) -> Result<(), TrunkError> {
         self.block_on(async |command| remote::branch::delete(command, name).await)
     }
 
-    /// Push `branch` as its menu entry first does, refusing one that tracks nothing
     pub(crate) fn push_branch(&self, branch: &str) -> Result<(), TrunkError> {
         let branch = branch.parse()?;
         self.block_on(async |command| remote::push::branch(command, &branch).await)
     }
 
-    /// Push `branch` once the user agreed to publish it and track it
     pub(crate) fn publish_branch(&self, branch: &str) -> Result<(), TrunkError> {
         let branch = branch.parse()?;
         self.block_on(async |command| remote::push::publish_branch(command, &branch).await)
@@ -187,8 +175,6 @@ impl RemoteDriver<'_> {
         tauri::async_runtime::block_on(run(&command))
     }
 
-    /// Mark `path` as having a remote op in flight, as a live `git` child would. Lets a
-    /// test observe the mutual-exclusion guard without a real process to signal.
     pub(crate) fn seed_running_op(&self, path: &RepoPath) {
         let repo = git2::Repository::open(path.location()).unwrap();
         let common = shared_directory(&repo).unwrap();
@@ -209,7 +195,6 @@ impl RemoteDriver<'_> {
         announced_changes(self.application.app())
     }
 
-    /// The graph the last successful command cached, as the UI would receive it.
     pub(crate) fn cached_graph(&self) -> Option<GraphSnapshot> {
         self.application
             .app()

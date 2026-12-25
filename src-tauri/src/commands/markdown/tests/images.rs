@@ -40,8 +40,6 @@ fn an_edited_caption_is_legible() {
     assert_eq!(illegible_rows(&rows), []);
 }
 
-/// The address of an image names the side it is shown on, so the same image renders as two
-/// different tags.
 mod an_unchanged_image {
     use super::*;
 

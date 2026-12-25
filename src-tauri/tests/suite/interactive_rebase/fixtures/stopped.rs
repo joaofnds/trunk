@@ -5,12 +5,10 @@ use crate::interactive_rebase::fixtures::history::without_commit_signing;
 use crate::interactive_rebase::fixtures::reading::oids_oldest_first;
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
-/// A repository whose last commit conflicts once the one before it is dropped.
 pub(crate) fn conflicting_without_the_commit_before() -> TestContext {
     conflicting_as("Conflicting")
 }
 
-/// The same repository, with `message` on the commit that conflicts.
 pub(crate) fn conflicting_as(message: &str) -> TestContext {
     let ctx = TestContext::builder()
         .with_file("shared.txt", "one\n")
@@ -26,7 +24,6 @@ pub(crate) fn conflicting_as(message: &str) -> TestContext {
     ctx
 }
 
-/// Rebases until the conflict of the last commit, which the plan gives `action` and `message`.
 pub(crate) fn rebase_to_the_conflict(ctx: &TestContext, action: RebaseAction, message: &str) {
     let oids = oids_oldest_first(ctx);
     ctx.start_interactive_rebase(
@@ -40,7 +37,6 @@ pub(crate) fn rebase_to_the_conflict(ctx: &TestContext, action: RebaseAction, me
     .expect("a conflict is a pause, not a failure");
 }
 
-/// Rebases until the same conflict as a terminal does, with no message planned.
 pub(crate) fn rebase_to_the_conflict_in_a_terminal(ctx: &TestContext) {
     let base = oids_oldest_first(ctx)[0].to_string();
     let output = std::process::Command::new("git")

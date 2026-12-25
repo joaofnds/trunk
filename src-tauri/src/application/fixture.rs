@@ -8,7 +8,6 @@ use crate::traffic_lights::TrafficLights;
 use crate::updates::ReleaseSource;
 use crate::watcher::WatcherState;
 
-/// A backend that watches no repository and offers no release.
 pub(crate) fn backend() -> Backend {
     Backend {
         environment: Environment::default(),
@@ -24,7 +23,6 @@ pub(crate) fn backend() -> Backend {
     }
 }
 
-/// A builder for an application whose state is `backend`'s, as every host registers it.
 pub(crate) fn builder(backend: Backend) -> tauri::Builder<MockRuntime> {
     backend.manage_on(mock_builder())
 }

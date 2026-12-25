@@ -12,10 +12,8 @@ mod log;
 #[cfg(unix)]
 pub(super) use log::Refusals;
 
-/// The file's name in the released build's data directory, beside the last-exit line.
 const NAME: &str = "sharing-refusals";
 
-/// Where the log is kept in the data folder `data`.
 #[must_use]
 pub(crate) fn within(data: &Path) -> PathBuf {
     data.join(NAME)

@@ -1,9 +1,6 @@
-//! The run of history a review can be started on.
-
 use git2::{ErrorCode, Oid, Repository, Sort};
 use trunk_git::error::{Code, TrunkError};
 
-/// Every commit from `base` up to `tip`, both of them in it.
 #[derive(Debug, Clone, Copy)]
 pub struct CommitRange {
     pub base: Oid,
@@ -11,8 +8,6 @@ pub struct CommitRange {
 }
 
 impl CommitRange {
-    /// The range's commits, newest first.
-    ///
     /// # Errors
     ///
     /// `unrelated_history` when the two ends share no history, `bad_range` when the tip

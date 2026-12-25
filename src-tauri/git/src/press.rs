@@ -1,6 +1,3 @@
-//! What a press on shown lines reaches: the uncommitted changes that wrote or
-//! replaced them, and the history starts their committed text stands on.
-
 mod indexed_diff;
 mod walk;
 
@@ -11,24 +8,17 @@ use crate::history_start::HistoryStart;
 use crate::line_origin::{OriginOptions, UncommittedChange, Version};
 use walk::{Carried, Walk};
 
-/// The walk from shown lines down to the commits below them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Press {
-    /// Each uncommitted change the walk passed through a hunk of, the shown
-    /// file's own change first.
     pub steps: Vec<PressStep>,
-    /// Each history start the walk reached, in the order it reached them.
     pub starts: Vec<PressStart>,
 }
 
-/// An uncommitted change the walk passed through: one that wrote a pressed line, or
-/// owns a hunk between two of them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PressStep {
     pub change: UncommittedChange,
 }
 
-/// A commit's file the walk reached, with the lines of it the press follows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PressStart {
     pub start: HistoryStart,
@@ -39,8 +29,6 @@ pub struct PressStart {
     pub lines: Option<RangeInclusive<u32>>,
 }
 
-/// The press on `lines` of `version`, numbered from 1.
-///
 /// # Errors
 ///
 /// Returns `invalid_range` when `lines` is no range of `version`'s lines, and

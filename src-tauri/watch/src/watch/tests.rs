@@ -11,9 +11,6 @@ use super::{Requests, Watch};
 use crate::batch::Batch;
 use crate::error::WatchError;
 
-/// A watch of the worktree at `root` followed on a thread of its own, which ends once the
-/// watch stops: what asks things of it, and the batches it delivers. It registers no path,
-/// so only what a test asks of it reaches it.
 fn followed(root: &Path) -> (Requests, Receiver<Batch>, JoinHandle<()>) {
     let root = root.to_owned();
     let (delivered, batches) = mpsc::channel();

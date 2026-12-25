@@ -28,7 +28,6 @@ static SYNTAX_SET: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_n
 /// `src/lib/markdown.ts`: `mkd` has no grammar, and `markdn` has one and would stall.
 const MARKDOWN_GRAMMAR_NAMES: [&str; 4] = ["md", "mdown", "markdown", "markdn"];
 
-/// What follows the last dot of a file's name, empty for a name without one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Extension<'a>(&'a str);
 
@@ -47,14 +46,11 @@ impl<'a> Extension<'a> {
         extensions.contains(&self.0)
     }
 
-    /// Whether [`Self::highlighter`] would build one.
     #[must_use]
     pub(crate) fn has_highlighter(self) -> bool {
         syntax_for_extension(self.0).is_some()
     }
 
-    /// A highlighter for the files with this extension, or `None` when no grammar covers
-    /// them.
     #[must_use]
     pub(crate) fn highlighter(self) -> Option<HighlightLines<'static>> {
         syntax_for_extension(self.0).map(|syntax| HighlightLines::new(syntax, &THEME))

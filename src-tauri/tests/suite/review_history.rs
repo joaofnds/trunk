@@ -1,6 +1,3 @@
-//! A thread's history: each state change, who made it, when, and the commit an
-//! agent names as its fix, which the card draws between the replies.
-
 use crate::common::context::TestContext;
 use crate::common::rendered_threads::rendered_threads;
 use trunk_git::commit_id::CommitId;

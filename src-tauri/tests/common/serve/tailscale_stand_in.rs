@@ -4,8 +4,6 @@ use super::waiting::before_the_deadline;
 use crate::common::fifo::make_fifo;
 use crate::common::program::write_program;
 
-/// What the Tailscale client on the server's machine says: delta, signed in as
-/// `ada@example.com`.
 pub(super) const DELTA_STATUS: &str = r#"{
   "BackendState": "Running",
   "Self": {
@@ -17,8 +15,6 @@ pub(super) const DELTA_STATUS: &str = r#"{
   "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" }
 }"#;
 
-/// The Tailscale client a listener asks how its machine stands, which says
-/// `DELTA_STATUS`, counts each time it is asked, and fails or waits when told to.
 pub(crate) struct TailscaleStandIn {
     files: PathBuf,
 }
@@ -54,17 +50,14 @@ impl TailscaleStandIn {
         self.files.join(name)
     }
 
-    /// Have every status asked for from now on fail.
     pub(crate) fn fail(&self) {
         std::fs::write(self.file("fails"), "").unwrap();
     }
 
-    /// Have the next status asked for wait until `let_go`.
     pub(crate) fn hold(&self) {
         std::fs::write(self.file("held"), "").unwrap();
     }
 
-    /// Returns once a status held has been asked for.
     pub(crate) fn wait_until_asked(&self) {
         let asked = self.file("asked");
         before_the_deadline(
@@ -74,7 +67,6 @@ impl TailscaleStandIn {
         .unwrap();
     }
 
-    /// Let the status held answer, and answer at once from then on.
     pub(crate) fn let_go(&self) {
         std::fs::remove_file(self.file("held")).unwrap();
         let let_go = self.file("let-go");
@@ -84,7 +76,6 @@ impl TailscaleStandIn {
         .unwrap();
     }
 
-    /// How many times the listener has asked how its machine stands.
     pub(crate) fn times_asked(&self) -> usize {
         std::fs::read_to_string(self.file("count")).map_or(0, |count| count.lines().count())
     }

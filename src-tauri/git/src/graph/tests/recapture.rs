@@ -1,5 +1,3 @@
-//! A capture that remembers the last one against a capture that remembers nothing.
-
 use std::path::Path;
 use std::sync::Arc;
 
@@ -10,7 +8,6 @@ use super::super::{CommitMemo, capture, capture_remembering};
 use super::history::{generated_history, main_tip, signature};
 use crate::graph_input::{CapturedGraph, GraphSource};
 
-/// A capture in the committed form, so two captures compare field by field.
 fn committed(source: &GraphSource) -> String {
     serde_json::to_string(&CapturedGraph::from_source(source)).unwrap()
 }
@@ -37,7 +34,6 @@ fn commit_on(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
         .unwrap()
 }
 
-/// Check out `main` with a file of its own, so the history can stash.
 fn on_main_with_a_file(repo: &Repository) {
     repo.set_head("refs/heads/main").unwrap();
     repo.checkout_head(Some(CheckoutBuilder::new().force()))
@@ -61,8 +57,6 @@ fn stash_an_edit(repo: &mut Repository) {
         .unwrap();
 }
 
-/// For each generated history: run `prepare`, capture into a memo, run `history_move`,
-/// and compare the capture the memo answers with one that remembers nothing.
 fn assert_recapture_matches_a_fresh_one(
     prepare: impl Fn(&mut Repository),
     history_move: impl Fn(&mut Repository),

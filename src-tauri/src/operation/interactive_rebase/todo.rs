@@ -39,14 +39,11 @@ pub enum RebasePreviewTarget {
 pub struct RebaseTodo {
     pub source: RebaseSource,
     pub base_oid: Option<CommitId>,
-    /// The branch pointing to the resolved base, when there is a plan to show.
     pub base_branch: Option<String>,
     pub items: Vec<RebaseTodoItem>,
 }
 
 impl RebaseTodo {
-    /// The commits an interactive rebase from a commit or a branch's fork point would replay.
-    ///
     /// # Errors
     ///
     /// Returns `fork_point_error` when the branch shares no history with HEAD or does not

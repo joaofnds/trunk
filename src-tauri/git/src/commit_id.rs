@@ -8,7 +8,6 @@ use ts_rs::TS;
 use crate::error::{Code, TrunkError};
 use crate::object_id;
 
-/// A commit named by its whole id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
 #[ts(type = "string")]
 pub struct CommitId(git2::Oid);
@@ -19,14 +18,11 @@ impl CommitId {
         self.0
     }
 
-    /// The first seven characters, the length every short id Trunk shows has.
     #[must_use]
     pub fn short(self) -> String {
         format!("{:.7}", self.0.to_string())
     }
 
-    /// The id of `digit` over and over, for a test that names a commit no repository has.
-    ///
     /// # Panics
     ///
     /// When `digit` is not a hex digit.

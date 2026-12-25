@@ -1,5 +1,3 @@
-//! What the footer says when the app cannot follow or read the repository.
-
 use crate::journeys::session::Session;
 use crate::journeys::two_files::two_files_changed;
 

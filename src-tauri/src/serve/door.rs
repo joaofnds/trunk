@@ -1,8 +1,3 @@
-//! Which requests the listener lets in: a WebSocket upgrade that Tailscale Serve
-//! forwarded from a device signed in with this machine's own login, and nothing else
-//! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
-//! under Trust).
-
 use super::accounts::OthersSignIn;
 use super::secret::Secret;
 use crate::tailscale::Status;
@@ -15,43 +10,24 @@ const LOGIN: &str = "tailscale-user-login";
 /// from, replacing any copy the device sent.
 const SOURCE: &str = "x-forwarded-for";
 
-/// The longest request head the listener reads before it refuses it.
 pub(crate) const LONGEST_HEAD: usize = 16 * 1024;
 
-/// What the listener answers a request it does not let in with.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Refused {
-    /// The request's path does not start with the secret Serve puts in front of
-    /// every request it forwards, or the listener has no secret, so it reached the
-    /// port some other way.
     NotThroughServe,
-    /// The request is no WebSocket upgrade, a plain request or a preflight among them.
     NotAnUpgrade,
-    /// The request names another machine, or comes from a device not signed in with
-    /// this machine's login, a tagged device among them.
     NotTheOwner,
     /// A web page made the request. Serve names the login of the device the page is
     /// open on, so the page would act as the owner, and every browser marks the
     /// upgrade a page makes with the page's origin, which Trunk's own viewer never
     /// sends.
     FromAWebPage,
-    /// The request came from no other machine: from this one, through its own
-    /// Serve name, or with no single source address Serve wrote.
     FromThisMachine,
-    /// Tailscale on this machine could not say how it stands, so nobody can be told
-    /// to be its owner.
     NoStatus,
-    /// This Mac's accounts could not be read, so whether it may share is unknown.
     NoAccounts,
-    /// Someone besides one account can now sign in to this Mac, so it no longer
-    /// shares, and the listener ends.
     OthersSignIn(OthersSignIn),
-    /// As many sessions run as the listener runs at once.
     Full,
-    /// The listener's Trunk was replaced by an update, so it ends and starts the new
-    /// one.
     Updated,
-    /// The listener is ending and starts no session.
     Ending,
 }
 
@@ -76,7 +52,6 @@ impl std::fmt::Display for Refused {
 }
 
 impl Refused {
-    /// The whole response, which closes the connection.
     #[must_use]
     pub(super) const fn response(&self) -> &'static str {
         match self {
@@ -103,16 +78,11 @@ impl Refused {
     }
 }
 
-/// A WebSocket upgrade from a device Serve names, read from its request head, not yet
-/// checked against this machine.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Upgrade {
     key: String,
-    /// The machine the request names, less the port.
     host: String,
-    /// The login Serve names, as Tailscale meant it.
     login: String,
-    /// The tailnet address Serve names as the request's source.
     source: std::net::IpAddr,
 }
 
@@ -182,7 +152,6 @@ impl Upgrade {
     }
 }
 
-/// The key of a WebSocket upgrade, or `None` for any other request.
 fn upgrade_key<'head>(request: &httparse::Request<'_, 'head>) -> Option<&'head str> {
     let is_upgrade = request.method == Some("GET")
         && header(request, "upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket"))
@@ -196,7 +165,6 @@ fn upgrade_key<'head>(request: &httparse::Request<'_, 'head>) -> Option<&'head s
     header(request, "sec-websocket-key").filter(|_| is_upgrade)
 }
 
-/// Whether `request` carries the header `name` at all, once or more.
 fn has(request: &httparse::Request<'_, '_>, name: &str) -> bool {
     request
         .headers
@@ -239,7 +207,6 @@ fn decoded(value: &str) -> String {
     q_decoded(text).unwrap_or_else(|| value.to_owned())
 }
 
-/// The text of a Q-encoded word, or `None` when it is not one.
 fn q_decoded(text: &str) -> Option<String> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.bytes();

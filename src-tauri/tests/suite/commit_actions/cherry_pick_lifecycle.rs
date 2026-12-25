@@ -1,14 +1,9 @@
-//! A cherry-pick that stops on a conflict stays under way until something concludes it, and
-//! while it does a force push is refused and the background fetch waits.
-
 use trunk_git::error::Code;
 use trunk_lib::operation::Conclusion;
 use trunk_lib::operation::in_progress::OperationType;
 
 use crate::common::context::TestContext;
 
-/// Two commits changing the same file from a shared base, so cherry-picking
-/// the one that is not on HEAD's line conflicts.
 fn conflicting_cherry_pick_ctx() -> (TestContext, String) {
     let ctx = TestContext::builder()
         .with_file("f.txt", "base\n")
@@ -108,8 +103,6 @@ fn cherry_pick_continue_ends_a_pick_resolved_back_to_head_without_a_commit() {
     );
 }
 
-/// A pick of two side commits started in a terminal, stopped on the first,
-/// which conflicts, with the second still to apply.
 fn stopped_two_commit_pick_ctx() -> TestContext {
     let ctx = TestContext::builder()
         .with_file("f.txt", "base\n")

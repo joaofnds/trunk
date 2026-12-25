@@ -22,7 +22,6 @@ fn list(markdown: &str) -> Container {
     }
 }
 
-/// The after side's leaves that stay when no line counts as changed.
 fn kept_with_no_changed_line(before: &str, after: &str) -> Option<Vec<bool>> {
     let (before, after) = (list(before), list(after));
     let nothing = || ChangedLines::from_iter([]);

@@ -19,7 +19,6 @@ pub(super) fn merged_output(regions: &[MergeRegion]) -> String {
     lines.join("\n")
 }
 
-/// A side's pane: its own lines beside what git merged, and its lines of each conflict.
 pub(super) fn pane(regions: &[MergeRegion], side: Side) -> String {
     let lines: Vec<&str> = regions
         .iter()
@@ -33,7 +32,6 @@ pub(super) fn pane(regions: &[MergeRegion], side: Side) -> String {
     lines.join("\n")
 }
 
-/// The file with every conflict resolved to `side`.
 pub(super) fn taking(regions: &[MergeRegion], side: Side) -> String {
     let lines: Vec<&str> = regions
         .iter()

@@ -1,13 +1,9 @@
-//! Carrying one thread onto the commit that replaced its own.
-
 use super::lines::{self, Replaced};
 use crate::reviewdb::follows::{AnchoredThread, Landed, LineRange, Lines, Move};
 use git2::{Commit, Repository};
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
-/// The move that takes `thread` onto the replacement of its commit, deciding whether
-/// its code changed against the commit it was written on.
 pub(super) fn carry(
     repo: &Repository,
     commits: Replaced<'_, '_>,
@@ -39,7 +35,6 @@ pub(super) fn carry(
     Ok(thread.moved_to(to_oid, Some(landed)))
 }
 
-/// What a thread's code is compared against, where its lines are numbered.
 struct Basis<'r> {
     commit: Commit<'r>,
     range: LineRange,

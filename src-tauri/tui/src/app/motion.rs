@@ -1,6 +1,3 @@
-//! How a selection moves through the rows of a pane, and through the panes.
-
-/// A move of a pane's selection, which stops at either end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Motion {
     Up,
@@ -11,14 +8,12 @@ pub enum Motion {
     PageDown,
 }
 
-/// A way through rows or panes: forward is down the graph and right across the panes.
 #[derive(Clone, Copy)]
 pub(super) enum Direction {
     Forward,
     Backward,
 }
 
-/// A selection's place in a list: the item at `index` of `count`.
 #[derive(Clone, Copy)]
 pub(super) struct Place {
     pub(super) index: usize,
@@ -26,7 +21,6 @@ pub(super) struct Place {
 }
 
 impl Place {
-    /// Where `motion` takes the selection, where a page is `page` rows.
     pub(super) fn moved(self, motion: Motion, page: usize) -> usize {
         let last = self.count.saturating_sub(1);
 
@@ -40,7 +34,6 @@ impl Place {
         }
     }
 
-    /// The place `steps` away in `direction`, wrapping round at either end.
     pub(super) const fn wrapping(self, direction: Direction, steps: usize) -> usize {
         match direction {
             Direction::Forward => (self.index + steps) % self.count,
@@ -48,7 +41,6 @@ impl Place {
         }
     }
 
-    /// The place one step away in `direction`, staying put at either end.
     pub(super) fn beside(self, direction: Direction) -> usize {
         match direction {
             Direction::Forward => (self.index + 1).min(self.count - 1),
@@ -57,12 +49,10 @@ impl Place {
     }
 }
 
-/// Half of `page`, and at least one row.
 pub(super) const fn half(page: usize) -> usize {
     if page > 1 { page / 2 } else { 1 }
 }
 
-/// How far a view is scrolled, and the row selected in it.
 #[derive(Clone, Copy)]
 pub struct View {
     pub offset: usize,
@@ -70,8 +60,6 @@ pub struct View {
 }
 
 impl View {
-    /// Where the view starts so that its selection shows in `height` rows, moved no
-    /// further than that needs.
     #[must_use]
     pub const fn offset_showing_selection(self, height: usize) -> usize {
         if self.selected < self.offset {

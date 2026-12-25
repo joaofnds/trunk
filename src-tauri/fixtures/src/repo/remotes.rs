@@ -1,21 +1,15 @@
-//! Remotes, and what is pushed to them and fetched from them.
-
 use git2::{Repository, RepositoryInitOptions};
 use std::path::Path;
 
 use super::Repo;
 
 impl Repo {
-    /// `git remote add <name> <path>`, with the default fetch refspec.
     pub fn remote_add(&mut self, name: &str, path: &Path) {
         self.repo
             .remote(name, path.to_str().expect("a fixture path is utf-8"))
             .expect("add the remote");
     }
 
-    /// `git push <remote> <branch>` to a local bare remote. libgit2 updates
-    /// `refs/remotes/<remote>/<branch>` after the push through the remote's fetch
-    /// refspec, as git does.
     pub fn push(&mut self, remote: &str, branch: &str) {
         self.refuse_non_fast_forward_push(remote, branch);
         let refspec = format!("refs/heads/{branch}:refs/heads/{branch}");
@@ -26,7 +20,6 @@ impl Repo {
             .expect("push the branch");
     }
 
-    /// `git push -u <remote> <branch>`, after which the branch tracks what it pushed.
     pub fn push_tracking(&mut self, remote: &str, branch: &str) {
         self.push(remote, branch);
         self.config(&format!("branch.{branch}.remote"), remote);
@@ -85,8 +78,6 @@ impl Repo {
     }
 }
 
-/// `git init --bare [-b <initial_branch>] <path>`. Without a branch libgit2 names the
-/// unborn HEAD `master`, as git does with no `init.defaultBranch`.
 #[must_use]
 pub fn init_bare(path: &Path, initial_branch: Option<&str>) -> Repository {
     let mut options = RepositoryInitOptions::new();
@@ -127,7 +118,6 @@ pub fn clone_bare(src: &Path, dst: &Path) {
         .expect("fetch the source's heads into the clone");
 }
 
-/// The branch a local repository's HEAD names, when it names one.
 fn head_branch_of(path: &str) -> Option<String> {
     let repo = Repository::open(path).ok()?;
     let head = repo.find_reference("HEAD").ok()?;

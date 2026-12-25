@@ -51,7 +51,6 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
     }
 }
 
-/// A moved or renamed app shares again from the next login.
 fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
     if !cfg!(target_os = "macos") {
         return;

@@ -55,7 +55,6 @@ pub(crate) fn merge_spans(
     merged
 }
 
-/// Where `range`, which is not over at `position`, next begins or ends after it.
 const fn next_edge(range: &Range<u32>, position: u32) -> u32 {
     if range.start > position {
         range.start
@@ -82,7 +81,6 @@ pub(crate) fn merged_spans_to_utf16(spans: &mut [MergedSpan], content: &str) {
     let mut advance_to = |target: u32| {
         while byte < target {
             let Some(c) = chars.next() else { break };
-            // Both are at most 4, so neither conversion can fail.
             byte += u32::from(u8::try_from(c.len_utf8()).unwrap_or(4));
             utf16 += u32::from(u8::try_from(c.len_utf16()).unwrap_or(2));
         }

@@ -30,8 +30,6 @@ awk '
 cp "$PLAN/todo-with-branches" "$1"
 "#;
 
-/// Writes the plan into `folder`, and returns the command that has git take it for the todo
-/// its user would edit.
 pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<String, TrunkError> {
     let todo: String = todo_items.iter().map(RebaseTodoAction::todo_line).collect();
     std::fs::write(folder.join("todo"), todo)?;

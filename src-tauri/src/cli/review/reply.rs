@@ -1,5 +1,3 @@
-//! `trunk review reply`: answer a thread as the agent.
-
 use super::output::print;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -8,8 +6,6 @@ use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{Store, now_secs, replies, visible};
 
-/// Where the reply body comes from: an argv word, or stdin for multi-line
-/// text an agent pipes in.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ReplyText {
     Inline(String),
@@ -38,7 +34,6 @@ impl ReplyText {
     }
 }
 
-/// Append an agent reply to a thread visible to the agent.
 pub(super) fn reply(
     store: &Store,
     canonical: &Path,

@@ -88,7 +88,6 @@ fn stash_drop_removes_entry_without_restoring() {
 
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 0);
-    // file.txt should NOT exist (was stashed, not restored)
     assert!(!ctx.repo_path().join("file.txt").exists());
 }
 

@@ -1,5 +1,3 @@
-/// Marks each member of a written TypeScript type `readonly`, and each list as one nobody
-/// changes.
 pub(super) fn read_only(written: &str) -> String {
     let mut marked = String::new();
     let mut rest = written;
@@ -15,7 +13,6 @@ pub(super) fn read_only(written: &str) -> String {
     (marked + rest).replace("Array<", "ReadonlyArray<")
 }
 
-/// How much of `text` is the space and the doc comment in front of a member.
 fn leading(text: &str) -> usize {
     let start = text.trim_start();
     let documented = start

@@ -1,5 +1,3 @@
-//! The filesystem watcher over real notify events.
-
 use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
 use std::path::Path;
@@ -29,7 +27,6 @@ fn watching() -> Headless {
         .boot()
 }
 
-/// What a window that opened the repository at `path` calls it.
 fn named(path: &Path) -> RepoPath {
     path.to_str().unwrap().into()
 }
@@ -49,9 +46,6 @@ fn watch_live(events: &Receiver<String>, path: &Path, handle: tauri::AppHandle<h
     assert_eq!(emitted, RepoChanged::whole_repo(repo));
 }
 
-/// Listen for `repo-changed` on `handle`, returning the receiving half of a
-/// channel the listener sends to. The test blocks on that channel, so the
-/// event itself decides the outcome; the timeout only bounds a failure.
 fn repo_changed_events<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) -> Receiver<String> {
     let (tx, rx) = mpsc::channel();
     handle.listen("repo-changed", move |event| {
@@ -112,8 +106,6 @@ fn watcher_names_the_repository_for_rapid_nested_writes() {
     assert_eq!(emitted.repo, named(dir.path()));
 }
 
-/// The event carries what changed, so a subscriber showing one file can tell a
-/// write to it from a write to anything else under the repository.
 #[test]
 fn watcher_names_the_written_file_relative_to_the_repository() {
     let host = watching();
@@ -132,8 +124,6 @@ fn watcher_names_the_written_file_relative_to_the_repository() {
     assert_eq!(emitted.repo, named(dir.path()));
 }
 
-/// A git directory kept inside the worktree, under a name the worktree ignores, is
-/// still the repository's own state.
 #[test]
 fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_directory() {
     let dir = tempfile::tempdir().unwrap();
@@ -171,7 +161,6 @@ fn a_write_to_the_index_emits_a_repository_change_naming_it() {
     assert_eq!(emitted.paths, [".git/index"]);
 }
 
-/// Read the graph of `path` into the app's cache.
 fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
     let (cache, visibility) = (
         app.state::<CommitCache>(),
@@ -189,7 +178,6 @@ fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
     .unwrap();
 }
 
-/// Whether the cached graph of `path` no longer stands, so its next reader rebuilds it.
 fn graph_was_invalidated(app: &tauri::App<headless::Runtime>, path: &Path) -> bool {
     let (cache, visibility) = (
         app.state::<CommitCache>(),
@@ -207,7 +195,6 @@ fn graph_was_invalidated(app: &tauri::App<headless::Runtime>, path: &Path) -> bo
     .is_some()
 }
 
-/// Hand the watcher `files` of the repository at `root` as changed.
 fn deliver<const N: usize>(app: &tauri::App<headless::Runtime>, root: &Path, files: [&str; N]) {
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         &named(root),
@@ -217,7 +204,6 @@ fn deliver<const N: usize>(app: &tauri::App<headless::Runtime>, root: &Path, fil
     .unwrap();
 }
 
-/// A repository with an untracked file that its rules ignore.
 fn repo_with_an_ignored_artifact() -> TestContext {
     let context = TestContext::builder()
         .with_file("tracked.txt", "tracked")

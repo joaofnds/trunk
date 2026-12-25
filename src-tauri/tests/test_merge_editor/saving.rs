@@ -124,14 +124,12 @@ fn save_merge_result_writes_and_stages() {
     let result = ctx.save_merge_result("file.txt", "resolved content");
     assert!(result.is_ok(), "expected Ok, got: {result:?}");
 
-    // Assert the file on disk contains "resolved content"
     let content = std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap();
     assert_eq!(
         content, "resolved content",
         "file on disk should contain resolved content"
     );
 
-    // Assert the file is staged in the index (no longer in conflict entries)
     let repo = ctx.repo();
     let index = repo.index().unwrap();
     assert!(
@@ -184,9 +182,6 @@ fn save_merge_result_refuses_a_file_inside_a_linked_directory() {
     );
 }
 
-/// The save path is reachable without the read path, from an editor opened on
-/// an earlier conflict of the same file. Saving text there would stage a file
-/// the deleting side removed, and the conflict that recorded the choice is gone.
 #[test]
 fn save_merge_result_refuses_a_conflict_where_one_side_deleted_the_file() {
     let ctx = TestContext::builder()
@@ -217,10 +212,6 @@ fn save_merge_result_refuses_a_conflict_where_one_side_deleted_the_file() {
     );
 }
 
-/// The editor stays on screen after the operation it belongs to ends, and its
-/// Save button stays live. Writing then would put the merged text over the file
-/// the abort just restored and stage it, destroying content that was never
-/// committed and cannot be recovered from the repository.
 #[test]
 fn save_merge_result_refuses_once_the_conflict_is_gone() {
     let ctx = conflicted_file_txt();

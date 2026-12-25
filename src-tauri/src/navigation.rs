@@ -1,5 +1,3 @@
-//! Where the window may go: Trunk's own pages, and nowhere else.
-
 #[cfg(not(feature = "drive"))]
 use tauri_plugin_opener::OpenerExt;
 

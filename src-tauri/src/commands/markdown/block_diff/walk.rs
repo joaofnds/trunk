@@ -1,5 +1,3 @@
-//! Lining the two sides' blocks up into rows.
-
 use super::super::blocks::Block;
 use super::MarkdownRow;
 use super::changed::changed_row;
@@ -76,17 +74,11 @@ fn same_block(before: &Block, after: &Block, ignore_whitespace: bool) -> bool {
 
 struct Rows<'a> {
     done: Vec<MarkdownRow>,
-    /// The blocks since the last anchor.
     pending: Sides<Vec<&'a Block>>,
     window: &'a Window<'a>,
 }
 
 impl Rows<'_> {
-    /// Turn the pending blocks into rows, pairing them in order. Two blocks of
-    /// different kinds stay a removed and an added row.
-    ///
-    /// `deletion_line` is the after-side line a deletion with nothing in its place
-    /// sits at.
     fn pair_pending(&mut self, deletion_line: u32) {
         let before = std::mem::take(&mut self.pending.before);
         let after = std::mem::take(&mut self.pending.after);

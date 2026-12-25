@@ -1,9 +1,3 @@
-//! Sharing, the setting that lets the user's other machines open this Mac's
-//! repositories.
-//!
-//! Turned on, a listener answers them over the tailnet with no Trunk window open
-//! here (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
-
 pub(crate) mod agent;
 mod folders;
 mod host;

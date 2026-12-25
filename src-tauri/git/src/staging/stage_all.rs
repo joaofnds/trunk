@@ -11,7 +11,6 @@ use crate::index_change::change_index;
 use crate::sparse_checkout;
 use crate::users_git::UsersGit;
 
-/// What libgit2 does with a path after asking about it.
 const ADD: i32 = 0;
 const SKIP: i32 = 1;
 const ABORT: i32 = -1;
@@ -33,8 +32,6 @@ pub fn stage_all(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkErro
     })
 }
 
-/// Adds every change to `index` but those only the user's git can convert, and returns
-/// their paths.
 fn add_what_libgit2_converts(
     repo: &Repository,
     index: &mut Index,
@@ -85,7 +82,6 @@ fn add_what_libgit2_converts(
     Ok(user_converted)
 }
 
-/// Every path the index holds a conflict for, whichever side names it.
 fn conflicted_paths(index: &Index) -> Result<HashSet<Vec<u8>>, TrunkError> {
     let mut paths = HashSet::new();
     for conflict in index.conflicts()? {

@@ -1,5 +1,3 @@
-//! Watches each open repository on disk and tells the rest of the app what changed in it.
-
 mod ref_reconciliation;
 mod repo_changed;
 mod routing;

@@ -5,7 +5,6 @@ use crate::repo_path::RepoPath;
 use crate::state::GraphCache;
 use trunk_git::test_repo::delete_loose_object;
 
-/// Two empty commits, answering the older one's id.
 fn commit_twice(repo: &git2::Repository) -> git2::Oid {
     let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
     let tree = repo.find_tree(tree_oid).unwrap();
@@ -22,7 +21,6 @@ fn commit_twice(repo: &git2::Repository) -> git2::Oid {
 
 const NOTHING_SHOWN: u64 = 0;
 
-/// A repository of two commits whose graph is published.
 struct PublishedRepository {
     directory: tempfile::TempDir,
     root: git2::Oid,

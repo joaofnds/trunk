@@ -1,6 +1,3 @@
-//! The agent guide: the watch-and-reply procedure `trunk review guide` prints
-//! for a coding agent the user starts in a repository.
-
 use crate::doc::{
     COMMIT_OVERRIDE, FRESHNESS_RULE, GIT_READ_RULE, GIT_WRITE_BAN, PROVENANCE_RULE,
     UNCOMMITTED_DIFF, WATCH_STALE_DELAY, shell_word,

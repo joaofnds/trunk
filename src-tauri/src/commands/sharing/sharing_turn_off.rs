@@ -4,7 +4,6 @@ use trunk_git::error::TrunkError;
 use super::{host, mac, waits};
 use crate::sharing::{TurnedOff, one_at_a_time, turn_off};
 
-/// Turn sharing off, and say how it stands then and what was left.
 #[tauri::command]
 pub(crate) async fn sharing_turn_off<R: Runtime>(
     _activity: crate::activity::Activity,

@@ -27,8 +27,6 @@ impl ToldChanges {
         self.0.changes.lock().unwrap().clone()
     }
 
-    /// Whether a change that `wanted` picks is told after the first `seen`, before
-    /// `limit` has passed.
     pub(crate) fn told_within(
         &self,
         limit: Duration,

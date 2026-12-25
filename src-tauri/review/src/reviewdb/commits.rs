@@ -14,7 +14,6 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// One member of the set: the oid plus the subject it was added under.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReviewCommit {
     pub oid: CommitId,
@@ -51,8 +50,6 @@ pub fn seed(
     Ok(())
 }
 
-/// Remove one commit. A miss is a no-op.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
@@ -65,8 +62,6 @@ pub fn remove(conn: &Connection, review_id: &ReviewId, oid: CommitId) -> Result<
     Ok(())
 }
 
-/// The review's commits, in the order they were added.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -83,9 +78,6 @@ pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<ReviewCommit>
     )
 }
 
-/// The commits the review's threads sit on, whether or not anyone added them to
-/// the set, in the order each one's first thread arrived.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
@@ -108,14 +100,12 @@ fn next_position(conn: &Connection, review_id: &ReviewId) -> Result<i64, TrunkEr
     )
 }
 
-/// A commit a rebase or amend replaced, and the copy that replaced it.
 pub(crate) struct Rewrite {
     pub from: CommitId,
     pub to: CommitId,
     pub subject: String,
 }
 
-/// Every commit the repository's commit sets hold, archived reviews included.
 pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitId>, TrunkError> {
     conn.all(
         "SELECT DISTINCT oid FROM review_commits

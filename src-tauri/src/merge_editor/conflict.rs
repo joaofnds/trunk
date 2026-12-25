@@ -79,8 +79,6 @@ pub(super) fn text_side<'a>(blob: &'a git2::Blob<'_>, path: &str) -> Result<&'a 
     blob_reader::merge_text(blob.content()).ok_or_else(|| binary_conflict(path))
 }
 
-/// Whether either side's text can settle the file's conflict.
-///
 /// # Errors
 ///
 /// Returns the git error when a side cannot be read.
@@ -135,7 +133,6 @@ pub(super) fn read_working_file(
     })
 }
 
-/// What the file's git attributes say about merging it.
 #[derive(Clone, Copy)]
 pub(super) struct MergeAttributes {
     pub(super) marker_size: usize,
@@ -166,8 +163,6 @@ fn merges_text(repo: &git2::Repository, file_path: &str) -> Result<bool, TrunkEr
     ))
 }
 
-/// The marker size git wrote the file's conflicts with: its `conflict-marker-size`
-/// attribute, or git's default.
 pub(super) fn conflict_marker_size(
     repo: &git2::Repository,
     file_path: &str,
@@ -183,7 +178,6 @@ pub(super) fn conflict_marker_size(
         .unwrap_or(conflicted_file::DEFAULT_MARKER_SIZE))
 }
 
-/// Tie a draft to the working bytes and all three index stages it was built from.
 pub(super) fn merge_revision(
     working: &[u8],
     conflict: &git2::IndexConflict,

@@ -1,4 +1,3 @@
-//! Preserve macOS file access rules across inode replacement.
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -176,16 +175,12 @@ pub(crate) fn withhold_access(file: &File) -> io::Result<()> {
     Ok(())
 }
 
-/// The file whose access rules are copied, and the one that gets them.
 #[derive(Clone, Copy)]
 pub struct AccessCopy<'a> {
     pub from: &'a File,
     pub to: &'a File,
 }
 
-/// Copy and verify owner, group, POSIX permissions and the full ACL.
-/// The file bytes and modification time belong to the caller.
-///
 /// # Errors
 /// Returns an error if the filesystem cannot reproduce the source access rules.
 pub fn copy_file_access(AccessCopy { from, to }: AccessCopy<'_>) -> io::Result<()> {
@@ -265,8 +260,6 @@ fn verify_directory_owner_mode(dir: &File) -> io::Result<()> {
     Ok(())
 }
 
-/// Remove ACLs inherited from the parent of a newly created private directory.
-///
 /// # Errors
 /// Refuses directories with another owner or mode and reports ACL errors.
 pub fn privatize_new_directory(dir: &File) -> io::Result<()> {
@@ -277,8 +270,6 @@ pub fn privatize_new_directory(dir: &File) -> io::Result<()> {
     Ok(())
 }
 
-/// Check an existing private directory without changing its access rules.
-///
 /// # Errors
 /// Rejects directories with another owner, broader mode or an extended ACL.
 pub fn verify_private_directory(dir: &File) -> io::Result<()> {

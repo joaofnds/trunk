@@ -1,7 +1,3 @@
-//! The verbs the case modules are written in: one repository, driven imperatively.
-//!
-//! Each writes the same bytes the git binary wrote for the shell corpus.
-
 use std::path::{Path, PathBuf};
 
 use git2::{Commit, Oid, Repository, RepositoryInitOptions};
@@ -25,7 +21,6 @@ pub struct Repo {
 }
 
 impl Repo {
-    /// `git init -q -b <initial_branch>` plus the identity in the repository config.
     #[must_use]
     pub fn init(path: &Path, initial_branch: &str, identity: Identity) -> Self {
         let mut options = RepositoryInitOptions::new();
@@ -48,7 +43,6 @@ impl Repo {
         &self.workdir
     }
 
-    /// `git config <key> <value>` in the repository's own config.
     pub fn config(&mut self, key: &str, value: &str) {
         self.repo
             .config()
@@ -57,9 +51,6 @@ impl Repo {
             .expect("write the repository config");
     }
 
-    /// Write exactly `content` at `rel`, creating parent directories. The shell's
-    /// `fixture_write` and `echo` appended one newline; `printf '%s'` did not. The case
-    /// module carries whichever newline the script produced.
     pub fn write(&mut self, rel: &str, content: &str) {
         self.write_bytes(rel, content.as_bytes());
     }
@@ -71,7 +62,6 @@ impl Repo {
         std::fs::write(path, content).expect("write the file");
     }
 
-    /// `git add -A`: honours `.gitignore`, stages deletions.
     pub fn add_all(&mut self) {
         let mut index = self.index();
         index
@@ -80,7 +70,6 @@ impl Repo {
         index.write().expect("write the index");
     }
 
-    /// `git add -- <rels>`.
     pub fn add(&mut self, rels: &[&str]) {
         let mut index = self.index();
         for rel in rels {
@@ -95,7 +84,6 @@ impl Repo {
         self.commit_split(sig, sig, msg)
     }
 
-    /// A commit whose author and committer dates differ.
     pub fn commit_split(&mut self, author: Signature, committer: Signature, msg: &str) -> Oid {
         let tree_oid = self.index().write_tree().expect("write the index tree");
         let tree = self
@@ -117,8 +105,6 @@ impl Repo {
             .expect("write the commit")
     }
 
-    /// `git update-index --add --cacheinfo 160000,<oid>,<rel>`: a submodule pointer in the
-    /// index. The object need not exist anywhere.
     pub fn gitlink(&mut self, rel: &str, oid: &str) {
         let mut index = self.index();
         let id = Oid::from_str(oid).expect("a gitlink target is a hex OID");
@@ -128,7 +114,6 @@ impl Repo {
         index.write().expect("write the index");
     }
 
-    /// `git rm -q -- <rel>`: git refuses a path it does not track, and so does this.
     pub fn rm(&mut self, rel: &str) {
         let mut index = self.index();
         assert!(
@@ -144,7 +129,6 @@ impl Repo {
         index.write().expect("write the index");
     }
 
-    /// `git mv <from> <to>`: git refuses a source it does not track, and so does this.
     pub fn mv(&mut self, from: &str, to: &str) {
         let mut index = self.index();
         assert!(
@@ -164,8 +148,6 @@ impl Repo {
         index.write().expect("write the index");
     }
 
-    /// `git clean -d`'s share of `git stash -u`: a directory left empty by a stashed file
-    /// goes too, up to the worktree root.
     fn remove_emptied_directories(&self, path: &Path) {
         let mut dir = path.parent();
         while let Some(current) = dir {
@@ -206,7 +188,6 @@ impl Repo {
     }
 }
 
-/// An index entry with no stat data, as `git update-index --cacheinfo` writes one.
 fn index_entry(mode: u32, id: Oid, file_size: u32, path: &str) -> git2::IndexEntry {
     git2::IndexEntry {
         ctime: git2::IndexTime::new(0, 0),

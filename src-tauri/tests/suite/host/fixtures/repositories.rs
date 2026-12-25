@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 
-/// A repository whose `side` branch changes the line `main` also changed.
 pub(crate) fn diverged_on_one_line() -> (TestContext, String) {
     let ctx = TestContext::builder()
         .with_file("f.txt", "base\n")

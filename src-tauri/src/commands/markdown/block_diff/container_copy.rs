@@ -18,8 +18,6 @@ pub(super) struct ContainerCopy<'a> {
 
 struct LeafCopy<'a> {
     leaf: &'a Leaf,
-    /// Where the leaf's element is. A leaf whose element cannot be found is copied
-    /// as it stands, since a plain copy beats a corrupted one.
     element: Option<Range<usize>>,
     shown: Shown,
     removed_before: Vec<&'a Leaf>,
@@ -28,7 +26,6 @@ struct LeafCopy<'a> {
 enum Shown {
     AsItIs,
     Tinted(Tint),
-    /// Replaced by a copy with its words marked.
     Marked(String),
 }
 
@@ -94,8 +91,6 @@ impl<'a> ContainerCopy<'a> {
         self.leaves[leaf].shown = Shown::Marked(marked);
     }
 
-    /// Show a removed leaf in front of the leaf `at`, or after them all. `None`
-    /// where there is no element to put it beside.
     pub(super) fn insert_removed(&mut self, removed: &'a Leaf, at: usize) -> Option<()> {
         let beside = self.leaves.get(at).or_else(|| self.leaves.last())?;
         beside.element.as_ref()?;
@@ -113,8 +108,6 @@ impl<'a> ContainerCopy<'a> {
         self.write(&vec![Folded::Shown; self.leaves.len()])
     }
 
-    /// The copy without the leaves `keep` leaves out, and a note in place of each
-    /// run of them. `None` when none of them can be found to hide.
     pub(super) fn folded(&self, keep: &[bool]) -> Option<String> {
         let mut folded = Vec::with_capacity(keep.len());
         for run in keep.chunk_by(|one, next| one == next) {
@@ -171,7 +164,6 @@ impl<'a> ContainerCopy<'a> {
 enum Folded {
     Shown,
     Hidden,
-    /// The first of a run of this many hidden leaves.
     Note(usize),
 }
 
@@ -204,8 +196,6 @@ fn write_removed(out: &mut String, removed: &[&Leaf]) {
     out.push('\n');
 }
 
-/// The note in place of a run of hidden leaves, shaped to sit inside the leaf's
-/// own container: an item of a list, or a row spanning a table.
 fn write_note(out: &mut String, leaf: &Leaf, hidden: usize) {
     let label = format!("{hidden} item{} hidden", if hidden == 1 { "" } else { "s" });
     let _ = if leaf.tag == "tr" {
@@ -239,8 +229,6 @@ fn element_of(html: &str, leaf: &Leaf, from: usize) -> Option<Range<usize>> {
     Some(start..start + element_length(&html[start..], leaf)?)
 }
 
-/// How far the element `leaf` renders as runs from where `html` opens with it, past any
-/// of the same tag inside it.
 fn element_length(html: &str, leaf: &Leaf) -> Option<usize> {
     let (open, close) = (format!("<{}", leaf.tag), format!("</{}>", leaf.tag));
     let mut depth = 0usize;

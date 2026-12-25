@@ -17,7 +17,6 @@ use tauri::{Manager, Runtime};
 use crate::activity::Activity;
 use crate::machines::{self, Request};
 
-/// The name the frontend calls a command by: the last segment of its path.
 macro_rules! command_name {
     ($name:ident) => {
         stringify!($name)
@@ -41,13 +40,11 @@ macro_rules! command_set {
     ) => {
         $(#[$about])*
         pub mod $set {
-            /// The name of every command in the set.
             pub const NAMES: &[&str] = &[
                 $(command_name!($($command)::+),)+
                 $($(command_name!($($by_hand)::+),)+)?
             ];
 
-            /// Answer a command of this set. Any other name is rejected as not found.
             pub fn handle<R: tauri::Runtime>(invoke: tauri::ipc::Invoke<R>) -> bool {
                 $($(
                     if invoke.message.command() == command_name!($($by_hand)::+) {
@@ -214,18 +211,13 @@ command_set! {
 }
 
 command_set! {
-    /// Requests about the machine a server runs on, which take no repository. A window
-    /// on another machine sends them before it opens any repository there.
     machine:
     commands::machine::recent_repositories,
     commands::machine::folder_entries,
 }
 
-/// The sets a server answers, and nothing else.
 pub(crate) const SERVED: &[&[&str]] = &[repository::NAMES, machine::NAMES];
 
-/// Answer a command of a set a server answers. Any other name is rejected as not
-/// found.
 pub fn served<R: Runtime>(invoke: Invoke<R>) -> bool {
     if machine::NAMES.contains(&invoke.message.command()) {
         return machine::handle(invoke);
@@ -235,9 +227,6 @@ pub fn served<R: Runtime>(invoke: Invoke<R>) -> bool {
 }
 
 command_set! {
-    /// Commands that act on the application and its window: updates, preferences, the
-    /// performance log, rendering that reads no repository, its connections to other
-    /// machines, and sharing this one.
     app:
     commands::updates::updates_status,
     commands::updates::updates_enable,

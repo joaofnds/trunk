@@ -120,5 +120,3 @@ fn discard_hunk_refuses_a_file_left_clean_since_its_diff_was_shown() {
 
     assert_eq!(err.code, Code::StaleHunk);
 }
-// 1
-// 2

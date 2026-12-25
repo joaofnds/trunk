@@ -11,8 +11,6 @@ pub(crate) fn staged_rename_with_one_edit() -> TestContext {
     staged_rename_with_one_edit_beside("util.ts", "math-util.ts", &[])
 }
 
-/// The same staged rename between the two named paths, with each file in `beside`
-/// committed next to the renamed one and left untouched.
 pub(crate) fn staged_rename_with_one_edit_beside(
     old_path: &str,
     new_path: &str,

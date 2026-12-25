@@ -1,6 +1,5 @@
 use super::CORE;
 
-/// The environment variables git reads and libgit2 does not.
 const READ_BY_GIT_ALONE: [&str; 7] = [
     "GIT_CONFIG",
     "GIT_CONFIG_PARAMETERS",

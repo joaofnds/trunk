@@ -19,7 +19,6 @@ fn asset_url(repository: &TestContext, path: &str) -> String {
     .into()
 }
 
-/// The code of a failure, which a command rejects with as a string holding JSON.
 fn failure_code(answer: Answer) -> String {
     let Answer::Err(Value::String(failure)) = answer else {
         panic!("not a failure as a command rejects with one: {answer:?}");

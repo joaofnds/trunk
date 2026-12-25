@@ -1,5 +1,3 @@
-//! Journeys through the working tree's changes, staged and not.
-
 use std::fs;
 
 use git2::Repository;
@@ -8,8 +6,6 @@ use trunk_git::test_repo::stage;
 use super::session::Session;
 use super::two_files::two_files_changed;
 
-/// The app open on [`two_files_changed`] with `a.txt`'s first line staged as "first
-/// staged", then changed again in the working tree to "then edited".
 fn changed_on_both_sides() -> Session {
     let dir = two_files_changed();
     let repo = Repository::open(dir.path()).unwrap();
@@ -53,8 +49,6 @@ fn a_file_below_the_unstaged_ones_opens_its_staged_diff() {
     );
 }
 
-/// The app open on [`two_files_changed`] with both files changed again in the working
-/// tree, so its WIP row lists `a.txt` then `b.txt` as unstaged.
 fn both_files_edited() -> Session {
     let dir = two_files_changed();
     fs::write(dir.path().join("a.txt"), "edited\n").unwrap();
@@ -160,15 +154,12 @@ fn s_while_another_git_holds_the_index_says_why_nothing_moved() {
     );
 }
 
-/// `a.txt` of [`two_files_changed`] with its first and its twenty-fifth line rewritten, so
-/// its change is two hunks.
 fn two_hunks(lines: &str) -> String {
     lines
         .replace("line 1\n", "first rewritten\n")
         .replace("line 25\n", "last rewritten\n")
 }
 
-/// The app open on [`two_files_changed`] with [`two_hunks`] in the working tree.
 fn two_unstaged_hunks() -> Session {
     let dir = two_files_changed();
     let path = dir.path().join("a.txt");
@@ -219,7 +210,6 @@ fn s_typed_ahead_after_capital_g_stages_the_last_hunk() {
     );
 }
 
-/// The app open on [`two_files_changed`] with [`two_hunks`] staged.
 fn two_staged_hunks() -> Session {
     let dir = two_files_changed();
     let repo = Repository::open(dir.path()).unwrap();

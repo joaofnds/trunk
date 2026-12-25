@@ -1,6 +1,5 @@
 use super::*;
 
-/// A login shell made of `body`, in a directory the test owns.
 #[cfg(unix)]
 fn shell(body: &str) -> (tempfile::TempDir, String) {
     let directory = tempfile::tempdir().unwrap();
@@ -46,8 +45,6 @@ fn a_login_shell_out_of_time_gives_no_path() {
     assert_eq!(ask_login_shell(&shell, Stopper::Deadline, |_| None), None);
 }
 
-/// A login shell that never answers and started a job, both holding `alive` open for
-/// as long as they run.
 #[cfg(unix)]
 struct HungShell {
     _directory: tempfile::TempDir,

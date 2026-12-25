@@ -1,6 +1,3 @@
-//! Moves a file's changes between the working tree and the index through
-//! `trunk_git::staging`: a whole file, or the hunk of its diff the reader was shown.
-
 use std::fmt;
 
 use git2::Repository;
@@ -12,25 +9,19 @@ use trunk_git::users_git;
 use crate::detail::RepoPath;
 use crate::diff::view_options;
 
-/// A file's changes the reader asked to move between the working tree and the index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Staging {
     Stage(Part),
     Unstage(Part),
 }
 
-/// Which of a file's changes staging moves.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Part {
-    /// Every change to the file at the path.
     File(RepoPath),
-    /// The hunk of the file's diff the reader was shown.
     Hunk(RepoPath, Hunk),
 }
 
 impl Staging {
-    /// Moves the changes in `repo`.
-    ///
     /// # Errors
     ///
     /// Returns why the changes stayed where they were.
@@ -46,7 +37,6 @@ impl Staging {
     }
 }
 
-/// What was asked, as "stage a.txt" or "unstage a hunk of a.txt".
 impl fmt::Display for Staging {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -65,17 +55,13 @@ impl fmt::Display for Part {
     }
 }
 
-/// Why a file's changes stayed where they were. The index is left as it was.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
-    /// The file has a conflict now, which resolving it settles and staging does not.
     Conflicted,
     /// The index holds another path where this one goes, a file where this is a directory
     /// or the reverse, and moving this one first would drop that one from the index.
     Collides,
-    /// The file no longer has the hunk its diff showed.
     Stale,
-    /// Git's or the system's own reason, such as another git holding `index.lock`.
     Git(String),
 }
 
@@ -102,8 +88,6 @@ impl From<TrunkError> for Refusal {
     }
 }
 
-/// Stages the hunk `shown` of the unstaged diff of the file at `path`, and nothing else
-/// of the file.
 fn stage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Refusal> {
     stage_lines(
         repo,
@@ -116,8 +100,6 @@ fn stage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Re
     Ok(())
 }
 
-/// Unstages the hunk `shown` of the staged diff of the file at `path`, and nothing else
-/// of the file.
 fn unstage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Refusal> {
     unstage_lines(
         repo,

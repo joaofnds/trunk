@@ -55,8 +55,6 @@ fn reads_only_the_records_of_its_own_repo() {
     assert_eq!(found, Provenance::Unrecorded);
 }
 
-/// Trunk once saved a comment left unsent on a commit without its commit, and the upgrade
-/// that began the mint record copied the empty id in.
 #[test]
 fn an_older_draft_that_named_no_commit_does_not_stop_the_records_from_reading() {
     let dir = TempDir::new().unwrap();

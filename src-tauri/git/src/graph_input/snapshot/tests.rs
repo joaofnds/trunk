@@ -69,8 +69,6 @@ fn a_snapshot_re_laid_out_under_a_visibility_equals_a_fresh_layout_under_it() {
     );
 }
 
-/// HEAD's branch one commit behind its upstream, the shape whose layout depends on the
-/// worktree: clean, the upstream extends the HEAD lane; dirty, it forks.
 fn branch_behind_its_upstream() -> Walk {
     let [upstream, tip, root] = commit_ids();
 

@@ -3,7 +3,6 @@ use ts_rs::TS;
 
 use serde::Serialize;
 
-/// How rendered source positions differ from Git's line numbers on one side.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(
     tag = "kind",
@@ -64,8 +63,6 @@ fn normalize_line_endings(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
-/// Build a `| Field | Value |` markdown table from a front-matter YAML mapping,
-/// preserving key order. `None` if the YAML doesn't parse or its root isn't a map.
 fn front_matter_table_markdown(yaml: &str) -> Option<String> {
     let docs = yaml_rust::YamlLoader::load_from_str(yaml).ok()?;
     let hash = docs.first()?.as_hash()?;
@@ -81,8 +78,6 @@ fn front_matter_table_markdown(yaml: &str) -> Option<String> {
     Some(table)
 }
 
-/// Render a YAML value as a compact one-line string for a table cell: scalars as
-/// themselves, collections inline (`[a, b]`, `{k: v}`).
 fn yaml_inline(y: &yaml_rust::Yaml) -> String {
     use yaml_rust::Yaml;
     match y {
@@ -107,7 +102,6 @@ fn yaml_inline(y: &yaml_rust::Yaml) -> String {
     }
 }
 
-/// Escape a string to sit in one GFM table cell: newlines to spaces, `|` escaped.
 fn md_cell(s: &str) -> String {
     s.replace(['\r', '\n'], " ").replace('|', "\\|")
 }

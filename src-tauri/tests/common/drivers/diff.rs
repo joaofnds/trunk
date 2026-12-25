@@ -7,8 +7,6 @@ use trunk_lib::commands::diff::CommitDetail;
 use trunk_lib::diff_stat::DiffStat;
 use trunk_lib::file_diff::{self, Comparison, FileDiff};
 
-/// A driver that reads one file's diff expects the file to have one. A test of a file
-/// with no change asks `has_unstaged_diff` or `has_staged_diff`.
 impl TestContext {
     pub(crate) fn has_unstaged_diff(&self, file_path: &str) -> bool {
         file_diff::unstaged_file(&self.repo(), file_path, &DiffRequestOptions::default())

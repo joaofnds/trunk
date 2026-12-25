@@ -18,7 +18,6 @@ fn starts(press: &Press) -> Vec<(String, Option<RangeInclusive<u32>>)> {
         .collect()
 }
 
-/// The start at `commit` following each run of `lines`, first and last.
 fn at(commit: &str, lines: Option<RangeInclusive<u32>>) -> (String, Option<RangeInclusive<u32>>) {
     (commit.to_owned(), lines)
 }

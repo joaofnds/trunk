@@ -4,7 +4,6 @@
 const FIXTURE_BASE_SECS: i64 = 1_767_225_600;
 const FIXTURE_DAY_SECS: i64 = 86_400;
 
-/// A signature pinned to `secs`, so a rebuild of one shape produces byte-identical history.
 pub(super) fn pinned_signature(secs: i64) -> git2::Signature<'static> {
     git2::Signature::new("Test User", "test@example.com", &git2::Time::new(secs, 0))
         .expect("build a pinned signature")

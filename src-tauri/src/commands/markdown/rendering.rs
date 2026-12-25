@@ -7,10 +7,6 @@ use comrak::adapters::SyntaxHighlighterAdapter;
 use crate::markup::Markup;
 use crate::syntax;
 
-/// Wraps the existing diff highlighter (`syntax.rs`) as a comrak codefence
-/// adapter so fenced code emits byte-identical `--color-syn-*` classes — one
-/// highlighting vocabulary shared by diffs and rendered markdown. Unknown
-/// languages fall through to escaped, unhighlighted text.
 struct TrunkSyntaxAdapter;
 
 impl SyntaxHighlighterAdapter for TrunkSyntaxAdapter {

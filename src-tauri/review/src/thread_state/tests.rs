@@ -1,7 +1,5 @@
 use super::*;
 
-/// The states a thread that is `from` may move to when `by` asks, in the order the user
-/// is offered them.
 fn offered(from: ThreadState, by: Channel) -> Vec<ThreadState> {
     from.allowed_transitions(by)
 }
@@ -63,7 +61,6 @@ fn a_legal_move_gives_the_state_moved_to() {
     assert_eq!(moved.unwrap(), ThreadState::Addressed);
 }
 
-/// The CLI prints the message, which is how an agent learns the thread was claimed already.
 #[test]
 fn a_second_claim_is_refused_naming_the_state_it_found() {
     let refused = ThreadState::Addressed

@@ -13,7 +13,6 @@ pub(crate) struct MarkdownDiffRequest {
     pub old_path: Option<String>,
     pub before_rev: RevSpec,
     pub after_rev: RevSpec,
-    /// Compare lines with all their whitespace removed, as `git diff -w` does.
     pub ignore_whitespace: bool,
     pub context_lines: u32,
 }

@@ -21,8 +21,6 @@ pub enum LineSelection<'a> {
     Lines(&'a [u32]),
 }
 
-/// Stages the selection in the hunk `is_shown` picks out of the file's unstaged diff.
-///
 /// # Errors
 ///
 /// Returns `converted_by_git` when only the user's git can convert the file,
@@ -47,8 +45,6 @@ pub fn stage_lines(
     })
 }
 
-/// Unstages the selection in the hunk `is_shown` picks out of the file's staged diff.
-///
 /// # Errors
 ///
 /// As `stage_lines`, against the file's staged diff.
@@ -68,8 +64,6 @@ pub fn unstage_lines(
     })
 }
 
-/// Discards the selection in the hunk `is_shown` picks out of the file's unstaged diff.
-///
 /// # Errors
 ///
 /// As `stage_lines`.
@@ -117,8 +111,6 @@ fn discard_from_working_tree(
     discard::apply_selection(repo, &root, git_path(file_path)?, original, patch, &change)
 }
 
-/// The file's unstaged diff, index to working tree, as the view built it. A file with no
-/// unstaged change, or a binary one, no longer holds the hunk the view showed.
 fn unstaged_patch<'r>(
     repo: &'r Repository,
     file_path: &[u8],
@@ -127,8 +119,6 @@ fn unstaged_patch<'r>(
     patch_of_lines(&unstaged_view_diff(repo, file_path, options)?, file_path)
 }
 
-/// The file's staged diff, HEAD to index, as the view built it, found as the view finds
-/// it.
 fn staged_patch<'r>(
     repo: &'r Repository,
     file_path: &[u8],
@@ -183,7 +173,6 @@ fn selected_patch(
         .map_err(|error| TrunkError::new(Code::PatchParseFailed, error.message().to_owned()))
 }
 
-/// The refusal of an action on a hunk the file no longer holds.
 pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
     TrunkError::new(
         Code::StaleHunk,

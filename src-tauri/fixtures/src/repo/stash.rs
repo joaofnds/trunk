@@ -1,5 +1,3 @@
-//! Stashes, with the bytes `git stash push` writes.
-
 use git2::{Commit, Oid, Tree};
 use std::path::Path;
 
@@ -15,7 +13,6 @@ impl Repo {
         self.stash_with(sig, msg, &[])
     }
 
-    /// `git stash push -q -u -m <msg>`, which takes the untracked files along.
     pub fn stash_with_untracked(&mut self, sig: Signature, msg: &str) -> Oid {
         self.stash_with(sig, msg, &self.untracked_paths())
     }
@@ -65,7 +62,6 @@ impl Repo {
         wip.id()
     }
 
-    /// How git names the branch a stash was made on.
     fn stashed_branch(&self) -> String {
         let head = self.repo.head().expect("a stash needs a HEAD");
         if !head.is_branch() {
@@ -97,7 +93,6 @@ impl Repo {
         self.tree_of(&mut index)
     }
 
-    /// A commit no reference moves to.
     fn helper_commit(
         &self,
         signature: &git2::Signature<'_>,
@@ -137,7 +132,6 @@ impl Repo {
         log.write().expect("write the stash reflog");
     }
 
-    /// Leaves the worktree as HEAD has it, with the stashed untracked files gone.
     fn clean_worktree(&self, head: &Commit<'_>, untracked: &[String]) {
         self.repo
             .reset(head.as_object(), git2::ResetType::Hard, None)
@@ -149,7 +143,6 @@ impl Repo {
         }
     }
 
-    /// Every untracked file, relative to the worktree root.
     fn untracked_paths(&self) -> Vec<String> {
         let mut options = git2::StatusOptions::new();
         options.include_untracked(true).recurse_untracked_dirs(true);
@@ -167,7 +160,6 @@ impl Repo {
     }
 }
 
-/// A commit as git names it in a stash's messages: its short id and its subject.
 fn described(commit: &Commit<'_>) -> String {
     let subject = commit
         .summary()
@@ -177,8 +169,6 @@ fn described(commit: &Commit<'_>) -> String {
     format!("{} {subject}", &commit.id().to_string()[..7])
 }
 
-/// The index mode and blob bytes git stores for an untracked path: a symlink as its
-/// target text, an executable as 100755, anything else as 100644.
 fn untracked_blob(path: &Path) -> (u32, Vec<u8>) {
     use std::os::unix::fs::PermissionsExt as _;
 

@@ -7,7 +7,6 @@ use super::{commit_file, fixture};
 use crate::refs::{AheadBehindMemo, list};
 use crate::test_repo::delete_loose_object;
 
-/// `main`, tracking `origin/main` from the first of its three commits.
 struct Tracking {
     dir: TempDir,
     middle: Oid,
@@ -40,7 +39,6 @@ impl Tracking {
         self.dir.path().join(".git/shallow")
     }
 
-    /// Cuts the history off below `boundary`, as a shallow clone does.
     fn make_shallow_at(&self, boundary: Oid) {
         std::fs::write(self.shallow_file(), format!("{boundary}\n")).unwrap();
     }
@@ -50,7 +48,6 @@ impl Tracking {
     }
 }
 
-/// How far `main` is ahead of its upstream and behind it, through a handle opened now.
 fn counts(tracking: &Tracking, memo: &AheadBehindMemo) -> (usize, usize) {
     counts_through(&mut tracking.open(), memo)
 }

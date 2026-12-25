@@ -1,5 +1,3 @@
-//! The review commands of the whole application, sent as the window sends them.
-
 mod answers;
 
 use std::sync::mpsc::{self, Receiver};
@@ -33,7 +31,6 @@ pub(crate) struct ReviewDriver<'a> {
 }
 
 impl TestContext {
-    /// The application with this repository open in it.
     pub(crate) fn review(&self) -> ReviewDriver<'_> {
         let driver = self.review_before_opening();
         driver.open();
@@ -41,7 +38,6 @@ impl TestContext {
         driver
     }
 
-    /// The application before it opens this repository.
     pub(crate) fn review_before_opening(&self) -> ReviewDriver<'_> {
         let application = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
             .with_environment(Environment::from_iter([(
@@ -78,7 +74,6 @@ impl ReviewDriver<'_> {
             .unwrap();
     }
 
-    /// Bring the graph up to date, as the window does once a change is reported.
     pub(crate) fn refresh_graph(&self) {
         self.send::<Value>(
             "refresh_commit_graph",
@@ -155,7 +150,6 @@ impl ReviewDriver<'_> {
         )
     }
 
-    /// The threads of the active review.
     pub(crate) fn threads(&self) -> Vec<Thread> {
         self.read_reviews()
             .unwrap()
@@ -163,7 +157,6 @@ impl ReviewDriver<'_> {
             .map_or_else(Vec::new, |active| active.threads)
     }
 
-    /// The full staleness pass a working-tree change starts.
     pub(crate) fn refresh_staleness(&self) -> Result<usize, TrunkError> {
         self.send(
             "refresh_thread_staleness",
@@ -171,7 +164,6 @@ impl ReviewDriver<'_> {
         )
     }
 
-    /// The narrower pass a refs-only change starts while the tab is on screen.
     pub(crate) fn refresh_ref_staleness(&self) -> Result<usize, TrunkError> {
         self.send(
             "refresh_thread_ref_staleness",
@@ -179,8 +171,6 @@ impl ReviewDriver<'_> {
         )
     }
 
-    /// An agent's reply, written straight to the store as the CLI writes it from another
-    /// process.
     pub(crate) fn agent_reply(&self, thread_id: &ThreadId, text: &str) -> ReplyId {
         let canonical = self.ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(self.ctx.data_dir()).unwrap();
@@ -200,7 +190,6 @@ impl ReviewDriver<'_> {
             .unwrap()
     }
 
-    /// The graph the application holds for this repository now.
     pub(crate) fn published_graph(&self) -> GraphSnapshot {
         self.application
             .app()
@@ -209,8 +198,6 @@ impl ReviewDriver<'_> {
             .unwrap()
     }
 
-    /// A follow decided against `published`, the way a task started by an earlier
-    /// publication or recheck runs once a newer graph has been published.
     pub(crate) fn follow_against(
         &self,
         store: &reviewdb::Store,
@@ -243,7 +230,6 @@ impl ReviewDriver<'_> {
         activity.cancel_prepare(&permit).unwrap();
     }
 
-    /// Each announcement from now on that this repository's reviews changed.
     pub(crate) fn announcements(&self) -> Receiver<()> {
         let (tell, told) = mpsc::channel();
         self.application
@@ -261,7 +247,6 @@ impl ReviewDriver<'_> {
         *self.announced.lock().unwrap()
     }
 
-    /// Forget what was announced so far, so a test reads only what comes next.
     pub(crate) fn forget_announcements(&self) {
         *self.announced.lock().unwrap() = false;
     }

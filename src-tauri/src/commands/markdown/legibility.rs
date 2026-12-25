@@ -2,7 +2,6 @@ use super::tokens::{Token, tag_name, tokenize};
 use crate::markup::{FOLD_NOTE_CLASS, MD_TINT_CLASSES, MD_WORD_CLASSES};
 use std::ops::Range;
 
-/// Whether a fragment marks one of its items or rows as changed.
 pub(super) fn tinted(html: &str) -> bool {
     MD_TINT_CLASSES
         .iter()
@@ -30,7 +29,6 @@ pub(super) fn marks_point_at_words(before: &str, after: &str) -> bool {
     marks_a_word && leaves_text_to_read_it_against
 }
 
-/// Whether a fragment has a word or an image inside its marks, and outside them.
 struct MarkedWords {
     marked: bool,
     unmarked: bool,
@@ -74,17 +72,12 @@ fn opens_a_mark(tag: &str, depth: usize) -> bool {
     is_edit && (depth > 0 || has_word_mark(tag))
 }
 
-/// Whether a fragment puts nothing in front of the reader. An image, a rule and a checkbox
-/// draw with no text at all, so a fragment that holds one shows something.
 pub(super) fn shows_nothing(html: &str) -> bool {
     visible(html).is_empty() && !VISUAL_TAGS.iter().any(|tag| html.contains(tag))
 }
 
-/// The elements that draw something with no text in them. `<input>` is the checkbox of a
-/// task, the one form control `Markup::sanitized` lets through.
 const VISUAL_TAGS: &[&str] = &["<img", "<hr", "<input"];
 
-/// The words a fragment puts on screen, without the notes a fold leaves in its gaps.
 pub(super) fn visible(html: &str) -> Vec<String> {
     let mut text = String::new();
     let mut in_tag = false;
@@ -112,7 +105,6 @@ fn without_fold_notes(html: &str) -> String {
     kept
 }
 
-/// Where the first fold note sits, the `<li>` or `<tr>` that carries its class.
 fn first_fold_note(html: &str) -> Option<Range<usize>> {
     ["li", "tr"]
         .iter()

@@ -19,7 +19,6 @@ use super::routing::ChangeRouter;
 use super::watch_refresh::WatchRefresh;
 use crate::repo_path::RepoPath;
 
-/// The watch stops once this drops.
 struct LiveWatch(Requests);
 
 impl Drop for LiveWatch {

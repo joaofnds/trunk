@@ -1,16 +1,3 @@
-//! Case 12: history deeper than the graph's page size.
-//!
-//! It is for the jumps that have to page commits in before they can land, and for what a
-//! rebuild does to the pages the user already scrolled through.
-//!
-//! The graph loads 200 rows at a time. Jumping to a commit below that boundary --
-//! from the branch sidebar, or from a search hit -- pages more history in until the
-//! row appears. Every other case in the corpus fits inside a single page, so none of
-//! them exercise that loop at all.
-//!
-//! The depth is the point: `main` carries enough commits that the interesting targets
-//! sit three and four pages down, well past anything the first load brings back.
-
 use std::path::Path;
 
 use super::{Case, TRUNK_QA};
@@ -32,7 +19,6 @@ const HALF_HOUR: i64 = HOUR_SECS / 2;
 /// both this, and a target below it cannot be reached without a second load.
 const PAGE: usize = 200;
 
-/// Deep enough that the oldest rows sit four pages down.
 const DEPTH: usize = 4 * PAGE + 40;
 
 /// Where the long-lived branch is rooted, counted in build order. The graph sorts by
@@ -49,7 +35,6 @@ const NEEDLE_AT: usize = 2 * PAGE + 25;
 /// to page down to reach.
 const RECENT_ROOT: usize = DEPTH - 30;
 
-/// The word that appears in exactly one commit message in the whole repository.
 const NEEDLE: &str = "sarsaparilla";
 
 pub const CASE: Case = Case {
@@ -137,8 +122,6 @@ fn history(repo: &mut Repo) {
         repo.write(&format!("f{i}.txt"), &format!("{i}\n"));
         repo.add(&[&format!("f{i}.txt")]);
 
-        // One commit in the whole repository carries the search needle, far enough
-        // down that finding it means the graph paged history in to reach it.
         let msg = if i == NEEDLE_AT {
             format!("commit {i}: bottled {NEEDLE} for the picnic")
         } else {
@@ -154,8 +137,6 @@ fn history(repo: &mut Repo) {
             spur(repo, "ancient", "ancient.txt", WIDE.at(stamp + HALF_HOUR));
         }
 
-        // A branch whose tip renders inside the first page, so hiding it rebuilds the
-        // graph without removing anything the user had to scroll for.
         if i == RECENT_ROOT {
             spur(repo, "recent", "recent.txt", TRUNK_QA.at(stamp + HALF_HOUR));
         }

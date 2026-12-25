@@ -1,6 +1,3 @@
-//! A thread's saved excerpt arrives with syntax spans per line, so the card
-//! colours its code as the diff does.
-
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};

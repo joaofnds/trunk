@@ -90,7 +90,6 @@ fn snapshots_are_per_repo_not_per_review() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    // A second review for the same repo — the snapshot is not scoped to either.
     let second_review = store
         .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
@@ -132,8 +131,6 @@ fn the_two_snapshot_kinds_are_tracked_apart() {
     );
 }
 
-/// Reading every changed file takes as long as the files are large, and no review anywhere
-/// can be written while the store is held.
 #[test]
 fn the_files_are_read_before_the_store_is_held() {
     let repo = ReviewRepo::new();
@@ -145,8 +142,6 @@ fn the_files_are_read_before_the_store_is_held() {
     assert!(repo.is_pinned(minted));
 }
 
-/// Two windows may snapshot the same repository at once, and the one that read the older
-/// files may write last.
 #[test]
 fn a_newer_snapshot_pinned_meanwhile_stays_the_latest() {
     let repo = ReviewRepo::new();

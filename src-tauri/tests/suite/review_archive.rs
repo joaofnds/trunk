@@ -1,6 +1,3 @@
-//! Archiving a review: the user puts it away, the agent stops seeing it, and
-//! unarchiving brings it back as it was.
-
 use crate::common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;

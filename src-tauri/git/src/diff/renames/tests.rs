@@ -31,7 +31,6 @@ fn link(path: &str, target: &str) -> File {
     }
 }
 
-/// Twenty lines no other `seed` shares.
 fn text(seed: &str) -> String {
     (1..=20).fold(String::new(), |mut text, line| {
         writeln!(text, "{seed} {line}").unwrap();
@@ -39,7 +38,6 @@ fn text(seed: &str) -> String {
     })
 }
 
-/// `count` files in `dir`, whose contents follow from their place.
 fn directory(dir: &str, count: usize) -> Vec<File> {
     (0..count)
         .map(|place| file(format!("{dir}/f{place:03}"), text(&place.to_string())))
@@ -84,7 +82,6 @@ fn tree_of<'r>(repo: &'r Repository, files: &[File]) -> Tree<'r> {
     repo.find_tree(id).unwrap()
 }
 
-/// What became of each file from `old` to `new`, by the paths it had and has.
 fn changes(repo: &Repository, old: &[File], new: &[File]) -> Vec<(Delta, String, String)> {
     let (old, new) = (tree_of(repo, old), tree_of(repo, new));
     let sides = Sides::Trees {
@@ -119,7 +116,6 @@ fn changed(delta: Delta, path: &str) -> (Delta, String, String) {
     (delta, path.to_owned(), path.to_owned())
 }
 
-/// Each of `count` files of `from`, renamed to its place in `to`.
 fn all_renamed(from: &str, to: &str, count: usize) -> Vec<(Delta, String, String)> {
     (0..count)
         .map(|place| renamed(format!("{from}/f{place:03}"), format!("{to}/f{place:03}")))

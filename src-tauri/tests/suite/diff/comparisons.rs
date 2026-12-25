@@ -1,6 +1,3 @@
-//! A comparison of two commits runs from its base to its target, and neither has to be the
-//! other's ancestor.
-
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::status::Change;
 use trunk_lib::diff_stat::DiffStat;
@@ -88,7 +85,6 @@ fn compare_file_diff_respects_ignore_whitespace() {
     );
 }
 
-/// The oldest commit of a range can be a root commit, which has no parent to compare with.
 #[test]
 fn compare_with_no_base_diffs_against_the_empty_tree() {
     let ctx = TestContext::builder()

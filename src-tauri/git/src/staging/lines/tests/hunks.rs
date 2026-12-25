@@ -6,8 +6,6 @@ use crate::diff::{
 use crate::error::{Code, TrunkError};
 use crate::staging::{LineSelection, discard_lines, stage_lines, unstage_lines};
 
-/// Thirty numbered lines, each one in `rewritten` reading "rewritten" after its
-/// number.
 pub(super) fn numbered(rewritten: &[u32]) -> String {
     (1..=30)
         .map(|number| {
@@ -20,7 +18,6 @@ pub(super) fn numbered(rewritten: &[u32]) -> String {
         .collect()
 }
 
-/// The hunk at `position` of the file's unstaged diff, as a view shows it.
 pub(super) fn unstaged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
     let diff = unstaged_view_diff(repo, path, &DiffRequestOptions::default()).unwrap();
     let file_patch = Patch::from_diff(&diff, 0).unwrap().unwrap();
@@ -28,7 +25,6 @@ pub(super) fn unstaged_hunk(repo: &Repository, path: &str, position: usize) -> H
     hunks_of(&file_patch).unwrap().swap_remove(position)
 }
 
-/// The hunk at `position` of the file's staged diff, as a view shows it.
 pub(super) fn staged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
     let diff = staged_diff(repo, &DiffRequestOptions::default()).unwrap();
     let index = file_indices(&diff, path.as_bytes())[0];
@@ -37,7 +33,6 @@ pub(super) fn staged_hunk(repo: &Repository, path: &str, position: usize) -> Hun
     hunks_of(&file_patch).unwrap().swap_remove(position)
 }
 
-/// The index in `hunk` of its line of `origin` holding `content`.
 pub(super) fn line_of(hunk: &Hunk, origin: Origin, content: &str) -> u32 {
     let position = hunk
         .lines
@@ -89,9 +84,6 @@ pub(super) fn discard_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Resul
     ))
 }
 
-/// A file of two blocks ten lines apart, each its middle line, `first` or
-/// `second`, between three lines of "same" on either side, so a change to both is
-/// two hunks of the same lines.
 pub(super) fn two_alike_blocks(first: &str, second: &str) -> String {
     let block = |middle: &str| format!("same\nsame\nsame\n{middle}\nsame\nsame\nsame\n");
 

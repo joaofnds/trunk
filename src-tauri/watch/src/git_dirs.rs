@@ -1,29 +1,20 @@
-//! What a path under a repository's git directories is to a view of the repository.
-
 use std::io;
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
 
-/// What a changed path is to a view of the worktree it was watched for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PathKind {
-    /// The refs every worktree shares: the branches, the tags and the remote branches.
     Refs,
-    /// The worktree's index, which changes which files are staged and nothing else.
     Index,
     /// The worktree's git state: HEAD, the config, an operation in progress, and the
     /// stash. The stash counts here rather than among the refs because it must show
     /// while a remote operation that holds the refs back is blocked, such as a fetch
     /// waiting on authentication.
     GitState,
-    /// The worktree's files, outside both git directories.
     Worktree,
 }
 
-/// The repository's private git directory, and the common one a linked worktree shares
-/// with the repository it was added to. They are the same for a repository's main
-/// worktree.
 #[derive(Clone, Debug)]
 pub struct GitDirs {
     private: PathBuf,
@@ -31,8 +22,6 @@ pub struct GitDirs {
 }
 
 impl GitDirs {
-    /// `repo`'s git directories, by the paths they resolve to.
-    ///
     /// # Errors
     ///
     /// Returns the system's error when either directory no longer resolves.
@@ -43,20 +32,16 @@ impl GitDirs {
         })
     }
 
-    /// The directory holding this worktree's HEAD and index.
     #[must_use]
     pub(crate) fn private(&self) -> &Path {
         &self.private
     }
 
-    /// The directory holding the objects and refs every worktree shares.
     #[must_use]
     pub fn common(&self) -> &Path {
         &self.common
     }
 
-    /// What `path`, a path the file system reported, is to a view of this worktree, or
-    /// `None` for git's own record keeping, which changes nothing a view shows.
     #[must_use]
     pub(crate) fn classify(&self, path: &Path) -> Option<PathKind> {
         if self.private != self.common
@@ -88,8 +73,6 @@ impl GitDirs {
     }
 }
 
-/// Files under the common git directory that describe the main worktree alone, which a
-/// linked worktree keeps its own copies of in its private directory.
 fn is_the_main_worktrees_own(relative: &Path) -> bool {
     const FILES: [&str; 13] = [
         "HEAD",
@@ -121,12 +104,10 @@ fn is_the_main_worktrees_own(relative: &Path) -> bool {
             .any(|directory| relative.starts_with(directory))
 }
 
-/// The stash's ref and its log, whose entries are the stash.
 fn is_the_stash(relative: &Path) -> bool {
     relative == Path::new("refs/stash") || relative == Path::new("logs/refs/stash")
 }
 
-/// Git's record keeping under a git directory, another worktree's private files among it.
 fn is_bookkeeping(relative: &Path) -> bool {
     const BOOKKEEPING: [&str; 5] = ["FETCH_HEAD", "ORIG_HEAD", "objects", "logs", "worktrees"];
 

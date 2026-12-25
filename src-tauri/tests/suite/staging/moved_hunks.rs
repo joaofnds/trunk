@@ -5,8 +5,6 @@ use crate::common::context::TestContext;
 use crate::staging::fixtures::diffs::changed_lines;
 use crate::staging::fixtures::files::{committed, joined, numbered_lines, two_rewrites};
 
-/// Commits thirty lines, then inserts a line after line 2 and rewrites line 20,
-/// so the second hunk starts one line later on the new side than on the old.
 fn shifted_by_an_insertion() -> (TestContext, Vec<String>, Vec<String>) {
     let original = numbered_lines();
     let ctx = TestContext::builder()
@@ -20,8 +18,6 @@ fn shifted_by_an_insertion() -> (TestContext, Vec<String>, Vec<String>) {
     (ctx, original, edited)
 }
 
-/// A file holding the same edit, with the same context, in two places, as repeated
-/// boilerplate does, so only where each hunk starts tells the two apart.
 fn the_same_edit_twice() -> TestContext {
     let block = ["begin", "one", "two", "three", "four", "five", "end"];
     let mut lines: Vec<String> = (1..=40).map(|n| format!("line {n}")).collect();

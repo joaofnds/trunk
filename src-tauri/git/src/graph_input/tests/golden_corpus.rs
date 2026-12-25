@@ -1,5 +1,3 @@
-//! Every fixture repository's captured input, laid out and compared with what is committed.
-
 mod exports;
 mod goldens;
 
@@ -27,8 +25,6 @@ fn inputs_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/inputs")
 }
 
-/// Every committed fixture input, as (name, input), sorted by name. Written by
-/// `just graph-capture`; nothing in the test loop builds a repository.
 fn fixtures() -> Vec<(String, FixtureInput)> {
     let mut found = Vec::new();
 
@@ -69,7 +65,6 @@ fn layout_of(name: &str) -> String {
     layout_dump::render(&walk(&fixture(name), 0, usize::MAX))
 }
 
-/// The names of the artifacts committed in `dir`, with `suffix` stripped.
 fn committed_names(dir: &Path, suffix: &str) -> BTreeSet<String> {
     std::fs::read_dir(dir)
         .expect("read artifact dir")
@@ -82,13 +77,10 @@ fn committed_names(dir: &Path, suffix: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The artifacts whose committed contents are not what the corpus renders now.
 #[derive(Default)]
 struct Drift(Vec<String>);
 
 impl Drift {
-    /// Compares `rendered` with what is committed at `artifact`, or overwrites it when
-    /// `just graph-accept` asked for that.
     fn check(&mut self, name: &str, artifact: &Path, rendered: &str) {
         if goldens::update_requested() {
             goldens::write(artifact, rendered);
@@ -195,9 +187,6 @@ fn every_fixture_matches_its_committed_export() {
     drift.assert_none("export");
 }
 
-/// Acceptance #3: hiding a ref drops its pill and every commit only it reaches, and the
-/// remaining rows keep a valid layout, which is what the committed golden pins.
-///
 /// The layout text and the export move together: the export is what the render goldens mount,
 /// and `exportNames()` picks this variant up by its file name.
 #[test]

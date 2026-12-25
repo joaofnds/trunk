@@ -119,7 +119,6 @@ pub fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, TrunkEr
     })
 }
 
-/// The snapshots no thread sits on, no composer can be holding and no view shows.
 fn finished_with(
     conn: &Connection,
     repo_path: &Path,

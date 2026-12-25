@@ -1,6 +1,3 @@
-//! Case 06: stash-vs-WIP lane placement, one repository per flavour of dirtiness, plus
-//! orphan, detached, bare and backdated stashes.
-
 use std::path::Path;
 
 use super::{Case, QA_FIXTURE};
@@ -42,12 +39,10 @@ fn init_repo(out: &Path, name: &str) -> Repo {
     repo
 }
 
-/// `echo "$text" >"$dir/$rel"`.
 fn echo(repo: &mut Repo, rel: &str, text: &str) {
     repo.write(rel, &format!("{text}\n"));
 }
 
-/// `echo "$text" >>"$dir/$rel"`.
 fn append(repo: &mut Repo, rel: &str, text: &str) {
     let mut content = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
     content.push_str(text);
@@ -55,18 +50,15 @@ fn append(repo: &mut Repo, rel: &str, text: &str) {
     repo.write(rel, &content);
 }
 
-/// `commit <repo> <day> <message>`: stage everything, commit at the pinned day.
 fn commit(repo: &mut Repo, on: i64, msg: &str) {
     repo.add_all();
     repo.commit(QA_FIXTURE.on_day(on), msg);
 }
 
-/// `stash <repo> <day> <message>`.
 fn stash(repo: &mut Repo, on: i64, msg: &str) {
     repo.stash(QA_FIXTURE.on_day(on), msg);
 }
 
-/// Three commits on main, then one stash taken against the tip.
 fn linear_with_stash(out: &Path, name: &str) -> Repo {
     let mut repo = init_repo(out, name);
     echo(&mut repo, "notes.txt", "notes v1");
@@ -333,7 +325,6 @@ fn build(out: &Path) {
     std::fs::write(out.join("stash-lanes").join("README.md"), README).expect("write the README");
 }
 
-/// The corpus README from the script's heredoc, its rebuild line naming the recipe.
 const README: &str = r#"# Stash-vs-WIP lane placement — QA fixtures
 
 Regenerate at any time with `just fixtures 06-stash-lanes`. Every repo is rebuilt

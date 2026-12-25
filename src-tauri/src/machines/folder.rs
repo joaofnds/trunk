@@ -1,6 +1,3 @@
-//! A folder on a sharing machine, as the viewing machine takes it in: the folder and
-//! each subfolder checked as a path there and named as the window names it.
-
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
@@ -11,14 +8,10 @@ use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
 use super::{Answer, Name, Question, Refused, Unreached};
 
-/// What a machine says of one of its folders, as the window shows it.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "FolderThere")]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Folder {
-    /// The folder at `path`, named `name` as the window opens it when it is a
-    /// `repository`, with its subfolders newest first, less `dropped` ones that were
-    /// no folder a repository there can be in, or past the most the window takes.
     Listed {
         name: String,
         path: String,
@@ -26,27 +19,23 @@ pub(crate) enum Folder {
         entries: Vec<Entry>,
         dropped: usize,
     },
-    /// The window was told it is not connected, and offers to reconnect.
     NotConnected,
-    /// This Trunk reaches no machine.
     Unavailable,
-    /// It could not be reached, for `reason`, which `why` says.
-    Unreached { reason: Unreached, why: String },
-    /// It was asked, and the answer was a failure, which `why` says.
-    Failed { why: String },
+    Unreached {
+        reason: Unreached,
+        why: String,
+    },
+    Failed {
+        why: String,
+    },
 }
 
-/// A subfolder of a folder on a machine.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "EntryThere")]
 pub(crate) struct Entry {
-    /// The subfolder as the window names it, `tailnet://<machine><path>`.
     pub name: String,
-    /// Its path on its machine.
     pub path: String,
-    /// Whether it is a repository.
     pub repository: bool,
-    /// Whether Finder hides it there.
     pub hidden: bool,
     /// When it last changed, in seconds since the Unix epoch.
     pub modified: u64,
@@ -60,7 +49,6 @@ struct Answered {
     entries: Vec<Value>,
 }
 
-/// A subfolder as the machine answered it.
 #[derive(Deserialize)]
 struct Subfolder {
     name: String,
@@ -70,7 +58,6 @@ struct Subfolder {
 }
 
 impl Folder {
-    /// What `machine` answered when asked for a folder.
     #[must_use]
     pub(crate) fn answered(machine: &str, answer: Answer) -> Self {
         let answer = match answer {
@@ -116,7 +103,6 @@ impl Folder {
         }
     }
 
-    /// Why a machine was not asked.
     #[must_use]
     pub(crate) fn refused(refused: Refused) -> Self {
         match refused {
@@ -127,11 +113,8 @@ impl Folder {
     }
 }
 
-/// The most subfolders the window takes from one folder, the newest ones.
 const MOST: usize = 5000;
 
-/// `subfolder` of `folder`, `None` when it is no subfolder a repository there can be: a
-/// name that is empty, `.` or `..`, holds a `/`, or makes a path the window does not take.
 fn entry(folder: &Name<'_>, subfolder: &Value) -> Option<Entry> {
     let subfolder = Subfolder::deserialize(subfolder).ok()?;
     if matches!(subfolder.name.as_str(), "" | "." | "..") || subfolder.name.contains('/') {

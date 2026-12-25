@@ -1,7 +1,3 @@
-//! Which source lines of each side changed.
-
-/// A value for each side of the diff, so the two cannot be passed the wrong way
-/// round.
 pub(super) struct Sides<T> {
     pub(super) before: T,
     pub(super) after: T,
@@ -22,8 +18,6 @@ impl<T> Sides<T> {
     }
 }
 
-/// The one line diff of a pair of documents. Both the changed lines and the
-/// matched ones are read off it, so they cannot disagree about which are equal.
 pub(super) struct LineDiff(Vec<similar::DiffOp>);
 
 impl LineDiff {

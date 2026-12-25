@@ -1,5 +1,3 @@
-//! The records Trunk asks `git log` to print, and what each says a commit did.
-
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::display_git_path;
@@ -11,11 +9,8 @@ use super::{CameFrom, Change, FileChange};
 /// them back.
 pub(crate) const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
 
-/// The fields [`FORMAT`] prints for one commit, in its order.
 pub(crate) type CommitFields<'a> = [&'a [u8]; 9];
 
-/// The fields of the commit `record` starts with, after its record separator, and
-/// what follows them.
 pub(crate) fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkError> {
     let mut rest = record
         .strip_prefix(b"\x1e")
@@ -62,8 +57,6 @@ pub(crate) fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
     Ok(changes)
 }
 
-/// The `--raw` line before the paths: the file's mode and blob on each side, and what
-/// the commit did to it.
 struct Raw<'a> {
     old_blob: &'a [u8],
     new_blob: &'a [u8],
@@ -92,13 +85,11 @@ impl<'a> Raw<'a> {
     }
 }
 
-/// The paths a `--raw` line names: one, or the old and the new of a rename or a copy.
 enum Paths<'a> {
     Kept(&'a [u8]),
     Moved { old: &'a [u8], new: &'a [u8] },
 }
 
-/// What the commit did to the file, by its `--raw` line, and the file's path after it.
 fn change<'a>(raw: &Raw<'_>, paths: Paths<'a>) -> Result<(&'a [u8], Change), TrunkError> {
     let edited = raw.edited();
 
@@ -122,8 +113,6 @@ fn change<'a>(raw: &Raw<'_>, paths: Paths<'a>) -> Result<(&'a [u8], Change), Tru
 }
 
 impl FileChange {
-    /// The change a commit made to the file at `path`, from the commit's fields as
-    /// [`FORMAT`] printed them.
     pub(crate) fn new(
         [
             commit,
@@ -187,8 +176,6 @@ fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {
         })
 }
 
-/// The error for `git log` output that breaks the format Trunk asked for, saying
-/// `what` broke it.
 #[must_use]
 pub(crate) fn malformed(what: &str) -> TrunkError {
     TrunkError::new(

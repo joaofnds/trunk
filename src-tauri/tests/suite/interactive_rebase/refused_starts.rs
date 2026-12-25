@@ -12,7 +12,6 @@ use crate::interactive_rebase::fixtures::reading::oid_of;
 use crate::interactive_rebase::fixtures::reading::oids_oldest_first;
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
-/// Commit a new file onto main behind the listing's back, as a terminal would.
 fn commit_from_elsewhere(ctx: &TestContext, summary: &str) {
     let repo = ctx.repo();
     let workdir = repo.workdir().unwrap().to_path_buf();
@@ -31,7 +30,6 @@ fn commit_from_elsewhere(ctx: &TestContext, summary: &str) {
 
 #[test]
 fn a_rebase_that_stops_reports_the_stop_not_a_completion() {
-    // Every commit rewrites the same file, so omitting one makes the next conflict.
     let ctx = TestContext::builder()
         .with_file("g.txt", "one\n")
         .with_commit("G1 commit")
