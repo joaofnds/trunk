@@ -29,6 +29,14 @@ const WITH_A_NOTE: RepoSpec = {
 	],
 };
 
+/** The edited draft beside a note to commit on its own. */
+const DRAFTED_WITH_A_NOTE: RepoSpec = {
+	steps: [
+		...DRAFTED.steps,
+		{ step: "file", path: "notes.txt", content: "to do\n" },
+	],
+};
+
 it("ends a draft's history with Escape on the draft's diff", async () => {
 	const app = await setup({ repo: DRAFTED });
 	await app.repo.open();
@@ -55,6 +63,19 @@ it("reads a working-tree file's history again once the repository changed under 
 
 	expect(app.fileHistory.listed()).toBe(true);
 	expect(app.fileHistory.fromDiffPressed()).toBe(true);
+});
+
+it("reads a working-tree file's history again once a commit made in the app moved HEAD", async () => {
+	const app = await setup({ repo: DRAFTED_WITH_A_NOTE });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.stageFile("notes.txt");
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+
+	await app.staging.commit("add the notes");
+
+	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(false);
 });
 
 it("lists a working-tree file's history from its menu in the changed files", async () => {

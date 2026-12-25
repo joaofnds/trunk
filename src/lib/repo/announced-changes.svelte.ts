@@ -18,7 +18,8 @@ interface AnnouncedChangesView {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string;
 	readonly active: () => boolean;
-	readonly onrefresh: () => void;
+	/** Hears of every change that can move the working tree, the index or HEAD. */
+	readonly onlocalwork: () => void;
 	readonly onserverreplaced: () => void;
 	readonly readsAfter: (paths: readonly string[]) => readonly CoalescedTask[];
 }
@@ -74,7 +75,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 	}
 
 	#refreshAll(start: StartRead): void {
-		this.view.onrefresh();
+		this.view.onlocalwork();
 		this.#rereads.start("operation", start);
 		this.#rereads.start("graph", start);
 		this.#rereads.start("worktree", start);
@@ -98,6 +99,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 			requestRepoChange(this.#everything, event);
 		} else {
 			const start = startAfter(event.command_completed);
+			this.view.onlocalwork();
 			this.#graphRevision = newest(this.#graphRevision, event.graph_revision);
 			this.#rereads.start("operation", start);
 			this.#rereads.start("worktree", start);

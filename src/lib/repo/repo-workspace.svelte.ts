@@ -454,7 +454,7 @@ export class RepoWorkspace {
 			scheduler: this.#scheduler,
 			repository: () => this.view.repoPath,
 			active: () => this.view.tabActive,
-			onrefresh: () => this.history.localWorkChanged(),
+			onlocalwork: () => this.history.localWorkChanged(),
 			onserverreplaced: () => this.graphPages.forgetRevision(),
 			readsAfter: (paths) => this.#workingFiles.readsAfter(paths),
 		});
