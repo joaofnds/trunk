@@ -12,7 +12,7 @@
 		"src/App.repository-open.test.ts": 4,
 		"src/App.review-preferences.test.ts": 2,
 		"src/App.test.ts": 5,
-		"src/app.css.test.ts": 9,
+		"src/app.css.test.ts": 6,
 		"src/components/InputDialog.test.ts": 2,
 		"src/components/Toast.test.ts": 1,
 		"src/components/VirtualList.test.ts": 9,

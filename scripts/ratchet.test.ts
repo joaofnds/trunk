@@ -185,7 +185,7 @@ describe("isSource", () => {
 		"src-tauri/git/src/refs.rs",
 		"src-tauri/tests/suite/remote.rs",
 		"tests/app/harness/dom.ts",
-		"scripts/contrast/re-audit-verify.mjs",
+		"scripts/contrast/contrast.ts",
 	])("holds %s", (path) => {
 		expect(isSource(path)).toBe(true);
 	});

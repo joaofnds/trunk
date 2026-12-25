@@ -100,17 +100,16 @@ selection: VS Code's Dark+ hues fall to 2.55 to 4.17:1 on its selection.
 
 ## The numbers
 
-Measured by `scripts/contrast/re-audit-verify.mjs`, which `just contrast` runs
-inside `just check`, over every line tint the selection can sit on (context,
-added, deleted, selected, gutter-selected, both merge sides, a code fence) and
-the prose surfaces:
+Measured by `just contrast`, which `just check` runs, over every line tint the
+selection can sit on (context, added, deleted, selected, both merge sides, a code
+fence) and the prose surfaces:
 
 - Every syntax hue and the plain diff text on the selection keep 4.5:1 (AA), in
   both states. The lowest is the stale excerpt's text at 4.50.
 - The band against the line it sits on is at least 1.44:1 while the window is
   key (1.48 on a context line) and at least 1.27:1 in the background.
-- The audit fails a fill that is opaque, a hue below 4.5:1 on it, or a band
-  below 1.4 (key) or 1.25 (background).
+- The audit fails a hue below 4.5:1 on the fill, or a band below 1.4 (key) or
+  1.25 (background), and `scripts/contrast/palette.test.ts` a fill that is opaque.
 
 ## The trade-off
 

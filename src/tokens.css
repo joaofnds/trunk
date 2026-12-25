@@ -57,7 +57,7 @@
 	--line: oklch(0.22 0.004 260);
 	--line-strong: oklch(0.3 0.006 260);
 	/* Scrollbar thumb — non-text UI chrome, so WCAG 1.4.11's 3:1 applies rather
-	   than the AAA text bar: 3.77:1 on bg-0, 3.74:1 on bg-1. */
+	   than the AAA text bar. */
 	--color-scrollbar-thumb: oklch(0.52 0.006 260);
 
 	/* ── Text ramp ──
@@ -83,7 +83,7 @@
 	/* err lifted to 0.76 so red text (errors, "D" status, danger labels) clears
 	   AAA — including the Discard/Abort danger buttons whose red label sits on a
 	   doubly-stacked info-tinted hunk header / operation banner. Diff-delete
-	   syntax stays AAA; scripts/contrast/re-audit-verify.mjs holds the pairs. */
+	   syntax stays AAA; scripts/contrast/pairs/ holds the pairs. */
 	--err: oklch(0.76 0.16 25);
 	--info: oklch(0.72 0.1 235);
 

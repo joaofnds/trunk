@@ -7,7 +7,7 @@ the source view decision and its measurements.
 ## The problem
 
 A changed word inside a changed line was marked by a 16% tint stacked on the
-line's 11% tint. Measured with `scripts/contrast/contrast.mjs`, the patch was
+line's 11% tint. Measured with `just contrast`, the patch was
 1.33:1 brighter than its line for an addition and 1.31:1 for a deletion. The eye
 misses a step that small, and João's screenshot of a `rules` to `rulebook`
 rename showed it: the changed word was findable only by reading the line.
@@ -55,9 +55,8 @@ lines it reads as noise, and the 2:1 patch carries the mark on its own.
 
 ## How it is held
 
-`just contrast` runs `scripts/contrast/re-audit-verify.mjs` under the pinned
-bun, which reads the tokens live from `src/tokens.css` and fails on any pair below
-its target. It is part of `just check` and the `contrast` job in
+`just contrast` reads the tokens live from `src/tokens.css` and fails on any pair
+in `scripts/contrast/pairs/` below its target. It is part of `just check` and the `contrast` job in
 `.github/workflows/ci.yml` runs it on every push. The word-patch and
 rendered-mark pairs above are in it, both the 7:1 text checks and the 2:1
 surface checks, and so is every syntax hue on every line tint, which is what

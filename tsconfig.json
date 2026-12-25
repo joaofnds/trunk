@@ -33,7 +33,7 @@
 	"include": [
 		"src/**/*.ts",
 		"src/**/*.svelte",
-		"scripts/**/*.ts",
+		"scripts/**/*",
 		"tests/**/*.ts"
 	],
 	"exclude": ["node_modules"]

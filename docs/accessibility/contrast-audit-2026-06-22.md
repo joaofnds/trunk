@@ -18,11 +18,10 @@ helper (`contrast.mjs`, no deps) does the math; nothing was eyeballed:
    modelled the same way.
 4. Tokens are parsed live from `app.css`, so the helper never drifts from the theme.
 
-Reproduce: `node scripts/contrast/contrast.mjs '<fg>' '<base>' ['<layer>'...]` (any pair).
 The one-shot derivation scripts this pass used (`matrix.mjs`, `final-audit.mjs`, and the
 `solve*.mjs` family) were retired with `.planning/`; read them at
-`git show 5fd4683:.planning/contrast/matrix.mjs`. The live gate is the second pass —
-`node scripts/contrast/re-audit-verify.mjs`, see `contrast-re-audit-2026-06-22.md`.
+`git show 5fd4683:.planning/contrast/matrix.mjs`. The live gate is `just contrast`, which grew
+out of the second pass, see `contrast-re-audit-2026-06-22.md`.
 
 Process: 7 review agents (one per UI surface) mapped each text element to its worst-case
 composited background; every AA/FAIL finding was then independently re-derived by a second agent

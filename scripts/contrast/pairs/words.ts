@@ -1,0 +1,48 @@
+import { aa, aaa, apart, type Check, type Stack } from "../audit.js";
+import { Stylesheet } from "../stylesheet.js";
+import { SYNTAX } from "./inks.js";
+import { SELECTIONS } from "./selections.js";
+
+const WORD = ":is(.word-add, .word-delete, .merge-word)";
+const app = Stylesheet.read("src/app.css");
+
+const INKS = [
+	...SYNTAX.map((hue) => [hue, app.rule(WORD).valueOf(`--color-syn-${hue}`)]),
+	["plain text", "--color-diff-text"],
+	["whitespace", app.rule(WORD).valueOf("--color-invisible")],
+	["trailing whitespace", app.rule(WORD).valueOf("--color-trailing-ws-fg")],
+] as const;
+
+const FILLS = {
+	active: app.rule(WORD).valueOf("--color-selection"),
+	inactive: SELECTIONS.inactive.fill,
+};
+
+/** A changed word's patch, on the line it changed in. */
+export function wordChecks(name: string, line: Stack, word: string): Check[] {
+	const patch: Stack = [...line, word];
+
+	return [
+		apart(`${name} word stands apart from its line`, {
+			fill: line,
+			beside: patch,
+			target: 2,
+		}),
+		...INKS.map(([role, ink]) =>
+			aaa(`${name} ${role} on word`, { ink, on: patch }),
+		),
+		...(["active", "inactive"] as const).flatMap((state) => [
+			apart(`${state} selection against ${name} word`, {
+				fill: patch,
+				beside: [...patch, FILLS[state]],
+				target: SELECTIONS[state].stands,
+			}),
+			...INKS.map(([role, ink]) =>
+				aa(`${name} ${role} on word in ${state} selection`, {
+					ink,
+					on: [...patch, FILLS[state]],
+				}),
+			),
+		]),
+	];
+}

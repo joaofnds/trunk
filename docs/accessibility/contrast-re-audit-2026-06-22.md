@@ -11,10 +11,7 @@ stacked layers and any `opacity` on the glyph).
 Reused the existing dependency-free helper `contrast.mjs` (oklch → OKLab → linear sRGB → 8-bit
 gamma sRGB → WCAG relative luminance; translucent layers composited source-over; `opacity:<1>`
 on text modelled as compositing the glyph toward its backdrop; tokens parsed live from `app.css`).
-Nothing was eyeballed — every ratio below is reproducible:
-
-- `node scripts/contrast/re-audit-verify.mjs` — all fixed cases, post-fix (exit 1 on any miss).
-- `node scripts/contrast/contrast.mjs '<fg>' '<base>' ['<layer>'...]` — any pair.
+Nothing was eyeballed. `just contrast --all` lists every ratio the gate holds today.
 
 Process (workflow-orchestrated, 60 agents): 8 surface auditors each enumerated every text element
 and ran the helper; **every non-AAA finding was then independently re-derived by an adversarial
@@ -104,4 +101,4 @@ documented AA, invisibles and trailing-ws now AAA. No regression.
 ## Gate
 
 `just check` green (fmt, biome ci, svelte-check, clippy `--all-targets -D warnings`, all Rust tests,
-635 frontend tests). `node scripts/contrast/re-audit-verify.mjs` → ALL TARGETS MET.
+635 frontend tests). The contrast gate → ALL TARGETS MET.

@@ -540,7 +540,7 @@ li.md-removed::before {
    strikethrough does not out-shout an insertion's underline. Weight is left to the browser: a pinned thickness read heavy across
    the long marked runs a prose edit produces, and the hairline tracks font size
    and zoom. The numbers are on the --color-md-word-*-bg tokens and checked by
-   scripts/contrast/re-audit-verify.mjs. */
+   `just contrast`. */
 .md-word-delete {
 	background: var(--color-md-word-delete-bg);
 	text-decoration: line-through;
