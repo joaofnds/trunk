@@ -55,7 +55,7 @@ function node(
 
 const scenes: Scene[] = [
 	{
-		title: "Stash inline — clean worktree",
+		title: "Stash inline, clean worktree",
 		nodes: [
 			node({ x: 0, y: 0, isBranchTip: true }),
 			node({ x: 0, y: 1, isStash: true, isBranchTip: true }),
@@ -82,7 +82,7 @@ const scenes: Scene[] = [
 		],
 	},
 	{
-		title: "Stash branched right — dirty worktree",
+		title: "Stash branched right, dirty worktree",
 		nodes: [
 			node({ x: 0, y: 0, isBranchTip: true }),
 			node({ x: 1, y: 1, isStash: true, isBranchTip: true, colorIndex: 1 }),
@@ -178,7 +178,7 @@ const scenes: Scene[] = [
 		],
 	},
 	{
-		title: "Backdated stash, parent above — fork",
+		title: "Backdated stash, parent above, fork",
 		nodes: [
 			node({ x: 0, y: 0, isBranchTip: true }),
 			node({ x: 0, y: 1 }),
@@ -204,7 +204,7 @@ const scenes: Scene[] = [
 		],
 	},
 	{
-		title: "Backdated stash, parent above — same column",
+		title: "Backdated stash, parent above, same column",
 		nodes: [
 			node({ x: 0, y: 0, isMerge: true, isBranchTip: true }),
 			node({ x: 0, y: 2, isStash: true, isBranchTip: true }),

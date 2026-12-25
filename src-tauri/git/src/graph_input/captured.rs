@@ -20,8 +20,8 @@ pub struct FixtureInput {
 ///
 /// Every map is a `BTreeMap` and `stashes` is in the order git lists them rather than the
 /// algorithm's set, so two captures of one repository produce the same bytes. This
-/// shape never appears on a production path — routing the app through it would cost an
-/// OID round-trip per commit on every graph refresh.
+/// shape never appears on a production path, where it would cost an OID round-trip per
+/// commit on every graph refresh.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CapturedGraph {
     pub oids: Vec<String>,

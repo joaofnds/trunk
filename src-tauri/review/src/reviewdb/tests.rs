@@ -32,7 +32,7 @@ fn a_read_sees_one_snapshot_while_another_connection_commits() {
 /// Two `Store`s over one file, each running the read-then-write shape every
 /// transaction in this design has. Under the default `Deferred` behavior the
 /// second writer's upgrade fails with `SQLITE_BUSY_SNAPSHOT`, which the busy
-/// handler is not consulted for — so this is what stands behind the claim
+/// handler is not consulted for, so this is what stands behind the claim
 /// that `busy_timeout` covers contention.
 #[test]
 fn two_connections_serialize_read_then_write() {
@@ -85,6 +85,6 @@ fn two_connections_serialize_read_then_write() {
         .unwrap();
     assert_eq!(
         total, 100,
-        "every increment must land — a lost update is the failure SQLite was chosen to avoid",
+        "every increment must land, since a lost update is the failure SQLite was chosen to avoid",
     );
 }

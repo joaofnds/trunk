@@ -92,7 +92,7 @@ fn deleting_the_anchored_occurrence_with_a_twin_alive_raises_no_marker() {
 
     assert!(
         !only_thread(&store, &canonical).stale,
-        "a byte-identical surviving twin raises no marker — user-ratified 2026-08-12",
+        "a byte-identical surviving twin raises no marker",
     );
 }
 

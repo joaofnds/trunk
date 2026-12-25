@@ -1,9 +1,9 @@
 /**
  * jsdom reports 0 for every layout property, so a virtualized list renders no
  * rows there and a render that measures anything reads zeros. This stubs the
- * five properties that path touches — `clientWidth`, `clientHeight`,
- * `offsetHeight`, `offsetTop` and `getBoundingClientRect()` — with a shared
- * default box plus per-element overrides.
+ * five properties that path touches with a shared default box plus per-element
+ * overrides: `clientWidth`, `clientHeight`, `offsetHeight`, `offsetTop` and
+ * `getBoundingClientRect()`.
  *
  * Call `restoreLayout()` in `afterEach`: the stubs sit on the prototypes and
  * would otherwise leak into every later suite.
@@ -11,10 +11,9 @@
  * Calls nest. The prototypes are shared by every caller in a test file, so the
  * descriptors go back only when the last one restores; an inner caller finishing
  * leaves an outer caller's box in place. Tearing them off on the first restore
- * collapsed `graph-render.ts`'s 4000px viewport — it installs at module load and
- * has no teardown to reinstall from — and every render golden after that point
- * truncated to 22 rows and went red for a reason that was not a defect in the
- * graph.
+ * would collapse `graph-render.ts`'s 4000px viewport, which installs at module load
+ * and has no teardown to reinstall from, and every render golden after that point
+ * would truncate to 22 rows.
  */
 
 export interface LayoutBox {

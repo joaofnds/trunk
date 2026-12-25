@@ -46,7 +46,7 @@ describe("withWipRow", () => {
 
 	describe("when HEAD is detached", () => {
 		// Mid-rebase and after checking out a sha there is no is_head row, but the
-		// chain is still there — anchoring on is_head would put the WIP row in
+		// chain is still there. Anchoring on is_head would put the WIP row in
 		// lane 0, away from the commits it is about.
 		const DETACHED = makeCommit({
 			oid: "c".repeat(40),

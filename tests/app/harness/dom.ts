@@ -94,7 +94,7 @@ function installScrolling(): void {
 
 /**
  * Measures by role rather than answering one height for every element, and
- * installs the `ResizeObserver` that reports its observations — see
+ * installs the `ResizeObserver` that reports its observations. Both come from
  * `src/__tests__/helpers/virtual-list-layout.ts`, which the render-golden mount
  * shares. A stub that conflates the viewport with the rows it holds makes the
  * list measure a row as tall as the whole viewport, so one row fills it, the

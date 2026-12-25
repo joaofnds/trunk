@@ -191,7 +191,7 @@ export class TauriInternals {
 	 * Resolves once every `listen` the application has already called has reached
 	 * the map `deliver` reads. Registering costs a host round trip, so a `listen`
 	 * issued while the application mounts is still in flight when the driver's
-	 * readiness wait — a commit row on screen — is already satisfied. The real
+	 * readiness wait, for a commit row on screen, is already satisfied. The real
 	 * watcher emits `repo-changed` again and again and never notices; a test emits
 	 * once, and the listener that missed it never hears about the change at all.
 	 */

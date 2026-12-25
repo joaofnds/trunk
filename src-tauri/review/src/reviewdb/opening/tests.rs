@@ -73,7 +73,7 @@ fn an_unreadable_db_is_quarantined_and_the_store_starts_empty() {
     assert_ne!(
         std::fs::read(dir.path().join("reviews.db-wal")).unwrap(),
         b"stale wal",
-        "no stale sidecar may survive beside the fresh db — it would be a corrupt store again",
+        "no stale sidecar may survive beside the fresh db, which would be a corrupt store again",
     );
 }
 
@@ -97,7 +97,7 @@ fn quarantine_moves_the_wal_sidecars_with_the_database() {
         dir.path().join("reviews.db.corrupt").exists()
             && dir.path().join("reviews.db.corrupt-wal").exists()
             && dir.path().join("reviews.db.corrupt-shm").exists(),
-        "all three arrive together — a sidecar left behind is the corruption again",
+        "all three arrive together, since a sidecar left behind is the corruption again",
     );
 }
 

@@ -96,7 +96,7 @@ export async function mountGraph(
 }
 
 // Under machine load the fixed flush above can return while the overlay is still
-// mid-render; capturing then diffs a truncated SVG against the golden — and in
+// mid-render. Capturing then diffs a truncated SVG against the golden, and in
 // accept mode would commit one. Wait for the row count the mount's own inputs
 // imply, and make a persistent shortfall its own failure.
 const SETTLE_ROUNDS = 25;
@@ -132,7 +132,7 @@ function overlaySvg(container: HTMLElement): SVGSVGElement | null {
  * own commit shape.
  *
  * A scrolled mount needs more rows than `VirtualList`'s buffer plus its viewport,
- * and the tallest committed fixture is 30 — under a 20-row buffer that still
+ * and the tallest committed fixture is 30. Under a 20-row buffer that still
  * renders every row from any scroll position, which is what makes a scroll test
  * against it pass while proving nothing. Growing the corpus instead would add
  * render goldens, and these rows exist to be scrolled past rather than to pin a
@@ -263,7 +263,7 @@ export async function mountScrolledGraph(
  *
  * What it waits for is *rest*, not a value: a non-zero first row and an overlay
  * height that two consecutive rounds agree on. Waiting for the height the caller
- * asked for would make the row-height assertions unreachable — the loop would
+ * asked for would make the row-height assertions unreachable, since the loop would
  * have already required the number they go on to assert, so a wrong height could
  * only ever surface as this helper's timeout, never as a failed `expect`.
  *
@@ -330,7 +330,7 @@ function renderedStart(container: HTMLElement): number | null {
 
 /**
  * A scrolled mount cannot wait on the fixture's full row count the way
- * `mountGraph` does — culling that count away is the point. Wait for the overlay
+ * `mountGraph` does, since culling that count away is the point. Wait for the overlay
  * to hold any row at all, and let the assertions say what the window should be.
  */
 async function settledScrolledOverlay(
@@ -376,7 +376,7 @@ function overlayRowHeight(svg: SVGSVGElement): number {
  * The divisor is the height the overlay is actually drawn at, not `ROW_HEIGHT`.
  * `CommitGraph` paints `cy` from the height `VirtualList` measured, so a mount at
  * any other row height would make a constant divisor report indices scaled by the
- * ratio between the two — row 80 read back as row 97 at a 34px mount.
+ * ratio between the two, such as row 80 read back as row 97 at a 34px mount.
  */
 export function dotRows(svg: SVGSVGElement): number[] {
 	const rowHeight = overlayRowHeight(svg);
@@ -501,7 +501,7 @@ function wipVariant(name: string, fixture: LayoutExport, wipCount: number) {
  * because no dirty fixture reaches the shapes they cover.
  *
  * Both put a row in the WIP row's own column, which is what splits the dashed WIP
- * connection — the two shapes `active-lanes.ts` names, a branch behind its
+ * connection. They are the two shapes `active-lanes.ts` names, a branch behind its
  * upstream and an inline stash. The stash fixture also carries a merge and an
  * ordinary commit, so its render holds all four node shapes at once.
  */

@@ -22,7 +22,7 @@ export async function mergeBranch({
 				title: "Merge commit message",
 				message: result.message,
 			});
-			// Returning without continuing leaves the merge in progress on purpose —
+			// Returning without continuing leaves the merge in progress on purpose, since
 			// the user resumes or aborts it from the operation banner.
 			if (msg == null) return;
 

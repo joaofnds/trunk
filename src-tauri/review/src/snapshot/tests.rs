@@ -256,7 +256,7 @@ fn index_snapshot_captures_staged_not_workdir() {
         idx.add_path(std::path::Path::new("committed.txt")).unwrap();
         idx.write().unwrap();
     }
-    // A further, UNSTAGED edit on top — so index ("staged") ≠ workdir ("workdir").
+    // A further, unstaged edit on top, so the index and the working tree differ.
     fs::write(dir.path().join("committed.txt"), b"workdir\n").unwrap();
 
     let index_snap = snapshot(&repo, SnapshotKind::Index).unwrap();

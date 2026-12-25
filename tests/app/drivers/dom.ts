@@ -66,7 +66,7 @@ export function firstMatching(
 }
 
 /** The button reading exactly `label`, or null while it is absent or
- *  disabled — jsdom dispatches no click on a disabled button. */
+ *  disabled, since jsdom dispatches no click on a disabled button. */
 export function enabledButton(label: string): HTMLButtonElement | null {
 	const button = firstMatching("button", (text) => text === label);
 	if (!(button instanceof HTMLButtonElement)) return null;

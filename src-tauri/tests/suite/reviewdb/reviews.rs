@@ -200,7 +200,7 @@ fn delete_review_removes_threads_and_pointer_in_one_transaction() {
             .read(|c| reviewdb::reviews::active(c, &canonical))
             .unwrap(),
         None,
-        "the active pointer cascades too — PRAGMA foreign_keys defaults OFF, and a \
+        "the active pointer cascades too. PRAGMA foreign_keys defaults OFF, and a \
          cascade that silently does not fire leaves a dangling row",
     );
 }
@@ -299,7 +299,7 @@ fn publish_leaves_the_pointer_on_the_published_review() {
             .read(|c| reviewdb::reviews::active(c, &canonical))
             .unwrap(),
         Some(id),
-        "publishing does not touch the pointer — the just-published review keeps \
+        "publishing does not touch the pointer, so the just-published review keeps \
          receiving gestures",
     );
 
@@ -382,8 +382,7 @@ fn activating_an_empty_review_hides_the_repos_other_threads() {
             .unwrap()
             .is_empty(),
         "creating a review blanks every badge in the repo until the user switches \
-         back, because badges count only the active review's threads — the \
-         projection milestone 5 replaces with an all-reviews unresolved count",
+         back, because badges count only the active review's threads",
     );
 }
 

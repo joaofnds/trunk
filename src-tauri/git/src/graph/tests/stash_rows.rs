@@ -120,7 +120,7 @@ fn two_backdated_stashes_on_one_parent() {
 
 /// Pushing the stash into the walk makes its parent reachable again, so the row comes
 /// back and the dashed connector has something to land on. The cost is that `reset --hard`
-/// no longer visually removes a commit a stash still holds — dropping the stash does.
+/// no longer visually removes a commit a stash still holds. Dropping the stash does.
 #[test]
 fn orphan_stash_shows_its_parent() {
     let commits = rule_inputs::commits("orphan-stash");

@@ -1,4 +1,4 @@
-# Commit graph — accepted layout changes
+# Commit graph: accepted layout changes
 
 Each entry records a deliberate change to the pinned layout, and why it was accepted.
 Written by `scripts/graph-accept.sh`; see `.claude/rules/commit-graph.md`.

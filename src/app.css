@@ -72,7 +72,7 @@ body {
    `display: none` is the only setting that reserves nothing, and native
    scrolling keeps working regardless). So native chrome stays fully hidden,
    and src/lib/scroll/scrollbar-thumb.ts paints a themed thumb of its own instead,
-   as a `position: fixed` overlay appended to <body> — never a child of the
+   as a `position: fixed` overlay appended to <body>, never a child of the
    scroller, so it can never affect that scroller's own layout. Same mechanism
    as Radix UI's ScrollArea and the OverlayScrollbars library: real native
    scroll, native chrome hidden, a separate thumb kept in sync from JS. */
@@ -192,7 +192,7 @@ body {
 
 /* ── Rendered markdown prose ──
    Applies to {@html} output: comment bodies (.comment-card-text.markdown-body)
-   and the .md diff view (.rendered-col.markdown-body). GLOBAL on purpose —
+   and the .md diff view (.rendered-col.markdown-body). GLOBAL on purpose:
    {@html} markup escapes Svelte's scoped-style hashing, so a scoped rule would
    never reach it; the reused .syn-* rules below are global for the same reason,
    and also colour a review card's code excerpt (.comment-card-diff). */
@@ -405,7 +405,7 @@ a.review-commit-link:focus-visible {
    GLOBAL on purpose: the tinted <tr>/<li> live inside {@html}-injected fragments
    (the Rust table/list post-pass), which Svelte scoped styles never reach; the
    RenderedDiff block-wrapper cells share the same classes. Reuse the AAA-tuned
-   --diff-* tokens — no raw colors, no new hues — and pair each tint with an inset
+   --diff-* tokens, with no raw colors and no new hues, and pair each tint with an inset
    left rail so the add/change/remove state survives grayscale (a11y: color is not
    the sole carrier). The rail renders on the block/li boxes; a tinted table row
    is carried by its background alone (box-shadow is unreliable on <tr>). */
@@ -423,7 +423,7 @@ a.review-commit-link:focus-visible {
    the changed leaf is the only highlighted thing instead of a brighter patch
    inside a fully painted block. The rail went too because it is a highlight
    like the wash is: spanning the block, it ran the full height of a column
-   whose other items never changed, which is not what the source view does —
+   whose other items never changed, which is not what the source view does:
    there a changed line takes the colored rail and its neighbours keep the
    neutral one (CodeLine's .diff-line-add / .diff-line-delete). Colour is
    still not the sole carrier: the tinted leaf carries its own 3px rail below,
@@ -435,8 +435,8 @@ a.review-commit-link:focus-visible {
 	box-shadow: none;
 }
 /* A tinted list item carries no rail on the BOX. It carries one on the far
-   edge of its ::before instead, which is the pane's own edge — the same place,
-   and the same 3px, the source view gives a changed line (CodeLine's
+   edge of its ::before instead, which is the pane's own edge, at the same place
+   and the same 3px the source view gives a changed line (CodeLine's
    .diff-line border-left). The two views show one edit as one shape.
 
    A rail on the box would sit at the item's text, inboard of the highlight's
@@ -455,7 +455,7 @@ a.review-commit-link:focus-visible {
    The class is doubled to raise specificity, not by taste. The build's minifier
    merges the two selectors of the block tint above into `:is(.md-added,
    .md-word-add:has(> img:only-child))`, and :is() takes the specificity of its
-   MOST specific argument — (0,2,0) from the :has() branch, which outranks a
+   MOST specific argument: (0,2,0) from the :has() branch, which outranks a
    plain `li.md-added` at (0,1,1). The rail then survived into the shipped build
    and drew the duplicate edge this rule exists to remove, while every source
    read of app.css said it was suppressed. */
@@ -508,7 +508,7 @@ li.md-removed::before {
 	left: calc(-1 * (var(--md-list-gutter) + var(--md-prose-inset)));
 	width: calc(var(--md-list-gutter) + var(--md-prose-inset));
 }
-/* The item's own rail, on the far edge of its ::before — the pane edge, which
+/* The item's own rail, on the far edge of its ::before, at the pane edge, which
    is where the source view rails a changed line (CodeLine's
    .diff-line border-left), so one edit reads as one shape across the two views
    and both layouts. This is the carrier the no-wash rule above hands down: a
@@ -532,7 +532,7 @@ li.md-removed::before {
    split columns of a changed block, and inside a changed container leaf.
    GLOBAL for the same reason as .md-added above: they live in {@html}-injected
    fragments (the Rust html_token_merge output) that Svelte scoped styles never
-   reach. Keyed strictly on the md-word-* classes — never bare <del>/<ins> — so an
+   reach. Keyed strictly on the md-word-* classes, never bare <del>/<ins>, so an
    author's ~~strikethrough~~ (a classless <del>) is never read as a diff deletion.
    Color is NOT the sole carrier: the deletion adds line-through and the insertion
    an underline, both surviving grayscale. Each rule takes its own hue so the mark
@@ -558,8 +558,8 @@ li.md-removed::before {
    pictures stayed untinted.
 
    Such a mark takes the SAME treatment a tinted block gets in the split
-   columns — .md-removed / .md-added above, the same --color-diff-*-bg wash and
-   the same 3px rail — because it is the same thing to the reader: one whole
+   columns, .md-removed / .md-added above, with the same --color-diff-*-bg wash and
+   the same 3px rail, because it is the same thing to the reader: one whole
    picture, added or removed. The --color-md-word-*-bg pair it would otherwise
    inherit is calibrated for a few marked words sitting alone in a line of
    prose (38%, a 2:1 step); flooding a diagram with it reads as a coloured

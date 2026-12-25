@@ -29,7 +29,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHANGELOG="$ROOT/docs/commit-graph-changelog.md"
 
 if [ ! -f "$CHANGELOG" ]; then
-	printf '# Commit graph — accepted layout changes\n\nEach entry records a deliberate change to the pinned layout, and why it was accepted.\nWritten by `scripts/graph-accept.sh`; see `.claude/rules/commit-graph.md`.\n' >"$CHANGELOG"
+	printf '# Commit graph: accepted layout changes\n\nEach entry records a deliberate change to the pinned layout, and why it was accepted.\nWritten by `scripts/graph-accept.sh`; see `.claude/rules/commit-graph.md`.\n' >"$CHANGELOG"
 fi
 
 # The layout the backend computes, and the render the frontend paints from it.

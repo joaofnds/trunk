@@ -25,16 +25,14 @@ const LOGIN_SHELL_DEADLINE: Duration = Duration::from_secs(10);
 ///
 /// GUI apps launched from Finder/Dock inherit launchd's minimal environment
 /// (`/usr/bin:/bin:/usr/sbin:/sbin`), so git subprocesses resolve a different
-/// `git`/`gpg`/`ssh` than the user's shell does — on this machine the app would
-/// pick Apple's `/usr/bin/git` while the terminal uses the Nix `git`. That
-/// divergence makes "Pull" behave unlike `git pull`, the exact surprise we want
-/// to avoid.
+/// `git`/`gpg`/`ssh` than the user's shell does, such as Apple's `/usr/bin/git`
+/// where the terminal uses a package manager's. "Pull" would then behave unlike
+/// the user's own `git pull`.
 ///
-/// We recover the real PATH by sourcing the user's login + interactive shell
-/// once — the same `.zprofile`/`.zshrc` (etc.) the terminal sources — and
-/// reading back `$PATH`. `path_helper` is a fallback: it only knows
-/// `/etc/paths(.d)`, orders system dirs first, and never sees a user's package
-/// manager.
+/// We recover the real PATH by starting the user's login + interactive shell once,
+/// which sources the `.zprofile`/`.zshrc` (etc.) the terminal sources, and reading
+/// back `$PATH`. `path_helper` is a fallback: it only knows `/etc/paths(.d)`, orders
+/// system dirs first, and never sees a user's package manager.
 pub(crate) fn system_path() -> &'static str {
     SHELL_PATH.get_or_init(resolve)
 }
@@ -108,7 +106,7 @@ fn resolve() -> String {
 /// Ask the user's login + interactive shell for its `$PATH`.
 ///
 /// `-l -i -c` sources the same startup files the terminal does (login + rc),
-/// then runs the print command and exits — `-c` means it never enters a REPL,
+/// then runs the print command and exits. `-c` means it never enters a REPL,
 /// so it can't hang on input. Markers bracket the value so any banner the rc
 /// files write to stdout is discarded; stderr (job-control chatter under `-i`)
 /// is dropped.

@@ -11,9 +11,9 @@ pub(crate) const REVIEWS_CHANGED: Event<Option<String>> = Event::named("reviews-
 
 /// The persistent review store, opened once on first use.
 ///
-/// Opening is fallible — a store newer than this build is refused, an unreadable
-/// one is quarantined — and there is no window to report into during `setup()`,
-/// so the open is deferred to the first command that needs it.
+/// Opening can fail, since a store newer than this build is refused and an unreadable
+/// one is quarantined. There is no window to report into during `setup()`, so the open
+/// is deferred to the first command that needs it.
 pub(crate) struct ReviewStoreState(pub StoreSlot);
 
 #[derive(Default)]

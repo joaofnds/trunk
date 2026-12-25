@@ -88,7 +88,7 @@ fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {
 /// `FileDiff` it enriches.
 ///
 /// `None` means that side's content could not be resolved (missing blob, unreadable
-/// file, bare repo, or binary) — that side contributes no syntax tokens, but word-diff
+/// file, bare repo, or binary). That side contributes no syntax tokens, but word-diff
 /// emphasis is unaffected. A side whose parse windows together exceed
 /// `MAX_SYNTAX_PARSE_LINES` resolves its content and then yields no tokens,
 /// which is the same outcome by a different route.

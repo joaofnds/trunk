@@ -1,8 +1,8 @@
 :root {
 	/* One unit. Every length declared below is an integer multiple of it, and
 	   src/app.css.test.ts fails if one is not, or if a JS constant mirroring one
-	   disagrees. Tailwind's own utilities keep a separate scale — see the note
-	   in src/lib/chrome-heights.ts. */
+	   disagrees. Tailwind's own utilities keep a separate scale, which the note
+	   in src/lib/chrome-heights.ts explains. */
 	--u: 4px;
 
 	--space-0: calc(0 * var(--u));
@@ -18,7 +18,7 @@
 	--topbar-h: calc(11 * var(--u));
 
 	/* A rule paints inside its own box, so a surface that draws one is a pixel
-	   taller than the band it shows. Bars spend that pixel by design — every bar
+	   taller than the band it shows. Bars spend that pixel by design, so every bar
 	   shows one less than --bar-h. A surface that must show a full step adds it
 	   back with these. */
 	--banded-lg-h: calc(8 * var(--u) + 1px);
@@ -56,7 +56,7 @@
 	--bg-selected: oklch(0.22 0.01 260);
 	--line: oklch(0.22 0.004 260);
 	--line-strong: oklch(0.3 0.006 260);
-	/* Scrollbar thumb — non-text UI chrome, so WCAG 1.4.11's 3:1 applies rather
+	/* The scrollbar thumb is non-text UI chrome, so WCAG 1.4.11's 3:1 applies rather
 	   than the AAA text bar. */
 	--color-scrollbar-thumb: oklch(0.52 0.006 260);
 
@@ -69,8 +69,8 @@
 	   rest, so a change to it moves both. */
 	--fg-0: oklch(0.98 0.002 260);
 	--fg-1: oklch(0.86 0.003 260);
-	--fg-2: oklch(0.73 0.005 260); /* secondary — AAA through bg-selected */
-	--fg-3: oklch(0.7 0.006 260); /* tertiary / captions — AAA on bg-0..2 */
+	--fg-2: oklch(0.73 0.005 260); /* secondary, AAA through bg-selected */
+	--fg-3: oklch(0.7 0.006 260); /* tertiary / captions, AAA on bg-0..2 */
 	--fg-4: oklch(0.38 0.006 260);
 
 	--accent: oklch(0.76 0.15 245);
@@ -81,7 +81,7 @@
 	--ok: oklch(0.74 0.12 150);
 	--warn: oklch(0.82 0.14 90);
 	/* err lifted to 0.76 so red text (errors, "D" status, danger labels) clears
-	   AAA — including the Discard/Abort danger buttons whose red label sits on a
+	   AAA, including the Discard/Abort danger buttons whose red label sits on a
 	   doubly-stacked info-tinted hunk header / operation banner. Diff-delete
 	   syntax stays AAA; scripts/contrast/pairs/ holds the pairs. */
 	--err: oklch(0.76 0.16 25);
@@ -92,7 +92,7 @@
 	--diff-add-bg: color-mix(in oklch, var(--diff-green) 11%, transparent);
 	--diff-del-bg: color-mix(in oklch, var(--diff-red) 12%, transparent);
 
-	/* ── Graph lanes — equal-chroma across hues ──
+	/* ── Graph lanes, equal-chroma across hues ──
 	   lane-5 and lane-7 were lifted from L0.70 to the sibling L0.76 so ref-pill
 	   text (lane color on its own translucent capsule) clears AAA. */
 	--lane-0: oklch(0.76 0.12 225);
@@ -180,7 +180,7 @@
 	--color-border-control: var(--fg-4);
 	--color-field-border: var(--line);
 
-	/* Comment card — its own elevated surface so the card reads identically on
+	/* The comment card has its own elevated surface so it reads identically on
 	   every host (diff area sits on --bg-0, the review panel on --bg-1; --bg-2 is
 	   lighter than both, so the card pops uniformly instead of blending into one
 	   host and inverting against the other). */
@@ -405,8 +405,7 @@
 	   primary text (commit message / author, --fg-1) clears AAA (7.65) on the
 	   worst selected-row backdrop; the secondary date (--fg-2) lands at AA (5.11),
 	   an accepted transient de-emphasis also carried by the row's strike-through
-	   and Drop control. (Orphaned review comments no longer use this — they dim
-	   via a solid --fg-3 color instead of opacity-on-text.) */
+	   and Drop control. */
 	--opacity-dimmed: 0.8;
 
 	/* De-emphasis for non-matching content while a graph search is active

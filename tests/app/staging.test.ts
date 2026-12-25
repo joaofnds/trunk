@@ -16,8 +16,8 @@ const WORKING = fileOf(
 );
 const RESTORED = fileOf(REWRITTEN.toSpliced(19, 0, "extra c"));
 
-/** A `file` step after the last `commit` stages nothing — the builder adds to
- *  the index only at `Commit` — so this seeds an unstaged modification. */
+/** A `file` step after the last `commit` stages nothing, since the builder adds to
+ *  the index only at `Commit`, so this seeds an unstaged modification. */
 const TWO_HUNK_EDIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: COMMITTED },
@@ -71,7 +71,7 @@ describe("a working-tree file with two hunks of changes", () => {
 
 /** Trailing spaces on one line, real edits on two others. Ignoring whitespace
  *  hides the first, so the hunk the user clicks as "the first one" is the
- *  second hunk of a diff built without the option — the mismatch that let
+ *  second hunk of a diff built without the option, the mismatch that let
  *  staging write lines the view never showed. */
 const WS_COMMITTED = fileOf(NUMBERED);
 const WS_WORKING = fileOf(

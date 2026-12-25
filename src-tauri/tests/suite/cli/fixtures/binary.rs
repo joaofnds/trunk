@@ -15,7 +15,7 @@ pub(crate) fn wait_or_kill(child: Child, deadline: Duration) -> Output {
 
     let Ok(output) = output.recv_timeout(deadline) else {
         end(pid, libc::SIGKILL);
-        panic!("the process did not exit — the review branch fell through to the GUI");
+        panic!("the process did not exit, so the review branch fell through to the GUI");
     };
 
     output.expect("wait_with_output failed")

@@ -159,7 +159,7 @@ pub fn mark_seen(
 ///
 /// Within each thread, replies are oldest first; ties within one second break on
 /// `rowid`, never `id`: ids are random, so a same-second pair would sort by a coin flip
-/// — permanently, since the order is deterministic once written. The reviewer reads
+/// and keep that order for good. The reviewer reads
 /// them in the order written. The agent reads them by when each last changed for it,
 /// written, sent or edited, the clock `threads::last_action` counts by, so a held
 /// reply sent after the agent answered sits after that answer and an agent never takes

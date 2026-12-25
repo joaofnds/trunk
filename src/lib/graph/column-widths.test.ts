@@ -30,7 +30,7 @@ import {
 import { buildRefPills } from "./ref-pill-data.js";
 
 // A proportional font, faked: digits and round glyphs are wider than the rest,
-// so two strings of equal length can still measure differently — as they do on
+// so two strings of equal length can still measure differently, as they do on
 // screen, and as the date rule depends on. No canvas, no jsdom.
 const WIDE_GLYPH = /[0-9mwMW]/;
 function measure(text: string): number {
@@ -141,8 +141,8 @@ describe("dateContentWidth", () => {
 	});
 
 	// WIDEST_LABELS is hand-maintained beside the formatter that fills the cell.
-	// Derive the vocabulary from relativeLabel itself — one label per bucket plus
-	// its boundary — so a new or reworded bucket joins this expectation instead of
+	// Derive the vocabulary from relativeLabel itself, with one label per bucket
+	// and one at its boundary, so a new or reworded bucket joins this expectation instead of
 	// silently clipping the column.
 	it("fits every label the formatter can emit", () => {
 		const nowMinute = 30_000_000;

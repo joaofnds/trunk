@@ -412,7 +412,7 @@ describe("PushRecoveryPrompt push target", () => {
 	});
 
 	// Git bans ASCII space in a refname but permits U+2028/U+2029/NBSP and the bidi
-	// overrides, and AppKit lays the separators out as hard breaks — so a cloned branch
+	// overrides, and AppKit lays the separators out as hard breaks, so a cloned branch
 	// name can add its own lines to the dialog. Splitting on "\n" alone cannot see that.
 	const RENDERED_BREAK = /[\n\r\u2028\u2029\u0085]/;
 
@@ -431,7 +431,7 @@ describe("PushRecoveryPrompt push target", () => {
 
 	it("renders four lines whatever separators the refname carries", async () => {
 		const message = await confirmationFor(
-			"main\u2028Nothing will be overwritten — a dry run",
+			"main\u2028Nothing will be overwritten, a dry run",
 		);
 
 		expect(message.split(RENDERED_BREAK)).toHaveLength(4);

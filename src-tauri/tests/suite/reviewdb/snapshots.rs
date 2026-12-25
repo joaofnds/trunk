@@ -20,7 +20,7 @@ fn ensure_snapshot_reuses_the_repos_prior_oid() {
 
     assert_eq!(
         first, second,
-        "an unchanged worktree must reuse the stored snapshot — without a prior, \
+        "an unchanged worktree must reuse the stored snapshot. Without a prior, \
          get-or-create degenerates and every submit mints a fresh snapshot commit",
     );
 }

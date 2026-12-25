@@ -236,7 +236,7 @@ fn a_repo_with_no_active_review_lists_no_threads_without_erroring() {
 
     assert!(
         threads.is_empty(),
-        "a repo with no review has no threads to show — an empty list, never an \
+        "a repo with no review has no threads to show: an empty list, never an \
          error, which is what the panel's read path depends on",
     );
 }

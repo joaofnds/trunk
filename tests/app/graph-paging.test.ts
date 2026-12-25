@@ -9,7 +9,7 @@ import { setup, teardown } from "./harness/index.js";
  *
  * Only the assembled application reproduces it. Under a component test the page
  * resolves before the list appends, so the effect never enters with the latch
- * set and the dead state is never reached — a unit-level version of this test
+ * set and the dead state is never reached. A unit-level version of this test
  * passed on the unfixed code.
  */
 const PAGE = 200;

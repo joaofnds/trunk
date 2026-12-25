@@ -87,9 +87,8 @@ pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
 ///
 /// The version is re-read INSIDE the immediate transaction. Reading it outside
 /// makes the ladder non-atomic: two processes opening a fresh store both see
-/// version 0, the loser's `CREATE TABLE` fails "already exists", and — before
-/// `sqlite_error` learned to classify corruption — that error quarantined a
-/// perfectly healthy database.
+/// version 0, and the loser's `CREATE TABLE` fails "already exists" on a perfectly
+/// healthy database.
 pub(crate) fn migrate(conn: &Connection) -> Result<(), TrunkError> {
     version_guard(conn)?;
 

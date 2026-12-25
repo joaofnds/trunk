@@ -37,8 +37,8 @@ pub struct CommitFacts {
 ///
 /// `commits` is keyed over the walk members; `refs` is filtered to them, since only a
 /// page member is ever hydrated. `stash_order` carries the order git lists stashes in,
-/// which the algorithm does not need and the serialized form does — a `HashSet`'s iteration
-/// order would differ between processes.
+/// which the algorithm does not need and the serialized form does, since a `HashSet`'s
+/// iteration order would differ between processes.
 #[derive(Debug, Clone, Default)]
 pub struct GraphSource {
     pub placement: PlacementInput,

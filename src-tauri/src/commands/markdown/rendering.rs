@@ -94,8 +94,8 @@ pub(super) fn build_options() -> comrak::Options<'static> {
 }
 
 /// Format one AST node to raw, `UNsanitized` HTML. Given a top-level block node
-/// (not the document root) comrak emits only that block's fragment — the diff
-/// path relies on this to render one fragment per block.
+/// (not the document root) comrak emits only that block's fragment, which the diff
+/// path relies on to render one fragment per block.
 pub(super) fn format_node<'a>(
     node: &'a comrak::nodes::AstNode<'a>,
     options: &comrak::Options<'_>,

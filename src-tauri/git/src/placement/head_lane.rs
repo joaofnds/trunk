@@ -4,8 +4,8 @@ use super::PlacementInput;
 use crate::oid_map::{OidMap, OidSet};
 
 /// HEAD's own first-parent ancestry, newest first. The descent stops at a commit the map
-/// does not describe, keeping the oid it stopped on — a shallow boundary and a root both
-/// end the walk that way, and both belong to the chain.
+/// does not describe, keeping the oid it stopped on, since a shallow boundary and a root
+/// both end the walk that way and both belong to the chain.
 pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
     let mut chain = OidSet::default();
 
@@ -38,8 +38,8 @@ pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
 /// renders as the straight line the DAG actually is. Several chains can continue `head_tip`
 /// and only one holds the lane, in this order: the working tree while it is dirty, then the
 /// tracked upstream, then whichever continuation the walk ordered first. The working tree
-/// has no commits to place — the frontend draws it as the WIP row above `head_tip` — so when
-/// it wins there is no extension at all and every real continuation forks right.
+/// has no commits to place, since the frontend draws it as the WIP row above `head_tip`, so
+/// when it wins there is no extension at all and every real continuation forks right.
 pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
     if input.worktree_dirty {
         return (Vec::new(), false);
@@ -58,7 +58,7 @@ pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
 
     let mut first_parent_children: OidMap<Vec<Oid>> = OidMap::default();
     // A stash hangs off its parent by first parent too, and it is not a continuation of that
-    // branch — it has its own placement rules and must never take the lane.
+    // branch. It has its own placement rules and must never take the lane.
     for &oid in rows_above(input, head_tip)
         .iter()
         .filter(|o| !input.stashes.contains(o))

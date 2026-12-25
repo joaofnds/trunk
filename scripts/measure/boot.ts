@@ -82,9 +82,9 @@ class BridgeHost implements HostChannel {
 	}
 }
 
-/* Vite serves this directory as modules, so the token is read with ?raw — a
-   plain-text import — rather than fetched, which would come back transformed
-   into a module with a sourcemap comment appended. */
+/* Vite serves this directory as modules, so the token is imported as plain text
+   with ?raw. A fetch would come back transformed into a module with a sourcemap
+   comment appended. */
 const runToken = rawToken.trim();
 const context: BridgeContext = await fetch(`${BRIDGE}/home`, {
 	headers: { "x-bridge-token": runToken },

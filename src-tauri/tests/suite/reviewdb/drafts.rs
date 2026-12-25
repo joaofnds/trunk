@@ -23,7 +23,7 @@ fn a_draft_saves_with_no_review_in_existence() {
             .unwrap()
             .len(),
         0,
-        "the draft row has no review foreign key — autosave must strand nothing",
+        "the draft row has no review foreign key, since autosave must strand nothing",
     );
     let draft = store
         .read(|conn| drafts::get(conn, &canonical))
@@ -168,7 +168,7 @@ fn cancelled_composer_creates_nothing() {
             .unwrap()
             .len(),
         0,
-        "a cancelled composer leaves no review behind — auto-creation is at submit",
+        "a cancelled composer leaves no review behind, since one is created at submit",
     );
     assert!(
         store

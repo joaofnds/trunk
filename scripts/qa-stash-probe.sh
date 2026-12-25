@@ -11,7 +11,7 @@
 # That byte-identity is why the probe runs under a HOME with nothing in it. The
 # layout it dumps includes worktree dirtiness, which consults core.excludesFile,
 # core.fileMode and core.autocrlf, and libgit2 reads the operator's ~/.gitconfig
-# through HOME whatever GIT_CONFIG_GLOBAL says — so without this an
+# through HOME whatever GIT_CONFIG_GLOBAL says, so without this an
 # edit to the operator's global config moves a fixture in the diff with no code
 # change at all. Only the probe runs there: mise and rustup locate their own
 # configuration through HOME, so the cargo build keeps the real one.
@@ -27,7 +27,7 @@ MANIFEST="$ROOT/src-tauri/Cargo.toml"
 TARGET="${CARGO_TARGET_DIR:-$ROOT/src-tauri/target}"
 
 if [ ! -d "$FIXTURES" ]; then
-	echo "no fixtures at $FIXTURES — build them with 'just fixtures 06-stash-lanes', or pass their directory as the second argument" >&2
+	echo "no fixtures at $FIXTURES. Build them with 'just fixtures 06-stash-lanes', or pass their directory as the second argument" >&2
 	exit 1
 fi
 

@@ -2,8 +2,8 @@
 """Hand-applied mutation coverage for the commit-graph placement pipeline.
 
 Each row below is an exact string replacement in one of the files `SOURCES` lists, asserted
-to match its file exactly once. `--check` verifies only that — no
-build, no test run — and is what `just check` runs: an anchor that stops matching means a
+to match its file exactly once. `--check` verifies only that, with no
+build and no test run, and is what `just check` runs: an anchor that stops matching means a
 measured site was reworded, re-indented, deleted or moved, and the recorded verdict for it no
 longer describes the code.
 
@@ -12,7 +12,7 @@ pristine copy taken before the sweep, and prints the verdict table on stdout. Pr
 to stderr, so the stdout table can be diffed against the committed ledger.
 
 Never edit a pipeline source to kill a mutant. A survivor is closed by a fixture, a
-named-rule test, or a documented equivalence — see `.claude/rules/commit-graph.md`.
+named-rule test, or a documented equivalence. See `.claude/rules/commit-graph.md`.
 """
 
 import argparse

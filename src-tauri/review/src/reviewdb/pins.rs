@@ -11,7 +11,7 @@
 //! any caller, clearing the flag each time; `mark_anchored` sets it in the
 //! transaction that writes the thread. A snapshot not anchored since it was
 //! handed out may belong to an unfinished submit and is never swept. One that
-//! has been anchored, and whose threads are now gone, is garbage — until it is
+//! has been anchored, and whose threads are now gone, is garbage until it is
 //! handed out again, which protects it afresh. Snapshot oids are derived from
 //! the tree, so reverting the working tree does hand the same oid out twice.
 
@@ -104,7 +104,7 @@ pub enum Anchored {
 ///
 /// It covers a submit that is still in flight; past it, the submit failed or was
 /// abandoned, and the snapshot is garbage no gesture will ever name. Generous on
-/// purpose — the cost of waiting is a ref file, and the cost of being early is a lost
+/// purpose, since the cost of waiting is a ref file and the cost of being early is a lost
 /// comment.
 pub const IN_FLIGHT_GRACE_SECS: i64 = 24 * 60 * 60;
 

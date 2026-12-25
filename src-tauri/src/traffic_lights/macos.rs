@@ -71,7 +71,7 @@ pub(crate) fn observe_resize() {
     });
 
     // SAFETY: main-thread registration on the default center; the block captures
-    // nothing. The observer token is leaked deliberately — it must outlive every
+    // nothing. The observer token is leaked deliberately, since it must outlive every
     // resize and is never removed.
     let token = unsafe {
         NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(

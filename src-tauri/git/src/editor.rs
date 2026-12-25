@@ -7,14 +7,13 @@ use crate::rebase_files::PLANNED_MESSAGES;
 
 /// The editor `git rebase -i` runs for every reword and every run of squashes.
 ///
-/// It asks git which todo item it was invoked for — the last line of
-/// `rebase-merge/done` is that item, echoed from the todo we wrote — and applies
-/// the message planned for that commit, if there is one. Nothing here counts
-/// invocations or assumes an order, because git guarantees neither: a run of
-/// squashes opens the editor once, at its last item, and a skipped item opens it
-/// not at all.
+/// The last line of `rebase-merge/done` is the todo item git invoked it for, echoed
+/// from the todo we wrote, and it applies the message planned for that commit, if
+/// there is one. Nothing here counts invocations or assumes an order, because git
+/// guarantees neither: a run of squashes opens the editor once, at its last item, and
+/// a skipped item opens it not at all.
 ///
-/// The only value substituted in is [`PLANNED_MESSAGES`], a constant — no path and
+/// The only value substituted in is [`PLANNED_MESSAGES`], a constant. No path and
 /// nothing a user typed reaches the script, so there is no shell-quoting hazard
 /// here. A commit with no planned message keeps the one git prepared, without the
 /// comments git put in it.

@@ -73,7 +73,7 @@ fn a_squash_run_does_not_leave_a_message_behind_for_a_later_reword() {
     );
     assert_eq!(
         summaries[1], "Combined B",
-        "one squash run produces one message — the last one the user edited, got {summaries:?}"
+        "one squash run produces one message, the last one the user edited, got {summaries:?}"
     );
 }
 

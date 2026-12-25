@@ -48,7 +48,7 @@ impl RefVisibility {
 /// commit only they reached.
 ///
 /// The roots are the commits the surviving labels point at, plus the visible stashes and
-/// `head_tip`, which is in the walk whatever the refs say — hiding HEAD's branch is refused
+/// `head_tip`, which is in the walk whatever the refs say. Hiding HEAD's branch is refused
 /// at the label, and column 0, the WIP row and the head-lane extension all assume its tip.
 ///
 /// `tracked_upstream` is deliberately **not** a root. It is usually named by a remote ref,

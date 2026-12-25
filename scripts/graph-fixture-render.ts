@@ -42,7 +42,7 @@ function summaryLine(
 ): string {
 	const refs = commit.refs.map((r) => r.name).join(" ");
 	const summary = isWipRow(commit) ? "Uncommitted changes" : commit.summary;
-	const label = refs ? `${refs} — ${summary}` : summary;
+	const label = refs ? `${refs}: ${summary}` : summary;
 	return `<text x="${laneWidth + SUMMARY_X}" y="${cy(row) + 4}" class="summary">${escapeText(label)}</text>`;
 }
 
@@ -70,7 +70,7 @@ function render(name: string): string {
     .caption { fill: var(--fg-3); font-size: 10px; }
   </style>
   <rect width="100%" height="100%" fill="var(--bg-0)"/>
-  <text x="${PADDING}" y="12" class="caption">${escapeText(name)} — ${rows.length} rows, ${layout.max_columns} columns</text>
+  <text x="${PADDING}" y="12" class="caption">${escapeText(name)}: ${rows.length} rows, ${layout.max_columns} columns</text>
   <g transform="translate(0, ${PADDING})">
 ${strokes}
 ${markers}

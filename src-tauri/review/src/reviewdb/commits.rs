@@ -21,10 +21,10 @@ pub struct ReviewCommit {
 }
 
 /// Union `members` into the review's set, preserving the order they arrive in and
-/// leaving anything already there untouched — including its stored subject.
+/// leaving anything already there untouched, its stored subject included.
 ///
-/// One statement per member, one transaction from the caller — never decomposed into N
-/// separate gestures.
+/// Each member is a statement of its own, so the caller holds one transaction over them
+/// all.
 ///
 /// # Errors
 ///

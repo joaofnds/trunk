@@ -114,12 +114,12 @@ describe("tokens.css lengths", () => {
 
 	/* Named one by one, because the rule is that a length is on the scale and
 	   these are the exceptions. An allowlist of prefixes would let a token
-	   reintroduced under a new name — a second bar height, say — pass unread. */
+	   reintroduced under a new name, such as a second bar height, pass unread. */
 	const offScaleByDesign = new Set(["--u", "--radius-pill"]);
 
 	/** Every `--token: value;` in `:root`, including the ones biome wraps across
 	 *  lines. Matching only single-line declarations left `--field-mark-gutter` and
-	 *  `--dialog-drop` outside every guard here — whether a token was checked came
+	 *  `--dialog-drop` outside every guard here, so whether a token was checked came
 	 *  down to whether its line was long enough for the formatter to break it.
 	 *  Whitespace inside the value is collapsed so a wrapped calc() compares the
 	 *  same as an unwrapped one. */
@@ -351,7 +351,7 @@ describe("rendered markdown list item tints", () => {
 	   `li.md-added` at (0,1,1) loses. The rail then stayed on the box in the
 	   shipped build, drawing a second edge at the item's text, while every
 	   source read said otherwise. The doubled class is what buys the
-	   specificity — this must stay at least (0,2,1). */
+	   specificity, so this must stay at least (0,2,1). */
 	it("takes the rail off the item's box specifically enough to survive the :is() merge", () => {
 		const suppression = css.match(
 			/(li\.md-added[^,{]*,\s*li\.md-removed[^,{]*)\{([^}]*)\}/,

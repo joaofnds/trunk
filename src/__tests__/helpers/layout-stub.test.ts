@@ -27,8 +27,7 @@ describe("the layout stub", () => {
 	 * 4000px viewport all 121 render goldens are pinned to. A suite that also uses
 	 * a layout-stub consumer of its own used to strip that on its own teardown,
 	 * collapsing the viewport to 0. The goldens then truncate to 22 rows and go
-	 * red for a reason that is not a defect in the graph — which the commit-graph
-	 * rules say to treat as one.
+	 * red for a reason that is not a defect in the graph.
 	 */
 	it("replaces the box when the same caller re-stubs, and still restores once", () => {
 		stubLayout({ height: 400 });

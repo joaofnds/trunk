@@ -45,8 +45,8 @@ interface WireEntry {
 
 /**
  * The native context menu, which never enters the DOM. Everything the menu API
- * reports is plugin state rather than JavaScript state — `isEnabled()` is an
- * `invoke`, not a field — so answering the plugin is what makes "choose the
+ * reports is plugin state rather than JavaScript state, and `isEnabled()` is an
+ * `invoke`, not a field, so answering the plugin is what makes "choose the
  * item labelled Interactive Rebase..." a gesture a test can make.
  */
 export class FakeMenu implements TauriFake {

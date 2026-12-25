@@ -6,7 +6,7 @@
  * box of the rows it mounted, which gives the row height every offset is computed
  * from. A stub that answers one number for every element conflates them.
  * At 4000 for both, the list measured a 4000px row, one row filled the viewport,
- * and the visible range stayed pinned at 0 whatever viewport height it was given —
+ * and the visible range stayed pinned at 0 whatever viewport height it was given,
  * so no test could exercise a scrolled graph.
  *
  * So measure by role instead. The viewport gets the height the test asked for, a
@@ -67,8 +67,8 @@ export function stubVirtualListLayout(
  *
  * `restoreLayout()` alone is not enough and looks like it is. It restores the
  * five layout descriptors and leaves the reporting observer in place, so a suite
- * that cleaned up by that route still hands the next one an observer that fires
- * — and suites elsewhere in this repository are written against jsdom's
+ * that cleaned up by that route still hands the next one an observer that fires,
+ * and suites elsewhere in this repository are written against jsdom's
  * do-nothing stub.
  */
 export function restoreVirtualListLayout(): void {

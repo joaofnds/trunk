@@ -17,7 +17,7 @@ pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<()
 /// Which commit gets which pre-edited message.
 ///
 /// `git rebase -i` opens the editor once per reword, and once per *run* of
-/// squashes — at the run's last item, whatever the run's length. It opens it not
+/// squashes, at the run's last item, whatever the run's length. It opens it not
 /// at all for an item that turns out empty and gets skipped. So a message belongs
 /// to a commit, never to a position in a queue.
 ///

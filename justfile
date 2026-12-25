@@ -2,7 +2,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Sessions inherit whatever RUSTUP_TOOLCHAIN their startup environment computed
 # (mise, shell profile, none), which has run the gate on three different
-# compilers against one shared target dir — every switch rebuilds the world.
+# compilers against one shared target dir, and every switch rebuilds the world.
 # Drop it so every recipe resolves through rust-toolchain.toml.
 unexport RUSTUP_TOOLCHAIN
 
@@ -133,19 +133,18 @@ release version:
     fi
     # A prior run that committed but failed before tagging (or was interrupted
     # between the two) leaves HEAD on a bump commit with no matching tag. A
-    # retry must not re-commit on top of it — recognize the state and refuse.
+    # retry must not re-commit on top of it, so recognize the state and refuse.
     head_subject="$(git log -1 --format=%s)"
     if [[ "$head_subject" == "chore(release): bump version to "* ]]; then
         stuck_version="${head_subject#chore(release): bump version to }"
         if [ -z "$(git tag --points-at HEAD --list "v${stuck_version}")" ]; then
-            echo "::error::HEAD is already a bump commit for ${stuck_version} with no v${stuck_version} tag on it — a prior run committed but never tagged. Tag it by hand (git tag v${stuck_version}) or reset past it before retrying." >&2
+            echo "::error::HEAD is already a bump commit for ${stuck_version} with no v${stuck_version} tag on it, so a prior run committed and never tagged. Tag it by hand (git tag v${stuck_version}) or reset past it before retrying." >&2
             exit 1
         fi
     fi
     # scripts/release.ts's requireIncrement also rejects a non-x.y.z shape,
     # but that check only runs after this line, so quote() here is what keeps
-    # a shell metacharacter in {{ version }} from being interpreted below —
-    # defense in depth, following the quote() precedent at graph-accept/graph-svg.
+    # a shell metacharacter in {{ version }} from being interpreted below.
     bun run scripts/release-apply.ts {{ quote(version) }}
     git add package.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json
     git commit -m {{ quote("chore(release): bump version to " + version) }}
@@ -153,7 +152,7 @@ release version:
 
 # ── Checks ───────────────────────────────────────────
 
-# Static checks only — no compile, no tests (~5s)
+# Static checks only, with no compile and no tests (~5s)
 quick: fmt biome svelte-check ratchet
 
 # Everything that touches the frontend (~25s)
@@ -190,7 +189,7 @@ toolchain-parity:
     released=$(sed -n 's/^ *toolchain: *\(.*\)/\1/p' .github/workflows/release.yml)
     for pair in "mise.toml:$mised" "release.yml:$released"; do
         if [ "${pair#*:}" != "$pinned" ]; then
-            echo "::error::${pair%%:*} says '${pair#*:}', rust-toolchain.toml says '$pinned' — a rustup directory override outranks both, so the mismatch would build on the pin with the other file's targets and caches. Make them equal."
+            echo "::error::${pair%%:*} says '${pair#*:}', rust-toolchain.toml says '$pinned'. A rustup directory override outranks both, so the mismatch would build on the pin with the other file's targets and caches. Make them equal."
             exit 1
         fi
     done

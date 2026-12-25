@@ -79,7 +79,7 @@ fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
 }
 
 /// A lone `\r` survives `str::lines`, and a terminal renders it by returning
-/// to the start of the line and overwriting it — so comment text could repaint
+/// to the start of the line and overwriting it, so comment text could repaint
 /// an index line it does not own.
 #[test]
 fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {

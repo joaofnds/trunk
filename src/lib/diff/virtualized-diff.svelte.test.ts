@@ -24,7 +24,7 @@ import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 // jsdom reports a zero box for every element, so nothing measures. Every case
 // here gives the pane a real box; the shared 900px width makes the metrics
 // probe's "i", "W" and "0" runs measure equal, which reports a 9px monospace
-// character — the same numbers the view suites lean on.
+// character, the same numbers the view suites lean on.
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 afterEach(restoreLayout);
 

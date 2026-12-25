@@ -1,6 +1,6 @@
 /// The `thread` verb's output is its document section, then a rule on its own
-/// line, then the CLI's trailer. Splitting anywhere else — on the word
-/// "Review:", say — reads reply text as the boundary, and reply text is
+/// line, then the CLI's trailer. Splitting anywhere else, such as on the word
+/// "Review:", reads reply text as the boundary, and reply text is
 /// whatever a replier typed. The rule is matched at the start of a line: the
 /// renderer escapes a `#` run inside comment or reply text to `\####`, so a
 /// forged copy never begins its line with a `#`.

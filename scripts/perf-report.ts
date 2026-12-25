@@ -56,13 +56,13 @@ try {
 	samples = readSamples(file);
 } catch {
 	console.error(
-		`no samples at ${file} — run \`just perf\` and exercise the app`,
+		`no samples at ${file}. Run \`just perf\` and exercise the app`,
 	);
 	process.exit(1);
 }
 
 if (samples.length === 0) {
-	console.error(`${file} is empty — exercise the app, then rerun`);
+	console.error(`${file} is empty. Exercise the app, then rerun`);
 	process.exit(1);
 }
 

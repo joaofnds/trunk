@@ -23,7 +23,7 @@
 # goldens are computed from the committed inputs.
 #
 # This is NOT `graph-accept`. Capturing rewrites the inputs the goldens are computed
-# from, which is upstream of the goldens themselves — so a capture that moves a layout
+# from, which is upstream of the goldens themselves, so a capture that moves a layout
 # turns the suite red, and that redness is the signal.
 set -euo pipefail
 

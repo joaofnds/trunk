@@ -36,6 +36,12 @@ const RULES: readonly Rule[] = [
 		count: citationsIn,
 	},
 	{
+		name: "em-dashes",
+		why: "An em dash in a comment hides how its two halves relate. Write the relation out, with since, so, which or a new sentence.",
+		covers: isSource,
+		count: emDashesIn,
+	},
+	{
 		name: "guessed-waits",
 		why: "A test that waits one promise step or a fixed time breaks when the code takes one more step or the machine is slower. Wait on what it shows with waitFor, on repliesShown for the replies already on their way, or on setImmediate outside a component.",
 		covers: isTestCode,
@@ -54,6 +60,7 @@ const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+|\bdoc-\d+|\.boris\//g;
+const EM_DASH = /\u2014/g;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const HELPER =
@@ -68,9 +75,17 @@ export function mockFunctionsIn(source: string): number {
 }
 
 export function citationsIn(source: string): number {
+	return countInComments(source, CITATIONS);
+}
+
+export function emDashesIn(source: string): number {
+	return countInComments(source, EM_DASH);
+}
+
+function countInComments(source: string, pattern: RegExp): number {
 	const comments = source.match(COMMENTS) ?? [];
 
-	return comments.flatMap((comment) => comment.match(CITATIONS) ?? []).length;
+	return comments.flatMap((comment) => comment.match(pattern) ?? []).length;
 }
 
 export function guessedWaitsIn(source: string): number {

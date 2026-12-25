@@ -63,7 +63,7 @@ fn capture_observes_worktree_after_refs() {
     assert!(repo.find_reference("refs/heads/late").is_ok());
 }
 
-/// `open_repo` walks bare repositories too — `validate_and_open` only remaps the error, so
+/// `open_repo` walks bare repositories too, since `validate_and_open` only remaps the error, so
 /// `workdir()` is not always `Some`. `repo.statuses()` refuses to run against one, and the
 /// walk must survive that rather than propagate it.
 #[test]

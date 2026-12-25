@@ -16,8 +16,9 @@ struct Fence {
 
 /// rustdoc runs a fenced block unless its info string says otherwise. `ignore` is not
 /// compiled or run at all; `text` and any other unrecognised word means "not Rust", so
-/// rustdoc leaves it alone. Everything else — an empty info string, `rust`, `should_panic`,
-/// `no_run`, `compile_fail` — is compiled, and all but `no_run` are executed.
+/// rustdoc leaves it alone. Everything else, which is an empty info string, `rust`,
+/// `should_panic`, `no_run` or `compile_fail`, is compiled, and all but `no_run` are
+/// executed.
 fn is_runnable(info: &str) -> bool {
     let attrs: Vec<&str> = info
         .split(',')

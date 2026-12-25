@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	breaches,
 	citationsIn,
+	emDashesIn,
 	guessedWaitsIn,
 	helpersIn,
 	isSource,
@@ -94,6 +95,21 @@ describe("citationsIn", () => {
 
 	it("leaves out a file named without its line", () => {
 		expect(citationsIn("// The shape src/lib/types.ts gives it.")).toBe(0);
+	});
+});
+
+describe("emDashesIn", () => {
+	it("counts each one in a comment", () => {
+		const source = `
+			/// Kept \u2014 and named \u2014 on purpose.
+			/* The rail \u2014 not the wash. */
+		`;
+
+		expect(emDashesIn(source)).toBe(3);
+	});
+
+	it("leaves out one the program shows", () => {
+		expect(emDashesIn('let absent = "\u2014";')).toBe(0);
 	});
 });
 
