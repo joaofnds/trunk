@@ -63,7 +63,8 @@ fn run(
     let mut rebase = UserGit::in_repository(repo);
     rebase
         .args(KEYED_REBASE_SETTINGS)
-        .args(["rebase", "-i"])
+        // The plan is already in the order the user chose.
+        .args(["rebase", "-i", "--no-autosquash"])
         .env("GIT_SEQUENCE_EDITOR", sequence_editor)
         .env("GIT_EDITOR", editor.command());
     match base_oid {
