@@ -29,17 +29,19 @@ fn with_tailscale(tailscale: &Path) -> Mac {
 /// A Tailscale client that writes each call's arguments as a line to `called`
 /// beside it, prints `said` on its error output, and exits with `status`.
 fn stand_in(folder: &Path, said: &str, status: i32) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
-    let program = folder.join("tailscale");
-    std::fs::write(
-        &program,
-        format!(
-            "#!/bin/sh\necho \"$*\" >> \"$(dirname \"$0\")/called\"\necho '{said}' >&2\nexit {status}\n"
-        ),
+    program(
+        folder.join("tailscale"),
+        &format!("echo \"$*\" >> \"$(dirname \"$0\")/called\"\necho '{said}' >&2\nexit {status}"),
     )
-    .unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    program
+}
+
+/// The shell script `steps`, written to `path` as a program that can be run.
+fn program(path: PathBuf, steps: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(&path, format!("#!/bin/sh\n{steps}\n")).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    path
 }
 
 fn called(folder: &Path) -> Vec<String> {
@@ -165,6 +167,28 @@ async fn a_port_nothing_holds_has_no_listener_and_does_not_answer() {
 
     assert_eq!(mac.listener().await, Ok(Listener::Nobody));
     assert!(!mac.port_answers().await);
+}
+
+/// An `lsof` that finds nothing on the port and warns of a disk that went away meanwhile,
+/// unless it is asked for no warnings.
+const WARNING_LSOF: &str = r#"case " $* " in
+*" -w "*) ;;
+*) echo "lsof: WARNING: can't stat() hfs file system /Volumes/gone" >&2 ;;
+esac
+exit 1"#;
+
+#[tokio::test]
+async fn a_disk_that_goes_away_during_the_look_leaves_the_port_with_no_listener() {
+    let folder = tempfile::tempdir().unwrap();
+    let mac = Mac {
+        listener_port: Some(ListenerPort {
+            lsof: program(folder.path().join("lsof"), WARNING_LSOF),
+            ..ListenerPort::trunks()
+        }),
+        ..with_tailscale(Path::new("/nowhere"))
+    };
+
+    assert_eq!(mac.listener().await, Ok(Listener::Nobody));
 }
 
 #[tokio::test]

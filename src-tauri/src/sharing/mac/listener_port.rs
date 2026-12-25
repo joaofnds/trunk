@@ -32,7 +32,7 @@ impl ListenerPort {
         let address = format!("-iTCP@127.0.0.1:{}", self.number);
         // lsof reads the socket table through the process's own table, which macOS
         // shows an app with no team identifier, where netstat lists no socket at all.
-        let arguments = ["-nP", &address, "-sTCP:LISTEN", "-Fp"];
+        let arguments = ["-nP", "-w", &address, "-sTCP:LISTEN", "-Fp"];
         let printed = answered(&self.lsof, &arguments, expired).await?;
 
         let Some(pid) = listener_from(&printed)? else {
@@ -55,7 +55,8 @@ impl ListenerPort {
 }
 
 /// Who listens on a port, from what `lsof` exited with and printed about it, or why
-/// that cannot be told. lsof exits 1 and says nothing when nothing listens.
+/// that cannot be told. lsof exits 1 and says nothing when nothing listens, as long as
+/// `-w` keeps it from warning of a disk it could not look at.
 fn listener_from(printed: &Output) -> Result<Option<u32>, TrunkError> {
     match printed.status.code() {
         Some(0) => Ok(String::from_utf8_lossy(&printed.stdout)
