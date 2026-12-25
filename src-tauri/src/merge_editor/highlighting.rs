@@ -22,11 +22,10 @@ pub struct MergePresentation {
     pub theirs_spans: MergeLineSpans,
 }
 
-// Each pane stops at the first skipped line because syntax on later lines depends on
-// its parser state.
+// A pane stops at the first line past either limit, because syntax on later lines depends
+// on its parser state.
 const MAX_LINES: usize = 1_000;
 const MAX_BYTES: usize = 128 * 1024;
-const MAX_LINE_BYTES: usize = 2_000;
 
 struct Pane {
     parser: Option<HighlightLines<'static>>,
@@ -47,7 +46,7 @@ impl Pane {
 
     fn line(&mut self, line: &str, words: &[WordSpan]) {
         self.number += 1;
-        if self.number > MAX_LINES || line.len() > self.remaining_bytes.min(MAX_LINE_BYTES) {
+        if self.number > MAX_LINES || line.len() > self.remaining_bytes {
             self.parser = None;
         }
         let tokens = self.parser.as_mut().map_or_else(Vec::new, |parser| {

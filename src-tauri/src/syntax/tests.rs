@@ -102,6 +102,34 @@ mod property_names {
     }
 }
 
+mod a_line_too_long_to_colour {
+    use super::*;
+
+    fn comment_of(length: usize) -> String {
+        format!("/*{}", "x".repeat(length - 2))
+    }
+
+    #[test]
+    fn has_no_tokens() {
+        assert_eq!(tokens_of(&comment_of(MAX_LINE_BYTES + 1), "ts"), []);
+    }
+
+    #[test]
+    fn is_longer_than_the_limit() {
+        assert_ne!(tokens_of(&comment_of(MAX_LINE_BYTES), "ts"), []);
+    }
+
+    #[test]
+    fn leaves_the_next_line_as_if_it_were_not_there() {
+        let mut highlighter = Extension("ts").highlighter().expect("ts has a grammar");
+        highlight_line_with(&mut highlighter, &comment_of(MAX_LINE_BYTES + 1));
+
+        let tokens = highlight_line_with(&mut highlighter, "return;");
+
+        assert_eq!(tokens[0].scope, "syn-keyword");
+    }
+}
+
 mod a_language_a_fence_names {
     use super::*;
 

@@ -28,6 +28,8 @@ static SYNTAX_SET: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_n
 /// `src/lib/markdown.ts`: `mkd` has no grammar, and `markdn` has one and would stall.
 const MARKDOWN_GRAMMAR_NAMES: [&str; 4] = ["md", "mdown", "markdown", "markdn"];
 
+const MAX_LINE_BYTES: usize = 2_000;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Extension<'a>(&'a str);
 
@@ -70,6 +72,10 @@ pub(crate) fn highlight_line_with(
     highlighter: &mut HighlightLines<'_>,
     content: &str,
 ) -> Vec<SyntaxToken> {
+    if content.len() > MAX_LINE_BYTES {
+        return Vec::new();
+    }
+
     // The *_newlines syntax sets expect newline-terminated lines.
     let normalized = if content.ends_with('\n') {
         content.to_string()

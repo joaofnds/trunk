@@ -198,7 +198,7 @@ cheaper. See the rejected optimisation below, which learned this the expensive w
 
 ## The guards
 
-Three bounds keep pathological input off this path. Removing any of them needs a measurement,
+Four bounds keep pathological input off this path. Removing any of them needs a measurement,
 not an argument.
 
 **A 5,000-line parse cap.** `MAX_SYNTAX_PARSE_LINES` in `file_diff/highlighting.rs` returns an empty
@@ -208,6 +208,15 @@ lines parsed, not on how deep the deepest one sits, which is what lets narrow hu
 can reach the cap through the sum alone: forty narrow hunks a thousand lines apart parse
 more than 6,000 lines and are skipped. An added file's diff is one hunk whose every line is an Add carrying a line number, so its needed set is 1..N
 and its window is the whole file; full-file view reaches the same set by a different route.
+
+**A line over 2,000 bytes is not parsed.** `highlight_line_with` in `syntax.rs` gives it no
+colours and leaves the parser as the line above left it, so the lines below are coloured as if
+it were not there. A long line is one minified file, one data URI or one row of generated
+data, and the line cap sees each as a single line. Without this bound, a 300 KB file of one
+line, changed at its end, took 0.3 s as JSON, 0.6 s as JavaScript and 1.6 s as TypeScript on
+an M5 Pro, and sent the window 12 to 21 MB of colours. With it, each takes 5 to 15 ms and
+sends 0.6 MB. The rest of the path needs no bound on bytes: of 318,643 source files under
+5,000 lines on one machine, 5 hold more than 512 KB in lines the parser reads.
 
 **The Markdown grammar is refused outright.** syntect's Markdown grammar catastrophically
 backtracks on lines mixing bold and inline code, up to about 250 ms for a single line.

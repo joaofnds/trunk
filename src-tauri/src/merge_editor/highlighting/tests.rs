@@ -92,30 +92,27 @@ fn too_many_lines_end_syntax_and_keep_words_in_later_conflicts() {
 
 #[test]
 fn too_many_bytes_end_syntax_and_keep_words_in_later_conflicts() {
-    let padding = format!("//{}", "x".repeat(MAX_LINE_BYTES - 2));
+    let padding = format!("//{}", "x".repeat(998));
 
-    assert_only_words_are_marked_after(&vec![padding.as_str(); MAX_BYTES / MAX_LINE_BYTES + 1]);
+    assert_only_words_are_marked_after(&vec![padding.as_str(); MAX_BYTES / padding.len() + 1]);
 }
 
 #[test]
-fn excessive_lines_end_syntax_but_later_conflicts_still_get_word_emphasis() {
-    let huge = "x".repeat(MAX_LINE_BYTES + 1);
+fn a_line_too_long_to_colour_leaves_later_conflicts_coloured() {
+    let minified = "x".repeat(10_000);
     let regions = [
-        replacements(&[&huge], &[]),
+        replacements(&[&minified], &[]),
         replacements(&["const value = 15;"], &["const value = 12;"]),
     ];
-    let MergePresentation {
-        ours_spans: ours,
-        theirs_spans: theirs,
-        ..
-    } = highlighted("file.ts", &regions);
+
+    let ours = highlighted("file.ts", &regions).ours_spans;
+
     assert!(!ours.contains_key(&1));
-    assert!(ours[&2].iter().all(|s| s.syntax_class.is_empty()));
     assert_eq!(emphasis(&ours, 2, "const value = 15;"), ["15"]);
     assert!(
-        theirs[&1]
+        ours[&2]
             .iter()
-            .any(|s| s.emphasized && s.syntax_class == "syn-number")
+            .any(|span| span.emphasized && span.syntax_class == "syn-number")
     );
 }
 
