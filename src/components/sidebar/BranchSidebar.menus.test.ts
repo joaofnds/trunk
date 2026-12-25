@@ -23,19 +23,21 @@ beforeEach(() => {
 
 describe("BranchSidebar branch menu", () => {
 	it.each([
-		{ item: "Pull", command: "git_pull" },
-		{ item: "Push", command: "git_push" },
+		{
+			item: "Pull",
+			command: "git_pull",
+			sent: { path: "/test/repo", strategy: null },
+		},
+		{ item: "Push", command: "git_push", sent: { path: "/test/repo" } },
 	] as const)(
 		"runs $item on the checked-out branch",
-		async ({ item, command }) => {
+		async ({ item, command, sent }) => {
 			host.accepts(command);
 			const sidebar = new Sidebar(host, { refs: branches });
 
 			await sidebar.choose(item, "main");
 
-			await waitFor(() =>
-				expect(host.sent(command)).toEqual([{ path: "/test/repo" }]),
-			);
+			await waitFor(() => expect(host.sent(command)).toEqual([sent]));
 		},
 	);
 

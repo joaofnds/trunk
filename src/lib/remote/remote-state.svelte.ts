@@ -91,7 +91,11 @@ export class RemoteState {
 
 	/** Pulls the checked-out branch the way the repository's settings say. */
 	pull(repoPath: string): Promise<void> {
-		return this.run("git_pull", { path: repoPath }, "Pulled successfully");
+		return this.run(
+			"git_pull",
+			{ path: repoPath, strategy: null },
+			"Pulled successfully",
+		);
 	}
 
 	/** Pushes the checked-out branch to where the user's git would push it. */

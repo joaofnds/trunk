@@ -150,7 +150,9 @@ describe("PushRecoveryPrompt", () => {
 				.map(({ cmd }) => cmd)
 				.filter((cmd) => cmd.startsWith("git_"));
 			expect(remoteCalls).toEqual(["git_push", "git_pull"]);
-			expect(host.sent("git_pull")).toEqual([{ path: "/repo" }]);
+			expect(host.sent("git_pull")).toEqual([
+				{ path: "/repo", strategy: null },
+			]);
 		},
 	);
 });
@@ -513,7 +515,7 @@ describe("PushRecoveryPrompt while the menu talks to the remote", () => {
 			props: propsFor(rs),
 			context: clockContext(),
 		});
-		await rs.run("git_pull", { path: "/repo" }, "Pulled");
+		await rs.pull("/repo");
 		await screen.findByText("This branch has no upstream on the remote");
 
 		await rs.runAs("push", () => Promise.resolve());
@@ -591,7 +593,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 		});
 		await screen.findByRole("alert");
 
-		await rs.run("git_pull", { path: "/repo" }, "Pulled");
+		await rs.pull("/repo");
 
 		await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 	});

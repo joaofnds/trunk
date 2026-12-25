@@ -55,7 +55,7 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 	const name = values.name?.trim();
 	if (!name) return;
 
-	await createBranch(repoPath, { name });
+	await createBranch(repoPath, { name, fromOid: null });
 }
 </script>
 

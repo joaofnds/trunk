@@ -71,7 +71,7 @@ export class PushRecovery {
 			.remote()
 			.run(
 				"git_pull",
-				{ path: this.view.repository() },
+				{ path: this.view.repository(), strategy: null },
 				"Pulled. Push again to send your commits.",
 			);
 	}

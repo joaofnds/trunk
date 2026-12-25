@@ -56,7 +56,7 @@ describe(RemoteState, () => {
 			const remoteState = idleRemote();
 			await failRemote(remoteState, host, { kind: "push", error: REJECTED });
 
-			await remoteState.run("git_pull", { path: "/repo" }, "done");
+			await remoteState.pull("/repo");
 
 			expect(remoteState.failure).toBeNull();
 		});
@@ -65,7 +65,7 @@ describe(RemoteState, () => {
 			host.holdNextReply("git_pull").reject("a bare string, not a TrunkError");
 			const remoteState = idleRemote();
 
-			await remoteState.run("git_pull", { path: "/repo" }, "done");
+			await remoteState.pull("/repo");
 
 			expect(remoteState.failure?.error.message).toContain("a bare string");
 		});

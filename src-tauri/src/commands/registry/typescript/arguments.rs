@@ -115,13 +115,8 @@ fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String
         .iter()
         .filter(|parameter| !filled_in(&parameter.written))
         .map(|parameter| {
-            let optional = if parameter.written.starts_with("Option<") {
-                "?"
-            } else {
-                ""
-            };
             format!(
-                "readonly {}{optional}: {}",
+                "readonly {}: {}",
                 as_the_window_writes(&parameter.name),
                 types.name_of(TypeUse {
                     command,

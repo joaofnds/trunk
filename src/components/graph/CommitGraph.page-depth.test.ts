@@ -244,6 +244,7 @@ describe("a jump to a commit the graph hides", () => {
 		expect(lastPageAsked()).toEqual({
 			path: "/test/repo",
 			offset: PAGE,
+			through: null,
 			revision: 1,
 		});
 	});

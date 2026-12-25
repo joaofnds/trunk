@@ -240,8 +240,8 @@ export class GraphPages {
 		return safeInvoke("get_commit_graph", {
 			path: this.view.repository(),
 			offset,
-			...(offset > 0 ? { revision: this.#revision } : {}),
-			...(through === undefined ? {} : { through }),
+			through: through ?? null,
+			revision: offset > 0 ? this.#revision : null,
 		});
 	}
 
