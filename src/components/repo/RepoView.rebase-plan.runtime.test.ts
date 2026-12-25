@@ -148,10 +148,9 @@ describe("starting an interactive rebase", () => {
 				path: "/repo",
 				source: SOURCE,
 				baseOid: "parent",
-				todoItems: [OLDEST, NEWEST].map(({ oid, summary }) => ({
+				todoItems: [OLDEST, NEWEST].map(({ oid }) => ({
 					oid,
 					action: "pick",
-					summary,
 					newMessage: null,
 				})),
 			},

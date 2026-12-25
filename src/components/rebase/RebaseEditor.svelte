@@ -1,7 +1,10 @@
 <script lang="ts">
 import Sortable from "sortablejs";
-import { tick, untrack } from "svelte";
-import type { RebaseAction } from "../../lib/command-arguments.js";
+import { tick } from "svelte";
+import type {
+	RebaseAction,
+	RebaseTodoAction,
+} from "../../lib/command-arguments.js";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
 import { findScope } from "../../lib/find-scope.js";
 import { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
@@ -9,10 +12,7 @@ import { findInPlan, type PlanMatch } from "../../lib/rebase/rebase-find.js";
 import { onRebaseKeys } from "../../lib/rebase/rebase-keys.js";
 import { RebaseMessage } from "../../lib/rebase/rebase-message.svelte.js";
 import { RebasePlan } from "../../lib/rebase/rebase-plan.svelte.js";
-import type {
-	RebaseBase,
-	RebaseStep,
-} from "../../lib/rebase/rebase-preview.svelte.js";
+import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import PaneFind from "../PaneFind.svelte";
 import RebaseColumnHeader from "./RebaseColumnHeader.svelte";
@@ -22,24 +22,16 @@ import RebaseRow from "./RebaseRow.svelte";
 import RebaseToolbar from "./RebaseToolbar.svelte";
 
 interface Props {
-	repoPath: string;
 	commits: readonly RebaseTodoItem[];
 	branchName: string;
 	base: RebaseBase;
 	onclose: () => void;
-	onstart: (steps: readonly RebaseStep[]) => Promise<void>;
+	onstart: (steps: readonly RebaseTodoAction[]) => Promise<void>;
 	onfocuschange: (oid: string) => void;
 }
 
-const {
-	repoPath,
-	commits,
-	branchName,
-	base,
-	onclose,
-	onstart,
-	onfocuschange,
-}: Props = $props();
+const { commits, branchName, base, onclose, onstart, onfocuschange }: Props =
+	$props();
 
 const uid = $props.id();
 const messageId = `${uid}-message-editor`;
@@ -56,14 +48,11 @@ const plan = new RebasePlan({
 	commits: () => commits,
 	onfocus: (oid) => onfocuschange(oid),
 });
-const message = new RebaseMessage(
-	untrack(() => repoPath),
-	{
-		plan,
-		held: () => running,
-		onclose: () => focusCurrent(),
-	},
-);
+const message = new RebaseMessage({
+	plan,
+	held: () => running,
+	onclose: () => focusCurrent(),
+});
 
 onRebaseKeys({
 	plan,
@@ -71,6 +60,7 @@ onRebaseKeys({
 	editor: () => editor,
 	messageDialog: () => document.getElementById(messageId),
 	held: () => running,
+	act: (action) => act(plan.cursor, action),
 	move: (direction) => {
 		move(plan.cursor, plan.cursor + direction);
 		void tick().then(revealCurrent);
@@ -126,9 +116,21 @@ function move(from: number, to: number) {
 	if (heldKeys) void tick().then(focusCurrent);
 }
 
+/** Another action takes another message, so the one being written closes. */
 function act(index: number, action: RebaseAction) {
-	plan.act(plan.items[index].oid, action);
-	if (action === "reword" || action === "squash") void message.edit(index);
+	const commit = plan.items[index];
+	if (message.isOn(commit)) message.close();
+	plan.act(commit.oid, action);
+}
+
+function choose(index: number, action: RebaseAction) {
+	act(index, action);
+	if (action === "reword" || action === "squash") message.edit(index);
+}
+
+function reset() {
+	message.close();
+	plan.reset();
 }
 
 async function start() {
@@ -179,12 +181,12 @@ function reorderable(node: HTMLElement) {
 		changed={plan.changed}
 		held={running}
 		onfind={openFind}
-		onreset={() => plan.reset()}
+		onreset={reset}
 	/>
 	<PaneFind
 		bind:this={find}
 		placeholder="Find in rebase plan…"
-		matches={(query) => findInPlan(plan.items, query)}
+		matches={(query) => findInPlan(plan, query)}
 		onclose={leaveFind}
 	/>
 	<RebaseColumnHeader {columns} />
@@ -205,6 +207,7 @@ function reorderable(node: HTMLElement) {
 				<div class="relative">
 					<RebaseRow
 						{commit}
+						message={plan.messageAt(index).shown}
 						{index}
 						{columns}
 						current={plan.cursor === index}
@@ -212,8 +215,8 @@ function reorderable(node: HTMLElement) {
 						match={found?.row === index ? found : undefined}
 						problemId={problem === null ? undefined : problemId}
 						onselect={() => plan.press(index)}
-						onedit={() => void message.edit(index)}
-						onact={(action) => act(index, action)}
+						onedit={() => message.edit(index)}
+						onact={(action) => choose(index, action)}
 					/>
 					{#if problem !== null}
 						<div class="problem" id={problemId} aria-hidden="true">

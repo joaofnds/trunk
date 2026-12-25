@@ -14,6 +14,8 @@ interface RebaseKeysView {
 	messageDialog(): HTMLElement | null;
 	/** Whether git is running the plan, which holds it as it is. */
 	held(): boolean;
+	/** Gives the commit at the cursor another action. */
+	act(action: RebaseAction): void;
 	/** Moves the commit at the cursor. */
 	move(direction: 1 | -1): void;
 	/** Brings the commit at the cursor into view. */
@@ -33,10 +35,9 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 	const { plan, message } = view;
 
 	function act(action: RebaseAction) {
-		const commit = plan.items[plan.cursor];
-		plan.act(commit.oid, action);
+		view.act(action);
 		if (action === "reword") {
-			void message.edit(plan.cursor);
+			message.edit(plan.cursor);
 			return;
 		}
 
@@ -58,7 +59,7 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 		}
 		if (chord === "Shift+ArrowUp") return () => view.move(-1);
 		if (chord === "Shift+ArrowDown") return () => view.move(1);
-		if (chord === "Escape" && message.open) return () => message.cancel();
+		if (chord === "Escape" && message.open) return () => message.close();
 
 		return undefined;
 	}
@@ -72,7 +73,7 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 
 		if (view.messageDialog()?.contains(target)) {
 			event.stopPropagation();
-			if (event.key === "Escape") message.cancel();
+			if (event.key === "Escape") message.close();
 			return;
 		}
 		if (target.closest("input, textarea, search")) return;

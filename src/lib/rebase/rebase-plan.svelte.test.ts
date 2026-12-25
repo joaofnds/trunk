@@ -7,6 +7,7 @@ const COMMITS = ["oldest", "middle", "newest"].map((oid) => ({
 	oid,
 	short_oid: oid.slice(0, 7),
 	summary: `the ${oid}`,
+	body: null,
 	author_name: "Ada",
 	author_timestamp: 1_700_000_000,
 }));
@@ -81,17 +82,102 @@ describe("RebasePlan", () => {
 		});
 
 		it("until it is reset", () => {
-			plan.write("middle", {
-				message: "reworded\n\nbody",
-				summary: "reworded",
-			});
+			plan.write({ oid: "middle", message: "reworded\n\nbody" });
 
 			plan.reset();
 
 			expect(plan.changed).toBe(false);
-			expect(plan.items[1].newMessage).toBeNull();
+			expect(plan.messageAt(1).shown).toBe("the middle");
 		});
 	});
+
+	describe("the messages it hands git", () => {
+		/** Oldest first. */
+		const messages = () => plan.steps.map(({ newMessage }) => newMessage);
+
+		it("are git's own until one is written", () => {
+			decide("squash", "reword", "pick");
+
+			expect(messages()).toEqual([null, null, null]);
+		});
+
+		it("make a pick whose message was written a reword", () => {
+			plan.write({ oid: "middle", message: "Rewritten" });
+
+			expect(plan.steps[1]).toEqual({
+				oid: "middle",
+				action: "reword",
+				newMessage: "Rewritten",
+			});
+		});
+
+		it("leave out one written for a commit that is a pick again", () => {
+			plan.write({ oid: "newest", message: "Rewritten" });
+			decide("pick");
+
+			expect(messages()).toEqual([null, null, null]);
+			expect(plan.messageAt(0).shown).toBe("the newest");
+		});
+	});
+
+	describe("the message of a squash", () => {
+		it("joins those of every commit it folds together", () => {
+			decide("squash", "squash", "pick");
+
+			expect(plan.messageAt(0).text).toBe(
+				"the oldest\n\nthe middle\n\nthe newest",
+			);
+		});
+
+		it("leaves out a commit dropped between them", () => {
+			decide("squash", "drop", "pick");
+
+			expect(plan.messageAt(0).text).toBe("the oldest\n\nthe newest");
+		});
+
+		it("takes the one written for the commit it folds into", () => {
+			plan.write({ oid: "oldest", message: "Rewritten" });
+			decide("pick", "squash");
+
+			expect(plan.messageAt(1).text).toBe("Rewritten\n\nthe middle");
+		});
+
+		it("keeps the one written for the squash before it", () => {
+			decide("squash", "squash", "pick");
+			plan.write({ oid: "middle", message: "The first two" });
+
+			expect(plan.steps[2].newMessage).toBe("The first two\n\nthe newest");
+		});
+
+		it("waits while it folds other commits, and is back with the same ones", () => {
+			decide("squash");
+			plan.write({ oid: "newest", message: "The last two" });
+
+			decide("squash", "drop");
+			const without = plan.messageAt(0);
+			decide("squash", "pick");
+
+			expect(without).toMatchObject({
+				shown: "the newest",
+				text: "the oldest\n\nthe newest",
+			});
+			expect(plan.messageAt(0).text).toBe("The last two");
+		});
+	});
+
+	it.each<{ actions: readonly RebaseAction[]; takes: boolean }>([
+		{ actions: ["pick"], takes: true },
+		{ actions: ["drop"], takes: false },
+		{ actions: ["squash", "drop", "pick"], takes: true },
+		{ actions: ["squash", "drop", "drop"], takes: false },
+	])(
+		"takes a message for the first of $actions: $takes",
+		({ actions, takes }) => {
+			decide(...actions);
+
+			expect(plan.takesMessage(0)).toBe(takes);
+		},
+	);
 
 	it("keeps its order while only the actions change", () => {
 		const { order } = plan;

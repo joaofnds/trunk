@@ -1,8 +1,8 @@
 import { untrack } from "svelte";
 import type {
 	DiffRequestOptions,
-	RebaseAction,
 	RebasePreviewTarget,
+	RebaseTodoAction,
 } from "../command-arguments.js";
 import type {
 	CommitDetail,
@@ -33,13 +33,6 @@ interface PreviewedRebase {
 	readonly todo: RebaseTodo;
 	readonly base: RebaseBase;
 	readonly branchName: string;
-}
-
-export interface RebaseStep {
-	readonly oid: string;
-	readonly action: RebaseAction;
-	readonly summary: string;
-	readonly newMessage: string | null;
 }
 
 interface RebasePreviewView {
@@ -181,7 +174,7 @@ export class RebasePreview {
 		this.diff.reset();
 	}
 
-	async start(todoItems: readonly RebaseStep[]) {
+	async start(todoItems: readonly RebaseTodoAction[]) {
 		const path = this.view.repository();
 		const previewed = this.#previewed;
 		if (path === null || previewed === null) return;

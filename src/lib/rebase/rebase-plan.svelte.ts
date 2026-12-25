@@ -1,17 +1,20 @@
-import type { RebaseAction } from "../command-arguments.js";
+import type { RebaseAction, RebaseTodoAction } from "../command-arguments.js";
 import type { RebaseTodoItem } from "../command-replies.js";
-import type { RebaseStep } from "./rebase-preview.svelte.js";
+import {
+	type PlannedMessage,
+	plannedMessages,
+	type WrittenMessages,
+} from "./planned-messages.js";
 
 /** A commit the rebase replays, and what the plan makes of it. */
 export interface PlannedCommit {
 	readonly oid: string;
 	readonly shortOid: string;
 	readonly summary: string;
+	readonly body: string;
 	readonly authorName: string;
 	readonly authorTimestamp: number;
 	readonly action: RebaseAction;
-	/** The message written for it here, or null while it keeps git's. */
-	readonly newMessage: string | null;
 }
 
 interface PlanProblem {
@@ -35,6 +38,10 @@ export class RebasePlan {
 		this.view.commits().map(picked).toReversed(),
 	);
 	#items = $derived.by(() => this.#untouched);
+	#written = $state.raw<WrittenMessages>(new Map());
+	readonly #messages: readonly PlannedMessage[] = $derived.by(() =>
+		plannedMessages(this.#items.toReversed(), this.#written).toReversed(),
+	);
 	#cursor = $state(0);
 	readonly #focused = $derived.by(() => this.#items[this.#cursor]?.oid);
 	/** Changes with the order of the commits, and with nothing else. */
@@ -47,7 +54,10 @@ export class RebasePlan {
 	);
 	/** Whether the user changed anything in it. */
 	readonly changed: boolean = $derived.by(() =>
-		this.#items.some((item, index) => item !== this.#untouched[index]),
+		this.#items.some(
+			({ oid, action }, index) =>
+				action !== "pick" || oid !== this.#untouched[index].oid,
+		),
 	);
 
 	constructor(private readonly view: RebasePlanView) {
@@ -65,20 +75,26 @@ export class RebasePlan {
 	}
 
 	/** The plan as git takes it, oldest first. */
-	get steps(): readonly RebaseStep[] {
+	get steps(): readonly RebaseTodoAction[] {
 		return this.#items
-			.map(({ oid, action, summary, newMessage }) => ({
-				oid,
-				action,
-				summary,
-				newMessage,
-			}))
+			.map(({ oid, action }, index) => {
+				const { text, written } = this.#messages[index];
+				return { oid, action, newMessage: written ? text : null };
+			})
 			.toReversed();
 	}
 
-	/** The commit a squash folds the one at `index` into. */
-	olderThan(index: number): PlannedCommit | undefined {
-		return this.#items[index + 1];
+	messageAt(index: number): PlannedMessage {
+		return this.#messages[index];
+	}
+
+	/** Whether a message can be written for the commit at `index`. A dropped one
+	 *  takes none, and neither does a squash with no commit to fold into. */
+	takesMessage(index: number): boolean {
+		const { oid, action } = this.#items[index];
+		if (action === "squash") return this.#messages[index].covers !== oid;
+
+		return action !== "drop";
 	}
 
 	place(index: number): void {
@@ -106,33 +122,29 @@ export class RebasePlan {
 	}
 
 	act(oid: string, action: RebaseAction): void {
-		this.#change(oid, { action });
+		this.#items = this.#items.map((item) =>
+			item.oid === oid ? { ...item, action } : item,
+		);
 	}
 
-	write(
-		oid: string,
-		{
-			message,
-			summary,
-		}: { readonly message: string; readonly summary: string },
-	): void {
-		this.#change(oid, { newMessage: message, summary });
+	/** Gives a commit the message the user wrote, which makes a pick a reword. */
+	write({
+		oid,
+		message,
+	}: {
+		readonly oid: string;
+		readonly message: string;
+	}): void {
+		const index = this.#items.findIndex((item) => item.oid === oid);
+		const covers = this.#messages[index].covers;
+		this.#written = new Map(this.#written).set(covers, message);
+		if (this.#items[index].action === "pick") this.act(oid, "reword");
 	}
 
 	reset(): void {
 		this.#items = this.#untouched;
+		this.#written = new Map();
 		this.#cursor = 0;
-	}
-
-	#change(oid: string, change: Partial<PlannedCommit>): void {
-		const untouched = this.#untouched.find((item) => item.oid === oid);
-		this.#items = this.#items.map((item) => {
-			if (item.oid !== oid) return item;
-
-			const changed = { ...item, ...change };
-			// Put back as git has it, a commit is one the user did not change.
-			return untouched && isSame(changed, untouched) ? untouched : changed;
-		});
 	}
 }
 
@@ -141,19 +153,11 @@ function picked(commit: RebaseTodoItem): PlannedCommit {
 		oid: commit.oid,
 		shortOid: commit.short_oid,
 		summary: commit.summary,
+		body: commit.body ?? "",
 		authorName: commit.author_name,
 		authorTimestamp: commit.author_timestamp,
 		action: "pick",
-		newMessage: null,
 	};
-}
-
-function isSame(a: PlannedCommit, b: PlannedCommit): boolean {
-	return (
-		a.action === b.action &&
-		a.newMessage === b.newMessage &&
-		a.summary === b.summary
-	);
 }
 
 function problemIn(items: readonly PlannedCommit[]): PlanProblem | null {

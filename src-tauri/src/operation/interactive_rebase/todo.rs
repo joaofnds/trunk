@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 
 use serde::{Deserialize, Serialize};
-use trunk_git::commit::{Signature, summary};
+use trunk_git::commit::{Signature, body, summary};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
@@ -15,6 +15,7 @@ pub struct RebaseTodoItem {
     pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
+    pub body: Option<String>,
     pub author_name: String,
     pub author_timestamp: i64,
 }
@@ -77,6 +78,7 @@ impl RebaseTodo {
                     short_oid: id.short(),
                     oid: id,
                     summary: summary(commit),
+                    body: body(commit),
                     author_name: Signature::of(&commit.author()).name,
                     author_timestamp: commit.time().seconds(),
                 }

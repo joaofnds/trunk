@@ -40,9 +40,13 @@ function selectAll(field: HTMLInputElement) {
 		bind:value={message.body}
 	/>
 	<div class="flex justify-end gap-2">
-		<Button size="sm" variant="success" onclick={() => message.update()}
+		<Button
+			size="sm"
+			variant="success"
+			disabled={!message.complete}
+			onclick={() => message.update()}
 			>Update Message</Button
 		>
-		<Button size="sm" onclick={() => message.cancel()}>Cancel</Button>
+		<Button size="sm" onclick={() => message.close()}>Cancel</Button>
 	</div>
 </Dialog>

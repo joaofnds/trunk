@@ -233,7 +233,6 @@ function writeMessage({
 				bind:this={workspace.rebaseView}
 				{workspace}
 				{panels}
-				{repoPath}
 				keysActive={tabActive}
 				detailPane={sidePanes.rebaseDetailPane}
 				{diffContext}

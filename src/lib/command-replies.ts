@@ -385,7 +385,7 @@ export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: Com
  */
 readonly base_branch: string | null, readonly items: ReadonlyArray<RebaseTodoItem>, };
 
-export type RebaseTodoItem = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly author_name: string, readonly author_timestamp: number, };
+export type RebaseTodoItem = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_timestamp: number, };
 
 export type Recent = { readonly "kind": "sharing", readonly repositories: ReadonlyArray<RepositoryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
 

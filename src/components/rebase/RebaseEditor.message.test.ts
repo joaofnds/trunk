@@ -12,16 +12,12 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import {
-	LOGIN,
-	NULL_CHECK,
 	OpenRebaseEditor,
 	README,
 } from "../../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
-import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
+import type { RebaseTodoAction } from "../../lib/command-arguments.js";
 
 const NOTHING_CHANGED = [
 	["pick", "docs: readme"],
@@ -34,17 +30,6 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	installDomPolyfills();
 	host = RepositoryReadHost.untilTestEnds();
-	host.answers("get_commit_detail", ({ oid }) => {
-		const summary = [LOGIN, NULL_CHECK, README].find(
-			(commit) => commit.oid === oid,
-		)?.summary;
-
-		return aCommitDetail({
-			...(summary !== undefined && { summary }),
-			body: "Wrapped\nbody",
-			message: `${summary}\n\nWrapped\nbody\n`,
-		});
-	});
 });
 
 afterEach(restoreDomPolyfills);
@@ -128,11 +113,7 @@ describe("RebaseEditor message editor", () => {
 				init,
 			);
 
-			expect(editor.plan).toEqual([
-				["reword", "docs: readme"],
-				["pick", "fix: null check"],
-				["pick", "feat: add login"],
-			]);
+			expect(editor.plan).toEqual(NOTHING_CHANGED);
 			expect(screen.getByRole("dialog")).toBeInTheDocument();
 		});
 
@@ -196,62 +177,67 @@ describe("RebaseEditor message editor", () => {
 		expect(editor.plan).toEqual(NOTHING_CHANGED);
 	});
 
-	it("stays closed for a commit dropped while its message was read", async () => {
-		const reading = host.holdNextReply("get_commit_detail");
-		const editor = new OpenRebaseEditor(host);
-		await fireEvent.dblClick(editor.row(0));
-		await editor.chooseAction(0, "Drop");
-
-		reading.release(aCommitDetail({ summary: README.summary }));
-		await repliesShown();
-
-		expect(editor.actions).toEqual(["drop", "pick", "pick"]);
-		expect(screen.queryByRole("dialog")).toBeNull();
-	});
-
-	it("stays closed and says why when a commit's message cannot be read", async () => {
-		host.refuses("get_commit_detail", {
-			code: "io_error",
-			message: "disk not ready",
-		});
-		const editor = new OpenRebaseEditor(host);
-
-		await fireEvent.dblClick(editor.row(0));
-		await repliesShown();
-
-		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(errorsShown()).toEqual(["disk not ready"]);
-		expect(editor.plan).toEqual(NOTHING_CHANGED);
-	});
-
-	it("stays closed once git runs the plan", async () => {
-		const reading = host.holdNextReply("get_commit_detail");
-		const editor = new OpenRebaseEditor(host, {
-			onstart: () => new Promise(() => {}),
-		});
-		await fireEvent.dblClick(editor.row(0));
-		await editor.start();
-
-		reading.release(aCommitDetail({ summary: README.summary }));
-		await repliesShown();
-
-		expect(editor.plan).toEqual(NOTHING_CHANGED);
-		expect(screen.queryByRole("dialog")).toBeNull();
-	});
-
-	it("leaves a commit dropped while it was open dropped once cancelled", async () => {
+	it("closes once its commit is dropped", async () => {
 		const editor = new OpenRebaseEditor(host);
 		await editor.editMessage(0);
+
 		await editor.chooseAction(0, "Drop");
 
-		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
+		expect(screen.queryByRole("dialog")).toBeNull();
 		expect(editor.actions).toEqual(["drop", "pick", "pick"]);
+	});
+
+	it("closes when the plan is reset", async () => {
+		const editor = new OpenRebaseEditor(host);
+		await editor.chooseAction(0, "Squash");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(editor.plan).toEqual(NOTHING_CHANGED);
+	});
+
+	it("cannot be left without a summary", async () => {
+		const editor = new OpenRebaseEditor(host);
+		await editor.editMessage(0);
+
+		await fireEvent.input(summaryField(), { target: { value: "  " } });
+
+		expect(
+			screen.getByRole("button", { name: "Update Message" }),
+		).toBeDisabled();
+	});
+
+	describe("for a squash", () => {
+		it("opens on the messages of every commit it folds together", async () => {
+			const editor = new OpenRebaseEditor(host);
+			await editor.chooseAction(1, "Squash");
+
+			await editor.chooseAction(0, "Squash");
+
+			expect(summaryField()).toHaveValue("feat: add login");
+			expect(screen.getByPlaceholderText("Body (optional)")).toHaveValue(
+				"Wrapped\nbody\n\nfix: null check\n\nWrapped\nbody\n\ndocs: readme\n\nWrapped\nbody",
+			);
+		});
+
+		it("gives way to the commit's own subject once it is a pick again", async () => {
+			const editor = new OpenRebaseEditor(host);
+			await editor.chooseAction(0, "Squash");
+			await fireEvent.input(summaryField(), {
+				target: { value: "Both at once" },
+			});
+			await update();
+
+			await editor.chooseAction(0, "Pick");
+
+			expect(editor.plan).toEqual(NOTHING_CHANGED);
+		});
 	});
 
 	describe("once updated", () => {
 		let editor: OpenRebaseEditor;
-		let started: readonly RebaseStep[];
+		let started: readonly RebaseTodoAction[];
 
 		beforeEach(() => {
 			started = [];
@@ -262,7 +248,7 @@ describe("RebaseEditor message editor", () => {
 			});
 		});
 
-		async function startedNewest(): Promise<RebaseStep | undefined> {
+		async function startedNewest(): Promise<RebaseTodoAction | undefined> {
 			await editor.start();
 			await repliesShown();
 

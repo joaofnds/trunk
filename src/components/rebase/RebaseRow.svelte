@@ -15,6 +15,8 @@ import RebaseActionButton from "./RebaseActionButton.svelte";
 
 interface Props {
 	commit: PlannedCommit;
+	/** The message it ends up with, as a row says it. */
+	message: string;
 	index: number;
 	columns: RebaseColumns;
 	/** Whether the cursor is on it. */
@@ -33,6 +35,7 @@ interface Props {
 
 const {
 	commit,
+	message,
 	index,
 	columns,
 	current,
@@ -46,7 +49,6 @@ const {
 
 const clock = getMinuteClock();
 
-const message = $derived(commit.newMessage ?? commit.summary);
 const dropped = $derived(commit.action === "drop");
 const squashed = $derived(commit.action === "squash");
 

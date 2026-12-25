@@ -13,7 +13,6 @@ import type { repoPanels } from "./repo-panels.js";
 interface Props {
 	workspace: RepoWorkspace;
 	panels: typeof repoPanels;
-	repoPath: string;
 	keysActive: boolean;
 	detailPane: DrawnPane;
 	diffContext: DiffContext;
@@ -24,7 +23,6 @@ interface Props {
 const {
 	workspace,
 	panels,
-	repoPath,
 	keysActive,
 	detailPane,
 	diffContext,
@@ -69,7 +67,6 @@ export function findTarget(): Searchable | null {
 					{#if rebase.previewed}
 						<RebaseEditor
 							bind:this={plan}
-							{repoPath}
 							commits={rebase.previewed.todo.items}
 							branchName={rebase.previewed.branchName}
 							base={rebase.previewed.base}

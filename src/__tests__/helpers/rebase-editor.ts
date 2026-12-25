@@ -8,11 +8,9 @@ import {
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import RebaseEditor from "../../components/rebase/RebaseEditor.svelte";
+import type { RebaseTodoAction } from "../../lib/command-arguments.js";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
-import type {
-	RebaseBase,
-	RebaseStep,
-} from "../../lib/rebase/rebase-preview.svelte.js";
+import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import { clockContext } from "./clock-context.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
@@ -21,6 +19,7 @@ export const LOGIN = {
 	oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",
 	short_oid: "aaa111a",
 	summary: "feat: add login",
+	body: "Wrapped\nbody",
 	author_name: "Test Author",
 	author_timestamp: 1700000000,
 } as const satisfies RebaseTodoItem;
@@ -28,6 +27,7 @@ export const NULL_CHECK = {
 	oid: "bbb222bbb222bbb2bbb222bbb222bbb2bbb222bb",
 	short_oid: "bbb222b",
 	summary: "fix: null check",
+	body: "Wrapped\nbody",
 	author_name: "Test Author",
 	author_timestamp: 1700000100,
 } as const satisfies RebaseTodoItem;
@@ -35,6 +35,7 @@ export const README = {
 	oid: "ccc333ccc333ccc3ccc333ccc333ccc3ccc333cc",
 	short_oid: "ccc333c",
 	summary: "docs: readme",
+	body: "Wrapped\nbody",
 	author_name: "Test Author",
 	author_timestamp: 1700000200,
 } as const satisfies RebaseTodoItem;
@@ -44,7 +45,7 @@ interface EditorOptions {
 	readonly base?: RebaseBase;
 	readonly startedAt?: number;
 	readonly onclose?: () => void;
-	readonly onstart?: (steps: readonly RebaseStep[]) => Promise<void>;
+	readonly onstart?: (steps: readonly RebaseTodoAction[]) => Promise<void>;
 }
 
 /** The interactive rebase of `feature/login`, used the way a user does. Row 0 is
@@ -68,7 +69,6 @@ export class OpenRebaseEditor {
 		this.clock = new FakeScheduler(startedAt);
 		this.container = render(RebaseEditor, {
 			props: {
-				repoPath: "/test/repo",
 				commits: Array.from(commits),
 				branchName: "feature/login",
 				base,
