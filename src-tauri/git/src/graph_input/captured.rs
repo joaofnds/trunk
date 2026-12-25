@@ -5,9 +5,9 @@ use git2::Oid;
 use serde::{Deserialize, Serialize};
 
 use super::{CommitFacts, GraphSource};
+use crate::graph_layout::RefLabel;
 use crate::oid_map::OidSet;
 use crate::placement::PlacementInput;
-use crate::types::RefLabel;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FixtureInput {

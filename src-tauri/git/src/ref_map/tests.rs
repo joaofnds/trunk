@@ -1,10 +1,10 @@
 use git2::Repository;
 
 use super::build_ref_map;
+use crate::graph_layout::{RefLabel, RefType};
 use crate::head;
 use crate::stash;
 use crate::test_repo::{by, commit_files, fixture, head_commit, stage};
-use crate::types::{RefLabel, RefType};
 
 const LOSSY: &str = "caf\u{FFFD}";
 

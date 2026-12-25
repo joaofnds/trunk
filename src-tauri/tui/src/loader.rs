@@ -8,8 +8,8 @@ use git2::Repository;
 use trunk_git::error::TrunkError;
 use trunk_git::graph::{self, CommitMemo};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
+use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{self, AheadBehindMemo, Refs};
-use trunk_git::types::GraphCommit;
 
 use crate::app::{App, Notice};
 use crate::staging::Staging;

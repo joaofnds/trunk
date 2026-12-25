@@ -5,8 +5,8 @@ use git2::Repository;
 use super::rows::{laid_out, row, stash_and_parent};
 use super::rule_inputs;
 use super::shapes::stashes::{stash_on_tip_with_ignore_repo, topic_and_stash_repo};
+use crate::graph_layout::{GraphCommit, GraphResult};
 use crate::status::{WorkingTree, working_tree};
-use crate::types::{GraphCommit, GraphResult};
 
 /// Invariant 1: `graph::snapshot` and the changed files the WIP row counts must never disagree
 /// about whether the worktree is dirty, since drift between them reproduces the stash/WIP

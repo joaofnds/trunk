@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::types::GraphResult;
+use crate::graph_layout::GraphResult;
 
 /// One fixture's layout, plus the `wipCount`
 /// `RepoView` derives alongside it. The TypeScript render goldens mount the

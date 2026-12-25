@@ -1,5 +1,5 @@
 use crate::commit_id::CommitId;
-use crate::types::GraphCommit;
+use crate::graph_layout::GraphCommit;
 
 #[must_use]
 pub fn blank_row(oid: CommitId) -> GraphCommit {

@@ -110,7 +110,7 @@
 | `git/search.rs` | `Query` and `search()`: which commits a reader's query matches, by SHA prefix, message, ref name or author | `src-tauri/git/src/search.rs` |
 | `background_fetch.rs` | The automatic fetch: freshness and backoff, each remote's `git fetch` and its deadline, and shared-worktree reconciliation | `src-tauri/src/background_fetch.rs` |
 | `remote_ops.rs` | Labeled worktree/common-directory targets, operation identities and process ownership | `src-tauri/src/remote_ops.rs` |
-| `git/types.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/types.rs` |
+| `git/graph_layout.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/graph_layout.rs` |
 | `file_diff/` | A file's diff as the views receive it, built for a commit, the working tree, a current file or a `Comparison` of any two commits (no ancestry required; no base means an empty tree). Highlighting parses a bounded window above each cluster of displayed lines, with no cache and no warming | `src-tauri/src/file_diff/` |
 | `operation/` | What moves a repository's history by running the user's own git: commit and amend, cherry-pick and revert with their continue and abort, merge, rebase and interactive rebase, reset, undo and redo, and reading which of them is in progress. Each change waits for its turn at the repository | `src-tauri/src/operation/` |
 | `diff_stat.rs`, `file_status.rs`, `shown_hunk.rs`, `git_path.rs` | What several commands send or take: a change's size, a row of a list of changed files, the hunk a view showed and a path as git holds it. A reply only one command builds is declared beside that command | `src-tauri/src/` |
@@ -163,7 +163,7 @@
 **Git Abstraction Layer:**
 - Purpose: All git2-based logic — pure functions operating on `git2::Repository`
 - Location: `src-tauri/git/src/`, the `trunk-git` crate
-- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm, with its lanes and the HEAD lane's members under `placement/`), `graph_input.rs` (page hydration), `repository.rs` (opening a repository), `head.rs` (what HEAD names), `ref_map.rs` (the refs at each commit), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `diff/renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `index_change.rs` (one change to the index), `git_path.rs` (a path checked to name a file of the repository, and how one is shown), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
+- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm, with its lanes and the HEAD lane's members under `placement/`), `graph_input.rs` (page hydration), `repository.rs` (opening a repository), `head.rs` (what HEAD names), `ref_map.rs` (the refs at each commit), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `diff/renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `index_change.rs` (one change to the index), `git_path.rs` (a path checked to name a file of the repository, and how one is shown), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `graph_layout.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
 - Depends on: `git2` crate. Not on Tauri or the review domain, which its manifest does not list
 - Used by: `src-tauri/src/commands/`, `src-tauri/review/src/`
 
@@ -361,7 +361,7 @@ store revision.
 
 **`GraphCommit` DTO:**
 - Purpose: Complete per-commit graph data crossing the IPC boundary
-- Rust: `src-tauri/git/src/types.rs`, `GraphCommit` — owned types only, no git2 lifetimes
+- Rust: `src-tauri/git/src/graph_layout.rs`, `GraphCommit` — owned types only, no git2 lifetimes
 - TypeScript: `GraphCommit` in `src/lib/command-replies.ts`, which `just command-types` writes
 - Contains: OID, summary, author, column assignment, color index, edges, ref labels, flags (is_head, is_merge, is_stash)
 

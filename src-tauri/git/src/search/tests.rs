@@ -1,7 +1,7 @@
 use super::{CommitText, MatchType, Query};
 use crate::commit_id::CommitId;
+use crate::graph_layout::{GraphCommit, RefLabel, RefType};
 use crate::test_rows::blank_row;
-use crate::types::{GraphCommit, RefLabel, RefType};
 
 fn sha() -> CommitId {
     format!("9f3a0c1d{}", "0".repeat(32)).parse().unwrap()

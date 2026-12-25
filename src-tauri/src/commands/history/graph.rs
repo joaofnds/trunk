@@ -4,7 +4,7 @@ mod refresh;
 mod visibility;
 
 use serde::Serialize;
-use trunk_git::types::GraphCommit;
+use trunk_git::graph_layout::GraphCommit;
 use ts_rs::TS;
 
 use crate::state::VersionedGraph;

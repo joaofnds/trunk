@@ -1,6 +1,6 @@
 use super::rows::row;
 use super::rule_inputs;
-use crate::types::GraphCommit;
+use crate::graph_layout::GraphCommit;
 
 #[test]
 fn color_index_deterministic() {

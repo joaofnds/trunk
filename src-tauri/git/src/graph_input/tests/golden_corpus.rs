@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 
 use super::super::{FixtureInput, apply_visibility, layout};
 use crate::graph_input::hand_walk::hiding;
+use crate::graph_layout::GraphResult;
 use crate::layout_dump;
-use crate::types::GraphResult;
 
 /// Fixtures that pin a paginated slice as well as the full walk, and the skip and
 /// limit that cuts a fork and a merge mid-shape. `layout` lays out the whole

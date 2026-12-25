@@ -3,9 +3,9 @@ use std::sync::{Arc, mpsc};
 use trunk_git::error::TrunkError;
 use trunk_git::graph::CommitMemo;
 use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use trunk_git::graph_layout::{RefLabel, RefType};
 use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
-use trunk_git::types::{RefLabel, RefType};
 
 use super::graph_read::read_graph_with_capture;
 use super::{CommitCache, GraphCache, GraphRead, GraphRebuild, RefVisibilityState, read_graph};

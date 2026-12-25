@@ -11,8 +11,8 @@ mod shown;
 mod sidebar;
 
 use trunk_git::error::TrunkError;
+use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{Head, Refs};
-use trunk_git::types::GraphCommit;
 
 use crate::detail::{Changeset, Detail, RepoPath, Selection};
 use crate::diff::FileDiff;

@@ -1,6 +1,6 @@
 use super::rows::row;
 use super::rule_inputs;
-use crate::types::{EdgeType, GraphCommit};
+use crate::graph_layout::{EdgeType, GraphCommit};
 
 #[test]
 fn linear_topology() {

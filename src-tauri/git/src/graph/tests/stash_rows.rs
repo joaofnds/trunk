@@ -1,7 +1,7 @@
 use super::rows::{laid_out, row_of, summaries};
 use super::rule_inputs;
 use super::shapes::backdated_stashes::{tagged_stash_repo, two_backdated_stashes_repo};
-use crate::types::{EdgeType, GraphCommit};
+use crate::graph_layout::{EdgeType, GraphCommit};
 
 #[test]
 fn backdated_stash_sorts_above_its_parent() {

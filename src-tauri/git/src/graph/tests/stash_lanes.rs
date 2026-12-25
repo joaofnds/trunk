@@ -1,6 +1,6 @@
 use super::rows::{columns, has_fork_right, row, stash_and_parent};
 use super::rule_inputs;
-use crate::types::{EdgeType, GraphCommit};
+use crate::graph_layout::{EdgeType, GraphCommit};
 
 #[test]
 fn stash_inline_on_head_tip() {

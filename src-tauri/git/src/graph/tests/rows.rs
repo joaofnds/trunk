@@ -2,7 +2,7 @@ use git2::Repository;
 
 use super::super::snapshot;
 use crate::graph_input::RefVisibility;
-use crate::types::{EdgeType, GraphCommit, GraphResult};
+use crate::graph_layout::{EdgeType, GraphCommit, GraphResult};
 
 pub(super) fn laid_out(repo: &mut Repository) -> GraphResult {
     snapshot(repo, &RefVisibility::default()).unwrap().layout()

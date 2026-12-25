@@ -498,7 +498,7 @@ Consequences of naming the lane's opener:
   starts from `refs/tags` alongside `refs/heads`, so this needs no rule of its own.
 - A merged topic branch keeps naming itself below the merge, matching the colour already
   drawn there.
-- Where the claiming commit carries several refs, `RefLabel::precedence` in `types.rs` mirrors
+- Where the claiming commit carries several refs, `RefLabel::precedence` in `graph_layout.rs` mirrors
   `sortRefs`, so a lane's name and the pill on its tip are the same ref.
 - A stash claims nothing. It names a state rather than a line of history, and a clean
   worktree inlines it at the top of the lane it hangs off, where claiming would rename
@@ -723,7 +723,7 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src-tauri/git/src/graph_input.rs` | `GraphSource`, `RefVisibility`, `apply_visibility()`, `layout()`, the committed input format the golden suite reads, and `GraphSnapshot`, shared history plus clean/dirty lane placements laid out on first use and bounded hydration; visibility changes lay out without a walk. Under `graph_input/`: each of the three, and the committed format |
 | `src-tauri/git/src/layout_dump.rs` | Renders a `GraphResult` as the deterministic text the committed layout text goldens (`goldens/graph/*.txt`) are pinned against; the JSON exports and the frontend render goldens have their own renderers |
 | `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the status that lists the changed files |
-| `src-tauri/git/src/types.rs` | Rust types: `GraphCommit`, `GraphEdge`, `EdgeType` |
+| `src-tauri/git/src/graph_layout.rs` | What `layout()` returns: `GraphResult`, its `GraphCommit` rows with their `GraphEdge`s, and the `RefLabel`s on them |
 | `src/lib/graph/wip-row.ts` | `withWipRow()` — prepends the WIP row at index 0 while the worktree is dirty |
 | `src/lib/graph/active-lanes.ts` | `buildGraphData()` — the overlay's nodes, per-parent connections, off-page lane continuation, WIP sentinel |
 | `src/lib/graph/overlay-paths.ts` | `buildOverlayPaths()` — SVG path generation; `wipMarkerPath()` — the WIP marker's ring |

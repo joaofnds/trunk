@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 
 use super::commit_id::CommitId;
-use super::types::{GraphCommit, GraphResult, RefLabel};
+use super::graph_layout::{GraphCommit, GraphResult, RefLabel};
 
 const UNLOADED: &str = "<not-loaded>";
 

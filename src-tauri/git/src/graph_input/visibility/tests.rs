@@ -3,8 +3,8 @@ use crate::graph_input::drawn_rows::{self, every_row};
 use crate::graph_input::hand_walk::{
     Walk, commit_ids, hiding, source_using_every_captured_field, tip_with_local_and_remote_main,
 };
+use crate::graph_layout::GraphResult;
 use crate::layout_dump;
-use crate::types::GraphResult;
 
 fn laid_out_under(visibility: &RefVisibility, source: &GraphSource) -> GraphResult {
     every_row(&apply_visibility(source, visibility))

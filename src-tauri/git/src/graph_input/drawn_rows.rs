@@ -1,5 +1,5 @@
 use super::{GraphSource, layout};
-use crate::types::{GraphCommit, GraphResult};
+use crate::graph_layout::{GraphCommit, GraphResult};
 use git2::Oid;
 
 pub(super) fn every_row(source: &GraphSource) -> GraphResult {

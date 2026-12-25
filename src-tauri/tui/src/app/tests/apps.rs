@@ -1,10 +1,10 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::Origin;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
 use trunk_git::status::Change;
 use trunk_git::test_rows::blank_row;
-use trunk_git::types::GraphCommit;
 
 use crate::app::{Action, App, Entry};
 use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommitted};

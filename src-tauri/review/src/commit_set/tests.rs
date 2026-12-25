@@ -1,7 +1,7 @@
 use git2::Oid;
 use trunk_git::commit_id::CommitId;
+use trunk_git::graph_layout::{GraphCommit, GraphResult, RefLabel, RefType};
 use trunk_git::test_rows::blank_row;
-use trunk_git::types::{GraphCommit, GraphResult, RefLabel, RefType};
 
 use super::{CommitSet, SessionCommit};
 use crate::test_history::{TestHistory, missing_commit};

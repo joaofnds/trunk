@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::commit_id::CommitId;
 use crate::graph_input::GraphSnapshot;
-use crate::types::{GraphCommit, RefLabel};
+use crate::graph_layout::{GraphCommit, RefLabel};
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum MatchType {

@@ -2,8 +2,8 @@ use git2::Oid;
 
 use super::{CommitFacts, GraphSource};
 use crate::commit_id::CommitId;
+use crate::graph_layout::{GraphCommit, GraphResult, RefLabel};
 use crate::placement;
-use crate::types::{GraphCommit, GraphResult, RefLabel};
 
 #[must_use]
 pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {

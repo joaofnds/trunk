@@ -2,8 +2,8 @@ use serde::Serialize;
 use tauri::State;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
+use trunk_git::graph_layout::{RefLabel, RefType};
 use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Tag};
-use trunk_git::types::{RefLabel, RefType};
 use ts_rs::TS;
 
 use super::on_repository;

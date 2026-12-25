@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::graph_input::{self, FixtureInput};
-use crate::types::{GraphCommit, GraphResult};
+use crate::graph_layout::{GraphCommit, GraphResult};
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/rule-inputs")

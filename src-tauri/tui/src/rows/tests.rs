@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use trunk_git::commit_id::CommitId;
+use trunk_git::graph_layout::{EdgeType, GraphCommit, GraphEdge};
 use trunk_git::test_rows::blank_row;
-use trunk_git::types::{EdgeType, GraphCommit, GraphEdge};
 
 use super::nodes;
 use crate::gui_cases::assert_each;

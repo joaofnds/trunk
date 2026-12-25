@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use git2::Oid;
 
-use crate::types::{EdgeType, GraphEdge};
+use crate::graph_layout::{EdgeType, GraphEdge};
 
 /// What a lane runs down to. The commit that takes the lane says how it is drawn, so a
 /// stash's line down to its parent is dashed and every other line is solid.

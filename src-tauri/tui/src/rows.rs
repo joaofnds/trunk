@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use trunk_git::commit_id::CommitId;
-use trunk_git::types::GraphCommit;
+use trunk_git::graph_layout::GraphCommit;
 
 use crate::rails::{Link, Marker, Node};
 

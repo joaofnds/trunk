@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use super::{CommitFacts, GraphSource, RefVisibility};
+use crate::graph_layout::{RefLabel, RefType};
 use crate::placement::PlacementInput;
-use crate::types::{RefLabel, RefType};
 use git2::Oid;
 
 /// The colour every ref carries before a layout. No lane of a walk here takes it, so a row

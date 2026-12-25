@@ -1,6 +1,6 @@
 use trunk_git::commit_id::CommitId;
+use trunk_git::graph_layout::GraphCommit;
 use trunk_git::search::{CommitText, Query};
-use trunk_git::types::GraphCommit;
 
 use super::Motion;
 use super::motion::{Direction, Place, View};

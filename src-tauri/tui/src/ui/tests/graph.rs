@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use trunk_git::commit_id::CommitId;
+use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 use trunk_git::refs::{LocalBranch, Refs};
-use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use crate::app::{Action, App, Motion};
 use crate::gui_cases::assert_each;

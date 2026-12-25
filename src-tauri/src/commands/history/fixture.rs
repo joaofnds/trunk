@@ -5,9 +5,9 @@ use std::sync::{Arc, Mutex};
 use tauri::{App, Manager};
 use trunk_git::commit_id::CommitId;
 use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use trunk_git::graph_layout::{RefLabel, RefType};
 use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
-use trunk_git::types::{RefLabel, RefType};
 
 use crate::diff_stat::DiffStat;
 use crate::repo_path::fixture::REPO;

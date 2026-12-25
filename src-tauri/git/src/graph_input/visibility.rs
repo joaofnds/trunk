@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::GraphSource;
+use crate::graph_layout::RefLabel;
 use crate::oid_map::{OidMap, OidSet};
 use crate::placement::PlacementInput;
-use crate::types::RefLabel;
 
 /// Which refs the user has hidden from the graph, as the frontend states it. Empty means
 /// everything is visible, which is what a repository with no stored preference gets.

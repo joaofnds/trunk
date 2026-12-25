@@ -7,7 +7,7 @@
 use super::rows::{columns, has_fork_right, laid_out, row};
 use super::shapes::continuations::{behind_upstream, behind_upstream_repo, two_base_commits};
 use super::shapes::{History, MAIN, Shape, TOPIC, UPSTREAM};
-use crate::types::EdgeType;
+use crate::graph_layout::EdgeType;
 
 /// The mid-rebase shape: HEAD detached at a1 (parent r2), reachable from no ref.
 ///

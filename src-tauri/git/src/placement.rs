@@ -2,8 +2,8 @@ use std::hash::BuildHasherDefault;
 
 use git2::Oid;
 
+use crate::graph_layout::{EdgeType, GraphEdge};
 use crate::oid_map::{OidMap, OidSet};
-use crate::types::{EdgeType, GraphEdge};
 
 mod head_lane;
 mod lanes;

@@ -2,7 +2,7 @@ use ratatui::Frame;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
-use trunk_git::types::{GraphCommit, RefLabel, RefType};
+use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 
 use super::fit::{cells, fit, truncate};
 use super::graph_columns::{Columns, REF_WIDTH, Widths, header_line};

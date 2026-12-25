@@ -1,9 +1,9 @@
 use git2::Reference;
 
 use crate::error::TrunkError;
+use crate::graph_layout::{RefLabel, RefType};
 use crate::oid_map::OidMap;
 use crate::stash::Stash;
-use crate::types::{RefLabel, RefType};
 
 /// The branches, tags and `stashes` at each commit. `head` is what HEAD names, compared by
 /// name since other branches may be at its commit too.

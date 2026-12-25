@@ -5,9 +5,9 @@ use serde::Serialize;
 
 use super::hydration::{commit_facts, hydrate, page_oids};
 use super::{CommitFacts, GraphSource, RefVisibility, apply_visibility};
+use crate::graph_layout::{GraphResult, RefLabel};
 use crate::oid_map::OidMap;
 use crate::placement;
-use crate::types::{GraphResult, RefLabel};
 
 #[derive(Debug, Clone)]
 pub struct GraphSnapshot {

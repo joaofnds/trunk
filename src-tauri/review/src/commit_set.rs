@@ -8,7 +8,7 @@ use serde::Serialize;
 use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-use trunk_git::types::{GraphCommit, GraphResult, RefLabel};
+use trunk_git::graph_layout::{GraphCommit, GraphResult, RefLabel};
 use ts_rs::TS;
 
 use crate::reviewdb::{commits, minted, snapshots};
