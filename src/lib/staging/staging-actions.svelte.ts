@@ -19,6 +19,7 @@ import type { ConflictedFiles } from "../merge/conflicted-files.js";
 import type { MergeSide } from "../merge/merge-side-rows.js";
 import { plural } from "../plural.js";
 import { showToast } from "../toast.svelte.js";
+import { confirmFileDiscard, isUntracked } from "./file-discard.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
 import type { WorkingTree } from "./working-tree.svelte.js";
 import type { StagingSection } from "./working-tree-file.js";
@@ -111,17 +112,10 @@ export class StagingActions {
 	async discardFile(file: FileStatus): Promise<void> {
 		const path = fileKey(file);
 		const name = displayPath(path);
-		const untracked = file.status === "New";
-		const agreed = await ask(
-			untracked
-				? `Delete ${name}? This file is untracked and will be permanently removed. This cannot be undone.`
-				: `Discard changes to ${name}? This cannot be undone.`,
-			{
-				title: untracked ? "Delete File" : "Discard Changes",
-				kind: "warning",
-				okLabel: untracked ? "Delete" : "Discard",
-			},
-		);
+		const agreed = await confirmFileDiscard({
+			name,
+			untracked: isUntracked(file),
+		});
 		if (!agreed) return;
 
 		await this.#change([path], DISCARD, "Discard failed", async () => {
@@ -243,7 +237,7 @@ export class StagingActions {
 }
 
 function cannotBeUndone(files: readonly FileStatus[]): string {
-	const untracked = files.filter(({ status }) => status === "New").length;
+	const untracked = files.filter(isUntracked).length;
 	if (untracked === 0) return "This cannot be undone.";
 	return `This deletes ${plural(untracked, "untracked file")} and cannot be undone.`;
 }

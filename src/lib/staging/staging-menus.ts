@@ -8,6 +8,7 @@ import {
 import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { type ShownFile, shownFileOf } from "../files/shown-file.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
+import { isUntracked } from "./file-discard.js";
 import type { StagingActions } from "./staging-actions.svelte.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
 import type { StagingSection, StagingSide } from "./working-tree-file.js";
@@ -81,7 +82,7 @@ export class StagingMenus {
 			[
 				{ text: "Stage File", action: () => actions.stageFile(path) },
 				{
-					text: file.status === "New" ? "Delete File" : "Discard Changes",
+					text: isUntracked(file) ? "Delete File" : "Discard Changes",
 					action: () => actions.discardFile(file),
 				},
 			],

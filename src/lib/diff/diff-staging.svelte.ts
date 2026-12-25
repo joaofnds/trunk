@@ -15,6 +15,7 @@ import {
 	type UnconfirmedWrites,
 } from "../machines/unconfirmed-writes.svelte.js";
 import { plural } from "../plural.js";
+import { confirmFileDiscard } from "../staging/file-discard.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
@@ -178,17 +179,9 @@ export class DiffStaging {
 			);
 		}
 
-		if (this.view.file()?.untracked) {
-			return ask(
-				`Delete ${path}? This file is untracked and will be permanently removed. This cannot be undone.`,
-				{ title: "Delete File", kind: "warning", okLabel: "Delete" },
-			);
-		}
-
-		return ask(`Discard changes to ${path}? This cannot be undone.`, {
-			title: "Discard Changes",
-			kind: "warning",
-			okLabel: "Discard",
+		return confirmFileDiscard({
+			name: path,
+			untracked: this.view.file()?.untracked ?? false,
 		});
 	}
 }
