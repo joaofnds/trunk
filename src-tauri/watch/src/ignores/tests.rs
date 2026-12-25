@@ -28,7 +28,7 @@ fn answers_for(dir: &TempDir) -> Ignores {
 fn ignored_by(answers: &mut Ignores, dir: &TempDir, relative: &str) -> bool {
     let path = dir.path().canonicalize().unwrap().join(relative);
 
-    answers.view().is_ok_and(|view| view.ignores(&path))
+    answers.view().is_ok_and(|mut view| view.ignores(&path))
 }
 
 fn ignores(dir: &TempDir, relative: &str) -> bool {
@@ -63,6 +63,22 @@ fn a_file_under_an_ignored_directory_is_ignored() {
     let dir = ignoring_build_output();
 
     assert!(ignores(&dir, "target/debug/app"));
+}
+
+#[test]
+fn a_file_a_rule_re_includes_under_an_ignored_directory_is_ignored() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[(".gitignore", Some("target/\n!target/kept\n"))]);
+
+    assert!(ignores(&dir, "target/kept"));
+}
+
+#[test]
+fn a_file_a_rule_re_includes_beside_ignored_files_is_not_ignored() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[(".gitignore", Some("target/*\n!target/kept\n"))]);
+
+    assert!(!ignores(&dir, "target/kept"));
 }
 
 #[test]
@@ -144,7 +160,7 @@ fn a_path_climbing_out_of_an_ignored_directory_is_not_ignored() {
 fn a_path_outside_the_worktree_is_not_ignored() {
     let dir = ignoring_build_output();
     let mut answers = answers_for(&dir);
-    let view = answers.view().unwrap();
+    let mut view = answers.view().unwrap();
 
     let ignored = view.ignores(Path::new("/elsewhere/target/x"));
 
@@ -158,7 +174,7 @@ fn a_path_under_the_canonical_form_of_a_root_reached_through_a_symlink_is_answer
     let link = beside.path().join("link");
     std::os::unix::fs::symlink(dir.path(), &link).unwrap();
     let mut answers = Ignores::of(&link);
-    let view = answers.view().unwrap();
+    let mut view = answers.view().unwrap();
 
     let ignored = view.ignores(&dir.path().canonicalize().unwrap().join("target/x"));
 

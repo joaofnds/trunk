@@ -1,4 +1,5 @@
-use std::ffi::OsStr;
+use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
 
 use git2::{ErrorCode, Index, Repository};
@@ -23,10 +24,13 @@ struct KeptIndex {
     ignore_case: bool,
 }
 
+/// The answers for one batch. A burst such as an install changes thousands of files in
+/// a few directories, so it remembers which directories git ignores whole.
 pub(crate) struct IgnoreView<'a> {
     repo: Repository,
     index: &'a Index,
     forms: &'a [PathBuf],
+    ignored_whole: HashMap<PathBuf, bool>,
 }
 
 impl Ignores {
@@ -59,13 +63,14 @@ impl Ignores {
             repo,
             index: &kept.index,
             forms: &self.forms,
+            ignored_whole: HashMap::new(),
         })
     }
 }
 
 impl IgnoreView<'_> {
     #[must_use]
-    pub(crate) fn ignores(&self, path: &Path) -> bool {
+    pub(crate) fn ignores(&mut self, path: &Path) -> bool {
         let Some(relative) = self
             .forms
             .iter()
@@ -74,15 +79,46 @@ impl IgnoreView<'_> {
             return false;
         };
 
-        if is_never_ignored(relative)
-            || self.tracks(relative)
-            || self.tracks_something_under(relative)
-            || self.is_inside_a_submodule(relative)
-        {
+        if is_never_ignored(relative) {
             return false;
         }
 
-        self.repo.is_path_ignored(relative).unwrap_or(false)
+        self.is_under_a_directory_ignored_whole(relative)
+            || (!self.reaches_the_index(relative)
+                && self.repo.is_path_ignored(relative).unwrap_or(false))
+    }
+
+    /// Git looks at no rule for a path inside an ignored directory, so such a directory
+    /// answers for everything under it unless the index holds something there.
+    fn is_under_a_directory_ignored_whole(&mut self, relative: &Path) -> bool {
+        let Some(directory) = relative
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        else {
+            return false;
+        };
+
+        if let Some(&known) = self.ignored_whole.get(directory) {
+            return known;
+        }
+
+        let is_ignored_whole = self.is_under_a_directory_ignored_whole(directory)
+            || (!self.reaches_the_index(directory)
+                && self
+                    .repo
+                    .is_path_ignored(as_directory(directory))
+                    .unwrap_or(false));
+        self.ignored_whole
+            .insert(directory.to_owned(), is_ignored_whole);
+
+        is_ignored_whole
+    }
+
+    /// Whether the index holds `relative`, something under it, or the submodule it is in.
+    fn reaches_the_index(&self, relative: &Path) -> bool {
+        self.tracks(relative)
+            || self.tracks_something_under(relative)
+            || self.is_inside_a_submodule(relative)
     }
 
     /// Whether the index holds `relative`, at any stage, a conflict's included.
@@ -93,11 +129,8 @@ impl IgnoreView<'_> {
     /// Whether `relative` is a directory the index holds a file under. Any answer but
     /// "nothing found" counts as yes, so a failed look refreshes rather than misses.
     fn tracks_something_under(&self, relative: &Path) -> bool {
-        let mut prefix = relative.as_os_str().to_os_string();
-        prefix.push("/");
-
         !matches!(
-            self.index.find_prefix(prefix),
+            self.index.find_prefix(as_directory(relative)),
             Err(error) if error.code() == ErrorCode::NotFound
         )
     }
@@ -115,6 +148,15 @@ impl IgnoreView<'_> {
                 })
             })
     }
+}
+
+/// `relative` with the slash that makes git read it as a directory, one that is gone from
+/// the disk included.
+fn as_directory(relative: &Path) -> OsString {
+    let mut directory = relative.as_os_str().to_os_string();
+    directory.push("/");
+
+    directory
 }
 
 fn is_never_ignored(relative: &Path) -> bool {

@@ -42,7 +42,7 @@ impl Filter {
             return Some(Batch::Unscoped);
         };
 
-        let ignores = self.ignores.view().ok();
+        let mut ignores = self.ignores.view().ok();
         let mut shown = Vec::new();
         for path in paths {
             let Some(kind) = self.git.classify(&path) else {
@@ -51,7 +51,7 @@ impl Filter {
 
             let is_ignored = kind == PathKind::Worktree
                 && ignores
-                    .as_ref()
+                    .as_mut()
                     .is_some_and(|ignores| ignores.ignores(&path));
 
             if !is_ignored {
