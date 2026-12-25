@@ -15,6 +15,7 @@ import type { Draft } from "../../lib/draft.svelte.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { onMac } from "../../lib/keyboard.js";
+import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import {
 	fileTalliesForOid,
 	type TallyMap,
@@ -24,7 +25,7 @@ import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { shortOid } from "../../lib/short-oid.js";
-import type { CommitNav, ReviewFilter } from "../../lib/types.js";
+import type { ReviewFilter } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import ChangedFileList from "../files/ChangedFileList.svelte";
 import PaneFind from "../PaneFind.svelte";
@@ -46,8 +47,8 @@ interface Props {
 	scrollPlaces?: ScrollPlaces;
 	treeViewEnabled: boolean;
 	ontreeviewtoggle: () => void;
-	nav?: CommitNav | null;
-	navigationNav?: CommitNav | null;
+	pager?: CommitPager | null;
+	stepFrom?: CommitPager | null;
 	onnavigate?: (oid: string) => void;
 	onjump?: (oid: string) => void;
 	pagerKeys?: boolean;
@@ -75,8 +76,8 @@ let {
 	scrollPlaces = new ScrollPlaces(),
 	treeViewEnabled,
 	ontreeviewtoggle,
-	nav = null,
-	navigationNav = nav,
+	pager = null,
+	stepFrom = null,
 	onnavigate,
 	onjump,
 	pagerKeys = true,
@@ -147,8 +148,8 @@ const laterParents = $derived(
 		oid={commitDetail.oid}
 		shortOid={commitDetail.short_oid}
 		{onclose}
-		{nav}
-		{navigationNav}
+		{pager}
+		{stepFrom}
 		{onnavigate}
 		{pagerKeys}
 	>
@@ -193,7 +194,7 @@ const laterParents = $derived(
 			authorEmail={commitDetail.author_email}
 			authorTimestamp={commitDetail.author_timestamp}
 			parentOids={commitDetail.parent_oids}
-			childOids={nav?.childOids ?? []}
+			childOids={pager?.childOids ?? []}
 			{onjump}
 		/>
 

@@ -12,12 +12,11 @@ import {
 } from "../graph/compare-select.js";
 import type { GraphPages } from "../graph/graph-pages.svelte.js";
 import { safeInvoke } from "../invoke.js";
-import type { CommitNav } from "../types.js";
+import { type CommitPager, pagerAt } from "./commit-pager.js";
 import type {
 	CommitOpening,
 	CommitSelection,
 } from "./commit-selection.svelte.js";
-import { computeCommitNav } from "./commitNav.js";
 import type { Comparison } from "./comparison.svelte.js";
 
 interface CommitGraphView {
@@ -234,10 +233,8 @@ export class CommitNavigation {
 		return this.view.comparison.select(pair);
 	}
 
-	#pagerAt(oid: string | null): CommitNav | null {
-		const { rows, hasMore } = this.view.pages;
-
-		return computeCommitNav(rows, oid, hasMore);
+	#pagerAt(oid: string | null): CommitPager | null {
+		return oid === null ? null : pagerAt(oid, this.view.pages);
 	}
 
 	#commitOids(): string[] {

@@ -12,7 +12,7 @@ import CommitDetailLoading from "./CommitDetailLoading.svelte";
 const pending = {
 	oid: "abc123def4567890",
 	onclose: () => {},
-	nav: null,
+	pager: null,
 	onnavigate: () => {},
 	pagerKeys: true,
 	awaiting: null,

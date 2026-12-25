@@ -238,7 +238,6 @@
 		"src/lib/refs/ref-actions.test.ts": 2,
 		"src/lib/refs/tag-menu.test.ts": 1,
 		"src/lib/remote/remote-error.test.ts": 1,
-		"src/lib/repo/commitNav.test.ts": 1,
 		"src/lib/graph/compare-select.test.ts": 1,
 		"src/lib/repo/file-finder.test.ts": 2,
 		"src/lib/diff/loaded-diffs.test.ts": 1,

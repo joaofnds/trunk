@@ -94,7 +94,7 @@ function pressHistory(shown: ShownFile | null) {
 		oid={commit.loadingOid}
 		awaiting={commit.awaitedMachine}
 		onclose={() => navigation.clear()}
-		nav={navigation.requestedPager}
+		pager={navigation.requestedPager}
 		onnavigate={(oid) => navigation.goTo(oid)}
 		{pagerKeys}
 	/>
@@ -113,8 +113,8 @@ function pressHistory(shown: ShownFile | null) {
 			navigation.compareParent({ mergeOid: commitDetail.oid, parentOid })}
 		onclose={() => navigation.clear()}
 		scrollPlaces={commit.scrollPlaces}
-		nav={navigation.pager}
-		navigationNav={navigation.requestedPager}
+		pager={navigation.pager}
+		stepFrom={navigation.requestedPager}
 		onnavigate={(oid) => navigation.goTo(oid)}
 		onjump={(oid) => navigation.jumpTo(oid)}
 		{pagerKeys}

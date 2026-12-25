@@ -1,21 +1,21 @@
 <script lang="ts">
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
+import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import { shortOid } from "../../lib/short-oid.js";
-import type { CommitNav } from "../../lib/types.js";
 import StatusDot from "../../lib/ui/StatusDot.svelte";
 import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 
 interface Props {
 	oid: string;
 	onclose: () => void;
-	nav: CommitNav | null;
+	pager: CommitPager | null;
 	onnavigate: (oid: string) => void;
 	pagerKeys: boolean;
 	/** The machine the commit's read waits for, while it cannot be reached. */
 	awaiting: string | null;
 }
 
-let { oid, onclose, nav, onnavigate, pagerKeys, awaiting }: Props = $props();
+let { oid, onclose, pager, onnavigate, pagerKeys, awaiting }: Props = $props();
 
 const short = $derived(shortOid(oid));
 const connections = machineConnections();
@@ -33,7 +33,8 @@ const stands = $derived(
 		{oid}
 		shortOid={short}
 		{onclose}
-		{nav}
+		{pager}
+		stepFrom={pager}
 		{onnavigate}
 		{pagerKeys}
 	/>

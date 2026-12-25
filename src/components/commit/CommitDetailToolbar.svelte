@@ -5,7 +5,7 @@ import X from "@lucide/svelte/icons/x";
 import type { Snippet } from "svelte";
 import { copySha } from "../../lib/clipboard.js";
 import { focusInEditable, keyChord, keyInDialog } from "../../lib/keyboard.js";
-import type { CommitNav } from "../../lib/types.js";
+import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 
@@ -14,9 +14,9 @@ interface Props {
 	shortOid: string;
 	onclose: () => void;
 	/** Where the commit the pane shows stands in the graph, for the readout. */
-	nav: CommitNav | null;
+	pager: CommitPager | null;
 	/** Where the chevrons and the keys step from. */
-	navigationNav?: CommitNav | null;
+	stepFrom: CommitPager | null;
 	onnavigate: ((oid: string) => void) | undefined;
 	/** False while the review panel holds the center, whose J and K move between threads. */
 	pagerKeys: boolean;
@@ -28,18 +28,25 @@ let {
 	oid,
 	shortOid,
 	onclose,
-	nav,
-	navigationNav = nav,
+	pager,
+	stepFrom,
 	onnavigate,
 	pagerKeys,
 	children,
 }: Props = $props();
 
+const newerOid = $derived(stepFrom?.newerOid ?? null);
+const olderOid = $derived(stepFrom?.olderOid ?? null);
+
+function goTo(target: string | null) {
+	if (target !== null) onnavigate?.(target);
+}
+
 // j/k step older/newer through the same navigate path as the pager, so review
 // flows without focusing the graph. Vim-style: j = down = older, k = up = newer.
 // Arrow keys are left to CommitGraph's own (container-scoped) handler.
 function handlePaneKeydown(e: KeyboardEvent) {
-	if (!navigationNav || !pagerKeys) return;
+	if (!pagerKeys) return;
 	const chord = keyChord(e);
 	if (chord !== "j" && chord !== "k") return;
 	if (
@@ -50,12 +57,11 @@ function handlePaneKeydown(e: KeyboardEvent) {
 		return;
 	}
 
-	const target =
-		chord === "j" ? navigationNav.olderOid : navigationNav.newerOid;
+	const target = chord === "j" ? olderOid : newerOid;
 	if (target === null) return;
 
 	e.preventDefault();
-	onnavigate?.(target);
+	goTo(target);
 }
 </script>
 
@@ -69,7 +75,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 	</span>
 	{@render children?.()}
 
-	{#if nav}
+	{#if pager}
 		<span class="pager">
 			<Button
 				icon
@@ -77,13 +83,12 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				variant="ghost"
 				aria-label="Go to newer commit"
 				title="Newer commit"
-				disabled={!navigationNav?.newerOid}
-				onclick={() =>
-					navigationNav?.newerOid && onnavigate?.(navigationNav.newerOid)}
+				disabled={newerOid === null}
+				onclick={() => goTo(newerOid)}
 				><ChevronUp size={14} /></Button
 			>
 			<span class="pager-pos"
-				>{`${nav.index} / ${nav.total}${nav.hasMore ? "+" : ""}`}</span
+				>{`${pager.index} / ${pager.total}${pager.hasMore ? "+" : ""}`}</span
 			>
 			<Button
 				icon
@@ -91,9 +96,8 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				variant="ghost"
 				aria-label="Go to older commit"
 				title="Older commit"
-				disabled={!navigationNav?.olderOid}
-				onclick={() =>
-					navigationNav?.olderOid && onnavigate?.(navigationNav.olderOid)}
+				disabled={olderOid === null}
+				onclick={() => goTo(olderOid)}
 				><ChevronDown size={14} /></Button
 			>
 		</span>
