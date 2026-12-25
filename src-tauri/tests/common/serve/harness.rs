@@ -5,10 +5,10 @@ use std::sync::Arc;
 use std::sync::mpsc::channel;
 
 use super::listener::as_dscl_prints;
-use super::process::end;
 use super::server::{Directories, Server};
 use super::viewer::Viewer;
 use super::waiting::DEADLINE;
+use crate::common::process::end;
 
 /// A home directory and a review store no other test or program shares, and the
 /// `trunk` processes that run under them.

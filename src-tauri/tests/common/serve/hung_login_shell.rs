@@ -3,9 +3,9 @@ use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
 
-use super::process::{end, signal_group};
 use super::waiting::before_the_deadline;
 use crate::common::fifo::make_fifo;
+use crate::common::process::{end, signal_group};
 use crate::common::program::write_program;
 
 /// A login shell that says it has started and then never answers, as one does whose

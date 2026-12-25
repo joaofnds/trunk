@@ -10,6 +10,8 @@ pub(crate) mod fifo;
 #[cfg(unix)]
 pub(crate) mod hooks;
 #[cfg(unix)]
+pub(crate) mod process;
+#[cfg(unix)]
 pub(crate) mod program;
 pub(crate) mod rendered_threads;
 pub(crate) mod repository_manifest;

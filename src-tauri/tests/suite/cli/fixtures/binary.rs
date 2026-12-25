@@ -1,25 +1,23 @@
 use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::channel;
+use std::time::Duration;
 
 use crate::common::context::TestContext;
+use crate::common::process::end;
 
-/// Wait for the child with a Rust-side deadline (macOS ships no `timeout`
-/// binary). A hang here means the argv branch fell through to the GUI, which
-/// would block forever — kill it and fail loudly rather than wedge the suite.
-pub(crate) fn wait_or_kill(mut child: Child, deadline: Duration) -> Output {
-    let started = Instant::now();
-    loop {
-        match child.try_wait().expect("try_wait failed") {
-            Some(_) => return child.wait_with_output().expect("wait_with_output failed"),
-            None if started.elapsed() > deadline => {
-                child.kill().expect("kill failed");
-                let _ = child.wait();
-                panic!("the process did not exit — the review branch fell through to the GUI");
-            }
-            None => std::thread::sleep(Duration::from_millis(50)),
-        }
-    }
+/// What the child wrote once it exits. A hang here means the argv branch fell
+/// through to the GUI, which would block forever, so past `deadline` it is killed.
+pub(crate) fn wait_or_kill(child: Child, deadline: Duration) -> Output {
+    let pid = child.id();
+    let (exited, output) = channel();
+    std::thread::spawn(move || exited.send(child.wait_with_output()));
+
+    let Ok(output) = output.recv_timeout(deadline) else {
+        end(pid, libc::SIGKILL);
+        panic!("the process did not exit — the review branch fell through to the GUI");
+    };
+    output.expect("wait_with_output failed")
 }
 
 pub(crate) fn trunk_review(args: &[&str], data_dir: &Path) -> Output {
