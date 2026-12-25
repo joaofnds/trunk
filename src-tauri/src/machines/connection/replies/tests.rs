@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+use std::io::{BufReader, Read};
 use std::sync::{Arc, mpsc};
 use trunk_git::error::Code;
 
@@ -311,6 +313,56 @@ fn a_beat_a_server_writes_is_heard_on_its_link() {
     );
 
     assert!(heard.since_asked());
+}
+
+/// A server's output of which a part arrives with each read, and whether its link
+/// was heard since the read before.
+struct InParts {
+    parts: VecDeque<Vec<u8>>,
+    heard: Heard,
+    heard_before_each: Vec<bool>,
+}
+
+impl Read for InParts {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        self.heard_before_each.push(self.heard.since_asked());
+        let part = self.parts.pop_front().unwrap_or_default();
+        into[..part.len()].copy_from_slice(&part);
+
+        Ok(part.len())
+    }
+}
+
+/// Whether the link was heard before each read of `parts` and before their end.
+fn heard_while_reading(parts: impl IntoIterator<Item = Vec<u8>>) -> Vec<bool> {
+    let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
+    let heard = Heard::default();
+    let mut output = InParts {
+        parts: parts.into_iter().collect(),
+        heard: heard.clone(),
+        heard_before_each: Vec::new(),
+    };
+
+    deliver(BufReader::new(&mut output), &link, |_| {}, &heard);
+
+    output.heard_before_each
+}
+
+#[test]
+fn part_of_a_reply_is_heard_on_its_link_before_the_rest_arrives() {
+    let heard = heard_while_reading([b"{\"id\":2,".to_vec(), b"\"ok\":7}\n".to_vec()]);
+
+    assert_eq!(heard, [false, true, true]);
+}
+
+#[test]
+fn part_of_an_assets_bytes_is_heard_on_its_link_before_the_rest_arrives() {
+    let mut reply = wire::raw(1, 4, "image/png").into_bytes();
+    reply.push(b'\n');
+
+    let heard = heard_while_reading([reply, b"ab".to_vec(), b"cd".to_vec()]);
+
+    assert_eq!(heard, [false, true, true, true]);
 }
 
 #[test]

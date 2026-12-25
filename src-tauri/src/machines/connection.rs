@@ -5,6 +5,7 @@ mod beats;
 #[cfg(test)]
 mod fixture;
 mod link;
+mod listened;
 mod opening;
 mod output;
 mod rejections;

@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::link::{Link, answer, is_waited_for, waiting_for};
+use super::listened::ListenedOutput;
 use super::output::{following, next_line};
 use super::rejections::{mismatch, refused};
 use crate::machines::Heard;
@@ -20,13 +21,13 @@ use crate::watcher::{REPO_CHANGED, RepoChanged};
 /// read: nothing asked for them, and where the next message starts is known only by
 /// reading them all.
 pub(super) fn deliver(
-    mut output: impl BufRead,
+    output: impl BufRead,
     link: &Mutex<Link>,
     reported: impl Fn(Reported),
     heard: &Heard,
 ) {
+    let mut output = ListenedOutput { output, heard };
     while let Ok(line) = next_message(&mut output) {
-        heard.something();
         match line {
             Line::Value { id, ok } => {
                 if let Some(waiting) = waiting_for(link, id) {
