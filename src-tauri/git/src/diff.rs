@@ -117,13 +117,17 @@ pub(crate) fn view_options(view: &DiffRequestOptions) -> git2::DiffOptions {
     opts
 }
 
+/// libgit2 doubles the context in a C `long`, which has 32 bits on Windows, so any more
+/// overflows there.
+const WHOLE_FILE: u32 = i32::MAX.unsigned_abs() / 2;
+
 /// Both `context_lines` and `ignore_whitespace` move hunk boundaries: ignoring
 /// whitespace drops whitespace-only hunks, and a wide context merges neighbouring ones.
 /// A staging gesture finds the hunk the user saw by its lines, so every staging path
 /// takes the view's options and comes through here.
 fn apply_request_options(opts: &mut git2::DiffOptions, req: &DiffRequestOptions) {
     let context = if req.show_full_file {
-        100_000 // practical cap for full-file view
+        WHOLE_FILE
     } else {
         req.context_lines
     };

@@ -9,6 +9,25 @@ fn head_diff(repo: &git2::Repository) -> git2::Diff<'_> {
     commit_diff(repo, &commit, &DiffRequestOptions::default()).unwrap()
 }
 
+#[test]
+fn the_full_file_shows_every_line_however_far_from_a_change() {
+    const LINES: usize = 100_010;
+    let (_dir, repo) = fixture();
+    let unchanged = "same\n".repeat(LINES);
+    commit_files(&repo, &[("long.txt", Some(&unchanged))]);
+    commit_files(&repo, &[("long.txt", Some(&format!("first\n{unchanged}")))]);
+    let commit = repo.head().unwrap().peel_to_commit().unwrap();
+    let full_file = DiffRequestOptions {
+        show_full_file: true,
+        ..DiffRequestOptions::default()
+    };
+
+    let diff = commit_diff(&repo, &commit, &full_file).unwrap();
+
+    let patch = git2::Patch::from_diff(&diff, 0).unwrap().unwrap();
+    assert_eq!(patch.num_lines_in_hunk(0).unwrap(), LINES + 1);
+}
+
 mod file_indices {
     use super::*;
 
