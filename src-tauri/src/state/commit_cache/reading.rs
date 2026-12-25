@@ -35,63 +35,61 @@ impl CommitCache {
             .map(|published| published.revision)
     }
 
-    pub(crate) fn read_versioned<T>(
-        &self,
-        path: &RepoPath,
-        expected: Option<u64>,
-        render: impl FnOnce(&GraphSnapshot, GraphVersion) -> T,
-    ) -> Result<T, TrunkError> {
-        self.read_versioned_with_session(path, expected, render)
-            .map(|read| read.value)
-    }
-
-    pub(crate) fn read_versioned_with_session<T>(
-        &self,
-        path: &RepoPath,
-        expected: Option<u64>,
-        render: impl FnOnce(&GraphSnapshot, GraphVersion) -> T,
-    ) -> Result<CachedGraphRead<T>, TrunkError> {
+    pub(crate) fn versioned(&self, path: &RepoPath) -> Result<VersionedGraph, TrunkError> {
         let cache = self.graphs.lock().unwrap();
-        let (session, published) = cache
+        let shown = cache
             .session(path)
             .zip(cache.published(path))
-            .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))?;
-        let version = GraphVersion {
-            revision: published.revision,
-            checked: published.checked,
-        };
-        if expected.is_some_and(|expected| expected != version.revision) {
+            .map(|(session, published)| VersionedGraph {
+                graph: published.graph.clone(),
+                revision: published.revision,
+                checked: published.checked,
+                session,
+            });
+        drop(cache);
+
+        shown.ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
+    }
+
+    pub(crate) fn at_revision(
+        &self,
+        path: &RepoPath,
+        revision: u64,
+    ) -> Result<VersionedGraph, TrunkError> {
+        let shown = self.versioned(path)?;
+        if shown.revision != revision {
             return Err(TrunkError::new(
                 Code::GraphChanged,
                 "The graph revision changed",
             ));
         }
 
-        let value = render(&published.graph, version);
-        drop(cache);
-
-        Ok(CachedGraphRead { value, session })
+        Ok(shown)
     }
 
-    pub(crate) fn require_revision(
+    pub(crate) fn versioned_in_session(
         &self,
         path: &RepoPath,
-        revision: u64,
-    ) -> Result<(), TrunkError> {
-        self.read_versioned(path, Some(revision), |_, _| ())
+        session: u64,
+    ) -> Result<VersionedGraph, TrunkError> {
+        let shown = self.versioned(path)?;
+        if shown.session != session {
+            return Err(TrunkError::new(Code::NotOpen, "Repository session closed"));
+        }
+
+        Ok(shown)
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct GraphVersion {
+/// A published graph apart from the cache, whose one lock every repository's graph is
+/// behind, so building thousands of rows from it holds up no other tab.
+#[derive(Debug)]
+pub(crate) struct VersionedGraph {
+    pub graph: GraphSnapshot,
     pub revision: u64,
     /// Whether the cache vouches that the graph shows the repository as it
     /// stands. A local change the watcher reported, or a capture that raced a
     /// ref move, leaves it false until the next rebuild publishes.
     pub checked: bool,
-}
-
-pub(crate) struct CachedGraphRead<T> {
-    pub value: T,
     pub session: u64,
 }

@@ -12,9 +12,7 @@ pub(crate) async fn get_graph_prefix(
     loaded: usize,
     cache: State<'_, CommitCache>,
 ) -> Result<GraphResponse, TrunkError> {
-    cache.read_versioned(&path, None, |graph, version| {
-        GraphResponse::prefix(graph, loaded, version)
-    })
+    Ok(GraphResponse::prefix(&cache.versioned(&path)?, loaded))
 }
 
 #[cfg(test)]

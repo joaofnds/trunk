@@ -1,5 +1,7 @@
 use std::sync::{Arc, mpsc};
 
+use trunk_git::error::Code;
+
 use super::*;
 use crate::repo_path::RepoPath;
 use crate::repo_path::fixture::REPO;
@@ -103,8 +105,8 @@ fn a_worktree_refresh_rejects_a_write_after_its_observation() {
 
     let refused = refresh.join().unwrap().unwrap_err();
 
-    let version = cache.read_versioned(&path, None, |_, version| version);
+    let shown = cache.versioned(&path).unwrap();
     assert_eq!(refused.code, Code::GraphChanged);
-    assert_eq!(version.unwrap().revision, revision);
+    assert_eq!(shown.revision, revision);
     assert_eq!(cache.checked_revision(&path), None);
 }

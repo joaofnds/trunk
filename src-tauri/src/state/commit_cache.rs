@@ -13,7 +13,7 @@ use crate::repo_path::RepoPath;
 
 mod reading;
 
-pub(crate) use reading::GraphVersion;
+pub(crate) use reading::VersionedGraph;
 
 pub struct CommitCache {
     pub(super) graphs: Mutex<GraphCache>,

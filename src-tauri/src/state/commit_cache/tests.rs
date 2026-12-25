@@ -22,9 +22,9 @@ fn captured_refs_are_known(cache: &CommitCache) -> bool {
 fn a_graph_read_after_a_publication_is_checked() {
     let (_directory, cache) = published_cache();
 
-    let version = cache.read_versioned(&REPO, None, |_, version| version);
+    let shown = cache.versioned(&REPO).unwrap();
 
-    assert!(version.unwrap().checked);
+    assert!(shown.checked);
 }
 
 #[test]
@@ -32,9 +32,9 @@ fn a_graph_read_after_a_local_invalidation_is_unchecked() {
     let (_directory, cache) = published_cache();
 
     cache.invalidate(&REPO);
-    let version = cache.read_versioned(&REPO, None, |_, version| version);
+    let shown = cache.versioned(&REPO).unwrap();
 
-    assert!(!version.unwrap().checked);
+    assert!(!shown.checked);
 }
 
 #[test]

@@ -1,20 +1,19 @@
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
+use trunk_git::error::TrunkError;
+use trunk_git::graph_input::RefVisibility;
 
 use super::GraphRebuild;
 use crate::repo_path::RepoPath;
-use crate::state::commit_cache::GraphVersion;
+use crate::state::commit_cache::VersionedGraph;
 use crate::state::open_repos::RepoState;
 
 impl GraphRebuild<'_> {
-    pub(crate) async fn set_visibility_in_session<T>(
+    pub(crate) async fn set_visibility_in_session(
         &self,
         path: &RepoPath,
         session: u64,
         visibility: RefVisibility,
         repositories: &RepoState,
-        render: impl FnOnce(&GraphSnapshot, GraphVersion) -> T,
-    ) -> Result<T, TrunkError> {
+    ) -> Result<VersionedGraph, TrunkError> {
         let (_gate, ticket) = self.cache.begin_rebuild(path, session).await?;
 
         if let Some(cached) = self.cache.snapshot(path) {
@@ -32,12 +31,7 @@ impl GraphRebuild<'_> {
             self.publish_relayout(path, snapshot, refs, ticket.requiring_fresh())?;
         }
 
-        let read = self.cache.read_versioned_with_session(path, None, render)?;
-        if read.session != session {
-            return Err(TrunkError::new(Code::NotOpen, "Repository session closed"));
-        }
-
-        Ok(read.value)
+        self.cache.versioned_in_session(path, session)
     }
 }
 

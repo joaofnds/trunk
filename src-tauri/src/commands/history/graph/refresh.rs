@@ -56,10 +56,9 @@ async fn refresh_graph_in_session(
         .refresh_worktree_in_session(path.to_owned(), repository, session)
         .await?;
 
-    cache.read_versioned(path, None, |graph, version| {
-        (shown.revision != version.revision)
-            .then(|| GraphResponse::prefix(graph, shown.rows, version))
-    })
+    let latest = cache.versioned(path)?;
+
+    Ok((shown.revision != latest.revision).then(|| GraphResponse::prefix(&latest, shown.rows)))
 }
 
 #[cfg(test)]

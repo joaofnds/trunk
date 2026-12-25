@@ -58,21 +58,20 @@ where
     F: FnOnce(Vec<CommitId>) -> C,
     C: std::future::Future<Output = Result<HashMap<CommitId, DiffStat>, TrunkError>>,
 {
-    let page = cache.read_versioned_with_session(path, Some(range.revision), |graph, _| {
-        graph
-            .oids()
-            .iter()
-            .skip(range.offset)
-            .take(range.count.min(PAGE))
-            .map(|oid| CommitId::from(*oid))
-            .collect::<Vec<_>>()
-    })?;
+    let shown = cache.at_revision(path, range.revision)?;
+    let page = shown
+        .graph
+        .oids()
+        .iter()
+        .skip(range.offset)
+        .take(range.count.min(PAGE))
+        .map(|oid| CommitId::from(*oid));
 
     let (uncached, mut result): (Vec<CommitId>, HashMap<CommitId, DiffStat>) = {
         let cached = commit_stats.0.lock().unwrap();
         let mut uncached = Vec::new();
         let mut result = HashMap::new();
-        for oid in page.value {
+        for oid in page {
             match cached.get(path, oid) {
                 Some(stat) => {
                     result.insert(oid, stat.clone());
@@ -94,11 +93,11 @@ where
     // the opening session that requested them. Keep them before rejecting a stale response.
     cache.store_stats_in_session(
         path,
-        page.session,
+        shown.session,
         commit_stats,
         computed.iter().map(|(oid, stat)| (*oid, stat.clone())),
     )?;
-    cache.require_revision(path, range.revision)?;
+    cache.at_revision(path, range.revision)?;
     result.extend(computed);
     Ok(result)
 }

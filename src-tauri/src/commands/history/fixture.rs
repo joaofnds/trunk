@@ -66,9 +66,7 @@ pub(super) fn cache() -> CommitCache {
 }
 
 pub(super) fn revision_of(cache: &CommitCache) -> u64 {
-    cache
-        .read_versioned(&REPO, None, |_, version| version.revision)
-        .unwrap()
+    cache.versioned(&REPO).unwrap().revision
 }
 
 pub(super) fn cache_with_commits(count: usize) -> CommitCache {

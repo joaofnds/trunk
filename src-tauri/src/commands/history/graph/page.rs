@@ -17,16 +17,21 @@ pub(crate) async fn get_commit_graph(
     revision: Option<u64>,
     cache: State<'_, CommitCache>,
 ) -> Result<Option<GraphResponse>, TrunkError> {
-    cache.read_versioned(&path, revision, |graph, version| {
-        let count = match through {
-            Some(commit) => (graph.row_of(commit.oid())? + PAGE)
-                .saturating_sub(offset)
-                .max(PAGE),
-            None => PAGE,
+    let shown = revision.map_or_else(
+        || cache.versioned(&path),
+        |revision| cache.at_revision(&path, revision),
+    )?;
+    let count = if let Some(commit) = through {
+        let Some(row) = shown.graph.row_of(commit.oid()) else {
+            return Ok(None);
         };
 
-        Some(GraphResponse::cached(graph, offset, count, version))
-    })
+        (row + PAGE).saturating_sub(offset).max(PAGE)
+    } else {
+        PAGE
+    };
+
+    Ok(Some(GraphResponse::cached(&shown, offset, count)))
 }
 
 #[cfg(test)]

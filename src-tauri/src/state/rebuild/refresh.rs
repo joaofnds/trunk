@@ -1,4 +1,4 @@
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 
 use super::GraphRebuild;
@@ -72,19 +72,12 @@ impl GraphRebuild<'_> {
         };
         self.refresh_locked(path.clone(), repository, ticket)
             .await?;
-        let read = self
-            .cache
-            .read_versioned_with_session(&path, None, |_, version| {
-                Some(ReconciledGraph {
-                    revision: version.revision,
-                    worktree_context_changed,
-                })
-            })?;
-        if read.session != session {
-            return Err(TrunkError::new(Code::NotOpen, "Repository session closed"));
-        }
+        let shown = self.cache.versioned_in_session(&path, session)?;
 
-        Ok(read.value)
+        Ok(Some(ReconciledGraph {
+            revision: shown.revision,
+            worktree_context_changed,
+        }))
     }
 
     async fn refresh_locked(
