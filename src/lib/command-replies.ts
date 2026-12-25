@@ -697,6 +697,7 @@ export interface CommandReplies {
 	readonly get_commit_stats: { readonly [key in CommitId]: DiffStat };
 	readonly get_draft: Draft | null;
 	readonly get_file_label_style: FileLabelStyle;
+	readonly get_graph_prefix: GraphResponse;
 	readonly get_head_commit_message: HeadCommitMessage;
 	readonly get_merge_base: MergeBaseView;
 	readonly get_merge_message: string | null;

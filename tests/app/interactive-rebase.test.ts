@@ -131,7 +131,7 @@ describe("an interactive rebase", () => {
 		app.contextMenu.choose("Interactive Rebase...");
 
 		const graphReads = () =>
-			app.count("get_commit_graph") + app.count("refresh_commit_graph");
+			app.count("get_graph_prefix") + app.count("refresh_commit_graph");
 		const readsBefore = graphReads();
 
 		await app.rebaseEditor.start();

@@ -178,7 +178,7 @@ describe("CommitGraph automatic ref updates", () => {
 
 	it("catches a newer publication arriving before the initial page resolves", async () => {
 		const first = host.holdNextReply("get_commit_graph");
-		const newer = host.holdNextReply("get_commit_graph");
+		const newer = host.holdNextReply("get_graph_prefix");
 		const view = mountGraph(1);
 		await first.entered;
 
@@ -189,7 +189,7 @@ describe("CommitGraph automatic ref updates", () => {
 		newer.release(graph(6));
 		await screen.findByText("revision 6");
 
-		expect(host.count("get_commit_graph")).toBe(2);
+		expect(host.count("get_commit_graph")).toBe(1);
 		expect(host.count("refresh_commit_graph")).toBe(0);
 	});
 
@@ -197,14 +197,13 @@ describe("CommitGraph automatic ref updates", () => {
 		host.seedGraph(graph(5));
 		const view = mountGraph(5);
 		await screen.findByText("revision 5");
-		const before = host.count("get_commit_graph");
 
 		await view.changes.publish(5);
 		await view.changes.publish(4);
 		clock.advanceBy(200);
 		await tick();
 
-		expect(host.count("get_commit_graph")).toBe(before);
+		expect(host.count("get_graph_prefix")).toBe(0);
 	});
 
 	it("preserves a loaded second page, its selected row and immutable stats across a refs publication", async () => {
@@ -293,14 +292,9 @@ describe("CommitGraph automatic ref updates", () => {
 			.closest('[data-testid="commit-row"]');
 
 		expect(view.pages.commits.length).toBe(400);
-		expect(
-			host.requests
-				.filter(
-					({ cmd, args }) =>
-						cmd === "get_commit_graph" && args.loaded !== undefined,
-				)
-				.map(({ args }) => args),
-		).toEqual([{ path: "/repo", offset: 0, loaded: 400 }]);
+		expect(host.sent("get_graph_prefix")).toEqual([
+			{ path: "/repo", loaded: 400 },
+		]);
 		expect(selected).toHaveAttribute("aria-selected", "true");
 		expect(selected?.querySelector('[data-diff-seg="add"]')).toBeTruthy();
 		expect(host.count("get_commit_stats")).toBe(reads);
@@ -326,7 +320,7 @@ describe("CommitGraph automatic ref updates", () => {
 			).toBeTruthy(),
 		);
 
-		expect(host.count("get_commit_graph")).toBe(2);
+		expect(host.count("get_graph_prefix")).toBe(1);
 		expect(host.count("refresh_commit_graph")).toBe(0);
 		expect(
 			host.requests

@@ -120,9 +120,10 @@ export interface CommandArguments {
 	readonly force_close_repo: { readonly path: string };
 	readonly generate_review_doc: { readonly path: string; readonly reviewId: ReviewId; readonly threadIds: ReadonlyArray<ThreadId> };
 	readonly get_commit_detail: { readonly path: string; readonly oid: CommitId };
-	readonly get_commit_graph: { readonly path: string; readonly offset: number; readonly loaded?: number | null; readonly through?: CommitId | null; readonly revision?: number | null };
+	readonly get_commit_graph: { readonly path: string; readonly offset: number; readonly through?: CommitId | null; readonly revision?: number | null };
 	readonly get_commit_stats: { readonly path: string; readonly offset: number; readonly count: number; readonly revision: number };
 	readonly get_draft: { readonly path: string };
+	readonly get_graph_prefix: { readonly path: string; readonly loaded: number };
 	readonly get_head_commit_message: { readonly path: string };
 	readonly get_merge_base: { readonly path: string; readonly filePath: string; readonly baseOid: ObjectId; readonly selection: MergeBaseSelection };
 	readonly get_merge_message: { readonly path: string };

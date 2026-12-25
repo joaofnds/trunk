@@ -1,4 +1,5 @@
 mod page;
+mod prefix;
 mod refresh;
 mod visibility;
 
@@ -10,6 +11,7 @@ use ts_rs::TS;
 use crate::state::GraphVersion;
 
 pub(crate) use page::*;
+pub(crate) use prefix::*;
 pub(crate) use refresh::*;
 pub(crate) use visibility::*;
 
@@ -26,6 +28,11 @@ pub struct GraphResponse {
 }
 
 impl GraphResponse {
+    /// The rows from the top down to the `loaded` ones a caller holds, a page at least.
+    fn prefix(graph: &GraphSnapshot, loaded: usize, version: GraphVersion) -> Self {
+        Self::cached(graph, 0, loaded.max(PAGE), version)
+    }
+
     fn cached(graph: &GraphSnapshot, offset: usize, limit: usize, version: GraphVersion) -> Self {
         let rows = graph.page(offset, limit);
         let below = offset.saturating_add(rows.commits.len());

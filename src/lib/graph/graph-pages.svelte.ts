@@ -261,17 +261,11 @@ export class GraphPages {
 		});
 	}
 
-	async #cachedTo(loaded: number): Promise<GraphResponse> {
-		const response = await safeInvoke("get_commit_graph", {
+	#cachedTo(loaded: number): Promise<GraphResponse> {
+		return safeInvoke("get_graph_prefix", {
 			path: this.view.repository(),
-			offset: 0,
 			loaded,
 		});
-		if (response === null) {
-			throw new Error("Only a page asked for through a commit can be missing");
-		}
-
-		return response;
 	}
 
 	/** Reads a whole graph as deep as the one on screen, which stays when the read

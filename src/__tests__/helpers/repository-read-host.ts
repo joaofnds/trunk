@@ -118,6 +118,7 @@ export class RepositoryReadHost implements HostChannel {
 		const graph = new SeededGraph(response);
 
 		this.answers("get_commit_graph", (args) => graph.page(args));
+		this.answers("get_graph_prefix", (args) => graph.prefix(args));
 		this.answers("refresh_commit_graph", (args) => graph.refreshed(args));
 		this.answers("get_commit_stats", (args) => graph.statsPage(stats, args));
 	}

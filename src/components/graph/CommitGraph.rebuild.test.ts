@@ -73,13 +73,14 @@ describe("a rebuild after the user read a second page", () => {
 	const WIDE = { author_name: "Wilhelmina Wollstonecraft" };
 	const PAGES = [pageFrom(0, NARROW), pageFrom(PAGE, WIDE)];
 
-	/** Answers a rebuild with as many rows as it says the graph holds, never fewer
-	 *  than one page and never more than `available`. */
+	/** Has a rebuild find `available` commits, and answer as many of them as it says
+	 *  the graph holds, never fewer than one page. */
 	function answerRebuildsWith(available: number): void {
 		host.answers("refresh_commit_graph", ({ loaded }) => {
 			const asked = Math.max(loaded, PAGE);
+			const commits = PAGES.flat().slice(0, Math.min(asked, available));
 
-			return graphOf(PAGES.flat().slice(0, Math.min(asked, available)));
+			return graphOf(commits, { has_more: asked < available });
 		});
 	}
 
@@ -163,11 +164,8 @@ describe("a newer graph in the cache", () => {
 			...pageFrom(0).slice(1),
 			...pageFrom(PAGE),
 		];
-		host.answers("get_commit_graph", ({ offset, loaded }) =>
-			loaded === undefined
-				? graphOf(pageFrom(offset))
-				: graphOf(cached, { revision: 2 }),
-		);
+		host.answers("get_commit_graph", ({ offset }) => graphOf(pageFrom(offset)));
+		host.seedResponse("get_graph_prefix", graphOf(cached, { revision: 2 }));
 	});
 
 	async function openTwoPages() {
@@ -185,12 +183,6 @@ describe("a newer graph in the cache", () => {
 		return graph;
 	}
 
-	function cachedReads() {
-		return host
-			.sent("get_commit_graph")
-			.filter(({ loaded }) => loaded !== undefined);
-	}
-
 	async function runTimers(): Promise<void> {
 		await repliesShown();
 		scheduler.flush();
@@ -203,8 +195,8 @@ describe("a newer graph in the cache", () => {
 		await graph.changes.publish(2);
 		await runTimers();
 
-		expect(cachedReads()).toEqual([
-			{ path: "/test/repo", offset: 0, loaded: 2 * PAGE },
+		expect(host.sent("get_graph_prefix")).toEqual([
+			{ path: "/test/repo", loaded: 2 * PAGE },
 		]);
 		expect(graph.pages.commits[0].refs).toEqual([
 			makeRef({ short_name: "moved-here" }),
@@ -218,7 +210,7 @@ describe("a newer graph in the cache", () => {
 		await graph.changes.publish(2);
 		await runTimers();
 
-		expect(cachedReads()).toEqual([]);
+		expect(host.count("get_graph_prefix")).toBe(0);
 	});
 
 	it("is read once the hidden tab is shown", async () => {
@@ -229,7 +221,7 @@ describe("a newer graph in the cache", () => {
 		await graph.rerender({ tabActive: true });
 		await runTimers();
 
-		expect(cachedReads()).toHaveLength(1);
+		expect(host.count("get_graph_prefix")).toBe(1);
 		expect(graph.pages.commits[0].refs).toEqual([
 			makeRef({ short_name: "moved-here" }),
 		]);

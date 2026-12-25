@@ -72,6 +72,7 @@ command_set! {
     commands::repo::force_close_repo,
     commands::markdown::render_markdown_diff,
     commands::history::get_commit_graph,
+    commands::history::get_graph_prefix,
     commands::history::refresh_commit_graph,
     commands::history::set_ref_visibility,
     commands::history::get_commit_stats,

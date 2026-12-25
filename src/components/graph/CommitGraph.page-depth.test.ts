@@ -91,7 +91,7 @@ describe("a jump deep into the history", () => {
 	it("gives way to a later scroll while the graph catches up with the cache", async () => {
 		const { graph, viewport } = await openPages();
 		followScrolls(viewport);
-		const cached = host.holdNextReply("get_commit_graph");
+		const cached = host.holdNextReply("get_graph_prefix");
 		await graph.changes.publish(2);
 		await cached.entered;
 		await jumpTo(graph.component, oidAt(700));
@@ -100,7 +100,7 @@ describe("a jump deep into the history", () => {
 			...HISTORY,
 		];
 		host.seedGraph(graphOf(grown, { revision: 2 }));
-		const depth = host.holdNextReply("get_commit_graph");
+		const depth = host.holdNextReply("get_graph_prefix");
 		cached.release(firstPage(grown, 2));
 		await depth.entered;
 		const top = 550 * ROW_HEIGHT + 3;
@@ -119,7 +119,7 @@ describe("a graph replaced by a newer one", () => {
 		const { graph } = await openPages();
 		const newest = commitAt(0, { summary: "newest tip" });
 		const older = commitAt(0, { summary: "older tip" });
-		const cached = host.holdNextReply("get_commit_graph");
+		const cached = host.holdNextReply("get_graph_prefix");
 		await graph.changes.publish(3);
 		await cached.entered;
 		graph.pages.show(graphOf([older], { revision: 2 }));
@@ -137,7 +137,7 @@ describe("a graph replaced by a newer one", () => {
 		const { graph } = await openPages();
 		await jumpTo(graph.component, oidAt(700));
 		const visible = graphOf(HISTORY.slice(1), { revision: 2 });
-		const depth = host.holdNextReply("get_commit_graph");
+		const depth = host.holdNextReply("get_graph_prefix");
 		graph.pages.show(firstPage(visible.commits, 2));
 		await depth.entered;
 		host.holdNextReply("refresh_commit_graph");
@@ -154,14 +154,13 @@ describe("a graph replaced by a newer one", () => {
 		await jumpTo(graph.component, oidAt(240));
 		const shorter = graphOf(HISTORY.slice(0, PAGE), { revision: 2 });
 		host.seedGraph(shorter);
-		const reads = host.count("get_commit_graph");
 
 		await graph.changes.change("graph");
 		await repliesShown();
 
 		expect(handedOn.at(-1)?.atEnd).toBe(true);
 		expect(graph.pages.commits.length).toBe(PAGE);
-		expect(host.count("get_commit_graph")).toBe(reads);
+		expect(host.count("get_graph_prefix")).toBe(0);
 	});
 
 	it("keeps the rows it drew when the refresh finds nothing changed", async () => {

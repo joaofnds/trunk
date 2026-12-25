@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::*;
 use crate::commands::history::fixture::activity;
+use crate::commands::history::graph::PAGE;
 use crate::state::GraphCache;
 
 /// Two empty commits, answering the older one's id.

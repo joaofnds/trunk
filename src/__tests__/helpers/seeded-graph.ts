@@ -24,15 +24,19 @@ export class SeededGraph {
 		return span && this.rows(span);
 	}
 
+	/** The rows a window that holds `loaded` of them reads again. */
+	prefix({ loaded }: CommandArguments["get_graph_prefix"]): GraphResponse {
+		return this.rows({ offset: 0, count: Math.max(loaded, PAGE) });
+	}
+
 	/** The graph read again, or null where the window already shows this
 	 *  revision. */
-	refreshed({
-		loaded,
-		shownRevision,
-	}: CommandArguments["refresh_commit_graph"]): GraphResponse | null {
-		if (shownRevision === this.graph.revision) return null;
+	refreshed(
+		args: CommandArguments["refresh_commit_graph"],
+	): GraphResponse | null {
+		if (args.shownRevision === this.graph.revision) return null;
 
-		return this.rows({ offset: 0, count: Math.max(loaded, PAGE) });
+		return this.prefix(args);
 	}
 
 	/** The stats of `all` that belong to the page a read names. */
@@ -59,8 +63,7 @@ export class SeededGraph {
 		} satisfies TrunkError;
 	}
 
-	private span({ offset, loaded, through }: PageRead): Span | null {
-		if (loaded != null) return { offset: 0, count: Math.max(loaded, PAGE) };
+	private span({ offset, through }: PageRead): Span | null {
 		if (through == null) return { offset, count: PAGE };
 
 		const row = this.graph.commits.findIndex(({ oid }) => oid === through);

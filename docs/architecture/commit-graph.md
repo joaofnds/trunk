@@ -73,9 +73,10 @@ hydrates only requested rows. `get_commit_graph` normally reads up to 200 rows f
 requested offset. A `through` request extends that range when needed to include the target
 and up to 199 following rows. A target before the offset leaves the ordinary page size in
 effect. A target absent from the requested revision returns `null` before hydration, so the
-jump leaves loaded depth unchanged. The viewport can still request its next page. A refresh
-or visibility toggle requests the caller's loaded depth from the top, with a one-page minimum. Full
-hydration through `GraphSnapshot::layout` is explicit, used by fixture and capture tools.
+jump leaves loaded depth unchanged. The viewport can still request its next page.
+`get_graph_prefix`, a refresh and a visibility toggle read the caller's loaded depth from
+the top, with a one-page minimum. Full hydration through `GraphSnapshot::layout` is
+explicit, used by fixture and capture tools.
 Search reads captured facts and visible refs for the displayed revision. A cache change
 before or during the search returns `graph_changed`, so the view can retry against its
 new revision. Commit statistics read bounded OID

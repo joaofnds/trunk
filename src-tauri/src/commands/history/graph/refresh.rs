@@ -1,16 +1,16 @@
 use tauri::State;
 use trunk_git::error::TrunkError;
 
-use super::{GraphResponse, PAGE};
+use super::GraphResponse;
 use crate::activity::Activity;
 use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, RepoState};
 
 /// Brings the graph up to date and answers its rows, as deep as the `loaded` ones
 /// the caller holds.
 ///
-/// Answers `None` when the caller already shows them, at `shown_revision`, 0 while it
-/// shows none, since a
-/// saved file seldom changes a row and a deep graph is megabytes.
+/// Answers `None` when the caller already shows them, at `shown_revision`, since a
+/// saved file seldom changes a row and a deep graph is megabytes. A caller that shows
+/// no graph gives 0, which no revision is.
 #[tauri::command]
 pub(crate) async fn refresh_commit_graph(
     activity: crate::activity::Activity,
@@ -61,7 +61,7 @@ async fn refresh_graph_in_session(
 
     cache.read_versioned(path, None, |graph, version| {
         (shown.revision != version.revision)
-            .then(|| GraphResponse::cached(graph, 0, shown.rows.max(PAGE), version))
+            .then(|| GraphResponse::prefix(graph, shown.rows, version))
     })
 }
 

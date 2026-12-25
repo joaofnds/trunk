@@ -108,7 +108,7 @@ describe("a read of the graph nobody asked for that fails", () => {
 	it("says why the graph could not catch up with the cache", async () => {
 		const graph = openGraph();
 		await screen.findByText("revision 1");
-		host.refusesNext("get_commit_graph", {
+		host.refusesNext("get_graph_prefix", {
 			code: "git_error",
 			message: "index is locked",
 		});
@@ -127,12 +127,12 @@ describe("a read of the graph nobody asked for that fails", () => {
 			it("says nothing of a catch-up with the cache", async () => {
 				const graph = openGraph();
 				await screen.findByText("revision 1");
-				host.refusesNext("get_commit_graph", away);
+				host.refusesNext("get_graph_prefix", away);
 
 				await graph.changes.publish(2);
 				await repliesShown();
 
-				expect(host.count("get_commit_graph")).toBe(2);
+				expect(host.count("get_graph_prefix")).toBe(1);
 				expect(screen.queryByText(away.message)).toBeNull();
 				expect(screen.getByText("revision 1")).toBeVisible();
 			});

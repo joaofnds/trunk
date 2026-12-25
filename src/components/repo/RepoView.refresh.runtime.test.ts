@@ -68,6 +68,7 @@ describe("RepoView repository refresh", () => {
 		});
 		const READS = [
 			"get_commit_graph",
+			"get_graph_prefix",
 			"refresh_commit_graph",
 			"get_status",
 			"get_wip_diff_stats",
@@ -118,7 +119,7 @@ describe("RepoView repository refresh", () => {
 			{
 				how: "taking the one already built",
 				revision: { graph_revision: 2 },
-				command: "get_commit_graph",
+				command: "get_graph_prefix",
 			},
 		])(
 			"reads the graph, the status, the uncommitted totals and the stashes once each, $how",
@@ -154,7 +155,7 @@ describe("RepoView repository refresh", () => {
 			});
 
 			expect(screen.getByText("revision 3")).toBeVisible();
-			expect(reads).toEqual([["get_commit_graph", 1]]);
+			expect(reads).toEqual([["get_graph_prefix", 1]]);
 		});
 
 		describe("with the tab in the background", () => {
@@ -184,7 +185,7 @@ describe("RepoView repository refresh", () => {
 				);
 
 				expect(screen.getByText("revision 3")).toBeVisible();
-				expect(reads).toContainEqual(["get_commit_graph", 1]);
+				expect(reads).toContainEqual(["get_graph_prefix", 1]);
 			});
 		});
 	});

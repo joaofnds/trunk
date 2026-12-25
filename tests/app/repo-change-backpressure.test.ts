@@ -30,7 +30,7 @@ describe("repository changes during a sustained event stream", () => {
 		await app.staging.stageEverything();
 		await app.settled();
 		const refreshes = app.count("refresh_commit_graph");
-		const cachedReads = app.count("get_commit_graph");
+		const cachedReads = app.count("get_graph_prefix");
 		const started = app.scheduler.time;
 		app.stopClock();
 
@@ -44,7 +44,7 @@ describe("repository changes during a sustained event stream", () => {
 
 		expect(app.scheduler.time).toBe(started);
 		expect(app.count("refresh_commit_graph")).toBe(refreshes);
-		expect(app.count("get_commit_graph")).toBeGreaterThan(cachedReads);
+		expect(app.count("get_graph_prefix")).toBeGreaterThan(cachedReads);
 	});
 
 	it("shows an outside change without advancing the clock", async () => {

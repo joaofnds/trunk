@@ -2,7 +2,7 @@ use tauri::State;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::RefVisibility;
 
-use super::{GraphResponse, PAGE};
+use super::GraphResponse;
 use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState};
 
 /// Record which refs the user has hidden for a repository and rebuild its graph.
@@ -22,7 +22,7 @@ pub(crate) async fn set_ref_visibility(
     let session = cache.capture_session(&path)?;
     GraphRebuild::new(activity, &cache, &ref_visibility)
         .set_visibility_in_session(&path, session, visibility, &state, |graph, version| {
-            GraphResponse::cached(graph, 0, loaded.max(PAGE), version)
+            GraphResponse::prefix(graph, loaded, version)
         })
         .await
 }

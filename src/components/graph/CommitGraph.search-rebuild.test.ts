@@ -206,7 +206,7 @@ describe("Next pressed while the rebuilt graph is searched", () => {
 	});
 
 	it("waits for a graph newer still when the backend has moved on again", async () => {
-		const cached = host.holdNextReply("get_commit_graph");
+		const cached = host.holdNextReply("get_graph_prefix");
 		await search.next();
 
 		answer.reject(GRAPH_CHANGED);
@@ -222,7 +222,7 @@ describe("Next pressed while the rebuilt graph is searched", () => {
 describe("a search the backend refuses because the graph moved on", () => {
 	it("reads the newer graph and searches it, and reports nothing", async () => {
 		const refused = host.holdNextReply("search_commits");
-		const cached = host.holdNextReply("get_commit_graph");
+		const cached = host.holdNextReply("get_graph_prefix");
 		host.seedResponse("search_commits", matches("latest"));
 		await search.searchFor("change");
 
@@ -258,7 +258,7 @@ describe("a graph rebuilt while its tab is hidden", () => {
 
 	it("shows none of the old matches while the graph catches up", async () => {
 		await search.changes.publish(2);
-		const cached = host.holdNextReply("get_commit_graph");
+		const cached = host.holdNextReply("get_graph_prefix");
 
 		await search.rerender({ tabActive: true });
 		await cached.entered;
@@ -270,7 +270,7 @@ describe("a graph rebuilt while its tab is hidden", () => {
 
 	it("is searched once the graph caught up", async () => {
 		await search.changes.publish(2);
-		const cached = host.holdNextReply("get_commit_graph");
+		const cached = host.holdNextReply("get_graph_prefix");
 		await search.rerender({ tabActive: true });
 		await cached.entered;
 

@@ -18,14 +18,12 @@ describe("RepositoryReadHost graph paging", () => {
 		};
 		host.seedGraph(graph);
 
-		const page = await host.invoke<GraphResponse>("get_commit_graph", {
-			offset: 1,
+		const prefix = await host.invoke<GraphResponse>("get_graph_prefix", {
 			loaded: 0,
-			revision: graph.revision,
 		});
 
-		expect(page.commits).toHaveLength(200);
-		expect(page.commits[0]).toEqual(commits[0]);
+		expect(prefix.commits).toHaveLength(200);
+		expect(prefix.commits[0]).toEqual(commits[0]);
 	});
 
 	it("rejects an obsolete revision before looking up a target", async () => {
