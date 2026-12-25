@@ -7,6 +7,7 @@ use trunk_git::error::TrunkError;
 use super::graph::PAGE;
 use crate::diff_stat::DiffStat;
 use crate::parallel;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
 
 /// Lazy diff-stats for a bounded range of the graph's Diff column.
@@ -18,7 +19,7 @@ use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
 #[tauri::command]
 pub(crate) async fn get_commit_stats(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     offset: usize,
     count: usize,
     revision: u64,
@@ -54,7 +55,7 @@ struct StatsRange {
 }
 
 async fn cached_commit_stats<F, C>(
-    path: &str,
+    path: &RepoPath,
     range: &StatsRange,
     cache: &CommitCache,
     commit_stats: &CommitStatsCache,

@@ -25,7 +25,7 @@ impl Notice {
     pub(super) fn server_replaced(repository: &Name<'_>) -> Self {
         Self::Repository(RepoChanged {
             server_replaced: true,
-            ..RepoChanged::whole_repo(repository.to_string())
+            ..RepoChanged::whole_repo(repository.to_string().into())
         })
     }
 

@@ -5,14 +5,15 @@ use trunk_git::undo::Undo;
 
 use super::on_repository;
 use crate::operation::undo::redo;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn redo_commit<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     undone_oid: CommitId,
     expected_head_oid: CommitId,
-    expected_repo_path: String,
+    expected_repo_path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     UndoneIn(&expected_repo_path).allow_redo_in(&path)?;
@@ -28,10 +29,10 @@ pub(crate) async fn redo_commit<R: Runtime>(
 ///
 /// Two clones of one repository share every oid, so the position a redo names cannot tell
 /// them apart.
-struct UndoneIn<'a>(&'a str);
+struct UndoneIn<'a>(&'a RepoPath);
 
 impl UndoneIn<'_> {
-    fn allow_redo_in(&self, path: &str) -> Result<(), TrunkError> {
+    fn allow_redo_in(&self, path: &RepoPath) -> Result<(), TrunkError> {
         if path == self.0 {
             return Ok(());
         }

@@ -6,13 +6,14 @@ use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::reviewdb::{now_secs, replies};
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 /// A reply sent from the window is the user's. Only the command line may record one as
 /// the agent's.
 #[tauri::command]
 pub(crate) async fn add_reply<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     thread_id: ThreadId,
     text: String,
     delivery: Delivery,

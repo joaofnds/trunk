@@ -5,11 +5,12 @@ use trunk_git::error::TrunkError;
 use trunk_git::worktree::WorktreeRemoval;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn delete_branch<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     branch_name: BranchName,
     worktree: Option<WorktreeRemoval>,
     app: AppHandle<R>,

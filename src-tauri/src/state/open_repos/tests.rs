@@ -4,7 +4,7 @@ use super::*;
 fn an_unregistered_path_is_not_open() {
     let open = OpenRepos::default();
 
-    let err = open.path_for("/not/a/registered/repo").unwrap_err();
+    let err = open.path_for(&"/not/a/registered/repo".into()).unwrap_err();
 
     assert_eq!(err.code, Code::NotOpen);
 }
@@ -13,7 +13,9 @@ fn an_unregistered_path_is_not_open() {
 fn the_not_open_message_names_the_repository_not_its_location() {
     let open = OpenRepos::default();
 
-    let err = open.path_for("/home/someone/code/trunk").unwrap_err();
+    let err = open
+        .path_for(&"/home/someone/code/trunk".into())
+        .unwrap_err();
 
     assert_eq!(err.message, "Repository not open: trunk");
 }
@@ -22,14 +24,14 @@ fn the_not_open_message_names_the_repository_not_its_location() {
 fn a_key_with_no_final_component_names_itself() {
     let open = OpenRepos::default();
 
-    let err = open.path_for("/").unwrap_err();
+    let err = open.path_for(&"/".into()).unwrap_err();
 
     assert_eq!(err.message, "Repository not open: /");
 }
 
 #[test]
 fn a_registered_path_resolves_to_its_location_on_disk() {
-    let open = OpenRepos::from_iter([("key".to_string(), PathBuf::from("/on/disk"))]);
+    let open = OpenRepos::from_iter([("key".into(), PathBuf::from("/on/disk"))]);
 
-    assert_eq!(open.path_for("key").unwrap(), Path::new("/on/disk"));
+    assert_eq!(open.path_for(&"key".into()).unwrap(), Path::new("/on/disk"));
 }

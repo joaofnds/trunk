@@ -8,13 +8,14 @@ use trunk_git::error::{Code, TrunkError};
 use super::repo_changed::{REPO_CHANGED, RepoChanged};
 use crate::activity::Activity;
 use crate::remote_ops::wait_background_idle;
+use crate::repo_path::RepoPath;
 use crate::state::{
     CommitCache, GraphRebuild, ReconciledGraph, RefVisibilityState, RepoState, RunningOp,
 };
 
 /// The repositories whose graph is being reconciled with their refs, at most once each.
 #[derive(Clone, Default)]
-pub(super) struct RefReconciliations(Arc<Mutex<HashMap<String, Progress>>>);
+pub(super) struct RefReconciliations(Arc<Mutex<HashMap<RepoPath, Progress>>>);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Progress {
@@ -25,27 +26,27 @@ enum Progress {
 
 impl RefReconciliations {
     /// Whether the caller is to reconcile `repo`, which it is not while another is at it.
-    pub(super) fn begin(&self, repo: &str) -> bool {
+    pub(super) fn begin(&self, repo: &RepoPath) -> bool {
         let mut running = self.0.lock().unwrap();
         if let Some(progress) = running.get_mut(repo) {
             *progress = Progress::Outdated;
             return false;
         }
 
-        running.insert(repo.to_owned(), Progress::Running);
+        running.insert(repo.clone(), Progress::Running);
         true
     }
 
     /// Records that the refs are read from here on, so an earlier change is covered.
-    fn read_refs_now(&self, repo: &str) {
+    fn read_refs_now(&self, repo: &RepoPath) {
         self.0
             .lock()
             .unwrap()
-            .insert(repo.to_owned(), Progress::Running);
+            .insert(repo.clone(), Progress::Running);
     }
 
     /// Whether the reconciliation of `repo` is over, which another ref change prevents.
-    fn finish(&self, repo: &str) -> bool {
+    fn finish(&self, repo: &RepoPath) -> bool {
         let mut running = self.0.lock().unwrap();
         if running.get(repo) == Some(&Progress::Outdated) {
             return false;
@@ -57,7 +58,7 @@ impl RefReconciliations {
 }
 
 pub(super) struct RefReconciliation<R: Runtime> {
-    pub(super) repo: String,
+    pub(super) repo: RepoPath,
     /// The Git directory the repository shares with its worktrees, whose background fetch
     /// is waited for.
     pub(super) common: PathBuf,
@@ -98,10 +99,10 @@ impl<R: Runtime> RefReconciliation<R> {
 
     fn announce(&self, reconciled: Result<Option<ReconciledGraph>, TrunkError>) {
         let change = match reconciled {
-            Ok(Some(graph)) => RepoChanged::reconciled(&self.repo, &graph),
+            Ok(Some(graph)) => RepoChanged::reconciled(self.repo.clone(), &graph),
             Ok(None) => return,
             Err(error) if error.code == Code::NotOpen => return,
-            Err(_) => RepoChanged::whole_repo(&self.repo),
+            Err(_) => RepoChanged::whole_repo(self.repo.clone()),
         };
 
         let _ = REPO_CHANGED.emit(&self.app, &change);

@@ -3,6 +3,7 @@ use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 
 use super::GraphRebuild;
 use crate::ref_state::RefState;
+use crate::repo_path::RepoPath;
 use crate::state::graph_cache::{GraphTicket, PublishedGraph};
 use crate::state::graph_read::read_graph;
 use crate::state::open_repos::OpenRepo;
@@ -11,7 +12,7 @@ impl GraphRebuild<'_> {
     /// Refresh worktree state against a checked history, recapturing only changed refs.
     pub(crate) async fn refresh_worktree_in_session(
         &self,
-        path: String,
+        path: RepoPath,
         repository: OpenRepo,
         session: u64,
     ) -> Result<GraphSnapshot, TrunkError> {
@@ -33,7 +34,7 @@ impl GraphRebuild<'_> {
     /// Panics when the cache lock is poisoned.
     pub async fn reconcile_refs(
         &self,
-        path: String,
+        path: RepoPath,
         repository: OpenRepo,
     ) -> Result<Option<ReconciledGraph>, TrunkError> {
         let session = self.cache.capture_session(&path)?;
@@ -44,7 +45,7 @@ impl GraphRebuild<'_> {
     /// Reconcile only the opening session that admitted a remote job.
     pub(crate) async fn reconcile_refs_in_session(
         &self,
-        path: String,
+        path: RepoPath,
         repository: OpenRepo,
         session: u64,
     ) -> Result<Option<ReconciledGraph>, TrunkError> {
@@ -93,7 +94,7 @@ impl GraphRebuild<'_> {
 
     async fn refresh_locked(
         &self,
-        path: String,
+        path: RepoPath,
         repository: OpenRepo,
         ticket: GraphTicket,
     ) -> Result<GraphSnapshot, TrunkError> {

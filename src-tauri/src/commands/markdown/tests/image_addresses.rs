@@ -1,6 +1,7 @@
 use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, diff_rows, file_rows};
 use crate::commands::markdown::document::{Document, has_url_scheme};
 use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
+use crate::repo_path::fixture::REPO;
 use std::fs;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::test_repo::fixture;
@@ -51,9 +52,9 @@ fn each_side_of_a_moved_document_finds_its_images_beside_it() {
     assert_has(&paragraph.after, "path=new%2Fimg%2Flogo.png");
 }
 
-const fn at_head(path: &str) -> Document<'_> {
+fn at_head(path: &str) -> Document<'_> {
     Document {
-        repo: "/repo",
+        repo: &REPO,
         path,
         rev: &RevSpec::Head,
     }

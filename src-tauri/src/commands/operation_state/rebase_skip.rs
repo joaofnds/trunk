@@ -3,11 +3,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::operation::rebase;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn rebase_skip<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| rebase::skip(repo)).await

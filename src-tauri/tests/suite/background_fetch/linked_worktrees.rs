@@ -2,6 +2,7 @@ use git2::{Oid, Repository};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use trunk_git::test_repo::by;
+use trunk_lib::repo_path::RepoPath;
 use trunk_lib::watcher::RepoChanged;
 
 use crate::background_fetch::fixtures::graph::{has_ref, has_stash, head_oid};
@@ -52,11 +53,11 @@ impl Worktrees {
 mod when_one_worktree_fetches_an_update_to_a_shared_ref {
     use super::*;
 
-    fn told_of(path: &str, graph: &Value) -> RepoChanged {
+    fn told_of(repo: RepoPath, graph: &Value) -> RepoChanged {
         RepoChanged {
             graph_revision: graph["revision"].as_u64(),
             refs_only: true,
-            ..RepoChanged::whole_repo(path)
+            ..RepoChanged::whole_repo(repo)
         }
     }
 
@@ -74,7 +75,7 @@ mod when_one_worktree_fetches_an_update_to_a_shared_ref {
         let mut told = [
             told_of(worktrees.clone.path(), &harness.graph(clone)),
             told_of(
-                worktrees.linked.to_str().unwrap(),
+                worktrees.linked.to_str().unwrap().into(),
                 &harness.graph(&worktrees.linked),
             ),
         ];

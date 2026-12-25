@@ -5,12 +5,13 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::file_diff::commit_files;
 use crate::file_status::FileStatus;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn list_commit_files(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileStatus>, TrunkError> {

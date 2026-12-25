@@ -3,6 +3,7 @@ use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::stale;
 
 use super::recheck::{Announce, follow_then_recompute};
+use crate::repo_path::RepoPath;
 
 /// Recompute this repo's thread staleness, announcing the result only when a
 /// thread's value actually moved.
@@ -20,7 +21,7 @@ use super::recheck::{Announce, follow_then_recompute};
 #[tauri::command]
 pub(crate) async fn refresh_thread_staleness<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<usize, TrunkError> {
     follow_then_recompute(&activity, &app, path, stale::recompute, Announce::Every).await

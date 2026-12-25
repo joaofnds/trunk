@@ -4,6 +4,7 @@ use trunk_git::error::TrunkError;
 
 use super::DEFAULT_FETCH_INTERVAL_MS;
 use super::report::{Outcome, RemoteOutcome};
+use crate::repo_path::RepoPath;
 
 pub(super) const MAX_BACKOFF_MS: u64 = 15 * 60_000;
 
@@ -45,7 +46,7 @@ impl From<TrunkError> for Box<FetchFailure> {
 
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub(super) struct FreshnessKey {
-    pub(super) path: String,
+    pub(super) path: RepoPath,
     pub(super) session: u64,
     pub(super) remote: String,
 }

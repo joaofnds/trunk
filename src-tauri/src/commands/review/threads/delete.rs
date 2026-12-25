@@ -4,11 +4,12 @@ use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::reviewdb::threads;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn delete_thread<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     id: ThreadId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

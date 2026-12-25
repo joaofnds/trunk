@@ -17,6 +17,7 @@ use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseSource, Re
 use crate::operation::reset::ResetMode;
 use crate::preferences::TabSave;
 use crate::remote::PullStrategy;
+use crate::repo_path::RepoPath;
 use crate::shown_hunk::ShownHunk;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::branch_name::BranchName;
@@ -70,6 +71,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     RefVisibility,
     RemoteName,
     ReplyId,
+    RepoPath,
     ResetMode,
     RevSpec,
     ReviewId,

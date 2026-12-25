@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use super::on_repository;
 use crate::file_status::FileStatus;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
@@ -19,7 +20,7 @@ pub struct WorkingTreeStatus {
 #[tauri::command]
 pub(crate) async fn get_status(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<WorkingTreeStatus, TrunkError> {
     on_repository::run(&activity, &state, path, |repo| {

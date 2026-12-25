@@ -155,7 +155,7 @@ mod when_the_repository_is_closed_and_opened_again {
     #[test]
     fn the_blocked_fetch_publishes_nothing_into_the_new_session() {
         let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
-        let path = blocked.path().to_owned();
+        let path = blocked.path().clone();
         let session = |blocked: &BlockedFetch| {
             let cache = blocked.harness.app().state::<CommitCache>();
             cache.session_id(&path).unwrap()

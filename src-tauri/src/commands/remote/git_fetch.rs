@@ -3,11 +3,12 @@ use trunk_git::error::TrunkError;
 
 use crate::background_fetch::FetchReport;
 use crate::remote::{RemoteCommand, fetch};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn git_fetch<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<Option<FetchReport>, TrunkError> {
     let command = RemoteCommand::on(&activity, &app, &path)?;

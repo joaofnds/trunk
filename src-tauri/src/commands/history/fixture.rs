@@ -12,6 +12,7 @@ use trunk_git::placement::PlacementInput;
 use trunk_git::types::{RefLabel, RefType};
 
 use crate::diff_stat::DiffStat;
+use crate::repo_path::fixture::REPO;
 use crate::state::{CommitCache, CommitStatsCache, GraphCache, OpenRepos, RepoState, StatsCache};
 
 pub(super) fn activity() -> crate::activity::Activity {
@@ -61,7 +62,7 @@ pub(super) fn source() -> GraphSource {
 pub(super) fn cache() -> CommitCache {
     let mut graphs = GraphCache::default();
     graphs.seed(
-        "/repo",
+        &REPO,
         GraphSnapshot::new(source(), RefVisibility::default()),
     );
     CommitCache::new(graphs)
@@ -70,7 +71,7 @@ pub(super) fn cache() -> CommitCache {
 /// The revision `cache` publishes its one repository at.
 pub(super) fn revision_of(cache: &CommitCache) -> u64 {
     cache
-        .read_versioned("/repo", None, |_, version| version.revision)
+        .read_versioned(&REPO, None, |_, version| version.revision)
         .unwrap()
 }
 
@@ -103,7 +104,7 @@ pub(super) fn cache_with_commits(count: usize) -> CommitCache {
         .collect();
 
     let mut graphs = GraphCache::default();
-    graphs.seed("/repo", GraphSnapshot::new(graph, RefVisibility::default()));
+    graphs.seed(&REPO, GraphSnapshot::new(graph, RefVisibility::default()));
     CommitCache::new(graphs)
 }
 
@@ -127,7 +128,7 @@ impl HistoryFixture {
     pub(super) fn with_rows(depth: usize) -> Self {
         let cache = cache_with_commits(depth);
         let oids = cache
-            .snapshot("/repo")
+            .snapshot(&REPO)
             .unwrap()
             .layout()
             .commits
@@ -139,7 +140,7 @@ impl HistoryFixture {
             .0
             .lock()
             .unwrap()
-            .extend("/repo".into(), oids.iter().copied().flat_map(stats));
+            .extend(REPO.clone(), oids.iter().copied().flat_map(stats));
 
         let app = tauri::test::mock_app();
         app.manage(RepoState(Mutex::new(OpenRepos::default())));
@@ -152,7 +153,7 @@ impl HistoryFixture {
     pub(super) fn request(&self, offset: usize, count: usize) -> HashMap<CommitId, DiffStat> {
         tauri::async_runtime::block_on(super::commit_stats::get_commit_stats(
             activity(),
-            "/repo".into(),
+            REPO.clone(),
             offset,
             count,
             revision_of(&self.app.state()),

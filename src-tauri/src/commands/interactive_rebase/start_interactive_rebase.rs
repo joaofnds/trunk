@@ -6,11 +6,12 @@ use super::on_repository;
 use crate::operation::interactive_rebase::{
     RebaseSource, RebaseStartResult, RebaseTodoAction, start,
 };
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn start_interactive_rebase<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     source: RebaseSource,
     base_oid: Option<CommitId>,
     todo_items: Vec<RebaseTodoAction>,

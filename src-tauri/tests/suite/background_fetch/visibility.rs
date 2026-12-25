@@ -40,7 +40,7 @@ fn uncached_visibility_capture_is_stamped_for_the_next_unchanged_fetch() {
     let fixture = RemoteFixture::new();
     let mut harness = Harness::setup();
     harness.open(fixture.clone.path());
-    let path = fixture.clone.path().to_str().unwrap();
+    let path = fixture.path();
     let warmed = harness.fetch(fixture.clone.path());
     assert_eq!(warmed["graph_error"], Value::Null);
     assert!(matches!(
@@ -50,7 +50,7 @@ fn uncached_visibility_capture_is_stamped_for_the_next_unchanged_fetch() {
 
     // Keep the repository registered while forcing the visibility command down
     // its uncached capture path, as when the first graph has not landed yet.
-    harness.app().state::<CommitCache>().open_session(path);
+    harness.app().state::<CommitCache>().open_session(&path);
     let visible = harness
         .invoke(
             "set_ref_visibility",

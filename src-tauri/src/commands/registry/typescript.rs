@@ -106,7 +106,7 @@ const KIND: &str = "
 declare const kind: unique symbol;
 ";
 
-const STILL_ANY_TEXT: [&str; 1] = ["CommitId"];
+const STILL_ANY_TEXT: [&str; 2] = ["CommitId", "RepoPath"];
 
 fn declaration<T: TS + ?Sized>(config: &Config) -> String {
     let name = T::ident(config);

@@ -8,7 +8,7 @@ use crate::background_fetch::fixtures::graph::{has_stash, refs, row, rows};
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 
 fn assert_reported_during_the_fetch(change: &RepoChanged, blocked: &BlockedFetch) {
-    assert_eq!(change.repo, blocked.path());
+    assert_eq!(change.repo, *blocked.path());
     assert!(!change.refs_only);
     assert_eq!(change.graph_revision, None);
     assert!(

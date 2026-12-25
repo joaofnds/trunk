@@ -5,12 +5,13 @@ use tauri::{AppHandle, Manager, Runtime};
 use ts_rs::TS;
 
 use crate::event::Event;
+use crate::repo_path::RepoPath;
 
 pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed");
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct RepoChanged {
-    pub repo: String,
+    pub repo: RepoPath,
     /// The files the change touched, relative to the repository's root and sorted. Empty
     /// where the writer could not say, so every subscriber refreshes.
     pub paths: Vec<String>,
@@ -32,16 +33,16 @@ pub struct RepoChanged {
 /// unscoped.
 #[derive(Clone)]
 pub struct WatchedRepository {
-    pub path: PathBuf,
+    pub repo: RepoPath,
     pub root_forms: Vec<PathBuf>,
 }
 
 impl RepoChanged {
     /// A change whose extent is unknown, so every subscriber refreshes.
     #[must_use]
-    pub fn whole_repo(repo: impl Into<String>) -> Self {
+    pub const fn whole_repo(repo: RepoPath) -> Self {
         Self {
-            repo: repo.into(),
+            repo,
             paths: Vec::new(),
             graph_revision: None,
             refs_only: false,
@@ -52,9 +53,9 @@ impl RepoChanged {
 
     /// A finished command requests immediate reads and advertises only a checked graph.
     #[must_use]
-    pub fn completed(repo: impl Into<String>, cache: &crate::state::CommitCache) -> Self {
-        let repo = repo.into();
+    pub fn completed(repo: RepoPath, cache: &crate::state::CommitCache) -> Self {
         let graph_revision = cache.checked_revision(&repo);
+
         Self {
             graph_revision,
             command_completed: true,
@@ -63,10 +64,7 @@ impl RepoChanged {
     }
 
     #[must_use]
-    pub(crate) fn reconciled(
-        repo: impl Into<String>,
-        graph: &crate::state::ReconciledGraph,
-    ) -> Self {
+    pub(crate) fn reconciled(repo: RepoPath, graph: &crate::state::ReconciledGraph) -> Self {
         Self {
             graph_revision: Some(graph.revision),
             refs_only: !graph.worktree_context_changed,
@@ -79,7 +77,6 @@ impl RepoChanged {
     /// file no subscriber can match.
     #[must_use]
     pub fn scoped_to(repository: &WatchedRepository, changed: &[PathBuf]) -> Self {
-        let repo_string = repository.path.to_string_lossy().to_string();
         let mut paths = Vec::with_capacity(changed.len());
 
         for path in changed {
@@ -88,13 +85,13 @@ impl RepoChanged {
                 .iter()
                 .find_map(|root| path.strip_prefix(root).ok())
             else {
-                return Self::whole_repo(repo_string);
+                return Self::whole_repo(repository.repo.clone());
             };
 
             // The root stripped against itself, so the report names the whole
             // repository rather than a file in it.
             if relative.as_os_str().is_empty() {
-                return Self::whole_repo(repo_string);
+                return Self::whole_repo(repository.repo.clone());
             }
 
             paths.push(relative.to_string_lossy().replace('\\', "/"));
@@ -105,7 +102,7 @@ impl RepoChanged {
 
         Self {
             paths,
-            ..Self::whole_repo(repo_string)
+            ..Self::whole_repo(repository.repo.clone())
         }
     }
 }

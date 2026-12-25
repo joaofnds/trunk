@@ -3,6 +3,7 @@ use tauri::Manager;
 use super::*;
 use crate::commands::history::fixture::{HistoryFixture, activity};
 use crate::commands::history::graph::PAGE;
+use crate::repo_path::fixture::REPO;
 
 /// The top of a history of `rows` commits, for a caller holding `loaded` of them.
 fn prefix(rows: usize, loaded: usize) -> GraphResponse {
@@ -10,7 +11,7 @@ fn prefix(rows: usize, loaded: usize) -> GraphResponse {
 
     tauri::async_runtime::block_on(get_graph_prefix(
         activity(),
-        "/repo".into(),
+        REPO.clone(),
         loaded,
         fixture.app.state(),
     ))

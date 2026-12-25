@@ -21,10 +21,10 @@ impl AssetRequest {
     #[must_use]
     pub fn of(url: &str) -> Option<Self> {
         let asset = Asset::parse(url).ok()?;
-        let name = Name::parse(&asset.repo)?;
+        let name = Name::parse(asset.repo.as_str())?;
         let (machine, repo) = (name.machine.to_owned(), name.path.to_owned());
         let there = Asset {
-            repo: repo.clone(),
+            repo: repo.as_str().into(),
             ..asset
         };
 

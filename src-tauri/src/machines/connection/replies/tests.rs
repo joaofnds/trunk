@@ -245,7 +245,7 @@ fn a_line_that_answers_no_request_is_read_past() {
     let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
     let unavailable = pushed(
         "watch-unavailable",
-        &RepoChanged::whole_repo("/Users/ada/trunk"),
+        &RepoChanged::whole_repo("/Users/ada/trunk".into()),
     );
     let oversized = wire::refused(None, &wire::Refusal::Oversized { limit: 8 });
     let output = format!(
@@ -317,7 +317,7 @@ fn a_beat_a_server_writes_is_heard_on_its_link() {
 fn each_change_a_server_reports_is_handed_on_between_its_replies() {
     let reported = RepoChanged {
         graph_revision: Some(4),
-        ..RepoChanged::whole_repo("/Users/ada/trunk")
+        ..RepoChanged::whole_repo("/Users/ada/trunk".into())
     };
     let event = pushed("repo-changed", &reported);
     let output = format!("{{\"id\":1,\"ok\":null}}\n{event}\n{{\"id\":2,\"ok\":null}}\n");
@@ -338,7 +338,7 @@ fn each_change_a_server_reports_is_handed_on_between_its_replies() {
 
 #[test]
 fn a_server_is_not_believed_when_it_says_it_took_the_place_of_another() {
-    let change = RepoChanged::whole_repo("/Users/ada/trunk");
+    let change = RepoChanged::whole_repo("/Users/ada/trunk".into());
     let claimed = RepoChanged {
         server_replaced: true,
         ..change.clone()

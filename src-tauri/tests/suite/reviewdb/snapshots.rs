@@ -43,7 +43,7 @@ fn a_stored_snapshot_the_repo_no_longer_holds_is_minted_again() {
 
     let minted = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     assert_ne!(minted, collected);
     assert!(
         repo.find_commit(minted.oid()).is_ok(),

@@ -3,11 +3,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::merge_editor::{self, Draft};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn save_merge_result<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: String,
     content: String,
     expected_revision: String,

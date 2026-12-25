@@ -1,6 +1,4 @@
 use std::collections::HashMap;
-#[cfg(feature = "test-util")]
-use std::path::Path;
 use std::sync::Mutex;
 
 #[cfg(feature = "test-util")]
@@ -19,6 +17,7 @@ use super::ref_reconciliation::RefReconciliations;
 #[cfg(feature = "test-util")]
 use super::routing::ChangeRouter;
 use super::watch_refresh::WatchRefresh;
+use crate::repo_path::RepoPath;
 
 /// A live watch, which stops once this drops.
 struct LiveWatch(Requests);
@@ -32,8 +31,8 @@ impl Drop for LiveWatch {
 /// The repositories being watched, and the watch starts not yet finished.
 #[derive(Default)]
 pub struct Watches {
-    live: HashMap<String, LiveWatch>,
-    starting: HashMap<String, u64>,
+    live: HashMap<RepoPath, LiveWatch>,
+    starting: HashMap<RepoPath, u64>,
     started: u64,
 }
 
@@ -41,14 +40,14 @@ impl Watches {
     /// The repositories with a live watch, sorted.
     #[cfg(feature = "test-util")]
     #[must_use]
-    pub fn live_repositories(&self) -> Vec<String> {
-        let mut repositories: Vec<String> = self.live.keys().cloned().collect();
+    pub fn live_repositories(&self) -> Vec<RepoPath> {
+        let mut repositories: Vec<RepoPath> = self.live.keys().cloned().collect();
         repositories.sort_unstable();
 
         repositories
     }
 
-    pub(super) fn begin(&mut self, repo: String) -> u64 {
+    pub(super) fn begin(&mut self, repo: RepoPath) -> u64 {
         self.started += 1;
         self.starting.insert(repo, self.started);
 
@@ -57,7 +56,7 @@ impl Watches {
 
     /// Whether `start` is still the start of `repo` that a watch may finish, which
     /// it stops being once the repository is closed or opened again.
-    pub(super) fn finish(&mut self, repo: &str, start: u64) -> bool {
+    pub(super) fn finish(&mut self, repo: &RepoPath, start: u64) -> bool {
         let current = self.starting.get(repo) == Some(&start);
 
         if current {
@@ -69,11 +68,11 @@ impl Watches {
 
     /// Keeps the watch of `repo` that takes `requests` going until it is stopped or
     /// another takes its place.
-    pub(super) fn record(&mut self, repo: String, requests: Requests) {
+    pub(super) fn record(&mut self, repo: RepoPath, requests: Requests) {
         self.live.insert(repo, LiveWatch(requests));
     }
 
-    pub(super) fn stop(&mut self, repo: &str) {
+    pub(super) fn stop(&mut self, repo: &RepoPath) {
         self.starting.remove(repo);
         self.live.remove(repo);
     }
@@ -100,7 +99,7 @@ impl WatcherState {
     /// turn so the batch stays held until the watcher acknowledges the request.
     pub(crate) async fn cover_pending(
         &self,
-        repo: &str,
+        repo: &RepoPath,
         session: u64,
         cache: &crate::state::CommitCache,
         _turn: &trunk_git::write_gate::Turn,
@@ -125,18 +124,23 @@ impl WatcherState {
 
     /// Deliver observed changes and join their ref reconciliation without waiting on a watch.
     /// # Errors
-    /// Returns the error when the repository at `path` cannot be read, and `spawn_error`
-    /// when the reconciliation task fails to join.
+    /// Returns the error when `repo` cannot be read, and `spawn_error` when the
+    /// reconciliation task fails to join.
     #[cfg(feature = "test-util")]
     pub async fn deliver_changes<R: Runtime>(
         &self,
-        path: &Path,
+        repo: &RepoPath,
         changed: Paths,
         app: &AppHandle<R>,
     ) -> Result<(), TrunkError> {
-        let git = GitDirs::of(&git2::Repository::open(path)?)?;
-        let router = ChangeRouter::new(path, &git, app.clone(), self.reconciliations.clone());
-        let batch = Filter::of(path, git).batch_of(Changes::Paths(changed));
+        let git = GitDirs::of(&git2::Repository::open(repo.location())?)?;
+        let router = ChangeRouter::new(
+            repo.clone(),
+            &git,
+            app.clone(),
+            self.reconciliations.clone(),
+        );
+        let batch = Filter::of(repo.location(), git).batch_of(Changes::Paths(changed));
 
         if let Some(reconciling) = batch.and_then(|batch| router.route(batch)) {
             reconciling

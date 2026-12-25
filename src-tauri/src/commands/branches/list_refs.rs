@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use super::on_repository;
 use crate::commands::stash::StashEntry;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
@@ -51,7 +52,7 @@ impl From<Refs> for RefsResponse {
 #[tauri::command]
 pub(crate) async fn list_refs(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<RefsResponse, TrunkError> {
     on_repository::read(&activity, &state, move |open_repos| {

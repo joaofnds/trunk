@@ -3,6 +3,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::graph_input::RefVisibility;
 
 use super::GraphResponse;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState};
 
 /// Record which refs the user has hidden for a repository and rebuild its graph.
@@ -12,7 +13,7 @@ use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState};
 #[tauri::command]
 pub(crate) async fn set_ref_visibility(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     visibility: RefVisibility,
     loaded: usize,
     state: State<'_, RepoState>,

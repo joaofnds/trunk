@@ -19,7 +19,7 @@ readonly reason: string | null,
  */
 readonly needs_a_change: boolean, };
 
-export type RepoChanged = { readonly repo: string, 
+export type RepoChanged = { readonly repo: RepoPath, 
 /**
  * The files the change touched, relative to the repository's root and sorted. Empty
  * where the writer could not say, so every subscriber refreshes.
@@ -32,7 +32,9 @@ readonly paths: ReadonlyArray<string>, readonly graph_revision: number | null, r
  */
 readonly server_replaced: boolean, };
 
-export type WatchUnavailable = { readonly repo: string, };
+export type RepoPath = string;
+
+export type WatchUnavailable = { readonly repo: RepoPath, };
 
 export interface EventPayloads {
 	readonly "file-history-find": null;

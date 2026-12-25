@@ -4,13 +4,14 @@ use trunk_git::error::TrunkError;
 use trunk_git::staging::{self, LineActionOutcome, LineSelection};
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 use crate::shown_hunk::ShownHunk;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn discard_hunk(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: String,
     hunk: ShownHunk,
     options: DiffRequestOptions,

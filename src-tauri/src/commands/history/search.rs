@@ -2,12 +2,13 @@ use tauri::State;
 use trunk_git::error::TrunkError;
 use trunk_git::search::{SearchResult, search};
 
+use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
 #[tauri::command]
 pub(crate) async fn search_commits(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     query: String,
     revision: u64,
     cache: State<'_, CommitCache>,

@@ -104,7 +104,7 @@ impl TestContext {
     /// Open `location` in a tab of its own, as the frontend does for another repository
     pub(crate) fn open_in_tab(&mut self, location: &std::path::Path) {
         self.state_map.register(
-            location.display().to_string(),
+            location.to_str().unwrap().into(),
             trunk_lib::state::OpenRepo::new(location.to_path_buf()),
         );
     }

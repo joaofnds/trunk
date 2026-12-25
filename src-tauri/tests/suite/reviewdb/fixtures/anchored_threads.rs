@@ -51,7 +51,7 @@ pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewd
         .with_commit("c1")
         .build();
     std::fs::write(ctx.repo_path().join("a.txt"), "staged").unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     let mut index = repo.index().unwrap();
     index.add_path(std::path::Path::new("a.txt")).unwrap();
     index.write().unwrap();

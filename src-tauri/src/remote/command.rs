@@ -8,6 +8,7 @@ use super::git_error::classify_git_error;
 use crate::activity::Activity;
 use crate::completed_change;
 use crate::remote_ops::{self, RemoteProcess, RemoteReservation, RemoteTarget};
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, OpenRepo, RepoState, RunningOp};
 use crate::user_git::{UserGit, refusal};
 
@@ -15,7 +16,7 @@ use crate::user_git::{UserGit, refusal};
 pub struct RemoteCommand<'a, R: Runtime> {
     pub(super) activity: &'a Activity,
     pub(super) app: &'a AppHandle<R>,
-    pub(super) path: &'a str,
+    pub(super) path: &'a RepoPath,
     pub(super) repository: OpenRepo,
 }
 
@@ -33,7 +34,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
     pub fn on(
         activity: &'a Activity,
         app: &'a AppHandle<R>,
-        path: &'a str,
+        path: &'a RepoPath,
     ) -> Result<Self, TrunkError> {
         let repository = app
             .state::<RepoState>()

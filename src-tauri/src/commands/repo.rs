@@ -8,6 +8,7 @@ mod open_repo;
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::background_fetch::BackgroundFetch;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, CommitStatsCache, RefVisibilityState, RepoState, RunningOp};
 use crate::watcher::{self, WatcherState};
 
@@ -20,7 +21,7 @@ pub(crate) use open_repo::*;
 /// watching it. The open repositories stay locked while it is forgotten, so one opened
 /// again meanwhile starts from nothing this leaves. The fetch is stopped after, since
 /// stopping it can wait on a process of its own.
-fn close<R: Runtime>(app: &AppHandle<R>, path: &str) {
+fn close<R: Runtime>(app: &AppHandle<R>, path: &RepoPath) {
     let state = app.state::<RepoState>();
     let mut repositories = state.0.lock().unwrap();
 

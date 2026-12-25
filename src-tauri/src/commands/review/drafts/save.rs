@@ -4,11 +4,12 @@ use trunk_review::reviewdb::drafts::{self, Draft};
 use trunk_review::reviewdb::now_secs;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn save_draft<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     draft: Draft,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

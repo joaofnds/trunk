@@ -10,7 +10,7 @@ fn asset_url(repository: &TestContext, path: &str) -> String {
     tauri::Url::parse_with_params(
         "trunk-asset://asset/",
         [
-            ("repo", repository.path()),
+            ("repo", repository.path().as_str()),
             ("rev", "working-tree"),
             ("path", path),
         ],

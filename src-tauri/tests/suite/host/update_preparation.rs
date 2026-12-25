@@ -85,7 +85,7 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     invoke(caller, "updates_drained", json!({ "token": token })).unwrap();
     let cache = app.state::<CommitCache>();
     assert!(
-        trunk_lib::watcher::RepoChanged::completed(ctx.path(), &cache)
+        trunk_lib::watcher::RepoChanged::completed(ctx.path().clone(), &cache)
             .graph_revision
             .is_some()
     );
@@ -105,12 +105,12 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     trunk_lib::resume_after_update(app.handle()).unwrap();
 
     assert_eq!(
-        trunk_lib::watcher::RepoChanged::completed(ctx.path(), &cache).graph_revision,
+        trunk_lib::watcher::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision,
         None
     );
     assert_eq!(
         repositories.try_recv().unwrap(),
-        trunk_lib::watcher::RepoChanged::whole_repo(ctx.path())
+        trunk_lib::watcher::RepoChanged::whole_repo(ctx.path().clone())
     );
     assert_eq!(reviews.try_recv(), Ok(()));
 }

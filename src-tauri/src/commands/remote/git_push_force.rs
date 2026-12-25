@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 use trunk_git::remote_name::RemoteName;
 
 use crate::remote::{ConfirmedPush, RemoteCommand, confirmed_push};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn git_push_force<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     remote: RemoteName,
     branch: BranchName,
     app: AppHandle<R>,

@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::operation::commit::{self, AmendMessage, NewMessage};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn amend_commit<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     message: Option<NewMessage>,
     expected_head_oid: CommitId,
     app: AppHandle<R>,

@@ -6,13 +6,14 @@ use trunk_review::reviewdb::reviews;
 
 use crate::commands::review::contents::ReviewContents;
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
 /// What the review `review_id` holds, whether it is the active one or not.
 #[tauri::command]
 pub(crate) async fn read_review<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     review_id: ReviewId,
     cache: State<'_, CommitCache>,
     app: AppHandle<R>,

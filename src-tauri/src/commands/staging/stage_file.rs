@@ -4,13 +4,14 @@ use trunk_git::staging::stage_paths;
 
 use super::on_repository;
 use crate::git_path::GitPath;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 use crate::user_git;
 
 #[tauri::command]
 pub(crate) async fn stage_file(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: GitPath,
     state: State<'_, RepoState>,
 ) -> Result<(), TrunkError> {

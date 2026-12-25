@@ -3,6 +3,7 @@ use trunk_git::error::TrunkError;
 
 use super::GraphResponse;
 use crate::activity::Activity;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, RepoState};
 
 /// Brings the graph up to date and answers its rows, as deep as the `loaded` ones
@@ -14,7 +15,7 @@ use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, Rep
 #[tauri::command]
 pub(crate) async fn refresh_commit_graph(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     loaded: usize,
     shown_revision: u64,
     state: State<'_, RepoState>,
@@ -46,7 +47,7 @@ struct Shown {
 
 async fn refresh_graph_in_session(
     activity: &Activity,
-    path: &str,
+    path: &RepoPath,
     shown: Shown,
     state_map: OpenRepos,
     cache: &CommitCache,

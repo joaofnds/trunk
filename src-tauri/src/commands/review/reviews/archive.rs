@@ -4,6 +4,7 @@ use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{now_secs, reviews};
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 /// Archiving puts a review away from the list and the agent, never deletes it.
 ///
@@ -12,7 +13,7 @@ use crate::commands::review::repo_reviews::RepoReviews;
 #[tauri::command]
 pub(crate) async fn archive_review<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     review_id: ReviewId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

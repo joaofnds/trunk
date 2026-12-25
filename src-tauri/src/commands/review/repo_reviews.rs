@@ -9,6 +9,7 @@ use trunk_review::reviewdb::{Store, minted};
 use crate::activity::Activity;
 use crate::commands::on_repository::blocking;
 use crate::data_folder;
+use crate::repo_path::RepoPath;
 use crate::state::{OpenRepos, REVIEWS_CHANGED, RepoState, ReviewStoreState};
 
 pub(super) struct RepoReviews<R: Runtime> {
@@ -22,7 +23,7 @@ impl<R: Runtime> RepoReviews<R> {
     pub(super) async fn open(
         activity: &Activity,
         app: &AppHandle<R>,
-        path: &str,
+        path: &RepoPath,
     ) -> Result<Self, TrunkError> {
         let open_repos = app.state::<RepoState>().snapshot();
         let path = path.to_owned();
@@ -78,7 +79,7 @@ impl<R: Runtime> RepoReviews<R> {
     }
 }
 
-pub(super) fn canonical_of(path: &str, open_repos: &OpenRepos) -> Result<PathBuf, TrunkError> {
+pub(super) fn canonical_of(path: &RepoPath, open_repos: &OpenRepos) -> Result<PathBuf, TrunkError> {
     let path = open_repos.path_for(path)?;
     Ok(std::fs::canonicalize(path)?)
 }
@@ -103,7 +104,7 @@ fn open_cached(
 pub(crate) async fn provenance<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
-    path: &str,
+    path: &RepoPath,
     oid: CommitId,
 ) -> Result<minted::Provenance, TrunkError> {
     RepoReviews::open(activity, app, path)

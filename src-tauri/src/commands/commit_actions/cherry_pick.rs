@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::operation::cherry_pick;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn cherry_pick<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

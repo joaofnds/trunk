@@ -7,12 +7,13 @@ use trunk_git::stash;
 use ts_rs::TS;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn get_commit_detail(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     state: State<'_, RepoState>,
 ) -> Result<CommitDetail, TrunkError> {

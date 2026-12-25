@@ -2,11 +2,12 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 
 use crate::remote::{RemoteCommand, branch};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn delete_remote_branch<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     branch_name: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

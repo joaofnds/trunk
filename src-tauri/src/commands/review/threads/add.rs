@@ -8,11 +8,12 @@ use trunk_review::submission;
 use trunk_review::target::{Scope, Target};
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn add_thread<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     text: String,
     anchor: Anchor,
     cached_excerpt: String,

@@ -5,12 +5,13 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::diff_stat::DiffStat;
 use crate::file_diff::Comparison;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn compare_stat(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     base_oid: Option<CommitId>,
     target_oid: CommitId,
     state: State<'_, RepoState>,

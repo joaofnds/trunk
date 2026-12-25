@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 use trunk_git::stash;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn stash_pop<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

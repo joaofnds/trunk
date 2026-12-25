@@ -7,6 +7,7 @@ use trunk_git::repository::shared_directory;
 
 use super::FetchContext;
 use super::report::FetchReport;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, OpenRepos};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
@@ -14,14 +15,14 @@ use crate::watcher::{REPO_CHANGED, RepoChanged};
 /// opened again under the same path.
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
-    sessions: HashMap<String, u64>,
+    sessions: HashMap<RepoPath, u64>,
 }
 
 impl OpenWorktrees {
     pub(super) fn now(repositories: OpenRepos, cache: &CommitCache) -> Self {
         let sessions = repositories
             .locations()
-            .filter_map(|(key, _)| cache.session_id(key).map(|id| (key.to_owned(), id)))
+            .filter_map(|(key, _)| cache.session_id(key).map(|id| (key.clone(), id)))
             .collect();
 
         Self {
@@ -91,13 +92,16 @@ impl OpenWorktrees {
 }
 
 /// Have the window read the whole repository again, since its graph may be behind the refs.
-fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &str, id: u64) {
+fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &RepoPath, id: u64) {
     if context.session(path, id).is_open() {
-        let _ = REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path));
+        let _ = REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path.clone()));
     }
 }
 
-fn sharing(repositories: &OpenRepos, common: &Path) -> Vec<(String, Result<OpenRepo, TrunkError>)> {
+fn sharing(
+    repositories: &OpenRepos,
+    common: &Path,
+) -> Vec<(RepoPath, Result<OpenRepo, TrunkError>)> {
     repositories
         .repositories()
         .filter_map(|(path, repository)| {
@@ -106,7 +110,7 @@ fn sharing(repositories: &OpenRepos, common: &Path) -> Vec<(String, Result<OpenR
                 Ok(true) => Ok(repository.clone()),
                 Err(error) => Err(error),
             };
-            Some((path.to_owned(), shares))
+            Some((path.clone(), shares))
         })
         .collect()
 }

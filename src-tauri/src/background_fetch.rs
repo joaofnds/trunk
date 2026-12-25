@@ -27,6 +27,7 @@ use worker::FetchWorker;
 use worktrees::OpenWorktrees;
 
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
 const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
@@ -67,18 +68,18 @@ impl BackgroundFetch {
         self.clock.fix(now);
     }
 
-    pub(crate) fn forget(&self, path: &str) {
+    pub(crate) fn forget(&self, path: &RepoPath) {
         self.freshness
             .lock()
             .unwrap()
-            .retain(|key, _| key.path != path);
+            .retain(|key, _| key.path != *path);
     }
 
     /// Notes that a fetch or a pull the user ran just checked `remote`, unless the
     /// repository closed since `session`.
     pub(crate) fn checked_by_user(
         &self,
-        path: &str,
+        path: &RepoPath,
         session: u64,
         remote: &str,
         cache: &CommitCache,
@@ -94,13 +95,13 @@ impl BackgroundFetch {
 
     /// The current per-remote freshness, including a just-completed manual check.
     #[must_use]
-    pub(crate) fn report(&self, path: &str, session: u64) -> FetchReport {
+    pub(crate) fn report(&self, path: &RepoPath, session: u64) -> FetchReport {
         let mut remotes = self
             .freshness
             .lock()
             .unwrap()
             .iter()
-            .filter(|(key, _)| key.path == path && key.session == session)
+            .filter(|(key, _)| key.path == *path && key.session == session)
             .map(|(key, value)| value.response(&key.remote, value.outcome))
             .collect::<Vec<_>>();
         remotes.sort_by(|left, right| left.remote.cmp(&right.remote));
@@ -153,7 +154,7 @@ impl BackgroundFetch {
         let now = self.clock.now();
         let freshness = records
             .entry(FreshnessKey {
-                path: session.path.to_owned(),
+                path: session.path.clone(),
                 session: session.id,
                 remote: remote.to_owned(),
             })
@@ -177,7 +178,7 @@ pub(crate) struct FetchContext<'a, R: Runtime> {
 }
 
 impl<R: Runtime> FetchContext<'_, R> {
-    const fn session<'a>(&'a self, path: &'a str, id: u64) -> Session<'a> {
+    const fn session<'a>(&'a self, path: &'a RepoPath, id: u64) -> Session<'a> {
         Session {
             cache: self.cache,
             path,
@@ -188,7 +189,7 @@ impl<R: Runtime> FetchContext<'_, R> {
 
 /// Check configured remotes and reconcile affected open worktrees.
 pub(crate) async fn fetch<R: Runtime>(
-    path: &str,
+    path: &RepoPath,
     interval_ms: u64,
     context: FetchContext<'_, R>,
 ) -> Result<FetchReport, TrunkError> {

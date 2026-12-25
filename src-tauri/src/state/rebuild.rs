@@ -4,6 +4,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::commit_cache::CommitCache;
 use super::graph_read::GraphRead;
 use super::ref_visibility::RefVisibilityState;
+use crate::repo_path::RepoPath;
 
 mod publish;
 mod refresh;
@@ -53,7 +54,7 @@ impl<'a> GraphRebuild<'a> {
     /// # Panics
     ///
     /// Panics when the cache's lock is poisoned.
-    pub async fn rebuild<F, S>(&self, path: String, walk: F) -> Result<GraphSnapshot, TrunkError>
+    pub async fn rebuild<F, S>(&self, path: RepoPath, walk: F) -> Result<GraphSnapshot, TrunkError>
     where
         F: FnOnce() -> Result<S, TrunkError> + Send + 'static,
         S: Into<GraphRead> + Send + 'static,
@@ -66,7 +67,7 @@ impl<'a> GraphRebuild<'a> {
     /// `rebuild`, for the opening `session` that owned a completed change.
     pub(crate) async fn rebuild_in_session<F, S>(
         &self,
-        path: String,
+        path: RepoPath,
         session: u64,
         walk: F,
     ) -> Result<GraphSnapshot, TrunkError>

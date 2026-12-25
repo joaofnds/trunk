@@ -4,12 +4,13 @@ use trunk_git::staging::discard_paths;
 
 use super::on_repository;
 use crate::git_path::GitPath;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn discard_files(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
 ) -> Result<(), TrunkError> {

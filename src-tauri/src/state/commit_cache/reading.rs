@@ -2,6 +2,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
 use super::CommitCache;
+use crate::repo_path::RepoPath;
 
 impl CommitCache {
     /// The cached graph for `path`, or `None` when nothing has been built yet.
@@ -10,12 +11,12 @@ impl CommitCache {
     ///
     /// Panics when the lock is poisoned.
     #[must_use]
-    pub fn snapshot(&self, path: &str) -> Option<GraphSnapshot> {
+    pub fn snapshot(&self, path: &RepoPath) -> Option<GraphSnapshot> {
         self.graphs.lock().unwrap().get(path).cloned()
     }
 
     /// The graph of the repository open as `path`.
-    pub(crate) fn open_snapshot(&self, path: &str) -> Result<GraphSnapshot, TrunkError> {
+    pub(crate) fn open_snapshot(&self, path: &RepoPath) -> Result<GraphSnapshot, TrunkError> {
         self.snapshot(path)
             .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
     }
@@ -24,12 +25,12 @@ impl CommitCache {
     ///
     /// Panics when the cache lock is poisoned.
     #[must_use]
-    pub fn session_id(&self, path: &str) -> Option<u64> {
+    pub fn session_id(&self, path: &RepoPath) -> Option<u64> {
         self.graphs.lock().unwrap().session(path)
     }
 
     /// A publication still checked against the latest local watcher epoch.
-    pub(crate) fn checked_revision(&self, path: &str) -> Option<u64> {
+    pub(crate) fn checked_revision(&self, path: &RepoPath) -> Option<u64> {
         self.graphs
             .lock()
             .unwrap()
@@ -41,7 +42,7 @@ impl CommitCache {
     /// Read one consistent graph revision, rejecting stale page/stat requests.
     pub(crate) fn read_versioned<T>(
         &self,
-        path: &str,
+        path: &RepoPath,
         expected: Option<u64>,
         render: impl FnOnce(&GraphSnapshot, GraphVersion) -> T,
     ) -> Result<T, TrunkError> {
@@ -52,7 +53,7 @@ impl CommitCache {
     /// Read a graph revision and its opening session atomically.
     pub(crate) fn read_versioned_with_session<T>(
         &self,
-        path: &str,
+        path: &RepoPath,
         expected: Option<u64>,
         render: impl FnOnce(&GraphSnapshot, GraphVersion) -> T,
     ) -> Result<CachedGraphRead<T>, TrunkError> {
@@ -78,7 +79,11 @@ impl CommitCache {
     }
 
     /// Reject a response whose graph revision changed while its data was computed.
-    pub(crate) fn require_revision(&self, path: &str, revision: u64) -> Result<(), TrunkError> {
+    pub(crate) fn require_revision(
+        &self,
+        path: &RepoPath,
+        revision: u64,
+    ) -> Result<(), TrunkError> {
         self.read_versioned(path, Some(revision), |_, _| ())
     }
 }

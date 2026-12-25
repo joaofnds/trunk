@@ -5,6 +5,8 @@ use trunk_git::error::Code;
 use trunk_git::graph_input::GraphSource;
 
 use super::*;
+use crate::repo_path::RepoPath;
+use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{
     HeldRebuild, activity, cache_holding, cache_of, capture_repository, tagged_graph,
     two_root_source_with_topic_tip,
@@ -12,12 +14,12 @@ use crate::state::fixture::{
 use crate::state::{CommitCache, GraphCache, OpenRepo, RefVisibilityState};
 
 fn publish_now(cache: &CommitCache, graph: GraphSnapshot) {
-    let ticket = cache.begin_write("/repo").unwrap();
+    let ticket = cache.begin_write(&REPO).unwrap();
     cache
         .graphs
         .lock()
         .unwrap()
-        .publish("/repo", ticket, graph, None)
+        .publish(&REPO, ticket, graph, None)
         .unwrap();
 }
 
@@ -30,7 +32,7 @@ fn a_newer_publication_survives_an_older_blocked_capture() {
 
     let returned = running.finish().unwrap();
 
-    let shown = cache.snapshot("/repo").unwrap();
+    let shown = cache.snapshot(&REPO).unwrap();
     assert!(returned.same_capture_as(&newer));
     assert!(shown.same_capture_as(&newer));
     assert_eq!(shown.visibility(), newer.visibility());
@@ -40,47 +42,47 @@ fn a_newer_publication_survives_an_older_blocked_capture() {
 fn a_closed_session_cannot_be_repopulated_by_a_blocked_capture() {
     let cache = Arc::new(CommitCache::new(GraphCache::default()));
     let running = HeldRebuild::start(&cache, &Arc::default(), GraphSource::default());
-    cache.forget("/repo");
+    cache.forget(&REPO);
 
     let error = running.finish().unwrap_err();
 
     assert_eq!(error.code, Code::NotOpen);
-    assert!(cache.snapshot("/repo").is_none());
+    assert!(cache.snapshot(&REPO).is_none());
 }
 
 #[test]
 fn a_reopened_session_keeps_its_capture_when_the_old_one_finishes() {
     let cache = Arc::new(CommitCache::new(GraphCache::default()));
     let running = HeldRebuild::start(&cache, &Arc::default(), GraphSource::default());
-    cache.forget("/repo");
-    cache.open_session("/repo");
+    cache.forget(&REPO);
+    cache.open_session(&REPO);
     let current = tagged_graph("new-session");
     publish_now(&cache, current.clone());
 
     let error = running.finish().unwrap_err();
 
     assert_eq!(error.code, Code::NotOpen);
-    assert!(cache.snapshot("/repo").unwrap().same_capture_as(&current));
+    assert!(cache.snapshot(&REPO).unwrap().same_capture_as(&current));
 }
 
 #[test]
 fn a_refresh_raced_by_a_local_write_keeps_the_previous_graph() {
     let original = tagged_graph("1");
     let cache = cache_holding(original.clone());
-    let ticket = cache.begin_write("/repo").unwrap().requiring_fresh();
-    cache.invalidate("/repo");
+    let ticket = cache.begin_write(&REPO).unwrap().requiring_fresh();
+    cache.invalidate(&REPO);
     let visibility = RefVisibilityState::default();
 
     let result =
         tauri::async_runtime::block_on(GraphRebuild::new(activity(), &cache, &visibility).publish(
-            "/repo",
+            &REPO,
             ticket,
             tagged_graph("2"),
             None,
         ));
 
     assert_eq!(result.unwrap_err().code, Code::GraphChanged);
-    assert!(cache.snapshot("/repo").unwrap().same_capture_as(&original));
+    assert!(cache.snapshot(&REPO).unwrap().same_capture_as(&original));
 }
 
 fn count_publications(cache: &CommitCache) -> Arc<AtomicUsize> {
@@ -96,7 +98,7 @@ fn count_publications(cache: &CommitCache) -> Arc<AtomicUsize> {
 fn rebuild(cache: &CommitCache, visibility: &RefVisibilityState) -> GraphSnapshot {
     tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), cache, visibility)
-            .rebuild("/repo".to_owned(), || Ok(GraphSource::default())),
+            .rebuild(REPO.clone(), || Ok(GraphSource::default())),
     )
     .unwrap()
 }
@@ -120,14 +122,14 @@ fn a_visibility_toggle_over_the_same_history_tells_no_publication_observer() {
     let read = rebuild(&cache, &visibility);
     let told = count_publications(&cache);
     let toggled = read.with_visibility(tagged_graph("toggled").visibility().clone());
-    let ticket = cache.begin_write("/repo").unwrap();
+    let ticket = cache.begin_write(&REPO).unwrap();
 
     GraphRebuild::new(activity(), &cache, &visibility)
-        .publish_relayout("/repo", toggled.clone(), None, ticket)
+        .publish_relayout(&REPO, toggled.clone(), None, ticket)
         .unwrap();
 
     assert_eq!(
-        cache.snapshot("/repo").unwrap().visibility(),
+        cache.snapshot(&REPO).unwrap().visibility(),
         toggled.visibility()
     );
     assert_eq!(told.load(Ordering::SeqCst), 0);
@@ -136,7 +138,7 @@ fn a_visibility_toggle_over_the_same_history_tells_no_publication_observer() {
 #[test]
 fn a_worktree_change_over_the_same_history_tells_no_publication_observer() {
     let (directory, repo) = capture_repository();
-    let path = directory.path().to_str().unwrap().to_owned();
+    let path = RepoPath::from(directory.path().to_str().unwrap());
     let cache = cache_of(repo, &path);
     let told = count_publications(&cache);
     std::fs::write(directory.path().join("untracked.txt"), "new\n").unwrap();

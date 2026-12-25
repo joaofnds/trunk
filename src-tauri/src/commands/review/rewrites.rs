@@ -7,6 +7,7 @@ use trunk_review::reviewdb::Store;
 
 use super::repo_reviews::RepoReviews;
 use crate::commands::on_repository::blocking;
+use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
 /// Move threads off the commits a rewrite replaced, onto their copies.
@@ -25,7 +26,7 @@ use crate::state::CommitCache;
 pub fn follow_rewritten_commits(
     store: &Store,
     canonical: &Path,
-    repo_path: &str,
+    repo_path: &RepoPath,
     published: Option<&trunk_git::graph_input::GraphSnapshot>,
     cache: &CommitCache,
 ) -> Result<usize, TrunkError> {
@@ -33,7 +34,7 @@ pub fn follow_rewritten_commits(
         return Ok(0);
     };
 
-    let repo = git2::Repository::open(repo_path)?;
+    let repo = git2::Repository::open(repo_path.location())?;
     trunk_review::follow::follow_while(
         store,
         canonical,
@@ -59,7 +60,7 @@ pub fn follow_on_publication<R: Runtime>(app: &AppHandle<R>) {
     let handle = app.clone();
     let observer: crate::state::PublicationObserver = Arc::new(move |path, published| {
         let handle = handle.clone();
-        let path = path.to_owned();
+        let path = path.clone();
         let published = published.clone();
         let Ok(activity) = crate::activity::Activity::for_app(&handle) else {
             return;
@@ -81,11 +82,14 @@ pub fn follow_on_publication<R: Runtime>(app: &AppHandle<R>) {
 async fn follow_published<R: Runtime>(
     activity: &crate::activity::Activity,
     app: &AppHandle<R>,
-    path: String,
+    path: RepoPath,
     published: trunk_git::graph_input::GraphSnapshot,
 ) -> Result<(), TrunkError> {
     let on_disk = path.clone();
-    let repo = blocking(activity, move || Ok(std::fs::canonicalize(&on_disk)?)).await?;
+    let repo = blocking(activity, move || {
+        Ok(std::fs::canonicalize(on_disk.location())?)
+    })
+    .await?;
     let repo_reviews = RepoReviews::of_repo(activity, app, repo).await?;
 
     let handle = app.clone();

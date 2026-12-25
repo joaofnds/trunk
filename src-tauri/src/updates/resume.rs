@@ -17,7 +17,7 @@ pub fn resume_after_update<R: Runtime>(app: &AppHandle<R>) -> Result<(), Activit
     let _activity = Activity::for_app(app)?;
     let repositories = app.state::<RepoState>().snapshot();
     for (path, _) in repositories.locations() {
-        let _ = publish_worktree_change(app, &RepoChanged::whole_repo(path));
+        let _ = publish_worktree_change(app, &RepoChanged::whole_repo(path.clone()));
     }
     let _ = REVIEWS_CHANGED.emit(app, &None);
 

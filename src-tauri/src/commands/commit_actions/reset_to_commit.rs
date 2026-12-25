@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::operation::reset::{ResetMode, reset};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn reset_to_commit<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     mode: ResetMode,
     app: AppHandle<R>,

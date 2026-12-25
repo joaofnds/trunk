@@ -1,16 +1,17 @@
 use trunk_git::blob_reader::RevSpec;
 
 use super::document::Document;
+use crate::repo_path::RepoPath;
 
 /// Which diff a window asks for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct MarkdownDiffRequest {
-    pub repo_path: String,
+    pub repo_path: RepoPath,
     /// How the window that shows the rows names the repository, which every image
     /// URL in them carries. It is `repo_path` for a window on this machine. A
     /// window on another machine puts the machine in front, and asks its own Trunk
     /// for the image by that name.
-    pub asset_repo: String,
+    pub asset_repo: RepoPath,
     pub file_path: String,
     /// Where a renamed file was on the before side.
     pub old_path: Option<String>,

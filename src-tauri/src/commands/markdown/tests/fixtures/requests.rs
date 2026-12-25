@@ -45,7 +45,7 @@ fn asking_at(
 }
 
 pub(crate) fn file_rows(request: &MarkdownDiffRequest) -> Vec<MarkdownRow> {
-    let repo = git2::Repository::open(&request.repo_path).unwrap();
+    let repo = git2::Repository::open(request.repo_path.location()).unwrap();
 
     diff_markdown_file(&repo, request).unwrap().rows
 }

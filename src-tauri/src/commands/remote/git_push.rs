@@ -2,11 +2,12 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 
 use crate::remote::{RemoteCommand, push};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn git_push<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     let command = RemoteCommand::on(&activity, &app, &path)?;

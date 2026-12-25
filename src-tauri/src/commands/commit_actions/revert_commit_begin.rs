@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use super::on_repository;
 use crate::operation::revert;
+use crate::repo_path::RepoPath;
 
 /// A revert staged without conflicts, whose editor opens on `message`. A conflicted
 /// revert is refused as `conflict_state` instead.
@@ -16,7 +17,7 @@ pub(crate) struct RevertBeginResult {
 #[tauri::command]
 pub(crate) async fn revert_commit_begin<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<RevertBeginResult, TrunkError> {

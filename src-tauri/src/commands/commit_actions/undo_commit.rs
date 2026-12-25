@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use super::on_repository;
 use crate::operation::undo::undo;
+use crate::repo_path::RepoPath;
 
 #[derive(Debug, serde::Serialize, Clone, TS)]
 pub(crate) struct UndoResult {
@@ -31,7 +32,7 @@ impl From<Undo> for UndoResult {
 #[tauri::command]
 pub(crate) async fn undo_commit<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     expected_head_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<UndoResult, TrunkError> {

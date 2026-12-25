@@ -14,6 +14,7 @@ use trunk_git::error::TrunkError;
 use crate::background_fetch::worker::FetchWorker;
 use crate::fetch_worker::WorkerRequest;
 use crate::remote_ops::{RemoteOps, RemoteReservation, RemoteTarget};
+use crate::repo_path::fixture::REPO;
 
 const DEADLINE: Duration = Duration::from_secs(60);
 
@@ -75,7 +76,7 @@ impl ScriptedWorker {
         let reservation = RemoteReservation::acquire_background_checked(
             &running,
             RemoteTarget {
-                path: "repo",
+                path: &REPO,
                 common: Path::new("common"),
             },
             || true,

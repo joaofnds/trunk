@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
-use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use tauri::{Listener, Manager};
+use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::RunningOp;
 use trunk_lib::watcher::{RepoChanged, WatcherState};
 
@@ -18,7 +18,7 @@ pub(crate) struct BlockedFetch {
     observations: Receiver<FetchEvent>,
     events: Sender<FetchEvent>,
     pub fixture: RemoteFixture,
-    path: String,
+    path: RepoPath,
     running: Option<JoinHandle<Value>>,
 }
 
@@ -26,7 +26,7 @@ impl BlockedFetch {
     /// Hold the fetch at the clone's remote named `blocked`.
     pub(crate) fn at_a_remote(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(fixture, WatcherState::disabled(), BlockedWorker::setup);
-        held.harness.open(Path::new(&held.path));
+        held.harness.open(held.path.location());
         held.start();
         held
     }
@@ -34,7 +34,7 @@ impl BlockedFetch {
     /// Hold the fetch at the clone's remote named `blocked`, with the clone's watch live.
     pub(crate) fn at_a_remote_while_watched(fixture: RemoteFixture) -> Self {
         let mut held = Self::opening(fixture, WatcherState::default(), BlockedWorker::setup);
-        held.harness.open_watched(Path::new(&held.path));
+        held.harness.open_watched(held.path.location());
         held.start();
         held.observe_changes();
         held
@@ -47,7 +47,7 @@ impl BlockedFetch {
             WatcherState::disabled(),
             BlockedWorker::shell_setup,
         );
-        held.harness.open(Path::new(&held.path));
+        held.harness.open(held.path.location());
         held.start();
         held
     }
@@ -60,7 +60,7 @@ impl BlockedFetch {
         let (events, observations) = mpsc::channel();
         let worker = worker(events.clone());
         let harness = Harness::with_worker(watcher, worker.executable.clone());
-        let path = fixture.clone.path().to_str().unwrap().to_owned();
+        let path = fixture.path();
         Self {
             harness,
             worker,
@@ -100,7 +100,7 @@ impl BlockedFetch {
         });
     }
 
-    pub(crate) fn path(&self) -> &str {
+    pub(crate) const fn path(&self) -> &RepoPath {
         &self.path
     }
 
@@ -166,7 +166,7 @@ impl BlockedFetch {
         self.harness
             .invoke("close_repo", json!({ "path": self.path }))
             .unwrap();
-        self.harness.open(Path::new(&self.path));
+        self.harness.open(self.path.location());
         self.finished()
     }
 

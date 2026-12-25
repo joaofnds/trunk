@@ -7,6 +7,7 @@ use crate::commands::shown_side::shown_of;
 use crate::file_history::starts::{FileStart, below, file_starts};
 use crate::git_path::GitPath;
 use crate::press_turn::in_turn;
+use crate::repo_path::RepoPath;
 use crate::shown_side::Side;
 use crate::state::RepoState;
 
@@ -16,7 +17,7 @@ use crate::state::RepoState;
 #[tauri::command]
 pub(crate) async fn file_history_starts<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     side: RevSpec,
     file_path: GitPath,
     state: State<'_, RepoState>,

@@ -3,12 +3,13 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::merge_editor::MarkConfirmation;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn prepare_mark_resolved(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_paths: Vec<String>,
     state: State<'_, RepoState>,
 ) -> Result<MarkConfirmation, TrunkError> {

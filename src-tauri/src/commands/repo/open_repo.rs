@@ -1,9 +1,8 @@
-use std::path::PathBuf;
-
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository;
 
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRead, GraphRebuild, OpenRepo, RefVisibilityState, RepoState};
 use crate::watcher;
 
@@ -12,7 +11,7 @@ use crate::watcher;
 #[tauri::command]
 pub(crate) async fn open_repo<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     ref_visibility: State<'_, RefVisibilityState>,
@@ -23,10 +22,9 @@ pub(crate) async fn open_repo<R: Runtime>(
     cache.open_session(&path);
     let opening_session = cache.session_id(&path);
     let rebuild = GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let path_buf = PathBuf::from(&path);
     // The repository is registered with the memo its first capture filled, so the next
     // capture reads only what changed.
-    let entry = OpenRepo::new(path_buf.clone());
+    let entry = OpenRepo::new(path.location().to_path_buf());
     let opening = entry.clone();
     rebuild
         .rebuild(path.clone(), move || -> Result<GraphRead, TrunkError> {
@@ -43,7 +41,7 @@ pub(crate) async fn open_repo<R: Runtime>(
         ));
     }
     repositories.register(path.clone(), entry);
-    let watching = watcher::watch_in_background(path_buf, app.clone());
+    let watching = watcher::watch_in_background(path.clone(), app.clone());
     drop(repositories);
 
     if let Err(error) = watching {

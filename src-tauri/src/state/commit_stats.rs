@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use trunk_git::commit_id::CommitId;
 
 use crate::diff_stat::DiffStat;
+use crate::repo_path::RepoPath;
 
 // Lazy per-commit diff-stats for the graph's Diff column.
 pub(crate) struct CommitStatsCache(pub Mutex<StatsCache>);
@@ -14,26 +15,26 @@ pub(crate) struct CommitStatsCache(pub Mutex<StatsCache>);
 /// dropped wholesale when its repository closes. Filled lazily by the Diff
 /// column and only while that column is visible.
 #[derive(Debug, Default)]
-pub(crate) struct StatsCache(HashMap<String, HashMap<CommitId, DiffStat>>);
+pub(crate) struct StatsCache(HashMap<RepoPath, HashMap<CommitId, DiffStat>>);
 
 impl StatsCache {
     /// The stat held for `oid` in `path`, if one has been computed.
     #[must_use]
-    pub(crate) fn get(&self, path: &str, oid: CommitId) -> Option<&DiffStat> {
+    pub(crate) fn get(&self, path: &RepoPath, oid: CommitId) -> Option<&DiffStat> {
         self.0.get(path)?.get(&oid)
     }
 
     /// Store every stat in `stats` against `path`, keeping what is already there.
     pub(crate) fn extend(
         &mut self,
-        path: String,
+        path: RepoPath,
         stats: impl IntoIterator<Item = (CommitId, DiffStat)>,
     ) {
         self.0.entry(path).or_default().extend(stats);
     }
 
     /// Drop every stat held for `path`.
-    pub(crate) fn forget(&mut self, path: &str) {
+    pub(crate) fn forget(&mut self, path: &RepoPath) {
         self.0.remove(path);
     }
 }

@@ -46,6 +46,7 @@ mod preferences;
 mod press_turn;
 pub mod remote;
 pub mod remote_ops;
+pub mod repo_path;
 pub mod serve;
 mod sharing;
 mod shell_env;

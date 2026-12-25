@@ -11,11 +11,13 @@ pub(crate) use read::read;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
 
+use crate::repo_path::RepoPath;
+
 pub(crate) const URL_START: &str = "trunk-asset://asset/?repo=";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Asset {
-    pub repo: String,
+    pub repo: RepoPath,
     pub rev: RevSpec,
     pub path: String,
 }
@@ -27,7 +29,7 @@ impl Asset {
         let (mut repo, mut rev_tok, mut path) = (None, None, None);
         for (k, v) in url.query_pairs() {
             match k.as_ref() {
-                "repo" => repo = Some(v.into_owned()),
+                "repo" => repo = Some(RepoPath::from(v.into_owned())),
                 "rev" => rev_tok = Some(v.into_owned()),
                 "path" => path = Some(v.into_owned()),
                 _ => {}
@@ -46,7 +48,7 @@ impl Asset {
     pub(crate) fn url(&self) -> String {
         format!(
             "{URL_START}{}&rev={}&path={}",
-            pct_encode(&self.repo),
+            pct_encode(self.repo.as_str()),
             pct_encode(&self.rev.to_url_token()),
             pct_encode(&self.path)
         )

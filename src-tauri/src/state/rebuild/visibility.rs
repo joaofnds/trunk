@@ -2,13 +2,14 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 
 use super::GraphRebuild;
+use crate::repo_path::RepoPath;
 use crate::state::commit_cache::GraphVersion;
 use crate::state::open_repos::RepoState;
 
 impl GraphRebuild<'_> {
     pub(crate) async fn set_visibility_in_session<T>(
         &self,
-        path: &str,
+        path: &RepoPath,
         session: u64,
         visibility: RefVisibility,
         repositories: &RepoState,

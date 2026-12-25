@@ -2,6 +2,7 @@ use git2::{Oid, Repository};
 use serde_json::Value;
 use std::path::PathBuf;
 use trunk_git::test_repo::{by, commit_files_as, head_commit};
+use trunk_lib::repo_path::RepoPath;
 
 use crate::common::context::TestContext;
 
@@ -77,8 +78,8 @@ impl RemoteFixture {
         format!("{}/missing.git", self.address())
     }
 
-    pub(crate) fn path(&self) -> &str {
-        self.clone.path().to_str().unwrap()
+    pub(crate) fn path(&self) -> RepoPath {
+        self.clone.path().to_str().unwrap().into()
     }
 
     pub(crate) fn fetch_head(&self) -> PathBuf {

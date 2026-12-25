@@ -2,6 +2,7 @@ use tauri::Manager;
 
 use super::*;
 use crate::commands::history::fixture::{HistoryFixture, activity};
+use crate::repo_path::fixture::REPO;
 
 #[test]
 fn a_page_near_the_end_holds_the_rows_that_are_left() {
@@ -52,7 +53,7 @@ fn page(
 ) -> Option<GraphResponse> {
     tauri::async_runtime::block_on(get_commit_graph(
         activity(),
-        "/repo".into(),
+        REPO.clone(),
         offset,
         through,
         None,

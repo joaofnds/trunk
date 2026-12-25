@@ -3,6 +3,7 @@ use super::block_diff::{MarkdownDiff, diff_markdown_blocks};
 use super::diff_cache::MarkdownDiffCache;
 use super::diff_request::MarkdownDiffRequest;
 use super::document::Document;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 use git2::Repository;
 use tauri::State;
@@ -12,8 +13,8 @@ use trunk_git::error::{Code, TrunkError};
 #[tauri::command]
 pub(crate) async fn render_markdown_diff(
     activity: crate::activity::Activity,
-    path: String,
-    asset_repo: String,
+    path: RepoPath,
+    asset_repo: RepoPath,
     file_path: String,
     old_path: Option<String>,
     before_rev: RevSpec,

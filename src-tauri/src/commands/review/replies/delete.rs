@@ -4,11 +4,12 @@ use trunk_review::reviewdb::ids::ReplyId;
 use trunk_review::reviewdb::replies;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn delete_reply<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     id: ReplyId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Runtime};
@@ -9,6 +9,7 @@ use trunk_watch::roots::root_forms;
 use super::ref_reconciliation::{RefReconciliation, RefReconciliations};
 use super::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_change};
 use crate::activity::Activity;
+use crate::repo_path::RepoPath;
 
 /// Tells the subscribers of one repository what each batch of changes was to it.
 pub(super) struct ChangeRouter<R: Runtime> {
@@ -20,15 +21,15 @@ pub(super) struct ChangeRouter<R: Runtime> {
 
 impl<R: Runtime> ChangeRouter<R> {
     pub(super) fn new(
-        repository: &Path,
+        repo: RepoPath,
         git: &GitDirs,
         app: AppHandle<R>,
         reconciliations: RefReconciliations,
     ) -> Self {
         Self {
             repository: WatchedRepository {
-                path: repository.to_owned(),
-                root_forms: root_forms(repository),
+                root_forms: root_forms(repo.location()),
+                repo,
             },
             common: git.common().to_owned(),
             app,
@@ -50,7 +51,7 @@ impl<R: Runtime> ChangeRouter<R> {
 
     fn change_of(&self, batch: Batch) -> RepoChanged {
         match batch {
-            Batch::Unscoped => RepoChanged::whole_repo(self.repository.path.to_string_lossy()),
+            Batch::Unscoped => RepoChanged::whole_repo(self.repository.repo.clone()),
             Batch::Paths(paths) => {
                 let changed: Vec<PathBuf> = paths.into_iter().map(|(path, _)| path).collect();
                 RepoChanged::scoped_to(&self.repository, &changed)
@@ -61,13 +62,13 @@ impl<R: Runtime> ChangeRouter<R> {
     /// Starts reconciling the graph with the refs, unless a reconciliation already running
     /// will read them again.
     fn reconcile_refs(&self, activity: Activity) -> Option<JoinHandle<()>> {
-        let repo = self.repository.path.to_string_lossy().to_string();
-        if !self.reconciliations.begin(&repo) {
+        let repo = &self.repository.repo;
+        if !self.reconciliations.begin(repo) {
             return None;
         }
 
         let reconciliation = RefReconciliation {
-            repo,
+            repo: repo.clone(),
             common: self.common.clone(),
             app: self.app.clone(),
             activity,

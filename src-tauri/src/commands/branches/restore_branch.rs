@@ -4,11 +4,12 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn restore_branch<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     deletion: u64,
     seen_head_oid: Option<CommitId>,
     app: AppHandle<R>,

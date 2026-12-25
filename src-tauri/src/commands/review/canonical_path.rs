@@ -2,6 +2,7 @@ use tauri::State;
 use trunk_git::error::TrunkError;
 
 use super::repo_reviews::canonical_of;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 /// The canonical path the backend keys this repository's reviews by.
@@ -11,7 +12,7 @@ use crate::state::RepoState;
 #[tauri::command]
 pub(crate) async fn canonical_repo_path(
     _activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<String, TrunkError> {
     let canonical = canonical_of(&path, &state.snapshot())?;

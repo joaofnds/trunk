@@ -63,15 +63,16 @@ impl OpenRepositories {
         machine: &str,
         change: RepoChanged,
     ) -> Option<RepoChanged> {
-        if !self.holds(&change.repo) {
+        if !self.holds(change.repo.as_str()) {
             return None;
         }
 
         let repo = Name {
             machine,
-            path: &change.repo,
+            path: change.repo.as_str(),
         }
-        .to_string();
+        .to_string()
+        .into();
         Some(RepoChanged { repo, ..change })
     }
 }

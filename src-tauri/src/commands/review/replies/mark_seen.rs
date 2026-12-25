@@ -4,6 +4,7 @@ use trunk_review::reviewdb::ids::ReplyId;
 use trunk_review::reviewdb::replies;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 /// Record that the review panel showed the user these agent replies.
 ///
@@ -13,7 +14,7 @@ use crate::commands::review::repo_reviews::RepoReviews;
 #[tauri::command]
 pub(crate) async fn mark_replies_seen<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     ids: Vec<ReplyId>,
     app: AppHandle<R>,
 ) -> Result<usize, TrunkError> {

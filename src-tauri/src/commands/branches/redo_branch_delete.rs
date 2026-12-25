@@ -5,11 +5,12 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn redo_branch_delete<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     branch_name: BranchName,
     expected_tip: CommitId,
     app: AppHandle<R>,

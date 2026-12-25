@@ -3,6 +3,7 @@ use trunk_git::graph_input::GraphSnapshot;
 
 use super::GraphRebuild;
 use crate::ref_state::RefState;
+use crate::repo_path::RepoPath;
 use crate::state::graph_cache::{GraphTicket, Publication};
 
 impl GraphRebuild<'_> {
@@ -10,7 +11,7 @@ impl GraphRebuild<'_> {
     /// while it was read.
     pub(super) async fn publish(
         &self,
-        path: &str,
+        path: &RepoPath,
         ticket: GraphTicket,
         mut snapshot: GraphSnapshot,
         refs: Option<RefState>,
@@ -44,7 +45,7 @@ impl GraphRebuild<'_> {
     /// that visibility with it.
     pub(super) fn publish_relayout(
         &self,
-        path: &str,
+        path: &RepoPath,
         snapshot: GraphSnapshot,
         refs: Option<RefState>,
         ticket: GraphTicket,
@@ -62,7 +63,7 @@ impl GraphRebuild<'_> {
         Ok(self.finish(path, publication))
     }
 
-    fn finish(&self, path: &str, publication: Publication) -> GraphSnapshot {
+    fn finish(&self, path: &RepoPath, publication: Publication) -> GraphSnapshot {
         // Lay out the other worktree state now, so the first edit only selects its plan.
         let graph = publication.graph.clone();
         drop(self.activity.spawn_blocking(move || {

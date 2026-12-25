@@ -10,6 +10,7 @@ use crate::file_history::line_history::{LineHistory, LineHistoryQuery};
 use crate::file_history::page::Page;
 use crate::file_history::press::LineSpan;
 use crate::git_path::GitPath;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 /// One page of the changes to the block of `file_path`'s `lines`, numbered from 1 in
@@ -18,7 +19,7 @@ use crate::state::RepoState;
 #[tauri::command]
 pub(crate) async fn line_history(
     _activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     commit: CommitId,
     file_path: GitPath,
     lines: LineSpan,

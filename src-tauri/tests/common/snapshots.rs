@@ -15,17 +15,17 @@ use trunk_git::commit_id::CommitId;
 /// git2 0.21 exposes no gc or prune API, so this shells out, as the other gc
 /// tests in this suite do.
 pub(crate) fn collect_the_object(ctx: &TestContext, oid: CommitId) {
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     trunk_review::snapshot::prune_snapshot_ref(&repo, oid.oid()).unwrap();
 
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now"])
-        .current_dir(ctx.path())
+        .current_dir(ctx.repo_path())
         .output()
         .unwrap();
     assert!(gc.status.success(), "git gc failed: {gc:?}");
 
-    let fresh = git2::Repository::open(ctx.path()).unwrap();
+    let fresh = ctx.repo();
     assert!(
         fresh.find_commit(oid.oid()).is_err(),
         "the test needs the object gone, and gc kept {oid}",
@@ -71,7 +71,7 @@ fn commit_on_head(
     a_txt: &[u8],
     message: &str,
 ) -> CommitId {
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
     let blob = repo.blob(a_txt).unwrap();
     let mut tree = repo.treebuilder(Some(&head.tree().unwrap())).unwrap();
@@ -101,7 +101,7 @@ pub(crate) fn make_the_object_unreadable(ctx: &TestContext, oid: CommitId) {
     std::fs::remove_file(&loose).unwrap();
     std::fs::write(&loose, b"not a git object").unwrap();
 
-    let fresh = git2::Repository::open(ctx.path()).unwrap();
+    let fresh = ctx.repo();
     let error = fresh
         .find_commit(oid.oid())
         .expect_err("the test needs the read to fail");

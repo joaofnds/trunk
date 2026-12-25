@@ -6,11 +6,12 @@ use trunk_review::range::CommitRange;
 use trunk_review::reviewdb::{commits, now_secs, reviews};
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn seed_review_range<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     base_oid: CommitId,
     tip_oid: CommitId,
     app: AppHandle<R>,
@@ -18,7 +19,7 @@ pub(crate) async fn seed_review_range<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, canonical| {
-            let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
+            let repo = git2::Repository::open(path.location()).map_err(TrunkError::from)?;
             let range = CommitRange {
                 base: base_oid.oid(),
                 tip: tip_oid.oid(),

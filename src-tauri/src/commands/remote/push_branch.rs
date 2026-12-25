@@ -3,11 +3,12 @@ use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 
 use crate::remote::{RemoteCommand, push};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn push_branch<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     branch: BranchName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

@@ -83,7 +83,7 @@ fn a_staged_snapshot_goes_stale_when_neither_index_nor_worktree_matches() {
     let (ctx, store) = a_thread_on_an_index_snapshot("no longer staged");
     let canonical = ctx.repo_path().canonicalize().unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "new index").unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     let mut index = repo.index().unwrap();
     index.add_path(std::path::Path::new("a.txt")).unwrap();
     index.write().unwrap();

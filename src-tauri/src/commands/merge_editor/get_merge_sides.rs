@@ -3,12 +3,13 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::merge_editor::{MergeReadPurpose, MergeSides};
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn get_merge_sides(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: String,
     purpose: MergeReadPurpose,
     state: State<'_, RepoState>,

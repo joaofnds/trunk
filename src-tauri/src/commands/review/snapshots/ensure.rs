@@ -6,11 +6,12 @@ use trunk_review::snapshot::SnapshotKind;
 use trunk_review::snapshot_pins;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn ensure_review_snapshot<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     kind: SnapshotKind,
     app: AppHandle<R>,
 ) -> Result<CommitId, TrunkError> {

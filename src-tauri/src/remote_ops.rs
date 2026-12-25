@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use crate::repo_path::RepoPath;
 use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
 
@@ -17,7 +18,7 @@ pub use reservation::RemoteReservation;
 
 #[derive(Debug)]
 struct Operation {
-    path: String,
+    path: RepoPath,
     common: PathBuf,
     kind: OperationKind,
     process: Option<RemoteProcess>,
@@ -32,7 +33,7 @@ enum OperationKind {
 
 #[derive(Clone, Copy)]
 pub struct RemoteTarget<'a> {
-    pub path: &'a str,
+    pub path: &'a RepoPath,
     /// The Git directory the repository's worktrees share. Operations exclude one another
     /// by it, since they write the same refs whichever worktree they run in.
     pub common: &'a Path,
@@ -41,7 +42,7 @@ pub struct RemoteTarget<'a> {
 /// A user operation waiting for a background fetch on its repository to end.
 #[derive(Debug)]
 struct Waiter {
-    path: String,
+    path: RepoPath,
     common: PathBuf,
     cancelled: bool,
 }
@@ -59,10 +60,10 @@ pub struct RemoteOps {
 impl RemoteOps {
     #[cfg(any(test, feature = "test-util"))]
     #[must_use]
-    pub fn busy(&self, path: &str) -> bool {
+    pub fn busy(&self, path: &RepoPath) -> bool {
         self.operations
             .values()
-            .any(|operation| operation.path == path)
+            .any(|operation| operation.path == *path)
     }
 
     pub(crate) fn reserve_background(
@@ -110,7 +111,7 @@ impl RemoteOps {
         self.operations.insert(
             self.sequence,
             Operation {
-                path: target.path.to_owned(),
+                path: target.path.clone(),
                 common: target.common.to_path_buf(),
                 kind,
                 process: None,
@@ -123,10 +124,10 @@ impl RemoteOps {
     /// Request cancellation; the executing owner releases its reservation after exit.
     /// A user operation still waiting for a background fetch is the one cancelled,
     /// and the fetch it waits for runs on.
-    pub fn cancel(&mut self, path: &str) -> Option<RemoteProcess> {
+    pub fn cancel(&mut self, path: &RepoPath) -> Option<RemoteProcess> {
         let mut waiter_cancelled = false;
         for waiter in self.waiters.values_mut() {
-            if waiter.path == path {
+            if waiter.path == *path {
                 waiter.cancelled = true;
                 waiter_cancelled = true;
             }
@@ -139,7 +140,7 @@ impl RemoteOps {
         let operation = self
             .operations
             .values_mut()
-            .find(|operation| operation.path == path)?;
+            .find(|operation| operation.path == *path)?;
         operation.cancelled = true;
         let process = operation.process;
         self.changed.notify_waiters();
@@ -149,9 +150,9 @@ impl RemoteOps {
 
     /// Request cancellation of a background fetch on `path`, leaving an operation the
     /// user started to finish, since stopping a pull partway can leave a rebase half done.
-    pub(crate) fn cancel_background(&mut self, path: &str) -> Option<RemoteProcess> {
+    pub(crate) fn cancel_background(&mut self, path: &RepoPath) -> Option<RemoteProcess> {
         let operation = self.operations.values_mut().find(|operation| {
-            operation.path == path && operation.kind == OperationKind::Background
+            operation.path == *path && operation.kind == OperationKind::Background
         })?;
         operation.cancelled = true;
         let process = operation.process;
@@ -171,7 +172,7 @@ impl RemoteOps {
         self.waiters.insert(
             self.sequence,
             Waiter {
-                path: target.path.to_owned(),
+                path: target.path.clone(),
                 common: target.common.to_path_buf(),
                 cancelled: false,
             },
@@ -216,8 +217,8 @@ impl RemoteOps {
     /// Whether a user operation on `path` waits for a background fetch to end.
     #[cfg(any(test, feature = "test-util"))]
     #[must_use]
-    pub(crate) fn waiting(&self, path: &str) -> bool {
-        self.waiters.values().any(|waiter| waiter.path == path)
+    pub(crate) fn waiting(&self, path: &RepoPath) -> bool {
+        self.waiters.values().any(|waiter| waiter.path == *path)
     }
 
     /// Resolve once a user operation on `path` waits for a background fetch.
@@ -226,7 +227,7 @@ impl RemoteOps {
     ///
     /// Panics when the registry lock is poisoned.
     #[cfg(any(test, feature = "test-util"))]
-    pub async fn until_waiting(running: &Mutex<Self>, path: &str) {
+    pub async fn until_waiting(running: &Mutex<Self>, path: &RepoPath) {
         Self::until(running, |registry| registry.waiting(path).then_some(())).await;
     }
 

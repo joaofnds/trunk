@@ -6,6 +6,7 @@ use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -35,7 +36,7 @@ impl HeadCommitMessage {
 #[tauri::command]
 pub(crate) async fn get_head_commit_message(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<HeadCommitMessage, TrunkError> {
     on_repository::run(&activity, &state, path, |repo| {

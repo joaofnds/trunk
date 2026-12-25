@@ -5,12 +5,13 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::file_diff::Comparison;
 use crate::file_status::FileStatus;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn list_compare_files(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     base_oid: Option<CommitId>,
     target_oid: CommitId,
     state: State<'_, RepoState>,

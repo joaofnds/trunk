@@ -11,6 +11,8 @@ use trunk_git::types::{RefLabel, RefType};
 
 use super::graph_read::read_graph_with_capture;
 use super::{CommitCache, GraphCache, GraphRead, GraphRebuild, RefVisibilityState, read_graph};
+use crate::repo_path::RepoPath;
+use crate::repo_path::fixture::REPO;
 
 pub(super) fn activity() -> crate::activity::Activity {
     crate::activity::ActivityState::default().acquire().unwrap()
@@ -117,12 +119,12 @@ pub(super) fn author(seconds: i64) -> git2::Signature<'static> {
 
 pub(super) fn cache_holding(graph: GraphSnapshot) -> CommitCache {
     let cache = CommitCache::new(GraphCache::default());
-    cache.graphs.lock().unwrap().insert("/repo", graph);
+    cache.graphs.lock().unwrap().insert(&REPO, graph);
     cache
 }
 
 /// A cache whose graph of `repo` was read and published as `path`.
-pub(super) fn cache_of(mut repo: git2::Repository, path: &str) -> CommitCache {
+pub(super) fn cache_of(mut repo: git2::Repository, path: &RepoPath) -> CommitCache {
     let cache = CommitCache::new(GraphCache::default());
     tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &RefVisibilityState::default())
@@ -172,7 +174,7 @@ impl HeldRebuild {
         let rebuild = std::thread::spawn(move || {
             tauri::async_runtime::block_on(
                 GraphRebuild::new(activity(), &cache, &visibility).rebuild(
-                    "/repo".to_owned(),
+                    REPO.clone(),
                     move || {
                         started.send(()).unwrap();
                         resumed.recv().unwrap();

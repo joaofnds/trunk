@@ -1,6 +1,8 @@
 use std::sync::{Arc, mpsc};
 
 use super::*;
+use crate::repo_path::RepoPath;
+use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{activity, author, cache_of, capture_repository, tagged_graph};
 use crate::state::{CommitCache, GraphCache, RefVisibilityState};
 
@@ -19,7 +21,7 @@ fn commit_behind_a_boundary(repo: &git2::Repository, metadata: &str) {
 
 fn history_expands_after_boundary_removal(metadata: &str) {
     let (directory, repo) = capture_repository();
-    let path = directory.path().to_str().unwrap().to_owned();
+    let path = RepoPath::from(directory.path().to_str().unwrap());
     commit_behind_a_boundary(&repo, metadata);
     let boundary = repo.path().join(metadata);
     let cache = cache_of(git2::Repository::open(directory.path()).unwrap(), &path);
@@ -55,34 +57,30 @@ fn removing_grafts_refreshes_history_without_a_ref_move() {
 fn an_old_remote_job_cannot_begin_ref_reconciliation_for_a_reopened_session() {
     let (_directory, repo) = capture_repository();
     let cache = CommitCache::new(GraphCache::default());
-    cache.open_session("/repo");
-    let old_session = cache.session_id("/repo").unwrap();
-    cache.forget("/repo");
-    cache.open_session("/repo");
+    cache.open_session(&REPO);
+    let old_session = cache.session_id(&REPO).unwrap();
+    cache.forget(&REPO);
+    cache.open_session(&REPO);
     let previous = tagged_graph("7");
-    cache
-        .graphs
-        .lock()
-        .unwrap()
-        .insert("/repo", previous.clone());
+    cache.graphs.lock().unwrap().insert(&REPO, previous.clone());
     let visibility = RefVisibilityState::default();
 
     let result = tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &visibility).reconcile_refs_in_session(
-            "/repo".to_owned(),
+            REPO.clone(),
             OpenRepo::new(repo.workdir().unwrap().to_path_buf()),
             old_session,
         ),
     );
 
     assert_eq!(result.err().unwrap().code, Code::NotOpen);
-    assert!(cache.snapshot("/repo").unwrap().same_capture_as(&previous));
+    assert!(cache.snapshot(&REPO).unwrap().same_capture_as(&previous));
 }
 
 #[test]
 fn a_worktree_refresh_rejects_a_write_after_its_observation() {
     let (directory, repo) = capture_repository();
-    let path = directory.path().to_str().unwrap().to_owned();
+    let path = RepoPath::from(directory.path().to_str().unwrap());
     let cache = Arc::new(cache_of(repo, &path));
     let revision = cache.checked_revision(&path).unwrap();
     let session = cache.session_id(&path).unwrap();

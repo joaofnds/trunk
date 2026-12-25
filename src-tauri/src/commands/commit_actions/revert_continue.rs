@@ -3,11 +3,12 @@ use trunk_git::error::TrunkError;
 
 use super::continue_operation::continue_operation;
 use crate::operation::{Conclusion, Sequencer};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn revert_continue<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     message: Option<String>,
     app: AppHandle<R>,
 ) -> Result<Conclusion, TrunkError> {

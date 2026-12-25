@@ -7,6 +7,7 @@ use super::PAGE;
 use crate::file_history::page::Page;
 use crate::file_history::{FileHistory, FileHistoryQuery};
 use crate::git_path::GitPath;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 /// One page of `file_path`'s changes from `commit` back, following its renames, after
@@ -14,7 +15,7 @@ use crate::state::RepoState;
 #[tauri::command]
 pub(crate) async fn file_history(
     _activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     commit: CommitId,
     file_path: GitPath,
     skip: u32,

@@ -113,8 +113,8 @@ fn changed(repo: &str, paths: &[String]) -> RepoChanged {
     let root = PathBuf::from(repo);
     let changed: Vec<PathBuf> = paths.iter().map(|path| root.join(path)).collect();
     let repository = WatchedRepository {
-        root_forms: vec![root.clone()],
-        path: root,
+        root_forms: vec![root],
+        repo: repo.into(),
     };
 
     RepoChanged::scoped_to(&repository, &changed)

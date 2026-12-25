@@ -4,6 +4,7 @@ use trunk_git::error::Code;
 use trunk_git::graph_input::{GraphSource, RefVisibility};
 
 use super::*;
+use crate::repo_path::fixture::REPO;
 use crate::state::GraphCache;
 use crate::state::fixture::{
     HeldRebuild, activity, cache_holding, capture_repository, oid, read_while_refs_move,
@@ -18,15 +19,15 @@ fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {
     let ref_visibility = RefVisibilityState::default();
     let mut hidden = RefVisibility::default();
     hidden.hidden_refs.insert("refs/heads/topic".to_owned());
-    ref_visibility.set("/repo".to_owned(), hidden.clone());
+    ref_visibility.set(REPO.clone(), hidden.clone());
     let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
 
     tauri::async_runtime::block_on(
-        rebuild.rebuild("/repo".to_owned(), || Ok(two_root_source_with_topic_tip())),
+        rebuild.rebuild(REPO.clone(), || Ok(two_root_source_with_topic_tip())),
     )
     .unwrap();
 
-    let snapshot = cache.snapshot("/repo").unwrap();
+    let snapshot = cache.snapshot(&REPO).unwrap();
     assert_eq!(snapshot.visibility(), &hidden);
     assert_eq!(
         snapshot.layout().commits.len(),
@@ -38,34 +39,36 @@ fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {
 
 #[test]
 fn another_repos_graph_refreshed_mid_rebuild_is_not_rolled_back() {
+    let (walked, other) = (RepoPath::from("/repo/a"), RepoPath::from("/repo/b"));
+    let concurrently_refreshed = other.clone();
     let cache = Arc::new(CommitCache::new(GraphCache::default()));
     cache
         .graphs
         .lock()
         .unwrap()
-        .insert("/repo/b", tagged_graph("1"));
+        .insert(&other, tagged_graph("1"));
     let ref_visibility = RefVisibilityState::default();
-    ref_visibility.set("/repo/a".to_owned(), tagged_graph("1").visibility().clone());
+    ref_visibility.set(walked.clone(), tagged_graph("1").visibility().clone());
     let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
     let concurrent_cache = Arc::clone(&cache);
 
-    tauri::async_runtime::block_on(rebuild.rebuild("/repo/a".to_owned(), move || {
+    tauri::async_runtime::block_on(rebuild.rebuild(walked.clone(), move || {
         concurrent_cache
             .graphs
             .lock()
             .unwrap()
-            .insert("/repo/b", tagged_graph("9"));
+            .insert(&concurrently_refreshed, tagged_graph("9"));
         Ok(GraphSource::default())
     }))
     .unwrap();
 
     let cached = cache.graphs.lock().unwrap();
     assert_eq!(
-        cached.get("/repo/a").unwrap().visibility(),
+        cached.get(&walked).unwrap().visibility(),
         tagged_graph("1").visibility()
     );
     assert_eq!(
-        cached.get("/repo/b").unwrap().visibility(),
+        cached.get(&other).unwrap().visibility(),
         tagged_graph("9").visibility(),
         "/repo/b was reverted to the pre-rebuild snapshot"
     );
@@ -73,17 +76,18 @@ fn another_repos_graph_refreshed_mid_rebuild_is_not_rolled_back() {
 
 #[test]
 fn a_failed_rebuild_leaves_the_cache_untouched() {
+    let (walked, other) = (RepoPath::from("/repo/a"), RepoPath::from("/repo/b"));
     let cache = CommitCache::new(GraphCache::default());
     cache
         .graphs
         .lock()
         .unwrap()
-        .insert("/repo/b", tagged_graph("7"));
+        .insert(&other, tagged_graph("7"));
     let ref_visibility = RefVisibilityState::default();
     let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
 
     let err = tauri::async_runtime::block_on(
-        rebuild.rebuild("/repo/a".to_owned(), || -> Result<GraphSource, _> {
+        rebuild.rebuild(walked.clone(), || -> Result<GraphSource, _> {
             Err(TrunkError::new(Code::IoError, "no"))
         }),
     )
@@ -91,9 +95,9 @@ fn a_failed_rebuild_leaves_the_cache_untouched() {
 
     assert_eq!(err.code, Code::IoError);
     let cached = cache.graphs.lock().unwrap();
-    assert!(cached.get("/repo/a").is_none());
+    assert!(cached.get(&walked).is_none());
     assert_eq!(
-        cached.get("/repo/b").unwrap().visibility(),
+        cached.get(&other).unwrap().visibility(),
         tagged_graph("7").visibility()
     );
 }
@@ -113,7 +117,7 @@ fn a_capture_the_refs_moved_under_is_not_published() {
     .unwrap();
     let after = crate::ref_state::RefState::read(&repo).unwrap();
     let kept = tauri::async_runtime::block_on(
-        GraphRebuild::new(activity(), &cache, &visibility).rebuild("/repo".to_owned(), move || {
+        GraphRebuild::new(activity(), &cache, &visibility).rebuild(REPO.clone(), move || {
             Ok(GraphRead::checked(
                 two_root_source_with_topic_tip(),
                 before,
@@ -124,7 +128,7 @@ fn a_capture_the_refs_moved_under_is_not_published() {
     .unwrap();
 
     assert!(kept.layout().commits.is_empty());
-    assert!(cache.snapshot("/repo").unwrap().layout().commits.is_empty());
+    assert!(cache.snapshot(&REPO).unwrap().layout().commits.is_empty());
 }
 
 #[test]
@@ -136,11 +140,11 @@ fn refs_that_never_hold_still_leave_the_graph_as_it_was() {
 
     tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &visibility)
-            .rebuild("/repo".to_owned(), move || read_while_refs_move(repo)),
+            .rebuild(REPO.clone(), move || read_while_refs_move(repo)),
     )
     .unwrap();
 
-    assert!(cache.snapshot("/repo").unwrap().same_capture_as(&previous));
+    assert!(cache.snapshot(&REPO).unwrap().same_capture_as(&previous));
 }
 
 #[test]
@@ -148,8 +152,8 @@ fn input_invalidation_does_not_supersede_a_capture_in_flight() {
     let cache = Arc::new(cache_holding(tagged_graph("before")));
     let running = HeldRebuild::start(&cache, &Arc::default(), two_root_source_with_topic_tip());
 
-    cache.invalidate("/repo");
+    cache.invalidate(&REPO);
     running.finish().unwrap();
 
-    assert_eq!(cache.snapshot("/repo").unwrap().layout().commits.len(), 2);
+    assert_eq!(cache.snapshot(&REPO).unwrap().layout().commits.len(), 2);
 }

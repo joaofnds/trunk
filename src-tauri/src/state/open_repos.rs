@@ -7,6 +7,7 @@ use trunk_git::graph::CommitMemo;
 use trunk_git::refs::{self, AheadBehindMemo, Refs};
 
 use super::graph_read::{GraphRead, read_graph};
+use crate::repo_path::RepoPath;
 
 pub struct RepoState(pub Mutex<OpenRepos>);
 
@@ -20,7 +21,7 @@ impl RepoState {
 
     /// The repository the frontend addresses as `path`, or `None` once it has closed.
     #[must_use]
-    pub(crate) fn repository(&self, path: &str) -> Option<OpenRepo> {
+    pub(crate) fn repository(&self, path: &RepoPath) -> Option<OpenRepo> {
         self.0.lock().unwrap().repository(path).ok().cloned()
     }
 }
@@ -33,7 +34,7 @@ impl RepoState {
 /// The window is the command's own duration, and the repository it names is the
 /// one the user was looking at when they acted.
 #[derive(Clone, Debug, Default)]
-pub struct OpenRepos(HashMap<String, OpenRepo>);
+pub struct OpenRepos(HashMap<RepoPath, OpenRepo>);
 
 impl OpenRepos {
     /// The repository the frontend addresses as `path`, or `not_open` when the app has no
@@ -42,13 +43,15 @@ impl OpenRepos {
     /// # Errors
     ///
     /// Returns `not_open` when `path` names no open repository.
-    pub fn repository(&self, path: &str) -> Result<&OpenRepo, TrunkError> {
+    pub fn repository(&self, path: &RepoPath) -> Result<&OpenRepo, TrunkError> {
         self.0.get(path).ok_or_else(|| {
             // The message reaches the user as a toast, so it names the
             // repository rather than spelling out where it lives on disk.
-            let name = Path::new(path)
+            let name = path
+                .location()
                 .file_name()
-                .map_or(path, |n| n.to_str().unwrap_or(path));
+                .and_then(|name| name.to_str())
+                .unwrap_or_else(|| path.as_str());
 
             TrunkError::new(Code::NotOpen, format!("Repository not open: {name}"))
         })
@@ -56,7 +59,7 @@ impl OpenRepos {
 
     /// Where `path` lives on disk, or `not_open` when the app has no such
     /// repository open.
-    pub(crate) fn path_for(&self, path: &str) -> Result<&Path, TrunkError> {
+    pub(crate) fn path_for(&self, path: &RepoPath) -> Result<&Path, TrunkError> {
         self.repository(path).map(OpenRepo::location)
     }
 
@@ -66,41 +69,39 @@ impl OpenRepos {
     ///
     /// Returns `not_open` when `path` names no open repository, and whatever
     /// `OpenRepo::list_refs` returns.
-    pub fn list_refs(&self, path: &str) -> Result<Refs, TrunkError> {
+    pub fn list_refs(&self, path: &RepoPath) -> Result<Refs, TrunkError> {
         self.repository(path)?.list_refs()
     }
 
     /// Open the git repository registered for `path`.
-    pub(crate) fn open(&self, path: &str) -> Result<git2::Repository, TrunkError> {
+    pub(crate) fn open(&self, path: &RepoPath) -> Result<git2::Repository, TrunkError> {
         git2::Repository::open(self.path_for(path)?).map_err(TrunkError::from)
     }
 
     /// Whether the frontend's `path` names a repository this app has open.
     #[must_use]
-    pub fn is_open(&self, path: &str) -> bool {
+    pub fn is_open(&self, path: &RepoPath) -> bool {
         self.0.contains_key(path)
     }
 
     /// Record `repository` as the one the frontend addresses as `path`.
-    pub fn register(&mut self, path: String, repository: OpenRepo) {
+    pub fn register(&mut self, path: RepoPath, repository: OpenRepo) {
         self.0.insert(path, repository);
     }
 
     /// Drop the repository the frontend addresses as `path`.
-    pub(crate) fn forget(&mut self, path: &str) {
+    pub(crate) fn forget(&mut self, path: &RepoPath) {
         self.0.remove(path);
     }
 
-    pub(crate) fn repositories(&self) -> impl Iterator<Item = (&str, &OpenRepo)> {
-        self.0
-            .iter()
-            .map(|(path, repository)| (path.as_str(), repository))
+    pub(crate) fn repositories(&self) -> impl Iterator<Item = (&RepoPath, &OpenRepo)> {
+        self.0.iter()
     }
 
-    pub(crate) fn locations(&self) -> impl Iterator<Item = (&str, &Path)> {
+    pub(crate) fn locations(&self) -> impl Iterator<Item = (&RepoPath, &Path)> {
         self.0
             .iter()
-            .map(|(path, repository)| (path.as_str(), repository.location()))
+            .map(|(path, repository)| (path, repository.location()))
     }
 
     /// Where each open repository really is, its links followed. One that is gone from the
@@ -113,8 +114,8 @@ impl OpenRepos {
     }
 }
 
-impl FromIterator<(String, PathBuf)> for OpenRepos {
-    fn from_iter<T: IntoIterator<Item = (String, PathBuf)>>(entries: T) -> Self {
+impl FromIterator<(RepoPath, PathBuf)> for OpenRepos {
+    fn from_iter<T: IntoIterator<Item = (RepoPath, PathBuf)>>(entries: T) -> Self {
         Self(
             entries
                 .into_iter()

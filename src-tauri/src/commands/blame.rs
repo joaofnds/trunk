@@ -10,6 +10,7 @@ use crate::blame::line_credit::{CreditQuery, LineCredits, credit};
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
 use crate::git_path::GitPath;
 use crate::press_turn::in_turn;
+use crate::repo_path::RepoPath;
 use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
 use crate::state::RepoState;
@@ -23,7 +24,7 @@ use crate::state::RepoState;
 #[tauri::command]
 pub(crate) async fn line_credits<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     side: RevSpec,
     file_path: GitPath,
     first: u32,

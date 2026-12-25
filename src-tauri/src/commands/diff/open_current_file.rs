@@ -5,12 +5,13 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::file_diff::{CurrentSourceCache, FileDiff};
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn open_current_file(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: String,
     state: State<'_, RepoState>,
     cache: State<'_, CurrentSourceCache>,

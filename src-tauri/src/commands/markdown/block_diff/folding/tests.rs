@@ -3,13 +3,14 @@ use crate::commands::markdown::block_diff::leaf_diff::LeafDiff;
 use crate::commands::markdown::block_diff::lines::{ChangedLines, Side, Sides};
 use crate::commands::markdown::blocks::{Container, Content, extract_blocks};
 use crate::commands::markdown::document::Document;
+use crate::repo_path::fixture::REPO;
 use trunk_git::blob_reader::RevSpec;
 
 fn list(markdown: &str) -> Container {
     let block = extract_blocks(
         markdown,
         Document {
-            repo: "/r",
+            repo: &REPO,
             path: "d.md",
             rev: &RevSpec::Head,
         },

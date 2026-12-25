@@ -4,11 +4,12 @@ use trunk_git::tag;
 use trunk_git::tag_name::TagName;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn delete_tag<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     tag_name: TagName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

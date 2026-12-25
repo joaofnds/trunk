@@ -19,7 +19,7 @@ pub(crate) fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&st
 pub(crate) fn branch_config(ctx: &TestContext, branch: &str) -> Vec<(String, String)> {
     let output = std::process::Command::new("git")
         .args(["config", "--local", "--list"])
-        .current_dir(ctx.path())
+        .current_dir(ctx.repo_path())
         .output()
         .unwrap();
     assert!(output.status.success(), "git config --list failed");

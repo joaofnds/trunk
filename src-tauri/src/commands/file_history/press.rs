@@ -9,6 +9,7 @@ use crate::commands::shown_side::shown_of;
 use crate::file_history::press::{HistoryPress, press_of};
 use crate::git_path::GitPath;
 use crate::press_turn::in_turn;
+use crate::repo_path::RepoPath;
 use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
 use crate::state::RepoState;
@@ -22,7 +23,7 @@ use crate::state::RepoState;
 #[tauri::command]
 pub(crate) async fn history_press<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     side: RevSpec,
     file_path: GitPath,
     first: u32,

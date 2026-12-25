@@ -4,11 +4,12 @@ use comrak::nodes::{AstNode, NodeValue};
 use trunk_git::blob_reader::RevSpec;
 
 use crate::asset::Asset;
+use crate::repo_path::RepoPath;
 
 /// A Markdown file at a revision, which its images are addressed from.
 #[derive(Clone, Copy)]
 pub(super) struct Document<'a> {
-    pub(super) repo: &'a str,
+    pub(super) repo: &'a RepoPath,
     pub(super) path: &'a str,
     pub(super) rev: &'a RevSpec,
 }
@@ -34,7 +35,7 @@ impl Document<'_> {
         }
 
         let asset = Asset {
-            repo: self.repo.to_owned(),
+            repo: self.repo.clone(),
             rev: self.rev.clone(),
             path: self.path_of(url),
         };

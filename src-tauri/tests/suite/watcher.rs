@@ -9,6 +9,7 @@ use std::time::Duration;
 use tauri::{Listener, Manager};
 use trunk_git::status::{Entries, dirty_status_options};
 use trunk_lib::activity::ActivityState;
+use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, OpenRepo, RefVisibilityState, RemoteOps, RunningOp,
 };
@@ -34,6 +35,11 @@ fn watcher_app() -> tauri::App<tauri::test::MockRuntime> {
     app
 }
 
+/// What a window that opened the repository at `path` calls it.
+fn named(path: &Path) -> RepoPath {
+    path.to_str().unwrap().into()
+}
+
 /// Watch `path` and return once the watch is live, which it reports by publishing the
 /// whole repository as changed. The watch starts past the test's setup writes, so they
 /// never reach a report as changes made after it.
@@ -43,13 +49,14 @@ fn watch_live(
     handle: tauri::AppHandle<tauri::test::MockRuntime>,
 ) {
     trunk_watch::settled::file_events_settled();
-    watch_in_background(path.to_path_buf(), handle).unwrap();
+    let repo = named(path);
+    watch_in_background(repo.clone(), handle).unwrap();
     let payload = events
         .recv_timeout(WATCH_START_TIMEOUT)
         .expect("the watch reports the whole repository once it is live");
     let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
 
-    assert_eq!(emitted, RepoChanged::whole_repo(path.to_string_lossy()));
+    assert_eq!(emitted, RepoChanged::whole_repo(repo));
 }
 
 /// Listen for `repo-changed` on `handle`, returning the receiving half of a
@@ -93,7 +100,6 @@ fn watcher_names_the_repository_for_rapid_nested_writes() {
     git2::Repository::init(dir.path()).unwrap();
     let nested_dir = dir.path().join("nested");
     std::fs::create_dir(&nested_dir).unwrap();
-    let path = dir.path().to_string_lossy().to_string();
     watch_live(&events, dir.path(), handle);
 
     for index in 0..5 {
@@ -108,7 +114,7 @@ fn watcher_names_the_repository_for_rapid_nested_writes() {
         .expect("repo-changed should fire once the debounce window closes");
     let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
 
-    assert_eq!(emitted.repo, path);
+    assert_eq!(emitted.repo, named(dir.path()));
 }
 
 /// The event carries what changed, so a subscriber showing one file can tell a
@@ -127,7 +133,7 @@ fn watcher_names_the_written_file_relative_to_the_repository() {
     std::fs::write(nested_dir.join("only.txt"), "content").unwrap();
     let emitted = await_event_naming(&events, "nested/only.txt");
 
-    assert_eq!(emitted.repo, dir.path().to_string_lossy());
+    assert_eq!(emitted.repo, named(dir.path()));
 }
 
 /// A git directory kept inside the worktree, under a name the worktree ignores, is
@@ -180,9 +186,7 @@ fn capture_graph(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) {
             &cache,
             &visibility,
         )
-        .rebuild(path.to_string_lossy().into_owned(), move || {
-            repo.read_graph()
-        }),
+        .rebuild(named(path), move || repo.read_graph()),
     )
     .unwrap();
 }
@@ -199,10 +203,7 @@ fn graph_was_invalidated(app: &tauri::App<tauri::test::MockRuntime>, path: &Path
             &cache,
             &visibility,
         )
-        .reconcile_refs(
-            path.to_string_lossy().into_owned(),
-            OpenRepo::new(path.to_path_buf()),
-        ),
+        .reconcile_refs(named(path), OpenRepo::new(path.to_path_buf())),
     )
     .unwrap()
     .is_some()
@@ -215,7 +216,7 @@ fn deliver<const N: usize>(
     files: [&str; N],
 ) {
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        root,
+        &named(root),
         Paths::of(files.map(|file| root.join(file))).unwrap(),
         app.handle(),
     ))
@@ -340,7 +341,7 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
     let parent = TestContext::new_empty();
     let repo = parent.repo();
     let mut submodule = repo
-        .submodule(child.path(), Path::new("vendor/lib"), true)
+        .submodule(child.path().as_str(), Path::new("vendor/lib"), true)
         .unwrap();
     let nested = submodule.clone(None).unwrap();
     submodule.add_finalize().unwrap();

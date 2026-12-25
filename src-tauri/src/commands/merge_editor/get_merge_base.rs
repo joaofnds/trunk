@@ -4,12 +4,13 @@ use trunk_git::object_id::ObjectId;
 
 use super::on_repository;
 use crate::merge_editor::{MergeBaseSelection, MergeBaseView, ShownBase};
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn get_merge_base(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: String,
     base_oid: ObjectId,
     selection: MergeBaseSelection,

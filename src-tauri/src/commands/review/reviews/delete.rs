@@ -5,11 +5,12 @@ use trunk_review::reviewdb::reviews;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::snapshots::sweep;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn delete_review<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     review_id: ReviewId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

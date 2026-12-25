@@ -6,11 +6,12 @@ use trunk_review::reviewdb::{now_secs, threads};
 use trunk_review::thread_state::ThreadState;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn set_thread_state<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     id: ThreadId,
     next: ThreadState,
     app: AppHandle<R>,

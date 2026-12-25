@@ -9,6 +9,7 @@ use ts_rs::TS;
 use crate::commands::review::contents::ReviewContents;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::snapshots::sweep_once;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, SweptRepos};
 
 /// Everything a window shows of a repository's reviews, as the store held it at one
@@ -24,7 +25,7 @@ pub(crate) struct RepositoryReviews {
 #[tauri::command]
 pub(crate) async fn read_reviews<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     swept: State<'_, SweptRepos>,
     cache: State<'_, CommitCache>,
     app: AppHandle<R>,

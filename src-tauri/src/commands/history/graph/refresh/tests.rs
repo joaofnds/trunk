@@ -3,6 +3,7 @@ use std::path::Path;
 use super::*;
 use crate::commands::history::fixture::activity;
 use crate::commands::history::graph::PAGE;
+use crate::repo_path::RepoPath;
 use crate::state::GraphCache;
 
 /// Two empty commits, answering the older one's id.
@@ -34,7 +35,7 @@ const NOTHING_SHOWN: u64 = 0;
 struct PublishedRepository {
     directory: tempfile::TempDir,
     root: String,
-    path: String,
+    path: RepoPath,
     cache: CommitCache,
     visibility: RefVisibilityState,
     session: u64,
@@ -45,7 +46,7 @@ impl PublishedRepository {
         let directory = tempfile::tempdir().unwrap();
         let mut repo = git2::Repository::init(directory.path()).unwrap();
         let root = commit_twice(&repo);
-        let path = directory.path().to_str().unwrap().to_owned();
+        let path = RepoPath::from(directory.path().to_str().unwrap());
         let cache = CommitCache::new(GraphCache::default());
         let visibility = RefVisibilityState::default();
         tauri::async_runtime::block_on(

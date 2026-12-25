@@ -1,10 +1,11 @@
 use super::*;
+use crate::repo_path::fixture::REPO;
 
 fn repo() -> RemoteTarget<'static> {
-    worktree("/repo", "/shared.git")
+    worktree(&REPO, "/shared.git")
 }
 
-fn worktree<'a>(path: &'a str, common: &'a str) -> RemoteTarget<'a> {
+fn worktree<'a>(path: &'a RepoPath, common: &'a str) -> RemoteTarget<'a> {
     RemoteTarget {
         path,
         common: Path::new(common),
@@ -141,7 +142,7 @@ async fn ref_reconciliation_allows_foreground_and_unrelated_background_work() {
     let unrelated = running
         .lock()
         .unwrap()
-        .reserve_background(worktree("/other", "/other.git"))
+        .reserve_background(worktree(&"/other".into(), "/other.git"))
         .unwrap();
     running.lock().unwrap().complete(unrelated);
     drop(first);
@@ -199,24 +200,24 @@ fn foreground_cancellation_lets_git_remove_transaction_locks() {
 fn worktree_aliases_share_exclusion_and_old_completion_cannot_release_a_new_owner() {
     let mut operations = RemoteOps::default();
     let first = operations
-        .reserve_background(worktree("worktree-a", "canonical-common"))
+        .reserve_background(worktree(&"worktree-a".into(), "canonical-common"))
         .unwrap();
     assert!(
         operations
-            .reserve_foreground(worktree("worktree-b", "canonical-common"))
+            .reserve_foreground(worktree(&"worktree-b".into(), "canonical-common"))
             .is_err()
     );
     assert!(
         operations
-            .reserve_background(worktree("another-repo", "another-common"))
+            .reserve_background(worktree(&"another-repo".into(), "another-common"))
             .is_err()
     );
     operations.complete(first);
     let second = operations
-        .reserve_foreground(worktree("worktree-b", "canonical-common"))
+        .reserve_foreground(worktree(&"worktree-b".into(), "canonical-common"))
         .unwrap();
     operations.complete(first);
-    assert!(operations.busy("worktree-b"));
+    assert!(operations.busy(&"worktree-b".into()));
     operations.complete(second);
-    assert!(!operations.busy("worktree-b"));
+    assert!(!operations.busy(&"worktree-b".into()));
 }

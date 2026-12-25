@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 use trunk_git::tag;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn create_tag<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     tag_name: String,
     message: String,

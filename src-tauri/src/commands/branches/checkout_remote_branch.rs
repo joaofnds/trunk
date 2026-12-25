@@ -4,11 +4,12 @@ use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn checkout_remote_branch<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     remote_ref: String,
     app: AppHandle<R>,
 ) -> Result<BranchName, TrunkError> {

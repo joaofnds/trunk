@@ -3,11 +3,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::operation::commit::{self, NewMessage};
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn create_commit<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     subject: String,
     body: Option<String>,
     app: AppHandle<R>,

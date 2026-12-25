@@ -7,6 +7,7 @@ use super::super::fixture::{
     HistoryFixture, activity, cache, revision_of, source, source_commit, stats,
 };
 use super::*;
+use crate::repo_path::fixture::REPO;
 use crate::state::{GraphRebuild, RefVisibilityState, StatsCache};
 
 #[test]
@@ -53,7 +54,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
     let computations = AtomicUsize::new(0);
 
     let stale = tauri::async_runtime::block_on(cached_commit_stats(
-        "/repo",
+        &REPO,
         &first_row(&cache),
         &cache,
         &stored,
@@ -65,7 +66,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
             async move {
                 computations.fetch_add(1, Ordering::Relaxed);
                 GraphRebuild::new(activity(), cache, visibility)
-                    .rebuild("/repo".into(), || Ok(source()))
+                    .rebuild(REPO.clone(), || Ok(source()))
                     .await?;
                 Ok(computed)
             }
@@ -73,7 +74,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
     ))
     .unwrap_err();
     let reused = tauri::async_runtime::block_on(cached_commit_stats(
-        "/repo",
+        &REPO,
         &first_row(&cache),
         &cache,
         &stored,
@@ -100,7 +101,7 @@ fn stats_from_a_closed_opening_session_are_discarded() {
     let visibility = RefVisibilityState::default();
 
     let stale = tauri::async_runtime::block_on(cached_commit_stats(
-        "/repo",
+        &REPO,
         &first_row(&cache),
         &cache,
         &stored,
@@ -110,11 +111,11 @@ fn stats_from_a_closed_opening_session_are_discarded() {
             let stored = &stored;
             let visibility = &visibility;
             async move {
-                cache.forget("/repo");
-                stored.0.lock().unwrap().forget("/repo");
-                cache.open_session("/repo");
+                cache.forget(&REPO);
+                stored.0.lock().unwrap().forget(&REPO);
+                cache.open_session(&REPO);
                 GraphRebuild::new(activity(), cache, visibility)
-                    .rebuild("/repo".into(), || Ok(source()))
+                    .rebuild(REPO.clone(), || Ok(source()))
                     .await?;
                 Ok(computed)
             }
@@ -128,7 +129,7 @@ fn stats_from_a_closed_opening_session_are_discarded() {
             .0
             .lock()
             .unwrap()
-            .get("/repo", source_commit())
+            .get(&REPO, source_commit())
             .is_none()
     );
 }

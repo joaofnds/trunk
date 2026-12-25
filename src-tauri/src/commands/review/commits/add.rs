@@ -7,18 +7,19 @@ use trunk_review::reviewdb::{now_secs, reviews, snapshots};
 use trunk_review::snapshot::SnapshotKind;
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn add_review_commit<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, canonical| {
-            let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
+            let repo = git2::Repository::open(path.location()).map_err(TrunkError::from)?;
             let now = now_secs();
             store.write(|tx| {
                 let review_id = reviews::ensure_active(tx, canonical, now)?;

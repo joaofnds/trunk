@@ -2,6 +2,7 @@ use criterion::{BenchmarkId, Criterion, criterion_group};
 use std::sync::OnceLock;
 use std::time::Duration;
 use trunk_lib::commands::branches::RefsResponse;
+use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::OpenRepos;
 
 mod support;
@@ -149,7 +150,7 @@ fn bench_ipc_list_refs(c: &mut Criterion) {
     let mut group = c.benchmark_group("ipc_round_trip");
 
     let bench_repo = REPO_STARTUP.get_or_init(make_startup_repo);
-    let path = bench_repo.path.display().to_string();
+    let path = RepoPath::from(bench_repo.path.to_str().unwrap());
     let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
     // Measure: OpenRepos::list_refs (compute) + serde_json::to_string (serialize)
@@ -193,16 +194,16 @@ fn bench_startup_sequence(c: &mut Criterion) {
     group.measurement_time(Duration::from_secs(5));
 
     let bench_repo = REPO_STARTUP.get_or_init(make_startup_repo);
-    let path_str = bench_repo.path.display().to_string();
+    let path = RepoPath::from(bench_repo.path.to_str().unwrap());
 
     let configs: &[(&str, usize)] = &[("100_commits", 100)];
 
     for &(label, _) in configs {
-        let state_map = OpenRepos::from_iter([(path_str.clone(), bench_repo.path.clone())]);
+        let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
         group.bench_with_input(
             BenchmarkId::from_parameter(label),
-            &(&bench_repo.path, &path_str, &state_map),
+            &(&bench_repo.path, &path, &state_map),
             |b, &(repo_path, path, smap)| {
                 b.iter(|| {
                     // 1. Open repository
@@ -230,7 +231,7 @@ fn bench_startup_sequence(c: &mut Criterion) {
 
                     // 4. Get status (populates staging panel)
                     let status = trunk_lib::commands::staging::WorkingTreeStatus::read(
-                        &git2::Repository::open(path).unwrap(),
+                        &git2::Repository::open(path.location()).unwrap(),
                     )
                     .unwrap();
                     let _ = serde_json::to_string(&status).unwrap();

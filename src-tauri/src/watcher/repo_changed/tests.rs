@@ -1,18 +1,19 @@
 use super::*;
+use crate::repo_path::fixture::REPO;
 
 /// The repository at `/repo`, whose events are reported under that path.
 fn repository() -> WatchedRepository {
     WatchedRepository {
-        path: PathBuf::from("/repo"),
+        repo: REPO.clone(),
         root_forms: vec![PathBuf::from("/repo")],
     }
 }
 
 #[test]
 fn an_unscoped_change_names_no_path() {
-    let payload = RepoChanged::whole_repo("/repo");
+    let payload = RepoChanged::whole_repo(REPO.clone());
 
-    assert_eq!(payload.repo, "/repo");
+    assert_eq!(payload.repo, *REPO);
     assert_eq!(payload.paths, [] as [String; 0]);
 }
 
@@ -49,7 +50,7 @@ fn a_path_outside_the_repository_leaves_the_change_unscoped() {
         ],
     );
 
-    assert_eq!(payload, RepoChanged::whole_repo("/repo"));
+    assert_eq!(payload, RepoChanged::whole_repo(REPO.clone()));
 }
 
 // `notify` reports through resolved symlinks, so a repository opened under
@@ -58,7 +59,7 @@ fn a_path_outside_the_repository_leaves_the_change_unscoped() {
 fn a_path_reported_under_the_resolved_root_is_still_named() {
     let payload = RepoChanged::scoped_to(
         &WatchedRepository {
-            path: PathBuf::from("/var/repo"),
+            repo: "/var/repo".into(),
             root_forms: vec![
                 PathBuf::from("/var/repo"),
                 PathBuf::from("/private/var/repo"),
@@ -67,7 +68,7 @@ fn a_path_reported_under_the_resolved_root_is_still_named() {
         &[PathBuf::from("/private/var/repo/a.txt")],
     );
 
-    assert_eq!(payload.repo, "/var/repo");
+    assert_eq!(payload.repo, "/var/repo".into());
     assert_eq!(payload.paths, vec!["a.txt"]);
 }
 
@@ -78,12 +79,12 @@ fn a_path_reported_under_the_resolved_root_is_still_named() {
 fn the_repository_root_itself_leaves_the_change_unscoped() {
     let payload = RepoChanged::scoped_to(&repository(), &[PathBuf::from("/repo")]);
 
-    assert_eq!(payload, RepoChanged::whole_repo("/repo"));
+    assert_eq!(payload, RepoChanged::whole_repo(REPO.clone()));
 }
 
 #[test]
 fn an_empty_batch_leaves_the_change_unscoped() {
     let payload = RepoChanged::scoped_to(&repository(), &[]);
 
-    assert_eq!(payload, RepoChanged::whole_repo("/repo"));
+    assert_eq!(payload, RepoChanged::whole_repo(REPO.clone()));
 }

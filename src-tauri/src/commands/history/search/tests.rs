@@ -2,6 +2,7 @@ use tauri::Manager;
 
 use super::*;
 use crate::commands::history::fixture::{HistoryFixture, activity};
+use crate::repo_path::fixture::REPO;
 
 #[test]
 fn finds_a_commit_below_the_rows_a_page_shows() {
@@ -10,12 +11,12 @@ fn finds_a_commit_below_the_rows_a_page_shows() {
     let revision = fixture
         .app
         .state::<CommitCache>()
-        .read_versioned("/repo", None, |_, version| version.revision)
+        .read_versioned(&REPO, None, |_, version| version.revision)
         .unwrap();
 
     let results = tauri::async_runtime::block_on(search_commits(
         activity(),
-        "/repo".into(),
+        REPO.clone(),
         root.to_string(),
         revision,
         fixture.app.state(),

@@ -1,6 +1,7 @@
 use std::path::Path;
 use trunk_git::branch::Deletions;
 use trunk_git::test_repo::RepositoryBuilder;
+use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{GraphCache, OpenRepos};
 
 pub(crate) struct TestContext {
@@ -8,7 +9,7 @@ pub(crate) struct TestContext {
     dir: tempfile::TempDir,
     data_dir: tempfile::TempDir,
     worktrees_dir: tempfile::TempDir,
-    pub(crate) path: String,
+    pub(crate) path: RepoPath,
     pub(crate) state_map: OpenRepos,
     pub(crate) cache_map: GraphCache,
     pub(crate) deletions: Deletions,
@@ -35,7 +36,7 @@ impl TestContext {
     }
 
     /// The key the repository is open under.
-    pub(crate) fn path(&self) -> &str {
+    pub(crate) const fn path(&self) -> &RepoPath {
         &self.path
     }
 
@@ -66,7 +67,7 @@ impl TestContext {
 
 impl From<tempfile::TempDir> for TestContext {
     fn from(dir: tempfile::TempDir) -> Self {
-        let path = dir.path().display().to_string();
+        let path = RepoPath::from(dir.path().display().to_string());
         let state_map = OpenRepos::from_iter([(path.clone(), dir.path().to_path_buf())]);
 
         Self {

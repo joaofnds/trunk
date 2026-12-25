@@ -27,7 +27,7 @@ fn assert_changed_once(
         vec![RepoChanged {
             graph_revision: graph["revision"].as_u64(),
             refs_only: true,
-            ..RepoChanged::whole_repo(path.to_str().unwrap())
+            ..RepoChanged::whole_repo(path.to_str().unwrap().into())
         }]
     );
     assert!(
@@ -278,7 +278,7 @@ mod when_the_watcher_reports_refs_too {
         assert_eq!(changes.len(), 1);
         assert!(changes[0].refs_only);
         assert!(changes[0].graph_revision > revision);
-        assert!(running.0.lock().unwrap().busy(fixture.path()));
+        assert!(running.0.lock().unwrap().busy(&fixture.path()));
         assert!(has_ref(
             &harness.graph(fixture.clone.path()),
             "refs/heads/terminal"
@@ -294,7 +294,7 @@ mod when_the_watcher_reports_refs_too {
         tauri::async_runtime::block_on(RemoteReservation::acquire_foreground_when_free(
             &running.0,
             RemoteTarget {
-                path: fixture.path(),
+                path: &fixture.path(),
                 common: &common,
             },
             || true,

@@ -3,11 +3,12 @@ use trunk_git::error::TrunkError;
 use trunk_git::stash;
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn stash_save<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     message: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

@@ -1,10 +1,11 @@
 use super::super::fixture::cache;
 use super::*;
+use crate::repo_path::fixture::REPO;
 
 #[test]
 fn a_maximum_offset_returns_no_graph_rows() {
     let cache = cache();
-    let graph = cache.snapshot("/repo").unwrap();
+    let graph = cache.snapshot(&REPO).unwrap();
     let page = GraphResponse::cached(
         &graph,
         usize::MAX,
@@ -22,7 +23,7 @@ fn a_maximum_offset_returns_no_graph_rows() {
 #[test]
 fn a_page_reports_the_publication_it_was_read_from() {
     let cache = cache();
-    let graph = cache.snapshot("/repo").unwrap();
+    let graph = cache.snapshot(&REPO).unwrap();
     let version = GraphVersion {
         revision: 3,
         checked: false,

@@ -7,6 +7,7 @@ use tempfile::TempDir;
 
 use super::*;
 use crate::activity::ActivityState;
+use crate::repo_path::fixture::REPO;
 use crate::state::{CommitCache, GraphCache};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
@@ -33,15 +34,15 @@ fn app_with(state: WatcherState) -> tauri::App<tauri::test::MockRuntime> {
 }
 
 /// An empty repository and the path a watch of it is asked for by.
-fn repository() -> (TempDir, String) {
+fn repository() -> (TempDir, RepoPath) {
     let directory = tempfile::tempdir().unwrap();
     git2::Repository::init(directory.path()).unwrap();
-    let path = directory.path().to_string_lossy().into_owned();
+    let path = RepoPath::from(directory.path().to_str().unwrap());
 
     (directory, path)
 }
 
-fn recorded(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<String> {
+fn recorded(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<RepoPath> {
     app.state::<WatcherState>()
         .watches
         .lock()
@@ -76,24 +77,30 @@ fn unwatched_reports(
 
 fn start(
     app: &tauri::App<tauri::test::MockRuntime>,
-    repo: &str,
+    repo: &RepoPath,
     register: impl Registration,
 ) -> Option<std::thread::JoinHandle<()>> {
-    watch_in_background_with_registration(PathBuf::from(repo), app.handle().clone(), register)
-        .unwrap()
+    watch_in_background_with_registration(repo.clone(), app.handle().clone(), register).unwrap()
 }
 
 /// Watches `repo` and returns once the watch is live, which it tells by reporting the
 /// whole repository as changed.
-fn watched(app: &tauri::App<tauri::test::MockRuntime>, repo: &str) {
+fn watched(app: &tauri::App<tauri::test::MockRuntime>, repo: &RepoPath) {
     let reports = changed_reports(app);
     start(app, repo, registering()).unwrap();
 
-    assert_eq!(reports.recv().unwrap(), RepoChanged::whole_repo(repo));
+    assert_eq!(
+        reports.recv().unwrap(),
+        RepoChanged::whole_repo(repo.clone())
+    );
 }
 
 /// Starts a watch of `repo` that comes to nothing, and returns once its thread ended.
-fn refused(app: &tauri::App<tauri::test::MockRuntime>, repo: &str, register: impl Registration) {
+fn refused(
+    app: &tauri::App<tauri::test::MockRuntime>,
+    repo: &RepoPath,
+    register: impl Registration,
+) {
     start(app, repo, register).unwrap().join().unwrap();
 }
 
@@ -163,7 +170,7 @@ fn the_start_returns_before_the_registration_does() {
     release.send(()).unwrap();
     reports.recv().unwrap();
 
-    assert_eq!(while_registering, Vec::<String>::new());
+    assert_eq!(while_registering, Vec::<RepoPath>::new());
     assert_eq!(recorded(&app), [repo]);
 }
 
@@ -173,14 +180,14 @@ fn a_disabled_state_skips_registration_and_records_nothing() {
     let registration_called = Arc::new(AtomicBool::new(false));
     let called = Arc::clone(&registration_called);
 
-    let watching = start(&app, "repo", move |_, _| {
+    let watching = start(&app, &REPO, move |_, _| {
         called.store(true, Ordering::SeqCst);
         Ok(())
     });
 
     assert!(watching.is_none());
     assert!(!registration_called.load(Ordering::SeqCst));
-    assert_eq!(recorded(&app), Vec::<String>::new());
+    assert_eq!(recorded(&app), Vec::<RepoPath>::new());
 }
 
 #[test]
@@ -192,7 +199,7 @@ fn a_failed_registration_reports_the_repository_as_unwatched() {
     refused(&app, &repo, failing);
 
     assert_eq!(*reports.lock().unwrap(), [WatchUnavailable { repo }]);
-    assert_eq!(recorded(&app), Vec::<String>::new());
+    assert_eq!(recorded(&app), Vec::<RepoPath>::new());
 }
 
 #[test]
@@ -200,7 +207,7 @@ fn a_repository_whose_git_directory_is_missing_is_reported_as_unwatched() {
     let app = app_with(WatcherState::default());
     let directory = tempfile::tempdir().unwrap();
     std::fs::write(directory.path().join(".git"), "gitdir: gone\n").unwrap();
-    let repo = directory.path().to_string_lossy().into_owned();
+    let repo = RepoPath::from(directory.path().to_str().unwrap());
     let reports = unwatched_reports(&app);
 
     refused(&app, &repo, registering());
@@ -222,7 +229,7 @@ mod when_the_repository_closes_during_the_start {
         release.send(()).unwrap();
         watching.join().unwrap();
 
-        assert_eq!(recorded(&app), Vec::<String>::new());
+        assert_eq!(recorded(&app), Vec::<RepoPath>::new());
     }
 
     #[test]

@@ -21,7 +21,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap().id().into();
     let mut request = submission("about the commit");
     request.target = on_lines(Anchor {
@@ -80,7 +80,7 @@ fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+    let repo = ctx.repo();
     let impostor = snapshots::a_commit_impersonating_a_snapshot(&ctx);
     trunk_review::snapshot::keep_snapshot_ref(&repo, impostor.oid()).unwrap();
     snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();

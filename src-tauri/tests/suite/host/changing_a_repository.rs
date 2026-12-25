@@ -94,7 +94,7 @@ mod when_the_graph_will_not_read_after_the_change {
             change,
             RepoChanged {
                 command_completed: true,
-                ..RepoChanged::whole_repo(ctx.path())
+                ..RepoChanged::whole_repo(ctx.path().clone())
             }
         );
     }

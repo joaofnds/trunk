@@ -73,7 +73,7 @@ impl Harness {
 
     /// Open `path` and return once its watch is live, so an edit made next is reported.
     pub(crate) fn open_watched(&mut self, path: &Path) {
-        let live = RepoChanged::whole_repo(path.to_str().unwrap().to_owned());
+        let live = RepoChanged::whole_repo(path.to_str().unwrap().into());
         let seen = self.changes().len();
 
         self.open(path);
@@ -105,7 +105,7 @@ impl Harness {
     pub(crate) fn deliver_change(&self, path: &Path, file: &str) {
         let changed = path.canonicalize().unwrap().join(file);
         tauri::async_runtime::block_on(self.app().state::<WatcherState>().deliver_changes(
-            path,
+            &path.to_str().unwrap().into(),
             Paths::of([changed]).unwrap(),
             self.app().handle(),
         ))
@@ -136,7 +136,7 @@ impl Harness {
     pub(crate) fn snapshot(&self, path: &Path) -> trunk_git::graph_input::GraphSnapshot {
         self.app()
             .state::<CommitCache>()
-            .snapshot(path.to_str().unwrap())
+            .snapshot(&path.to_str().unwrap().into())
             .unwrap()
     }
 
@@ -152,7 +152,7 @@ impl Harness {
                 &visibility,
             )
             .reconcile_refs(
-                path.to_str().unwrap().to_owned(),
+                path.to_str().unwrap().into(),
                 trunk_lib::state::OpenRepo::new(path.to_path_buf()),
             ),
         )

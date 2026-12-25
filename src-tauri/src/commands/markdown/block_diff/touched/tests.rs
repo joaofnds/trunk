@@ -2,13 +2,14 @@ use super::super::super::blocks::{Block, extract_blocks};
 use super::super::super::document::Document;
 use super::super::lines::LineDiff;
 use super::counterparts;
+use crate::repo_path::fixture::REPO;
 use trunk_git::blob_reader::RevSpec;
 
 fn blocks_of(markdown: &str) -> Vec<Block> {
     extract_blocks(
         markdown,
         Document {
-            repo: "/r",
+            repo: &REPO,
             path: "d.md",
             rev: &RevSpec::Head,
         },

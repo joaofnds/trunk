@@ -24,7 +24,7 @@ pub(crate) fn not_connected(why: Option<&str>) -> Value {
 pub(crate) fn replaced(path: &str) -> [Value; 2] {
     let change = RepoChanged {
         server_replaced: true,
-        ..RepoChanged::whole_repo(format!("tailnet://delta{path}"))
+        ..RepoChanged::whole_repo(format!("tailnet://delta{path}").into())
     };
 
     [serde_json::to_value(change).unwrap(), Value::Null]

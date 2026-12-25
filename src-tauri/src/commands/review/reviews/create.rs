@@ -4,11 +4,12 @@ use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{now_secs, reviews};
 
 use crate::commands::review::repo_reviews::RepoReviews;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn create_review<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<ReviewId, TrunkError> {
     RepoReviews::open(&activity, &app, &path)

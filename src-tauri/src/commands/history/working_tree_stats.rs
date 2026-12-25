@@ -3,12 +3,13 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::diff_stat::DiffStat;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn get_wip_diff_stats(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<DiffStat, TrunkError> {
     on_repository::run(&activity, &state, path, |repo| {

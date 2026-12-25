@@ -5,6 +5,7 @@ use trunk_git::error::TrunkError;
 
 use crate::activity::Activity;
 use crate::completed_change;
+use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
@@ -20,7 +21,7 @@ pub(crate) async fn blocking<T: Send + 'static>(
 pub(crate) async fn run<T: Send + 'static>(
     activity: &Activity,
     state: &RepoState,
-    path: String,
+    path: RepoPath,
     work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
     read(activity, state, move |open_repos| {
@@ -47,7 +48,7 @@ pub(crate) async fn read<T: Send + 'static>(
 pub(crate) async fn change<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
-    path: String,
+    path: RepoPath,
     work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
     change_among_open(activity, app, path, move |repos, path| {
@@ -60,8 +61,8 @@ pub(crate) async fn change<R: Runtime, T: Send + 'static>(
 pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
-    path: String,
-    work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
+    path: RepoPath,
+    work: impl FnOnce(&OpenRepos, &RepoPath) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
     let open_repos = app.state::<RepoState>().snapshot();
     let repository = open_repos.repository(&path)?.clone();
@@ -80,7 +81,7 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
 pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
-    path: String,
+    path: RepoPath,
     work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
     let value = run(activity, &app.state::<RepoState>(), path.clone(), work).await?;
@@ -89,7 +90,7 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     Ok(value)
 }
 
-fn announce<R: Runtime>(app: &AppHandle<R>, path: String) {
+fn announce<R: Runtime>(app: &AppHandle<R>, path: RepoPath) {
     let changed = RepoChanged::completed(path, &app.state::<CommitCache>());
     let _ = REPO_CHANGED.emit(app, &changed);
 }

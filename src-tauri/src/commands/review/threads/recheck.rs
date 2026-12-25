@@ -6,6 +6,7 @@ use trunk_review::reviewdb::Store;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::rewrites::follow_rewritten_commits;
+use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
 /// Which of a recheck's changes every window is told of.
@@ -24,7 +25,7 @@ pub(super) enum Announce {
 pub(super) async fn follow_then_recompute<R: Runtime>(
     activity: &crate::activity::Activity,
     app: &AppHandle<R>,
-    path: String,
+    path: RepoPath,
     recompute: fn(&Store, &Path) -> Result<usize, TrunkError>,
     announce: Announce,
 ) -> Result<usize, TrunkError> {

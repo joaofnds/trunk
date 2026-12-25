@@ -3,6 +3,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::{GraphResponse, PAGE};
+use crate::repo_path::RepoPath;
 use crate::state::CommitCache;
 
 /// Reads the page at `offset`.
@@ -12,7 +13,7 @@ use crate::state::CommitCache;
 #[tauri::command]
 pub(crate) async fn get_commit_graph(
     _activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     offset: usize,
     through: Option<CommitId>,
     revision: Option<u64>,

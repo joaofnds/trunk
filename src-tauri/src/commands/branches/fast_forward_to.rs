@@ -4,11 +4,12 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::operation::merge;
+use crate::repo_path::RepoPath;
 
 #[tauri::command]
 pub(crate) async fn fast_forward_to<R: Runtime>(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     target_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

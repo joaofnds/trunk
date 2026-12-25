@@ -4,12 +4,13 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::file_diff::{FileDiff, staged_file};
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn diff_staged(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     file_path: String,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,

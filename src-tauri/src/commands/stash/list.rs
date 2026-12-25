@@ -4,6 +4,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::stash::{self, Stash};
 
 use super::on_repository;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 use serde::Serialize;
 use ts_rs::TS;
@@ -32,7 +33,7 @@ impl From<Stash> for StashEntry {
 #[tauri::command]
 pub(crate) async fn list_stashes(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<Vec<StashEntry>, TrunkError> {
     on_repository::run(&activity, &state, path, |repo| {

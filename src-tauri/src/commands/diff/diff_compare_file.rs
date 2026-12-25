@@ -6,12 +6,13 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::file_diff::{Comparison, FileDiff};
 use crate::git_path::GitPath;
+use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
 #[tauri::command]
 pub(crate) async fn diff_compare_file(
     activity: crate::activity::Activity,
-    path: String,
+    path: RepoPath,
     base_oid: Option<CommitId>,
     target_oid: CommitId,
     file_path: GitPath,
