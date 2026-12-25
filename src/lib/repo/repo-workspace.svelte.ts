@@ -95,7 +95,8 @@ export class RepoWorkspace {
 	reviewList = $state<HTMLElement | null>(null);
 
 	readonly #scheduler = getScheduler();
-	readonly #treeView = fromStore(treeViewPreference);
+	readonly #treeViewSetting = fromStore(treeViewPreference);
+	readonly treeView = $derived(this.#treeViewSetting.current.value);
 	#gone = false;
 
 	readonly reviewFilter = $derived.by<ReviewFilter>(() => {
@@ -193,10 +194,6 @@ export class RepoWorkspace {
 
 	get renderedReads(): number {
 		return this.#workingFiles.renderedReads;
-	}
-
-	get treeView(): boolean {
-		return this.#treeView.current.value;
 	}
 
 	readonly toggleTreeView = (): void => {

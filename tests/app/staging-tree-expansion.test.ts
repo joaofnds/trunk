@@ -87,6 +87,21 @@ it("keeps an empty staging section in the shared collapsed state when it receive
 	expect(visibleFiles("staged")).toEqual([NESTED_FILE, FILE]);
 });
 
+it("keeps folders closed when the saved file view arrives after they were closed", async () => {
+	const app = await setup({ repo: REPO });
+	const release = app.holdPrefsGet("tree_view_enabled");
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.switchToTreeView();
+	await app.staging.collapseDirectories();
+	await iconButton("Expand all directories", document);
+
+	release();
+	await app.settled();
+
+	expect(visibleFiles("unstaged")).toEqual([]);
+});
+
 it("shares a folder's expansion while it appears as a compressed path in the other section", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
