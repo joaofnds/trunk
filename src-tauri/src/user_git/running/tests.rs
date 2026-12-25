@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::process::Command;
@@ -36,13 +36,14 @@ async fn a_blocked_git_process_is_reaped_at_its_deadline() {
 
 #[tokio::test]
 async fn a_git_past_its_deadline_is_asked_to_stop_before_it_is_killed() {
-    let (input, ours) = UnixStream::pair().unwrap();
+    let (input, mut ours) = UnixStream::pair().unwrap();
+    ours.write_all(b"echoed by cat\n").unwrap();
     let mut heard = BufReader::new(ours).lines();
     let mut git = UserGit(Command::new("sh"));
-    git.args(["-c", "trap 'echo asked >&0' TERM; echo ready >&0; cat"]);
+    git.args(["-c", "trap 'echo asked >&0' TERM; cat >&0"]);
     git.0.stdin(OwnedFd::from(input));
     let child = git.spawn().unwrap();
-    assert_eq!(heard.next().unwrap().unwrap(), "ready");
+    assert_eq!(heard.next().unwrap().unwrap(), "echoed by cat");
 
     let error = child.wait_bounded(Duration::ZERO).await.unwrap_err();
 
