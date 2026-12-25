@@ -14,16 +14,11 @@ impl BenchRepo {
     /// A repository whose one file, `name`, is committed holding `contents`.
     pub(crate) fn committed(name: &str, contents: &str) -> Self {
         let signature = Signature::now("Bench", "bench@test.com").unwrap();
-
-        Self::committed_by(&signature, name, contents)
-    }
-
-    pub(crate) fn committed_by(signature: &Signature<'_>, name: &str, contents: &str) -> Self {
         let (dir, repo) = support::init_repo_on_main();
         commit_files_as(
             &repo,
             &[(name, Some(contents))],
-            signature,
+            &signature,
             "Initial commit",
         );
 

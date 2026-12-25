@@ -1,6 +1,5 @@
 use criterion::criterion_group;
 
-mod calibration;
 mod code_file;
 mod drafts;
 mod large_file;
@@ -12,10 +11,6 @@ mod working_tree;
 
 criterion_group!(
     benches,
-    calibration::syntect,
-    calibration::git2_walk,
-    calibration::worktree,
-    calibration::staging,
     drafts::autosave,
     refs::list,
     working_tree::diff_unstaged,

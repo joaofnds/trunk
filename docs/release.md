@@ -136,7 +136,6 @@ key starts with `v0-rust-release-`.
 ## Version logic
 
 The pure bump-and-validate logic lives in `scripts/release.ts`, unit-tested in
-`scripts/release.test.ts` — the same split as `scripts/bench-normalize.ts`. The thin CLI
-wrappers the justfile recipes invoke are `scripts/release-apply.ts` and
-`scripts/release-next.ts`; the git plumbing (dirty
-check, partial-failure detection, commit, tag) stays in the justfile recipe itself.
+`scripts/release.test.ts`. The thin CLI wrappers the justfile recipes invoke are
+`scripts/release-apply.ts` and `scripts/release-next.ts`; the git plumbing (dirty check,
+partial-failure detection, commit, tag) stays in the justfile recipe itself.
