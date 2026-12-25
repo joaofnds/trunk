@@ -59,8 +59,16 @@ export class Sidebar {
 		await this.#view.rerender(props);
 	}
 
-	async openSection(heading: string): Promise<void> {
+	async pressSection(heading: string): Promise<void> {
 		await fireEvent.click(await screen.findByText(heading));
+	}
+
+	/** Lists only what has `text` in its name. */
+	async search(text: string): Promise<void> {
+		await fireEvent.input(
+			screen.getByRole("textbox", { name: "Filter branches, tags, stashes" }),
+			{ target: { value: text } },
+		);
 	}
 
 	async doubleClick(name: string): Promise<void> {

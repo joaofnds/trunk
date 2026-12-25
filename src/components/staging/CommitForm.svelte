@@ -69,9 +69,11 @@ const buttonLabel = $derived.by(() => {
 	return MODES.find(({ mode }) => mode === session.mode)?.label;
 });
 
+const anyStaged = $derived(stagedCount > 0);
+
 /** Set by a submit, and gone once what it was about has changed. */
 let stagedError = $derived.by(() => {
-	void stagedCount;
+	void anyStaged;
 	void session.mode;
 	return "";
 });
@@ -145,7 +147,7 @@ function missingSubject(): string {
 // Stash repeats the backend's nothing_to_stash wording, so the user reads the
 // same next step wherever they stash from.
 function missingChanges(): string {
-	if (session.mode === "amend" || stagedCount > 0) return "";
+	if (session.mode === "amend" || anyStaged) return "";
 
 	return session.mode === "stash"
 		? "Nothing to stash. Stage changes first."

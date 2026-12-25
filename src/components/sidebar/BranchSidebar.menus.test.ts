@@ -172,7 +172,7 @@ describe("BranchSidebar stash menu", () => {
 
 	beforeEach(async () => {
 		sidebar = new Sidebar(host, { refs: { stashes: [makeStash(0)] } });
-		await sidebar.openSection("Stashes (1)");
+		await sidebar.pressSection("Stashes (1)");
 		await screen.findByText("stash@{0}");
 	});
 
@@ -251,7 +251,7 @@ describe("BranchSidebar tag menu", () => {
 
 	beforeEach(async () => {
 		sidebar = new Sidebar(host, { refs: { tags } });
-		await sidebar.openSection("Tags (1)");
+		await sidebar.pressSection("Tags (1)");
 	});
 
 	it("takes a deleted tag off the list", async () => {

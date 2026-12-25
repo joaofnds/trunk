@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { openTab } from "../../__tests__/helpers/commit-form.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -36,6 +37,20 @@ describe(StagingPanel, () => {
 
 		expect(errorsShown()).toEqual(["the index is locked"]);
 		expect(actionOn(fileRow("README.md"), "Stage file")).toBeEnabled();
+	});
+
+	it("goes on saying that nothing is staged while other files change", async () => {
+		await host.open();
+		await openTab("Stash");
+		await press("Stash");
+		host.holds({ unstaged: [makeFile("README.md"), makeFile("src/main.ts")] });
+
+		await host.reportChange();
+
+		expect(filesIn("unstaged")).toEqual(["README.md", "src/main.ts"]);
+		expect(
+			screen.getByText("Nothing to stash. Stage changes first."),
+		).toBeInTheDocument();
 	});
 
 	it.each<[string, CommandName, string, string]>([

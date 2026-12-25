@@ -44,7 +44,8 @@ let {
 	children,
 }: Props = $props();
 
-let open = $derived(filterQuery && count > 0 ? true : expanded);
+const empty = $derived(count === 0);
+let open = $derived(filterQuery && !empty ? true : expanded);
 
 function toggle() {
 	if (filterQuery) open = !open;

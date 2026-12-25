@@ -57,6 +57,28 @@ describe("BranchSidebar", () => {
 	});
 });
 
+describe("BranchSidebar search", () => {
+	it("leaves a section folded when the refs are read again", async () => {
+		const sidebar = new Sidebar(host, {
+			refs: { local: [main, makeBranch("feature/login")] },
+		});
+		await screen.findByText("feature/login");
+		await sidebar.search("login");
+		await sidebar.pressSection("Local (1 of 2)");
+		host.seedResponse("list_refs", {
+			local: [main, makeBranch("feature/login"), makeBranch("fix/login")],
+			remote: [],
+			tags: [],
+			stashes: [],
+		});
+
+		await sidebar.changes.complete("refs");
+
+		expect(await screen.findByText("Local (2 of 3)")).toBeInTheDocument();
+		expect(screen.queryByText("fix/login")).not.toBeInTheDocument();
+	});
+});
+
 describe("BranchSidebar stash creation", () => {
 	it("says to stage first when nothing is staged", async () => {
 		host.refuses("stash_save", {
@@ -93,7 +115,7 @@ describe("BranchSidebar stash row", () => {
 		const sidebar = new Sidebar(host, {
 			refs: { stashes: [makeStash(0, { name: "WIP on main" })] },
 		});
-		await sidebar.openSection("Stashes (1)");
+		await sidebar.pressSection("Stashes (1)");
 	});
 
 	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target.

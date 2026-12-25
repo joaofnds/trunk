@@ -73,7 +73,7 @@ describe("BranchSidebar", () => {
 		it("names the local branch it landed on", async () => {
 			host.seedResponse("checkout_remote_branch", aBranchName("landed"));
 			const sidebar = new Sidebar(host, { refs });
-			await sidebar.openSection("Remote (1)");
+			await sidebar.pressSection("Remote (1)");
 
 			await sidebar.doubleClick("topic");
 
@@ -96,7 +96,7 @@ describe("BranchSidebar", () => {
 				const sidebar = new Sidebar(host, {
 					refs: { local: [main], remote: [makeRemoteBranch(remote, "topic")] },
 				});
-				await sidebar.openSection("Remote (1)");
+				await sidebar.pressSection("Remote (1)");
 
 				await sidebar.doubleClick("topic");
 
@@ -115,7 +115,7 @@ describe("BranchSidebar", () => {
 				},
 			});
 
-			await sidebar.openSection("Remote (1)");
+			await sidebar.pressSection("Remote (1)");
 
 			expect(
 				await screen.findByTestId("remote-group-subheader"),
@@ -129,7 +129,7 @@ describe("BranchSidebar", () => {
 				message: "branch 'topic' already exists",
 			});
 			const sidebar = new Sidebar(host, { refs });
-			await sidebar.openSection("Remote (1)");
+			await sidebar.pressSection("Remote (1)");
 
 			await sidebar.doubleClick("topic");
 
@@ -161,7 +161,7 @@ describe("BranchSidebar", () => {
 
 		it("explains the refused remote checkout", async () => {
 			const sidebar = new Sidebar(host, { refs });
-			await sidebar.openSection("Remote (1)");
+			await sidebar.pressSection("Remote (1)");
 
 			await sidebar.doubleClick("topic");
 

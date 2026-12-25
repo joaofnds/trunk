@@ -54,7 +54,7 @@ describe("BranchSidebar ref visibility", () => {
 
 	it("hides a stash by its commit, since its name changes", async () => {
 		const sidebar = new Sidebar(host, { refs });
-		await sidebar.openSection("Stashes (1)");
+		await sidebar.pressSection("Stashes (1)");
 
 		await sidebar.press("Hide stash@{0}");
 
