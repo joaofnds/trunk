@@ -207,6 +207,7 @@ fn minted_since(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
+#[cfg(feature = "test-util")]
 pub fn recorded(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS(SELECT 1 FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2)",

@@ -147,7 +147,7 @@
 - Used by: `src/components/`
 
 **Commit Graph Pipeline (TypeScript, 4 layers):**
-- Layer 1 (Rust): `graph::snapshot()` assigns columns, colors, edge types → `GraphCommit[]`
+- Layer 1 (Rust): `graph::capture_remembering()` reads the repository and `GraphSnapshot` assigns columns, colors, edge types → `GraphCommit[]`
 - Layer 2 (TS): `buildGraphData()` in `src/lib/graph/active-lanes.ts` → `OverlayGraphData` (nodes + connections)
 - Layer 3 (TS): `buildOverlayPaths()` in `src/lib/graph/overlay-paths.ts` → SVG path strings; `wipMarkerPath()` there draws the WIP marker's ring
 - Culling (TS): `getVisibleOverlayElements()` in `src/lib/graph/overlay-visible.ts` drops off-screen paths, dots and pills

@@ -1,10 +1,12 @@
 //! The commit facts lane assignment does not read, and the hydration that turns a layout
 //! back into `GraphResult`.
 //!
-//! `GraphSource` is everything `graph::snapshot` learns from a repository. Production builds it
-//! with `graph::capture`; the golden suite parses it from a committed file. Both reach the
-//! same `layout`, so a golden stays evidence about production for that half of the pipeline.
+//! `GraphSource` is everything the pipeline learns from a repository. Production builds it
+//! with `graph::capture_remembering`; the golden suite parses it from a committed file. Both
+//! reach the same `layout`, so a golden stays evidence about production for that half of the
+//! pipeline.
 
+#[cfg(any(test, feature = "test-util"))]
 mod captured;
 #[cfg(test)]
 mod drawn_rows;
@@ -19,6 +21,7 @@ use std::sync::Arc;
 use git2::Oid;
 use serde::{Deserialize, Serialize};
 
+#[cfg(any(test, feature = "test-util"))]
 pub use captured::{CapturedGraph, FixtureInput};
 pub use hydration::layout;
 pub use snapshot::GraphSnapshot;

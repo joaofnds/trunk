@@ -13,7 +13,9 @@ use stashes::Stashes;
 use walk_order::walk_order;
 
 use crate::error::TrunkError;
-use crate::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use crate::graph_input::{CommitFacts, GraphSource};
+#[cfg(any(test, feature = "test-util"))]
+use crate::graph_input::{GraphSnapshot, RefVisibility};
 use crate::head;
 use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;
@@ -30,6 +32,7 @@ use crate::status;
 /// # Errors
 ///
 /// Returns whatever `capture` returns.
+#[cfg(any(test, feature = "test-util"))]
 pub fn snapshot(
     repo: &mut git2::Repository,
     visibility: &RefVisibility,
@@ -37,21 +40,25 @@ pub fn snapshot(
     Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))
 }
 
-/// Everything one walk reads from the repository, in one pass.
+/// `capture_remembering`, with nothing remembered.
 ///
 /// # Errors
 ///
-/// Returns the git error when a commit the walk reaches or the refs will not read.
+/// As `capture_remembering`.
+#[cfg(any(test, feature = "test-util"))]
 pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {
     capture_with_worktree_reader(repo, &CommitMemo::default(), status::worktree_dirty)
 }
 
-/// `capture`, reading only the commits `memo` does not hold yet, and leaving it holding
-/// what this capture walked. Pass the same memo for every capture of one open repository.
+/// Everything one walk reads from the repository, in one pass.
+///
+/// It parses only the commits `memo` does not hold yet, and leaves it holding what this
+/// capture walked. Pass the same memo for every capture of one open repository.
 ///
 /// # Errors
 ///
-/// As `capture`, and the git error when the repository will not open a second handle.
+/// Returns the git error when a commit the walk reaches or the refs will not read, or when
+/// the repository will not open a second handle.
 pub fn capture_remembering(
     repo: &mut git2::Repository,
     memo: &CommitMemo,

@@ -55,7 +55,7 @@ trap 'rm -rf "$CORPUS" "$EMPTY_HOME"' EXIT
 	build 04-graph-lanes 05-graph-merges 06-stash-lanes --out "$CORPUS" >/dev/null
 
 "${SCRUB[@]}" cargo build --quiet --package trunk-git --manifest-path "$MANIFEST" \
-	--target-dir "$TARGET/graph-build" --example graph_capture
+	--target-dir "$TARGET/graph-build" --features test-util --example graph_capture
 
 mkdir -p "$OUT"
 written=0
