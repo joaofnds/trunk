@@ -2,7 +2,7 @@ use trunk_git::error::TrunkError;
 
 use super::Motion;
 use super::motion::{Direction, Place};
-use super::shown::Shown;
+use super::shown::{ReadAt, Shown};
 use crate::detail::{Changeset, RepoPath};
 use crate::diff::FileDiff;
 
@@ -30,16 +30,16 @@ impl DiffView {
         shown.read.as_ref().ok()
     }
 
-    pub(super) fn holds(&self, change: &(Changeset, RepoPath), revision: u64) -> bool {
+    pub(super) fn holds(&self, change: &(Changeset, RepoPath), now: &ReadAt) -> bool {
         self.shown
             .as_ref()
-            .is_some_and(|shown| shown.answers(change, revision))
+            .is_some_and(|shown| shown.answers(change, now))
     }
 
     pub(super) fn show(
         &mut self,
         change: (Changeset, RepoPath),
-        revision: u64,
+        at: ReadAt,
         read: Result<FileDiff, TrunkError>,
     ) {
         if self.shown.as_ref().is_none_or(|shown| shown.of != change) {
@@ -51,7 +51,7 @@ impl DiffView {
 
         self.shown = Some(Shown {
             of: change,
-            revision,
+            at,
             read,
         });
     }

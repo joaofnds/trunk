@@ -6,6 +6,7 @@ mod going_back;
 mod graph;
 mod key_list;
 mod panes;
+mod refresh;
 mod search;
 mod sidebar;
 mod staging;

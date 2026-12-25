@@ -30,6 +30,7 @@ pub use notices::{EditorFailure, NOT_FOLLOWING, Notice};
 pub use panes::Focus;
 use panes::Panes;
 use search::{Asked, Search};
+use shown::ReadAt;
 use sidebar::Sidebar;
 pub use sidebar::{Entry, Section};
 
@@ -42,7 +43,7 @@ pub struct App {
     pub diff: DiffView,
     panes: Panes,
     pub glyphs: Glyphs,
-    revision: u64,
+    refreshes: u64,
     help: bool,
     search: Search,
     notices: Notices,
@@ -66,7 +67,7 @@ impl App {
             diff: DiffView::default(),
             panes: Panes::on_the_graph(),
             glyphs: Glyphs::Box,
-            revision: 0,
+            refreshes: 0,
             help: false,
             search: Search::default(),
             notices: Notices::default(),
@@ -96,7 +97,7 @@ impl App {
         self.head = head_name(refs);
         self.sidebar.reload(refs);
         self.graph.reload(commits, worktree_dirty);
-        self.revision += 1;
+        self.refreshes += 1;
         self.notices.read_succeeded();
     }
 
@@ -153,11 +154,11 @@ impl App {
 
         self.graph
             .selected()
-            .filter(|selection| !self.detail.holds(selection, self.revision))
+            .filter(|selection| !self.detail.holds(selection, &self.now()))
     }
 
     pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, TrunkError>) {
-        if !self.detail.show(selection, self.revision, read) {
+        if !self.detail.show(selection, self.now(), read) {
             self.panes.close_diff();
         }
     }
@@ -165,7 +166,7 @@ impl App {
     #[must_use]
     pub fn diff_wanted(&self) -> Option<(Changeset, RepoPath)> {
         self.open_change()
-            .filter(|change| !self.diff.holds(change, self.revision))
+            .filter(|change| !self.diff.holds(change, &self.now()))
     }
 
     pub fn show_diff(
@@ -174,7 +175,7 @@ impl App {
         path: RepoPath,
         read: Result<FileDiff, TrunkError>,
     ) {
-        self.diff.show((changeset, path), self.revision, read);
+        self.diff.show((changeset, path), self.now(), read);
     }
 
     pub const fn dismiss_help(&mut self) {
@@ -279,6 +280,13 @@ impl App {
     fn select_hunk(&mut self, direction: Direction) {
         if let Some(change) = self.open_change() {
             self.diff.select_hunk(&change, direction);
+        }
+    }
+
+    fn now(&self) -> ReadAt {
+        ReadAt {
+            refresh: self.refreshes,
+            parents: self.graph.selected_parents().map(<[_]>::to_vec),
         }
     }
 

@@ -15,6 +15,9 @@ work at all.
 - A full reload (refs, the history snapshot and its layout, then a draw) of Trunk's own
   history, 4,451 commits, takes 0.06 to 0.07 s warm across five runs of the release
   `frame` example, process start included. The first, cold run took 0.36 s.
+- On 2026-12-25, on an M5 Pro, a refresh of 5,877 commits took 72 ms. Git's scan of the
+  working tree was 32 ms of it, and the layout, the rows and the rails 3 ms. At 300,000
+  commits a refresh took 0.42 to 0.47 s, 0.3 s of it for those three.
 - crossterm 0.29 reads the terminal through mio, edge-triggered, 1,024 bytes at a time,
   and returns at the first event it parses (`event/source/unix/mio.rs`). Bytes left
   past that read, or input whose notice arrived in the same wake as a resize, wait for
@@ -32,7 +35,10 @@ work at all.
 ### 1. A refresh reloads everything and keeps the reader's place
 
 Any relevant change reloads the refs, the history and its layout, and re-reads the
-selected row's detail and the open file's diff. The app keeps what the reader was doing:
+uncommitted changes and their open diff when the WIP row is selected. A commit's detail and
+diff stay as they were read, since a commit never changes, unless the history now gives it
+other parents, as `git fetch --deepen` does. Reading a commit of 537 files again would add
+126 ms to each refresh. The app keeps what the reader was doing:
 the focused pane, which panes show, the selected row by what it is (the WIP row, or a
 commit by id), the selected file and the open diff by path, the scroll positions, and the
 sidebar's selected ref by its full name, or a stash by its commit.

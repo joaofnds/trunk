@@ -77,6 +77,14 @@ impl Graph {
         })
     }
 
+    pub(super) fn selected_parents(&self) -> Option<&[CommitId]> {
+        let commit = self.row.checked_sub(self.first_commit_row())?;
+
+        self.commits
+            .get(commit)
+            .map(|commit| commit.parent_oids.as_slice())
+    }
+
     pub(super) fn reload(&mut self, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         let selected = self.selected();
         let view = View {

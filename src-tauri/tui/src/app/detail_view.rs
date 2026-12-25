@@ -2,7 +2,7 @@ use trunk_git::error::TrunkError;
 
 use super::Motion;
 use super::motion::Place;
-use super::shown::Shown;
+use super::shown::{ReadAt, Shown};
 use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
 
 #[derive(Default)]
@@ -42,16 +42,16 @@ impl DetailView {
         Some((listed.changeset, listed.file.path.clone()))
     }
 
-    pub(super) fn holds(&self, selection: &Selection, revision: u64) -> bool {
+    pub(super) fn holds(&self, selection: &Selection, now: &ReadAt) -> bool {
         self.shown
             .as_ref()
-            .is_some_and(|shown| shown.answers(selection, revision))
+            .is_some_and(|shown| shown.answers(selection, now))
     }
 
     pub(super) fn show(
         &mut self,
         selection: Selection,
-        revision: u64,
+        at: ReadAt,
         read: Result<Detail, TrunkError>,
     ) -> bool {
         let same_row = self
@@ -62,7 +62,7 @@ impl DetailView {
 
         self.shown = Some(Shown {
             of: selection,
-            revision,
+            at,
             read,
         });
 
