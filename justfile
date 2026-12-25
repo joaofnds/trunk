@@ -53,9 +53,9 @@ dev-app: target-sweep
     PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" bun run tauri build --debug -b app -c tauri.dev.conf.json
     open -n "{{target}}/debug/bundle/macos/Trunk Dev.app"
 
-# Build the drive instance an agent starts and drives through commands, no screen tools (scripts/drive/drive.ts).
 # It compiles into a target dir of its own, so the shared debug `trunk` stays the plain dev build
 # that the review CLI and `just dev` expect, and switching features rebuilds nothing there.
+# Build the drive instance an agent starts and drives through commands, no screen tools (scripts/drive/drive.ts)
 drive-build: target-sweep
     VITE_TRUNK_DRIVE=1 bunx vite build --outDir dist-drive --emptyOutDir
     TAURI_CONFIG="$(cat tauri.drive.conf.json)" cargo build --manifest-path {{manifest}} --target-dir "{{target}}/drive-build" --bin trunk --features drive,tauri/custom-protocol
@@ -64,10 +64,7 @@ drive-build: target-sweep
     # WebKit keeps folders under the binary's signing name, which the linker makes new with each build.
     codesign --force --sign - --identifier com.joaofnds.trunk.drive "{{target}}/debug/trunk-drive"
 
-# Start two drive instances on copies of a fixture repository, read their commit rows back through
-# the socket, commit through one's form and check the other's files are untouched, check the page
-# keeps drawing while covered and its snapshot shows the interface, and check from an activation
-# log that neither became the active application
+# Drive two instances at once on copies of a fixture repository, and check that neither touches the other's files, stops drawing while covered or becomes the active application
 drive-smoke: drive-build
     cargo run --quiet --manifest-path {{manifest}} -p trunk-fixtures -- build graph-lanes
     mkdir -p "{{target}}/drive"
@@ -291,17 +288,15 @@ fix:
 svelte-check:
     bun run check
 
-# Clippy lints, with the drive route on so its feature-gated module is linted too.
-# The route reaches into AppKit, so it builds on macOS only and Linux lints without it.
+# The drive route reaches into AppKit, so it builds on macOS alone.
+# Clippy the code and its tests, with the drive route on so its feature-gated module is linted too
 clippy: target-sweep
     cargo clippy --workspace --manifest-path {{manifest}} --all-targets {{ if os() == "macos" { "--features trunk/drive" } else { "" } }} -- -D warnings
 
-# Clippy the configuration that actually ships. `clippy` above passes
-# --all-targets, which pulls in the dev targets, and the app's dev-dependencies
-# on trunk-git and trunk-review turn `test-util` on for all of them, so the
-# feature-off build is the one configuration nothing else compiles. Without this recipe, code that
-# reads a `test-util`-gated field from ungated code passes `just check` and
-# fails only at `tauri build`.
+# The app's dev-dependencies on trunk-git and trunk-review turn `test-util` on for every
+# target `clippy` builds, so without this recipe code that reads a `test-util`-gated
+# field from ungated code passes `just check` and fails only at `tauri build`.
+# Clippy the configuration that ships
 clippy-shipped: target-sweep
     cargo clippy --workspace --manifest-path {{manifest}} --lib --bins -- -D warnings
 
@@ -328,16 +323,12 @@ clippy-for system triple selection:
 command-types:
     TRUNK_WRITE_COMMAND_TYPES=1 cargo nextest run --workspace --manifest-path {{manifest}} -E 'test(/^commands::registry::typescript::/)'
 
-# Run Rust tests (nextest, pinned in mise.toml). nextest runs every test
-# binary in parallel where `cargo test` runs them serially — measured 7.2s
-# against 17s on the same suites.
-#
-# No `--doc` line: there are no runnable doctests, and the rustdoc pass alone
+# No `--doc` line, since there are no runnable doctests and the rustdoc pass alone
 # takes about 8s. `doctest_guard.rs` fails if that stops being true.
-#
-# The tests that wait on file events are `cargo-test-file-events`, apart.
-cargo-test: target-sweep
-    cargo nextest run --workspace --manifest-path {{manifest}} -E 'not ({{file_event_tests}})'
+# Run Rust tests but those that wait on file events, or the ones whose path holds a name given (`just cargo-test branches::rename`)
+[positional-arguments]
+cargo-test *names: target-sweep
+    cargo nextest run --workspace --manifest-path {{manifest}} -E 'not ({{file_event_tests}})' "$@"
 
 # The Rust tests that wait on file events (`file_event_tests`), which CI's macOS job runs before the rest
 cargo-test-file-events: target-sweep
@@ -346,14 +337,14 @@ cargo-test-file-events: target-sweep
 # Every test that waits on file events, which `just check` leaves out. Run it with the machine otherwise quiet (about 40 s once built)
 file-events: cargo-test-file-events app-test-file-events
 
-# Run Rust tests with coverage. Through nextest for the same reason as
-# `cargo-test`; coverage is identical either way.
+# Run Rust tests with coverage
 cargo-test-cov:
     cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 86
 
-# Run frontend tests
-vitest:
-    bun run test
+# Run frontend tests, or the files whose path holds a name given (`just vitest src/lib/graph`)
+[positional-arguments]
+vitest *names:
+    bun run test "$@"
 
 # Run frontend tests with coverage
 vitest-cov:
@@ -459,8 +450,8 @@ fixtures-list:
 bench:
     cd src-tauri && cargo bench
 
-# Compile-check benchmarks. `--no-run` links, so this needs a job that has
-# already built the crate: in CI, only after `just cargo-test`. Next to a
-# check-only job it rebuilds the dependency tree from source (187s vs 37s).
+# `--no-run` links, so CI runs this only after `just cargo-test` has built the crate.
+# Next to a check-only job it rebuilds the dependency tree from source (187s against 37s).
+# Compile-check benchmarks
 bench-check:
     cargo test {{workspace}} --benches --no-run
