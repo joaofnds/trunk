@@ -2,6 +2,7 @@ mod added_and_deleted_files;
 mod concurrent_writers;
 mod discarding_all;
 mod discarding_files;
+mod discarding_submodules;
 mod exact_patches;
 mod fixtures;
 mod hunks;

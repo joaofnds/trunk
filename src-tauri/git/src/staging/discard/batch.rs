@@ -14,7 +14,7 @@ use super::{
     entry::Entry,
 };
 use crate::error::{Code, TrunkError};
-use crate::git_path::git_path;
+use crate::git_path::{display_git_path, git_path};
 
 /// A snapshot of the selected paths before Git classifies them.
 ///
@@ -70,6 +70,12 @@ impl<'a> DiscardBatch<'a> {
         blocked.map_or(Ok(()), |(path, error)| Err(cannot_restore(path, error)))
     }
 
+    pub(super) fn holds_a_submodule(&self, path: &Path) -> bool {
+        self.selected
+            .get(path)
+            .is_some_and(|found| found.as_ref().is_ok_and(Destination::is_a_submodule))
+    }
+
     pub(crate) fn restore_from_index(
         &mut self,
         paths: &[impl AsRef<Path>],
@@ -99,10 +105,14 @@ impl<'a> DiscardBatch<'a> {
                 ));
             }
 
-            destinations.push(
-                self.take(path)
-                    .map_err(|error| cannot_restore(path, &error))?,
-            );
+            let destination = self
+                .take(path)
+                .map_err(|error| cannot_restore(path, &error))?;
+            if destination.is_a_submodule() {
+                return Err(submodules_stay(&[path]));
+            }
+
+            destinations.push(destination);
         }
 
         #[cfg(unix)]
@@ -177,6 +187,21 @@ impl<'a> DiscardBatch<'a> {
             }
         }
     }
+}
+
+pub(super) fn submodules_stay(paths: &[impl AsRef<Path>]) -> TrunkError {
+    let names: Vec<_> = paths
+        .iter()
+        .map(|path| display_git_path(path.as_ref().as_os_str().as_encoded_bytes()).0)
+        .collect();
+
+    TrunkError::new(
+        Code::Unsupported,
+        format!(
+            "Trunk cannot discard a change to a submodule: {}. Open its folder as a repository and make the change there.",
+            names.join(", ")
+        ),
+    )
 }
 
 fn cannot_restore(path: &Path, error: &io::Error) -> TrunkError {

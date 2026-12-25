@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use git2::{Repository, Status};
 
-use super::{DiscardBatch, EmptyParent};
+use super::{DiscardBatch, EmptyParent, batch::submodules_stay};
 use crate::error::{Code, TrunkError};
 use crate::git_path::{git_path, selected_paths};
 use crate::staging::paths::ensure_no_conflicts;
@@ -19,9 +19,9 @@ use crate::write_gate;
 ///
 /// # Errors
 ///
-/// Returns `file_not_found` when a path has no working-tree change, `bare_repo` for a
-/// repository with no working tree, `io_error` when an untracked file will not delete,
-/// and the git error when the checkout fails.
+/// Returns `file_not_found` when a path has no working-tree change, `unsupported` when one
+/// is a submodule, `bare_repo` for a repository with no working tree, `io_error` when an
+/// untracked file will not delete, and the git error when the checkout fails.
 pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
     if file_paths.is_empty() {
         return Ok(());
@@ -59,8 +59,8 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
 /// # Errors
 ///
 /// Returns `bare_repo` for a repository with no working tree, the git error when the
-/// checkout fails, and `io_error` naming an untracked file that would not delete, once
-/// every other one is deleted.
+/// checkout fails, and once every other change is gone, `io_error` naming an untracked file
+/// that would not delete, or `unsupported` naming the submodules, which stay.
 pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
     write_gate::hold(repo, |repo| {
         let confirmed = selected_paths(confirmed)?;
@@ -91,10 +91,14 @@ pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<
             .filter(|entry| entry.status().intersects(TRACKED_WORKTREE_CHANGE))
             .map(|entry| git_path(entry.path_bytes()).map(Path::to_owned))
             .collect::<Result<Vec<_>, _>>()?;
+        let (submodules, files): (Vec<_>, Vec<_>) = changed_paths
+            .into_iter()
+            .partition(|path| batch.holds_a_submodule(path));
 
-        batch.restore_from_index(&changed_paths)?;
+        batch.restore_from_index(&files)?;
+        delete_untracked(&mut batch, &untracked_paths)?;
 
-        delete_untracked(&mut batch, &untracked_paths)
+        report_what_stayed(&submodules)
     })
 }
 
@@ -124,6 +128,18 @@ fn delete_untracked(batch: &mut DiscardBatch<'_>, paths: &[PathBuf]) -> Result<(
             ))
         }
     }
+}
+
+fn report_what_stayed(submodules: &[PathBuf]) -> Result<(), TrunkError> {
+    if submodules.is_empty() {
+        return Ok(());
+    }
+
+    let refusal = submodules_stay(submodules);
+    Err(TrunkError::new(
+        refusal.code,
+        format!("Every other change was discarded. {}", refusal.message),
+    ))
 }
 
 struct ChangedPaths<'a> {

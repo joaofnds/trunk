@@ -28,6 +28,12 @@ pub(super) struct Destination<'a> {
 }
 
 impl<'a> Destination<'a> {
+    /// A submodule's folder holds a repository with work of its own. No other folder is a
+    /// place a discard writes to.
+    pub(super) fn is_a_submodule(&self) -> bool {
+        self.before.as_ref().is_some_and(Metadata::is_dir)
+    }
+
     #[cfg(windows)]
     pub(super) fn check_current(&self, root: &Dir) -> io::Result<()> {
         let current = Self::inspect(root, self.path, None)?;

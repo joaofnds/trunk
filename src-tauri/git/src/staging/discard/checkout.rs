@@ -184,11 +184,6 @@ impl Destination<'_> {
             return Err(stale());
         }
 
-        if before.is_dir() {
-            // A checked-out submodule owns its own working tree.
-            return Ok(());
-        }
-
         let entry = Entry {
             parent,
             path: self.path,

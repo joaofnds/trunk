@@ -19,3 +19,4 @@ pub(crate) mod review_schema;
 #[cfg(unix)]
 pub(crate) mod serve;
 pub(crate) mod snapshots;
+pub(crate) mod submodules;

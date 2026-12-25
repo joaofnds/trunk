@@ -61,8 +61,9 @@ impl<'a> Cleaning<'a> {
     }
 
     fn put_back(&mut self, file: StagedFile<'a>) -> Result<(), TrunkError> {
+        let staged_a_submodule = file.staged.as_ref().is_some_and(is_a_submodule);
         if let Some(head) = &file.head {
-            if file_mode::is_submodule(head.mode) {
+            if is_a_submodule(head) || staged_a_submodule {
                 return Err(TrunkError::new(
                     Code::Unsupported,
                     format!(
@@ -76,10 +77,7 @@ impl<'a> Cleaning<'a> {
         }
 
         // A submodule's folder is a repository of its own, which stays where it is.
-        if file
-            .staged
-            .is_some_and(|staged| !file_mode::is_submodule(staged.mode))
-        {
+        if file.staged.is_some() && !staged_a_submodule {
             self.removed.push(file.path);
         }
 
@@ -109,6 +107,10 @@ impl<'a> Cleaning<'a> {
 
         self.files.restore_from(&mut self.source, &self.restored)
     }
+}
+
+fn is_a_submodule(entry: &IndexEntry) -> bool {
+    file_mode::is_submodule(entry.mode)
 }
 
 fn edited_since_staged(work: &Repository) -> Result<HashMap<Vec<u8>, Status>, TrunkError> {
