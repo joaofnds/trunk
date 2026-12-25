@@ -7,6 +7,11 @@ use crate::interactive_rebase::fixtures::todo_rows::todo;
 
 /// A repository whose last commit conflicts once the one before it is dropped.
 pub(crate) fn conflicting_without_the_commit_before() -> TestContext {
+    conflicting_as("Conflicting")
+}
+
+/// The same repository, with `message` on the commit that conflicts.
+pub(crate) fn conflicting_as(message: &str) -> TestContext {
     let ctx = TestContext::builder()
         .with_file("shared.txt", "one\n")
         .with_commit("Base")
@@ -15,7 +20,7 @@ pub(crate) fn conflicting_without_the_commit_before() -> TestContext {
         .with_file("shared.txt", "two\n")
         .with_commit("Dropped")
         .with_file("shared.txt", "three\n")
-        .with_commit("Conflicting")
+        .with_commit(message)
         .build();
     without_commit_signing(&ctx);
     ctx

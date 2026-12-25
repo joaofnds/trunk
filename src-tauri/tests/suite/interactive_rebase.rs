@@ -4,6 +4,7 @@ mod base_of_the_list;
 mod fixtures;
 mod fork_point;
 mod from_the_base;
+mod lines_like_comments;
 mod merges_in_the_range;
 mod messages;
 mod planned_messages;

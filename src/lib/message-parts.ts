@@ -15,12 +15,3 @@ export function joinMessage({ summary, body }: MessageParts): string {
 	const text = body.trim();
 	return text ? `${subject}\n\n${text}` : subject;
 }
-
-/** A message git left to edit, without the lines it comments in it. */
-export function withoutComments(message: string): string {
-	return message
-		.split("\n")
-		.filter((line) => !line.startsWith("#"))
-		.join("\n")
-		.trim();
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinMessage, splitMessage, withoutComments } from "./message-parts.js";
+import { joinMessage, splitMessage } from "./message-parts.js";
 
 describe("splitMessage", () => {
 	it.each([
@@ -29,13 +29,5 @@ describe("joinMessage", () => {
 
 	it("is the summary alone when the body is blank", () => {
 		expect(joinMessage({ summary: "subject", body: " \n" })).toBe("subject");
-	});
-});
-
-describe("withoutComments", () => {
-	it("drops the lines git comments in the message", () => {
-		expect(withoutComments("subject\n# Conflicts:\n#\ta.ts\n\nbody\n")).toBe(
-			"subject\n\nbody",
-		);
 	});
 });

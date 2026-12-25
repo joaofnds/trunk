@@ -60,6 +60,23 @@ describe(StagingPanel, () => {
 			expect(summary).toHaveClass("font-prose");
 		});
 
+		it("shows every line of the commit's message", async () => {
+			host.stops({
+				op_type: "Rebase",
+				progress: "2/5",
+				rebase_message: "#12 reword the parser\n\n# Why\nit is slow",
+			});
+
+			await host.open();
+
+			expect(screen.getByPlaceholderText("Commit message summary")).toHaveValue(
+				"#12 reword the parser",
+			);
+			expect(screen.getByPlaceholderText("Description (optional)")).toHaveValue(
+				"# Why\nit is slow",
+			);
+		});
+
 		it("keeps what the user typed when a change leaves the rebase at the same commit", async () => {
 			await host.open();
 			const summary = screen.getByPlaceholderText("Commit message summary");

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
+use crate::message_comments::{without_conflict_list, without_squash_headings};
 
 /// The folder a rebase Trunk starts keeps in git's own, holding the messages written before
 /// it began, each in a file named for its commit. Git removes it with the rest of the
@@ -93,36 +94,47 @@ impl RebaseFiles {
             .map(|(step, last)| format!("{step}/{last}")))
     }
 
-    /// The message the commit it stopped at will take, which is the one planned for it
-    /// where there is one.
+    /// The message the commit it stopped at will take, or none at a stop that commits
+    /// nothing. It is the one planned for the commit where there is one, and otherwise
+    /// git's, without the comments git put in it.
     ///
     /// # Errors
     ///
     /// Returns `io_error` when a file will not read.
     pub fn message(&self) -> Result<Option<String>, TrunkError> {
-        if let Some(planned) = self.planned_message()?
+        let step = self.last_step()?;
+        if let Some(planned) = step.as_ref().and_then(Step::planned_message)
             && let Some(message) = self.text(&planned)?
         {
             return Ok(Some(message));
         }
 
-        self.text(self.message_file())
+        let Some(prepared) = self.text(self.message_file())? else {
+            return Ok(None);
+        };
+        if step.is_some_and(|step| step.folds_into_the_one_before()) {
+            return Ok(Some(without_squash_headings(&prepared)));
+        }
+
+        Ok(Some(without_conflict_list(&prepared).to_owned()))
     }
 
-    /// Gives the commit it stopped at another message, in each file that holds the one it
-    /// would take. A stop that commits nothing has none to give.
+    /// Plans another message for the commit it stopped at. A rebase that applies patches
+    /// has no plan, so there it takes the place of git's.
     ///
     /// # Errors
     ///
     /// Returns `io_error` when a file will not be read or written.
     pub fn set_message(&self, message: &str) -> Result<(), TrunkError> {
-        let planned = self.planned_message()?;
-        for name in planned.as_deref().into_iter().chain([self.message_file()]) {
-            let file = self.directory.join(name);
-            if file.exists() {
-                std::fs::write(file, message)?;
+        let planned = self.last_step()?.and_then(|step| step.planned_message());
+        let file = match &planned {
+            Some(planned) => {
+                std::fs::create_dir_all(self.directory.join(PLANNED_MESSAGES))?;
+                planned
             }
-        }
+            None => self.message_file(),
+        };
+        std::fs::write(self.directory.join(file), message)?;
 
         Ok(())
     }
@@ -150,17 +162,11 @@ impl RebaseFiles {
         self.backend == Backend::Merge && !self.directory.join("done").exists()
     }
 
-    /// Where a message planned for the commit it stopped at would be. Git copies each step
-    /// into `done` as it takes it, so the last one there is the stop.
-    fn planned_message(&self) -> Result<Option<String>, TrunkError> {
-        let done = self.text("done")?.unwrap_or_default();
-        let commit = done
-            .lines()
-            .next_back()
-            .and_then(|step| step.split_whitespace().nth(1))
-            .and_then(|named| named.parse::<CommitId>().ok());
+    /// The step it stopped at. Git copies each one into `done` as it takes it.
+    fn last_step(&self) -> Result<Option<Step>, TrunkError> {
+        let done = self.text("done")?;
 
-        Ok(commit.map(|commit| format!("{PLANNED_MESSAGES}/{commit}")))
+        Ok(done.and_then(|done| done.lines().next_back().map(|line| Step(line.to_owned()))))
     }
 
     const fn message_file(&self) -> &'static str {
@@ -178,6 +184,24 @@ impl RebaseFiles {
         let recorded = self.recorded(file)?;
 
         Ok(recorded.map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
+    }
+}
+
+/// One line of the todo, as in `squash <commit> # <subject>`.
+struct Step(String);
+
+impl Step {
+    /// Where a message planned for its commit would be.
+    fn planned_message(&self) -> Option<String> {
+        let commit: CommitId = self.0.split_whitespace().nth(1)?.parse().ok()?;
+
+        Some(format!("{PLANNED_MESSAGES}/{commit}"))
+    }
+
+    fn folds_into_the_one_before(&self) -> bool {
+        let command = self.0.split_whitespace().next();
+
+        matches!(command, Some("squash" | "s" | "fixup" | "f"))
     }
 }
 

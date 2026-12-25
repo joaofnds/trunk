@@ -1,5 +1,5 @@
 use trunk_git::conflict_stop::ConflictStop;
-use trunk_git::editor::keyed_rebase_editor;
+use trunk_git::editor::{KEYED_REBASE_SETTINGS, keyed_rebase_editor};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::rebase_files::RebaseFiles;
@@ -38,12 +38,15 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
             ));
         }
 
-        if let (Some(message), Some(rebase)) = (message, RebaseFiles::of(repo.path())) {
-            rebase.set_message(message)?;
+        // Set even when it is the one on show, since git drops lines it takes for comments
+        // from a message that nobody planned.
+        if let Some(rebase) = RebaseFiles::of(repo.path())
+            && let Some(shown) = rebase.message()?
+        {
+            rebase.set_message(message.unwrap_or(&shown))?;
         }
 
-        let editor = keyed_rebase_editor()?;
-        run(repo, step(repo, "--continue").env("GIT_EDITOR", &editor))
+        resume_with(repo, "--continue")
     })
 }
 
@@ -54,10 +57,7 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
 /// Returns `rebase_error` carrying git's own message when `git` will not run or the skip
 /// fails.
 pub fn skip(repo: &git2::Repository) -> Result<(), TrunkError> {
-    write_gate::hold_for_git(repo, |repo| {
-        let editor = keyed_rebase_editor()?;
-        run(repo, step(repo, "--skip").env("GIT_EDITOR", &editor))
-    })
+    write_gate::hold_for_git(repo, |repo| resume_with(repo, "--skip"))
 }
 
 /// Abandon an in-progress rebase and restore the original branch.
@@ -67,20 +67,27 @@ pub fn skip(repo: &git2::Repository) -> Result<(), TrunkError> {
 /// Returns `rebase_error` carrying git's own message when `git` will not run or the abort
 /// fails.
 pub fn abort(repo: &git2::Repository) -> Result<(), TrunkError> {
-    write_gate::hold_for_git(repo, |repo| step(repo, "--abort").run(Code::RebaseError))
+    write_gate::hold_for_git(repo, |repo| {
+        UserGit::in_repository(repo)
+            .args(["rebase", "--abort"])
+            .run(Code::RebaseError)
+    })
 }
 
-/// `git rebase <step>`.
+/// Resumes the todo list with `git rebase <step>`.
 ///
-/// A step that resumes the todo list can open an editor for a reword or squash, and
-/// this subprocess has no TTY, so an inherited interactive editor would block it
-/// forever. Resuming callers set `GIT_EDITOR` to `trunk_git::editor::keyed_rebase_editor`,
-/// which needs no TTY and delivers the messages an interactive rebase filed before it
-/// stopped. `--abort` opens no editor.
-fn step(repo: &git2::Repository, step: &str) -> UserGit {
-    let mut git = UserGit::in_repository(repo);
-    git.args(["rebase", step]);
-    git
+/// It can open an editor for a reword or squash, and this subprocess has no TTY, so an
+/// inherited interactive editor would block it forever.
+fn resume_with(repo: &git2::Repository, step: &str) -> Result<(), TrunkError> {
+    let editor = keyed_rebase_editor()?;
+
+    run(
+        repo,
+        UserGit::in_repository(repo)
+            .args(KEYED_REBASE_SETTINGS)
+            .args(["rebase", step])
+            .env("GIT_EDITOR", &editor),
+    )
 }
 
 /// Runs a git command that starts or resumes a rebase. A conflict stop it reaches is a

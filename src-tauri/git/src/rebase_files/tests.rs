@@ -63,6 +63,24 @@ mod the_merge_backend {
     }
 
     #[test]
+    fn keeps_no_headings_in_the_message_of_a_squash() {
+        let (_dir, repo) = fixture();
+        let squash = "squash 1111111111111111111111111111111111111111 # Second\n";
+        let prepared = "# This is a combination of 2 commits.\nFirst\n\nSecond\n";
+        keep_git_files(
+            &repo,
+            &[
+                ("rebase-merge/done", squash),
+                ("rebase-merge/message", prepared),
+            ],
+        );
+
+        let message = RebaseFiles::of(repo.path()).unwrap().message();
+
+        assert_eq!(message.unwrap().as_deref(), Some("First\n\nSecond"));
+    }
+
+    #[test]
     fn names_each_ref_it_moves_and_not_their_ids() {
         let (_dir, repo) = fixture();
         let recorded = "refs/heads/one\n1111\n2222\nrefs/heads/two\n3333\n4444\n";

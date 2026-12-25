@@ -69,7 +69,7 @@ fn revert_continue_clears_revert_head_and_commits_edited_body() {
     let (dir, repo, oid) = two_commit_repo();
     start(&repo, oid.into()).unwrap();
 
-    let edited = "Revert \"change to v2\"\n\nedited body";
+    let edited = "#12 revert \"change to v2\"\n\n# Why\nedited body";
     Sequencer::Revert.conclude(&repo, Some(edited)).unwrap();
 
     assert!(
@@ -82,10 +82,6 @@ fn revert_continue_clears_revert_head_and_commits_edited_body() {
         body.trim_end(),
         edited,
         "HEAD body must equal the edited message"
-    );
-    assert!(
-        !body.lines().any(|l| l.starts_with('#')),
-        "no commit body line may start with #; got: {body:?}"
     );
 }
 
@@ -115,23 +111,5 @@ fn revert_abort_recovers_clean_tree() {
     assert!(
         !trunk_git::status::has_tracked_changes(&repo).unwrap(),
         "revert --abort must leave a clean tree"
-    );
-}
-
-#[test]
-fn revert_continue_strips_conflict_comment_block_from_commit_body() {
-    let (_dir, repo, oid) = conflicting_revert_repo();
-    // Conflicted begin leaves REVERT_HEAD set; resolve by staging a fix.
-    let _ = start(&repo, oid.into());
-    trunk_git::test_repo::stage(&repo, &[("f.txt", "resolved\n")]);
-
-    // Finish with a message that carries a trailing `# Conflicts:` block.
-    let msg = "Revert \"mid change to v2\"\n\n# Conflicts:\n#\tf.txt";
-    Sequencer::Revert.conclude(&repo, Some(msg)).unwrap();
-
-    let body = head_body(&repo);
-    assert!(
-        !body.lines().any(|l| l.starts_with('#')),
-        "--cleanup=strip must remove the # Conflicts: block; got: {body:?}"
     );
 }

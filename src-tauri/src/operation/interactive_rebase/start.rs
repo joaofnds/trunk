@@ -3,7 +3,7 @@ use std::process::Output;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
-use trunk_git::editor::{keyed_rebase_editor, shell_single_quote};
+use trunk_git::editor::{KEYED_REBASE_SETTINGS, keyed_rebase_editor, shell_single_quote};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::rebase_files::{PLANNED_MESSAGES, RebaseFiles};
 use trunk_git::write_gate;
@@ -62,6 +62,7 @@ fn run(
 
     let mut rebase = UserGit::in_repository(repo);
     rebase
+        .args(KEYED_REBASE_SETTINGS)
         .args(["rebase", "-i"])
         .env("GIT_SEQUENCE_EDITOR", sequence_editor)
         .env("GIT_EDITOR", &editor);

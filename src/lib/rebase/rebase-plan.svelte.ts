@@ -1,6 +1,7 @@
 import type { RebaseAction, RebaseTodoAction } from "../command-arguments.js";
 import type { RebaseTodoItem } from "../command-replies.js";
 import {
+	gitNeeds,
 	type PlannedMessage,
 	plannedMessages,
 	type WrittenMessages,
@@ -78,8 +79,13 @@ export class RebasePlan {
 	get steps(): readonly RebaseTodoAction[] {
 		return this.#items
 			.map(({ oid, action }, index) => {
-				const { text, written } = this.#messages[index];
-				return { oid, action, newMessage: written ? text : null };
+				const message = this.#messages[index];
+				const asked = action === "reword" || action === "squash";
+				return {
+					oid,
+					action,
+					newMessage: asked && gitNeeds(message) ? message.text : null,
+				};
 			})
 			.toReversed();
 	}

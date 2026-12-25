@@ -53,7 +53,7 @@ impl TestContext {
         revert::start(&self.repo(), oid.parse()?)
     }
 
-    /// Finish a staged revert with the edited message (git commit -m --cleanup=strip).
+    /// Finish a staged revert with the edited message (git commit -m).
     pub(crate) fn revert_continue(&self, message: &str) -> Result<Conclusion, TrunkError> {
         Sequencer::Revert.conclude(&self.repo(), Some(message))
     }

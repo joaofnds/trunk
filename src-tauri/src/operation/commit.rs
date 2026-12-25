@@ -74,9 +74,7 @@ pub fn amend(
     })
 }
 
-/// Concludes a merge, cherry-pick or revert by committing the staged result.
-///
-/// `--cleanup=strip` drops git's `# Conflicts:` block from `message`, and `git commit`
+/// Concludes a merge, cherry-pick or revert by committing the staged result. `git commit`
 /// clears the operation's `*_HEAD` file.
 pub(crate) fn conclude(
     repo: &git2::Repository,
@@ -84,7 +82,7 @@ pub(crate) fn conclude(
     code: Code,
 ) -> Result<(), TrunkError> {
     UserGit::in_repository(repo)
-        .args(["commit", "-m", message, "--cleanup=strip"])
+        .args(["commit", "-m", message])
         .run(code)
 }
 

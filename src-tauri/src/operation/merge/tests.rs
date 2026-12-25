@@ -249,37 +249,15 @@ fn merge_branch_begin_conflict_returns_conflicts_not_err() {
 }
 
 #[test]
-fn merge_continue_strips_conflict_comment_block_from_commit_body() {
+fn a_concluded_merge_commits_the_message_as_it_was_written() {
     let (dir, repo) = conflict_divergent_repo();
-    // Begin the conflicted merge so MERGE_HEAD + `# Conflicts:` MERGE_MSG exist.
-    let outcome = start(&repo, "feature").unwrap();
-    assert_eq!(kind_of(&outcome), "conflicts");
-    // Resolve the conflict by staging a fixed version of the file.
+    start(&repo, "feature").unwrap();
     trunk_git::test_repo::stage(&repo, &[("f.txt", "resolved\n")]);
+    let written = "#123 merge the feature\n\n# Why\nit is ready";
 
-    // The default MERGE_MSG carries the `# Conflicts:` block; finish with it.
-    let raw_msg = read_merge_msg(&dir);
-    assert!(
-        raw_msg.contains("# Conflicts:"),
-        "precondition: {raw_msg:?}"
-    );
-    conclude(&repo, &raw_msg).unwrap();
+    conclude(&repo, written).unwrap();
 
-    // HEAD body must NOT contain any `#`-leading line (--cleanup=strip).
-    let head_msg = repo
-        .head()
-        .unwrap()
-        .peel_to_commit()
-        .unwrap()
-        .message()
-        .unwrap()
-        .to_string();
-    assert!(
-        !head_msg.lines().any(|l| l.starts_with('#')),
-        "commit body must not leak the # Conflicts: block; got: {head_msg:?}"
-    );
-    assert!(
-        !merge_head_path(&dir).exists(),
-        "git commit -m clears MERGE_HEAD"
-    );
+    let head = repo.head().unwrap().peel_to_commit().unwrap();
+    assert_eq!(head.message().unwrap().trim_end(), written);
+    assert!(!merge_head_path(&dir).exists());
 }

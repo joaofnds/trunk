@@ -19,17 +19,33 @@ use crate::rebase_files::PLANNED_MESSAGES;
 ///
 /// The only value substituted in is [`PLANNED_MESSAGES`], a constant — no path and
 /// nothing a user typed reaches the script, so there is no shell-quoting hazard
-/// here. Every path exits 0: a commit with no planned message keeps whatever
-/// default git prepared.
+/// here. A commit with no planned message keeps the one git prepared, without the
+/// comments git put in it.
 const KEYED_REBASE_EDITOR: &str = r#"#!/bin/sh
 REBASE=$(git rev-parse --git-path rebase-merge)
 OID=$(tail -n 1 "$REBASE/done" 2>/dev/null | awk '{print $2}')
 PLANNED="$REBASE/@PLANNED_MESSAGES@/$OID"
 if [ -n "$OID" ] && [ -f "$PLANNED" ]; then
-  cat "$PLANNED" > "$1"
+  git stripspace < "$PLANNED" > "$1"
+else
+  PREPARED=$(cat "$1")
+  printf '%s\n' "$PREPARED" | git stripspace --strip-comments > "$1"
 fi
-exit 0
 "#;
+
+/// The settings under which git takes a message exactly as the keyed editor leaves it.
+///
+/// It otherwise drops every line that begins with its comment character once the editor
+/// closes, a subject such as `#123 fix the crash` included. It is also told to add neither
+/// its help nor a diff, which only git would know to take out again.
+pub const KEYED_REBASE_SETTINGS: [&str; 6] = [
+    "-c",
+    "commit.cleanup=verbatim",
+    "-c",
+    "commit.status=false",
+    "-c",
+    "commit.verbose=false",
+];
 
 /// Write the script to run as `GIT_EDITOR`. Dropping the path deletes the script, while the
 /// messages it reads stay with the rebase, because a conflicted one outlives the call that

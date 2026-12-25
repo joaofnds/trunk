@@ -6,11 +6,7 @@ const MAX_HEIGHT = 500;
 
 <script lang="ts">
 import type { OperationInfo } from "../../lib/command-replies.js";
-import {
-	joinMessage,
-	splitMessage,
-	withoutComments,
-} from "../../lib/message-parts.js";
+import { joinMessage, splitMessage } from "../../lib/message-parts.js";
 import { followDrag } from "../../lib/pointer-drag.js";
 import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -34,7 +30,7 @@ const step = $derived(operation.progress?.split("/") ?? []);
 // The message as text, so a read that finds the rebase at the same commit
 // leaves what the user typed.
 const stoppedMessage = $derived(operation.rebase_message ?? "");
-const given = $derived(splitMessage(withoutComments(stoppedMessage)));
+const given = $derived(splitMessage(stoppedMessage));
 let summary = $derived(given.summary);
 let body = $derived(given.body);
 

@@ -13,12 +13,14 @@ const COMMITS = ["oldest", "middle", "newest"].map((oid) => ({
 }));
 
 describe("RebasePlan", () => {
+	let commits = $state.raw(COMMITS);
 	let plan: RebasePlan;
 	let dispose: () => void;
 
 	beforeEach(() => {
+		commits = COMMITS;
 		dispose = $effect.root(() => {
-			plan = new RebasePlan({ commits: () => COMMITS, onfocus: () => {} });
+			plan = new RebasePlan({ commits: () => commits, onfocus: () => {} });
 		});
 	});
 
@@ -117,6 +119,31 @@ describe("RebasePlan", () => {
 
 			expect(messages()).toEqual([null, null, null]);
 			expect(plan.messageAt(0).shown).toBe("the newest");
+		});
+
+		describe("with a line git would take for a comment of its own", () => {
+			beforeEach(() => {
+				commits = COMMITS.map((commit) => ({
+					...commit,
+					summary: `#12 ${commit.oid}`,
+				}));
+			});
+
+			it("are given whole, though none was written", () => {
+				decide("squash", "reword", "pick");
+
+				expect(messages()).toEqual([
+					null,
+					"#12 middle",
+					"#12 middle\n\n#12 newest",
+				]);
+			});
+
+			it("stay git's own where git asks for none", () => {
+				decide("pick", "drop", "pick");
+
+				expect(messages()).toEqual([null, null, null]);
+			});
 		});
 	});
 

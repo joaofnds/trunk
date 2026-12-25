@@ -16,8 +16,14 @@ export interface PlannedMessage {
 	readonly shown: string;
 	/** The whole of it, with the messages a squash folds in. */
 	readonly text: string;
-	/** Whether the user wrote any of it, so that git has to be told. */
+	/** Whether the user wrote any of it. */
 	readonly written: boolean;
+}
+
+/** Whether git needs to be handed a message to end up with it. One it prepares
+ *  itself loses the lines that look like its own comments. */
+export function gitNeeds({ text, written }: PlannedMessage): boolean {
+	return written || /^#/m.test(text);
 }
 
 /** The messages the user wrote, by the commits they cover. One written for a

@@ -10,12 +10,12 @@ fn an_operation_git_wrote_no_message_for_has_none() {
 }
 
 #[test]
-fn a_message_comes_as_git_wrote_it() {
+fn a_message_comes_without_the_list_of_conflicts() {
     let (_dir, repo) = trunk_git::test_repo::fixture();
-    let written = "Merge branch 'feature'\n\n# Conflicts:\n#\tf.txt\n";
+    let written = "#12 pick\n\n# Conflicts:\n#\tf.txt\n";
     std::fs::write(repo.path().join("MERGE_MSG"), written).unwrap();
 
-    assert_eq!(read(&repo).unwrap().as_deref(), Some(written));
+    assert_eq!(read(&repo).unwrap().as_deref(), Some("#12 pick"));
 }
 
 #[test]
