@@ -10,10 +10,10 @@ use super::destination::Destination;
 use super::directories::{descend, working_tree};
 use super::entry::{Entry, move_without_replacing};
 use super::failed;
+use super::reverted_file::RevertedFile;
 use super::same_file::{open_regular, stable_during_diff};
-use crate::error::{Code, TrunkError};
+use crate::error::TrunkError;
 use crate::file_mode;
-use crate::repository::writing_in_memory;
 use crate::staging::lines::stale_hunk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,37 +32,18 @@ impl ExecutableBit {
     }
 }
 
-pub(super) fn apply_selection(
-    repo: &Repository,
+pub(super) fn write_reverted(
     root: &Dir,
     destination: Destination<'_>,
-    expected: git2::Oid,
-    change: &git2::Diff<'_>,
+    reverted: &RevertedFile,
 ) -> Result<(), TrunkError> {
-    // Neither the draft nor its edited version belongs in the user's object
-    // database. Keep Git's clean filters, but write through a private handle.
-    let work = writing_in_memory(repo)?;
-    let path = destination.path;
-    let mut snapshot = Index::new()?;
-    if destination.before.is_some() {
-        let mut files = work.index()?;
-        files.add_path(path)?;
-        let entry = files
-            .get_path(path, 0)
-            .filter(|file| file.id == expected)
-            .ok_or_else(|| stale_hunk(path.as_os_str().as_encoded_bytes()))?;
-        snapshot.add(&entry)?;
-    }
-
-    let tree = work.find_tree(snapshot.write_tree_to(&work)?)?;
-    let mut edited = work
-        .apply_to_tree(&tree, change, None)
-        .map_err(|error| TrunkError::new(Code::LineApplyFailed, error.message()))?;
+    let mut index = Index::new()?;
+    index.add(&reverted.entry)?;
 
     publish(
-        &work,
+        &reverted.kept_in,
         root,
-        &mut edited,
+        &mut index,
         &[destination],
         ExecutableBit::Kept,
     )

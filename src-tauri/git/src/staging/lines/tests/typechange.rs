@@ -29,7 +29,7 @@ fn refuses_to_stage_its_lines() {
 
     let refused = stage_hunk(&repo, "a", &shown);
 
-    assert_eq!(refused, Err(Code::TypeChanged));
+    assert_eq!(refused, Err(Code::OnlyWhole));
     assert_eq!(staged_mode(&repo, "a"), "100644");
 }
 
@@ -42,7 +42,7 @@ fn refuses_to_unstage_its_lines() {
 
     let refused = unstage_hunk(&repo, "a", &shown);
 
-    assert_eq!(refused, Err(Code::TypeChanged));
+    assert_eq!(refused, Err(Code::OnlyWhole));
     assert_eq!(staged_mode(&repo, "a"), LINK);
 }
 
@@ -53,7 +53,7 @@ fn refuses_to_discard_its_lines() {
 
     let refused = discard_hunk(&repo, "a", &shown);
 
-    assert_eq!(refused, Err(Code::TypeChanged));
+    assert_eq!(refused, Err(Code::OnlyWhole));
     assert_eq!(
         fs::read_link(dir.path().join("a")).unwrap(),
         Path::new("elsewhere")

@@ -19,7 +19,16 @@ pub(super) fn numbered(rewritten: &[u32]) -> String {
 }
 
 pub(super) fn unstaged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
-    let diff = unstaged_view_diff(repo, path, &DiffRequestOptions::default()).unwrap();
+    unstaged_hunk_shown_with(&DiffRequestOptions::default(), repo, path, position)
+}
+
+pub(super) fn unstaged_hunk_shown_with(
+    options: &DiffRequestOptions,
+    repo: &Repository,
+    path: &str,
+    position: usize,
+) -> Hunk {
+    let diff = unstaged_view_diff(repo, path, options).unwrap();
     let file_patch = Patch::from_diff(&diff, 0).unwrap().unwrap();
 
     hunks_of(&file_patch).unwrap().swap_remove(position)
@@ -55,10 +64,56 @@ pub(super) fn stage_shown_lines(repo: &Repository, shown: &Hunk, lines: &[u32]) 
 }
 
 pub(super) fn stage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), Code> {
+    stage_hunk_shown_with(&DiffRequestOptions::default(), repo, path, shown)
+}
+
+pub(super) fn stage_hunk_shown_with(
+    options: &DiffRequestOptions,
+    repo: &Repository,
+    path: &str,
+    shown: &Hunk,
+) -> Result<(), Code> {
     code(stage_lines(
         repo,
         path.as_bytes(),
         |hunk| hunk.is_shown_as(shown),
+        LineSelection::WholeHunk,
+        options,
+    ))
+}
+
+/// Runs `meanwhile` once the hunk is found, before the index is written.
+pub(super) fn stage_hunk_while(
+    meanwhile: impl Fn(),
+    repo: &Repository,
+    path: &str,
+    shown: &Hunk,
+) -> Result<(), Code> {
+    code(stage_lines(
+        repo,
+        path.as_bytes(),
+        |hunk| {
+            meanwhile();
+            hunk.is_shown_as(shown)
+        },
+        LineSelection::WholeHunk,
+        &DiffRequestOptions::default(),
+    ))
+}
+
+pub(super) fn unstage_hunk_while(
+    meanwhile: impl Fn(),
+    repo: &Repository,
+    path: &str,
+    shown: &Hunk,
+) -> Result<(), Code> {
+    code(unstage_lines(
+        repo,
+        path.as_bytes(),
+        |hunk| {
+            meanwhile();
+            hunk.is_shown_as(shown)
+        },
         LineSelection::WholeHunk,
         &DiffRequestOptions::default(),
     ))

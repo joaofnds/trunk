@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use git2::{Index, Repository};
+use git2::{Index, IndexEntry, Repository};
 
 use super::user_converted;
 use crate::error::{Code, TrunkError};
@@ -114,7 +114,19 @@ fn entries_outside_selection(index: &Index, paths: &HashSet<&Path>) -> usize {
     index.len() - selected
 }
 
-pub(super) fn index_path_conflict() -> TrunkError {
+/// Adds an entry whose path the index does not hold, and refuses where libgit2 would drop
+/// a file above it or the files under it to make room.
+pub(super) fn add_beside(index: &mut Index, entry: &IndexEntry) -> Result<(), TrunkError> {
+    let before = index.len();
+    index.add(entry)?;
+    if index.len() != before + 1 {
+        return Err(index_path_conflict());
+    }
+
+    Ok(())
+}
+
+fn index_path_conflict() -> TrunkError {
     TrunkError::new(
         Code::IndexConflict,
         "Include both the file and its conflicting paths in the selection.",

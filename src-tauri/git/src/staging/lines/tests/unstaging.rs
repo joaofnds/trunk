@@ -62,6 +62,25 @@ fn unstaging_a_line_added_after_an_unterminated_last_line_keeps_that_line_termin
 }
 
 #[test]
+fn unstaging_the_deletion_of_an_unterminated_last_line_above_a_kept_line_ends_it() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo"))]);
+    stage(&repo, &[("a", "one\nTWO\n")]);
+    let only = staged_hunk(&repo, "a", 0);
+
+    unstage_lines(
+        &repo,
+        b"a",
+        |hunk| hunk.is_shown_as(&only),
+        LineSelection::Lines(&[line_of(&only, Origin::Delete, "two")]),
+        &DiffRequestOptions::default(),
+    )
+    .unwrap();
+
+    assert_eq!(staged_text(&repo, "a"), "one\ntwo\nTWO\n");
+}
+
+#[test]
 fn unstaging_a_hunk_of_a_file_unstaged_since_shown_refuses_it() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("hello\n"))]);

@@ -33,7 +33,6 @@ pub mod mid_operation;
 pub mod object_id;
 pub mod oid_map;
 pub mod operation_heads;
-mod patch;
 pub mod placement;
 pub mod press;
 pub mod pull_safety;

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use git2::{Delta, Diff, Index, Repository};
 
-use super::paths::{ensure_no_conflicts, index_path_conflict};
+use super::paths::{add_beside, ensure_no_conflicts};
 use crate::diff::DiffRequestOptions;
 use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
@@ -91,14 +91,7 @@ pub(crate) fn restore_staged_paths(
     }
 
     for entry in restore {
-        let before = index.len();
-        index.add(&entry)?;
-        // libgit2 evicts a file's ancestors or descendants if they collide.
-        // Every selected path was removed above, so an eviction here would
-        // silently unstage a different row. Leave the on-disk index untouched.
-        if index.len() != before + 1 {
-            return Err(index_path_conflict());
-        }
+        add_beside(index, &entry)?;
     }
 
     Ok(())

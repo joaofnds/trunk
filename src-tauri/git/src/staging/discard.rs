@@ -7,6 +7,7 @@ mod entry;
 #[cfg(target_os = "macos")]
 mod macos;
 mod paths;
+mod reverted_file;
 mod same_file;
 
 pub(crate) use batch::{DiscardBatch, EmptyParent};
@@ -18,34 +19,30 @@ use std::io;
 use std::path::Path;
 
 use cap_std::fs::Dir;
-use git2::{Delta, Diff, Patch, Repository};
+use git2::{Patch, Repository};
 
-use super::lines::stale_hunk;
+use super::lines::{SelectedLines, stale_hunk};
 use crate::error::{Code, TrunkError};
 use destination::Destination;
+use reverted_file::RevertedFile;
 use same_file::stable_during_diff;
 
-pub(super) fn apply_selection(
+pub(super) fn revert_lines(
     repo: &Repository,
     root: &Dir,
     path: &Path,
     original: Result<Entry<'_>, TrunkError>,
     shown: Patch<'_>,
-    change: &Diff<'_>,
+    selected: &SelectedLines,
 ) -> Result<(), TrunkError> {
-    let target_mode = shown.delta().old_file().mode();
-    let removed = shown.delta().status() == Delta::Deleted;
-    #[cfg(unix)]
-    let expected = shown.delta().new_file().id();
+    let staged_mode = shown.delta().old_file().mode();
+    let edited = shown.delta().new_file();
+    let edited_id = edited.exists().then(|| edited.id());
     drop(shown);
 
-    let destination = Destination::inspect(root, path, Some(target_mode.into())).map_err(failed)?;
+    let destination = Destination::inspect(root, path, Some(staged_mode.into())).map_err(failed)?;
     let stale = || stale_hunk(path.as_os_str().as_encoded_bytes());
-    if removed {
-        if destination.before.is_some() || original.is_ok() {
-            return Err(stale());
-        }
-    } else {
+    let reverted = if let Some(edited) = edited_id {
         let entry = original?;
         if !destination
             .before
@@ -54,14 +51,22 @@ pub(super) fn apply_selection(
         {
             return Err(stale());
         }
-    }
+
+        RevertedFile::of_edited(repo, path, edited, selected)?
+    } else {
+        if destination.before.is_some() || original.is_ok() {
+            return Err(stale());
+        }
+
+        RevertedFile::of_deleted(repo, path, staged_mode, selected)?
+    };
 
     #[cfg(unix)]
     {
-        checkout::apply_selection(repo, root, destination, expected, change)
+        checkout::write_reverted(root, destination, &reverted)
     }
     #[cfg(windows)]
-    super::lines::apply(repo, change, git2::ApplyLocation::WorkDir)
+    reverted.check_out(repo)
 }
 
 fn failed(error: io::Error) -> TrunkError {

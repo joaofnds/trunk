@@ -1,18 +1,21 @@
+mod index_edit;
 mod outcome;
+mod selected;
 
 pub use outcome::LineActionOutcome;
+pub(super) use selected::SelectedLines;
 
-use git2::{ApplyLocation, Delta, Diff, DiffDelta, ErrorCode, Index, Patch, Repository};
+use git2::{Diff, DiffFile, Patch, Repository};
 
-use super::paths::index_path_conflict;
 use super::{discard, user_converted};
 use crate::diff::{
-    DiffRequestOptions, Hunk, Origin, file_indices, hunks_of, staged_diff, unstaged_view_diff,
+    DiffRequestOptions, Hunk, file_indices, hunks_of, staged_diff, unstaged_view_diff,
 };
 use crate::error::{Code, TrunkError};
+use crate::file_mode;
 use crate::git_path::{display_git_path, git_path};
-use crate::patch::{Direction, partial_patch_text};
 use crate::write_gate;
+use index_edit::IndexEdit;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineSelection<'a> {
@@ -24,10 +27,12 @@ pub enum LineSelection<'a> {
 /// # Errors
 ///
 /// Returns `converted_by_git` when only the user's git can convert the file,
-/// `type_changed` when the file became a link or a link became the file, `stale_hunk`
-/// when the file's unstaged diff no longer holds the hunk the view showed,
-/// `patch_parse_failed` when the rebuilt patch will not parse, `line_apply_failed` when it
-/// will not apply, and the git error when the diff will not read.
+/// `only_whole` for a submodule, for a file that became another type of file and for part
+/// of a link's change, `stale_hunk` when the file's unstaged diff no longer holds the hunk
+/// the view showed or another git staged the file meanwhile, `file_conflicted` when the
+/// file is in conflict by then, `index_conflict` when the result would drop another path
+/// from the index, and the git error when the diff will not read or the index will not
+/// write.
 pub fn stage_lines(
     repo: &Repository,
     file_path: &[u8],
@@ -38,8 +43,17 @@ pub fn stage_lines(
     write_gate::hold(repo, |repo| {
         user_converted::refuse_lines(repo, file_path)?;
         let patch = unstaged_patch(repo, file_path, options)?;
-        let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Apply)?;
-        apply_to_index(repo, selection.as_ref())?;
+        if let Some(selected) = selected_lines(file_path, &patch, is_shown, selection)? {
+            let (staged, towards) = (patch.delta().old_file(), patch.delta().new_file());
+            let text = selected.applied_to(&text_of(repo, &staged)?);
+            let edit = IndexEdit {
+                file_path,
+                staged,
+                towards,
+                text,
+            };
+            edit.write(repo)?;
+        }
 
         LineActionOutcome::unstaged(repo, file_path)
     })
@@ -57,8 +71,17 @@ pub fn unstage_lines(
 ) -> Result<LineActionOutcome, TrunkError> {
     write_gate::hold(repo, |repo| {
         let patch = staged_patch(repo, file_path, options)?;
-        let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?;
-        apply_to_index(repo, selection.as_ref())?;
+        if let Some(selected) = selected_lines(file_path, &patch, is_shown, selection)? {
+            let (staged, towards) = (patch.delta().new_file(), patch.delta().old_file());
+            let text = selected.reverted_in(&text_of(repo, &staged)?);
+            let edit = IndexEdit {
+                file_path,
+                staged,
+                towards,
+                text,
+            };
+            edit.write(repo)?;
+        }
 
         LineActionOutcome::staged(repo, file_path)
     })
@@ -66,7 +89,8 @@ pub fn unstage_lines(
 
 /// # Errors
 ///
-/// As `stage_lines`.
+/// As `stage_lines`, with `line_apply_failed` in place of `index_conflict` when the
+/// working tree will not take the result.
 pub fn discard_lines(
     repo: &Repository,
     file_path: &[u8],
@@ -89,26 +113,28 @@ fn discard_from_working_tree(
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
 ) -> Result<(), TrunkError> {
-    // A tracked deletion has no file here. The patch tells us whether
+    // A tracked deletion has no file here. The patch tells whether
     // the original must exist or its path must still be vacant.
     let root = discard::working_tree(repo)
         .map_err(|error| TrunkError::new(Code::LineApplyFailed, error.to_string()))?;
     let original = discard::Entry::before_diff(repo, file_path);
     let patch = unstaged_patch(repo, file_path, options)?;
-    let Some(change) = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?
-    else {
+    let Some(selected) = selected_lines(file_path, &patch, is_shown, selection)? else {
         return Ok(());
     };
 
-    if change
-        .deltas()
-        .any(|delta| delta.status() == Delta::Deleted)
-    {
-        // libgit2 removes a deleted path without comparing the file it unlinks.
+    if !patch.delta().old_file().exists() && selected.are_the_whole_hunk() {
         return original?.discard(repo, patch);
     }
 
-    discard::apply_selection(repo, &root, git_path(file_path)?, original, patch, &change)
+    discard::revert_lines(
+        repo,
+        &root,
+        git_path(file_path)?,
+        original,
+        patch,
+        &selected,
+    )
 }
 
 fn unstaged_patch<'r>(
@@ -127,50 +153,69 @@ fn staged_patch<'r>(
     patch_of_lines(&staged_diff(repo, options)?, file_path)
 }
 
-/// The file's change, refused where it is one of type, since a link's text is the place
-/// it points to and no line of a file belongs in it.
+/// The file's change, refused where one side is a submodule or the two are files of
+/// different types, since neither is made of lines.
 fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &[u8]) -> Result<Patch<'r>, TrunkError> {
-    match file_indices(diff, file_path).as_slice() {
+    let patch = match file_indices(diff, file_path).as_slice() {
         [] => Err(stale_hunk(file_path)),
         [index] => Patch::from_diff(diff, *index)?.ok_or_else(|| stale_hunk(file_path)),
-        _ => Err(TrunkError::new(
-            Code::TypeChanged,
-            format!(
-                "{} became another type of file, such as a link, so it can only be staged, unstaged or discarded whole.",
-                display_git_path(file_path).0
-            ),
+        _ => Err(only_whole(
+            file_path,
+            "became another type of file, such as a link",
         )),
+    }?;
+    if a_side_is(file_mode::is_submodule, &patch) {
+        return Err(only_whole(file_path, "is a submodule"));
     }
+
+    Ok(patch)
 }
 
-fn selected_patch(
+fn selected_lines(
     file_path: &[u8],
     patch: &Patch<'_>,
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
-    direction: Direction,
-) -> Result<Option<Diff<'static>>, TrunkError> {
-    let (hunk_index, hunk) = hunks_of(patch)?
+) -> Result<Option<SelectedLines>, TrunkError> {
+    let hunk = hunks_of(patch)?
         .into_iter()
-        .enumerate()
-        .find(|(_, hunk)| is_shown(hunk))
+        .find(is_shown)
         .ok_or_else(|| stale_hunk(file_path))?;
-    let lines = match selection {
-        LineSelection::WholeHunk => &hunk.changed_lines(),
-        LineSelection::Lines(indices) => indices,
-    };
-    let includes_change = lines
-        .iter()
-        .filter_map(|&index| hunk.lines.get(index as usize))
-        .any(|line| matches!(line.origin, Origin::Add | Origin::Delete));
-    if !includes_change {
+    let Some(selected) = SelectedLines::of(hunk, selection) else {
         return Ok(None);
+    };
+
+    // A link's text is the place it points to, so part of the change is no place.
+    if a_side_is(file_mode::is_link, patch) && !selected.are_the_whole_hunk() {
+        return Err(only_whole(file_path, "is a link"));
     }
 
-    let text = partial_patch_text(file_path, patch, hunk_index, lines, direction)?;
-    Diff::from_buffer(&text)
-        .map(Some)
-        .map_err(|error| TrunkError::new(Code::PatchParseFailed, error.message().to_owned()))
+    Ok(Some(selected))
+}
+
+fn a_side_is(kind: impl Fn(u32) -> bool, patch: &Patch<'_>) -> bool {
+    let delta = patch.delta();
+
+    kind(delta.old_file().mode().into()) || kind(delta.new_file().mode().into())
+}
+
+fn only_whole(file_path: &[u8], why: &str) -> TrunkError {
+    TrunkError::new(
+        Code::OnlyWhole,
+        format!(
+            "{} {why}, so its change cannot be taken in parts.",
+            display_git_path(file_path).0
+        ),
+    )
+}
+
+/// The text git holds for a side, and none for a side with no file.
+fn text_of(repo: &Repository, side: &DiffFile<'_>) -> Result<Vec<u8>, TrunkError> {
+    if !side.exists() {
+        return Ok(Vec::new());
+    }
+
+    Ok(repo.find_blob(side.id())?.content().to_vec())
 }
 
 pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
@@ -181,67 +226,6 @@ pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
             display_git_path(file_path).0
         ),
     )
-}
-
-fn apply_to_index(repo: &Repository, selection: Option<&Diff<'_>>) -> Result<(), TrunkError> {
-    let Some(patch) = selection else {
-        return Ok(());
-    };
-
-    for delta in patch.deltas() {
-        if matches!(delta.status(), Delta::Added | Delta::Renamed) {
-            check_index_destination(&repo.index()?, &delta)?;
-        }
-    }
-
-    apply(repo, patch, ApplyLocation::Index)
-}
-
-pub(super) fn apply(
-    repo: &Repository,
-    patch: &Diff<'_>,
-    location: ApplyLocation,
-) -> Result<(), TrunkError> {
-    repo.apply(patch, location, None)
-        .map_err(|e| TrunkError::new(Code::LineApplyFailed, e.message().to_owned()))
-}
-
-/// libgit2 replaces a conflicting parent or subtree when it adds an index
-/// entry. Only the source of this rename is allowed to disappear.
-fn check_index_destination(index: &Index, delta: &DiffDelta<'_>) -> Result<(), TrunkError> {
-    let source = delta.old_file();
-    let from = source.path().filter(|_| source.exists());
-    let target = delta.new_file();
-    let to = target.path().ok_or_else(index_path_conflict)?;
-
-    for ancestor in to
-        .ancestors()
-        .take_while(|path| !path.as_os_str().is_empty())
-    {
-        if Some(ancestor) != from && index.get_path(ancestor, 0).is_some() {
-            return Err(index_path_conflict());
-        }
-    }
-
-    let mut prefix = to.as_os_str().as_encoded_bytes().to_vec();
-    prefix.push(b'/');
-    match index.find_prefix(prefix.as_slice()) {
-        Ok(first) => {
-            // At most one entry in this range can be the rename source.
-            for position in first..=first + 1 {
-                if let Some(entry) = index.get(position)
-                    && entry.path.starts_with(&prefix)
-                    && Some(git_path(&entry.path)?) != from
-                {
-                    return Err(index_path_conflict());
-                }
-            }
-        }
-        Err(error) if error.code() == ErrorCode::NotFound => {}
-        Err(error) => return Err(error.into()),
-    }
-
-    Ok(())
 }
 
 #[cfg(test)]

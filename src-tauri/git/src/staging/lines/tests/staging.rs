@@ -1,16 +1,15 @@
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use git2::Patch;
-
 use super::hunks::{
-    line_of, numbered, stage_hunk, stage_shown_lines, two_alike_blocks, unstaged_hunk,
+    line_of, numbered, stage_hunk, stage_hunk_shown_with, stage_shown_lines, two_alike_blocks,
+    unstaged_hunk, unstaged_hunk_shown_with,
 };
 use super::on_disk::{
     EXECUTABLE, index_paths, mark_intent_to_add, staged_bytes, staged_mode, staged_text,
     write_executable,
 };
-use crate::diff::{DiffRequestOptions, Origin, hunks_of, unstaged_view_diff};
+use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
 use crate::staging::{LineSelection, stage_lines};
 use crate::status::{Change, working_tree};
@@ -57,21 +56,50 @@ fn staging_a_hunk_shown_without_whitespace_changes_stages_its_lines_alone() {
         ignore_whitespace: true,
         ..DiffRequestOptions::default()
     };
-    let diff = unstaged_view_diff(&repo, "a", &ignoring).unwrap();
-    let shown = hunks_of(&Patch::from_diff(&diff, 0).unwrap().unwrap())
-        .unwrap()
-        .swap_remove(0);
+    let shown = unstaged_hunk_shown_with(&ignoring, &repo, "a", 0);
 
-    stage_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::WholeHunk,
-        &ignoring,
-    )
-    .unwrap();
+    stage_hunk_shown_with(&ignoring, &repo, "a", &shown).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), numbered(&[21]));
+}
+
+#[test]
+fn staging_a_hunk_beside_a_line_whose_spacing_changed_keeps_the_staged_spacing() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("if ready {\nrun()\n}\n"))]);
+    fs::write(
+        dir.path().join("a"),
+        "if ready {\n    run()\n    stop()\n}\n",
+    )
+    .unwrap();
+    let ignoring = DiffRequestOptions {
+        ignore_whitespace: true,
+        ..DiffRequestOptions::default()
+    };
+    let shown = unstaged_hunk_shown_with(&ignoring, &repo, "a", 0);
+
+    stage_hunk_shown_with(&ignoring, &repo, "a", &shown).unwrap();
+
+    assert_eq!(
+        staged_text(&repo, "a"),
+        "if ready {\nrun()\n    stop()\n}\n"
+    );
+}
+
+#[test]
+fn staging_a_hunk_shown_with_no_context_stages_it_in_its_place() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
+    fs::write(dir.path().join("a"), "one\n").unwrap();
+    let no_context = DiffRequestOptions {
+        context_lines: 0,
+        ..DiffRequestOptions::default()
+    };
+    let shown = unstaged_hunk_shown_with(&no_context, &repo, "a", 0);
+
+    stage_hunk_shown_with(&no_context, &repo, "a", &shown).unwrap();
+
+    assert_eq!(staged_text(&repo, "a"), "one\n");
 }
 
 #[test]

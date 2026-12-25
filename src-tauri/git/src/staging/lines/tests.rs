@@ -1,6 +1,9 @@
+mod changed_meanwhile;
 mod discarding;
 mod hunks;
+mod link;
 mod on_disk;
 mod staging;
+mod submodule;
 mod typechange;
 mod unstaging;

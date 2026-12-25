@@ -1,5 +1,8 @@
 use super::{DiscardBatch, EmptyParent};
+use crate::diff::hunks_of;
 use crate::error::Code;
+use crate::staging::LineSelection;
+use crate::staging::lines::SelectedLines;
 use crate::test_repo::{commit_files, fixture};
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -28,15 +31,16 @@ fn a_replacement_during_hunk_publication_reports_a_stale_diff() {
         super::Destination::inspect(&root, Path::new("notes"), Some(git2::FileMode::Blob.into()))
             .unwrap();
     let expected = git2::Oid::hash_object(git2::ObjectType::Blob, draft).unwrap();
-    let change = git2::Diff::from_buffer(
-        b"diff --git a/notes b/notes\n--- a/notes\n+++ b/notes\n@@ -1 +1 @@\n-draft\n+base\n",
-    )
-    .unwrap();
+    let change = git2::Patch::from_buffers(b"base\n", None, draft, None, None).unwrap();
+    let shown = hunks_of(&change).unwrap().swap_remove(0);
+    let whole = SelectedLines::of(shown, LineSelection::WholeHunk).unwrap();
+    let reverted =
+        super::RevertedFile::of_edited(&repo, Path::new("notes"), expected, &whole).unwrap();
     let save = dir.path().join("save");
     fs::write(&save, draft).unwrap();
     fs::rename(save, &notes).unwrap();
 
-    let result = super::checkout::apply_selection(&repo, &root, target, expected, &change);
+    let result = super::checkout::write_reverted(&root, target, &reverted);
 
     assert_eq!(fs::read(notes).unwrap(), draft);
     assert_eq!(result.unwrap_err().code, Code::StaleHunk);

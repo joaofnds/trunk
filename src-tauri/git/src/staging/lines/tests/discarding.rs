@@ -4,9 +4,9 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 
 use git2::Repository;
 
-use super::hunks::{code, discard_hunk, numbered, unstaged_hunk};
+use super::hunks::{code, discard_hunk, line_of, numbered, unstaged_hunk};
 use super::on_disk::{index_paths, staged_text, write_executable};
-use crate::diff::DiffRequestOptions;
+use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
 use crate::staging::{LineSelection, discard_lines};
 use crate::test_repo::{commit_files, fixture, replace_with_a_directory};
@@ -40,6 +40,26 @@ fn discarding_a_hunk_takes_its_lines_alone_out_of_the_working_tree() {
         ),
         (numbered(&[29]), numbered(&[]))
     );
+}
+
+#[test]
+fn bringing_back_an_unterminated_last_line_above_a_kept_line_ends_it() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo"))]);
+    let path = dir.path().join("a");
+    fs::write(&path, "one\nTWO\n").unwrap();
+    let shown = unstaged_hunk(&repo, "a", 0);
+
+    discard_lines(
+        &repo,
+        b"a",
+        |hunk| hunk.is_shown_as(&shown),
+        LineSelection::Lines(&[line_of(&shown, Origin::Delete, "two")]),
+        &DiffRequestOptions::default(),
+    )
+    .unwrap();
+
+    assert_eq!(fs::read_to_string(path).unwrap(), "one\ntwo\nTWO\n");
 }
 
 #[test]

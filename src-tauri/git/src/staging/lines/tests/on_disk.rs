@@ -3,7 +3,7 @@ use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
-use git2::Repository;
+use git2::{IndexEntryExtendedFlag, Repository};
 
 use crate::index_entry::index_entry;
 
@@ -43,13 +43,18 @@ pub(super) fn write_executable(workdir: &Path, name: &str, contents: &str) {
     fs::set_permissions(workdir.join(name), Permissions::from_mode(0o755)).unwrap();
 }
 
-pub(super) fn mark_intent_to_add(repo: &Repository, name: &str) {
-    let mut entry = index_entry(name.as_bytes(), repo.blob(b"").unwrap(), 0o100_644);
-    entry.flags_extended |= INTENT_TO_ADD;
+pub(super) fn stage_as_executable(repo: &Repository, path: &str) {
     let mut index = repo.index().unwrap();
+    let mut entry = index.get_path(Path::new(path), 0).unwrap();
+    entry.mode = 0o100_755;
     index.add(&entry).unwrap();
     index.write().unwrap();
 }
 
-/// `GIT_INDEX_ENTRY_INTENT_TO_ADD`, in libgit2's `index.h`.
-const INTENT_TO_ADD: u16 = 1 << 13;
+pub(super) fn mark_intent_to_add(repo: &Repository, name: &str) {
+    let mut entry = index_entry(name.as_bytes(), repo.blob(b"").unwrap(), 0o100_644);
+    entry.flags_extended |= IndexEntryExtendedFlag::INTENT_TO_ADD.bits();
+    let mut index = repo.index().unwrap();
+    index.add(&entry).unwrap();
+    index.write().unwrap();
+}
