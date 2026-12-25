@@ -277,15 +277,15 @@ biome:
 
 # Separate passes, because `biome check --write` (2.5.14) rewrites expressions
 # inside Svelte markup into code Svelte cannot parse, while the format, lint and
-# import passes each leave the markup alone. The import pass runs first, because
-# merging two imports can leave a line only the format pass wraps. The perl filter
-# drops tracked files deleted from the worktree, which Biome would report as an
-# internal error.
+# import passes each leave the markup alone. A lint fix can put imports out of order,
+# and both can leave a line only the format pass wraps, so they run in that order. The
+# perl filter drops tracked files deleted from the worktree, which Biome would report as
+# an internal error.
 # Apply Biome's formatting, safe lint fixes and import order in place
 fix:
+    bunx biome lint --write .
     git ls-files --cached --others --exclude-standard -z '*.ts' '*.js' '*.mjs' '*.svelte' | perl -0ne 'chomp; print "$_\0" if -e' | xargs -0 bunx biome check --write --formatter-enabled=false --linter-enabled=false
     bunx biome format --write .
-    bunx biome lint --write .
 
 # Svelte type checking
 svelte-check:
