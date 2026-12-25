@@ -85,13 +85,7 @@ impl PullSafetyCopy {
             return true;
         }
 
-        let Ok(position) = stash::position(repo, self.oid.into()) else {
-            return true;
-        };
-        let Some(position) = position else {
-            return false;
-        };
-        repo.stash_drop(position).is_err()
+        stash::remove(repo, self.oid.into()).is_err()
     }
 }
 

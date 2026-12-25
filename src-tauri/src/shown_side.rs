@@ -40,7 +40,7 @@ pub(crate) fn shown_commit(
     provenance: Provenance,
 ) -> Result<ShownFile, TrunkError> {
     let mut repo = git2::Repository::open(dir)?;
-    if stash::position(&mut repo, oid.into())?.is_some() {
+    if stash::is_listed(&mut repo, oid.into())? {
         return Ok(ShownFile::Stash(oid));
     }
 

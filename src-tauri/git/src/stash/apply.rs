@@ -6,7 +6,7 @@ use git2::{
     CheckoutNotificationType, Commit, Diff, Index, IndexEntry, Repository, StashApplyOptions,
 };
 
-use super::changed_paths;
+use super::{changed_paths, no_longer_listed, position};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::staging::restore_staged_paths;
@@ -16,15 +16,11 @@ use crate::staging::restore_staged_paths;
 /// libgit2 refuses any index that differs from HEAD, so the apply runs against HEAD's
 /// entries in memory, and the staged entries go back once it has written the index.
 /// The index on disk keeps the staged set until that write. The caller holds the
-/// repository's write gate, from finding the stash's position to the last write.
-pub(super) fn apply_keeping_staged(
-    repo: &mut Repository,
-    oid: CommitId,
-    position: usize,
-) -> Result<(), TrunkError> {
+/// repository's write gate.
+pub(super) fn apply_keeping_staged(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     let mut index = repo.index()?;
     let staged = unstage_in_memory(repo, &mut index, oid)?;
-    apply_to_worktree(repo, position)?;
+    apply_to_worktree(repo, oid)?;
 
     for StagedChange { path, entry } in staged {
         match entry {
@@ -119,7 +115,8 @@ fn stash_paths(repo: &Repository, stash: &Commit) -> Result<HashSet<PathBuf>, gi
 /// libgit2 applies a stash that conflicts and leaves the conflicts in the index. An apply
 /// that fails with a checkout conflict wrote nothing, because a change in the worktree
 /// stood where the stash would write.
-fn apply_to_worktree(repo: &mut Repository, position: usize) -> Result<(), TrunkError> {
+fn apply_to_worktree(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
+    let position = position(repo, oid)?.ok_or_else(no_longer_listed)?;
     let mut blocked = Vec::new();
     let applied = {
         let mut checkout = CheckoutBuilder::new();

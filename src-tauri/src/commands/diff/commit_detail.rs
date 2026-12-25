@@ -48,7 +48,7 @@ impl CommitDetail {
     /// Returns the git error when the commit is missing or the stashes cannot be read.
     pub fn read(repo: &mut git2::Repository, oid: CommitId) -> Result<Self, TrunkError> {
         let commit = Commit::of(&repo.find_commit(oid.oid())?);
-        let is_stash = stash::position(repo, oid)?.is_some();
+        let is_stash = stash::is_listed(repo, oid)?;
 
         Ok(Self {
             short_oid: oid.short(),

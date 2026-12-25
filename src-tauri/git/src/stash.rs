@@ -2,6 +2,7 @@
 //! dropping one.
 
 mod apply;
+mod removal;
 mod save;
 
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use crate::mid_operation::has_unmerged_paths;
 use crate::write_gate;
 use apply::apply_keeping_staged;
 
+pub(crate) use removal::remove;
 pub use save::save_staged;
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
@@ -67,12 +69,16 @@ pub fn list(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
     Ok(stashes)
 }
 
-/// Where the stash `oid` sits in the stash list now, or `None` when it is gone.
+/// Whether `oid` is a stash in the list now.
 ///
 /// # Errors
 ///
 /// Returns the git error when the stash list cannot be read.
-pub fn position(repo: &mut Repository, oid: CommitId) -> Result<Option<usize>, git2::Error> {
+pub fn is_listed(repo: &mut Repository, oid: CommitId) -> Result<bool, git2::Error> {
+    Ok(position(repo, oid)?.is_some())
+}
+
+fn position(repo: &mut Repository, oid: CommitId) -> Result<Option<usize>, git2::Error> {
     let mut found = None;
     repo.stash_foreach(|index, _, listed| {
         if *listed == oid.oid() {
@@ -94,28 +100,19 @@ pub fn position(repo: &mut Repository, oid: CommitId) -> Result<Option<usize>, g
 /// when the apply conflicts, and the git error otherwise.
 pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     write_gate::hold(repo, |repo| {
-        let position = current_position(repo, oid)?;
         // Apply and drop separately rather than `stash_pop`: git2's pop drops the entry
         // even when it applied with conflicts, leaving the user's stashed work nowhere
         // once they clear the conflict markers. Real `git stash pop` keeps it, and so
         // does this.
-        apply_keeping_staged(repo, oid, position)?;
+        apply_keeping_staged(repo, oid)?;
         if has_unmerged_paths(repo)? {
             return Err(TrunkError::new(Code::ConflictState, POP_CONFLICT_MESSAGE));
         }
 
-        drop_applied(repo, oid)
+        // Another git may have dropped it while it was applied.
+        remove(repo, oid)?;
+        Ok(())
     })
-}
-
-/// Every linked worktree and every other git shares the stash list, and one of them may
-/// have saved or dropped a stash since this one was found, so it is found again.
-fn drop_applied(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
-    if let Some(position) = position(repo, oid)? {
-        repo.stash_drop(position)?;
-    }
-
-    Ok(())
 }
 
 /// Apply a stash, leaving it in the stash list.
@@ -126,8 +123,7 @@ fn drop_applied(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> 
 /// when the apply conflicts, and the git error otherwise.
 pub fn apply(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     write_gate::hold(repo, |repo| {
-        let position = current_position(repo, oid)?;
-        apply_keeping_staged(repo, oid, position)?;
+        apply_keeping_staged(repo, oid)?;
         if has_unmerged_paths(repo)? {
             return Err(TrunkError::new(Code::ConflictState, APPLY_CONFLICT_MESSAGE));
         }
@@ -144,21 +140,19 @@ pub fn apply(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
 /// when the drop fails.
 pub fn drop(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     write_gate::hold(repo, |repo| {
-        let position = current_position(repo, oid)?;
-
-        Ok(repo.stash_drop(position)?)
+        if remove(repo, oid)? {
+            Ok(())
+        } else {
+            Err(no_longer_listed())
+        }
     })
 }
 
-/// `stash@{n}` is a position in a stack that a second window, a terminal or another tab
-/// can renumber, so it is found again from the stash's commit each time.
-fn current_position(repo: &mut Repository, oid: CommitId) -> Result<usize, TrunkError> {
-    position(repo, oid)?.ok_or_else(|| {
-        TrunkError::new(
-            Code::StashNotFound,
-            "That stash is no longer in this repository. It was applied or dropped elsewhere.",
-        )
-    })
+fn no_longer_listed() -> TrunkError {
+    TrunkError::new(
+        Code::StashNotFound,
+        "That stash is no longer in this repository. It was applied or dropped elsewhere.",
+    )
 }
 
 fn changed_paths(diff: &Diff<'_>) -> Vec<PathBuf> {
