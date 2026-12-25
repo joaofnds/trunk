@@ -3,6 +3,7 @@ import type { FakeFileHistories } from "../../__tests__/helpers/fake-file-histor
 import { pressTo } from "../../__tests__/helpers/press-to.js";
 import {
 	COMMIT_DIFF,
+	creditTo,
 	FILES_AT_TIP,
 	FILES_EARLIER,
 	LINES_CUT,
@@ -15,6 +16,7 @@ import {
 	RETRY_LINES,
 	RETRY_TEST,
 	retryHistories,
+	SHOWN_AT_TIP,
 	TEST_ADDED,
 	TEST_NEWEST,
 	TIP,
@@ -387,6 +389,18 @@ describe("the versions of a file's history", () => {
 				path: pathKey("src/retry.test.ts"),
 				line: null,
 			});
+		});
+
+		it("lists the file chosen while the press before it is still unanswered", async () => {
+			histories.hold();
+			const visit = visitFrom(histories, COMMIT_DIFF);
+			const first = visit.showLastChange(creditTo(NEWEST, 12), SHOWN_AT_TIP);
+			const second = visit.followFile(pathKey("src/retry.test.ts"));
+
+			histories.release();
+			await Promise.all([first, second]);
+
+			expect(visit.file).toEqual(RETRY_TEST);
 		});
 
 		it("lets the reader step through the followed history", async () => {

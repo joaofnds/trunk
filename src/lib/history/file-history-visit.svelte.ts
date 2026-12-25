@@ -215,8 +215,8 @@ export class FileHistoryVisit {
 	}
 
 	async follow(): Promise<void> {
-		const { version, file } = this;
-		if (version === null || file === null || this.showsListedFile) return;
+		const version = this.version;
+		if (version === null || this.showsListedFile) return;
 
 		const { commit, path } = version;
 		const shown: ShownFile = { side: { type: "commit", oid: commit }, path };
