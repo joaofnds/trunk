@@ -1,14 +1,12 @@
-use std::sync::mpsc;
-
 use serde_json::{Value, json};
-use tauri::Listener;
 use trunk_lib::headless::{Caller, Headless};
 use trunk_lib::watcher::{RepoChanged, WatcherState};
 
-use crate::common::application::invoke;
+use crate::common::application::{announced_changes, invoke};
 use crate::common::context::TestContext;
 use crate::common::hooks::PausedHook;
 use crate::host::fixtures::application::boot;
+use crate::host::fixtures::repositories::diverged_on_one_line;
 
 /// A repository with a second file staged and `topic` beside the branch checked out.
 fn with_a_staged_file() -> TestContext {
@@ -82,22 +80,40 @@ mod when_the_graph_will_not_read_after_the_change {
         let ctx = with_a_staged_file();
         break_the_graph_in(&ctx, "post-commit");
         let host = open(&ctx);
-        let (heard, changes) = mpsc::channel();
-        host.app().listen("repo-changed", move |event| {
-            heard.send(event.payload().to_owned()).unwrap();
-        });
+        let changes = announced_changes(host.app());
 
         let _ = commit(host.caller(), &ctx);
 
-        let change: RepoChanged = serde_json::from_str(&changes.try_recv().unwrap()).unwrap();
         assert_eq!(
-            change,
+            changes.try_recv().unwrap(),
             RepoChanged {
                 command_completed: true,
                 ..RepoChanged::whole_repo(ctx.path().clone())
             }
         );
     }
+}
+
+#[test]
+fn the_window_hears_of_what_a_pick_left_when_it_stopped_on_a_conflict() {
+    let (ctx, side) = diverged_on_one_line();
+    let host = open(&ctx);
+    let changes = announced_changes(host.app());
+
+    let picked = invoke(
+        host.caller(),
+        "cherry_pick",
+        json!({ "path": ctx.path(), "oid": side }),
+    );
+
+    assert_eq!(picked.unwrap_err()["code"], json!("conflict_state"));
+    assert_eq!(
+        changes.try_recv(),
+        Ok(RepoChanged {
+            command_completed: true,
+            ..RepoChanged::whole_repo(ctx.path().clone())
+        })
+    );
 }
 
 #[test]

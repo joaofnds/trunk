@@ -4,6 +4,7 @@ use trunk_lib::watcher::WatcherState;
 use crate::common::application::invoke;
 use crate::common::context::TestContext;
 use crate::host::fixtures::application::{boot, graph_revision};
+use crate::host::fixtures::repositories::diverged_on_one_line;
 
 /// The root commit, which is the base a four-commit listing rebases onto.
 fn oldest_commit_oid(ctx: &TestContext) -> String {
@@ -12,23 +13,6 @@ fn oldest_commit_oid(ctx: &TestContext) -> String {
     walk.push_head().unwrap();
 
     walk.last().unwrap().unwrap().to_string()
-}
-
-/// A repository whose `side` branch changes the line `main` also changed.
-fn diverged_on_one_line() -> (TestContext, String) {
-    let ctx = TestContext::builder()
-        .with_file("f.txt", "base\n")
-        .with_commit("Base")
-        .with_branch("side")
-        .checkout("side")
-        .with_file("f.txt", "side\n")
-        .with_commit("Side change")
-        .checkout("main")
-        .with_file("f.txt", "main\n")
-        .with_commit("Main change")
-        .build();
-    let side = ctx.repo().revparse_single("side").unwrap().id().to_string();
-    (ctx, side)
 }
 
 #[test]

@@ -1,4 +1,6 @@
-use crate::common::application::ApplicationHarness;
+use std::sync::mpsc;
+
+use crate::common::application::{ApplicationHarness, announced_changes};
 use crate::common::context::TestContext;
 #[cfg(unix)]
 use crate::common::process::wait_for_exit;
@@ -12,6 +14,7 @@ use trunk_lib::headless::{self, Headless};
 use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{CommitCache, RepoState, RunningOp};
+use trunk_lib::watcher::RepoChanged;
 
 /// Drives the remote commands against a real `git` subprocess and a real bare
 /// remote, in an application a test can read the `CommitCache` of at the moment a
@@ -200,6 +203,10 @@ impl RemoteDriver<'_> {
                 common: &common,
             })
             .unwrap();
+    }
+
+    pub(crate) fn announced_changes(&self) -> mpsc::Receiver<RepoChanged> {
+        announced_changes(self.application.app())
     }
 
     /// The graph the last successful command cached, as the UI would receive it.

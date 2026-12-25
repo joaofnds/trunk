@@ -71,7 +71,10 @@ pub async fn run<R: Runtime>(
     let left = guard.settle(command).await;
     let finished = match ran {
         Ok(()) => finish_pull(command, turn, slot.session).await,
-        Err(refused) => Err(refused),
+        Err(refused) => {
+            command.announce_failed(slot.session);
+            Err(refused)
+        }
     };
 
     left.named_on(finished)

@@ -3,14 +3,16 @@
 //! `run()`, and called through its `main` webview with the real capability set.
 
 use std::path::PathBuf;
+use std::sync::mpsc;
 
 use serde_json::Value;
+use tauri::{App, Listener};
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::traffic_lights::TrafficLights;
-use trunk_lib::watcher::WatcherState;
+use trunk_lib::watcher::{RepoChanged, WatcherState};
 
 /// What a test chooses about the application it boots. Everything else is as `run()`
 /// builds it.
@@ -85,4 +87,14 @@ impl ApplicationHarness {
 /// or the error it rejects with.
 pub(crate) fn invoke(caller: &Caller, command: &str, args: Value) -> Result<Value, Value> {
     super::calls::in_json(super::calls::answer(caller, command, args))
+}
+
+/// The changes to a repository `app` announces from here on, in the order it does.
+pub(crate) fn announced_changes(app: &App<headless::Runtime>) -> mpsc::Receiver<RepoChanged> {
+    let (heard, changes) = mpsc::channel();
+    app.listen_any("repo-changed", move |event| {
+        let _ = heard.send(serde_json::from_str(event.payload()).unwrap());
+    });
+
+    changes
 }

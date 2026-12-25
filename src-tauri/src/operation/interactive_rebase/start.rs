@@ -40,9 +40,7 @@ pub fn start(
 
 /// How a started rebase ended.
 ///
-/// `Stopped` is a pause the staging panel's banner owns, not a failure, so it stays on
-/// the `Ok` path and keeps the graph insert and the `repo-changed` emit the
-/// conflict-resolution UI needs.
+/// `Stopped` is a pause the staging panel's banner owns, not a failure.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RebaseStartResult {

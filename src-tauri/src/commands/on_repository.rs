@@ -5,7 +5,6 @@ use crate::activity::Activity;
 use crate::completed_change;
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, OpenRepos, RepoState};
-use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 pub(crate) async fn blocking<T: Send + 'static>(
     activity: &Activity,
@@ -60,10 +59,14 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     let session = app.state::<CommitCache>().capture_session(&path)?;
 
     let addressed = path.clone();
-    let value = blocking(activity, move || work(&open_repos, &addressed)).await?;
+    let outcome = blocking(activity, move || work(&open_repos, &addressed)).await;
 
-    completed_change::publish(activity, app, &path, session, repository).await;
-    Ok(value)
+    if outcome.is_ok() {
+        completed_change::publish(activity, app, &path, session, repository).await;
+    } else {
+        completed_change::announce_failed(app, &path, session);
+    }
+    outcome
 }
 
 /// For `work` that changes files or the index and no ref, so the published graph still
@@ -74,13 +77,10 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     path: RepoPath,
     work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
-    let value = run(activity, &app.state::<RepoState>(), path.clone(), work).await?;
+    let session = app.state::<CommitCache>().capture_session(&path)?;
 
-    announce(app, path);
-    Ok(value)
-}
+    let outcome = run(activity, &app.state::<RepoState>(), path.clone(), work).await;
 
-fn announce<R: Runtime>(app: &AppHandle<R>, path: RepoPath) {
-    let changed = RepoChanged::completed(path, &app.state::<CommitCache>());
-    let _ = REPO_CHANGED.emit(app, &changed);
+    completed_change::announce(app, &path, session);
+    outcome
 }

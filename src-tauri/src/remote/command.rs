@@ -70,7 +70,10 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
 
     pub(super) async fn run_in_slot(&self, args: &[&str]) -> Result<Slot<'a>, TrunkError> {
         let slot = self.take_slot().await?;
-        self.run_git(args, &slot.reservation).await?;
+        if let Err(refused) = self.run_git(args, &slot.reservation).await {
+            self.announce_failed(slot.session);
+            return Err(refused);
+        }
 
         Ok(slot)
     }
@@ -130,6 +133,10 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         let mut refused = classify_git_error(&String::from_utf8_lossy(&output.stderr));
         refused.message = what_git_said(&output);
         Err(refused)
+    }
+
+    pub(super) fn announce_failed(&self, session: u64) {
+        completed_change::announce_failed(self.app, self.path, session);
     }
 
     pub(super) async fn publish_graph(&self, session: u64) {
