@@ -6,7 +6,7 @@ use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
 use trunk_review::doc;
-use trunk_review::reviewdb::ids::ReplyId;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId};
 use trunk_review::reviewdb::replies::{self, Reply};
 use trunk_review::reviewdb::threads::{self, Thread};
 use trunk_review::reviewdb::{Store, visible};
@@ -19,41 +19,38 @@ pub(super) fn thread(
     format: Format,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let thread = store.read(|conn| visible::thread(conn, canonical, id))?;
-    let replies = store
-        .read(|conn| {
-            replies::list_for_threads(conn, std::slice::from_ref(&thread.id), Channel::Agent)
-        })?
-        .remove(&thread.id)
-        .unwrap_or_default();
+    let text = store.read(|conn| {
+        let thread = visible::thread(conn, canonical, id)?;
+        let replies =
+            replies::list_for_threads(conn, std::slice::from_ref(&thread.id), Channel::Agent)?
+                .remove(&thread.id)
+                .unwrap_or_default();
 
-    let text = match format {
-        Format::Text => with_trailer(store, canonical, thread, replies)?,
-        Format::Json => {
-            let last_action = store.read(|conn| threads::last_action(conn, &thread.id))?;
-            json::line(&ThreadChain::of(&thread, &replies, last_action))?
+        match format {
+            Format::Text => {
+                let review = thread.review_id.clone();
+                let state = thread.state;
+                let section = doc::render_thread_doc(conn, canonical, thread, replies)?;
+                Ok(with_trailer(&section, &review, state))
+            }
+            Format::Json => {
+                let last_action = threads::last_action(conn, &thread.id)?;
+                json::line(&ThreadChain::of(&thread, &replies, last_action))
+            }
         }
-    };
+    })?;
 
     print(out, &text)
 }
 
-fn with_trailer(
-    store: &Store,
-    canonical: &Path,
-    thread: Thread,
-    replies: Vec<Reply>,
-) -> Result<String, TrunkError> {
-    let review = thread.review_id.clone();
-    let state = thread.state;
-    let section = doc::render_thread_doc(store, canonical, thread, replies)?;
-    let rule = trailer_rule_for(&section);
+fn with_trailer(section: &str, review: &ReviewId, state: ThreadState) -> String {
+    let rule = trailer_rule_for(section);
 
-    Ok(format!(
+    format!(
         "{section}{rule}\nReview: {review}\nState: {state}\nYou can: {actions}\n",
         state = state.as_str(),
         actions = agent_actions(state),
-    ))
+    )
 }
 
 /// The text of the line dividing a thread's document section from the CLI's

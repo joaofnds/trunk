@@ -26,6 +26,7 @@ use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::{self, Thread};
 use crate::reviewdb::{Store, reviews};
 use crate::target::Target;
+use rusqlite::Connection;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::Path;
@@ -120,12 +121,12 @@ pub fn render_review_doc(
 ///
 /// Returns whatever the store returns when the read fails.
 pub fn render_thread_doc(
-    store: &Store,
+    conn: &Connection,
     canonical: &Path,
     thread: Thread,
     replies: Vec<Reply>,
 ) -> Result<String, TrunkError> {
-    let commits = store.read(|conn| CommitLabels::read(conn, canonical, &thread.review_id))?;
+    let commits = CommitLabels::read(conn, canonical, &thread.review_id)?;
 
     Ok(render_thread_section(
         &commits,
