@@ -2,25 +2,30 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use git2::build::CheckoutBuilder;
-use git2::{
-    CheckoutNotificationType, Commit, Diff, Index, IndexEntry, Repository, StashApplyOptions,
-};
+use git2::{CheckoutNotificationType, Diff, Index, IndexEntry, Repository, Tree};
 
-use super::{changed_paths, no_longer_listed, position};
+use super::stashed_work::{Restored, StashedWork};
+use super::{changed_paths, is_listed, no_longer_listed, would_overwrite};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::staging::restore_staged_paths;
 
 /// Apply a stash over whatever is staged and leave it staged, as `git stash apply` does.
 ///
-/// libgit2 refuses any index that differs from HEAD, so the apply runs against HEAD's
-/// entries in memory, and the staged entries go back once it has written the index.
+/// The stash is merged with HEAD, not with what is staged, so HEAD's entries stand in for
+/// the staged ones in memory, and the staged ones go back once the files are written.
 /// The index on disk keeps the staged set until that write. The caller holds the
 /// repository's write gate.
 pub(super) fn apply_keeping_staged(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
+    if !is_listed(repo, oid)? {
+        return Err(no_longer_listed());
+    }
+
+    let work = StashedWork::of(repo, oid)?;
+    let head = repo.head()?.peel_to_tree()?;
     let mut index = repo.index()?;
-    let staged = unstage_in_memory(repo, &mut index, oid)?;
-    apply_to_worktree(repo, oid)?;
+    let staged = unstage_in_memory(repo, &mut index, &head, &work)?;
+    restore(repo, &mut index, work.merged_into(repo, &head)?)?;
 
     for StagedChange { path, entry } in staged {
         match entry {
@@ -30,6 +35,52 @@ pub(super) fn apply_keeping_staged(repo: &mut Repository, oid: CommitId) -> Resu
     }
 
     Ok(index.write()?)
+}
+
+/// Writes every file in one checkout, so a file in the way of any of them leaves all of them
+/// as they were. A file the stash changed is left unstaged, and one it added is staged.
+fn restore(repo: &Repository, index: &mut Index, mut work: Restored) -> Result<(), TrunkError> {
+    let conflicted = work.files.has_conflicts();
+    let mut blocked = Vec::new();
+    let mut checkout = CheckoutBuilder::new();
+    checkout
+        .safe()
+        .refresh(false)
+        .overwrite_ignored(false)
+        .update_index(conflicted)
+        .our_label("Updated upstream")
+        .their_label("Stashed changes")
+        .notify_on(CheckoutNotificationType::CONFLICT)
+        .notify(|_, path, _, _, _| {
+            blocked.extend(path.map(|path| path.display().to_string()));
+            true
+        });
+    let written = repo.checkout_index(Some(&mut work.files), Some(&mut checkout));
+    drop(checkout);
+
+    written.map_err(|error| {
+        if error.code() == git2::ErrorCode::Conflict {
+            would_overwrite(&blocked)
+        } else {
+            error.into()
+        }
+    })?;
+
+    if conflicted {
+        for path in &work.untracked {
+            index.remove_path(path)?;
+        }
+    } else {
+        for entry in work
+            .added
+            .iter()
+            .filter_map(|path| work.files.get_path(path, 0))
+        {
+            index.add(&entry)?;
+        }
+    }
+
+    Ok(())
 }
 
 /// One path the index stages over HEAD, with the entry to stage it again. `None` stages
@@ -42,9 +93,9 @@ struct StagedChange {
 fn unstage_in_memory(
     repo: &Repository,
     index: &mut Index,
-    oid: CommitId,
+    head: &Tree<'_>,
+    work: &StashedWork<'_>,
 ) -> Result<Vec<StagedChange>, TrunkError> {
-    let head_tree = repo.head()?.peel_to_tree()?;
     if index.has_conflicts() {
         return Err(TrunkError::new(
             Code::UnresolvedConflicts,
@@ -52,13 +103,13 @@ fn unstage_in_memory(
         ));
     }
 
-    let diff = repo.diff_tree_to_index(Some(&head_tree), Some(index), None)?;
+    let diff = repo.diff_tree_to_index(Some(head), Some(index), None)?;
     let staged = staged_changes(index, &diff);
     if staged.is_empty() {
         return Ok(staged);
     }
 
-    refuse_overlap(&staged, &stash_paths(repo, &repo.find_commit(oid.oid())?)?)?;
+    refuse_overlap(&staged, &work.paths(repo)?)?;
     let paths = staged.iter().map(|change| change.path.as_path()).collect();
     restore_staged_paths(index, &diff, &paths)?;
 
@@ -94,51 +145,4 @@ fn refuse_overlap(staged: &[StagedChange], written: &HashSet<PathBuf>) -> Result
             overlap.join(", ")
         ),
     ))
-}
-
-fn stash_paths(repo: &Repository, stash: &Commit) -> Result<HashSet<PathBuf>, git2::Error> {
-    let base = stash.parent(0)?.tree()?;
-    let tracked = repo.diff_tree_to_tree(Some(&base), Some(&stash.tree()?), None)?;
-    let mut paths: HashSet<_> = changed_paths(&tracked).into_iter().collect();
-    if stash.parent_count() > 2 {
-        let untracked = stash.parent(2)?.tree()?;
-        let untracked = repo.diff_tree_to_tree(None, Some(&untracked), None)?;
-        paths.extend(changed_paths(&untracked));
-    }
-
-    Ok(paths)
-}
-
-/// libgit2 applies a stash that conflicts and leaves the conflicts in the index. An apply
-/// that fails with a checkout conflict wrote nothing, because a change in the worktree
-/// stood where the stash would write.
-fn apply_to_worktree(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
-    let position = position(repo, oid)?.ok_or_else(no_longer_listed)?;
-    let mut blocked = Vec::new();
-    let applied = {
-        let mut checkout = CheckoutBuilder::new();
-        checkout
-            .notify_on(CheckoutNotificationType::CONFLICT)
-            .notify(|_, path, _, _, _| {
-                blocked.extend(path.map(|path| path.display().to_string()));
-                true
-            });
-        let mut options = StashApplyOptions::new();
-        options.checkout_options(checkout);
-        repo.stash_apply(position, Some(&mut options))
-    };
-
-    applied.map_err(|error| {
-        if error.code() != git2::ErrorCode::Conflict {
-            return error.into();
-        }
-
-        TrunkError::new(
-            Code::StashOverwritesChanges,
-            format!(
-                "Applying this stash would overwrite your changes to {}. Commit, stash or discard them, then try again.",
-                blocked.join(", ")
-            ),
-        )
-    })
 }

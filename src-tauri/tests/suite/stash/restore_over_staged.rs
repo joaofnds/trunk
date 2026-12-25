@@ -3,6 +3,7 @@ use trunk_git::error::Code;
 use crate::common::context::TestContext;
 use crate::stash::fixtures::conflicting_stash::ctx_with_a_conflicting_stash;
 use crate::stash::fixtures::staged_content::staged_content;
+use crate::stash::fixtures::untracked::stash_with_untracked_files;
 
 fn ctx_with_a_stash_and_another_file_staged() -> TestContext {
     let ctx = TestContext::builder()
@@ -132,7 +133,6 @@ mod when_the_stash_changes_a_staged_file {
         assert_eq!(staged_content(&ctx, "file.txt"), "staged since");
     }
 
-    /// A stash made with `git stash -u` carries untracked files the app never stashes.
     #[test]
     fn apply_refuses_a_staged_file_the_stash_holds_untracked() {
         let ctx = TestContext::builder()
@@ -140,10 +140,7 @@ mod when_the_stash_changes_a_staged_file {
             .with_commit("Initial commit")
             .build();
         std::fs::write(ctx.repo_path().join("new.txt"), "stashed untracked").unwrap();
-        let signature = git2::Signature::now("Test User", "test@example.com").unwrap();
-        ctx.repo()
-            .stash_save(&signature, "wip", Some(git2::StashFlags::INCLUDE_UNTRACKED))
-            .unwrap();
+        stash_with_untracked_files(&ctx);
         std::fs::write(ctx.repo_path().join("new.txt"), "staged since").unwrap();
         ctx.stage_file("new.txt").unwrap();
 

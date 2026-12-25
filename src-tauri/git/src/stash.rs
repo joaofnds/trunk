@@ -1,6 +1,7 @@
 mod apply;
 mod removal;
 mod save;
+mod stashed_work;
 
 use std::path::{Path, PathBuf};
 
@@ -66,18 +67,10 @@ pub fn list(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
 ///
 /// Returns the git error when the stash list cannot be read.
 pub fn is_listed(repo: &mut Repository, oid: CommitId) -> Result<bool, git2::Error> {
-    Ok(position(repo, oid)?.is_some())
-}
-
-fn position(repo: &mut Repository, oid: CommitId) -> Result<Option<usize>, git2::Error> {
-    let mut found = None;
-    repo.stash_foreach(|index, _, listed| {
-        if *listed == oid.oid() {
-            found = Some(index);
-            return false;
-        }
-
-        true
+    let mut found = false;
+    repo.stash_foreach(|_, _, listed| {
+        found = *listed == oid.oid();
+        !found
     })?;
 
     Ok(found)
@@ -137,6 +130,16 @@ fn no_longer_listed() -> TrunkError {
     TrunkError::new(
         Code::StashNotFound,
         "That stash is no longer in this repository. It was applied or dropped elsewhere.",
+    )
+}
+
+fn would_overwrite(paths: &[String]) -> TrunkError {
+    TrunkError::new(
+        Code::StashOverwritesChanges,
+        format!(
+            "Applying this stash would overwrite {}. Commit, stash or move what is there, then try again.",
+            paths.join(", ")
+        ),
     )
 }
 
