@@ -36,6 +36,22 @@ export function inlineReview(
 	};
 }
 
+/** `review` in the unified layout, with a second comment on the lines from
+ *  `start` to `end`. */
+export function withRange(
+	review: Scene<InlineReviewDriver>,
+	start: number,
+	end: number,
+): Scene<InlineReviewDriver> {
+	return async (app, signal) => {
+		const driver = await review(app, signal);
+		await driver.switchToUnified();
+		await driver.addRange(start, end, "Check the application paths.");
+
+		return driver;
+	};
+}
+
 /** Comments on the first hunk in `viewport` and waits for the comment to show. */
 export async function commentOnHunk(
 	viewport: Locator,

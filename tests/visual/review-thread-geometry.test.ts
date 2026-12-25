@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { inlineReview } from "./inline-review-driver.js";
+import { inlineReview, withRange } from "./inline-review-driver.js";
 
 const FILE = "src/review.txt";
 const ILLUSTRATION = "https://trunk-review.test.invalid/history.svg";
@@ -87,78 +87,95 @@ describe.concurrent("inline review history", () => {
 		);
 	});
 
-	test.for([6, 8])(
-		"keeps overlapping threads ending on 6 and %i independently readable",
-		async (end, context) => {
-			const first = "Comment on lines 3–6";
-			const second = `Comment on lines 5–${end}`;
-			const resting = [
-				{
-					scope: first,
-					underLine: 6,
-					adjacent: true,
-					tracedLines: [],
-					sharesEdge: false,
-					folded: false,
-				},
-				{
-					scope: second,
-					underLine: end,
-					adjacent: true,
-					tracedLines: [],
-					sharesEdge: false,
-					folded: false,
-				},
-			];
+	describe.for([6, 8])("overlapping threads ending on 6 and %i", (end) => {
+		const first = "Comment on lines 3–6";
+		const second = `Comment on lines 5–${end}`;
+		const tracedByFirst = [3, 4, 5, 6];
+		const tracedBySecond = end === 6 ? [5, 6] : [5, 6, 7, 8];
+		const resting = [
+			{
+				scope: first,
+				underLine: 6,
+				adjacent: true,
+				tracedLines: [],
+				sharesEdge: false,
+				folded: false,
+			},
+			{
+				scope: second,
+				underLine: end,
+				adjacent: true,
+				tracedLines: [],
+				sharesEdge: false,
+				folded: false,
+			},
+		];
+		const overlapping = withRange(inlineReview(SHORT_RANGE, FILE, []), 5, end);
 
-			await harness.open(
-				context,
-				inlineReview(SHORT_RANGE, FILE, []),
-				async (review) => {
-					await review.switchToUnified();
-					await review.addRange(5, end, "Check the application paths.");
+		test("each rest under their own last line", async (context) => {
+			await harness.open(context, overlapping, async (review) => {
+				expect(await review.paintedRanges()).toEqual(resting);
+			});
+		});
 
-					expect(await review.paintedRanges()).toEqual(resting);
+		test("trace only the lines of the one under the pointer", async (context) => {
+			await harness.open(context, overlapping, async (review) => {
+				await review.hoverRange(first);
 
-					await review.hoverRange(first);
+				expect(await review.paintedRanges()).toEqual([
+					{ ...resting[0], tracedLines: tracedByFirst, sharesEdge: true },
+					resting[1],
+				]);
+			});
+		});
 
-					expect(await review.paintedRanges()).toEqual([
-						{ ...resting[0], tracedLines: [3, 4, 5, 6], sharesEdge: true },
-						resting[1],
-					]);
+		test("trace only the lines of the one the keyboard reached, over the one under the pointer", async (context) => {
+			await harness.open(context, overlapping, async (review) => {
+				await review.hoverRange(first);
 
-					expect(await review.tabBetweenRanges(first, second)).toBe(true);
+				const stillHovered = await review.tabBetweenRanges(first, second);
 
-					expect(await review.paintedRanges()).toEqual([
-						resting[0],
-						{
-							...resting[1],
-							tracedLines: end === 6 ? [5, 6] : [5, 6, 7, 8],
-							sharesEdge: true,
-						},
-					]);
+				expect(stillHovered).toBe(true);
+				expect(await review.paintedRanges()).toEqual([
+					resting[0],
+					{ ...resting[1], tracedLines: tracedBySecond, sharesEdge: true },
+				]);
+			});
+		});
 
-					await review.hoverRange(first, true);
+		test("trace the one under the pointer again once the pointer moves", async (context) => {
+			await harness.open(context, overlapping, async (review) => {
+				await review.hoverRange(first);
+				await review.tabBetweenRanges(first, second);
 
-					expect(await review.paintedRanges()).toEqual([
-						{ ...resting[0], tracedLines: [3, 4, 5, 6], sharesEdge: true },
-						resting[1],
-					]);
+				await review.hoverRange(first, true);
 
-					await review.cancelRangeEdit(first);
+				expect(await review.paintedRanges()).toEqual([
+					{ ...resting[0], tracedLines: tracedByFirst, sharesEdge: true },
+					resting[1],
+				]);
+			});
+		});
 
-					expect(await review.paintedRanges()).toEqual(resting);
+		test("rest again after an edit of one is cancelled", async (context) => {
+			await harness.open(context, overlapping, async (review) => {
+				await review.cancelRangeEdit(first);
 
-					await review.foldRange(first);
+				expect(await review.paintedRanges()).toEqual(resting);
+			});
+		});
 
-					expect(await review.paintedRanges()).toMatchObject([
-						{ scope: first, underLine: 6, folded: true },
-						{ scope: second, underLine: end, folded: false },
-					]);
-				},
-			);
-		},
-	);
+		test("fold one at a time", async (context) => {
+			await harness.open(context, overlapping, async (review) => {
+				await review.foldRange(first);
+
+				expect(await review.paintedRanges()).toMatchObject([
+					{ scope: first, underLine: 6, folded: true },
+					{ scope: second, underLine: end, folded: false },
+				]);
+			});
+		});
+	});
 
 	test("shows the entire scope on a long-range comment without a jump control", async (context) => {
 		const longRange: RepoSpec = {
