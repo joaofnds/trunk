@@ -205,6 +205,7 @@ pub(crate) fn repo_key(repo_path: &Path) -> String {
 /// takes the timestamp as an argument instead of reading the clock itself, so a
 /// test can pin it.
 #[must_use]
+#[expect(clippy::disallowed_methods, reason = "this is the real wall clock")]
 pub fn now_secs() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

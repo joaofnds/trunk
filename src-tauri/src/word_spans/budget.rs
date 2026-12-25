@@ -15,6 +15,7 @@ pub(crate) struct WordDiffBudget<'c> {
 
 impl WordDiffBudget<'static> {
     #[must_use]
+    #[expect(clippy::disallowed_methods, reason = "this is the real clock")]
     pub(crate) const fn for_a_file() -> Self {
         Self::timed_by(&Instant::now)
     }

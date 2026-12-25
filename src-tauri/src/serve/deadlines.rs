@@ -98,6 +98,7 @@ impl Deadlines {
     }
 
     /// Returns once `deadline` has passed.
+    #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
     pub(super) async fn passed(&self, deadline: Deadline) {
         match &self.0 {
             Source::Clock => tokio::time::sleep(deadline.duration()).await,

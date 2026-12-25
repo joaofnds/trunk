@@ -118,6 +118,7 @@ impl Deadline {
 
     /// Each try is out of grace `grace` of the machine's clock after it began, and
     /// is given up `time` after it began.
+    #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
     fn after(Allowed { grace, time }: Allowed) -> Self {
         Self::told_by(move |timed| {
             std::thread::Builder::new()

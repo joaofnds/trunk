@@ -43,6 +43,10 @@ pub struct Pace {
 #[cfg(unix)]
 impl Pace {
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this is the real clock and the real wait"
+    )]
     pub(crate) fn every(interval: Duration) -> Self {
         Self {
             started: Instant::now(),

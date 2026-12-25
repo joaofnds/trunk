@@ -39,6 +39,10 @@ fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, TrunkError> {
 
 /// The pace of the looks at a listener starting or stopping, and how long each
 /// wait for it lasts.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the waits it hands on are the real ones"
+)]
 fn waits() -> Waits<impl Fn() -> Sleep, impl Fn(Wait) -> Sleep> {
     Waits {
         look_again: || tokio::time::sleep(LOOK_AGAIN),

@@ -57,6 +57,10 @@ impl Mac {
     /// the accounts a test names in place of dscl's and, with `TRUNK_LAUNCHD` set to
     /// `absent`, a launchd and a listener's port it leaves alone.
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the waits it holds are the real ones"
+    )]
     pub(crate) fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
         let on_a_test_host = on_a_test_host(&variable);
 

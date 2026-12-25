@@ -40,11 +40,19 @@ pub(super) fn instance_dir(environment: &Environment) -> Result<PathBuf> {
     Ok(dir)
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "an instance is idle by the real clock"
+)]
 pub(super) fn hear(idle: &Mutex<Idle>) {
     idle.lock().expect("the idle lock").heard(Instant::now());
 }
 
 /// Quits once the instance has heard no request for `IDLE_LIMIT`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "an instance is idle by the real clock"
+)]
 pub(super) fn quit_when_idle<R: Runtime>(app: AppHandle<R>, idle: Arc<Mutex<Idle>>) {
     std::thread::spawn(move || {
         loop {

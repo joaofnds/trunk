@@ -22,6 +22,8 @@ mod session;
 mod signals;
 #[cfg(unix)]
 mod standard_streams;
+#[cfg(unix)]
+mod wall_clock;
 pub(crate) mod wire;
 
 pub use session::{Application, Limits, Pace, Session};
@@ -117,7 +119,7 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
         let reason =
             "Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client";
         eprintln!("trunk serve: {reason}");
-        last_exit::record(&last_exit, reason);
+        last_exit::record(&last_exit, wall_clock::now(), reason);
         // 0, as for every stop the listener means, so launchd does not start it
         // again every ten seconds until Tailscale is installed.
         return 0;
@@ -133,7 +135,10 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
         directory: Arc::new(accounts::Directory::from_environment(variable)),
         sessions_at_once: listen::sessions_at_once(variable),
         secret,
-        refusals: Arc::new(refusals::Refusals::at(refusals::within(&data))),
+        refusals: Arc::new(refusals::Refusals::at(
+            refusals::within(&data),
+            wall_clock::now,
+        )),
     };
     listen::run(port, admission, &last_exit)
 }

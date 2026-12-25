@@ -107,6 +107,7 @@ struct ClockTicker {
 }
 
 impl Ticker for ClockTicker {
+    #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
     fn wait(&self) -> bool {
         std::thread::sleep(INTERVAL);
         !self.stop.load(Ordering::Relaxed)

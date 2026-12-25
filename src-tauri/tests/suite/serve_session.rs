@@ -92,6 +92,10 @@ fn four_commands(release: Receiver<()>) -> Application {
 }
 
 impl Driven {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a session takes the moment it began, which no test reads again"
+    )]
     fn start(
         input: PipeReader,
         output: impl std::io::Write + Send + 'static,

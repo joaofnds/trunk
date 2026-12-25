@@ -177,6 +177,10 @@ struct AttributeStates<'a> {
 }
 
 impl<'a> AttributeStates<'a> {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the deadline is for the git processes started below"
+    )]
     fn new(repo: &'a git2::Repository, index: &'a Path, paths: &[&'a str]) -> Self {
         Self {
             repo,
@@ -204,6 +208,10 @@ impl<'a> AttributeStates<'a> {
         Ok(has)
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the deadline is for the git process started below"
+    )]
     fn ask(&self, attribute: &str, state: State) -> Result<HashSet<Vec<u8>>, TrunkError> {
         let remaining = self
             .deadline

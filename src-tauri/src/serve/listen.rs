@@ -29,6 +29,7 @@ use super::arrivals::Arrivals;
 use super::deadlines::{Deadline, Deadlines};
 use super::last_exit;
 use super::signals::Signals;
+use super::wall_clock;
 
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
 /// ends the listener or this Mac may no longer share, and return the exit status,
@@ -57,7 +58,7 @@ pub(super) fn run(port: u16, admission: Admission, last_exit: &Path) -> i32 {
         }
         Err(error) => failed(&error.to_string()),
     };
-    last_exit::record(last_exit, &reason);
+    last_exit::record(last_exit, wall_clock::now(), &reason);
 
     code
 }

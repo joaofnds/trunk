@@ -36,13 +36,6 @@ const RULES: readonly Rule[] = [
 		count: citationsIn,
 	},
 	{
-		name: "clock-reads",
-		why: "Code that reads the clock or sleeps makes its test wait in real time. Take the time as an argument, or wait on a channel with a deadline. The watch and terminal crates refuse both through clippy.",
-		covers: (path) =>
-			isProduction(path) && /^src-tauri\/(?:(?:git|review)\/)?src\//.test(path),
-		count: clockReadsIn,
-	},
-	{
 		name: "guessed-waits",
 		why: "A test that waits one promise step or a fixed time breaks when the code takes one more step or the machine is slower. Wait on what it shows with waitFor, on repliesShown for the replies already on their way, or on setImmediate outside a component.",
 		covers: isTestCode,
@@ -61,7 +54,6 @@ const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
-const CLOCK_READ = /\b(?:Instant::now|SystemTime::now|thread::sleep)\b/g;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const HELPER =
@@ -80,10 +72,6 @@ export function citationsIn(source: string): number {
 	const comments = source.replace(RUST_UNIT_TESTS, "").match(COMMENTS) ?? [];
 
 	return comments.flatMap((comment) => comment.match(CITATIONS) ?? []).length;
-}
-
-export function clockReadsIn(source: string): number {
-	return source.replace(RUST_UNIT_TESTS, "").match(CLOCK_READ)?.length ?? 0;
 }
 
 export function guessedWaitsIn(source: string): number {

@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::time::SystemTime;
 
 use super::*;
 use crate::serve::last_exit;
@@ -42,7 +43,12 @@ async fn turning_off_leaves_a_mapping_of_the_port_it_did_not_add() {
 #[tokio::test]
 async fn turning_off_removes_the_mapping_before_stopping_the_listener_and_then_its_files() {
     let home = home().with_plist();
-    last_exit::write(&home.places.last_exit, "ended when told to").unwrap();
+    last_exit::write(
+        &home.places.last_exit,
+        SystemTime::UNIX_EPOCH,
+        "ended when told to",
+    )
+    .unwrap();
     std::fs::write(&home.places.refusals, "0 it was no WebSocket upgrade\n").unwrap();
     secret().write(&home.places.secret).unwrap();
     let fake = Fake::of(on());

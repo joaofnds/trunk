@@ -51,6 +51,7 @@ impl Tailscale {
     }
 
     /// How this machine stands on its tailnet, read from `tailscale status --json`.
+    #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
     pub(crate) async fn status(&self) -> io::Result<Status> {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
     }

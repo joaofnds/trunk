@@ -20,26 +20,23 @@ pub(crate) fn within(data: &Path) -> PathBuf {
     data.join(NAME)
 }
 
-/// Overwrite the line at `path` with `reason` and the time now.
+/// Overwrite the line at `path` with `reason` and the time `at`.
 #[cfg(unix)]
-pub(crate) fn write(path: &Path, reason: &str) -> io::Result<()> {
+pub(crate) fn write(path: &Path, at: SystemTime, reason: &str) -> io::Result<()> {
     if let Some(directory) = path.parent() {
         std::fs::create_dir_all(directory)?;
     }
-    let at = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
+    let at = at.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let reason = reason.replace('\n', " ");
 
     std::fs::write(path, format!("{at} {reason}\n"))
 }
 
-/// Overwrite the line at `path` with `reason` and the time now, or say on standard
+/// Overwrite the line at `path` with `reason` and the time `at`, or say on standard
 /// error why it could not be, since a listener that is exiting tells nobody else.
 #[cfg(unix)]
-pub(crate) fn record(path: &Path, reason: &str) {
-    if let Err(error) = write(path, reason) {
+pub(crate) fn record(path: &Path, at: SystemTime, reason: &str) {
+    if let Err(error) = write(path, at, reason) {
         eprintln!("trunk serve: why it exited could not be written down: {error}");
     }
 }

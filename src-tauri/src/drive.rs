@@ -39,6 +39,7 @@ pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+#[expect(clippy::disallowed_methods, reason = "the instance starts here")]
 fn start<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
     let environment = app.state::<Environment>();
     let dir = instance::instance_dir(&environment)?;

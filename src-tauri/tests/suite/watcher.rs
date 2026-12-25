@@ -61,6 +61,10 @@ fn repo_changed_events<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) -> Recei
     rx
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the wait bounds a failure over several events of a real watcher"
+)]
 fn await_event_naming(events: &Receiver<String>, relative_path: &str) -> RepoChanged {
     let deadline = std::time::Instant::now() + EVENT_TIMEOUT;
     let mut seen: Vec<Vec<String>> = Vec::new();

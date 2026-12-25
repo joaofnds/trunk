@@ -8,6 +8,7 @@ pub(super) struct Clock {
 }
 
 impl Default for Clock {
+    #[expect(clippy::disallowed_methods, reason = "this is the real clock")]
     fn default() -> Self {
         Self {
             started: Instant::now(),
@@ -24,6 +25,7 @@ impl Clock {
         *self.fixed.lock().unwrap() = Some(now);
     }
 
+    #[expect(clippy::disallowed_methods, reason = "this is the real clock")]
     pub(super) fn now(&self) -> u64 {
         #[cfg(any(test, feature = "test-util"))]
         {
@@ -37,6 +39,7 @@ impl Clock {
     }
 }
 
+#[expect(clippy::disallowed_methods, reason = "this is the real wall clock")]
 fn now_ms() -> u64 {
     u64::try_from(
         SystemTime::now()

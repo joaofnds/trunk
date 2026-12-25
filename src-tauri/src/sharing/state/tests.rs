@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::path::Path;
 use std::task::{Context, Waker};
+use std::time::SystemTime;
 
 use trunk_git::error::{Code, TrunkError};
 
@@ -464,7 +465,12 @@ async fn a_listener_turned_off_in_login_items_is_not_turned_back_on() {
 #[tokio::test]
 async fn sharing_on_with_no_listener_says_why_it_stopped() {
     let home = home().with_plist().with_secret();
-    last_exit::write(&home.places.last_exit, "Trunk could not read its accounts").unwrap();
+    last_exit::write(
+        &home.places.last_exit,
+        SystemTime::UNIX_EPOCH,
+        "Trunk could not read its accounts",
+    )
+    .unwrap();
     let fake = Fake::of(Mac {
         mapping: Some(home.mapped()),
         listener: Listener::Nobody,

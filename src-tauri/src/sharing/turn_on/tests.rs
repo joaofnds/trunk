@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
-
 use std::sync::Mutex;
+use std::time::SystemTime;
 
 use super::*;
 use crate::sharing::fixture::{
@@ -254,7 +254,12 @@ async fn a_mapping_tailscale_refused_is_reported_with_what_it_said() {
 #[tokio::test]
 async fn turning_on_does_not_report_a_last_exit_from_an_earlier_run() {
     let home = home();
-    last_exit::write(&home.places.last_exit, "ended when told to").unwrap();
+    last_exit::write(
+        &home.places.last_exit,
+        SystemTime::UNIX_EPOCH,
+        "ended when told to",
+    )
+    .unwrap();
     let fake = Fake::of(Mac {
         starts: false,
         ..sharable()

@@ -3,6 +3,7 @@
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::SystemTime;
 
 use tokio::sync::Barrier;
 use trunk_git::error::{Code, TrunkError};
@@ -90,7 +91,7 @@ impl Fake {
     fn ended(&self, mac: &mut Mac) {
         mac.loaded = false;
         if let (Some(path), Some(reason)) = (&self.last_exit, mac.exits_with) {
-            last_exit::write(path, reason).unwrap();
+            last_exit::write(path, SystemTime::UNIX_EPOCH, reason).unwrap();
         }
     }
 }

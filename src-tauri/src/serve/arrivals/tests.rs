@@ -16,7 +16,9 @@ fn arrivals_of(
     Arrivals::new(
         async move || tries.next().expect("a try the test gives"),
         Deadlines::by_the_clock(),
-        Arc::new(Refusals::at(refusals::within(directory))),
+        Arc::new(Refusals::at(refusals::within(directory), || {
+            std::time::SystemTime::UNIX_EPOCH
+        })),
     )
 }
 

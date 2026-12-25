@@ -14,15 +14,18 @@ const MOST: usize = 500;
 #[derive(Debug)]
 pub(crate) struct Refusals {
     path: PathBuf,
+    now: fn() -> SystemTime,
     writing: Mutex<()>,
 }
 
 impl Refusals {
-    /// The log at `path`, which need not exist yet.
+    /// The log at `path`, which need not exist yet, its lines written at the time
+    /// `now` gives.
     #[must_use]
-    pub(crate) const fn at(path: PathBuf) -> Self {
+    pub(crate) const fn at(path: PathBuf, now: fn() -> SystemTime) -> Self {
         Self {
             path,
+            now,
             writing: Mutex::new(()),
         }
     }
@@ -35,7 +38,7 @@ impl Refusals {
             .writing
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Err(error) = write(&self.path, SystemTime::now(), reason) {
+        if let Err(error) = write(&self.path, (self.now)(), reason) {
             eprintln!("trunk serve: why it refused could not be written down: {error}");
         }
     }

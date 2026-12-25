@@ -9,6 +9,10 @@ const AHEAD: Duration = Duration::from_hours(1);
 pub(crate) struct FakeClock(Cell<Instant>);
 
 impl FakeClock {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "`similar` reads the real clock, and this one has to be ahead of it"
+    )]
     pub(crate) fn stopped() -> Self {
         Self(Cell::new(Instant::now() + AHEAD))
     }

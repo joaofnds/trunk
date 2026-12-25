@@ -2,19 +2,6 @@
 	"module-mocks": {},
 	"mock-functions": {},
 	"comment-citations": {},
-	"clock-reads": {
-		"src-tauri/review/src/reviewdb.rs": 1,
-		"src-tauri/review/src/reviewdb/poll.rs": 1,
-		"src-tauri/src/background_fetch/clock.rs": 2,
-		"src-tauri/src/merge_editor/clean/conversions/user_git.rs": 2,
-		"src-tauri/src/drive.rs": 1,
-		"src-tauri/src/drive/instance.rs": 3,
-		"src-tauri/src/machines/deadline.rs": 2,
-		"src-tauri/src/serve/last_exit.rs": 1,
-		"src-tauri/src/serve/session.rs": 3,
-		"src-tauri/src/serve/refusals/log.rs": 1,
-		"src-tauri/src/word_spans/budget.rs": 1
-	},
 	"guessed-waits": {},
 	"test-file-helpers": {
 		"src/App.autofetch.test.ts": 4,
