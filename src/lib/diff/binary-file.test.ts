@@ -57,14 +57,11 @@ describe("binarySummary", () => {
 		).toBe("Binary file, 6 bytes → 8 bytes");
 	});
 
-	it.each(["Added", "Untracked"] as const)(
-		"names the size of a file the change %s",
-		(status) => {
-			expect(binarySummary({ status, old_size: null, new_size: 2048 })).toBe(
-				"Binary file added, 2.05 KB",
-			);
-		},
-	);
+	it("names the size of a file the change added", () => {
+		expect(
+			binarySummary({ status: "New", old_size: null, new_size: 2048 }),
+		).toBe("Binary file added, 2.05 KB");
+	});
 
 	it("names the size of a file the change deleted", () => {
 		expect(
@@ -73,9 +70,9 @@ describe("binarySummary", () => {
 	});
 
 	it("names the one size of a file opened on its own", () => {
-		expect(
-			binarySummary({ status: "Unknown", old_size: null, new_size: 3 }),
-		).toBe("Binary file, 3 bytes");
+		expect(binarySummary({ status: null, old_size: null, new_size: 3 })).toBe(
+			"Binary file, 3 bytes",
+		);
 	});
 
 	it("names no size it was not told", () => {

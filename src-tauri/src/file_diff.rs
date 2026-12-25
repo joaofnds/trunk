@@ -68,42 +68,6 @@ pub struct DiffHunk {
     pub lines: Vec<DiffLine>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
-pub enum DiffStatus {
-    Added,
-    Deleted,
-    Modified,
-    Renamed,
-    /// New to git as well as to the diff, so discarding it deletes the only copy.
-    Untracked,
-    Typechange,
-    Conflicted,
-    Unknown,
-}
-
-impl DiffStatus {
-    fn of(delta: git2::Delta) -> Self {
-        if delta == git2::Delta::Untracked {
-            return Self::Untracked;
-        }
-
-        Change::of(delta).map_or(Self::Unknown, Self::from)
-    }
-}
-
-impl From<Change> for DiffStatus {
-    fn from(change: Change) -> Self {
-        match change {
-            Change::New => Self::Added,
-            Change::Modified => Self::Modified,
-            Change::Deleted => Self::Deleted,
-            Change::Renamed => Self::Renamed,
-            Change::Typechange => Self::Typechange,
-            Change::Conflicted => Self::Conflicted,
-        }
-    }
-}
-
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct FileDiff {
     pub path: String,
@@ -115,7 +79,10 @@ pub struct FileDiff {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub old_path_bytes: Option<Vec<u8>>,
-    pub status: DiffStatus,
+    /// `None` for a file shown whole, which shows no change.
+    pub status: Option<Change>,
+    /// Whether git holds no version of the file, so discarding it deletes the only copy.
+    pub untracked: bool,
     pub is_binary: bool,
     /// `None` on a side that holds no file, and on both sides of a current file's text.
     pub old_size: Option<u64>,

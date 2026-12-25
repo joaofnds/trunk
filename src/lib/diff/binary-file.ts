@@ -34,7 +34,7 @@ export function binarySummary(
 ): string {
 	const { status, old_size: before, new_size: after } = file;
 
-	if ((status === "Added" || status === "Untracked") && after !== null) {
+	if (status === "New" && after !== null) {
 		return `Binary file added, ${formatSize(after)}`;
 	}
 	if (status === "Deleted" && before !== null) {

@@ -3,7 +3,6 @@ import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
 import { sidesOf } from "../../lib/files/diff-sides.js";
-import { changedFileOf } from "../../lib/files/shown-file.js";
 import { clockContext } from "./clock-context.js";
 import { hunksWith } from "./diff-hunks.js";
 import { loadWith } from "./diff-load.js";
@@ -31,7 +30,7 @@ function diffViewerProps(
 		renderMode: "source",
 		activeMatch: null,
 		file,
-		named: file && changedFileOf(file),
+		named: file,
 		commitDetail: null,
 		selectedPath: file?.path ?? "README.md",
 		diffKind: "unstaged",

@@ -1,8 +1,8 @@
 import type {
 	Anchor,
+	Change,
 	DiffHunk,
 	DiffLine,
-	DiffStatus,
 	FileDiff,
 	Side,
 } from "../command-replies.js";
@@ -15,12 +15,11 @@ interface DiffAnchorResult {
 /** A renamed file anchors to its new path, and a range of unchanged lines to
  *  the new side. */
 export function resolveSide(
-	status: DiffStatus,
+	status: Change | null,
 	selected: readonly DiffLine[],
 ): Side {
-	if (status === "Added") return "New";
+	if (status === "New" || status === "Renamed") return "New";
 	if (status === "Deleted") return "Old";
-	if (status === "Renamed") return "New";
 
 	const hasAdd = selected.some((l) => l.origin === "Add");
 	if (hasAdd) return "New";

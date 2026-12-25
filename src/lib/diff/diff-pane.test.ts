@@ -7,7 +7,6 @@ import {
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import type { FileDiff } from "../command-replies.js";
-import { changedFileOf } from "../files/shown-file.js";
 import {
 	type HeldDiff,
 	holdsContent,
@@ -26,7 +25,7 @@ function holding(
 ): HeldDiff {
 	return {
 		file,
-		named: file && changedFileOf(file),
+		named: file,
 		ofCommit: true,
 		selectedPath: file?.path ?? null,
 		stale: false,

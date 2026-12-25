@@ -1,7 +1,12 @@
 import type { RevSpec } from "../command-arguments.js";
-import type { DiffLine, FileDiff, FileStatus } from "../command-replies.js";
+import type {
+	Change,
+	DiffLine,
+	FileDiff,
+	FileStatus,
+} from "../command-replies.js";
 import type { DiffSides } from "./diff-sides.js";
-import { type FileKey, fileKey, fileStatusOf, pathKey } from "./file-status.js";
+import { type FileKey, fileKey, pathKey } from "./file-status.js";
 
 export interface ShownFile {
 	readonly side: Exclude<RevSpec, { readonly type: "empty" }>;
@@ -90,10 +95,9 @@ type FilePaths = Pick<
 	"path" | "path_bytes" | "old_path" | "old_path_bytes"
 >;
 
-export type ChangedFile = FilePaths & Pick<FileStatus, "status">;
-
-export function changedFileOf(diff: FileDiff): ChangedFile {
-	return { ...diff, status: fileStatusOf(diff.status) };
+export interface ChangedFile extends FilePaths {
+	/** Null for a file shown whole, which shows no change. */
+	readonly status: Change | null;
 }
 
 /** A commit names a file it deleted itself, so the history lists the

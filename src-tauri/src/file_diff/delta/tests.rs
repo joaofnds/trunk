@@ -131,5 +131,5 @@ fn a_file_in_conflict_is_conflicted() {
         .unwrap()
         .unwrap();
 
-    assert_eq!(file.status, DiffStatus::Conflicted);
+    assert_eq!(file.status, Some(Change::Conflicted));
 }

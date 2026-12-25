@@ -1,7 +1,8 @@
 use crate::file_diff::highlighting::enrich_file_diff;
 use crate::file_diff::side_content::SideContent;
-use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
+use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
 use crate::word_spans::LinePairing;
+use trunk_git::status::Change;
 
 pub(super) fn deleted(lineno: u32, content: &str) -> DiffLine {
     line(DiffOrigin::Delete, (Some(lineno), None), content)
@@ -42,7 +43,8 @@ pub(super) fn highlighted<const HUNKS: usize>(
         path_bytes: None,
         old_path: None,
         old_path_bytes: None,
-        status: DiffStatus::Modified,
+        status: Some(Change::Modified),
+        untracked: false,
         is_binary: false,
         old_size: None,
         new_size: None,

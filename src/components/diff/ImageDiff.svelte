@@ -16,9 +16,7 @@ interface Props {
 
 let { repoPath, file, before, after, version }: Props = $props();
 
-const beforeSide = $derived(
-	file.status === "Added" || file.status === "Untracked" ? null : before,
-);
+const beforeSide = $derived(file.status === "New" ? null : before);
 const hasAfter = $derived(file.status !== "Deleted");
 </script>
 

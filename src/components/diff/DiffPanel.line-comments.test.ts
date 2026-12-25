@@ -40,7 +40,7 @@ const addedFileDiff: FileDiff = {
 		],
 		"src/new-file.ts",
 	),
-	status: "Added",
+	status: "New",
 };
 
 describe("DiffPanel comments on lines", () => {

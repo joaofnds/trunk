@@ -2,7 +2,7 @@ mod cache;
 
 use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diff};
 use super::side_content::SideContent;
-use super::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
+use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
 use crate::syntax;
 use crate::word_spans::LinePairing;
 
@@ -25,7 +25,8 @@ fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
         path_bytes: None,
         old_path: None,
         old_path_bytes: None,
-        status: DiffStatus::Unknown,
+        status: None,
+        untracked: false,
         is_binary: true,
         old_size: None,
         new_size: Some(size),
@@ -49,7 +50,8 @@ pub(super) fn build_current_file_diff(
         path_bytes: None,
         old_path: None,
         old_path_bytes: None,
-        status: DiffStatus::Unknown,
+        status: None,
+        untracked: false,
         is_binary: false,
         old_size: None,
         new_size: None,

@@ -3,6 +3,8 @@ mod entries;
 pub use entries::Entries;
 
 use git2::{Delta, Diff, DiffDelta, Repository, Status, StatusOptions, StatusShow};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::diff::{DiffRequestOptions, staged_diff};
 use crate::error::TrunkError;
@@ -63,7 +65,7 @@ pub fn has_tracked_changes(repo: &Repository) -> Result<bool, TrunkError> {
 }
 
 /// What became of a file between one side of the repository and the next.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 pub enum Change {
     New,
     Modified,

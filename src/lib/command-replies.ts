@@ -28,6 +28,8 @@ export type CameFrom = { readonly old_path: string, readonly old_path_bytes?: Re
  */
 readonly edited: boolean, };
 
+export type Change = "New" | "Modified" | "Deleted" | "Renamed" | "Typechange" | "Conflicted";
+
 export type Channel = "human" | "agent";
 
 export type CommandError = { readonly code: ErrorCode, readonly message: string, 
@@ -137,8 +139,6 @@ readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afte
 
 export type DiffStat = { readonly insertions: number, readonly deletions: number, readonly files_changed: number, };
 
-export type DiffStatus = "Added" | "Deleted" | "Modified" | "Renamed" | "Untracked" | "Typechange" | "Conflicted" | "Unknown";
-
 export type DirtyCounts = { readonly staged: number, readonly unstaged: number, readonly conflicted: number, readonly modified: number, readonly new: number, readonly deleted: number, readonly renamed: number, readonly typechange: number, };
 
 export type Draft = { readonly text: string, readonly anchor: Anchor | null, readonly whole_file: boolean, };
@@ -185,7 +185,15 @@ export type FileDiff = { readonly path: string, readonly old_path: string | null
 /**
  * Set only when a displayed name needs byte escapes.
  */
-readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: DiffStatus, readonly is_binary: boolean, 
+readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, 
+/**
+ * `None` for a file shown whole, which shows no change.
+ */
+readonly status: Change | null, 
+/**
+ * Whether git holds no version of the file, so discarding it deletes the only copy.
+ */
+readonly untracked: boolean, readonly is_binary: boolean, 
 /**
  * `None` on a side that holds no file, and on both sides of a current file's text.
  */
@@ -214,13 +222,11 @@ export type FileStatus = { readonly path: string,
 /**
  * Where a renamed file came from.
  */
-readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: FileStatusType, 
+readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, 
 /**
  * Whether the file is a conflict that one side's text can settle.
  */
 readonly can_take_sides: boolean, };
-
-export type FileStatusType = "New" | "Modified" | "Deleted" | "Renamed" | "Typechange" | "Conflicted";
 
 export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
 

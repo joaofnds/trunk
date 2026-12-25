@@ -1,20 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import type { FileStatus, WorkingTreeStatus } from "../command-replies.js";
-import { fileStatusOf, listsSameFiles } from "./file-status.js";
-
-describe("fileStatusOf", () => {
-	it.each([
-		["Added", "New"],
-		["Untracked", "New"],
-		["Renamed", "Renamed"],
-		["Typechange", "Typechange"],
-		["Conflicted", "Conflicted"],
-		["Unknown", "Modified"],
-	] as const)("lists a diff's %s file as %s", (status, listed) => {
-		expect(fileStatusOf(status)).toBe(listed);
-	});
-});
+import { listsSameFiles } from "./file-status.js";
 
 describe("listsSameFiles", () => {
 	const lists = (

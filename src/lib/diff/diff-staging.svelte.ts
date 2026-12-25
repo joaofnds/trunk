@@ -178,7 +178,7 @@ export class DiffStaging {
 			);
 		}
 
-		if (this.view.file()?.status === "Untracked") {
+		if (this.view.file()?.untracked) {
 			return ask(
 				`Delete ${path}? This file is untracked and will be permanently removed. This cannot be undone.`,
 				{ title: "Delete File", kind: "warning", okLabel: "Delete" },

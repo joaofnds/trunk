@@ -1,7 +1,7 @@
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_git::status::Change;
 use trunk_lib::commands::staging::{DirtyCounts, WorkingTreeStatus};
-use trunk_lib::file_status::FileStatusType;
 
 use crate::common::context::TestContext;
 use crate::staging::fixtures::renames::staged_rename_with_one_edit;
@@ -46,7 +46,7 @@ fn new_file_shows_as_new_in_unstaged() {
     let has_new = status
         .unstaged
         .iter()
-        .any(|f| matches!(f.status, FileStatusType::New));
+        .any(|f| matches!(f.status, Change::New));
     assert!(
         has_new,
         "expected at least one entry with status New in unstaged"
@@ -66,7 +66,7 @@ fn modified_tracked_file_shows_as_modified_in_unstaged() {
     let has_modified = status
         .unstaged
         .iter()
-        .any(|f| matches!(f.status, FileStatusType::Modified));
+        .any(|f| matches!(f.status, Change::Modified));
     assert!(
         has_modified,
         "expected at least one entry with status Modified in unstaged"
@@ -183,7 +183,7 @@ fn the_staging_list_names_a_staged_rename_with_an_edit_renamed() {
             (
                 file.path.as_str(),
                 file.old_path.as_deref(),
-                matches!(file.status, FileStatusType::Renamed),
+                matches!(file.status, Change::Renamed),
             )
         })
         .collect();

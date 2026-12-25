@@ -262,7 +262,7 @@ describe("composer operation lifetime", () => {
 	it("submits to the captured commit when navigation occurs during autosave", async () => {
 		const file: FileDiff = {
 			...changedFile([hunkWith("@@ -0,0 +1 @@", [added("a", 1)])], "a.ts"),
-			status: "Added",
+			status: "New",
 		};
 		const commit: CommitDetail = {
 			oid: "commit-a",

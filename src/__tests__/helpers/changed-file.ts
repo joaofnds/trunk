@@ -1,8 +1,8 @@
 import type {
+	Change,
 	DiffHunk,
 	DiffLine,
 	DiffOrigin,
-	DiffStatus,
 	FileDiff,
 } from "../../lib/command-replies.js";
 import { hunkOf } from "./hunk-of.js";
@@ -60,6 +60,7 @@ export function changedFile(hunks: readonly DiffHunk[], path = PATH): FileDiff {
 		path,
 		old_path: null,
 		status: "Modified",
+		untracked: false,
 		is_binary: false,
 		old_size: null,
 		new_size: null,
@@ -78,7 +79,7 @@ export function hunkOfLines(lines: readonly DiffLine[]): DiffHunk {
 /** The diff of a file whose one hunk is `lines`. */
 export function fileOfLines(
 	lines: readonly DiffLine[],
-	{ path, status = "Modified" }: { path: string; status?: DiffStatus },
+	{ path, status = "Modified" }: { path: string; status?: Change | null },
 ): FileDiff {
 	return { ...changedFile([hunkOfLines(lines)], path), status };
 }

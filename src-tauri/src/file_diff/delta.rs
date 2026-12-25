@@ -1,10 +1,11 @@
 use trunk_git::diff::{Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{display_git_path, display_old_git_path};
+use trunk_git::status::Change;
 
 use super::highlighting::enrich_file_diff;
 use super::side_content::{SideContent, highlighting_sources};
-use super::{DiffHunk, DiffLine, DiffStatus, FileDiff};
+use super::{DiffHunk, DiffLine, FileDiff};
 use crate::shown_hunk::hunk_fingerprint;
 use crate::word_spans::LinePairing;
 
@@ -20,7 +21,8 @@ fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDif
         path_bytes,
         old_path,
         old_path_bytes,
-        status: DiffStatus::of(delta.status()),
+        status: Change::of(delta.status()),
+        untracked: delta.status() == git2::Delta::Untracked,
         is_binary: old.is_binary() || new.is_binary(),
         old_size: side_size(&old, repo),
         new_size: side_size(&new, repo),
@@ -87,7 +89,7 @@ pub(super) fn diff_before_highlighting(
             let (removed, before) = read(*removed)?;
             let (added, after) = read(*added)?;
             let file = FileDiff {
-                status: DiffStatus::Typechange,
+                status: Some(Change::Typechange),
                 is_binary: removed.is_binary || added.is_binary,
                 old_size: removed.old_size,
                 old_id: removed.old_id,

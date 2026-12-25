@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::status::{Change, ChangedFile};
-use trunk_lib::file_diff::{DiffOrigin, DiffStatus};
+use trunk_lib::file_diff::DiffOrigin;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
@@ -106,7 +106,7 @@ fn renamed_file_diff_shows_only_the_changed_line() {
         .diff_commit_file(&oid, "math-util.ts")
         .expect("diff_commit_file failed");
 
-    assert_eq!(file.status, DiffStatus::Renamed);
+    assert_eq!(file.status, Some(Change::Renamed));
     assert_eq!(file.old_path.as_deref(), Some("util.ts"));
 
     let changed: Vec<&str> = file
@@ -168,7 +168,7 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         .file_version(&oid, "renamed.ts", &whole)
         .expect("file_version failed");
 
-    assert_eq!(version.status, DiffStatus::Renamed);
+    assert_eq!(version.status, Some(Change::Renamed));
     assert_eq!(version.old_path.as_deref(), Some("util.ts"));
     let lines: Vec<_> = version.hunks.iter().flat_map(|h| &h.lines).collect();
     assert_eq!(lines.len(), 20, "every line of the file the commit left");
@@ -278,7 +278,7 @@ fn comparing_a_renamed_file_diffs_only_the_changed_line() {
         .diff_compare_file(Some(&base_oid), &head_oid, "math-util.ts")
         .expect("diff_compare_file failed");
 
-    assert_eq!(file.status, DiffStatus::Renamed);
+    assert_eq!(file.status, Some(Change::Renamed));
     assert_eq!(file.old_path.as_deref(), Some("util.ts"));
 
     let changed = file

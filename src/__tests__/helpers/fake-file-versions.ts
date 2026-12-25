@@ -76,6 +76,7 @@ export function aVersionContent(
 		path: file.path,
 		old_path: null,
 		status: "Modified",
+		untracked: false,
 		is_binary: false,
 		old_size: 120,
 		new_size: 128,

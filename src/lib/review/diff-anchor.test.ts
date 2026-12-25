@@ -124,9 +124,9 @@ describe("buildDiffAnchor", () => {
 		expect(cachedExcerpt).toContain(" thirteen-ctx");
 	});
 
-	it("forces side New for an Added file regardless of selected origins", () => {
+	it("forces side New for a new file regardless of selected origins", () => {
 		const lines = [added("brand-new", 1)];
-		const f = fileOfLines(lines, { path: "src/new.ts", status: "Added" });
+		const f = fileOfLines(lines, { path: "src/new.ts", status: "New" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -159,21 +159,9 @@ describe("buildDiffAnchor", () => {
 		expect(anchor.file_path).toBe("src/renamed-new-path.ts");
 	});
 
-	it("treats an Untracked file like Modified — side derived from selected origins", () => {
-		const lines = [removed("del", 8)];
-		const f = fileOfLines(lines, {
-			path: "src/untracked.ts",
-			status: "Untracked",
-		});
-
-		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
-
-		expect(anchor.side).toBe("Old");
-	});
-
-	it("treats an Unknown file like Modified — side derived from selected origins", () => {
+	it("takes the side of a file shown whole from the selected lines", () => {
 		const lines = [added("add", 9)];
-		const f = fileOfLines(lines, { path: "src/unknown.ts", status: "Unknown" });
+		const f = fileOfLines(lines, { path: "src/whole.ts", status: null });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 

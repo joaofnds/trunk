@@ -2,11 +2,7 @@ import type { CommitDetail, FileDiff, FileStatus } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import { comparedSides, type DiffSides, sidesOf } from "../files/diff-sides.js";
 import { displayPath, type FileKey } from "../files/file-status.js";
-import {
-	type ChangedFile,
-	changedFileOf,
-	shownFileOf,
-} from "../files/shown-file.js";
+import { type ChangedFile, shownFileOf } from "../files/shown-file.js";
 import type { ComparePair } from "../graph/compare-select.js";
 
 interface ShownDiffView {
@@ -36,8 +32,8 @@ export class ShownDiff {
 
 	/** The file by its paths and status, which a revision's list tells before
 	 *  its diff arrives. */
-	readonly named = $derived.by((): ChangedFile | null =>
-		this.file === null ? this.view.listed() : changedFileOf(this.file),
+	readonly named = $derived.by(
+		(): ChangedFile | null => this.file ?? this.view.listed(),
 	);
 
 	/** A file opened whole shows its content rather than a change, so it has

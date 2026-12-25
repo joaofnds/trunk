@@ -1,5 +1,5 @@
 use trunk_git::error::Code;
-use trunk_lib::file_diff::DiffStatus;
+use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
 
@@ -40,7 +40,7 @@ fn a_root_commit_shows_its_file_as_added() {
 
     let file = ctx.diff_commit_file(&root_oid_str, "README.md").unwrap();
 
-    assert_eq!(file.status, DiffStatus::Added);
+    assert_eq!(file.status, Some(Change::New));
 }
 
 #[test]

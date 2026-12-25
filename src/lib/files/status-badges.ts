@@ -1,4 +1,4 @@
-import type { FileStatusType } from "../command-replies.js";
+import type { Change } from "../command-replies.js";
 import type { WipStats } from "../types.js";
 import BADGES from "./status-badges.json";
 
@@ -9,7 +9,7 @@ interface StatusBadge {
 }
 
 // The terminal app's tests read the same table, so both apps mark a status alike.
-export const STATUS_BADGES: Record<FileStatusType, StatusBadge> = BADGES;
+export const STATUS_BADGES: Record<Change, StatusBadge> = BADGES;
 
 // Display order for the WIP-row badges, pairing each WipStats count with its
 // status type. Ordered most-common-first for readability — note this is the
@@ -17,7 +17,7 @@ export const STATUS_BADGES: Record<FileStatusType, StatusBadge> = BADGES;
 // Conflicted highest and Modified lowest).
 export const WIP_BADGE_ORDER: {
 	key: keyof WipStats;
-	status: FileStatusType;
+	status: Change;
 }[] = [
 	{ key: "modified", status: "Modified" },
 	{ key: "new", status: "New" },

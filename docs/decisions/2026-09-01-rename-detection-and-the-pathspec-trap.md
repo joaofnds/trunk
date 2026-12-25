@@ -9,8 +9,8 @@ rename meant reading the whole file twice and pairing the halves by eye, and the
 file list said two files changed where one had moved. git, delta, difftastic and
 GitHub all show one renamed entry carrying only the real hunk.
 
-libgit2 has always been able to pair the two deltas. `DiffStatus::Renamed`
-existed in the DTO and nothing ever produced it, because no display path called
+libgit2 has always been able to pair the two deltas. The diff's reply had a
+status for a renamed file and nothing ever produced it, because no display path called
 `find_similar`.
 
 ## A pathspec silently defeats detection
@@ -23,7 +23,7 @@ delete side was excluded before there was anything to pair it with.
 
 So a single-file request now builds the whole tree's diff, detects, and selects
 the file afterwards, matching either of its paths. `diff_one_file` in
-`commands/diff/file_diff.rs` is that selection, and it reads the chosen delta with
+`src-tauri/src/file_diff/delta.rs` is that selection, and it reads the chosen delta with
 `Patch::from_diff` rather than walking the diff: libgit2 generates every delta's
 patch before it calls a `foreach` callback, so a callback that skips unwanted
 files still pays for them. The numbers, and that refuted approach, are in

@@ -1,7 +1,7 @@
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_git::status::Change;
 use trunk_git::test_repo::leave_out;
-use trunk_lib::file_status::FileStatusType;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
@@ -205,7 +205,7 @@ fn stage_files_handles_deleted_file() {
         status
             .staged
             .iter()
-            .any(|f| f.path == "dir/to_delete.txt" && matches!(f.status, FileStatusType::Deleted)),
+            .any(|f| f.path == "dir/to_delete.txt" && matches!(f.status, Change::Deleted)),
         "expected dir/to_delete.txt staged as deleted"
     );
 }

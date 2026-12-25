@@ -76,7 +76,7 @@ function aTableOf(rows: number) {
 
 	return {
 		detail,
-		file: { ...file, status: "Added" as const, hunks: [hunk] },
+		file: { ...file, status: "New" as const, hunks: [hunk] },
 	};
 }
 

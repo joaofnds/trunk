@@ -95,7 +95,8 @@ describe(DiffPanel, () => {
 			await showWork("unstaged", {
 				...testDiff,
 				path: "src/new.ts",
-				status: "Untracked",
+				status: "New",
+				untracked: true,
 			});
 
 			await press("Discard File");

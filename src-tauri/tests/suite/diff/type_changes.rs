@@ -1,7 +1,7 @@
 use git2::ObjectType;
 use trunk_git::status::{Change, ChangedFile};
 use trunk_git::test_repo::{commit_files, head_commit, replace_with_a_link, stage_link};
-use trunk_lib::file_diff::{DiffOrigin, DiffStatus, FileDiff};
+use trunk_lib::file_diff::{DiffOrigin, FileDiff};
 
 use crate::common::context::TestContext;
 
@@ -62,7 +62,7 @@ fn a_file_committed_as_a_link_shows_the_file_removed_then_the_link_added() {
 
     let file = ctx.diff_commit_file(&commit, "a.txt").unwrap();
 
-    assert_eq!(file.status, DiffStatus::Typechange);
+    assert_eq!(file.status, Some(Change::Typechange));
     assert_eq!(
         changed_lines(&file),
         [(DiffOrigin::Delete, "one"), (DiffOrigin::Add, "elsewhere")]

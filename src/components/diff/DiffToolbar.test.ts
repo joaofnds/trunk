@@ -624,7 +624,7 @@ describe("DiffToolbar file header", () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
-				shown: shownFile("src/main.rs", { status: "Added" }),
+				shown: shownFile("src/main.rs", { status: "New" }),
 			},
 		});
 		expect(screen.getByTitle("Added")).toHaveTextContent("A");

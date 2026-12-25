@@ -1,5 +1,5 @@
 use trunk_git::error::Code;
-use trunk_lib::file_diff::DiffStatus;
+use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
 
@@ -58,7 +58,7 @@ fn a_file_replaced_by_a_folder_shows_its_own_removal() {
 
     assert_eq!(
         (file.path.as_str(), file.status),
-        ("config", DiffStatus::Deleted)
+        ("config", Some(Change::Deleted))
     );
 }
 
@@ -79,6 +79,28 @@ fn untracked_file_shows_content_in_unstaged_diff() {
 
     assert_eq!(file.path, "new_file.txt");
     assert_eq!(file.hunks[0].lines.len(), 3);
+}
+
+#[test]
+fn a_new_file_is_untracked_until_it_is_staged() {
+    let ctx = TestContext::builder()
+        .with_file("README.md", "hello")
+        .with_commit("Initial commit")
+        .build();
+    std::fs::write(ctx.repo_path().join("new.txt"), "one\n").unwrap();
+
+    let untracked = ctx.diff_unstaged("new.txt").unwrap();
+    ctx.stage_file("new.txt").unwrap();
+    let staged = ctx.diff_staged("new.txt").unwrap();
+
+    assert_eq!(
+        (untracked.status, untracked.untracked),
+        (Some(Change::New), true)
+    );
+    assert_eq!(
+        (staged.status, staged.untracked),
+        (Some(Change::New), false)
+    );
 }
 
 #[test]

@@ -59,7 +59,7 @@ describe(DiffViewer, () => {
 		it("shows an opened image once, as it is on disk, with its size", async () => {
 			await showDiffViewer({
 				diffKind: "current_file",
-				file: { ...logo, status: "Unknown", old_size: null },
+				file: { ...logo, status: null, old_size: null },
 			});
 
 			expect(Object.keys(imagesShown())).toEqual(["Current"]);

@@ -11,6 +11,7 @@ function image(overrides: Partial<FileDiff> = {}): FileDiff {
 		path: "assets/logo.png",
 		old_path: null,
 		status: "Modified",
+		untracked: false,
 		is_binary: true,
 		old_size: 1200,
 		new_size: 3400,
@@ -102,8 +103,7 @@ describe("ImageDiff", () => {
 
 	describe("when the change added or deleted the image", () => {
 		it.each([
-			["Added", "After"],
-			["Untracked", "After"],
+			["New", "After"],
 			["Deleted", "Before"],
 		] as const)(
 			"shows a file the change %s on one side alone",

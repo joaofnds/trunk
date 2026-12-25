@@ -1,25 +1,4 @@
-import type {
-	DiffStatus,
-	FileStatus,
-	FileStatusType,
-	WorkingTreeStatus,
-} from "../command-replies.js";
-
-const LISTED_AS: Record<DiffStatus, FileStatusType> = {
-	Added: "New",
-	Deleted: "Deleted",
-	Modified: "Modified",
-	Renamed: "Renamed",
-	Untracked: "New",
-	Typechange: "Typechange",
-	Conflicted: "Conflicted",
-	Unknown: "Modified",
-};
-
-/** The status a file list shows for `status`, a diff's own. */
-export function fileStatusOf(status: DiffStatus): FileStatusType {
-	return LISTED_AS[status];
-}
+import type { FileStatus, WorkingTreeStatus } from "../command-replies.js";
 
 declare const keyed: unique symbol;
 

@@ -24,6 +24,7 @@ const binaryDiff: FileDiff = {
 	path: "image.png",
 	old_path: null,
 	status: "Modified",
+	untracked: false,
 	is_binary: true,
 	old_size: 1200,
 	new_size: 3400,
@@ -145,7 +146,7 @@ describe("DiffPanel", () => {
 
 	it("names no change for a file opened whole, which shows no change", async () => {
 		await showDiff({
-			file: { ...testDiff, status: "Unknown" },
+			file: { ...testDiff, status: null },
 			diffKind: "current_file",
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
