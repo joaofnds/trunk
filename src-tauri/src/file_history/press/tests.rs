@@ -212,7 +212,7 @@ fn refuses_a_press_on_a_version_the_view_did_not_draw() {
     let (dir, repo) = fixture();
     committed(&repo, "a\n");
     let mut query = query(ShownFile::Head, "a.txt", 1..=1);
-    query.shown_id = Some(Oid::ZERO_SHA1);
+    query.shown_id = Some(Oid::ZERO_SHA1.into());
 
     assert_eq!(
         press_of(dir.path(), &query).unwrap_err().code,

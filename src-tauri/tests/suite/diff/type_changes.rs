@@ -1,4 +1,5 @@
 use git2::ObjectType;
+use trunk_git::object_id::ObjectId;
 use trunk_git::status::{Change, ChangedFile};
 use trunk_git::test_repo::{commit_files, head_commit, replace_with_a_link, stage_link};
 use trunk_lib::file_diff::{DiffOrigin, FileDiff};
@@ -76,10 +77,10 @@ fn a_file_committed_as_a_link_names_the_content_of_both() {
 
     let file = ctx.diff_commit_file(&commit, "a.txt").unwrap();
 
-    let id = |content: &[u8]| {
+    let id = |content: &[u8]| -> ObjectId {
         git2::Oid::hash_object(ObjectType::Blob, content)
             .unwrap()
-            .to_string()
+            .into()
     };
     assert_eq!((file.old_size, file.new_size), (Some(4), Some(9)));
     assert_eq!(

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FakeFileHistories } from "../../__tests__/helpers/fake-file-histories.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import {
 	COMMIT_DIFF,
 	creditTo,
@@ -291,7 +292,10 @@ describe("a press for a file's history", () => {
 			],
 			[
 				"another version drawn",
-				{ kind: "lines", shown: { ...SHOWN, shownId: "b".repeat(40) } },
+				{
+					kind: "lines",
+					shown: { ...SHOWN, shownId: anObjectId("b".repeat(40)) },
+				},
 			],
 			[
 				"whitespace ignored",

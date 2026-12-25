@@ -23,6 +23,7 @@ use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::graph_input::RefVisibility;
+use trunk_git::object_id::ObjectId;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::tag_name::TagName;
 use trunk_git::worktree::WorktreeRemoval;
@@ -52,7 +53,9 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     GitPath,
     IgnoreLists,
     LineSpan,
+    ObjectId,
     Option<CommitId>,
+    Option<ObjectId>,
     Option<DiffRequestOptions>,
     Option<MergeBaseSelection>,
     Option<MergeReadPurpose>,

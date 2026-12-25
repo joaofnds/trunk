@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, LineSpan, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
+import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, LineSpan, ObjectId, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
 
 /** What sets one kind of text apart from another, so that a thread's id cannot stand in
  *  for its review's. No value in the window holds it. */
@@ -124,7 +124,7 @@ export interface CommandArguments {
 	readonly get_dirty_counts: { readonly path: string };
 	readonly get_draft: { readonly path: string };
 	readonly get_head_commit_message: { readonly path: string };
-	readonly get_merge_base: { readonly path: string; readonly filePath: string; readonly baseOid: string; readonly selection?: MergeBaseSelection | null };
+	readonly get_merge_base: { readonly path: string; readonly filePath: string; readonly baseOid: ObjectId; readonly selection?: MergeBaseSelection | null };
 	readonly get_merge_message: { readonly path: string };
 	readonly get_merge_sides: { readonly path: string; readonly filePath: string; readonly purpose?: MergeReadPurpose | null };
 	readonly get_operation_state: { readonly path: string };
@@ -141,8 +141,8 @@ export interface CommandArguments {
 	readonly git_push_publish: { readonly path: string; readonly remote: RemoteName; readonly branch: BranchName };
 	readonly head_oid: { readonly path: string };
 	readonly highlight_merge_output: { readonly filePath: string; readonly text: string };
-	readonly history_press: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: string | null };
-	readonly line_credits: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: string | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
+	readonly history_press: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: ObjectId | null };
+	readonly line_credits: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: ObjectId | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
 	readonly line_history: { readonly path: string; readonly commit: CommitId; readonly filePath: GitPath; readonly lines: LineSpan; readonly skip: number };
 	readonly list_commit_files: { readonly path: string; readonly oid: CommitId };
 	readonly list_compare_files: { readonly path: string; readonly baseOid?: CommitId | null; readonly targetOid: CommitId };

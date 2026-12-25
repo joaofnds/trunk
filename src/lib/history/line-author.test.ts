@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { Detection, IgnoreLists } from "../command-arguments.js";
 import type { CreditRun, LineCredits } from "../command-replies.js";
@@ -114,7 +115,7 @@ describe("GitLineAuthors", () => {
 			side: { type: "workingTree" },
 			path: pathKey("src/backoff.ts"),
 			lines: { first: 3, last: 5 },
-			shownId: "1d00000000000000000000000000000000000000",
+			shownId: anObjectId("1d00000000000000000000000000000000000000"),
 			ignoreWhitespace: true,
 		});
 

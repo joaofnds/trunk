@@ -1,9 +1,9 @@
 use std::ops::RangeInclusive;
 use std::path::Path;
 
-use git2::Oid;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, Version, line_origins};
+use trunk_git::object_id::ObjectId;
 use trunk_git::shown_file::{ShownFile, version_of};
 
 /// Lines a view drew of one side's file.
@@ -15,7 +15,7 @@ pub(crate) struct ShownLines {
     pub lines: RangeInclusive<u32>,
     /// The id of the version the view drew, when the view knows it. A different
     /// version on disk now would name lines the view does not show.
-    pub shown_id: Option<Oid>,
+    pub shown_id: Option<ObjectId>,
     /// The whitespace setting of the diffs the view draws, so a line the view shows
     /// as unchanged keeps its origin.
     pub origin: OriginOptions,
@@ -73,7 +73,7 @@ impl ShownLines {
     /// past its end.
     fn check(&self, version: &Version) -> Result<(), TrunkError> {
         let redrawn = match self.shown_id {
-            Some(id) => id != version.id()?,
+            Some(id) => id.oid() != version.id()?,
             None => false,
         };
         if redrawn || *self.lines.end() > version.line_count() {

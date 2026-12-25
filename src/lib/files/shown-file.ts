@@ -4,6 +4,7 @@ import type {
 	DiffLine,
 	FileDiff,
 	FileStatus,
+	ObjectId,
 } from "../command-replies.js";
 import type { DiffSides } from "./diff-sides.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
@@ -22,7 +23,7 @@ export interface LineSpan {
  *  refused rather than read. */
 export interface ShownLines extends ShownFile {
 	readonly lines: LineSpan;
-	readonly shownId: string | null;
+	readonly shownId: ObjectId | null;
 	readonly ignoreWhitespace: boolean;
 }
 
@@ -42,7 +43,7 @@ export function inlineSide(line: DiffLine): LineSide {
 interface CreditedLine {
 	readonly rev: Exclude<RevSpec, { readonly type: "empty" }>;
 	readonly path: FileKey;
-	readonly shownId: string | null;
+	readonly shownId: ObjectId | null;
 	readonly line: number;
 }
 

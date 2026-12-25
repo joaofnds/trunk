@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { FileDiff } from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
 import { RevisionDiff } from "./revision-diff.svelte.js";
@@ -62,7 +63,7 @@ describe(RevisionDiff, () => {
 
 	it("reads the full file for a comment without replacing the shown hunk", async () => {
 		const file = changedFile([], slot.path);
-		const content = { ...file, new_id: "blob" };
+		const content = { ...file, new_id: anObjectId("blob") };
 		const requests: boolean[] = [];
 		const diff = new RevisionDiff({
 			...head,

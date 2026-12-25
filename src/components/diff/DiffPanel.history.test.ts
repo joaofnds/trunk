@@ -15,6 +15,7 @@ import {
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showCommitDiff } from "../../__tests__/helpers/shown-diff.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
@@ -92,7 +93,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses them with the id of the version the diff drew", async () => {
-		await renderCommit({ file: { ...testDiff, new_id: "b10b" } });
+		await renderCommit({ file: { ...testDiff, new_id: anObjectId("b10b") } });
 		await selectLines("const x = 2;", "const y = 3;");
 
 		await fireEvent.click(lineHistory() as HTMLElement);

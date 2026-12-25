@@ -10,6 +10,7 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { DiffLine, FileDiff } from "../command-replies.js";
 import type { DiffSides } from "../files/diff-sides.js";
 import { BlameColumn } from "./blame-column.svelte.js";
@@ -167,7 +168,11 @@ describe("BlameColumn", () => {
 		ignoreWhitespace = true;
 		const column = blameColumn();
 
-		await column.open({ ...FILE, old_id: "01d0", new_id: "2e30" });
+		await column.open({
+			...FILE,
+			old_id: anObjectId("01d0"),
+			new_id: anObjectId("2e30"),
+		});
 
 		expect(
 			authors.asked.map(({ shownId, ignoreWhitespace }) => [

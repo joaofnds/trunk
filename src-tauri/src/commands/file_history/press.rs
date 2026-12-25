@@ -2,9 +2,10 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::object_id::ObjectId;
 
 use crate::commands::on_repository::blocking;
-use crate::commands::shown_side::{shown_id_of, shown_of};
+use crate::commands::shown_side::shown_of;
 use crate::file_history::press::{HistoryPress, press_of};
 use crate::git_path::GitPath;
 use crate::press_turn::in_turn;
@@ -27,7 +28,7 @@ pub(crate) async fn history_press<R: Runtime>(
     first: u32,
     last: u32,
     ignore_whitespace: bool,
-    shown_id: Option<String>,
+    shown_id: Option<ObjectId>,
     state: State<'_, RepoState>,
     app: AppHandle<R>,
 ) -> Result<HistoryPress, TrunkError> {
@@ -39,7 +40,6 @@ pub(crate) async fn history_press<R: Runtime>(
         });
     };
     let side = Side::try_from(side)?;
-    let shown_id = shown_id_of(shown_id.as_deref())?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
 
     let press = async {

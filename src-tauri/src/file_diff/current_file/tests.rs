@@ -82,13 +82,13 @@ fn edited_bytes_replace_the_cached_current_source() {
     assert!(Arc::ptr_eq(&edited, &edited_again));
 }
 
-fn working_tree_version_id(repo: &git2::Repository, path: &str) -> String {
+fn working_tree_version_id(repo: &git2::Repository, path: &str) -> ObjectId {
     trunk_git::shown_file::version_of(repo, trunk_git::shown_file::ShownFile::WorkingTree, path)
         .unwrap()
         .unwrap()
         .id()
         .unwrap()
-        .to_string()
+        .into()
 }
 
 #[test]
@@ -100,7 +100,7 @@ fn the_current_file_carries_the_id_the_credit_reads_on_both_sides() {
     let file = cache.current_file_diff(&repo, "notes.txt").unwrap();
 
     let cleaned = git2::Oid::hash_object(git2::ObjectType::Blob, b"one\ntwo\n").unwrap();
-    assert_eq!(file.new_id.as_deref(), Some(cleaned.to_string().as_str()));
+    assert_eq!(file.new_id, Some(cleaned.into()));
     assert_eq!(
         file.new_id,
         Some(working_tree_version_id(&repo, "notes.txt"))

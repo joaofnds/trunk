@@ -9,6 +9,7 @@ mod working_tree;
 
 use serde::{Deserialize, Serialize};
 use trunk_git::diff::Origin;
+use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
 use ts_rs::TS;
 
@@ -88,7 +89,7 @@ pub struct FileDiff {
     pub old_size: Option<u64>,
     pub new_size: Option<u64>,
     /// `None` where the size is, and on a working-tree side git has not hashed.
-    pub old_id: Option<String>,
-    pub new_id: Option<String>,
+    pub old_id: Option<ObjectId>,
+    pub new_id: Option<ObjectId>,
     pub hunks: Vec<DiffHunk>,
 }

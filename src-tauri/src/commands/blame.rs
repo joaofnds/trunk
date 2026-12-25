@@ -2,9 +2,10 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::object_id::ObjectId;
 
 use super::on_repository::blocking;
-use super::shown_side::{shown_id_of, shown_of};
+use super::shown_side::shown_of;
 use crate::blame::line_credit::{CreditQuery, LineCredits, credit};
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
 use crate::git_path::GitPath;
@@ -28,7 +29,7 @@ pub(crate) async fn line_credits<R: Runtime>(
     first: u32,
     last: u32,
     ignore_whitespace: bool,
-    shown_id: Option<String>,
+    shown_id: Option<ObjectId>,
     ignore_lists: IgnoreLists,
     detection: Detection,
     state: State<'_, RepoState>,
@@ -43,7 +44,6 @@ pub(crate) async fn line_credits<R: Runtime>(
         });
     };
     let side = Side::try_from(side)?;
-    let shown_id = shown_id_of(shown_id.as_deref())?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
 
     let press = async {

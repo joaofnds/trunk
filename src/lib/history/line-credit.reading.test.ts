@@ -10,6 +10,7 @@ import {
 	CreditedReader,
 } from "../../__tests__/helpers/credited-reader.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { LineCredit } from "./line-credit.svelte.js";
 
 const file = changedFile([]);
@@ -21,7 +22,7 @@ describe(LineCredit, () => {
 		it("is the line as its side of the diff shows it", async () => {
 			const reader = new CreditedReader();
 			reader.ignoreWhitespace = true;
-			const newId = "2e30000000000000000000000000000000000000";
+			const newId = anObjectId("2e30000000000000000000000000000000000000");
 
 			await reader.credit.choose({ ...file, new_id: newId }, line, "new");
 

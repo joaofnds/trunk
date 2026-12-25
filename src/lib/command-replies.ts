@@ -201,7 +201,7 @@ readonly old_size: number | null, readonly new_size: number | null,
 /**
  * `None` where the size is, and on a working-tree side git has not hashed.
  */
-readonly old_id: string | null, readonly new_id: string | null, readonly hunks: ReadonlyArray<DiffHunk>, };
+readonly old_id: ObjectId | null, readonly new_id: ObjectId | null, readonly hunks: ReadonlyArray<DiffHunk>, };
 
 export type FileHistory = { readonly changes: ReadonlyArray<FileChange>, 
 /**
@@ -354,9 +354,11 @@ export type MergeBeginResult = { readonly "kind": "fast_forwarded" } | { readonl
 
 export type MergeRegion = { readonly "type": "merged", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, readonly mergedLines: ReadonlyArray<string>, } | { readonly "type": "conflict", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, };
 
-export type MergeSides = { readonly revision: string, readonly base_oid: string | null, readonly current_label: string | null, readonly incoming_label: string | null, readonly regions: ReadonlyArray<MergeRegion>, readonly conflict_partners?: { readonly [key in number]: ReadonlyArray<number | null> }, readonly ours_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, readonly theirs_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, };
+export type MergeSides = { readonly revision: string, readonly base_oid: ObjectId | null, readonly current_label: string | null, readonly incoming_label: string | null, readonly regions: ReadonlyArray<MergeRegion>, readonly conflict_partners?: { readonly [key in number]: ReadonlyArray<number | null> }, readonly ours_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, readonly theirs_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, };
 
 export type MergedSpan = { readonly start: number, readonly end: number, readonly syntax_class: string, readonly emphasized: boolean, };
+
+export type ObjectId = string & { readonly [kind]: "ObjectId" };
 
 export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { hunkOf } from "../../__tests__/helpers/hunk-of.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { FileChange } from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
@@ -249,7 +250,7 @@ describe("GitFileHistories", () => {
 			side: { type: "workingTree" },
 			path: pathKey("src/retry.ts"),
 			lines: { first: 3, last: 5 },
-			shownId: "abc0000000000000000000000000000000000000",
+			shownId: anObjectId("abc0000000000000000000000000000000000000"),
 			ignoreWhitespace: true,
 		} as const;
 

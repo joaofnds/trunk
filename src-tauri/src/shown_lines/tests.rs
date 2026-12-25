@@ -21,6 +21,12 @@ fn lines(lines: RangeInclusive<u32>) -> ShownLines {
     }
 }
 
+fn blob_of(content: &[u8]) -> ObjectId {
+    git2::Oid::hash_object(git2::ObjectType::Blob, content)
+        .unwrap()
+        .into()
+}
+
 fn refusal(shown: &ShownLines, dir: &TempDir) -> Code {
     shown.version(dir.path()).unwrap_err().code
 }
@@ -55,7 +61,7 @@ fn lines_past_the_end_of_the_file_are_refused_as_a_changed_version() {
 #[test]
 fn a_file_other_than_the_one_the_view_drew_is_refused() {
     let shown = ShownLines {
-        shown_id: Some(Oid::hash_object(git2::ObjectType::Blob, b"one\n").unwrap()),
+        shown_id: Some(blob_of(b"one\n")),
         ..lines(1..=1)
     };
 
@@ -65,7 +71,7 @@ fn a_file_other_than_the_one_the_view_drew_is_refused() {
 #[test]
 fn the_file_the_view_drew_names_the_origin_of_each_line() {
     let shown = ShownLines {
-        shown_id: Some(Oid::hash_object(git2::ObjectType::Blob, b"one\ntwo\n").unwrap()),
+        shown_id: Some(blob_of(b"one\ntwo\n")),
         ..lines(1..=2)
     };
 

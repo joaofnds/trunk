@@ -1,6 +1,7 @@
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, ShownConflict};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::object_id::ObjectId;
 use ts_rs::TS;
 
 use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
@@ -9,7 +10,7 @@ use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
 #[derive(Clone, Copy)]
 pub struct ShownBase<'a> {
     pub file: &'a str,
-    pub blob: git2::Oid,
+    pub blob: ObjectId,
 }
 
 #[derive(serde::Deserialize, TS)]
@@ -58,7 +59,7 @@ impl MergeBaseView {
 fn base_text(repo: &git2::Repository, shown: ShownBase<'_>) -> Result<String, TrunkError> {
     let entry = conflict_entry(repo, shown.file)?
         .ancestor
-        .filter(|entry| entry.mode & 0o170_000 == 0o100_000 && entry.id == shown.blob)
+        .filter(|entry| entry.mode & 0o170_000 == 0o100_000 && entry.id == shown.blob.oid())
         .ok_or_else(|| {
             TrunkError::new(
                 Code::BaseUnavailable,

@@ -2,6 +2,7 @@ use serde::Serialize;
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, MergeRegion, ReadError, Sides};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::object_id::ObjectId;
 use ts_rs::TS;
 
 use super::conflict::{
@@ -17,7 +18,7 @@ pub struct MergeSides {
     #[serde(flatten)]
     pub presentation: MergePresentation,
     pub revision: String,
-    pub base_oid: Option<String>,
+    pub base_oid: Option<ObjectId>,
     pub current_label: Option<String>,
     pub incoming_label: Option<String>,
     pub regions: Vec<MergeRegion>,
@@ -95,12 +96,12 @@ impl MergeSides {
     }
 }
 
-fn displayable_base(conflict: &git2::IndexConflict) -> Option<String> {
+fn displayable_base(conflict: &git2::IndexConflict) -> Option<ObjectId> {
     conflict
         .ancestor
         .as_ref()
         .filter(|entry| entry.mode & 0o170_000 == 0o100_000)
-        .map(|entry| entry.id.to_string())
+        .map(|entry| entry.id.into())
 }
 
 fn read_working_text(repo: &git2::Repository, file_path: &str) -> Result<String, TrunkError> {

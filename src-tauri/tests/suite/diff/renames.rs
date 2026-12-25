@@ -190,10 +190,10 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         .get_path(std::path::Path::new("renamed.ts"))
         .unwrap()
         .id()
-        .to_string();
+        .into();
     assert_eq!(
-        (version.old_id.as_deref(), version.new_id.as_deref()),
-        (Some(kept.as_str()), Some(kept.as_str())),
+        (version.old_id, version.new_id),
+        (Some(kept), Some(kept)),
         "the credit compares these with the version it reads"
     );
 }

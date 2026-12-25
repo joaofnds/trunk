@@ -92,7 +92,7 @@ fn indexed_ancestor_shows_only_a_verified_diff3_block() {
         .with_conflict("feature")
         .build();
     let sides = ctx.get_merge_sides("file.txt").unwrap();
-    let blob = git2::Oid::from_str(&sides.base_oid.unwrap()).unwrap();
+    let blob = sides.base_oid.unwrap();
     let selection = MergeBaseSelection {
         ordinal: 0,
         ours: lines("main"),

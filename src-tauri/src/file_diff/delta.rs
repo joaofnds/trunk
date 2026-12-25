@@ -1,6 +1,7 @@
 use trunk_git::diff::{Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{display_git_path, display_old_git_path};
+use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
 
 use super::highlighting::enrich_file_diff;
@@ -45,8 +46,8 @@ fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> 
     Some(stored.map_or(0, |(length, _)| length as u64))
 }
 
-fn side_id(file: &git2::DiffFile<'_>) -> Option<String> {
-    (file.exists() && !file.id().is_zero()).then(|| file.id().to_string())
+fn side_id(file: &git2::DiffFile<'_>) -> Option<ObjectId> {
+    (file.exists() && !file.id().is_zero()).then(|| file.id().into())
 }
 
 #[derive(Clone, Copy)]

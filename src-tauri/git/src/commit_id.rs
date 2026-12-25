@@ -6,11 +6,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
+use crate::object_id;
 
 /// A commit named by its whole id.
-///
-/// `git2::Oid` reads part of an id as one padded with zeros, which names no commit, so a
-/// shortened id is refused here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
 #[ts(type = "string")]
 pub struct CommitId(git2::Oid);
@@ -47,9 +45,7 @@ impl FromStr for CommitId {
     type Err = TrunkError;
 
     fn from_str(written: &str) -> Result<Self, Self::Err> {
-        git2::Oid::from_str(written)
-            .ok()
-            .filter(|oid| oid.to_string().len() == written.len())
+        object_id::whole(written)
             .map(Self)
             .ok_or_else(|| TrunkError::new(Code::InvalidOid, format!("Not a commit id: {written}")))
     }

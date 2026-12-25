@@ -7,6 +7,7 @@ use std::process::Output;
 use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::object_id::ObjectId;
 
 use super::index::stage_error;
 use crate::user_git::{UserGit, refusal};
@@ -39,13 +40,13 @@ pub(super) fn clean_blob(
         return Err(stage_error(refusal(&output)));
     }
 
-    let oid = git2::Oid::from_str(
-        std::str::from_utf8(&output.stdout)
-            .map_err(stage_error)?
-            .trim(),
-    )
-    .map_err(stage_error)?;
-    Ok(repo.find_blob(oid)?.id())
+    let written: ObjectId = std::str::from_utf8(&output.stdout)
+        .map_err(stage_error)?
+        .trim()
+        .parse()
+        .map_err(stage_error)?;
+
+    Ok(repo.find_blob(written.oid())?.id())
 }
 
 fn path_git(repo: &git2::Repository, index: &Path) -> Result<UserGit, TrunkError> {

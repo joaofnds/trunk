@@ -6,6 +6,7 @@ import {
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 
 const second = hunkWith("@@ -2 +2 @@", [removed("two", 2), added("TWO", 2)]);
@@ -70,11 +71,11 @@ describe(gapsOf, () => {
 			},
 			{
 				difference: "another id on the old side",
-				other: { ...whole, old_id: "other" },
+				other: { ...whole, old_id: anObjectId("other") },
 			},
 			{
 				difference: "another id on the new side",
-				other: { ...whole, new_id: "other" },
+				other: { ...whole, new_id: anObjectId("other") },
 			},
 			{
 				difference: "other text in a hunk",

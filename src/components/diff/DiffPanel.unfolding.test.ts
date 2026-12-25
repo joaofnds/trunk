@@ -10,6 +10,7 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { diffProps } from "../../__tests__/helpers/shown-diff.js";
@@ -282,7 +283,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	});
 
 	it("keeps context from a different revision out of the view", async () => {
-		open(async () => ({ ...full, new_id: "different" }));
+		open(async () => ({ ...full, new_id: anObjectId("different") }));
 
 		await expand();
 

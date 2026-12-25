@@ -29,6 +29,7 @@ pub mod line_origin;
 #[cfg(target_os = "macos")]
 pub mod macos_metadata;
 pub mod mid_operation;
+pub mod object_id;
 pub mod oid_map;
 mod patch;
 pub mod placement;

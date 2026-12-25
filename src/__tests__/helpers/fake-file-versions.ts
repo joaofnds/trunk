@@ -5,6 +5,7 @@ import type {
 	FileVersions,
 	VersionContent,
 } from "../../lib/history/file-version.svelte.js";
+import { anObjectId } from "./object-ids.js";
 
 interface Asked {
 	readonly file: FileAtCommit;
@@ -80,8 +81,8 @@ export function aVersionContent(
 		is_binary: false,
 		old_size: 120,
 		new_size: 128,
-		old_id: "0ld0000000000000000000000000000000000000",
-		new_id: "new0000000000000000000000000000000000000",
+		old_id: anObjectId("0ld0000000000000000000000000000000000000"),
+		new_id: anObjectId("new0000000000000000000000000000000000000"),
 		hunks: [],
 	};
 	return {

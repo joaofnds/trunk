@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import ImageDiff from "./ImageDiff.svelte";
 
@@ -84,7 +85,10 @@ describe("ImageDiff", () => {
 		render(ImageDiff, {
 			props: {
 				repoPath: "/r",
-				file: image({ old_id: "c0ffee", new_id: "f00d" }),
+				file: image({
+					old_id: anObjectId("c0ffee"),
+					new_id: anObjectId("f00d"),
+				}),
 				before: { type: "head" },
 				after: { type: "index" },
 				version: 4,

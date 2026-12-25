@@ -8,12 +8,13 @@ import {
 	typeOutput,
 } from "../../__tests__/helpers/merge-editor.js";
 import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 const SHOW_BASE = "Show merge base for conflict 1";
-const WITH_BASE = { ...makeMergeSides(), base_oid: "base-blob" };
+const WITH_BASE = { ...makeMergeSides(), base_oid: anObjectId("base-blob") };
 
 let host: MergeEditorHost;
 

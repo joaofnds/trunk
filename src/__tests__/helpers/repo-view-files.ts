@@ -2,7 +2,11 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { expect, vi } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
-import type { FileDiff, FileStatus } from "../../lib/command-replies.js";
+import type {
+	FileDiff,
+	FileStatus,
+	ObjectId,
+} from "../../lib/command-replies.js";
 import type { ContentMode } from "../../lib/types.js";
 import { makeFile, makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
@@ -99,7 +103,7 @@ export class RepoViewFiles extends RepoViewHost {
 		{
 			paths = [path],
 			baseOid = null,
-		}: { paths?: readonly string[]; baseOid?: string | null } = {},
+		}: { paths?: readonly string[]; baseOid?: ObjectId | null } = {},
 	) {
 		this.seedStatus({ conflicted: paths.map(conflict) });
 		for (const file of paths) {

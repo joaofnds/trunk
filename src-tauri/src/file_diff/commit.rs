@@ -1,6 +1,6 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
@@ -64,13 +64,11 @@ pub fn file_version(
         return Ok(Some(file));
     }
 
-    let Some(id) = file.new_id.as_deref() else {
+    let Some(id) = file.new_id else {
         return Ok(Some(file));
     };
 
-    let id =
-        git2::Oid::from_str(id).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    let blob = repo.find_blob(id)?;
+    let blob = repo.find_blob(id.oid())?;
     // Only the lines are taken, and `file` keeps the ids its diff read.
     file.hunks = build_current_file_diff(&file.path, blob.content().to_vec(), None).hunks;
 

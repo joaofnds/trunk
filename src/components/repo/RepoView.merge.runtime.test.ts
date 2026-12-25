@@ -7,6 +7,7 @@ import {
 	it,
 	onTestFinished,
 } from "vitest";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
 
 let host: RepoViewFiles;
@@ -41,7 +42,9 @@ describe("RepoView merge editor", () => {
 			scope: "conflict",
 			text: "base text",
 		});
-		await host.openConflict("a.txt", { baseOid: "base-oid" });
+		await host.openConflict("a.txt", {
+			baseOid: anObjectId("base-oid"),
+		});
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Show merge base for conflict 1" }),
 		);

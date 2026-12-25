@@ -5,6 +5,7 @@ use std::mem::size_of;
 use std::sync::{Arc, Mutex, MutexGuard};
 use trunk_git::blob_reader::{WorkingTreeFile, read_tracked_working_tree_file};
 use trunk_git::error::TrunkError;
+use trunk_git::object_id::ObjectId;
 
 const RETAINED_BYTES_MAX: usize = 2 * 1024 * 1024;
 
@@ -35,7 +36,7 @@ impl CurrentSourceCache {
             WorkingTreeFile::Text(bytes) => bytes,
         };
         let id = working_tree_id(repo, file_path, &bytes);
-        if let Some(result) = self.matching(file_path, &bytes, id.as_deref()) {
+        if let Some(result) = self.matching(file_path, &bytes, id) {
             return Ok(result);
         }
 
@@ -51,12 +52,10 @@ impl CurrentSourceCache {
         Ok(result)
     }
 
-    fn matching(&self, path: &str, bytes: &[u8], id: Option<&str>) -> Option<Arc<FileDiff>> {
+    fn matching(&self, path: &str, bytes: &[u8], id: Option<ObjectId>) -> Option<Arc<FileDiff>> {
         self.entry()
             .as_ref()
-            .filter(|entry| {
-                entry.path == path && entry.bytes == bytes && entry.result.new_id.as_deref() == id
-            })
+            .filter(|entry| entry.path == path && entry.bytes == bytes && entry.result.new_id == id)
             .map(|entry| Arc::clone(&entry.result))
     }
 

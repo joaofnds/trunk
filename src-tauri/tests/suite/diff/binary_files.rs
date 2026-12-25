@@ -144,11 +144,8 @@ fn an_unstaged_binary_file_names_the_content_on_each_side() {
     let diff = ctx.diff_unstaged("logo.png").unwrap();
 
     assert_eq!(
-        (diff.old_id.as_deref(), diff.new_id.as_deref()),
-        (
-            Some(in_index.to_string().as_str()),
-            Some(on_disk_id.to_string().as_str())
-        ),
+        (diff.old_id, diff.new_id),
+        (Some(in_index.into()), Some(on_disk_id.into())),
     );
 }
 
@@ -162,13 +159,10 @@ fn an_untracked_binary_file_names_its_size_and_content() {
     let diff = ctx.diff_unstaged("icon.png").unwrap();
 
     assert_eq!(
-        (diff.old_size, diff.new_size, diff.old_id.as_deref()),
+        (diff.old_size, diff.new_size, diff.old_id),
         (None, Some(5), None),
     );
-    assert_eq!(
-        diff.new_id.as_deref(),
-        Some(on_disk_id.to_string().as_str())
-    );
+    assert_eq!(diff.new_id, Some(on_disk_id.into()));
 }
 
 #[test]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import type { DiffLine, FileDiff } from "../command-replies.js";
 import { pathKey } from "./file-status.js";
@@ -107,7 +108,10 @@ describe("creditedLine", () => {
 
 	it("names the id of the version the diff drew on the line's side", () => {
 		const unchanged = line("Context", 4, 5);
-		const drawn = file({ old_id: "01d0", new_id: "2e30" });
+		const drawn = file({
+			old_id: anObjectId("01d0"),
+			new_id: anObjectId("2e30"),
+		});
 
 		expect([
 			creditedLine(COMMIT_DIFF, drawn, unchanged, "old")?.shownId,
@@ -192,7 +196,10 @@ describe("selectedLines", () => {
 			line("Add", null, 4),
 			line("Context", 5, 5),
 		];
-		const drawn = file({ old_id: "01d0", new_id: "2e30" });
+		const drawn = file({
+			old_id: anObjectId("01d0"),
+			new_id: anObjectId("2e30"),
+		});
 
 		expect(selectedLines(COMMIT_DIFF, drawn, selected, true)).toEqual({
 			side: COMMIT_DIFF.after,
@@ -208,7 +215,7 @@ describe("selectedLines", () => {
 		const renamed = file({
 			status: "Renamed",
 			old_path: "src/retry.ts",
-			old_id: "01d0",
+			old_id: anObjectId("01d0"),
 		});
 
 		expect(selectedLines(COMMIT_DIFF, renamed, selected, false)).toEqual({
