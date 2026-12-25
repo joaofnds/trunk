@@ -158,9 +158,7 @@ fn cancelled_composer_creates_nothing() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     drafts::autosave(&store, &canonical, &draft("never sent"), 1_000).unwrap();
-    store
-        .write(|tx| reviewdb::drafts::delete(tx, &canonical))
-        .unwrap();
+    drafts::discard(&store, &canonical).unwrap();
 
     assert_eq!(
         store

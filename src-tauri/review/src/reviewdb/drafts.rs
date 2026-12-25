@@ -102,10 +102,17 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
     )
 }
 
+/// Drop the repo's draft, which no one sees but the composer that wrote it, so this leaves
+/// the store's change counter alone as [`autosave`] does.
+///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn delete(conn: &Connection, repo_path: &Path) -> Result<(), TrunkError> {
+pub fn discard(store: &Store, repo_path: &Path) -> Result<(), TrunkError> {
+    store.write_quiet(|tx| delete(tx, repo_path))
+}
+
+pub(crate) fn delete(conn: &Connection, repo_path: &Path) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM drafts WHERE repo_path = ?1",
         [repo_key(repo_path)],

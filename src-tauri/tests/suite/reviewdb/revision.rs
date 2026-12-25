@@ -33,6 +33,19 @@ fn every_write_bumps_the_revision_except_the_draft_autosave() {
 }
 
 #[test]
+fn discarding_a_draft_leaves_the_revision_alone() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    drafts::autosave(&store, &canonical, &draft("typing…"), 1_000).unwrap();
+    let before = store.read(reviewdb::revision).unwrap();
+
+    drafts::discard(&store, &canonical).unwrap();
+
+    assert_eq!(store.read(reviewdb::revision).unwrap(), before);
+}
+
+#[test]
 fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")

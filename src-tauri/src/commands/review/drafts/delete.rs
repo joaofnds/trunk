@@ -13,6 +13,6 @@ pub(crate) async fn delete_draft<R: Runtime>(
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .run(move |store, repo| store.write(|tx| drafts::delete(tx, repo)))
+        .run(drafts::discard)
         .await
 }

@@ -65,7 +65,7 @@ impl Store {
         self.write_if(f, |_| true)
     }
 
-    /// A write the poll must not announce: draft autosave and refs-only
+    /// A write the poll must not announce: a draft's save or discard and refs-only
     /// staleness projections. Their owners refresh directly; a broad poll
     /// announcement would reread every thread and current-file pin.
     pub(crate) fn write_quiet<T>(
