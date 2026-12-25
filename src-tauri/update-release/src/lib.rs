@@ -1,13 +1,16 @@
 //! Validation shared by updater release tooling and the installed client.
+mod naming;
 mod registry;
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Write};
 
 use minisign_verify::{PublicKey, Signature};
+use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub use naming::{is_release_file_name, release_file, stable_version};
 pub use registry::{TARGETS, TargetPolicy, TargetRegistry};
 
 pub const MAX_ARTIFACT_BYTES: u64 = 128 * 1024 * 1024;
@@ -98,10 +101,7 @@ pub fn assemble(
     artifacts: &[Artifact],
     files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<serde_json::Value, Error> {
-    let parsed = semver::Version::parse(version).map_err(|_| Error::Version)?;
-    if !parsed.pre.is_empty() || !parsed.build.is_empty() || parsed.to_string() != version {
-        return Err(Error::Version);
-    }
+    let version = stable_version(version)?;
 
     let mut platforms = BTreeMap::new();
     for artifact in artifacts {
@@ -114,7 +114,7 @@ pub fn assemble(
         }
 
         let bytes = files.get(&artifact.file).ok_or(Error::Completeness)?;
-        verify_artifact(policy, version, artifact, bytes)?;
+        verify_artifact(policy, &version, artifact, bytes)?;
         platforms.insert(
             artifact.target.clone(),
             serde_json::json!({
@@ -128,7 +128,7 @@ pub fn assemble(
         return Err(Error::Completeness);
     }
 
-    let manifest = serde_json::json!({"version":version, "platforms":platforms});
+    let manifest = serde_json::json!({"version":version.to_string(), "platforms":platforms});
     if manifest.to_string().len() > MAX_MANIFEST_BYTES {
         return Err(Error::Size);
     }
@@ -138,11 +138,12 @@ pub fn assemble(
 
 fn verify_artifact(
     policy: &TargetPolicy,
-    version: &str,
+    version: &Version,
     artifact: &Artifact,
     bytes: &[u8],
 ) -> Result<(), Error> {
-    if artifact.version != version {
+    let released = version.to_string();
+    if artifact.version != released {
         return Err(Error::Version);
     }
     if artifact.minimum_os_version != policy.minimum_os_version {
@@ -155,16 +156,7 @@ fn verify_artifact(
         return Err(Error::Integrity);
     }
 
-    let expected_url = format!(
-        "https://github.com/joaofnds/trunk/releases/download/v{version}/{}",
-        artifact.file
-    );
-    if artifact.url != expected_url
-        || !artifact
-            .file
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
-    {
+    if release_file(version, &artifact.url) != Some(artifact.file.as_str()) {
         return Err(Error::Url);
     }
     if !matches_format(artifact, bytes) {
@@ -182,7 +174,7 @@ fn verify_artifact(
         .split('\t')
         .filter_map(|part| part.strip_prefix("version:"))
         .collect();
-    if versions != [version] {
+    if versions != [released.as_str()] {
         return Err(Error::Version);
     }
 

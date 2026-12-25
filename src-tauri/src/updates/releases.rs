@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use trunk_git::error::TrunkError;
+use trunk_update_release::stable_version;
 
 use super::{feed::untrusted, network};
 
@@ -50,11 +51,7 @@ pub(super) fn newer(bytes: &[u8], current: &str) -> Result<Option<Release>, Trun
     let invalid = || untrusted("GitHub returned invalid release metadata");
     let release: GithubRelease = serde_json::from_slice(bytes).map_err(|_| invalid())?;
     let tag = release.tag_name.strip_prefix('v').ok_or_else(invalid)?;
-    let version = semver::Version::parse(tag).map_err(|_| invalid())?;
-    if version.to_string() != tag || !version.pre.is_empty() || !version.build.is_empty() {
-        return Err(invalid());
-    }
-
+    let version = stable_version(tag).map_err(|_| invalid())?;
     if release.draft || release.prerelease {
         return Err(invalid());
     }

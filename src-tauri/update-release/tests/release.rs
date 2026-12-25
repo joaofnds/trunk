@@ -150,6 +150,21 @@ fn mutable_asset_urls_refuse_publication() {
 }
 
 #[test]
+fn a_file_name_that_leaves_the_release_refuses_publication() {
+    let mut package = artifact();
+    package.file = "nested/Trunk_aarch64.app.tar.gz".into();
+    package.url = package
+        .url
+        .replace("Trunk_aarch64.app.tar.gz", &package.file);
+    let files = BTreeMap::from([(package.file.clone(), BYTES.to_vec())]);
+
+    assert_eq!(
+        assemble(&registry(), "2.0.0", &[package], &files),
+        Err(Error::Url)
+    );
+}
+
+#[test]
 fn oversized_packages_refuse_publication() {
     let mut package = artifact();
     package.size = trunk_update_release::MAX_ARTIFACT_BYTES + 1;

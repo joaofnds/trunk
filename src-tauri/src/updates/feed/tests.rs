@@ -54,3 +54,19 @@ fn an_artifact_from_another_release_is_refused() {
         json!("https://github.com/joaofnds/trunk/releases/download/v1.0.0/Trunk.app.tar.gz"),
     );
 }
+
+#[test]
+fn an_artifact_outside_the_release_is_refused() {
+    assert_refused_with(
+        "/platforms/darwin-aarch64/url",
+        json!("https://github.com/joaofnds/trunk/releases/download/v2.0.0/nested/Trunk.app.tar.gz"),
+    );
+}
+
+#[test]
+fn an_artifact_with_no_name_is_refused() {
+    assert_refused_with(
+        "/platforms/darwin-aarch64/url",
+        json!("https://github.com/joaofnds/trunk/releases/download/v2.0.0/"),
+    );
+}

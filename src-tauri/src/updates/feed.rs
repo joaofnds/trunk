@@ -2,7 +2,10 @@ use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Update, Updater, UpdaterBuilder, UpdaterExt};
 use trunk_git::error::{Code, TrunkError};
-use trunk_update_release::{MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetPolicy, TargetRegistry};
+use trunk_update_release::{
+    MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetPolicy, TargetRegistry, release_file,
+    stable_version,
+};
 
 use super::{
     installation,
@@ -52,25 +55,17 @@ pub(super) async fn discover<R: Runtime>(
 fn artifact(raw: &Value, target: &str, policy: &TargetPolicy) -> Result<Artifact, TrunkError> {
     let fail = || untrusted("The release metadata does not match the installed update policy");
     let version = raw["version"].as_str().ok_or_else(fail)?;
-    let parsed = semver::Version::parse(version).map_err(|_| fail())?;
+    let version = stable_version(version).map_err(|_| fail())?;
     let artifact = &raw["platforms"][target];
     let hash = artifact["sha256"].as_str().ok_or_else(fail)?;
     let size = artifact["size"].as_u64().ok_or_else(fail)?;
     let url = artifact["url"].as_str().ok_or_else(fail)?;
-    let prefix = format!("https://github.com/joaofnds/trunk/releases/download/v{version}/");
-    let filename = url.strip_prefix(&prefix).ok_or_else(fail)?;
-    if !parsed.pre.is_empty()
-        || !parsed.build.is_empty()
-        || parsed.to_string() != version
+    if release_file(&version, url).is_none()
         || artifact["minimumOsVersion"].as_str() != Some(policy.minimum_os_version.as_str())
         || size == 0
         || size > MAX_ARTIFACT_BYTES
         || hash.len() != 64
         || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
-        || filename.is_empty()
-        || !filename
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
     {
         return Err(fail());
     }

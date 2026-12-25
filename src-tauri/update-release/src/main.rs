@@ -7,6 +7,7 @@ use std::path::Path;
 use serde::Deserialize;
 use trunk_update_release::{
     AcceptanceRecord, Artifact, MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetRegistry, assemble,
+    is_release_file_name,
 };
 
 type Failure = Box<dyn std::error::Error>;
@@ -101,12 +102,7 @@ fn load_artifacts(
 ) -> Result<BTreeMap<String, Vec<u8>>, Failure> {
     let mut files = BTreeMap::new();
     for artifact in artifacts {
-        if artifact.file.is_empty()
-            || !artifact
-                .file
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
-        {
+        if !is_release_file_name(&artifact.file) {
             return Err("invalid artifact filename".into());
         }
 
