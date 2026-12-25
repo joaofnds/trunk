@@ -135,6 +135,20 @@ fn resolve_all_returns_one_resolution_per_comment() {
 }
 
 #[test]
+fn a_comment_on_a_whole_file_stands_once_the_file_is_shorter_than_it_was() {
+    let t = make_file_repo();
+    let (id, spanned) = line_comment("whole", t.with_file, "foo.rs", Side::New, 1, 99);
+    let whole = Target::Diff {
+        anchor: spanned.anchor().unwrap().clone(),
+        scope: Scope::WholeFile,
+    };
+
+    let out = resolve_all([(id, whole)], &t.repo);
+
+    assert_eq!(find(&out, "whole").reason, None);
+}
+
+#[test]
 fn resolve_all_classifies_resolvable_line_anchor() {
     let t = make_file_repo();
     let b = t.with_file;

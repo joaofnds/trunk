@@ -97,7 +97,11 @@ fn resolve_all(
         .collect()
 }
 
-fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), OrphanReason> {
+fn classify_anchor(
+    anchor: &Anchor,
+    scope: Scope,
+    repo: &git2::Repository,
+) -> Result<(), OrphanReason> {
     let commit = find_commit(repo, anchor.commit_oid)?;
 
     // Side semantics: New reads the commit's own tree; Old
@@ -113,6 +117,10 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
         .map_err(|_| OrphanReason::Unreadable)?
         .filter(|entry| entry.kind() == Some(git2::ObjectType::Blob))
         .ok_or(OrphanReason::FileGone)?;
+
+    if scope == Scope::WholeFile {
+        return Ok(());
+    }
 
     let blob = repo
         .find_blob(entry.id())
@@ -165,7 +173,7 @@ fn find_commit(repo: &git2::Repository, oid: CommitId) -> Result<git2::Commit<'_
 
 fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason> {
     match target {
-        Target::Diff { anchor, .. } => classify_anchor(anchor, repo),
+        Target::Diff { anchor, scope } => classify_anchor(anchor, *scope, repo),
         Target::Commit(oid) => classify_commit(*oid, repo),
         Target::CurrentFile { pin, scope } => classify_pin(pin, *scope, repo),
         Target::None => Err(OrphanReason::CommitGone),
