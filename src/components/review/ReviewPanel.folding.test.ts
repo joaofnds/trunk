@@ -1,10 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	COMMIT_B,
 	commitThread,
 	done,
 	lineThread,
+	ONE_ON_MAIN,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
 import {
@@ -64,6 +67,37 @@ describe("folding", () => {
 		await press("j");
 
 		expect(focusedThread()).toHaveTextContent(ON_SECOND.text);
+	});
+});
+
+describe("folding a commit that two reviews hold", () => {
+	const OTHER = aReview({ id: aReviewId("OTHER001") });
+	const THEIRS = commitThread("b2", "a note in the other review");
+
+	beforeEach(async () => {
+		host.holds({
+			reviews: [aReview(), OTHER],
+			threads: [NOTE],
+			otherReviews: {
+				[OTHER.id]: { threads: [THEIRS], commits: ONE_ON_MAIN },
+			},
+		});
+		await host.open();
+		await fireEvent.click(fold("Collapse commit"));
+	});
+
+	it("leaves it open in the other", async () => {
+		await host.pick(OTHER.id);
+
+		expect(screen.getByText(THEIRS.text)).toBeVisible();
+	});
+
+	it("is kept for the return to the first", async () => {
+		await host.pick(OTHER.id);
+
+		await host.pick(aReview().id);
+
+		expect(screen.getByText(NOTE.text)).not.toBeVisible();
 	});
 });
 

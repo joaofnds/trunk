@@ -30,10 +30,11 @@ export class ReviewFolds {
 		if (this.view.query()) return this.#foldedInSearch.has(key);
 
 		const settled = allSettled(threads);
-		const press = this.#presses.get(key);
+		const place = this.#inReview(key);
+		const press = this.#presses.get(place);
 		if (press?.settled === settled) return press.folded;
 
-		const settledFromTheStart = this.#wasSettledAtFirstSight(key, settled);
+		const settledFromTheStart = this.#wasSettledAtFirstSight(place, settled);
 		return settled && settledFromTheStart;
 	}
 
@@ -43,18 +44,22 @@ export class ReviewFolds {
 			return;
 		}
 
-		this.#presses.set(key, {
+		this.#presses.set(this.#inReview(key), {
 			settled: allSettled(threads),
 			folded: !this.isFolded(key, threads),
 		});
 	}
 
-	#wasSettledAtFirstSight(key: string, settled: boolean): boolean {
-		const sighting = `${this.view.reviewId()}:${key}`;
-		const known = this.#settledAtFirstSight.get(sighting);
+	/** Two reviews can hold one commit, and each keeps its own folds. */
+	#inReview(key: string): string {
+		return `${this.view.reviewId()}:${key}`;
+	}
+
+	#wasSettledAtFirstSight(place: string, settled: boolean): boolean {
+		const known = this.#settledAtFirstSight.get(place);
 		if (known !== undefined) return known;
 
-		this.#settledAtFirstSight.set(sighting, settled);
+		this.#settledAtFirstSight.set(place, settled);
 		return settled;
 	}
 }
