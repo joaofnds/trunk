@@ -192,11 +192,7 @@ impl<'a> EditedLine<'a> {
             return;
         }
 
-        self.spans.push(WordSpan {
-            start,
-            end,
-            emphasized: true,
-        });
+        self.spans.push(WordSpan { start, end });
     }
 
     /// Take the matching members of a dotted path out of the marks both lines have.

@@ -47,7 +47,7 @@ pub(crate) fn merge_spans(
                 .filter(|token| token.start <= start)
                 .map(|token| token.scope.to_owned())
                 .unwrap_or_default(),
-            emphasized: word.is_some_and(|word| word.start <= start && word.emphasized),
+            emphasized: word.is_some_and(|word| word.start <= start),
         });
         start = end;
     }

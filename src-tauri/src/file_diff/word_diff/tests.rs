@@ -46,7 +46,6 @@ fn word_diff(lines: &[DiffLine]) -> HunkWordDiff {
 fn emphasized(line: &DiffLine, spans: &[WordSpan]) -> Vec<String> {
     spans
         .iter()
-        .filter(|s| s.emphasized)
         .map(|s| line.content[s.start as usize..s.end as usize].to_string())
         .collect()
 }

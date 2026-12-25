@@ -16,11 +16,11 @@ pub(crate) use refinement::Replacement;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, Default)]
+/// The bytes of a line that hold a changed word.
+#[derive(Debug, Clone)]
 pub(crate) struct WordSpan {
     pub start: u32,
     pub end: u32,
-    pub emphasized: bool,
 }
 
 /// `Partner` holds the hunk-line index of the opposite side's line, `Alone` a line the

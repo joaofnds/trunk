@@ -23,35 +23,6 @@ fn merge_spans_covers_full_range() {
 }
 
 #[test]
-fn merge_spans_with_emphasis() {
-    let syntax = vec![SyntaxToken {
-        start: 0,
-        end: 5,
-        scope: "syn-keyword",
-    }];
-    let word = vec![
-        WordSpan {
-            start: 0,
-            end: 3,
-            emphasized: false,
-        },
-        WordSpan {
-            start: 3,
-            end: 5,
-            emphasized: true,
-        },
-    ];
-    let merged = merge_spans(&syntax, &word, 5);
-
-    let emph_spans: Vec<_> = merged.iter().filter(|s| s.emphasized).collect();
-    assert!(
-        !emph_spans.is_empty(),
-        "Should have emphasized spans from word diff"
-    );
-    assert!(emph_spans.iter().all(|s| s.syntax_class == "syn-keyword"));
-}
-
-#[test]
 fn merge_spans_breaks_where_either_a_token_or_a_word_does() {
     let tokens = [
         SyntaxToken {
@@ -65,18 +36,7 @@ fn merge_spans_breaks_where_either_a_token_or_a_word_does() {
             scope: "syn-string",
         },
     ];
-    let words = [
-        WordSpan {
-            start: 0,
-            end: 2,
-            emphasized: false,
-        },
-        WordSpan {
-            start: 2,
-            end: 7,
-            emphasized: true,
-        },
-    ];
+    let words = [WordSpan { start: 2, end: 7 }];
 
     let merged = merge_spans(&tokens, &words, 9);
 
