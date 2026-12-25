@@ -1,5 +1,5 @@
 use trunk_git::error::Code;
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::reviewdb::stale;
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::submission::submit;
@@ -32,11 +32,13 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
     let mut request = submission("about the commit");
     request.target = on_lines(Anchor {
         commit_oid: head,
-        file_path: "a.txt".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 1,
-        end_line: 1,
+        lines: FileLines {
+            file_path: "a.txt".to_string(),
+            source: Source::Diff,
+            side: Side::New,
+            start_line: 1,
+            end_line: 1,
+        },
     });
     submit(&store, &canonical, request, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();

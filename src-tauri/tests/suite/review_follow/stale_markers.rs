@@ -54,7 +54,7 @@ fn following_back_onto_the_original_commit_clears_the_stale_marker() {
     let followed = thread(&store, &ctx, &id);
     let anchor = followed.anchor.unwrap();
     assert_eq!(anchor.commit_oid, written_on);
-    assert_eq!((anchor.start_line, anchor.end_line), (4, 4));
+    assert_eq!((anchor.lines.start_line, anchor.lines.end_line), (4, 4));
     assert!(!followed.stale);
 }
 

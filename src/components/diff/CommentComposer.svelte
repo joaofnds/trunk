@@ -11,23 +11,24 @@ import type { ComposerPlacement } from "../../lib/review/composer-place.js";
 import {
 	addCurrentFileThread,
 	addThread,
-	type CurrentFileLines,
+	commitToCommentOn,
 	deleteDraft,
 	getDraft,
 	saveDraft,
 } from "../../lib/review/review-comment-actions.js";
 import {
+	draftOn,
 	isDraftOn,
 	type ReviewComposerCapture,
 	type ReviewComposerSession,
+	type ReviewComposerTarget,
 } from "../../lib/review/review-composer.svelte.js";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 
 interface Props {
+	target: ReviewComposerTarget;
 	captured: ReviewComposerCapture;
-	currentFile: CurrentFileLines | undefined;
-	resolveCommitOid: (() => Promise<string | null>) | undefined;
 	repoPath: string;
 	onclose: () => void;
 	extendable: boolean;
@@ -40,9 +41,8 @@ interface Props {
 }
 
 let {
+	target,
 	captured,
-	currentFile,
-	resolveCommitOid,
 	repoPath,
 	onclose,
 	canSubmit,
@@ -65,11 +65,12 @@ $effect(() => {
 });
 
 async function restoreDraft(session: ReviewComposerSession, path: string) {
-	const about = captured;
+	const about = target;
+	const lines = captured;
 	try {
 		await session.restoreDraft(async () => {
 			const saved = await getDraft(path);
-			return saved && isDraftOn(saved, about) ? saved.text : null;
+			return saved && isDraftOn(saved, about, lines) ? saved.text : null;
 		});
 	} catch (error) {
 		reportErrorToast(error, "Restore draft failed");
@@ -109,12 +110,8 @@ function persistDraft(session: ReviewComposerSession) {
 	if (!session.restoreSettled) return;
 
 	const path = repoPath;
-	const text = session.draft.text;
-	const anchor = captured.anchor;
-	const aboutWholeFile = wholeFile;
-	void session.writeAutosave(() =>
-		saveDraft(path, { text, anchor, wholeFile: aboutWholeFile }),
-	);
+	const unsent = draftOn(target, captured, session.draft.text);
+	void session.writeAutosave(() => saveDraft(path, unsent));
 }
 
 async function submit(action: SendAction) {
@@ -128,26 +125,31 @@ async function submit(action: SendAction) {
 function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 	const session = composerSession;
 	const path = repoPath;
-	const lines = currentFile;
-	const { anchor, cachedExcerpt } = captured;
-	const resolveCommit = resolveCommitOid;
+	const sent = target;
+	const { lines, cachedExcerpt } = captured;
 	const reviewId = originatingReviewId;
 	const about = { delivery, wholeFile };
 
 	return async (text) => {
 		await session.settleAutosave();
 		if (reviewId !== activeReviewId) return false;
-		if (lines) return addCurrentFileThread(path, { ...about, ...lines, text });
+		if (sent.kind === "current_file") {
+			return addCurrentFileThread(path, {
+				...about,
+				text,
+				filePath: lines.file_path,
+				startLine: lines.start_line,
+				endLine: lines.end_line,
+			});
+		}
 
-		const commit_oid = resolveCommit
-			? await resolveCommit()
-			: anchor.commit_oid;
+		const commit_oid = await commitToCommentOn(path, sent);
 		if (commit_oid === null || reviewId !== activeReviewId) return false;
 
 		return addThread(path, {
 			...about,
 			text,
-			anchor: { ...anchor, commit_oid },
+			anchor: { commit_oid, ...lines },
 			cachedExcerpt,
 		});
 	};
@@ -192,12 +194,11 @@ registerUpdateBlocker(() =>
 	{#snippet heading()}
 		<MessageSquare size={12} class="shrink-0 text-accent" aria-hidden="true" />
 		{#if wholeFile}
-			<span
-				title="Lines {captured.anchor.start_line}-{captured.anchor.end_line}"
+			<span title="Lines {captured.lines.start_line}-{captured.lines.end_line}"
 				>Comment on this file</span
 			>
 		{:else}
-			{rangeHeading(captured.anchor.start_line, captured.anchor.end_line)}
+			{rangeHeading(captured.lines.start_line, captured.lines.end_line)}
 		{/if}
 	{/snippet}
 </ComposerFrame>

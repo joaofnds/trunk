@@ -135,8 +135,8 @@ fn thread_changed(changes: &mut Vec<WatchChange>, before: &ThreadSnap, after: &T
             thread: thread(),
             from: from.to_owned(),
             to: to.to_owned(),
-            start_line: is.target.anchor().map(|anchor| anchor.start_line),
-            end_line: is.target.anchor().map(|anchor| anchor.end_line),
+            start_line: is.target.anchor().map(|anchor| anchor.lines.start_line),
+            end_line: is.target.anchor().map(|anchor| anchor.lines.end_line),
         });
     }
 

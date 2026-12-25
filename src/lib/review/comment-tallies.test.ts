@@ -81,9 +81,9 @@ describe("commitOidForComment", () => {
 		expect(commitOidForComment(commitNote("n1", "def"))).toBe("def");
 	});
 
-	it("returns empty string for a note with no commit oid", () => {
+	it("returns null for a note with no commit oid", () => {
 		const note = aThread({ id: aThreadId("n2"), text: "orphan note" });
-		expect(commitOidForComment(note)).toBe("");
+		expect(commitOidForComment(note)).toBeNull();
 	});
 });
 

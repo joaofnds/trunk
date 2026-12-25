@@ -1,4 +1,4 @@
-import type { Anchor, Draft } from "../../lib/command-replies.js";
+import type { Draft } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
 import { PreferencesHost } from "./preferences-host.js";
 
@@ -22,11 +22,7 @@ export class UpdateRepositoryHost extends PreferencesHost {
 		if (command === "save_draft") {
 			if (this.failSave) throw new Error("draft disk unavailable");
 
-			this.draft = {
-				text: String(input.text),
-				anchor: input.anchor as Anchor,
-				whole_file: input.wholeFile === true,
-			};
+			this.draft = input.draft as Draft;
 			this.requests.push({ cmd: command, args: input });
 			onReply?.(null as T);
 			return null as T;

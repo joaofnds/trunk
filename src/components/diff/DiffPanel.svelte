@@ -433,16 +433,15 @@ function changeFile(action: StagingAction) {
 </script>
 
 {#snippet composerCard(placement: ComposerPlacement)}
-	{#if comments.captured}
-		{@const currentFile = comments.currentFileLines}
+	{@const target = comments.session.target}
+	{#if comments.captured && target}
 		{#key comments.mode}
 			<CommentComposer
+				{target}
 				captured={comments.captured}
 				{placement}
 				composerSession={comments.session}
 				extendable={comments.stretches}
-				{currentFile}
-				resolveCommitOid={currentFile ? undefined : comments.resolveCommit}
 				{repoPath}
 				{activeReviewId}
 				{activeReview}

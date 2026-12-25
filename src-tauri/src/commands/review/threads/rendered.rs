@@ -132,8 +132,8 @@ fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
     };
     let (path, diff) = match &t.target {
         Target::Diff { anchor, .. } => (
-            Some(anchor.file_path.as_str()),
-            anchor.source == Source::Diff,
+            Some(anchor.lines.file_path.as_str()),
+            anchor.lines.source == Source::Diff,
         ),
         Target::CurrentFile { pin, .. } => (Some(pin.file_path.as_str()), false),
         Target::Commit(_) | Target::None => (None, false),

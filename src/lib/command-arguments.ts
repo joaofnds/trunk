@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
+import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, LineSpan, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
 
 /** What sets one kind of text apart from another, so that a thread's id cannot stand in
  *  for its review's. No value in the window holds it. */
@@ -193,7 +193,7 @@ export interface CommandArguments {
 	readonly revert_abort: { readonly path: string };
 	readonly revert_commit_begin: { readonly path: string; readonly oid: CommitId };
 	readonly revert_continue: { readonly path: string; readonly message?: string | null };
-	readonly save_draft: { readonly path: string; readonly text: string; readonly anchor?: Anchor | null; readonly wholeFile: boolean };
+	readonly save_draft: { readonly path: string; readonly draft: Draft };
 	readonly save_merge_result: { readonly path: string; readonly filePath: string; readonly content: string; readonly expectedRevision: string };
 	readonly search_commits: { readonly path: string; readonly query: string; readonly revision: number };
 	readonly seed_review_range: { readonly path: string; readonly baseOid: CommitId; readonly tipOid: CommitId };

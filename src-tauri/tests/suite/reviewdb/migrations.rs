@@ -2,8 +2,9 @@ use crate::common::rendered_threads::rendered_threads;
 use trunk_git::error::Code;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::drafts::{self, Draft};
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
-use trunk_review::reviewdb::{drafts, stale};
+use trunk_review::reviewdb::stale;
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::submission::submit;
 use trunk_review::target::Scope;
@@ -450,21 +451,13 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let shared = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     submit(&store, &canonical, a_diff_thread_on(&shared), 1_001).unwrap();
     submit(&store, &canonical, a_diff_thread_on(&shared), 1_002).unwrap();
-    let drafted = a_diff_thread_on(&shared);
-    drafts::autosave(
-        &store,
-        &canonical,
-        &draft("half typed", drafted.target.anchor().cloned()),
-        1_003,
-    )
-    .unwrap();
-    drafts::autosave(
-        &store,
-        &canonical.join("elsewhere"),
-        &draft("no anchor", None),
-        1_004,
-    )
-    .unwrap();
+    let drafted = Draft {
+        commit_oid: Some(shared),
+        ..draft("half typed")
+    };
+    drafts::autosave(&store, &canonical, &drafted, 1_003).unwrap();
+    let elsewhere = canonical.join("elsewhere");
+    drafts::autosave(&store, &elsewhere, &draft("on no commit"), 1_004).unwrap();
 
     let store = upgraded_from_v8(&ctx, store);
 

@@ -1,6 +1,5 @@
 use std::process::Command;
 use trunk_git::test_repo::RemoteCommit;
-use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::{self, NewThread};
@@ -9,7 +8,7 @@ use trunk_review::snapshot::SnapshotKind;
 use trunk_review::snapshot_pins;
 use trunk_review::thread_state::ThreadState;
 
-use crate::cli::fixtures::comments::{add_comment, comment_on, lines_of, on_lines};
+use crate::cli::fixtures::comments::{add_comment, comment_on, lines_of, on_lines_in};
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
@@ -29,10 +28,7 @@ fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, Strin
             cached_excerpt: Some("edited".to_string()),
             ..comment_on(
                 "this uncommitted line is wrong",
-                on_lines(Anchor {
-                    commit_oid: snapshot.clone(),
-                    ..lines_of("a.txt", 1..=1)
-                }),
+                on_lines_in(&snapshot, lines_of("a.txt", 1..=1)),
             )
         },
         600,
@@ -119,11 +115,8 @@ mod after_the_commented_commit_is_rewritten {
 
     /// Comment on line 4 of `a.txt` as HEAD has it.
     fn comment_on_the_fourth_line(ctx: &TestContext, review: &ReviewId) -> ThreadId {
-        let anchor = Anchor {
-            commit_oid: head_of(ctx),
-            ..lines_of("a.txt", 4..=4)
-        };
-        add_comment(ctx, review, comment_on("why four?", on_lines(anchor)), 400)
+        let fourth_line = on_lines_in(&head_of(ctx), lines_of("a.txt", 4..=4));
+        add_comment(ctx, review, comment_on("why four?", fourth_line), 400)
     }
 
     fn head_of(ctx: &TestContext) -> String {

@@ -9,14 +9,12 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import type { FileDiff } from "../command-replies.js";
 import {
-	buildFullFileAnchor,
+	captureFullFileLines,
 	fileSelectableIndices,
 	gapLength,
 } from "./full-file-anchor.js";
 
-const OID = "abc123";
-
-describe("buildFullFileAnchor", () => {
+describe(captureFullFileLines, () => {
 	it("V1: yields a FullFile/New anchor with start/end = min/max new_lineno for a contiguous span", () => {
 		const lines = [
 			unchanged("ctx", 40),
@@ -25,24 +23,23 @@ describe("buildFullFileAnchor", () => {
 		];
 		const f = fileOfLines(lines, { path: "src/a.ts" });
 
-		const { anchor } = buildFullFileAnchor(OID, f, new Set([1, 2]));
+		const { lines: taken } = captureFullFileLines(f, new Set([1, 2]));
 
-		expect(anchor.source).toBe("FullFile");
-		expect(anchor.side).toBe("New");
-		expect(anchor.start_line).toBe(41);
-		expect(anchor.end_line).toBe(42);
-		expect(anchor.commit_oid).toBe(OID);
-		expect(anchor.file_path).toBe("src/a.ts");
+		expect(taken.source).toBe("FullFile");
+		expect(taken.side).toBe("New");
+		expect(taken.start_line).toBe(41);
+		expect(taken.end_line).toBe(42);
+		expect(taken.file_path).toBe("src/a.ts");
 	});
 
 	it("V1: a single-line selection yields start_line === end_line === that line's new_lineno", () => {
 		const lines = [unchanged("only", 7)];
 		const f = fileOfLines(lines, { path: "src/single.ts" });
 
-		const { anchor } = buildFullFileAnchor(OID, f, new Set([0]));
+		const { lines: taken } = captureFullFileLines(f, new Set([0]));
 
-		expect(anchor.start_line).toBe(7);
-		expect(anchor.end_line).toBe(7);
+		expect(taken.start_line).toBe(7);
+		expect(taken.end_line).toBe(7);
 	});
 
 	it("V2: a span passing over a Delete line excludes it from BOTH the range and the excerpt", () => {
@@ -55,14 +52,13 @@ describe("buildFullFileAnchor", () => {
 		];
 		const f = fileOfLines(lines, { path: "src/b.ts" });
 
-		const { anchor, cachedExcerpt } = buildFullFileAnchor(
-			OID,
+		const { lines: taken, cachedExcerpt } = captureFullFileLines(
 			f,
 			new Set([0, 1, 2]),
 		);
 
-		expect(anchor.start_line).toBe(41);
-		expect(anchor.end_line).toBe(42);
+		expect(taken.start_line).toBe(41);
+		expect(taken.end_line).toBe(42);
 		expect(cachedExcerpt).toBe("kept-a\nkept-b");
 		expect(cachedExcerpt).not.toContain("gone");
 	});
@@ -75,7 +71,7 @@ describe("buildFullFileAnchor", () => {
 		];
 		const f = fileOfLines(lines, { path: "src/c.ts" });
 
-		const { cachedExcerpt } = buildFullFileAnchor(OID, f, new Set([0, 1, 2]));
+		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1, 2]));
 
 		expect(cachedExcerpt).toBe("const x = 1;\nconst y = 2;\nreturn x + y;");
 		expect(cachedExcerpt.startsWith("+")).toBe(false);
@@ -89,14 +85,13 @@ describe("buildFullFileAnchor", () => {
 		const lines = [unchanged("before-gap", 5), unchanged("after-gap", 50)];
 		const f = fileOfLines(lines, { path: "src/d.ts" });
 
-		const { anchor, cachedExcerpt } = buildFullFileAnchor(
-			OID,
+		const { lines: taken, cachedExcerpt } = captureFullFileLines(
 			f,
 			new Set([0, 1]),
 		);
 
-		expect(anchor.start_line).toBe(5);
-		expect(anchor.end_line).toBe(50);
+		expect(taken.start_line).toBe(5);
+		expect(taken.end_line).toBe(50);
 		expect(cachedExcerpt).toBe("before-gap\n… 44 lines unchanged …\nafter-gap");
 	});
 
@@ -104,7 +99,7 @@ describe("buildFullFileAnchor", () => {
 		const lines = [added("first\n", 10), added("\n", 11), added("last", 12)];
 		const f = fileOfLines(lines, { path: "src/e.ts" });
 
-		const { cachedExcerpt } = buildFullFileAnchor(OID, f, new Set([0, 1, 2]));
+		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1, 2]));
 
 		expect(cachedExcerpt).toBe("first\n\nlast");
 	});
@@ -113,7 +108,7 @@ describe("buildFullFileAnchor", () => {
 		const lines = [unchanged("before", 5), unchanged("after", 50)];
 		const f = fileOfLines(lines, { path: "src/d.ts" });
 
-		const { cachedExcerpt } = buildFullFileAnchor(OID, f, new Set([0, 1]));
+		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1]));
 
 		expect(cachedExcerpt.split("\n").map(gapLength)).toEqual([null, 44, null]);
 	});

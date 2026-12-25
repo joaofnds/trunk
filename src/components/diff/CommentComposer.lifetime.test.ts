@@ -24,23 +24,15 @@ import {
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
-import type {
-	Anchor,
-	CommitDetail,
-	FileDiff,
-} from "../../lib/command-replies.js";
+import {
+	COMMITTED,
+	draftOn,
+	linesTaken,
+} from "../../__tests__/helpers/shown-composer.js";
+import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
-
-const anchor: Anchor = {
-	commit_oid: "commit-a",
-	file_path: "a.ts",
-	source: "Diff",
-	side: "New",
-	start_line: 1,
-	end_line: 1,
-};
 
 describe("composer operation lifetime", () => {
 	let host: DraftHost;
@@ -63,7 +55,8 @@ describe("composer operation lifetime", () => {
 		session = new ReviewComposerSession(),
 	): ComponentProps<typeof CommentComposer> {
 		return {
-			captured: { anchor, cachedExcerpt: "+a", wholeFile: false },
+			target: COMMITTED,
+			captured: linesTaken(1),
 			repoPath: "/repo",
 			composerSession: session,
 			extendable: false,
@@ -72,8 +65,6 @@ describe("composer operation lifetime", () => {
 			originatingReviewId: null,
 			activeReviewId: null,
 			activeReview: null,
-			currentFile: undefined,
-			resolveCommitOid: undefined,
 			onclose: () => session.close(),
 		};
 	}
@@ -85,7 +76,7 @@ describe("composer operation lifetime", () => {
 	}
 
 	it("keeps a newer empty edit when a disk read arrives", async () => {
-		host.draft = { text: "old disk text", anchor, whole_file: false };
+		host.draft = draftOn(linesTaken(1), "old disk text");
 		const release = host.hold("get_draft");
 		mount();
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -102,7 +93,7 @@ describe("composer operation lifetime", () => {
 	});
 
 	it("does not seed an already restored editor again after remount", async () => {
-		host.draft = { text: "old disk text", anchor, whole_file: false };
+		host.draft = draftOn(linesTaken(1), "old disk text");
 		const p = props();
 		const view = mount(p);
 		await waitFor(() =>
@@ -134,11 +125,9 @@ describe("composer operation lifetime", () => {
 		scheduler.flush();
 		await repliesShown();
 
-		expect(host.draft).toEqual({
-			text: "typed while Markdown loads",
-			anchor,
-			whole_file: false,
-		});
+		expect(host.draft).toEqual(
+			draftOn(linesTaken(1), "typed while Markdown loads"),
+		);
 	});
 
 	it("waits for the footer's save before the block composer cancels the draft", async () => {
@@ -182,11 +171,7 @@ describe("composer operation lifetime", () => {
 		scheduler.flush();
 
 		await waitFor(() =>
-			expect(host.draft).toEqual({
-				text: "save replacement",
-				anchor,
-				whole_file: false,
-			}),
+			expect(host.draft).toEqual(draftOn(linesTaken(1), "save replacement")),
 		);
 	});
 

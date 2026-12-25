@@ -24,7 +24,7 @@ fn a_thread_follows_its_commit_through_a_pull_with_rebase() {
     let anchor = followed.anchor.unwrap();
     assert_eq!(moved, 1);
     assert_eq!(anchor.commit_oid, replayed);
-    assert_eq!((anchor.start_line, anchor.end_line), (5, 5));
+    assert_eq!((anchor.lines.start_line, anchor.lines.end_line), (5, 5));
     assert!(!followed.stale);
 }
 

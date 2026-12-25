@@ -1,4 +1,4 @@
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
@@ -7,10 +7,12 @@ use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::{Scope, Target};
 
-pub(crate) fn draft(text: &str, anchor: Option<Anchor>) -> Draft {
+/// An unsent comment on an uncommitted change.
+pub(crate) fn draft(text: &str) -> Draft {
     Draft {
         text: text.to_string(),
-        anchor,
+        commit_oid: None,
+        lines: diff_anchor().lines,
         whole_file: false,
     }
 }
@@ -26,11 +28,13 @@ pub(crate) const fn on_lines(anchor: Anchor) -> Target {
 pub(crate) fn diff_anchor() -> Anchor {
     Anchor {
         commit_oid: "abc123def456".to_string(),
-        file_path: "src/lib/foo.rs".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 12,
-        end_line: 34,
+        lines: FileLines {
+            file_path: "src/lib/foo.rs".to_string(),
+            source: Source::Diff,
+            side: Side::New,
+            start_line: 12,
+            end_line: 34,
+        },
     }
 }
 
@@ -62,9 +66,12 @@ pub(crate) fn full_file_submission(
     NewThread {
         target: Target::Diff {
             anchor: Anchor {
-                source: Source::FullFile,
-                start_line,
-                end_line,
+                lines: FileLines {
+                    source: Source::FullFile,
+                    start_line,
+                    end_line,
+                    ..diff_anchor().lines
+                },
                 ..diff_anchor()
             },
             scope,

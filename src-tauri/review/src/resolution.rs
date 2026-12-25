@@ -134,7 +134,7 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
 
     // Side semantics: New reads the commit's own tree; Old
     // reads the parent's tree, and a root commit (no parent) is FileGone on Old.
-    let tree = match anchor.side {
+    let tree = match anchor.lines.side {
         Side::New => commit.tree(),
         Side::Old if commit.parent_count() == 0 => return Err(OrphanReason::FileGone),
         Side::Old => commit.parent(0).and_then(|parent| parent.tree()),
@@ -142,7 +142,7 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
     .map_err(|_| OrphanReason::Unreadable)?;
 
     let entry = tree
-        .get_path(Path::new(&anchor.file_path))
+        .get_path(Path::new(&anchor.lines.file_path))
         .map_err(|error| match error.code() {
             git2::ErrorCode::NotFound => OrphanReason::FileGone,
             _ => OrphanReason::Unreadable,
@@ -164,9 +164,9 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
     // corrupted session file or a future capture bug could produce an inverted
     // range (start_line > end_line). The classifier is the chokepoint every
     // comment funnels through, so enforce the invariant here.
-    if anchor.start_line >= 1
-        && anchor.end_line >= anchor.start_line
-        && anchor.end_line <= line_count
+    if anchor.lines.start_line >= 1
+        && anchor.lines.end_line >= anchor.lines.start_line
+        && anchor.lines.end_line <= line_count
     {
         Ok(())
     } else {

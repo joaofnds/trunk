@@ -69,11 +69,14 @@ export class RebasePreview {
 		return this.#detailDismissed ? null : this.details.detail;
 	}
 
-	get composerTarget(): ReviewComposerTarget {
+	get composerTarget(): ReviewComposerTarget | null {
+		const commitOid = this.details.detail?.oid;
+		if (commitOid === undefined) return null;
+
 		return {
 			context: "rebase",
 			kind: "commit",
-			commitOid: this.details.detail?.oid ?? null,
+			commitOid,
 			filePath: this.diff.path,
 		};
 	}

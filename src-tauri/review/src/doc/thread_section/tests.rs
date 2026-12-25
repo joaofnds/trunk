@@ -1,5 +1,5 @@
 use super::render_thread_section;
-use crate::anchor::{Anchor, Side, Source};
+use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::channel::Channel;
 use crate::doc::DocThread;
 use crate::doc::input::DocReply;
@@ -63,7 +63,10 @@ Please look again.
         let thread = DocThread {
             excerpt: Some("-old\n+new\n".to_string()),
             ..at(Anchor {
-                source: Source::Diff,
+                lines: FileLines {
+                    source: Source::Diff,
+                    ..code_at().lines
+                },
                 ..code_at()
             })
         };
@@ -79,7 +82,10 @@ Please look again.
     #[test]
     fn of_the_before_side_says_the_code_may_be_gone() {
         let thread = at(Anchor {
-            side: Side::Old,
+            lines: FileLines {
+                side: Side::Old,
+                ..code_at().lines
+            },
             ..code_at()
         });
 

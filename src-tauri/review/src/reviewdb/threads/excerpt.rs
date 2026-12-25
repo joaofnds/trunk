@@ -21,7 +21,8 @@ pub(super) fn drop_empty_lines(excerpt: String) -> String {
 /// while a skipped-lines marker never carried a newline of its own.
 pub(super) fn undouble_full_file(excerpt: String, anchor: &Anchor) -> String {
     let lines: Vec<&str> = excerpt.split('\n').collect();
-    let Some(anchored) = (u64::from(anchor.end_line) + 1).checked_sub(u64::from(anchor.start_line))
+    let Some(anchored) =
+        (u64::from(anchor.lines.end_line) + 1).checked_sub(u64::from(anchor.lines.start_line))
     else {
         return excerpt;
     };

@@ -4,7 +4,10 @@ import {
 	readPreference,
 	savePreferenceForUpdate,
 } from "../settings/preferences.js";
-import type { ReviewUpdateComposer } from "./review-composer.svelte.js";
+import {
+	draftOn,
+	type ReviewUpdateComposer,
+} from "./review-composer.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
 import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
 
@@ -31,9 +34,7 @@ export async function flushReviewComposerForUpdate(
 	if (composer) {
 		await invokeForUpdate(permit, "save_draft", {
 			path: repoPath,
-			text: composer.text,
-			anchor: composer.captured.anchor,
-			wholeFile: composer.captured.wholeFile,
+			draft: draftOn(composer.target, composer.captured, composer.text),
 		});
 	}
 	await savePreferenceForUpdate(snapshotKey(repoPath), composer, permit);

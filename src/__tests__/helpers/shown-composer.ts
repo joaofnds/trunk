@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import CommentComposer from "../../components/diff/CommentComposer.svelte";
-import type { Anchor } from "../../lib/command-replies.js";
+import type { Draft, FileLines } from "../../lib/command-replies.js";
 import {
 	type ReviewComposerCapture,
 	ReviewComposerSession,
@@ -32,7 +32,7 @@ export function composerHost(): RepositoryReadHost {
 /** What a comment on the new file's lines `first` to `last` is about. */
 export function linesTaken(first: number, last = first): ReviewComposerCapture {
 	return {
-		anchor: anchorOn(first, last),
+		lines: fileLines(first, last),
 		cachedExcerpt: "+added one\n+added two",
 		wholeFile: false,
 	};
@@ -40,12 +40,11 @@ export function linesTaken(first: number, last = first): ReviewComposerCapture {
 
 /** What a comment on the whole of a three-line file is about. */
 export function wholeFileTaken(): ReviewComposerCapture {
-	return { anchor: anchorOn(1, 3), cachedExcerpt: "", wholeFile: true };
+	return { lines: fileLines(1, 3), cachedExcerpt: "", wholeFile: true };
 }
 
-function anchorOn(first: number, last: number): Anchor {
+function fileLines(first: number, last: number): FileLines {
 	return {
-		commit_oid: "abc123",
 		file_path: PATH,
 		source: "Diff",
 		side: "New",
@@ -54,7 +53,36 @@ function anchorOn(first: number, last: number): Anchor {
 	};
 }
 
-/** The composer for a comment on lines 11 and 12 of `PATH`, save what a test
+/** `PATH` as a commit has it. */
+export const COMMITTED = {
+	context: "normal",
+	kind: "commit",
+	commitOid: "abc123",
+	filePath: PATH,
+} as const;
+
+/** What the backend keeps of `text` left unsent on what `captured` holds. */
+export function draftOn(
+	{ lines, wholeFile }: ReviewComposerCapture,
+	text: string,
+): Draft {
+	return {
+		text,
+		commit_oid: COMMITTED.commitOid,
+		lines,
+		whole_file: wholeFile,
+	};
+}
+
+/** What the backend is sent of a comment on what `captured` holds. */
+export function threadOn({ lines, ...captured }: ReviewComposerCapture) {
+	return {
+		...captured,
+		anchor: { commit_oid: COMMITTED.commitOid, ...lines },
+	};
+}
+
+/** The composer for a comment on lines 11 and 12 of a commit's `PATH`, save what a test
  *  names, and how often it asked to close. */
 export class ShownComposer {
 	closes = 0;
@@ -64,6 +92,7 @@ export class ShownComposer {
 
 	private constructor(overrides: Partial<ComposerProps>) {
 		this.#props = {
+			target: COMMITTED,
 			captured: linesTaken(11, 12),
 			repoPath: "/repo",
 			composerSession: new ReviewComposerSession(),
@@ -76,8 +105,6 @@ export class ShownComposer {
 			originatingReviewId: null,
 			activeReviewId: null,
 			activeReview: null,
-			currentFile: undefined,
-			resolveCommitOid: undefined,
 			...overrides,
 		};
 		this.#view = this.#mount();

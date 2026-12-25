@@ -1,12 +1,30 @@
-import type { HostChannel } from "../../../tests/app/harness/internals.js";
-import type { Anchor, Draft } from "../../lib/command-replies.js";
+import { onTestFinished } from "vitest";
+import {
+	type HostChannel,
+	TauriInternals,
+} from "../../../tests/app/harness/internals.js";
+import type { Draft } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
+import { restoreLayout, stubLayout } from "./layout-stub.js";
 
 export class DraftHost implements HostChannel {
 	draft: Draft | null = null;
 	readonly threads: Record<string, unknown>[] = [];
 	private readonly held = new Map<string, Promise<void>>();
 	readonly entered = new Set<string>();
+
+	/** The machine a diff panel keeps its unsent comment on until the test
+	 *  ends. */
+	static untilTestEnds(): DraftHost {
+		stubLayout({ width: 900, height: 400 });
+		onTestFinished(restoreLayout);
+		const host = new DraftHost();
+		const transport = new TauriInternals(host);
+		transport.install();
+		onTestFinished(() => transport.uninstall());
+
+		return host;
+	}
 
 	hold(command: CommandName): () => void {
 		let release = () => {};
@@ -41,11 +59,7 @@ export class DraftHost implements HostChannel {
 				result = snapshot;
 				break;
 			case "save_draft":
-				this.draft = {
-					text: String(args.text),
-					anchor: args.anchor as Anchor,
-					whole_file: args.wholeFile === true,
-				};
+				this.draft = args.draft as Draft;
 				break;
 			case "delete_draft":
 				this.draft = null;

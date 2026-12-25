@@ -160,7 +160,7 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
     let target = anchor::from_row(row)?;
     let stored_excerpt: Option<String> = row.get("excerpt")?;
     let cached_excerpt = match target.anchor() {
-        Some(anchor) if anchor.source == Source::Diff => {
+        Some(anchor) if anchor.lines.source == Source::Diff => {
             stored_excerpt.map(excerpt::drop_empty_lines)
         }
         Some(anchor) => stored_excerpt.map(|excerpt| excerpt::undouble_full_file(excerpt, anchor)),

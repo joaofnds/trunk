@@ -57,7 +57,7 @@ fn a_submitted_thread_survives_a_restart() {
     assert_eq!(threads.len(), 1);
     assert_eq!(threads[0].text, "still here?");
     assert_eq!(
-        threads[0].target.anchor().unwrap().start_line,
+        threads[0].target.anchor().unwrap().lines.start_line,
         12,
         "the anchor must round-trip through the store, not just the body",
     );
@@ -175,8 +175,8 @@ fn a_thread_anchor_round_trips_every_field() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let mut anchor = diff_anchor();
-    anchor.source = Source::FullFile;
-    anchor.side = Side::Old;
+    anchor.lines.source = Source::FullFile;
+    anchor.lines.side = Side::Old;
 
     submit(
         &store,

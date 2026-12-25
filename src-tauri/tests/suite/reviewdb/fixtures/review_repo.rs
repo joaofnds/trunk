@@ -68,7 +68,7 @@ impl ReviewRepo {
     }
 
     pub(crate) fn autosave_a_draft(&self) {
-        let unfinished = draft("typing…", None);
+        let unfinished = draft("typing…");
         reviewdb::drafts::autosave(&self.store, &self.canonical, &unfinished, 1_000).unwrap();
     }
 

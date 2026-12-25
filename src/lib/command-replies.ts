@@ -141,7 +141,7 @@ export type DiffStat = { readonly insertions: number, readonly deletions: number
 
 export type DirtyCounts = { readonly staged: number, readonly unstaged: number, readonly conflicted: number, readonly modified: number, readonly new: number, readonly deleted: number, readonly renamed: number, readonly typechange: number, };
 
-export type Draft = { readonly text: string, readonly anchor: Anchor | null, readonly whole_file: boolean, };
+export type Draft = { readonly text: string, readonly commit_oid: string | null, readonly lines: FileLines, readonly whole_file: boolean, };
 
 export type EdgeType = "Straight" | "MergeLeft" | "MergeRight" | "ForkLeft" | "ForkRight";
 
@@ -210,6 +210,8 @@ export type FileHistory = { readonly changes: ReadonlyArray<FileChange>,
 readonly more: boolean, };
 
 export type FileLabelStyle = "filename-first" | "full-path";
+
+export type FileLines = { readonly file_path: string, readonly source: Source, readonly side: Side, readonly start_line: number, readonly end_line: number, };
 
 export type FileStart = { readonly commit: CommitId, readonly path: string, readonly path_bytes?: ReadonlyArray<number>, 
 /**

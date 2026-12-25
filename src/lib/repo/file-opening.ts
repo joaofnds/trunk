@@ -74,7 +74,7 @@ export class FileOpening {
 		}
 
 		const path = pathKey(filePath);
-		if (kind === "commit" && commitOid) {
+		if (kind === "commit") {
 			await this.view.navigation.select(commitOid);
 			await this.view.commit.openFile(path);
 		} else if (kind === "staged" || kind === "unstaged") {

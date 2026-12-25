@@ -1,7 +1,7 @@
 pub(super) mod fixtures;
 
 use super::render;
-use crate::anchor::Anchor;
+use crate::anchor::{Anchor, FileLines};
 use crate::doc::DocThread;
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
@@ -21,11 +21,13 @@ fn on_line(id: &str, file: &str, commit: &str, line: u32) -> DocThread {
     DocThread {
         target: Target::Diff {
             anchor: Anchor {
-                file_path: file.to_string(),
                 commit_oid: commit.to_string(),
-                start_line: line,
-                end_line: line,
-                ..code_at()
+                lines: FileLines {
+                    file_path: file.to_string(),
+                    start_line: line,
+                    end_line: line,
+                    ..code_at().lines
+                },
             },
             scope: Scope::Lines,
         },

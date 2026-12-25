@@ -45,13 +45,19 @@ export async function showDiff(
 }
 
 /** Shows what a commit with one parent changed. */
-export function showCommitDiff(overrides: Partial<DiffPanelProps> = {}) {
-	return showDiff({
-		commitDetail: nonMergeCommit,
-		diffKind: "commit",
-		repoPath: "/repo",
-		...overrides,
-	});
+export function showCommitDiff(
+	overrides: Partial<DiffPanelProps> = {},
+	clock?: FakeScheduler,
+) {
+	return showDiff(
+		{
+			commitDetail: nonMergeCommit,
+			diffKind: "commit",
+			repoPath: "/repo",
+			...overrides,
+		},
+		clock,
+	);
 }
 
 /** Settles once the panel is on screen. The test host mounts it only after the

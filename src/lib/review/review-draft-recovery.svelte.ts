@@ -4,7 +4,7 @@ import { errorMessage, reportErrorToast } from "../error-report.js";
 import { getDraft } from "./review-comment-actions.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 import {
-	isDraftOn,
+	isDraftOnLines,
 	type ReviewComposerTarget,
 } from "./review-composer.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
@@ -68,7 +68,7 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 	if (
 		draft === null ||
 		draft.text !== saved.text ||
-		!isDraftOn(draft, saved.captured)
+		!isDraftOnLines(draft, saved.captured)
 	) {
 		throw new Error(
 			"The saved update draft differs from the current draft. Both have been retained for recovery.",

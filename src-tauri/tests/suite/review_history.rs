@@ -4,7 +4,7 @@
 use crate::common::context::TestContext;
 use crate::common::rendered_threads::rendered_threads;
 use trunk_git::error::Code;
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::ids::ThreadId;
@@ -20,11 +20,13 @@ fn submission() -> NewThread {
         target: Target::Diff {
             anchor: Anchor {
                 commit_oid: "abc123def456".to_string(),
-                file_path: "src/lib/foo.rs".to_string(),
-                source: Source::Diff,
-                side: Side::New,
-                start_line: 12,
-                end_line: 34,
+                lines: FileLines {
+                    file_path: "src/lib/foo.rs".to_string(),
+                    source: Source::Diff,
+                    side: Side::New,
+                    start_line: 12,
+                    end_line: 34,
+                },
             },
             scope: Scope::Lines,
         },

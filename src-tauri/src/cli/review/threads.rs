@@ -69,9 +69,9 @@ fn index(threads: &[Thread]) -> String {
 fn thread_location(thread: &Thread) -> String {
     match &thread.target {
         Target::Diff { anchor, scope } => code_location(
-            &anchor.file_path,
-            anchor.start_line,
-            anchor.end_line,
+            &anchor.lines.file_path,
+            anchor.lines.start_line,
+            anchor.lines.end_line,
             *scope,
         ),
         Target::CurrentFile { pin, scope } => {

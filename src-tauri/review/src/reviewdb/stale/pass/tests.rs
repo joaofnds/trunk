@@ -1,5 +1,5 @@
 use super::{over_everything, over_the_refs};
-use crate::anchor::{Anchor, Side, Source};
+use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::delivery::Delivery;
 use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::minted::Provenance;
@@ -39,11 +39,13 @@ fn thread_anchored_to(store: &Store, oid: &str) -> ThreadId {
                     target: Target::Diff {
                         anchor: Anchor {
                             commit_oid: oid.into(),
-                            file_path: "src/main.rs".into(),
-                            source: Source::Diff,
-                            side: Side::New,
-                            start_line: 1,
-                            end_line: 2,
+                            lines: FileLines {
+                                file_path: "src/main.rs".into(),
+                                source: Source::Diff,
+                                side: Side::New,
+                                start_line: 1,
+                                end_line: 2,
+                            },
                         },
                         scope: Scope::Lines,
                     },

@@ -226,9 +226,9 @@ fn emit_anchored(out: &mut String, session: &RenderInput) {
     for thread in &session.threads {
         if let Target::Diff { anchor, .. } = &thread.target {
             groups
-                .entry((&anchor.file_path, &anchor.commit_oid))
+                .entry((&anchor.lines.file_path, &anchor.commit_oid))
                 .or_default()
-                .push((anchor.start_line, thread));
+                .push((anchor.lines.start_line, thread));
         }
     }
     if groups.is_empty() {

@@ -3,7 +3,8 @@
 //! Every target persists as one column set, and `anchor_kind` tells them apart. Only
 //! `threads` has the content pin columns, so a draft never names a current file.
 
-use crate::anchor::{Anchor, Side, Source};
+use super::drafts::Draft;
+use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
 use rusqlite::Row;
@@ -45,19 +46,30 @@ impl<'a> Columns<'a> {
         }
     }
 
-    pub(super) fn of_draft(anchor: Option<&'a Anchor>) -> Self {
-        anchor.map_or_else(|| Self::empty(Kind::None), Self::of_anchor)
+    /// No commit is written as an empty id, because an older Trunk open on the same store
+    /// refuses to read a null one.
+    pub(super) fn of_draft(draft: &'a Draft) -> Self {
+        Self {
+            commit_oid: Some(draft.commit_oid.as_deref().unwrap_or_default()),
+            ..Self::of_lines(&draft.lines)
+        }
     }
 
     fn of_anchor(anchor: &'a Anchor) -> Self {
         Self {
-            kind: Kind::Diff,
             commit_oid: Some(&anchor.commit_oid),
-            file_path: Some(&anchor.file_path),
-            source: Some(&anchor.source),
-            side: Some(&anchor.side),
-            start_line: Some(anchor.start_line),
-            end_line: Some(anchor.end_line),
+            ..Self::of_lines(&anchor.lines)
+        }
+    }
+
+    fn of_lines(lines: &'a FileLines) -> Self {
+        Self {
+            file_path: Some(&lines.file_path),
+            source: Some(&lines.source),
+            side: Some(&lines.side),
+            start_line: Some(lines.start_line),
+            end_line: Some(lines.end_line),
+            ..Self::empty(Kind::Diff)
         }
     }
 
@@ -102,6 +114,12 @@ pub(super) fn from_row(row: &Row<'_>) -> rusqlite::Result<Target> {
 fn read_anchor(row: &Row<'_>) -> rusqlite::Result<Anchor> {
     Ok(Anchor {
         commit_oid: row.get("commit_oid")?,
+        lines: read_lines(row)?,
+    })
+}
+
+pub(super) fn read_lines(row: &Row<'_>) -> rusqlite::Result<FileLines> {
+    Ok(FileLines {
         file_path: row.get("file_path")?,
         source: row.get("source")?,
         side: row.get("side")?,

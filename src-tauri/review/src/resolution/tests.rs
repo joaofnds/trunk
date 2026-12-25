@@ -1,5 +1,5 @@
 use super::*;
-use crate::anchor::Source;
+use crate::anchor::{FileLines, Source};
 use git2::{Oid, Repository, Signature};
 use tempfile::TempDir;
 
@@ -91,11 +91,13 @@ fn line_comment(
 ) -> (ThreadId, Target) {
     let anchor = Anchor {
         commit_oid: commit_oid.to_string(),
-        file_path: file_path.to_string(),
-        source: Source::Diff,
-        side,
-        start_line,
-        end_line,
+        lines: FileLines {
+            file_path: file_path.to_string(),
+            source: Source::Diff,
+            side,
+            start_line,
+            end_line,
+        },
     };
 
     (

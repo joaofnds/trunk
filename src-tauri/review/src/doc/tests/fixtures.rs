@@ -1,4 +1,4 @@
-use crate::anchor::{Anchor, Side, Source};
+use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::channel::Channel;
 use crate::content_pin::ContentPin;
 use crate::doc::{CommitLabels, DocThread, RenderInput};
@@ -102,10 +102,12 @@ pub(crate) fn on_current_file(id: &str) -> DocThread {
 pub(crate) fn code_at() -> Anchor {
     Anchor {
         commit_oid: EDIT.to_string(),
-        file_path: "src/pager.rs".to_string(),
-        source: Source::FullFile,
-        side: Side::New,
-        start_line: 3,
-        end_line: 4,
+        lines: FileLines {
+            file_path: "src/pager.rs".to_string(),
+            source: Source::FullFile,
+            side: Side::New,
+            start_line: 3,
+            end_line: 4,
+        },
     }
 }

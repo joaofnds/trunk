@@ -35,7 +35,6 @@
 		"src/components/commit/CommitDetail.notes.test.ts": 2,
 		"src/components/commit/CommitDetailLoading.test.ts": 2,
 		"src/components/commit/CommitNotes.test.ts": 1,
-		"src/components/diff/CommentComposer.draft.test.ts": 1,
 		"src/components/diff/CommentComposer.lifetime.test.ts": 2,
 		"src/components/diff/CommentComposer.submitting.test.ts": 1,
 		"src/components/diff/DiffPanel.blame.test.ts": 7,

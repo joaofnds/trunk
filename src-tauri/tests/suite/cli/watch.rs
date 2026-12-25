@@ -51,7 +51,8 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
             &canonical,
             &trunk_review::reviewdb::drafts::Draft {
                 text: "typing…".to_string(),
-                anchor: None,
+                commit_oid: None,
+                lines: lines_of("a.txt", 1..=1),
                 whole_file: false,
             },
             700,

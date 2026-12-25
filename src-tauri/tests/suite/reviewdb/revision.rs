@@ -1,4 +1,4 @@
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::reviewdb::{drafts, stale};
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::submission::submit;
@@ -27,7 +27,7 @@ fn every_write_bumps_the_revision_except_the_draft_autosave() {
         "a thread submit must move the revision ({before} -> {after_thread})",
     );
 
-    drafts::autosave(&store, &canonical, &draft("typing…", None), 1_001).unwrap();
+    drafts::autosave(&store, &canonical, &draft("typing…"), 1_001).unwrap();
     assert_eq!(
         store.read(reviewdb::revision).unwrap(),
         after_thread,
@@ -48,11 +48,13 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
     let mut request = submission("still true");
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
-        file_path: "a.txt".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 1,
-        end_line: 1,
+        lines: FileLines {
+            file_path: "a.txt".to_string(),
+            source: Source::Diff,
+            side: Side::New,
+            start_line: 1,
+            end_line: 1,
+        },
     });
     submit(&store, &canonical, request, 1_000).unwrap();
     let before = store.read(reviewdb::revision).unwrap();

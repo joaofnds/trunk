@@ -1,6 +1,6 @@
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
-use trunk_review::anchor::Anchor;
+use trunk_review::anchor::{Anchor, FileLines};
 use trunk_review::channel::Channel;
 use trunk_review::doc::{CheckoutPaths, ReviewDoc, Shown, render_review_doc};
 use trunk_review::reviewdb;
@@ -65,10 +65,12 @@ mod of_a_review_the_agent_was_not_sent {
     fn note(text: &str, commit_oid: &str) -> NewThread {
         let anchor = Anchor {
             commit_oid: commit_oid.to_string(),
-            file_path: "a.txt".to_string(),
-            start_line: 1,
-            end_line: 1,
-            ..diff_anchor()
+            lines: FileLines {
+                file_path: "a.txt".to_string(),
+                start_line: 1,
+                end_line: 1,
+                ..diff_anchor().lines
+            },
         };
         NewThread {
             target: on_lines(anchor),

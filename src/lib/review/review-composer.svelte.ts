@@ -1,10 +1,7 @@
-import type {
-	Anchor,
-	ReviewId,
-	Draft as SavedDraft,
-} from "../command-replies.js";
+import type { ReviewId, Draft as SavedDraft } from "../command-replies.js";
 import { Draft, type SendAction } from "../draft.svelte.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import type { CapturedLines } from "./diff-anchor.js";
 
 export type CommentAction = SendAction | "cancel";
 
@@ -13,7 +10,7 @@ export type ReviewComposerMode = "diff" | "full-file";
 interface NormalCommitComposerTarget {
 	readonly context: "normal";
 	readonly kind: "commit";
-	readonly commitOid: string | null;
+	readonly commitOid: string;
 	readonly filePath: string | null;
 }
 
@@ -27,7 +24,7 @@ interface NormalWorkingComposerTarget {
 interface RebaseCommitComposerTarget {
 	readonly context: "rebase";
 	readonly kind: "commit";
-	readonly commitOid: string | null;
+	readonly commitOid: string;
 	readonly filePath: string | null;
 }
 
@@ -36,6 +33,7 @@ export type ReviewComposerTarget =
 	| NormalWorkingComposerTarget
 	| RebaseCommitComposerTarget;
 
+/** Null for a commit that has not loaded. */
 export function diffComposerTarget({
 	kind,
 	commitOid,
@@ -44,10 +42,13 @@ export function diffComposerTarget({
 	readonly kind: PanelDiffKind;
 	readonly commitOid: string | null;
 	readonly filePath: string | null;
-}): ReviewComposerTarget {
-	return kind === "commit"
-		? { context: "normal", kind, commitOid, filePath }
-		: { context: "normal", kind, commitOid: null, filePath };
+}): ReviewComposerTarget | null {
+	if (kind !== "commit") {
+		return { context: "normal", kind, commitOid: null, filePath };
+	}
+	if (commitOid === null) return null;
+
+	return { context: "normal", kind, commitOid, filePath };
 }
 
 export function reviewComposerTargetsEqual(
@@ -62,25 +63,40 @@ export function reviewComposerTargetsEqual(
 	);
 }
 
-export interface ReviewComposerCapture {
-	readonly anchor: Anchor;
-	readonly cachedExcerpt: string;
+export interface ReviewComposerCapture extends CapturedLines {
 	readonly wholeFile: boolean;
 }
 
 export function isDraftOn(
-	{ anchor, whole_file }: SavedDraft,
+	draft: SavedDraft,
+	target: ReviewComposerTarget,
+	captured: ReviewComposerCapture,
+): boolean {
+	return (
+		draft.commit_oid === target.commitOid && isDraftOnLines(draft, captured)
+	);
+}
+
+export function isDraftOnLines(
+	{ lines, whole_file }: SavedDraft,
 	captured: ReviewComposerCapture,
 ): boolean {
 	return (
 		whole_file === captured.wholeFile &&
-		anchor?.commit_oid === captured.anchor.commit_oid &&
-		anchor.file_path === captured.anchor.file_path &&
-		anchor.source === captured.anchor.source &&
-		anchor.side === captured.anchor.side &&
-		anchor.start_line === captured.anchor.start_line &&
-		anchor.end_line === captured.anchor.end_line
+		lines.file_path === captured.lines.file_path &&
+		lines.source === captured.lines.source &&
+		lines.side === captured.lines.side &&
+		lines.start_line === captured.lines.start_line &&
+		lines.end_line === captured.lines.end_line
 	);
+}
+
+export function draftOn(
+	target: ReviewComposerTarget,
+	{ lines, wholeFile }: ReviewComposerCapture,
+	text: string,
+): SavedDraft {
+	return { text, commit_oid: target.commitOid, lines, whole_file: wholeFile };
 }
 
 export interface ReviewUpdateComposer {
@@ -187,6 +203,11 @@ export class ReviewComposerSession {
 		this.#comment = comment;
 		if (!this.draft.editing) this.draft.open();
 		return true;
+	}
+
+	/** Moves the open comment onto other lines of the same file. */
+	recapture(captured: ReviewComposerCapture): void {
+		if (this.#comment !== null) this.#comment = { ...this.#comment, captured };
 	}
 
 	close(): void {

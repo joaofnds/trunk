@@ -1,4 +1,4 @@
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::snapshot::SnapshotKind;
@@ -29,11 +29,13 @@ pub(crate) fn a_thread_on_a_workdir_snapshot(text: &str) -> (TestContext, review
     let mut request = submission(text);
     request.target = on_lines(Anchor {
         commit_oid: snapshot.clone(),
-        file_path: "a.txt".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 1,
-        end_line: 1,
+        lines: FileLines {
+            file_path: "a.txt".to_string(),
+            source: Source::Diff,
+            side: Side::New,
+            start_line: 1,
+            end_line: 1,
+        },
     });
     submit(&store, &canonical, request, 1_000).unwrap();
 
@@ -57,11 +59,13 @@ pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewd
     let mut request = submission(text);
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
-        file_path: "a.txt".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 1,
-        end_line: 1,
+        lines: FileLines {
+            file_path: "a.txt".to_string(),
+            source: Source::Diff,
+            side: Side::New,
+            start_line: 1,
+            end_line: 1,
+        },
     });
     submit(&store, &canonical, request, 1_000).unwrap();
 
@@ -73,11 +77,13 @@ pub(crate) fn a_diff_thread_on(oid: &str) -> NewThread {
     let mut request = submission("about the fetched commit");
     request.target = on_lines(Anchor {
         commit_oid: oid.to_string(),
-        file_path: "a.txt".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 1,
-        end_line: 1,
+        lines: FileLines {
+            file_path: "a.txt".to_string(),
+            source: Source::Diff,
+            side: Side::New,
+            start_line: 1,
+            end_line: 1,
+        },
     });
 
     request

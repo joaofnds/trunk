@@ -5,26 +5,22 @@ import type {
 	FileDiff,
 	ReviewId,
 } from "../command-replies.js";
-import { reportErrorToast } from "../error-report.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
-import { safeInvoke } from "../invoke.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import {
-	buildDiffAnchor,
+	captureDiffLines,
 	hunkSelectableIndices,
 	resolveSide,
 } from "../review/diff-anchor.js";
 import {
-	buildFullFileAnchor,
+	captureFullFileLines,
 	fileSelectableIndices,
 } from "../review/full-file-anchor.js";
 import {
 	askToDiscardComment,
-	type CurrentFileLines,
 	deleteDraft,
 } from "../review/review-comment-actions.js";
 import {
-	diffComposerTarget,
 	type ReviewComposerCapture,
 	type ReviewComposerMode,
 	ReviewComposerSession,
@@ -58,21 +54,17 @@ interface DiffCommentingView {
  *  under it moves nothing. */
 export class DiffCommenting {
 	readonly #ownSession = new ReviewComposerSession();
-	#snapshotOid = $state<string | null>(null);
 	#disposed = false;
 
 	readonly session: ReviewComposerSession = $derived.by(
 		() => this.view.session() ?? this.#ownSession,
 	);
 
-	readonly #target: ReviewComposerTarget = $derived.by(
-		() => this.view.target() ?? this.#shownTarget(),
-	);
-
 	readonly mode: ReviewComposerMode | null = $derived.by(() => {
 		const { mode, target } = this.session;
 		const elsewhere =
-			target !== null && !reviewComposerTargetsEqual(target, this.#target);
+			target !== null &&
+			!reviewComposerTargetsEqual(target, this.view.target());
 
 		return elsewhere ? null : mode;
 	});
@@ -86,16 +78,11 @@ export class DiffCommenting {
 	 *  its own to grow. */
 	readonly #followsSelection = $derived.by(() => {
 		const { shown, lines, anchor } = this.view.selection;
-		const about = this.mode === "diff" ? this.captured?.anchor : undefined;
+		const about = this.mode === "diff" ? this.captured?.lines : undefined;
 		if (!about || !shown || anchor === null || lines.size === 0) return false;
 		if (shown.path !== about.file_path) return false;
 
-		const selected = buildDiffAnchor(
-			"",
-			shown.file,
-			shown.hunkIndex,
-			lines,
-		).anchor;
+		const selected = captureDiffLines(shown.file, shown.hunkIndex, lines).lines;
 		return (
 			selected.side === about.side &&
 			selected.start_line === about.start_line &&
@@ -110,33 +97,7 @@ export class DiffCommenting {
 			session.close();
 			if (this.#disposed || session !== this.session) return;
 
-			this.#snapshotOid = null;
 			this.view.onclosed();
-		};
-	});
-
-	/** The working tree and the index are snapshotted only as the comment is
-	 *  submitted, so opening one is instant and cancelling it leaves nothing. */
-	readonly resolveCommit = $derived.by(() => {
-		const session = this.session;
-		const target = session.target ?? this.#target;
-		const path = this.view.repoPath();
-
-		return async (): Promise<string | null> => {
-			if (target.kind === "commit") return target.commitOid ?? "";
-
-			const kind = target.kind === "staged" ? "index" : "workdir";
-			try {
-				const oid = await safeInvoke("ensure_review_snapshot", { path, kind });
-				if (target.kind === "unstaged" && session === this.session) {
-					this.#snapshotOid = oid;
-				}
-
-				return oid;
-			} catch (error) {
-				reportErrorToast(error, "Failed to snapshot changes");
-				return null;
-			}
 		};
 	});
 
@@ -146,40 +107,21 @@ export class DiffCommenting {
 		});
 	}
 
-	get #commitOid(): string {
-		const oid =
-			this.view.kind() === "unstaged"
-				? this.#snapshotOid
-				: this.view.commit()?.oid;
-
-		return oid ?? "";
-	}
-
 	get stretches(): boolean {
 		return this.mode === "full-file"
 			? this.captured?.wholeFile !== true
 			: this.#followsSelection;
 	}
 
-	get currentFileLines(): CurrentFileLines | undefined {
-		if (this.view.kind() !== "current_file" || this.mode !== "full-file") {
-			return undefined;
-		}
-		if (!this.captured) return undefined;
-
-		const { file_path, start_line, end_line } = this.captured.anchor;
-		return { filePath: file_path, startLine: start_line, endLine: end_line };
-	}
-
 	get place(): ComposerPlace | null {
 		if (!this.captured) return null;
 
-		const { anchor, wholeFile } = this.captured;
+		const { lines, wholeFile } = this.captured;
 		return {
-			path: anchor.file_path,
-			side: anchor.side,
-			startLine: anchor.start_line,
-			endLine: anchor.end_line,
+			path: lines.file_path,
+			side: lines.side,
+			startLine: lines.start_line,
+			endLine: lines.end_line,
 			wholeFile,
 		};
 	}
@@ -208,7 +150,7 @@ export class DiffCommenting {
 
 		await this.#replace((session, reviewId, target) =>
 			session.openDiff(
-				{ ...buildDiffAnchor("", file, hunkIndex, lines), wholeFile: false },
+				{ ...captureDiffLines(file, hunkIndex, lines), wholeFile: false },
 				reviewId,
 				target,
 			),
@@ -228,7 +170,7 @@ export class DiffCommenting {
 		if (!file || lines.size === 0) return;
 
 		await this.#openFullFile(path, {
-			...buildFullFileAnchor(this.#commitOid, file, lines),
+			...captureFullFileLines(file, lines),
 			wholeFile: false,
 		});
 	}
@@ -248,7 +190,7 @@ export class DiffCommenting {
 		}
 
 		await this.#openFullFile(file.path, {
-			...buildFullFileAnchor(this.#commitOid, file, lines),
+			...captureFullFileLines(file, lines),
 			wholeFile: true,
 		});
 	}
@@ -273,14 +215,10 @@ export class DiffCommenting {
 			(line) => takesNewComment(this.view.kind(), line),
 		);
 		selection.replace(range);
-		this.session.openDiff(
-			{
-				...buildDiffAnchor("", file, place.hunkIndex, range),
-				wholeFile: false,
-			},
-			this.view.reviewId(),
-			this.#target,
-		);
+		this.session.recapture({
+			...captureDiffLines(file, place.hunkIndex, range),
+			wholeFile: false,
+		});
 
 		return true;
 	}
@@ -296,15 +234,10 @@ export class DiffCommenting {
 			return;
 		}
 
-		this.session.openFullFile(
-			path,
-			{
-				...buildFullFileAnchor(this.#commitOid, file, lines),
-				wholeFile: false,
-			},
-			this.view.reviewId(),
-			this.#target,
-		);
+		this.session.recapture({
+			...captureFullFileLines(file, lines),
+			wholeFile: false,
+		});
 	}
 
 	async leave(): Promise<boolean> {
@@ -349,7 +282,9 @@ export class DiffCommenting {
 		) => void,
 	): Promise<void> {
 		const session = this.session;
-		const target = this.#target;
+		const target = this.view.target();
+		if (target === null) return;
+
 		const reviewId = this.view.reviewId();
 		const isCurrent = this.#watch();
 		const left = await this.leave();
@@ -358,21 +293,13 @@ export class DiffCommenting {
 
 	#watch(): () => boolean {
 		const session = this.session;
-		const target = this.#target;
+		const target = this.view.target();
 		const reviewId = this.view.reviewId();
 
 		return () =>
 			session === this.session &&
-			reviewComposerTargetsEqual(target, this.#target) &&
+			reviewComposerTargetsEqual(target, this.view.target()) &&
 			reviewId === this.view.reviewId();
-	}
-
-	#shownTarget(): ReviewComposerTarget {
-		return diffComposerTarget({
-			kind: this.view.kind(),
-			commitOid: this.view.commit()?.oid ?? null,
-			filePath: this.view.filePath(),
-		});
 	}
 }
 

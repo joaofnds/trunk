@@ -1,14 +1,17 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { PATH } from "../../__tests__/helpers/changed-file.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
+	COMMITTED,
 	composerHost,
 	linesTaken,
 	ShownComposer,
+	threadOn,
 	wholeFileTaken,
 } from "../../__tests__/helpers/shown-composer.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -33,7 +36,12 @@ describe(CommentComposer, () => {
 			await composer.submit("ship it");
 
 			expect(host.sent("add_thread")).toEqual([
-				{ path: "/repo", text: "ship it", delivery: "send", ...captured },
+				{
+					path: "/repo",
+					text: "ship it",
+					delivery: "send",
+					...threadOn(captured),
+				},
 			]);
 			expect(composer.closes).toBe(1);
 		});
@@ -49,7 +57,7 @@ describe(CommentComposer, () => {
 					path: "/repo",
 					text: "split this file",
 					delivery: "send",
-					...captured,
+					...threadOn(captured),
 				},
 			]);
 		});
@@ -57,13 +65,13 @@ describe(CommentComposer, () => {
 		it("sends a comment on the whole current file as about the whole file", async () => {
 			const composer = await ShownComposer.show({
 				captured: wholeFileTaken(),
-				currentFile: { filePath: "src/main.ts", startLine: 1, endLine: 3 },
+				target: { ...COMMITTED, kind: "current_file", commitOid: null },
 			});
 
 			await composer.submit("split this file");
 
 			expect(host.sent("add_current_file_thread")).toMatchObject([
-				{ filePath: "src/main.ts", wholeFile: true },
+				{ filePath: PATH, startLine: 1, endLine: 3, wholeFile: true },
 			]);
 		});
 

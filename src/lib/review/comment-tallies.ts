@@ -12,10 +12,8 @@ interface CommentTallies {
 	readonly byCurrentFile: TallyMap;
 }
 
-/** "" for a note with no commit. */
-export function commitOidForComment(c: Thread): string {
-	if (c.anchor !== null) return c.anchor.commit_oid;
-	return c.commit_oid ?? "";
+export function commitOidForComment(c: Thread): string | null {
+	return c.anchor === null ? c.commit_oid : c.anchor.commit_oid;
 }
 
 export function fileTallyKey({
@@ -42,9 +40,12 @@ export function buildCommentTallies(
 		if (tone === null) continue;
 
 		const { anchor, content_pin } = comment;
-		const oid = commitOidForComment(comment);
 		if (content_pin) count(byCurrentFile, content_pin.file_path, tone);
-		if (oid !== "") count(byCommit, oid, tone);
+
+		const oid = commitOidForComment(comment);
+		if (oid === null) continue;
+
+		count(byCommit, oid, tone);
 		// A thread on uncommitted changes sits on a snapshot, which has no row.
 		if (isSnapshot(oid, snapshots)) count(byCommit, WIP_OID, tone);
 		if (anchor) {

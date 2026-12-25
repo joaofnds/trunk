@@ -23,11 +23,13 @@ fn seed_anchored_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> Thre
                     target: Target::Diff {
                         anchor: trunk_review::anchor::Anchor {
                             commit_oid: "abc123def4567".to_string(),
-                            file_path: "a.txt".to_string(),
-                            source: trunk_review::anchor::Source::FullFile,
-                            side: trunk_review::anchor::Side::New,
-                            start_line: 1,
-                            end_line: 3,
+                            lines: trunk_review::anchor::FileLines {
+                                file_path: "a.txt".to_string(),
+                                source: trunk_review::anchor::Source::FullFile,
+                                side: trunk_review::anchor::Side::New,
+                                start_line: 1,
+                                end_line: 3,
+                            },
                         },
                         scope: Scope::WholeFile,
                     },

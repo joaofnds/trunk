@@ -73,7 +73,7 @@ fn a_v2_session_file_is_left_byte_identical_and_ignored() {
     );
 
     submit(&store, &canonical, submission("new world"), 1_000).unwrap();
-    drafts::autosave(&store, &canonical, &draft("d", None), 1_000).unwrap();
+    drafts::autosave(&store, &canonical, &draft("d"), 1_000).unwrap();
     snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     assert_eq!(

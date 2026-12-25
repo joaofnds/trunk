@@ -8,17 +8,18 @@
 use super::anchor::{self, Columns};
 use super::statements::Statements;
 use super::{Store, repo_key};
-use crate::anchor::Anchor;
+use crate::anchor::FileLines;
 use rusqlite::Connection;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub struct Draft {
     pub text: String,
-    pub anchor: Option<Anchor>,
+    pub commit_oid: Option<String>,
+    pub lines: FileLines,
     pub whole_file: bool,
 }
 
@@ -40,7 +41,7 @@ pub fn autosave(
 }
 
 fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<(), TrunkError> {
-    let cols = Columns::of_draft(draft.anchor.as_ref());
+    let cols = Columns::of_draft(draft);
 
     conn.run(
         &format!(
@@ -84,15 +85,15 @@ fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<
 /// Returns the `SQLite` error when the query fails.
 pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkError> {
     conn.first(
-        &format!(
-            "SELECT body, whole_file, {} FROM drafts WHERE repo_path = ?1",
-            anchor::COLUMNS
-        ),
+        "SELECT body, whole_file, NULLIF(commit_oid, '') AS commit_oid,
+             file_path, source, side, start_line, end_line
+         FROM drafts WHERE repo_path = ?1 AND anchor_kind = 'diff'",
         [repo_key(repo_path)],
         |row| {
             Ok(Draft {
                 text: row.get("body")?,
-                anchor: anchor::from_row(row)?.anchor().cloned(),
+                commit_oid: row.get("commit_oid")?,
+                lines: anchor::read_lines(row)?,
                 whole_file: row.get("whole_file")?,
             })
         },

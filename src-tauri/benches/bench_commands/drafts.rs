@@ -1,4 +1,5 @@
 use criterion::Criterion;
+use trunk_review::anchor::{FileLines, Side, Source};
 use trunk_review::reviewdb::{self, drafts};
 
 /// The debounced draft autosave, which is the write the `synchronous = NORMAL`
@@ -19,7 +20,14 @@ pub(crate) fn autosave(c: &mut Criterion) {
                 &repo,
                 &drafts::Draft {
                     text: format!("keystroke burst {burst}"),
-                    anchor: None,
+                    commit_oid: None,
+                    lines: FileLines {
+                        file_path: "src/main.rs".to_string(),
+                        source: Source::Diff,
+                        side: Side::New,
+                        start_line: 1,
+                        end_line: 1,
+                    },
                     whole_file: false,
                 },
                 1_000,

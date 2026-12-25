@@ -4,17 +4,16 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
+	COMMITTED,
 	composerHost,
+	draftOn,
 	linesTaken,
 	ShownComposer,
 	wholeFileTaken,
 } from "../../__tests__/helpers/shown-composer.js";
-import type { ReviewComposerCapture } from "../../lib/review/review-composer.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
 
-function draftOn({ anchor, wholeFile }: ReviewComposerCapture) {
-	return { text: "half typed, then quit", anchor, whole_file: wholeFile };
-}
+const LEFT = "half typed, then quit";
 
 describe(CommentComposer, () => {
 	let host: RepositoryReadHost;
@@ -30,19 +29,19 @@ describe(CommentComposer, () => {
 			["lines", linesTaken(11, 12)],
 			["the whole file", wholeFileTaken()],
 		])("comes back to a comment on the same %s", async (_scope, captured) => {
-			host.seedResponse("get_draft", draftOn(captured));
+			host.seedResponse("get_draft", draftOn(captured, LEFT));
 
 			const composer = await ShownComposer.show({ captured });
 
-			expect(composer.field).toHaveValue("half typed, then quit");
+			expect(composer.field).toHaveValue(LEFT);
 		});
 
 		it("stays out of a comment on the lines of the file it was about whole", async () => {
-			const { anchor, cachedExcerpt } = wholeFileTaken();
-			host.seedResponse("get_draft", draftOn(wholeFileTaken()));
+			const captured = wholeFileTaken();
+			host.seedResponse("get_draft", draftOn(captured, LEFT));
 
 			const composer = await ShownComposer.show({
-				captured: { anchor, cachedExcerpt, wholeFile: false },
+				captured: { ...captured, wholeFile: false },
 			});
 
 			expect(composer.field).toHaveValue("");
@@ -50,10 +49,10 @@ describe(CommentComposer, () => {
 
 		it("stays out of a comment on another file", async () => {
 			const captured = linesTaken(11, 12);
-			const elsewhere = { ...captured.anchor, file_path: "src/other.ts" };
+			const elsewhere = { ...captured.lines, file_path: "src/other.ts" };
 			host.seedResponse(
 				"get_draft",
-				draftOn({ ...captured, anchor: elsewhere }),
+				draftOn({ ...captured, lines: elsewhere }, LEFT),
 			);
 
 			const composer = await ShownComposer.show({ captured });
@@ -61,8 +60,20 @@ describe(CommentComposer, () => {
 			expect(composer.field).toHaveValue("");
 		});
 
+		it("stays out of a comment on the same lines of another commit", async () => {
+			const captured = linesTaken(11, 12);
+			host.seedResponse("get_draft", draftOn(captured, LEFT));
+
+			const composer = await ShownComposer.show({
+				captured,
+				target: { ...COMMITTED, commitOid: "def456" },
+			});
+
+			expect(composer.field).toHaveValue("");
+		});
+
 		it("is deleted when the comment is cancelled", async () => {
-			host.seedResponse("get_draft", draftOn(linesTaken(11, 12)));
+			host.seedResponse("get_draft", draftOn(linesTaken(11, 12), LEFT));
 			await ShownComposer.show();
 
 			await press("Cancel");
@@ -84,14 +95,16 @@ describe(CommentComposer, () => {
 			["lines", linesTaken(11, 12)],
 			["the whole file", wholeFileTaken()],
 		])("records that it is about %s", async (_scope, captured) => {
-			const { anchor, wholeFile } = captured;
 			const composer = await ShownComposer.show({ captured });
 			await composer.write("half a thought");
 
 			await composer.pauseTyping();
 
 			expect(host.sent("save_draft")).toEqual([
-				{ path: "/repo", text: "half a thought", anchor, wholeFile },
+				{
+					path: "/repo",
+					draft: draftOn(captured, "half a thought"),
+				},
 			]);
 		});
 

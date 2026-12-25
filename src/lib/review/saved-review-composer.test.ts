@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
 
-const ANCHOR = {
-	commit_oid: "abc",
+const LINES = {
 	file_path: "a.ts",
 	source: "Diff",
 	side: "New",
@@ -15,7 +14,7 @@ const TARGET = {
 	commitOid: "abc",
 	filePath: "a.ts",
 };
-const CAPTURED = { anchor: ANCHOR, cachedExcerpt: "+ line", wholeFile: false };
+const CAPTURED = { lines: LINES, cachedExcerpt: "+ line", wholeFile: false };
 const SAVED = {
 	target: TARGET,
 	captured: CAPTURED,
@@ -50,6 +49,18 @@ describe(readReviewUpdateSnapshot, () => {
 		expect(readReviewUpdateSnapshot({ ...SAVED, target })).toEqual(SAVED);
 	});
 
+	it("reads a comment an older version saved with the commit beside its lines", () => {
+		const { lines, ...captured } = CAPTURED;
+		const anchor = { commit_oid: "", ...lines };
+
+		const read = readReviewUpdateSnapshot({
+			...SAVED,
+			captured: { ...captured, anchor },
+		});
+
+		expect(read).toEqual(SAVED);
+	});
+
 	it("reads nothing when nothing was saved", () => {
 		expect(readReviewUpdateSnapshot(null)).toBeNull();
 	});
@@ -63,21 +74,21 @@ describe(readReviewUpdateSnapshot, () => {
 			"is about lines of another file",
 			{
 				...SAVED,
-				captured: { ...CAPTURED, anchor: { ...ANCHOR, file_path: "b.ts" } },
+				captured: { ...CAPTURED, lines: { ...LINES, file_path: "b.ts" } },
 			},
 		],
 		[
 			"starts at line 0",
 			{
 				...SAVED,
-				captured: { ...CAPTURED, anchor: { ...ANCHOR, start_line: 0 } },
+				captured: { ...CAPTURED, lines: { ...LINES, start_line: 0 } },
 			},
 		],
 		[
 			"ends before it starts",
 			{
 				...SAVED,
-				captured: { ...CAPTURED, anchor: { ...ANCHOR, end_line: 1 } },
+				captured: { ...CAPTURED, lines: { ...LINES, end_line: 1 } },
 			},
 		],
 	])("keeps for recovery a snapshot that %s", (_, saved) => {

@@ -1,14 +1,14 @@
 import type {
-	Anchor,
 	Change,
 	DiffHunk,
 	DiffLine,
 	FileDiff,
+	FileLines,
 	Side,
 } from "../command-replies.js";
 
-interface DiffAnchorResult {
-	readonly anchor: Anchor;
+export interface CapturedLines {
+	readonly lines: FileLines;
 	readonly cachedExcerpt: string;
 }
 
@@ -56,12 +56,11 @@ export function sourceLineRange(side: Side, lines: readonly DiffLine[]) {
 	return { start_line: Math.min(...numbers), end_line: Math.max(...numbers) };
 }
 
-export function buildDiffAnchor(
-	commitOid: string,
+export function captureDiffLines(
 	file: FileDiff,
 	hunkIndex: number,
 	selectedLineIndices: ReadonlySet<number>,
-): DiffAnchorResult {
+): CapturedLines {
 	const hunkLines = file.hunks[hunkIndex].lines;
 	const selectedIndices = Array.from(selectedLineIndices).sort((a, b) => a - b);
 	const selected = selectedIndices.map((i) => hunkLines[i]);
@@ -75,13 +74,12 @@ export function buildDiffAnchor(
 		.map(prefixLine)
 		.join("\n");
 
-	const anchor: Anchor = {
-		commit_oid: commitOid,
+	const lines: FileLines = {
 		file_path: file.path,
 		source: "Diff",
 		side,
 		...sourceLineRange(side, selected),
 	};
 
-	return { anchor, cachedExcerpt };
+	return { lines, cachedExcerpt };
 }

@@ -1,5 +1,5 @@
 use std::ops::RangeInclusive;
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
@@ -36,17 +36,23 @@ pub(crate) fn comment_on(text: &str, target: Target) -> NewThread {
     }
 }
 
-pub(crate) const fn on_lines(anchor: Anchor) -> Target {
+/// `lines` as they read after a commit no test looks up.
+pub(crate) fn on_lines(lines: FileLines) -> Target {
+    on_lines_in("abc123def4567", lines)
+}
+
+pub(crate) fn on_lines_in(commit_oid: &str, lines: FileLines) -> Target {
     Target::Diff {
-        anchor,
+        anchor: Anchor {
+            commit_oid: commit_oid.to_string(),
+            lines,
+        },
         scope: Scope::Lines,
     }
 }
 
-/// Lines of `file` as they read after a commit no test looks up.
-pub(crate) fn lines_of(file: &str, lines: RangeInclusive<u32>) -> Anchor {
-    Anchor {
-        commit_oid: "abc123def4567".to_string(),
+pub(crate) fn lines_of(file: &str, lines: RangeInclusive<u32>) -> FileLines {
+    FileLines {
         file_path: file.to_string(),
         source: Source::Diff,
         side: Side::New,

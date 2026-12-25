@@ -18,6 +18,12 @@ pub enum Side {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub struct Anchor {
     pub commit_oid: String,
+    #[serde(flatten)]
+    pub lines: FileLines,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
+pub struct FileLines {
     pub file_path: String,
     pub source: Source,
     pub side: Side,

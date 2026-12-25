@@ -3,6 +3,8 @@ import type { ComponentProps } from "svelte";
 import DiffPanel from "../../components/diff/DiffPanel.svelte";
 import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { displayPath } from "../../lib/files/file-status.js";
+import { diffComposerTarget } from "../../lib/review/review-composer.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
 import { loadWith } from "./diff-load.js";
 import { aThreadId } from "./review-ids.js";
@@ -22,8 +24,17 @@ let {
 	oncontentmodechange,
 	diffPreferences: suppliedPreferences,
 	load = loadWith({}),
+	composerTarget: suppliedTarget,
 	...props
 }: Props = $props();
+const composerTarget = $derived(
+	suppliedTarget ??
+		diffComposerTarget({
+			kind: props.diffKind,
+			commitOid: props.commitDetail?.oid ?? null,
+			filePath: props.selectedPath && displayPath(props.selectedPath),
+		}),
+);
 // App mounts a diff only once the saved settings are read, so a panel given
 // none waits for its own read the same way.
 let diffPreferences = $state.raw<DiffPreferences | null>(null);
@@ -69,6 +80,7 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 		{contentMode}
 		{diffPreferences}
 		{load}
+		{composerTarget}
 		oncontentmodechange={handleContentModeChange}
 	/>
 {/if}

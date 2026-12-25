@@ -9,6 +9,7 @@ import type {
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
+import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 
 // The backend answers each of these writes with `reviews-changed`, so no caller
 // refetches the threads. Adding a thread creates the active review when the repository
@@ -37,6 +38,23 @@ export async function deleteThread(
 	);
 }
 
+/** The working tree and the index are snapshotted only as the comment is submitted, so
+ *  opening one is instant and cancelling it leaves nothing. */
+export async function commitToCommentOn(
+	repoPath: string,
+	target: ReviewComposerTarget,
+): Promise<string | null> {
+	if (target.kind === "commit") return target.commitOid;
+
+	const kind = target.kind === "staged" ? "index" : "workdir";
+	try {
+		return await safeInvoke("ensure_review_snapshot", { path: repoPath, kind });
+	} catch (error) {
+		reportErrorToast(error, "Failed to snapshot changes");
+		return null;
+	}
+}
+
 interface NewThread {
 	readonly text: string;
 	readonly delivery: Delivery;
@@ -56,17 +74,15 @@ export function addThread(
 	);
 }
 
-export interface CurrentFileLines {
-	readonly filePath: string;
-	readonly startLine: number;
-	readonly endLine: number;
-}
-
 /** The backend reads the code itself, since a block sent from here could
  *  disagree with the file. */
 export function addCurrentFileThread(
 	repoPath: string,
-	thread: NewThread & CurrentFileLines,
+	thread: NewThread & {
+		readonly filePath: string;
+		readonly startLine: number;
+		readonly endLine: number;
+	},
 ): Promise<boolean> {
 	return reportRefusal(
 		() => safeInvoke("add_current_file_thread", { path: repoPath, ...thread }),
@@ -155,16 +171,9 @@ export async function setThreadState(
 
 /// The draft has no review foreign key, so it survives a crash without stranding a
 /// review, and a cancelled composer has to clear it.
-export async function saveDraft(
-	repoPath: string,
-	draft: {
-		readonly text: string;
-		readonly anchor: Anchor;
-		readonly wholeFile: boolean;
-	},
-): Promise<void> {
+export async function saveDraft(repoPath: string, draft: Draft): Promise<void> {
 	await reportRefusal(
-		() => safeInvoke("save_draft", { path: repoPath, ...draft }),
+		() => safeInvoke("save_draft", { path: repoPath, draft }),
 		"Save draft failed",
 	);
 }

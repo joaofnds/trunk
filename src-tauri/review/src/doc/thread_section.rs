@@ -127,9 +127,9 @@ pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thre
 }
 
 fn excerpt_language(anchor: &Anchor) -> &'static str {
-    match anchor.source {
+    match anchor.lines.source {
         Source::Diff => "diff",
-        Source::FullFile => fence_language(&anchor.file_path),
+        Source::FullFile => fence_language(&anchor.lines.file_path),
     }
 }
 
@@ -144,17 +144,17 @@ fn emit_heading(out: &mut String, level: &str, thread: &DocThread, subject: &str
 }
 
 fn emit_diff_heading(out: &mut String, thread: &DocThread, anchor: &Anchor, scope: Scope) {
-    let file_path = sanitize_heading_text(&anchor.file_path);
-    let (range, scope) = heading_scope(scope, anchor.start_line, anchor.end_line);
+    let file_path = sanitize_heading_text(&anchor.lines.file_path);
+    let (range, scope) = heading_scope(scope, anchor.lines.start_line, anchor.lines.end_line);
     let short = short_sha(&anchor.commit_oid);
-    let side = side_label(&anchor.side);
+    let side = side_label(&anchor.lines.side);
     emit_heading(
         out,
         "####",
         thread,
         &format!("{file_path}{range} ({scope}{short}, {side})"),
     );
-    if anchor.side == Side::Old {
+    if anchor.lines.side == Side::Old {
         let _ = writeln!(
             out,
             "This is the code as it stood before {short}; if it is gone from the current file, the comment is about its removal or replacement, so answer it and do not restore the old text.\n"

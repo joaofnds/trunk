@@ -35,12 +35,12 @@ impl Lines {
         };
 
         Some(Self {
-            file_path: anchor.file_path,
-            side: anchor.side,
+            file_path: anchor.lines.file_path,
+            side: anchor.lines.side,
             scope,
             range: LineRange {
-                start: anchor.start_line,
-                end: anchor.end_line,
+                start: anchor.lines.start_line,
+                end: anchor.lines.end_line,
             },
         })
     }

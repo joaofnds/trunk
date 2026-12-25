@@ -1,6 +1,6 @@
 use crate::common::rendered_threads::rendered_threads;
 use trunk_lib::commands::review::RenderedThread;
-use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
@@ -29,11 +29,13 @@ pub(crate) fn comment_with(
         target: Target::Diff {
             anchor: Anchor {
                 commit_oid: oid.to_string(),
-                file_path: "a.txt".to_string(),
-                source: Source::Diff,
-                side,
-                start_line,
-                end_line,
+                lines: FileLines {
+                    file_path: "a.txt".to_string(),
+                    source: Source::Diff,
+                    side,
+                    start_line,
+                    end_line,
+                },
             },
             scope,
         },

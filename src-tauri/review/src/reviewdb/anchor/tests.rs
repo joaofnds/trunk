@@ -6,11 +6,13 @@ use crate::reviewdb::statements::Statements;
 fn an_anchor() -> Anchor {
     Anchor {
         commit_oid: "abc".to_string(),
-        file_path: "src/a.rs".to_string(),
-        source: Source::FullFile,
-        side: Side::Old,
-        start_line: 3,
-        end_line: 9,
+        lines: FileLines {
+            file_path: "src/a.rs".to_string(),
+            source: Source::FullFile,
+            side: Side::Old,
+            start_line: 3,
+            end_line: 9,
+        },
     }
 }
 
@@ -71,7 +73,7 @@ fn read_lines_from(start_line: i64) -> Result<Target, TrunkError> {
 fn a_line_number_that_fits_reads_back_unchanged() {
     let target = read_lines_from(3).expect("a line number in range reads back");
 
-    assert_eq!(target.anchor().expect("a diff anchor").start_line, 3);
+    assert_eq!(target.anchor().expect("a diff anchor").lines.start_line, 3);
 }
 
 #[test]

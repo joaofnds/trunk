@@ -1,4 +1,4 @@
-import type { Anchor } from "../command-replies.js";
+import type { FileLines } from "../command-replies.js";
 import { isSavedRecord, savedOption } from "../settings/saved-values.js";
 import type {
 	ReviewComposerTarget,
@@ -20,8 +20,8 @@ export function readReviewUpdateSnapshot(
 	const composer = new SavedFields(saved);
 	const target = readTarget(composer.under("target"));
 	const captured = composer.under("captured");
-	const anchor = readAnchor(captured.under("anchor"));
-	if (anchor.file_path !== target.filePath) throw new Error(INVALID);
+	const lines = readLines(captured.under(nameOfLines(captured)));
+	if (lines.file_path !== target.filePath) throw new Error(INVALID);
 
 	return {
 		target,
@@ -31,9 +31,14 @@ export function readReviewUpdateSnapshot(
 		captured: {
 			cachedExcerpt: captured.text("cachedExcerpt"),
 			wholeFile: captured.flag("wholeFile"),
-			anchor,
+			lines,
 		},
 	};
+}
+
+/** The version this one updates may have saved the lines as an anchor. */
+function nameOfLines(captured: SavedFields): "lines" | "anchor" {
+	return captured.has("lines") ? "lines" : "anchor";
 }
 
 function readTarget(target: SavedFields): ReviewComposerTarget {
@@ -57,16 +62,15 @@ function readTarget(target: SavedFields): ReviewComposerTarget {
 	throw new Error(NO_TARGET);
 }
 
-function readAnchor(anchor: SavedFields): Anchor {
-	const start_line = anchor.line("start_line");
-	const end_line = anchor.line("end_line");
+function readLines(lines: SavedFields): FileLines {
+	const start_line = lines.line("start_line");
+	const end_line = lines.line("end_line");
 	if (end_line < start_line) throw new Error(INVALID);
 
 	return {
-		commit_oid: anchor.text("commit_oid"),
-		file_path: anchor.text("file_path"),
-		source: anchor.option("source", ["Diff", "FullFile"]),
-		side: anchor.option("side", ["Old", "New"]),
+		file_path: lines.text("file_path"),
+		source: lines.option("source", ["Diff", "FullFile"]),
+		side: lines.option("side", ["Old", "New"]),
 		start_line,
 		end_line,
 	};
@@ -85,6 +89,10 @@ class SavedFields {
 
 	under(name: string): SavedFields {
 		return new SavedFields(this.#fields[name]);
+	}
+
+	has(name: string): boolean {
+		return name in this.#fields;
 	}
 
 	text(name: string): string {

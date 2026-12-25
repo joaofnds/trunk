@@ -5,7 +5,7 @@ import {
 	aThreadId,
 } from "../../__tests__/helpers/review-ids.js";
 import { aReply, aThread } from "../../__tests__/helpers/thread-fixture.js";
-import type { Anchor } from "../command-replies.js";
+import type { FileLines } from "../command-replies.js";
 import type {
 	ReviewComposerSession,
 	ReviewComposerTarget,
@@ -277,14 +277,13 @@ describe("review editor store", () => {
 	it("keeps a diff composer capture and draft across panel remounts", () => {
 		const store = new ReviewEditorStore();
 		const capture = {
-			anchor: {
-				commit_oid: "commit-1",
+			lines: {
 				file_path: "src/main.ts",
 				source: "FullFile",
 				side: "New",
 				start_line: 1,
 				end_line: 1,
-			} satisfies Anchor,
+			} satisfies FileLines,
 			cachedExcerpt: "+ kept line",
 			wholeFile: false,
 		};
@@ -311,14 +310,13 @@ describe("review editor store", () => {
 		const store = new ReviewEditorStore();
 		const session = store.composer(null, null);
 		const capture = {
-			anchor: {
-				commit_oid: "commit-1",
+			lines: {
 				file_path: "src/main.ts",
 				source: "Diff",
 				side: "New",
 				start_line: 1,
 				end_line: 1,
-			} satisfies Anchor,
+			} satisfies FileLines,
 			cachedExcerpt: "+ original line",
 			wholeFile: false,
 		};
@@ -326,14 +324,10 @@ describe("review editor store", () => {
 		session.openDiff(capture, aReviewId("review-a"), diffTarget);
 		session.draft.text = "unfinished comment";
 
-		const opened = session.openDiff(
-			{
-				...capture,
-				anchor: { ...capture.anchor, commit_oid: "commit-2" },
-			},
-			aReviewId("review-a"),
-			{ ...diffTarget, commitOid: "commit-2" },
-		);
+		const opened = session.openDiff(capture, aReviewId("review-a"), {
+			...diffTarget,
+			commitOid: "commit-2",
+		});
 
 		expect(opened).toBe(false);
 		expect(session.captured).toEqual(capture);
@@ -345,8 +339,7 @@ describe("review editor store", () => {
 		const first = store.composer(diffTarget, null);
 		first.openDiff(
 			{
-				anchor: {
-					commit_oid: "commit-1",
+				lines: {
 					file_path: "src/main.ts",
 					source: "Diff",
 					side: "New",
@@ -387,14 +380,13 @@ describe("review editor store", () => {
 			const store = new ReviewEditorStore();
 			const first = store.composer(diffTarget, null);
 			const capture = {
-				anchor: {
-					commit_oid: "commit-1",
+				lines: {
 					file_path: "src/main.ts",
 					source: "Diff",
 					side: "New",
 					start_line: 1,
 					end_line: 1,
-				} satisfies Anchor,
+				} satisfies FileLines,
 				cachedExcerpt: "+ kept line",
 				wholeFile: false,
 			};
@@ -506,8 +498,7 @@ describe("review update capture", () => {
 		} as const;
 		const session = editors.composer(target, aReviewId("review-a"));
 		const captured = {
-			anchor: {
-				commit_oid: "abc",
+			lines: {
 				file_path: "a.ts",
 				source: "Diff",
 				side: "New",
@@ -555,8 +546,7 @@ describe("review update recovery", () => {
 		const oldSession = oldEditors.composer(target, aReviewId("review-a"));
 		oldSession.openDiff(
 			{
-				anchor: {
-					commit_oid: "abc",
+				lines: {
 					file_path: "a.ts",
 					source: "Diff",
 					side: "New",

@@ -1,13 +1,12 @@
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
-use trunk_review::reviewdb::drafts;
-use trunk_review::reviewdb::drafts::Draft;
+use trunk_review::reviewdb::drafts::{self, Draft};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
 use trunk_review::target::Target;
 
 use crate::common::context::TestContext;
-use crate::reviewdb::fixtures::comments::{diff_anchor, draft, submission};
+use crate::reviewdb::fixtures::comments::{draft, submission};
 
 #[test]
 fn a_draft_saves_with_no_review_in_existence() {
@@ -15,13 +14,7 @@ fn a_draft_saves_with_no_review_in_existence() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    drafts::autosave(
-        &store,
-        &canonical,
-        &draft("half typed", Some(diff_anchor())),
-        1_000,
-    )
-    .unwrap();
+    drafts::autosave(&store, &canonical, &draft("half typed"), 1_000).unwrap();
 
     assert_eq!(
         store
@@ -36,7 +29,7 @@ fn a_draft_saves_with_no_review_in_existence() {
         .unwrap()
         .expect("a draft was saved");
     assert_eq!(draft.text, "half typed");
-    assert_eq!(draft.anchor.as_ref().unwrap().start_line, 12);
+    assert_eq!(draft.lines.start_line, 12);
 }
 
 #[test]
@@ -48,9 +41,8 @@ fn a_whole_file_draft_reads_back_as_about_the_whole_file() {
         &store,
         &canonical,
         &Draft {
-            text: "split this file".to_string(),
-            anchor: Some(diff_anchor()),
             whole_file: true,
+            ..draft("split this file")
         },
         1_000,
     )
@@ -65,12 +57,62 @@ fn a_whole_file_draft_reads_back_as_about_the_whole_file() {
 }
 
 #[test]
+fn a_draft_on_a_commit_reads_back_with_that_commit() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    let on_a_commit = Draft {
+        commit_oid: Some("abc123def456".to_string()),
+        ..draft("on a commit")
+    };
+    drafts::autosave(&store, &canonical, &on_a_commit, 1_000).unwrap();
+
+    let draft = store
+        .read(|conn| drafts::get(conn, &canonical))
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(draft.commit_oid, on_a_commit.commit_oid);
+}
+
+#[test]
+fn a_draft_on_an_uncommitted_change_reads_back_with_no_commit() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    drafts::autosave(&store, &canonical, &draft("not committed"), 1_000).unwrap();
+
+    let draft = store
+        .read(|conn| drafts::get(conn, &canonical))
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(draft.commit_oid, None);
+}
+
+/// An older Trunk open on the same store refuses to read a draft whose commit is null.
+#[test]
+fn a_draft_on_an_uncommitted_change_stays_readable_to_an_older_trunk() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+
+    drafts::autosave(&store, &canonical, &draft("not committed"), 1_000).unwrap();
+
+    let stored: Option<String> = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))
+        .unwrap()
+        .query_row("SELECT commit_oid FROM drafts", [], |row| row.get(0))
+        .unwrap();
+    assert!(stored.is_some());
+}
+
+#[test]
 fn a_draft_survives_a_restart() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        drafts::autosave(&store, &canonical, &draft("typing...", None), 1_000).unwrap();
+        drafts::autosave(&store, &canonical, &draft("typing..."), 1_000).unwrap();
     }
 
     let reopened = reviewdb::open(ctx.data_dir()).unwrap();
@@ -91,13 +133,7 @@ fn submit_creates_review_thread_and_clears_draft() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    drafts::autosave(
-        &store,
-        &canonical,
-        &draft("half typed", Some(diff_anchor())),
-        1_000,
-    )
-    .unwrap();
+    drafts::autosave(&store, &canonical, &draft("half typed"), 1_000).unwrap();
 
     submit(&store, &canonical, submission("finished"), 1_000).unwrap();
 
@@ -121,7 +157,7 @@ fn cancelled_composer_creates_nothing() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    drafts::autosave(&store, &canonical, &draft("never sent", None), 1_000).unwrap();
+    drafts::autosave(&store, &canonical, &draft("never sent"), 1_000).unwrap();
     store
         .write(|tx| reviewdb::drafts::delete(tx, &canonical))
         .unwrap();
@@ -147,13 +183,7 @@ fn a_commit_note_leaves_the_diff_composers_draft_alone() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    drafts::autosave(
-        &store,
-        &canonical,
-        &draft("half-typed line comment", Some(diff_anchor())),
-        1_000,
-    )
-    .unwrap();
+    drafts::autosave(&store, &canonical, &draft("half-typed line comment"), 1_000).unwrap();
 
     submit(
         &store,

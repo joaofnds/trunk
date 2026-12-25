@@ -28,7 +28,7 @@ export interface ReviewGroup {
 }
 
 export interface ReviewSection {
-	readonly key: string;
+	readonly key: string | null;
 	/** The branch the section's commits sit on; null is "not on any branch". */
 	readonly branch: string | null;
 	readonly isHead: boolean;
@@ -36,8 +36,6 @@ export interface ReviewSection {
 	readonly colorIndex: number | null;
 	readonly groups: readonly ReviewGroup[];
 }
-
-const NO_BRANCH = "";
 
 /** What the sections of a review are gathered from. */
 interface ReviewContents {
@@ -75,13 +73,15 @@ export function reviewSections(review: ReviewContents): ReviewSection[] {
 	return sections.inOrder();
 }
 
-/** Splits the threads on a file's own content from those on a commit. */
+/** Splits the threads on a file's own content, which name no commit, from those on a
+ *  commit. */
 function gathered(threads: readonly Thread[]) {
 	const onFiles: Thread[] = [];
 	const byCommit = new Map<string, Thread[]>();
 	for (const thread of threads) {
-		if (thread.content_pin) onFiles.push(thread);
-		else appendToList(byCommit, commitOidForComment(thread), thread);
+		const oid = commitOidForComment(thread);
+		if (oid === null) onFiles.push(thread);
+		else appendToList(byCommit, oid, thread);
 	}
 
 	return { onFiles, byCommit };
@@ -100,13 +100,13 @@ function take(
 }
 
 class SectionsBeingBuilt {
-	readonly #groups = new Map<string, ReviewGroup[]>();
+	readonly #groups = new Map<string | null, ReviewGroup[]>();
 
 	constructor(private readonly review: ReviewContents) {}
 
 	addCommit(commit: SessionCommit, threads: readonly Thread[]): void {
 		const kind = commit.exists ? "commit" : "gone";
-		const branch = commit.lane_ref?.name ?? NO_BRANCH;
+		const branch = commit.lane_ref?.name ?? null;
 		appendToList(this.#groups, branch, group(kind, commit, threads));
 	}
 
@@ -122,20 +122,20 @@ class SectionsBeingBuilt {
 			.sort((a, b) => Number(a.branch === null) - Number(b.branch === null));
 	}
 
-	#headKey(): string {
+	#headKey(): string | null {
 		const onHead = this.review.commits.find(
 			(commit) => commit.lane_ref?.is_head,
 		);
 		if (onHead?.lane_ref) return onHead.lane_ref.name;
 
 		const headBranch = this.review.headBranch;
-		return headBranch === null ? NO_BRANCH : `refs/heads/${headBranch}`;
+		return headBranch === null ? null : `refs/heads/${headBranch}`;
 	}
 
 	#branchAt(
-		key: string,
+		key: string | null,
 	): Pick<ReviewSection, "branch" | "isHead" | "colorIndex"> {
-		if (key === NO_BRANCH) {
+		if (key === null) {
 			return { branch: null, isHead: false, colorIndex: null };
 		}
 

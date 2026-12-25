@@ -1,12 +1,12 @@
 //! A v8 build minted snapshots without recording them, so after an upgrade an oid it named
 //! is judged by its author.
 
-use trunk_review::reviewdb::drafts;
+use trunk_review::reviewdb::drafts::{self, Draft};
 use trunk_review::snapshot::{SnapshotKind, snapshot};
 
 use crate::common::context::TestContext;
 use crate::common::snapshots;
-use crate::reviewdb::fixtures::anchored_threads::{SWEEP_NOW, a_diff_thread_on};
+use crate::reviewdb::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::fixtures::comments::draft;
 use crate::reviewdb::fixtures::review_repo::{NO_PINS, ReviewRepo};
 
@@ -18,14 +18,11 @@ fn unrecorded_snapshot(repo: &ReviewRepo) -> String {
 }
 
 fn save_a_draft_on(repo: &ReviewRepo, oid: &str) {
-    let anchor = a_diff_thread_on(oid).target.anchor().cloned();
-    drafts::autosave(
-        &repo.store,
-        &repo.canonical,
-        &draft("half typed", anchor),
-        1_000,
-    )
-    .unwrap();
+    let drafted = Draft {
+        commit_oid: Some(oid.to_string()),
+        ..draft("half typed")
+    };
+    drafts::autosave(&repo.store, &repo.canonical, &drafted, 1_000).unwrap();
 }
 
 #[test]

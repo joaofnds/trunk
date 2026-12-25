@@ -290,8 +290,7 @@ describe("DiffPanel comments on a file", () => {
 		composerSession.openFullFile(
 			"src/main.ts",
 			{
-				anchor: {
-					commit_oid: nonMergeCommit.oid,
+				lines: {
 					file_path: "src/main.ts",
 					source: "FullFile",
 					side: "New",
@@ -373,8 +372,7 @@ describe("DiffPanel comments on a file", () => {
 
 		sessionB.openDiff(
 			{
-				anchor: {
-					commit_oid: "other-commit",
+				lines: {
 					file_path: "src/main.ts",
 					source: "Diff",
 					side: "New",

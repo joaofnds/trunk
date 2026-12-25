@@ -1,10 +1,9 @@
-import type { Anchor, DiffLine, FileDiff } from "../command-replies.js";
-import { lineText, sourceLineRange } from "./diff-anchor.js";
-
-interface FullFileAnchorResult {
-	readonly anchor: Anchor;
-	readonly cachedExcerpt: string;
-}
+import type { DiffLine, FileDiff, FileLines } from "../command-replies.js";
+import {
+	type CapturedLines,
+	lineText,
+	sourceLineRange,
+} from "./diff-anchor.js";
 
 const GAP_MARKER = (count: number): string => `… ${count} lines unchanged …`;
 const GAP_PATTERN = /^… (\d+) lines unchanged …$/;
@@ -25,11 +24,10 @@ export function fileSelectableIndices(file: FileDiff): Set<number> {
 	return indices;
 }
 
-export function buildFullFileAnchor(
-	commitOid: string,
+export function captureFullFileLines(
 	file: FileDiff,
 	selectedIndices: ReadonlySet<number>,
-): FullFileAnchorResult {
+): CapturedLines {
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
 
@@ -42,8 +40,7 @@ export function buildFullFileAnchor(
 
 	const cachedExcerpt = buildExcerpt(survivors);
 
-	const anchor: Anchor = {
-		commit_oid: commitOid,
+	const lines: FileLines = {
 		file_path: file.path,
 		source: "FullFile",
 		side: "New",
@@ -53,7 +50,7 @@ export function buildFullFileAnchor(
 		),
 	};
 
-	return { anchor, cachedExcerpt };
+	return { lines, cachedExcerpt };
 }
 
 interface NumberedLine {
