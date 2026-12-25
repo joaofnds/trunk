@@ -2,7 +2,7 @@ import { render } from "@testing-library/svelte";
 import { type ComponentProps, flushSync, mount, unmount } from "svelte";
 import { onTestFinished } from "vitest";
 import RenderedDiff from "../../components/diff/RenderedDiff.svelte";
-import type { DiffRow, MarkdownDiff } from "../../lib/command-replies.js";
+import type { MarkdownDiff, MarkdownRow } from "../../lib/command-replies.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { Scheduler } from "../../lib/scheduler.js";
 import { clockContext } from "./clock-context.js";
@@ -43,7 +43,7 @@ export function betweenCommits(before: string, after: string): DiffSides {
 }
 
 /** The backend's answer for a document made of `rows`. */
-export function aDocument(...rows: readonly DiffRow[]): MarkdownDiff {
+export function aDocument(...rows: readonly MarkdownRow[]): MarkdownDiff {
 	return { rows, whitespaceOnly: false, changedLines: [] };
 }
 

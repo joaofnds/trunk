@@ -1,10 +1,10 @@
-import type { DiffRow } from "../command-replies.js";
+import type { MarkdownRow } from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import type { BlockSource } from "../markdown.js";
 import type { Markup } from "../markup.js";
 import type { RenderedRow } from "./rendered-rows.js";
 
-type ChangedRow = Extract<DiffRow, { readonly kind: "changed" }>;
+type ChangedRow = Extract<MarkdownRow, { readonly kind: "changed" }>;
 
 /** One block of the rendered document, as one column or the single stream
  *  draws it. */
@@ -40,7 +40,10 @@ type SplitSegment =
 /** A changed row draws one copy with its edits marked inside it. Code, a dense
  *  rewrite and a changed structure have no such copy, so they draw the block as
  *  it was over the block as it is. */
-export function inlineRow(row: DiffRow, contentMode: ContentMode): InlineRow {
+export function inlineRow(
+	row: MarkdownRow,
+	contentMode: ContentMode,
+): InlineRow {
 	if (row.kind !== "changed") return { blocks: [soleBlock(row)], note: null };
 
 	// Only a reflow renders the same words, and with no word to mark its block
@@ -71,7 +74,7 @@ export function inlineRow(row: DiffRow, contentMode: ContentMode): InlineRow {
 export function splitSegments(
 	rows: readonly RenderedRow[],
 	contentMode: ContentMode,
-	commentRow: DiffRow | undefined,
+	commentRow: MarkdownRow | undefined,
 ): SplitSegment[] {
 	const segments: SplitSegment[] = [];
 	let run: SplitRow[] = [];
@@ -98,7 +101,7 @@ export function splitSegments(
 	return segments;
 }
 
-function columns(row: DiffRow, contentMode: ContentMode) {
+function columns(row: MarkdownRow, contentMode: ContentMode) {
 	switch (row.kind) {
 		case "unchanged":
 			return { before: soleBlock(row), after: soleBlock(row) };
@@ -111,7 +114,7 @@ function columns(row: DiffRow, contentMode: ContentMode) {
 	}
 }
 
-function soleBlock(row: Exclude<DiffRow, ChangedRow>): RenderedBlock {
+function soleBlock(row: Exclude<MarkdownRow, ChangedRow>): RenderedBlock {
 	switch (row.kind) {
 		case "unchanged":
 			return {

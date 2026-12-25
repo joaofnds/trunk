@@ -27,6 +27,7 @@ import {
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
+import { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
@@ -45,7 +46,6 @@ import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
-import { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
 import type {
 	ComposerPlacement,
 	DiffComposer,

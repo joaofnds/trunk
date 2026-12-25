@@ -1,9 +1,9 @@
-import type { DiffRow } from "../../lib/command-replies.js";
+import type { MarkdownRow } from "../../lib/command-replies.js";
 import type { RenderedRow } from "../../lib/diff/rendered-rows.js";
 import { aMarkup } from "./markup.js";
 
-type UnchangedRow = Extract<DiffRow, { readonly kind: "unchanged" }>;
-type ChangedRow = Extract<DiffRow, { readonly kind: "changed" }>;
+type UnchangedRow = Extract<MarkdownRow, { readonly kind: "unchanged" }>;
+type ChangedRow = Extract<MarkdownRow, { readonly kind: "changed" }>;
 
 export function aParagraph(
 	text: string,
@@ -35,7 +35,11 @@ export function aChange(text: string, first: number, last = first): ChangedRow {
 }
 
 /** A block added on the lines from `first` to `last`. */
-export function anAddition(text: string, first: number, last = first): DiffRow {
+export function anAddition(
+	text: string,
+	first: number,
+	last = first,
+): MarkdownRow {
 	return {
 		kind: "added",
 		html: aMarkup(text),
@@ -53,7 +57,7 @@ export function aRemoval(
 		last = first,
 		anchor,
 	}: { first: number; last?: number; anchor: number },
-): DiffRow {
+): MarkdownRow {
 	return {
 		kind: "removed",
 		html: aMarkup(text),
@@ -64,7 +68,7 @@ export function aRemoval(
 }
 
 /** What a row reads as after the change. */
-export function rowText(row: DiffRow): string {
+export function rowText(row: MarkdownRow): string {
 	return row.kind === "changed" ? row.afterHtml.markup : row.html.markup;
 }
 

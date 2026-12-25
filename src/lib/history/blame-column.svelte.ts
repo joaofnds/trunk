@@ -42,7 +42,7 @@ type BlameColumnStatus =
 	| { readonly kind: "ready" }
 	| ({ readonly kind: "failed" } & BlameFailure);
 
-interface VersionCredits {
+interface SpanCredits {
 	readonly first: number;
 	readonly credits: Credits;
 }
@@ -52,7 +52,7 @@ export class BlameColumn {
 	readonly #sides: () => DiffSides;
 	readonly #ignoreWhitespace: () => boolean;
 	#file = $state.raw<FileDiff | null>(null);
-	#read = $state.raw<ReadonlyMap<string, VersionCredits> | null>(null);
+	#read = $state.raw<ReadonlyMap<string, SpanCredits> | null>(null);
 	#status = $state.raw<BlameColumnStatus>({ kind: "closed" });
 	#pointed = $state.raw<string | null>(null);
 	readonly #colors = $derived(
@@ -129,7 +129,7 @@ export class BlameColumn {
 	}
 
 	cells(rows: readonly (ShownLine | null)[]): BlameCell[] {
-		let previous: Credit | null = null;
+		let previous: RowCredit | null = null;
 
 		return rows.map((row) => {
 			const credit = row === null ? null : this.#creditOf(row);
@@ -148,14 +148,14 @@ export class BlameColumn {
 		});
 	}
 
-	async #readSpan(shown: ShownLines): Promise<[string, VersionCredits]> {
+	async #readSpan(shown: ShownLines): Promise<[string, SpanCredits]> {
 		const credits = await this.#authors.creditsOf(shown);
 		const first = shown.lines.first;
 
 		return [versionKey(shown.side, shown.path), { first, credits }];
 	}
 
-	#creditOf(row: ShownLine): Credit | null {
+	#creditOf(row: ShownLine): RowCredit | null {
 		const file = this.#file;
 		const read = this.#read;
 		if (file === null || read === null) return null;
@@ -182,7 +182,7 @@ function authorsOf(changes: readonly LastChange[]): string[] {
 	);
 }
 
-type Credit =
+type RowCredit =
 	| {
 			readonly kind: "change";
 			readonly change: LastChange;
@@ -197,11 +197,11 @@ type Credit =
 /** A run ends where the rows move to the other side of the change, since a
  *  removed line and the line beside it come from different versions of the
  *  file. */
-function sameRun(previous: Credit, next: Credit): boolean {
+function sameRun(previous: RowCredit, next: RowCredit): boolean {
 	return creditKey(previous) === creditKey(next) && previous.side === next.side;
 }
 
-function creditKey(credit: Credit): string {
+function creditKey(credit: RowCredit): string {
 	if (credit.kind === "refused") return `refused:${credit.reason}`;
 
 	return credit.change.commit ?? credit.change.change;

@@ -3,12 +3,10 @@ import { fromStore } from "svelte/store";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
-import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import { GraphPages } from "../graph/graph-pages.svelte.js";
-import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
 import { wipStatsOf } from "../graph/wip-badges.js";
 import { GitFileHistories } from "../history/file-history.js";
 import { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
@@ -46,7 +44,11 @@ import { FileOpening } from "./file-opening.js";
 import { FindRequest, type Searchable } from "./find-request.svelte.js";
 import { OpenDiffs } from "./open-diffs.svelte.js";
 import { OpenWorkingFiles } from "./open-working-files.svelte.js";
-import { Places } from "./places.svelte.js";
+import {
+	type PlacedGraph,
+	Places,
+	type ReadableView,
+} from "./places.svelte.js";
 import { linkRepoCommits } from "./repo-commit-links.svelte.js";
 import { RepoDrafts } from "./repo-drafts.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
@@ -66,19 +68,12 @@ export interface RepoWorkspaceView {
 	readonly panes: WindowPanes;
 }
 
-interface GraphView extends Searchable {
+interface GraphView extends Searchable, PlacedGraph {
 	scrollToOid(oid: string, isStillRequested: () => boolean): Promise<void>;
-	place(): GraphPlace | null;
-	showPlace(place: GraphPlace): void;
 }
 
-interface DiffView extends Searchable {
-	readingPlace(): ReadingAnchor | null;
+interface DiffView extends Searchable, ReadableView {
 	jumpToThread(thread: Thread, line: number, side: Side): void;
-}
-
-interface VersionView extends Searchable {
-	readingPlace(): ReadingAnchor | null;
 }
 
 interface StagingView {
@@ -93,7 +88,7 @@ interface RebaseView {
 export class RepoWorkspace<DetailPanel> {
 	graph = $state<GraphView | null>(null);
 	diffView = $state<DiffView | null>(null);
-	versionView = $state<VersionView | null>(null);
+	versionView = $state<(Searchable & ReadableView) | null>(null);
 	stagingPanel = $state<StagingView | null>(null);
 	rebaseView = $state<RebaseView | null>(null);
 

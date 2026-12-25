@@ -1,6 +1,7 @@
 import type {
 	DiffHunk,
 	FileStatus,
+	LineSpan,
 	OriginRefusal,
 	UncommittedChangeKind,
 	FileChange as WireChange,
@@ -12,7 +13,7 @@ import {
 	gitPathArgument,
 	pathKey,
 } from "../files/file-status.js";
-import type { LineSpan, ShownFile, ShownLines } from "../files/shown-file.js";
+import type { ShownFile, ShownLines } from "../files/shown-file.js";
 import { safeInvoke } from "../invoke.js";
 
 export interface FileAtCommit {

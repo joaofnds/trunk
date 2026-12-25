@@ -19,7 +19,7 @@ import {
 	type CreditedVersion,
 	type Found,
 	joined,
-	sameVersion,
+	sameCreditedVersion,
 	VersionCredits,
 } from "./version-credits.svelte.js";
 
@@ -114,7 +114,7 @@ export class LineCredit {
 		return (
 			place !== null &&
 			place.number === chosen.number &&
-			sameVersion(place.version, chosen.version)
+			sameCreditedVersion(place.version, chosen.version)
 		);
 	}
 

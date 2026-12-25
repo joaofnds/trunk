@@ -1,7 +1,7 @@
 mod tests;
 
 use super::fixtures::ChangedBlock;
-use crate::commands::markdown::DiffRow;
+use crate::commands::markdown::MarkdownRow;
 use crate::commands::markdown::legibility::{shows_nothing, visible};
 use crate::markup::{MD_TINT_CLASSES, MD_WORD_CLASSES};
 
@@ -23,7 +23,7 @@ pub(crate) enum Violation {
 /// Every changed row the reader cannot recognize as changed, with what is wrong. This is
 /// the rendered view's acceptance criterion written as a check. The pipeline satisfies it
 /// and never consults it.
-pub(crate) fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, Violation)> {
+pub(crate) fn illegible_rows(rows: &[MarkdownRow]) -> Vec<(usize, Violation)> {
     rows.iter()
         .enumerate()
         .filter_map(|(row, changed)| Some((row, ChangedBlock::of(changed)?)))

@@ -1,5 +1,5 @@
 use super::fixtures::{assert_has, diff_md_ignoring_whitespace, diff_rows, kinds};
-use crate::commands::markdown::DiffRow;
+use crate::commands::markdown::MarkdownRow;
 use std::fmt::Write as _;
 
 fn row_kinds(before: &str, after: &str) -> String {
@@ -61,7 +61,7 @@ mod a_whole_block {
     fn is_added_with_its_text() {
         let rows = diff_rows(SHORT, LONG);
 
-        let [_, _, DiffRow::Added { html, .. }] = rows.as_slice() else {
+        let [_, _, MarkdownRow::Added { html, .. }] = rows.as_slice() else {
             panic!("an added third row: {rows:?}");
         };
         assert_has(html, "new para");
@@ -71,7 +71,7 @@ mod a_whole_block {
     fn is_removed_with_its_text() {
         let rows = diff_rows(LONG, SHORT);
 
-        let [_, _, DiffRow::Removed { html, .. }] = rows.as_slice() else {
+        let [_, _, MarkdownRow::Removed { html, .. }] = rows.as_slice() else {
             panic!("a removed third row: {rows:?}");
         };
         assert_has(html, "new para");

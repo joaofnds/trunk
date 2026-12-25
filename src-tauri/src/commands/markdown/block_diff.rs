@@ -33,13 +33,13 @@ use ts_rs::TS;
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-pub(crate) enum DiffRow {
+pub(crate) enum MarkdownRow {
     Unchanged {
         html: Markup,
         /// The block's node kind (`heading`, `paragraph`, `list`, …), so the
         /// frontend's heading exception can tell an unchanged heading from an
         /// unchanged paragraph without re-parsing the html. Named `block_kind`,
-        /// never `kind`, because `kind` is `DiffRow`'s own serde tag.
+        /// never `kind`, because `kind` is `MarkdownRow`'s own serde tag.
         block_kind: String,
         after_start: u32,
         after_end: u32,
@@ -108,7 +108,7 @@ const fn is_false(b: &bool) -> bool {
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MarkdownDiff {
-    pub rows: Vec<DiffRow>,
+    pub rows: Vec<MarkdownRow>,
     /// Whether the sources differ only in what the rendered view cannot show, so
     /// every row is unchanged and the frontend explains why nothing is marked.
     pub whitespace_only: bool,
@@ -160,7 +160,7 @@ pub(crate) fn diff_markdown_blocks(
             && !touched.lost_an_edit
             && rows
                 .iter()
-                .all(|row| matches!(row, DiffRow::Unchanged { .. })),
+                .all(|row| matches!(row, MarkdownRow::Unchanged { .. })),
         rows,
         changed_lines: changed.after.into_vec(),
         before_line_rewrite,

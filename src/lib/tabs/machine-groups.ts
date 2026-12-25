@@ -9,11 +9,7 @@ import {
 	renameGroup,
 	reveal,
 } from "./tab-groups.js";
-import { groupOf, type TabStrip } from "./tab-strip.js";
-
-interface Identified {
-	readonly id: string;
-}
+import { groupOf, type Identified, type TabStrip } from "./tab-strip.js";
 
 export interface MachineGroup {
 	readonly machine: string;
@@ -45,16 +41,11 @@ export type Placement =
 	| { readonly kind: "reopen"; readonly group: string }
 	| { readonly kind: "make"; readonly machine: string };
 
-export interface Opening {
-	readonly path: string;
-	readonly grouping: boolean;
-}
-
 /** The user's arrangement outranks the machine's group. */
 export function machinePlacement<T extends Identified>(
 	{ strip, memory }: RememberedStrip<T>,
 	tabId: string,
-	opening: Opening,
+	opening: { readonly path: string; readonly grouping: boolean },
 ): Placement {
 	const current = groupOf(strip.groups, tabId);
 	const currentMachine =

@@ -10,7 +10,7 @@ import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { FileOpening } from "./file-opening.js";
-import type { OpenDiffs, ShownDiff } from "./open-diffs.svelte.js";
+import type { OpenDiff, OpenDiffs } from "./open-diffs.svelte.js";
 
 type Cover = "version" | "diff" | "comparison";
 
@@ -18,7 +18,7 @@ export interface Place {
 	readonly review: "panel" | "code" | null;
 	readonly cover: Cover | null;
 	readonly selection: SelectionState;
-	readonly diff: ShownDiff | null;
+	readonly diff: OpenDiff | null;
 	readonly diffName: string | null;
 	readonly diffAt: ReadingAnchor | null;
 	readonly history: KeptHistory | null;
@@ -26,12 +26,12 @@ export interface Place {
 	readonly graph: GraphPlace | null;
 }
 
-interface GraphView {
+export interface PlacedGraph {
 	place(): GraphPlace | null;
 	showPlace(place: GraphPlace): void;
 }
 
-interface ReadableView {
+export interface ReadableView {
 	readingPlace(): ReadingAnchor | null;
 }
 
@@ -44,7 +44,7 @@ interface PlacesView {
 	readonly files: FileOpening;
 	readonly review: RepoReview;
 	readonly showsReview: () => boolean;
-	readonly graph: () => GraphView | null;
+	readonly graph: () => PlacedGraph | null;
 	readonly diff: () => ReadableView | null;
 	readonly version: () => ReadableView | null;
 	readonly closeDiff: () => void;

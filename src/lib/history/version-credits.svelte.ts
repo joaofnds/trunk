@@ -26,7 +26,7 @@ export type Found =
 /** What reading lines of one version of a file found: who last changed each
  *  line from `first` to `last`, why no line of it can be credited, or why the
  *  read of those lines failed. */
-type VersionRead =
+type LinesRead =
 	| {
 			readonly status: "credited";
 			readonly first: number;
@@ -58,7 +58,7 @@ export class VersionCredits {
 	readonly #enabled: () => boolean;
 	readonly #capacity: number;
 	/** What each version's read found, the least recent first. */
-	readonly #reads = new SvelteMap<string, VersionRead>();
+	readonly #reads = new SvelteMap<string, LinesRead>();
 	#wanted: Wanted | null = null;
 	/** The versions to read before the reader is on a line of them, the first to
 	 *  read first. */
@@ -182,7 +182,7 @@ export class VersionCredits {
 		return { ...span, lines: joined(span.lines, before) };
 	}
 
-	async #find(span: ShownLines): Promise<VersionRead> {
+	async #find(span: ShownLines): Promise<LinesRead> {
 		const { first, last } = span.lines;
 		try {
 			const credits = await this.#authors.creditsOf(span);
@@ -196,7 +196,7 @@ export class VersionCredits {
 		}
 	}
 
-	#remember(version: string, read: VersionRead): void {
+	#remember(version: string, read: LinesRead): void {
 		this.#reads.delete(version);
 		this.#reads.set(version, read);
 
@@ -218,7 +218,10 @@ export function joined(
 	};
 }
 
-export function sameVersion(a: CreditedVersion, b: CreditedVersion): boolean {
+export function sameCreditedVersion(
+	a: CreditedVersion,
+	b: CreditedVersion,
+): boolean {
 	return readKey(a) === readKey(b);
 }
 
@@ -232,12 +235,12 @@ function readKey({
 }
 
 /** Whether `read` holds the line numbered `line` of its version. */
-function covers(read: VersionRead, line: number): boolean {
+function covers(read: LinesRead, line: number): boolean {
 	return read.status === "refused" || (read.first <= line && line <= read.last);
 }
 
 /** What `read`, which covers the line numbered `line`, found of it. */
-function foundAt(read: VersionRead, line: number): Found {
+function foundAt(read: LinesRead, line: number): Found {
 	if (read.status === "refused") return read;
 	if (read.status === "failed") {
 		const { message, listRefused } = read;

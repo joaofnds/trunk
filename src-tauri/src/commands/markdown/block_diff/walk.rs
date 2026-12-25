@@ -1,7 +1,7 @@
 //! Lining the two sides' blocks up into rows.
 
 use super::super::blocks::Block;
-use super::DiffRow;
+use super::MarkdownRow;
 use super::changed::changed_row;
 use super::folding::Window;
 use super::lines::Sides;
@@ -19,7 +19,7 @@ pub(super) fn rows(
     touched: &Sides<Vec<bool>>,
     ignore_whitespace: bool,
     window: &Window<'_>,
-) -> Vec<DiffRow> {
+) -> Vec<MarkdownRow> {
     let mut before = blocks.before.iter().zip(&touched.before).peekable();
     let mut after = blocks.after.iter().zip(&touched.after).peekable();
     let mut rows = Rows {
@@ -75,7 +75,7 @@ fn same_block(before: &Block, after: &Block, ignore_whitespace: bool) -> bool {
 }
 
 struct Rows<'a> {
-    done: Vec<DiffRow>,
+    done: Vec<MarkdownRow>,
     /// The blocks since the last anchor.
     pending: Sides<Vec<&'a Block>>,
     window: &'a Window<'a>,
@@ -113,8 +113,8 @@ impl Rows<'_> {
 }
 
 /// `block` is the after side's, since the row's span counts that side's lines.
-fn unchanged(block: &Block) -> DiffRow {
-    DiffRow::Unchanged {
+fn unchanged(block: &Block) -> MarkdownRow {
+    MarkdownRow::Unchanged {
         html: block.html.clone(),
         block_kind: block.kind.clone(),
         after_start: block.start_line,
@@ -122,8 +122,8 @@ fn unchanged(block: &Block) -> DiffRow {
     }
 }
 
-fn removed(block: &Block, after_anchor: u32) -> DiffRow {
-    DiffRow::Removed {
+fn removed(block: &Block, after_anchor: u32) -> MarkdownRow {
+    MarkdownRow::Removed {
         html: block.html.clone(),
         before_start: block.start_line,
         before_end: block.end_line,
@@ -131,8 +131,8 @@ fn removed(block: &Block, after_anchor: u32) -> DiffRow {
     }
 }
 
-fn added(block: &Block) -> DiffRow {
-    DiffRow::Added {
+fn added(block: &Block) -> MarkdownRow {
+    MarkdownRow::Added {
         html: block.html.clone(),
         after_start: block.start_line,
         after_end: block.end_line,

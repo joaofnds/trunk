@@ -38,7 +38,7 @@ export interface ReviewSection {
 }
 
 /** What the sections of a review are gathered from. */
-interface ReviewContents {
+interface SectionedReview {
 	readonly threads: readonly Thread[];
 	readonly commits: readonly SessionCommit[];
 	readonly headBranch: string | null;
@@ -49,7 +49,7 @@ interface ReviewContents {
  * commit sits on, then by commit in graph order, then by file. Work that is
  * not committed belongs to the checked-out branch.
  */
-export function reviewSections(review: ReviewContents): ReviewSection[] {
+export function reviewSections(review: SectionedReview): ReviewSection[] {
 	const { byCommit, onFiles } = gathered(review.threads);
 	const sections = new SectionsBeingBuilt(review);
 
@@ -102,7 +102,7 @@ function take(
 class SectionsBeingBuilt {
 	readonly #groups = new Map<string | null, ReviewGroup[]>();
 
-	constructor(private readonly review: ReviewContents) {}
+	constructor(private readonly review: SectionedReview) {}
 
 	addCommit(commit: SessionCommit, threads: readonly Thread[]): void {
 		const kind = commit.exists ? "commit" : "gone";

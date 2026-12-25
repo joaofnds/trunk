@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Thread } from "../../lib/command-replies.js";
-import type { Draft, SendAction } from "../../lib/draft.svelte.js";
+import type { DraftText, SendAction } from "../../lib/draft-text.svelte.js";
 import { addReply } from "../../lib/review/review-comment-actions.js";
 import {
 	type KeysActOn,
@@ -12,7 +12,7 @@ import CommentEditor from "./CommentEditor.svelte";
 interface Props {
 	thread: Thread;
 	repoPath: string;
-	draft: Draft;
+	draft: DraftText;
 	virtualized: boolean;
 	keysActOn: KeysActOn;
 }

@@ -1,5 +1,5 @@
 use super::fixtures::{ChangedBlock, added, assert_has, diff_rows, kinds, marked_text};
-use crate::commands::markdown::DiffRow;
+use crate::commands::markdown::MarkdownRow;
 
 const DOCUMENT: &str = "---\nname: doc\ndescription: old summary\n---\n\n# Body\n\nsame para";
 
@@ -21,7 +21,7 @@ fn nested_values_are_written_on_one_line() {
 
     let rows = diff_rows(document, document);
 
-    let DiffRow::Unchanged { html, .. } = &rows[0] else {
+    let MarkdownRow::Unchanged { html, .. } = &rows[0] else {
         panic!("an unchanged table: {rows:?}");
     };
     assert_has(html, "<table");

@@ -5,7 +5,7 @@ import type {
 	Thread,
 	ThreadId,
 } from "../command-replies.js";
-import { Draft } from "../draft.svelte.js";
+import { DraftText } from "../draft-text.svelte.js";
 import {
 	ReviewComposerSession,
 	type ReviewComposerTarget,
@@ -13,10 +13,10 @@ import {
 } from "./review-composer.svelte.js";
 
 export class ThreadEditorSession {
-	readonly rootEdit = new Draft();
-	readonly reply = new Draft();
-	readonly replyEdit = new Draft();
-	readonly drafts: readonly Draft[] = [
+	readonly rootEdit = new DraftText();
+	readonly reply = new DraftText();
+	readonly replyEdit = new DraftText();
+	readonly drafts: readonly DraftText[] = [
 		this.rootEdit,
 		this.reply,
 		this.replyEdit,
@@ -52,15 +52,15 @@ export type ReviewEditorHost = "review-panel" | "commit-notes" | "diff";
 
 export class ReviewNoteEditorSession {
 	#target = $state<string | null>(null);
-	readonly #idle = new Draft();
+	readonly #idle = new DraftText();
 
-	constructor(private readonly draftOn: (target: string) => Draft) {}
+	constructor(private readonly draftOn: (target: string) => DraftText) {}
 
 	get target(): string | null {
 		return this.draft.editing ? this.#target : null;
 	}
 
-	get draft(): Draft {
+	get draft(): DraftText {
 		return this.#target === null ? this.#idle : this.draftOn(this.#target);
 	}
 
@@ -93,7 +93,7 @@ interface ThreadSession {
  *  into another after the active review changes. */
 export class ReviewEditorStore {
 	readonly #threads = new Map<string, ThreadSession>();
-	readonly #drafts = new Map<string, Draft>();
+	readonly #drafts = new Map<string, DraftText>();
 	readonly #notes = new Map<string, ReviewNoteEditorSession>();
 	readonly #composers = new Map<string, ReviewComposerSession>();
 
@@ -112,11 +112,11 @@ export class ReviewEditorStore {
 	draft(
 		reviewId: ReviewId | null,
 		{ surface, target }: { readonly surface: string; readonly target: string },
-	): Draft {
+	): DraftText {
 		return entryFor(
 			this.#drafts,
 			[reviewId, surface, target],
-			() => new Draft(),
+			() => new DraftText(),
 		);
 	}
 
@@ -195,7 +195,7 @@ export class ReviewEditorStore {
 	}
 }
 
-function draftsBlocker(drafts: readonly Draft[]): string | null {
+function draftsBlocker(drafts: readonly DraftText[]): string | null {
 	if (drafts.some((draft) => draft.sending !== null)) {
 		return "Wait for the review save to finish before restarting.";
 	}

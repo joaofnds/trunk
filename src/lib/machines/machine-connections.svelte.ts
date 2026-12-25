@@ -29,19 +29,19 @@ function notConnectedTo(machine: string): string {
 	return `Not connected to ${machine}.`;
 }
 
-export interface Standing {
+export interface ConnectionStanding {
 	readonly tone: "attention" | "fault" | "busy";
 	readonly says: string;
 	readonly next: string;
 }
 
-function toneOf(lost: NotConnected): Standing["tone"] {
+function toneOf(lost: NotConnected): ConnectionStanding["tone"] {
 	if (lost.trying) return "busy";
 
 	return lost.needsAChange ? "fault" : "attention";
 }
 
-export function standing(machine: string, lost: NotConnected): Standing {
+function standing(machine: string, lost: NotConnected): ConnectionStanding {
 	return {
 		tone: toneOf(lost),
 		says: lost.trying ? `Connecting to ${machine}…` : notConnectedTo(machine),
@@ -75,7 +75,7 @@ export class MachineConnections {
 		return { ...lost, trying: this.#asked.has(machine) };
 	}
 
-	standingOf(machine: string): Standing | null {
+	standingOf(machine: string): ConnectionStanding | null {
 		const lost = this.notConnected(machine);
 
 		return lost && standing(machine, lost);

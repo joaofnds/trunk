@@ -6,7 +6,7 @@ import type { StagingSelection } from "../staging/staging-selection.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
-import type { ShownDiff } from "./open-diffs.svelte.js";
+import type { OpenDiff } from "./open-diffs.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 
 interface FileOpeningView {
@@ -33,10 +33,7 @@ export class FileOpening {
 		await read;
 	};
 
-	async again(
-		diff: ShownDiff | null,
-		selection: SelectionState,
-	): Promise<void> {
+	async again(diff: OpenDiff | null, selection: SelectionState): Promise<void> {
 		const { navigation, staging } = this.view;
 		if (diff === null) {
 			await this.#showAlone(selection);

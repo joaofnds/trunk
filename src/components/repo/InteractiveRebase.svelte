@@ -5,16 +5,13 @@ import { loadOf } from "../../lib/diff/diff-load.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { RebasePreview } from "../../lib/rebase/rebase-preview.svelte.js";
+import type { Searchable } from "../../lib/repo/find-request.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import type DiffPanel from "../diff/DiffPanel.svelte";
 import LazyView from "../LazyView.svelte";
 import type { CommitDetailContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
-
-interface Searchable {
-	openFind(): void;
-}
 
 interface Props {
 	rebase: RebasePreview;

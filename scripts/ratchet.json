@@ -207,7 +207,7 @@
 		"src/lib/diff/rendered-rows.test.ts": 1,
 		"src/lib/diff/selection-side.test.ts": 2,
 		"src/lib/diff/virtualized-diff.svelte.test.ts": 2,
-		"src/lib/draft.test.ts": 1,
+		"src/lib/draft-text.test.ts": 1,
 		"src/lib/files/build-tree.test.ts": 3,
 		"src/lib/files/shown-file.test.ts": 2,
 		"src/lib/graph/column-widths.test.ts": 3,

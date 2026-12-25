@@ -1,4 +1,4 @@
-use crate::commands::markdown::{DiffRow, MarkdownDiffRequest, diff_markdown_file};
+use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_file};
 use trunk_git::blob_reader::RevSpec;
 
 /// The context the app shows before the user picks another.
@@ -44,7 +44,7 @@ fn asking_at(
     }
 }
 
-pub(crate) fn file_rows(request: &MarkdownDiffRequest) -> Vec<DiffRow> {
+pub(crate) fn file_rows(request: &MarkdownDiffRequest) -> Vec<MarkdownRow> {
     let repo = git2::Repository::open(&request.repo_path).unwrap();
 
     diff_markdown_file(&repo, request).unwrap().rows

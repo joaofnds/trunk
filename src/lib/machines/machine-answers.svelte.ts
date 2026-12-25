@@ -2,7 +2,7 @@ import { SvelteMap } from "svelte/reactivity";
 import type { FolderThere, Mac, Macs, Recent } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import type { MinuteClock } from "../minute-clock.svelte.js";
-import { failedWith, type Standing, standingOf } from "./mac-standing.js";
+import { failedWith, type MacStanding, standingOf } from "./mac-standing.js";
 
 /** What the user's other Macs answered: which ones there are, what each
  *  opened last, and where its home is. */
@@ -28,7 +28,7 @@ export class MachineAnswers {
 		return this.#homes.get(machine);
 	}
 
-	standingOf(mac: Mac): Standing {
+	standingOf(mac: Mac): MacStanding {
 		return standingOf(mac, this.recentOf(mac.name), this.clock.minute);
 	}
 

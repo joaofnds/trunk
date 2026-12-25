@@ -5,7 +5,7 @@ import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import FolderIcon from "@lucide/svelte/icons/folder";
 import FolderGit from "@lucide/svelte/icons/folder-git-2";
-import type { Standing } from "../../lib/machines/mac-standing.js";
+import type { MacStanding } from "../../lib/machines/mac-standing.js";
 import type { MachineAnswers } from "../../lib/machines/machine-answers.svelte.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { folderName, repositoryName } from "../../lib/path.js";
@@ -58,7 +58,7 @@ function nameStart({
 	>
 {/snippet}
 
-{#snippet machine(name: string, standing: Standing)}
+{#snippet machine(name: string, standing: MacStanding)}
 	<StatusDot tone={standing.tone} />
 	<span class="flex min-w-0 flex-1 flex-col">
 		<span class="flex items-baseline gap-2">

@@ -6,7 +6,7 @@ import {
 	aRemoval,
 } from "../../__tests__/helpers/markdown-rows.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
-import type { DiffRow } from "../command-replies.js";
+import type { MarkdownRow } from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import { inlineRow, splitSegments } from "./rendered-blocks.js";
 
@@ -20,7 +20,7 @@ const list = {
 };
 
 describe("inlineRow", () => {
-	function copies(row: DiffRow, contentMode: ContentMode) {
+	function copies(row: MarkdownRow, contentMode: ContentMode) {
 		return inlineRow(row, contentMode).blocks.map(({ html }) => html.markup);
 	}
 
@@ -54,7 +54,7 @@ describe("inlineRow", () => {
 });
 
 describe("splitSegments", () => {
-	function columns(row: DiffRow, contentMode: ContentMode) {
+	function columns(row: MarkdownRow, contentMode: ContentMode) {
 		const segments = splitSegments(
 			[{ kind: "row", row, change: 0 }],
 			contentMode,

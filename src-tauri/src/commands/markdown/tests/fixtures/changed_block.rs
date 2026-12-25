@@ -1,5 +1,5 @@
 use super::diff_rows;
-use crate::commands::markdown::DiffRow;
+use crate::commands::markdown::MarkdownRow;
 
 /// A changed block as the window is handed it.
 #[derive(Debug, Clone, Default)]
@@ -23,15 +23,15 @@ pub(crate) fn changed(before: &str, after: &str) -> ChangedBlock {
 
 impl ChangedBlock {
     #[track_caller]
-    pub(crate) fn only_one_in(rows: &[DiffRow]) -> Self {
+    pub(crate) fn only_one_in(rows: &[MarkdownRow]) -> Self {
         let mut blocks: Vec<Self> = rows.iter().filter_map(Self::of).collect();
         assert_eq!(blocks.len(), 1, "one changed row: {rows:?}");
 
         blocks.remove(0)
     }
 
-    pub(crate) fn of(row: &DiffRow) -> Option<Self> {
-        let DiffRow::Changed {
+    pub(crate) fn of(row: &MarkdownRow) -> Option<Self> {
+        let MarkdownRow::Changed {
             before_html,
             after_html,
             before_span,

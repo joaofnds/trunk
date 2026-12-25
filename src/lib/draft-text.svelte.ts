@@ -7,7 +7,7 @@ export type SendAction = "submit" | "hold";
  * An editor that is always on screen ignores `editing` and `open`, and calls
  * `close` to clear its field.
  */
-export class Draft {
+export class DraftText {
 	#editing = $state(false);
 	#text = $state("");
 	#revision = $state(0);

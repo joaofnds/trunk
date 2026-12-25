@@ -3,14 +3,14 @@
 use super::super::blocks::{Block, Container, Content};
 use super::super::legibility::{has_word_mark, marks_point_at_words, tinted};
 use super::super::word_merge::{html_token_merge, leaf_word_merge};
-use super::DiffRow;
+use super::MarkdownRow;
 use super::container_copy::{ContainerCopy, Tint};
 use super::folding::Window;
 use super::leaf_diff::{LeafChange, LeafDiff, renders_same};
 use super::lines::{Side, Sides};
 use crate::markup::Markup;
 
-pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) -> DiffRow {
+pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) -> MarkdownRow {
     let renders_identically = renders_same(&before.html, &after.html);
     let copies = match (&before.content, &after.content) {
         (Content::Leaves(old), Content::Leaves(new)) => container_copies(old, new, window),
@@ -22,7 +22,7 @@ pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) ->
         _ => Copies::plain(before, after),
     };
 
-    DiffRow::Changed {
+    MarkdownRow::Changed {
         has_tints: copies.has_tints(),
         before_html: copies.before,
         after_html: copies.after,

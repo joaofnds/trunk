@@ -2,7 +2,7 @@ use super::fixtures::{
     ChangedBlock, asking, assert_has, assert_lacks, changed, diff_rows, kinds, marked_text,
 };
 use super::legibility::{illegible_rows, marks};
-use crate::commands::markdown::{DiffRow, MarkdownDiffRequest, diff_markdown_blocks};
+use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
 use trunk_git::blob_reader::RevSpec;
 
 #[test]
@@ -18,7 +18,7 @@ fn an_edited_image_is_shown_in_both_views() {
 fn an_added_image_is_shown() {
     let rows = diff_rows("intro\n", "intro\n\n![a diagram](pieces.svg)\n");
 
-    let [_, DiffRow::Added { html, .. }] = rows.as_slice() else {
+    let [_, MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("an added image: {rows:?}");
     };
     assert_has(html, "<img");

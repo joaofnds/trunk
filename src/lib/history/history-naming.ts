@@ -1,5 +1,5 @@
+import type { LineSpan } from "../command-replies.js";
 import { displayPath, type FileKey } from "../files/file-status.js";
-import type { LineSpan } from "../files/shown-file.js";
 import type { HistoryScope } from "./file-history.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";

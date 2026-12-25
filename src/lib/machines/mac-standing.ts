@@ -10,7 +10,7 @@ import { relativeLabel } from "../relative-time.js";
 import type { StatusDotTone } from "../ui/StatusDot.svelte";
 
 /** How a Mac stands, as its row shows it. */
-export interface Standing {
+export interface MacStanding {
 	readonly label: string;
 	readonly tone: StatusDotTone;
 	/** What the user does about it, or what else there is to know. */
@@ -76,7 +76,7 @@ export function standingOf(
 	mac: Mac,
 	recent: Recent | undefined,
 	nowMinute: number,
-): Standing {
+): MacStanding {
 	if (!mac.online) {
 		return {
 			label: offlineLabel(mac.last_seen, nowMinute),

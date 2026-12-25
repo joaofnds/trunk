@@ -1,7 +1,7 @@
 <script lang="ts">
 import {
+	type ConnectionStanding,
 	machineConnections,
-	type Standing,
 } from "../../lib/machines/machine-connections.svelte.js";
 import { machineOf } from "../../lib/path.js";
 import { groupLabel } from "../../lib/tabs/strip-labels.js";
@@ -39,7 +39,7 @@ let {
 const connections = machineConnections();
 
 /** Worst first: a try under way turns the spinner over any tone. */
-const SEVERITY: Record<Standing["tone"], number> = {
+const SEVERITY: Record<ConnectionStanding["tone"], number> = {
 	busy: 0,
 	fault: 1,
 	attention: 2,

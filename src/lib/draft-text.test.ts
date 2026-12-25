@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Draft } from "./draft.svelte.js";
+import { DraftText } from "./draft-text.svelte.js";
 
-function openDraft(text: string): Draft {
-	const draft = new Draft();
+function openDraft(text: string): DraftText {
+	const draft = new DraftText();
 	draft.open(text);
 	return draft;
 }
 
-describe("Draft", () => {
+describe("DraftText", () => {
 	describe("send", () => {
 		it("writes the text and closes once it is saved", async () => {
 			const draft = openDraft("a note");

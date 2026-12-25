@@ -35,7 +35,7 @@ export function contextScroll(
 		rows: readonly [number, number],
 		first: number,
 		last: number,
-	) => matchLines(source, rows, new OutputLines(lines, first, last), match);
+	) => matchLines(source, rows, new OutputStretch(lines, first, last), match);
 
 	matches.add(0, 0);
 	if (gap) {
@@ -64,7 +64,7 @@ export function contextScroll(
 function matchLines(
 	source: RegionSource,
 	[start, end]: readonly [number, number],
-	output: OutputLines,
+	output: OutputStretch,
 	match: (at: Match) => void,
 ): void {
 	for (let row = start; row < end && !output.done; row++) {
@@ -78,7 +78,7 @@ function matchLines(
 }
 
 /** A stretch of the output's lines, read from the top once. */
-class OutputLines {
+class OutputStretch {
 	#next: number;
 	#places: ReadonlyMap<string, readonly number[]> | undefined;
 

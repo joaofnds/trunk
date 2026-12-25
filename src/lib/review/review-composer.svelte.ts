@@ -1,5 +1,5 @@
-import type { ReviewId, Draft as SavedDraft } from "../command-replies.js";
-import { Draft, type SendAction } from "../draft.svelte.js";
+import type { Draft, ReviewId } from "../command-replies.js";
+import { DraftText, type SendAction } from "../draft-text.svelte.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { CapturedLines } from "./diff-anchor.js";
 
@@ -68,7 +68,7 @@ export interface ReviewComposerCapture extends CapturedLines {
 }
 
 export function isDraftOn(
-	draft: SavedDraft,
+	draft: Draft,
 	target: ReviewComposerTarget,
 	captured: ReviewComposerCapture,
 ): boolean {
@@ -78,7 +78,7 @@ export function isDraftOn(
 }
 
 export function isDraftOnLines(
-	{ lines, whole_file }: SavedDraft,
+	{ lines, whole_file }: Draft,
 	captured: ReviewComposerCapture,
 ): boolean {
 	return (
@@ -95,7 +95,7 @@ export function draftOn(
 	target: ReviewComposerTarget,
 	{ lines, wholeFile }: ReviewComposerCapture,
 	text: string,
-): SavedDraft {
+): Draft {
 	return { text, commit_oid: target.commitOid, lines, whole_file: wholeFile };
 }
 
@@ -117,7 +117,7 @@ interface OpenComment {
 }
 
 export class ReviewComposerSession {
-	readonly draft = new Draft();
+	readonly draft = new DraftText();
 	#comment = $state.raw<OpenComment | null>(null);
 	#cancelling = $state(false);
 	#restoreSettled = $state(false);

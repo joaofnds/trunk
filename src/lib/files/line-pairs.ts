@@ -10,7 +10,7 @@ export interface PairedRow {
 	readonly right: Seat | null;
 }
 
-interface Change {
+interface ChangeRun {
 	readonly deletes: readonly Seat[];
 	readonly adds: readonly Seat[];
 	readonly end: number;
@@ -66,7 +66,7 @@ export function* pairedIndices(
 	while (incoming < incomingCount) yield [-1, incoming++];
 }
 
-function changeAt(lines: readonly DiffLine[], start: number): Change {
+function changeAt(lines: readonly DiffLine[], start: number): ChangeRun {
 	const deletes = runOf(lines, start, "Delete");
 
 	// The marker between a replacement's two halves does not end the change, or
@@ -93,7 +93,7 @@ function runOf(
 	return run;
 }
 
-function pairChange(change: Change): PairedRow[] {
+function pairChange(change: ChangeRun): PairedRow[] {
 	const { deletes, adds } = change;
 	const refined = [...deletes, ...adds].some(
 		({ line }) => line.pairing.kind !== "unknown",
@@ -111,7 +111,7 @@ function pairChange(change: Change): PairedRow[] {
 	}));
 }
 
-function partnersOf({ deletes, adds }: Change): (number | null)[] {
+function partnersOf({ deletes, adds }: ChangeRun): (number | null)[] {
 	return deletes.map(({ line }) =>
 		line.pairing.kind === "partner"
 			? line.pairing.line - adds[0].lineIndex

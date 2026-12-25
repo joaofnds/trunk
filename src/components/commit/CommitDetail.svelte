@@ -11,7 +11,7 @@ import {
 	type MessageMatch,
 	messageMatches,
 } from "../../lib/commit-message-find.js";
-import type { Draft } from "../../lib/draft.svelte.js";
+import type { DraftText } from "../../lib/draft-text.svelte.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { onMac } from "../../lib/keyboard.js";
@@ -60,7 +60,7 @@ interface Props {
 	editorDraftFor: (
 		reviewId: ReviewId | null,
 		labels: { readonly surface: string; readonly target: string },
-	) => Draft;
+	) => DraftText;
 }
 
 let {

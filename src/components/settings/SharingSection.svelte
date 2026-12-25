@@ -4,8 +4,8 @@ import {
 	aboutSharing,
 	failed,
 	type SharingFix,
+	type SharingStanding,
 	type SharingStep,
-	type Standing,
 	standing,
 	type Trouble,
 	WHAT_SHARING_DOES,
@@ -39,7 +39,7 @@ const busy = $derived(underway !== null);
 const off = $derived(current?.kind === "off" && underway === null);
 /** What the status says: the step that failed, or how sharing stands, or
  *  nothing while sharing is off and nothing is under way. */
-const says: Standing | null = $derived.by(() => {
+const says: SharingStanding | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
 	if (current === null || off) return null;
 

@@ -20,7 +20,7 @@ export type SharingFix =
 			readonly command: string;
 	  };
 
-export interface Standing {
+export interface SharingStanding {
 	readonly tone: SharingTone;
 	readonly sentence: string;
 	readonly reasons: readonly string[];
@@ -55,7 +55,7 @@ const FAILED: Record<Trouble["step"], string> = {
 	"open-login-items": "System Settings didn't open.",
 };
 
-export function failed(trouble: Trouble): Standing {
+export function failed(trouble: Trouble): SharingStanding {
 	return {
 		...says("attention", FAILED[trouble.step]),
 		fix: { label: "Try Again", runs: trouble.step },
@@ -66,7 +66,7 @@ export function failed(trouble: Trouble): Standing {
 export function standing(
 	state: SharingState,
 	underway: SharingStep | null,
-): Standing {
+): SharingStanding {
 	if (underway === "turn-on") return says("busy", "Turning on…");
 	if (underway === "turn-off") return says("busy", "Turning off…");
 
@@ -103,11 +103,14 @@ export function standing(
 	}
 }
 
-function says(tone: Standing["tone"], sentence: string): Standing {
+function says(
+	tone: SharingStanding["tone"],
+	sentence: string,
+): SharingStanding {
 	return { tone, sentence, reasons: [], fix: null, details: [] };
 }
 
-const STOPPED: Standing = {
+const STOPPED: SharingStanding = {
 	...says(
 		"attention",
 		"Trunk's background service stopped. Restarting it usually fixes this.",
@@ -115,7 +118,7 @@ const STOPPED: Standing = {
 	fix: { label: "Restart", runs: "turn-on" },
 };
 
-const HALF_SET_UP: Standing = {
+const HALF_SET_UP: SharingStanding = {
 	...says(
 		"attention",
 		"Setup stopped partway. Finish it, or turn sharing off to clear it.",
@@ -123,12 +126,12 @@ const HALF_SET_UP: Standing = {
 	fix: { label: "Finish Setup", runs: "turn-on" },
 };
 
-const NOT_ALLOWED: Standing = {
+const NOT_ALLOWED: SharingStanding = {
 	...says("attention", "Trunk isn't allowed to run in the background."),
 	fix: { label: "Open Login Items…", runs: "open-login-items" },
 };
 
-function portMapped(port: number, mapping: string | null): Standing {
+function portMapped(port: number, mapping: string | null): SharingStanding {
 	return {
 		...says(
 			"attention",
@@ -158,7 +161,7 @@ const PORT_TAKEN = says(
 	"Another program is using the port sharing needs.",
 );
 
-function held(path: string): Standing {
+function held(path: string): SharingStanding {
 	const name = path.split("/").at(-1) || path;
 
 	return {

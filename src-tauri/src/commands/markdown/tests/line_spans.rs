@@ -1,5 +1,5 @@
 use super::fixtures::{diff_md, diff_rows, outline};
-use crate::commands::markdown::DiffRow;
+use crate::commands::markdown::MarkdownRow;
 
 #[test]
 fn a_block_covers_its_source_lines_from_the_first_line_of_the_file() {
@@ -67,7 +67,7 @@ fn a_diff_names_the_lines_of_the_after_side_that_changed() {
 fn an_unchanged_row_names_the_kind_of_its_block() {
     let rows = diff_rows("# Title", "# Title");
 
-    let [DiffRow::Unchanged { block_kind, .. }] = rows.as_slice() else {
+    let [MarkdownRow::Unchanged { block_kind, .. }] = rows.as_slice() else {
         panic!("one unchanged row: {rows:?}");
     };
     assert_eq!(block_kind, "heading");

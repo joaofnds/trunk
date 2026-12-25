@@ -1,5 +1,5 @@
 import type { Review } from "../command-replies.js";
-import type { SendAction } from "../draft.svelte.js";
+import type { SendAction } from "../draft-text.svelte.js";
 import { addCommitThread } from "../review/review-comment-actions.js";
 import type { ReviewNoteEditorSession } from "../review/review-editors.svelte.js";
 

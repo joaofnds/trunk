@@ -30,7 +30,7 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import type { DiffRow as MarkdownRow } from "../../lib/command-replies.js";
+import type { MarkdownRow } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";

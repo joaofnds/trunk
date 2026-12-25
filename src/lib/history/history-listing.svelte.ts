@@ -1,5 +1,5 @@
+import type { LineSpan } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import type { LineSpan } from "../files/shown-file.js";
 import type {
 	FileChange,
 	FileHistories,

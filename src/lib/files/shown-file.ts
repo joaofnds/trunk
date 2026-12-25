@@ -4,6 +4,7 @@ import type {
 	DiffLine,
 	FileDiff,
 	FileStatus,
+	LineSpan,
 	ObjectId,
 } from "../command-replies.js";
 import type { DiffSides } from "./diff-sides.js";
@@ -12,11 +13,6 @@ import { type FileKey, fileKey, pathKey } from "./file-status.js";
 export interface ShownFile {
 	readonly side: Exclude<RevSpec, { readonly type: "empty" }>;
 	readonly path: FileKey;
-}
-
-export interface LineSpan {
-	readonly first: number;
-	readonly last: number;
 }
 
 /** `shownId` is the version the view drew, so a file that changed since is

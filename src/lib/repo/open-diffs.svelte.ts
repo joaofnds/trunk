@@ -20,7 +20,7 @@ import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 
-export type ShownDiff =
+export type OpenDiff =
 	| {
 			readonly kind: "comparison";
 			readonly selection: SelectionState;
@@ -203,7 +203,7 @@ export class OpenDiffs implements DiffLoad {
 		void workingFiles.staging.reload(options);
 	}
 
-	#shown(): ShownDiff | null {
+	#shown(): OpenDiff | null {
 		const { comparison, commit } = this.view;
 		const { staging, current } = this.view.workingFiles;
 		if (comparison.diff.path !== null && comparison.requested !== null) {

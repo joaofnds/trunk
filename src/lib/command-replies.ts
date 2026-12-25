@@ -95,48 +95,6 @@ readonly spans: ReadonlyArray<MergedSpan>, readonly pairing: LinePairing, };
 
 export type DiffOrigin = "Context" | "Add" | "Delete" | "NoNewline";
 
-export type DiffRow = { readonly "kind": "unchanged", readonly html: Markup, 
-/**
- * The block's node kind (`heading`, `paragraph`, `list`, …), so the
- * frontend's heading exception can tell an unchanged heading from an
- * unchanged paragraph without re-parsing the html. Named `block_kind`,
- * never `kind`, because `kind` is `DiffRow`'s own serde tag.
- */
-readonly blockKind: string, readonly afterStart: number, readonly afterEnd: number, } | { readonly "kind": "added", readonly html: Markup, readonly afterStart: number, readonly afterEnd: number, } | { readonly "kind": "removed", readonly html: Markup, readonly beforeStart: number, readonly beforeEnd: number, readonly afterAnchor: number, } | { readonly "kind": "changed", readonly beforeHtml: Markup, readonly afterHtml: Markup, readonly beforeSpan: [number, number], 
-/**
- * ONE copy of the block carrying both its del and its ins marks, which is
- * what the inline view renders. `None` when no such copy can be built (a
- * code block, a dense rewrite), and the view falls back to the
- * before/after pair.
- */
-readonly mergedHtml?: Markup, 
-/**
- * Whether the fragments already point at what changed, so the frontend
- * can drop the block-level wash and let the tinted leaf carry the
- * highlight alone. False on every row that has nothing to point at, which
- * must keep the wash or render as two identical copies.
- */
-readonly hasTints?: boolean, 
-/**
- * Whether the two sides render to the same visible text. A rewrap
- * changes the source lines but not one rendered word, so the row is
- * `Changed` with nothing to tint, and the frontend says so instead of
- * showing an unexplained block.
- */
-readonly rendersIdentically?: boolean, 
-/**
- * The hunk-mode copy of a changed container: `merged_html` with every
- * run of unchanged leaves outside the context window removed. `None` for
- * a block with no leaves, and whenever nothing was dropped, and the
- * frontend then renders `merged_html` in both modes.
- */
-readonly hunkMergedHtml?: Markup, 
-/**
- * The same fold applied to the two split-column fragments. Absent
- * under the same conditions as `hunk_merged_html`.
- */
-readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afterStart: number, readonly afterEnd: number, };
-
 export type DiffStat = { readonly insertions: number, readonly deletions: number, readonly files_changed: number, };
 
 export type Draft = { readonly text: string, readonly commit_oid: CommitId | null, readonly lines: FileLines, readonly whole_file: boolean, };
@@ -331,7 +289,7 @@ export type Macs = { readonly "kind": "no_tailscale" } | { readonly "kind": "off
 
 export type MarkConfirmation = { readonly files: ReadonlyArray<ConfirmedFile>, readonly marked: ReadonlyArray<string>, };
 
-export type MarkdownDiff = { readonly rows: ReadonlyArray<DiffRow>, 
+export type MarkdownDiff = { readonly rows: ReadonlyArray<MarkdownRow>, 
 /**
  * Whether the sources differ only in what the rendered view cannot show, so
  * every row is unchanged and the frontend explains why nothing is marked.
@@ -343,6 +301,48 @@ readonly whitespaceOnly: boolean,
  * rather than to a changed row's whole span.
  */
 readonly changedLines: ReadonlyArray<number>, readonly beforeLineRewrite?: SourceLineRewrite, readonly afterLineRewrite?: SourceLineRewrite, };
+
+export type MarkdownRow = { readonly "kind": "unchanged", readonly html: Markup, 
+/**
+ * The block's node kind (`heading`, `paragraph`, `list`, …), so the
+ * frontend's heading exception can tell an unchanged heading from an
+ * unchanged paragraph without re-parsing the html. Named `block_kind`,
+ * never `kind`, because `kind` is `MarkdownRow`'s own serde tag.
+ */
+readonly blockKind: string, readonly afterStart: number, readonly afterEnd: number, } | { readonly "kind": "added", readonly html: Markup, readonly afterStart: number, readonly afterEnd: number, } | { readonly "kind": "removed", readonly html: Markup, readonly beforeStart: number, readonly beforeEnd: number, readonly afterAnchor: number, } | { readonly "kind": "changed", readonly beforeHtml: Markup, readonly afterHtml: Markup, readonly beforeSpan: [number, number], 
+/**
+ * ONE copy of the block carrying both its del and its ins marks, which is
+ * what the inline view renders. `None` when no such copy can be built (a
+ * code block, a dense rewrite), and the view falls back to the
+ * before/after pair.
+ */
+readonly mergedHtml?: Markup, 
+/**
+ * Whether the fragments already point at what changed, so the frontend
+ * can drop the block-level wash and let the tinted leaf carry the
+ * highlight alone. False on every row that has nothing to point at, which
+ * must keep the wash or render as two identical copies.
+ */
+readonly hasTints?: boolean, 
+/**
+ * Whether the two sides render to the same visible text. A rewrap
+ * changes the source lines but not one rendered word, so the row is
+ * `Changed` with nothing to tint, and the frontend says so instead of
+ * showing an unexplained block.
+ */
+readonly rendersIdentically?: boolean, 
+/**
+ * The hunk-mode copy of a changed container: `merged_html` with every
+ * run of unchanged leaves outside the context window removed. `None` for
+ * a block with no leaves, and whenever nothing was dropped, and the
+ * frontend then renders `merged_html` in both modes.
+ */
+readonly hunkMergedHtml?: Markup, 
+/**
+ * The same fold applied to the two split-column fragments. Absent
+ * under the same conditions as `hunk_merged_html`.
+ */
+readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afterStart: number, readonly afterEnd: number, };
 
 export type MatchType = "Sha" | "Message" | "Ref" | "Author";
 

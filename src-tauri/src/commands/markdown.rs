@@ -17,7 +17,7 @@ mod tokens;
 mod word_merge;
 
 #[cfg(test)]
-pub(crate) use block_diff::{DiffRow, MarkdownDiff, diff_markdown_blocks};
+pub(crate) use block_diff::{MarkdownDiff, MarkdownRow, diff_markdown_blocks};
 pub(crate) use comments::*;
 pub(crate) use diff::*;
 pub(crate) use diff_cache::MarkdownDiffCache;

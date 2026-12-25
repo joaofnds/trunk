@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path/posix";
 import ts from "typescript";
+import { codeOf, sourcesUnder } from "./frontend-sources.js";
 
 /** A file of a source tree and a file it imports, each by its path from the
  *  tree's root. */
@@ -15,15 +15,11 @@ type FolderImports = ReadonlyMap<
 	ReadonlyMap<string, ReadonlySet<string>>
 >;
 
-const SVELTE_SCRIPT = /<script\b[^>]*>(.*?)<\/script>/gs;
-
 /** The imports between the files under `root`, tests left out. */
 export function importsUnder(root: string): FileImport[] {
-	return readdirSync(root, { recursive: true, encoding: "utf8" })
-		.filter((path) => /\.(ts|svelte)$/.test(path) && !path.endsWith(".test.ts"))
-		.flatMap((path) =>
-			importsIn(path, { source: readFileSync(join(root, path), "utf8") }),
-		);
+	return Array.from(sourcesUnder(root)).flatMap(([path, source]) =>
+		importsIn(path, { source }),
+	);
 }
 
 /** What the file at `path` imports by a relative path, types included. */
@@ -31,14 +27,8 @@ export function importsIn(
 	path: string,
 	{ source }: { readonly source: string },
 ): FileImport[] {
-	const code = path.endsWith(".svelte")
-		? Array.from(source.matchAll(SVELTE_SCRIPT))
-				.map(([, script]) => script)
-				.join("\n")
-		: source;
-
 	return ts
-		.preProcessFile(code)
+		.preProcessFile(codeOf(path, { source }))
 		.importedFiles.filter(({ fileName }) => fileName.startsWith("."))
 		.map(({ fileName }) => join(dirname(path), fileName))
 		.filter((imported) => !imported.startsWith(".."))

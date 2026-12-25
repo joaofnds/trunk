@@ -1,4 +1,8 @@
-import type { DiffRow, MarkdownDiff } from "../command-replies.js";
+import type {
+	LineSpan,
+	MarkdownDiff,
+	MarkdownRow,
+} from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";
 
 /** A row of the rendered document as every layout draws it, or the unchanged
@@ -6,26 +10,20 @@ import type { ContentMode } from "../files/diff-modes.js";
 export type RenderedRow =
 	| {
 			readonly kind: "row";
-			readonly row: DiffRow;
+			readonly row: MarkdownRow;
 			/** Which change this is, counted down the document. */
 			readonly change: number | null;
 	  }
 	| { readonly kind: "hidden"; readonly lines: number };
 
-/** Lines of a file, both ends included. */
-export interface LineSpan {
-	readonly start: number;
-	readonly end: number;
-}
-
-export function hasChanges(rows: readonly DiffRow[]): boolean {
+export function hasChanges(rows: readonly MarkdownRow[]): boolean {
 	return rows.some((row) => row.kind !== "unchanged");
 }
 
 /** The side a whole file is missing from: before it was added, or after it was
  *  deleted. */
 export function absentSide(
-	rows: readonly DiffRow[],
+	rows: readonly MarkdownRow[],
 ): "before" | "after" | null {
 	if (rows.length === 0) return null;
 	if (rows.every((row) => row.kind === "added")) return "before";
@@ -58,16 +56,16 @@ export function renderedRows(
 			continue;
 		}
 
-		const { start, end } = afterLines(row);
+		const { first, last } = afterLines(row);
 		if (folding && lastLine !== null) {
-			drawn.push({ kind: "hidden", lines: start - lastLine - 1 });
+			drawn.push({ kind: "hidden", lines: first - lastLine - 1 });
 		}
 		drawn.push({
 			kind: "row",
 			row,
 			change: row.kind === "unchanged" ? null : change++,
 		});
-		lastLine = end;
+		lastLine = last;
 		folding = false;
 	}
 
@@ -78,7 +76,7 @@ export function renderedRows(
  *  within `contextLines` of a line that changed, never of a changed row's whole
  *  span, which would pull in every block beside a long edited one. */
 function rowsInContext(
-	rows: readonly DiffRow[],
+	rows: readonly MarkdownRow[],
 	changedLines: readonly number[],
 	contextLines: number,
 ): boolean[] {
@@ -92,9 +90,9 @@ function rowsInContext(
 	const kept = rows.map((row) => {
 		if (row.kind !== "unchanged") return true;
 
-		const { start, end } = afterLines(row);
+		const { first, last } = afterLines(row);
 		return changes.some(
-			(line) => line >= start - contextLines && line <= end + contextLines,
+			(line) => line >= first - contextLines && line <= last + contextLines,
 		);
 	});
 
@@ -104,7 +102,7 @@ function rowsInContext(
 /** Keeps the heading over any kept row, so a long edited section still says
  *  which one it is (João, 2026-09-07). */
 function withHeadings(
-	rows: readonly DiffRow[],
+	rows: readonly MarkdownRow[],
 	kept: readonly boolean[],
 ): boolean[] {
 	const shown = Array.from(kept);
@@ -124,8 +122,8 @@ function withHeadings(
 
 /** The lines a row holds in the new file. A removed one holds none, so it
  *  stands at the line it was removed after. */
-function afterLines(row: DiffRow): LineSpan {
+function afterLines(row: MarkdownRow): LineSpan {
 	return row.kind === "removed"
-		? { start: row.afterAnchor, end: row.afterAnchor }
-		: { start: row.afterStart, end: row.afterEnd };
+		? { first: row.afterAnchor, last: row.afterAnchor }
+		: { first: row.afterStart, last: row.afterEnd };
 }

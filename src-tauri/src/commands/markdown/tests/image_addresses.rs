@@ -1,6 +1,6 @@
 use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, diff_rows, file_rows};
 use crate::commands::markdown::document::{Document, has_url_scheme};
-use crate::commands::markdown::{DiffRow, MarkdownDiffRequest, diff_markdown_blocks};
+use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
 use std::fs;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::test_repo::fixture;
@@ -9,7 +9,7 @@ use trunk_git::test_repo::fixture;
 fn a_remote_image_keeps_its_own_address() {
     let rows = diff_rows("", "![alt](https://example.com/x.png)\n");
 
-    let [DiffRow::Added { html, .. }] = rows.as_slice() else {
+    let [MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("one added row: {rows:?}");
     };
     assert_has(html, r#"src="https://example.com/x.png""#);
@@ -25,7 +25,7 @@ fn an_image_names_its_repository_as_the_window_does() {
         ..asking_in(&repo, "doc.md", RevSpec::Index, RevSpec::WorkingTree)
     });
 
-    let [DiffRow::Added { html, .. }] = rows.as_slice() else {
+    let [MarkdownRow::Added { html, .. }] = rows.as_slice() else {
         panic!("one added row: {rows:?}");
     };
     assert_has(

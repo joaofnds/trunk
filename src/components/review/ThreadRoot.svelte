@@ -3,7 +3,7 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
 import type { Thread, ThreadId } from "../../lib/command-replies.js";
-import type { Draft } from "../../lib/draft.svelte.js";
+import type { DraftText } from "../../lib/draft-text.svelte.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
 import {
@@ -16,7 +16,7 @@ import ThreadMessage from "./ThreadMessage.svelte";
 
 interface Props {
 	thread: Thread;
-	draft: Draft;
+	draft: DraftText;
 	virtualized: boolean;
 	onedit: (id: ThreadId, text: string) => Promise<boolean>;
 	ondelete: () => void;
