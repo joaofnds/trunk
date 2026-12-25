@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{Code, TrunkError};
 use crate::repository::shared_directory;
+use crate::setting;
 use configuration::validate_configuration;
 use configured::Configured;
 use destinations::reject_checked_out_destinations;
@@ -45,9 +46,7 @@ pub fn applicable_remotes(repo: &Repository) -> Result<Vec<String>, TrunkError> 
     let mut names = Vec::new();
     for name in &repo.remotes()? {
         if let Some(name) = name?
-            && !config
-                .get_bool(&format!("remote.{name}.skipFetchAll"))
-                .unwrap_or(false)
+            && setting::boolean(&config, &format!("remote.{name}.skipFetchAll"))? != Some(true)
         {
             names.push(name.to_owned());
         }
@@ -82,7 +81,7 @@ pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
         }
         // Capability failures are reconsidered when any applicable transport setting changes.
         config.entries(None)?.for_each(|entry| {
-            if let (Ok(name), Ok(value)) = (entry.name(), entry.value())
+            if let (Ok(name), Ok(value)) = (entry.name(), setting::value_of(entry))
                 && !name.starts_with("branch.")
             {
                 fingerprint.push(format!("{name}={value}"));

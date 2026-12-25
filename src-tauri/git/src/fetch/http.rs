@@ -2,6 +2,7 @@ use git2::Config;
 
 use super::{fetch_error, unsupported};
 use crate::error::TrunkError;
+use crate::setting;
 
 pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), TrunkError> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
@@ -13,7 +14,7 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
     while let Some(entry) = entries.next() {
         let entry = entry.map_err(fetch_error)?;
         let name = entry.name().map_err(fetch_error)?;
-        let value = entry.value().map_err(fetch_error)?;
+        let value = setting::value_of(entry).map_err(fetch_error)?;
         if name == "http.extraheader" {
             has_global_header = !value.is_empty();
         } else if name.ends_with(".extraheader") {
@@ -30,7 +31,7 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
         if matches!(
             name,
             "http.sslcainfo" | "http.sslcapath" | "http.sslcert" | "http.sslkey"
-        ) || (name == "http.sslverify" && !matches!(value, "true" | "yes" | "on" | "1"))
+        ) || (name == "http.sslverify" && !Config::parse_bool(value).map_err(fetch_error)?)
         {
             return Err(unsupported(
                 "custom HTTP TLS configuration requires a manual fetch",
@@ -114,7 +115,7 @@ pub(super) fn validate_http_proxy(
             while let Some(entry) = entries.next() {
                 let entry = entry.map_err(fetch_error)?;
                 let name = entry.name().map_err(fetch_error)?;
-                let value = entry.value().map_err(fetch_error)?;
+                let value = setting::value_of(entry).map_err(fetch_error)?;
                 found |= !value.is_empty()
                     && (name == "http.proxy"
                         || name

@@ -32,6 +32,14 @@ fn fetching_every_remote_leaves_out_the_ones_set_to_be_skipped() {
 }
 
 #[test]
+fn a_skip_setting_that_is_no_boolean_is_an_error() {
+    let fixture = FetchFixture::new();
+    fixture.configure("remote.origin.skipFetchAll", "sometimes");
+
+    assert!(applicable_remotes(&fixture.local).is_err());
+}
+
+#[test]
 fn a_relative_url_starts_at_the_open_worktree() {
     let fixture = FetchFixture::new();
     fixture.move_remote_to("../remote.git");

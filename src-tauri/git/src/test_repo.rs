@@ -30,6 +30,19 @@ pub fn fixture() -> (TempDir, Repository) {
     (dir, repo)
 }
 
+/// Writes `lines` at the end of the repository's own configuration, as a hand edit
+/// does, since git2 cannot write a setting with no value or one that is not UTF-8.
+///
+/// # Panics
+///
+/// When the configuration cannot be read or written.
+pub fn add_to_config(repo: &Repository, lines: impl AsRef<[u8]>) {
+    let path = repo.commondir().join("config");
+    let mut contents = fs::read(&path).unwrap();
+    contents.extend_from_slice(lines.as_ref());
+    fs::write(&path, contents).unwrap();
+}
+
 /// Removes the loose object `oid` of the repository checked out at `workdir`, as pruning
 /// one still in use leaves it.
 #[cfg(test)]

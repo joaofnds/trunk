@@ -4,6 +4,7 @@ use crate::branch_name::BranchName;
 use crate::checkout;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
+use crate::setting;
 
 /// Create local branch `name` at `from_oid`, or at HEAD when it is `None`, and check it out
 /// with every uncommitted change it does not conflict with.
@@ -83,7 +84,7 @@ fn branch_in_the_path_of(
     repo: &git2::Repository,
     name: &BranchName,
 ) -> Result<Option<String>, TrunkError> {
-    let ignore_case = repo.config()?.get_bool("core.ignorecase").unwrap_or(false);
+    let ignore_case = setting::boolean(&repo.config()?, "core.ignorecase")?.unwrap_or(false);
     let fold = |s: &str| {
         if ignore_case {
             s.to_lowercase()

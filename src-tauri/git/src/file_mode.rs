@@ -1,5 +1,7 @@
 use cap_std::fs::Permissions;
-use git2::{Config, ErrorCode, FileMode};
+use git2::{Config, FileMode};
+
+use crate::setting;
 
 /// Whether an entry with this mode is a file, whatever its permissions.
 #[must_use]
@@ -42,7 +44,7 @@ pub const fn of_a_file(_: &Permissions) -> FileMode {
 ///
 /// Fails when the setting holds something other than a boolean.
 pub fn disk_keeps_executable_bits(config: &Config) -> Result<bool, git2::Error> {
-    on_unless_set_off(config, "core.filemode")
+    Ok(setting::boolean(config, "core.filemode")?.unwrap_or(true))
 }
 
 /// What `core.symlinks` says, which Git takes as true where it is unset. Where it is off,
@@ -52,14 +54,7 @@ pub fn disk_keeps_executable_bits(config: &Config) -> Result<bool, git2::Error> 
 ///
 /// Fails when the setting holds something other than a boolean.
 pub fn disk_keeps_links(config: &Config) -> Result<bool, git2::Error> {
-    on_unless_set_off(config, "core.symlinks")
-}
-
-fn on_unless_set_off(config: &Config, name: &str) -> Result<bool, git2::Error> {
-    match config.get_bool(name) {
-        Err(error) if error.code() == ErrorCode::NotFound => Ok(true),
-        read => read,
-    }
+    Ok(setting::boolean(config, "core.symlinks")?.unwrap_or(true))
 }
 
 #[cfg(test)]

@@ -273,7 +273,7 @@ fn upstreams(repo: &Repository) -> Result<String, git2::Error> {
     while let Some(entry) = entries.next() {
         let entry = entry?;
         let name = entry.name().expect("a config key is utf-8");
-        let value = entry.value().unwrap_or_default().to_owned();
+        let value = config.get_str(name)?.to_owned();
         let branch = &name["branch.".len()..];
         if let Some(branch) = branch.strip_suffix(".remote") {
             remotes.insert(branch.to_owned(), value);

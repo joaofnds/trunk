@@ -1,5 +1,6 @@
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
+use crate::setting;
 
 /// A branch's own settings, `branch.<name>.<variable>` in the repository's config, as
 /// (variable, value), a repeated variable's values in file order. Its upstream lives here.
@@ -217,10 +218,8 @@ impl Variable {
 
     fn count(&mut self, entry: &git2::ConfigEntry<'_>) {
         self.entries += 1;
-        if !entry.has_value() {
-            self.valueless = true;
-            self.values.push("true".to_owned());
-        } else if let Ok(value) = std::str::from_utf8(entry.value_bytes()) {
+        self.valueless |= !entry.has_value();
+        if let Ok(value) = setting::value_of(entry) {
             self.values.push(value.to_owned());
         }
     }

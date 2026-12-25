@@ -2,7 +2,7 @@ use git2::{BranchType, Oid, Repository};
 use tempfile::TempDir;
 
 use super::RefState;
-use crate::test_repo::{commit_files, fixture, head_commit};
+use crate::test_repo::{add_to_config, commit_files, fixture, head_commit};
 
 #[test]
 fn an_upstream_fetch_mapping_change_invalidates_captured_inputs() {
@@ -71,6 +71,17 @@ fn reading_a_repository_without_a_stash_writes_no_stash_log_into_it() {
     RefState::read(&repo).unwrap();
 
     assert!(!repo.path().join("logs/refs/stash").exists());
+}
+
+#[test]
+fn an_upstream_with_no_value_is_read() {
+    let (_directory, repo) = fixture();
+    let before = RefState::read(&repo).unwrap();
+
+    add_to_config(&repo, "[branch \"main\"]\n\tmerge\n");
+    let after = RefState::read(&repo).unwrap();
+
+    assert_ne!(before, after);
 }
 
 /// `main` tracks `origin/main`, and `alternate/main` points at another commit, so a fetch

@@ -1,7 +1,8 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::add_to_config;
 
 use crate::branches::fixtures::branches::branch_with_two_commits_of_its_own;
-use crate::branches::fixtures::config::{append_config, branch_config, owned, set_branch_config};
+use crate::branches::fixtures::config::{branch_config, owned, set_branch_config};
 use crate::branches::fixtures::locks::{lock_branch, lock_config};
 use crate::common::context::TestContext;
 
@@ -77,7 +78,7 @@ fn deleting_a_branch_leaves_the_settings_of_a_branch_named_under_it() {
 #[test]
 fn deleting_a_branch_reads_past_a_setting_with_no_value_elsewhere_in_the_config() {
     let ctx = branch_with_two_commits_of_its_own();
-    append_config(&ctx, "[branch \"other\"]\n\tflag\n");
+    add_to_config(&ctx.repo(), "[branch \"other\"]\n\tflag\n");
 
     ctx.delete_branch("feature").unwrap();
 
@@ -87,7 +88,7 @@ fn deleting_a_branch_reads_past_a_setting_with_no_value_elsewhere_in_the_config(
 #[test]
 fn a_setting_written_with_no_value_is_deleted_with_its_branch_and_restored_as_true() {
     let ctx = branch_with_two_commits_of_its_own();
-    append_config(&ctx, "[branch \"feature\"]\n\tflag\n");
+    add_to_config(&ctx.repo(), "[branch \"feature\"]\n\tflag\n");
 
     let deleted = ctx.delete_branch("feature").unwrap();
     let after_delete = branch_config(&ctx, "feature");
@@ -103,8 +104,8 @@ fn a_setting_written_with_no_value_is_deleted_with_its_branch_and_restored_as_tr
 #[test]
 fn a_delete_refuses_a_repeated_setting_written_once_with_no_value_and_changes_nothing() {
     let ctx = branch_with_two_commits_of_its_own();
-    append_config(
-        &ctx,
+    add_to_config(
+        &ctx.repo(),
         "[branch \"feature\"]\n\tflag\n\tflag = false\n\tremote = origin\n",
     );
 

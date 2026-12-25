@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
+use trunk_git::setting;
 
 use crate::user_git::{UserGit, refusal};
 
@@ -30,8 +31,7 @@ impl Boundary {
         let mut promisors = config.entries(Some(r"remote\..*\.promisor"))?;
         let mut partial_clone = false;
         while let Some(entry) = promisors.next() {
-            partial_clone |=
-                git2::Config::parse_bool(entry?.value().unwrap_or("")).unwrap_or(false);
+            partial_clone |= git2::Config::parse_bool(setting::value_of(entry?)?)?;
         }
 
         Ok(Self {

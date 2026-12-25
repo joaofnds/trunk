@@ -35,13 +35,6 @@ pub(crate) fn branch_config(ctx: &TestContext, branch: &str) -> Vec<(String, Str
         .collect()
 }
 
-pub(crate) fn append_config(ctx: &TestContext, text: &str) {
-    use std::io::Write;
-    let path = std::path::Path::new(ctx.path()).join(".git").join("config");
-    let mut file = std::fs::OpenOptions::new().append(true).open(path).unwrap();
-    file.write_all(text.as_bytes()).unwrap();
-}
-
 pub(crate) fn owned((variable, value): (&str, &str)) -> (String, String) {
     (variable.to_owned(), value.to_owned())
 }

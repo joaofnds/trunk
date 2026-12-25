@@ -4,7 +4,7 @@ use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
 use git2::{ErrorCode, Index, Repository};
-use trunk_git::file_mode;
+use trunk_git::{file_mode, setting};
 
 use crate::roots::root_forms;
 
@@ -47,11 +47,7 @@ impl Ignores {
     /// This batch's answers.
     pub(crate) fn view(&mut self) -> Result<IgnoreView<'_>, git2::Error> {
         let repo = Repository::open(&self.worktree)?;
-        let ignore_case = match ignore_case(&repo) {
-            Ok(ignore_case) => ignore_case,
-            Err(error) if error.code() == ErrorCode::NotFound => false,
-            Err(error) => return Err(error),
-        };
+        let ignore_case = setting::boolean(&repo.config()?, "core.ignorecase")?.unwrap_or(false);
         let reusable = self.kept.take().filter(|kept| {
             kept.ignore_case == ignore_case && kept.index.path().is_some_and(Path::exists)
         });
@@ -71,11 +67,6 @@ impl Ignores {
             forms: &self.forms,
         })
     }
-}
-
-/// Whether `repo` is set to compare paths without regard to case.
-fn ignore_case(repo: &Repository) -> Result<bool, git2::Error> {
-    repo.config()?.get_bool("core.ignoreCase")
 }
 
 impl IgnoreView<'_> {

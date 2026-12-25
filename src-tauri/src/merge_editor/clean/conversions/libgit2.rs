@@ -66,6 +66,10 @@ fn rule(value: git2::AttrValue<'_>) -> Vec<u8> {
 
 /// The entry that sets `key`. A key with no value, which means true, stays apart from
 /// one with an empty value.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the value may be any bytes, and is read only where there is one"
+)]
 fn setting(config: &git2::Config, key: &str) -> Result<Option<Vec<u8>>, git2::Error> {
     match config.get_entry(key) {
         Ok(entry) if entry.has_value() => {

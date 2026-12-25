@@ -1,4 +1,5 @@
 use crate::error::{Code, TrunkError};
+use crate::setting;
 use git2::ErrorCode;
 
 /// Ref identities, stash order and upstream configuration, without a history or status walk.
@@ -135,7 +136,7 @@ fn entries(
         {
             found.push(ConfigEntry {
                 name: name.to_owned(),
-                value: entry.value().unwrap_or_default().to_owned(),
+                value: setting::value_of(entry).unwrap_or_default().to_owned(),
             });
         }
     })?;

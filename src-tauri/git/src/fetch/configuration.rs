@@ -2,6 +2,7 @@ use git2::{Config, Repository};
 
 use super::{fetch_error, unsupported};
 use crate::error::{Code, TrunkError};
+use crate::setting;
 
 pub(super) fn validate_configuration(
     repo: &Repository,
@@ -24,7 +25,7 @@ pub(super) fn validate_configuration(
     while let Some(entry) = entries.next() {
         let entry = entry.map_err(fetch_error)?;
         let name = entry.name().map_err(fetch_error)?;
-        let value = entry.value().map_err(fetch_error)?;
+        let value = setting::value_of(entry).map_err(fetch_error)?;
         has_submodules |= name.starts_with("submodule.");
         refuse_unsupported_setting(remote, Setting { name, value })?;
     }
@@ -58,7 +59,8 @@ fn refuse_unsupported_setting(
         return refuse_unsupported_refspec(value);
     }
     if name == "extensions.partialclone"
-        || (name == format!("remote.{remote}.promisor") && value == "true")
+        || (name == format!("remote.{remote}.promisor")
+            && Config::parse_bool(value).map_err(fetch_error)?)
     {
         return Err(unsupported(
             "partial-clone object filters require a manual fetch",

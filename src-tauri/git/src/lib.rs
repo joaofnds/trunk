@@ -48,6 +48,7 @@ pub mod remote_tracking;
 pub mod repository;
 pub mod resolve;
 pub mod search;
+pub mod setting;
 pub mod shown_file;
 pub mod sparse_checkout;
 pub mod staging;

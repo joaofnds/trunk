@@ -1,5 +1,6 @@
 use trunk_git::error::Code;
 use trunk_git::remote_name::RemoteName;
+use trunk_git::test_repo::add_to_config;
 use trunk_lib::remote::PushTarget;
 
 use crate::common::context::TestContext;
@@ -79,10 +80,7 @@ fn push_target_falls_back_to_origin() {
 fn push_target_reports_a_config_git_cannot_read_rather_than_no_remote() {
     let ctx = repo_on_main();
     let repo = ctx.repo();
-    let config = std::path::Path::new(ctx.path()).join(".git/config");
-    let mut text = std::fs::read_to_string(&config).unwrap();
-    text.push_str("[branch \"main\"\n\tremote = origin\n");
-    std::fs::write(&config, text).unwrap();
+    add_to_config(&repo, "[branch \"main\"\n\tremote = origin\n");
 
     let err = PushTarget::read(&repo).unwrap_err();
 
@@ -179,9 +177,10 @@ fn push_target_follows_settings_git_includes_only_where_a_remote_is_configured()
     set_config(&ctx, &[("branch.main.merge", "refs/heads/trunk")]);
     let git_dir = ctx.repo_path().join(".git");
     std::fs::write(git_dir.join("extra.cfg"), "[push]\n\tdefault = upstream\n").unwrap();
-    let mut config = std::fs::read_to_string(git_dir.join("config")).unwrap();
-    config.push_str("[includeIf \"hasconfig:remote.*.url:**\"]\n\tpath = extra.cfg\n");
-    std::fs::write(git_dir.join("config"), config).unwrap();
+    add_to_config(
+        &ctx.repo(),
+        "[includeIf \"hasconfig:remote.*.url:**\"]\n\tpath = extra.cfg\n",
+    );
 
     let target = PushTarget::read(&ctx.repo()).unwrap();
 

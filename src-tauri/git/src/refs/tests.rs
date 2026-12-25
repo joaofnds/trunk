@@ -7,6 +7,7 @@ use git2::{Oid, Repository, Signature, StashFlags};
 use tempfile::TempDir;
 
 use super::{AheadBehindMemo, Head, LocalBranch, RemoteTrackingBranch, Stash, Tag, list};
+use crate::test_repo::add_to_config;
 
 const COMMITTED_AT: i64 = 1_700_000_000;
 
@@ -254,11 +255,10 @@ fn an_upstream_whose_name_is_not_utf8_is_named_with_the_bad_bytes_replaced() {
     pack_refs(&repo, &[b"refs/remotes/origin/caf\xe9"], tip);
     repo.remote("origin", "https://example.invalid/repo.git")
         .unwrap();
-    let config = repo.path().join("config");
-    let mut contents = std::fs::read(&config).unwrap();
-    contents
-        .extend_from_slice(b"[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/caf\xe9\n");
-    std::fs::write(&config, contents).unwrap();
+    add_to_config(
+        &repo,
+        b"[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/caf\xe9\n",
+    );
 
     let refs = list(&mut repo, &AheadBehindMemo::default()).unwrap();
 

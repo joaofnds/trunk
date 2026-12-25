@@ -1,6 +1,8 @@
 use super::fixtures::{FetchFixture, Gate, HttpRemote};
 use crate::error::Code;
 use crate::fetch::http::validate_http_headers;
+use crate::fetch::preflight;
+use crate::test_repo::add_to_config;
 use std::fs;
 
 // What the native fetch cannot do as the user's git would is refused, so the caller can hand
@@ -19,6 +21,66 @@ fn a_refspec_that_leaves_refs_out_is_left_to_git() {
     fixture.also_fetch("^refs/heads/private");
 
     assert_left_to_git(&fixture);
+}
+
+mod a_partial_clone {
+    use super::*;
+
+    #[test]
+    fn is_left_to_git() {
+        assert_a_promisor_written("promisor = true");
+    }
+
+    #[test]
+    fn is_left_to_git_when_it_is_marked_with_another_word_for_true() {
+        assert_a_promisor_written("promisor = yes");
+    }
+
+    #[test]
+    fn is_left_to_git_when_the_mark_has_no_value() {
+        assert_a_promisor_written("promisor");
+    }
+
+    #[track_caller]
+    fn assert_a_promisor_written(line: &str) {
+        let fixture = FetchFixture::new();
+        add_to_config(&fixture.local, format!("[remote \"origin\"]\n\t{line}\n"));
+
+        assert_left_to_git(&fixture);
+    }
+}
+
+mod a_setting_with_no_value {
+    use super::*;
+
+    #[test]
+    fn does_not_stop_the_fetch() {
+        let fixture = FetchFixture::new();
+        add_to_config(&fixture.local, "[credential]\n\tuseHttpPath\n");
+
+        fixture.fetch().unwrap();
+
+        assert_eq!(fixture.fetched_main(), Some(fixture.first));
+    }
+
+    #[test]
+    fn does_not_stop_the_check_before_a_fetch() {
+        let fixture = FetchFixture::new();
+        add_to_config(&fixture.local, "[credential]\n\tuseHttpPath\n");
+
+        let preflight = preflight(fixture.local.workdir().unwrap()).unwrap();
+
+        assert_eq!(preflight.remotes[0].0, "origin");
+    }
+
+    #[test]
+    fn turns_certificate_checks_on() {
+        let fixture = FetchFixture::new();
+        add_to_config(&fixture.local, "[http]\n\tsslVerify\n");
+        let config = fixture.local.config().unwrap();
+
+        validate_http_headers(&config, "https://example.invalid/repo.git").unwrap();
+    }
 }
 
 mod submodules {
