@@ -59,6 +59,20 @@ describe("savePreference", () => {
 		expect(preferences.saved.get("zoom_level")).toBe(2);
 	});
 
+	it("writes only the newest of the saves that waited for their turn", async () => {
+		const slow = preferences.holdNextWrite();
+		const first = savePreference("pane_width", 200);
+		await slow.entered;
+		const waiting = [208, 216, 224].map((width) =>
+			savePreference("pane_width", width),
+		);
+
+		slow.release();
+		await Promise.all([first, ...waiting]);
+
+		expect(preferences.written).toEqual([200, 224]);
+	});
+
 	it("does not hold one preference back for another", async () => {
 		const slow = preferences.holdNextWrite();
 		const held = savePreference("zoom_level", 1);
@@ -74,11 +88,10 @@ describe("savePreference", () => {
 	it("saves a preference again after a save of it fails", async () => {
 		preferences.failNextWriteTo("zoom_level");
 		const failed = savePreference("zoom_level", 1);
-
-		const later = savePreference("zoom_level", 2);
-
 		await expect(failed).rejects.toMatchObject({ message: "disk full" });
-		await later;
+
+		await savePreference("zoom_level", 2);
+
 		expect(preferences.saved.get("zoom_level")).toBe(2);
 	});
 });

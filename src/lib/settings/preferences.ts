@@ -39,14 +39,24 @@ export function readPreferenceForUpdate(
 const queues = new Map<string, WorkQueue>();
 const writing = new Set<Promise<void>>();
 const latest = new Map<string, unknown>();
+const newestSaves = new Map<string, symbol>();
 const unfinished: (() => Promise<unknown> | undefined)[] = [];
 let generation = 0;
 
-/** An update that restarts the app saves the latest value of each again,
- *  since one still waiting for its turn is refused once the update holds
- *  every write back. */
+/**
+ * A save that a newer one of the same preference overtakes while it waits for its
+ * turn writes nothing, so a held key costs one write at a time.
+ *
+ * An update that restarts the app saves the latest value of each again, since one
+ * still waiting for its turn is refused once the update holds every write back.
+ */
 export function savePreference(key: string, value: unknown): Promise<void> {
-	return inTurn(key, () => writeLatest(key, value));
+	const save = Symbol(key);
+	newestSaves.set(key, save);
+
+	return inTurn(key, async () => {
+		if (newestSaves.get(key) === save) await writeLatest(key, value);
+	});
 }
 
 export function writePreference(key: string, value: unknown): Promise<void> {

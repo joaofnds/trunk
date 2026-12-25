@@ -13,6 +13,8 @@ interface HeldWrite {
 export class FakePreferences {
 	readonly saved = new PreferenceFile();
 	readonly calls: { command: string; permit: unknown }[] = [];
+	/** Every value the window asked the file to take, in order. */
+	readonly written: unknown[] = [];
 	#beforeWrite: ((key: string) => Promise<void>) | null = null;
 	#beforeRead: Promise<void> | null = null;
 	#nextReadFails = false;
@@ -44,6 +46,7 @@ export class FakePreferences {
 				return this.saved.get(key) ?? null;
 			case "prefs_set":
 				this.calls.push({ command, permit: args.__updatePermit });
+				this.written.push(args.value);
 				await this.#beforeWrite?.(key);
 				this.saved.set(key, args.value);
 				return null;
