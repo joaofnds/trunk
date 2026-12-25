@@ -2,7 +2,7 @@
 
 use trunk_git::test_repo::fixture;
 
-use crate::app::Row;
+use crate::app::{Focus, Row};
 use crate::journeys::session::Session;
 use crate::journeys::two_files::{lines_with, two_files_changed};
 
@@ -19,6 +19,26 @@ fn a_file_no_longer_changed_closes_its_diff_to_the_file_list() {
 
     assert!(
         !session.shows(" DIFF") && session.footer().starts_with(" ? keys   j/k file"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn a_file_no_longer_changed_closes_its_diff_to_the_graph_while_the_files_are_hidden() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.write("a.txt", &lines_with(&[(2, "EDITED")]));
+    session.write("b.txt", "beta\ngamma\ndelta\n");
+    session.refresh();
+    session.press("k<enter>j<enter>");
+    session.press("]");
+
+    session.write("b.txt", "beta\ngamma\n");
+    session.refresh();
+
+    assert_eq!(
+        (session.app.diff_shown(), session.app.focus()),
+        (false, Focus::Graph),
         "{}",
         session.dump()
     );

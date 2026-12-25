@@ -160,11 +160,11 @@ impl App {
         self.search.last().is_some()
     }
 
-    /// The row whose detail the pane needs read, when the pane is shown and holds
-    /// another row's.
+    /// The row whose detail needs read, when the pane shows it or a diff is open on one
+    /// of its files, and the detail held is another row's.
     #[must_use]
     pub fn detail_wanted(&self) -> Option<Selection> {
-        if !self.panes.detail_shown() {
+        if !self.panes.detail_shown() && !self.panes.diff_shown() {
             return None;
         }
 
