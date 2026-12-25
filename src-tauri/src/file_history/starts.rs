@@ -9,8 +9,7 @@ use trunk_git::history_start::HistoryStart;
 use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts};
 use trunk_git::shown_file::{ShownFile, version_of};
 
-use super::page::Page;
-use super::{FileHistoryQuery, file_history, run_log};
+use super::{NewestChanges, run_log};
 use crate::boundary::Boundary;
 use crate::shown_lines::refuse_git_dir;
 
@@ -97,34 +96,31 @@ pub(crate) async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStar
 }
 
 async fn newest_change(dir: &Path, start: &HistoryStart) -> Result<Option<CommitId>, TrunkError> {
-    let query = FileHistoryQuery {
-        start: start.clone(),
+    let newest = NewestChanges {
+        start,
         since: None,
-        page: Page { skip: 0, limit: 1 },
+        most: 1,
     };
-    let history = file_history(dir, &query).await?;
 
-    Ok(history.changes.first().map(|change| change.commit))
+    Ok(newest.read(dir).await?.first().map(|change| change.commit))
 }
 
 /// A history git will not read that far back lists nothing, so the caller reads from
 /// the shown commit instead.
 async fn lists(dir: &Path, head: &HistoryStart, change: CommitId) -> bool {
-    let query = FileHistoryQuery {
-        start: head.clone(),
+    let listed = NewestChanges {
+        start: head,
         since: Some(change),
-        page: Page {
-            skip: 0,
-            limit: MOST_LISTED,
-        },
+        most: MOST_LISTED,
     };
 
-    file_history(dir, &query)
+    listed
+        .read(dir)
         .await
-        .is_ok_and(|history| history.changes.iter().any(|listed| listed.commit == change))
+        .is_ok_and(|changes| changes.iter().any(|listed| listed.commit == change))
 }
 
-const MOST_LISTED: u32 = 1000;
+const MOST_LISTED: u64 = 1000;
 
 async fn touched(
     dir: &Path,

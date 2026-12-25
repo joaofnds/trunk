@@ -22,7 +22,6 @@ pub(crate) async fn file_history(
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = FileHistoryQuery {
         start: HistoryStart::new(commit, file_path.as_ref()),
-        since: None,
         page: Page { skip, limit: PAGE },
     };
 

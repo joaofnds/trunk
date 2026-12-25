@@ -9,7 +9,6 @@ use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 async fn history_at_head(dir: &Path, path: &str) -> FileHistory {
     let query = FileHistoryQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        since: None,
         page: Page { skip: 0, limit: 50 },
     };
 
@@ -19,7 +18,6 @@ async fn history_at_head(dir: &Path, path: &str) -> FileHistory {
 async fn history_result(dir: &Path, path: &str) -> Result<FileHistory, TrunkError> {
     let query = FileHistoryQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        since: None,
         page: Page { skip: 0, limit: 50 },
     };
 
@@ -296,7 +294,6 @@ async fn commits_newer_than_the_shown_one_are_left_out() {
     commit_files_as(&repo, &[("retry.ts", Some("b\n"))], &by("Leo", 200), "Wait");
     let query = FileHistoryQuery {
         start: HistoryStart::new(shown, "retry.ts"),
-        since: None,
         page: Page { skip: 0, limit: 50 },
     };
 
@@ -318,7 +315,6 @@ async fn a_page_stops_at_its_limit_and_the_next_page_goes_on_from_there() {
     }
     let page = |skip| FileHistoryQuery {
         start: HistoryStart::new(head_commit(&repo), "retry.ts"),
-        since: None,
         page: Page { skip, limit: 2 },
     };
 
@@ -352,7 +348,6 @@ async fn the_next_page_counts_only_the_commits_that_changed_the_file() {
     commit_files_as(&repo, &[("retry.ts", Some("3"))], &by("Mia", 400), "Three");
     let second_page = FileHistoryQuery {
         start: HistoryStart::new(head_commit(&repo), "retry.ts"),
-        since: None,
         page: Page { skip: 2, limit: 2 },
     };
 
@@ -410,7 +405,6 @@ async fn a_user_who_shows_signatures_in_their_log_still_gets_the_history() {
     let signed = signed_head_shown_in_log(&repo);
     let query = FileHistoryQuery {
         start: HistoryStart::new(signed, "retry.ts"),
-        since: None,
         page: Page { skip: 0, limit: 50 },
     };
 

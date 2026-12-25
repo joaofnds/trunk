@@ -22,7 +22,6 @@ pub(crate) use log_records::{CommitFields, FORMAT, malformed, read_fields};
 
 pub(crate) struct FileHistoryQuery {
     pub start: HistoryStart,
-    pub since: Option<CommitId>,
     pub page: Page,
 }
 
@@ -30,34 +29,53 @@ pub(crate) async fn file_history(
     dir: &Path,
     query: &FileHistoryQuery,
 ) -> Result<FileHistory, TrunkError> {
-    let path = trunk_git::git_path::git_path(&query.start.path)?;
-    let boundary = Boundary::reading(dir, &query.start).await?;
-    let mut git = boundary.git();
-    // A signature printed into the log, or a first commit shown without its change,
-    // would break the records Trunk reads.
-    git.args(["-c", "log.showSignature=false"])
-        .args(["-c", "log.showRoot=true"])
-        .args(["log", "--follow"])
-        .args([
-            "--raw",
-            "--no-abbrev",
-            "-z",
-            "--no-color",
-            "--encoding=UTF-8",
-        ])
-        .arg(format!("--format={FORMAT}"))
+    let newest = NewestChanges {
+        start: &query.start,
+        since: None,
         // `--skip` under `--follow` also counts the commits it walks and does not
         // show, so the earlier pages are read again and dropped here.
-        .arg(format!("--max-count={}", query.page.read_to()))
-        .arg(query.start.commit.to_string())
-        .args(query.since.map(|oldest| format!("^{oldest}^@")))
-        .arg("--")
-        .arg(path);
+        most: query.page.read_to(),
+    };
 
-    let output = run_log(git, &boundary).await?;
-
-    let (changes, more) = query.page.of(parse_log(&output)?);
+    let (changes, more) = query.page.of(newest.read(dir).await?);
     Ok(FileHistory { changes, more })
+}
+
+struct NewestChanges<'a> {
+    start: &'a HistoryStart,
+    /// The oldest commit looked at.
+    since: Option<CommitId>,
+    /// Git walks on until it has found this many, so one more than the caller needs can
+    /// cost it the whole history.
+    most: u64,
+}
+
+impl NewestChanges<'_> {
+    async fn read(&self, dir: &Path) -> Result<Vec<FileChange>, TrunkError> {
+        let path = trunk_git::git_path::git_path(&self.start.path)?;
+        let boundary = Boundary::reading(dir, self.start).await?;
+        let mut git = boundary.git();
+        // A signature printed into the log, or a first commit shown without its change,
+        // would break the records Trunk reads.
+        git.args(["-c", "log.showSignature=false"])
+            .args(["-c", "log.showRoot=true"])
+            .args(["log", "--follow"])
+            .args([
+                "--raw",
+                "--no-abbrev",
+                "-z",
+                "--no-color",
+                "--encoding=UTF-8",
+            ])
+            .arg(format!("--format={FORMAT}"))
+            .arg(format!("--max-count={}", self.most))
+            .arg(self.start.commit.to_string())
+            .args(self.since.map(|oldest| format!("^{oldest}^@")))
+            .arg("--")
+            .arg(path);
+
+        parse_log(&run_log(git, &boundary).await?)
+    }
 }
 
 pub(crate) async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
