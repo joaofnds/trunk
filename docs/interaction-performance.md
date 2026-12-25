@@ -809,13 +809,11 @@ hashes and the summarized evidence, not those recordings. The final source patch
 is `native-final-production.patch`, tied to `source-native-final/source-manifest.json`
 by `native-patch-provenance.json`. The older `native-production.patch` describes
 the pilot before the reviewed startup fixes and cannot reconstruct the final
-binary. The committed record preserves both identities. The maintained
-[cadence runner and analyzer](../scripts/diff-scroll/README.md) provide multiple
-crops, threshold sensitivity, strict delivery and calibrated resource capture.
-The native comparison omits the continuous rAF observer used in the initial
-screening. Existing one-crop results have not been silently reclassified as the
-stronger analysis. The [runner instructions](../scripts/diff-scroll/README.md)
-describe the idle-coverage rule, separate geometry checks and reanalysis route.
+binary. The committed record preserves both identities. The native comparison omits
+the continuous rAF observer used in the initial screening. Existing one-crop results
+have not been silently reclassified as the stronger analysis. The runner's
+instructions, which [Reproduction](#reproduction) says how to read, describe the
+idle-coverage rule, separate geometry checks and reanalysis route.
 
 ### E06: large changed-file lists, retain the full DOM
 
@@ -911,9 +909,7 @@ The [committed E06 record](performance-data/large-file-list-2026-11-16.json) ret
 individual samples, both crops and all thresholds, pilot outcomes, source/binary/
 protocol/input hashes, reviews and local reproduction commands. A fresh clone has
 those summaries and identities, not the ignored recordings, prototypes or adapters.
-The maintained [interaction runner](../scripts/interaction-performance/run.py) and
-[scroll tooling](../scripts/diff-scroll/README.md) remain available; exact prototype
-reproduction requires the retained local artifacts. Physical trackpad timing,
+Exact prototype reproduction requires the retained local artifacts. Physical trackpad timing,
 normal-app presentation, background contention and long-session costs remain open.
 
 ### E07: large-file opening, no optimization and one correctness fix
@@ -2083,8 +2079,8 @@ captures are in `.boris/trunk-523/`.
 Run from a fresh scratch checkout pinned to `345af69e`. The rAF wrapper
 refuses changes to either harness directory relative to that revision.
 The commands below use Bash and start in the checkout that holds the E19
-record. The [E05 instructions](../scripts/diff-scroll/README.md) describe
-macOS capture prerequisites and admission checks.
+record. The pinned revision holds the E05 instructions, `README.md` in
+`scripts/diff-scroll`, which describe macOS capture prerequisites and admission checks.
 
 ```sh
 set -euo pipefail
@@ -2402,7 +2398,7 @@ Five native unit tests cover startup configuration/order and absent-selector
 fallback. Two viewport-resize tests preserve the renderer's row-window behavior;
 removing resize observation makes them fail. The native geometry, store and
 painting probes exercise behavior beyond those unit-test boundaries. The Python
-harness suite passes 141 tests, including rejected input/capture traces, resource
+harness suite passed 141 tests, including rejected input/capture traces, resource
 identity, interruption cleanup, display-option propagation and competing-process
 admission. A live admission probe rejected the observed foreign Rust test processes
 before entering its measurement body. Entry/exit guards preserve executable
@@ -2437,47 +2433,14 @@ These checks ran separately from the native measurement windows.
 
 ## Reproduction
 
-All commands run from the repository root. Keep native runs serial and separate
-from builds, tests, OCR and other benchmarks. The shared lock prevents these runners
-from overlapping each other; process inventory still matters on a shared laptop.
+The recorders these experiments ran, `scripts/diff-scroll` and
+`scripts/interaction-performance`, are no longer in the tree. Nothing had run them since
+November 2026, and some of their flows name buttons and lists the application no longer
+has. `9461e2cd1` is the last commit that holds them, with the instructions this section
+gave:
 
 ```sh
-mise exec -- python3 scripts/interaction-performance/prepare.py .boris/interaction-source
-CARGO_TARGET_DIR="$PWD/src-tauri/target" mise exec -- just --justfile .boris/interaction-source/justfile drive-build
-cp src-tauri/target/debug/trunk-drive .boris/interaction-candidate
-clang -dynamiclib -fobjc-arc -framework AppKit -framework WebKit -framework CoreGraphics scripts/diff-scroll/native-probe.m -o .boris/interaction-probe.dylib
-mise exec -- python3 scripts/interaction-performance/run.py --binary .boris/interaction-candidate --native-probe .boris/interaction-probe.dylib --output .boris/interaction-trial --files 1000 --rounds 4 --no-graph-stats
-mise exec -- python3 scripts/interaction-performance/matrix.py --binary .boris/interaction-candidate --native-probe .boris/interaction-probe.dylib --output .boris/interaction-matrix --rounds 4
+git show 9461e2cd1:docs/interaction-performance.md
+git show 9461e2cd1:scripts/diff-scroll/README.md
+git archive 9461e2cd1 scripts/diff-scroll scripts/interaction-performance | tar -x -C <directory>
 ```
-
-`prepare.py` copies source into a plain directory, adds a local-only instrumentation
-sink to its drive entrypoint, records hashes and links existing node_modules. It
-creates no branch/worktree and modifies no live source. Build a control from that
-same copy with only the proposed production patch reversed, freeze its binary, then
-alternate control/candidate launches. Use fresh output paths: scripts reject
-existing output directories. `--graph-stats` or `--no-graph-stats` is mandatory.
-
-`summarize.py <evidence-root> --prefix <name>` reads directories named
-`<name>-<10|100|1000>-<pair>-<before|after>/<round>`, including all numbered rounds. Raw samples carry authoritative
-endpoint definitions. The runner verifies process identity and Mach-timebase CPU
-conversion, preserves partial failure evidence, and terminates only its own app.
-The fixture helper writes deterministic disposable objects/index bytes and does not
-change Git identity. Mutation commits use the user's existing Git identity.
-
-For an optimized comparison, build the frozen source with `VITE_TRUNK_DRIVE=1`
-as above, then from that copied directory run:
-
-```sh
-TAURI_CONFIG="$(cat tauri.drive.conf.json)" mise exec -- cargo build --release --jobs 2 --manifest-path src-tauri/Cargo.toml --target-dir /absolute/path/to/trunk/src-tauri/target/drive-build --bin trunk --features drive,tauri/custom-protocol
-```
-
-Freeze `target/drive-build/release/trunk` separately for each variant. The two-job
-limit bounds build load. Run no build concurrently with a measured trial. This
-optimized drive binary still differs from the user's normal app in drive transport,
-instrumentation, and disabled occlusion throttling.
-
-Optional `capture.py` takes `--binary`, `--native-probe`, `--recorder`, `--output`,
-`--label`, `--files` and explicit graph-stat mode. Build the recorder from
-`scripts/diff-scroll/native-capture.swift` following the existing diff-scroll
-README. Capture is separate from resource trials. Its strict validation and manual
-frame classification must both pass before presentation claims are made.

@@ -490,3 +490,26 @@ names in a Git GUI — with the Biome job still reporting green.
 Biome also force-excludes the external `backlog` symlink. Its VCS ignore matcher
 expects scanned paths to stay under the repository root and can panic on that
 link. The anchored `!!backlog` exclusion leaves application files checked.
+
+## No tool here creates a virtual display
+
+`just machine-hygiene` fails any tracked source that names `CGVirtualDisplay`. On macOS
+27.2 WindowServer keeps every virtual display it has created until it restarts, with a
+backstop window and a color restore timer that blocks its main thread on ColorSync twice
+every five seconds. Eight runs of a screen recorder that made one each raised those
+requests from 24 to about 215 a minute and lagged the whole machine. Restarting ColorSync,
+sleeping the display and reconfiguring it did not clear them, and a reboot does.
+
+A reboot does not clear the ColorSync device cache,
+`/Library/Caches/ColorSync/com.apple.colorsync.devices`, which gains one entry per display
+identity and is reread several times per request. With 360 such entries each request took
+about 90 ms, and the main display's restore timer kept stalling WindowServer after a
+reboot. Removing the entries from that root-owned file brought a request to 4 ms.
+
+Each identity also leaves a color profile in `/Library/ColorSync/Profiles/Displays`, a
+collapsed space in `~/Library/Preferences/com.apple.spaces.plist`, and entries in
+`/Library/Preferences/com.apple.windowserver.displays.plist` and its per-host copy under
+`~/Library/Preferences/ByHost`. Remove them with `defaults import` rather than by editing
+the files. Pause the Dock with `SIGSTOP` before importing Spaces and kill it with `SIGKILL`
+afterwards, so it cannot save the list it holds in memory over the import. That worked on
+2026-11-25.

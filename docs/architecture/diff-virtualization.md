@@ -163,8 +163,7 @@ blocked the main thread for 5,258 ms at worst; the virtualized render mounts abo
 rows and blocks for 103 ms at worst.
 
 A native WKWebView comparison on macOS 27.2.1 used the same 1,500-line fixture,
-12,000px starting offset and eight-fling fast trace from
-[`scripts/diff-scroll`](../../scripts/diff-scroll/README.md). The document-positioned
+12,000px starting offset and eight-fling fast trace. The document-positioned
 baseline had 7 missing-content frames among 415 captured frames; the stationary
 surface had none among 409. Both mounted at most 118 rows. Animation-frame callback
 gaps were 18ms versus 19ms at p95, and 32ms versus 29ms at maximum.
@@ -192,14 +191,10 @@ The component tests cover window bounds, variable heights, viewport-local offset
 overscroll, short content and a shrinking model. The WebKit review regression in
 `tests/visual/review-thread-geometry.test.ts` checks the last reply and composer against the viewport clip and hit testing after expansion.
 It also exercises a conversation taller than the viewport, preserving the reading
-position across layouts and returning to recent replies. The native capture checks
-the pixels that the compositor presents. Geometry checks in the running app cover wrapping, comment folding,
-selection, navigation, resizing and horizontal pinning.
+position across layouts and returning to recent replies.
 
-Use the opt-in native experiment in `scripts/diff-scroll` for pixel regressions.
-It records window-bound wheel input and ScreenCaptureKit frames, correlates DOM
-samples through visible frame markers, and rejects incomplete or mistimed captures.
-Its pixel oracle covers the synthetic added-file fixture and gaps of at least 64px;
-comments, other layouts and physical trackpad distributions need separate checks.
-Keep a failing baseline beside the candidate results. A green DOM test or one green
+No tool in the tree records the pixels the compositor presents while a diff scrolls. The
+one that found the blank frames is in the history, and
+[the performance record](../interaction-performance.md#reproduction) says how to get it
+back. Keep a failing baseline beside the candidate results. A green DOM test or one green
 recording alone does not establish that the reported defect is gone.

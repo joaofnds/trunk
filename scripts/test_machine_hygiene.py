@@ -22,7 +22,7 @@ SPLIT_FEATURES = ('cargo resolves features across the packages one command selec
 LASTING_STATE = {
     'CGVirtualDisplay': 'WindowServer keeps every virtual display it is shown until it restarts, with a backstop window '
                         'and a color timer that stalls its main thread, and ColorSync, Spaces and the display '
-                        'preferences keep its identity after a reboot (scripts/diff-scroll/README.md)',
+                        'preferences keep its identity after a reboot (docs/build-environment.md)',
     'CGBeginDisplayConfiguration': DISPLAY_CONFIGURATION,
     'CGConfigureDisplay': DISPLAY_CONFIGURATION,
     'CGDisplaySetDisplayMode': DISPLAY_CONFIGURATION,
