@@ -14,7 +14,12 @@ const TRIES: usize = 3;
 /// What another git stages while `change` runs is kept, by running `change` again on the
 /// index that git wrote. `index.lock` is not held meanwhile, since closing the app would
 /// leave the lock behind and stop every git in the repository.
-pub(crate) fn change_index(
+///
+/// # Errors
+///
+/// Returns what `change` refuses, `git_locked` when other gits keep changing the index,
+/// and the git error when the index will not read or write.
+pub fn change_index(
     repo: &Repository,
     change: impl Fn(&mut Index) -> Result<(), TrunkError>,
 ) -> Result<(), TrunkError> {

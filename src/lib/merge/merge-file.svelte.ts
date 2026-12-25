@@ -2,7 +2,7 @@ import { onDestroy, untrack } from "svelte";
 import type { MergeRegion, MergeSides } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { flattened } from "../display-text.js";
-import { errorMessage, reportErrorToast } from "../error-report.js";
+import { errorMessage } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
 import type {
@@ -11,6 +11,7 @@ import type {
 	MergePosition,
 } from "./merge-picks.js";
 import type { MergeResolution } from "./merge-resolution.svelte.js";
+import { reportUnsaved } from "./report-unsaved.js";
 
 interface MergeFileView {
 	readonly resolution: MergeResolution;
@@ -148,7 +149,7 @@ export class MergeFile {
 			if (load === this.#load) this.view.onresolved();
 		} catch (error) {
 			this.#keepUnsaved(open, output, error);
-			reportErrorToast(error, "Save failed");
+			reportUnsaved(open.path, error);
 		} finally {
 			finish();
 		}
@@ -295,12 +296,7 @@ export class MergeFile {
 			return;
 		}
 
-		if (
-			error.code !== "conflict_changed" &&
-			error.code !== "merge_recovery_volume"
-		) {
-			return;
-		}
+		if (error.code !== "conflict_changed") return;
 
 		const refusal = { text: output, reason: error.message };
 		picks.refused(saved, { revision: saved.revision, ...refusal });

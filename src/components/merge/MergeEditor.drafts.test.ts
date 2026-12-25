@@ -193,7 +193,7 @@ describe(MergeEditor, () => {
 		expect(output()).toHaveAttribute("readonly");
 	});
 
-	describe("when the working file and the repository are on different volumes", () => {
+	describe("when git refuses to save over a changed file with its own line endings", () => {
 		beforeEach(async () => {
 			host.holds(
 				sidesOf(
@@ -203,8 +203,8 @@ describe(MergeEditor, () => {
 				),
 			);
 			host.refuses("save_merge_result", {
-				code: "merge_recovery_volume",
-				message: "The working file and Git directory are on different volumes.",
+				code: "conflict_changed",
+				message: "The revision changed",
 			});
 			await host.open();
 			await press(TAKE_ALL_CURRENT);
@@ -216,7 +216,7 @@ describe(MergeEditor, () => {
 
 			await host.showFile("src/main.ts");
 
-			expect(screen.getByText(/are on different volumes/)).toBeVisible();
+			expect(screen.getByText(/The revision changed/)).toBeVisible();
 		});
 
 		it("copies the draft with the file's own line endings", async () => {

@@ -1,3 +1,8 @@
+use std::collections::BTreeSet;
+use std::ffi::OsString;
+use std::io::Read as _;
+use std::path::Path;
+
 use trunk_git::error::Code;
 
 use crate::common::conflicts::conflicted_file_txt;
@@ -7,29 +12,74 @@ use crate::common::context::TestContext;
 use crate::fixtures::conflicts::{conflicted_file, record_both_sides_as};
 
 #[test]
-fn an_index_lock_keeps_the_working_copy_and_allows_an_edited_retry() {
+fn a_draft_written_while_another_git_holds_the_index_is_staged_by_an_edited_retry() {
     let ctx = conflicted_file_txt();
     let revision = ctx.get_merge_sides("file.txt").unwrap().revision;
-    let original = std::fs::read(ctx.repo_path().join("file.txt")).unwrap();
     let lock = ctx.repo().path().join("index.lock");
     std::fs::File::create_new(&lock).unwrap();
-    let err = ctx
+
+    let refusal = ctx
         .save_merge_draft("file.txt", "approved draft", &revision)
         .unwrap_err();
-    assert_eq!(err.code, Code::StageFailed);
+
+    assert_eq!(refusal.code, Code::GitLocked);
     assert!(ctx.repo().index().unwrap().has_conflicts());
     assert_eq!(
         std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
-        original
+        b"approved draft"
     );
+
     std::fs::remove_file(lock).unwrap();
-    ctx.save_merge_draft("file.txt", "edited retry", &revision)
-        .unwrap();
-    let repo = ctx.repo();
-    let index = repo.index().unwrap();
-    assert!(!index.has_conflicts());
-    let entry = index.get_path(std::path::Path::new("file.txt"), 0).unwrap();
-    assert_eq!(repo.find_blob(entry.id).unwrap().content(), b"edited retry");
+    ctx.save_merge_draft(
+        "file.txt",
+        "edited retry",
+        &refusal.working_revision.unwrap(),
+    )
+    .unwrap();
+
+    assert!(!ctx.repo().index().unwrap().has_conflicts());
+    assert_eq!(ctx.staged_bytes("file.txt"), b"edited retry");
+}
+
+#[test]
+fn a_save_leaves_nothing_of_its_own_in_the_git_folder() {
+    let ctx = conflicted_file_txt();
+    let before = names_in(ctx.repo().path());
+
+    ctx.save_merge_result("file.txt", "resolved").unwrap();
+
+    assert_eq!(names_in(ctx.repo().path()), before);
+}
+
+fn names_in(folder: &Path) -> BTreeSet<OsString> {
+    std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect()
+}
+
+#[test]
+fn a_program_with_the_file_open_reads_the_resolution() {
+    let ctx = conflicted_file_txt();
+    let mut open = std::fs::File::open(ctx.repo_path().join("file.txt")).unwrap();
+
+    ctx.save_merge_result("file.txt", "resolved").unwrap();
+
+    let mut read = String::new();
+    open.read_to_string(&mut read).unwrap();
+    assert_eq!(read, "resolved");
+}
+
+#[test]
+fn a_file_with_a_second_name_is_saved_under_both() {
+    let ctx = conflicted_file_txt();
+    let second = ctx.repo_path().join("second-name.txt");
+    std::fs::hard_link(ctx.repo_path().join("file.txt"), &second).unwrap();
+
+    ctx.save_merge_result("file.txt", "resolved").unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), b"resolved");
+    assert_eq!(std::fs::read(second).unwrap(), b"resolved");
 }
 
 #[test]

@@ -4,7 +4,7 @@ use crate::file_mode;
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
-use cap_std::fs::{Dir, OpenOptions};
+use cap_std::fs::{Dir, File, OpenOptions};
 use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::Path;
@@ -174,9 +174,17 @@ pub(super) fn open_parent(
 pub(super) fn open_regular_file(
     directory: &Dir,
     path: &ValidatedRelativePath<'_>,
-) -> Result<cap_std::fs::File, TrunkError> {
+) -> Result<File, TrunkError> {
+    open_regular_file_with(directory, path, &no_link_open_options())
+}
+
+pub(super) fn open_regular_file_with(
+    directory: &Dir,
+    path: &ValidatedRelativePath<'_>,
+    options: &OpenOptions,
+) -> Result<File, TrunkError> {
     let file = directory
-        .open_with(path.file_name, &no_link_open_options())
+        .open_with(path.file_name, options)
         .map_err(|error| path_open_error(path.input, error))?;
     let metadata = file
         .metadata()

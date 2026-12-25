@@ -1,15 +1,15 @@
-mod publication;
-
-use super::without_links::{ValidatedRelativePath, io_error, open_parent, open_regular_file};
+use super::without_links::{
+    ValidatedRelativePath, io_error, no_link_open_options, open_parent, open_regular_file,
+    open_regular_file_with,
+};
 use crate::error::{Code, TrunkError};
-use cap_std::fs::Dir;
-use std::io::{self, Read};
+use cap_std::fs::{Dir, File, Permissions};
+use std::io::{self, Read, Seek, Write};
 
 pub struct WorkingTreeEdit<'a> {
     directory: Dir,
     path: ValidatedRelativePath<'a>,
-    file: cap_std::fs::File,
-    permissions: cap_std::fs::Permissions,
+    permissions: Permissions,
     bytes: Vec<u8>,
 }
 
@@ -32,7 +32,6 @@ impl<'a> WorkingTreeEdit<'a> {
         Ok(Self {
             directory,
             path,
-            file,
             permissions,
             bytes,
         })
@@ -44,47 +43,51 @@ impl<'a> WorkingTreeEdit<'a> {
     }
 
     #[must_use]
-    pub const fn permissions(&self) -> &cap_std::fs::Permissions {
+    pub const fn permissions(&self) -> &Permissions {
         &self.permissions
     }
 
+    /// Writes `bytes` over what the file holds. Putting a new file in its place would drop
+    /// its access rules and part it from its other hard links and from any program that
+    /// has it open.
+    ///
     /// # Errors
     ///
-    /// Returns `conflict_changed` if the path or content changed while staging,
-    /// or a filesystem error if the replacement could not be prepared or installed.
-    pub fn replace(self, repo: &git2::Repository, bytes: &[u8]) -> Result<(), TrunkError> {
-        let current = Self::open(repo, self.path.input).map_err(|_| Self::changed())?;
-        if !self.same_file(&current)? || self.bytes != current.bytes {
+    /// Returns `conflict_changed` when the file no longer holds what was read,
+    /// `write_error` when it will not take the bytes, and `io_error` when it will not open.
+    pub fn overwrite(&self, bytes: &[u8]) -> Result<(), TrunkError> {
+        let mut file = self.open_to_write()?;
+        let mut current = Vec::new();
+        file.read_to_end(&mut current)
+            .map_err(|e| io_error(self.path.input, e))?;
+        if current != self.bytes {
             return Err(Self::changed());
         }
 
-        if self.bytes == bytes {
-            return Ok(());
-        }
+        write_over(&mut file, bytes).map_err(|refused| {
+            let message = match write_over(&mut file, &self.bytes) {
+                Ok(()) => refused.to_string(),
+                Err(_) => format!(
+                    "{} may now be incomplete, because writing it stopped partway: {refused}",
+                    self.path.input
+                ),
+            };
 
-        drop(current);
-        #[cfg(target_os = "macos")]
-        {
-            self.publish_recoverable(repo, bytes)
-        }
-        #[cfg(not(target_os = "macos"))]
-        self.publish(bytes)
+            TrunkError::new(Code::WriteError, message)
+        })
     }
 
-    fn same_file(&self, other: &Self) -> Result<bool, TrunkError> {
-        use cap_fs_ext::MetadataExt;
-        let metadata =
-            |f: io::Result<cap_std::fs::Metadata>| f.map_err(|e| io_error(self.path.input, e));
-        let same = |a: cap_std::fs::Metadata, b: cap_std::fs::Metadata| {
-            a.dev() == b.dev() && a.ino() == b.ino()
-        };
-        Ok(same(
-            metadata(self.file.metadata())?,
-            metadata(other.file.metadata())?,
-        ) && same(
-            metadata(self.directory.dir_metadata())?,
-            metadata(other.directory.dir_metadata())?,
-        ) && self.permissions == other.permissions)
+    fn open_to_write(&self) -> Result<File, TrunkError> {
+        let mut options = no_link_open_options();
+        options.write(true);
+
+        open_regular_file_with(&self.directory, &self.path, &options).map_err(|error| {
+            if error.code == Code::NotFound {
+                Self::changed()
+            } else {
+                error
+            }
+        })
     }
 
     #[must_use]
@@ -95,3 +98,12 @@ impl<'a> WorkingTreeEdit<'a> {
         )
     }
 }
+
+fn write_over(file: &mut File, bytes: &[u8]) -> io::Result<()> {
+    file.rewind()?;
+    file.write_all(bytes)?;
+    file.set_len(bytes.len() as u64)
+}
+
+#[cfg(all(test, unix))]
+mod tests;

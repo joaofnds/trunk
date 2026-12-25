@@ -6570,7 +6570,6 @@ dependencies = [
  "tempfile",
  "ts-rs",
  "windows-sys 0.61.2",
- "xattr",
 ]
 
 [[package]]

@@ -1,18 +1,14 @@
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { displayPath, type FileKey } from "../files/file-status.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { computeOutput, takeAll } from "./merge-parser.js";
 import type { FilePlace, MergePicksStore } from "./merge-picks.js";
 import type { MergeSide } from "./merge-side-rows.js";
+import { reportUnsaved } from "./report-unsaved.js";
 
 const NAMES_SHOWN = 5;
-
-interface Saved {
-	readonly revision: string;
-	readonly content: string;
-}
 
 export class ConflictedFiles {
 	constructor(
@@ -69,7 +65,6 @@ export class ConflictedFiles {
 	 *  merged. Answers whether the file was resolved. */
 	takeSide(path: FileKey, side: MergeSide): Promise<boolean> {
 		return this.#whileSaving([path], async () => {
-			let saved: Saved | undefined;
 			try {
 				const { regions, revision } = await safeInvoke("get_merge_sides", {
 					purpose: "resolution",
@@ -79,20 +74,16 @@ export class ConflictedFiles {
 				const replaces = await this.#replacesDraft(path, side);
 				if (!replaces) return false;
 
-				saved = {
-					revision,
-					content: computeOutput(regions, takeAll(side, regions)),
-				};
 				await safeInvoke("save_merge_result", {
 					expectedRevision: revision,
 					path: this.repo,
 					filePath: path,
-					content: saved.content,
+					content: computeOutput(regions, takeAll(side, regions)),
 				});
 				this.picks.forget(this.#placeOf(path));
 				return true;
 			} catch (e) {
-				this.#reportUnsaved(path, saved, e);
+				reportUnsaved(path, e);
 				return false;
 			}
 		});
@@ -163,29 +154,6 @@ export class ConflictedFiles {
 
 	#placeOf(path: FileKey): FilePlace {
 		return { repo: this.repo, path };
-	}
-
-	#reportUnsaved(path: FileKey, saved: Saved | undefined, e: unknown): void {
-		if (saved && isTrunkError(e) && e.code === "merge_recovery_volume") {
-			this.#keepAsDraft(path, saved, e.message);
-			showToast(
-				`Open ${path} in the merge editor and choose Copy draft. The working file and Git directory are on different volumes.`,
-				"error",
-			);
-		} else if (isTrunkError(e) && typeof e.working_revision === "string") {
-			showToast(
-				`${e.message} Your resolution is in ${path}. Use + on that file to stage it when ready.`,
-				"error",
-			);
-		} else {
-			reportErrorToast(e, "Resolution failed");
-		}
-	}
-
-	#keepAsDraft(path: FileKey, { revision, content }: Saved, reason: string) {
-		const place = this.#placeOf(path);
-		this.picks.set(place, revision, { taken: new Set(), typed: content });
-		this.picks.refused(place, { revision, text: content, reason });
 	}
 }
 

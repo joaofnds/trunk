@@ -25,6 +25,7 @@ import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 const COMMAND_RETURN = { key: "Enter", metaKey: true };
@@ -178,6 +179,19 @@ describe(MergeEditor, () => {
 				screen.getByRole("button", { name: TAKE_ALL_CURRENT }),
 			).toBeEnabled();
 			expect(screen.getByRole("button", { name: RESET })).toBeEnabled();
+		});
+
+		it("says the resolution is in the file it wrote but could not stage", async () => {
+			save.reject({
+				code: "git_locked",
+				message: "The index is locked.",
+				working_revision: "after-write",
+			});
+			await repliesShown();
+
+			expect(errorsShown()).toEqual([
+				"Your resolution is in src/main.ts. Use + on that file to stage it when ready. The index is locked.",
+			]);
 		});
 
 		it("saves the next edit over the file it wrote but could not stage", async () => {

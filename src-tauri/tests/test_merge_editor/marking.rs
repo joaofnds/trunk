@@ -22,34 +22,6 @@ fn mark(
     merge_editor::mark_resolved(&ctx.repo(), &confirmation.files)
 }
 
-#[cfg(unix)]
-#[test]
-fn mark_keeps_the_conflict_when_its_clean_filter_changes_configuration() {
-    let ctx = conflicted_file_txt();
-    std::fs::write(ctx.repo_path().join("file.txt"), "chosen\n").unwrap();
-    std::fs::write(
-        ctx.repo_path().join(".gitattributes"),
-        "file.txt filter=change-rules\n",
-    )
-    .unwrap();
-    ctx.repo()
-        .config()
-        .unwrap()
-        .set_str(
-            "filter.change-rules.clean",
-            "git config filter.change-rules.clean 'tr a-z A-Z' && cat",
-        )
-        .unwrap();
-    let confirmation = prepare_mark(&ctx, &["file.txt"]);
-
-    let error = mark(&ctx, &confirmation).unwrap_err();
-
-    assert_eq!(error.code, Code::StageFailed);
-    assert!(ctx.repo().index().unwrap().has_conflicts());
-    mark(&ctx, &prepare_mark(&ctx, &["file.txt"])).unwrap();
-    assert_eq!(ctx.staged_bytes("file.txt"), b"CHOSEN\n");
-}
-
 #[test]
 fn approving_a_marker_warning_cannot_stage_an_unrelated_edit_after_external_resolution() {
     let ctx = conflicted_file();

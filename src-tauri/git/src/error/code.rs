@@ -114,8 +114,6 @@ pub enum Code {
     MergeCommit,
     MergeConflict,
     MergeError,
-    MergeRecovery,
-    MergeRecoveryVolume,
     MissingFile,
     NeedsNewerGit,
     NoConflictRegions,

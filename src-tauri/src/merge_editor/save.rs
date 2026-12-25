@@ -2,11 +2,11 @@ use std::path::Path;
 
 use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::index_change::change_index;
 use trunk_git::{file_mode, staging};
 
 use super::conflict::{MergeAttributes, check_text_sides, merge_revision};
-use super::conversions::CleanConversions;
-use super::index::{IndexWorkspace, index_lock, stage_entry, stage_error};
+use super::index::stage_entry;
 use super::mode::mode_to_stage;
 use crate::user_git;
 
@@ -20,54 +20,33 @@ pub struct Draft<'a> {
 ///
 /// Returns `no_workdir` for a bare repository, `not_conflicted` when the index holds
 /// no conflict for `file_path`, `delete_conflict` when a side deleted it,
-/// `link_conflict` when a side is a link or submodule, `write_error` when the file will
-/// not write or sits inside a linked directory, and the git error when the index will
-/// not stage.
+/// `link_conflict` when a side is a link or submodule, `conflict_changed` when the file
+/// or the conflict is not what `draft` was made from, and `write_error` when the file
+/// will not take the text. Any other error is why the written file could not be staged,
+/// and carries the `working_revision` a retry starts from.
 pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()
         .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
-    let index_path = conflicted_index(repo, file_path)?;
     let approved = draft.text.as_bytes();
 
-    let (written, workspace) = trunk_git::write_gate::hold(repo, |repo| {
-        let _lock = index_lock(repo, &index_path)?;
+    let written = trunk_git::write_gate::hold(repo, |repo| {
         let (working, conflict, revision) = snapshot(repo, file_path)?;
         if revision != draft.revision {
             return Err(WorkingTreeEdit::changed());
         }
 
-        let workspace = IndexWorkspace::beside(&index_path)?;
-        working.replace(repo, approved)?;
-        Ok((
-            revision_of(repo, file_path, approved, &conflict)?,
-            workspace,
-        ))
+        working.overwrite(approved)?;
+
+        revision_of(repo, file_path, approved, &conflict)
     })?;
 
     let file = WrittenFile {
         path: file_path,
         revision: &written,
     };
-    file.stage(repo, &workspace)
+    file.stage(repo)
         .map_err(|error| file.explain(workdir, error))
-}
-
-fn conflicted_index(repo: &git2::Repository, path: &str) -> Result<std::path::PathBuf, TrunkError> {
-    let index = repo
-        .index()?
-        .path()
-        .ok_or_else(|| stage_error("The repository index has no path."))?
-        .to_owned();
-
-    if index.exists() {
-        Ok(index)
-    } else {
-        Err(TrunkError::new(
-            Code::NotConflicted,
-            format!("File not in conflict: {path}"),
-        ))
-    }
 }
 
 struct WrittenFile<'a> {
@@ -76,18 +55,10 @@ struct WrittenFile<'a> {
 }
 
 impl WrittenFile<'_> {
-    fn stage(
-        &self,
-        repo: &git2::Repository,
-        workspace: &IndexWorkspace<'_>,
-    ) -> Result<(), TrunkError> {
-        let index_path = workspace.index;
-        let conversions = CleanConversions::read(repo, index_path, [self.path])?;
+    fn stage(&self, repo: &git2::Repository) -> Result<(), TrunkError> {
         let converted = staging::converted(repo, &repo.index()?, &[self.path], user_git::command)?;
 
-        trunk_git::write_gate::hold(repo, |repo| {
-            let _lock = index_lock(repo, index_path)?;
-            conversions.validate(repo, index_path, &[self.path])?;
+        change_index(repo, |index| {
             let (working, conflict, revision) = snapshot(repo, self.path)?;
             if revision != self.revision {
                 return Err(WorkingTreeEdit::changed());
@@ -95,9 +66,8 @@ impl WrittenFile<'_> {
 
             let on_disk = file_mode::of_a_file(working.permissions());
             let mode = mode_to_stage(repo, &conflict, on_disk)?;
-            workspace.publish(repo, |index| {
-                stage_entry(index, self.path, Some((converted[0].id, mode)))
-            })
+
+            stage_entry(index, self.path, Some((converted[0].id, mode)))
         })
     }
 
@@ -142,5 +112,6 @@ fn snapshot<'a>(
     let conflict = check_text_sides(repo, path)?;
     let working = WorkingTreeEdit::open(repo, path).map_err(|_| WorkingTreeEdit::changed())?;
     let revision = revision_of(repo, path, working.bytes(), &conflict)?;
+
     Ok((working, conflict, revision))
 }

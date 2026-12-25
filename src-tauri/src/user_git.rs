@@ -80,11 +80,6 @@ impl UserGit {
         users_git::output(&mut self.0, Stdio::null())
     }
 
-    pub(crate) fn stdin(&mut self, input: Stdio) -> &mut Self {
-        self.0.stdin(input);
-        self
-    }
-
     /// Starts git in a process group of its own, for a command the user can cancel
     /// while it runs.
     ///

@@ -1,6 +1,5 @@
 mod base;
 mod conflict;
-mod conversions;
 pub(crate) mod highlighting;
 mod index;
 mod label;

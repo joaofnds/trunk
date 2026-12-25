@@ -1,16 +1,10 @@
-use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
-use std::ffi::OsString;
 use std::ffi::c_void;
 use std::fs::File;
 use std::io;
 use std::mem::MaybeUninit;
 use std::os::fd::AsRawFd;
-use std::os::macos::fs::MetadataExt as DarwinMetadataExt;
 use std::os::unix::fs::MetadataExt;
-use std::os::unix::fs::PermissionsExt;
 use std::ptr::NonNull;
-use xattr::FileExt;
 
 // Darwin represents the full, ordered ACL (including inherited flags) through
 // these functions in <sys/acl.h>. A null result with ENOENT means no ACL.
@@ -98,7 +92,7 @@ impl Drop for SecurityDescriptor {
     }
 }
 
-pub(crate) struct FileAccess {
+struct FileAccess {
     descriptor: SecurityDescriptor,
     uid: libc::uid_t,
     gid: libc::gid_t,
@@ -107,7 +101,7 @@ pub(crate) struct FileAccess {
 }
 
 impl FileAccess {
-    pub(crate) fn capture(file: &File) -> io::Result<Self> {
+    fn capture(file: &File) -> io::Result<Self> {
         // FILESEC_ACL is defined in Darwin's <sys/fcntl.h>.
         const FILESEC_ACL: libc::c_int = 5;
         let descriptor = SecurityDescriptor(
@@ -152,13 +146,13 @@ impl FileAccess {
         })
     }
 
-    pub(crate) fn matches(&self, file: &File) -> io::Result<bool> {
+    fn matches(&self, file: &File) -> io::Result<bool> {
         let target = Self::capture(file)?;
         Ok((self.uid, self.gid, self.mode, &self.acl)
             == (target.uid, target.gid, target.mode, &target.acl))
     }
 
-    pub(crate) fn apply(&self, file: &File) -> io::Result<()> {
+    fn apply(&self, file: &File) -> io::Result<()> {
         if unsafe { fchmodx_np(file.as_raw_fd(), self.descriptor.0.as_ptr()) } != 0 {
             return Err(io::Error::last_os_error());
         }
@@ -167,32 +161,13 @@ impl FileAccess {
     }
 }
 
-// The working pathname can be observed as soon as the exchange returns. Keep
-// the resolution inaccessible there until its displaced predecessor is checked.
-pub(crate) fn withhold_access(file: &File) -> io::Result<()> {
-    let uid = unsafe { libc::geteuid() };
-    if file.metadata()?.uid() != uid
-        && unsafe { libc::fchown(file.as_raw_fd(), uid, libc::gid_t::MAX) } != 0
-    {
-        return Err(io::Error::last_os_error());
-    }
-
-    file.set_permissions(std::fs::Permissions::from_mode(0o000))?;
-    if Acl::read(file)?.is_some() {
-        Acl::empty()?.apply(file)?;
-    }
-    Ok(())
-}
-
 #[derive(Clone, Copy)]
-pub struct AccessCopy<'a> {
-    pub from: &'a File,
-    pub to: &'a File,
+pub(crate) struct AccessCopy<'a> {
+    pub(crate) from: &'a File,
+    pub(crate) to: &'a File,
 }
 
-/// # Errors
-/// Returns an error if the filesystem cannot reproduce the source access rules.
-pub fn copy_file_access(AccessCopy { from, to }: AccessCopy<'_>) -> io::Result<()> {
+pub(crate) fn copy_file_access(AccessCopy { from, to }: AccessCopy<'_>) -> io::Result<()> {
     let access = FileAccess::capture(from)?;
     access.apply(to)?;
     if !access.matches(from)? || !access.matches(to)? {
@@ -204,64 +179,7 @@ pub fn copy_file_access(AccessCopy { from, to }: AccessCopy<'_>) -> io::Result<(
     Ok(())
 }
 
-// Darwin checks read access even on the held descriptor when listing xattrs,
-// so capture the prepared file's metadata before making that inode inaccessible.
-#[derive(PartialEq, Eq)]
-pub(crate) struct FileAttributes {
-    flags: u32,
-    values: BTreeMap<OsString, [u8; 32]>,
-}
-
-impl FileAttributes {
-    pub(crate) fn capture(file: &File) -> io::Result<Self> {
-        let flags = file.metadata()?.st_flags();
-        let mut values = BTreeMap::new();
-        for name in file.list_xattr()? {
-            let hash = if name == "com.apple.ResourceFork" {
-                resource_fork_digest(file)?
-            } else {
-                Sha256::digest(file.get_xattr(&name)?.ok_or_else(|| {
-                    io::Error::other("The file's extended attributes changed during Save.")
-                })?)
-                .into()
-            };
-            values.insert(name, hash);
-        }
-        Ok(Self { flags, values })
-    }
-}
-
-// Darwin reads resource forks in partial chunks. Ordinary one-buffer xattr
-// reads can silently return a prefix of the fork.
-fn resource_fork_digest(file: &File) -> io::Result<[u8; 32]> {
-    const CHUNK: u32 = 32 * 1024;
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0; CHUNK as usize];
-    let mut position = 0u32;
-    loop {
-        let len = unsafe {
-            libc::fgetxattr(
-                file.as_raw_fd(),
-                c"com.apple.ResourceFork".as_ptr(),
-                buffer.as_mut_ptr().cast(),
-                buffer.len(),
-                position,
-                0,
-            )
-        };
-        let len = usize::try_from(len).map_err(|_| io::Error::last_os_error())?;
-        digest.update(&buffer[..len]);
-        if len < buffer.len() {
-            return Ok(digest.finalize().into());
-        }
-
-        position = position.checked_add(CHUNK).ok_or_else(|| {
-            io::Error::other("The resource fork exceeds the filesystem comparison range.")
-        })?;
-    }
-}
-
-fn verify_directory_owner_mode(dir: &File) -> io::Result<()> {
+pub(crate) fn privatize_new_directory(dir: &File) -> io::Result<()> {
     let meta = dir.metadata()?;
     if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o777 != 0o700 {
         return Err(io::Error::other(
@@ -269,27 +187,8 @@ fn verify_directory_owner_mode(dir: &File) -> io::Result<()> {
         ));
     }
 
-    Ok(())
-}
-
-/// # Errors
-/// Refuses directories with another owner or mode and reports ACL errors.
-pub fn privatize_new_directory(dir: &File) -> io::Result<()> {
-    verify_directory_owner_mode(dir)?;
     if Acl::read(dir)?.is_some() {
         Acl::empty()?.apply(dir)?;
-    }
-    Ok(())
-}
-
-/// # Errors
-/// Rejects directories with another owner, broader mode or an extended ACL.
-pub fn verify_private_directory(dir: &File) -> io::Result<()> {
-    verify_directory_owner_mode(dir)?;
-    if Acl::read(dir)?.is_some() {
-        return Err(io::Error::other(
-            "The recovery directory has an access control list.",
-        ));
     }
 
     Ok(())

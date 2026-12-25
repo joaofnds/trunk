@@ -80,6 +80,38 @@ fn a_line_ending_git_could_not_restore_is_refused_where_the_configuration_says_s
     assert!(ctx.repo().index().unwrap().has_conflicts());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_resolution_its_filter_refuses_stays_in_the_file_and_is_staged_by_a_retry() {
+    let ctx = conflicted_file_txt();
+    let mut config = ctx.repo().config().unwrap();
+    config.set_str("filter.guard.clean", "exit 1").unwrap();
+    config.set_bool("filter.guard.required", true).unwrap();
+    std::fs::write(
+        ctx.repo_path().join(".gitattributes"),
+        "file.txt filter=guard\n",
+    )
+    .unwrap();
+    let revision = ctx.get_merge_sides("file.txt").unwrap().revision;
+
+    let refusal = ctx
+        .save_merge_draft("file.txt", "approved\n", &revision)
+        .unwrap_err();
+
+    assert_eq!(refusal.code, Code::StageFailed);
+    assert!(ctx.repo().index().unwrap().has_conflicts());
+    assert_eq!(
+        std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
+        b"approved\n"
+    );
+
+    config.set_str("filter.guard.clean", "cat").unwrap();
+    ctx.save_merge_draft("file.txt", "approved\n", &refusal.working_revision.unwrap())
+        .unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), b"approved\n");
+}
+
 #[test]
 fn an_expanded_ident_is_stored_collapsed() {
     let ctx = conflicted_file_txt();
@@ -184,134 +216,6 @@ fn a_working_edit_during_cleaning_is_preserved_without_a_stale_retry_revision() 
         b"new edit"
     );
     assert!(ctx.repo().index().unwrap().has_conflicts());
-}
-
-#[cfg(unix)]
-#[test]
-fn a_changed_clean_conversion_keeps_the_conflict_and_allows_a_fresh_save() {
-    let ctx = conflicted_file_txt();
-    std::fs::write(
-        ctx.repo_path().join(".gitattributes"),
-        "file.txt -text filter=change-rules\n",
-    )
-    .unwrap();
-    ctx.repo()
-        .config()
-        .unwrap()
-        .set_str(
-            "filter.change-rules.clean",
-            "echo 'file.txt text' > .gitattributes && cat",
-        )
-        .unwrap();
-    let draft = "resolved\r\n";
-
-    let error = ctx.save_merge_result("file.txt", draft).unwrap_err();
-
-    assert_eq!(error.code, Code::StageFailed);
-    assert!(ctx.repo().index().unwrap().has_conflicts());
-    assert_eq!(
-        std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
-        draft.as_bytes()
-    );
-    ctx.save_merge_draft("file.txt", draft, &error.working_revision.unwrap())
-        .unwrap();
-    assert_eq!(ctx.staged_bytes("file.txt"), b"resolved\n");
-}
-
-/// Git spells an attribute's state and the string of the same letters alike.
-#[cfg(unix)]
-mod when_an_attribute_changes_only_between_a_state_and_the_same_word {
-    use super::*;
-
-    #[test]
-    fn a_driver_named_unspecified_is_not_an_unspecified_filter() {
-        assert_refused_until_retried("unspecified", "!filter");
-    }
-
-    #[test]
-    fn a_driver_named_set_is_not_a_filter_that_is_set() {
-        assert_refused_until_retried("set", "filter");
-    }
-
-    #[test]
-    fn a_driver_named_unset_is_not_a_filter_that_is_unset() {
-        assert_refused_until_retried("unset", "-filter");
-    }
-
-    fn assert_refused_until_retried(driver: &str, new_rule: &str) {
-        let ctx = conflicted_file_txt();
-        only_git_reads_the_configuration(&ctx);
-        set_attributes(&ctx, &format!("file.txt filter={driver}\n"));
-        ctx.repo()
-            .config()
-            .unwrap()
-            .set_str(
-                &format!("filter.{driver}.clean"),
-                &format!("echo 'file.txt {new_rule}' > .gitattributes && tr a-z A-Z"),
-            )
-            .unwrap();
-
-        let error = ctx.save_merge_result("file.txt", "lowercase").unwrap_err();
-
-        assert!(ctx.repo().index().unwrap().has_conflicts());
-        ctx.save_merge_draft("file.txt", "lowercase", &error.working_revision.unwrap())
-            .unwrap();
-        assert_eq!(ctx.staged_bytes("file.txt"), b"lowercase");
-    }
-
-    #[test]
-    fn an_ident_named_set_expands_nothing() {
-        assert_kept_as_written("ident", "ident=set", "$Id: earlier $\n");
-    }
-
-    #[test]
-    fn a_text_named_set_converts_no_line_ending() {
-        assert_kept_as_written("text", "text=set", "chosen\r\n");
-    }
-
-    fn assert_kept_as_written(before: &str, after: &str, content: &str) {
-        let ctx = conflicted_file_txt();
-        only_git_reads_the_configuration(&ctx);
-        set_attributes(&ctx, &format!("file.txt {before} filter=change\n"));
-        let mut config = ctx.repo().config().unwrap();
-        config.set_bool("core.autocrlf", false).unwrap();
-        config
-            .set_str(
-                "filter.change.clean",
-                &format!(
-                    "echo 'file.txt {after} filter=change' > .gitattributes && echo ran >> .git/calls && cat"
-                ),
-            )
-            .unwrap();
-
-        let error = ctx.save_merge_result("file.txt", content).unwrap_err();
-
-        assert_eq!(error.code, Code::StageFailed);
-        assert!(ctx.repo().index().unwrap().has_conflicts());
-        assert_eq!(
-            std::fs::read(ctx.repo_path().join(".git/calls")).unwrap(),
-            b"ran\n"
-        );
-        ctx.save_merge_draft("file.txt", content, &error.working_revision.unwrap())
-            .unwrap();
-        assert_eq!(ctx.staged_bytes("file.txt"), content.as_bytes());
-    }
-
-    /// Sets an `includeIf` condition libgit2 does not know, so Trunk asks git itself.
-    fn only_git_reads_the_configuration(ctx: &TestContext) {
-        ctx.repo()
-            .config()
-            .unwrap()
-            .set_str(
-                "includeIf.hasconfig:remote.*.url:https://example.invalid/**.path",
-                "optional-rules",
-            )
-            .unwrap();
-    }
-
-    fn set_attributes(ctx: &TestContext, attributes: &str) {
-        std::fs::write(ctx.repo_path().join(".gitattributes"), attributes).unwrap();
-    }
 }
 
 #[cfg(unix)]

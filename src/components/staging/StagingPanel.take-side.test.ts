@@ -125,32 +125,6 @@ describe(StagingPanel, () => {
 		expect(host.writes).toEqual([]);
 	});
 
-	describe("when the file cannot be saved across volumes", () => {
-		beforeEach(async () => {
-			host.refuses("save_merge_result", {
-				code: "merge_recovery_volume",
-				message: "Different volumes.",
-			});
-			await host.open();
-			await host.chooseOn(fileRow("src/a.ts"), "Take All Incoming");
-		});
-
-		it("leaves the chosen side in the merge editor with the reason", () => {
-			const kept = host.mergePicks.get({ repo: "/repo", path: "src/a.ts" });
-
-			expect(kept?.picks.typed).toBe(ALL_INCOMING);
-			expect(kept?.refusalReason).toBe("Different volumes.");
-		});
-
-		it("says where to copy it from", () => {
-			expect(errorsShown()).toEqual([
-				expect.stringContaining(
-					"Open src/a.ts in the merge editor and choose Copy draft.",
-				),
-			]);
-		});
-	});
-
 	it("points to the file's stage action when the file was saved but not staged", async () => {
 		host.refuses("save_merge_result", {
 			code: "stage_failed",

@@ -9,7 +9,7 @@ use crate::user_git::UserGit;
 async fn a_blocked_git_process_is_reaped_at_its_deadline() {
     let (input, _held_open) = UnixStream::pair().unwrap();
     let mut git = UserGit(Command::new("cat"));
-    git.stdin(OwnedFd::from(input).into());
+    git.0.stdin(OwnedFd::from(input));
     let child = git.spawn().unwrap();
     let pid = i32::try_from(child.id().unwrap()).unwrap();
 

@@ -4,12 +4,12 @@ use git2::FileMode;
 use trunk_git::blob_reader::{self, ResolutionFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::index_change::change_index;
 use trunk_git::{file_mode, staging};
 use ts_rs::TS;
 
 use super::conflict::{MergeAttributes, conflict_entry, merge_revision};
-use super::conversions::CleanConversions;
-use super::index::{IndexWorkspace, index_lock, stage_entry};
+use super::index::stage_entry;
 use super::mode::mode_to_stage;
 use crate::user_git;
 
@@ -57,38 +57,22 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
         return Ok(());
     }
 
-    let index = repo.index()?;
-    let index_path = index
-        .path()
-        .ok_or_else(|| TrunkError::new(Code::StageFailed, "Missing index path"))?
-        .to_owned();
-    let conversions =
-        CleanConversions::read(repo, &index_path, files.iter().map(|f| f.path.as_str()))?;
-    let objects = objects_to_stage(repo, &index, files)?;
-    let regular_paths: Vec<_> = objects
-        .iter()
-        .filter(|(_, (_, mode))| file_mode::is_regular_file((*mode).into()))
-        .map(|(&path, _)| path)
-        .collect();
+    let objects = objects_to_stage(repo, files)?;
 
-    trunk_git::write_gate::hold(repo, |repo| {
-        let _lock = index_lock(repo, &index_path)?;
-        conversions.validate(repo, &index_path, &regular_paths)?;
+    change_index(repo, |index| {
         for file in files {
             Snapshot::validate(repo, file)?;
         }
-        IndexWorkspace::beside(&index_path)?.publish(repo, |index| {
-            for ConfirmedFile { path, .. } in files {
-                stage_entry(index, path, objects.get(path.as_str()).copied())?;
-            }
-            Ok(())
-        })
+        for ConfirmedFile { path, .. } in files {
+            stage_entry(index, path, objects.get(path.as_str()).copied())?;
+        }
+
+        Ok(())
     })
 }
 
 fn objects_to_stage<'a>(
     repo: &git2::Repository,
-    index: &git2::Index,
     files: &'a [ConfirmedFile],
 ) -> Result<HashMap<&'a str, (git2::Oid, FileMode)>, TrunkError> {
     let mut objects = HashMap::new();
@@ -111,7 +95,7 @@ fn objects_to_stage<'a>(
     }
 
     let paths: Vec<_> = regular.iter().map(|&(path, _)| path).collect();
-    let converted = staging::converted(repo, index, &paths, user_git::command)?;
+    let converted = staging::converted(repo, &repo.index()?, &paths, user_git::command)?;
     objects.extend(
         regular
             .into_iter()

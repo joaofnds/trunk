@@ -21,13 +21,13 @@ pub mod graph;
 pub mod graph_input;
 pub mod head;
 pub mod history_start;
-mod index_change;
+pub mod index_change;
 pub mod index_entry;
 #[cfg(any(test, feature = "test-util"))]
 pub mod layout_dump;
 pub mod line_origin;
 #[cfg(target_os = "macos")]
-pub mod macos_metadata;
+mod macos_metadata;
 pub mod message_comments;
 pub mod mid_operation;
 pub mod object_id;
