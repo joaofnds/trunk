@@ -5,6 +5,7 @@ import { getDraft } from "./review-comment-actions.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 import {
 	isDraftOnLines,
+	mayLandIn,
 	type ReviewComposerTarget,
 } from "./review-composer.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
@@ -76,7 +77,7 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 	}
 	await view.comments.refresh();
 	const reviewId = view.comments.activeReviewId;
-	if (reviewId !== saved.reviewId) {
+	if (!mayLandIn(saved.reviewId, reviewId)) {
 		throw new Error(
 			"Switch back to the draft's original review and reopen this tab to recover it. The draft has been retained.",
 		);

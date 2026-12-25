@@ -108,11 +108,19 @@ export interface ReviewUpdateComposer {
 	readonly text: string;
 }
 
+/** Whether a comment begun while `begunIn` was the active review may go into
+ *  `active`. One begun with no review goes into the first there is. */
+export function mayLandIn(
+	begunIn: string | null,
+	active: ReviewId | null,
+): boolean {
+	return begunIn === null || begunIn === active;
+}
+
 interface OpenComment {
 	readonly mode: ReviewComposerMode;
 	readonly filePath: string | null;
 	readonly captured: ReviewComposerCapture;
-	readonly reviewId: ReviewId | null;
 	readonly target: ReviewComposerTarget;
 }
 
@@ -135,10 +143,6 @@ export class ReviewComposerSession {
 
 	get captured(): ReviewComposerCapture | null {
 		return this.#comment?.captured ?? null;
-	}
-
-	get originatingReviewId(): ReviewId | null {
-		return this.#comment?.reviewId ?? null;
 	}
 
 	get target(): ReviewComposerTarget | null {
@@ -167,31 +171,17 @@ export class ReviewComposerSession {
 
 	openDiff(
 		captured: ReviewComposerCapture,
-		reviewId: ReviewId | null,
 		target: ReviewComposerTarget,
 	): boolean {
-		return this.#open({
-			mode: "diff",
-			filePath: null,
-			captured,
-			reviewId,
-			target,
-		});
+		return this.#open({ mode: "diff", filePath: null, captured, target });
 	}
 
 	openFullFile(
 		filePath: string,
 		captured: ReviewComposerCapture,
-		reviewId: ReviewId | null,
 		target: ReviewComposerTarget,
 	): boolean {
-		return this.#open({
-			mode: "full-file",
-			filePath,
-			captured,
-			reviewId,
-			target,
-		});
+		return this.#open({ mode: "full-file", filePath, captured, target });
 	}
 
 	#open(comment: OpenComment): boolean {
@@ -271,7 +261,7 @@ export class ReviewComposerSession {
 		}
 	}
 
-	forUpdate(): ReviewUpdateComposer | null {
+	forUpdate(reviewId: ReviewId | null): ReviewUpdateComposer | null {
 		const comment = this.#comment;
 		if (
 			comment === null ||
@@ -281,7 +271,7 @@ export class ReviewComposerSession {
 			return null;
 		}
 
-		const { target, captured, mode, reviewId } = comment;
+		const { target, captured, mode } = comment;
 		return { target, captured, mode, reviewId, text: this.draft.text };
 	}
 }

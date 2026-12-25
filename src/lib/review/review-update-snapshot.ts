@@ -54,10 +54,9 @@ export async function restoreReviewUpdateComposer(
 			? session.openFullFile(
 					saved.target.filePath,
 					saved.captured,
-					reviewId,
 					saved.target,
 				)
-			: session.openDiff(saved.captured, reviewId, saved.target);
+			: session.openDiff(saved.captured, saved.target);
 	if (!opened) {
 		throw new Error(
 			"Finish the open comment before restoring the saved draft.",

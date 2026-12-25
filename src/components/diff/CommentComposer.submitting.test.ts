@@ -5,7 +5,6 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	COMMITTED,
 	composerHost,
@@ -134,20 +133,6 @@ describe(CommentComposer, () => {
 		it("is off, keys included, while the view takes no comment", async () => {
 			const composer = await ShownComposer.show({ canSubmit: false });
 			await composer.write("hidden comment");
-
-			await composer.pressEnter({ metaKey: true });
-
-			expect(button("Add comment")).toBeDisabled();
-			expect(host.count("add_thread")).toBe(0);
-		});
-
-		it("is off, keys included, once another review became active", async () => {
-			const composer = await ShownComposer.show({
-				activeReviewId: aReviewId("review-a"),
-				originatingReviewId: aReviewId("review-a"),
-			});
-			await composer.write("comment from review A");
-			await composer.given({ activeReviewId: aReviewId("review-b") });
 
 			await composer.pressEnter({ metaKey: true });
 

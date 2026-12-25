@@ -200,7 +200,6 @@ const comments: DiffCommenting = new DiffCommenting({
 	file: () => unfolded.file,
 	session: () => composerSession,
 	target: () => composerTarget,
-	reviewId: () => activeReviewId,
 	readWhole,
 	onclosed: clearSelection,
 });
@@ -447,7 +446,6 @@ function changeFile(action: StagingAction) {
 				{repoPath}
 				{activeReviewId}
 				{activeReview}
-				originatingReviewId={comments.session.originatingReviewId}
 				canSubmit={takesComments}
 				onclose={comments.close}
 			/>

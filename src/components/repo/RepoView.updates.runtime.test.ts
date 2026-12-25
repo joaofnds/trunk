@@ -6,6 +6,10 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import {
+	openReview,
+	StoredReviews,
+} from "../../__tests__/helpers/stored-reviews.js";
 import { UpdateRepositoryHarness } from "../../__tests__/helpers/update-repository-harness.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 
@@ -46,6 +50,20 @@ describe("RepoView update preparation", () => {
 		expect(screen.getByPlaceholderText("Description (optional)")).toHaveValue(
 			"latest commit body",
 		);
+	});
+	it("restores a comment begun with no review into the one that began since", async () => {
+		const view = await harness.open();
+		await harness.writeDrafts();
+		await harness.preparation.install("2.0.0");
+		view.unmount();
+		setUpdateFrozen(false);
+		new StoredReviews(harness.host).seed("/repo", openReview());
+
+		harness.mount();
+
+		expect(
+			await screen.findByPlaceholderText("Leave a comment… Markdown supported"),
+		).toHaveValue("latest review comment");
 	});
 	it("aborts without installing when the acknowledged comment save fails", async () => {
 		await harness.open();

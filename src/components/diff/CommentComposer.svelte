@@ -19,6 +19,7 @@ import {
 import {
 	draftOn,
 	isDraftOn,
+	mayLandIn,
 	type ReviewComposerCapture,
 	type ReviewComposerSession,
 	type ReviewComposerTarget,
@@ -34,7 +35,6 @@ interface Props {
 	extendable: boolean;
 	placement: ComposerPlacement;
 	canSubmit: boolean;
-	originatingReviewId: ReviewId | null;
 	activeReviewId: ReviewId | null;
 	composerSession: ReviewComposerSession;
 	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
@@ -46,7 +46,6 @@ let {
 	repoPath,
 	onclose,
 	canSubmit,
-	originatingReviewId,
 	activeReviewId,
 	composerSession,
 	activeReview,
@@ -80,11 +79,8 @@ async function restoreDraft(session: ReviewComposerSession, path: string) {
 const DRAFT_DEBOUNCE_MS = 300;
 const draftSave = createOwnedTimer();
 
-const reviewMatches = $derived(originatingReviewId === activeReviewId);
 const batchHeld = $derived((activeReview?.pending_count ?? 0) > 0);
-const submitDisabled = $derived(
-	!canSubmit || !reviewMatches || !draft.valid || submitting,
-);
+const submitDisabled = $derived(!canSubmit || !draft.valid || submitting);
 
 function scheduleDraftSave() {
 	composerSession.markAutosavePending();
@@ -127,12 +123,12 @@ function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 	const path = repoPath;
 	const sent = target;
 	const { lines, cachedExcerpt } = captured;
-	const reviewId = originatingReviewId;
+	const reviewId = activeReviewId;
 	const about = { delivery, wholeFile };
 
 	return async (text) => {
 		await session.settleAutosave();
-		if (reviewId !== activeReviewId) return false;
+		if (!mayLandIn(reviewId, activeReviewId)) return false;
 		if (sent.kind === "current_file") {
 			return addCurrentFileThread(path, {
 				...about,
@@ -144,7 +140,8 @@ function addition(delivery: Delivery): (text: string) => Promise<boolean> {
 		}
 
 		const commit_oid = await commitToCommentOn(path, sent);
-		if (commit_oid === null || reviewId !== activeReviewId) return false;
+		if (commit_oid === null) return false;
+		if (!mayLandIn(reviewId, activeReviewId)) return false;
 
 		return addThread(path, {
 			...about,

@@ -4,6 +4,7 @@ import { waitFor } from "./harness/wait.js";
 import {
 	ANCHOR,
 	createReviewThread,
+	FILE,
 	TWO_COMMITS,
 } from "./histories/commented-change.js";
 
@@ -43,6 +44,33 @@ describe("a comment being written on a commit's diff", () => {
 		);
 		expect(doc).toContain(`${ANCHOR} (${commit}, after): open`);
 		expect(doc).toContain("keep this unsaved comment");
+	});
+
+	it("stays open when the review its first comment started becomes known", async () => {
+		const app = await setup({ repo: TWO_COMMITS });
+		await app.repo.open();
+		await app.repo.selectCommit("Change main");
+		await app.repo.openCommitFile(FILE);
+		await app.settled();
+		const showReviews = app.holdCommand("read_reviews");
+		await app.composer.commentOnHunk(0);
+		await app.composer.write("the first comment");
+		await app.composer.submit();
+		await waitFor("the first comment's composer to close", () =>
+			app.composer.draft() === null ? true : null,
+		);
+		await app.composer.commentOnHunk(0);
+		await app.composer.write("the second comment");
+
+		showReviews();
+		await app.settled();
+
+		expect(app.composer.draft()?.text).toBe("the second comment");
+		await app.composer.submit();
+		await app.review.openPanel();
+		await waitFor("both threads in the one review", () =>
+			app.threads.locations().length === 2 ? true : null,
+		);
 	});
 
 	it("names the review a new diff comment lands in", async () => {

@@ -62,7 +62,6 @@ describe("composer operation lifetime", () => {
 			extendable: false,
 			placement: "row",
 			canSubmit: true,
-			originatingReviewId: null,
 			activeReviewId: null,
 			activeReview: null,
 			onclose: () => session.close(),
@@ -194,10 +193,9 @@ describe("composer operation lifetime", () => {
 		expect(screen.getByRole("textbox")).toHaveValue("keep replacement");
 	});
 
-	it("does not submit an old review after both review props change during autosave", async () => {
+	it("keeps its text when another review becomes active before the draft is saved", async () => {
 		const p = {
 			...props(),
-			originatingReviewId: aReviewId("review-a"),
 			activeReviewId: aReviewId("review-a"),
 		};
 		const view = mount(p);
@@ -211,7 +209,6 @@ describe("composer operation lifetime", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await view.rerender({
 			...p,
-			originatingReviewId: aReviewId("review-b"),
 			activeReviewId: aReviewId("review-b"),
 		});
 
@@ -222,26 +219,24 @@ describe("composer operation lifetime", () => {
 		expect(screen.getByRole("textbox")).toHaveValue("belongs to a");
 	});
 
-	it("does not retarget a null-origin composer when a review becomes active", async () => {
-		const p = {
-			...props(),
-			originatingReviewId: null,
-			activeReviewId: null,
-		};
+	it("goes into the first review that becomes active before the draft is saved", async () => {
+		const p = props();
 		const view = mount(p);
+		await repliesShown();
+		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
-			target: { value: "belongs outside the new review" },
+			target: { value: "begun with no review" },
 		});
+		scheduler.flush();
+		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
+		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+		await view.rerender({ ...p, activeReviewId: aReviewId("review-a") });
 
-		await view.rerender({ ...p, activeReviewId: aReviewId("review-b") });
-		const submit = screen.getByRole("button", { name: "Add comment" });
-		expect(submit).toBeDisabled();
-		await fireEvent.click(submit);
+		release();
+		await waitFor(() => expect(p.composerSession.submitting).toBe(false));
 
-		expect(host.threads).toEqual([]);
-		expect(screen.getByRole("textbox")).toHaveValue(
-			"belongs outside the new review",
-		);
+		expect(host.threads).toHaveLength(1);
+		expect(p.composerSession.draft.text).toBe("");
 	});
 
 	it("submits to the captured commit when navigation occurs during autosave", async () => {
@@ -276,7 +271,6 @@ describe("composer operation lifetime", () => {
 			extendable: false,
 			placement: "row",
 			canSubmit: true,
-			originatingReviewId: null,
 			activeReviewId: null,
 			activeReview: null,
 			contentMode: "full" as const,

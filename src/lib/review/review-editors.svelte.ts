@@ -89,13 +89,19 @@ interface ThreadSession {
 	readonly editors: ThreadEditorSession;
 }
 
+interface ComposerInReview {
+	readonly reviewId: ReviewId | null;
+	readonly session: ReviewComposerSession;
+}
+
 /** Each key names a review, so a draft written in one cannot be submitted
- *  into another after the active review changes. */
+ *  into another after the active review changes. What was begun with no review
+ *  goes on in the first there is. */
 export class ReviewEditorStore {
 	readonly #threads = new Map<string, ThreadSession>();
 	readonly #drafts = new Map<string, DraftText>();
 	readonly #notes = new Map<string, ReviewNoteEditorSession>();
-	readonly #composers = new Map<string, ReviewComposerSession>();
+	readonly #composers = new Map<string, ComposerInReview>();
 
 	thread(
 		reviewId: ReviewId | null,
@@ -116,7 +122,7 @@ export class ReviewEditorStore {
 		return entryFor(
 			this.#drafts,
 			[reviewId, surface, target],
-			() => new DraftText(),
+			() => taken(this.#drafts, [null, surface, target]) ?? new DraftText(),
 		);
 	}
 
@@ -138,13 +144,19 @@ export class ReviewEditorStore {
 		reviewId: ReviewId | null,
 	): ReviewComposerSession {
 		const wanted = [reviewId, target];
-		for (const [key, session] of this.#composers) {
+		for (const [key, { session }] of this.#composers) {
 			if (key !== JSON.stringify(wanted) && session.idle) {
 				this.#composers.delete(key);
 			}
 		}
 
-		return entryFor(this.#composers, wanted, () => new ReviewComposerSession());
+		return entryFor(this.#composers, wanted, () => {
+			const begun = taken(this.#composers, [null, target]);
+			return {
+				reviewId,
+				session: begun?.session ?? new ReviewComposerSession(),
+			};
+		}).session;
 	}
 
 	reconcile({ reviewId, threads, authoritative }: ReviewThreadSnapshot): void {
@@ -175,22 +187,24 @@ export class ReviewEditorStore {
 			),
 		];
 		const composers = Array.from(this.#composers.values()).filter(
-			(session) => session.draft.text.length > 0 || session.submitting,
+			({ session }) => session.draft.text.length > 0 || session.submitting,
 		);
 		const generation = JSON.stringify([
 			drafts.map((draft) => [draft.revision, draft.text]),
-			composers.map((session) => [
+			composers.map(({ session }) => [
 				session.target,
 				session.draft.revision,
 				session.submitting,
 			]),
 		]);
 		const blocker = draftsBlocker(drafts) ?? composersBlocker(composers);
+		const open = composers.at(0);
 
 		return {
 			generation,
 			blocker,
-			composer: blocker === null ? (composers[0]?.forUpdate() ?? null) : null,
+			composer:
+				blocker === null && open ? open.session.forUpdate(open.reviewId) : null,
 		};
 	}
 }
@@ -207,19 +221,35 @@ function draftsBlocker(drafts: readonly DraftText[]): string | null {
 }
 
 function composersBlocker(
-	composers: readonly ReviewComposerSession[],
+	composers: readonly ComposerInReview[],
 ): string | null {
 	if (composers.length > 1) {
 		return "Finish the multiple open comment drafts before restarting.";
 	}
-	if (composers.some((session) => session.submitting)) {
+	if (composers.some(({ session }) => session.submitting)) {
 		return "Wait for the comment submission to finish.";
 	}
-	if (composers.some((session) => session.forUpdate() === null)) {
+	if (
+		composers.some(
+			({ reviewId, session }) => session.forUpdate(reviewId) === null,
+		)
+	) {
 		return "Finish this comment draft before restarting; its view cannot be restored yet.";
 	}
 
 	return null;
+}
+
+/** The entry kept under `identity`, which gives it up. */
+function taken<Entry>(
+	entries: Map<string, Entry>,
+	identity: readonly unknown[],
+): Entry | undefined {
+	const key = JSON.stringify(identity);
+	const entry = entries.get(key);
+	entries.delete(key);
+
+	return entry;
 }
 
 function entryFor<Entry>(

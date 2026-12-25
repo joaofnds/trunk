@@ -289,12 +289,7 @@ describe("review editor store", () => {
 		};
 		const first = store.composer(null, null);
 
-		first.openFullFile(
-			"src/main.ts",
-			capture,
-			aReviewId("review-a"),
-			diffTarget,
-		);
+		first.openFullFile("src/main.ts", capture, diffTarget);
 		first.draft.text = "unfinished diff comment";
 
 		const remounted = store.composer(null, null);
@@ -302,7 +297,6 @@ describe("review editor store", () => {
 		expect(remounted.mode).toBe("full-file");
 		expect(remounted.filePath).toBe("src/main.ts");
 		expect(remounted.captured).toEqual(capture);
-		expect(remounted.originatingReviewId).toBe("review-a");
 		expect(remounted.draft.text).toBe("unfinished diff comment");
 	});
 
@@ -321,10 +315,10 @@ describe("review editor store", () => {
 			wholeFile: false,
 		};
 
-		session.openDiff(capture, aReviewId("review-a"), diffTarget);
+		session.openDiff(capture, diffTarget);
 		session.draft.text = "unfinished comment";
 
-		const opened = session.openDiff(capture, aReviewId("review-a"), {
+		const opened = session.openDiff(capture, {
 			...diffTarget,
 			commitOid: "commit-2",
 		});
@@ -349,7 +343,6 @@ describe("review editor store", () => {
 				cachedExcerpt: "+ kept line",
 				wholeFile: false,
 			},
-			aReviewId("review-a"),
 			diffTarget,
 		);
 		const second = store.composer(
@@ -390,12 +383,12 @@ describe("review editor store", () => {
 				cachedExcerpt: "+ kept line",
 				wholeFile: false,
 			};
-			first.openDiff(capture, aReviewId("review-a"), diffTarget);
+			first.openDiff(capture, diffTarget);
 			first.draft.text = "original comment";
 			await end(first);
 			first.close();
 
-			first.openDiff(capture, aReviewId("review-a"), diffTarget);
+			first.openDiff(capture, diffTarget);
 			first.draft.text = "reopened comment";
 			store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
 			const returned = store.composer(diffTarget, null);
@@ -432,6 +425,37 @@ describe("review editor store", () => {
 		expect(store.composer(diffTarget, aReviewId("review-b")).draft.text).toBe(
 			"review B comment",
 		);
+	});
+
+	describe("when the first review begins", () => {
+		const review = aReviewId("review-a");
+
+		it("carries on the comment being written", () => {
+			const store = new ReviewEditorStore();
+			const begun = store.composer(diffTarget, null);
+			begun.draft.open("begun with no review");
+
+			expect(store.composer(diffTarget, review)).toBe(begun);
+		});
+
+		it("carries on the note being written", () => {
+			const store = new ReviewEditorStore();
+			const note = { surface: "commit-note", target: "commit-1" };
+			const begun = store.draft(null, note);
+			begun.open("begun with no review");
+
+			expect(store.draft(review, note)).toBe(begun);
+		});
+
+		it("keeps what it carried on out of the review after it", () => {
+			const store = new ReviewEditorStore();
+			store.composer(diffTarget, null).draft.open("begun with no review");
+			store.composer(diffTarget, review);
+
+			const next = store.composer(diffTarget, aReviewId("review-b"));
+
+			expect(next.draft.text).toBe("");
+		});
 	});
 
 	it("evicts unopened composer targets while navigating", () => {
@@ -508,7 +532,7 @@ describe("review update capture", () => {
 			cachedExcerpt: "text",
 			wholeFile: false,
 		};
-		session.openDiff(captured, aReviewId("review-a"), target);
+		session.openDiff(captured, target);
 		session.draft.text = "keep this comment";
 
 		const snapshot = editors.captureUpdate();
@@ -527,8 +551,8 @@ describe("review update capture", () => {
 
 	it("blocks multiple retained composers instead of overwriting one draft row", () => {
 		const editors = new ReviewEditorStore();
-		editors.composer(null, null).draft.open("first");
-		editors.composer(null, aReviewId("another-review")).draft.open("second");
+		editors.composer(null, aReviewId("review-a")).draft.open("first");
+		editors.composer(null, aReviewId("review-b")).draft.open("second");
 
 		expect(editors.captureUpdate().blocker).toContain("multiple");
 	});
@@ -556,7 +580,6 @@ describe("review update recovery", () => {
 				cachedExcerpt: "text",
 				wholeFile: false,
 			},
-			aReviewId("review-a"),
 			target,
 		);
 		oldSession.draft.text = "unfinished comment";

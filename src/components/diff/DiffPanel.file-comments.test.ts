@@ -17,6 +17,7 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type { ReviewId } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 
@@ -245,37 +246,28 @@ describe("DiffPanel comments on a file", () => {
 		expect(screen.queryByTitle("Lines 40-43")).not.toBeInTheDocument();
 	});
 
-	it("blocks a retained composer after the active review changes", async () => {
-		const editorStore = new ReviewEditorStore();
-		const composerSession = editorStore.composer(null, null);
-		const review = { activeReviewId: aReviewId("review-a"), composerSession };
-		let view = await showCommitDiff(review);
+	it("keeps a comment begun in one review out of another", async () => {
+		const editors = new ReviewEditorStore();
+		const during = (activeReviewId: ReviewId) => ({
+			activeReviewId,
+			composerSession: editors.composer(null, activeReviewId),
+		});
+		const view = await showCommitDiff(during(aReviewId("review-a")));
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();
 		await fireEvent.click(
 			screen.getByRole("button", { name: /^Comment Lines \(/ }),
 		);
 		await flushPrefs();
-
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "comment from review A" },
 		});
-		view.unmount();
-		view = await showCommitDiff(review);
+
+		await view.rerender(during(aReviewId("review-b")));
+		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+		await view.rerender(during(aReviewId("review-a")));
 		expect(screen.getByRole("textbox")).toHaveValue("comment from review A");
-
-		await view.rerender({ activeReviewId: aReviewId("review-b") });
-
-		const submit = screen.getByRole("button", { name: "Add comment" });
-		expect(submit).toBeDisabled();
-		await fireEvent.click(submit);
-		expect(host.commands).not.toContain("add_thread");
-
-		await view.rerender({ activeReviewId: aReviewId("review-a") });
-		expect(screen.getByRole("button", { name: "Add comment" })).toBeEnabled();
-		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await flushPrefs();
-		expect(host.commands).toContain("add_thread");
 	});
 
 	it("blocks a retained full-file composer when comments are unavailable", async () => {
@@ -300,7 +292,6 @@ describe("DiffPanel comments on a file", () => {
 				cachedExcerpt: "+ const x = 2;",
 				wholeFile: false,
 			},
-			aReviewId("review-a"),
 			target,
 		);
 		await showCommitDiff({
@@ -382,7 +373,6 @@ describe("DiffPanel comments on a file", () => {
 				cachedExcerpt: "+ target B",
 				wholeFile: false,
 			},
-			aReviewId("review-a"),
 			targetB,
 		);
 		sessionB.draft.text = "draft for target B";

@@ -1,10 +1,5 @@
 import { onDestroy } from "svelte";
-import type {
-	CommitDetail,
-	DiffLine,
-	FileDiff,
-	ReviewId,
-} from "../command-replies.js";
+import type { CommitDetail, DiffLine, FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import {
@@ -45,7 +40,6 @@ interface DiffCommentingView {
 	file(): FileDiff | null;
 	session(): ReviewComposerSession | undefined;
 	target(): ReviewComposerTarget | null;
-	reviewId(): ReviewId | null;
 	readWhole(path: string): Promise<FileDiff | null>;
 	onclosed(): void;
 }
@@ -148,10 +142,9 @@ export class DiffCommenting {
 			return;
 		}
 
-		await this.#replace((session, reviewId, target) =>
+		await this.#replace((session, target) =>
 			session.openDiff(
 				{ ...captureDiffLines(file, hunkIndex, lines), wholeFile: false },
-				reviewId,
 				target,
 			),
 		);
@@ -269,15 +262,14 @@ export class DiffCommenting {
 	}
 
 	#openFullFile(path: string, captured: ReviewComposerCapture): Promise<void> {
-		return this.#replace((session, reviewId, target) =>
-			session.openFullFile(path, captured, reviewId, target),
+		return this.#replace((session, target) =>
+			session.openFullFile(path, captured, target),
 		);
 	}
 
 	async #replace(
 		open: (
 			session: ReviewComposerSession,
-			reviewId: ReviewId | null,
 			target: ReviewComposerTarget,
 		) => void,
 	): Promise<void> {
@@ -285,21 +277,18 @@ export class DiffCommenting {
 		const target = this.view.target();
 		if (target === null) return;
 
-		const reviewId = this.view.reviewId();
 		const isCurrent = this.#watch();
 		const left = await this.leave();
-		if (left && isCurrent()) open(session, reviewId, target);
+		if (left && isCurrent()) open(session, target);
 	}
 
 	#watch(): () => boolean {
 		const session = this.session;
 		const target = this.view.target();
-		const reviewId = this.view.reviewId();
 
 		return () =>
 			session === this.session &&
-			reviewComposerTargetsEqual(target, this.view.target()) &&
-			reviewId === this.view.reviewId();
+			reviewComposerTargetsEqual(target, this.view.target());
 	}
 }
 
