@@ -182,13 +182,6 @@ impl Upgrade {
     }
 }
 
-/// What the listener answers the head `head` with when this machine stands as `own`
-/// says: the response that accepts the upgrade, or the refusal.
-#[cfg(test)]
-fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
-    Upgrade::read(head, Some(&tests::secret()))?.answer(own)
-}
-
 /// The key of a WebSocket upgrade, or `None` for any other request.
 fn upgrade_key<'head>(request: &httparse::Request<'_, 'head>) -> Option<&'head str> {
     let is_upgrade = request.method == Some("GET")

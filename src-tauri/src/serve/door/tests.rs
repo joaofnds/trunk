@@ -2,12 +2,16 @@ use super::*;
 
 const SECRET: &str = "0123456789abcdef0123456789abcdef";
 
-pub(super) fn secret() -> Secret {
+fn secret() -> Secret {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("secret");
     std::fs::write(&path, SECRET).unwrap();
 
     Secret::read(&path).unwrap()
+}
+
+fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
+    Upgrade::read(head, Some(&secret()))?.answer(own)
 }
 
 fn delta() -> Status {
