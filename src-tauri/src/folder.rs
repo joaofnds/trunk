@@ -18,10 +18,10 @@ pub(crate) struct Folder {
 }
 
 impl Folder {
-    /// The folder `asked` with its subfolders. `asked` is a
-    /// full path, or one that starts with `~`, read from `home`. The folder is answered
-    /// by the one path the file system gives it, however it was spelled, so the folders
-    /// macOS asks about are known by that path too.
+    /// The folder `asked` with its subfolders. `asked` is a full path, or one that
+    /// starts with `~`, read from `home`. The folder is answered by the one path the file
+    /// system gives it, however it was spelled, so the folders macOS asks about are known
+    /// by that path too.
     pub(crate) fn at(asked: &str, home: &Path) -> Result<Self, TrunkError> {
         let spelled = match asked.strip_prefix("~/") {
             Some(in_home) => home.join(in_home),

@@ -4,8 +4,8 @@ use trunk_git::error::{Code, TrunkError};
 
 use crate::folder::Folder;
 
-/// The folder `folder` names here with its subfolders, so a
-/// window on another machine can find a repository this Trunk never opened.
+/// The folder `folder` names here with its subfolders, so a window on another machine
+/// can find a repository this Trunk never opened.
 #[tauri::command]
 pub(crate) async fn folder_entries(
     activity: crate::activity::Activity,

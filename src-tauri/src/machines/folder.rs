@@ -152,9 +152,8 @@ fn entry(folder: &Name<'_>, subfolder: &Value) -> Option<Entry> {
     })
 }
 
-/// The subfolders of `folder` on `machine`, each named as the
-/// window opens it, or why it lists none. It connects as a repository there would,
-/// and opens none.
+/// The subfolders of `folder` on `machine`, each named as the window opens it, or why
+/// it lists none. It connects as a repository there would, and opens none.
 ///
 /// It runs on the blocking pool, since it waits for the connection.
 #[tauri::command]
