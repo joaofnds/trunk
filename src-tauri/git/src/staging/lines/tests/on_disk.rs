@@ -3,9 +3,7 @@ use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
-use git2::{IndexEntryExtendedFlag, Repository};
-
-use crate::index_entry::index_entry;
+use git2::Repository;
 
 pub(super) fn staged_bytes(repo: &Repository, path: &str) -> Vec<u8> {
     let mut index = repo.index().unwrap();
@@ -47,14 +45,6 @@ pub(super) fn stage_as_executable(repo: &Repository, path: &str) {
     let mut index = repo.index().unwrap();
     let mut entry = index.get_path(Path::new(path), 0).unwrap();
     entry.mode = 0o100_755;
-    index.add(&entry).unwrap();
-    index.write().unwrap();
-}
-
-pub(super) fn mark_intent_to_add(repo: &Repository, name: &str) {
-    let mut entry = index_entry(name.as_bytes(), repo.blob(b"").unwrap(), 0o100_644);
-    entry.flags_extended |= IndexEntryExtendedFlag::INTENT_TO_ADD.bits();
-    let mut index = repo.index().unwrap();
     index.add(&entry).unwrap();
     index.write().unwrap();
 }

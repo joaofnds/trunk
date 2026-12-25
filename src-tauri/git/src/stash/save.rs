@@ -9,6 +9,7 @@ use crate::commit::summary;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::index_change::change_index_in_turn;
+use crate::intent_to_add;
 use crate::repository::writing_in_memory;
 use crate::staging::restore_staged_paths;
 use crate::tree_entry;
@@ -114,7 +115,7 @@ fn staged_tree<'repo>(
     repo: &'repo Repository,
     head_tree: &Tree,
 ) -> Result<Tree<'repo>, TrunkError> {
-    let mut index = repo.index()?;
+    let mut index = intent_to_add::staged_index(repo)?;
     if index.has_conflicts() {
         return Err(TrunkError::new(
             Code::ConflictedIndex,
@@ -122,7 +123,7 @@ fn staged_tree<'repo>(
         ));
     }
 
-    let staged = index.write_tree()?;
+    let staged = index.write_tree_to(repo)?;
     if staged == head_tree.id() {
         return Err(TrunkError::new(
             Code::NothingToStash,

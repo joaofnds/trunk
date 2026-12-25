@@ -163,8 +163,8 @@ pub fn working_tree(repo: &Repository) -> Result<WorkingTree, TrunkError> {
 
     let entries = Entries::read(repo, dirty_status_options().show(StatusShow::Workdir))?;
     let (conflicted, unstaged) = entries
-        .iter()
-        .filter_map(|entry| ChangedFile::of(&entry.unstaged()?))
+        .unstaged()
+        .into_iter()
         .partition(|file| file.change == Change::Conflicted);
 
     Ok(WorkingTree {

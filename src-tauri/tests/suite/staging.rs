@@ -6,6 +6,7 @@ mod discarding_submodules;
 mod exact_patches;
 mod fixtures;
 mod hunks;
+mod intent_to_add;
 mod lines;
 mod moved_hunks;
 mod path_names;

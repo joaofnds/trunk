@@ -6,6 +6,7 @@ use git2::{Repository, Status};
 use super::{DiscardBatch, EmptyParent, batch::submodules_stay};
 use crate::error::{Code, TrunkError};
 use crate::git_path::{git_path, selected_paths};
+use crate::intent_to_add;
 use crate::staging::paths::ensure_no_conflicts;
 use crate::status::{Entries, dirty_status_options};
 use crate::write_gate;
@@ -35,6 +36,7 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
 
         batch.restore_from_index(&tracked)?;
 
+        intent_to_add::unmark(repo, &untracked)?;
         for file_path in untracked {
             batch
                 .remove_untracked(file_path, EmptyParent::Keep)
@@ -96,6 +98,7 @@ pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<
             .partition(|path| batch.holds_a_submodule(path));
 
         batch.restore_from_index(&files)?;
+        intent_to_add::unmark(repo, &untracked_paths)?;
         delete_untracked(&mut batch, &untracked_paths)?;
 
         report_what_stayed(&submodules)

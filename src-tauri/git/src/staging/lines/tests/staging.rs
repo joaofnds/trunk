@@ -6,14 +6,13 @@ use super::hunks::{
     unstaged_hunk, unstaged_hunk_shown_with,
 };
 use super::on_disk::{
-    EXECUTABLE, index_paths, mark_intent_to_add, staged_bytes, staged_mode, staged_text,
-    write_executable,
+    EXECUTABLE, index_paths, staged_bytes, staged_mode, staged_text, write_executable,
 };
 use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
 use crate::staging::{LineSelection, stage_lines};
 use crate::status::{Change, working_tree};
-use crate::test_repo::{commit_files, conflict, file, fixture};
+use crate::test_repo::{commit_files, conflict, file, fixture, mark_intent_to_add};
 
 #[test]
 fn staging_a_hunk_stages_its_lines_alone() {

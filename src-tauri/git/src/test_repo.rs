@@ -11,6 +11,7 @@ use tempfile::TempDir;
 
 pub use builder::{RemoteCommit, RepositoryBuilder};
 
+use crate::index_entry::index_entry;
 #[cfg(test)]
 use crate::status::{Change, ChangedFile};
 
@@ -258,6 +259,19 @@ pub(crate) fn skip_worktree(repo: &Repository, name: &str) {
 pub fn leave_out(repo: &Repository, name: &str) {
     skip_worktree(repo, name);
     fs::remove_file(repo.workdir().unwrap().join(name)).unwrap();
+}
+
+/// Stages the name alone, as `git add -N` does.
+///
+/// # Panics
+///
+/// When the index will not read or write.
+pub fn mark_intent_to_add(repo: &Repository, name: &str) {
+    let mut entry = index_entry(name.as_bytes(), repo.blob(b"").unwrap(), 0o100_644);
+    entry.flags_extended |= IndexEntryExtendedFlag::INTENT_TO_ADD.bits();
+    let mut index = repo.index().unwrap();
+    index.add(&entry).unwrap();
+    index.write().unwrap();
 }
 
 fn rewrite_entry(repo: &Repository, name: &str, change: impl FnOnce(&mut IndexEntry)) {

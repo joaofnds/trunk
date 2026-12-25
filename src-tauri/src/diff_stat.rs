@@ -5,6 +5,8 @@ use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{self, DiffRequestOptions};
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::git_path;
+use trunk_git::intent_to_add;
 use trunk_git::sparse_checkout;
 use trunk_git::status::changed_files;
 use trunk_git::working_tree_diff::index_to_working_tree;
@@ -61,6 +63,9 @@ impl DiffStat {
 
         let index = repo.index()?;
         let mut changed_paths = HashSet::new();
+        for path in intent_to_add::marked(&index) {
+            changed_paths.insert(git_path(&path)?.to_path_buf());
+        }
         let mut insertions = 0;
         let mut deletions = 0;
         for diff in [&staged, &unstaged] {

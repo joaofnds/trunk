@@ -23,6 +23,7 @@ pub mod head;
 pub mod history_start;
 pub mod index_change;
 pub mod index_entry;
+pub mod intent_to_add;
 #[cfg(any(test, feature = "test-util"))]
 pub mod layout_dump;
 pub mod line_origin;

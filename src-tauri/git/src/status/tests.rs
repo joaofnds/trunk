@@ -211,6 +211,80 @@ mod when_a_sparse_checkout_leaves_a_file_out {
     }
 }
 
+mod when_a_file_is_marked_with_intent_to_add {
+    use super::super::has_changes;
+    use super::*;
+    use crate::test_repo::mark_intent_to_add;
+
+    fn marked(name: &str, contents: &str) -> (tempfile::TempDir, git2::Repository) {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("kept", Some("1\n"))]);
+        fs::write(dir.path().join(name), contents).unwrap();
+        mark_intent_to_add(&repo, name);
+
+        (dir, repo)
+    }
+
+    #[test]
+    fn it_is_new_and_not_staged() {
+        let (_dir, repo) = marked("new", "1\n");
+
+        assert_eq!(
+            working_tree(&repo).unwrap(),
+            WorkingTree {
+                unstaged: vec![file("new", Change::New)],
+                ..WorkingTree::default()
+            }
+        );
+    }
+
+    #[test]
+    fn it_is_new_when_it_is_empty() {
+        let (dir, repo) = marked("empty", "");
+        fs::write(dir.path().join("untracked"), "u\n").unwrap();
+
+        assert_eq!(
+            working_tree(&repo).unwrap().unstaged,
+            [file("empty", Change::New), file("untracked", Change::New)]
+        );
+    }
+
+    #[test]
+    fn it_is_deleted_once_it_is_gone() {
+        let (dir, repo) = marked("new", "1\n");
+        fs::remove_file(dir.path().join("new")).unwrap();
+
+        assert_eq!(
+            working_tree(&repo).unwrap(),
+            WorkingTree {
+                unstaged: vec![file("new", Change::Deleted)],
+                ..WorkingTree::default()
+            }
+        );
+    }
+
+    #[test]
+    fn its_removal_stays_staged_when_head_has_it() {
+        let (_dir, repo) = marked("kept", "1\n");
+
+        assert_eq!(
+            working_tree(&repo).unwrap(),
+            WorkingTree {
+                staged: vec![file("kept", Change::Deleted)],
+                unstaged: vec![file("kept", Change::New)],
+                ..WorkingTree::default()
+            }
+        );
+    }
+
+    #[test]
+    fn it_is_a_change() {
+        let (_dir, repo) = marked("new", "1\n");
+
+        assert!(has_changes(&repo).unwrap());
+    }
+}
+
 mod asking_whether_anything_changed {
     use std::fs;
 

@@ -3,6 +3,7 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 use crate::head;
+use crate::intent_to_add;
 use crate::working_tree_diff::index_to_working_tree;
 
 mod hunk;
@@ -98,8 +99,7 @@ pub fn staged_diff<'r>(
     view: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
     let head = head::tree(repo)?;
-    let mut index = repo.index()?;
-    index.read(false)?;
+    let index = intent_to_add::staged_index(repo)?;
 
     paired_diff(
         repo,

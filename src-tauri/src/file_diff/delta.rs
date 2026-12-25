@@ -1,6 +1,7 @@
 use trunk_git::diff::{Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{display_git_path, display_old_git_path};
+use trunk_git::intent_to_add;
 use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
 
@@ -120,6 +121,12 @@ fn entry_before_highlighting(
     let patch = git2::Patch::from_diff(diff, index)?;
     let delta = diff.get_delta(index).expect("index in this diff");
     let mut file = file_diff_of(&delta, repo);
+    if matches!(source, DiffSource::Unstaged)
+        && let Some(path) = delta.old_file().path()
+        && intent_to_add::marks(&repo.index()?, path)
+    {
+        file.status = Some(Change::New);
+    }
     let Some(patch) = patch else {
         return Ok((file, SideContent::none()));
     };
