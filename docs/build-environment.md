@@ -125,6 +125,12 @@ is deprecated in Homebrew 7, so the cask is written for Homebrew 7. `just toolch
 disagree, and a test in `src/properties.css.test.ts` fails when the floor
 drops below 13.3.
 
+`tsconfig.shipped.json` holds shipped code to the JavaScript library of that
+WebKit, `ES2023`, so `just svelte-check` refuses `Map.groupBy` or a method on an
+iterator, which a Mac on 13.3 lacks. Tests and scripts run on Node and may use both.
+Raise its `lib` when the floor rises. It does not cover browser features, which
+TypeScript lists without the release that brought them.
+
 ## macOS Gatekeeper can stall every fresh binary
 
 Symptom: cargo runs sit for minutes with near-zero CPU; hour-long gates. A

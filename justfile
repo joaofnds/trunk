@@ -287,7 +287,7 @@ fix:
     git ls-files --cached --others --exclude-standard -z '*.ts' '*.js' '*.mjs' '*.svelte' | perl -0ne 'chomp; print "$_\0" if -e' | xargs -0 bunx biome check --write --formatter-enabled=false --linter-enabled=false
     bunx biome format --write .
 
-# Svelte type checking
+# Type check everything, then what ships against the features the oldest supported Safari has
 svelte-check:
     bun run check
 
