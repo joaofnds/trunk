@@ -1,3 +1,5 @@
+use trunk_git::test_repo::delete_loose_object;
+
 use crate::common::context::TestContext;
 
 pub(crate) fn lines(text: &str) -> Vec<String> {
@@ -78,8 +80,6 @@ pub(crate) fn lose_the_incoming_side(ctx: &TestContext, file_path: &str) {
     let side = index
         .get_path(std::path::Path::new(file_path), INCOMING)
         .unwrap();
-    let id = side.id.to_string();
-    let (folder, name) = id.split_at(2);
 
-    std::fs::remove_file(ctx.repo().path().join("objects").join(folder).join(name)).unwrap();
+    delete_loose_object(&ctx.repo(), side.id);
 }

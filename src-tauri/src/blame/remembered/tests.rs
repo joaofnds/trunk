@@ -1,10 +1,10 @@
 use std::ops::RangeInclusive;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use git2::{Oid, Repository};
 use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
-use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
+use trunk_git::test_repo::{by, commit_files_as, delete_loose_object, fixture, head_commit};
 
 use super::RememberedBlames;
 use crate::blame::{Blame, BlameQuery, Detection, IgnoreLists, blame};
@@ -53,11 +53,8 @@ fn commit_at(repo: &Repository, revision: &str) -> Oid {
 
 /// Deletes the text `path` held in `revision`, so git cannot blame past it and only
 /// a remembered blame still answers.
-fn lose_text(repo: &Repository, revision: &str, path: &str) -> PathBuf {
-    let id = commit_at(repo, &format!("{revision}:{path}")).to_string();
-    let object = repo.path().join("objects").join(&id[..2]).join(&id[2..]);
-    std::fs::remove_file(&object).unwrap();
-    object
+fn lose_text(repo: &Repository, revision: &str, path: &str) {
+    delete_loose_object(repo, commit_at(repo, &format!("{revision}:{path}")));
 }
 
 async fn authors_of(

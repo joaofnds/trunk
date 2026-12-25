@@ -1,14 +1,9 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::delete_loose_object;
 
 use crate::branches::fixtures::branches::{branch_with_two_commits_of_its_own, force_branch};
 use crate::branches::fixtures::config::{branch_config, owned, set_branch_config};
 use crate::branches::fixtures::locks::{lock_branch, lock_config};
-use crate::common::context::TestContext;
-
-fn remove_object(ctx: &TestContext, oid: &str) {
-    let (folder, file) = oid.split_at(2);
-    std::fs::remove_file(ctx.repo().path().join("objects").join(folder).join(file)).unwrap();
-}
 
 #[test]
 fn a_deleted_branch_is_restored_where_it_pointed() {
@@ -116,7 +111,7 @@ fn restore_reports_a_commit_the_repository_no_longer_has() {
     let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
-    remove_object(&ctx, &deleted.tip.to_string());
+    delete_loose_object(&ctx.repo(), deleted.tip.oid());
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 

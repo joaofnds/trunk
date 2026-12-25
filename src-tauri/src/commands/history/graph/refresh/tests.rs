@@ -1,13 +1,12 @@
-use std::path::Path;
-
 use super::*;
 use crate::commands::history::fixture::activity;
 use crate::commands::history::graph::PAGE;
 use crate::repo_path::RepoPath;
 use crate::state::GraphCache;
+use trunk_git::test_repo::delete_loose_object;
 
 /// Two empty commits, answering the older one's id.
-fn commit_twice(repo: &git2::Repository) -> String {
+fn commit_twice(repo: &git2::Repository) -> git2::Oid {
     let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
     let tree = repo.find_tree(tree_oid).unwrap();
     let at = git2::Time::new(1_000, 0);
@@ -18,15 +17,7 @@ fn commit_twice(repo: &git2::Repository) -> String {
     let parent = repo.find_commit(root).unwrap();
     repo.commit(Some("HEAD"), &author, &author, "tip", &tree, &[&parent])
         .unwrap();
-    root.to_string()
-}
-
-fn delete_object(work_tree: &Path, oid: &str) {
-    let object = work_tree
-        .join(".git/objects")
-        .join(&oid[..2])
-        .join(&oid[2..]);
-    std::fs::remove_file(object).unwrap();
+    root
 }
 
 const NOTHING_SHOWN: u64 = 0;
@@ -34,7 +25,7 @@ const NOTHING_SHOWN: u64 = 0;
 /// A repository of two commits whose graph is published.
 struct PublishedRepository {
     directory: tempfile::TempDir,
-    root: String,
+    root: git2::Oid,
     path: RepoPath,
     cache: CommitCache,
     visibility: RefVisibilityState,
@@ -67,6 +58,10 @@ impl PublishedRepository {
         }
     }
 
+    fn open(&self) -> git2::Repository {
+        git2::Repository::open(self.directory.path()).unwrap()
+    }
+
     fn save_a_file(&self) {
         std::fs::write(self.directory.path().join("edited.txt"), "saved").unwrap();
         self.cache.invalidate(&self.path);
@@ -92,7 +87,7 @@ impl PublishedRepository {
 #[test]
 fn a_worktree_refresh_reuses_history_without_reading_its_objects() {
     let repository = PublishedRepository::new();
-    delete_object(repository.directory.path(), &repository.root);
+    delete_loose_object(&repository.open(), repository.root);
     repository.save_a_file();
 
     let refreshed = repository.refresh(NOTHING_SHOWN).unwrap();
