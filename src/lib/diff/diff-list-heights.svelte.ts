@@ -91,17 +91,29 @@ export class DiffListHeights {
 		};
 	};
 
+	/** Whether the rows stand where `offsets` puts them. A row that changed height
+	 *  has moved the ones below it before the observer reports it. */
+	get settled(): boolean {
+		return this.#drawn().every(([row, height]) => {
+			const known = this.#measured.get(keyOf(row)) ?? 0;
+			// Zoomed, the observer and the page round a row's height apart.
+			return height === 0 || Math.abs(height - known) < 1;
+		});
+	}
+
 	/** Reads the measured rows at once. The observer reports before paint, and a
 	 *  jump can be asked for before that, after a control or a refetch has
 	 *  already changed a row. */
 	sync(): void {
-		const changes = this.#changes(
-			Array.from(this.#rows).map((row) => [
-				row,
-				row.getBoundingClientRect().height,
-			]),
-		);
+		const changes = this.#changes(this.#drawn());
 		if (changes.length > 0) flushSync(() => this.#publish(changes));
+	}
+
+	#drawn(): (readonly [HTMLElement, number])[] {
+		return Array.from(this.#rows).map((row) => [
+			row,
+			row.getBoundingClientRect().height,
+		]);
 	}
 
 	#resized(entries: readonly ResizeObserverEntry[]): void {

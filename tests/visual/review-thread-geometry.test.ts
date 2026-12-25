@@ -257,6 +257,26 @@ describe.concurrent("inline review history", () => {
 			);
 		});
 
+		test("moves the paragraph being read by the scroll alone when an image above it loads meanwhile", async (context) => {
+			await harness.open(
+				context,
+				inlineReview(EDITED, FILE, [illustrated(64), ...RECENT]),
+				async (review) => {
+					const showImage = await review.delayIllustration(ILLUSTRATION);
+					await review.expandEarlierReplies("Reply 1");
+					await review.readFromParagraph(READ, 40);
+					const before = await review.paragraphPosition(READ);
+					await review.scrollAsImageLoads(20);
+
+					await showImage();
+					await review.scrollLimitGrows(READ, before.scrollLimit);
+
+					const after = await review.paragraphPosition(READ);
+					expect(Math.abs(before.offset - after.offset - 20)).toBeLessThan(1);
+				},
+			);
+		});
+
 		test("keeps the paragraph being read in place in the unified layout", async (context) => {
 			await harness.open(
 				context,

@@ -30,6 +30,8 @@ export class DiffListPlace {
 	#reading: ElementAnchor | null = null;
 	#focused: ElementAnchor | null = null;
 	#thread: ThreadReadingPosition | null = null;
+	/** Where the list was scrolled to when it remembered them. */
+	#rememberedAt = 0;
 
 	constructor(
 		private readonly heights: DiffListHeights,
@@ -40,7 +42,9 @@ export class DiffListPlace {
 
 	/** Where in a conversation the viewport starts. */
 	get thread(): ThreadReadingPosition | null {
-		return this.#thread;
+		if (this.#thread === null) return null;
+
+		return { ...this.#thread, offset: this.#thread.offset + this.#scrolled };
 	}
 
 	/** Returns to a place in a conversation, unless it is no longer listed. */
@@ -111,10 +115,21 @@ export class DiffListPlace {
 		}
 	}
 
+	get #scrolled(): number {
+		return this.viewport.renderedTop - this.#rememberedAt;
+	}
+
 	#remember(): void {
+		// Read before the return below, so the next scroll remembers again.
+		const scrolledTo = this.viewport.renderedTop;
+		// A row that grew above the viewport has pushed other text to its top,
+		// which is not what the reader has there once the place is restored.
+		if (!this.heights.settled) return;
+
 		this.#reading = null;
 		this.#focused = null;
 		this.#thread = null;
+		this.#rememberedAt = scrolledTo;
 		const element = this.viewport.element;
 		if (!element || !this.heights.ready || !this.heights.measuring) return;
 
@@ -168,10 +183,14 @@ export class DiffListPlace {
 		const index = this.viewport.topIndex();
 		const focused =
 			this.#focused?.element === document.activeElement ? this.#focused : null;
+		const remembered = focused ?? this.#reading;
 		return {
 			index,
 			offset: top - this.heights.offsets[index],
-			element: focused ?? this.#reading,
+			element: remembered && {
+				element: remembered.element,
+				offset: remembered.offset + this.#scrolled,
+			},
 		};
 	}
 

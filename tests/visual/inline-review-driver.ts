@@ -295,6 +295,23 @@ class InlineReviewDriver {
 		};
 	}
 
+	/** Scrolls down `by` pixels as the next image loads, before the frame that
+	 *  draws it. */
+	async scrollAsImageLoads(by: number): Promise<void> {
+		await this.viewport.evaluate(
+			(viewport, by) =>
+				viewport.addEventListener(
+					"load",
+					() => {
+						viewport.scrollTop += by;
+					},
+					{ capture: true, once: true },
+				),
+			by,
+			{ signal: this.signal },
+		);
+	}
+
 	/** Resolves once the viewport holding `text` scrolls further than `limit`,
 	 *  which it does when the rows above it have grown and been measured. The
 	 *  measure reaches the viewport through the row's resize observer, so the
