@@ -3,12 +3,12 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use tauri::test::{mock_context, noop_assets};
 use tempfile::TempDir;
 
 use super::*;
-use crate::activity::ActivityState;
+use crate::application::{Backend, fixture};
 use crate::repo_path::fixture::REPO;
-use crate::state::{CommitCache, GraphCache};
 use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// How long a held registration waits for its release. It bounds a stalled
@@ -26,11 +26,14 @@ impl<F> Registration for F where
 }
 
 fn app_with(state: WatcherState) -> tauri::App<tauri::test::MockRuntime> {
-    let app = tauri::test::mock_app();
-    app.manage(ActivityState::default());
-    app.manage(CommitCache::new(GraphCache::default()));
-    app.manage(state);
-    app
+    let backend = Backend {
+        watcher: state,
+        ..fixture::backend()
+    };
+
+    fixture::builder(backend)
+        .build(mock_context(noop_assets()))
+        .unwrap()
 }
 
 /// An empty repository and the path a watch of it is asked for by.

@@ -1,40 +1,34 @@
+use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
-use std::sync::Mutex;
 use tauri::Manager;
-use tauri::test::MockRuntime;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::repository::shared_directory;
-use trunk_lib::activity::Activity;
+use trunk_lib::activity::ActivityState;
+use trunk_lib::headless::{self, Headless};
 use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
 use trunk_lib::repo_path::RepoPath;
-use trunk_lib::state::{
-    CommitCache, GraphCache, RefVisibilityState, RemoteOps, RepoState, RunningOp,
-};
+use trunk_lib::state::{CommitCache, RepoState, RunningOp};
 
 /// Drives the remote commands against a real `git` subprocess and a real bare
-/// remote. Owns the Tauri state the commands write to, so a test can read the
-/// `CommitCache` back at the moment a command returns.
+/// remote, in an application a test can read the `CommitCache` of at the moment a
+/// command returns.
 pub(crate) struct RemoteDriver<'a> {
     ctx: &'a TestContext,
-    app: tauri::App<MockRuntime>,
+    application: Headless,
 }
 
 impl TestContext {
     pub(crate) fn remote(&self) -> RemoteDriver<'_> {
-        let cache = CommitCache::new(GraphCache::default());
-        cache.open_session(self.path());
+        let application = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk")).boot();
+        let app = application.app();
+        *app.state::<RepoState>().0.lock().unwrap() = self.state_map().clone();
+        app.state::<CommitCache>().open_session(self.path());
+
         RemoteDriver {
             ctx: self,
-            app: tauri::test::mock_builder()
-                .manage(RepoState(Mutex::new(self.state_map().clone())))
-                .manage(RefVisibilityState::default())
-                .manage(cache)
-                .manage(RunningOp(Mutex::new(RemoteOps::default())))
-                .manage(trunk_lib::background_fetch::BackgroundFetch::default())
-                .build(tauri::test::mock_context(tauri::test::noop_assets()))
-                .unwrap(),
+            application,
         }
     }
 }
@@ -53,7 +47,7 @@ impl RemoteDriver<'_> {
         strategy: Option<PullStrategy>,
         reached: impl FnOnce() + Send + 'static,
     ) -> Result<(), TrunkError> {
-        let running = &self.app.state::<RunningOp>().0;
+        let running = &self.application.app().state::<RunningOp>().0;
         let reached = tauri::async_runtime::spawn_blocking(reached);
         self.block_on(async |command| {
             let pull = remote::pull::run(command, strategy);
@@ -119,10 +113,11 @@ impl RemoteDriver<'_> {
 
     fn block_on<T>(
         &self,
-        run: impl AsyncFnOnce(&RemoteCommand<'_, MockRuntime>) -> Result<T, TrunkError>,
+        run: impl AsyncFnOnce(&RemoteCommand<'_, headless::Runtime>) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
-        let activity = activity();
-        let command = RemoteCommand::on(&activity, self.app.handle(), self.ctx.path())?;
+        let app = self.application.app();
+        let activity = app.state::<ActivityState>().acquire()?;
+        let command = RemoteCommand::on(&activity, app.handle(), self.ctx.path())?;
 
         tauri::async_runtime::block_on(run(&command))
     }
@@ -132,7 +127,8 @@ impl RemoteDriver<'_> {
     pub(crate) fn seed_running_op(&self, path: &RepoPath) {
         let repo = git2::Repository::open(path.location()).unwrap();
         let common = shared_directory(&repo).unwrap();
-        self.app
+        self.application
+            .app()
             .state::<RunningOp>()
             .0
             .lock()
@@ -146,14 +142,11 @@ impl RemoteDriver<'_> {
 
     /// The graph the last successful command cached, as the UI would receive it.
     pub(crate) fn cached_graph(&self) -> Option<GraphSnapshot> {
-        self.app.state::<CommitCache>().snapshot(self.ctx.path())
+        self.application
+            .app()
+            .state::<CommitCache>()
+            .snapshot(self.ctx.path())
     }
-}
-
-fn activity() -> Activity {
-    trunk_lib::activity::ActivityState::default()
-        .acquire()
-        .unwrap()
 }
 
 fn confirmed(remote: &str, branch: &str) -> Result<ConfirmedPush, TrunkError> {

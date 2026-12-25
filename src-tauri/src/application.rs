@@ -1,3 +1,5 @@
+#[cfg(test)]
+pub(crate) mod fixture;
 mod served;
 mod setup;
 

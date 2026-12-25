@@ -1,7 +1,8 @@
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use serde_json::json;
 use tauri::Manager;
+use tauri::test::{mock_context, noop_assets};
 use tauri_plugin_updater::Update;
 use trunk_git::environment::Environment;
 use trunk_update_release::TargetPolicy;
@@ -12,26 +13,19 @@ use super::{
     installation::Installation,
     record::{self, Intent, Record},
 };
+use crate::application::{self, Backend};
 
 const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0OUVGNDc0NkZBNkU2RDcKUldUWDVxWnZkUFNlcERHV2cyYno4bjZBclFuQk13Z1FLMWdlVm9zb3JjYkx6Y3VuRCtLSitjWWU=";
 const SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWDVxWnZkUFNlcFBGMnpzanZQL0wvVFF0QkxSbldSdmFxKzRvbUsxVUV1Z3RRcC9VU3JHaUkxdjc2MnNEeTNpZDNhb3I3YlJDOUVUeWVvdDZsTUhIcldvWjVoalVNMVFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkxNjQ5MDUxCWZpbGU6cGF5bG9hZAl2ZXJzaW9uOjIuMC4wCkREcTJDTE9FbDVjUW1DMmVKUkhsblpQVlZpT1pzdTFDanBQS1FvZWk0QS9YQmZrRHFHTzBCK1FNcmNySGdFUTVxVjNtbmU3NXRkRldoSnBxVVhoOUFBPT0=";
 
 pub(super) fn prepared_app() -> tauri::App<tauri::test::MockRuntime> {
-    use tauri::test::{mock_builder, mock_context, noop_assets};
     let mut context = mock_context(noop_assets());
     context.config_mut().plugins.0.insert(
         "updater".into(),
         json!({"pubkey":PUBLIC_KEY,"requireSignedVersion":true}),
     );
-    let app = mock_builder()
+    let app = application::fixture::builder(application::fixture::backend())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .manage(crate::activity::ActivityState::default())
-        .manage(UpdateState::default())
-        .manage(Environment::default())
-        .manage(crate::state::RepoState(Mutex::default()))
-        .manage(crate::state::CommitCache::new(
-            crate::state::GraphCache::default(),
-        ))
         .build(context)
         .unwrap();
     let update = signed_update(&app);
@@ -86,15 +80,13 @@ impl PersistenceFixture {
     pub(super) fn new() -> Self {
         let directory = tempfile::tempdir().unwrap();
         let isolated = directory.path().canonicalize().unwrap();
-        let mut context = tauri::test::mock_context(tauri::test::noop_assets());
+        let mut context = mock_context(noop_assets());
         context.config_mut().identifier = isolated.to_str().unwrap().to_owned();
-        let app = tauri::test::mock_builder()
-            .manage(crate::activity::ActivityState::default())
-            .manage(UpdateState::default())
-            .manage(Environment::from_iter([
-                ("HOME", "/home"),
-                ("APPDATA", "/home"),
-            ]))
+        let backend = Backend {
+            environment: Environment::from_iter([("HOME", "/home"), ("APPDATA", "/home")]),
+            ..application::fixture::backend()
+        };
+        let app = application::fixture::builder(backend)
             .build(context)
             .unwrap();
         assert_eq!(crate::data_folder::of(app.handle()).unwrap(), isolated);

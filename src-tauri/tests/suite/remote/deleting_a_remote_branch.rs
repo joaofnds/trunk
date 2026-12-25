@@ -4,7 +4,7 @@ use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
 use crate::remote::fixtures::repo::{git, repo_on_main};
 
-fn refs_in_graph(remote: &crate::common::drivers::remote::RemoteDriver<'_>) -> Vec<String> {
+fn refs_in_graph(remote: &crate::remote_driver::RemoteDriver<'_>) -> Vec<String> {
     remote
         .cached_graph()
         .expect("the operation refreshes the cached graph")

@@ -26,6 +26,7 @@ mod machines;
 mod module_layering;
 mod operation_state;
 mod remote;
+mod remote_driver;
 mod repo;
 mod repository;
 mod review_archive;

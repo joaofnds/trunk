@@ -1,18 +1,16 @@
-//! Integration tests: Filesystem watcher with real notify events
-//! Uses real filesystem events with generous timeouts, and uses `tauri::test::mock_app()` for `AppHandle` instances.
+//! The filesystem watcher over real notify events.
 
+use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
 use std::path::Path;
-use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 use tauri::{Listener, Manager};
 use trunk_git::status::{Entries, dirty_status_options};
 use trunk_lib::activity::ActivityState;
+use trunk_lib::headless::{self, Headless};
 use trunk_lib::repo_path::RepoPath;
-use trunk_lib::state::{
-    CommitCache, GraphCache, GraphRebuild, OpenRepo, RefVisibilityState, RemoteOps, RunningOp,
-};
+use trunk_lib::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
 use trunk_lib::watcher::{RepoChanged, WatcherState, watch_in_background};
 use trunk_watch::changes::Paths;
 
@@ -25,14 +23,10 @@ const EVENT_TIMEOUT: Duration = Duration::from_secs(2);
 /// a pass.
 const WATCH_START_TIMEOUT: Duration = Duration::from_secs(90);
 
-fn watcher_app() -> tauri::App<tauri::test::MockRuntime> {
-    let app = tauri::test::mock_app();
-    app.manage(ActivityState::default());
-    app.manage(CommitCache::new(GraphCache::default()));
-    app.manage(RunningOp(Mutex::new(RemoteOps::default())));
-    app.manage(RefVisibilityState::default());
-    app.manage(WatcherState::default());
-    app
+fn watching() -> Headless {
+    ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+        .with_watcher(WatcherState::default())
+        .boot()
 }
 
 /// What a window that opened the repository at `path` calls it.
@@ -43,11 +37,7 @@ fn named(path: &Path) -> RepoPath {
 /// Watch `path` and return once the watch is live, which it reports by publishing the
 /// whole repository as changed. The watch starts past the test's setup writes, so they
 /// never reach a report as changes made after it.
-fn watch_live(
-    events: &Receiver<String>,
-    path: &Path,
-    handle: tauri::AppHandle<tauri::test::MockRuntime>,
-) {
+fn watch_live(events: &Receiver<String>, path: &Path, handle: tauri::AppHandle<headless::Runtime>) {
     trunk_watch::settled::file_events_settled();
     let repo = named(path);
     watch_in_background(repo.clone(), handle).unwrap();
@@ -93,7 +83,8 @@ fn await_event_naming(events: &Receiver<String>, relative_path: &str) -> RepoCha
 
 #[test]
 fn watcher_names_the_repository_for_rapid_nested_writes() {
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let handle = app.handle().clone();
     let events = repo_changed_events(&handle);
     let dir = tempfile::tempdir().unwrap();
@@ -121,7 +112,8 @@ fn watcher_names_the_repository_for_rapid_nested_writes() {
 /// write to it from a write to anything else under the repository.
 #[test]
 fn watcher_names_the_written_file_relative_to_the_repository() {
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let handle = app.handle().clone();
     let events = repo_changed_events(&handle);
     let dir = tempfile::tempdir().unwrap();
@@ -150,10 +142,11 @@ fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_dir
     )
     .unwrap();
     std::fs::write(root.join(".gitignore"), "meta/\n").unwrap();
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
 
-    deliver(&app, &root, ["meta/HEAD"]);
+    deliver(app, &root, ["meta/HEAD"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["meta/HEAD"]);
@@ -164,17 +157,18 @@ fn a_write_to_the_index_emits_a_repository_change_naming_it() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     git2::Repository::init(&root).unwrap();
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
 
-    deliver(&app, &root, [".git/index"]);
+    deliver(app, &root, [".git/index"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, [".git/index"]);
 }
 
 /// Read the graph of `path` into the app's cache.
-fn capture_graph(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) {
+fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
     let (cache, visibility) = (
         app.state::<CommitCache>(),
         app.state::<RefVisibilityState>(),
@@ -192,7 +186,7 @@ fn capture_graph(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) {
 }
 
 /// Whether the cached graph of `path` no longer stands, so its next reader rebuilds it.
-fn graph_was_invalidated(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) -> bool {
+fn graph_was_invalidated(app: &tauri::App<headless::Runtime>, path: &Path) -> bool {
     let (cache, visibility) = (
         app.state::<CommitCache>(),
         app.state::<RefVisibilityState>(),
@@ -210,11 +204,7 @@ fn graph_was_invalidated(app: &tauri::App<tauri::test::MockRuntime>, path: &Path
 }
 
 /// Hand the watcher `files` of the repository at `root` as changed.
-fn deliver<const N: usize>(
-    app: &tauri::App<tauri::test::MockRuntime>,
-    root: &Path,
-    files: [&str; N],
-) {
+fn deliver<const N: usize>(app: &tauri::App<headless::Runtime>, root: &Path, files: [&str; N]) {
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         &named(root),
         Paths::of(files.map(|file| root.join(file))).unwrap(),
@@ -238,32 +228,34 @@ fn repo_with_an_ignored_artifact() -> TestContext {
 #[test]
 fn ignored_untracked_writes_emit_no_repository_change() {
     let context = repo_with_an_ignored_artifact();
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
-    capture_graph(&app, context.repo_path());
+    capture_graph(app, context.repo_path());
 
-    deliver(&app, context.repo_path(), ["artifacts/probe.txt"]);
+    deliver(app, context.repo_path(), ["artifacts/probe.txt"]);
 
     assert_eq!(events.try_iter().count(), 0);
-    assert!(!graph_was_invalidated(&app, context.repo_path()));
+    assert!(!graph_was_invalidated(app, context.repo_path()));
 }
 
 #[test]
 fn an_unreadable_index_reports_ignored_writes_and_invalidates_the_capture() {
     let context = repo_with_an_ignored_artifact();
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
-    capture_graph(&app, context.repo_path());
+    capture_graph(app, context.repo_path());
     let index = context.repo().path().join("index");
     let readable = std::fs::read(&index).unwrap();
     std::fs::write(&index, "unreadable index").unwrap();
 
-    deliver(&app, context.repo_path(), ["artifacts/probe.txt"]);
+    deliver(app, context.repo_path(), ["artifacts/probe.txt"]);
 
     std::fs::write(index, readable).unwrap();
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["artifacts/probe.txt"]);
-    assert!(graph_was_invalidated(&app, context.repo_path()));
+    assert!(graph_was_invalidated(app, context.repo_path()));
 }
 
 #[test]
@@ -280,11 +272,12 @@ fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
     )
     .unwrap();
     assert!(repo.is_path_ignored("artifacts/tracked.txt").unwrap());
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
 
     deliver(
-        &app,
+        app,
         context.repo_path(),
         [
             "artifacts/tracked.txt",
@@ -316,11 +309,12 @@ fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
     index.write().unwrap();
     std::fs::write(context.repo_path().join(".gitignore"), "artifacts/\n").unwrap();
     std::fs::write(context.repo_path().join("artifacts/.gitignore"), "*.log\n").unwrap();
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
 
     deliver(
-        &app,
+        app,
         context.repo_path(),
         ["artifacts/conflict.txt", "artifacts/.gitignore"],
     );
@@ -373,10 +367,11 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
                 && entry.status().contains(git2::Status::WT_MODIFIED))
     );
     assert!(repo.is_path_ignored("vendor/lib/src/a.rs").unwrap());
-    let app = watcher_app();
+    let host = watching();
+    let app = host.app();
     let events = repo_changed_events(app.handle());
 
-    deliver(&app, parent.repo_path(), ["vendor/lib/src/a.rs"]);
+    deliver(app, parent.repo_path(), ["vendor/lib/src/a.rs"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["vendor/lib/src/a.rs"]);
