@@ -12,6 +12,7 @@
  * a transient caller; see docs/architecture/commit-graph.md, "Direction of travel".
  */
 
+import { readFileSync } from "node:fs";
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
 import type {
 	OverlayConnection,
@@ -26,25 +27,16 @@ import {
 } from "../src/lib/graph/graph-constants.js";
 import {
 	buildOverlayPaths,
+	makePathContext,
+	type OverlayPath,
 	wipMarkerPath,
 } from "../src/lib/graph/overlay-paths.js";
 
-/** Mirrors the :root block in src/tokens.css — the only place these values are authored. */
-export const TOKENS = `
-	--lane-0: oklch(0.76 0.12 225);
-	--lane-1: oklch(0.76 0.14 55);
-	--lane-2: oklch(0.76 0.14 350);
-	--lane-3: oklch(0.76 0.12 275);
-	--lane-4: oklch(0.78 0.14 135);
-	--lane-5: oklch(0.76 0.12 200);
-	--lane-6: oklch(0.76 0.14 160);
-	--lane-7: oklch(0.76 0.02 75);
-	--bg-0: oklch(0.08 0.003 260);
-	--bg-1: oklch(0.1 0.003 260);
-	--fg-1: oklch(0.86 0.003 260);
-	--fg-2: oklch(0.73 0.005 260);
-	--fg-3: oklch(0.7 0.006 260);
-`;
+/** The colors the graph is drawn in, as an SVG's own style declares them. */
+export const TOKENS = Array.from(
+	readFileSync("src/tokens.css", "utf8").matchAll(/--(?:lane|bg|fg)-\d: .+?;/g),
+	(token) => `\n\t${token[0]}`,
+).join("");
 
 const SCALE = 5;
 const PANEL_COLS = 3;
@@ -53,8 +45,7 @@ const TITLE_H = 26;
 const CAPTION_H = 18;
 const GAP = 32;
 
-const cx = (col: number) => col * LANE_WIDTH + LANE_WIDTH / 2;
-const cy = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2;
+export const { cx, cy } = makePathContext(ROW_HEIGHT);
 const laneColor = (index: number) => `var(--lane-${index % 8})`;
 
 interface Scene {
@@ -246,7 +237,13 @@ const scenes: Scene[] = [
 	},
 ];
 
-function marker(n: OverlayNode): string {
+export function stroke(p: OverlayPath): string {
+	const dashes = p.dashed ? ` stroke-dasharray="${DASH} ${DASH}"` : "";
+
+	return `<path d="${p.d}" fill="none" stroke="${laneColor(p.colorIndex)}" stroke-width="${EDGE_STROKE}" stroke-linecap="round"${dashes}/>`;
+}
+
+export function marker(n: OverlayNode): string {
 	const color = laneColor(n.colorIndex);
 	const [x, y] = [cx(n.x), cy(n.y)];
 
@@ -284,12 +281,7 @@ function panel(scene: Scene, originX: number, originY: number): string {
 		ROW_HEIGHT,
 	);
 
-	const strokes = paths
-		.map(
-			(p) =>
-				`<path d="${p.d}" fill="none" stroke="${laneColor(p.colorIndex)}" stroke-width="${EDGE_STROKE}" stroke-linecap="round"${p.dashed ? ` stroke-dasharray="${DASH} ${DASH}"` : ""}/>`,
-		)
-		.join("\n        ");
+	const strokes = paths.map(stroke).join("\n        ");
 	const markers = scene.nodes.map(marker).join("\n        ");
 	const rows = paths.map((p) => `${p.minRow}–${p.maxRow}`).join("  ");
 
@@ -329,7 +321,7 @@ ${blocks.join("\n")}
 `;
 }
 
-// Guarded because `graph-fixture-render.ts` imports TOKENS from here; without it the import
+// Guarded because `graph-fixture-render.ts` imports from here; without it the import
 // prints this file's whole SVG ahead of the caller's.
 if (import.meta.main) {
 	console.log(render());

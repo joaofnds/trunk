@@ -17,23 +17,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
 import type { GraphCommit, GraphResponse } from "../src/lib/command-replies.js";
-import {
-	buildGraphData,
-	type OverlayNode,
-} from "../src/lib/graph/active-lanes.js";
-import {
-	DASH,
-	DOT_RADIUS,
-	EDGE_STROKE,
-	LANE_WIDTH,
-	MERGE_STROKE,
-} from "../src/lib/graph/graph-constants.js";
-import {
-	buildOverlayPaths,
-	wipMarkerPath,
-} from "../src/lib/graph/overlay-paths.js";
+import { buildGraphData } from "../src/lib/graph/active-lanes.js";
+import { LANE_WIDTH } from "../src/lib/graph/graph-constants.js";
+import { buildOverlayPaths } from "../src/lib/graph/overlay-paths.js";
 import { isWipRow, withWipRow } from "../src/lib/graph/wip-row.js";
-import { TOKENS } from "./graph-connector-render.js";
+import { cy, marker, stroke, TOKENS } from "./graph-connector-render.js";
 
 const EXPORTS_DIR = "src-tauri/git/graph-corpus/goldens/exports";
 const SUMMARY_X = 24;
@@ -55,32 +43,11 @@ function loadExport(name: string): LayoutExport {
 	return JSON.parse(readFileSync(join(EXPORTS_DIR, `${name}.json`), "utf8"));
 }
 
-const cx = (col: number) => col * LANE_WIDTH + LANE_WIDTH / 2;
-const cy = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2;
-const laneColor = (index: number) => `var(--lane-${index % 8})`;
-
 function escapeText(text: string): string {
 	return text
 		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
 		.replace(/>/g, "&gt;");
-}
-
-function marker(n: OverlayNode): string {
-	const color = laneColor(n.colorIndex);
-	const [x, y] = [cx(n.x), cy(n.y)];
-
-	if (n.isWip) {
-		return `<path d="${wipMarkerPath(x, y, DOT_RADIUS)}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}"/>`;
-	}
-	if (n.isStash) {
-		const side = DOT_RADIUS * 2;
-		return `<rect x="${x - DOT_RADIUS}" y="${y - DOT_RADIUS}" width="${side}" height="${side}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}" stroke-dasharray="${DASH} ${DASH}"/>`;
-	}
-	if (n.isMerge) {
-		return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="var(--bg-1)" stroke="${color}" stroke-width="${MERGE_STROKE}"/>`;
-	}
-	return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="${color}"/>`;
 }
 
 function summaryLine(
@@ -104,12 +71,7 @@ function render(name: string): string {
 	const width = laneWidth + SUMMARY_X + 720;
 	const height = rows.length * ROW_HEIGHT + PADDING * 2;
 
-	const strokes = paths
-		.map(
-			(p) =>
-				`    <path d="${p.d}" fill="none" stroke="${laneColor(p.colorIndex)}" stroke-width="${EDGE_STROKE}" stroke-linecap="round"${p.dashed ? ` stroke-dasharray="${DASH} ${DASH}"` : ""}/>`,
-		)
-		.join("\n");
+	const strokes = paths.map((p) => `    ${stroke(p)}`).join("\n");
 	const markers = graph.nodes.map((n) => `    ${marker(n)}`).join("\n");
 	const summaries = rows
 		.map((commit, row) => `    ${summaryLine(commit, row, laneWidth)}`)
