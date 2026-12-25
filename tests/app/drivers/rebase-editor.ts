@@ -121,9 +121,7 @@ export class RebaseEditorDriver {
 		);
 
 		cancel.click();
-		await waitFor("the rebase editor to close", () =>
-			document.querySelector(EDITOR) === null ? true : null,
-		);
+		await this.closed();
 	}
 
 	async start(): Promise<void> {
@@ -133,6 +131,14 @@ export class RebaseEditorDriver {
 		);
 
 		button.click();
+		await this.closed();
+	}
+
+	/** Closing takes any file opened meanwhile with it. */
+	private async closed(): Promise<void> {
+		await waitFor("the rebase editor to close", () =>
+			document.querySelector(EDITOR) === null ? true : null,
+		);
 	}
 
 	private async openRows(): Promise<HTMLElement[]> {

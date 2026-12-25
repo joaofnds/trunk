@@ -24,6 +24,7 @@ const WIP_PLACEHOLDER = "// WIP";
 const REBASE_PROGRESS = "Rebasing commit";
 const UNSTAGED_SECTION = '[data-testid="staging-unstaged-section"]';
 const STAGED_SECTION = '[data-testid="staging-staged-section"]';
+const CONFLICTED_SECTION = '[data-testid="staging-conflicted-section"]';
 const FILE_ROW = '[data-testid="staging-file"]';
 const HUNK_TOOLBAR = ".hunk-toolbar";
 const STAGING_ACTION = `${HUNK_TOOLBAR} button, .file-actions button`;
@@ -124,7 +125,7 @@ export class StagingDriver {
 
 	async conflictedFileContextMenu(path: string): Promise<void> {
 		const row = await waitFor(`the conflicted ${path} row`, () =>
-			fileRowAt(FILE_ROW, path),
+			fileRowAt(`${CONFLICTED_SECTION} ${FILE_ROW}`, path),
 		);
 
 		await openContextMenu(row, this.menu, path);
@@ -132,7 +133,7 @@ export class StagingDriver {
 
 	async openConflictedFile(path: string): Promise<void> {
 		const row = await waitFor(`the conflicted ${path} row`, () =>
-			fileRowAt(FILE_ROW, path),
+			fileRowAt(`${CONFLICTED_SECTION} ${FILE_ROW}`, path),
 		);
 
 		row.click();
