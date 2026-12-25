@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { makeRef } from "../../__tests__/helpers/factories.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
-import type { RefLabel } from "../command-replies.js";
 import type {
 	OverlayConnection,
 	OverlayNode,
@@ -153,7 +153,7 @@ describe("getVisibleOverlayElements", () => {
 				dashed: true,
 			};
 			const paths = buildOverlayPaths(
-				{ nodes: [], connections: [conn], maxColumns: 2 },
+				{ nodes: [], connections: [conn] },
 				ROW_HEIGHT,
 			);
 
@@ -221,21 +221,18 @@ describe("getVisibleOverlayElements", () => {
 	describe("pill visibility", () => {
 		/** Factory: minimal OverlayRefPill for visibility testing */
 		function makePill(rowIndex: number): OverlayRefPill {
+			const ref = makeRef({ short_name: "main" });
+
 			return {
 				x: 4,
 				y: rowIndex * 36 + 18,
 				width: 60,
 				textWidth: 52,
-				height: 20,
-				name: "refs/heads/main",
-				label: "main",
+				primary: ref,
 				truncatedLabel: "main",
-				refType: "LocalBranch",
-				colorIndex: 0,
-				isHead: true,
 				isRemoteOnly: false,
 				overflowCount: 0,
-				allRefs: [] as RefLabel[],
+				allRefs: [ref],
 				dotCx: 8,
 				dotCy: rowIndex * 36 + 18,
 				commitColorIndex: 0,

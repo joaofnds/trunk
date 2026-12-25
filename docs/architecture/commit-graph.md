@@ -345,7 +345,7 @@ internal git stash bookkeeping (index tree, untracked tree) and are ignored.
 
 ## Layer 2: TypeScript — `active-lanes.ts`
 
-### `buildGraphData(commits, maxColumns): OverlayGraphData`
+### `buildGraphData(commits): OverlayGraphData`
 
 Transforms `GraphCommit[]` into the overlay coordinate system.
 

@@ -1,6 +1,5 @@
 import type { TagName } from "../command-arguments.js";
 import type { BranchName, RefLabel } from "../command-replies.js";
-import type { OverlayRefPill } from "../types.js";
 
 export interface MenuRef {
 	readonly shown: string;
@@ -36,14 +35,6 @@ export type BranchRef = LocalBranchRef | RemoteBranchRef;
 export type ListedRef = BranchRef | TagRef;
 
 export type GraphRef = ListedRef | StashRef;
-
-export function refOfPill(pill: OverlayRefPill): GraphRef {
-	return shownRef(pill.refType, {
-		refName: pill.name,
-		shown: pill.label,
-		isHead: pill.isHead,
-	});
-}
 
 export function refOfLabel(label: RefLabel): GraphRef {
 	return shownRef(label.ref_type, {

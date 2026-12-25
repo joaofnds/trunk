@@ -95,7 +95,7 @@ function summaryLine(
 function render(name: string): string {
 	const { wipCount, layout } = loadExport(name);
 	const rows = wipCount > 0 ? withWipRow(layout.commits) : layout.commits;
-	const graph = buildGraphData(rows, layout.max_columns);
+	const graph = buildGraphData(rows);
 	const paths = buildOverlayPaths(graph, ROW_HEIGHT);
 
 	const laneWidth = layout.max_columns * LANE_WIDTH;

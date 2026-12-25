@@ -1,4 +1,4 @@
-import type { RefLabel, RefType, ThreadState } from "./command-replies.js";
+import type { RefLabel, ThreadState } from "./command-replies.js";
 
 export type ContentMode = "hunk" | "full";
 export type LayoutMode = "inline" | "split";
@@ -38,7 +38,6 @@ export interface OverlayConnection {
 export interface OverlayGraphData {
 	readonly nodes: readonly OverlayNode[];
 	readonly connections: readonly OverlayConnection[];
-	readonly maxColumns: number;
 }
 
 export interface OverlayPath {
@@ -54,13 +53,9 @@ export interface OverlayRefPill {
 	readonly y: number; // vertical center (cy(rowIndex))
 	readonly width: number; // computed from text measurement + padding
 	readonly textWidth: number; // raw canvas-measured text width (for precise foreignObject sizing)
-	readonly height: number; // PILL_HEIGHT constant
-	readonly name: string; // fully-qualified ref (refs/heads/x, refs/remotes/origin/x)
-	readonly label: string; // original ref short_name
+	/** The ref the pill names, first in `allRefs`. */
+	readonly primary: RefLabel;
 	readonly truncatedLabel: string; // possibly truncated with "…"
-	readonly refType: RefType; // for icon rendering
-	readonly colorIndex: number; // for laneColor() fill
-	readonly isHead: boolean; // full brightness, bold text
 	readonly isRemoteOnly: boolean; // 65-70% opacity dimming
 	readonly overflowCount: number; // 0 = no badge, >0 = "+N" badge
 	/** The hovered row's lane name: a real pill, drawn dimmed. */

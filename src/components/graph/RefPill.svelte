@@ -17,7 +17,7 @@ import { laneColor } from "../../lib/graph/lanes.js";
 import { overflowBadgeWidth } from "../../lib/graph/ref-pill-data.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
-import { checksOut, refOfPill } from "../../lib/refs/shown-ref.js";
+import { checksOut, refOfLabel } from "../../lib/refs/shown-ref.js";
 import type { OverlayRefPill } from "../../lib/types.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 
@@ -32,7 +32,8 @@ interface Props {
 
 const { pill, dotX, clip, pointer, onenter, onleave }: Props = $props();
 
-const color = $derived(laneColor(pill.colorIndex));
+const ref = $derived(refOfLabel(pill.primary));
+const color = $derived(laneColor(pill.primary.color_index));
 // A ghost pill's text fades through its color, not an opacity: WebKit paints
 // HTML that has a layer of its own inside a foreignObject without the page zoom,
 // off its pill (src/markup-classes.test.ts guards it).
@@ -43,13 +44,11 @@ const top = $derived(pill.y - PILL_HEIGHT / 2);
 const right = $derived(pill.x + pill.width);
 const outline = $derived(pill.isGhost ? 0.25 : 0.5);
 const strength = $derived(strengthOf(pill));
-const PillIcon = $derived(REF_ICONS[pill.refType]);
+const PillIcon = $derived(REF_ICONS[ref.refType]);
 
 const badgeX = $derived(right + PILL_GAP);
 const badgeTop = $derived(pill.y - BADGE_HEIGHT / 2);
 const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
-
-const ref = $derived(refOfPill(pill));
 
 function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 	if (isGhost) return { line: 0.45, fill: 0.06 };
@@ -66,9 +65,9 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 		x2={to}
 		y2={toY}
 		stroke={laneColor(pill.commitColorIndex)}
-		stroke-width={pill.isHead ? PILL_STROKE * 2 : PILL_STROKE}
+		stroke-width={ref.isHead ? PILL_STROKE * 2 : PILL_STROKE}
 		opacity={strength.line}
-		class:non-head={!pill.isHead && !pill.isRemoteOnly}
+		class:non-head={!ref.isHead && !pill.isRemoteOnly}
 	/>
 {/snippet}
 
@@ -117,7 +116,7 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 			style:line-height="{PILL_HEIGHT}px"
 			style:color={textColor}
 			style:font-size="{PILL_FONT_SIZE}px"
-			style:font-weight={pill.isHead ? 700 : 500}
+			style:font-weight={ref.isHead ? 700 : 500}
 			>{pill.truncatedLabel}</span
 		>
 	</foreignObject>
@@ -154,7 +153,7 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 	{#if !pill.isGhost}
 		<foreignObject x={pill.x} y={top} width={pill.width} height={PILL_HEIGHT}>
 			<HitArea
-				aria-label={pill.label}
+				aria-label={ref.shown}
 				shape="pill"
 				cursor={checksOut(ref) ? "pointer" : "context-menu"}
 				onfocus={pointer.onfocus}
@@ -174,7 +173,7 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 				height={BADGE_HEIGHT}
 			>
 				<HitArea
-					aria-label="{pill.label} and {pill.overflowCount} more"
+					aria-label="{ref.shown} and {pill.overflowCount} more"
 					shape="pill"
 					onfocus={pointer.onfocus}
 					onmouseenter={onenter}

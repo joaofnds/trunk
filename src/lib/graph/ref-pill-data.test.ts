@@ -9,7 +9,6 @@ import {
 	ICON_GAP,
 	ICON_WIDTH,
 	LANE_WIDTH,
-	PILL_HEIGHT,
 	PILL_PADDING_X,
 } from "./graph-constants.js";
 import REF_ORDER_CASES from "./ref-order-cases.json";
@@ -101,7 +100,7 @@ describe("buildRefPills", () => {
 		expect(result).toEqual([]);
 	});
 
-	it("single ref produces pill with correct x, y, width, height", () => {
+	it("single ref produces pill with correct x, y and width", () => {
 		const ref = makeRef({ short_name: "main", is_head: true });
 		const nodes = [makeNode({ x: 1, y: 0, colorIndex: 2 })];
 		const commits = [aCommit({ refs: [ref], color_index: 2 })];
@@ -111,17 +110,18 @@ describe("buildRefPills", () => {
 		const pill = result[0];
 		expect(pill.x).toBe(COLUMN_PADDING_X);
 		expect(pill.y).toBe(cy(0));
-		expect(pill.height).toBe(PILL_HEIGHT);
 		// "main" = 4 chars * 7 = 28px text, ceil(28) = 28 + PILL_PADDING_X*2 + ICON_WIDTH + ICON_GAP
 		expect(pill.width).toBe(28 + PILL_PADDING_X * 2 + ICON_WIDTH + ICON_GAP);
 	});
 
-	it("HEAD branch pill has isHead=true", () => {
-		const ref = makeRef({ short_name: "main", is_head: true });
+	it("names HEAD's branch ahead of the row's other refs", () => {
+		const head = makeRef({ short_name: "main", is_head: true });
 		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [aCommit({ refs: [ref] })];
-		const result = buildRefPills(nodes, commits, columnOf(200));
-		expect(result[0].isHead).toBe(true);
+		const commits = [aCommit({ refs: [makeRef({ short_name: "a" }), head] })];
+
+		const [pill] = buildRefPills(nodes, commits, columnOf(200));
+
+		expect(pill.primary).toEqual(head);
 	});
 
 	it("overflowCount = refs.length - 1 for commits with multiple refs", () => {
@@ -170,14 +170,6 @@ describe("buildRefPills", () => {
 		const result = buildRefPills(nodes, commits, columnOf(200));
 		// Primary pill is "main" (LocalBranch, sorted first) — not remote-only
 		expect(result[0].isRemoteOnly).toBe(false);
-	});
-
-	it("marks no other branch's pill as the HEAD", () => {
-		const refs = [makeRef({ short_name: "feature" })];
-		const nodes = [makeNode({ x: 0, y: 0 })];
-		const commits = [aCommit({ refs })];
-		const result = buildRefPills(nodes, commits, columnOf(200));
-		expect(result[0].isHead).toBe(false);
 	});
 
 	it("connector coordinates: dotCx = cx(node.x), dotCy = cy(node.y), commitColorIndex = node.colorIndex", () => {

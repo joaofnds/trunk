@@ -277,7 +277,6 @@ function panel(scene: Scene, originX: number, originY: number): string {
 		{
 			nodes: scene.nodes,
 			connections: scene.connections,
-			maxColumns: PANEL_COLS,
 		},
 		ROW_HEIGHT,
 	);

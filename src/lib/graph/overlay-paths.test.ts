@@ -127,9 +127,8 @@ function makeNode(
 function makeGraphData(
 	connections: readonly OverlayConnection[],
 	nodes: readonly OverlayNode[] = [],
-	maxColumns = 4,
 ): OverlayGraphData {
-	return { nodes, connections, maxColumns };
+	return { nodes, connections };
 }
 
 describe("buildOverlayPaths", () => {

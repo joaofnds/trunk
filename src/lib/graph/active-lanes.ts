@@ -14,7 +14,6 @@ interface LoadedPage {
 
 export function buildGraphData(
 	commits: readonly GraphCommit[],
-	maxColumns: number,
 ): OverlayGraphData {
 	const nodes = commits.map(nodeOf);
 	const page: LoadedPage = {
@@ -28,7 +27,7 @@ export function buildGraphData(
 			: parentConnections(commit, row, page),
 	);
 
-	return { nodes, connections, maxColumns };
+	return { nodes, connections };
 }
 
 function nodeOf(commit: GraphCommit, row: number): OverlayNode {

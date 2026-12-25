@@ -6,18 +6,12 @@ import { buildGraphData } from "./active-lanes.js";
 describe("buildGraphData", () => {
 	describe("basic structure", () => {
 		it("returns empty nodes/connections for empty input", () => {
-			const result = buildGraphData([], 0);
-			expect(result).toEqual({ nodes: [], connections: [], maxColumns: 0 });
-		});
-
-		it("returns OverlayGraphData with correct maxColumns passthrough", () => {
-			const result = buildGraphData([], 5);
-			expect(result.maxColumns).toBe(5);
+			expect(buildGraphData([])).toEqual({ nodes: [], connections: [] });
 		});
 
 		it("produces one node for a single commit with no parents", () => {
 			const commits = [makeCommit({ oid: "abc", column: 0, color_index: 1 })];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 			expect(result.nodes).toHaveLength(1);
 			expect(result.nodes[0]).toEqual({
 				oid: "abc",
@@ -40,7 +34,7 @@ describe("buildGraphData", () => {
 				makeCommit({ oid: "b", column: 1, color_index: 1 }),
 				makeCommit({ oid: "c", column: 0, color_index: 0 }),
 			];
-			const result = buildGraphData(commits, 3);
+			const result = buildGraphData(commits);
 			expect(result.nodes).toHaveLength(3);
 			expect(result.nodes[0]).toMatchObject({
 				oid: "a",
@@ -66,13 +60,13 @@ describe("buildGraphData", () => {
 			const commits = [
 				makeCommit({ oid: "tip", column: 0, is_branch_tip: true }),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 			expect(result.nodes[0].isBranchTip).toBe(true);
 		});
 
 		it("marks merge commit node with isMerge=true", () => {
 			const commits = [makeCommit({ oid: "merge", column: 0, is_merge: true })];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 			expect(result.nodes[0].isMerge).toBe(true);
 		});
 
@@ -80,13 +74,13 @@ describe("buildGraphData", () => {
 			const commits = [
 				makeCommit({ oid: "stash1", column: 1, is_stash: true }),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 			expect(result.nodes[0].isStash).toBe(true);
 		});
 	});
 
 	it.each(linkCases)("links the rows when $when", ({ rows, connections }) => {
-		expect(buildGraphData(rows, 2).connections).toEqual(connections);
+		expect(buildGraphData(rows).connections).toEqual(connections);
 	});
 
 	describe("connections (per-parent)", () => {
@@ -109,7 +103,7 @@ describe("buildGraphData", () => {
 				}),
 				makeCommit({ oid: "C", column: 0, color_index: 0 }),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			// 2 connections: A→B, B→C
 			expect(result.connections).toHaveLength(2);
@@ -146,7 +140,7 @@ describe("buildGraphData", () => {
 				makeCommit({ oid: "B", column: 1 }),
 				makeCommit({ oid: "C", column: 1 }),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 
 			expect(result.connections).toContainEqual({
 				childX: 0,
@@ -170,7 +164,7 @@ describe("buildGraphData", () => {
 				}),
 				makeCommit({ oid: "B", column: 1 }),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 			expect(result.connections).toHaveLength(0);
 		});
 	});
@@ -186,7 +180,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			expect(result.nodes[0]).toMatchObject({
 				oid: "__wip__",
@@ -210,7 +204,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -243,7 +237,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -272,7 +266,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -286,7 +280,7 @@ describe("buildGraphData", () => {
 				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
 				makeCommit({ oid: "some_commit", column: 0, color_index: 0 }),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -312,7 +306,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			// Should only have the dashed WIP connection, not a per-parent one
 			expect(result.connections).toHaveLength(1);
@@ -335,7 +329,7 @@ describe("buildGraphData", () => {
 				}),
 			];
 
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(3);
@@ -361,7 +355,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(2);
@@ -386,7 +380,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 1);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(2);
@@ -411,7 +405,7 @@ describe("buildGraphData", () => {
 					in_head_chain: true,
 				}),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -432,7 +426,7 @@ describe("buildGraphData", () => {
 					is_stash: true,
 				}),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 			expect(result.nodes[0].isStash).toBe(true);
 		});
 
@@ -463,7 +457,7 @@ describe("buildGraphData", () => {
 				}),
 				makeCommit({ oid: "parent", column: 0, color_index: 0 }),
 			];
-			const result = buildGraphData(commits, 2);
+			const result = buildGraphData(commits);
 
 			const stashConns = result.connections.filter((c) => c.childY === 0);
 			expect(stashConns).toHaveLength(1);

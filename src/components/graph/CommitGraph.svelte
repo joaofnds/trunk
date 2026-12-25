@@ -406,7 +406,6 @@ $effect(() => {
 			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}
 				<GraphOverlay
 					rows={pages.rows}
-					laneCount={pages.laneCount}
 					{columns}
 					{pans}
 					rowHeight={scroller.rowHeight}

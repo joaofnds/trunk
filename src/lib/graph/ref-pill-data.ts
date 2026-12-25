@@ -15,7 +15,6 @@ import {
 	PILL_FONT,
 	PILL_FONT_BOLD,
 	PILL_GAP,
-	PILL_HEIGHT,
 	PILL_PADDING_X,
 } from "./graph-constants.js";
 import { makePathContext } from "./overlay-paths.js";
@@ -140,13 +139,8 @@ export function refPill(
 		y: cy(node.y),
 		width: pillWidth(truncatedLabel, textWidth),
 		textWidth,
-		height: PILL_HEIGHT,
-		name: primary.name,
-		label: primary.short_name,
+		primary,
 		truncatedLabel,
-		refType: primary.ref_type,
-		colorIndex: primary.color_index,
-		isHead: primary.is_head,
 		isRemoteOnly: isRemoteOnlyRef(primary, sorted),
 		overflowCount,
 		allRefs: sorted,

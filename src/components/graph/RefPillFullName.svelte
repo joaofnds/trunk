@@ -6,7 +6,7 @@ import {
 import { laneColor } from "../../lib/graph/lanes.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
-import { checksOut, refOfPill } from "../../lib/refs/shown-ref.js";
+import { checksOut, refOfLabel } from "../../lib/refs/shown-ref.js";
 import type { OverlayRefPill } from "../../lib/types.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 
@@ -19,15 +19,15 @@ interface Props {
 
 const { pill, pointer, onenter, onleave }: Props = $props();
 
-const color = $derived(laneColor(pill.colorIndex));
+const ref = $derived(refOfLabel(pill.primary));
+const color = $derived(laneColor(pill.primary.color_index));
 const fill = $derived(
 	`color-mix(in oklch, ${color} 14%, var(--color-surface-raised))`,
 );
 const outline = $derived(
 	`inset 0 0 0 1px color-mix(in oklch, ${color} 50%, transparent)`,
 );
-const ref = $derived(refOfPill(pill));
-const RefIcon = $derived(REF_ICONS[pill.refType]);
+const RefIcon = $derived(REF_ICONS[ref.refType]);
 </script>
 
 <div
@@ -44,7 +44,7 @@ const RefIcon = $derived(REF_ICONS[pill.refType]);
 >
 	<HitArea
 		role="menuitem"
-		aria-label={pill.label}
+		aria-label={ref.shown}
 		shape="pill"
 		cursor={checksOut(ref) ? "pointer" : "context-menu"}
 		oncontextmenu={(event) => pointer.openMenu(event, ref)}
@@ -54,12 +54,12 @@ const RefIcon = $derived(REF_ICONS[pill.refType]);
 	>
 		<span
 			class="flex items-center gap-1 text-small font-medium whitespace-nowrap"
-			style:font-weight={pill.isHead ? 700 : 500}
+			style:font-weight={ref.isHead ? 700 : 500}
 			style:color
 			style:padding="0 {PILL_PADDING_X}px"
 		>
 			<RefIcon size={10} class="flex-shrink-0 opacity-90" />
-			{pill.label}
+			{ref.shown}
 		</span>
 	</HitArea>
 </div>

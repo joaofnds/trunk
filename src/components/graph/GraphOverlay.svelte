@@ -28,7 +28,6 @@ import RefPillList from "./RefPillList.svelte";
 
 interface Props {
 	rows: readonly GraphCommit[];
-	laneCount: number;
 	columns: GraphColumns;
 	pans: ColumnPans;
 	/** At a page zoom other than 100%, this differs from the stylesheet's
@@ -45,7 +44,6 @@ interface Props {
 
 const {
 	rows,
-	laneCount,
 	columns,
 	pans,
 	rowHeight,
@@ -64,7 +62,7 @@ const scope = `g${nextGraphInstanceId()}`;
 const HOVER_LINGER_MS = 50;
 
 const geometry = $derived(makePathContext(rowHeight));
-const graph = $derived(buildGraphData(rows, laneCount));
+const graph = $derived(buildGraphData(rows));
 const paths = $derived(buildOverlayPaths(graph, rowHeight));
 const pillColumn = $derived({
 	width: columns.refWidth,
@@ -107,7 +105,10 @@ const closing = createOwnedTimer();
 
 function enterPill(pill: OverlayRefPill) {
 	closing.cancel();
-	if (pill.overflowCount > 0 || pill.truncatedLabel !== pill.label) {
+	if (
+		pill.overflowCount > 0 ||
+		pill.truncatedLabel !== pill.primary.short_name
+	) {
 		openPill = pill;
 	}
 }
