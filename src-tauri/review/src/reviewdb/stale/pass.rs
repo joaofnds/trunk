@@ -26,6 +26,9 @@ pub(super) fn over_everything(
 
     let newest = clock.hold();
     changes.retain(|change| newest.is_still(pass, change.looked));
+    if changes.is_empty() {
+        return Ok(0);
+    }
 
     let result = store.write_if(|tx| thread::apply(tx, &changes), |changed| *changed > 0);
     drop(newest);
@@ -46,7 +49,7 @@ pub(super) fn over_the_refs(
     let changes = plan_from_refs(threads, standing)?;
 
     let newest = clock.hold();
-    if !newest.is_still(pass, Looked::AtTheRefs) {
+    if changes.is_empty() || !newest.is_still(pass, Looked::AtTheRefs) {
         return Ok(0);
     }
 

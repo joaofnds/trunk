@@ -1,10 +1,12 @@
 use trunk_review::reviewdb;
 
 use crate::common::context::TestContext;
+use crate::common::review_writer::writing_elsewhere;
 use crate::review_follow::fixtures::clones::{
     behind_upstream, commented_then_pulled_with_rebase, commit_at, git,
 };
 use crate::review_follow::fixtures::comments::{comment_on, thread};
+use crate::review_follow::fixtures::rechecks::follow;
 
 fn behind_the_stores_back(ctx: &TestContext, sql: &str) {
     rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))
@@ -62,6 +64,18 @@ fn a_follow_decided_on_a_graph_older_than_the_published_one_moves_nothing() {
     review.wait_for_background_work();
 
     let moved = review.follow_against(&store, &before_the_pull);
+
+    assert_eq!(moved, 0);
+}
+
+#[test]
+fn a_follow_with_nothing_to_move_waits_for_no_other_writer() {
+    let ctx = behind_upstream();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    comment_on(&store, &ctx, commit_at(&ctx, "HEAD"), 4);
+    let _writer = writing_elsewhere(&ctx);
+
+    let moved = follow(&store, &ctx);
 
     assert_eq!(moved, 0);
 }

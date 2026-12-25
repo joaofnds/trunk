@@ -1,6 +1,7 @@
 use trunk_review::reviewdb::{self, stale};
 
 use crate::common::repository_manifest::repository_manifest;
+use crate::common::review_writer::writing_elsewhere;
 use crate::reviewdb::fixtures::anchored_threads::{
     a_thread_on_a_workdir_snapshot, a_thread_on_an_index_snapshot,
 };
@@ -34,6 +35,28 @@ fn a_thread_on_the_current_snapshot_stays_fresh() {
         "an unchanged repo gives the poll nothing to hear"
     );
     assert!(!only_thread(&store, &canonical).stale);
+}
+
+#[test]
+fn a_pass_with_nothing_to_change_waits_for_no_other_writer() {
+    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let _writer = writing_elsewhere(&ctx);
+
+    let changed = stale::recompute(&store, &canonical);
+
+    assert_eq!(changed, Ok(0));
+}
+
+#[test]
+fn a_pass_over_the_refs_with_nothing_to_change_waits_for_no_other_writer() {
+    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let _writer = writing_elsewhere(&ctx);
+
+    let changed = stale::recompute_refs(&store, &canonical);
+
+    assert_eq!(changed, Ok(0));
 }
 
 #[test]

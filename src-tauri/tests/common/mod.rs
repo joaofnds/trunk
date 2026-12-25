@@ -16,6 +16,7 @@ pub(crate) mod program;
 pub(crate) mod rendered_threads;
 pub(crate) mod repository_manifest;
 pub(crate) mod review_schema;
+pub(crate) mod review_writer;
 #[cfg(unix)]
 pub(crate) mod serve;
 pub(crate) mod snapshots;

@@ -91,6 +91,10 @@ pub fn follow_while<S: BuildHasher>(
         });
     }
 
+    if rewrites.is_empty() {
+        return Ok(0);
+    }
+
     store.write_if(
         |tx| {
             if !still_current() {
