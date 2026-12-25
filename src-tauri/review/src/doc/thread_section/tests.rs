@@ -287,4 +287,20 @@ mod the_text {
             "{section}"
         );
     }
+
+    #[test]
+    fn cannot_take_what_follows_it_into_its_code() {
+        let thread = DocThread {
+            text: "Run this:\n```sh\nmake".to_string(),
+            replies: vec![reply(Channel::Human, "Any news?")],
+            ..on_nothing("a")
+        };
+
+        let section = section(&thread);
+
+        assert!(
+            section.contains("\n```sh\nmake\n```\n\n**Human reply:**\n"),
+            "{section}"
+        );
+    }
 }

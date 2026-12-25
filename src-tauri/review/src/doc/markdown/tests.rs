@@ -1,4 +1,4 @@
-use super::{fence_length, inline_code, sanitize_heading_text};
+use super::{confined, fence_length, inline_code, sanitize_heading_text};
 
 #[test]
 fn fence_length_floor_with_no_backticks() {
@@ -48,4 +48,57 @@ fn inline_code_escapes_an_embedded_backtick_run() {
 #[test]
 fn sanitize_heading_text_replaces_newlines_with_spaces() {
     assert_eq!(sanitize_heading_text("foo\nbar\r\nbaz"), "foo bar  baz");
+}
+
+mod confined_text {
+    use super::*;
+
+    #[test]
+    fn escapes_a_line_that_would_open_a_heading() {
+        assert_eq!(confined("a\n   ## b\n"), "a\n   \\## b\n");
+    }
+
+    #[test]
+    fn keeps_a_hash_inside_a_code_fence() {
+        let code = "```sh\n# install\nmake\n```\n";
+
+        assert_eq!(confined(code), code);
+    }
+
+    #[test]
+    fn keeps_a_hash_inside_a_fence_that_a_list_item_indents() {
+        let listed = "1. run\n   ~~~\n   # install\n   ~~~\n";
+
+        assert_eq!(confined(listed), listed);
+    }
+
+    #[test]
+    fn escapes_a_hash_left_of_an_indented_fence() {
+        assert_eq!(
+            confined("- a\n  ```\n# b\n  ```"),
+            "- a\n  ```\n\\# b\n  ```"
+        );
+    }
+
+    #[test]
+    fn escapes_a_hash_after_the_fence_closes() {
+        assert_eq!(confined("```\na\n```\n# b"), "```\na\n```\n\\# b");
+    }
+
+    #[test]
+    fn takes_a_shorter_run_of_backticks_for_code_inside_a_longer_fence() {
+        let nested = "````\n```\n# a\n````";
+
+        assert_eq!(confined(nested), nested);
+    }
+
+    #[test]
+    fn takes_code_on_one_line_for_no_fence() {
+        assert_eq!(confined("```a``` b\n# c"), "```a``` b\n\\# c");
+    }
+
+    #[test]
+    fn closes_a_fence_left_open() {
+        assert_eq!(confined("~~~~\na"), "~~~~\na\n~~~~\n");
+    }
 }

@@ -1,8 +1,6 @@
 use std::fmt::Write;
 
-use super::markdown::{
-    Fence, emit_fence, fence_language, neutralize_leading_hashes, sanitize_heading_text,
-};
+use super::markdown::{Fence, confined, emit_fence, fence_language, sanitize_heading_text};
 use super::{CommitLabels, DocThread};
 use crate::anchor::{Anchor, Side, Source};
 use crate::channel::Channel;
@@ -22,7 +20,7 @@ struct Written<'a> {
 }
 
 fn emit_text(out: &mut String, Written { author, text }: Written<'_>) {
-    let text = neutralize_leading_hashes(text);
+    let text = confined(text);
 
     let _ = writeln!(out, "**{author}:**");
     out.push_str(&text);
