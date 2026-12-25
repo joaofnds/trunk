@@ -1,56 +1,38 @@
 <script lang="ts">
-import type { ComponentProps } from "svelte";
-import type { DiffRequestOptions } from "../../lib/command-arguments.js";
 import { loadOf } from "../../lib/diff/diff-load.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
-import type { RebasePreview } from "../../lib/rebase/rebase-preview.svelte.js";
 import type { Searchable } from "../../lib/repo/find-request.svelte.js";
+import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
-import type DiffPanel from "../diff/DiffPanel.svelte";
 import LazyView from "../LazyView.svelte";
-import type { CommitDetailContext } from "./pane-context.js";
+import type { CommitDetailContext, DiffContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
-	rebase: RebasePreview;
+	workspace: RepoWorkspace;
 	panels: typeof repoPanels;
 	repoPath: string;
 	keysActive: boolean;
-	diffOptions: () => DiffRequestOptions;
 	detailPane: DrawnPane;
-	diffContext: Pick<
-		ComponentProps<typeof DiffPanel>,
-		| "activeReview"
-		| "activeReviewId"
-		| "composerSession"
-		| "composerTarget"
-		| "contentMode"
-		| "diffPreferences"
-		| "editorSessionForThread"
-		| "oncontentmodechange"
-		| "repoPath"
-		| "reviewFilter"
-		| "takesComments"
-		| "viewComments"
-	>;
+	diffContext: DiffContext;
 	detailContext: CommitDetailContext;
 	onready: () => void;
 }
 
 const {
-	rebase,
+	workspace,
 	panels,
 	repoPath,
 	keysActive,
-	diffOptions,
 	detailPane,
 	diffContext,
 	detailContext,
 	onready,
 }: Props = $props();
 
+const { diffOptions, rebase, review } = $derived(workspace);
 const { details, diff } = $derived(rebase);
 const file = $derived(diff.path);
 const load = loadOf({
@@ -117,6 +99,13 @@ export function findTarget(): Searchable | null {
 							commitDetail={details.detail}
 							selectedPath={file}
 							diffKind="commit"
+							composerSession={review.composerFor(rebase.composerTarget)}
+							composerTarget={rebase.composerTarget}
+							takesComments={workspace.takesComments({
+								compare: false,
+								reviewMode: false,
+							})}
+							viewComments={workspace.rebaseComments}
 							{load}
 							onloadfullfile={(path) =>
 								diff.fullFile(pathKey(path), diffOptions())}

@@ -38,7 +38,7 @@ let DetailPanel = $state.raw<CommitDetailPanel | null>(null);
 
 // `props` stays live, so the workspace reads each prop as it is now.
 const workspace = untrack(() => new RepoWorkspace(props, loadDetailPanel));
-const { center, keys, rebase, review } = workspace;
+const { center, keys, review } = workspace;
 
 let root: HTMLDivElement;
 let messageEditor: MessageEditor;
@@ -57,27 +57,54 @@ const sidePanes = untrack(
 		}),
 );
 
-const diffContext: DiffContext = $derived({
-	repoPath,
-	diffPreferences: props.diffPreferences,
-	contentMode: props.contentMode,
-	oncontentmodechange: props.oncontentmodechange,
-	reviewFilter: workspace.reviewFilter,
-	activeReviewId: review.comments.activeReviewId,
-	activeReview: review.comments.activeReview,
+// Getters, so a view reads each of these alone. Gathered into one derived object,
+// they would all count as changed when a comment arrives, and the diff would drop
+// the lines selected in it.
+const diffContext: DiffContext = {
+	get repoPath() {
+		return repoPath;
+	},
+	get diffPreferences() {
+		return props.diffPreferences;
+	},
+	get contentMode() {
+		return props.contentMode;
+	},
+	get oncontentmodechange() {
+		return props.oncontentmodechange;
+	},
+	get reviewFilter() {
+		return workspace.reviewFilter;
+	},
+	get activeReviewId() {
+		return review.comments.activeReviewId;
+	},
+	get activeReview() {
+		return review.comments.activeReview;
+	},
 	editorSessionForThread: review.diffEditor,
-});
-const detailContext: CommitDetailContext = $derived({
-	repoPath,
+};
+const detailContext: CommitDetailContext = {
+	get repoPath() {
+		return repoPath;
+	},
 	reviewComments: review.comments,
-	reviewFilter: workspace.reviewFilter,
-	commentTallies: review.tallies.byFile,
-	activeReviewId: review.comments.activeReviewId,
+	get reviewFilter() {
+		return workspace.reviewFilter;
+	},
+	get commentTallies() {
+		return review.tallies.byFile;
+	},
+	get activeReviewId() {
+		return review.comments.activeReviewId;
+	},
 	editorSessionForThread: review.commitNoteEditor,
 	editorDraftFor: review.draftEditor,
-	treeViewEnabled: workspace.treeView,
+	get treeViewEnabled() {
+		return workspace.treeView;
+	},
 	ontreeviewtoggle: workspace.toggleTreeView,
-});
+};
 
 onMenuCommand({ event: "search-toggle", name: "Find" }, () => {
 	if (tabActive && !openFocusedFind(root)) workspace.openFind();
@@ -204,22 +231,12 @@ function writeMessage({
 		{#if center.showsRebase}
 			<InteractiveRebase
 				bind:this={workspace.rebaseView}
-				{rebase}
+				{workspace}
 				{panels}
 				{repoPath}
 				keysActive={tabActive}
-				diffOptions={workspace.diffOptions}
 				detailPane={sidePanes.rebaseDetailPane}
-				diffContext={{
-					...diffContext,
-					takesComments: workspace.takesComments({
-						compare: false,
-						reviewMode: false,
-					}),
-					viewComments: workspace.rebaseComments,
-					composerSession: review.composerFor(rebase.composerTarget),
-					composerTarget: rebase.composerTarget,
-				}}
+				{diffContext}
 				{detailContext}
 				{onready}
 			/>
