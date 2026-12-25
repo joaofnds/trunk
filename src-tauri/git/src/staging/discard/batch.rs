@@ -56,9 +56,27 @@ impl<'a> DiscardBatch<'a> {
     }
 
     fn take(&mut self, path: &Path) -> io::Result<Destination<'a>> {
-        self.selected
-            .remove(path)
-            .ok_or_else(|| io::Error::other("File was not selected for discard"))?
+        self.selected.remove(path).ok_or_else(not_selected)?
+    }
+
+    /// A file and a folder that took its place, or the other way round, block each other
+    /// until the new one is gone.
+    fn take_unblocked(&mut self, path: &Path, mode: u32) -> io::Result<Destination<'a>> {
+        let Some((path, found)) = self.selected.remove_entry(path) else {
+            return Err(not_selected());
+        };
+
+        match found {
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::NotADirectory | io::ErrorKind::IsADirectory
+                ) =>
+            {
+                Destination::inspect(&self.root, path, Some(mode))
+            }
+            found => found,
+        }
     }
 
     pub(crate) fn refuse_blocked(&self) -> Result<(), TrunkError> {
@@ -100,15 +118,15 @@ impl<'a> DiscardBatch<'a> {
         let mut destinations = Vec::with_capacity(paths.len());
         for path in paths {
             let path = path.as_ref();
-            if source.get_path(path, 0).is_none() {
+            let Some(entry) = source.get_path(path, 0) else {
                 return Err(TrunkError::new(
                     Code::IoError,
                     format!("{} is no longer tracked", path.display()),
                 ));
-            }
+            };
 
             let destination = self
-                .take(path)
+                .take_unblocked(path, entry.mode)
                 .map_err(|error| cannot_restore(path, &error))?;
             if destination.is_a_submodule() {
                 return Err(submodules_stay(&[path]));
@@ -204,6 +222,10 @@ pub(super) fn submodules_stay(paths: &[impl AsRef<Path>]) -> TrunkError {
             names.join(", ")
         ),
     )
+}
+
+fn not_selected() -> io::Error {
+    io::Error::other("File was not selected for discard")
 }
 
 fn cannot_restore(path: &Path, error: &io::Error) -> TrunkError {

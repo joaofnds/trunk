@@ -5,7 +5,6 @@ use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 #[cfg(target_os = "macos")]
 use crate::staging::fixtures::editor::{open_draft, save_again};
-#[cfg(target_os = "macos")]
 use crate::staging::fixtures::files::committed;
 
 #[test]
@@ -170,6 +169,42 @@ fn discard_all_counts_a_confirmed_change_already_gone_as_discarded() {
 
     ctx.discard_all_of(&["a.txt", "gone.txt"])
         .expect("discard_all refused a change that was already gone");
+}
+
+#[test]
+fn discard_all_brings_back_a_folder_replaced_by_a_file() {
+    let ctx = committed("item/child", "tracked\n");
+    let item = ctx.repo_path().join("item");
+    std::fs::remove_dir_all(&item).unwrap();
+    std::fs::write(&item, "new\n").unwrap();
+
+    ctx.discard_all().unwrap();
+
+    ctx.assert_status_clean();
+}
+
+#[test]
+fn discard_all_brings_back_a_file_replaced_by_a_folder() {
+    let ctx = committed("item", "tracked\n");
+    let item = ctx.repo_path().join("item");
+    std::fs::remove_file(&item).unwrap();
+    std::fs::create_dir(&item).unwrap();
+    std::fs::write(item.join("child"), "new\n").unwrap();
+
+    ctx.discard_all().unwrap();
+
+    ctx.assert_status_clean();
+}
+
+#[test]
+fn discard_all_restores_files_by_the_attributes_that_remain() {
+    let ctx = committed("notes.txt", "tracked\n");
+    std::fs::write(ctx.repo_path().join("notes.txt"), "edit\n").unwrap();
+    std::fs::write(ctx.repo_path().join(".gitattributes"), "*.txt eol=crlf\n").unwrap();
+
+    ctx.discard_all().unwrap();
+
+    ctx.assert_file_content("notes.txt", "tracked\n");
 }
 
 #[test]

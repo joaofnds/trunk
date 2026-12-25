@@ -15,8 +15,8 @@ use crate::write_gate;
 /// an untracked one.
 ///
 /// A path with no working-tree change fails the call before anything is
-/// written. Tracked files are restored from the index before untracked
-/// files are deleted. A later failure leaves earlier restores in place.
+/// written. Untracked files are deleted before tracked files are restored from the
+/// index. A later failure does not bring back what is already gone.
 ///
 /// # Errors
 ///
@@ -34,8 +34,6 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
         ensure_no_conflicts(&repo.index()?, &paths)?;
         let ChangedPaths { tracked, untracked } = changed_paths(repo, &paths)?;
 
-        batch.restore_from_index(&tracked)?;
-
         intent_to_add::unmark(repo, &untracked)?;
         for file_path in untracked {
             batch
@@ -48,7 +46,7 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
                 })?;
         }
 
-        Ok(())
+        batch.restore_from_index(&tracked)
     })
 }
 
@@ -75,9 +73,8 @@ pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<
         };
 
         ensure_no_conflicts(&repo.index()?, &confirmed)?;
-        // Collect untracked file paths before checkout. A directory listed whole is
-        // a repository nested in this one, and deleting it would take its history,
-        // so it stays, as `git clean -fd` leaves it.
+        // A directory listed whole is a repository nested in this one, and deleting it
+        // would take its history, so it stays, as `git clean -fd` leaves it.
         let untracked_paths = confirmed_entries()
             .filter(|entry| entry.status().contains(Status::WT_NEW))
             .filter_map(|entry| {
@@ -97,9 +94,12 @@ pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<
             .into_iter()
             .partition(|path| batch.holds_a_submodule(path));
 
-        batch.restore_from_index(&files)?;
+        // A new file can stand where a tracked one goes back, and a new attributes file
+        // would change what is written.
         intent_to_add::unmark(repo, &untracked_paths)?;
-        delete_untracked(&mut batch, &untracked_paths)?;
+        let deleted = delete_untracked(&mut batch, &untracked_paths);
+        batch.restore_from_index(&files)?;
+        deleted?;
 
         report_what_stayed(&submodules)
     })

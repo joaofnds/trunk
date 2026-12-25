@@ -71,7 +71,13 @@ impl<'a> Destination<'a> {
         let submodule = metadata.is_dir() && target_mode.is_some_and(file_mode::is_submodule);
         let link = metadata.is_symlink() && target_mode.is_none_or(file_mode::is_link);
         if !submodule && !link && (!metadata.is_file() || metadata.nlink() > 1) {
-            return Err(io::Error::other(
+            let kind = if metadata.is_dir() {
+                io::ErrorKind::IsADirectory
+            } else {
+                io::ErrorKind::Other
+            };
+            return Err(io::Error::new(
+                kind,
                 "Move the directory or link aside, then try again.",
             ));
         }
