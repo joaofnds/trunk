@@ -120,8 +120,28 @@ fn staging_a_file_directory_swap_requires_its_colliding_entries() {
 }
 
 #[test]
+fn staging_a_file_in_a_folders_place_requires_the_folders_files() {
+    let ctx = TestContext::builder()
+        .with_file("a neighbor that sorts first", "")
+        .with_file("item/nested", "original")
+        .with_commit("base")
+        .build();
+    let item = ctx.repo_path().join("item");
+    std::fs::remove_dir_all(&item).unwrap();
+    std::fs::write(&item, "new").unwrap();
+
+    let error = ctx.stage_files(&["item"]).unwrap_err();
+
+    assert_eq!(error.code, Code::IndexConflict);
+    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
+    ctx.stage_files(&["item", "item/nested"]).unwrap();
+    assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
+}
+
+#[test]
 fn unstaging_a_file_directory_swap_requires_its_colliding_entries() {
     let ctx = TestContext::builder()
+        .with_file("a neighbor that sorts first", "")
         .with_file("item", "original")
         .with_commit("base")
         .build();

@@ -15,8 +15,8 @@ use crate::index_entry::index_entry;
 /// # Errors
 ///
 /// Returns `invalid_path` for a path that names no repository file, `file_conflicted`
-/// for a path with a conflict, `index_conflict` when restoring would drop another path
-/// from the index, and the git error when HEAD or the index will not read or update.
+/// for a path with a conflict, `index_conflict` when a path outside the selection cannot
+/// stay in the index beside one in it, and the git error when HEAD or the index will not read or update.
 pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
     if file_paths.is_empty() {
         return Ok(());

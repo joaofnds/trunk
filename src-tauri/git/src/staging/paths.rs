@@ -5,7 +5,7 @@ use git2::{Index, IndexEntry, Repository};
 
 use super::user_converted;
 use crate::error::{Code, TrunkError};
-use crate::git_path::{display_git_path, index_name, selected_paths};
+use crate::git_path::{display_git_path, git_path, index_name, selected_paths};
 use crate::index_change::change_index;
 use crate::users_git::UsersGit;
 
@@ -13,8 +13,8 @@ use crate::users_git::UsersGit;
 ///
 /// Returns `bare_repo` for a repository with no working tree, `invalid_path` for a path
 /// that names no repository file, `file_conflicted` for a path with a conflict,
-/// `io_error` for a path that will not stat, `index_conflict` when staging would drop a
-/// path outside the selection from the index, `stage_failed` when the user's git refuses
+/// `io_error` for a path that will not stat, `index_conflict` when a path outside the
+/// selection cannot stay in the index beside one in it, `stage_failed` when the user's git refuses
 /// a file only it can convert, and the git error when the index will not update.
 pub fn stage_paths(
     repo: &Repository,
@@ -58,6 +58,12 @@ pub fn stage_paths(
         user_converted::add(repo, index, &user_converted, users_git)?;
         if entries_outside_selection(index, &paths) != outside {
             return Err(index_path_conflict());
+        }
+
+        for path in &paths {
+            if index.get_path(path, 0).is_some() {
+                refuse_files_under(index, path)?;
+            }
         }
 
         Ok(())
@@ -114,8 +120,8 @@ fn entries_outside_selection(index: &Index, paths: &HashSet<&Path>) -> usize {
     index.len() - selected
 }
 
-/// Adds an entry whose path the index does not hold, and refuses where libgit2 would drop
-/// a file above it or the files under it to make room.
+/// Adds an entry whose path the index does not hold, and refuses where a file above it or
+/// the files under it would have to make room.
 pub(super) fn add_beside(index: &mut Index, entry: &IndexEntry) -> Result<(), TrunkError> {
     let before = index.len();
     index.add(entry)?;
@@ -123,7 +129,18 @@ pub(super) fn add_beside(index: &mut Index, entry: &IndexEntry) -> Result<(), Tr
         return Err(index_path_conflict());
     }
 
-    Ok(())
+    refuse_files_under(index, git_path(&entry.path)?)
+}
+
+/// Git makes no commit from an index that holds both a file and files under its name.
+/// libgit2 drops those files to make room only when they sort first in the index.
+fn refuse_files_under(index: &Index, path: &Path) -> Result<(), TrunkError> {
+    let folder = [path.as_os_str().as_encoded_bytes(), b"/"].concat();
+    match index.find_prefix(folder) {
+        Ok(_) => Err(index_path_conflict()),
+        Err(error) if error.code() == git2::ErrorCode::NotFound => Ok(()),
+        Err(error) => Err(error.into()),
+    }
 }
 
 fn index_path_conflict() -> TrunkError {
