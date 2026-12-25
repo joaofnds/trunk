@@ -2,10 +2,10 @@
 name: update-everything
 description: >
   Sweep every version-bearing surface of the repo to latest — mise toolchain,
-  Rust crates, frontend deps, GitHub Actions — majors included.
+  Rust crates, frontend deps, GitHub Actions, the Nix flake — majors included.
   Parallel agents per ecosystem, revert-if-red per item, one commit per
   ecosystem. HALT if the tree is dirty or the baseline check is red.
-argument-hint: "[actions | crates | frontend | mise ...]"
+argument-hint: "[actions | crates | frontend | mise | nix ...]"
 disable-model-invocation: true
 ---
 
@@ -24,7 +24,7 @@ Bring the whole project to current versions in one sweep. Policy decisions
 ## Argument
 
 Optional space-separated ecosystem filter: any of `actions`, `crates`,
-`frontend`, `mise`. No argument = all four.
+`frontend`, `mise`, `nix`. No argument = all five.
 
 ## Phase 0 — Preflight (HALT conditions)
 
@@ -118,6 +118,15 @@ Scope: root `package.json`, `bun.lock`, and code fallout under `src/`.
   `bun.lock`; the npm lockfile looks dead and is a deletion candidate for the
   user to confirm.
 
+### Agent: nix
+
+Scope: `nix/flake.lock`. On Linux, Trunk runs on the GTK and WebKit this file
+locks, so an old one leaves out their security fixes.
+
+- Run `nix flake update --flake path:nix`.
+- Verify: `scripts/nix-release.sh > nix/release.json` (git ignores it), then
+  `nix run path:nix -- --version`.
+- Without `nix` on the PATH, change nothing and flag the flake as stale.
 
 ## Phase 3 — Gate, fix, commit (orchestrator, sequential)
 
@@ -146,6 +155,7 @@ Scope: root `package.json`, `bun.lock`, and code fallout under `src/`.
      constraint — revert that file before committing.
    - `chore(deps): update frontend dependencies` — `package.json`,
      `bun.lock`, `src/`
+   - `chore(deps): update nix flake` — `nix/flake.lock`
    Skip ecosystems with no changes. Commit directly to `main` — never create
    a branch.
 6. Leftover unstaged files after the last commit = a scoping bug; stop and

@@ -327,3 +327,32 @@ jobs:
 
           git commit -m "Add trunk ${TAG}"
           git push
+
+  update-flake:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.ref_name, '-') }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Point the flake at this release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/nix-release.sh "$GITHUB_REF_NAME" > nix/release.json
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Run the release through Nix
+        run: nix run path:nix --print-build-logs -- --version
+
+      - name: Publish the flake
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          scripts/nix-publish.sh "$GITHUB_REF_NAME" "$latest"

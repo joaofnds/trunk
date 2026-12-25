@@ -19,6 +19,9 @@ mutants.out.old
 # The fixture corpus, build output of src-tauri/fixtures (just fixtures)
 /repos
 
+# The Nix flake's release, which only the nix branch holds (scripts/nix-release.sh)
+/nix/release.json
+
 # The visual suite writes each mismatching capture and its difference here (just visual)
 tests/visual/differences/
 
