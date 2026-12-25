@@ -268,9 +268,11 @@ dev-conf-parity:
 fmt:
     cargo fmt --all --manifest-path {{manifest}} --check
 
+# `biome ci` colors every letter on its own even where nothing shows color, which
+# makes a refusal in a log three times as long.
 # Lint & format with Biome
 biome:
-    bunx biome ci .
+    bunx biome ci $([ -t 2 ] || echo --colors=off) .
 
 # Separate passes, because `biome check --write` (2.5.14) rewrites expressions
 # inside Svelte markup into code Svelte cannot parse, while the format, lint and
