@@ -65,6 +65,14 @@ Tauri 2 shell, Svelte 5 frontend (runes, Tailwind CSS 4), Rust backend. Trunk us
 
 ## Develop
 
+[mise](https://mise.jdx.dev) installs the Rust, Node, Bun, just and test runner versions the project pins. Install your system's [Tauri prerequisites](https://tauri.app/start/prerequisites/) and Python 3.11 or newer yourself. Then, in a clone:
+
+```bash
+mise trust && mise install
+bun install
+bunx playwright install webkit   # the browser that draws the visual baselines
+```
+
 ```bash
 just          # list every recipe
 just dev      # run Vite + Tauri in watch mode
