@@ -53,10 +53,13 @@ impl From<NoStatus> for Failure {
     fn from(no_status: NoStatus) -> Self {
         let why = no_status.to_string();
 
-        match no_status {
-            NoStatus::OutOfTime => Self::passing(why, Unreached::NoAnswer),
-            passes if passes.may_pass() => Self::passing(why, Unreached::Other),
-            _ => Self::needing_a_change(why, Unreached::Other),
+        if no_status.may_pass() {
+            Self::passing(why, Unreached::Other)
+        } else {
+            Self::needing_a_change(why, Unreached::Other)
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
