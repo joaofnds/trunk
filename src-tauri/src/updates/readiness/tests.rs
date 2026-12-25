@@ -56,12 +56,13 @@ fn readiness_preserves_intent_and_blocks_work_when_preferences_corrupt_after_sta
     initialize(fixture.app.handle());
     assert!(fixture.ordinary_work_is_allowed());
     std::fs::write(fixture.path("trunk-prefs.json"), "{broken").unwrap();
+    let why = serde_json::from_str::<serde_json::Value>("{broken").unwrap_err();
 
     let result = ready(fixture.app.handle());
 
     assert_eq!(
-        result.err().map(|error| error.message).as_deref(),
-        Some("Saved preferences could not be verified")
+        result.err().map(|error| error.message),
+        Some(format!("Saved preferences could not be verified: {why}"))
     );
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
     assert!(!fixture.ordinary_work_is_allowed());
@@ -79,12 +80,16 @@ fn readiness_preserves_intent_and_blocks_work_when_reviews_corrupt_after_startup
     initialize(fixture.app.handle());
     assert!(fixture.ordinary_work_is_allowed());
     std::fs::write(fixture.path("reviews.db"), "broken review data").unwrap();
+    let why = trunk_review::reviewdb::verify_readable(fixture.path("reviews.db").parent().unwrap())
+        .unwrap_err();
 
     let result = ready(fixture.app.handle());
 
     assert_eq!(
-        result.err().map(|error| error.message).as_deref(),
-        Some("The saved review database could not be verified")
+        result.err().map(|error| error.message),
+        Some(format!(
+            "The saved review database could not be verified: {why}"
+        ))
     );
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
     assert!(!fixture.ordinary_work_is_allowed());

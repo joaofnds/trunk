@@ -1,3 +1,4 @@
+use std::fmt::Display;
 use std::io::Write;
 use std::path::Path;
 
@@ -10,7 +11,7 @@ pub(super) fn read_fetch_head(gitdir: &Path) -> Result<Vec<u8>, TrunkError> {
     match std::fs::read(gitdir.join("FETCH_HEAD")) {
         Ok(contents) => Ok(contents),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(_) => Err(metadata_error()),
+        Err(error) => Err(unpreserved(error)),
     }
 }
 
@@ -27,7 +28,7 @@ pub(super) fn append_fetch_head(gitdir: &Path, prefix: &[u8]) -> Result<(), Trun
 /// receipt unambiguous even if it fails before that truncation.
 pub(super) fn clear_fetch_head(gitdir: &Path) -> Result<(), TrunkError> {
     match std::fs::remove_file(gitdir.join("FETCH_HEAD")) {
-        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(metadata_error()),
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(unpreserved(error)),
         _ => Ok(()),
     }
 }
@@ -43,18 +44,25 @@ fn write_fetch_head(gitdir: &Path, contents: &[u8]) -> Result<(), TrunkError> {
         .write(true)
         .create_new(true)
         .open(&lock)
-        .map_err(|_| metadata_error())?;
+        .map_err(unpreserved)?;
     let mut file = tempfile::NamedTempFile::from_parts(
         file,
-        tempfile::TempPath::try_from_path(lock).map_err(|_| metadata_error())?,
+        tempfile::TempPath::try_from_path(lock).map_err(unpreserved)?,
     );
-    file.write_all(contents).map_err(|_| metadata_error())?;
-    file.persist(head).map_err(|_| metadata_error())?;
+    file.write_all(contents).map_err(unpreserved)?;
+    file.persist(head).map_err(unpreserved)?;
     Ok(())
 }
 
-pub(super) fn metadata_error() -> TrunkError {
-    TrunkError::new(Code::FetchMetadata, "could not preserve fetch metadata")
+pub(super) fn unpreserved(why: impl Display) -> TrunkError {
+    TrunkError::new(
+        Code::FetchMetadata,
+        format!("could not preserve fetch metadata: {why}"),
+    )
+}
+
+fn unreadable_line() -> TrunkError {
+    unpreserved("FETCH_HEAD holds a line Trunk cannot read")
 }
 
 pub(super) fn normalize_fetch_head_merge(
@@ -72,15 +80,14 @@ pub(super) fn normalize_fetch_head_merge(
             .then(|| config.get_str(&format!("branch.{name}.merge")).ok())
             .flatten()
     });
-    let original =
-        std::fs::read_to_string(repo.path().join("FETCH_HEAD")).map_err(|_| metadata_error())?;
+    let original = std::fs::read_to_string(repo.path().join("FETCH_HEAD")).map_err(unpreserved)?;
     let mut adjusted = Vec::new();
     for line in original.lines() {
         let mut fields = line.splitn(3, '\t');
-        let oid = fields.next().ok_or_else(metadata_error)?;
-        fields.next().ok_or_else(metadata_error)?;
-        let description = fields.next().ok_or_else(metadata_error)?;
-        let name = fetched_ref_name(description).ok_or_else(metadata_error)?;
+        let oid = fields.next().ok_or_else(unreadable_line)?;
+        fields.next().ok_or_else(unreadable_line)?;
+        let description = fields.next().ok_or_else(unreadable_line)?;
+        let name = fetched_ref_name(description).ok_or_else(unreadable_line)?;
         let merge = configured.fetch_specs().any(|spec| {
             spec.src_matches(&name)
                 && (!spec.src_bytes().contains(&b'*') || upstream == Some(name.as_str()))
@@ -90,7 +97,7 @@ pub(super) fn normalize_fetch_head_merge(
             "{oid}\t{}\t{description}",
             if merge { "" } else { "not-for-merge" }
         )
-        .map_err(|_| metadata_error())?;
+        .map_err(unpreserved)?;
     }
     write_fetch_head(repo.path(), &adjusted)
 }

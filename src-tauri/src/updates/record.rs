@@ -28,11 +28,13 @@ pub(super) fn load(dir: &Path) -> Result<Record, TrunkError> {
     let file = match File::open(dir.join(FILE_NAME)) {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Record::default()),
-        Err(_) => return Err(unusable("Update state could not be read")),
+        Err(error) => {
+            return Err(unusable(format!("Update state could not be read: {error}")));
+        }
     };
     let metadata = file
         .metadata()
-        .map_err(|_| unusable("Update state could not be inspected"))?;
+        .map_err(|error| unusable(format!("Update state could not be inspected: {error}")))?;
     if !metadata.is_file() || metadata.len() > MAX_RECORD_BYTES {
         return Err(unusable(
             "Update state exceeds its supported size or is not a regular file",
@@ -41,7 +43,7 @@ pub(super) fn load(dir: &Path) -> Result<Record, TrunkError> {
     let mut bytes = Vec::new();
     file.take(MAX_RECORD_BYTES + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| unusable("Update state could not be read"))?;
+        .map_err(|error| unusable(format!("Update state could not be read: {error}")))?;
     if bytes.len() as u64 > MAX_RECORD_BYTES {
         return Err(unusable("Update state exceeds its supported size"));
     }
@@ -58,16 +60,20 @@ pub(super) fn save(dir: &Path, record: &Record) -> Result<(), TrunkError> {
         return Err(unusable("Update state exceeds its supported size"));
     }
     crate::storage::atomic_write_json(&dir.join(FILE_NAME), &json)
-        .map_err(|_| unusable("Update state could not be saved"))?;
+        .map_err(|error| unusable(format!("Update state could not be saved: {error}")))?;
     #[cfg(unix)]
     File::open(dir)
         .and_then(|directory| directory.sync_all())
-        .map_err(|_| unusable("Update state directory could not be synchronized"))?;
+        .map_err(|error| {
+            unusable(format!(
+                "Update state directory could not be synchronized: {error}"
+            ))
+        })?;
 
     Ok(())
 }
 
-fn unusable(message: &str) -> TrunkError {
+fn unusable(message: impl Into<String>) -> TrunkError {
     TrunkError::new(Code::UpdateRecord, message)
 }
 

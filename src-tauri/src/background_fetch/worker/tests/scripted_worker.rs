@@ -73,20 +73,8 @@ impl ScriptedWorker {
         started: impl Future<Output = Result<i32, RecvError>>,
     ) -> (TrunkError, i32) {
         let running = Mutex::new(RemoteOps::default());
-        let reservation = RemoteReservation::acquire_background_checked(
-            &running,
-            RemoteTarget {
-                path: &REPO,
-                common: Path::new("common"),
-            },
-            || true,
-        )
-        .unwrap();
-        let request = WorkerRequest {
-            path: "repo".into(),
-            remote: "origin".into(),
-            append_fetch_head: false,
-        };
+        let reservation = reserved(&running);
+        let request = request();
         let worker = FetchWorker::new(Some(self.script()));
 
         let (answer, pid) = tokio::join!(worker.run(&request, &reservation, DEADLINE), async {
@@ -100,6 +88,17 @@ impl ScriptedWorker {
         (answer.err().unwrap(), pid)
     }
 
+    /// What running a worker that has no script answers.
+    pub(super) async fn cannot_start(&self) -> TrunkError {
+        let running = Mutex::new(RemoteOps::default());
+        let reservation = reserved(&running);
+        let worker = FetchWorker::new(Some(self.script()));
+
+        let answer = worker.run(&request(), &reservation, DEADLINE).await;
+
+        answer.err().unwrap()
+    }
+
     fn script(&self) -> std::path::PathBuf {
         self.directory.path().join("script")
     }
@@ -109,6 +108,26 @@ impl ScriptedWorker {
         let path = CString::new(path.as_os_str().as_bytes()).unwrap();
         // SAFETY: the CString lives through the call.
         assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+    }
+}
+
+fn reserved(running: &Mutex<RemoteOps>) -> RemoteReservation<'_> {
+    RemoteReservation::acquire_background_checked(
+        running,
+        RemoteTarget {
+            path: &REPO,
+            common: Path::new("common"),
+        },
+        || true,
+    )
+    .unwrap()
+}
+
+fn request() -> WorkerRequest {
+    WorkerRequest {
+        path: "repo".into(),
+        remote: "origin".into(),
+        append_fetch_head: false,
     }
 }
 

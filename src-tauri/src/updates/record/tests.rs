@@ -75,6 +75,21 @@ fn a_failed_replacement_preserves_the_recorded_intent() {
 }
 
 #[test]
+fn a_record_the_disk_refuses_says_why() {
+    let dir = tempfile::tempdir().unwrap();
+    let occupied = dir.path().join("trunk-updater.json.tmp");
+    std::fs::create_dir(&occupied).unwrap();
+    let why = File::create(&occupied).unwrap_err();
+
+    let refused = save(dir.path(), &Record::default()).unwrap_err();
+
+    assert_eq!(
+        refused,
+        unusable(format!("Update state could not be saved: {why}"))
+    );
+}
+
+#[test]
 fn an_oversized_new_record_preserves_the_recorded_intent() {
     let dir = tempfile::tempdir().unwrap();
     let record = prepared();

@@ -129,18 +129,28 @@ fn preflight<R: Runtime>(
 fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
     use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
-    let unsaved = |message: &str| TrunkError::new(Code::UpdateWindowState, message);
+    let unsaved = |message: String| TrunkError::new(Code::UpdateWindowState, message);
     let (saved, result) = std::sync::mpsc::sync_channel(1);
     let handle = app.clone();
     app.run_on_main_thread(move || {
         let _ = saved.send(handle.save_window_state(StateFlags::all()));
     })
-    .map_err(|_| unsaved("Window state could not be scheduled for saving"))?;
+    .map_err(|error| {
+        unsaved(format!(
+            "Window state could not be scheduled for saving: {error}"
+        ))
+    })?;
 
     result
         .recv_timeout(std::time::Duration::from_secs(10))
-        .map_err(|_| unsaved("Window state saving did not finish; the update was not installed"))?
-        .map_err(|_| unsaved("Window state could not be saved; the update was not installed"))
+        .map_err(|_| {
+            unsaved("Window state saving did not finish; the update was not installed".to_owned())
+        })?
+        .map_err(|error| {
+            unsaved(format!(
+                "Window state could not be saved, so the update was not installed: {error}"
+            ))
+        })
 }
 
 fn record_intent<R: Runtime>(app: &AppHandle<R>, candidate: &Candidate) -> Result<(), TrunkError> {

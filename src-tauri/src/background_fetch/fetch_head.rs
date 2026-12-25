@@ -43,7 +43,10 @@ fn contents(path: &Path, unreadable: &str) -> Result<Vec<u8>, TrunkError> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(bytes),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(_) => Err(TrunkError::new(Code::FetchHeadError, unreadable)),
+        Err(error) => Err(TrunkError::new(
+            Code::FetchHeadError,
+            format!("{unreadable}: {error}"),
+        )),
     }
 }
 
@@ -60,5 +63,6 @@ fn replace(path: &Path, parts: &[&[u8]]) -> Result<(), TrunkError> {
         Ok(())
     };
 
-    written().map_err(|_| TrunkError::new(Code::FetchHeadError, NOT_RESTORED))
+    written()
+        .map_err(|error| TrunkError::new(Code::FetchHeadError, format!("{NOT_RESTORED}: {error}")))
 }

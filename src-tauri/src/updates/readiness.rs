@@ -1,3 +1,5 @@
+use std::error::Error;
+
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
@@ -70,23 +72,23 @@ fn matches_intent(version: &str, target: Option<&str>, intent: &Intent) -> bool 
 pub(super) fn check_saved_data<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
     let prefs = crate::data_folder::of(app)?.join("trunk-prefs.json");
     if prefs.exists() {
-        let bytes =
-            std::fs::read(&prefs).map_err(|_| unreadable("Saved preferences could not be read"))?;
+        let bytes = std::fs::read(&prefs)
+            .map_err(|error| unreadable("Saved preferences could not be read", &error))?;
         serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&bytes)
-            .map_err(|_| unreadable("Saved preferences could not be verified"))?;
+            .map_err(|error| unreadable("Saved preferences could not be verified", &error))?;
     }
 
     let reviews = crate::data_folder::of_reviews(app)?;
     trunk_review::reviewdb::verify_readable(&reviews)
-        .map_err(|_| unreadable("The saved review database could not be verified"))
+        .map_err(|error| unreadable("The saved review database could not be verified", &error))
 }
 
 pub(super) fn saved_data_advice(error: &TrunkError) -> String {
     format!("{error}. Quit Trunk and recover the saved data before continuing.")
 }
 
-fn unreadable(message: &str) -> TrunkError {
-    TrunkError::new(Code::UpdateSavedData, message)
+fn unreadable(what: &str, why: &dyn Error) -> TrunkError {
+    TrunkError::new(Code::UpdateSavedData, format!("{what}: {why}"))
 }
 
 #[cfg(test)]

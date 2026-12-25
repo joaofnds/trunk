@@ -75,9 +75,12 @@ impl FetchWorker {
         #[cfg(unix)]
         trunk_git::child::lead_own_session(command.as_std_mut());
 
-        command
-            .spawn()
-            .map_err(|_| TrunkError::new(Code::WorkerUnavailable, "Fetch worker could not start"))
+        command.spawn().map_err(|error| {
+            TrunkError::new(
+                Code::WorkerUnavailable,
+                format!("Fetch worker could not start: {error}"),
+            )
+        })
     }
 }
 
@@ -104,8 +107,11 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
         .take()
         .ok_or_else(|| TrunkError::new(Code::WorkerProtocol, "Fetch worker output unavailable"))?;
 
-    input.write_all(request).await.map_err(|_| {
-        TrunkError::new(Code::WorkerInput, "Fetch worker input could not be written")
+    input.write_all(request).await.map_err(|error| {
+        TrunkError::new(
+            Code::WorkerInput,
+            format!("Fetch worker input could not be written: {error}"),
+        )
     })?;
     drop(input);
 
@@ -113,13 +119,19 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
     let mut limited = output.take(LONGEST_ANSWER);
     let (status, _) = tokio::try_join!(
         async {
-            child.wait().await.map_err(|_| {
-                TrunkError::new(Code::WorkerWait, "Fetch worker exit could not be observed")
+            child.wait().await.map_err(|error| {
+                TrunkError::new(
+                    Code::WorkerWait,
+                    format!("Fetch worker exit could not be observed: {error}"),
+                )
             })
         },
         async {
-            limited.read_to_end(&mut answer).await.map_err(|_| {
-                TrunkError::new(Code::WorkerOutput, "Fetch worker output could not be read")
+            limited.read_to_end(&mut answer).await.map_err(|error| {
+                TrunkError::new(
+                    Code::WorkerOutput,
+                    format!("Fetch worker output could not be read: {error}"),
+                )
             })
         }
     )?;

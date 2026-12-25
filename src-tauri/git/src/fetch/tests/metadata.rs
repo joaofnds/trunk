@@ -73,12 +73,27 @@ fn the_metadata_of_an_earlier_remote_outlives_a_failed_update() {
 }
 
 #[test]
+fn metadata_the_disk_refuses_says_why() {
+    let fixture = FetchFixture::new();
+    let occupied = fixture.local.path().join("FETCH_HEAD");
+    fs::create_dir(&occupied).unwrap();
+    let why = fs::read(&occupied).unwrap_err();
+
+    let refused = fetch(&appending(&fixture)).unwrap_err();
+
+    assert_eq!(
+        refused.message,
+        format!("could not preserve fetch metadata: {why}")
+    );
+}
+
+#[test]
 fn metadata_was_written_even_when_the_earlier_part_cannot_be_put_back() {
     let fixture = FetchFixture::fetched();
     let second = fixture.advance();
 
     let outcome = execute_repository(&fixture.local, &appending(&fixture), |_, _| {
-        Err(fetch_head::metadata_error())
+        Err(fetch_head::unpreserved("the disk is full"))
     })
     .unwrap();
 

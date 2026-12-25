@@ -1,3 +1,5 @@
+mod explanations;
+
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -6,6 +8,7 @@ use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 
 use super::*;
+use explanations::assert_says_why_without_the_address;
 
 struct HttpFixture {
     url: String,
@@ -340,14 +343,27 @@ async fn cancellation_wins_when_the_operation_completes_in_the_same_poll() {
 }
 
 #[tokio::test]
-async fn truncated_body_returns_a_sanitized_transport_error() {
+async fn a_truncated_body_says_why_without_the_address() {
     let fixture = HttpFixture::serve(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nshort").await;
     let response = fixture.response().await;
     fixture.close().await;
 
-    let result = read_body(response, 10, &|_, _| {}).await;
+    let interrupted = read_body(response, 10, &|_, _| {}).await.unwrap_err();
 
-    assert_eq!(result, Err(undelivered("Update download was interrupted")));
+    assert_says_why_without_the_address(&interrupted, "Update download was interrupted");
+}
+
+#[tokio::test]
+async fn a_refused_connection_says_why_without_the_address() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let closed = listener.local_addr().unwrap();
+    drop(listener);
+    let url = Url::parse("https://github.com/private-test-token").unwrap();
+    let _ = rustls::crypto::ring::default_provider().install_default();
+
+    let refused = ReleaseNetwork.get(&url, &[closed]).await.unwrap_err();
+
+    assert_says_why_without_the_address(&refused, "Could not connect to the update service");
 }
 
 #[tokio::test]

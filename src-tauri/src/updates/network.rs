@@ -1,3 +1,4 @@
+use std::error::Error;
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
@@ -199,7 +200,7 @@ impl Network for ReleaseNetwork {
         tokio::net::lookup_host((host, 443))
             .await
             .map(Iterator::collect)
-            .map_err(|_| undelivered("Could not resolve the update service"))
+            .map_err(|error| undelivered(format!("Could not resolve the update service: {error}")))
     }
 
     async fn get(&self, url: &Url, addresses: &[SocketAddr]) -> Result<Response, TrunkError> {
@@ -212,7 +213,7 @@ impl Network for ReleaseNetwork {
             .redirect(reqwest::redirect::Policy::none())
             .resolve_to_addrs(host, addresses)
             .build()
-            .map_err(|_| undelivered("Could not initialize the update connection"))?;
+            .map_err(|error| interrupted("Could not initialize the update connection", &error))?;
 
         client
             .get(url.clone())
@@ -220,7 +221,7 @@ impl Network for ReleaseNetwork {
             .header("User-Agent", concat!("Trunk/", env!("CARGO_PKG_VERSION")))
             .send()
             .await
-            .map_err(|_| undelivered("Could not connect to the update service"))
+            .map_err(|error| interrupted("Could not connect to the update service", &error))
     }
 }
 
@@ -274,15 +275,15 @@ async fn read_body(
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|_| undelivered("Update download was interrupted"))?
+        .map_err(|error| interrupted("Update download was interrupted", &error))?
     {
         if chunk.len() > limit.saturating_sub(bytes.len()) {
             return Err(untrusted("Update download exceeds its size limit"));
         }
 
-        bytes
-            .try_reserve_exact(chunk.len())
-            .map_err(|_| undelivered("Could not allocate the update buffer"))?;
+        bytes.try_reserve_exact(chunk.len()).map_err(|error| {
+            undelivered(format!("Could not allocate the update buffer: {error}"))
+        })?;
         bytes.extend_from_slice(&chunk);
         progress(bytes.len() as u64, total);
     }
@@ -294,7 +295,17 @@ fn cancelled() -> TrunkError {
     TrunkError::new(Code::UpdateCancelled, "Update download cancelled")
 }
 
-fn undelivered(message: &str) -> TrunkError {
+/// Names the innermost cause alone, since the ones above it print the signed address.
+fn interrupted(what: &str, error: &reqwest::Error) -> TrunkError {
+    let mut why: &dyn Error = error;
+    while let Some(cause) = why.source() {
+        why = cause;
+    }
+
+    undelivered(format!("{what}: {why}"))
+}
+
+fn undelivered(message: impl Into<String>) -> TrunkError {
     TrunkError::new(Code::UpdateUndelivered, message)
 }
 

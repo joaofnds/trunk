@@ -60,10 +60,10 @@ fn configure_worker() -> Result<(), TrunkError> {
     Ok(())
 }
 
-fn worker_setup_error(_: git2::Error) -> TrunkError {
+fn worker_setup_error(error: git2::Error) -> TrunkError {
     TrunkError::new(
         Code::WorkerSetup,
-        "could not configure native fetch timeouts",
+        format!("could not configure native fetch timeouts: {error}"),
     )
 }
 
@@ -72,7 +72,12 @@ fn read_request() -> Result<WorkerRequest, TrunkError> {
     std::io::stdin()
         .take(1024 * 1024)
         .read_to_string(&mut input)
-        .map_err(|_| TrunkError::new(Code::WorkerRequest, "could not read fetch request"))?;
+        .map_err(|error| {
+            TrunkError::new(
+                Code::WorkerRequest,
+                format!("could not read fetch request: {error}"),
+            )
+        })?;
     serde_json::from_str(&input)
         .map_err(|_| TrunkError::new(Code::WorkerRequest, "invalid fetch request"))
 }

@@ -6,6 +6,18 @@ use scripted_worker::{ScriptedWorker, assert_reaped};
 use trunk_git::error::Code;
 
 #[tokio::test]
+async fn a_worker_that_cannot_start_says_why() {
+    let worker = ScriptedWorker::new();
+
+    let error = worker.cannot_start().await;
+
+    assert_eq!(
+        error.message,
+        "Fetch worker could not start: No such file or directory (os error 2)"
+    );
+}
+
+#[tokio::test]
 async fn a_deadline_ends_and_reaps_a_worker_that_never_answers() {
     let worker = ScriptedWorker::new();
     let started = worker.reports("worker");
