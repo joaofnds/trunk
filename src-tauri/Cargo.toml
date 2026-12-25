@@ -214,6 +214,14 @@ nursery = { level = "deny", priority = -1 }
 # A module with children is `foo.rs` beside `foo/`, which neither group asks for.
 mod_module_files = "deny"
 
+# A silenced lint says why and fails the build once nothing needs it, so `#[expect]` with a
+# reason. A file whose lints fire in some of the crates it is built into opens with `#![allow]`.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+# Dropping a failure is written `let _ =`, where a reader sees that something was dropped.
+unused_result_ok = "deny"
+
 # Tauri owns these signatures. A command's arguments are deserialized by value
 # and its injected state arrives by value, so neither can become a reference.
 # Serde's `skip_serializing_if` predicates must take `&T` for the same reason,

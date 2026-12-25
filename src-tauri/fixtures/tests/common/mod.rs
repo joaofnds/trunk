@@ -1,6 +1,7 @@
-// Each `tests/*.rs` file is a separate crate, so a helper used by only some of them
-// shows up as dead_code in the others. This is shared by design.
-#![allow(dead_code)]
+#![allow(
+    dead_code,
+    reason = "each file in tests/ is a crate of its own, and uses some of these helpers"
+)]
 
 use std::fmt::Write as _;
 use std::path::Path;

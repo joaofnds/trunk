@@ -19,10 +19,10 @@ use rustix::termios::{
 use tempfile::TempDir;
 
 /// What the app writes as it takes the terminal for a screen of its own.
-pub const ENTERS_ITS_SCREEN: &str = "\x1b[?1049h";
+pub(crate) const ENTERS_ITS_SCREEN: &str = "\x1b[?1049h";
 /// What the app writes as it gives its screen up.
-pub const LEAVES_ITS_SCREEN: &str = "\x1b[?1049l";
-pub const SHOWS_THE_CURSOR: &str = "\x1b[?25h";
+pub(crate) const LEAVES_ITS_SCREEN: &str = "\x1b[?1049l";
+pub(crate) const SHOWS_THE_CURSOR: &str = "\x1b[?25h";
 /// What the reader's editor writes once it has the terminal.
 const EDITOR_OPEN: &str = "editor-open";
 /// The one file the repository's one commit adds, which the app's panes list.
@@ -31,7 +31,7 @@ const FILE: &str = "notes.txt";
 /// The editor the reader has set: a script that says when it has the terminal, then
 /// closes on the first line typed into it.
 #[derive(Clone, Copy)]
-pub enum Editor {
+pub(crate) enum Editor {
     /// Leaves the terminal's settings as it found them.
     Tidy,
     /// Turns echo off and leaves it off, as an editor that was killed does.
@@ -51,7 +51,7 @@ impl Editor {
 
 /// The terminal settings a program reading the terminal depends on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Settings {
+pub(crate) struct Settings {
     input: InputModes,
     output: OutputModes,
     control: ControlModes,
@@ -62,14 +62,14 @@ pub struct Settings {
 
 /// How a wait for something to be drawn came out.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Waited {
+pub(crate) enum Waited {
     Drawn,
     /// The app ended first, with this status.
     Ended(ExitStatus),
 }
 
 /// The app running on a terminal of its own, in a session it leads, as a shell starts it.
-pub struct TerminalApp {
+pub(crate) struct TerminalApp {
     terminal: Pty,
     app: Child,
     /// Everything written to the terminal so far.
@@ -84,7 +84,7 @@ pub struct TerminalApp {
 impl TerminalApp {
     /// Starts the app on a repository whose one commit adds a file, with `editor` as
     /// the reader's editor, and returns once the app has the terminal.
-    pub fn setup(editor: Editor) -> Self {
+    pub(crate) fn setup(editor: Editor) -> Self {
         let dir = TempDir::new().unwrap();
         let repo = dir.path().join("repo");
         commit_a_file(&repo);
@@ -119,23 +119,23 @@ impl TerminalApp {
     }
 
     /// The terminal's settings from before the app started.
-    pub const fn settings_before_it_started(&self) -> Settings {
+    pub(crate) const fn settings_before_it_started(&self) -> Settings {
         self.before
     }
 
     /// The terminal's settings now.
-    pub fn terminal_settings(&self) -> Settings {
+    pub(crate) fn terminal_settings(&self) -> Settings {
         settings_of(&self.terminal)
     }
 
     /// Types `keys` on the terminal.
-    pub fn press(&mut self, keys: &str) {
+    pub(crate) fn press(&mut self, keys: &str) {
         self.terminal.write_all(keys.as_bytes()).unwrap();
     }
 
     /// Opens the selected commit's file in the editor, and returns what the app wrote
     /// from then until the editor had the terminal.
-    pub fn open_the_file_in_the_editor(&mut self) -> Vec<u8> {
+    pub(crate) fn open_the_file_in_the_editor(&mut self) -> Vec<u8> {
         self.press("\re");
         let from = self.waited_past;
         self.must_draw(EDITOR_OPEN, "opened the editor");
@@ -144,20 +144,20 @@ impl TerminalApp {
     }
 
     /// Types `text` into the open editor.
-    pub fn type_into_the_editor(&mut self, text: &str) {
+    pub(crate) fn type_into_the_editor(&mut self, text: &str) {
         self.press(text);
     }
 
     /// Closes the open editor, and returns what the app wrote as it took the terminal
     /// back, once it has drawn its panes again.
-    pub fn close_the_editor(&mut self) -> Vec<u8> {
+    pub(crate) fn close_the_editor(&mut self) -> Vec<u8> {
         self.type_into_the_editor("done\n");
         self.wait_for_the_terminal_back()
     }
 
     /// Returns what the app wrote as it took the terminal back, once it has drawn its
     /// panes again.
-    pub fn wait_for_the_terminal_back(&mut self) -> Vec<u8> {
+    pub(crate) fn wait_for_the_terminal_back(&mut self) -> Vec<u8> {
         let from = self.waited_past;
         self.must_draw(FILE, "drew its panes again");
 
@@ -166,7 +166,7 @@ impl TerminalApp {
 
     /// Reads what is written to the terminal until the app draws its panes, or until it
     /// ends.
-    pub fn wait_for_the_panes(&mut self) -> Waited {
+    pub(crate) fn wait_for_the_panes(&mut self) -> Waited {
         self.wait_for(FILE)
     }
 
@@ -185,18 +185,18 @@ impl TerminalApp {
     }
 
     /// Sends the app SIGINT, as `kill` does.
-    pub fn interrupt(&self) {
+    pub(crate) fn interrupt(&self) {
         kill_process(Pid::from_child(&self.app), Signal::INT).unwrap();
     }
 
     /// Quits the app, and returns once it has ended.
-    pub fn quit(&mut self) {
+    pub(crate) fn quit(&mut self) {
         self.press("Q");
         self.ended_with();
     }
 
     /// How the app ended, once it has.
-    pub fn ended_with(&mut self) -> ExitStatus {
+    pub(crate) fn ended_with(&mut self) -> ExitStatus {
         while self.read_more() {}
         self.reap()
     }
@@ -249,14 +249,14 @@ impl Drop for TerminalApp {
             return;
         }
 
-        kill_process_group(Pid::from_child(&self.app), Signal::KILL).ok();
+        let _ = kill_process_group(Pid::from_child(&self.app), Signal::KILL);
         while self.try_read_more().unwrap_or(false) {}
         self.reap();
     }
 }
 
 /// Whether `written` holds `sequence`.
-pub fn includes(written: &[u8], sequence: &str) -> bool {
+pub(crate) fn includes(written: &[u8], sequence: &str) -> bool {
     position(written, sequence).is_some()
 }
 
