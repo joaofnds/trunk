@@ -66,6 +66,15 @@ returns for the tag, without the other's installers. A re-run finds the draft ag
 `draft` refuses a tag whose release is published, because uploading there would replace
 files users already download.
 
+## The Homebrew cask only moves forward
+
+`update-tap` pins every release as `trunk@<version>`, and points `trunk` at it unless the
+tap already serves a newer version there. It is safe to re-run, whichever release went out
+since, and does nothing when the tap already has the release's casks. When two releases
+push to the tap at once, the second push is refused and its job fails, so re-run that job.
+A re-run uses the scripts of its own tag, so `update-tap` of v0.86.6 or older still moves
+`trunk` back to that version.
+
 ## Nothing publishes until CI passes
 
 `ci-passed` waits for the CI run of the tagged commit, and `publish` waits for `ci-passed`,

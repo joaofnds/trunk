@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Write the tap's casks for a release: Casks/trunk.rb, and the pinned
-# trunk@<version>.rb that the same tag serves.
+# Write the tap's casks for a release: the pinned trunk@<version>.rb, and
+# trunk.rb unless the tap already serves a newer version there.
 #
 #   homebrew-cask.sh <tag> <tauri-version> <intel-sha256> <arm-sha256> <casks-dir>
 set -euo pipefail
@@ -67,8 +67,21 @@ end
 CASK
 }
 
+served_version() {
+  if [[ -f "$casks/trunk.rb" ]]; then
+    sed -n 's/^  version "\(.*\)"$/\1/p' "$casks/trunk.rb"
+  fi
+}
+
+newer_of() {
+  printf '%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
+}
+
 # brew resolves `trunk@0.45.0` to Casks/trunk@0.45.0.rb, so the token inside
 # the file has to carry the version too or the name it is installed by will
 # not match the name it declares.
-write_cask "$casks/trunk.rb" trunk
 write_cask "$casks/trunk@${version}.rb" "trunk@${version}"
+
+if [[ "$(newer_of "$(served_version)" "$version")" == "$version" ]]; then
+  write_cask "$casks/trunk.rb" trunk
+fi

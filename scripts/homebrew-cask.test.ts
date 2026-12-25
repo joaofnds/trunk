@@ -1,31 +1,13 @@
-import { spawnSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it, onTestFinished } from "vitest";
-
-const SCRIPT = join(import.meta.dirname, "homebrew-cask.sh");
-const INTEL = "a".repeat(64);
-const ARM = "b".repeat(64);
-
-async function writeCasks(
-	tag: string,
-	tauriVersion: string,
-	{ intel = INTEL, arm = ARM } = {},
-) {
-	const casks = await mkdtemp(join(tmpdir(), "trunk-casks-"));
-	onTestFinished(() => rm(casks, { recursive: true, force: true }));
-
-	const run = spawnSync("bash", [SCRIPT, tag, tauriVersion, intel, arm, casks]);
-
-	return { casks, status: run.status };
-}
+import { describe, expect, it } from "vitest";
+import { ARM, HomebrewTap } from "./homebrew-tap.js";
 
 describe("homebrew-cask.sh", () => {
 	it("writes the cask for a release tag", async () => {
-		const { casks, status } = await writeCasks("v0.63.0", "0.63.0");
+		const tap = await HomebrewTap.empty();
 
-		const cask = await readFile(join(casks, "trunk.rb"), "utf8");
+		const status = tap.release("0.63.0");
+
+		const cask = await tap.cask("trunk");
 		expect(status).toBe(0);
 		expect(cask).toContain('cask "trunk" do');
 		expect(cask).toContain('version "0.63.0"');
@@ -36,15 +18,48 @@ describe("homebrew-cask.sh", () => {
 	});
 
 	it("pins the same cask under the release's own token", async () => {
-		const { casks } = await writeCasks("v0.63.0", "0.63.0");
+		const tap = await HomebrewTap.empty();
+
+		tap.release("0.63.0");
 
 		const [latest, pinned] = await Promise.all([
-			readFile(join(casks, "trunk.rb"), "utf8"),
-			readFile(join(casks, "trunk@0.63.0.rb"), "utf8"),
+			tap.cask("trunk"),
+			tap.cask("trunk@0.63.0"),
 		]);
 		expect(pinned).toBe(
 			latest.replace('cask "trunk" do', 'cask "trunk@0.63.0" do'),
 		);
+	});
+
+	it.each([
+		["0.63.9", "0.64.0"],
+		["0.9.0", "0.10.0"],
+	])("moves the latest cask from %s to %s", async (older, newer) => {
+		const tap = await HomebrewTap.empty();
+		tap.release(older);
+
+		tap.release(newer);
+
+		expect(await tap.cask("trunk")).toContain(`version "${newer}"`);
+	});
+
+	describe("when the tap already serves a newer version", () => {
+		it.each([
+			["0.64.0", "0.63.9"],
+			["0.10.0", "0.9.0"],
+		])("keeps the latest cask at %s and pins %s", async (newer, older) => {
+			const tap = await HomebrewTap.empty();
+			tap.release(newer);
+
+			tap.release(older);
+
+			const [latest, pinned] = await Promise.all([
+				tap.cask("trunk"),
+				tap.cask(`trunk@${older}`),
+			]);
+			expect(latest).toContain(`version "${newer}"`);
+			expect(pinned).toContain(`version "${older}"`);
+		});
 	});
 
 	describe("when a version is not MAJOR.MINOR.PATCH", () => {
@@ -58,10 +73,12 @@ describe("homebrew-cask.sh", () => {
 		])(
 			"refuses tag %j with tauri version %j and writes nothing",
 			async (tag, tauriVersion) => {
-				const { casks, status } = await writeCasks(tag, tauriVersion);
+				const tap = await HomebrewTap.empty();
+
+				const status = tap.release(tauriVersion, { tag });
 
 				expect(status).not.toBe(0);
-				expect(await readdir(casks)).toEqual([]);
+				expect(await tap.files()).toEqual([]);
 			},
 		);
 	});
@@ -69,10 +86,12 @@ describe("homebrew-cask.sh", () => {
 	it.each([{ arm: "" }, { intel: "" }, { arm: "b".repeat(63) }])(
 		"refuses the checksum in %j and writes nothing",
 		async (checksum) => {
-			const { casks, status } = await writeCasks("v0.63.0", "0.63.0", checksum);
+			const tap = await HomebrewTap.empty();
+
+			const status = tap.release("0.63.0", checksum);
 
 			expect(status).not.toBe(0);
-			expect(await readdir(casks)).toEqual([]);
+			expect(await tap.files()).toEqual([]);
 		},
 	);
 });
