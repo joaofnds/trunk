@@ -447,6 +447,18 @@ describe("review editor store", () => {
 			expect(store.draft(review, note)).toBe(begun);
 		});
 
+		it("leaves the note open in the review panel", () => {
+			const store = new ReviewEditorStore();
+			const begun = store.note(null, "review-note");
+			begun.open("commit-1");
+			begun.draft.text = "begun with no review";
+
+			const carriedOn = store.note(review, "review-note");
+
+			expect(carriedOn.target).toBe("commit-1");
+			expect(carriedOn.draft.text).toBe("begun with no review");
+		});
+
 		it("keeps what it carried on out of the review after it", () => {
 			const store = new ReviewEditorStore();
 			store.composer(diffTarget, null).draft.open("begun with no review");

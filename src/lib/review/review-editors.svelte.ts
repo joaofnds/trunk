@@ -54,7 +54,12 @@ export class ReviewNoteEditorSession {
 	#target = $state<string | null>(null);
 	readonly #idle = new DraftText();
 
-	constructor(private readonly draftOn: (target: string) => DraftText) {}
+	constructor(
+		private readonly draftOn: (target: string) => DraftText,
+		begunOn: string | null,
+	) {
+		this.#target = begunOn;
+	}
 
 	get target(): string | null {
 		return this.draft.editing ? this.#target : null;
@@ -127,14 +132,13 @@ export class ReviewEditorStore {
 	}
 
 	note(reviewId: ReviewId | null, surface: string): ReviewNoteEditorSession {
-		return entryFor(
-			this.#notes,
-			[reviewId, surface],
-			() =>
-				new ReviewNoteEditorSession((target) =>
-					this.draft(reviewId, { surface, target }),
-				),
-		);
+		return entryFor(this.#notes, [reviewId, surface], () => {
+			const begun = taken(this.#notes, [null, surface]);
+			return new ReviewNoteEditorSession(
+				(target) => this.draft(reviewId, { surface, target }),
+				begun?.target ?? null,
+			);
+		});
 	}
 
 	/** Asking for one drops every other with nothing in it, so walking a
