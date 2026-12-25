@@ -30,32 +30,50 @@ const MARKDOWN_GRAMMAR_NAMES: [&str; 4] = ["md", "mdown", "markdown", "markdn"];
 
 const MAX_LINE_BYTES: usize = 2_000;
 
+/// What picks the grammar that colors a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Extension<'a>(&'a str);
+pub(crate) struct FileName<'a>(&'a str);
 
-impl<'a> Extension<'a> {
+impl<'a> FileName<'a> {
     #[must_use]
     pub(crate) fn of(path: &'a str) -> Self {
-        let extension = Path::new(path)
-            .extension()
-            .and_then(|extension| extension.to_str());
+        let name = Path::new(path).file_name().and_then(|name| name.to_str());
 
-        Self(extension.unwrap_or(""))
+        Self(name.unwrap_or(""))
     }
 
     #[must_use]
-    pub(crate) fn is_one_of(self, extensions: &[&str]) -> bool {
-        extensions.contains(&self.0)
+    pub(crate) fn has_extension_in(self, extensions: &[&str]) -> bool {
+        let extension = self.extension();
+
+        extensions
+            .iter()
+            .any(|listed| listed.eq_ignore_ascii_case(extension))
     }
 
     #[must_use]
     pub(crate) fn has_highlighter(self) -> bool {
-        syntax_for_extension(self.0).is_some()
+        self.grammar().is_some()
     }
 
     #[must_use]
     pub(crate) fn highlighter(self) -> Option<HighlightLines<'static>> {
-        syntax_for_extension(self.0).map(|syntax| HighlightLines::new(syntax, &THEME))
+        self.grammar()
+            .map(|syntax| HighlightLines::new(syntax, &THEME))
+    }
+
+    /// syntect lists a whole name such as `Dockerfile` among a grammar's extensions.
+    fn grammar(self) -> Option<&'static SyntaxReference> {
+        [self.0, self.extension()]
+            .into_iter()
+            .find_map(|name| usable_grammar(name, SyntaxSet::find_syntax_by_extension))
+    }
+
+    fn extension(self) -> &'a str {
+        Path::new(self.0)
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .unwrap_or("")
     }
 }
 
@@ -100,10 +118,6 @@ pub(crate) fn highlight_line_with(
     }
 
     tokens
-}
-
-fn syntax_for_extension(extension: &str) -> Option<&'static SyntaxReference> {
-    usable_grammar(extension, SyntaxSet::find_syntax_by_extension)
 }
 
 /// The grammar `find` gives for `name`, unless it is plain text or the refused Markdown

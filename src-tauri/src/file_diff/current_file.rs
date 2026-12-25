@@ -46,7 +46,7 @@ pub(super) fn build_current_file_diff(
 ) -> FileDiff {
     let hunk = whole_file_hunk(&String::from_utf8_lossy(&bytes));
     let can_highlight = hunk.new_lines <= MAX_SYNTAX_PARSE_LINES
-        && syntax::Extension::of(file_path).has_highlighter();
+        && syntax::FileName::of(file_path).has_highlighter();
     let mut file = FileDiff {
         path: file_path.to_string(),
         path_bytes: None,

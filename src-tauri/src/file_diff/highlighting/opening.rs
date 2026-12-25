@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use crate::syntax::Extension;
+use crate::syntax::FileName;
 
 const MARKUP_FIRST: [&str; 7] = ["astro", "htm", "html", "php", "svelte", "vue", "xhtml"];
 
@@ -23,20 +23,20 @@ const BLOCKS: [(&str, &str); 5] = [
 
 pub(super) struct Source<'lines, 'text> {
     lines: &'lines [&'text str],
-    ext: Extension<'lines>,
+    file_name: FileName<'lines>,
     opened_at: Vec<Option<usize>>,
 }
 
 impl<'lines, 'text> Source<'lines, 'text> {
     pub(super) fn new(
         lines: &'lines [&'text str],
-        ext: Extension<'lines>,
+        file_name: FileName<'lines>,
         last_start: usize,
     ) -> Self {
         let read = lines.len().min(last_start + 1);
         Self {
             lines,
-            ext,
+            file_name,
             opened_at: block_openings(&lines[..read]),
         }
     }
@@ -59,7 +59,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
     /// The tag that opened the language `start` is in. It is empty when that is markup, or when
     /// the file never embeds another language, and ends where the language begins.
     fn language_tag(&self, start: usize) -> Range<usize> {
-        if !self.ext.is_one_of(&MARKUP_FIRST) {
+        if !self.file_name.has_extension_in(&MARKUP_FIRST) {
             return 0..0;
         }
 

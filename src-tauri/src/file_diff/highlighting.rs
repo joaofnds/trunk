@@ -5,7 +5,7 @@ use self::opening::Source;
 use super::side_content::SideContent;
 use super::word_diff::compute_word_spans_for_hunk;
 use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
-use crate::syntax::{Extension, SyntaxToken};
+use crate::syntax::{FileName, SyntaxToken};
 use crate::word_spans::WordDiffBudget;
 use crate::{parallel, syntax};
 
@@ -27,7 +27,7 @@ pub fn enrich_file_diff(file: &mut FileDiff, side: &SideContent) {
     let old = side.old.as_deref().map(String::from_utf8_lossy);
     let new = side.new.as_deref().map(String::from_utf8_lossy);
     let sources = Sources { old, new };
-    let lines = sources.highlight(&file.hunks, Extension::of(&file.path));
+    let lines = sources.highlight(&file.hunks, FileName::of(&file.path));
 
     for hunk in &mut file.hunks {
         let word_diff = budget.spend(|deadline| compute_word_spans_for_hunk(&hunk.lines, deadline));
@@ -81,7 +81,7 @@ impl Sources<'_> {
     fn highlight(
         &self,
         hunks: &[DiffHunk],
-        ext: Extension<'_>,
+        file_name: FileName<'_>,
     ) -> HashMap<SourceLine, ParsedLine<'_>> {
         let mut old_lines = BTreeSet::new();
         let mut new_lines = BTreeSet::new();
@@ -95,13 +95,13 @@ impl Sources<'_> {
 
         let mut windows = Vec::new();
         if let Some(text) = &self.old {
-            windows.extend(windows_of(text, ext, &old_lines, SourceLine::Old));
+            windows.extend(windows_of(text, file_name, &old_lines, SourceLine::Old));
         }
         if let Some(text) = &self.new {
-            windows.extend(windows_of(text, ext, &new_lines, SourceLine::New));
+            windows.extend(windows_of(text, file_name, &new_lines, SourceLine::New));
         }
 
-        parallel::map(&windows, |window| window.parse(ext))
+        parallel::map(&windows, |window| window.parse(file_name))
             .into_iter()
             .flatten()
             .collect()
@@ -118,7 +118,7 @@ struct Window<'text, 'needed> {
 
 fn windows_of<'text, 'needed>(
     text: &'text str,
-    ext: Extension<'_>,
+    file_name: FileName<'_>,
     needed: &'needed BTreeSet<u32>,
     side: fn(u32) -> SourceLine,
 ) -> Vec<Window<'text, 'needed>> {
@@ -134,7 +134,7 @@ fn windows_of<'text, 'needed>(
     let lines: Vec<_> = text.split('\n').collect();
     let line_at = |number: u32| (number as usize).min(lines.len());
     let last_start = ranges.last().map_or(0, |&(first, _)| line_at(first - 1));
-    let source = Source::new(&lines, ext, last_start);
+    let source = Source::new(&lines, file_name, last_start);
     ranges
         .into_iter()
         .map(|(first, last)| {
@@ -154,8 +154,8 @@ fn windows_of<'text, 'needed>(
 impl<'text> Window<'text, '_> {
     /// Every line is parsed for the state it leaves the next one, and only the needed
     /// ones are kept.
-    fn parse(&self, ext: Extension<'_>) -> Vec<(SourceLine, ParsedLine<'text>)> {
-        let Some(mut highlighter) = ext.highlighter() else {
+    fn parse(&self, file_name: FileName<'_>) -> Vec<(SourceLine, ParsedLine<'text>)> {
+        let Some(mut highlighter) = file_name.highlighter() else {
             return Vec::new();
         };
 

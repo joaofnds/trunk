@@ -1,7 +1,7 @@
 use super::*;
 
 fn tokens_of(line: &str, extension: &str) -> Vec<SyntaxToken> {
-    let mut highlighter = Extension(extension)
+    let mut highlighter = FileName(&format!("a.{extension}"))
         .highlighter()
         .expect("a grammar covers the extension");
 
@@ -121,7 +121,7 @@ mod a_line_too_long_to_colour {
 
     #[test]
     fn leaves_the_next_line_as_if_it_were_not_there() {
-        let mut highlighter = Extension("ts").highlighter().expect("ts has a grammar");
+        let mut highlighter = FileName("a.ts").highlighter().expect("ts has a grammar");
         highlight_line_with(&mut highlighter, &comment_of(MAX_LINE_BYTES + 1));
 
         let tokens = highlight_line_with(&mut highlighter, "return;");
@@ -158,20 +158,46 @@ mod a_language_a_fence_names {
     }
 }
 
-mod an_extension {
+mod a_file_name {
     use super::*;
+
+    fn grammar_of(path: &str) -> Option<&'static str> {
+        FileName::of(path)
+            .grammar()
+            .map(|grammar| grammar.name.as_str())
+    }
 
     #[test]
     fn no_grammar_knows_has_no_highlighter() {
-        assert!(Extension("xyz999").highlighter().is_none());
-        assert!(!Extension("xyz999").has_highlighter());
+        assert!(FileName("a.xyz999").highlighter().is_none());
+        assert!(!FileName("a.xyz999").has_highlighter());
+    }
+
+    #[test]
+    fn takes_the_grammar_of_what_follows_its_last_dot() {
+        assert_eq!(grammar_of("src/lib/types.test.ts"), Some("TypeScript"));
+    }
+
+    #[test]
+    fn takes_a_grammar_that_names_the_whole_file() {
+        assert_eq!(grammar_of("build/Dockerfile"), Some("Dockerfile"));
+    }
+
+    #[test]
+    fn takes_the_grammar_of_the_whole_name_before_the_extensions() {
+        assert_eq!(grammar_of("CMakeLists.txt"), Some("CMake"));
+    }
+
+    #[test]
+    fn has_an_extension_in_any_letter_case() {
+        assert!(FileName("INDEX.HTML").has_extension_in(&["html"]));
     }
 
     #[test]
     fn of_markdown_has_no_highlighter() {
         assert!(
             MARKDOWN_GRAMMAR_NAMES
-                .map(|name| Extension(name).highlighter())
+                .map(|extension| FileName(&format!("a.{extension}")).highlighter())
                 .iter()
                 .all(Option::is_none)
         );
@@ -179,17 +205,7 @@ mod an_extension {
 
     #[test]
     fn of_markdown_in_capitals_has_no_highlighter() {
-        assert!(Extension("MD").highlighter().is_none());
-    }
-
-    #[test]
-    fn is_what_follows_the_last_dot_of_a_file_name() {
-        assert_eq!(Extension::of("src/lib/types.test.ts"), Extension("ts"));
-    }
-
-    #[test]
-    fn is_empty_for_a_name_without_one() {
-        assert_eq!(Extension::of("noext"), Extension(""));
+        assert!(FileName("README.MD").highlighter().is_none());
     }
 }
 
@@ -197,7 +213,7 @@ mod merged_spans_of_real_grammar_output {
     use super::*;
 
     fn cover_each_line_of(snippet: &str, extension: &str) {
-        let mut highlighter = Extension(extension)
+        let mut highlighter = FileName(&format!("a.{extension}"))
             .highlighter()
             .expect("a grammar covers the extension");
         for line in snippet.lines().filter(|line| !line.is_empty()) {

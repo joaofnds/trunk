@@ -1,4 +1,4 @@
-use crate::syntax::{self, Extension, MergedSpan};
+use crate::syntax::{self, FileName, MergedSpan};
 use crate::word_spans::{self, LinePairing, WordDiffBudget, WordSpan};
 use serde::Serialize;
 use syntect::easy::HighlightLines;
@@ -35,9 +35,9 @@ struct Pane {
 }
 
 impl Pane {
-    fn new(ext: Extension<'_>) -> Self {
+    fn new(file_name: FileName<'_>) -> Self {
         Self {
-            parser: ext.highlighter(),
+            parser: file_name.highlighter(),
             number: 0,
             remaining_bytes: MAX_BYTES,
             spans: MergeLineSpans::new(),
@@ -78,8 +78,8 @@ impl Pane {
     }
 }
 
-pub(crate) fn text(ext: Extension<'_>, text: &str) -> Option<MergeLineSpans> {
-    let mut pane = Pane::new(ext);
+pub(crate) fn text(file_name: FileName<'_>, text: &str) -> Option<MergeLineSpans> {
+    let mut pane = Pane::new(file_name);
     pane.parser.as_ref()?;
     for line in text.split('\n') {
         if pane.parser.is_none() {
@@ -96,9 +96,9 @@ pub(super) fn sides(
     regions: &[MergeRegion],
     mut budget: WordDiffBudget<'_>,
 ) -> MergePresentation {
-    let ext = Extension::of(file_path);
-    let mut ours = Pane::new(ext);
-    let mut theirs = Pane::new(ext);
+    let file_name = FileName::of(file_path);
+    let mut ours = Pane::new(file_name);
+    let mut theirs = Pane::new(file_name);
     let mut conflict_partners = MergePartners::new();
     for (index, region) in regions.iter().enumerate() {
         match region {

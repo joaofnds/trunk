@@ -11,7 +11,7 @@ pub(super) fn highlighting_sources(
     delta: &git2::DiffDelta<'_>,
     source: DiffSource,
 ) -> SideContent {
-    if hunks.is_empty() || !syntax::Extension::of(file_path).has_highlighter() {
+    if hunks.is_empty() || !syntax::FileName::of(file_path).has_highlighter() {
         return SideContent::none();
     }
 
