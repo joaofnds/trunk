@@ -240,7 +240,7 @@ test("cancels a group drag on Escape and accepts the next click", (context) =>
 	}));
 
 test("keeps a held group under the pointer while scrolling to the last drop position", (context) => {
-	const following = Array.from({ length: 16 }, (_, index) => `tab-${index}`);
+	const following = Array.from({ length: 10 }, (_, index) => `tab-${index}`);
 
 	return harness.open(
 		context,
@@ -255,9 +255,7 @@ test("keeps a held group under the pointer while scrolling to the last drop posi
 
 			await strip.whilePressed(from, async () => {
 				await strip.movePointer({ x, y: from.y });
-				await expect
-					.poll(() => strip.scrolledTo(), { timeout: 3000 })
-					.toBeCloseTo(limit, 0);
+				await expect.poll(() => strip.scrolledTo()).toBeCloseTo(limit, 0);
 				await expect.poll(() => distanceFromCenter(chip, x)).toBeLessThan(2);
 			});
 

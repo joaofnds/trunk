@@ -418,7 +418,7 @@ store revision.
 - Location: `index.html` — loads `src/main.ts`
 
 **Frontend TypeScript:**
-- Location: `src/main.ts`, which starts the window's services and calls `mountApp` in `src/mount-app.ts`. That mounts `App.svelte` in `#app` and hands it the page's own timers, since no component reaches for them itself
+- Location: `src/main.ts`, which starts the window's services and calls `mountApp` in `src/mount-app.ts` with the page's own clock and timers. That mounts `App.svelte` in `#app` and hands them on, since no component reaches for them itself
 
 **Frontend root component:**
 - Location: `src/App.svelte` — tab manager, layout, global listeners

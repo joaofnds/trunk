@@ -7,9 +7,6 @@ import "./page/bindings.js";
 import { PageRequests } from "./page-requests.js";
 import { painted } from "./settle.js";
 
-/** The day the relative dates on a page count from. */
-const NOW = new Date("2026-09-01T00:00:00Z");
-
 /** The id of the one tab a page restores, for prefs that name it. */
 export const RESTORED_TAB_ID = "visual";
 
@@ -48,8 +45,6 @@ export class AppPage {
 		fixtures: string,
 	): Promise<AppPage> {
 		const page = await newPage(browser);
-		await page.clock.setFixedTime(NOW);
-
 		const appPage = new AppPage(page, url, fixtures);
 		await appPage.bind();
 		// Puts the app's modules in the page's cache before the first capture.
@@ -79,6 +74,8 @@ export class AppPage {
 			.locator("[data-testid=commit-row]")
 			.first()
 			.waitFor({ signal });
+		await painted(this.page);
+
 		return path;
 	}
 

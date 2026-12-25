@@ -9,6 +9,7 @@
  * page can read only because Vite serves it from the bridge's own directory.
  */
 import { startAppServices } from "../../src/lib/app-services.js";
+import { realScheduler } from "../../src/lib/scheduler.js";
 import { mountApp } from "../../src/mount-app.js";
 import { FakeClipboard } from "../../tests/app/fakes/clipboard.js";
 import { FakeDialog } from "../../tests/app/fakes/dialog.js";
@@ -115,4 +116,4 @@ internals.install();
 
 startAppServices();
 
-mountApp();
+mountApp(realScheduler);

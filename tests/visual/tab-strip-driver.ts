@@ -144,6 +144,7 @@ export class TabStripDriver {
 	async rename(group: string, name: string): Promise<void> {
 		await this.openGroupEditor(group);
 		await this.groupName.fill(name);
+		await this.settle();
 	}
 
 	openGroupEditor(group: string): Promise<void> {

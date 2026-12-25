@@ -5,6 +5,7 @@
  * set, the destructive commands included.
  */
 import { startAppServices } from "../../../src/lib/app-services.js";
+import { realScheduler } from "../../../src/lib/scheduler.js";
 import { mountApp } from "../../../src/mount-app.js";
 import { FakeClipboard } from "../../app/fakes/clipboard.js";
 import { FakeDialog } from "../../app/fakes/dialog.js";
@@ -20,6 +21,9 @@ import {
 import "./bindings.js";
 import { clickAndHoldTabs, measureGroupToggle } from "./group-toggle.js";
 import { edgeMeetsCard, readRangeCards, readTail } from "./review-cards.js";
+
+/** The day the relative dates on a page count from. */
+const NOW = new Date("2026-09-01T00:00:00Z");
 
 type EventHandler = (event: string, payload: unknown) => void;
 
@@ -69,4 +73,4 @@ internals.install();
 
 startAppServices();
 
-mountApp();
+mountApp({ ...realScheduler, wallTimeMs: () => NOW.getTime() });

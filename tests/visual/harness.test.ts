@@ -8,7 +8,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	onTestFinished,
+	test,
+	vi,
+} from "vitest";
 import { AbandonedTest, askForNever, waitForNever } from "./abandoned-test.js";
 import { SuiteHarness } from "./harness.js";
 
@@ -38,6 +46,20 @@ describe(SuiteHarness, () => {
 		}
 		rmSync(temporary, { recursive: true, force: true });
 		rmSync(fixtures, { recursive: true, force: true });
+	});
+
+	test("draws on the browser's own animation frames", async () => {
+		const suite = new SuiteHarness();
+		onTestFinished(() => suite.teardown());
+		const harness = await suite.start({ cases: [], pages: 1 });
+
+		const source = await harness.open(
+			new AbandonedTest(),
+			async ({ page }) => page,
+			(page) => page.evaluate(() => requestAnimationFrame.toString()),
+		);
+
+		expect(source).toContain("[native code]");
 	});
 
 	describe("when a test is abandoned", () => {

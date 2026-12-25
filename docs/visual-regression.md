@@ -50,6 +50,12 @@ cache for the suite is `node_modules/.vite-visual`, apart from the shared one, b
 suite runs with `NODE_ENV=test` and the shared cache's hash differs, so each `just dev` would
 otherwise send the next run through dependency optimization again.
 
+The app in the page takes the day to be 2026-09-01, so a relative date never changes. The
+page's boot file, `tests/visual/page/boot.ts`, hands it that day along with the browser's own
+timers. Playwright's `page.clock` sets the day as well, but it also replaces the page's
+animation frames with timers, and a wait for a painted frame then ends before anything is
+painted.
+
 ## The design catalog
 
 `src/lib/ui/Catalog.svelte` draws every token in `src/tokens.css` and every primitive in
