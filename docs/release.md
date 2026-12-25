@@ -70,19 +70,22 @@ main ended on, never gets a CI run, and `ci-passed` gives up on it after an hour
 
 ## The Nix flake
 
-`nix run github:joaofnds/trunk/nix` installs the release's own files from the `nix` branch,
-whose root is main's `nix/` folder plus `release.json`, the version, addresses and hashes
-that `scripts/nix-release.sh` reads from the latest release.
+`nix run github:joaofnds/trunk/nix` installs the latest release's own files, and
+`nix run github:joaofnds/trunk/nix-v<version>` those of one release. The `nix` branch and
+each `nix-v<version>` tag hold main's `nix/` folder at their root plus `release.json`, the
+version, addresses and hashes that `scripts/nix-release.sh` reads from the release.
 
 `update-flake` runs after `publish`, because the hashes exist only once the release is
-built. It runs the release through Nix on Linux, then adds one commit to the branch, which
-it creates the first time. The branch is not protected, so the workflow's own token can push
-to it. Nothing waits for the job: when it fails, the flake keeps installing the release
-before. Re-run it with `gh run rerun <run-id> --failed`.
+built. It runs its own release through Nix on Linux, then `scripts/nix-publish.sh` tags it
+and, when it is still the latest release, moves the branch to it. Neither the branch nor the
+tags are protected, so the workflow's own token can push them. Nothing waits for the job:
+when it fails, the branch keeps installing the release before. Re-run it with
+`gh run rerun <run-id> --failed`.
 
-The branch only moves forward. The job stops when its tag is not the latest release, and
-asks right before it pushes, because a newer release can go out while it runs. It is safe to
-re-run, and does nothing when the branch already has the release.
+The branch only moves forward, whichever release's job runs last, and a re-run does nothing
+once the release has its tag. The tag and the branch are pushed together or not at all, so
+when two releases push at once, the second push is refused and its job fails. Re-run that
+job.
 
 The flake covers the systems the script lists: Apple Silicon and x86 Linux. The release has
 no file for ARM Linux, and nixpkgs no longer supports Intel Macs.

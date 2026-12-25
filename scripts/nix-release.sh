@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
+# Print the release.json that nix/flake.nix reads, for a release or for the latest one.
+#
+#   nix-release.sh [tag]
 set -euo pipefail
 
-gh release view --repo joaofnds/trunk --json tagName,assets | jq '
+gh release view "$@" --repo joaofnds/trunk --json tagName,assets | jq '
   def file(name):
     (.assets[]
       | select(.name == name)

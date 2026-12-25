@@ -315,40 +315,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Point the flake at the latest release
+      - name: Point the flake at this release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: scripts/nix-release.sh > nix/release.json
+        run: scripts/nix-release.sh "$GITHUB_REF_NAME" > nix/release.json
 
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Run the release through Nix
         run: nix run path:nix --print-build-logs -- --version
 
-      - name: Commit nix/ as the root of the nix branch
-        shell: bash
+      - name: Publish the flake
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
-          if [ "$latest" != "$GITHUB_REF_NAME" ]; then
-            echo "The latest release is ${latest}, so its own job writes the nix branch."
-            exit 0
-          fi
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add --force nix/release.json
-          flake=$(git write-tree --prefix=nix/)
-          previous=$(git ls-remote origin refs/heads/nix | cut -f1)
-          if [ -n "$previous" ]; then
-            git fetch --depth=1 origin "$previous"
-            if git diff --quiet "$previous" "$flake"; then
-              echo "The nix branch already has ${latest}."
-              exit 0
-            fi
-          fi
-
-          commit=$(git commit-tree "$flake" ${previous:+-p "$previous"} -m "trunk ${latest#v}")
-          git push origin "$commit:refs/heads/nix"
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          scripts/nix-publish.sh "$GITHUB_REF_NAME" "$latest"

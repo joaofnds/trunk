@@ -29,6 +29,8 @@ On Apple Silicon and x86 Linux, run the latest release with:
 nix run github:joaofnds/trunk/nix
 ```
 
+To stay on one release, name its tag, as in `nix run github:joaofnds/trunk/nix-v0.87.0`.
+
 On macOS, the Sharing setting does not work from a Nix install, because it needs Trunk directly in an Applications folder.
 
 ## Find and filter
