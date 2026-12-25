@@ -7,6 +7,7 @@ mod entry;
 #[cfg(target_os = "macos")]
 mod macos;
 mod paths;
+mod recorded_size;
 mod reverted_file;
 mod same_file;
 
@@ -35,7 +36,8 @@ pub(super) fn revert_lines(
     shown: Patch<'_>,
     selected: &SelectedLines,
 ) -> Result<(), TrunkError> {
-    let staged_mode = shown.delta().old_file().mode();
+    let staged = shown.delta().old_file();
+    let (staged_id, staged_mode) = (staged.id(), staged.mode());
     let edited = shown.delta().new_file();
     let edited_id = edited.exists().then(|| edited.id());
     drop(shown);
@@ -62,11 +64,15 @@ pub(super) fn revert_lines(
     };
 
     #[cfg(unix)]
-    {
-        checkout::write_reverted(root, destination, &reverted)
-    }
+    checkout::write_reverted(root, destination, &reverted)?;
     #[cfg(windows)]
-    reverted.check_out(repo)
+    reverted.check_out(repo)?;
+
+    if reverted.entry.id != staged_id {
+        return Ok(());
+    }
+
+    recorded_size::forget_outdated(repo, root, &[path])
 }
 
 fn failed(error: io::Error) -> TrunkError {

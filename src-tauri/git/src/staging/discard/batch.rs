@@ -7,6 +7,7 @@ use git2::{Index, Repository};
 
 use super::destination::Destination;
 use super::directories::{descend, working_tree};
+use super::recorded_size::forget_outdated;
 use super::same_file::stable_during_diff;
 #[cfg(unix)]
 use super::{
@@ -81,8 +82,9 @@ impl<'a> DiscardBatch<'a> {
         paths: &[impl AsRef<Path>],
     ) -> Result<(), TrunkError> {
         let mut index = self.repo.index()?;
+        self.restore_from(&mut index, paths)?;
 
-        self.restore_from(&mut index, paths)
+        forget_outdated(self.repo, &self.root, paths)
     }
 
     pub(crate) fn restore_from(

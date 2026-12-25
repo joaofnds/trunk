@@ -92,6 +92,39 @@ fn discard_file_restores_the_staged_version_and_keeps_it_staged() {
     assert_eq!(ctx.staged_content("README.md"), "staged\n");
 }
 
+mod when_git_writes_the_file_with_other_line_endings {
+    use super::*;
+
+    fn edited() -> TestContext {
+        let ctx = committed("notes", "one\ntwo\n");
+        let mut config = ctx.repo().config().unwrap();
+        config.set_bool("core.autocrlf", true).unwrap();
+        std::fs::write(ctx.repo_path().join("notes"), "one\nedit\n").unwrap();
+
+        ctx
+    }
+
+    #[test]
+    fn a_discarded_file_is_no_longer_listed() {
+        let ctx = edited();
+
+        ctx.discard_file("notes").unwrap();
+
+        ctx.assert_file_content("notes", "one\r\ntwo\r\n");
+        ctx.assert_status_clean();
+    }
+
+    #[test]
+    fn a_file_whose_only_hunk_is_discarded_is_no_longer_listed() {
+        let ctx = edited();
+
+        ctx.discard_hunk("notes", 0).unwrap();
+
+        ctx.assert_file_content("notes", "one\r\ntwo\r\n");
+        ctx.assert_status_clean();
+    }
+}
+
 #[test]
 fn restoring_a_deleted_file_preserves_the_untracked_directory_now_in_its_place() {
     let ctx = committed("item", "tracked\n");
