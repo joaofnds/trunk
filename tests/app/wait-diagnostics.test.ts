@@ -109,6 +109,15 @@ describe("what a wait that times out says of the window", () => {
 		);
 	});
 
+	it("quotes each option an open dialog lists", () => {
+		document.body.innerHTML =
+			'<dialog open><button role="option">delta Sharing is broken</button></dialog>';
+
+		expect(describeWindow()).toBe(
+			"the window says:\n  delta Sharing is broken",
+		);
+	});
+
 	it("says so when no notice is on show", () => {
 		document.body.innerHTML = '<div role="status"></div>';
 
