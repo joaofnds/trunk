@@ -2,7 +2,7 @@
 
 use std::path::Path;
 use trunk_git::error::TrunkError;
-use trunk_git::git_path::git_path;
+use trunk_git::git_path::{git_path, index_name};
 use trunk_git::sparse_checkout;
 use trunk_git::working_tree_diff::index_to_working_tree;
 
@@ -55,11 +55,20 @@ fn index_of(capture: &git2::Repository) -> Result<git2::Index, TrunkError> {
         let file = change.new_file();
         let path = git_path(file.path_bytes().unwrap_or_default())?;
         if file.exists() {
-            index.add_path(path)?;
+            add(&mut index, path)?;
         } else if !sparse_checkout::leaves_out(&index, path) {
             index.remove_path(path)?;
         }
     }
 
     Ok(index)
+}
+
+/// A repository nested in this one is added as the commit it is at, and git can add none
+/// that has no commit yet.
+fn add(index: &mut git2::Index, path: &Path) -> Result<(), TrunkError> {
+    match index.add_path(index_name(path)) {
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(()),
+        added => Ok(added?),
+    }
 }

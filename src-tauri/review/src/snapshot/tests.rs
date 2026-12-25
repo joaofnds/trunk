@@ -332,3 +332,48 @@ fn a_users_own_commit_does_not_carry_the_snapshot_author() {
              or it would go stale the moment the working tree moved",
     );
 }
+
+mod when_an_untracked_repository_is_nested_in_the_working_tree {
+    use super::*;
+    use std::path::Path;
+    use trunk_git::test_repo::{commit_files, head_commit};
+
+    #[test]
+    fn holds_the_commit_it_is_at() {
+        let (dir, repo) = repo_with_initial_commit();
+        let nested = git2::Repository::init(dir.path().join("nested")).unwrap();
+        commit_files(&nested, &[("inside.txt", Some("1\n"))]);
+
+        let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+
+        let tree = repo.find_commit(oid).unwrap().tree().unwrap();
+        let held = tree_entry::at(&tree, Path::new("nested")).unwrap();
+        assert_eq!(held.unwrap().id(), head_commit(&nested));
+    }
+
+    #[test]
+    fn is_the_working_files_until_one_changes() {
+        let (dir, repo) = repo_with_initial_commit();
+        let nested = git2::Repository::init(dir.path().join("nested")).unwrap();
+        commit_files(&nested, &[("inside.txt", Some("1\n"))]);
+        let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+
+        let files = working_files::in_memory(dir.path()).unwrap();
+
+        let tree = repo.find_commit(oid).unwrap().tree().unwrap();
+        assert!(index_holds(&repo, &files, &tree).unwrap());
+    }
+
+    #[test]
+    fn leaves_it_out_until_it_has_a_commit() {
+        let (dir, repo) = repo_with_initial_commit();
+        git2::Repository::init(dir.path().join("nested")).unwrap();
+        fs::write(dir.path().join("nested/inside.txt"), "1\n").unwrap();
+        fs::write(dir.path().join("new.txt"), "1\n").unwrap();
+
+        let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+
+        assert!(tree_contains(&repo, oid, "new.txt"));
+        assert!(!tree_contains(&repo, oid, "nested"));
+    }
+}

@@ -5,7 +5,7 @@ use git2::{Index, Repository};
 
 use super::user_converted;
 use crate::error::{Code, TrunkError};
-use crate::git_path::{display_git_path, selected_paths};
+use crate::git_path::{display_git_path, index_name, selected_paths};
 use crate::index_change::change_index;
 use crate::users_git::UsersGit;
 
@@ -63,12 +63,6 @@ pub fn stage_paths(
 
         Ok(())
     })
-}
-
-/// The name the index holds `path` under. A status names a repository nested in this one
-/// with a slash at the end, which the index refuses.
-pub(super) fn index_name(path: &Path) -> &Path {
-    path.components().as_path()
 }
 
 /// Adds what the working tree holds at `path` to `index`: a file, a link, or the commit a

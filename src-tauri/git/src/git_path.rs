@@ -39,6 +39,13 @@ pub fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
     Ok(path)
 }
 
+/// The name the index holds `path` under. A status names a repository nested in this one
+/// with a slash at the end, which the index refuses.
+#[must_use]
+pub fn index_name(path: &Path) -> &Path {
+    path.components().as_path()
+}
+
 /// Each of `paths` as a path from the repository's root.
 pub(crate) fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path>, TrunkError> {
     paths.iter().map(|p| git_path(p.as_ref())).collect()

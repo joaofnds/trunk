@@ -3,9 +3,10 @@ use std::path::{Path, PathBuf};
 
 use git2::{Index, IndexAddOption, Repository};
 
-use super::paths::{add_path, index_name};
+use super::paths::add_path;
 use super::user_converted;
 use crate::error::TrunkError;
+use crate::git_path::index_name;
 use crate::index_change::change_index;
 use crate::sparse_checkout;
 use crate::users_git::UsersGit;
