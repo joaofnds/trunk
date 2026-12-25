@@ -234,6 +234,22 @@ describe("App automatic fetch coordination", () => {
 		expect(host.count("git_fetch_background")).toBe(0);
 	});
 
+	it("says automatic fetch is off when the interval cannot be read", async () => {
+		host.refusesNext(
+			"prefs_get",
+			{ code: "io_error", message: "unreadable" },
+			({ key }) => key === "fetch_interval_ms",
+		);
+
+		await restoreApp();
+
+		expect(
+			await screen.findByText(
+				"Could not load how often to fetch. Automatic fetch is off.",
+			),
+		).toBeVisible();
+	});
+
 	it("fetches a restored tab once the interval passes and sends the queue interval", async () => {
 		await restoreApp();
 		clock.advanceBy(59_999);

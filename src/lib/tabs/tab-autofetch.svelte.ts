@@ -5,6 +5,7 @@ import { AutofetchScheduler } from "../remote/autofetch.js";
 import type { AutofetchReport } from "../remote/autofetch-status.js";
 import { fetchIntervalPreference } from "../remote/fetch-interval.js";
 import type { Scheduler } from "../scheduler.js";
+import { showToast } from "../toast.svelte.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 
 interface TabAutofetchView {
@@ -24,11 +25,7 @@ export class TabAutofetch {
 			this.#fetch(path, interval),
 		);
 
-		onMount(() => {
-			void fetchIntervalPreference
-				.read()
-				.then((ms) => this.#schedule.setInterval(ms));
-		});
+		onMount(() => void this.#start());
 		$effect(() => {
 			const tabs = view.tabs;
 			const paths = tabs.all.flatMap((tab) =>
@@ -47,6 +44,19 @@ export class TabAutofetch {
 
 	checked(path: string): void {
 		this.#schedule.checked(path);
+	}
+
+	/** An interval nobody could read may be 0, which asks for no automatic fetch. */
+	async #start(): Promise<void> {
+		try {
+			const interval = await fetchIntervalPreference.read();
+			this.#schedule.setInterval(interval);
+		} catch {
+			showToast(
+				"Could not load how often to fetch. Automatic fetch is off.",
+				"error",
+			);
+		}
 	}
 
 	async #fetch(path: string, intervalMs: number): Promise<void> {
