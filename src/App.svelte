@@ -14,7 +14,6 @@ import { installCodeCopy } from "./lib/diff/code-copy.js";
 import { installParagraphSelection } from "./lib/diff/paragraph-selection.js";
 import { installSideLock } from "./lib/diff/selection-side.js";
 import { provideFileLabelStyle } from "./lib/files/file-label-style.svelte.js";
-import { copyLegacyUserWidthsOnce } from "./lib/graph/saved-column-widths.js";
 import { keyInDialog } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machines/machine-connections.svelte.js";
 import { provideMinuteClock } from "./lib/minute-clock.svelte.js";
@@ -41,7 +40,6 @@ provideMachineConnections();
 onMount(() => installCodeCopy(document));
 onMount(() => installSideLock(document));
 onMount(() => installParagraphSelection(document));
-onMount(() => void copyLegacyUserWidthsOnce());
 
 const scheduler = getScheduler();
 provideMinuteClock();

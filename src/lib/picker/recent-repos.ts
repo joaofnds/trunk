@@ -6,7 +6,7 @@ export interface RecentRepo {
 	readonly path: string;
 }
 
-export const RECENT_REPOS_KEY = "recent_repos";
+const RECENT_REPOS_KEY = "recent_repos";
 
 export async function getRecentRepos(): Promise<RecentRepo[]> {
 	const saved = await readPreference(RECENT_REPOS_KEY);

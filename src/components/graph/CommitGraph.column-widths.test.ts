@@ -48,16 +48,6 @@ describe("a column's width once the graph opens again", () => {
 		expect(columnWidth(again, "author")).toBe(dragged);
 	});
 
-	it("is its fit when the user never dragged it, whatever width an old version stored", async () => {
-		const graph = await openColumns();
-		const fit = columnWidth(graph.container, "author");
-		host.preferences.set("column_widths", { author: 281 });
-
-		const again = await reopened(graph);
-
-		expect(columnWidth(again, "author")).toBe(fit);
-	});
-
 	it("is its fit once the user double-clicked it", async () => {
 		const graph = await openColumns();
 		const fit = columnWidth(graph.container, "author");

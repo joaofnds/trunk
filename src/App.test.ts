@@ -30,21 +30,6 @@ function showHistory(commits: readonly GraphCommit[]) {
 	host.seedGraph(graphOf(commits, { has_more: false }));
 }
 
-// jsdom inherits custom properties but never substitutes var(), so the header
-// cell's width is resolved here the way the engine would resolve it.
-function refHeaderWidth(container: HTMLElement): string | undefined {
-	const cell = container.querySelector<HTMLElement>(
-		"[data-testid=column-header] > [data-column=ref]",
-	);
-	if (!cell) return undefined;
-
-	const width = getComputedStyle(cell).width;
-	const reference = /^var\((--[\w-]+)\)$/.exec(width);
-	if (!reference) return width;
-
-	return getComputedStyle(cell).getPropertyValue(reference[1]).trim();
-}
-
 describe("App", () => {
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
@@ -207,31 +192,6 @@ describe("App", () => {
 
 			expect(commitDetailsRequested()).toEqual(["oid-2"]);
 		});
-	});
-
-	it("gives a recent repository the column widths stored for every repository before they were per repository at launch, before any repository is open", async () => {
-		host.preferences.set("open_tabs", [
-			{ id: "tab-1", repoPath: null, repoName: "" },
-		]);
-		host.preferences.set("column_widths", { ref: 200 });
-		host.preferences.set("resized_columns", ["ref"]);
-
-		render(App, { context: clockContext() });
-
-		await waitFor(() =>
-			expect(host.preferences.get(`column_user_widths:${REPO_B}`)).toEqual({
-				ref: 200,
-			}),
-		);
-	});
-
-	it("opens a repository at the column widths stored for every repository before they were per repository", async () => {
-		host.preferences.set("column_widths", { ref: 200 });
-		host.preferences.set("resized_columns", ["ref"]);
-
-		const { container } = render(App, { context: clockContext() });
-
-		await waitFor(() => expect(refHeaderWidth(container)).toBe("200px"));
 	});
 
 	it("hands the arrow keys to the commit list of the tab Ctrl+Tab shows", async () => {

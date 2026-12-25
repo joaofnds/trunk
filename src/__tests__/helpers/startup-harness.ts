@@ -43,7 +43,6 @@ export class StartupHarness {
 		this.host.preferences.set("open_tabs", tabs);
 		this.host.preferences.set("active_tab_id", activeId);
 		this.host.preferences.set("fetch_interval_ms", 0);
-		this.host.preferences.set("column_user_widths_copied", true);
 		this.host.preferences.set("column_visibility", { diff: false });
 		this.host.seedGraph(
 			graphOf([makeCommit({ oid: "history", summary: "restored history" })]),
