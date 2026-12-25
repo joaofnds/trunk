@@ -1,5 +1,5 @@
 use trunk_git::commit_id::CommitId;
-use trunk_review::snapshot::{SnapshotKind, snapshot};
+use trunk_review::snapshot::{self, SnapshotKind};
 use trunk_review::{reviewdb, snapshot_pins};
 
 use crate::common::context::TestContext;
@@ -150,7 +150,7 @@ fn a_newer_snapshot_pinned_meanwhile_stays_the_latest() {
     let minted = repo
         .snapshot_during_a_write("edited", |tx| {
             repo.edit("edited again");
-            let oid = snapshot(&repo.ctx.repo(), SnapshotKind::Workdir)?.into();
+            let oid = snapshot::current(&repo.ctx.repo(), SnapshotKind::Workdir, None)?.into();
             newer = Some(oid);
             reviewdb::snapshots::set(tx, &repo.canonical, SnapshotKind::Workdir, oid, 1_000)
         })

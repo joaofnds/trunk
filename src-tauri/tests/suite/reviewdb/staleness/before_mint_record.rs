@@ -1,6 +1,6 @@
 use trunk_git::commit_id::CommitId;
 use trunk_review::reviewdb::drafts::{self, Draft};
-use trunk_review::snapshot::{SnapshotKind, snapshot};
+use trunk_review::snapshot::{self, SnapshotKind};
 
 use crate::common::context::TestContext;
 use crate::common::snapshots;
@@ -11,7 +11,7 @@ use crate::reviewdb::fixtures::review_repo::{NO_PINS, ReviewRepo};
 fn unrecorded_snapshot(repo: &ReviewRepo) -> CommitId {
     repo.edit("edited");
 
-    snapshot(&repo.ctx.repo(), SnapshotKind::Workdir)
+    snapshot::current(&repo.ctx.repo(), SnapshotKind::Workdir, None)
         .unwrap()
         .into()
 }

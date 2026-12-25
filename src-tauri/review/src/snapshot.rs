@@ -54,7 +54,14 @@ impl SnapshotKind {
     }
 }
 
-pub(crate) fn current(
+/// `prior` where it still holds the tree for `kind`, or else a new commit of that tree, on
+/// top of HEAD when there is one. No ref holds it until [`keep_snapshot_ref`] does.
+///
+/// # Errors
+///
+/// Returns the git error when the tree will not build, HEAD will not read, or
+/// the commit will not write.
+pub fn current(
     repo: &git2::Repository,
     kind: SnapshotKind,
     prior: Option<git2::Oid>,
@@ -66,25 +73,6 @@ pub(crate) fn current(
         return Ok(prior);
     }
 
-    commit_tree(repo, kind, tree)
-}
-
-/// A new commit of the tree for `kind`, on top of HEAD when there is one. No ref holds it
-/// until [`keep_snapshot_ref`] does.
-///
-/// # Errors
-///
-/// Returns the git error when the tree will not build, HEAD will not read, or
-/// the commit will not write.
-pub fn snapshot(repo: &git2::Repository, kind: SnapshotKind) -> Result<git2::Oid, TrunkError> {
-    commit_tree(repo, kind, kind.tree_oid(repo)?)
-}
-
-fn commit_tree(
-    repo: &git2::Repository,
-    kind: SnapshotKind,
-    tree: git2::Oid,
-) -> Result<git2::Oid, TrunkError> {
     let tree = repo.find_tree(tree)?;
     let head = head::commit(repo)?;
     let parents: Vec<&git2::Commit> = head.iter().collect();
@@ -103,10 +91,9 @@ fn snapshot_signature() -> Result<git2::Signature<'static>, TrunkError> {
     )?)
 }
 
-/// The author name and address `snapshot` stamps on every snapshot commit. Any
-/// commit can claim them, which is why Trunk keeps its own mint record
-/// (`reviewdb::minted`) and reads them only for an oid named before that record
-/// existed. Changing them changes every snapshot oid.
+/// The author name and address on every snapshot commit. Any commit can claim them, which
+/// is why Trunk keeps its own mint record (`reviewdb::minted`) and reads them only for an
+/// oid named before that record existed. Changing them changes every snapshot oid.
 const SNAPSHOT_AUTHOR_NAME: &str = "Trunk";
 const SNAPSHOT_AUTHOR_EMAIL: &str = "review@trunk.local";
 

@@ -38,7 +38,7 @@ fn untracked_file_is_included_in_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
 
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     assert!(
         tree_contains(&repo, oid, "new.txt"),
@@ -50,7 +50,7 @@ fn untracked_file_is_included_in_snapshot() {
 fn keepalive_ref_pins_the_snapshot_commit() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     keep_snapshot_ref(&repo, oid).unwrap();
 
@@ -66,7 +66,7 @@ fn keepalive_ref_pins_the_snapshot_commit() {
 fn re_pinning_a_reused_snapshot_is_idempotent() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
     keep_snapshot_ref(&repo, oid).unwrap();
 
     keep_snapshot_ref(&repo, oid).unwrap();
@@ -76,7 +76,7 @@ fn re_pinning_a_reused_snapshot_is_idempotent() {
 fn pruning_removes_the_keepalive_ref() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
     keep_snapshot_ref(&repo, oid).unwrap();
     let name = format!("{SNAPSHOT_REF_PREFIX}{oid}");
 
@@ -92,7 +92,7 @@ fn pruning_removes_the_keepalive_ref() {
 fn pruning_an_unpinned_oid_is_idempotent() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     prune_snapshot_ref(&repo, oid).unwrap();
 }
@@ -103,7 +103,7 @@ fn ignored_file_is_excluded_from_snapshot() {
     fs::write(dir.path().join(".gitignore"), b"secret.txt\n").unwrap();
     fs::write(dir.path().join("secret.txt"), b"do not capture\n").unwrap();
 
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     assert!(
         !tree_contains(&repo, oid, "secret.txt"),
@@ -121,7 +121,7 @@ fn a_tracked_file_that_matches_an_ignore_rule_is_captured() {
     fs::write(dir.path().join(".gitignore"), b"committed.txt\n").unwrap();
     fs::write(dir.path().join("committed.txt"), b"changed\n").unwrap();
 
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     assert_eq!(blob_at(&repo, oid, "committed.txt"), b"changed\n");
 }
@@ -130,9 +130,9 @@ fn a_tracked_file_that_matches_an_ignore_rule_is_captured() {
 fn a_capture_leaves_the_callers_index_as_it_was() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("committed.txt"), b"workdir\n").unwrap();
-    snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    current(&repo, SnapshotKind::Workdir, None).unwrap();
 
-    let staged = snapshot(&repo, SnapshotKind::Index).unwrap();
+    let staged = current(&repo, SnapshotKind::Index, None).unwrap();
 
     assert_eq!(blob_at(&repo, staged, "committed.txt"), b"original\n");
 }
@@ -145,7 +145,7 @@ fn a_linked_worktree_captures_its_own_files() {
     fs::write(linked_path.join("committed.txt"), b"in the worktree\n").unwrap();
     let linked = git2::Repository::open_from_worktree(&linked).unwrap();
 
-    let oid = snapshot(&linked, SnapshotKind::Workdir).unwrap();
+    let oid = current(&linked, SnapshotKind::Workdir, None).unwrap();
 
     assert_eq!(blob_at(&linked, oid, "committed.txt"), b"in the worktree\n");
 }
@@ -157,7 +157,7 @@ fn real_index_is_untouched() {
     let before = fs::read(&index_path).expect("repo with a commit has a .git/index");
 
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     let after = fs::read(&index_path).expect(".git/index must still exist");
     assert_eq!(
@@ -178,7 +178,7 @@ fn the_working_files_tree_is_stable_and_matches_snapshot_tree() {
         "two calls on an unchanged workdir must return the same tree oid"
     );
 
-    let snap = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let snap = current(&repo, SnapshotKind::Workdir, None).unwrap();
     let snap_tree = repo.find_commit(snap).unwrap().tree_id();
     assert_eq!(
         first, snap_tree,
@@ -190,7 +190,7 @@ fn the_working_files_tree_is_stable_and_matches_snapshot_tree() {
 fn an_unchanged_workdir_keeps_its_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let prior = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let prior = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     let now = current(&repo, SnapshotKind::Workdir, Some(prior)).unwrap();
 
@@ -201,7 +201,7 @@ fn an_unchanged_workdir_keeps_its_snapshot() {
 fn a_changed_workdir_gets_a_new_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let prior = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let prior = current(&repo, SnapshotKind::Workdir, None).unwrap();
     fs::write(dir.path().join("new.txt"), b"changed contents\n").unwrap();
 
     let now = current(&repo, SnapshotKind::Workdir, Some(prior)).unwrap();
@@ -225,7 +225,7 @@ fn unborn_head_snapshots_without_parent() {
     let repo = git2::Repository::init(dir.path()).unwrap();
     fs::write(dir.path().join("first.txt"), b"hello\n").unwrap();
 
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     let commit = repo.find_commit(oid).unwrap();
     assert_eq!(
@@ -259,14 +259,14 @@ fn index_snapshot_captures_staged_not_workdir() {
     // A further, unstaged edit on top, so the index and the working tree differ.
     fs::write(dir.path().join("committed.txt"), b"workdir\n").unwrap();
 
-    let index_snap = snapshot(&repo, SnapshotKind::Index).unwrap();
+    let index_snap = current(&repo, SnapshotKind::Index, None).unwrap();
     assert_eq!(
         blob_at(&repo, index_snap, "committed.txt"),
         b"staged\n",
         "index snapshot must capture the STAGED content"
     );
 
-    let workdir_snap = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let workdir_snap = current(&repo, SnapshotKind::Workdir, None).unwrap();
     assert_eq!(
         blob_at(&repo, workdir_snap, "committed.txt"),
         b"workdir\n",
@@ -289,7 +289,7 @@ fn an_unchanged_index_keeps_its_snapshot() {
         idx.add_path(std::path::Path::new("committed.txt")).unwrap();
         idx.write().unwrap();
     }
-    let prior = snapshot(&repo, SnapshotKind::Index).unwrap();
+    let prior = current(&repo, SnapshotKind::Index, None).unwrap();
 
     let now = current(&repo, SnapshotKind::Index, Some(prior)).unwrap();
 
@@ -299,7 +299,7 @@ fn an_unchanged_index_keeps_its_snapshot() {
 #[test]
 fn a_snapshot_commit_carries_the_snapshot_author() {
     let (_dir, repo) = repo_with_initial_commit();
-    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+    let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
     assert!(carries_snapshot_author(&repo.find_commit(oid).unwrap()));
 }
@@ -327,7 +327,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         let nested = git2::Repository::init(dir.path().join("nested")).unwrap();
         commit_files(&nested, &[("inside.txt", Some("1\n"))]);
 
-        let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+        let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
         let tree = repo.find_commit(oid).unwrap().tree().unwrap();
         let held = tree_entry::at(&tree, Path::new("nested")).unwrap();
@@ -339,7 +339,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         let (dir, repo) = repo_with_initial_commit();
         let nested = git2::Repository::init(dir.path().join("nested")).unwrap();
         commit_files(&nested, &[("inside.txt", Some("1\n"))]);
-        let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+        let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
         let files = working_files::in_memory(dir.path()).unwrap();
 
@@ -354,7 +354,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         fs::write(dir.path().join("nested/inside.txt"), "1\n").unwrap();
         fs::write(dir.path().join("new.txt"), "1\n").unwrap();
 
-        let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+        let oid = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
         assert!(tree_contains(&repo, oid, "new.txt"));
         assert!(!tree_contains(&repo, oid, "nested"));
