@@ -3,6 +3,7 @@ use std::path::Path;
 use trunk_git::blob_reader::{self, WorkingTreeFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::file_mode;
 
 /// The file's conflict entry, or `not_conflicted` when the index holds none for
 /// it. Both the read and the write path ask this first: the editor outlives the
@@ -59,10 +60,10 @@ pub(super) fn sides_with_text<'a>(
         return Err(TrunkError::new(Code::DeleteConflict, message));
     };
     for side in [our, their] {
-        let kind = match side.mode & 0o170_000 {
-            0o100_000 => continue,
-            0o120_000 => "a symbolic link",
-            0o160_000 => "a submodule",
+        let kind = match side.mode {
+            mode if file_mode::is_regular_file(mode) => continue,
+            mode if file_mode::is_link(mode) => "a symbolic link",
+            mode if file_mode::is_submodule(mode) => "a submodule",
             _ => "not a file",
         };
         return Err(TrunkError::new(

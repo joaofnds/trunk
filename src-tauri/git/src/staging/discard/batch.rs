@@ -111,7 +111,7 @@ impl<'a> DiscardBatch<'a> {
 
         #[cfg(unix)]
         {
-            let executable_bit = ExecutableBit::configured(&self.repo.config()?);
+            let executable_bit = ExecutableBit::configured(&self.repo.config()?)?;
             checkout::restore(self.repo, &self.root, source, destinations, executable_bit)
                 .map_err(|error| TrunkError::new(Code::IoError, error.message))
         }

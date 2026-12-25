@@ -1,13 +1,16 @@
 use std::path::Path;
 
+use git2::FileMode;
 use trunk_git::blob_reader::{self, ResolutionFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::file_mode;
 use ts_rs::TS;
 
 use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{MergeAttributes, conflict_entry, merge_revision};
 use super::index::{IndexWorkspace, index_lock, stage_entry};
+use super::mode::mode_to_stage;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
@@ -63,11 +66,15 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
     let mut regular_paths = Vec::new();
     let mut objects = Vec::with_capacity(files.len());
     for file in files {
-        let snapshot = Snapshot::validate(repo, file)?;
-        if matches!(snapshot.mode, 0o100_644 | 0o100_755) {
+        let Some(resolution) = Snapshot::validate(repo, file)?.resolution else {
+            objects.push(None);
+            continue;
+        };
+
+        if resolution.is_regular_file() {
             regular_paths.push(file.path.as_str());
         }
-        objects.push(snapshot.object(repo, &index_path, &file.path)?);
+        objects.push(Some(resolution.object(repo, &index_path, &file.path)?));
     }
     trunk_git::write_gate::hold(repo, |repo| {
         let _lock = index_lock(repo, &index_path)?;
@@ -85,8 +92,8 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
 }
 
 struct Snapshot {
-    working: ResolutionFile,
-    mode: u32,
+    /// `None` where the file was deleted.
+    resolution: Option<Resolution>,
     revision: String,
     marked: bool,
 }
@@ -96,45 +103,33 @@ impl Snapshot {
         let conflict = conflict_entry(repo, path)?;
         let working = ResolutionFile::read(repo, path)?;
         let attributes = MergeAttributes::read(repo, path)?;
-        let content_revision = merge_revision(&working.bytes, &conflict, attributes)?;
-        let current_mode = conflict
-            .our
-            .as_ref()
-            .or(conflict.their.as_ref())
-            .map(|e| e.mode);
-        let config = repo.config()?;
-        let mode = match working.mode {
-            0o100_644 | 0o100_755
-                if current_mode == Some(0o120_000)
-                    && !config.get_bool("core.symlinks").unwrap_or(true) =>
-            {
-                0o120_000
-            }
-            0o100_644 | 0o100_755 if !config.get_bool("core.filemode").unwrap_or(true) => {
-                if current_mode == Some(0o100_755) {
-                    0o100_755
-                } else {
-                    0o100_644
-                }
-            }
-            mode => mode,
+        let Some(working) = working else {
+            return Ok(Self {
+                resolution: None,
+                revision: merge_revision(&[], &conflict, attributes)?,
+                marked: false,
+            });
         };
+
+        let content_revision = merge_revision(&working.bytes, &conflict, attributes)?;
+        let mode = mode_to_stage(repo, &conflict, working.mode)?;
         let revision = format!(
-            "{content_revision}:{}:{}:{}:{}:{mode}",
-            working.device, working.inode, working.mode, working.permissions
+            "{content_revision}:{}:{}:{}:{}:{}",
+            working.device,
+            working.inode,
+            u32::from(working.mode),
+            working.permissions,
+            u32::from(mode)
         );
-        let marked = matches!(mode, 0o100_644 | 0o100_755)
-            && !blob_reader::is_binary(&working.bytes)
-            && conflicted_file::holds_conflict(
-                &String::from_utf8_lossy(&working.bytes),
-                attributes.marker_size,
-            );
+        let resolution = Resolution {
+            bytes: working.bytes,
+            mode,
+        };
 
         Ok(Self {
-            working,
-            mode,
+            marked: resolution.holds_conflict(attributes.marker_size),
+            resolution: Some(resolution),
             revision,
-            marked,
         })
     }
 
@@ -151,19 +146,37 @@ impl Snapshot {
         }
         Ok(snapshot)
     }
+}
+
+/// What a file is staged as once it is marked resolved.
+struct Resolution {
+    bytes: Vec<u8>,
+    mode: FileMode,
+}
+
+impl Resolution {
+    fn is_regular_file(&self) -> bool {
+        file_mode::is_regular_file(self.mode.into())
+    }
+
+    fn holds_conflict(&self, marker_size: usize) -> bool {
+        self.is_regular_file()
+            && !blob_reader::is_binary(&self.bytes)
+            && conflicted_file::holds_conflict(&String::from_utf8_lossy(&self.bytes), marker_size)
+    }
 
     fn object(
         &self,
         repo: &git2::Repository,
         index: &Path,
         path: &str,
-    ) -> Result<Option<(git2::Oid, u32)>, TrunkError> {
+    ) -> Result<(git2::Oid, FileMode), TrunkError> {
         let oid = match self.mode {
-            0 => return Ok(None),
-            0o120_000 => repo.blob(&self.working.bytes)?,
-            0o160_000 => git2::Oid::from_bytes(&self.working.bytes)?,
-            _ => clean_blob(repo, index, path, &self.working.bytes)?,
+            FileMode::Link => repo.blob(&self.bytes)?,
+            FileMode::Commit => git2::Oid::from_bytes(&self.bytes)?,
+            _ => clean_blob(repo, index, path, &self.bytes)?,
         };
-        Ok(Some((oid, self.mode)))
+
+        Ok((oid, self.mode))
     }
 }

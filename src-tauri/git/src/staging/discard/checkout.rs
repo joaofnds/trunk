@@ -12,6 +12,7 @@ use super::entry::{Entry, move_without_replacing};
 use super::failed;
 use super::same_file::{open_regular, stable_during_diff};
 use crate::error::{Code, TrunkError};
+use crate::file_mode;
 use crate::repository::writing_in_memory;
 use crate::staging::lines::stale_hunk;
 
@@ -25,13 +26,12 @@ pub(super) enum ExecutableBit {
 }
 
 impl ExecutableBit {
-    /// What `core.fileMode` asks for, which Git takes as true where it is unset.
-    pub(super) fn configured(config: &Config) -> Self {
-        if config.get_bool("core.filemode").unwrap_or(true) {
+    pub(super) fn configured(config: &Config) -> Result<Self, git2::Error> {
+        Ok(if file_mode::disk_keeps_executable_bits(config)? {
             Self::Restored
         } else {
             Self::Kept
-        }
+        })
     }
 }
 

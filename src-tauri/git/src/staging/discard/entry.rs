@@ -9,14 +9,13 @@ pub(super) use unix::move_without_replacing;
 use std::ffi::OsStr;
 use std::path::Path;
 
-#[cfg(unix)]
-use cap_std::fs::PermissionsExt;
 use cap_std::fs::{Dir, Metadata};
 use git2::{FileMode, Patch, Repository};
 
 use super::directories::open_parent;
 use super::same_file::{raw_blob, stable_during_diff};
 use crate::error::TrunkError;
+use crate::file_mode;
 use crate::git_path::git_path;
 use crate::staging::lines::stale_hunk;
 
@@ -96,10 +95,5 @@ fn mode(metadata: &Metadata) -> FileMode {
         return FileMode::Unreadable;
     }
 
-    #[cfg(unix)]
-    if metadata.permissions().mode() & 0o100 != 0 {
-        return FileMode::BlobExecutable;
-    }
-
-    FileMode::Blob
+    file_mode::of_a_file(&metadata.permissions())
 }

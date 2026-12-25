@@ -6,7 +6,6 @@ use cap_fs_ext::MetadataExt;
 #[cfg(unix)]
 use cap_std::fs::MetadataExt;
 use cap_std::fs::{Dir, Metadata};
-use git2::FileMode;
 
 use super::directories::descend;
 #[cfg(unix)]
@@ -15,6 +14,7 @@ use super::same_file::raw_blob;
 use super::same_file::same_file;
 #[cfg(target_os = "macos")]
 use super::{macos, same_file::open_regular};
+use crate::file_mode;
 
 /// A path a discard writes to, with what it held when the discard was asked for.
 ///
@@ -62,9 +62,8 @@ impl<'a> Destination<'a> {
             result => result?,
         };
 
-        let submodule = metadata.is_dir() && target_mode == Some(u32::from(FileMode::Commit));
-        let link = metadata.is_symlink()
-            && target_mode.is_none_or(|mode| mode == u32::from(FileMode::Link));
+        let submodule = metadata.is_dir() && target_mode.is_some_and(file_mode::is_submodule);
+        let link = metadata.is_symlink() && target_mode.is_none_or(file_mode::is_link);
         if !submodule && !link && (!metadata.is_file() || metadata.nlink() > 1) {
             return Err(io::Error::other(
                 "Move the directory or link aside, then try again.",

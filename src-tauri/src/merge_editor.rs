@@ -7,6 +7,7 @@ pub(crate) mod highlighting;
 mod index;
 mod label;
 mod mark;
+mod mode;
 mod save;
 mod sides;
 

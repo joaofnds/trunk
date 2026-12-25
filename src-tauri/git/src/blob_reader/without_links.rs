@@ -5,6 +5,7 @@
 
 use super::working_tree_file::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
+use crate::file_mode;
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
@@ -105,7 +106,7 @@ pub fn read_tracked_working_tree_file(
     let index = repo.index().map_err(|_| not_found(file_path))?;
     if index
         .get_path(path.as_path(), 0)
-        .is_none_or(|entry| entry.mode & 0o170_000 != 0o100_000)
+        .is_none_or(|entry| !file_mode::is_regular_file(entry.mode))
     {
         return Err(not_found(file_path));
     }

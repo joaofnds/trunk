@@ -2,6 +2,7 @@ use serde::Serialize;
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, MergeRegion, ReadError, Sides};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::file_mode;
 use trunk_git::object_id::ObjectId;
 use ts_rs::TS;
 
@@ -103,7 +104,7 @@ fn displayable_base(conflict: &git2::IndexConflict) -> Option<ObjectId> {
     conflict
         .ancestor
         .as_ref()
-        .filter(|entry| entry.mode & 0o170_000 == 0o100_000)
+        .filter(|entry| file_mode::is_regular_file(entry.mode))
         .map(|entry| entry.id.into())
 }
 

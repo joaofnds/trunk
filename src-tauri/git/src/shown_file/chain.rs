@@ -2,13 +2,14 @@
 
 use std::path::Path;
 
-use git2::{Delta, ErrorCode, FileMode, ObjectType, Oid, Repository};
+use git2::{Delta, ErrorCode, ObjectType, Oid, Repository};
 
 use super::ShownFile;
 use super::under_index::{commits_under_index, index_over};
 use crate::blob_reader::{BoundedRead, read_working_tree_bytes_without_links};
 use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::{Code, TrunkError};
+use crate::file_mode;
 use crate::head;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
@@ -141,7 +142,9 @@ impl Chains<'_> {
         let entry = index.get_path(Path::new(path), 0);
         if let Some(entry) = &entry {
             match refuse_special_mode(entry.mode) {
-                Err(Stop::Refused(Refusal::Symlink)) if self.links_are_plain_files()? => {
+                Err(Stop::Refused(Refusal::Symlink))
+                    if !file_mode::disk_keeps_links(&self.repo.config()?)? =>
+                {
                     return Err(Refusal::Symlink.into());
                 }
                 Err(Stop::Refused(Refusal::Symlink)) => {}
@@ -209,25 +212,15 @@ impl Chains<'_> {
     ) -> Result<Option<Version>, Stop> {
         path_below(diff, path)?.map_or(Ok(None), |below| self.start(commit, &below))
     }
-
-    /// Whether `core.symlinks` is off, so a link is checked out as a plain file
-    /// holding its target.
-    fn links_are_plain_files(&self) -> Result<bool, Stop> {
-        match self.repo.config()?.get_bool("core.symlinks") {
-            Ok(symlinks) => Ok(!symlinks),
-            Err(error) if error.code() == ErrorCode::NotFound => Ok(false),
-            Err(error) => Err(error.into()),
-        }
-    }
 }
 
 /// A submodule's or a link's entry mode, whose side has no lines.
 fn refuse_special_mode(mode: u32) -> Result<(), Stop> {
-    if mode == u32::from(FileMode::Commit) {
+    if file_mode::is_submodule(mode) {
         return Err(Refusal::Submodule.into());
     }
 
-    if mode == u32::from(FileMode::Link) {
+    if file_mode::is_link(mode) {
         return Err(Refusal::Symlink.into());
     }
 

@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use super::read_lossy;
 use super::uses::LinkedWorktree;
+use crate::file_mode;
 use crate::status::{Entries, dirty_status_options};
 
 /// Why removing a linked worktree may lose work.
@@ -73,13 +74,11 @@ fn status_risk(worktree: &Repository) -> Option<RemovalRisk> {
 /// A gitlink whose directory holds a `.git` keeps commits status reports as clean. An
 /// unpopulated gitlink holds none, and git removes such a worktree without force.
 fn gitlink_risk(worktree: &Repository, root: &Path) -> Option<RemovalRisk> {
-    const GITLINK: u32 = 0o160_000;
-
     let Ok(index) = worktree.index() else {
         return Some(RemovalRisk::Unchecked);
     };
     let populated = index.iter().any(|entry| {
-        entry.mode == GITLINK
+        file_mode::is_submodule(entry.mode)
             && std::str::from_utf8(&entry.path).map_or(true, |path| {
                 root.join(path).join(".git").symlink_metadata().is_ok()
             })

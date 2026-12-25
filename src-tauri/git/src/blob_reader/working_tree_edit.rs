@@ -44,18 +44,9 @@ impl<'a> WorkingTreeEdit<'a> {
         &self.bytes
     }
 
-    #[cfg(unix)]
     #[must_use]
-    pub fn executable(&self) -> bool {
-        use cap_std::fs::PermissionsExt;
-
-        self.permissions.mode() & 0o100 != 0
-    }
-
-    #[cfg(not(unix))]
-    #[must_use]
-    pub const fn executable(&self) -> bool {
-        false
+    pub const fn permissions(&self) -> &cap_std::fs::Permissions {
+        &self.permissions
     }
 
     /// # Errors

@@ -1,6 +1,7 @@
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, ShownConflict};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::file_mode;
 use trunk_git::object_id::ObjectId;
 use ts_rs::TS;
 
@@ -59,7 +60,7 @@ impl MergeBaseView {
 fn base_text(repo: &git2::Repository, shown: ShownBase<'_>) -> Result<String, TrunkError> {
     let entry = conflict_entry(repo, shown.file)?
         .ancestor
-        .filter(|entry| entry.mode & 0o170_000 == 0o100_000 && entry.id == shown.blob.oid())
+        .filter(|entry| file_mode::is_regular_file(entry.mode) && entry.id == shown.blob.oid())
         .ok_or_else(|| {
             TrunkError::new(
                 Code::BaseUnavailable,

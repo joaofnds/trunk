@@ -4,7 +4,6 @@ use trunk_lib::merge_editor::{self, MarkConfirmation};
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::fixtures::conflicts::conflicted_file;
-#[cfg(unix)]
 use crate::fixtures::conflicts::record_both_sides_as;
 
 fn prepare_mark(ctx: &TestContext, paths: &[&str]) -> MarkConfirmation {
@@ -146,6 +145,41 @@ fn marking_a_link_stages_the_target_bytes_without_filtering() {
 
     assert_eq!(ctx.staged_bytes("file.txt"), b"missing target");
     assert_eq!(ctx.staged_mode("file.txt"), 0o120_000);
+}
+
+#[test]
+fn marking_a_link_checked_out_as_a_plain_file_stages_a_link_when_symlinks_are_disabled() {
+    let ctx = conflicted_file_txt();
+    record_both_sides_as(&ctx, "file.txt", 0o120_000);
+    std::fs::write(ctx.repo_path().join("file.txt"), "target").unwrap();
+    ctx.repo()
+        .config()
+        .unwrap()
+        .set_bool("core.symlinks", false)
+        .unwrap();
+
+    let confirmation = prepare_mark(&ctx, &["file.txt"]);
+    mark(&ctx, &confirmation).unwrap();
+
+    assert_eq!(ctx.staged_bytes("file.txt"), b"target");
+    assert_eq!(ctx.staged_mode("file.txt"), 0o120_000);
+}
+
+#[test]
+fn marking_a_file_keeps_the_current_executable_mode_when_filemode_is_disabled() {
+    let ctx = conflicted_file_txt();
+    record_both_sides_as(&ctx, "file.txt", 0o100_755);
+    std::fs::write(ctx.repo_path().join("file.txt"), "chosen").unwrap();
+    ctx.repo()
+        .config()
+        .unwrap()
+        .set_bool("core.filemode", false)
+        .unwrap();
+
+    let confirmation = prepare_mark(&ctx, &["file.txt"]);
+    mark(&ctx, &confirmation).unwrap();
+
+    assert_eq!(ctx.staged_mode("file.txt"), 0o100_755);
 }
 
 #[cfg(unix)]

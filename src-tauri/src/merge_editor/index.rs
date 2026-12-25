@@ -118,7 +118,7 @@ fn private_directory_beside(index: &Path) -> Result<Directory, TrunkError> {
 pub(super) fn stage_entry(
     index: &mut git2::Index,
     path: &str,
-    object: Option<(git2::Oid, u32)>,
+    object: Option<(git2::Oid, git2::FileMode)>,
 ) -> Result<(), TrunkError> {
     index.remove_path(Path::new(path))?;
     let Some((id, mode)) = object else {
@@ -127,7 +127,7 @@ pub(super) fn stage_entry(
     index.add(&trunk_git::index_entry::index_entry(
         path.as_bytes(),
         id,
-        mode,
+        mode.into(),
     ))?;
     Ok(())
 }

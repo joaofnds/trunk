@@ -15,6 +15,7 @@ pub mod editor;
 pub mod environment;
 pub mod error;
 pub mod fetch;
+pub mod file_mode;
 mod filter_list;
 pub mod git_file;
 pub mod git_path;

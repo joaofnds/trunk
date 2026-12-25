@@ -2,10 +2,12 @@ use std::path::Path;
 
 use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::file_mode;
 
 use super::clean::{CleanConversions, clean_blob};
-use super::conflict::{MergeAttributes, check_text_sides, merge_revision, sides_with_text};
+use super::conflict::{MergeAttributes, check_text_sides, merge_revision};
 use super::index::{IndexWorkspace, index_lock, stage_entry, stage_error};
+use super::mode::mode_to_stage;
 
 /// What the user settled on, tied to the working file and index stages it was built from.
 #[derive(Clone, Copy)]
@@ -96,7 +98,8 @@ impl WrittenFile<'_> {
                 return Err(WorkingTreeEdit::changed());
             }
 
-            let mode = mode_to_stage(repo, &working, &conflict, self.path)?;
+            let on_disk = file_mode::of_a_file(working.permissions());
+            let mode = mode_to_stage(repo, &conflict, on_disk)?;
             workspace.publish(repo, |index| {
                 stage_entry(index, self.path, Some((id, mode)))
             })
@@ -122,22 +125,6 @@ impl WrittenFile<'_> {
             Err(current) => current,
         }
     }
-}
-
-fn mode_to_stage(
-    repo: &git2::Repository,
-    working: &WorkingTreeEdit<'_>,
-    conflict: &git2::IndexConflict,
-    path: &str,
-) -> Result<u32, TrunkError> {
-    let (ours, _) = sides_with_text(conflict, path)?;
-    let tracks_executable_bit = repo.config()?.get_bool("core.filemode").unwrap_or(true);
-
-    Ok(match (tracks_executable_bit, working.executable()) {
-        (false, _) => ours.mode,
-        (true, true) => 0o100_755,
-        (true, false) => 0o100_644,
-    })
 }
 
 fn revision_of(

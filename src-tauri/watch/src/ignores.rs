@@ -4,6 +4,7 @@ use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
 use git2::{ErrorCode, Index, Repository};
+use trunk_git::file_mode;
 
 use crate::roots::root_forms;
 
@@ -119,8 +120,6 @@ impl IgnoreView<'_> {
     /// Whether a directory above `relative` is a submodule, whose files the index keeps
     /// as one entry.
     fn is_inside_a_submodule(&self, relative: &Path) -> bool {
-        const GITLINK: u32 = 0o160_000;
-
         relative
             .ancestors()
             .skip(1)
@@ -129,7 +128,7 @@ impl IgnoreView<'_> {
                 (0..=3).any(|stage| {
                     self.index
                         .get_path(parent, stage)
-                        .is_some_and(|entry| entry.mode == GITLINK)
+                        .is_some_and(|entry| file_mode::is_submodule(entry.mode))
                 })
             })
     }

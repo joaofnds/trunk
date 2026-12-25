@@ -4,15 +4,12 @@ use std::path::{Path, PathBuf};
 use git2::{Blob, Index, IndexEntry, MergeFileInput, Repository, Status, Tree};
 
 use crate::error::{Code, TrunkError};
+use crate::file_mode;
 use crate::git_path::display_git_path;
 use crate::index_entry::index_entry;
 use crate::staging::{DiscardBatch, EmptyParent};
 use crate::status;
 use crate::working_text::needs_users_git;
-
-const FILE_TYPE_BITS: u32 = 0o170_000;
-const REGULAR_FILE: u32 = 0o100_000;
-const SUBMODULE: u32 = 0o160_000;
 
 /// What takes the staged changes out of the working tree and keeps every unstaged edit.
 pub(super) struct Cleaning<'a> {
@@ -68,7 +65,7 @@ impl<'a> Cleaning<'a> {
 
     fn put_back(&mut self, file: StagedFile<'a>) -> Result<(), TrunkError> {
         if let Some(head) = &file.head {
-            if head.mode == SUBMODULE {
+            if file_mode::is_submodule(head.mode) {
                 return Err(TrunkError::new(
                     Code::Unsupported,
                     format!(
@@ -81,7 +78,10 @@ impl<'a> Cleaning<'a> {
         }
 
         // A submodule's folder is a repository of its own, which stays where it is.
-        if file.staged.is_some_and(|staged| staged.mode != SUBMODULE) {
+        if file
+            .staged
+            .is_some_and(|staged| !file_mode::is_submodule(staged.mode))
+        {
             self.removed.push(file.path);
         }
 
@@ -213,7 +213,7 @@ fn as_git_stores_it(work: &Repository, path: &Path) -> Result<Option<IndexEntry>
 
 /// What `entry` holds, or `None` where it is a link, a submodule or a binary file.
 fn text<'r>(work: &'r Repository, entry: &IndexEntry) -> Result<Option<Blob<'r>>, TrunkError> {
-    if entry.mode & FILE_TYPE_BITS != REGULAR_FILE {
+    if !file_mode::is_regular_file(entry.mode) {
         return Ok(None);
     }
     let blob = work.find_blob(entry.id)?;
