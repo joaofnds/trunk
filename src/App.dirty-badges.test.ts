@@ -37,6 +37,20 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		expect(app.dirty("first")).toBe(false);
 	});
 
+	it("stays when the repository's changes cannot be read", async () => {
+		app.host.seedResponse("is_worktree_dirty", true);
+		await app.prepareNextRepository();
+		const read = app.host.holdNextReply("is_worktree_dirty");
+
+		await app.host.emitRepoChanged(FIRST_CHANGED);
+		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
+		await read.entered;
+		read.reject({ code: "git_error", message: "the index will not read" });
+		await app.settle();
+
+		expect(app.dirty("first")).toBe(true);
+	});
+
 	it("looks for changes without reading the history", async () => {
 		await app.prepareNextRepository();
 

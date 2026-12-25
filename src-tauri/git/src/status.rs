@@ -40,12 +40,27 @@ const TRACKED_CHANGE_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS.difference(S
 
 pub(crate) const DIRTY_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS).union(Status::CONFLICTED);
 
+/// Whether the working tree or the index holds a change, an untracked file included.
+///
+/// # Errors
+///
+/// Returns the git error when the status walk fails.
+pub fn has_changes(repo: &Repository) -> Result<bool, TrunkError> {
+    if repo.is_bare() {
+        return Ok(false);
+    }
+
+    let entries = Entries::read(repo, &mut dirty_status_options())?;
+
+    Ok(entries
+        .iter()
+        .any(|entry| entry.status().intersects(DIRTY_BITS)))
+}
+
+/// `has_changes` for the graph, which is still worth drawing when the status will not read.
 #[must_use]
 pub fn worktree_dirty(repo: &Repository) -> bool {
-    let mut opts = dirty_status_options();
-    // Bare repos error here rather than reporting clean, and have no worktree to be dirty.
-    Entries::read(repo, &mut opts)
-        .is_ok_and(|entries| entries.iter().any(|e| e.status().intersects(DIRTY_BITS)))
+    has_changes(repo).unwrap_or(false)
 }
 
 /// Whether a tracked file differs from HEAD or from the index. An untracked one does not

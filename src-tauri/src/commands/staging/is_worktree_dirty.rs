@@ -1,6 +1,6 @@
 use tauri::State;
 use trunk_git::error::TrunkError;
-use trunk_git::status::worktree_dirty;
+use trunk_git::status::has_changes;
 
 use super::on_repository;
 use crate::repo_path::RepoPath;
@@ -12,5 +12,5 @@ pub(crate) async fn is_worktree_dirty(
     path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<bool, TrunkError> {
-    on_repository::run(&activity, &state, path, |repo| Ok(worktree_dirty(repo))).await
+    on_repository::run(&activity, &state, path, |repo| has_changes(repo)).await
 }

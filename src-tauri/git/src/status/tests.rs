@@ -210,3 +210,34 @@ mod when_a_sparse_checkout_leaves_a_file_out {
         assert!(!has_tracked_changes(&repo).unwrap());
     }
 }
+
+mod asking_whether_anything_changed {
+    use std::fs;
+
+    use super::super::has_changes;
+    use super::fixture;
+
+    #[test]
+    fn an_untracked_file_is_a_change() {
+        let (dir, repo) = fixture();
+        fs::write(dir.path().join("untracked"), "u\n").unwrap();
+
+        assert!(has_changes(&repo).unwrap());
+    }
+
+    #[test]
+    fn a_bare_repository_has_no_working_tree_to_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let bare = git2::Repository::init_bare(dir.path()).unwrap();
+
+        assert!(!has_changes(&bare).unwrap());
+    }
+
+    #[test]
+    fn an_index_git_cannot_read_is_an_error_and_never_no_changes() {
+        let (_dir, repo) = fixture();
+        fs::write(repo.path().join("index"), "damaged").unwrap();
+
+        has_changes(&repo).unwrap_err();
+    }
+}
