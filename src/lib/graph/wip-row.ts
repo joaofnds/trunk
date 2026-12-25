@@ -8,18 +8,6 @@ export function isWipRow(row: { readonly oid: string }): boolean {
 	return row.oid === WIP_OID;
 }
 
-/** A repository's uncommitted paths, by the part of the status they sit in. */
-export interface UncommittedCounts {
-	readonly staged: number;
-	readonly unstaged: number;
-	readonly conflicted: number;
-}
-
-/** How many uncommitted paths the WIP row and the tab's dirty dot stand for. */
-export function uncommittedCount(counts: UncommittedCounts): number {
-	return counts.staged + counts.unstaged + counts.conflicted;
-}
-
 function makeWipItem({
 	col,
 	colorIdx,

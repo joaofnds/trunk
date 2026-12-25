@@ -9,8 +9,8 @@ use ts_rs::TS;
 use crate::diff::{DiffRequestOptions, staged_diff};
 use crate::error::TrunkError;
 
-/// The one definition of "dirty" in Trunk, shared by the graph walk and the dirty
-/// counters so the two cannot drift.
+/// The one definition of "dirty" in Trunk, shared by the graph walk and the status that
+/// lists the changed files so the two cannot drift.
 ///
 /// `include_ignored(false)` keeps ignored trees out of the scan, which libgit2's
 /// defaults would otherwise walk on every refresh.

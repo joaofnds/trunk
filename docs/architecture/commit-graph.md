@@ -703,7 +703,7 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 - `stash_branches_right_when_head_chain_occupies_lane` — asserts the branch-right shape; it does not pin the off-chain disjunct (row 11 survived it — see the ledger's AC-7 findings). The disjunct is pinned by the ext-tip inline tests in `src-tauri/git/src/placement/tests.rs` (`a_stash_on_the_upstream_extension_tip_inlines_into_the_head_lane` and its tiebreak twin — the admitted parent satisfies only the off-chain arm) alongside `a_stash_below_the_head_tip_branches_out_of_the_head_lane`, which is what first flipped row 11 to `killed`
 - `a_stash_on_the_upstream_extension_tip_inlines_end_to_end` — the tracked-upstream arm's end-to-end witness: a stash parented on the extension tip inlines at column 0 through the real pipeline (`stash-on-upstream-extension-tip` rule input)
 - `dirtiness_relayouts_unrelated_branches` / `dirtiness_recolors_branches_below_the_stash_parent` — the accepted churn
-- `graph_and_dirty_counts_agree_when_*` — the graph and `get_dirty_counts` never disagree about dirtiness
+- `graph_and_dirty_counts_agree_when_*` — the graph and the changed files the WIP row counts never disagree about dirtiness
 - `snapshot_on_bare_repo_does_not_error` — `statuses()` refuses bare repos; the walk must survive it
 - `orphan_stash_shows_its_parent` — a parent dropped from every ref still gets a row, and the dashed connector lands on it
 - `first_parent_never_sorts_above_its_child` / `no_oid_appears_twice` — over every stash shape whose ordering committer time could invert
@@ -720,7 +720,7 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src-tauri/git/src/placement.rs` | `assign_lanes()` — the pure lane algorithm: which column each commit takes and what it hands its parents. Under `placement/`: the HEAD lane's members, and the lanes themselves with their colours, claims and edges |
 | `src-tauri/git/src/graph_input.rs` | `GraphSource`, `RefVisibility`, `apply_visibility()`, `layout()`, the committed input format the golden suite reads, and `GraphSnapshot`, shared history plus clean/dirty lane placements laid out on first use and bounded hydration; visibility changes lay out without a walk. Under `graph_input/`: each of the three, and the committed format |
 | `src-tauri/git/src/layout_dump.rs` | Renders a `GraphResult` as the deterministic text the committed layout text goldens (`goldens/graph/*.txt`) are pinned against; the JSON exports and the frontend render goldens have their own renderers |
-| `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the dirty counters |
+| `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the status that lists the changed files |
 | `src-tauri/git/src/types.rs` | Rust types: `GraphCommit`, `GraphEdge`, `EdgeType` |
 | `src/lib/graph/wip-row.ts` | `withWipRow()` — prepends the WIP row at index 0 while the worktree is dirty |
 | `src/lib/graph/active-lanes.ts` | `buildGraphData()` — the overlay's nodes, per-parent connections, off-page lane continuation, WIP sentinel |

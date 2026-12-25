@@ -83,9 +83,7 @@ describe(WindowTabs, () => {
 
 	it("carries no mark of uncommitted changes to the repository a tab shows next", async () => {
 		await harness.open({ repositories: ["/api"], selected: "/api" });
-		harness.tabs.states
-			.of("/api")
-			.counted({ staged: 1, unstaged: 0, conflicted: 0 });
+		harness.tabs.states.of("/api").dirty = true;
 
 		harness.tabs.show("/api", { path: "/web", name: "web" });
 

@@ -2,7 +2,6 @@ import { render } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
-import StagingPanel from "../../components/staging/StagingPanel.svelte";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
 	FileStatus,
@@ -17,9 +16,11 @@ import {
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { clockContext } from "./clock-context.js";
 import { makeFile } from "./factories.js";
+import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import StagingOnTree from "./staging-on-tree.svelte";
 import { type StagingPanelProps, stagingPanelProps } from "./staging-props.js";
 
 const WRITES: readonly SentCommand[] = [
@@ -58,6 +59,7 @@ export function resolutionsOf(...paths: readonly string[]) {
  *  there. */
 export class StagingHost extends RepositoryReadHost {
 	readonly scheduler = new FakeScheduler();
+	readonly changes = new FakeRepositoryChanges();
 	readonly mergePicks = new MergePicksStore();
 	readonly connections = new MachineConnections(
 		new FakeScheduler(),
@@ -152,8 +154,9 @@ export class StagingHost extends RepositoryReadHost {
 	}
 
 	async open(props: Partial<StagingPanelProps> = {}) {
-		const view = render(StagingPanel, {
-			props: stagingPanelProps({ mergePicks: this.mergePicks, ...props }),
+		const { changes, mergePicks } = this;
+		const view = render(StagingOnTree, {
+			props: stagingPanelProps({ changes, mergePicks, ...props }),
 			context: new Map<symbol, unknown>([
 				...clockContext(this.scheduler),
 				[MACHINE_CONNECTIONS, this.connections],
@@ -166,7 +169,7 @@ export class StagingHost extends RepositoryReadHost {
 
 	/** Tells the panel that something else changed the repository. */
 	async reportChange(): Promise<void> {
-		await this.emitRepoChanged({ repo: "/repo", paths: [] });
+		await this.changes.change("worktree");
 		await repliesShown();
 		this.scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 		await repliesShown();

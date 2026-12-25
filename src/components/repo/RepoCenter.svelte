@@ -42,7 +42,7 @@ const {
 
 const { repoPath, diffPreferences, contentMode, oncontentmodechange } =
 	$derived(diffContext);
-const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
+const { center, changes, navigation, review, reviewJumps } =
 	$derived(workspace);
 </script>
 
@@ -117,7 +117,7 @@ const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
 				onsearchleave={() => workspace.wayBack.leave()}
 				snapshotNavigationIntent={() => navigation.intent()}
 				wipMessage={workspace.drafts.form.draft.subject.trim()}
-				wipStats={dirtyCounts.byChange}
+				wipStats={workspace.wipStats}
 				onWipClick={workspace.showUncommitted}
 				onFocusDraftSummary={workspace.focusDraftSummary}
 				{draftSummaryFocused}

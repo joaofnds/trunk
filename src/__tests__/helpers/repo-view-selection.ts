@@ -3,10 +3,14 @@ import { tick } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import { CLEAN } from "./dirty-counts.js";
 import type { HeldReply } from "./next-replies.js";
 import { repliesShown } from "./replies-shown.js";
-import { clickCommit, detailFor, RepoViewHost } from "./repo-view-host.js";
+import {
+	clickCommit,
+	detailFor,
+	listed,
+	RepoViewHost,
+} from "./repo-view-host.js";
 
 interface Selection {
 	/** The row the graph shows as selected, `uncommitted` for the changes in the
@@ -104,7 +108,7 @@ export class RepoViewSelection extends RepoViewHost {
 	}
 
 	seedUncommittedChanges(): void {
-		this.seedResponse("get_dirty_counts", { ...CLEAN, staged: 1 });
+		this.seedStatus({ staged: [listed("changed")] });
 	}
 
 	async pressUncommittedChanges(): Promise<void> {

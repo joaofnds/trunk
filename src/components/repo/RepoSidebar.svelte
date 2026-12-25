@@ -45,7 +45,7 @@ const { review, history } = $derived(workspace);
 		hidden={workspace.hiddenRefs}
 		{remoteState}
 		onrefnavigate={(name) => workspace.navigation.goToRef(name)}
-		workingTreeDirty={workspace.dirtyCounts.total > 0}
+		workingTreeDirty={workspace.workingTree.dirty}
 		onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 		{onopenmessageeditor}
 	/>

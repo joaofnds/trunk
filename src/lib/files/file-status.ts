@@ -1,4 +1,4 @@
-import type { FileStatus, WorkingTreeStatus } from "../command-replies.js";
+import type { FileStatus } from "../command-replies.js";
 
 declare const keyed: unique symbol;
 
@@ -60,21 +60,4 @@ export function filesUnder<File extends FileStatus>(
 			path[bytes.length] === 47 && bytes.every((byte, i) => path[i] === byte)
 		);
 	});
-}
-
-/** Whether two status reads list the same files, each in the same section
- *  with the same status. */
-export function listsSameFiles(
-	before: WorkingTreeStatus,
-	after: WorkingTreeStatus,
-): boolean {
-	return listingOf(before) === listingOf(after);
-}
-
-function listingOf(status: WorkingTreeStatus): string {
-	const sections = [status.unstaged, status.staged, status.conflicted];
-
-	return JSON.stringify(
-		sections.map((files) => files.map((file) => [fileKey(file), file.status])),
-	);
 }

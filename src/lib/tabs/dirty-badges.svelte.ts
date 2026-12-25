@@ -35,10 +35,11 @@ export class DirtyBadges {
 		if (!this.view.undrawn(path)) return;
 
 		try {
-			const counts = await safeInvoke("get_dirty_counts", { path });
-			this.view.undrawn(path)?.counted(counts);
+			const dirty = await safeInvoke("is_worktree_dirty", { path });
+			const tab = this.view.undrawn(path);
+			if (tab) tab.dirty = dirty;
 		} catch (error) {
-			console.error("Counting a repository's changes failed", error);
+			console.error("Looking for a repository's changes failed", error);
 		}
 	}
 

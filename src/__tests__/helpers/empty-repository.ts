@@ -1,5 +1,4 @@
 import type { CommandReplies } from "../../lib/command-replies.js";
-import { CLEAN } from "./dirty-counts.js";
 import { NO_UPDATES } from "./no-updates.js";
 import { aSharingState } from "./sharing-fixture.js";
 
@@ -47,7 +46,7 @@ export const EMPTY_REPOSITORY: {
 	resolve_threads: [],
 	diff_unstaged: null,
 	get_status: { unstaged: [], staged: [], conflicted: [] },
-	get_dirty_counts: CLEAN,
+	is_worktree_dirty: false,
 	get_operation_state: {
 		op_type: "None",
 		source_branch: null,

@@ -1,14 +1,14 @@
-import type { FileStatus, WorkingTreeStatus } from "../command-replies.js";
+import type { FileStatus } from "../command-replies.js";
 import { buildTree, collectFilePaths } from "../files/build-tree.js";
 import {
 	displayPath,
 	type FileKey,
 	fileKey,
-	listsSameFiles,
 	pathKey,
 } from "../files/file-status.js";
 import type { MergePicksStore } from "../merge/merge-picks.js";
 import { showToast } from "../toast.svelte.js";
+import type { WorkingTree } from "./working-tree.svelte.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
@@ -16,16 +16,6 @@ import type {
 	StagingSection,
 	StagingSide,
 } from "./working-tree-file.js";
-
-export interface StagingList {
-	filteredFiles(section: StagingSection): readonly FileStatus[] | undefined;
-	optimisticMove(
-		path: FileKey,
-		from: StagingSection,
-		action: StagingAction,
-	): void;
-	refreshStatusOrReport(): Promise<void>;
-}
 
 interface OpenStagingFile {
 	readonly selected: StagingFile | null;
@@ -36,12 +26,14 @@ interface OpenStagingFile {
 }
 
 interface StagingSelectionView {
+	readonly tree: WorkingTree;
 	readonly diff: OpenStagingFile;
 	readonly mergePicks: MergePicksStore;
 	readonly repository: () => string | null;
 	readonly treeView: () => boolean;
-	readonly list: () => StagingList | null;
-	readonly recount: () => Promise<void>;
+	/** The files the user's filter leaves in `section`, or null while no panel
+	 *  lists any. */
+	readonly filtered: (section: StagingSection) => readonly FileStatus[] | null;
 	readonly onopen: () => void;
 	readonly onaction: () => void;
 	readonly onreload: () => void;
@@ -49,24 +41,34 @@ interface StagingSelectionView {
 }
 
 export class StagingSelection {
-	#status = $state.raw<WorkingTreeStatus | null>(null);
 	readonly unlistedDrafts = $derived.by(() => this.#unlistedDrafts());
 
 	constructor(private readonly view: StagingSelectionView) {}
 
-	/** Every read of the status passes through here, the ones that follow an
-	 *  abort, a skip or a Continue included, so the open file is checked
-	 *  against each. */
-	follow(status: WorkingTreeStatus) {
-		// The first status is read beside the counts. Staging and discarding are
-		// not reported as a change of the repository, so without a recount the
-		// graph's row keeps the old counts until the watcher sees them.
-		const moved =
-			this.#status !== null && !listsSameFiles(this.#status, status);
-		this.#status = status;
-		if (moved) void this.view.recount();
+	/** Shows the open file from the section that lists it now, or closes it when
+	 *  none does. A bulk action, a commit or a terminal can move it out of the
+	 *  one it was opened from. */
+	keepListed() {
+		const diff = this.view.diff;
+		const open = diff.selected;
+		if (open === null || this.#lists(open)) return;
 
-		this.#keepListed(status);
+		if (open.kind === "conflicted") {
+			if (!this.#holdsDraft(open.path)) diff.close();
+			return;
+		}
+
+		const moved: StagingFile = {
+			path: open.path,
+			kind: open.kind === "unstaged" ? "staged" : "unstaged",
+		};
+		if (!this.#lists(moved)) {
+			diff.close();
+			return;
+		}
+
+		diff.select(moved);
+		void diff.reload();
 	}
 
 	async open(path: FileKey, kind: StagingSection) {
@@ -87,14 +89,19 @@ export class StagingSelection {
 		await this.view.diff.open({ path, kind });
 	}
 
+	/** Opens the file beside `path` once it leaves `section`, unless the user has
+	 *  opened another since. */
 	advanceFrom(path: FileKey, section: StagingSection) {
+		const open = this.view.diff.selected;
+		if (open?.path !== path || open.kind !== section) return;
+
 		const next = this.#neighborOf(path, section);
 		// The last file of the unstaged or staged list stays open, and the status
 		// that follows the action carries it into the other list, or closes it when
 		// it left both. A resolved conflict has no other list to go to.
 		if (next !== null) {
 			void this.open(next, section);
-		} else if (section === "conflicted" || this.#status === null) {
+		} else if (section === "conflicted" || !this.view.tree.known) {
 			this.view.diff.close();
 		}
 	}
@@ -140,12 +147,11 @@ export class StagingSelection {
 		readonly side: StagingSide;
 		readonly emptiedBy: StagingAction | undefined;
 	}) {
-		const diff = this.view.diff;
-		const list = this.view.list();
+		const { diff, tree } = this.view;
 		let reload: Promise<void> | undefined;
 		if (emptiedBy !== undefined) {
 			this.advanceFrom(path, side);
-			list?.optimisticMove(path, side, emptiedBy);
+			tree.move(path, side, emptiedBy);
 		} else if (
 			diff.selected?.path === path &&
 			diff.selected.kind !== "conflicted"
@@ -154,36 +160,11 @@ export class StagingSelection {
 			reload = diff.reload();
 		}
 
-		await Promise.all([
-			reload,
-			list ? list.refreshStatusOrReport() : this.view.recount(),
-		]);
+		await Promise.all([reload, tree.refresh()]);
 	}
 
-	// A bulk action, a commit or a terminal can move the open file out of the list it was
-	// opened from.
-	#keepListed(status: WorkingTreeStatus) {
-		const diff = this.view.diff;
-		const open = diff.selected;
-		if (open === null) return;
-
-		const listed = (kind: StagingSection) =>
-			status[kind].some((file) => fileKey(file) === open.path);
-		if (listed(open.kind)) return;
-
-		if (open.kind === "conflicted") {
-			if (!this.#holdsDraft(open.path)) diff.close();
-			return;
-		}
-
-		const other = open.kind === "unstaged" ? "staged" : "unstaged";
-		if (!listed(other)) {
-			diff.close();
-			return;
-		}
-
-		diff.select({ path: open.path, kind: other });
-		void diff.reload();
+	#lists({ path, kind }: StagingFile): boolean {
+		return this.view.tree.files(kind).some((file) => fileKey(file) === path);
 	}
 
 	#holdsDraft(path: FileKey): boolean {
@@ -198,16 +179,15 @@ export class StagingSelection {
 	}
 
 	#canPreview(path: FileKey, kind: StagingSection): boolean {
-		const listed = this.#status?.[kind].find((file) => fileKey(file) === path);
+		const listed = this.view.tree
+			.files(kind)
+			.find((file) => fileKey(file) === path);
 
 		return displayPath(path) === path && !listed?.old_path_bytes;
 	}
 
 	#neighborOf(path: FileKey, section: StagingSection): FileKey | null {
-		if (this.#status === null) return null;
-
-		const files =
-			this.view.list()?.filteredFiles(section) ?? this.#status[section];
+		const files = this.view.filtered(section) ?? this.view.tree.files(section);
 		const paths = this.view.treeView()
 			? collectFilePaths(buildTree(files))
 			: files.map(fileKey);
@@ -218,12 +198,12 @@ export class StagingSelection {
 	}
 
 	#unlistedDrafts(): FileKey[] {
+		const { tree, mergePicks } = this.view;
 		const repo = this.view.repository();
-		if (repo === null || this.#status === null) return [];
+		if (repo === null || !tree.known) return [];
 
-		const mergePicks = this.view.mergePicks;
 		const conflicted = new Set(
-			this.#status.conflicted.map((file) => file.path),
+			tree.files("conflicted").map((file) => file.path),
 		);
 		return mergePicks
 			.draftPaths(repo)

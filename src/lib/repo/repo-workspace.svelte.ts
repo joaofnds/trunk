@@ -1,7 +1,7 @@
 import { onDestroy, tick, untrack } from "svelte";
 import { fromStore } from "svelte/store";
 import type { DiffRequestOptions } from "../command-arguments.js";
-import type { Side, Thread } from "../command-replies.js";
+import type { FileStatus, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
 import type { ContentMode } from "../files/diff-modes.js";
@@ -9,6 +9,7 @@ import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import { GraphPages } from "../graph/graph-pages.svelte.js";
 import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
+import { wipStatsOf } from "../graph/wip-badges.js";
 import { GitFileHistories } from "../history/file-history.js";
 import { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
 import {
@@ -26,11 +27,12 @@ import type { WindowReview } from "../review/window-review.svelte.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
 import { treeViewPreference } from "../settings/shared-settings.js";
-import {
-	type StagingList,
-	StagingSelection,
-} from "../staging/staging-selection.svelte.js";
-import type { StagingFile } from "../staging/working-tree-file.js";
+import { StagingSelection } from "../staging/staging-selection.svelte.js";
+import { WorkingTree } from "../staging/working-tree.svelte.js";
+import type {
+	StagingFile,
+	StagingSection,
+} from "../staging/working-tree-file.js";
 import type { TabState } from "../tabs/tab-states.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { AnnouncedChanges } from "./announced-changes.svelte.js";
@@ -38,7 +40,6 @@ import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
 import { Comparison } from "./comparison.svelte.js";
-import { DirtyCounts } from "./dirty-counts.svelte.js";
 import type { FinderPurpose } from "./file-finder.js";
 import { FileFinderRequest } from "./file-finder-request.svelte.js";
 import { FileOpening } from "./file-opening.js";
@@ -80,7 +81,8 @@ interface VersionView extends Searchable {
 	readingPlace(): ReadingAnchor | null;
 }
 
-interface StagingView extends StagingList {
+interface StagingView {
+	filteredFiles(section: StagingSection): readonly FileStatus[];
 	focusDraftSummary(): Promise<void>;
 }
 
@@ -125,7 +127,8 @@ export class RepoWorkspace<DetailPanel> {
 
 	readonly review: RepoReview;
 	readonly changes: AnnouncedChanges;
-	readonly dirtyCounts: DirtyCounts;
+	readonly workingTree: WorkingTree;
+	readonly wipStats = $derived.by(() => wipStatsOf(this.workingTree.changed));
 	readonly refs: RepoRefs;
 	readonly hiddenRefs: HiddenRefs;
 	readonly graphPages: GraphPages;
@@ -154,7 +157,7 @@ export class RepoWorkspace<DetailPanel> {
 	) {
 		this.review = this.#repoReview();
 		this.changes = this.#announcedChanges();
-		this.dirtyCounts = this.#countDirty();
+		this.workingTree = this.#readWorkingTree();
 		this.refs = new RepoRefs(view.repoPath, this.#scheduler, this.changes);
 		this.hiddenRefs = this.#hideRefs();
 		this.graphPages = this.#readGraph();
@@ -328,11 +331,14 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
-	#countDirty(): DirtyCounts {
-		return new DirtyCounts({
+	#readWorkingTree(): WorkingTree {
+		return new WorkingTree(this.view.repoPath, {
 			scheduler: this.#scheduler,
-			repository: this.#repository,
-			onchange: (counts) => this.view.tab.counted(counts),
+			changes: this.changes,
+			onstatus: () => {
+				this.view.tab.dirty = this.workingTree.dirty;
+				this.staging.keepListed();
+			},
 		});
 	}
 
@@ -353,7 +359,7 @@ export class RepoWorkspace<DetailPanel> {
 			changes: this.changes,
 			hiddenRefsKnown: () => this.hiddenRefs.known,
 			inFront: () => this.view.tabActive && !this.center.coversGraph,
-			dirty: () => this.dirtyCounts.total > 0,
+			dirty: () => this.workingTree.dirty,
 		});
 	}
 
@@ -458,10 +464,7 @@ export class RepoWorkspace<DetailPanel> {
 			active: () => this.view.tabActive,
 			onrefresh: () => this.history.localWorkChanged(),
 			onserverreplaced: () => this.graphPages.forgetRevision(),
-			readsAfter: (paths) => [
-				this.dirtyCounts.refresh,
-				...this.#workingFiles.readsAfter(paths),
-			],
+			readsAfter: (paths) => this.#workingFiles.readsAfter(paths),
 		});
 	}
 
@@ -519,12 +522,12 @@ export class RepoWorkspace<DetailPanel> {
 
 	#stagingSelection(): StagingSelection {
 		return new StagingSelection({
+			tree: this.workingTree,
 			diff: this.#workingFiles.staging,
 			mergePicks: this.view.tab.mergePicks,
 			repository: this.#repository,
 			treeView: () => this.treeView,
-			list: () => this.stagingPanel,
-			recount: () => this.dirtyCounts.refresh.run(),
+			filtered: (section) => this.stagingPanel?.filteredFiles(section) ?? null,
 			onopen: () => {
 				this.navigation.cancelPress();
 				this.review.session.showDiff();
@@ -620,7 +623,6 @@ export class RepoWorkspace<DetailPanel> {
 	#dispose(): void {
 		this.#gone = true;
 		this.changes.dispose();
-		this.dirtyCounts.refresh.dispose();
 		this.#workingFiles.dispose();
 	}
 }

@@ -241,11 +241,12 @@ needs no drag handler.
    subscriber whose work depends on particular files can skip a write naming none of them.
    Refs-only events reach only subscribers that opt into ref changes
 4. Each consumer admits one active read and one pending catch-up, so status, graph, review,
-   toolbar and dirty-count work complete independently without growing with the event count
-5. `RepoView.svelte` publishes its dirty counts to its tab badge; `App.svelte` reads counts
-   for prepared repositories whose views have not mounted. `RepoView.svelte` notifies its graph,
-   refs, recovery prompt and rendered working-tree diff while separately refreshing its own
-   dirty counts and selected file. The branch sidebar publishes the HEAD branch from
+   toolbar and tab badge work complete independently without growing with the event count
+5. A repository's workspace holds one status of its working tree, which the staging lists,
+   the graph's uncommitted row, the sidebar and the tab's badge all read. `App.svelte` asks
+   whether the tree is dirty for prepared repositories whose views have not mounted. The
+   workspace notifies its graph, refs, recovery prompt and rendered working-tree diff while
+   separately refreshing that status and the selected file. The branch sidebar publishes the HEAD branch from
    its refs response. Status, refs and the change notification
    refresh for worktree events, while the selected file's diff refetches only for a change
    naming that file or anything under `.git`, since the index and HEAD move what a staged
@@ -369,7 +370,7 @@ store revision.
 **State Management:**
 - `App.svelte` owns: tab array, active tab, layout dimensions (pane widths, zoom) — all `$state`
 - `RepositoryTabs` tracks backend readiness and whether each restored repository has been visited, separately from App's persisted tab list
-- `RepoView.svelte` owns: per-repo selection state (selected commit OID, selected file, dirty counts, head branch) — all `$state`
+- `RepoView.svelte` owns: per-repo selection state (selected commit OID, selected file, working-tree status, head branch) — all `$state`
 - `App.svelte` creates a per-tab `RemoteState` through a factory function and passes it as a prop to `RepoView` and `Toolbar`
 - `toast.svelte.ts` keeps module-level `$state` as a lightweight global store, and `undo-redo.svelte.ts` keeps module-level `SvelteMap`s holding one history for each repository path
 - Preferences are saved in `trunk-prefs.json` through `src/lib/settings/preferences.ts`

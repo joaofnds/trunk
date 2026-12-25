@@ -97,7 +97,7 @@ describe("repository changes during a sustained event stream", () => {
 		expect(beforeTheDeadline).toBe(before + 1);
 	});
 
-	it.each(["refresh_commit_graph", "get_status", "get_dirty_counts"] as const)(
+	it.each(["refresh_commit_graph", "get_status"] as const)(
 		"sends %s once while it is unanswered and once more after its answer",
 		async (command) => {
 			const app = await setup({ repo: REPO });
@@ -146,11 +146,11 @@ describe("repository changes during a sustained event stream", () => {
 		);
 	});
 
-	it("marks the tab of a file written while a dirty count was unanswered", async () => {
+	it("marks the tab of a file written while a status read was unanswered", async () => {
 		const app = await setup({ repo: REPO });
 		await app.repo.open();
 		await app.settled();
-		const release = app.holdCommand("get_dirty_counts");
+		const release = app.holdCommand("get_status");
 		await keepChanging(app, 1);
 
 		app.repo.writeWorkingTreeFile("dirty.txt", "final state\n");

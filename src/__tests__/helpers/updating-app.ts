@@ -116,10 +116,10 @@ export class UpdatingApp extends StartupHarness {
 		await press("Restart and install 2.0.0");
 	}
 
-	/** Restarts into the update while Trunk is still counting the changes of a
-	 *  repository, and leaves that count running. */
-	async restartDuringRefresh(): Promise<HeldReply<"get_dirty_counts">> {
-		const refresh = this.host.holdNextReply("get_dirty_counts");
+	/** Restarts into the update while Trunk is still reading the changes of a
+	 *  repository, and leaves that read running. */
+	async restartDuringRefresh(): Promise<HeldReply<"get_status">> {
+		const refresh = this.host.holdNextReply("get_status");
 		await this.host.emitRepoChanged({ repo: "/active", paths: ["file.txt"] });
 		this.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await refresh.entered;

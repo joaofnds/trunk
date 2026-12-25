@@ -1,11 +1,9 @@
 <script lang="ts">
-import type { FileKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
-import type { StagingFile } from "../../lib/staging/working-tree-file.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import MergeDraftRecovery from "../merge/MergeDraftRecovery.svelte";
 import StagingPanel from "../staging/StagingPanel.svelte";
@@ -40,13 +38,6 @@ const {
 
 const { center, review, staging } = $derived(workspace);
 const showsVersion = $derived(center.showsVersion && !center.showsRebase);
-
-function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
-	const open = workspace.stagingFile;
-	if (open?.path === path && open.kind === kind) {
-		staging.advanceFrom(path, kind);
-	}
-}
 </script>
 
 <Splitter
@@ -89,13 +80,13 @@ function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
 					{mergePicks}
 					bind:this={workspace.stagingPanel}
 					{repoPath}
+					workingTree={workspace.workingTree}
 					currentBranch={workspace.refs.headBranch}
 					commitFormSession={workspace.drafts.form}
 					onfileselect={(path, kind) => staging.open(path, kind)}
 					{ondraftsummaryfocuschange}
-					onfileadvance={advanceFrom}
+					onfileadvance={(path, kind) => staging.advanceFrom(path, kind)}
 					selected={workspace.stagingFile}
-					onstatuschange={(status) => staging.follow(status)}
 					treeViewEnabled={workspace.treeView}
 					ontreeviewtoggle={workspace.toggleTreeView}
 					{onopenmessageeditor}

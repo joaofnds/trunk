@@ -1584,8 +1584,9 @@ libgit2 scan took about twice git 2.56's threaded `git status` (100 ms), with `l
 in about 420 of 720 samples, so a parallel scan is likely the larger lever there (inferred, not built).
 
 No repository in use reaches these sizes. The largest under `~/code` on this machine
-has 8,655 tracked files, so the work is deferred, and the counts carried by the status
-read are the first option to reopen. Not measured: the page trial at 100,000 files,
+has 8,655 tracked files, so the parallel scan is deferred. The counts scan was dropped on
+2026-12-25, and the status that lists the files now also draws the graph's row and the tab's
+badge, so a save starts three readers. Not measured: the page trial at 100,000 files,
 and untracked trees of that size. The
 [committed E16 record](performance-data/large-worktree-save-2026-11-19.json) holds the
 probe and every timing.

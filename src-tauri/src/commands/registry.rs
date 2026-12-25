@@ -96,7 +96,7 @@ command_set! {
     commands::branches::restore_branch,
     commands::branches::redo_branch_delete,
     commands::branches::rename_branch,
-    commands::staging::get_dirty_counts,
+    commands::staging::is_worktree_dirty,
     commands::staging::get_status,
     commands::staging::stage_file,
     commands::staging::unstage_file,

@@ -1,11 +1,11 @@
 //! The commands on what is staged, unstaged and discarded.
 
-mod dirty_counts;
 mod discard_all;
 mod discard_file;
 mod discard_files;
 mod discard_hunk;
 mod discard_lines;
+mod is_worktree_dirty;
 mod stage_all;
 mod stage_file;
 mod stage_files;
@@ -20,12 +20,12 @@ mod unstage_lines;
 
 use super::on_repository;
 
-pub use dirty_counts::*;
 pub(crate) use discard_all::*;
 pub(crate) use discard_file::*;
 pub(crate) use discard_files::*;
 pub(crate) use discard_hunk::*;
 pub(crate) use discard_lines::*;
+pub(crate) use is_worktree_dirty::*;
 pub(crate) use stage_all::*;
 pub(crate) use stage_file::*;
 pub(crate) use stage_files::*;

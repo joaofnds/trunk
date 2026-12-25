@@ -44,11 +44,11 @@ describe("App startup", () => {
 		expect(app.paths("get_commit_graph")).toEqual([]);
 	});
 
-	it("reads the refs and dirty counts of the active repository once", async () => {
+	it("reads the refs and the status of the active repository once", async () => {
 		await app.launch();
 
 		expect(app.paths("list_refs")).toEqual(["/active"]);
-		expect(app.paths("get_dirty_counts")).toEqual(["/active"]);
+		expect(app.paths("get_status")).toEqual(["/active"]);
 	});
 
 	it("keeps a tab the user opens while the saved tabs load", async () => {
@@ -239,11 +239,11 @@ describe("App startup", () => {
 			expect(app.paths("get_commit_graph")).toEqual(["/last"]);
 		});
 
-		it("opens its repository while another tab's changes are still being counted", async () => {
+		it("opens its repository while another tab's changes are still being looked for", async () => {
 			await app.launch();
-			const counts = app.host.holdNextReply("get_dirty_counts");
+			const dirty = app.host.holdNextReply("is_worktree_dirty");
 			await app.prepareNextRepository();
-			await counts.entered;
+			await dirty.entered;
 
 			await app.activate("last");
 			await app.settle();

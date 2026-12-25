@@ -121,7 +121,6 @@ export interface CommandArguments {
 	readonly get_commit_detail: { readonly path: string; readonly oid: CommitId };
 	readonly get_commit_graph: { readonly path: string; readonly offset: number; readonly loaded?: number | null; readonly through?: CommitId | null; readonly revision?: number | null };
 	readonly get_commit_stats: { readonly path: string; readonly offset: number; readonly count?: number | null; readonly revision?: number | null };
-	readonly get_dirty_counts: { readonly path: string };
 	readonly get_draft: { readonly path: string };
 	readonly get_head_commit_message: { readonly path: string };
 	readonly get_merge_base: { readonly path: string; readonly filePath: string; readonly baseOid: ObjectId; readonly selection?: MergeBaseSelection | null };
@@ -142,6 +141,7 @@ export interface CommandArguments {
 	readonly head_oid: { readonly path: string };
 	readonly highlight_merge_output: { readonly filePath: string; readonly text: string };
 	readonly history_press: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: ObjectId | null };
+	readonly is_worktree_dirty: { readonly path: string };
 	readonly line_credits: { readonly path: string; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId?: ObjectId | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
 	readonly line_history: { readonly path: string; readonly commit: CommitId; readonly filePath: GitPath; readonly lines: LineSpan; readonly skip: number };
 	readonly list_commit_files: { readonly path: string; readonly oid: CommitId };

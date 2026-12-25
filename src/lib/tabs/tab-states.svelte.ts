@@ -1,5 +1,4 @@
 import { SvelteMap } from "svelte/reactivity";
-import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { MergePicksStore } from "../merge/merge-picks.js";
 import { RemoteState } from "../remote/remote-state.svelte.js";
 import type { ReviewTone } from "../review/review-filter.js";
@@ -33,7 +32,8 @@ export class TabState {
 	/** Why the repository chosen on the welcome screen did not open. */
 	openError = $state<string | null>(null);
 	commentCounts = $state.raw(NO_COMMENTS);
-	#dirty = $state(false);
+	/** Whether the repository holds uncommitted changes. */
+	dirty = $state(false);
 	#recovery = $state.raw<{ readonly error: string | null } | null>(null);
 
 	constructor(
@@ -45,14 +45,6 @@ export class TabState {
 	 *  has. */
 	get recovery(): { readonly error: string | null } | null {
 		return this.#recovery;
-	}
-
-	get dirty(): boolean {
-		return this.#dirty;
-	}
-
-	counted(changes: UncommittedCounts): void {
-		this.#dirty = uncommittedCount(changes) > 0;
 	}
 
 	/** Takes how reading back the last run's unsaved work ended, where `error`

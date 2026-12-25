@@ -1,10 +1,7 @@
 <script lang="ts">
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { untrack } from "svelte";
-import type {
-	ReviewSnapshots,
-	WorkingTreeStatus,
-} from "../../lib/command-replies.js";
+import type { ReviewSnapshots } from "../../lib/command-replies.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { combinedExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
@@ -18,10 +15,9 @@ import type { CommitFormSession } from "../../lib/staging/commit-form-session.sv
 import { StagingActions } from "../../lib/staging/staging-actions.svelte.js";
 import { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import { StagingMenus } from "../../lib/staging/staging-menus.js";
-import { WorkingTree } from "../../lib/staging/working-tree.svelte.js";
+import type { WorkingTree } from "../../lib/staging/working-tree.svelte.js";
 import type {
 	StagingSection as Section,
-	StagingAction,
 	StagingFile,
 } from "../../lib/staging/working-tree-file.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -38,6 +34,7 @@ import StagingSection from "./StagingSection.svelte";
 
 interface Props {
 	repoPath: string;
+	workingTree: WorkingTree;
 	mergePicks: MergePicksStore;
 	currentBranch: string | null;
 	commitFormSession: CommitFormSession;
@@ -47,7 +44,6 @@ interface Props {
 	commentTallies: TallyMap;
 	onfileselect: (path: FileKey, section: Section) => void;
 	onfileadvance: (path: FileKey, section: Section) => void;
-	onstatuschange: (status: WorkingTreeStatus) => void;
 	ondraftsummaryfocuschange: (focused: boolean) => void;
 	ontreeviewtoggle: () => void;
 	onopenmessageeditor: OpenMessageEditor;
@@ -56,6 +52,7 @@ interface Props {
 
 const {
 	repoPath,
+	workingTree,
 	mergePicks,
 	currentBranch,
 	commitFormSession,
@@ -65,7 +62,6 @@ const {
 	commentTallies,
 	onfileselect,
 	onfileadvance,
-	onstatuschange,
 	ondraftsummaryfocuschange,
 	ontreeviewtoggle,
 	onopenmessageeditor,
@@ -75,9 +71,7 @@ const {
 const NARROW = 280;
 
 const repo = untrack(() => repoPath);
-const tree = new WorkingTree(repo, {
-	onstatus: (status) => onstatuschange(status),
-});
+const tree = untrack(() => workingTree);
 const lists = new StagingLists(tree, () => treeViewEnabled);
 const actions = new StagingActions(repo, {
 	tree,
@@ -119,19 +113,7 @@ const expansion = $derived(
 );
 
 export function filteredFiles(section: Section) {
-	return tree.known ? lists[section].matches : undefined;
-}
-
-export function optimisticMove(
-	path: FileKey,
-	from: Section,
-	action: StagingAction,
-) {
-	tree.move(path, from, action);
-}
-
-export function refreshStatusOrReport(): Promise<void> {
-	return tree.refresh();
+	return lists[section].matches;
 }
 
 /** A merge or a rebase in progress shows no commit form. */

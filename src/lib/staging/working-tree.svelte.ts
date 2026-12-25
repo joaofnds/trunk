@@ -9,16 +9,22 @@ import { reportErrorToast } from "../error-report.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
-import { subscribeToRepoChanges } from "../repo-change-subscription.js";
-import { getScheduler } from "../scheduler.js";
+import type { RepositoryChanges } from "../repository-changes.js";
+import type { Scheduler } from "../scheduler.js";
 import type { StagingAction, StagingSection } from "./working-tree-file.js";
 
 interface WorkingTreeView {
-	onstatus(status: WorkingTreeStatus): void;
+	readonly scheduler: Scheduler;
+	readonly changes: RepositoryChanges;
+	/** The files listed are others than before, or were read again. */
+	onstatus(): void;
 }
 
 const NO_FILES: readonly FileStatus[] = [];
 
+/** What a repository's working tree holds changed, and the operation git stopped
+ *  in there, read again as they change. Construct during component
+ *  initialisation. */
 export class WorkingTree {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
 	#operation = $state.raw<OperationInfo | null>(null);
@@ -27,21 +33,20 @@ export class WorkingTree {
 	 *  back. */
 	#changes = 0;
 	#open = true;
-	readonly #reads = new CoalescedTask(getScheduler(), () => this.#read());
+	readonly #reads: CoalescedTask;
 
 	constructor(
 		private readonly repo: string,
 		private readonly view: WorkingTreeView,
 	) {
-		$effect(() => {
-			void this.refresh();
-
-			return subscribeToRepoChanges(repo, this.#reads);
-		});
+		this.#reads = new CoalescedTask(view.scheduler, () => this.#read());
 		onDestroy(() => {
 			this.#open = false;
 			this.#reads.dispose();
 		});
+
+		void this.refresh();
+		view.changes.follow("worktree", (start) => start(this.#reads));
 	}
 
 	get known(): boolean {
@@ -67,6 +72,18 @@ export class WorkingTree {
 
 	get resolved(): boolean {
 		return this.files("conflicted").length === 0;
+	}
+
+	/** Every changed file, once for each section that lists it. */
+	get changed(): readonly FileStatus[] {
+		const status = this.#status;
+		if (status === null) return NO_FILES;
+
+		return [...status.staged, ...status.unstaged, ...status.conflicted];
+	}
+
+	get dirty(): boolean {
+		return this.changed.length > 0;
 	}
 
 	files(section: StagingSection): readonly FileStatus[] {
@@ -103,7 +120,7 @@ export class WorkingTree {
 	#show(status: WorkingTreeStatus): void {
 		this.#changes += 1;
 		this.#status = status;
-		this.view.onstatus(status);
+		this.view.onstatus();
 	}
 
 	/** At once, since the operation's banner sits above the files and would

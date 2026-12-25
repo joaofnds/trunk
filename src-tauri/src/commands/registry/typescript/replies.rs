@@ -15,7 +15,7 @@ use crate::commands::diff::CommitDetail;
 use crate::commands::history::GraphResponse;
 use crate::commands::markdown::MarkdownDiff;
 use crate::commands::review::{RepositoryReviews, ReviewContents};
-use crate::commands::staging::{DirtyCounts, WorkingTreeStatus};
+use crate::commands::staging::WorkingTreeStatus;
 use crate::commands::stash::StashEntry;
 use crate::diff_stat::DiffStat;
 use crate::file_diff::FileDiff;
@@ -75,7 +75,6 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Conclusion,
         DeletedBranch,
         DiffStat,
-        DirtyCounts,
         Draft,
         FetchReport,
         FileDiff,

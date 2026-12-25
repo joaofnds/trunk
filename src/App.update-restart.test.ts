@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CLEAN } from "./__tests__/helpers/dirty-counts.js";
+import { CLEAN } from "./__tests__/helpers/clean-status.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import {
 	DISK_FULL,
@@ -158,7 +158,7 @@ describe("App update restart", () => {
 			expect(app.host.count("updates_prepare")).toBe(0);
 		});
 
-		it("installs once the count is in", async () => {
+		it("installs once the status is in", async () => {
 			await app.launch();
 			const refresh = await app.restartDuringRefresh();
 

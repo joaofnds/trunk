@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { CLEAN } from "../../__tests__/helpers/dirty-counts.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
@@ -23,6 +22,8 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView repository refresh", () => {
+	const file = loadedFile("notes", "initial content");
+
 	it("reads the reviews once on mount and once more on panel refresh", async () => {
 		const { scheduler } = await host.openRepository({ reviewActive: true });
 		await screen.findByRole("region", { name: "Review threads" });
@@ -34,22 +35,27 @@ describe("RepoView repository refresh", () => {
 		expect(host.count("read_reviews")).toBe(2);
 	});
 
-	it("serializes a newer repository load behind the active dirty count read", async () => {
-		const initial = host.holdNextReply("get_dirty_counts");
-		const next = host.holdNextReply("get_dirty_counts");
-		const { rerender, scheduler } = await host.openRepository();
-		expect(await initial.entered).toMatchObject({ path: "/repo" });
+	it("draws the uncommitted changes from the status that lists their files", async () => {
+		host.seedStatus({ unstaged: [makeFile(file.path)] });
 
-		await rerender({ repoPath: "/other" });
-		await repliesShown();
-		expect(host.count("get_dirty_counts")).toBe(1);
-		initial.release(CLEAN);
-		await repliesShown();
-		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
+		await host.openRepository();
 
-		expect(await next.entered).toMatchObject({ path: "/other" });
-		next.release({ ...CLEAN, staged: 1 });
 		expect(await screen.findByText(/\/\/ WIP/)).toBeVisible();
+	});
+
+	it("lists the changed files as soon as a commit closes", async () => {
+		host.seedStatus({ unstaged: [makeFile(file.path)] });
+		await host.openRepository();
+		await host.selectCommit("first");
+		await screen.findByText("first.txt");
+		host.holdNextReply("get_status");
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		expect(await screen.findByTestId("staging-file")).toHaveAttribute(
+			"data-path",
+			file.path,
+		);
 	});
 
 	describe("when the graph changes outside the window", () => {
@@ -64,7 +70,6 @@ describe("RepoView repository refresh", () => {
 			"get_commit_graph",
 			"refresh_commit_graph",
 			"get_status",
-			"get_dirty_counts",
 			"get_wip_diff_stats",
 			"list_stashes",
 			"get_operation_state",
@@ -116,9 +121,9 @@ describe("RepoView repository refresh", () => {
 				command: "get_commit_graph",
 			},
 		])(
-			"reads the graph, the uncommitted totals and the stashes once each, $how",
+			"reads the graph, the status, the uncommitted totals and the stashes once each, $how",
 			async ({ revision, command }) => {
-				host.seedResponse("get_dirty_counts", { ...CLEAN, unstaged: 1 });
+				host.seedStatus({ unstaged: [makeFile("readme")] });
 				const { scheduler } = await host.openRepository();
 
 				const reads = await readsAfter(scheduler, async () => {
@@ -133,6 +138,7 @@ describe("RepoView repository refresh", () => {
 				expect(await screen.findByText("revision 2")).toBeVisible();
 				expect(Object.fromEntries(reads)).toMatchObject({
 					[command]: 1,
+					get_status: 1,
 					get_wip_diff_stats: 1,
 					list_stashes: 1,
 				});
@@ -182,8 +188,6 @@ describe("RepoView repository refresh", () => {
 			});
 		});
 	});
-
-	const file = loadedFile("notes", "initial content");
 
 	it("does not read the graph again when a diff that covered it closes", async () => {
 		const { scheduler } = await host.openRepository();

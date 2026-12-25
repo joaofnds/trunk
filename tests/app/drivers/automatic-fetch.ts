@@ -6,7 +6,6 @@ const FETCH_INTERVAL_MS = 60_000;
 const REPOSITORY_READS = [
 	"refresh_commit_graph",
 	"get_status",
-	"get_dirty_counts",
 	"get_wip_diff_stats",
 	"list_stashes",
 ] as const;

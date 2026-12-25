@@ -139,8 +139,6 @@ readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afte
 
 export type DiffStat = { readonly insertions: number, readonly deletions: number, readonly files_changed: number, };
 
-export type DirtyCounts = { readonly staged: number, readonly unstaged: number, readonly conflicted: number, readonly modified: number, readonly new: number, readonly deleted: number, readonly renamed: number, readonly typechange: number, };
-
 export type Draft = { readonly text: string, readonly commit_oid: CommitId | null, readonly lines: FileLines, readonly whole_file: boolean, };
 
 export type EdgeType = "Straight" | "MergeLeft" | "MergeRight" | "ForkLeft" | "ForkRight";
@@ -700,7 +698,6 @@ export interface CommandReplies {
 	readonly get_commit_detail: CommitDetail;
 	readonly get_commit_graph: GraphResponse | null;
 	readonly get_commit_stats: { readonly [key in CommitId]: DiffStat };
-	readonly get_dirty_counts: DirtyCounts;
 	readonly get_draft: Draft | null;
 	readonly get_file_label_style: FileLabelStyle;
 	readonly get_head_commit_message: HeadCommitMessage;
@@ -722,6 +719,7 @@ export interface CommandReplies {
 	readonly head_oid: CommitId | null;
 	readonly highlight_merge_output: { readonly [key in number]: ReadonlyArray<MergedSpan> } | null;
 	readonly history_press: HistoryPress;
+	readonly is_worktree_dirty: boolean;
 	readonly line_credits: LineCredits;
 	readonly line_history: LineHistory;
 	readonly list_commit_files: ReadonlyArray<FileStatus>;
