@@ -1,5 +1,5 @@
 use std::convert::Infallible;
-use std::sync::{Mutex, mpsc};
+use std::sync::mpsc;
 use std::time::Duration;
 
 use super::link::Link;
@@ -22,9 +22,9 @@ pub(super) fn every(
 
 /// Write a beat each time one falls due, which is what keeps a server that hears
 /// nothing else from ending the connection at its silence limit.
-pub(super) fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
+pub(super) fn keep_alive(link: &Link, due: impl Iterator<Item = ()>) {
     for () in due {
-        let written = link.lock().unwrap().write(&format!("{}\n", wire::BEAT));
+        let written = link.write(&mut link.requests(), &format!("{}\n", wire::BEAT));
         if written.is_err() {
             break;
         }

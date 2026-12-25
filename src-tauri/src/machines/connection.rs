@@ -14,18 +14,17 @@ mod waiting;
 
 use std::convert::Infallible;
 use std::io::BufRead;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 use trunk_git::error::Code;
 
 use serde_json::{Map, Value, json};
 
 use super::reach::Carrier;
-use super::{Deadline, Heard, Listened, OutOfGrace, Settings, Timed};
+use super::{Answer, Deadline, Heard, Listened, OutOfGrace, Settings, Timed};
 use crate::serve::wire::RefusalCode;
 use beats::{every, keep_alive};
-use link::{Link, end};
+use link::Link;
 use opening::{gives_up, read_opening};
 use rejections::refused;
 use replies::deliver;
@@ -35,13 +34,8 @@ pub(super) use rejections::rejection;
 pub(super) use replies::Reported;
 
 pub(super) struct Connection {
-    link: Arc<Mutex<Link>>,
+    link: Arc<Link>,
     max_request_bytes: usize,
-    /// Whether the server's output has ended, as the link has it, read without
-    /// the lock on the link: a request being written holds that lock for as long
-    /// as the stream takes it, and whoever asks this holds the lock on every
-    /// machine.
-    over: Arc<AtomicBool>,
     /// What a request is rejected with when the connection ends before its answer.
     ended: Value,
 }
@@ -51,8 +45,7 @@ impl Connection {
     /// it has ended.
     fn over(link: Link, ended: Value, max_request_bytes: usize) -> Self {
         Self {
-            over: Arc::clone(&link.ended),
-            link: Arc::new(Mutex::new(link)),
+            link: Arc::new(link),
             max_request_bytes,
             ended,
         }
@@ -146,17 +139,18 @@ impl Connection {
             .name("machine-replies".into())
             .spawn(move || {
                 deliver(output, &link, reported, &heard);
-                end(&link, &ended);
+                link.end(&ended);
                 when_ended();
             })
             .map(drop)
     }
 
     /// Whether the server's output has ended, or its input could not be written to, so that a
-    /// request needs a new connection.
+    /// request needs a new connection. It waits for no request being written, since
+    /// whoever asks holds the lock on every machine.
     #[must_use]
     pub(crate) fn has_ended(&self) -> bool {
-        self.over.load(Ordering::SeqCst)
+        self.link.has_ended()
     }
 
     /// Write the command, and hand `answered` its answer when it arrives.
@@ -189,45 +183,56 @@ impl Connection {
         );
     }
 
-    /// Admit requests in wire order under the lock that ends the connection. A
-    /// close must see a preceding open even when its write blocks.
+    /// Write the request, or answer it where it is when it cannot be sent.
     fn write(
         &self,
         request: impl FnOnce(u64) -> Value,
         waiting: Waiting,
         admit: impl FnOnce() -> bool,
     ) {
-        let mut link = self.link.lock().unwrap();
-        if link.ended.load(Ordering::SeqCst) {
-            drop(link);
-            waiting.answer(Err(self.ended.clone()));
-            return;
+        if let Err((unsent, answer)) = self.sent(request, waiting, admit) {
+            unsent.answer(answer);
         }
+    }
 
-        let id = link.next_id;
-        link.next_id += 1;
+    /// Admit requests in wire order under the lock that ends the connection. A
+    /// close must see a preceding open even when its write blocks. A request waits
+    /// for its answer before it is written, since the answer may arrive before the
+    /// write returns.
+    fn sent(
+        &self,
+        request: impl FnOnce(u64) -> Value,
+        waiting: Waiting,
+        admit: impl FnOnce() -> bool,
+    ) -> Result<(), (Waiting, Answer)> {
+        let mut requests = self.link.requests();
+        let id = requests.take_id();
         let mut encoded = request(id).to_string();
-
         if encoded.len() > self.max_request_bytes {
-            drop(link);
-            waiting.answer(Err(refused(RefusalCode::Oversized)));
-            return;
+            return Err((waiting, Err(refused(RefusalCode::Oversized))));
         }
 
-        if !admit() {
-            drop(link);
-            waiting.answer(Ok(Value::Null));
-            return;
+        let mut unanswered = self.link.unanswered();
+        if self.link.has_ended() {
+            return Err((waiting, Err(self.ended.clone())));
         }
+        if !admit() {
+            return Err((waiting, Ok(Value::Null)));
+        }
+
+        unanswered.insert(id, waiting);
+        drop(unanswered);
 
         encoded.push('\n');
-        if link.write(&encoded).is_err() {
-            drop(link);
-            waiting.answer(Err(self.ended.clone()));
-            return;
+        let written = self.link.write(&mut requests, &encoded);
+        drop(requests);
+        if written.is_ok() {
+            return Ok(());
         }
 
-        link.unanswered.insert(id, waiting);
+        self.link
+            .waiting_for(id)
+            .map_or(Ok(()), |unsent| Err((unsent, Err(self.ended.clone()))))
     }
 }
 
@@ -237,7 +242,7 @@ impl Connection {
     /// what is done about it.
     pub(super) fn ended() -> Self {
         let link = Link::over(std::io::sink());
-        link.ended.store(true, Ordering::SeqCst);
+        link.end(&Value::Null);
 
         Self::over(link, Value::Null, usize::MAX)
     }

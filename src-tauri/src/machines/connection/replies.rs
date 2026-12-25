@@ -1,10 +1,9 @@
 use std::io::BufRead;
-use std::sync::Mutex;
 
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::link::{Link, answer, is_waited_for, waiting_for};
+use super::link::Link;
 use super::listened::ListenedOutput;
 use super::output::{following, next_line};
 use super::rejections::{mismatch, refused};
@@ -22,7 +21,7 @@ use crate::watcher::{REPO_CHANGED, RepoChanged};
 /// reading them all.
 pub(super) fn deliver(
     output: impl BufRead,
-    link: &Mutex<Link>,
+    link: &Link,
     reported: impl Fn(Reported),
     heard: &Heard,
 ) {
@@ -30,23 +29,23 @@ pub(super) fn deliver(
     while let Ok(line) = next_message(&mut output) {
         match line {
             Line::Value { id, ok } => {
-                if let Some(waiting) = waiting_for(link, id) {
+                if let Some(waiting) = link.waiting_for(id) {
                     waiting.answer(markup::sanitized_within(ok).ok_or_else(mismatch));
                 }
             }
-            Line::Failure { id, err } => answer(link, id, Err(err)),
+            Line::Failure { id, err } => link.answer(id, Err(err)),
             Line::Refused {
                 id: Some(id),
                 refused: reason,
-            } => answer(link, id, Err(refused(reason.code))),
+            } => link.answer(id, Err(refused(reason.code))),
             Line::Raw { id, bytes, .. } => {
-                if !is_waited_for(link, id) {
+                if !link.is_waited_for(id) {
                     break;
                 }
                 let Ok(bytes) = following(&mut output, bytes) else {
                     break;
                 };
-                if let Some(waiting) = waiting_for(link, id) {
+                if let Some(waiting) = link.waiting_for(id) {
                     waiting.bytes(bytes);
                 }
             }

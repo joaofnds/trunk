@@ -44,6 +44,35 @@ fn whether_a_connection_has_ended_is_known_while_a_request_is_being_written_on_i
 }
 
 #[test]
+fn an_answer_that_arrives_while_a_request_is_being_written_reaches_its_request() {
+    let (begun, begins) = mpsc::channel();
+    let (lets_go, until) = mpsc::channel();
+    let taking_nothing = Link::over(TakesNothing { begun, until });
+    let connection = Arc::new(Connection::over(taking_nothing, Value::Null, usize::MAX));
+    let written_on = Arc::clone(&connection);
+    let (answered, answers) = mpsc::channel();
+    let writing = std::thread::spawn(move || {
+        written_on.send(
+            "get_status",
+            Map::new(),
+            Box::new(move |answer| answered.send(answer).unwrap()),
+        );
+    });
+    begins.recv().unwrap();
+
+    deliver(
+        &b"{\"id\":1,\"ok\":7}\n"[..],
+        &connection.link,
+        |_| {},
+        &Heard::default(),
+    );
+
+    assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
+    drop(lets_go);
+    writing.join().unwrap();
+}
+
+#[test]
 fn an_open_is_recorded_before_its_write_can_block() {
     let written = Written::default();
     let connection = Connection::over(Link::over(written.clone()), Value::Null, usize::MAX);
@@ -60,7 +89,7 @@ fn an_open_is_recorded_before_its_write_can_block() {
 #[test]
 fn a_request_sent_after_the_connection_ended_is_rejected_where_it_is_sent() {
     let connection = Connection::over(Link::over(Written::default()), json!("ended"), usize::MAX);
-    end(&connection.link, &json!("ended"));
+    connection.link.end(&json!("ended"));
     let (answered, answers) = mpsc::channel();
 
     connection.send(

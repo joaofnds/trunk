@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::io::{BufReader, Read};
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use trunk_git::error::Code;
 
 use serde_json::{Map, json};
@@ -9,7 +9,6 @@ use super::*;
 use crate::machines::Answer;
 use crate::machines::connection::Connection;
 use crate::machines::connection::fixture::Written;
-use crate::machines::connection::link::end;
 use crate::machines::connection::rejections::rejection;
 use crate::serve::wire;
 
@@ -22,7 +21,7 @@ fn pushed(name: &str, payload: &RepoChanged) -> String {
 }
 
 /// A link with one request of each kind waiting, and what each is answered with.
-fn waiting_for_an_asset_then_a_command() -> (Mutex<Link>, Answers<Vec<u8>>, Answers<Value>) {
+fn waiting_for_an_asset_then_a_command() -> (Link, Answers<Vec<u8>>, Answers<Value>) {
     let connection = Connection::over(Link::over(Written::default()), Value::Null, usize::MAX);
     let (served, bytes) = mpsc::channel();
     let (answered, answers) = mpsc::channel();
@@ -89,7 +88,7 @@ fn a_request_whose_raw_reply_is_cut_short_is_rejected_when_the_connection_ends()
     output.extend(b"\n\x89P");
 
     deliver(output.as_slice(), &link, |_| {}, &Heard::default());
-    end(&link, &json!("ended"));
+    link.end(&json!("ended"));
 
     assert_eq!(bytes.recv().unwrap(), Err(json!("ended")));
 }
@@ -274,7 +273,7 @@ macro_rules! drops_the_app_event {
         $(
             #[test]
             fn $name() {
-                let link = Mutex::new(Link::over(Written::default()));
+                let link = Link::over(Written::default());
                 let event = wire::event(wire::Event {
                     name: $event,
                     payload: "null",
@@ -302,7 +301,7 @@ drops_the_app_event! {
 
 #[test]
 fn a_beat_a_server_writes_is_heard_on_its_link() {
-    let link = Mutex::new(Link::over(Written::default()));
+    let link = Link::over(Written::default());
     let heard = Heard::default();
 
     deliver(
@@ -373,7 +372,7 @@ fn each_change_a_server_reports_is_handed_on_between_its_replies() {
     };
     let event = pushed("repo-changed", &reported);
     let output = format!("{{\"id\":1,\"ok\":null}}\n{event}\n{{\"id\":2,\"ok\":null}}\n");
-    let link = Mutex::new(Link::over(Written::default()));
+    let link = Link::over(Written::default());
     let heard = Mutex::new(Vec::new());
 
     deliver(

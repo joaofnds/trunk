@@ -4,7 +4,7 @@ use crate::machines::connection::fixture::Written;
 #[test]
 fn a_beat_is_written_each_time_one_falls_due() {
     let written = Written::default();
-    let link = Mutex::new(Link::over(written.clone()));
+    let link = Link::over(written.clone());
 
     keep_alive(&link, std::iter::repeat_n((), 2));
 
