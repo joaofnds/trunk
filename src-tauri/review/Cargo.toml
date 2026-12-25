@@ -30,6 +30,10 @@ rusqlite = { workspace = true }
 # no new compiled dependency, which is why id minting samples it directly.
 getrandom = "0.4"
 
+[target.'cfg(unix)'.dependencies]
+# Already in the tree through tokio.
+socket2 = { workspace = true }
+
 [dev-dependencies]
 trunk-git = { path = "../git", features = ["test-util"] }
 tempfile = { workspace = true }

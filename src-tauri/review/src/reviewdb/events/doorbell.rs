@@ -1,4 +1,4 @@
-use std::os::unix::net::UnixStream;
+use socket2::{Domain, SockAddr, Socket, Type};
 use std::path::{Path, PathBuf};
 
 /// Socket directory under the store's data dir. Short on purpose: unix
@@ -24,10 +24,19 @@ pub fn ring(data_dir: &Path) {
             continue;
         }
 
-        if UnixStream::connect(&path).is_err() && abandoned(&path) {
+        if knock(&path).is_err() && abandoned(&path) {
             let _ = std::fs::remove_file(&path);
         }
     }
+}
+
+/// On Linux a blocking connect waits for room in a full accept queue, so a suspended
+/// `trunk review watch` would hold up every write to the store until it is resumed.
+fn knock(path: &Path) -> std::io::Result<()> {
+    let socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
+    socket.set_nonblocking(true)?;
+
+    socket.connect(&SockAddr::unix(path)?)
 }
 
 /// Whether a socket that refused a doorbell has no owner left.

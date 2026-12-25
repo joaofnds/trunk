@@ -38,6 +38,18 @@ fn store_events_survive_a_doorbell_that_cannot_connect() {
 }
 
 #[test]
+fn a_doorbell_does_not_wait_for_a_subscriber_that_stopped_answering() {
+    let repo = ReviewRepo::new();
+    let socket = ring_dir(&repo).join(format!("{}-0.sock", std::process::id()));
+    let _suspended = bound_socket(&socket);
+    let _full = FullQueue::at(&socket);
+
+    events::ring(repo.ctx.data_dir());
+
+    assert!(socket.exists());
+}
+
+#[test]
 fn sync_waits_out_a_full_accept_queue_instead_of_reporting_a_dead_feed() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
