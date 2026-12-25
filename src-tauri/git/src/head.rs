@@ -4,17 +4,31 @@
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 
+/// The branch HEAD is on, or HEAD itself when it is detached, or `None` on a branch with
+/// no commit yet.
+///
+/// # Errors
+///
+/// Returns the git error when HEAD will not read.
+pub fn reference(repo: &git2::Repository) -> Result<Option<git2::Reference<'_>>, TrunkError> {
+    match repo.head() {
+        Ok(head) => Ok(Some(head)),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 /// HEAD's commit, or `None` on a branch with no commit yet.
 ///
 /// # Errors
 ///
 /// Returns the git error when HEAD or its commit will not read.
 pub fn commit(repo: &git2::Repository) -> Result<Option<git2::Commit<'_>>, TrunkError> {
-    match repo.head() {
-        Ok(head) => Ok(Some(head.peel_to_commit()?)),
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
-        Err(error) => Err(error.into()),
-    }
+    let Some(head) = reference(repo)? else {
+        return Ok(None);
+    };
+
+    Ok(Some(head.peel_to_commit()?))
 }
 
 /// The id of HEAD's commit, or `None` on a branch with no commit yet.

@@ -1,3 +1,5 @@
+use trunk_git::error::Code;
+
 use super::*;
 
 #[test]

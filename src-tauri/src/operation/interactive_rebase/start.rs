@@ -4,6 +4,7 @@ use std::process::Output;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::rebase_files::RebaseFiles;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
@@ -106,29 +107,30 @@ fn write_sequence_editor(
     Ok(script)
 }
 
-/// Tells a stop from a failure by the marker git writes, never by its stderr prose. A
-/// refused todo also leaves `rebase-merge` behind, having applied nothing, so the
-/// directory alone would report a refusal as a benign pause.
+/// Tells a stop from a failure by what git records, never by its stderr prose. A refused
+/// todo also leaves a rebase behind, having applied nothing, so finding one is not enough
+/// to call it a pause.
 fn conclude(
     repo: &git2::Repository,
     messages: &EditedMessages,
     output: &Output,
 ) -> Result<RebaseStartResult, TrunkError> {
-    let rebase_dir = repo.path().join("rebase-merge");
-    if rebase_dir.join("stopped-sha").exists() {
+    let rebase = RebaseFiles::of(repo.path());
+    if let Some(rebase) = &rebase
+        && rebase.stopped_at()?.is_some()
+    {
         return Ok(RebaseStartResult::Stopped);
     }
 
     if output.status.success() {
-        if !rebase_dir.exists() {
+        if rebase.is_none() {
             messages.clear();
         }
         return Ok(RebaseStartResult::Completed);
     }
 
     let refused = refusal(output);
-    let applied_nothing = !rebase_dir.join("done").exists();
-    if rebase_dir.exists() && applied_nothing {
+    if rebase.is_some_and(|rebase| rebase.refused_its_todo()) {
         undo_unstarted_rebase(repo, &refused)?;
         messages.clear();
     }

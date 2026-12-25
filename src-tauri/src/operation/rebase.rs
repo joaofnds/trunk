@@ -2,9 +2,9 @@ use trunk_git::conflict_stop::ConflictStop;
 use trunk_git::editor::keyed_rebase_editor;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::mid_operation::has_unmerged_paths;
+use trunk_git::rebase_files::RebaseFiles;
 use trunk_git::write_gate;
 
-use super::rebase_files::RebaseFiles;
 use crate::user_git::{UserGit, refusal};
 
 /// Rebase the current branch onto another.
@@ -38,8 +38,8 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
             ));
         }
 
-        if let Some(message) = message {
-            RebaseFiles::of(repo).set_message(message)?;
+        if let (Some(message), Some(rebase)) = (message, RebaseFiles::of(repo.path())) {
+            rebase.set_message(message)?;
         }
 
         let editor = keyed_rebase_editor()?;

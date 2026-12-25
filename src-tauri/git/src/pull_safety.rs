@@ -3,6 +3,7 @@
 
 use crate::error::TrunkError;
 use crate::mid_operation::has_unmerged_paths;
+use crate::rebase_files::RebaseFiles;
 use crate::stash;
 use crate::status::has_tracked_changes;
 
@@ -27,7 +28,7 @@ impl Markers {
     pub(crate) fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let git_dir = repo.path();
         Ok(Self {
-            rebase: git_dir.join("rebase-merge").is_dir() || git_dir.join("rebase-apply").is_dir(),
+            rebase: RebaseFiles::of(git_dir).is_some(),
             merge: git_dir.join("MERGE_HEAD").exists(),
             merge_autostash: git_dir.join("MERGE_AUTOSTASH").exists(),
             conflicted: has_unmerged_paths(repo)?,

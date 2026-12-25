@@ -8,7 +8,6 @@ pub mod interactive_rebase;
 pub mod merge;
 pub(crate) mod prepared_message;
 pub mod rebase;
-mod rebase_files;
 pub mod reset;
 pub mod revert;
 mod sequencer;

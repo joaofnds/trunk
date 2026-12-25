@@ -6,7 +6,7 @@ use trunk_lib::operation::rebase;
 
 impl TestContext {
     pub(crate) fn get_operation_state(&self) -> OperationInfo {
-        OperationInfo::read(&self.repo())
+        OperationInfo::read(&self.repo()).unwrap()
     }
 
     pub(crate) fn merge_continue(&self, message: &str) -> Result<(), TrunkError> {

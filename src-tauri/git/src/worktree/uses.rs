@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use git2::Repository;
 
 use super::read_lossy;
-use crate::error::{Code, TrunkError};
+use crate::error::TrunkError;
+use crate::git_file::read_trimmed;
+use crate::rebase_files::RebaseFiles;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BranchUse {
@@ -24,18 +26,14 @@ pub(crate) fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>,
         used.push((BranchUse::CheckedOut, name));
     }
 
-    for rebase in ["rebase-merge", "rebase-apply"] {
-        if let Some(name) = read_trimmed(&git_dir.join(rebase).join("head-name"))?
-            .filter(|name| name.starts_with(b"refs/"))
-        {
-            used.push((BranchUse::Rebasing, name));
-        }
-    }
+    if let Some(rebase) = RebaseFiles::of(git_dir) {
+        let rebased = rebase
+            .head_name()?
+            .filter(|name| name.starts_with(b"refs/"));
+        used.extend(rebased.map(|name| (BranchUse::Rebasing, name)));
 
-    if let Some(update_refs) = read_trimmed(&git_dir.join("rebase-merge").join("update-refs"))? {
-        // Each ref takes three lines: its name, then its oid before and after the rebase.
-        for name in update_refs.split(|byte| *byte == b'\n').step_by(3) {
-            used.push((BranchUse::MovedByRebase, name.trim_ascii().to_vec()));
+        for name in rebase.refs_to_move()? {
+            used.push((BranchUse::MovedByRebase, name));
         }
     }
 
@@ -44,20 +42,6 @@ pub(crate) fn branches_used(git_dir: &Path) -> Result<Vec<(BranchUse, Vec<u8>)>,
     }
 
     Ok(used)
-}
-
-fn read_trimmed(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
-    match std::fs::read(path) {
-        Ok(bytes) => Ok(Some(bytes.trim_ascii().to_vec())),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(TrunkError::new(
-            Code::IoError,
-            format!(
-                "{}, which says what a worktree uses, will not read: {error}",
-                path.display()
-            ),
-        )),
-    }
 }
 
 pub(crate) struct LinkedWorktree {

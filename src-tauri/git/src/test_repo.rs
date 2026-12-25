@@ -118,6 +118,29 @@ pub fn head_commit(repo: &Repository) -> Oid {
     repo.head().unwrap().peel_to_commit().unwrap().id()
 }
 
+/// Writes files git keeps in its own directory, as an operation it stopped leaves them.
+///
+/// # Panics
+///
+/// When a write fails.
+pub fn keep_git_files(repo: &Repository, files: &[(&str, &str)]) {
+    for (name, contents) in files {
+        let file = repo.path().join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, contents).unwrap();
+    }
+}
+
+/// Puts a directory where git keeps the file `name`, so the file is there and will not
+/// read.
+///
+/// # Panics
+///
+/// When the directory will not be made.
+pub fn keep_an_unreadable_git_file(repo: &Repository, name: &str) {
+    fs::create_dir_all(repo.path().join(name)).unwrap();
+}
+
 /// A merge in progress where ours renamed `f` to `g` and theirs changed line 5 of
 /// `f`, so the index holds theirs's line in `g`. Returns ours, then theirs.
 ///

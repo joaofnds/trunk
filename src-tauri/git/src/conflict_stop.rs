@@ -6,6 +6,7 @@
 
 use crate::error::TrunkError;
 use crate::mid_operation::has_unmerged_paths;
+use crate::rebase_files::RebaseFiles;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoppedOperation {
@@ -49,19 +50,16 @@ impl ConflictStop {
     }
 }
 
-/// The commit a rebase stopped on. git's merge backend records it in `stopped-sha`, and
-/// leaves that file out when it could not start on the commit, as when an untracked file
-/// is in the way. The apply backend records nothing of the kind.
 fn stopped_rebase_commit(repo: &git2::Repository) -> Result<Option<git2::Oid>, TrunkError> {
-    let stopped = repo.path().join("rebase-merge").join("stopped-sha");
-    match std::fs::read_to_string(stopped) {
-        Ok(commit) => return Ok(Some(repo.revparse_single(commit.trim())?.id())),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error.into()),
+    let Some(rebase) = RebaseFiles::of(repo.path()) else {
+        return Ok(None);
+    };
+
+    if let Some(commit) = rebase.stopped_at()? {
+        return Ok(Some(repo.revparse_single(&commit)?.id()));
     }
 
-    let applying = repo.path().join("rebase-apply").exists();
-    if !applying || !has_unmerged_paths(repo)? {
+    if !rebase.applies_patches() || !has_unmerged_paths(repo)? {
         return Ok(None);
     }
 

@@ -43,8 +43,9 @@ impl MergeSides {
     /// `link_conflict` when a side is a link or submodule, `missing_file` when the working
     /// tree holds no file there, `binary_conflict` when a side or the file is not text,
     /// `unclosed_conflict` when a conflict in the file never closes, `read_error` when
-    /// the file will not read, and the git error when a blob or the attributes will not
-    /// read.
+    /// the file will not read, `io_error` or `invalid_oid` when a file git recorded the
+    /// operation in will not, and the git error when a blob, a commit or the attributes
+    /// will not read.
     pub fn read(
         repo: &git2::Repository,
         file_path: &str,
@@ -87,9 +88,11 @@ impl MergeSides {
             base_oid: displayable_base(&conflict),
             current_label: is_whole_side(regions.iter().map(MergeRegion::ours), sides.ours)
                 .then(|| current_label(repo, our))
+                .transpose()?
                 .flatten(),
             incoming_label: is_whole_side(regions.iter().map(MergeRegion::theirs), sides.theirs)
                 .then(|| incoming_label(repo, their))
+                .transpose()?
                 .flatten(),
             regions,
         })

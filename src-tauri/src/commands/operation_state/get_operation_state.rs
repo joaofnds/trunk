@@ -12,7 +12,7 @@ pub(crate) async fn get_operation_state(
     state: State<'_, RepoState>,
 ) -> Result<OperationInfo, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
-        Ok(OperationInfo::read(repo))
+        OperationInfo::read(repo)
     })
     .await
 }
