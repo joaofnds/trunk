@@ -275,7 +275,9 @@ mise exec -- just drive-build
 
 That builds the real app (the Tauri runtime, WKWebView, the Rust-built menu bar
 and the user's own git) with the `drive` cargo feature and a frontend built with
-`VITE_TRUNK_DRIVE=1`, and copies it to `src-tauri/target/debug/trunk-drive`. It
+`VITE_TRUNK_DRIVE=1`, and copies it to `src-tauri/target/debug/trunk-drive`. The
+recipe also sets `TAURI_ENV_PLATFORM=darwin`, so the page loads one classic script
+as the shipped macOS app does. It
 compiles into `src-tauri/target/drive-build`, so the debug `trunk` that `just
 dev` and the review CLI use stays the plain dev build. The release build carries
 none of it, because every piece sits behind the feature or the Vite flag.

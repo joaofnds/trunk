@@ -57,7 +57,7 @@ dev-app: target-sweep
 # that the review CLI and `just dev` expect, and switching features rebuilds nothing there.
 # Build the drive instance an agent starts and drives through commands, no screen tools (scripts/drive/drive.ts)
 drive-build: target-sweep
-    VITE_TRUNK_DRIVE=1 bunx vite build --outDir dist-drive --emptyOutDir
+    TAURI_ENV_PLATFORM=darwin VITE_TRUNK_DRIVE=1 bunx vite build --outDir dist-drive --emptyOutDir
     TAURI_CONFIG="$(cat tauri.drive.conf.json)" cargo build --manifest-path {{manifest}} --target-dir "{{target}}/drive-build" --bin trunk --features drive,tauri/custom-protocol
     rm -f "{{target}}/debug/trunk-drive"
     cp "{{target}}/drive-build/debug/trunk" "{{target}}/debug/trunk-drive"
