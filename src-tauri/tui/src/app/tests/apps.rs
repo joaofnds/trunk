@@ -11,11 +11,11 @@ use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommit
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
 
-pub fn unread() -> TrunkError {
+pub(crate) fn unread() -> TrunkError {
     TrunkError::new(Code::NotFound, "unread")
 }
 
-pub fn commit(digit: char, parents: &[char]) -> GraphCommit {
+pub(crate) fn commit(digit: char, parents: &[char]) -> GraphCommit {
     GraphCommit {
         summary: format!("commit {digit}"),
         author_name: "Ada Lovelace".to_owned(),
@@ -26,7 +26,7 @@ pub fn commit(digit: char, parents: &[char]) -> GraphCommit {
     }
 }
 
-pub fn app() -> App {
+pub(crate) fn app() -> App {
     let (refs, commits) = main_at_c();
 
     App::new("repo".to_owned(), &refs, commits, false)
@@ -34,13 +34,13 @@ pub fn app() -> App {
 
 /// [`app`] with uncommitted changes in its worktree, so the WIP row above `c` is
 /// selected.
-pub fn wip_app() -> App {
+pub(crate) fn wip_app() -> App {
     let (refs, commits) = main_at_c();
 
     App::new("repo".to_owned(), &refs, commits, true)
 }
 
-pub fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch {
+pub(crate) fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch {
     LocalBranch {
         name: name.to_owned(),
         is_head,
@@ -52,7 +52,7 @@ pub fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch {
     }
 }
 
-pub fn tag(short_name: &str, tip: Option<char>) -> Tag {
+pub(crate) fn tag(short_name: &str, tip: Option<char>) -> Tag {
     Tag {
         name: format!("refs/tags/{short_name}"),
         short_name: short_name.to_owned(),
@@ -60,7 +60,7 @@ pub fn tag(short_name: &str, tip: Option<char>) -> Tag {
     }
 }
 
-pub fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
+pub(crate) fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
     RemoteTrackingBranch {
         name: name.to_owned(),
         remote: remote.map(str::to_owned),
@@ -69,7 +69,7 @@ pub fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
 }
 
 /// `main` at `c`, on `b`, on `a`, which `v1` tags.
-pub fn main_at_c() -> (Refs, Vec<GraphCommit>) {
+pub(crate) fn main_at_c() -> (Refs, Vec<GraphCommit>) {
     let refs = Refs {
         head: Head::Branch("main".to_owned()),
         local: vec![local("main", true, Some('c'))],
@@ -82,7 +82,7 @@ pub fn main_at_c() -> (Refs, Vec<GraphCommit>) {
 }
 
 /// The sidebar `0 LOCAL, 1 a, 2 b, 3 gap, 4 TAGS, 5 t1 .. 9 t5`, focused on `a`.
-pub fn sidebar_app() -> App {
+pub(crate) fn sidebar_app() -> App {
     let refs = Refs {
         local: vec![local("a", false, None), local("b", false, None)],
         tags: (1..=5).map(|n| tag(&format!("t{n}"), None)).collect(),
@@ -93,14 +93,14 @@ pub fn sidebar_app() -> App {
     app
 }
 
-pub fn selected(app: &App) -> &str {
+pub(crate) fn selected(app: &App) -> &str {
     match &app.sidebar.entries()[app.sidebar.row()] {
         Entry::Ref { label, .. } => label,
         other => panic!("a non-ref is selected: {other:?}"),
     }
 }
 
-pub fn file(path: &str) -> ChangedFile {
+pub(crate) fn file(path: &str) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: None,
@@ -109,7 +109,7 @@ pub fn file(path: &str) -> ChangedFile {
 }
 
 /// The WIP row's detail, with `unstaged` and `staged` files.
-pub fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
+pub(crate) fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
     Detail::Uncommitted(Uncommitted {
         conflicted: Vec::new(),
         unstaged: unstaged.iter().map(|path| file(path)).collect(),
@@ -118,7 +118,7 @@ pub fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
 }
 
 /// Commit `c`, which changed `files`.
-pub fn commit_c(files: Vec<ChangedFile>) -> Detail {
+pub(crate) fn commit_c(files: Vec<ChangedFile>) -> Detail {
     Detail::of_commit(
         blank_commit(CommitId::repeating('c')),
         Changes {
@@ -130,7 +130,7 @@ pub fn commit_c(files: Vec<ChangedFile>) -> Detail {
 
 /// The app with commit `c`'s detail shown, its files `one`, `two` and `three`, and
 /// the detail pane focused.
-pub fn files_app() -> App {
+pub(crate) fn files_app() -> App {
     let mut app = app();
     app.show_detail(
         Selection::Commit(CommitId::repeating('c')),
@@ -141,7 +141,7 @@ pub fn files_app() -> App {
 }
 
 /// The app on the WIP row's files, `a` unstaged above `b` staged, the cursor on `a`.
-pub fn wip_files_app() -> App {
+pub(crate) fn wip_files_app() -> App {
     let mut app = wip_app();
     app.show_detail(Selection::Wip, Ok(wip(&["a"], &["b"])));
     app.apply(Action::NextPane, 10);
@@ -149,7 +149,7 @@ pub fn wip_files_app() -> App {
 }
 
 /// The app on the WIP row's files, the one listed being `c`, which has a conflict.
-pub fn conflicted_files_app() -> App {
+pub(crate) fn conflicted_files_app() -> App {
     let mut app = wip_app();
     let conflicted = Uncommitted {
         conflicted: vec![file("c")],
@@ -162,7 +162,7 @@ pub fn conflicted_files_app() -> App {
 
 /// The app on the WIP row's files with the diff of `a`, unstaged, open on its two
 /// hunks.
-pub fn unstaged_diff_app() -> App {
+pub(crate) fn unstaged_diff_app() -> App {
     let mut app = wip_files_app();
     app.apply(Action::Open, 10);
     app.show_diff(Changeset::Unstaged, "a".into(), Ok(two_hunks()));
@@ -171,7 +171,7 @@ pub fn unstaged_diff_app() -> App {
 
 /// A diff of two hunks, whose headers are its lines 0 and 4 as drawn, keeping lines
 /// 1 to 3 and 9 to 10 of the file.
-pub fn two_hunks() -> FileDiff {
+pub(crate) fn two_hunks() -> FileDiff {
     let kept = |header: &str, lines: std::ops::RangeInclusive<u32>| {
         let start = *lines.start();
         let lines = lines
@@ -189,7 +189,7 @@ pub fn two_hunks() -> FileDiff {
     }
 }
 
-pub fn two_hunks_app() -> App {
+pub(crate) fn two_hunks_app() -> App {
     let mut app = files_app();
     app.apply(Action::Open, 10);
     app.show_diff(

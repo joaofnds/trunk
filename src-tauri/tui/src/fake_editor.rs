@@ -16,7 +16,7 @@ use crate::keyboard::Keyboard;
 /// A file the editor opened, and how many typed keys were waiting for the app when it
 /// did.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Opened {
+pub(crate) struct Opened {
     pub file: PathBuf,
     pub line: Option<u32>,
     pub keys_waiting: usize,
@@ -26,7 +26,7 @@ pub struct Opened {
 /// editor does, and fails when told to. A clone is the same editor, so a test holding
 /// one sees what the screen it was handed to opened.
 #[derive(Clone)]
-pub struct FakeEditor {
+pub(crate) struct FakeEditor {
     keyboard: Keyboard,
     runs: Rc<RefCell<Runs>>,
 }
@@ -39,7 +39,7 @@ struct Runs {
 
 impl FakeEditor {
     /// An editor on the terminal that `keyboard` types into.
-    pub fn on(keyboard: Keyboard) -> Self {
+    pub(crate) fn on(keyboard: Keyboard) -> Self {
         Self {
             keyboard,
             runs: Rc::default(),
@@ -47,12 +47,12 @@ impl FakeEditor {
     }
 
     /// Makes the next editor opened fail with `failure`.
-    pub fn fail_next(&self, failure: EditorFailure) {
+    pub(crate) fn fail_next(&self, failure: EditorFailure) {
         self.runs.borrow_mut().failure = Some(failure);
     }
 
     /// The files opened, in turn.
-    pub fn opened(&self) -> Vec<Opened> {
+    pub(crate) fn opened(&self) -> Vec<Opened> {
         self.runs.borrow().opened.clone()
     }
 }
@@ -77,6 +77,6 @@ impl Editor<TestBackend> for FakeEditor {
 }
 
 /// The status of a program that exited with `code`, as wait(2) reports it.
-pub fn exited_with(code: i32) -> ExitStatus {
+pub(crate) fn exited_with(code: i32) -> ExitStatus {
     ExitStatus::from_raw(code << 8)
 }

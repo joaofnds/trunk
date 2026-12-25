@@ -133,7 +133,7 @@ impl Group {
 ///
 /// Returns the git error when the hash does not parse or [`commit`] or [`uncommitted`]
 /// fails.
-pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkError> {
+pub(crate) fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkError> {
     match selection {
         Selection::Wip => Ok(Detail::Uncommitted(uncommitted(repo)?)),
         Selection::Commit(oid) => {
@@ -201,7 +201,7 @@ impl fmt::Display for RepoPath {
 /// # Errors
 ///
 /// Returns the git error when the commit, its trees or its diff will not read.
-pub fn commit(repo: &Repository, oid: CommitId) -> Result<(Commit, Changes), TrunkError> {
+pub(crate) fn commit(repo: &Repository, oid: CommitId) -> Result<(Commit, Changes), TrunkError> {
     let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(repo, &commit, &DiffRequestOptions::default())?;
 
@@ -213,7 +213,7 @@ pub fn commit(repo: &Repository, oid: CommitId) -> Result<(Commit, Changes), Tru
 /// # Errors
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
-pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, TrunkError> {
+pub(crate) fn uncommitted(repo: &Repository) -> Result<Uncommitted, TrunkError> {
     let tree = working_tree(repo)?;
     let listed =
         |files: Vec<status::ChangedFile>| files.into_iter().map(ChangedFile::from).collect();

@@ -7,7 +7,7 @@ use trunk_git::diff::{Hunk, Line, Origin};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{commit_files_as, head_commit};
 
-pub fn signature() -> Signature<'static> {
+pub(crate) fn signature() -> Signature<'static> {
     Signature::new(
         "Ada Lovelace",
         "ada@example.invalid",
@@ -18,7 +18,7 @@ pub fn signature() -> Signature<'static> {
 
 /// Stages `contents` under `name` without writing a file, so the name can be bytes no
 /// file system takes.
-pub fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {
+pub(crate) fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {
     let blob = repo.blob(contents.as_bytes()).unwrap();
     let mut index = repo.index().unwrap();
     index.add(&index_entry(name, blob, 0o100_644)).unwrap();
@@ -27,14 +27,18 @@ pub fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {
 
 /// Commits `files` as trunk-git's `commit_files` does, by [`signature`] and saying
 /// `message`, and answers the commit's id.
-pub fn commit_files(repo: &Repository, files: &[(&str, Option<&str>)], message: &str) -> Oid {
+pub(crate) fn commit_files(
+    repo: &Repository,
+    files: &[(&str, Option<&str>)],
+    message: &str,
+) -> Oid {
     commit_files_as(repo, files, &signature(), message);
 
     head_commit(repo)
 }
 
 /// The record of the commit `oid`, with no message, no parents, and nobody's name on it.
-pub fn blank_commit(oid: CommitId) -> Commit {
+pub(crate) fn blank_commit(oid: CommitId) -> Commit {
     let nobody = commit::Signature {
         name: String::new(),
         email: String::new(),
@@ -54,7 +58,7 @@ pub fn blank_commit(oid: CommitId) -> Commit {
 }
 
 /// A line of a hunk holding `content` and its newline.
-pub fn diff_line(
+pub(crate) fn diff_line(
     origin: Origin,
     content: &str,
     old_lineno: Option<u32>,
@@ -70,7 +74,7 @@ pub fn diff_line(
 
 /// A hunk drawn under `header`, starting on line `start` of both sides and spanning as
 /// many lines on each as it holds.
-pub fn hunk(header: &str, start: u32, lines: Vec<Line>) -> Hunk {
+pub(crate) fn hunk(header: &str, start: u32, lines: Vec<Line>) -> Hunk {
     let span = u32::try_from(lines.len()).unwrap();
 
     Hunk {

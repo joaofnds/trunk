@@ -10,7 +10,7 @@ use crate::clock::Minute;
 /// How long before `now` `timestamp`, in seconds since the epoch, was.
 /// A zero timestamp is a row with no date, such as the WIP row, and has no label.
 #[must_use]
-pub fn relative(timestamp: i64, now: Minute) -> String {
+pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
     const HOUR: i64 = 60;
     const DAY: i64 = 1_440;
     const MONTH: i64 = 43_200;
@@ -42,7 +42,7 @@ pub fn relative(timestamp: i64, now: Minute) -> String {
 /// it at `offset_minutes` from UTC, the zone the author wrote it in. A zero timestamp has
 /// no label.
 #[must_use]
-pub fn date_time(timestamp: i64, offset_minutes: i32) -> String {
+pub(crate) fn date_time(timestamp: i64, offset_minutes: i32) -> String {
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
@@ -69,7 +69,7 @@ pub fn date_time(timestamp: i64, offset_minutes: i32) -> String {
 
 /// The first letters of the first and last words of `name`, upper-cased.
 #[must_use]
-pub fn initials(name: &str) -> String {
+pub(crate) fn initials(name: &str) -> String {
     let mut words = name.split_whitespace();
     let first = words.next().and_then(|word| word.chars().next());
     let last = words.next_back().and_then(|word| word.chars().next());
@@ -84,7 +84,7 @@ pub fn initials(name: &str) -> String {
 /// A conventional-commit summary split into its type, its whole header before the colon
 /// (type, scope and `!`), and the text after it, as the GUI's `parseSummary` reads it.
 #[must_use]
-pub fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
+pub(crate) fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
     let kind_end = summary
         .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
         .unwrap_or(summary.len());

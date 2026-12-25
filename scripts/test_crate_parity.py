@@ -6,7 +6,6 @@ RUST = Path(__file__).resolve().parent.parent / 'src-tauri'
 APP = tomllib.loads((RUST / 'Cargo.toml').read_text())
 MEMBERS = {name: tomllib.loads((RUST / name / 'Cargo.toml').read_text()) for name in APP['workspace']['members']}
 DEPENDENCY_TABLES = ('dependencies', 'dev-dependencies', 'build-dependencies')
-EVERY_LINT = ('pedantic', 'nursery')
 
 
 def crates_seen_by(manifest):
@@ -26,18 +25,13 @@ def bans_missing(shared, own, seen):
     return sorted(path for path, reason in shared.items() if path.split('::')[0] in seen and own.get(path) != reason)
 
 
-def denies_every_lint(manifest):
-    lints = manifest.get('lints', {})
-    if lints.get('workspace'):
-        return True
-
-    clippy = lints.get('clippy', {})
-    return all(clippy.get(group, {}).get('level') == 'deny' for group in EVERY_LINT)
+def takes_the_shared_lints(manifest):
+    return manifest.get('lints') == {'workspace': True}
 
 
 class CrateParity(unittest.TestCase):
-    def test_every_crate_denies_every_lint(self):
-        lax = [name for name, manifest in {'trunk': APP, **MEMBERS}.items() if not denies_every_lint(manifest)]
+    def test_every_crate_takes_the_shared_lints(self):
+        lax = [name for name, manifest in {'trunk': APP, **MEMBERS}.items() if not takes_the_shared_lints(manifest)]
 
         self.assertEqual(lax, [], 'these crates compile without the lints the others are held to; give each '
                                   '`[lints] workspace = true`')
@@ -78,9 +72,9 @@ class CrateParity(unittest.TestCase):
 
         self.assertEqual(crates_seen_by(manifest), {'std', 'futures_core', 'tempfile', 'rustix'})
 
-    def test_a_crate_with_no_lints_or_half_of_them_is_lax(self):
-        self.assertFalse(denies_every_lint({}))
-        self.assertFalse(denies_every_lint({'lints': {'clippy': {'pedantic': {'level': 'deny'}}}}))
+    def test_a_crate_with_no_lints_or_a_list_of_its_own_is_lax(self):
+        self.assertFalse(takes_the_shared_lints({}))
+        self.assertFalse(takes_the_shared_lints({'lints': {'clippy': {'pedantic': {'level': 'deny'}}}}))
 
 
 if __name__ == '__main__':

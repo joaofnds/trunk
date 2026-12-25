@@ -5,7 +5,7 @@ use trunk_git::search::Query;
 use super::Action;
 
 #[derive(Debug, Default)]
-pub struct Search {
+pub(crate) struct Search {
     /// The query typed after `/`, while its prompt is open.
     prompt: Option<String>,
     last: Option<Query>,
@@ -13,7 +13,7 @@ pub struct Search {
 
 /// What a key typed into the prompt asks of the app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Asked {
+pub(crate) enum Asked {
     FirstMatch,
     Quit,
 }

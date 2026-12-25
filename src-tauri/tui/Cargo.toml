@@ -25,9 +25,5 @@ serde_json = { workspace = true }
 pty-process = "0.5"
 rustix = { version = "1", features = ["process", "termios"] }
 
-[lints.rust]
-unsafe_code = "forbid"
-
-[lints.clippy]
-pedantic = { level = "deny", priority = -1 }
-nursery = { level = "deny", priority = -1 }
+[lints]
+workspace = true

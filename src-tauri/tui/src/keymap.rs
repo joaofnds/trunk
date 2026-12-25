@@ -12,7 +12,7 @@ use crate::ui;
 ///
 /// A key's release changes nothing, a key typed into the search prompt is text, and a
 /// key that does nothing else closes the key list, which says any key closes it.
-pub fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
+pub(crate) fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
     if key.kind != KeyEventKind::Press {
         return None;
     }
@@ -32,7 +32,7 @@ pub fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
 }
 
 #[must_use]
-pub const fn action(key: KeyEvent) -> Option<Action> {
+pub(crate) const fn action(key: KeyEvent) -> Option<Action> {
     let held = key.modifiers.difference(KeyModifiers::SHIFT);
 
     if held.is_empty() {
@@ -92,7 +92,7 @@ const fn unmodified(code: KeyCode) -> Option<Action> {
 /// What `key` does while the search prompt is open: a character types itself and
 /// backspace erases one, and every other key does what it does anywhere.
 #[must_use]
-pub const fn prompt_action(key: KeyEvent) -> Option<Action> {
+pub(crate) const fn prompt_action(key: KeyEvent) -> Option<Action> {
     match key.code {
         KeyCode::Char(character) if !key.modifiers.contains(KeyModifiers::CONTROL) => {
             Some(Action::Type(character))

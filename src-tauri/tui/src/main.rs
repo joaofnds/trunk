@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use std::io;
 use std::ops::ControlFlow;
 use std::path::PathBuf;

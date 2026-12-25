@@ -11,7 +11,7 @@ const STROKE: f32 = 7.0;
 /// A line or branch glyph drawn as kitty draws it, a sprite filling the whole cell, so the
 /// lines of adjacent rows meet as they do in the terminal rather than leaving the gap a
 /// browser font leaves. `None` for any other character.
-pub fn svg(glyph: char, color: &str, background: &str) -> Option<String> {
+pub(crate) fn svg(glyph: char, color: &str, background: &str) -> Option<String> {
     let body = match Sprite::of(glyph)? {
         Sprite::Lines(lines) => format!(
             "<g fill=\"none\" stroke=\"{color}\" stroke-width=\"{STROKE}\">{}</g>",

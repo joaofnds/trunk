@@ -8,7 +8,7 @@ use git2::{ErrorCode, Repository};
 
 /// Where git looks for the editor, in the order it looks (git-var(1)).
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct Settings {
+pub(crate) struct Settings {
     pub git_editor: Option<String>,
     pub core_editor: Option<String>,
     pub visual: Option<String>,
@@ -23,7 +23,7 @@ impl Settings {
     ///
     /// Returns git's error when the configuration will not read, as git itself stops
     /// rather than choose an editor without it.
-    pub fn read(
+    pub(crate) fn read(
         repo: &Repository,
         environment: impl Fn(&str) -> Option<String>,
     ) -> Result<Self, git2::Error> {
@@ -43,7 +43,7 @@ impl Settings {
 
     /// The first editor set, or vi when none is.
     #[must_use]
-    pub fn chosen(self) -> Program {
+    pub(crate) fn chosen(self) -> Program {
         let setting = self
             .git_editor
             .or(self.core_editor)
@@ -56,7 +56,7 @@ impl Settings {
 
 /// The editor program a setting names, a shell command that the file to open follows.
 #[derive(Debug)]
-pub struct Program(String);
+pub(crate) struct Program(String);
 
 impl Program {
     /// The command that opens `file` in this editor, at `line` where the editor is known
@@ -64,7 +64,7 @@ impl Program {
     /// `sh` comes first on the path, so a setting with arguments works and the file stays
     /// one argument.
     #[must_use]
-    pub fn command(&self, file: &Path, line: Option<u32>) -> Command {
+    pub(crate) fn command(&self, file: &Path, line: Option<u32>) -> Command {
         let mut command = Command::new("/bin/sh");
         command
             .arg("-c")

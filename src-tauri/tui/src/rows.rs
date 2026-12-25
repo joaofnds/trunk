@@ -11,7 +11,7 @@ use crate::rails::{Link, Marker, Node};
 ///
 /// A parent missing from `commits` gets no link.
 #[must_use]
-pub fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> {
+pub(crate) fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> {
     let wip_rows = usize::from(worktree_dirty);
     let row_of: HashMap<CommitId, usize> = commits
         .iter()

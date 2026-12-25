@@ -8,7 +8,7 @@ use crate::sprite;
 const TEXT: &str = "#d0d1d3";
 const BACKGROUND: &str = "#030304";
 
-pub fn page(buffer: &Buffer) -> String {
+pub(crate) fn page(buffer: &Buffer) -> String {
     let area = buffer.area;
     let mut out = String::from(
         "<!doctype html><meta charset=utf-8><style>body{margin:0;background:#030304}\

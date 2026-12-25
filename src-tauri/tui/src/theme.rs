@@ -3,24 +3,24 @@
 use ratatui::style::Color;
 
 /// `--color-surface`, `--bg-1`.
-pub const PANEL: Color = Color::Rgb(PANEL_RGB.0, PANEL_RGB.1, PANEL_RGB.2);
+pub(crate) const PANEL: Color = Color::Rgb(PANEL_RGB.0, PANEL_RGB.1, PANEL_RGB.2);
 /// `--color-surface-raised`, `--bg-2`.
-pub const RAISED: Color = Color::Rgb(0x07, 0x07, 0x09);
+pub(crate) const RAISED: Color = Color::Rgb(0x07, 0x07, 0x09);
 /// `--color-surface-chip`, `--bg-3`.
-pub const CHIP: Color = Color::Rgb(0x0c, 0x0d, 0x0f);
-pub const SELECTED: Color = Color::Rgb(0x18, 0x1b, 0x1f);
-pub const LINE: Color = Color::Rgb(0x19, 0x1b, 0x1c);
+pub(crate) const CHIP: Color = Color::Rgb(0x0c, 0x0d, 0x0f);
+pub(crate) const SELECTED: Color = Color::Rgb(0x18, 0x1b, 0x1f);
+pub(crate) const LINE: Color = Color::Rgb(0x19, 0x1b, 0x1c);
 
-pub const TEXT_STRONG: Color = Color::Rgb(0xf8, 0xf8, 0xfa);
-pub const TEXT: Color = Color::Rgb(0xd0, 0xd1, 0xd3);
-pub const TEXT_MUTED: Color = Color::Rgb(0xa6, 0xa8, 0xab);
-pub const TEXT_SUBTLE: Color = Color::Rgb(0x9c, 0x9e, 0xa2);
+pub(crate) const TEXT_STRONG: Color = Color::Rgb(0xf8, 0xf8, 0xfa);
+pub(crate) const TEXT: Color = Color::Rgb(0xd0, 0xd1, 0xd3);
+pub(crate) const TEXT_MUTED: Color = Color::Rgb(0xa6, 0xa8, 0xab);
+pub(crate) const TEXT_SUBTLE: Color = Color::Rgb(0x9c, 0x9e, 0xa2);
 
-pub const ACCENT: Color = Color::Rgb(0x51, 0xb9, 0xff);
-pub const SUCCESS: Color = Color::Rgb(0x6f, 0xc0, 0x82);
-pub const WARNING: Color = Color::Rgb(0xe7, 0xbf, 0x4a);
-pub const DANGER: Color = Color::Rgb(0xff, 0x84, 0x7c);
-pub const INFO: Color = Color::Rgb(0x61, 0xaf, 0xda);
+pub(crate) const ACCENT: Color = Color::Rgb(0x51, 0xb9, 0xff);
+pub(crate) const SUCCESS: Color = Color::Rgb(0x6f, 0xc0, 0x82);
+pub(crate) const WARNING: Color = Color::Rgb(0xe7, 0xbf, 0x4a);
+pub(crate) const DANGER: Color = Color::Rgb(0xff, 0x84, 0x7c);
+pub(crate) const INFO: Color = Color::Rgb(0x61, 0xaf, 0xda);
 
 const PANEL_RGB: (u8, u8, u8) = (0x03, 0x03, 0x04);
 
@@ -37,7 +37,7 @@ const LANES: [(u8, u8, u8); 8] = [
 
 /// A lane past the eighth reuses one, as the GUI's `laneColor` does.
 #[must_use]
-pub const fn lane(index: usize) -> Color {
+pub(crate) const fn lane(index: usize) -> Color {
     let (r, g, b) = LANES[index % LANES.len()];
     Color::Rgb(r, g, b)
 }
@@ -45,20 +45,20 @@ pub const fn lane(index: usize) -> Color {
 /// The lane's colour at the GUI pill's `fill-opacity` of 0.14 over the panel, for the
 /// inside of a ref pill.
 #[must_use]
-pub const fn lane_tint(index: usize) -> Color {
+pub(crate) const fn lane_tint(index: usize) -> Color {
     over_panel(lane(index), 14)
 }
 
 /// `color` laid at `percent` opacity over the panel. The GUI's `color-mix` blends in
 /// OKLCH, and this in sRGB, which differs little this close to the panel.
 #[must_use]
-pub const fn over_panel(color: Color, percent: u16) -> Color {
+pub(crate) const fn over_panel(color: Color, percent: u16) -> Color {
     Mix { color, base: PANEL }.at(percent)
 }
 
 /// Two colours mixed as the GUI's `color-mix` mixes them, though in sRGB rather than OKLCH.
 #[derive(Clone, Copy)]
-pub struct Mix {
+pub(crate) struct Mix {
     pub color: Color,
     pub base: Color,
 }
@@ -66,7 +66,7 @@ pub struct Mix {
 impl Mix {
     /// `percent` of the colour mixed into the base.
     #[must_use]
-    pub const fn at(self, percent: u16) -> Color {
+    pub(crate) const fn at(self, percent: u16) -> Color {
         let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (self.color, self.base) else {
             return self.color;
         };
@@ -94,7 +94,7 @@ impl Channel {
 
 /// The colour the GUI gives a conventional-commit type (`src/lib/staging/commit-prefix.ts`).
 #[must_use]
-pub fn prefix(kind: &str) -> Color {
+pub(crate) fn prefix(kind: &str) -> Color {
     match kind {
         "feat" | "perf" => SUCCESS,
         "fix" => WARNING,

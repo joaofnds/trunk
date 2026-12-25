@@ -5,7 +5,7 @@ use std::fmt::Debug;
 
 /// Fails with every case this app answers otherwise than its row says, where `outcome`
 /// gives what this app shows for a case and what the case says it shows.
-pub fn assert_each<Case: Debug, Shown: Debug + PartialEq>(
+pub(crate) fn assert_each<Case: Debug, Shown: Debug + PartialEq>(
     cases: &[Case],
     outcome: impl Fn(&Case) -> (Shown, Shown),
 ) {

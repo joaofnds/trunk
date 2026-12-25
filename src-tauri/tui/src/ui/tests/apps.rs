@@ -13,7 +13,7 @@ use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
 use crate::ui::tests::drawing::{NOW, cells};
 
-pub fn commit() -> GraphCommit {
+pub(crate) fn commit() -> GraphCommit {
     let main = RefLabel {
         name: "refs/heads/main".to_owned(),
         short_name: "main".to_owned(),
@@ -34,11 +34,11 @@ pub fn commit() -> GraphCommit {
     }
 }
 
-pub fn app() -> App {
+pub(crate) fn app() -> App {
     app_of(commit())
 }
 
-pub fn app_of(commit: GraphCommit) -> App {
+pub(crate) fn app_of(commit: GraphCommit) -> App {
     let refs = Refs {
         head: Head::Branch("main".to_owned()),
         local: vec![LocalBranch {
@@ -59,7 +59,7 @@ pub fn app_of(commit: GraphCommit) -> App {
     app
 }
 
-pub fn detail_commit() -> Commit {
+pub(crate) fn detail_commit() -> Commit {
     Commit {
         summary: "feat: add search".to_owned(),
         body: Some("Why it matters.".to_owned()),
@@ -74,7 +74,7 @@ pub fn detail_commit() -> Commit {
     }
 }
 
-pub fn changed(path: &str, old_path: Option<&str>, change: Change) -> ChangedFile {
+pub(crate) fn changed(path: &str, old_path: Option<&str>, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: old_path.map(RepoPath::from),
@@ -82,7 +82,7 @@ pub fn changed(path: &str, old_path: Option<&str>, change: Change) -> ChangedFil
     }
 }
 
-pub fn detail_changes() -> Changes {
+pub(crate) fn detail_changes() -> Changes {
     Changes {
         files: vec![
             changed("src/app.rs", None, Change::Modified),
@@ -95,7 +95,7 @@ pub fn detail_changes() -> Changes {
 }
 
 /// The app with its detail pane shown, holding `read` for the selected commit `c`.
-pub fn detail_app(read: Result<Detail, TrunkError>) -> App {
+pub(crate) fn detail_app(read: Result<Detail, TrunkError>) -> App {
     let mut app = app();
     app.apply(Action::ToggleDetail, 1);
     app.show_detail(Selection::Commit(CommitId::repeating('c')), read);
@@ -104,14 +104,14 @@ pub fn detail_app(read: Result<Detail, TrunkError>) -> App {
 
 /// The app on a worktree with uncommitted changes, its detail pane showing `changes`
 /// for the selected WIP row.
-pub fn wip_app(changes: Uncommitted) -> App {
+pub(crate) fn wip_app(changes: Uncommitted) -> App {
     let mut app = App::new("trunk".to_owned(), &Refs::default(), vec![commit()], true);
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(changes)));
     app
 }
 
 /// The detail pane's columns of the screen, which on a 132-cell screen are its last 40.
-pub fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
+pub(crate) fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
     cells(app, 132, height)
         .into_iter()
         .map(|row| row[92..].concat())
@@ -119,7 +119,7 @@ pub fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
 }
 
 /// `a.rs` changed on both sides and `new.rs` untracked, with `conflicted` conflicts.
-pub fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
+pub(crate) fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
     Uncommitted {
         conflicted,
         unstaged: vec![
@@ -130,7 +130,7 @@ pub fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
     }
 }
 
-pub fn sample_diff() -> FileDiff {
+pub(crate) fn sample_diff() -> FileDiff {
     FileDiff {
         binary: false,
         hunks: vec![hunk(
@@ -148,7 +148,7 @@ pub fn sample_diff() -> FileDiff {
 
 /// The app with the detail of [`detail_changes`] shown and the diff of its first
 /// file, `src/app.rs`, open and focused.
-pub fn diff_app(read: Result<FileDiff, TrunkError>) -> App {
+pub(crate) fn diff_app(read: Result<FileDiff, TrunkError>) -> App {
     let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
     app.apply(Action::NextPane, 1);
     app.apply(Action::Open, 1);

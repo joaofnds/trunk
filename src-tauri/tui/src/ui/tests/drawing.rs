@@ -10,10 +10,10 @@ use crate::clock::Minute;
 use crate::keymap;
 use crate::ui::draw;
 
-pub const NOW: Duration = Duration::from_hours(500_000);
+pub(crate) const NOW: Duration = Duration::from_hours(500_000);
 
 /// Each screen row as the symbols of its cells, left to right.
-pub fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
+pub(crate) fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
         .draw(|frame| draw(frame, app, Minute::of(NOW)))
@@ -29,14 +29,14 @@ pub fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
         .collect()
 }
 
-pub fn screen(app: &mut App, width: u16, height: u16) -> Vec<String> {
+pub(crate) fn screen(app: &mut App, width: u16, height: u16) -> Vec<String> {
     cells(app, width, height)
         .into_iter()
         .map(|row| row.concat())
         .collect()
 }
 
-pub fn line_with<'a>(screen: &'a [String], text: &str) -> &'a str {
+pub(crate) fn line_with<'a>(screen: &'a [String], text: &str) -> &'a str {
     screen
         .iter()
         .find(|line| line.contains(text))
@@ -44,14 +44,14 @@ pub fn line_with<'a>(screen: &'a [String], text: &str) -> &'a str {
 }
 
 /// Presses `keys` on `app`, as [`crate::keyboard::parse`] reads them.
-pub fn typed(app: &mut App, keys: &str) {
+pub(crate) fn typed(app: &mut App, keys: &str) {
     for key in crate::keyboard::parse(keys) {
         keymap::press(app, key, Rect::new(0, 0, 132, 12));
     }
 }
 
 /// The style of the cell where `text` starts on the screen.
-pub fn style_of(app: &mut App, text: &str) -> Style {
+pub(crate) fn style_of(app: &mut App, text: &str) -> Style {
     let mut terminal = Terminal::new(TestBackend::new(132, 30)).unwrap();
     terminal
         .draw(|frame| draw(frame, app, Minute::of(NOW)))
@@ -72,7 +72,7 @@ pub fn style_of(app: &mut App, text: &str) -> Style {
 }
 
 /// The graph pane's columns of a 132-cell screen.
-pub fn graph_pane(app: &mut App, height: u16) -> Vec<String> {
+pub(crate) fn graph_pane(app: &mut App, height: u16) -> Vec<String> {
     cells(app, 132, height)
         .into_iter()
         .map(|row| row[33..91].concat())

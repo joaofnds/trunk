@@ -15,7 +15,7 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 /// next event is typed. A clone is the same keyboard, so what another program on the
 /// terminal sees waiting can be told.
 #[derive(Default, Clone)]
-pub struct Keyboard(Rc<RefCell<Typed>>);
+pub(crate) struct Keyboard(Rc<RefCell<Typed>>);
 
 #[derive(Default)]
 struct Typed {
@@ -25,23 +25,23 @@ struct Typed {
 
 impl Keyboard {
     /// Types `keys` in turn, as [`parse`] reads them.
-    pub fn type_keys(&self, keys: &str) {
+    pub(crate) fn type_keys(&self, keys: &str) {
         for key in parse(keys) {
             self.type_key(key);
         }
     }
 
-    pub fn type_key(&self, key: KeyEvent) {
+    pub(crate) fn type_key(&self, key: KeyEvent) {
         self.arrive(Ok(Event::Key(key)));
     }
 
     /// Makes the next read of the terminal fail with `error`.
-    pub fn fail(&self, error: io::Error) {
+    pub(crate) fn fail(&self, error: io::Error) {
         self.arrive(Err(error));
     }
 
     /// How many typed events the loop has not taken.
-    pub fn untaken(&self) -> usize {
+    pub(crate) fn untaken(&self) -> usize {
         self.0.borrow().events.len()
     }
 
@@ -74,7 +74,7 @@ impl Stream for Keyboard {
 
 /// The keys `keys` names in turn: each character is its key, and `<enter>`, `<esc>` and
 /// `<c-d>` name the others.
-pub fn parse(keys: &str) -> Vec<KeyEvent> {
+pub(crate) fn parse(keys: &str) -> Vec<KeyEvent> {
     let mut events = Vec::new();
     let mut rest = keys;
     while let Some(character) = rest.chars().next() {

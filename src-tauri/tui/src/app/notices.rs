@@ -78,7 +78,7 @@ pub enum EditorFailure {
 /// The notices in force, of which the footer shows the newest, and whether changes on disk
 /// have stopped being followed, which it says for the rest of the session.
 #[derive(Debug, Default)]
-pub struct Notices {
+pub(crate) struct Notices {
     /// Oldest first.
     held: Vec<Notice>,
     not_following: bool,
@@ -86,7 +86,7 @@ pub struct Notices {
 
 impl Notices {
     /// Notes `notice` over the others, in place of one of its kind.
-    pub fn note(&mut self, notice: Notice) {
+    pub(crate) fn note(&mut self, notice: Notice) {
         self.held
             .retain(|noted| mem::discriminant(noted) != mem::discriminant(&notice));
 
@@ -94,27 +94,27 @@ impl Notices {
     }
 
     /// Notes that changes on disk are no longer followed, for `reason`.
-    pub fn stop_following(&mut self, reason: String) {
+    pub(crate) fn stop_following(&mut self, reason: String) {
         self.not_following = true;
         self.note(Notice::NotFollowing(reason));
     }
 
-    pub const fn not_following(&self) -> bool {
+    pub(crate) const fn not_following(&self) -> bool {
         self.not_following
     }
 
     /// The newest notice in force.
-    pub fn newest(&self) -> Option<&Notice> {
+    pub(crate) fn newest(&self) -> Option<&Notice> {
         self.held.last()
     }
 
     /// Ends the notices that told of what the last key did.
-    pub fn key_pressed(&mut self) {
+    pub(crate) fn key_pressed(&mut self) {
         self.held.retain(|notice| !notice.ends_with_the_next_key());
     }
 
     /// Ends the notice that the repository would not read.
-    pub fn read_succeeded(&mut self) {
+    pub(crate) fn read_succeeded(&mut self) {
         self.held
             .retain(|notice| !matches!(notice, Notice::ReadFailed(_)));
     }

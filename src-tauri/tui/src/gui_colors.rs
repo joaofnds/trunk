@@ -5,19 +5,19 @@ use ratatui::style::Color;
 const TOKENS_CSS: &str = include_str!("../../../src/tokens.css");
 
 /// The colour `token`, such as `--color-success`, resolves to in the stylesheet.
-pub fn token(token: &str) -> Color {
+pub(crate) fn token(token: &str) -> Color {
     let value = declared(token);
 
     var_name(value).map_or_else(|| oklch(value), self::token)
 }
 
 /// The colour a `var(--token)` in the GUI's code names.
-pub fn css_var(value: &str) -> Color {
+pub(crate) fn css_var(value: &str) -> Color {
     token(var_name(value).unwrap_or_else(|| panic!("{value} is not a var()")))
 }
 
 /// The colours of the graph's lanes, in the order the stylesheet declares them.
-pub fn lanes() -> Vec<Color> {
+pub(crate) fn lanes() -> Vec<Color> {
     TOKENS_CSS
         .lines()
         .filter_map(|line| line.strip_prefix("\t--lane-")?.split_once(':'))

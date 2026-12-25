@@ -1,8 +1,10 @@
+#![forbid(unsafe_code)]
+
 pub mod app;
 pub mod clock;
-pub mod detail;
-pub mod diff;
-pub mod editor;
+mod detail;
+mod diff;
+mod editor;
 pub mod event_loop;
 #[cfg(test)]
 mod fake_editor;
@@ -16,14 +18,14 @@ mod gui_colors;
 mod journeys;
 #[cfg(test)]
 mod keyboard;
-pub mod keymap;
-pub mod labels;
+mod keymap;
+mod labels;
 pub mod loader;
 pub mod rails;
-pub mod rows;
-pub mod staging;
+mod rows;
+mod staging;
 pub mod terminal;
 pub mod terminal_editor;
-pub mod theme;
+mod theme;
 pub mod ui;
 pub mod watch;

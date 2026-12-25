@@ -68,7 +68,7 @@ impl FileDiff {
 /// A line or a hunk header to read: without its line ending, with each byte sequence
 /// that is not UTF-8 drawn as U+FFFD.
 #[must_use]
-pub fn text(bytes: &[u8]) -> Cow<'_, str> {
+pub(crate) fn text(bytes: &[u8]) -> Cow<'_, str> {
     match String::from_utf8_lossy(bytes) {
         Cow::Borrowed(text) => Cow::Borrowed(text.trim_matches(['\n', '\r'])),
         Cow::Owned(text) => Cow::Owned(text.trim_matches(['\n', '\r']).to_owned()),
@@ -81,7 +81,7 @@ pub fn text(bytes: &[u8]) -> Cow<'_, str> {
 /// # Errors
 ///
 /// Returns the git error when the diff or the file's patch will not build.
-pub fn read(
+pub(crate) fn read(
     repo: &Repository,
     changeset: &Changeset,
     file_path: &RepoPath,
