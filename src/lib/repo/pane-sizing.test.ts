@@ -16,21 +16,27 @@ function sidebarAt(width: number, layout: Layout = {}) {
 	const drawn = () =>
 		Math.min(pane.width, layout.drawnUpTo ?? Number.POSITIVE_INFINITY);
 	const sizing: PaneSizing = new PaneSizing({
+		pane: {
+			get width() {
+				return pane.width;
+			},
+			get collapsed() {
+				return pane.collapsed;
+			},
+			resize: (next) => {
+				pane.width = next;
+			},
+			keepWidth: () => stored.push(pane.width),
+			collapse: (next) => {
+				collapses.push(next);
+				pane.collapsed = next;
+			},
+		},
 		splitterEdge: "right",
 		floor: () => 80,
 		max: () => Math.min(600, layout.room ?? Number.POSITIVE_INFINITY),
-		width: () => pane.width,
 		drawn,
 		beforeresize: () => sizing.adopt(drawn()),
-		collapsed: () => pane.collapsed,
-		onwidthchange: (next) => {
-			pane.width = next;
-		},
-		oncollapsedchange: (next) => {
-			collapses.push(next);
-			pane.collapsed = next;
-		},
-		store: (next) => stored.push(next),
 	});
 	return { pane, stored, collapses, sizing };
 }

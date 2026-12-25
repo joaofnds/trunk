@@ -19,7 +19,6 @@ interface Props {
 	repoPath: string;
 	mergePicks: MergePicksStore;
 	pane: DrawnPane;
-	collapsed: boolean;
 	tabActive: boolean;
 	panels: typeof repoPanels;
 	detailContext: CommitDetailContext;
@@ -32,7 +31,6 @@ const {
 	repoPath,
 	mergePicks,
 	pane,
-	collapsed,
 	tabActive,
 	panels,
 	detailContext,
@@ -66,7 +64,7 @@ function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
 	class="relative shrink-0 overflow-hidden flex flex-col"
 	style:width="{pane.width}px"
 	hidden={review.open}
-	{@attach inertWhile(collapsed)}
+	{@attach inertWhile(pane.collapsed)}
 >
 	<div
 		class="flex min-h-0 flex-1 flex-col overflow-hidden"

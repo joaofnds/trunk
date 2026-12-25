@@ -15,8 +15,6 @@ interface Props {
 	repoPath: string;
 	remoteState: RemoteState;
 	pane: DrawnPane;
-	branchesCollapsed: boolean;
-	reviewsCollapsed: boolean;
 	panels: typeof repoPanels;
 	onopenmessageeditor: OpenMessageEditor;
 }
@@ -26,8 +24,6 @@ const {
 	repoPath,
 	remoteState,
 	pane,
-	branchesCollapsed,
-	reviewsCollapsed,
 	panels,
 	onopenmessageeditor,
 }: Props = $props();
@@ -42,7 +38,7 @@ const { review, signals, history } = $derived(workspace);
 	class="shrink-0 overflow-hidden grid"
 	style:width="{pane.width}px"
 	hidden={review.open || history.shown}
-	{@attach inertWhile(branchesCollapsed)}
+	{@attach inertWhile(pane.collapsed)}
 >
 	<BranchSidebar
 		{remoteState}
@@ -65,7 +61,7 @@ const { review, signals, history } = $derived(workspace);
 		{onopenmessageeditor}
 	/>
 </div>
-{#if review.open && !reviewsCollapsed}
+{#if review.open && !pane.collapsed}
 	<div
 		class="shrink-0 overflow-hidden flex flex-col"
 		style:width="{pane.width}px"

@@ -49,7 +49,7 @@ describe("RepoView the message of the uncommitted changes", () => {
 	});
 
 	it("opens a collapsed detail pane before the summary takes the focus", async () => {
-		const view = await host.openRepository({ rightPaneCollapsed: true });
+		const view = await host.openRepository({ detailPaneCollapsed: true });
 		const reachableAtFocus: boolean[] = [];
 		draftSummary().addEventListener("focus", () =>
 			reachableAtFocus.push(draftSummary().closest("[inert]") === null),
@@ -57,7 +57,7 @@ describe("RepoView the message of the uncommitted changes", () => {
 
 		await pressRowMessage();
 
-		expect(view.rightPaneChanges).toEqual([false]);
+		expect(view.panes.detailPane.collapsed).toBe(false);
 		expect(reachableAtFocus).toEqual([true]);
 	});
 

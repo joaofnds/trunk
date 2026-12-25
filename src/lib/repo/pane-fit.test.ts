@@ -12,7 +12,7 @@ function detailPaneOf(width: number, open = true): PaneWidths {
 describe("fitPanes", () => {
 	it("draws each pane at its width while both fit beside the center's floor", () => {
 		const fit = fitPanes({
-			rowWidth: 1280,
+			width: 1280,
 			centerFloor: 400,
 			left: sidebarOf(220),
 			right: detailPaneOf(280),
@@ -23,7 +23,7 @@ describe("fitPanes", () => {
 
 	it("narrows both panes in proportion to their width above their floors", () => {
 		const fit = fitPanes({
-			rowWidth: 830,
+			width: 830,
 			centerFloor: 400,
 			left: sidebarOf(280),
 			right: detailPaneOf(300),
@@ -34,7 +34,7 @@ describe("fitPanes", () => {
 
 	it("draws both panes at their floors when even those leave the center less than its floor", () => {
 		const fit = fitPanes({
-			rowWidth: 600,
+			width: 600,
 			centerFloor: 400,
 			left: sidebarOf(220),
 			right: detailPaneOf(280),
@@ -45,7 +45,7 @@ describe("fitPanes", () => {
 
 	it("draws a pane narrower than its floor at its floor", () => {
 		const fit = fitPanes({
-			rowWidth: 1280,
+			width: 1280,
 			centerFloor: 400,
 			left: sidebarOf(60),
 			right: detailPaneOf(280),
@@ -56,7 +56,7 @@ describe("fitPanes", () => {
 
 	it("gives a closed pane's room to the other", () => {
 		const fit = fitPanes({
-			rowWidth: 900,
+			width: 900,
 			centerFloor: 400,
 			left: sidebarOf(220, false),
 			right: detailPaneOf(600),
@@ -67,7 +67,7 @@ describe("fitPanes", () => {
 
 	it("lets a resize take a pane up to what the other pane and the center's floor leave", () => {
 		const fit = fitPanes({
-			rowWidth: 1000,
+			width: 1000,
 			centerFloor: 400,
 			left: sidebarOf(220),
 			right: detailPaneOf(280),
@@ -78,7 +78,7 @@ describe("fitPanes", () => {
 
 	it("lets a resize take a pane up to its ceiling in a wide row", () => {
 		const fit = fitPanes({
-			rowWidth: 2400,
+			width: 2400,
 			centerFloor: 400,
 			left: sidebarOf(220),
 			right: detailPaneOf(280),
@@ -89,7 +89,7 @@ describe("fitPanes", () => {
 
 	it("keeps a pane's max at its floor when the row leaves it less", () => {
 		const fit = fitPanes({
-			rowWidth: 500,
+			width: 500,
 			centerFloor: 400,
 			left: sidebarOf(220),
 			right: detailPaneOf(280),

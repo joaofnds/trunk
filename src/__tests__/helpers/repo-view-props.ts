@@ -4,6 +4,7 @@ import { repoPanels } from "../../components/repo/repo-panels.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
+import { FakePanes } from "./fake-panes.svelte.js";
 import { idleRemote } from "./remote-state.js";
 
 type RepoViewProps = ComponentProps<typeof RepoView>;
@@ -20,11 +21,7 @@ export function repoViewProps(
 		repoPath: "/repo",
 		mergePicks: new MergePicksStore(),
 		remoteState: idleRemote(),
-		leftPaneWidth: 200,
-		leftPaneCollapsed: false,
-		reviewLeftPaneCollapsed: changed.leftPaneCollapsed ?? false,
-		rightPaneWidth: 300,
-		rightPaneCollapsed: false,
+		panes: new FakePanes(),
 		tabActive: true,
 		windowFocused: false,
 		reviewActive: false,
@@ -40,10 +37,6 @@ export function repoViewProps(
 		onreviewpanelshowingchange: ignore,
 		oncommentcountschange: ignore,
 		onshownheadchange: ignore,
-		onleftpanecollapsedchange: ignore,
-		onrightpanecollapsedchange: ignore,
-		onleftpanewidthchange: ignore,
-		onrightpanewidthchange: ignore,
 		onenterreview: ignore,
 		onleavereview: ignore,
 		...changed,

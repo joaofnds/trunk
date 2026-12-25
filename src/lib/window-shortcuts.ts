@@ -20,8 +20,8 @@ type Command = (view: ShortcutsView) => void;
 const enlarge: Command = ({ zoom }) => zoom.enlarge();
 const shrink: Command = ({ zoom }) => zoom.shrink();
 const resetZoom: Command = ({ zoom }) => zoom.reset();
-const toggleLeft: Command = ({ panes }) => panes.toggleLeft();
-const toggleRight: Command = ({ panes }) => panes.toggleRight();
+const toggleSidebar: Command = ({ panes }) => panes.toggleSidebar();
+const toggleDetailPane: Command = ({ panes }) => panes.toggleDetailPane();
 const openSettings: Command = (view) => view.openSettings();
 const pickRecent: Command = ({ tabs, opens }) => {
 	if (tabs.active) opens.showPicker(tabs.activeId);
@@ -45,10 +45,10 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
 	["Ctrl+-", shrink],
 	["Meta+0", resetZoom],
 	["Ctrl+0", resetZoom],
-	["Meta+j", toggleLeft],
-	["Ctrl+j", toggleLeft],
-	["Meta+k", toggleRight],
-	["Ctrl+k", toggleRight],
+	["Meta+j", toggleSidebar],
+	["Ctrl+j", toggleSidebar],
+	["Meta+k", toggleDetailPane],
+	["Ctrl+k", toggleDetailPane],
 	["Meta+,", openSettings],
 	["Ctrl+,", openSettings],
 ]);

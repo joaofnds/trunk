@@ -30,6 +30,7 @@ import type { ContentMode } from "../../lib/types.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
 import { makeBranch, makeCommit } from "./factories.js";
+import { FakePanes } from "./fake-panes.svelte.js";
 import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -53,14 +54,16 @@ export class RepoViewHost extends RepositoryReadHost {
 	async openRepository(
 		options: {
 			panels?: typeof repoPanels;
-			rightPaneCollapsed?: boolean;
+			detailPaneCollapsed?: boolean;
 			reviewActive?: boolean;
 			contentMode?: ContentMode;
 			repoPath?: string;
 			commits?: readonly GraphCommit[];
 		} = {},
 	) {
-		const rightPaneChanges: boolean[] = [];
+		const panes = new FakePanes({
+			detailPane: { collapsed: options.detailPaneCollapsed ?? false },
+		});
 		const scheduler = new FakeScheduler();
 		const connections = new MachineConnections(scheduler, async () => {});
 		this.seedGraph({
@@ -81,15 +84,11 @@ export class RepoViewHost extends RepositoryReadHost {
 				panels: options.panels ?? repoPanels,
 				repoPath: options.repoPath ?? "/repo",
 				diffPreferences: this.diffPreferences,
-				rightPaneCollapsed: options.rightPaneCollapsed ?? false,
+				panes,
 				reviewActive: options.reviewActive ?? false,
 				contentMode: options.contentMode ?? "hunk",
 				oncontentmodechange: (mode) =>
 					void view.rerender({ contentMode: mode }),
-				onrightpanecollapsedchange: (collapsed) => {
-					rightPaneChanges.push(collapsed);
-					void view.rerender({ rightPaneCollapsed: collapsed });
-				},
 			}),
 			context: new Map<symbol, unknown>([
 				...clockContext(scheduler),
@@ -98,7 +97,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 
 		await screen.findAllByTestId("commit-row");
-		return { ...view, rightPaneChanges, scheduler, connections };
+		return { ...view, panes, scheduler, connections };
 	}
 
 	seedStatus({

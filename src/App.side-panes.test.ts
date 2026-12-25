@@ -9,8 +9,8 @@ import {
 } from "./__tests__/helpers/restored-app.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
 import {
-	DEFAULT_LEFT_PANE_WIDTH,
-	DEFAULT_RIGHT_PANE_WIDTH,
+	DEFAULT_DETAIL_PANE_WIDTH,
+	DEFAULT_SIDEBAR_WIDTH,
 } from "./lib/repo/pane-preferences.js";
 
 const NOT_SAVED = "Could not save the side pane layout";
@@ -166,8 +166,8 @@ describe("App side panes", () => {
 			await repliesShown();
 
 			expect(screen.getByText(NOT_LOADED)).toBeVisible();
-			expect(paneWidth("sidebar")).toBe(DEFAULT_LEFT_PANE_WIDTH);
-			expect(paneWidth("detail pane")).toBe(DEFAULT_RIGHT_PANE_WIDTH);
+			expect(paneWidth("sidebar")).toBe(DEFAULT_SIDEBAR_WIDTH);
+			expect(paneWidth("detail pane")).toBe(DEFAULT_DETAIL_PANE_WIDTH);
 		},
 	);
 });
@@ -236,7 +236,7 @@ describe("App side panes in review", () => {
 		await pressCommandWith("k");
 		await app.leaveReview();
 
-		expect(paneWidth("detail pane")).toBe(DEFAULT_RIGHT_PANE_WIDTH);
+		expect(paneWidth("detail pane")).toBe(DEFAULT_DETAIL_PANE_WIDTH);
 	});
 
 	it("keep the reviews' sidebar collapsed and report a collapse they could not save", async () => {

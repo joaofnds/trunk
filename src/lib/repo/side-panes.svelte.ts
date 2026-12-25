@@ -1,7 +1,6 @@
 import type { Attachment } from "svelte/attachments";
-import { showToast } from "../toast.svelte.js";
 import { type FittedPane, fitPanes, type PaneFit } from "./pane-fit.js";
-import { PaneSizing } from "./pane-sizing.js";
+import { PaneSizing, type SidePane } from "./pane-sizing.js";
 
 const SIDEBAR = { floor: 80, ceiling: 600 };
 const REVIEW_LIST_FLOOR = 200;
@@ -17,31 +16,10 @@ const CENTER_FLOOR = 400;
  */
 export type SidePaneView = "main" | "review" | "rebase";
 
-/** A side pane's width and collapse, as the user set them and as they are kept. */
-interface SidePane {
-	readonly width: () => number;
-	readonly collapsed: () => boolean;
-	readonly onwidthchange: (width: number) => void;
-	readonly oncollapsedchange: (collapsed: boolean) => void;
-	readonly store: (width: number) => void;
-}
-
-/**
- * Says a side pane's width or collapse could not be kept for the next launch.
- * Every pane save shows this one message, so a gesture that saves several
- * shows one toast.
- */
-export function reportPaneLayoutUnsaved(): void {
-	showToast("Could not save the side pane layout", "error");
-}
-
-/**
- * Says a side pane's saved width or collapse could not be read, so the pane
- * opens on its default. Every pane read shares this message, so a store that
- * fails them all shows one toast.
- */
-export function reportPaneLayoutUnread(): void {
-	showToast("Could not load the side pane layout", "error");
+/** The side panes of the window, which every tab shares. */
+export interface WindowPanes {
+	readonly sidebar: SidePane;
+	readonly detailPane: SidePane;
 }
 
 /** A side pane as the layout draws it, with the splitter controls that resize it. */
@@ -50,6 +28,10 @@ export class DrawnPane {
 		private readonly sizing: PaneSizing,
 		private readonly fitted: () => FittedPane,
 	) {}
+
+	get collapsed(): boolean {
+		return this.sizing.collapsed;
+	}
 
 	get width(): number {
 		return this.fitted().drawn;
@@ -77,8 +59,7 @@ interface SidePanesView {
 	/** Whether the sidebar lists a file's history in place of what it holds,
 	 *  which opens it while the history is listed. */
 	listsHistory(): boolean;
-	readonly sidebar: SidePane;
-	readonly detailPane: SidePane;
+	readonly panes: WindowPanes;
 }
 
 /** The panes either side of the center. The main view stays laid out under the
@@ -107,7 +88,7 @@ export class SidePanes {
 
 	constructor(private readonly view: SidePanesView) {
 		this.#sidebarSizing = new PaneSizing({
-			...view.sidebar,
+			pane: view.panes.sidebar,
 			splitterEdge: "right",
 			floor: () => this.#sidebarFloor(),
 			max: () => this.#mainFit.left.max,
@@ -115,7 +96,7 @@ export class SidePanes {
 			beforeresize: () => this.#adoptDrawnWidths(),
 		});
 		this.#detailSizing = new PaneSizing({
-			...view.detailPane,
+			pane: view.panes.detailPane,
 			splitterEdge: "left",
 			floor: () => DETAIL_PANE.floor,
 			max: () => this.#shownFit.right.max,
@@ -143,22 +124,22 @@ export class SidePanes {
 	};
 
 	#fit(shows: { sidebar: boolean; detailPane: boolean }): PaneFit {
-		const { sidebar, detailPane } = this.view;
-		const sidebarOpen = this.view.listsHistory() || !sidebar.collapsed();
+		const { sidebar, detailPane } = this.view.panes;
+		const sidebarOpen = this.view.listsHistory() || !sidebar.collapsed;
 		return fitPanes({
-			rowWidth: this.#rowWidth,
+			width: this.#rowWidth,
 			centerFloor: CENTER_FLOOR,
 			left: {
-				width: sidebar.width(),
+				width: sidebar.width,
 				floor: this.#sidebarFloor(),
 				ceiling: SIDEBAR.ceiling,
 				open: shows.sidebar && sidebarOpen,
 			},
 			right: {
-				width: detailPane.width(),
+				width: detailPane.width,
 				floor: DETAIL_PANE.floor,
 				ceiling: DETAIL_PANE.ceiling,
-				open: shows.detailPane && !detailPane.collapsed(),
+				open: shows.detailPane && !detailPane.collapsed,
 			},
 		});
 	}

@@ -1,50 +1,46 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { type ComponentProps, tick } from "svelte";
+import { tick } from "svelte";
 import RepoView from "../../components/repo/RepoView.svelte";
 import { clockContext } from "./clock-context.js";
+import { FakePanes, type PanesAsSet } from "./fake-panes.svelte.js";
 import { repoViewProps } from "./repo-view-props.js";
 
 export type Pane = "sidebar" | "detail pane";
 
-type RepoViewProps = ComponentProps<typeof RepoView>;
+interface ShownPanes extends PanesAsSet {
+	readonly reviewActive?: boolean;
+}
 
 /** A repository's view, resized through the dividers of its side panes. */
 export class RepoPanes {
-	/** Every width and collapse the view asked for, oldest first. */
-	readonly changes: string[] = [];
+	readonly #panes: FakePanes;
 
-	private constructor(shown: Partial<RepoViewProps>) {
-		const view = render(RepoView, {
-			props: repoViewProps({
-				...shown,
-				onleftpanewidthchange: (width) => {
-					this.changes.push(`left width ${width}`);
-					void view.rerender({ leftPaneWidth: width });
-				},
-				onrightpanewidthchange: (width) => {
-					this.changes.push(`right width ${width}`);
-					void view.rerender({ rightPaneWidth: width });
-				},
-				onleftpanecollapsedchange: (collapsed) => {
-					this.changes.push(`left collapsed ${collapsed}`);
-					void view.rerender({ leftPaneCollapsed: collapsed });
-				},
-				onrightpanecollapsedchange: (collapsed) => {
-					this.changes.push(`right collapsed ${collapsed}`);
-					void view.rerender({ rightPaneCollapsed: collapsed });
-				},
-			}),
+	private constructor({ reviewActive = false, ...panes }: ShownPanes) {
+		this.#panes = new FakePanes(panes);
+		render(RepoView, {
+			props: repoViewProps({ panes: this.#panes, reviewActive }),
 			context: clockContext(),
 		});
 	}
 
-	static async open(
-		shown: Partial<RepoViewProps> = { leftPaneWidth: 200, rightPaneWidth: 300 },
-	): Promise<RepoPanes> {
+	static async open(shown: ShownPanes = {}): Promise<RepoPanes> {
 		const panes = new RepoPanes(shown);
 		await tick();
 
 		return panes;
+	}
+
+	/** Every width and collapse the view asked for, oldest first. */
+	get changes(): readonly string[] {
+		return this.#panes.changes;
+	}
+
+	/** The widths kept for the next launch, null for a pane that kept none. */
+	get keptWidths(): Record<Pane, number | null> {
+		return {
+			sidebar: this.#panes.sidebar.keptWidth,
+			"detail pane": this.#panes.detailPane.keptWidth,
+		};
 	}
 
 	divider(pane: Pane): HTMLElement {

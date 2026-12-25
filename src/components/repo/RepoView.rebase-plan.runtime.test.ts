@@ -72,7 +72,7 @@ describe("the plan of an interactive rebase", () => {
 
 	it("collapses and restores its detail pane on Enter, keeping focus on the divider", async () => {
 		const preview = new RebasePreview(host);
-		const { rightPaneChanges } = await preview.openGraph();
+		const { panes } = await preview.openGraph();
 		await preview.request();
 		await preview.shown();
 		const divider = () =>
@@ -84,7 +84,10 @@ describe("the plan of an interactive rebase", () => {
 		await fireEvent.keyDown(divider(), { key: "Enter" });
 		await fireEvent.keyDown(divider(), { key: "Enter" });
 
-		expect(rightPaneChanges).toEqual([true, false]);
+		expect(panes.changes).toEqual([
+			"detail pane collapsed true",
+			"detail pane collapsed false",
+		]);
 		expect(divider()).toHaveFocus();
 	});
 

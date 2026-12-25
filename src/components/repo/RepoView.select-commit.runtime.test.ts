@@ -110,12 +110,12 @@ describe("RepoView pressing a commit", () => {
 
 		it("opens a collapsed detail pane", async () => {
 			const view = await host.openOn("first");
-			await view.rerender({ rightPaneCollapsed: true });
+			view.panes.detailPane.collapse(true);
 
 			await clickCommit("first");
 			await repliesShown();
 
-			expect(view.rightPaneChanges).toEqual([false]);
+			expect(view.panes.detailPane.collapsed).toBe(false);
 		});
 	});
 

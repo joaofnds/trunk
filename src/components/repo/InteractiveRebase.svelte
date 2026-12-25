@@ -23,7 +23,6 @@ interface Props {
 	keysActive: boolean;
 	diffOptions: () => DiffRequestOptions;
 	detailPane: DrawnPane;
-	detailPaneCollapsed: boolean;
 	diffContext: Pick<
 		ComponentProps<typeof DiffPanel>,
 		| "activeReview"
@@ -50,7 +49,6 @@ const {
 	keysActive,
 	diffOptions,
 	detailPane,
-	detailPaneCollapsed,
 	diffContext,
 	detailContext,
 	onready,
@@ -145,7 +143,7 @@ export function findTarget(): Searchable | null {
 	<div
 		class="flex shrink-0 flex-col overflow-hidden"
 		style:width="{detailPane.width}px"
-		{@attach inertWhile(detailPaneCollapsed)}
+		{@attach inertWhile(detailPane.collapsed)}
 	>
 		{#if rebase.shownDetail}
 			{@const commitDetail = rebase.shownDetail}

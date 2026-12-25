@@ -1,20 +1,20 @@
 import { preference } from "../settings/preferences.js";
 import { savedBoolean, savedNumber } from "../settings/saved-values.js";
 
-export const DEFAULT_LEFT_PANE_WIDTH = 220;
-export const DEFAULT_RIGHT_PANE_WIDTH = 280;
+export const DEFAULT_SIDEBAR_WIDTH = 220;
+export const DEFAULT_DETAIL_PANE_WIDTH = 280;
 
-export const leftPaneWidthPreference = preference("left_pane_width", (saved) =>
-	savedNumber(saved, DEFAULT_LEFT_PANE_WIDTH),
+export const sidebarWidthPreference = preference("left_pane_width", (saved) =>
+	savedNumber(saved, DEFAULT_SIDEBAR_WIDTH),
 );
-export const rightPaneWidthPreference = preference(
+export const detailPaneWidthPreference = preference(
 	"right_pane_width",
-	(saved) => savedNumber(saved, DEFAULT_RIGHT_PANE_WIDTH),
+	(saved) => savedNumber(saved, DEFAULT_DETAIL_PANE_WIDTH),
 );
 
-export const leftPaneCollapsedPreference = collapsed("left_pane_collapsed");
-export const rightPaneCollapsedPreference = collapsed("right_pane_collapsed");
-export const reviewLeftPaneCollapsedPreference = collapsed(
+export const sidebarCollapsedPreference = collapsed("left_pane_collapsed");
+export const detailPaneCollapsedPreference = collapsed("right_pane_collapsed");
+export const reviewSidebarCollapsedPreference = collapsed(
 	"review_left_pane_collapsed",
 );
 

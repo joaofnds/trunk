@@ -1,125 +1,145 @@
 import { onMount } from "svelte";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import type { Preference } from "../settings/preferences.js";
+import { showToast } from "../toast.svelte.js";
 import {
-	DEFAULT_LEFT_PANE_WIDTH,
-	DEFAULT_RIGHT_PANE_WIDTH,
-	leftPaneCollapsedPreference,
-	leftPaneWidthPreference,
-	reviewLeftPaneCollapsedPreference,
-	rightPaneCollapsedPreference,
-	rightPaneWidthPreference,
+	DEFAULT_DETAIL_PANE_WIDTH,
+	DEFAULT_SIDEBAR_WIDTH,
+	detailPaneCollapsedPreference,
+	detailPaneWidthPreference,
+	reviewSidebarCollapsedPreference,
+	sidebarCollapsedPreference,
+	sidebarWidthPreference,
 } from "./pane-preferences.js";
-import {
-	reportPaneLayoutUnread,
-	reportPaneLayoutUnsaved,
-} from "./side-panes.svelte.js";
+import type { SidePane } from "./pane-sizing.js";
+import type { WindowPanes } from "./side-panes.svelte.js";
 
 interface PaneLayoutView {
-	/** Whether the window shows a review, which has a left pane of its own and
-	 *  no right one. */
+	/** Whether the window shows a review, whose sidebar collapses on its own and which
+	 *  has no detail pane. */
 	reviewing(): boolean;
 }
 
 /** The side panes every tab of the window shares: how wide each is and whether
  *  it is folded away. Construct during component initialisation. */
-export class PaneLayout {
-	readonly #leftWidth = new LoadedPreference(DEFAULT_LEFT_PANE_WIDTH);
-	readonly #rightWidth = new LoadedPreference(DEFAULT_RIGHT_PANE_WIDTH);
-	readonly #leftCollapsed = new LoadedPreference(false);
-	readonly #reviewLeftCollapsed = new LoadedPreference(false);
-	readonly #rightCollapsed = new LoadedPreference(false);
+export class PaneLayout implements WindowPanes {
+	readonly sidebar: SidePane;
+	readonly detailPane: SidePane;
 
-	constructor(private readonly view: PaneLayoutView) {
+	constructor(view: PaneLayoutView) {
+		const sidebarWidth = new KeptSetting(
+			DEFAULT_SIDEBAR_WIDTH,
+			sidebarWidthPreference,
+		);
+		const sidebarCollapsed = new KeptSetting(false, sidebarCollapsedPreference);
+		const reviewSidebarCollapsed = new KeptSetting(
+			false,
+			reviewSidebarCollapsedPreference,
+		);
+		const detailPaneWidth = new KeptSetting(
+			DEFAULT_DETAIL_PANE_WIDTH,
+			detailPaneWidthPreference,
+		);
+		const detailPaneCollapsed = new KeptSetting(
+			false,
+			detailPaneCollapsedPreference,
+		);
+
+		this.sidebar = new KeptPane({
+			width: sidebarWidth,
+			collapsed: () =>
+				view.reviewing() ? reviewSidebarCollapsed : sidebarCollapsed,
+			drawn: () => true,
+		});
+		this.detailPane = new KeptPane({
+			width: detailPaneWidth,
+			collapsed: () => detailPaneCollapsed,
+			drawn: () => !view.reviewing(),
+		});
+
 		onMount(() => {
-			this.#leftWidth.load(
-				leftPaneWidthPreference.read,
-				reportPaneLayoutUnread,
-			);
-			this.#rightWidth.load(
-				rightPaneWidthPreference.read,
-				reportPaneLayoutUnread,
-			);
-			this.#leftCollapsed.load(
-				leftPaneCollapsedPreference.read,
-				reportPaneLayoutUnread,
-			);
-			this.#rightCollapsed.load(
-				rightPaneCollapsedPreference.read,
-				reportPaneLayoutUnread,
-			);
-			this.#reviewLeftCollapsed.load(
-				reviewLeftPaneCollapsedPreference.read,
-				reportPaneLayoutUnread,
-			);
+			sidebarWidth.load();
+			detailPaneWidth.load();
+			sidebarCollapsed.load();
+			detailPaneCollapsed.load();
+			reviewSidebarCollapsed.load();
 		});
 	}
 
-	get leftWidth(): number {
-		return this.#leftWidth.value;
+	toggleSidebar(): void {
+		this.sidebar.collapse(!this.sidebar.collapsed);
 	}
 
-	get rightWidth(): number {
-		return this.#rightWidth.value;
-	}
-
-	get leftCollapsed(): boolean {
-		return this.#leftCollapsed.value;
-	}
-
-	get reviewLeftCollapsed(): boolean {
-		return this.#reviewLeftCollapsed.value;
-	}
-
-	get rightCollapsed(): boolean {
-		return this.#rightCollapsed.value;
-	}
-
-	resizeLeft(width: number): void {
-		this.#leftWidth.choose(width);
-	}
-
-	resizeRight(width: number): void {
-		this.#rightWidth.choose(width);
-	}
-
-	/** Folds or opens the left pane of whichever view the window shows. */
-	collapseLeft(collapsed: boolean): void {
-		if (this.view.reviewing()) {
-			keep(
-				this.#reviewLeftCollapsed,
-				reviewLeftPaneCollapsedPreference,
-				collapsed,
-			);
-		} else {
-			keep(this.#leftCollapsed, leftPaneCollapsedPreference, collapsed);
-		}
-	}
-
-	/** Folds or opens the detail pane. A review shows none, so nothing in one
-	 *  may close the graph's. */
-	collapseRight(collapsed: boolean): void {
-		if (this.view.reviewing()) return;
-
-		keep(this.#rightCollapsed, rightPaneCollapsedPreference, collapsed);
-	}
-
-	toggleLeft(): void {
-		this.collapseLeft(
-			!(this.view.reviewing() ? this.reviewLeftCollapsed : this.leftCollapsed),
-		);
-	}
-
-	toggleRight(): void {
-		this.collapseRight(!this.rightCollapsed);
+	toggleDetailPane(): void {
+		this.detailPane.collapse(!this.detailPane.collapsed);
 	}
 }
 
-function keep(
-	shown: LoadedPreference<boolean>,
-	saved: Preference<boolean>,
-	collapsed: boolean,
-): void {
-	shown.choose(collapsed);
-	void saved.save(collapsed).catch(reportPaneLayoutUnsaved);
+interface KeptPaneSettings {
+	readonly width: KeptSetting<number>;
+	collapsed(): KeptSetting<boolean>;
+	/** Whether the window has the pane at all, since nothing may fold one the user
+	 *  cannot see. */
+	drawn(): boolean;
+}
+
+class KeptPane implements SidePane {
+	constructor(private readonly settings: KeptPaneSettings) {}
+
+	get width(): number {
+		return this.settings.width.value;
+	}
+
+	get collapsed(): boolean {
+		return this.settings.collapsed().value;
+	}
+
+	resize(width: number): void {
+		this.settings.width.choose(width);
+	}
+
+	keepWidth(): void {
+		this.settings.width.keep();
+	}
+
+	collapse(collapsed: boolean): void {
+		if (!this.settings.drawn()) return;
+
+		const setting = this.settings.collapsed();
+		setting.choose(collapsed);
+		setting.keep();
+	}
+}
+
+/** One value of the layout, read as the window opens and kept for the next launch.
+ *  Every one that fails says the same, so a store that fails them all shows one toast. */
+class KeptSetting<T> {
+	readonly #shown: LoadedPreference<T>;
+
+	constructor(
+		initial: T,
+		private readonly saved: Preference<T>,
+	) {
+		this.#shown = new LoadedPreference(initial);
+	}
+
+	get value(): T {
+		return this.#shown.value;
+	}
+
+	load(): void {
+		this.#shown.load(this.saved.read, () =>
+			showToast("Could not load the side pane layout", "error"),
+		);
+	}
+
+	choose(value: T): void {
+		this.#shown.choose(value);
+	}
+
+	keep(): void {
+		void this.saved
+			.save(this.value)
+			.catch(() => showToast("Could not save the side pane layout", "error"));
+	}
 }

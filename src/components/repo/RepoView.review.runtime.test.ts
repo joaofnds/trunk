@@ -70,7 +70,7 @@ describe("RepoView review jumps", () => {
 	it("keeps the detail pane collapsed when a review jump opens the thread's code", async () => {
 		const view = await host.openRepository({
 			reviewActive: true,
-			rightPaneCollapsed: true,
+			detailPaneCollapsed: true,
 		});
 		host.seedCommit("second");
 		const read = host.holdNextReply("diff_commit_file");
@@ -81,7 +81,7 @@ describe("RepoView review jumps", () => {
 		await vi.dynamicImportSettled();
 
 		expect(await screen.findByText("second file content")).toBeVisible();
-		expect(view.rightPaneChanges).toEqual([]);
+		expect(view.panes.detailPane.collapsed).toBe(true);
 	});
 
 	it("opens the thread's file once its machine reconnects", async () => {

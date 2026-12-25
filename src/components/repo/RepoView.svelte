@@ -8,17 +8,10 @@ import { mergeDraftBlocker } from "../../lib/merge/merge-picks.js";
 import type { MessageToEdit } from "../../lib/message-editor.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import {
-	leftPaneWidthPreference,
-	rightPaneWidthPreference,
-} from "../../lib/repo/pane-preferences.js";
-import {
 	RepoWorkspace,
 	type RepoWorkspaceView,
 } from "../../lib/repo/repo-workspace.svelte.js";
-import {
-	reportPaneLayoutUnsaved,
-	SidePanes,
-} from "../../lib/repo/side-panes.svelte.js";
+import { SidePanes } from "../../lib/repo/side-panes.svelte.js";
 import { badgeFor } from "../../lib/review/review-filter.js";
 import { clearErrorsSaying } from "../../lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "../../lib/types.js";
@@ -36,10 +29,6 @@ import type { repoPanels } from "./repo-panels.js";
 interface Props extends RepoWorkspaceView {
 	panels: typeof repoPanels;
 	remoteState: RemoteState;
-	leftPaneWidth: number;
-	leftPaneCollapsed: boolean;
-	reviewLeftPaneCollapsed: boolean;
-	rightPaneWidth: number;
 	windowFocused: boolean;
 	onready: () => void;
 	onthreadfilterchange: (filter: ThreadFilter) => void;
@@ -52,9 +41,6 @@ interface Props extends RepoWorkspaceView {
 		totalTone: ReviewTone | null;
 	}) => void;
 	onshownheadchange: (oid: string | null) => void;
-	onleftpanecollapsedchange: (collapsed: boolean) => void;
-	onleftpanewidthchange: (width: number) => void;
-	onrightpanewidthchange: (width: number) => void;
 }
 
 const props: Props = $props();
@@ -70,32 +56,17 @@ let messageEditor: MessageEditor;
 let messageTitle = $state("");
 let draftSummaryFocused = $state(false);
 
-const sidePanes = new SidePanes({
-	view: () => {
-		if (center.showsRebase) return "rebase";
-		return review.open ? "review" : "main";
-	},
-	listsHistory: () => workspace.history.shown,
-	sidebar: {
-		width: () => props.leftPaneWidth,
-		collapsed: () =>
-			review.open ? props.reviewLeftPaneCollapsed : props.leftPaneCollapsed,
-		onwidthchange: (width) => props.onleftpanewidthchange(width),
-		oncollapsedchange: (collapsed) =>
-			props.onleftpanecollapsedchange(collapsed),
-		store: (width) =>
-			void leftPaneWidthPreference.save(width).catch(reportPaneLayoutUnsaved),
-	},
-	detailPane: {
-		width: () => props.rightPaneWidth,
-		collapsed: () => props.rightPaneCollapsed,
-		onwidthchange: (width) => props.onrightpanewidthchange(width),
-		oncollapsedchange: (collapsed) =>
-			props.onrightpanecollapsedchange(collapsed),
-		store: (width) =>
-			void rightPaneWidthPreference.save(width).catch(reportPaneLayoutUnsaved),
-	},
-});
+const sidePanes = untrack(
+	() =>
+		new SidePanes({
+			view: () => {
+				if (center.showsRebase) return "rebase";
+				return review.open ? "review" : "main";
+			},
+			listsHistory: () => workspace.history.shown,
+			panes: props.panes,
+		}),
+);
 
 const diffContext: DiffContext = $derived({
 	repoPath,
@@ -202,8 +173,6 @@ function writeMessage({
 				{repoPath}
 				{remoteState}
 				pane={sidePanes.sidebar}
-				branchesCollapsed={props.leftPaneCollapsed}
-				reviewsCollapsed={props.reviewLeftPaneCollapsed}
 				{panels}
 				onopenmessageeditor={writeMessage}
 			/>
@@ -226,7 +195,6 @@ function writeMessage({
 				{repoPath}
 				{mergePicks}
 				pane={sidePanes.detailPane}
-				collapsed={props.rightPaneCollapsed}
 				{tabActive}
 				{panels}
 				{detailContext}
@@ -245,7 +213,6 @@ function writeMessage({
 				keysActive={tabActive}
 				diffOptions={workspace.diffOptions}
 				detailPane={sidePanes.rebaseDetailPane}
-				detailPaneCollapsed={props.rightPaneCollapsed}
 				diffContext={{
 					...diffContext,
 					takesComments: workspace.takesComments({

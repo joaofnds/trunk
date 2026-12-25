@@ -46,6 +46,7 @@ import { linkRepoCommits } from "./repo-commit-links.svelte.js";
 import { RepoDrafts } from "./repo-drafts.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
 import { ReviewJumps } from "./review-jump.svelte.js";
+import type { WindowPanes } from "./side-panes.svelte.js";
 import { WayBack } from "./way-back.js";
 
 export interface RepoWorkspaceView {
@@ -59,8 +60,7 @@ export interface RepoWorkspaceView {
 	readonly threadFilter: ThreadFilter;
 	readonly contentMode: ContentMode;
 	readonly diffPreferences: DiffPreferences;
-	readonly rightPaneCollapsed: boolean;
-	readonly onrightpanecollapsedchange: (collapsed: boolean) => void;
+	readonly panes: WindowPanes;
 	readonly onenterreview: () => void;
 	readonly onleavereview: () => void;
 	readonly ondirtychange: (counts: UncommittedCounts) => void;
@@ -309,9 +309,8 @@ export class RepoWorkspace<DetailPanel> {
 	}
 
 	#openDetailPane(): void {
-		if (this.view.rightPaneCollapsed) {
-			this.view.onrightpanecollapsedchange(false);
-		}
+		const detailPane = this.view.panes.detailPane;
+		if (detailPane.collapsed) detailPane.collapse(false);
 	}
 
 	#repoReview(): RepoReview {

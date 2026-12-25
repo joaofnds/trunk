@@ -192,11 +192,7 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
 								remoteState={tabState.remoteState}
-								leftPaneWidth={panes.leftWidth}
-								leftPaneCollapsed={panes.leftCollapsed}
-								reviewLeftPaneCollapsed={panes.reviewLeftCollapsed}
-								rightPaneWidth={panes.rightWidth}
-								rightPaneCollapsed={panes.rightCollapsed}
+								{panes}
 								tabActive={tab.id === tabs.activeId}
 								windowFocused={windowState.focused}
 								reviewActive={review.open}
@@ -218,12 +214,6 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 								onreviewpanelshowingchange={(s) => {
 									review.panelShowing = s;
 								}}
-								onleftpanecollapsedchange={(collapsed) =>
-									panes.collapseLeft(collapsed)}
-								onrightpanecollapsedchange={(collapsed) =>
-									panes.collapseRight(collapsed)}
-								onleftpanewidthchange={(width) => panes.resizeLeft(width)}
-								onrightpanewidthchange={(width) => panes.resizeRight(width)}
 								onenterreview={() => {
 									review.open = true;
 								}}

@@ -19,26 +19,26 @@ export interface PaneFit {
 	readonly right: FittedPane;
 }
 
-export interface PaneLayout {
+interface PaneRow {
 	/** The width of the row the panes and the center share. */
-	readonly rowWidth: number;
+	readonly width: number;
 	/** The narrowest the center is drawn, the splitters beside it included. */
 	readonly centerFloor: number;
 	readonly left: PaneWidths;
 	readonly right: PaneWidths;
 }
 
-export function fitPanes(layout: PaneLayout): PaneFit {
-	const drawn = drawnWidths(layout);
+export function fitPanes(row: PaneRow): PaneFit {
+	const drawn = drawnWidths(row);
 
 	return {
 		left: {
 			drawn: drawn.left,
-			max: maxWidth(layout, layout.left, drawn.right),
+			max: maxWidth(row, row.left, drawn.right),
 		},
 		right: {
 			drawn: drawn.right,
-			max: maxWidth(layout, layout.right, drawn.left),
+			max: maxWidth(row, row.right, drawn.left),
 		},
 	};
 }
@@ -46,12 +46,12 @@ export function fitPanes(layout: PaneLayout): PaneFit {
 // When the panes and the center's floor do not fit the row, both panes give
 // up the same share of what they hold above their floors, so neither reaches
 // its floor first. Past their floors the center gives way instead.
-function drawnWidths(layout: PaneLayout): { left: number; right: number } {
-	const leftFloor = heldFloor(layout.left);
-	const rightFloor = heldFloor(layout.right);
-	const left = heldWidth(layout.left);
-	const right = heldWidth(layout.right);
-	const spare = layout.rowWidth - layout.centerFloor - left - right;
+function drawnWidths(row: PaneRow): { left: number; right: number } {
+	const leftFloor = heldFloor(row.left);
+	const rightFloor = heldFloor(row.right);
+	const left = heldWidth(row.left);
+	const right = heldWidth(row.right);
+	const spare = row.width - row.centerFloor - left - right;
 	if (spare >= 0) return { left, right };
 
 	const leftAbove = left - leftFloor;
@@ -74,11 +74,7 @@ function heldFloor(pane: PaneWidths): number {
 
 // An open pane is drawn at least its floor wide, so a maximum under the floor
 // would sit below the value its divider reports.
-function maxWidth(
-	layout: PaneLayout,
-	pane: PaneWidths,
-	otherDrawn: number,
-): number {
-	const room = layout.rowWidth - layout.centerFloor - otherDrawn;
+function maxWidth(row: PaneRow, pane: PaneWidths, otherDrawn: number): number {
+	const room = row.width - row.centerFloor - otherDrawn;
 	return Math.max(pane.floor, Math.min(pane.ceiling, room));
 }

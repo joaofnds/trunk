@@ -1,5 +1,6 @@
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
+import { FakePanes } from "../../__tests__/helpers/fake-panes.svelte.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { SidePanes, type SidePaneView } from "./side-panes.svelte.js";
 
@@ -14,30 +15,18 @@ interface Panes {
 async function sidePanesIn(panes: Panes) {
 	const row = document.createElement("main");
 	reportWidthOf((target) => target === row, panes.rowWidth);
-	const set = $state({
+	const set = new FakePanes({
 		sidebar: {
 			width: panes.sidebarWidth,
 			collapsed: panes.sidebarCollapsed ?? false,
 		},
-		detailPane: { width: panes.detailPaneWidth, collapsed: false },
-	});
-	const pane = (side: "sidebar" | "detailPane") => ({
-		width: () => set[side].width,
-		collapsed: () => set[side].collapsed,
-		onwidthchange: (width: number) => {
-			set[side].width = width;
-		},
-		oncollapsedchange: (collapsed: boolean) => {
-			set[side].collapsed = collapsed;
-		},
-		store: () => {},
+		detailPane: { width: panes.detailPaneWidth },
 	});
 	const shown = $state({ view: panes.view, history: false });
 	const sidePanes = new SidePanes({
 		view: () => shown.view,
 		listsHistory: () => shown.history,
-		sidebar: pane("sidebar"),
-		detailPane: pane("detailPane"),
+		panes: set,
 	});
 
 	sidePanes.observeRow(row);
@@ -165,7 +154,7 @@ describe("SidePanes", () => {
 
 			sidePanes.sidebar.step(-8);
 
-			expect(set.sidebar).toEqual({ width: 100, collapsed: true });
+			expect(set.sidebar.asSet).toEqual({ width: 100, collapsed: true });
 		});
 
 		it("keeps the narrower width the user gave the sidebar through a drag that collapses it", async () => {
@@ -182,7 +171,7 @@ describe("SidePanes", () => {
 			window.dispatchEvent(new MouseEvent("mousemove", { clientX: 150 }));
 			window.dispatchEvent(new MouseEvent("mouseup"));
 
-			expect(set.sidebar).toEqual({ width: 100, collapsed: true });
+			expect(set.sidebar.asSet).toEqual({ width: 100, collapsed: true });
 		});
 
 		it("keeps the narrower width the user gave the sidebar through a step that reopens it", async () => {
@@ -196,7 +185,7 @@ describe("SidePanes", () => {
 
 			sidePanes.sidebar.step(8);
 
-			expect([set.sidebar, sidePanes.sidebar.width]).toEqual([
+			expect([set.sidebar.asSet, sidePanes.sidebar.width]).toEqual([
 				{ width: 100, collapsed: false },
 				200,
 			]);
@@ -214,7 +203,7 @@ describe("SidePanes", () => {
 
 			sidePanes.sidebar.step(-8);
 
-			expect(set.sidebar).toEqual({ width: 104, collapsed: true });
+			expect(set.sidebar.asSet).toEqual({ width: 104, collapsed: true });
 		});
 	});
 
