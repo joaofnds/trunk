@@ -74,11 +74,9 @@ Capturing the pills is proposed in TRUNK-290.
   CoreGraphics, CoreText and QuartzCore, so a macOS update can still move a capture, but a
   change confined to the system's WebKit does not reach one.
 - Platform: native macOS, locally and on the CI job's `macos-latest` runner. No container.
-- The real `App`, served by Vite from `vite.config.ts` with one plugin removed, talking to a
-  real `app_host` through Playwright bindings. The removed plugin, the Testing Library's
-  Svelte plugin, empties the browser's resolve conditions inside any vitest process, and the
-  page then loads Svelte's server build. One host per capture, so the prefs one capture writes
-  cannot reach the next.
+- The real `App`, built once per run as the macOS release builds it, talking to a real
+  `app_host` through Playwright bindings. One host per capture, so the prefs one capture
+  writes cannot reach the next.
 - Viewport 1200 by 1800, device scale factor 1, and the clock pinned to 2026-09-01. The only
   dates the app draws are in the date column, outside the capture, so the pin guards against
   a date reaching the graph column rather than against any variance seen today.

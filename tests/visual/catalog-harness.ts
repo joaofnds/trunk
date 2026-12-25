@@ -24,7 +24,7 @@ const MAX_TAB_STOPS = 1000;
 const TAB_STOPS_PER_CHECK = 25;
 
 /**
- * The design catalog (`src/lib/ui/Catalog.svelte`), served by Vite to one
+ * The design catalog (`src/lib/ui/Catalog.svelte`), served to one
  * WebKit page with no host behind it: the catalog mounts tokens and primitives
  * alone and asks the backend nothing.
  */

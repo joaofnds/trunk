@@ -39,7 +39,7 @@ interface HarnessShape {
 }
 
 /**
- * The real application, served by Vite to Playwright's WebKit, reading
+ * The real application, served to Playwright's WebKit, reading
  * repositories built by the fixture crate through a real host. A few pages
  * capture at once, each borrowed by one capture at a time.
  */

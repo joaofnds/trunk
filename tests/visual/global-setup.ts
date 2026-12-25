@@ -5,7 +5,7 @@ import { runUsersGitOnce } from "./users-git.js";
 
 declare module "vitest" {
 	interface ProvidedContext {
-		/** Where the run's one Vite server serves the pages. */
+		/** Where the run's one server serves the pages. */
 		readonly pageOrigin: string;
 	}
 }
@@ -18,8 +18,11 @@ export async function setup(
 	project: TestProject,
 ): Promise<() => Promise<void>> {
 	clearDifferences();
-	const [vite] = await Promise.all([serve(), runUsersGitOnce()]);
-	project.provide("pageOrigin", origin(vite));
+	const [server] = await Promise.all([serve(), runUsersGitOnce()]);
+	project.provide("pageOrigin", origin(server));
 
-	return () => vite.close();
+	return () =>
+		new Promise((resolve) => {
+			server.close(() => resolve());
+		});
 }

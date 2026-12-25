@@ -49,28 +49,32 @@ class BindingHost implements HostChannel {
 	}
 }
 
-const internals = new TauriInternals(new BindingHost());
-window.__trunkMenu = new FakeMenu(internals);
-window.__trunkGroupToggle = {
-	measure: measureGroupToggle,
-	clickAndHoldTabs,
-};
-window.__trunkReviewCards = {
-	read: readRangeCards,
-	edgeMeets: edgeMeetsCard,
-	tail: readTail,
-};
-internals.route([
-	new FakeWindow(),
-	new FakeWebview(),
-	new FakePath(await window.__trunkHome()),
-	window.__trunkMenu,
-	new FakeDialog(),
-	new FakeClipboard(),
-	new FakeOpener(),
-]);
-internals.install();
+async function boot(): Promise<void> {
+	const internals = new TauriInternals(new BindingHost());
+	window.__trunkMenu = new FakeMenu(internals);
+	window.__trunkGroupToggle = {
+		measure: measureGroupToggle,
+		clickAndHoldTabs,
+	};
+	window.__trunkReviewCards = {
+		read: readRangeCards,
+		edgeMeets: edgeMeetsCard,
+		tail: readTail,
+	};
+	internals.route([
+		new FakeWindow(),
+		new FakeWebview(),
+		new FakePath(await window.__trunkHome()),
+		window.__trunkMenu,
+		new FakeDialog(),
+		new FakeClipboard(),
+		new FakeOpener(),
+	]);
+	internals.install();
 
-startAppServices();
+	startAppServices();
 
-mountApp({ ...realScheduler, wallTimeMs: () => NOW.getTime() });
+	mountApp({ ...realScheduler, wallTimeMs: () => NOW.getTime() });
+}
+
+void boot();

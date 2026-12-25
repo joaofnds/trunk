@@ -37,18 +37,12 @@ sets the number for both. On GitHub's macOS runner, with five captures at once i
 graph and footer tests took about eleven times as long as on this Mac, while the files that
 capture one at a time took two to three times as long.
 
-One Vite server, started in the run's global setup (`tests/visual/global-setup.ts`), serves
-every test file's pages from the project's own `vite.config.ts`, so a change to how the app is
-built reaches the captures. A server per file would give each its own dependency optimizer over
-the one cache directory, and Vite deletes that directory when it finds the metadata unreadable,
-so a server that read it mid-rewrite pulled the dependencies from under the pages the others
-were loading and stalled the run. The suite drops one plugin from that config,
-`vite-plugin-svelte-testing-library`: inside any vitest process it empties the browser's
-resolve conditions, and the page then loads Svelte's server build. The harness throws when
-that plugin is no longer in the config, so the filter cannot outlive it. Vite's dependency
-cache for the suite is `node_modules/.vite-visual`, apart from the shared one, because the
-suite runs with `NODE_ENV=test` and the shared cache's hash differs, so each `just dev` would
-otherwise send the next run through dependency optimization again.
+The run's global setup (`tests/visual/global-setup.ts`) builds the pages once, as the macOS
+release builds the app, and serves them from memory. It is the only check that runs the whole
+app in the shape that ships: Svelte's production output, minified into one classic script and
+one stylesheet. The build is a process of its own (`tests/visual/page-build.ts`), because Vite
+and its plugins read what they build for from the environment, and vitest's asks them for a
+test build.
 
 The app in the page takes the day to be 2026-09-01, so a relative date never changes. The
 page's boot file, `tests/visual/page/boot.ts`, hands it that day along with the browser's own
@@ -64,7 +58,7 @@ suite captures it as `catalog`, so a token or primitive that changes paint or ge
 here before any screen that uses it does, and a reader can see the system whole.
 
 `tests/visual/catalog.test.ts` opens `tests/visual/page/catalog.html` through its own
-`CatalogHarness`: one WebKit page on the run's Vite server, with no `app_host` and no fixture
+`CatalogHarness`: one WebKit page on the run's page server, with no `app_host` and no fixture
 repository, since the catalog binds to nothing. vitest runs it in parallel with the graph
 file, so it adds well under a second to the suite. Its page takes one capture of the catalog
 and discards it before the test, as each graph page does below. The same file walks the
@@ -223,6 +217,10 @@ The warm-up capture each page takes before the tests adds about half a second. O
 three runs of vitest alone alternating with and without it took 7.24, 6.97 and 6.96 s with it
 against 6.47, 6.55 and 6.73 s without, at load averages of 1.4 to 6.3.
 
+On 2026-12-25 the pages moved from Vite's development server, which sent every module on its
+own, to one built file each. Three runs of vitest alone took 23.2, 25.1 and 25.7 s against
+34.3, 38.8 and 39.1 s before, alternating, at 286 tests.
+
 Every speed alternative measured on 2026-09-26, with two cases and 29 tests, vitest alone,
 each row adding to the one above unless it says otherwise. Rows sharing a round were run in
 rotation, so the load hit each alike:
@@ -253,8 +251,6 @@ without a change to its configuration.
 
 Alternatives not taken:
 
-- Serving `vite.config.ts` with every plugin broke the page: `svelteTesting` made it load
-  Svelte's server build, which is why that plugin is filtered.
 - One `app_host` shared by every capture. Spawning one takes about 8 ms, so sharing would
   save under 0.1 s, and a shared host carries the prefs one capture writes into the next.
 - Caching the fixture build between runs. With four cases the build alone takes about 2.1 s,
