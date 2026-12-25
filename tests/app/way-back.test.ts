@@ -23,11 +23,11 @@ afterEach(teardown);
 it("goes back to the diff whose comment links a commit", async () => {
 	const { app, hash } = await openReviewLinking();
 	await app.threads.openCommitLink(hash);
-	await expect.poll(() => app.repo.selectedCommitSummary()).toBe("Original");
+	await expect.poll(() => app.commitDetail.summary()).toBe("Original");
 
 	app.wayBack.pressMouseBack();
 
-	await expect.poll(() => app.repo.selectedCommitSummary()).toBe("Fix");
+	await expect.poll(() => app.commitDetail.summary()).toBe("Fix");
 	await expect.poll(() => app.staging.addedLines()).toEqual(["after"]);
 });
 
@@ -35,7 +35,7 @@ it("goes forward again to a version of a file from the diff under it", async () 
 	const app = await setup({ repo: THREE_COMMITS });
 	await app.repo.open();
 	await app.repo.selectCommit("change again");
-	await app.repo.openCommitFile(FILE);
+	await app.commitDetail.openFile(FILE);
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add");
 	await app.fileHistory.version();
@@ -53,12 +53,12 @@ it("follows the parent of a version's commit to the graph, and goes back to the 
 	const app = await setup({ repo: THREE_COMMITS });
 	await app.repo.open();
 	await app.repo.selectCommit("change again");
-	await app.repo.openCommitFile(FILE);
+	await app.commitDetail.openFile(FILE);
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("change");
 	await app.fileHistory.versionCommit();
 
-	await app.repo.followParent();
+	await app.commitDetail.followParent();
 	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add");
 	app.wayBack.pressMouseBack();
 
@@ -71,7 +71,7 @@ it("goes back to the file the file finder replaced", async () => {
 	const app = await setup({ repo: THREE_COMMITS });
 	await app.repo.open();
 	await app.repo.selectCommit("change again");
-	await app.repo.openCommitFile(FILE);
+	await app.commitDetail.openFile(FILE);
 	await expect.poll(() => app.fileHistory.shownPath()).toBe(FILE);
 	await app.events.fileHistoryChosen();
 	await app.fileHistory.findFile(OTHER);

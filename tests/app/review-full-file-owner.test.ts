@@ -27,7 +27,7 @@ describe("a full-file comment on a commit", () => {
 		await app.repo.open();
 		const commit = app.repo.shaOf("Change full file");
 		await app.repo.selectCommit("Change full file");
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		await app.composer.commentOnHunk(0);
 		await app.composer.write("seed the review");
 		await app.composer.submit();

@@ -30,7 +30,7 @@ describe("a comment left on a commit's diff", () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await app.repo.open();
 		await app.repo.selectCommit("Change main");
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		await app.composer.commentOnHunk(0);
 		await app.composer.write(COMMENT);
 		await app.composer.holdInBatch();

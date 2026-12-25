@@ -15,7 +15,7 @@ describe("a reply arriving while its commit is read", () => {
 		const app = await setup({ repo: LATE_CHANGE });
 		await app.repo.open();
 		await app.repo.selectCommit(COMMIT);
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		const { agentReplies } = await commentedDiff(app);
 		await app.composer.selectNewLine(20);
 
@@ -28,7 +28,7 @@ describe("a reply arriving while its commit is read", () => {
 		const app = await setup({ repo: LATE_CHANGE });
 		await app.repo.open();
 		await app.repo.selectCommit(COMMIT);
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		const { agentReplies } = await commentedDiff(app);
 		await pressIconButton("Show 16 unchanged lines above", document);
 		await iconButton("Collapse unchanged lines", document);
@@ -43,14 +43,14 @@ describe("a reply arriving while its commit is read", () => {
 		await app.repo.open();
 		await app.repo.selectCommit(COMMIT);
 		await pressIconButton("Switch to tree view", document);
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		const { agentReplies } = await commentedDiff(app);
 		await pressIconButton("Collapse all directories", document);
 		await iconButton("Expand all directories", document);
 
 		await agentReplies();
 
-		expect(app.repo.commitFiles()).toEqual([]);
+		expect(app.commitDetail.files()).toEqual([]);
 	});
 
 	it("leaves the lines selected in a rebase's diff selected", async () => {

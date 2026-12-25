@@ -55,7 +55,7 @@ describe("the diffs of a repository on another machine", () => {
 		const app = await showingItOnDelta();
 		await app.repo.selectCommit("First");
 
-		await app.repo.openCommitFile("a.txt");
+		await app.commitDetail.openFile("a.txt");
 
 		await expect(
 			waitFor("the diff of a.txt", () => nonEmpty(app.staging.addedLines())),

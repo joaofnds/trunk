@@ -19,7 +19,7 @@ describe("commenting on an arbitrary compare", () => {
 		const app = await setup({ repo: REPOSITORY });
 		await app.repo.open();
 		await app.repo.selectCompare("Add answer", "Change answer");
-		await app.repo.openCompareFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		await app.diffPane.showFullFile();
 
 		await app.composer.selectNewLine(1);

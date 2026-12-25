@@ -39,7 +39,7 @@ describe("the images of a Markdown file in a repository on another machine", () 
 		});
 		await app.openOnDelta("First");
 		await app.repo.selectCommit("First");
-		await app.repo.openCommitFile("doc.md");
+		await app.commitDetail.openFile("doc.md");
 		await app.diffPane.showRendered();
 		const images = await waitFor("the images in the rendered file", () => {
 			const shown = app.diffPane.renderedImages();

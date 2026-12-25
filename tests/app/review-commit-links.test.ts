@@ -29,7 +29,7 @@ it("copies a commit reference inside the review and follows it on click", async 
 	app.clipboard.reset();
 
 	await app.repo.selectCommit("Fix");
-	await app.repo.openCommitFile(path);
+	await app.commitDetail.openFile(path);
 	await app.composer.commentOnHunk(0);
 	await app.composer.write(
 		`Compare with ${hash}, 0000000000000000000000000000000000000000, or decaffe. [${hash} docs](https://example.com)`,
@@ -65,13 +65,13 @@ it("copies a commit reference inside the review and follows it on click", async 
 
 	await app.threads.openCommitLink(fullHash);
 	await waitFor("the commit opened from the comment", () =>
-		app.repo.selectedCommitSummary() === "Original" ? true : null,
+		app.commitDetail.summary() === "Original" ? true : null,
 	);
 
 	await app.repo.selectCommit("Fix");
 	await app.review.openPanel();
 	await app.threads.openCommitLink(hash);
 	await waitFor("the commit opened from the addressed event", () =>
-		app.repo.selectedCommitSummary() === "Original" ? true : null,
+		app.commitDetail.summary() === "Original" ? true : null,
 	);
 });

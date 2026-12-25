@@ -47,7 +47,7 @@ describe("the credit of a line a review shows again", () => {
 		const app = await setup({ repo: COMMITTED });
 		await app.repo.open();
 		await app.repo.selectCommit("edit the second line");
-		await app.repo.openCommitFile("a.txt");
+		await app.commitDetail.openFile("a.txt");
 		await commentOnTheEdit(app);
 
 		await app.threads.jumpToCode();

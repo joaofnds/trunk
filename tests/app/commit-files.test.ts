@@ -17,13 +17,13 @@ it("keeps the file open while stepping to a newer commit", async () => {
 	const app = await setup({ repo: EDITED_TWICE });
 	await app.repo.open();
 	await app.repo.selectCommit("write middle");
-	await app.repo.openCommitFile("one.txt");
+	await app.commitDetail.openFile("one.txt");
 	await waitFor(
 		"the middle commit's diff",
 		() => app.staging.addedLines().includes("middle") || null,
 	);
 
-	await app.repo.stepToNewerCommit();
+	await app.commitDetail.stepToNewer();
 
 	await waitFor(
 		"the newer commit's diff",
@@ -38,9 +38,9 @@ it.each(["Shift+F10", "ContextMenu"] as const)(
 		const app = await setup({ repo: EDITED_TWICE });
 		await app.repo.open();
 		await app.repo.selectCommit("write middle");
-		await app.repo.openCommitFile("one.txt");
+		await app.commitDetail.openFile("one.txt");
 
-		await app.repo.openFileMenuWithKey(key);
+		await app.commitDetail.openFileMenuWithKey(key);
 		app.contextMenu.choose("Copy Relative Path");
 
 		expect(app.clipboard.text).toBe("one.txt");
@@ -65,14 +65,14 @@ it("lists a file a commit turned into a link once, with both its contents", asyn
 	await app.repo.open();
 
 	await app.repo.selectCommit("point elsewhere");
-	await app.repo.openCommitFile("one.txt");
+	await app.commitDetail.openFile("one.txt");
 
 	await waitFor(
 		"the link's target",
 		() => app.staging.addedLines().includes("elsewhere.txt") || null,
 	);
 	expect(app.staging.removedLines()).toEqual(["after"]);
-	expect(app.repo.commitFiles()).toHaveLength(1);
+	expect(app.commitDetail.files()).toHaveLength(1);
 });
 
 /** Insert a path into Git directly because the checkout filesystem may reject its bytes. */
@@ -105,12 +105,12 @@ async function setupLookalikes() {
 it("opens a file whose name is not UTF-8, told apart from one spelled like it", async () => {
 	const app = await setupLookalikes();
 	await app.repo.selectCommit("both names");
-	const lookalikes = app.repo
-		.commitFiles()
+	const lookalikes = app.commitDetail
+		.files()
 		.filter((row) => row.includes("f\\xff.md"));
 
 	await app.repo.selectCommit("raw only");
-	await app.repo.openCommitFile("f\\xff.md");
+	await app.commitDetail.openFile("f\\xff.md");
 
 	await expect(
 		waitFor("the edited line", () => app.staging.addedLines()[0] ?? null),
@@ -131,7 +131,7 @@ it("opens a file whose name is not UTF-8, told apart from one spelled like it", 
 it("lists the history of a file whose name is not UTF-8 without its lookalike's", async () => {
 	const app = await setupLookalikes();
 	await app.repo.selectCommit("raw only");
-	await app.repo.commitFileContextMenu("f\\xff.md");
+	await app.commitDetail.openFileMenu("f\\xff.md");
 
 	app.contextMenu.choose("Show file history");
 	const listed = await app.fileHistory.changes();

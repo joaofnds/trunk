@@ -16,7 +16,7 @@ async function openWithPill() {
 	const app = await setup({ repo: TWO_REFS_ON_ONE_COMMIT });
 	await app.repo.open();
 	await waitFor("the main pill", () =>
-		app.repo.refPills().includes("main") ? true : null,
+		app.refPills.labels().includes("main") ? true : null,
 	);
 
 	return app;
@@ -28,59 +28,59 @@ describe("ref pills", () => {
 	it("lists every ref of the commit under a hovered overflow badge", async () => {
 		const app = await openWithPill();
 
-		await app.repo.hoverOverflowBadge("main");
+		await app.refPills.hoverOverflowBadge("main");
 
-		expect(app.repo.hoveredRefs()).toEqual(["main", "topic"]);
+		expect(app.refPills.hoveredRefs()).toEqual(["main", "topic"]);
 	});
 
 	it("lists every ref of the commit under a hovered pill", async () => {
 		const app = await openWithPill();
 
-		await app.repo.hoverRefPill("main");
+		await app.refPills.hover("main");
 		await tick();
 
-		expect(app.repo.hoveredRefs()).toEqual(["main", "topic"]);
+		expect(app.refPills.hoveredRefs()).toEqual(["main", "topic"]);
 	});
 
 	it("keeps the list open while the pointer moves from the badge into it", async () => {
 		const app = await openWithPill();
-		await app.repo.hoverOverflowBadge("main");
+		await app.refPills.hoverOverflowBadge("main");
 
-		app.repo.leaveOverflowBadge("main");
-		app.repo.enterHoveredRefs();
+		app.refPills.leaveOverflowBadge("main");
+		app.refPills.enterHoveredRefs();
 		app.advanceBy(50);
 		await tick();
 
-		expect(app.repo.hoveredRefs()).toEqual(["main", "topic"]);
+		expect(app.refPills.hoveredRefs()).toEqual(["main", "topic"]);
 	});
 
 	it("closes the list 50ms after the pointer leaves the badge for elsewhere", async () => {
 		const app = await openWithPill();
-		await app.repo.hoverOverflowBadge("main");
+		await app.refPills.hoverOverflowBadge("main");
 
-		app.repo.leaveOverflowBadge("main");
+		app.refPills.leaveOverflowBadge("main");
 		app.advanceBy(49);
 		await tick();
-		expect(app.repo.hoveredRefs()).toEqual(["main", "topic"]);
+		expect(app.refPills.hoveredRefs()).toEqual(["main", "topic"]);
 
 		app.advanceBy(1);
 		await tick();
-		expect(app.repo.hoveredRefs()).toBeNull();
+		expect(app.refPills.hoveredRefs()).toBeNull();
 	});
 
 	it("leaves keyboard focus on the commit list when a pill is pressed", async () => {
 		const app = await openWithPill();
 
-		await app.repo.pressRefPill("main");
+		await app.refPills.press("main");
 
 		expect(app.repo.commitListHasFocus()).toBe(true);
 	});
 
 	it("leaves keyboard focus on the commit list when a listed ref is pressed", async () => {
 		const app = await openWithPill();
-		await app.repo.hoverOverflowBadge("main");
+		await app.refPills.hoverOverflowBadge("main");
 
-		app.repo.pressHoveredRef("topic");
+		app.refPills.pressHoveredRef("topic");
 
 		expect(app.repo.commitListHasFocus()).toBe(true);
 	});
@@ -88,7 +88,7 @@ describe("ref pills", () => {
 	it("opens the ref's menu on a right click of its pill", async () => {
 		const app = await openWithPill();
 
-		await app.repo.openRefPillMenu("main");
+		await app.refPills.openMenu("main");
 
 		expect(app.contextMenu.items().map((item) => item.label)).toEqual([
 			"Rename…",

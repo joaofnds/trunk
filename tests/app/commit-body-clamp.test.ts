@@ -79,7 +79,7 @@ describe("a commit body longer than the panel shows", () => {
 		const app = await openLongCommit();
 
 		expect(body()?.dataset.clamped).toBe("true");
-		expect(app.repo.commitFiles().join(" ")).toContain("second.txt");
+		expect(app.commitDetail.files().join(" ")).toContain("second.txt");
 	});
 
 	it("offers no control on a commit whose message is only a subject", async () => {

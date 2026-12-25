@@ -72,14 +72,14 @@ describe("the badges of settled threads", () => {
 		});
 
 		it("count it on the file's row", () => {
-			expect(app.repo.commitFileCommentBadge(COMMITTED)).toEqual({
+			expect(app.commitDetail.fileCommentBadge(COMMITTED)).toEqual({
 				count: 1,
 				tone: "dismissed",
 			});
 		});
 
 		it("count it on the toolbar of the file's diff", async () => {
-			await app.repo.openCommitFile(COMMITTED);
+			await app.commitDetail.openFile(COMMITTED);
 			await app.settled();
 
 			expect(app.review.viewBadgeCount()).toBe(1);
@@ -87,7 +87,7 @@ describe("the badges of settled threads", () => {
 		});
 
 		it("leave the toolbar of the file's diff while threads are hidden", async () => {
-			await app.repo.openCommitFile(COMMITTED);
+			await app.commitDetail.openFile(COMMITTED);
 
 			await app.review.hideThreads(() => true);
 			await app.settled();

@@ -16,7 +16,7 @@ it("returns with one Back to the diff an investigation of several steps started 
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.diffPane.showFullFile();
 	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
 	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
@@ -36,8 +36,8 @@ it("returns from a version to the diff the reader left", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
@@ -52,7 +52,7 @@ it("comes back from the graph to the version the reader left, with the mouse's b
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
@@ -95,7 +95,7 @@ it("comes back from the graph to the comparison's diff the reader left", async (
 		"rename a file and edit one line",
 		"scale the last value",
 	);
-	await app.repo.openCompareFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
@@ -113,7 +113,7 @@ it("goes from a version to the diff under it with the mouse's back button", asyn
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();

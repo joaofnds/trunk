@@ -31,7 +31,7 @@ it("lists the file's changes through its rename, with the path at each step", as
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 
 	app.contextMenu.choose("Show file history");
 
@@ -50,7 +50,7 @@ it("lists a deleted file's history with its deletion, from its menu", async () =
 	const app = await setup({ repo: DROPPED_NOTE });
 	await app.repo.open();
 	await app.repo.selectCommit("drop the notes");
-	await app.repo.commitFileContextMenu("notes.txt");
+	await app.commitDetail.openFileMenu("notes.txt");
 
 	app.contextMenu.choose("Show file history");
 
@@ -64,7 +64,7 @@ it("lists a deleted file's history with its deletion, from its diff", async () =
 	const app = await setup({ repo: DROPPED_NOTE });
 	await app.repo.open();
 	await app.repo.selectCommit("drop the notes");
-	await app.repo.openCommitFile("notes.txt");
+	await app.commitDetail.openFile("notes.txt");
 
 	await app.fileHistory.pressFromDiff();
 
@@ -78,7 +78,7 @@ it("lists the history of a file only a comparison's base holds, from its menu", 
 	const app = await setup({ repo: NOTE_ADDED_LATER });
 	await app.repo.open();
 	await app.repo.selectCompare("write the notes", "start");
-	await app.repo.compareFileContextMenu("notes.txt");
+	await app.commitDetail.openFileMenu("notes.txt");
 
 	app.contextMenu.choose("Show file history");
 
@@ -89,7 +89,7 @@ it("lists the history of a file only a comparison's base holds, from its diff", 
 	const app = await setup({ repo: NOTE_ADDED_LATER });
 	await app.repo.open();
 	await app.repo.selectCompare("write the notes", "start");
-	await app.repo.openCompareFile("notes.txt");
+	await app.commitDetail.openFile("notes.txt");
 
 	await app.fileHistory.pressFromDiff();
 
@@ -100,11 +100,11 @@ it("shows a comparison file's history open in its diff once its menu opened it",
 	const app = await setup({ repo: NOTE_ADDED_LATER });
 	await app.repo.open();
 	await app.repo.selectCompare("write the notes", "start");
-	await app.repo.compareFileContextMenu("notes.txt");
+	await app.commitDetail.openFileMenu("notes.txt");
 	app.contextMenu.choose("Show file history");
 	await app.fileHistory.changes();
 
-	await app.repo.openCompareFile("notes.txt");
+	await app.commitDetail.openFile("notes.txt");
 
 	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(true);
 });
@@ -119,7 +119,7 @@ it("lists the same history from an author's name, the file before a change and a
 	];
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 
 	await app.fileHistory.pressFromDiff();
 	const fromOlderCommit = await app.fileHistory.summaries();
@@ -146,7 +146,7 @@ it("presses the diff's history button while the history lists its file", async (
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 
 	await app.fileHistory.pressFromDiff();
 
@@ -158,7 +158,7 @@ it("closes the history when the diff's history button is pressed again", async (
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 
 	await app.fileHistory.pressFromDiff();
@@ -171,7 +171,7 @@ it("closes the history with the diff it was read beside", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 
 	await app.diffPane.close();
@@ -184,7 +184,7 @@ it("lists the history in the branches' place and gives them back as they were", 
 	await app.repo.open();
 	await app.branches.filter("ma");
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	const listed = app.branches.filterText();
 
@@ -199,10 +199,10 @@ it("lists the history again for another commit's diff of the file, marking that 
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	await app.repo.selectCommit("rename a file and edit one line");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 
 	await app.fileHistory.pressFromDiff();
 

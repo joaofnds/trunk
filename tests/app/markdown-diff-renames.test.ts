@@ -74,7 +74,7 @@ describe("the rendered markdown diff of a renamed file", () => {
 		const app = await setup({ repo: RENAMED_MARKDOWN });
 		await app.repo.open();
 		await app.repo.selectCommit("move the doc");
-		await app.repo.openCommitFile("new.md");
+		await app.commitDetail.openFile("new.md");
 		await app.settled();
 		await app.diffPane.showRendered();
 		await app.diffPane.showFullFile();
@@ -93,7 +93,7 @@ describe("the rendered markdown diff of a renamed file", () => {
 		const app = await setup({ repo: RENAMED_THEN_EDITED_ACROSS_COMPARE });
 		await app.repo.open();
 		await app.repo.selectCompare("A: add the doc", "C: edit the doc");
-		await app.repo.openCompareFile("new.md");
+		await app.commitDetail.openFile("new.md");
 		await app.settled();
 		await app.diffPane.showRendered();
 		await app.diffPane.showFullFile();
@@ -111,7 +111,7 @@ describe("the rendered markdown diff of a renamed file", () => {
 		const app = await setup({ repo: RENAMED_ONLY_ACROSS_COMPARE });
 		await app.repo.open();
 		await app.repo.selectCompare("A: add the doc", "C: unrelated change");
-		await app.repo.openCompareFile("new.md");
+		await app.commitDetail.openFile("new.md");
 		await app.settled();
 		await app.diffPane.showRendered();
 		await app.diffPane.showFullFile();

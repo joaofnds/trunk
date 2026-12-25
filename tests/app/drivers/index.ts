@@ -21,6 +21,7 @@ import { AgentDriver } from "./agent.js";
 import type { AppClock } from "./app-clock.js";
 import { BranchesDriver } from "./branches.js";
 import { CommentComposerDriver } from "./comment-composer.js";
+import { CommitDetailDriver } from "./commit-detail.js";
 import { CommitNotesDriver } from "./commit-notes.js";
 import { ConnectionBandDriver } from "./connection-band.js";
 import { DiffPaneDriver } from "./diff-pane.js";
@@ -33,6 +34,7 @@ import { MergeEditorDriver } from "./merge-editor.js";
 import { MessageEditorDriver } from "./message-editor.js";
 import { RebaseEditorDriver } from "./rebase-editor.js";
 import { RecentPickerDriver } from "./recent-picker.js";
+import { RefPillsDriver } from "./ref-pills.js";
 import { RemoteDriver } from "./remote.js";
 import { RepoDriver } from "./repo.js";
 import { ReviewDriver } from "./review.js";
@@ -74,6 +76,8 @@ function awaited(what: string, held: HeldCall): AwaitedCall {
 export class AppDriver implements AppClock {
 	readonly home: string;
 	readonly repo: RepoDriver;
+	readonly refPills: RefPillsDriver;
+	readonly commitDetail: CommitDetailDriver;
 	readonly branches: BranchesDriver;
 	readonly staging: StagingDriver;
 	readonly remote: RemoteDriver;
@@ -113,6 +117,8 @@ export class AppDriver implements AppClock {
 	) {
 		this.home = host.home;
 		this.repo = new RepoDriver(repoPath, fakes.menu);
+		this.refPills = new RefPillsDriver(fakes.menu);
+		this.commitDetail = new CommitDetailDriver(fakes.menu);
 		this.branches = new BranchesDriver(fakes.menu);
 		this.staging = new StagingDriver(fakes.menu);
 		this.remote = new RemoteDriver();

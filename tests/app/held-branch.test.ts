@@ -104,11 +104,11 @@ describe("branch mutation", () => {
 			await app.repo.open();
 
 			app.dialog.confirms();
-			await app.repo.openRefPillMenu("wt-branch");
+			await app.refPills.openMenu("wt-branch");
 			app.contextMenu.choose("Delete");
 
 			await waitFor("the wt-branch pill to go", () =>
-				app.repo.refPills().includes("wt-branch") ? null : true,
+				app.refPills.labels().includes("wt-branch") ? null : true,
 			);
 			const [question] = app.dialog.shown;
 			expect(question).toContain("Remove that worktree and delete the branch?");

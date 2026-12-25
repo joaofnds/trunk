@@ -53,9 +53,9 @@ describe("the graph of a repository whose server was replaced", () => {
 		await endItsServer(app);
 		commitElsewhere(app);
 
-		await app.repo.openCommitFile("base.txt");
+		await app.commitDetail.openFile("base.txt");
 
 		await commitMadeElsewhere(app);
-		expect(app.repo.selectedCommitSummary()).toBe("Base");
+		expect(app.commitDetail.summary()).toBe("Base");
 	});
 });

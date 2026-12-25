@@ -29,7 +29,7 @@ describe("a comment on a repository on another machine", () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Change main");
 		await app.repo.selectCommit("Change main");
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		await app.composer.commentOnHunk(0);
 		await app.composer.write(COMMENT);
 		await app.composer.submit();

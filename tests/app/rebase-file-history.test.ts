@@ -23,7 +23,7 @@ describe("a file's history and the interactive rebase preview", () => {
 		const app = await setup({ repo: REVISED_NOTES });
 		await app.repo.open();
 		await app.repo.selectCommit("revise the notes");
-		await app.repo.openCommitFile("notes.txt");
+		await app.commitDetail.openFile("notes.txt");
 		await app.fileHistory.pressFromDiff();
 		await app.repo.contextMenu("revise the notes");
 

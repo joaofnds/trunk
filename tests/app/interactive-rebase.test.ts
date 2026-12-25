@@ -179,7 +179,7 @@ describe("an interactive rebase", () => {
 		it("refuses from a branch merged into the checked-out one", async () => {
 			const app = await setup({ repo: MAIN_MERGED_INTO_THE_BRANCH });
 			await app.repo.open();
-			await app.repo.openRefPillMenu("main");
+			await app.refPills.openMenu("main");
 
 			app.contextMenu.choose("Interactive Rebase main...");
 

@@ -55,7 +55,7 @@ describe("commenting on an entire file from hunk mode", () => {
 		const app = await setup({ repo: REPOSITORY });
 		await app.repo.open();
 		await app.repo.selectCommit("Change file");
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 
 		await commentOnTheFile(app);
 
@@ -66,7 +66,7 @@ describe("commenting on an entire file from hunk mode", () => {
 		const app = await setup({ repo: REPOSITORY });
 		await app.repo.open();
 		await app.repo.selectCommit("Change file");
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		await commentOnTheFile(app);
 		await app.composer.write("split this file up");
 
@@ -86,7 +86,7 @@ describe("commenting on an entire file from hunk mode", () => {
 		const app = await setup({ repo: REPOSITORY });
 		await app.repo.open();
 		await app.repo.selectCommit("Change file");
-		await app.repo.openCommitFile(FILE);
+		await app.commitDetail.openFile(FILE);
 		await commentOnTheFile(app);
 		await app.composer.write("split this file up");
 

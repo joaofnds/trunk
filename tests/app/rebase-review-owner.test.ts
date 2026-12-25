@@ -123,17 +123,17 @@ describe("an interactive-rebase diff comment", () => {
 		);
 		await app.rebaseEditor.closeDiff();
 		await waitFor("the rebase commit-detail file badge", () =>
-			app.repo.commitFileCommentBadge(FILE)?.count === 1 ? true : null,
+			app.commitDetail.fileCommentBadge(FILE)?.count === 1 ? true : null,
 		);
-		expect(app.repo.commitFileCommentBadge(FILE)).toEqual({
+		expect(app.commitDetail.fileCommentBadge(FILE)).toEqual({
 			count: 1,
 			tone: "open",
 		});
 		await app.review.hideThreads(
-			() => app.repo.commitFileCommentBadge(FILE) === null,
+			() => app.commitDetail.fileCommentBadge(FILE) === null,
 		);
 		await app.review.showThreads(
-			() => app.repo.commitFileCommentBadge(FILE)?.count === 1,
+			() => app.commitDetail.fileCommentBadge(FILE)?.count === 1,
 		);
 		await app.rebaseEditor.focus("C2");
 		await app.rebaseEditor.focus("C3");

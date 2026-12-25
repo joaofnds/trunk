@@ -8,14 +8,14 @@ it("goes back to the review from a commit its comment links, and forward again",
 	const { app, hash } = await openReviewLinking();
 	await app.review.openPanel();
 	await app.threads.openCommitLink(hash);
-	await expect.poll(() => app.repo.selectedCommitSummary()).toBe("Original");
+	await expect.poll(() => app.commitDetail.summary()).toBe("Original");
 
 	app.wayBack.pressMouseBack();
 	await expect.poll(() => app.review.panelShown()).toBe(true);
 	app.wayBack.pressMouseForward();
 
 	await expect.poll(() => app.review.panelShown()).toBe(false);
-	expect(app.repo.selectedCommitSummary()).toBe("Original");
+	expect(app.commitDetail.summary()).toBe("Original");
 });
 
 it("goes back to the review rather than to a file's history left before it", async () => {

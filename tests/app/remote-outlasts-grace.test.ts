@@ -27,8 +27,8 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 		const pending = await app.elapseUntil(
 			"the details pane to wait for delta",
 			() =>
-				app.repo.pendingCommitSays()?.includes("delta")
-					? app.repo.pendingCommitSays()
+				app.commitDetail.pendingSays()?.includes("delta")
+					? app.commitDetail.pendingSays()
 					: null,
 		);
 

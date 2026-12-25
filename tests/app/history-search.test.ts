@@ -67,7 +67,7 @@ describe("history search", () => {
 			"the surviving match count and selected commit's files",
 			() =>
 				app.search.matchCount() === "1 of 1" &&
-				app.repo.commitFiles().includes("A root.txt")
+				app.commitDetail.files().includes("A root.txt")
 					? true
 					: null,
 		);

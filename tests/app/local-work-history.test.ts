@@ -50,7 +50,7 @@ async function stashed(repo: RepoSpec, path: string): Promise<App> {
 			: null,
 	);
 	await app.repo.selectStash();
-	await app.repo.openCommitFile(path);
+	await app.commitDetail.openFile(path);
 	return app;
 }
 
@@ -84,7 +84,7 @@ describe("the history of a file local work keeps as a commit", () => {
 
 	it("lists a stashed file's changes from its file list from the commit the stash was taken on", async () => {
 		const app = await stashed(REVISED_NOTES, "notes.txt");
-		await app.repo.commitFileContextMenu("notes.txt");
+		await app.commitDetail.openFileMenu("notes.txt");
 
 		app.contextMenu.choose("Show file history");
 

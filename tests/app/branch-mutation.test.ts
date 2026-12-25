@@ -26,7 +26,7 @@ describe("branch mutation", () => {
 
 		await expect(
 			waitFor("the feature pill", () => {
-				const pills = app.repo.refPills();
+				const pills = app.refPills.labels();
 				return pills.includes("feature") ? pills : null;
 			}),
 		).resolves.toContain("feature");
@@ -47,7 +47,7 @@ describe("branch mutation", () => {
 			app.branches.lists("feature") ? null : true,
 		);
 		await waitFor("the feature pill to go", () =>
-			app.repo.refPills().includes("feature") ? null : true,
+			app.refPills.labels().includes("feature") ? null : true,
 		);
 	});
 

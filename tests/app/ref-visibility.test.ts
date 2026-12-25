@@ -27,7 +27,7 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await waitFor("the topic pill", () =>
-			app.repo.refPills().includes("topic") ? true : null,
+			app.refPills.labels().includes("topic") ? true : null,
 		);
 		expect(app.repo.commitRows().join("\n")).toContain("Topic two");
 
@@ -39,10 +39,10 @@ describe("ref visibility", () => {
 
 		const rows = app.repo.commitRows().join("\n");
 		expect(rows).not.toContain("Topic one");
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 		expect(rows).toContain("Main one");
 		expect(rows).toContain("Base");
-		expect(app.repo.refPills()).toContain("main");
+		expect(app.refPills.labels()).toContain("main");
 	});
 
 	it("keeps a hidden branch listed and marked", async () => {
@@ -71,14 +71,14 @@ describe("ref visibility", () => {
 			app.repo.commitRows().join("\n").includes("Topic two") ? true : null,
 		);
 
-		expect(app.repo.refPills()).toContain("topic");
+		expect(app.refPills.labels()).toContain("topic");
 	});
 
 	it("re-lays out the graph from the toggle's own response, without walking again", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
 		await waitFor("the topic pill", () =>
-			app.repo.refPills().includes("topic") ? true : null,
+			app.refPills.labels().includes("topic") ? true : null,
 		);
 		await app.settled();
 		const issuedBefore = app.invokes().length;
@@ -117,7 +117,7 @@ describe("ref visibility", () => {
 			app.branches.isHidden("topic") ? true : null,
 		);
 		expect(app.branches.isHidden("main")).toBe(false);
-		expect(app.repo.refPills()).toContain("main");
+		expect(app.refPills.labels()).toContain("main");
 	});
 
 	it("keeps the hidden set across a graph rebuild", async () => {
@@ -131,12 +131,12 @@ describe("ref visibility", () => {
 
 		await app.branches.create("another");
 		await app.elapseUntil("the new branch's pill", () =>
-			app.repo.refPills().includes("another") ? true : null,
+			app.refPills.labels().includes("another") ? true : null,
 		);
 		await app.settled();
 
 		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 	});
 
 	it("restores the hidden set when the repository is reopened", async () => {
@@ -158,7 +158,7 @@ describe("ref visibility", () => {
 		await app.settled();
 
 		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 		expect(app.branches.isHidden("topic")).toBe(true);
 	});
 
@@ -199,11 +199,11 @@ describe("ref visibility", () => {
 
 		expect(whileHeld).toEqual(["set_ref_visibility"]);
 		await app.elapseUntil("the reopened graph to be drawn", () =>
-			app.repo.refPills().includes("main") ? true : null,
+			app.refPills.labels().includes("main") ? true : null,
 		);
 		await app.settled();
 		expect(app.branches.isHidden("topic")).toBe(true);
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 		expect(repositoryCommands()).toEqual([
 			"set_ref_visibility",
 			"set_ref_visibility",
@@ -230,7 +230,7 @@ describe("ref visibility", () => {
 			app.repo.commitRows().includes("Main one") ? true : null,
 		);
 		await app.settled();
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 		expect(app.branches.isHidden("topic")).toBe(true);
 	});
 
@@ -276,7 +276,7 @@ describe("ref visibility", () => {
 		).catch(() => undefined);
 
 		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 
 		release();
 		await waitFor("the repository's commits", () =>
@@ -288,6 +288,6 @@ describe("ref visibility", () => {
 		await app.settled();
 
 		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
-		expect(app.repo.refPills()).not.toContain("topic");
+		expect(app.refPills.labels()).not.toContain("topic");
 	});
 });

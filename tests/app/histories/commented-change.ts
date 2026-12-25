@@ -33,7 +33,7 @@ export async function createReviewThread(
 	// Read while the graph is still on screen: opening the review panel takes
 	// the layout the commit rows live in with it.
 	const commit = app.repo.shaOf("Change main");
-	await app.repo.openCommitFile(FILE);
+	await app.commitDetail.openFile(FILE);
 
 	await app.composer.commentOnHunk(0);
 	await app.composer.write(COMMENT);

@@ -9,7 +9,7 @@ describe("the source menu of a rendered block", () => {
 		const app = await setup({ repo: TWO_MARKDOWN_COMMITS });
 		await app.repo.open();
 		await app.repo.selectCommit("edit the doc");
-		await app.repo.openCommitFile("doc.md");
+		await app.commitDetail.openFile("doc.md");
 		await app.settled();
 		await app.diffPane.showRendered();
 		await app.diffPane.renderedBlockMenu("second paragraph");

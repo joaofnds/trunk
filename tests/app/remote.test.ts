@@ -30,7 +30,7 @@ describe("a push to a remote that has moved", () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
 
-		expect(app.repo.refPills()).toEqual(["main", "origin/main"]);
+		expect(app.refPills.labels()).toEqual(["main", "origin/main"]);
 
 		await app.remote.push();
 
@@ -48,7 +48,7 @@ describe("a push to a remote that has moved", () => {
 		const pills = await app.elapseUntil(
 			"the graph to settle on one pill",
 			() => {
-				const showing = app.repo.refPills();
+				const showing = app.refPills.labels();
 				return showing.length === 1 ? showing : null;
 			},
 		);

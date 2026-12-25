@@ -23,7 +23,7 @@ export const REPOSITORY: RepoSpec = {
 
 export async function commentOnCommit(app: AppDriver): Promise<void> {
 	await app.repo.selectCommit(COMMIT);
-	await app.repo.openCommitFile(COMMITTED);
+	await app.commitDetail.openFile(COMMITTED);
 	await commentOnChange(app);
 }
 

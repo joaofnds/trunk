@@ -134,12 +134,12 @@ describe("the diff surfaces", () => {
 
 		await expect(
 			waitFor("the commit's file list", () => {
-				const files = app.repo.commitFiles();
+				const files = app.commitDetail.files();
 				return files.length > 0 ? files : null;
 			}),
 		).resolves.toEqual(["R util.ts → math-util.ts src"]);
 
-		await app.repo.openCommitFile("src/math-util.ts");
+		await app.commitDetail.openFile("src/math-util.ts");
 
 		await expect(
 			waitFor("the renamed file's diff", () => {
@@ -155,7 +155,7 @@ describe("the diff surfaces", () => {
 		await app.repo.open();
 
 		await app.repo.selectCommit("rename a file and edit one line");
-		await app.repo.commitFileContextMenu("src/math-util.ts");
+		await app.commitDetail.openFileMenu("src/math-util.ts");
 
 		expect(app.contextMenu.items().map((item) => item.label)).toEqual([
 			"Show file history",
@@ -173,7 +173,7 @@ describe("the diff surfaces", () => {
 		const app = await setup({ repo: RENAMED_WITH_ONE_EDIT });
 		await app.repo.open();
 		await app.repo.selectCommit("rename a file and edit one line");
-		await app.repo.commitFileContextMenu("src/math-util.ts");
+		await app.commitDetail.openFileMenu("src/math-util.ts");
 
 		app.contextMenu.choose("Copy Old Relative Path");
 
@@ -186,7 +186,7 @@ describe("the diff surfaces", () => {
 		const app = await setup({ repo: RENAMED_WITH_ONE_EDIT });
 		await app.repo.open();
 		await app.repo.selectCommit("rename a file and edit one line");
-		await app.repo.commitFileContextMenu("src/math-util.ts");
+		await app.commitDetail.openFileMenu("src/math-util.ts");
 		app.clipboard.refuseWrites("clipboard is locked");
 
 		app.contextMenu.choose("Copy Old Relative Path");

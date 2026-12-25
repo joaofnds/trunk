@@ -19,7 +19,7 @@ it("shows the whole file as an older change left it", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 	await app.diffPane.showFullFile();
 
@@ -35,7 +35,7 @@ it("shows the file before the change that wrote a line, under the path it had", 
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("rename a file and edit one line");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.diffPane.showFullFile();
 
 	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
@@ -50,7 +50,7 @@ it("opens the commit a chosen version comes from beside it", async () => {
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 
 	await app.fileHistory.choose("scale the last value");
@@ -65,9 +65,9 @@ it("opens the detail pane the reader closed to show a chosen version's commit", 
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
-	await app.repo.toggleDetailPane();
+	await app.commitDetail.toggle();
 
 	await app.fileHistory.choose("scale the last value");
 
@@ -79,7 +79,7 @@ it("opens the commit a line's credit names, at the line, on the first press", as
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.diffPane.showFullFile();
 
 	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
@@ -96,7 +96,7 @@ it("lists the history of another file the version's commit changed from its menu
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 	await app.fileHistory.choose("scale the last value");
 	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
@@ -121,7 +121,7 @@ it("shows another file the version's commit changed", async () => {
 	const app = await setup({ repo: WITH_ITS_TEST });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 	await app.diffPane.showFullFile();
 	await app.fileHistory.choose("scale the last value");
@@ -139,7 +139,7 @@ it("keeps the history on its file while another file of the commit shows", async
 	const app = await setup({ repo: WITH_ITS_TEST });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
+	await app.commitDetail.openFileMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 	await app.fileHistory.choose("scale the last value");
 	await app.fileHistory.version();
@@ -158,7 +158,7 @@ it("shows a version in the diff's own content mode, and the diff in the version'
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("rename a file and edit one line");
 	const hunks = await app.fileHistory.version();
@@ -189,7 +189,7 @@ it("makes way for the file picked from File History", async () => {
 	const app = await setup({ repo: WITH_ITS_TEST });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
+	await app.commitDetail.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();

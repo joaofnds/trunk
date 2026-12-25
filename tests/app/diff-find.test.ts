@@ -19,7 +19,7 @@ describe("find in a diff", () => {
 		});
 		await app.repo.open();
 		await app.repo.selectCommit("Change notes");
-		await app.repo.openCommitFile("notes.txt");
+		await app.commitDetail.openFile("notes.txt");
 		await waitFor(
 			"the committed diff",
 			() => app.diffPane.selectedPath() === "notes.txt" || null,
@@ -30,15 +30,17 @@ describe("find in a diff", () => {
 			"the highlighted code",
 			() => app.diffPane.markedLine() === "value in the diff" || null,
 		);
-		await app.repo.readCommitBody();
+		await app.commitDetail.readBody();
 		await app.events.searchToggle();
 		await app.search.query("this change");
 		await expect(
-			waitFor("the exact marked passage", () => app.repo.markedPassage()),
+			waitFor("the exact marked passage", () =>
+				app.commitDetail.markedPassage(),
+			),
 		).resolves.toBe("this change");
 		await app.search.escapeFromNavigation();
 		await app.settled();
-		expect(app.repo.markedPassage()).toBeNull();
+		expect(app.commitDetail.markedPassage()).toBeNull();
 		expect(app.diffPane.markedLine()).toBe("value in the diff");
 		expect(app.diffPane.selectedPath()).toBe("notes.txt");
 	});
@@ -55,7 +57,7 @@ describe("find in a diff", () => {
 		await app.repo.open();
 		await app.repo.selectCommit("Change notes");
 		const diff = app.holdNextCommandReply("diff_commit_file");
-		await app.repo.openCommitFile("notes.txt");
+		await app.commitDetail.openFile("notes.txt");
 		await diff.entered();
 
 		await app.events.searchToggle();
@@ -79,7 +81,7 @@ describe("find in a diff", () => {
 		await app.repo.open();
 		await app.repo.selectCommit("Add bundle");
 		const diff = app.holdNextCommandReply("diff_commit_file");
-		await app.repo.openCommitFile("bundle.zip");
+		await app.commitDetail.openFile("bundle.zip");
 		await diff.entered();
 
 		await app.events.searchToggle();

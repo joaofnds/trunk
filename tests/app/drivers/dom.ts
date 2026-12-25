@@ -195,3 +195,9 @@ export async function writeVisible(
 	);
 	typeInto(field, text);
 }
+
+export function found<T>(description: string, element: T | null): T {
+	if (element === null) throw new Error(`${description} is not on screen`);
+
+	return element;
+}

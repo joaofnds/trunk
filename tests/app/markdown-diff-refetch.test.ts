@@ -39,7 +39,7 @@ describe("the reads of a rendered markdown diff", () => {
 		const app = await setup({ repo: TWO_MARKDOWN_COMMITS });
 		await app.repo.open();
 		await app.repo.selectCommit("edit the doc");
-		await app.repo.openCommitFile("doc.md");
+		await app.commitDetail.openFile("doc.md");
 		await app.settled();
 		await app.diffPane.showRendered();
 		await waitFor("the green rendered block", () =>
@@ -60,7 +60,7 @@ describe("the reads of a rendered markdown diff", () => {
 		const app = await setup({ repo: TWO_MARKDOWN_COMMITS });
 		await app.repo.open();
 		await app.repo.selectCommit("edit the doc");
-		await app.repo.openCommitFile("doc.md");
+		await app.commitDetail.openFile("doc.md");
 		// Let the panel's stored view preferences land first: they arrive
 		// asynchronously and would otherwise overwrite the toggle underneath.
 		await app.settled();
@@ -70,7 +70,7 @@ describe("the reads of a rendered markdown diff", () => {
 		);
 		await app.settled();
 
-		await app.repo.openCommitFile("other.md");
+		await app.commitDetail.openFile("other.md");
 
 		await expect(
 			waitFor("the other file's rendered block", () => {

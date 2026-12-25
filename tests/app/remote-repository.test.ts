@@ -36,7 +36,7 @@ describe("a repository on another machine", () => {
 
 		await app.repo.selectCommit("First");
 
-		expect(app.repo.commitFiles()).toEqual(["A a.txt"]);
+		expect(app.commitDetail.files()).toEqual(["A a.txt"]);
 		expect(app.machines.servers()).toHaveLength(2);
 	});
 
