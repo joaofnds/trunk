@@ -45,9 +45,7 @@ export class FileOpening {
 				await navigation.showComparedFile(selection, diff.path);
 				return;
 			case "commit":
-				await navigation.select(diff.commit, {
-					open: () => navigation.openFileAt(diff.path),
-				});
+				await this.#ofCommit(diff.commit, diff.path);
 				return;
 			case "working tree":
 				if (await this.#showAlone(selection)) {
@@ -72,14 +70,21 @@ export class FileOpening {
 
 		const path = pathKey(filePath);
 		if (kind === "commit") {
-			await this.view.navigation.select(commitOid);
-			await this.view.commit.openFile(path);
+			await this.#ofCommit(commitOid, path);
 		} else if (kind === "staged" || kind === "unstaged") {
 			await this.view.staging.open(path, kind);
 		} else {
 			await this.current(path);
 		}
 	};
+
+	/** Opens the file once its commit is read, unless something else was chosen
+	 *  since. */
+	#ofCommit(oid: string, path: FileKey): Promise<void> {
+		const navigation = this.view.navigation;
+
+		return navigation.select(oid, { open: () => navigation.openFileAt(path) });
+	}
 
 	async #showAlone(selection: SelectionState): Promise<boolean> {
 		this.closeAll();

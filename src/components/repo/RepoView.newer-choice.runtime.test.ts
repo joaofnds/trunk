@@ -4,11 +4,53 @@ import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { commitRow, fileDiff } from "../../__tests__/helpers/repo-view-host.js";
 import { RepoViewSelection } from "../../__tests__/helpers/repo-view-selection.js";
+import type { FileLines } from "../../lib/command-replies.js";
+import type { ReviewUpdateComposer } from "../../lib/review/review-composer.svelte.js";
 
 let host: RepoViewSelection;
 
 beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
+});
+
+/** A comment on a commit's file that an update to the app interrupted. */
+const LINES: FileLines = {
+	file_path: "first.txt",
+	source: "Diff",
+	side: "New",
+	start_line: 1,
+	end_line: 1,
+};
+const INTERRUPTED: ReviewUpdateComposer = {
+	target: {
+		context: "normal",
+		kind: "commit",
+		commitOid: "first",
+		filePath: "first.txt",
+	},
+	mode: "diff",
+	text: "why this?",
+	reviewId: null,
+	captured: { cachedExcerpt: "", wholeFile: false, lines: LINES },
+};
+
+describe("RepoView choosing another commit while an interrupted comment's one loads", () => {
+	it("shows the chosen commit, with no file open over it", async () => {
+		host.preferences.set("update_review_composer:/repo", INTERRUPTED);
+		host.seedResponse("get_draft", {
+			text: INTERRUPTED.text,
+			commit_oid: "first",
+			lines: LINES,
+			whole_file: false,
+		});
+		const first = await host.pending("first", () => host.openRepository());
+		await host.show("second");
+
+		await first.arrives();
+
+		expect(host.selection).toEqual({ row: "second", details: "second" });
+		expect(host.sent("diff_commit_file")).toEqual([]);
+	});
 });
 
 describe("RepoView choosing something else while a pressed commit loads", () => {
