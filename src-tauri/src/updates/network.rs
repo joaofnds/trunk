@@ -8,6 +8,7 @@ use std::time::Duration;
 use reqwest::{Client, Response, Url};
 use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
+use trunk_update_release::MAX_MANIFEST_BYTES;
 
 use super::feed::untrusted;
 
@@ -40,17 +41,27 @@ impl Cancellation {
     }
 }
 
+/// How large an answer may be and how long it may take to arrive.
+pub(super) struct Bounds {
+    pub(super) bytes: usize,
+    pub(super) time: Duration,
+}
+
+pub(super) const METADATA: Bounds = Bounds {
+    bytes: MAX_MANIFEST_BYTES,
+    time: Duration::from_secs(30),
+};
+
 pub(super) async fn fetch(
     url: &str,
-    limit: usize,
+    bounds: Bounds,
     cancel: Cancellation,
     progress: impl Fn(u64, Option<u64>) + Send + Sync,
 ) -> Result<Vec<u8>, TrunkError> {
-    let seconds = if limit <= 256 * 1024 { 30 } else { 300 };
     bounded(
-        download(url, limit, &progress, &ReleaseNetwork),
+        download(url, bounds.bytes, &progress, &ReleaseNetwork),
         cancel,
-        Duration::from_secs(seconds),
+        bounds.time,
     )
     .await
 }
@@ -61,7 +72,7 @@ pub(super) async fn latest_release(
     source: &super::ReleaseSource,
     cancel: Cancellation,
 ) -> Result<Vec<u8>, TrunkError> {
-    bounded(source.latest(), cancel, Duration::from_secs(30)).await
+    bounded(source.latest(), cancel, METADATA.time).await
 }
 
 pub(super) async fn github_latest() -> Result<Vec<u8>, TrunkError> {
@@ -75,12 +86,7 @@ async fn github_release(network: &impl Network) -> Result<Vec<u8>, TrunkError> {
 
     let response = network.get(&url, &addresses).await?;
 
-    read_body(
-        response,
-        trunk_update_release::MAX_MANIFEST_BYTES,
-        &|_, _| {},
-    )
-    .await
+    read_body(response, METADATA.bytes, &|_, _| {}).await
 }
 
 async fn bounded<T: Send>(
@@ -281,7 +287,7 @@ async fn read_body(
             return Err(untrusted("Update download exceeds its size limit"));
         }
 
-        bytes.try_reserve_exact(chunk.len()).map_err(|error| {
+        bytes.try_reserve(chunk.len()).map_err(|error| {
             undelivered(format!("Could not allocate the update buffer: {error}"))
         })?;
         bytes.extend_from_slice(&chunk);

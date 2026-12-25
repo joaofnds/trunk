@@ -3,13 +3,12 @@ use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Update, Updater, UpdaterBuilder, UpdaterExt};
 use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::{
-    MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetPolicy, TargetRegistry, release_file,
-    stable_version,
+    MAX_ARTIFACT_BYTES, TargetPolicy, TargetRegistry, release_file, stable_version,
 };
 
 use super::{
     installation,
-    network::{self, Cancellation},
+    network::{self, Cancellation, METADATA},
 };
 
 const FEED: &str = "https://github.com/joaofnds/trunk/releases/latest/download/latest.json";
@@ -36,7 +35,7 @@ pub(super) async fn discover<R: Runtime>(
     target: &str,
     cancel: Cancellation,
 ) -> Result<Option<Candidate>, TrunkError> {
-    let bytes = network::fetch(FEED, MAX_MANIFEST_BYTES, cancel, |_, _| {}).await?;
+    let bytes = network::fetch(FEED, METADATA, cancel, |_, _| {}).await?;
     let raw: Value = serde_json::from_slice(&bytes)
         .map_err(|_| untrusted("The update feed is not valid JSON"))?;
     let registry = installed_policies()?;

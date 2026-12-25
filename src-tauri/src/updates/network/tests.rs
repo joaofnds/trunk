@@ -373,7 +373,7 @@ async fn cancellation_before_registration_is_not_lost() {
 
     let result = fetch(
         "https://github.com/joaofnds/trunk/releases/latest/download/latest.json",
-        5,
+        METADATA,
         cancellation,
         |_, _| {},
     )

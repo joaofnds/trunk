@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::{Code, TrunkError};
@@ -8,7 +9,7 @@ use trunk_update_release::MAX_ARTIFACT_BYTES;
 use super::{
     Phase, UpdateState, UpdateStatus,
     feed::{Candidate, untrusted},
-    network::{self, Cancellation},
+    network::{self, Bounds, Cancellation},
 };
 
 pub(crate) async fn download<R: Runtime>(
@@ -20,7 +21,10 @@ pub(crate) async fn download<R: Runtime>(
 
     let result = network::fetch(
         candidate.update.download_url.as_str(),
-        usize::try_from(MAX_ARTIFACT_BYTES).expect("an artifact fits in memory"),
+        Bounds {
+            bytes: usize::try_from(MAX_ARTIFACT_BYTES).expect("an artifact fits in memory"),
+            time: Duration::from_secs(300),
+        },
         cancel,
         |downloaded, total| {
             let progress = Progress {
