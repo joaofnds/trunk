@@ -1,6 +1,6 @@
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
+import type { TabInfo } from "./tab-info.js";
 import type { ClosedGroup } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 interface ReopenedTabs {
 	readonly tabs: readonly TabInfo[];

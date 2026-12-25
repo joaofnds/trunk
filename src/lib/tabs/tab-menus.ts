@@ -2,9 +2,9 @@ import { copyText } from "../clipboard.js";
 import { popupMenu } from "../native-menu.js";
 import { plural } from "../plural.js";
 import { addToGroup } from "./tab-groups.js";
+import type { TabInfo } from "./tab-info.js";
 import { canMoveTab, moveTab } from "./tab-moves.js";
 import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 
 export async function showTabMenu(

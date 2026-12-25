@@ -3,7 +3,7 @@ import { onTestFinished } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type { UpdatePhase, UpdateStatus } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import { makeFile, makeMergeSides } from "./factories.js";
 import type { HeldReply } from "./next-replies.js";
 import { NO_UPDATES } from "./no-updates.js";

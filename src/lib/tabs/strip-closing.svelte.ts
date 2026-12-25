@@ -2,8 +2,8 @@ import { SvelteMap } from "svelte/reactivity";
 import { motionDuration } from "../motion-duration.js";
 import { pixels, type StripElements } from "./strip-elements.js";
 import type { StripFolds } from "./strip-folds.js";
+import type { TabInfo } from "./tab-info.js";
 import type { TabStrip } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 const RELEASE_MS = 150;
 const RELEASE_ID = "release-tabs";

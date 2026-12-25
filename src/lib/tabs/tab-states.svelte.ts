@@ -6,7 +6,7 @@ import {
 	type RepositoryTab,
 	repositoryPathKey,
 } from "./repository-tabs.svelte.js";
-import type { TabInfo } from "./tab-types.js";
+import type { TabInfo } from "./tab-info.js";
 
 export interface CommentCounts {
 	readonly view: number;

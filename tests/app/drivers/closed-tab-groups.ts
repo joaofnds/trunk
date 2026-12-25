@@ -1,5 +1,5 @@
+import type { TabInfo } from "../../../src/lib/tabs/tab-info.js";
 import type { ClosedGroup } from "../../../src/lib/tabs/tab-strip.js";
-import type { TabInfo } from "../../../src/lib/tabs/tab-types.js";
 import { setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
 import { seedRepositories } from "./saved-tabs.js";

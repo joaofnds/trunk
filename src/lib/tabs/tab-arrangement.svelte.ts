@@ -18,6 +18,7 @@ import {
 } from "./repository-tabs.svelte.js";
 import type { RestoredTabs } from "./restored-tabs.js";
 import { addToNewGroup, reveal, toggleFold, ungroup } from "./tab-groups.js";
+import type { TabInfo } from "./tab-info.js";
 import type { TabSnapshot } from "./tab-session.js";
 import {
 	type ClosedGroup,
@@ -26,7 +27,6 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
-import type { TabInfo } from "./tab-types.js";
 
 export class TabArrangement {
 	activeId = $state("");

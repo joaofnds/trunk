@@ -7,8 +7,8 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { TabStrip } from "../../lib/tabs/tab-strip.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 import { recordReveals, restoreReveals } from "./reveal-recorder.js";

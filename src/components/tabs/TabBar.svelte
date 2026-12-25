@@ -20,6 +20,7 @@ import {
 } from "../../lib/tabs/strip-slots.js";
 import { StripVisibility } from "../../lib/tabs/strip-visibility.svelte.js";
 import { recolorGroup, renameGroup } from "../../lib/tabs/tab-groups.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import {
 	canMoveGroup,
 	canMoveTab,
@@ -32,7 +33,6 @@ import {
 	type TabGroup,
 	type TabStrip,
 } from "../../lib/tabs/tab-strip.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import Button from "../../lib/ui/Button.svelte";
 import ClosedGroupChip from "./ClosedGroupChip.svelte";
 import GroupChip from "./GroupChip.svelte";

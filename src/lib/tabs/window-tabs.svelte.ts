@@ -26,9 +26,9 @@ import type { RestoredTabs } from "./restored-tabs.js";
 import { SavedTabs } from "./saved-tabs.svelte.js";
 import { TabArrangement } from "./tab-arrangement.svelte.js";
 import { removeTab } from "./tab-groups.js";
+import type { TabInfo } from "./tab-info.js";
 import { TabStates } from "./tab-states.svelte.js";
 import { groupOf, type TabStrip } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 interface WindowTabsView {
 	readonly scheduler: Scheduler;

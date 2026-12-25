@@ -11,8 +11,8 @@ import type { StripElements } from "./strip-elements.js";
 import type { StripFolds } from "./strip-folds.js";
 import type { MovableSlot, Slot } from "./strip-slots.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
+import type { TabInfo } from "./tab-info.js";
 import type { TabStrip } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 const DRAG_DISTANCE = 5;
 const FRAME_MS = 1000 / 60;

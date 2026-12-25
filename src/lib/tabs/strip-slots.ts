@@ -1,4 +1,5 @@
 import type { TabLabel } from "./strip-labels.js";
+import type { TabInfo } from "./tab-info.js";
 import {
 	type ClosedGroup,
 	groupOf,
@@ -6,7 +7,6 @@ import {
 	type TabGroup,
 	type TabStrip,
 } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 interface Place {
 	readonly id: string;

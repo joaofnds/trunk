@@ -7,8 +7,8 @@ import {
 	textOf,
 } from "../../__tests__/helpers/shown-tab-strip.js";
 import type { MachineGroup } from "../../lib/tabs/machine-groups.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import TabBar from "./TabBar.svelte";
 
 function remote(folder: string, machine: string): TabInfo {

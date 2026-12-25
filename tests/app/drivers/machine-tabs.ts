@@ -4,8 +4,8 @@ import {
 	type MachineMemory,
 	NO_MACHINES,
 } from "../../../src/lib/tabs/machine-groups.js";
+import type { TabInfo } from "../../../src/lib/tabs/tab-info.js";
 import type { TabGroup } from "../../../src/lib/tabs/tab-strip.js";
-import type { TabInfo } from "../../../src/lib/tabs/tab-types.js";
 import { setup } from "../harness/index.js";
 import { openContextMenu } from "./dom.js";
 import type { AppDriver } from "./index.js";

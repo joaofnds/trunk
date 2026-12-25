@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, join } from "node:path";
-import type { TabInfo } from "../../src/lib/tabs/tab-types.js";
+import type { TabInfo } from "../../src/lib/tabs/tab-info.js";
 import {
 	HostClient,
 	type RepoSpec,

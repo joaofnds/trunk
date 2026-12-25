@@ -3,7 +3,7 @@ import {
 	type RestoredTabs,
 	restoredTabs,
 } from "../../lib/tabs/restored-tabs.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 
 export function savedTab(id: string, repoPath: string | null): TabInfo {
 	return { id, repoPath, repoName: id };

@@ -3,7 +3,7 @@ import X from "@lucide/svelte/icons/x";
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import { machineOf, pathFromHome } from "../../lib/path.js";
 import type { TabLabel } from "../../lib/tabs/strip-labels.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import Button from "../../lib/ui/Button.svelte";
 import Tab from "../../lib/ui/Tab.svelte";
 import MachineGlyph from "./MachineGlyph.svelte";

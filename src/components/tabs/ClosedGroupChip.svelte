@@ -1,8 +1,8 @@
 <script lang="ts">
 import FolderOpen from "@lucide/svelte/icons/folder-open";
 import { groupLabel } from "../../lib/tabs/strip-labels.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import { type ClosedGroup, groupName } from "../../lib/tabs/tab-strip.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import Chip from "../../lib/ui/Chip.svelte";
 import GroupName from "./GroupName.svelte";
 

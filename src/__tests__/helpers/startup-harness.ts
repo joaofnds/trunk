@@ -14,7 +14,7 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import App from "../../App.svelte";
 import type { CommandName } from "../../lib/invoke.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
 import { graphOf } from "./graph-commits.js";

@@ -3,8 +3,8 @@ import { pushOutlivingItsTab } from "../../__tests__/helpers/outliving-push.js";
 import { keepRunning } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../toast.svelte.js";
+import type { TabInfo } from "./tab-info.js";
 import { TabStates } from "./tab-states.svelte.js";
-import type { TabInfo } from "./tab-types.js";
 
 const TRUNK: TabInfo = {
 	id: "first",

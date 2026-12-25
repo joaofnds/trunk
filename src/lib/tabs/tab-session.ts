@@ -8,8 +8,8 @@ import {
 	readSavedMachines,
 	readSavedTabs,
 } from "./saved-tab-records.js";
+import type { TabInfo } from "./tab-info.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 export interface TabSnapshot {
 	readonly tabs: readonly TabInfo[];

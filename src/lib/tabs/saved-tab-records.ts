@@ -5,8 +5,8 @@ import {
 	savedStrings,
 } from "../settings/saved-values.js";
 import type { MachineGroup, MachineMemory } from "./machine-groups.js";
+import type { TabInfo } from "./tab-info.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 // Each list leaves out an entry that will not read, and one that repeats an
 // earlier entry, so one damaged entry does not cost the others.

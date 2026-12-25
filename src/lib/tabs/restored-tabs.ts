@@ -4,10 +4,10 @@ import {
 	NO_MACHINES,
 } from "./machine-groups.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
+import type { TabInfo } from "./tab-info.js";
 import type { TabSession } from "./tab-session.js";
 import type { TabStrip } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
-import type { TabInfo } from "./tab-types.js";
 
 export interface RestoredTabs {
 	readonly strip: TabStrip<TabInfo>;

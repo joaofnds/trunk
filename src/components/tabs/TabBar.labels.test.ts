@@ -6,7 +6,7 @@ import {
 	tabNamed,
 	tabTexts,
 } from "../../__tests__/helpers/shown-tab-strip.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import TabBar from "./TabBar.svelte";
 
 function checkoutsOf(name: string, paths: readonly string[]): TabInfo[] {

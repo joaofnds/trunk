@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
+import type { TabInfo } from "./tab-info.js";
 import { openTabSession } from "./tab-session.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 let preferences: FakePreferences;
 beforeEach(() => {

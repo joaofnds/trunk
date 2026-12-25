@@ -5,8 +5,8 @@ import {
 	repositorySeparator,
 } from "../path.js";
 import { plural } from "../plural.js";
+import type { TabInfo } from "./tab-info.js";
 import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 const LONGEST_FOLDER = 18;
 

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/svelte";
 import { onTestFinished, vi } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import { setPageFonts } from "../../lib/settings/page-fonts.svelte.js";
-import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { HeldReply } from "./next-replies.js";
 import { OneFileCommits, openDiffOf } from "./one-file-commits.js";
 import { repliesShown } from "./replies-shown.js";

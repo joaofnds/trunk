@@ -1,7 +1,7 @@
 import { closeGroup, closeTabs } from "./closed-groups.js";
 import { removeTab } from "./tab-groups.js";
+import type { TabInfo } from "./tab-info.js";
 import type { TabGroup, TabStrip } from "./tab-strip.js";
-import type { TabInfo } from "./tab-types.js";
 
 export function closeKeepingGroups(
 	strip: TabStrip<TabInfo>,
