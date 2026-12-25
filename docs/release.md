@@ -70,20 +70,21 @@ main ended on, never gets a CI run, and `ci-passed` gives up on it after an hour
 
 ## The Nix flake
 
-`nix run github:joaofnds/trunk` installs the files of the release that `nix/release.json`
-names, and `nix run github:joaofnds/trunk#source` compiles the checkout. The release has no
-file for ARM Linux, so both compile there.
+`nix run github:joaofnds/trunk/nix` installs the release's own files from the `nix` branch,
+whose root is main's `nix/` folder plus `release.json`, the version, addresses and hashes
+that `scripts/nix-release.sh` reads from the latest release.
 
-The hashes exist only once the release is built, so `update-flake` writes them after
-`publish`: `scripts/nix-release.sh` describes the latest release, the job runs it through
-Nix on Linux, then pushes `nix/release.json` to main. A tag therefore still names the
-release before it, and `#source` is what builds the tag itself.
+`update-flake` runs after `publish`, because the hashes exist only once the release is
+built. It runs the release through Nix on Linux, then adds one commit to the branch, which
+it creates the first time. The branch is not protected, so the workflow's own token can push
+to it. Nothing waits for the job: when it fails, the flake keeps installing the release
+before. Re-run it with `gh run rerun <run-id> --failed`.
 
-main takes only reviewed pull requests, which the workflow's own token cannot bypass, so the
-push uses the `NIX_FLAKE_TOKEN` secret, a token of someone who can push to main. Its commit
-says `[skip ci]`, so it neither runs CI nor cancels a run in progress. When the job fails,
-the release is already public and the flake keeps installing the one before it. Re-run it
-with `gh run rerun <run-id> --failed`.
+The flake covers the systems the script lists: Apple Silicon and x86 Linux. The release has
+no file for ARM Linux, and nixpkgs no longer supports Intel Macs.
+
+To try a change to the flake, run `scripts/nix-release.sh > nix/release.json`, which git
+ignores, then `nix run path:nix`.
 
 ## Build cache
 

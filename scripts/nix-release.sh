@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-gh release view --json tagName,assets | jq '
+gh release view --repo joaofnds/trunk --json tagName,assets | jq '
   def file(name):
     (.assets[]
       | select(.name == name)
