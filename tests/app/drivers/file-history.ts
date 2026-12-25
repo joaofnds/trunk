@@ -121,13 +121,13 @@ export class FileHistoryDriver {
 		await openContextMenu(row, this.menu, summary);
 	}
 
-	/** The version on screen, once its lines are read. */
 	/** What each listed commit says it did. */
 	async summaries(): Promise<string[]> {
 		const changes = await this.changes();
 		return changes.map((change) => change.summary);
 	}
 
+	/** The version on screen, once its lines are read. */
 	async version(): Promise<ShownVersion> {
 		return waitFor("a version of the file", () => {
 			const path = this.shownPath();

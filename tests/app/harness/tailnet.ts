@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import tls from "node:tls";
 import { writeAccounts } from "./accounts.js";
+import { cliBinary } from "./host-environment.js";
 import { isRunning } from "./processes.js";
 import { certified } from "./tailnet-certificate.js";
 import { waitFor } from "./wait.js";
@@ -500,12 +501,6 @@ function arrangeSharing(
 /** The tailnet address of `machine`, one of the other machines. */
 function addressOf(machine: string): string {
 	return `100.64.0.${10 + OTHER_MACHINES.indexOf(machine)}`;
-}
-
-function cliBinary(): string {
-	return (
-		process.env.TRUNK_CLI ?? join(process.cwd(), "src-tauri/target/debug/trunk")
-	);
 }
 
 function requireStream<T>(stream: T | null): T {
