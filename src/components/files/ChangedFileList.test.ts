@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -7,15 +8,14 @@ import {
 import {
 	filesListed,
 	marksIn,
-	modified,
 	renamedFrom,
 	ShownChangedFiles,
 } from "../../__tests__/helpers/shown-changed-files.js";
 import { directoryNamed } from "../../__tests__/helpers/shown-file-list.js";
 import ChangedFileList from "./ChangedFileList.svelte";
 
-const main = modified("src/main.ts");
-const guide = modified("docs/guide.md");
+const main = makeFile("src/main.ts");
+const guide = makeFile("docs/guide.md");
 const foo = renamedFrom("old/Foo.ts", "lib/new.ts");
 
 describe(ChangedFileList, () => {
@@ -57,7 +57,7 @@ describe(ChangedFileList, () => {
 		});
 
 		it("marks a path across its folder and its name", async () => {
-			const list = new ShownChangedFiles([modified("scripts/drive/native.ts")]);
+			const list = new ShownChangedFiles([makeFile("scripts/drive/native.ts")]);
 
 			await list.filterBy("dnv");
 
@@ -69,7 +69,7 @@ describe(ChangedFileList, () => {
 		});
 
 		it("sets a folder's name back while the filter marks only its files", async () => {
-			const list = new ShownChangedFiles([modified("scripts/drive/native.ts")]);
+			const list = new ShownChangedFiles([makeFile("scripts/drive/native.ts")]);
 			const folder = screen.getByText("scripts/drive");
 			const weighty = folder.classList.contains("font-medium");
 
@@ -143,7 +143,7 @@ describe(ChangedFileList, () => {
 			const list = new ShownChangedFiles([main]);
 			list.foldAll.focus();
 			await fireEvent.keyDown(list.foldAll, { key: "/" });
-			await list.given({ fileDiffs: [modified("README.md")] });
+			await list.given({ files: [makeFile("README.md")] });
 			const { filter } = list;
 
 			await fireEvent.keyDown(filter, { key: "Escape" });

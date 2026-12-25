@@ -1,5 +1,10 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
-import type { FileDiff, ReviewSnapshots, Thread } from "../command-replies.js";
+import type {
+	FileDiff,
+	FileStatus,
+	ReviewSnapshots,
+	Thread,
+} from "../command-replies.js";
 import { type DiffLoad, readInAnotherMode } from "../diff/diff-load.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { FileKey } from "../files/file-status.js";
@@ -69,6 +74,12 @@ export class OpenDiffs implements DiffLoad {
 
 	get file(): FileDiff | null {
 		return this.#source.file;
+	}
+
+	/** The open file as its revision's list names it. The working tree's file
+	 *  is in no such list. */
+	get listed(): FileStatus | null {
+		return this.#revision?.listed ?? null;
 	}
 
 	get kind(): PanelDiffKind {

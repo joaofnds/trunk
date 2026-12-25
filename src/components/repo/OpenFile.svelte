@@ -61,6 +61,7 @@ function close() {
 				{...diffContext}
 				keysActive={center.diffHasKeys}
 				file={diffs.file}
+				listed={diffs.listed}
 				commitDetail={diffs.commitDetail}
 				comparison={diffs.comparison}
 				selectedPath={diffs.path}

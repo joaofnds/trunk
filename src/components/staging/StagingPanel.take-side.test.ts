@@ -67,9 +67,7 @@ describe(StagingPanel, () => {
 
 	it("offers neither side of a binary conflict", async () => {
 		host.holds({
-			conflicted: [
-				{ ...aConflict("asset"), is_binary: true, can_take_sides: false },
-			],
+			conflicted: [{ ...aConflict("asset"), can_take_sides: false }],
 		});
 		await host.open();
 

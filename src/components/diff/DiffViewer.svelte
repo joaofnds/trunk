@@ -18,6 +18,7 @@ import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
+import type { ChangedFile } from "../../lib/files/shown-file.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import {
 	type DiffComposer,
@@ -40,6 +41,7 @@ interface Props {
 	preferences: DiffPreferences;
 	renderMode: RenderMode;
 	file: FileDiff | null;
+	named: ChangedFile | null;
 	commitDetail: CommitDetail | null;
 	sides: DiffSides;
 	subject: string;
@@ -75,6 +77,7 @@ let {
 	preferences,
 	renderMode,
 	file,
+	named,
 	commitDetail,
 	sides,
 	subject,
@@ -135,6 +138,7 @@ export function clearSelection() {
 
 const held = $derived<HeldDiff>({
 	file,
+	named,
 	ofCommit: commitDetail !== null,
 	selectedPath,
 	stale: load.payloadStale,
@@ -203,12 +207,12 @@ const inlineComposer = $derived(
 			{@render note("Select a file or commit to view its diff")}
 		{:else if pane === "empty-commit"}
 			{@render note("This commit has no changes")}
-		{:else if pane === "rendered" && file}
+		{:else if pane === "rendered" && named}
 			<RenderedDiff
 				bind:this={renderedView}
 				layoutMode={preferences.layoutMode}
-				selectedPath={file.path}
-				oldPath={file.old_path}
+				selectedPath={named.path}
+				oldPath={named.old_path}
 				{sides}
 				{repoPath}
 				{contentMode}

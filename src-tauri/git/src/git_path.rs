@@ -53,3 +53,11 @@ pub fn display_git_path(bytes: &[u8]) -> (String, Option<Vec<u8>>) {
         |text| (text.to_owned(), None),
     )
 }
+
+/// [`display_git_path`] for the path a file had, which only a renamed one has.
+#[must_use]
+pub fn display_old_git_path(bytes: Option<&[u8]>) -> (Option<String>, Option<Vec<u8>>) {
+    bytes
+        .map(display_git_path)
+        .map_or((None, None), |(label, raw)| (Some(label), raw))
+}

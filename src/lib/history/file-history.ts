@@ -1,6 +1,6 @@
 import type {
 	DiffHunk,
-	FileDiff,
+	FileStatus,
 	OriginRefusal,
 	UncommittedChangeKind,
 	FileChange as WireChange,
@@ -105,7 +105,7 @@ export interface FileHistoryPage {
 
 export interface FileHistories {
 	pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage>;
-	filesOf(commit: string): Promise<readonly FileDiff[]>;
+	filesOf(commit: string): Promise<readonly FileStatus[]>;
 	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
 	press(shown: ShownLines): Promise<Pressed>;
 	fileStarts(shown: ShownFile): Promise<readonly FileStart[]>;
@@ -141,7 +141,7 @@ export class GitFileHistories implements FileHistories {
 		return { changes: page.changes.map(lineChange), more: page.more };
 	}
 
-	filesOf(commit: string): Promise<readonly FileDiff[]> {
+	filesOf(commit: string): Promise<readonly FileStatus[]> {
 		return safeInvoke("list_commit_files", {
 			path: this.#repoPath,
 			oid: commit,

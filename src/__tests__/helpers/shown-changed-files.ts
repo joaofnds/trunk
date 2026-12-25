@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ChangedFileList from "../../components/files/ChangedFileList.svelte";
-import type { FileDiff } from "../../lib/command-replies.js";
-import { changedFile } from "./changed-file.js";
+import type { FileStatus } from "../../lib/command-replies.js";
+import { makeFile } from "./factories.js";
 
 type ListProps = ComponentProps<typeof ChangedFileList>;
 
@@ -11,10 +11,10 @@ export class ShownChangedFiles {
 	readonly opened: string[] = [];
 	readonly #view;
 
-	constructor(files: readonly FileDiff[], props: Partial<ListProps> = {}) {
+	constructor(files: readonly FileStatus[], props: Partial<ListProps> = {}) {
 		this.#view = render(ChangedFileList, {
 			props: {
-				fileDiffs: Array.from(files),
+				files,
 				stat: null,
 				selectedFile: null,
 				treeViewEnabled: true,
@@ -66,12 +66,8 @@ export function filesListed(): string[] {
 		.flatMap((row) => row.getAttribute("data-path") ?? []);
 }
 
-export function modified(path: string): FileDiff {
-	return changedFile([], path);
-}
-
-export function renamedFrom(oldPath: string, path: string): FileDiff {
-	return { ...modified(path), old_path: oldPath, status: "Renamed" };
+export function renamedFrom(oldPath: string, path: string): FileStatus {
+	return { ...makeFile(path, "Renamed"), old_path: oldPath };
 }
 
 /** The stretches of `element` that a filter marks. */

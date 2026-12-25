@@ -24,6 +24,7 @@ pub mod events;
 pub mod fetch_worker;
 pub mod file_diff;
 mod file_labels;
+pub mod file_status;
 mod folder;
 mod fonts;
 mod git_path;

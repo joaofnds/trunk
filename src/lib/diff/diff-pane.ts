@@ -1,5 +1,6 @@
 import type { FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import type { ChangedFile } from "../files/shown-file.js";
 import { isMarkdownPath } from "../markdown.js";
 import type { ContentMode, LayoutMode, RenderMode } from "../types.js";
 import { isImagePath } from "./binary-file.js";
@@ -19,6 +20,8 @@ type DiffPane =
 
 export interface HeldDiff {
 	readonly file: FileDiff | null;
+	/** A revision's file has its name before its diff arrives. */
+	readonly named: ChangedFile | null;
 	readonly ofCommit: boolean;
 	readonly selectedPath: string | null;
 	readonly stale: boolean;
@@ -45,9 +48,7 @@ export function paneOf(request: PaneRequest): DiffPane {
 		return "placeholder";
 	}
 	if (request.emptyCommit) return "empty-commit";
-	if (request.renderMode === "rendered" && file && isMarkdownPath(file.path)) {
-		return "rendered";
-	}
+	if (rendersDocument(request)) return "rendered";
 	if (failed) return "error";
 	if (refreshing && !holdsContent(held)) return "loading";
 	if (hasNoDiff(request)) return "no-changes";
@@ -57,11 +58,20 @@ export function paneOf(request: PaneRequest): DiffPane {
 	return sourcePane(request);
 }
 
+/** A document reads its own content, so it needs only the file's name. */
+function rendersDocument({ renderMode, held }: PaneRequest): boolean {
+	return (
+		renderMode === "rendered" &&
+		held.named !== null &&
+		isMarkdownPath(held.named.path)
+	);
+}
+
 /** What lets a refresh keep content on screen instead of tearing it out for
  *  the length of the fetch. A path selected before its diff arrives is a
  *  selection still in flight rather than a refresh. */
 export function holdsContent(held: HeldDiff): boolean {
-	return !held.stale && held.file !== null && isLoaded(held.file);
+	return !held.stale && held.file !== null && hasContent(held.file);
 }
 
 export function isSourcePane(pane: DiffPane): pane is SourcePane {
@@ -71,15 +81,13 @@ export function isSourcePane(pane: DiffPane): pane is SourcePane {
 /** A thread can follow a commit through an amend that drops its file, and
  *  the jump to it then selects a file the commit's list does not hold. */
 function hasNoDiff({ held, kind }: PaneRequest): boolean {
-	if (held.file) return !isLoaded(held.file);
+	if (held.file) return !hasContent(held.file);
 
 	return kind === "commit" && held.selectedPath !== null;
 }
 
-/** A commit's file list arrives as one hunkless entry per file before any of
- *  them is fetched. A binary file has no hunks either and is content all the
- *  same. */
-function isLoaded(file: FileDiff): boolean {
+/** A rename or a mode change alone leaves a text file's diff with no hunks. */
+function hasContent(file: FileDiff): boolean {
 	return file.hunks.length > 0 || file.is_binary;
 }
 

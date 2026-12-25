@@ -1,10 +1,6 @@
-import type { FileDiff } from "../command-replies.js";
+import type { FileStatus } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
-import {
-	type FileKey,
-	fileKey,
-	toFileStatusList,
-} from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 
 type DiffTarget =
 	| { readonly kind: "file"; readonly path: FileKey }
@@ -17,7 +13,7 @@ type DiffTarget =
  */
 export function resolveDiffTarget(
 	remembered: FileKey | null,
-	files: readonly FileDiff[],
+	files: readonly FileStatus[],
 	treeViewEnabled: boolean,
 ): DiffTarget {
 	if (files.length === 0) return { kind: "empty" };
@@ -31,7 +27,7 @@ export function resolveDiffTarget(
 
 	if (!treeViewEnabled) return { kind: "file", path: fileKey(files[0]) };
 
-	let first = buildTree(toFileStatusList(files))[0];
+	let first = buildTree(files)[0];
 	while (first.type === "directory") first = first.children[0];
 
 	return { kind: "file", path: first.path };

@@ -80,7 +80,7 @@ function pressHistory(shown: ShownFile | null) {
 				base={compared.base}
 				{target}
 				stat={compared.stat}
-				fileDiffs={compared.files}
+				files={compared.files}
 				selectedFile={comparison.diff.path}
 				onfileselect={(path) => navigation.openComparedFile(path)}
 				onfilehistory={pressComparedFileHistory}
@@ -105,7 +105,7 @@ function pressHistory(shown: ShownFile | null) {
 		{...detailContext}
 		{commitDetail}
 		stat={details.stat}
-		fileDiffs={details.files}
+		files={details.files}
 		selectedFile={commit.diff.path}
 		onfileselect={(path) => navigation.openFile(path)}
 		onfilehistory={pressCommitFileHistory}

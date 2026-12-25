@@ -2,8 +2,9 @@
 //! other's ancestor.
 
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::status::Change;
 use trunk_lib::diff_stat::DiffStat;
-use trunk_lib::file_diff::{DiffOrigin, DiffStatus};
+use trunk_lib::file_diff::DiffOrigin;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
@@ -17,13 +18,13 @@ fn compare_across_divergent_branches_lists_tree_differences() {
 
     let changes: Vec<_> = files
         .iter()
-        .map(|file| (file.path.as_str(), file.status))
+        .map(|file| (file.path.as_slice(), file.change))
         .collect();
     assert_eq!(
         changes,
         [
-            ("a.txt", DiffStatus::Modified),
-            ("f.txt", DiffStatus::Added)
+            (b"a.txt".as_slice(), Change::Modified),
+            (b"f.txt".as_slice(), Change::New)
         ]
     );
 }
@@ -97,6 +98,6 @@ fn compare_with_no_base_diffs_against_the_empty_tree() {
 
     let files = ctx.list_compare_files(None, &head_oid(&ctx)).unwrap();
 
-    let statuses: Vec<_> = files.iter().map(|file| file.status).collect();
-    assert_eq!(statuses, [DiffStatus::Added]);
+    let changes: Vec<_> = files.iter().map(|file| file.change).collect();
+    assert_eq!(changes, [Change::New]);
 }

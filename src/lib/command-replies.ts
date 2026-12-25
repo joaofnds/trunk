@@ -187,11 +187,11 @@ export type FileDiff = { readonly path: string, readonly old_path: string | null
  */
 readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: DiffStatus, readonly is_binary: boolean, 
 /**
- * `None` on both sides of a commit's file list, which reads no content.
+ * `None` on a side that holds no file, and on both sides of a current file's text.
  */
 readonly old_size: number | null, readonly new_size: number | null, 
 /**
- * `None` where the size is, and on a working-tree side libgit2 has not hashed.
+ * `None` where the size is, and on a working-tree side git has not hashed.
  */
 readonly old_id: string | null, readonly new_id: string | null, readonly hunks: ReadonlyArray<DiffHunk>, };
 
@@ -210,7 +210,15 @@ export type FileStart = { readonly commit: CommitId, readonly path: string, read
  */
 readonly change: CommitId | null, };
 
-export type FileStatus = { readonly path: string, readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: FileStatusType, readonly is_binary: boolean, readonly can_take_sides?: boolean, };
+export type FileStatus = { readonly path: string, 
+/**
+ * Where a renamed file came from.
+ */
+readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: FileStatusType, 
+/**
+ * Whether the file is a conflict that one side's text can settle.
+ */
+readonly can_take_sides: boolean, };
 
 export type FileStatusType = "New" | "Modified" | "Deleted" | "Renamed" | "Typechange" | "Conflicted";
 
@@ -706,8 +714,8 @@ export interface CommandReplies {
 	readonly history_press: HistoryPress;
 	readonly line_credits: LineCredits;
 	readonly line_history: LineHistory;
-	readonly list_commit_files: ReadonlyArray<FileDiff>;
-	readonly list_compare_files: ReadonlyArray<FileDiff>;
+	readonly list_commit_files: ReadonlyArray<FileStatus>;
+	readonly list_compare_files: ReadonlyArray<FileStatus>;
 	readonly list_fonts: ReadonlyArray<FontFamily>;
 	readonly list_macs: Macs;
 	readonly list_refs: RefsResponse;

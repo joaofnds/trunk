@@ -4,7 +4,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
 import {
 	commitRow,
-	hunkless,
+	listed,
 	loadedFile,
 } from "../../__tests__/helpers/repo-view-host.js";
 
@@ -85,7 +85,7 @@ describe("RepoView comparison files", () => {
 	});
 
 	it("keeps loading the new file when the previous file arrives", async () => {
-		await host.openComparison([hunkless("old"), hunkless("new")]);
+		await host.openComparison([listed("old"), listed("new")]);
 		const oldFile = host.holdNextReply("diff_compare_file");
 		await fireEvent.click(screen.getByText("old.txt"));
 		await oldFile.entered;
@@ -104,14 +104,14 @@ describe("RepoView comparison files", () => {
 	});
 
 	it("closes a file picked while a new pair loads if that pair lacks it", async () => {
-		await host.openComparison([hunkless("other"), hunkless("removed")]);
+		await host.openComparison([listed("other"), listed("removed")]);
 		const list = host.holdNextReply("list_compare_files");
 		host.seedCommitDetails("first", "second");
 		await fireEvent.click(commitRow("second"), { metaKey: true });
 		await list.entered;
 		await host.openComparisonFile("removed", "removed content");
 
-		list.release([hunkless("other")]);
+		list.release([listed("other")]);
 
 		await within(screen.getByTestId("compare-header")).findByText(
 			"second change",

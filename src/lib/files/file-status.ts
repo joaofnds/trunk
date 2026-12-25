@@ -1,6 +1,5 @@
 import type {
 	DiffStatus,
-	FileDiff,
 	FileStatus,
 	FileStatusType,
 	WorkingTreeStatus,
@@ -41,9 +40,9 @@ export function fileKey(
 }
 
 export function atEitherPath(
-	files: readonly FileDiff[],
+	files: readonly FileStatus[],
 	key: FileKey,
-): FileDiff | undefined {
+): FileStatus | undefined {
 	return (
 		files.find((file) => fileKey(file) === key) ??
 		files.find(
@@ -82,17 +81,6 @@ export function filesUnder<File extends FileStatus>(
 			path[bytes.length] === 47 && bytes.every((byte, i) => path[i] === byte)
 		);
 	});
-}
-
-export function toFileStatusList(fileDiffs: readonly FileDiff[]): FileStatus[] {
-	return fileDiffs.map((fd) => ({
-		path: fd.path,
-		old_path: fd.old_path,
-		...(fd.path_bytes && { path_bytes: fd.path_bytes }),
-		...(fd.old_path_bytes && { old_path_bytes: fd.old_path_bytes }),
-		status: fileStatusOf(fd.status),
-		is_binary: fd.is_binary,
-	}));
 }
 
 /** Whether two status reads list the same files, each in the same section

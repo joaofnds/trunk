@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import type { FileDiff } from "../../lib/command-replies.js";
-import { hunkless, RepoViewHost } from "./repo-view-host.js";
+import type { FileStatus } from "../../lib/command-replies.js";
+import { listed, RepoViewHost } from "./repo-view-host.js";
 
 export class RepoViewComparisons extends RepoViewHost {
 	get comparedPairs() {
@@ -17,7 +17,7 @@ export class RepoViewComparisons extends RepoViewHost {
 		return view;
 	}
 
-	async openComparison(files: readonly FileDiff[] = [hunkless("shared")]) {
+	async openComparison(files: readonly FileStatus[] = [listed("shared")]) {
 		const view = await this.openAnchor();
 		await this.compareCommit({ baseOid: "first", targetOid: "third" }, files);
 

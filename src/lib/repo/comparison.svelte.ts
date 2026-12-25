@@ -1,5 +1,5 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
-import type { FileDiff } from "../command-replies.js";
+import type { FileDiff, FileStatus } from "../command-replies.js";
 import {
 	type LoadedComparison,
 	RevisionDetails,
@@ -34,7 +34,7 @@ function readFile({
 	});
 }
 
-function reversedPath(files: readonly FileDiff[], path: FileKey | null) {
+function reversedPath(files: readonly FileStatus[], path: FileKey | null) {
 	if (path === null) return null;
 
 	const file = atEitherPath(files, path);

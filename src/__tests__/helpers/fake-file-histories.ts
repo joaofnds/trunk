@@ -1,4 +1,4 @@
-import type { DiffHunk, FileDiff } from "../../lib/command-replies.js";
+import type { DiffHunk, FileStatus } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 import type {
@@ -33,7 +33,7 @@ export class FakeFileHistories implements FileHistories {
 	readonly #histories = new Map<string, readonly FileChange[]>();
 	readonly #failures = new Map<string, string>();
 	#held: (() => void)[] | null = null;
-	readonly #files = new Map<string, readonly FileDiff[]>();
+	readonly #files = new Map<string, readonly FileStatus[]>();
 	readonly #filesFailures = new Map<string, string>();
 	#heldFiles: (() => void)[] | null = null;
 	readonly #hunks = new Map<string, readonly DiffHunk[]>();
@@ -90,7 +90,7 @@ export class FakeFileHistories implements FileHistories {
 		for (const answer of held.reverse()) answer();
 	}
 
-	seedFiles(commit: string, files: readonly FileDiff[]): void {
+	seedFiles(commit: string, files: readonly FileStatus[]): void {
 		this.#files.set(commit, files);
 	}
 
@@ -173,7 +173,7 @@ export class FakeFileHistories implements FileHistories {
 		};
 	}
 
-	async filesOf(commit: string): Promise<readonly FileDiff[]> {
+	async filesOf(commit: string): Promise<readonly FileStatus[]> {
 		this.askedFiles.push(commit);
 		const held = this.#heldFiles;
 		if (held !== null) await new Promise<void>((answer) => held.push(answer));

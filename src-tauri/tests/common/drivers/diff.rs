@@ -2,6 +2,7 @@ use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
+use trunk_git::status::ChangedFile;
 use trunk_lib::commands::diff::CommitDetail;
 use trunk_lib::diff_stat::DiffStat;
 use trunk_lib::file_diff::{self, Comparison, FileDiff};
@@ -49,7 +50,7 @@ impl TestContext {
         CommitDetail::read(&mut self.repo(), oid.parse()?)
     }
 
-    pub(crate) fn list_commit_files(&self, oid: &str) -> Result<Vec<FileDiff>, TrunkError> {
+    pub(crate) fn list_commit_files(&self, oid: &str) -> Result<Vec<ChangedFile>, TrunkError> {
         file_diff::commit_files(&self.repo(), oid.parse()?)
     }
 
@@ -85,7 +86,7 @@ impl TestContext {
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
-    ) -> Result<Vec<FileDiff>, TrunkError> {
+    ) -> Result<Vec<ChangedFile>, TrunkError> {
         Comparison {
             base: side(base_oid)?,
             target: target_oid.parse()?,

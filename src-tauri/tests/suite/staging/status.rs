@@ -1,6 +1,7 @@
 #[cfg(unix)]
 use trunk_git::error::Code;
-use trunk_lib::commands::staging::{DirtyCounts, FileStatusType, WorkingTreeStatus};
+use trunk_lib::commands::staging::{DirtyCounts, WorkingTreeStatus};
+use trunk_lib::file_status::FileStatusType;
 
 use crate::common::context::TestContext;
 use crate::staging::fixtures::renames::staged_rename_with_one_edit;
@@ -190,7 +191,7 @@ fn the_staging_list_names_a_staged_rename_with_an_edit_renamed() {
 }
 
 #[test]
-fn conflicted_binary_file_is_reported_as_binary() {
+fn a_binary_file_in_conflict_can_take_neither_sides_text() {
     let ctx = TestContext::builder()
         .with_binary_file("image.png", b"\x89PNG\r\n\x1a\n\x00\x00\xff\xfeBASE")
         .with_commit("Initial commit")
@@ -204,15 +205,12 @@ fn conflicted_binary_file_is_reported_as_binary() {
         .with_conflict("feature")
         .build();
 
-    let status = ctx.get_status().expect("get_status failed");
+    let status = ctx.get_status().unwrap();
 
-    let entry = status
+    let conflicted: Vec<_> = status
         .conflicted
         .iter()
-        .find(|f| f.path == "image.png")
-        .expect("image.png should be conflicted");
-    assert!(
-        entry.is_binary,
-        "a conflicted PNG must not be reported as text"
-    );
+        .map(|file| (file.path.as_str(), file.can_take_sides))
+        .collect();
+    assert_eq!(conflicted, [("image.png", false)]);
 }

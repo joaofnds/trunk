@@ -118,6 +118,7 @@ export function findTarget(): Searchable | null {
 							{...diffContext}
 							{keysActive}
 							file={diff.file}
+							listed={diff.listed}
 							commitDetail={details.detail}
 							selectedPath={file}
 							diffKind="commit"
@@ -158,7 +159,7 @@ export function findTarget(): Searchable | null {
 						{...detailContext}
 						{commitDetail}
 						stat={details.stat}
-						fileDiffs={details.files}
+						files={details.files}
 						selectedFile={file}
 						onfileselect={(path) => void diff.open(path, diffOptions())}
 						onclose={() => rebase.dismissDetail()}

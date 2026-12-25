@@ -2,9 +2,10 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::renames::{Sides, paired_diff};
 use trunk_git::error::TrunkError;
+use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
-use super::delta::{DiffSource, diff_one_file, file_metadata_list};
+use super::delta::{DiffSource, diff_one_file};
 use crate::diff_stat::DiffStat;
 
 #[derive(Debug, Clone, Copy)]
@@ -18,10 +19,10 @@ impl Comparison {
     /// # Errors
     ///
     /// Returns the git error when either commit is missing or the diff will not build.
-    pub fn files(self, repo: &git2::Repository) -> Result<Vec<FileDiff>, TrunkError> {
+    pub fn files(self, repo: &git2::Repository) -> Result<Vec<ChangedFile>, TrunkError> {
         let diff = self.diff(repo, &DiffRequestOptions::default())?;
 
-        Ok(file_metadata_list(&diff))
+        Ok(changed_files(&diff))
     }
 
     /// # Errors

@@ -1,12 +1,12 @@
-import type { FileDiff } from "../../lib/command-replies.js";
-import { changedFile } from "./changed-file.js";
+import type { FileStatus } from "../../lib/command-replies.js";
+import { makeFile } from "./factories.js";
 
 export function listedFile(
 	path: string,
 	pathBytes?: readonly number[],
-): FileDiff {
+): FileStatus {
 	return {
-		...changedFile([], path),
+		...makeFile(path),
 		...(pathBytes && { path_bytes: pathBytes }),
 	};
 }

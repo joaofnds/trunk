@@ -1,8 +1,12 @@
-import type { CommitDetail, FileDiff } from "../command-replies.js";
+import type { CommitDetail, FileDiff, FileStatus } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import { comparedSides, type DiffSides, sidesOf } from "../files/diff-sides.js";
 import { displayPath, type FileKey } from "../files/file-status.js";
-import { shownFileOf } from "../files/shown-file.js";
+import {
+	type ChangedFile,
+	changedFileOf,
+	shownFileOf,
+} from "../files/shown-file.js";
 import type { ComparePair } from "../graph/compare-select.js";
 
 interface ShownDiffView {
@@ -11,6 +15,7 @@ interface ShownDiffView {
 	commit(): CommitDetail | null;
 	comparison(): ComparePair | null;
 	file(): FileDiff | null;
+	listed(): FileStatus | null;
 	selectedKey(): FileKey | null;
 }
 
@@ -29,20 +34,26 @@ export class ShownDiff {
 
 	readonly file = $derived.by(() => this.view.file());
 
+	/** The file by its paths and status, which a revision's list tells before
+	 *  its diff arrives. */
+	readonly named = $derived.by((): ChangedFile | null =>
+		this.file === null ? this.view.listed() : changedFileOf(this.file),
+	);
+
 	/** A file opened whole shows its content rather than a change, so it has
 	 *  none. */
 	readonly status = $derived.by(() =>
-		this.view.kind() === "current_file" ? null : (this.file?.status ?? null),
+		this.view.kind() === "current_file" ? null : (this.named?.status ?? null),
 	);
 
 	/** Comments and previews store paths as UTF-8 text. */
 	readonly byteEscaped = $derived(
-		Boolean(this.file?.path_bytes || this.file?.old_path_bytes),
+		Boolean(this.named?.path_bytes || this.named?.old_path_bytes),
 	);
 
 	readonly version = $derived.by(() =>
-		this.file
-			? shownFileOf(this.sides, this.file, {
+		this.named
+			? shownFileOf(this.sides, this.named, {
 					ofCommit:
 						this.view.kind() === "commit" && this.view.comparison() === null,
 				})

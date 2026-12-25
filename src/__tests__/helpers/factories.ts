@@ -71,7 +71,7 @@ export function makeFile(
 	path: string,
 	status: FileStatus["status"] = "Modified",
 ): FileStatus {
-	return { path, old_path: null, status, is_binary: false };
+	return { path, old_path: null, status, can_take_sides: false };
 }
 
 export function makeRef(

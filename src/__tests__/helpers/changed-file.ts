@@ -82,12 +82,3 @@ export function fileOfLines(
 ): FileDiff {
 	return { ...changedFile([hunkOfLines(lines)], path), status };
 }
-
-/** A file a commit changed, as a commit's file list holds it, with no content
- *  read, so a test names only its path and what the commit did to it. */
-export function aChangedFile(
-	path: string,
-	status: DiffStatus = "Modified",
-): FileDiff {
-	return { ...changedFile([], path), status };
-}

@@ -1,5 +1,5 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
-import type { FileDiff } from "../command-replies.js";
+import type { FileDiff, FileStatus } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
 import { sameData } from "../same-data.js";
@@ -8,7 +8,6 @@ import {
 	loadedDiffFor,
 	loadedModeFor,
 	noLoadedDiffs,
-	shownDiff,
 	withLoadedDiff,
 } from "./loaded-diffs.js";
 
@@ -25,7 +24,7 @@ export interface RevisionFileRequest<Source> extends RevisionFile<Source> {
 interface RevisionView<Source> {
 	readonly repository: () => string | null;
 	readonly source: () => Source | null;
-	readonly files: () => readonly FileDiff[];
+	readonly files: () => readonly FileStatus[];
 	readonly read: (
 		request: RevisionFileRequest<Source>,
 	) => Promise<FileDiff | null>;
@@ -62,13 +61,25 @@ export class RevisionDiff<Source> {
 		});
 	}
 
-	get file() {
+	get file(): FileDiff | null {
 		if (!this.#path) return null;
 
-		return shownDiff(this.view.files(), this.#loaded, {
+		const loaded = loadedDiffFor(this.#loaded, {
 			source: this.view.source(),
 			path: this.#path,
 		});
+
+		return loaded?.diff ?? null;
+	}
+
+	/** The open file as the revision's list names it, known before its diff
+	 *  arrives. */
+	get listed(): FileStatus | null {
+		return this.#path === null ? null : this.#listedAt(this.#path);
+	}
+
+	#listedAt(path: FileKey): FileStatus | null {
+		return this.view.files().find((file) => fileKey(file) === path) ?? null;
 	}
 
 	#select(path: FileKey | null) {
@@ -149,7 +160,7 @@ export class RevisionDiff<Source> {
 		const path = this.#path;
 		if (path === null) return;
 
-		if (!this.view.files().some((file) => fileKey(file) === path)) {
+		if (this.#listedAt(path) === null) {
 			this.close();
 			return;
 		}

@@ -3,7 +3,7 @@ import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
-import { aChangedFile } from "./changed-file.js";
+import { makeFile } from "./factories.js";
 import { aFileChange, FakeFileHistories } from "./fake-file-histories.js";
 
 export const TIP = "c0ffee0000000000000000000000000000000000";
@@ -39,9 +39,9 @@ export const RENAME = aFileChange(TIP, {
 	change: { kind: "renamed", oldPath: pathKey("src/retry.ts"), edited: false },
 });
 
-const IMPLEMENTATION = aChangedFile("src/retry.ts");
-const TEST = aChangedFile("src/retry.test.ts");
-export const NOTES = aChangedFile("docs/retry.md", "Added");
+const IMPLEMENTATION = makeFile("src/retry.ts");
+const TEST = makeFile("src/retry.test.ts");
+export const NOTES = makeFile("docs/retry.md", "New");
 export const FILES_AT_TIP = [NOTES, IMPLEMENTATION, TEST];
 export const FILES_EARLIER = [IMPLEMENTATION];
 

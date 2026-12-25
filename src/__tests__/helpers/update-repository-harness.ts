@@ -7,6 +7,7 @@ import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
+import { makeFile } from "./factories.js";
 import { idleRemote } from "./remote-state.js";
 import { anUpdatePermit } from "./update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
@@ -76,7 +77,7 @@ export class UpdateRepositoryHarness {
 			"draft.txt",
 		);
 		this.host.seedResponse("get_status", {
-			unstaged: [{ path: "draft.txt", status: "Modified", is_binary: false }],
+			unstaged: [makeFile("draft.txt")],
 			staged: [],
 			conflicted: [],
 		});

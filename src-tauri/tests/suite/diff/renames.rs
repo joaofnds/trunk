@@ -1,5 +1,6 @@
 use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::status::{Change, ChangedFile};
 use trunk_lib::file_diff::{DiffOrigin, DiffStatus};
 
 use crate::common::context::TestContext;
@@ -43,27 +44,23 @@ fn renamed_without_an_edit() -> TestContext {
         .build()
 }
 
+/// `util.ts`, as a list names it once a commit moved it to `path`.
+fn moved_to(path: &str) -> ChangedFile {
+    ChangedFile {
+        path: path.into(),
+        old_path: Some(b"util.ts".to_vec()),
+        change: Change::Renamed,
+    }
+}
+
 #[test]
 fn renamed_file_lists_as_one_entry_naming_both_paths() {
     let ctx = renamed_with_one_edit();
     let oid = head_oid(&ctx);
 
-    let files = ctx
-        .list_commit_files(&oid)
-        .expect("list_commit_files failed");
+    let files = ctx.list_commit_files(&oid).unwrap();
 
-    assert_eq!(
-        files.len(),
-        1,
-        "expected one renamed entry, got {:?}",
-        files
-            .iter()
-            .map(|f| (&f.path, &f.status))
-            .collect::<Vec<_>>()
-    );
-    assert_eq!(files[0].status, DiffStatus::Renamed);
-    assert_eq!(files[0].path, "math-util.ts");
-    assert_eq!(files[0].old_path.as_deref(), Some("util.ts"));
+    assert_eq!(files, [moved_to("math-util.ts")]);
 }
 
 /// Many moves are paired in parts, which leaves the diff's own order behind.
@@ -93,10 +90,10 @@ fn a_commit_moving_many_files_lists_them_in_path_order() {
 
     let files = ctx.list_commit_files(&head_oid(&ctx)).unwrap();
 
-    let listed: Vec<_> = files.iter().map(|file| file.path.as_str()).collect();
-    let mut expected = vec!["aside.txt"];
-    expected.extend(moves.iter().map(|[_, new, _]| new.as_str()));
-    expected.push("new/edited.txt");
+    let listed: Vec<_> = files.iter().map(|file| file.path.as_slice()).collect();
+    let mut expected = vec![b"aside.txt".as_slice()];
+    expected.extend(moves.iter().map(|[_, new, _]| new.as_bytes()));
+    expected.push(b"new/edited.txt");
     assert_eq!(listed, expected);
 }
 
@@ -146,12 +143,8 @@ fn pure_rename_has_no_hunks() {
         .build();
     let oid = head_oid(&ctx);
 
-    let files = ctx
-        .list_commit_files(&oid)
-        .expect("list_commit_files failed");
-    assert_eq!(files.len(), 1, "expected one renamed entry");
-    assert_eq!(files[0].status, DiffStatus::Renamed);
-    assert_eq!(files[0].old_path.as_deref(), Some("util.ts"));
+    let files = ctx.list_commit_files(&oid).unwrap();
+    assert_eq!(files, [moved_to("renamed.ts")]);
 
     let diffed = ctx
         .diff_commit_file(&oid, "renamed.ts")
@@ -228,13 +221,13 @@ fn a_version_of_an_edited_file_is_the_commits_diff_of_it() {
         show_full_file: true,
         ..Default::default()
     };
-    let path = ctx.list_commit_files(&oid).unwrap()[0].path.clone();
+    let path = "math-util.ts";
 
-    let version = ctx.file_version(&oid, &path, &whole).unwrap();
+    let version = ctx.file_version(&oid, path, &whole).unwrap();
 
     assert_eq!(
         version,
-        ctx.diff_commit_file_with_options(&oid, &path, &whole)
+        ctx.diff_commit_file_with_options(&oid, path, &whole)
             .unwrap()
     );
 }
@@ -271,13 +264,9 @@ fn compare_lists_a_rename_as_one_entry() {
     let ctx = renamed_with_one_edit();
     let (base_oid, head_oid) = head_and_parent(&ctx);
 
-    let files = ctx
-        .list_compare_files(Some(&base_oid), &head_oid)
-        .expect("list_compare_files failed");
+    let files = ctx.list_compare_files(Some(&base_oid), &head_oid).unwrap();
 
-    assert_eq!(files.len(), 1, "expected one renamed entry");
-    assert_eq!(files[0].status, DiffStatus::Renamed);
-    assert_eq!(files[0].old_path.as_deref(), Some("util.ts"));
+    assert_eq!(files, [moved_to("math-util.ts")]);
 }
 
 #[test]

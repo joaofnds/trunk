@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { changedFile, hunkWith } from "../../__tests__/helpers/changed-file.js";
-import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { pathKey } from "../files/file-status.js";
 import {
 	type LoadedDiff,
 	loadedDiffFor,
 	loadedModeFor,
 	noLoadedDiffs,
-	shownDiff,
 	withLoadedDiff,
 } from "./loaded-diffs.js";
 
@@ -102,64 +100,5 @@ describe("loadedModeFor", () => {
 				path: pathKey("a.ts"),
 			}),
 		).toBeNull();
-	});
-});
-
-describe("shownDiff", () => {
-	it("keeps an empty response in the requested mode over the listed file", () => {
-		const slot = { source: "c1", path: pathKey("a.ts") };
-		const options = {
-			contextLines: 3,
-			ignoreWhitespace: true,
-			showFullFile: true,
-		};
-
-		const loaded = withLoadedDiff(noLoadedDiffs<string>(), slot, {
-			diff: null,
-			options,
-		});
-
-		expect(loadedModeFor(loaded, slot)).toBe("full");
-		expect(shownDiff([listedFile("a.ts")], loaded, slot)).toBeNull();
-	});
-
-	it("shows the loaded diff over the list's entry for that path", () => {
-		const diff = loadedFor("a.ts");
-		const loaded = withLoadedDiff(
-			noLoadedDiffs<string>(),
-			{ source: "c1", path: pathKey("a.ts") },
-			diff,
-		);
-
-		expect(
-			shownDiff([listedFile("a.ts")], loaded, {
-				source: "c1",
-				path: pathKey("a.ts"),
-			}),
-		).toEqual(diff.diff);
-	});
-
-	it("shows the list's entry while nothing is loaded for the path", () => {
-		const entry = listedFile("a.ts");
-
-		expect(
-			shownDiff([entry, listedFile("b.ts")], noLoadedDiffs(), {
-				source: "c1",
-				path: pathKey("a.ts"),
-			}),
-		).toEqual(entry);
-	});
-
-	it("shows the list's entry rather than a diff loaded for another source", () => {
-		const entry = listedFile("a.ts");
-		const loaded = withLoadedDiff(
-			noLoadedDiffs<string>(),
-			{ source: "c1", path: pathKey("a.ts") },
-			loadedFor("a.ts"),
-		);
-
-		expect(
-			shownDiff([entry], loaded, { source: "c2", path: pathKey("a.ts") }),
-		).toEqual(entry);
 	});
 });

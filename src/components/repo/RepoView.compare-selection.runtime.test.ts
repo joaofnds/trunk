@@ -8,7 +8,7 @@ import {
 	clickCommit,
 	commitRow,
 	detailFor,
-	hunkless,
+	listed,
 	loadedFile,
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
@@ -136,7 +136,7 @@ describe("RepoView comparison selection", () => {
 		await fireEvent.input(screen.getByPlaceholderText(/^Leave a comment/), {
 			target: { value: "about the third change" },
 		});
-		host.seedComparison([hunkless("third")]);
+		host.seedComparison([listed("third")]);
 		host.seedCommitDetails("third");
 		await fireEvent.click(commitRow("first"), { shiftKey: true });
 		await screen.findByTestId("compare-header");

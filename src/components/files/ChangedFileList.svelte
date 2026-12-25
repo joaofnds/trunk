@@ -1,12 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type {
-	DiffStat,
-	FileDiff,
-	FileStatus,
-} from "../../lib/command-replies.js";
+import type { DiffStat, FileStatus } from "../../lib/command-replies.js";
 import { showFilePathMenu } from "../../lib/files/file-menu.js";
-import { type FileKey, toFileStatusList } from "../../lib/files/file-status.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import { createPathFilter } from "../../lib/files/path-filter.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { plural } from "../../lib/plural.js";
@@ -16,7 +12,7 @@ import FileViewControls from "./FileViewControls.svelte";
 import TreeFileList from "./TreeFileList.svelte";
 
 let {
-	fileDiffs,
+	files,
 	stat,
 	selectedFile,
 	onfileselect,
@@ -28,7 +24,7 @@ let {
 	fill = false,
 	basis,
 }: {
-	fileDiffs: readonly FileDiff[];
+	files: readonly FileStatus[];
 	stat: DiffStat | null;
 	selectedFile: string | null;
 	onfileselect: (path: FileKey) => void;
@@ -45,7 +41,6 @@ let query = $state("");
 let open = $state(false);
 let filter: ListFilter;
 let tree = $state<TreeFileList | null>(null);
-const files = $derived(toFileStatusList(fileDiffs));
 const filterPaths = $derived(createPathFilter(files));
 const matches = $derived(filterPaths(query));
 

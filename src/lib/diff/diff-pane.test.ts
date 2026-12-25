@@ -5,7 +5,9 @@ import {
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import type { FileDiff } from "../command-replies.js";
+import { changedFileOf } from "../files/shown-file.js";
 import {
 	type HeldDiff,
 	holdsContent,
@@ -15,7 +17,7 @@ import {
 
 const source = changedFile([hunkWith("@@ -1,0 +1 @@", [added("one", 1)])]);
 const readme = { ...source, path: "README.md" };
-const listed = changedFile([]);
+const renamed = changedFile([]);
 const image = binaryFile();
 
 function holding(
@@ -24,6 +26,7 @@ function holding(
 ): HeldDiff {
 	return {
 		file,
+		named: file && changedFileOf(file),
 		ofCommit: true,
 		selectedPath: file?.path ?? null,
 		stale: false,
@@ -49,6 +52,10 @@ function request(overrides: Partial<PaneRequest> = {}): PaneRequest {
 
 const nothing = holding(null, { ofCommit: false });
 const unlisted = holding(null, { selectedPath: "dropped.ts" });
+const named = holding(null, {
+	named: makeFile("a.ts"),
+	selectedPath: "a.ts",
+});
 
 describe(paneOf, () => {
 	it.each([
@@ -106,7 +113,7 @@ describe(paneOf, () => {
 		{
 			pane: "no-changes",
 			when: "the file's diff is empty",
-			asks: { held: holding(listed) },
+			asks: { held: holding(renamed) },
 		},
 		{
 			pane: "no-changes",
@@ -130,16 +137,21 @@ describe(paneOf, () => {
 	describe("while a diff loads", () => {
 		it.each([
 			{ pane: "hunk", held: holding(source), what: "the file's diff" },
-			{
-				pane: "loading",
-				held: holding(listed),
-				what: "the file's name alone",
-			},
+			{ pane: "loading", held: named, what: "the file's name alone" },
+			{ pane: "loading", held: holding(renamed), what: "no lines" },
 			{ pane: "loading", held: unlisted, what: "a path without its file" },
 			{ pane: "loading", held: nothing, what: "nothing" },
 		])("is $pane when it holds $what", ({ pane, held }) => {
 			expect(paneOf(request({ held, loading: true }))).toBe(pane);
 		});
+	});
+
+	it("renders a Markdown file by its name before its diff arrives", () => {
+		const held = holding(null, { named: makeFile("README.md") });
+
+		expect(
+			paneOf(request({ held, loading: true, renderMode: "rendered" })),
+		).toBe("rendered");
 	});
 
 	it("is loading when what is held has the shape of another content mode", () => {

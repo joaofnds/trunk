@@ -5,7 +5,7 @@ import { RebasePreview } from "../../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	detailFor,
-	hunkless,
+	listed,
 	loadedFile,
 	RepoViewHost,
 	selectChangedLine,
@@ -56,7 +56,7 @@ describe("interactive rebase preview", () => {
 			await fireEvent.click(within(plan).getByText("second change"));
 			await screen.findByText("second.txt");
 
-			files.release([hunkless("first")]);
+			files.release([listed("first")]);
 			end(detail);
 			await repliesShown();
 
@@ -92,7 +92,7 @@ describe("interactive rebase preview", () => {
 		const files = await pickFileWhileHeadLoads();
 		const diff = host.holdNextReply("diff_commit_file");
 
-		files.release([hunkless("second")]);
+		files.release([listed("second")]);
 
 		expect(await diff.entered).toMatchObject({
 			oid: "first",
@@ -106,7 +106,7 @@ describe("interactive rebase preview", () => {
 	it("closes a file picked while the new commit loads if that commit lacks it", async () => {
 		const files = await pickFileWhileHeadLoads();
 
-		files.release([hunkless("first")]);
+		files.release([listed("first")]);
 
 		await screen.findByText("first.txt");
 		expect(screen.queryByRole("button", { name: "Close diff" })).toBeNull();

@@ -2,8 +2,8 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import CommitDetailPane from "../../components/commit/CommitDetail.svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
-import { changedFile } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
+import { makeFile } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
 import { commitOutsideReview } from "./review-props.js";
 
@@ -44,10 +44,7 @@ export class ShownCommitDetail {
 			props: {
 				...commitOutsideReview(),
 				commitDetail: aCommitDetail(),
-				fileDiffs: [
-					changedFile([], "src/main.ts"),
-					{ ...changedFile([], "src/lib/utils.ts"), status: "Added" },
-				],
+				files: [makeFile("src/main.ts"), makeFile("src/lib/utils.ts", "New")],
 				selectedFile: null,
 				repoPath: "/repo",
 				treeViewEnabled: false,

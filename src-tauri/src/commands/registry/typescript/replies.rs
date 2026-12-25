@@ -24,6 +24,7 @@ use crate::file_history::line_history::LineHistory;
 use crate::file_history::press::HistoryPress;
 use crate::file_history::starts::FileStart;
 use crate::file_labels::Style;
+use crate::file_status::FileStatus;
 use crate::fonts::FontFamily;
 use crate::machines::{Folder, Macs, Recent};
 use crate::markup::Markup;
@@ -121,7 +122,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         UpdatePermit,
         UpdateStatus,
         Vec<CommentResolution>,
-        Vec<FileDiff>,
+        Vec<FileStatus>,
         Vec<FileStart>,
         Vec<FontFamily>,
         Vec<SearchResult>,

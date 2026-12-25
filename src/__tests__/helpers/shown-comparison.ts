@@ -1,8 +1,8 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ComparePanel from "../../components/commit/ComparePanel.svelte";
-import { changedFile } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
+import { makeFile } from "./factories.js";
 import { aCommitDetail } from "./shown-commit-detail.js";
 
 export const base = aCommitDetail({
@@ -24,7 +24,7 @@ export function showComparison(
 			ontreeviewtoggle: () => {},
 			base,
 			target,
-			fileDiffs: [changedFile([], "src/main.ts")],
+			files: [makeFile("src/main.ts")],
 			stat: { insertions: 48, deletions: 102, files_changed: 3 },
 			selectedFile: null,
 			onfileselect: (path) => asked.push(`open ${path}`),

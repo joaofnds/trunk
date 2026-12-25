@@ -5,7 +5,6 @@ import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
-import { fileStatusOf } from "../../lib/files/file-status.js";
 import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
@@ -27,7 +26,7 @@ import DiffViewControls from "./DiffViewControls.svelte";
 
 interface Props {
 	navigation: Pick<DiffNav, "position" | "step"> | null;
-	shown: Pick<ShownDiff, "path" | "file" | "status" | "byteEscaped">;
+	shown: Pick<ShownDiff, "path" | "file" | "named" | "status" | "byteEscaped">;
 	diffKind: PanelDiffKind;
 	preferences: DiffPreferences;
 	contentMode: ContentMode;
@@ -72,7 +71,7 @@ let {
 }: Props = $props();
 
 const badge = $derived(
-	shown.status === null ? null : STATUS_BADGES[fileStatusOf(shown.status)],
+	shown.status === null ? null : STATUS_BADGES[shown.status],
 );
 const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
 const showsLines = $derived(!shown.file?.is_binary);
@@ -146,7 +145,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 					>
 						<FilePathLabel
 							path={shown.path}
-							oldPath={shown.file?.old_path ?? null}
+							oldPath={shown.named?.old_path ?? null}
 						/>
 					</span>
 				{/if}

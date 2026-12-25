@@ -4,7 +4,7 @@ import { makeCommit } from "./factories.js";
 import {
 	clickCommit,
 	detailFor,
-	hunkless,
+	listed,
 	loadedFile,
 	type RepoViewHost,
 } from "./repo-view-host.js";
@@ -29,7 +29,7 @@ export class CommitHistory {
 			history.#detail(String(oid)),
 		);
 		host.answers("list_commit_files", ({ oid }) =>
-			history.#files[String(oid)].map(hunkless),
+			history.#files[String(oid)].map(listed),
 		);
 		host.answers("diff_commit_file", ({ oid, filePath }) =>
 			history.diff(String(filePath).replace(/\.txt$/, ""), String(oid)),

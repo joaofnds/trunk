@@ -1,11 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	aChangedFile,
-	added,
-	hunkWith,
-} from "../../__tests__/helpers/changed-file.js";
+import { added, hunkWith } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	aFileChange,
 	FakeFileHistories,
@@ -43,10 +40,7 @@ async function readingTheImplementation() {
 		{ side: { type: "commit", oid: TIP }, path: pathKey(RETRY_TEST.path) },
 		[{ ...RETRY_TEST, change: TIP }],
 	);
-	histories.seedFiles(TIP, [
-		aChangedFile(RETRY.path),
-		aChangedFile(RETRY_TEST.path),
-	]);
+	histories.seedFiles(TIP, [makeFile(RETRY.path), makeFile(RETRY_TEST.path)]);
 	const versions = new FakeFileVersions();
 	versions.seed(RETRY);
 	versions.seed(RETRY_TEST);

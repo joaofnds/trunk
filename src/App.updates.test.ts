@@ -1,5 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { changedFile } from "./__tests__/helpers/changed-file.js";
+import { makeFile } from "./__tests__/helpers/factories.js";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import { UpdatingApp, updateIn } from "./__tests__/helpers/updating-app.js";
@@ -134,21 +136,13 @@ describe("App updates", () => {
 		});
 
 		it("closes the panel and not the diff under it on Escape", async () => {
-			const readme = {
-				path: "README.md",
-				status: "Modified",
-				is_binary: false,
-			};
+			const readme = makeFile("README.md");
 			app.host.seedResponse("get_status", {
 				unstaged: [readme],
 				staged: [],
 				conflicted: [],
 			});
-			app.host.seedResponse("diff_unstaged", {
-				...readme,
-				old_path: null,
-				hunks: [],
-			});
+			app.host.seedResponse("diff_unstaged", changedFile([], readme.path));
 			await app.launch();
 			await fireEvent.click(await screen.findByText(readme.path));
 			await vi.dynamicImportSettled();

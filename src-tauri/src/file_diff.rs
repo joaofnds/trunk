@@ -117,10 +117,10 @@ pub struct FileDiff {
     pub old_path_bytes: Option<Vec<u8>>,
     pub status: DiffStatus,
     pub is_binary: bool,
-    /// `None` on both sides of a commit's file list, which reads no content.
+    /// `None` on a side that holds no file, and on both sides of a current file's text.
     pub old_size: Option<u64>,
     pub new_size: Option<u64>,
-    /// `None` where the size is, and on a working-tree side libgit2 has not hashed.
+    /// `None` where the size is, and on a working-tree side git has not hashed.
     pub old_id: Option<String>,
     pub new_id: Option<String>,
     pub hunks: Vec<DiffHunk>,

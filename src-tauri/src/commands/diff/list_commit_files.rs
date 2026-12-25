@@ -3,7 +3,8 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
-use crate::file_diff::{FileDiff, commit_files};
+use crate::file_diff::commit_files;
+use crate::file_status::FileStatus;
 use crate::state::RepoState;
 
 #[tauri::command]
@@ -12,6 +13,9 @@ pub(crate) async fn list_commit_files(
     path: String,
     oid: CommitId,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, TrunkError> {
-    on_repository::run(&activity, &state, path, move |repo| commit_files(repo, oid)).await
+) -> Result<Vec<FileStatus>, TrunkError> {
+    let files =
+        on_repository::run(&activity, &state, path, move |repo| commit_files(repo, oid)).await?;
+
+    Ok(files.into_iter().map(FileStatus::from).collect())
 }

@@ -3,7 +3,6 @@ import Search from "@lucide/svelte/icons/search";
 import type {
 	CommitDetail,
 	DiffStat,
-	FileDiff,
 	FileStatus,
 	ReviewId,
 	Thread,
@@ -37,7 +36,7 @@ import CommitNotes from "./CommitNotes.svelte";
 interface Props {
 	commitDetail: CommitDetail;
 	stat?: DiffStat | null;
-	fileDiffs: readonly FileDiff[];
+	files: readonly FileStatus[];
 	selectedFile: string | null;
 	onfileselect: (path: FileKey) => void;
 	onclose: () => void;
@@ -66,7 +65,7 @@ interface Props {
 let {
 	commitDetail,
 	stat = null,
-	fileDiffs,
+	files,
 	selectedFile,
 	onfileselect,
 	onclose,
@@ -211,7 +210,7 @@ const laterParents = $derived(
 
 		{#key commitDetail.oid}
 			<ChangedFileList
-				{fileDiffs}
+				{files}
 				{stat}
 				{selectedFile}
 				{onfileselect}

@@ -1,22 +1,25 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
 use super::current_file::build_current_file_diff;
-use super::delta::{DiffSource, diff_one_file, file_metadata_list};
+use super::delta::{DiffSource, diff_one_file};
 
-/// The files a commit touched: each one's path, status and whether it is binary, with
-/// no hunks.
+/// The files a commit changes against its first parent, sorted by path.
 ///
 /// # Errors
 ///
 /// Returns the git error when the commit is missing or the diff will not build.
-pub fn commit_files(repo: &git2::Repository, oid: CommitId) -> Result<Vec<FileDiff>, TrunkError> {
+pub fn commit_files(
+    repo: &git2::Repository,
+    oid: CommitId,
+) -> Result<Vec<ChangedFile>, TrunkError> {
     let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(repo, &commit, &DiffRequestOptions::default())?;
 
-    Ok(file_metadata_list(&diff))
+    Ok(changed_files(&diff))
 }
 
 /// One file's diff within a commit, or `None` where the commit leaves the file alone.

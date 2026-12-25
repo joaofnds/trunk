@@ -1,7 +1,7 @@
 #[cfg(unix)]
 use trunk_git::error::Code;
 use trunk_git::test_repo::leave_out;
-use trunk_lib::commands::staging::FileStatusType;
+use trunk_lib::file_status::FileStatusType;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;

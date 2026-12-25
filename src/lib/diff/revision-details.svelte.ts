@@ -1,4 +1,9 @@
-import type { CommitDetail, DiffStat, FileDiff } from "../command-replies.js";
+import type {
+	CommitDetail,
+	DiffStat,
+	FileDiff,
+	FileStatus,
+} from "../command-replies.js";
 import { gitPathArgument } from "../files/file-status.js";
 import type { ComparePair } from "../graph/compare-select.js";
 import { safeInvoke } from "../invoke.js";
@@ -7,7 +12,7 @@ import type { RevisionFileRequest } from "./revision-diff.svelte.js";
 interface Revision {
 	readonly path: string;
 	readonly detail: CommitDetail;
-	readonly files: readonly FileDiff[];
+	readonly files: readonly FileStatus[];
 }
 
 interface LoadedCommit extends Revision {

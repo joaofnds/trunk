@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
 import { sidesOf } from "../../lib/files/diff-sides.js";
+import { changedFileOf } from "../../lib/files/shown-file.js";
 import { clockContext } from "./clock-context.js";
 import { hunksWith } from "./diff-hunks.js";
 import { loadWith } from "./diff-load.js";
@@ -20,6 +21,8 @@ export type DiffViewerProps = ComponentProps<typeof DiffViewer>;
 function diffViewerProps(
 	overrides: Partial<DiffViewerProps> = {},
 ): DiffViewerProps {
+	const file = overrides.file ?? null;
+
 	return {
 		takesComments: true,
 		threads: threadsWith({}),
@@ -27,9 +30,10 @@ function diffViewerProps(
 		preferences: preferencesWith({}),
 		renderMode: "source",
 		activeMatch: null,
-		file: null,
+		file,
+		named: file && changedFileOf(file),
 		commitDetail: null,
-		selectedPath: overrides.file?.path ?? "README.md",
+		selectedPath: file?.path ?? "README.md",
 		diffKind: "unstaged",
 		hunks: hunksWith({}),
 		keysActive: true,

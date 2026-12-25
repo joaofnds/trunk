@@ -10,6 +10,7 @@ import {
 	loadedFile,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import type { TrunkError } from "../../lib/invoke.js";
 
 const UNREADABLE: TrunkError = { code: "git_error", message: "read failed" };
@@ -35,6 +36,21 @@ describe("a commit file's diff", () => {
 		await repliesShown();
 
 		expect(screen.getByText("notes in first")).toBeVisible();
+	});
+
+	it("is headed by what the commit did to the file before it is read", async () => {
+		await CommitHistory.open(host, { first: ["notes"] });
+		host.seedResponse("list_commit_files", [
+			renamedFrom("draft.txt", "notes.txt"),
+		]);
+		const diff = host.holdNextReply("diff_commit_file");
+		await clickCommit("first");
+
+		await fireEvent.click(await screen.findByText("notes.txt"));
+		await diff.entered;
+
+		expect(await screen.findByText("Loading diff…")).toBeVisible();
+		expect(screen.getByTestId("diff-status-badge")).toHaveTextContent("R");
 	});
 
 	it("is timed by its path, its length and whether it shows the whole file", async () => {

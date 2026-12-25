@@ -1,7 +1,6 @@
 use trunk_git::diff::{Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
-use trunk_git::git_path::display_git_path;
-use trunk_git::status::changed_files;
+use trunk_git::git_path::{display_git_path, display_old_git_path};
 
 use super::highlighting::enrich_file_diff;
 use super::side_content::{SideContent, highlighting_sources};
@@ -9,52 +8,26 @@ use super::{DiffHunk, DiffLine, DiffStatus, FileDiff};
 use crate::shown_hunk::hunk_fingerprint;
 use crate::word_spans::LinePairing;
 
-fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
-    let old = delta.old_file().path_bytes();
-    let new = delta.new_file().path_bytes();
-    let renamed_from = old.filter(|old| Some(*old) != new);
-
-    FileDiff {
-        is_binary: delta.old_file().is_binary() || delta.new_file().is_binary(),
-        ..unread(
-            new.or(old).unwrap_or_default(),
-            renamed_from,
-            DiffStatus::of(delta.status()),
-        )
-    }
-}
-
-/// A changed file by its name alone.
-fn unread(path: &[u8], old_path: Option<&[u8]>, status: DiffStatus) -> FileDiff {
-    let (path, path_bytes) = display_git_path(path);
-    let (old_path, old_path_bytes) = old_path.map_or((None, None), |bytes| {
-        let (label, raw) = display_git_path(bytes);
-        (Some(label), raw)
-    });
+fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDiff {
+    let (old, new) = (delta.old_file(), delta.new_file());
+    let (before, after) = (old.path_bytes(), new.path_bytes());
+    let (path, path_bytes) = display_git_path(after.or(before).unwrap_or_default());
+    let (old_path, old_path_bytes) =
+        display_old_git_path(before.filter(|before| Some(*before) != after));
 
     FileDiff {
         path,
         path_bytes,
         old_path,
         old_path_bytes,
-        status,
-        is_binary: false,
-        old_size: None,
-        new_size: None,
-        old_id: None,
-        new_id: None,
+        status: DiffStatus::of(delta.status()),
+        is_binary: old.is_binary() || new.is_binary(),
+        old_size: side_size(&old, repo),
+        new_size: side_size(&new, repo),
+        old_id: side_id(&old),
+        new_id: side_id(&new),
         hunks: Vec::new(),
     }
-}
-
-/// libgit2 fills a delta's sizes, and a working-tree side's id, only once it
-/// has read the content, so a delta read straight from the diff's list reports
-/// 0 bytes for a file that is not empty.
-fn read_sides(file_diff: &mut FileDiff, delta: &git2::DiffDelta<'_>, repo: &git2::Repository) {
-    file_diff.old_size = side_size(&delta.old_file(), repo);
-    file_diff.new_size = side_size(&delta.new_file(), repo);
-    file_diff.old_id = side_id(&delta.old_file());
-    file_diff.new_id = side_id(&delta.new_file());
 }
 
 /// A file the attributes mark binary is never loaded, so libgit2 leaves its size at 0
@@ -140,8 +113,7 @@ fn entry_before_highlighting(
     // Loading the patch fills in binary flags, sizes and the worktree id.
     let patch = git2::Patch::from_diff(diff, index)?;
     let delta = diff.get_delta(index).expect("index in this diff");
-    let mut file = file_diff_of(&delta);
-    read_sides(&mut file, &delta, repo);
+    let mut file = file_diff_of(&delta, repo);
     let Some(patch) = patch else {
         return Ok((file, SideContent::none()));
     };
@@ -200,13 +172,6 @@ pub(super) fn text_of(bytes: Vec<u8>) -> String {
 /// a view rendering the content verbatim paints it as a blank row.
 fn marker_text(content: &str) -> String {
     content.strip_prefix('\n').unwrap_or(content).to_string()
-}
-
-pub(super) fn file_metadata_list(diff: &git2::Diff) -> Vec<FileDiff> {
-    changed_files(diff)
-        .into_iter()
-        .map(|file| unread(&file.path, file.old_path.as_deref(), file.change.into()))
-        .collect()
 }
 
 #[cfg(test)]

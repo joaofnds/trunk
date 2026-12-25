@@ -1,12 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
-import {
-	hunkless,
-	loadedFile,
-} from "../../__tests__/helpers/repo-view-host.js";
+import { loadedFile } from "../../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
 
 let host: RepoViewFiles;
@@ -96,7 +94,7 @@ describe("RepoView staging diff", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 		await action.entered;
-		host.seedResponse("diff_unstaged", hunkless("notes"));
+		host.seedResponse("diff_unstaged", changedFile([], file.path));
 		host.seedStatus({ unstaged: [notes, next], staged: [notes] });
 		action.release({ file_still_changed: true });
 		await staged.findByText(file.path);

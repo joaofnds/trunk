@@ -3,6 +3,7 @@ import { flushSync } from "svelte";
 import type {
 	CommitDetail,
 	FileDiff,
+	FileStatus,
 	Review,
 	ReviewId,
 	Side,
@@ -70,6 +71,8 @@ import DiffViewer from "./DiffViewer.svelte";
 
 interface Props {
 	file: FileDiff | null;
+	/** The file's row in its revision's list, on show until the diff arrives. */
+	listed?: FileStatus | null;
 	commitDetail: CommitDetail | null;
 	comparison?: ComparePair | null;
 	selectedPath: FileKey | null;
@@ -112,6 +115,7 @@ interface Props {
 
 let {
 	file: loadedFile,
+	listed = null,
 	commitDetail,
 	comparison = null,
 	selectedPath: selectedKey,
@@ -155,6 +159,7 @@ const shown = new ShownDiff({
 	commit: () => commitDetail,
 	comparison: () => comparison,
 	file: () => loadedFile,
+	listed: () => listed,
 	selectedKey: () => selectedKey,
 });
 // A current-file view has no hunks to choose. The stored preference is left alone, so
@@ -490,6 +495,7 @@ function changeFile(action: StagingAction) {
 		{commitDetail}
 		sides={shown.sides}
 		subject={shown.subject}
+		named={shown.named}
 		selectedPath={shown.path}
 		{openAt}
 		{diffKind}

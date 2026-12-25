@@ -72,15 +72,6 @@ fn an_image_the_attributes_mark_binary_reports_its_size_before_and_after() {
 }
 
 #[test]
-fn a_commits_file_list_claims_no_size_it_has_not_read() {
-    let (ctx, head) = binary_change();
-
-    let files = ctx.list_commit_files(&head).unwrap();
-
-    assert_eq!((files[0].old_size, files[0].new_size), (None, None));
-}
-
-#[test]
 fn an_added_binary_file_has_no_size_before() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello\n")

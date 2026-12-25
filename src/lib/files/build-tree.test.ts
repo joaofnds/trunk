@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import type { FileStatus } from "../command-replies.js";
 import type { DirectoryNode, FileNode, TreeNode } from "./build-tree.js";
 import { buildTree, collectFilePaths, countFiles } from "./build-tree.js";
 import { gitPathArgument } from "./file-status.js";
@@ -170,19 +169,13 @@ describe("buildTree", () => {
 	// --- Group: file node carries FileStatus ---
 	describe("file node carries FileStatus", () => {
 		it("file node carries original FileStatus", () => {
-			const file: FileStatus = {
-				path: "test.txt",
-				old_path: null,
-				status: "New",
-				is_binary: true,
-			};
+			const file = makeFile("test.txt", "New");
 			const result = buildTree([file]);
 			expect(result).toHaveLength(1);
 			const node = result[0] as FileNode;
 			expect(node.type).toBe("file");
 			expect(node.file).toBe(file); // same reference
 			expect(node.file.status).toBe("New");
-			expect(node.file.is_binary).toBe(true);
 		});
 	});
 

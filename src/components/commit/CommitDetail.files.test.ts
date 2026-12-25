@@ -1,11 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import {
-	added,
-	changedFile,
-	hunkWith,
-} from "../../__tests__/helpers/changed-file.js";
-import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
+import { makeFile } from "../../__tests__/helpers/factories.js";
+import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import CommitDetail from "./CommitDetail.svelte";
 
@@ -47,30 +43,10 @@ describe(CommitDetail, () => {
 			});
 		});
 
-		it("keeps the counts once one file's diff is read", async () => {
-			const pane = await ShownCommitDetail.show({ stat });
-
-			await pane.given({
-				fileDiffs: [
-					changedFile(
-						[hunkWith("@@ -1,3 +1,4 @@", [added("new line", 2)])],
-						"src/main.ts",
-					),
-					changedFile([], "src/lib/utils.ts"),
-				],
-			});
-
-			expect(countsShown()).toEqual({
-				files: "2 files changed",
-				added: "+12",
-				removed: "−3",
-			});
-		});
-
 		it("counts a binary file with no lines", async () => {
 			await ShownCommitDetail.show({
 				stat: { insertions: 0, deletions: 0, files_changed: 1 },
-				fileDiffs: [binaryFile()],
+				files: [makeFile("assets/logo.png")],
 			});
 
 			expect(countsShown()).toEqual({ files: "1 file changed" });
@@ -79,13 +55,7 @@ describe(CommitDetail, () => {
 		it("counts a rename as one file", async () => {
 			await ShownCommitDetail.show({
 				stat: { insertions: 1, deletions: 1, files_changed: 1 },
-				fileDiffs: [
-					{
-						...changedFile([], "code/math-util.ts"),
-						old_path: "code/util.ts",
-						status: "Renamed",
-					},
-				],
+				files: [renamedFrom("code/util.ts", "code/math-util.ts")],
 			});
 
 			expect(countsShown()).toEqual({

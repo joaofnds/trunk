@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import type { FileDiff } from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
@@ -14,8 +15,53 @@ const head = {
 const slot = { source: "head", path: pathKey("app.ts") };
 
 describe(RevisionDiff, () => {
+	it("names the open file as the list does before its diff arrives", () => {
+		const entry = listedFile(slot.path);
+		const diff = new RevisionDiff({
+			...head,
+			files: () => [listedFile("readme.md"), entry],
+			read: () => new Promise(() => {}),
+		});
+
+		void diff.reload(slot.path, hunk);
+
+		expect({ file: diff.file, listed: diff.listed }).toEqual({
+			file: null,
+			listed: entry,
+		});
+	});
+
+	it("shows no diff that was read for another revision", () => {
+		let oid = "head";
+		const diff = new RevisionDiff({
+			...head,
+			source: () => oid,
+			read: () => new Promise(() => {}),
+		});
+		diff.show(slot, { diff: changedFile([], slot.path), options: hunk });
+
+		oid = "second";
+
+		expect(diff.file).toBeNull();
+	});
+
+	it("keeps the mode of a read that found no diff", async () => {
+		const diff = new RevisionDiff({
+			...head,
+			files: () => [listedFile(slot.path)],
+			read: async () => null,
+		});
+
+		await diff.reload(slot.path, full);
+
+		expect({ file: diff.file, mode: diff.mode }).toEqual({
+			file: null,
+			mode: "full",
+		});
+	});
+
 	it("reads the full file for a comment without replacing the shown hunk", async () => {
-		const file = listedFile(slot.path);
+		const file = changedFile([], slot.path);
 		const content = { ...file, new_id: "blob" };
 		const requests: boolean[] = [];
 		const diff = new RevisionDiff({
@@ -38,14 +84,14 @@ describe(RevisionDiff, () => {
 
 	it("keeps the newer mode and content when the older read finishes last", async () => {
 		const first = Promise.withResolvers<FileDiff | null>();
-		const current = { ...listedFile("app.ts"), new_size: 42 };
+		const current = { ...changedFile([], "app.ts"), new_size: 42 };
 		let reply = first.promise;
 		const diff = new RevisionDiff({ ...head, read: () => reply });
 		const older = diff.reload(pathKey("app.ts"), hunk);
 
 		reply = Promise.resolve(current);
 		await diff.reload(pathKey("app.ts"), full);
-		first.resolve(listedFile("app.ts"));
+		first.resolve(changedFile([], "app.ts"));
 		await older;
 
 		expect(diff.mode).toBe("full");
@@ -97,18 +143,18 @@ describe(RevisionDiff, () => {
 	it("abandons a comment's full-file read when its file closes", async () => {
 		const fullFile = Promise.withResolvers<FileDiff | null>();
 		const diff = new RevisionDiff({ ...head, read: () => fullFile.promise });
-		diff.show(slot, { diff: listedFile(slot.path), options: hunk });
+		diff.show(slot, { diff: changedFile([], slot.path), options: hunk });
 		const comment = diff.fullFile(slot.path, hunk);
 
 		diff.close();
-		fullFile.resolve(listedFile(slot.path));
+		fullFile.resolve(changedFile([], slot.path));
 
 		expect(await comment).toBeNull();
 	});
 
 	it("keeps a reused diff visible when the intervening read fails", async () => {
 		const pending = Promise.withResolvers<FileDiff | null>();
-		const file = listedFile(slot.path);
+		const file = changedFile([], slot.path);
 		const diff = new RevisionDiff({ ...head, read: () => pending.promise });
 		diff.show(slot, { diff: file, options: hunk });
 		const other = diff.reload(pathKey("readme.md"), hunk);

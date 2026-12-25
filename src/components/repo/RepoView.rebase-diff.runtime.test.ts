@@ -7,11 +7,12 @@ import {
 } from "../../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
-	hunkless,
+	listed,
 	loadedFile,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
@@ -29,6 +30,22 @@ const press = (name: string) =>
 	fireEvent.click(screen.getByRole("button", { name }));
 
 describe("a file's diff in the rebase preview", () => {
+	it("is headed by what the commit did to the file before it is read", async () => {
+		const plan = await new RebasePreview(host).open();
+		host.seedCommit(OLDEST.oid);
+		host.seedResponse("list_commit_files", [
+			renamedFrom("draft.txt", "notes.txt"),
+		]);
+		const diff = host.holdNextReply("diff_commit_file");
+		await fireEvent.click(within(plan).getByText(OLDEST.summary));
+
+		await fireEvent.click(await screen.findByText("notes.txt"));
+		await diff.entered;
+
+		expect(await screen.findByText("Loading diff…")).toBeVisible();
+		expect(screen.getByTestId("diff-status-badge")).toHaveTextContent("R");
+	});
+
 	it("shows the newest options when an earlier reload is read after it", async () => {
 		await new RebasePreview(host).openDiff();
 		const earlier = host.holdNextReply("diff_commit_file");
@@ -106,10 +123,7 @@ describe("a file's diff in the rebase preview", () => {
 	it("hides the hunks it kept of a file while that whole file is read", async () => {
 		const plan = await new RebasePreview(host).open();
 		host.seedCommit(OLDEST.oid);
-		host.seedResponse("list_commit_files", [
-			hunkless("notes"),
-			hunkless("other"),
-		]);
+		host.seedResponse("list_commit_files", [listed("notes"), listed("other")]);
 		host.answers("diff_commit_file", ({ filePath, options }) => {
 			const { showFullFile } = options as { showFullFile: boolean };
 			const name = String(filePath).replace(/\.txt$/, "");

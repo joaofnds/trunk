@@ -41,7 +41,7 @@ const files = $derived(listed?.status === "ready" ? listed.files : []);
 			<CommitDetail
 				{...detailContext}
 				{commitDetail}
-				fileDiffs={files}
+				{files}
 				selectedFile={history.version?.path ?? null}
 				onfileselect={(path) => void history.showFile(path)}
 				onclose={() => void history.backToDiff()}

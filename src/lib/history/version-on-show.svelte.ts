@@ -1,4 +1,4 @@
-import type { FileDiff } from "../command-replies.js";
+import type { FileStatus } from "../command-replies.js";
 import { CommitFiles, type FilesRead } from "../files/commit-files.svelte.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
 import type { FileHistories } from "./file-history.js";
@@ -10,7 +10,7 @@ export interface FileVersion {
 }
 
 export class VersionOnShow {
-	readonly #commitFiles: CommitFiles<FileDiff>;
+	readonly #commitFiles: CommitFiles<FileStatus>;
 	#version = $state.raw<FileVersion | null>(null);
 
 	constructor(histories: FileHistories) {
@@ -24,7 +24,7 @@ export class VersionOnShow {
 		return this.#version;
 	}
 
-	get commitFiles(): FilesRead<FileDiff> | null {
+	get commitFiles(): FilesRead<FileStatus> | null {
 		return this.#commitFiles.state;
 	}
 

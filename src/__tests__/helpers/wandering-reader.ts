@@ -8,7 +8,7 @@ import {
 	commitRow,
 	detailFor,
 	fileDiff,
-	hunkless,
+	listed,
 } from "./repo-view-host.js";
 import { RepoViewSelection } from "./repo-view-selection.js";
 
@@ -39,7 +39,7 @@ export class WanderingReader {
 				parent_oids: parent === undefined ? [] : [parent],
 			};
 		});
-		host.answers("list_commit_files", ({ oid }) => [hunkless(String(oid))]);
+		host.answers("list_commit_files", ({ oid }) => [listed(String(oid))]);
 		host.answers("diff_commit_file", ({ oid }) => fileDiff(String(oid)));
 		host.seedResponse("commit_stat", {
 			files_changed: 1,
@@ -99,7 +99,7 @@ export class WanderingReader {
 	}
 
 	async compareWith(oid: string): Promise<void> {
-		this.host.seedComparison([hunkless("compared")]);
+		this.host.seedComparison([listed("compared")]);
 		await fireEvent.click(commitRow(oid), { metaKey: true });
 		await repliesShown();
 	}

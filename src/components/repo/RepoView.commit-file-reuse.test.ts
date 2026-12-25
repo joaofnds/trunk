@@ -16,7 +16,7 @@ import {
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { makeCommit } from "../../__tests__/helpers/factories.js";
+import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -62,7 +62,7 @@ beforeEach(() => {
 		checked: true,
 		revision: 1,
 	});
-	host.seedResponse("list_commit_files", [file("f.ts"), file("g.ts")]);
+	host.seedResponse("list_commit_files", [makeFile("f.ts"), makeFile("g.ts")]);
 	host.seedResponse("get_commit_detail", detail("commit-1"));
 	host.seedResponse("commit_stat", {
 		files_changed: 2,

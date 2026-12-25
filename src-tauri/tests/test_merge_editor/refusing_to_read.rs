@@ -25,10 +25,7 @@ fn get_merge_sides_refuses_a_conflict_between_two_links() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(
-        ctx.get_status().unwrap().conflicted[0].can_take_sides,
-        Some(false)
-    );
+    assert!(!ctx.get_status().unwrap().conflicted[0].can_take_sides);
     assert_eq!(err.code, Code::LinkConflict);
 }
 
@@ -129,10 +126,7 @@ fn get_merge_sides_refuses_a_conflict_where_one_side_deleted_the_file() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(
-        ctx.get_status().unwrap().conflicted[0].can_take_sides,
-        Some(false)
-    );
+    assert!(!ctx.get_status().unwrap().conflicted[0].can_take_sides);
     assert_eq!(err.code, Code::DeleteConflict);
 }
 

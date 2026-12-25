@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
@@ -8,7 +9,6 @@ import {
 	restoreLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
-import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
@@ -25,11 +25,15 @@ describe("DiffPanel", () => {
 	it.each(["inline", "split"] as const)(
 		"builds the rows once when the file reloads in the %s layout",
 		async (layoutMode) => {
-			const file = { ...listedFile("data.bin"), is_binary: true, new_size: 5 };
+			const file = {
+				...changedFile([], "data.bin"),
+				is_binary: true,
+				new_size: 5,
+			};
 			const view = render(DiffPanel, {
 				props: {
 					...commentingDiff,
-					file: file,
+					file,
 					commitDetail: null,
 					selectedPath: pathKey(file.path),
 					diffKind: "commit",

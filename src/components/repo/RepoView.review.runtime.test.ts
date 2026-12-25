@@ -7,6 +7,7 @@ import {
 	commitRow,
 	detailFor,
 	fileDiff,
+	listed,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
@@ -155,10 +156,7 @@ describe("RepoView review jumps", () => {
 		const view = await host.openRepository();
 		await host.openFileOf("third");
 		host.seedCommit("second");
-		host.seedResponse("list_commit_files", [
-			fileDiff("third"),
-			fileDiff("second"),
-		]);
+		host.seedResponse("list_commit_files", [listed("third"), listed("second")]);
 		const detail = host.holdNextReply("get_commit_detail");
 		await clickCommit("second");
 		await detail.entered;
@@ -288,10 +286,7 @@ describe("RepoView review jumps", () => {
 		await host.openFileOf("third");
 		await view.rerender({ reviewActive: true });
 		host.seedCommit("second");
-		host.seedResponse("list_commit_files", [
-			fileDiff("third"),
-			fileDiff("second"),
-		]);
+		host.seedResponse("list_commit_files", [listed("third"), listed("second")]);
 
 		await jumpToReviewLine(1);
 		await screen.findByText("second file content");
@@ -306,7 +301,7 @@ describe("RepoView review jumps", () => {
 		const view = await host.openRepository();
 		await view.rerender({ reviewActive: true });
 		host.seedCommit("second");
-		host.seedResponse("list_commit_files", [fileDiff("other")]);
+		host.seedResponse("list_commit_files", [listed("other")]);
 		const diff = host.holdNextReply("diff_commit_file");
 		await jumpToReviewLine(1);
 		await diff.entered;

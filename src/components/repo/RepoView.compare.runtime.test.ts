@@ -1,12 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
 import {
 	commitRow,
 	detailFor,
 	fileDiff,
-	hunkless,
+	listed,
 	loadedFile,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -22,7 +23,7 @@ afterEach(() => host.dispose());
 
 describe("RepoView comparisons", () => {
 	it("reopens a comparison file without reading its diff again", async () => {
-		await host.openComparison([hunkless("comparison")]);
+		await host.openComparison([listed("comparison")]);
 		await host.openComparisonFile("comparison", "compared content");
 		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
 		expect(screen.queryByText("compared content")).toBeNull();
@@ -38,7 +39,7 @@ describe("RepoView comparisons", () => {
 		const totals = host.holdNextReply("compare_stat");
 
 		await host.compareCommit({ baseOid: "first", targetOid: "third" }, [
-			hunkless("comparison"),
+			listed("comparison"),
 		]);
 		await host.openComparisonFile("comparison", "compared content");
 		totals.reject({ code: "git_error", message: "statistics unavailable" });
@@ -52,10 +53,10 @@ describe("RepoView comparisons", () => {
 		await host.openAnchor();
 		const forward = host.holdNextReply("compare_stat");
 		await host.compareCommit({ baseOid: "first", targetOid: "third" }, [
-			hunkless("comparison"),
+			listed("comparison"),
 		]);
 
-		host.seedComparison([hunkless("reversed")]);
+		host.seedComparison([listed("reversed")]);
 		const reversed = host.holdNextReply("compare_stat");
 		await host.swap();
 		expect(await reversed.entered).toMatchObject({
@@ -76,7 +77,7 @@ describe("RepoView comparisons", () => {
 	it("opens a shared file against the visible pair and switches it with the new header", async () => {
 		await host.openAnchor();
 		await host.compareCommit({ baseOid: "first", targetOid: "second" }, [
-			hunkless("shared"),
+			listed("shared"),
 		]);
 		const files = host.holdNextReply("list_compare_files");
 		host.seedCommitDetails("first", "third");
@@ -99,7 +100,7 @@ describe("RepoView comparisons", () => {
 			"diff_compare_file",
 			loadedFile("shared", "third payload"),
 		);
-		files.release([hunkless("shared")]);
+		files.release([listed("shared")]);
 		await within(screen.getByTestId("compare-header")).findByText(
 			"third change",
 		);
@@ -114,7 +115,7 @@ describe("RepoView comparisons", () => {
 		await list.entered;
 		await fireEvent.keyDown(window, { key: "Escape" });
 
-		list.release([hunkless("abandoned")]);
+		list.release([listed("abandoned")]);
 		await repliesShown();
 
 		expect(screen.queryByTestId("compare-header")).toBeNull();
@@ -129,7 +130,7 @@ describe("RepoView comparisons", () => {
 		await files.entered;
 
 		view.unmount();
-		files.release([hunkless("abandoned")]);
+		files.release([listed("abandoned")]);
 		await repliesShown();
 
 		expect(host.count("compare_stat")).toBe(0);
@@ -170,7 +171,7 @@ describe("RepoView comparisons", () => {
 
 	it("keeps a newer comparison-file selection after an older ref lookup resolves", async () => {
 		host.seedBranch();
-		await host.openComparison([fileDiff("comparison")]);
+		await host.openComparison([listed("comparison")]);
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
@@ -190,7 +191,7 @@ describe("RepoView comparisons", () => {
 
 	describe("comparison file content mode", () => {
 		it("offers a retry when the file read fails without a message", async () => {
-			await host.openComparison([hunkless("compare")]);
+			await host.openComparison([listed("compare")]);
 			const read = host.holdNextReply("diff_compare_file");
 			await fireEvent.click(screen.getByText("compare.txt"));
 			await read.entered;
@@ -213,7 +214,7 @@ describe("RepoView comparisons", () => {
 			await files.entered;
 			await fireEvent.click(screen.getByText("first.txt"));
 			await screen.findByText("first file content");
-			files.release([hunkless("comparison")]);
+			files.release([listed("comparison")]);
 			await screen.findByText("comparison.txt");
 			await host.openComparisonFile("comparison", "comparison hunk");
 			host.seedResponse(
@@ -236,7 +237,7 @@ describe("RepoView comparisons", () => {
 		it("renders from the empty tree when the selected range includes the root", async () => {
 			await host.openAnchor();
 			const markdown = { ...fileDiff("guide"), path: "guide.md" };
-			host.seedComparison([markdown]);
+			host.seedComparison([makeFile("guide.md")]);
 			host.seedResponse("get_commit_detail", {
 				...detailFor("first"),
 				parent_oids: ["second"],
@@ -263,7 +264,7 @@ describe("RepoView comparisons", () => {
 				]);
 				host.seedResponse("open_current_file", fileDiff("current"));
 				host.seedResponse("diff_compare_file", markdown);
-				const view = await host.openComparison([markdown]);
+				const view = await host.openComparison([makeFile("guide.md")]);
 
 				await view.rerender({ reviewActive: true });
 				await fireEvent.click(await screen.findByText(/Comment on a file/));
@@ -298,10 +299,7 @@ describe("RepoView comparisons", () => {
 		});
 
 		it("hides a retained comparison hunk payload while that file's full content loads", async () => {
-			const view = await host.openComparison([
-				hunkless("one"),
-				hunkless("two"),
-			]);
+			const view = await host.openComparison([listed("one"), listed("two")]);
 			await host.openComparisonFile("one", "one hunk");
 			await host.openComparisonFile("two", "two hunk");
 			host.seedResponse("diff_compare_file", loadedFile("two", "two full"));
@@ -317,7 +315,7 @@ describe("RepoView comparisons", () => {
 		});
 
 		it("keeps a comparison file on screen while it reloads in the same mode", async () => {
-			await host.openComparison([hunkless("one")]);
+			await host.openComparison([listed("one")]);
 			await host.openComparisonFile("one", "one original");
 			const pending = host.holdNextReply("diff_compare_file");
 

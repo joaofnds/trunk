@@ -1,4 +1,5 @@
 use git2::ObjectType;
+use trunk_git::status::{Change, ChangedFile};
 use trunk_git::test_repo::{commit_files, head_commit, replace_with_a_link, stage_link};
 use trunk_lib::file_diff::{DiffOrigin, DiffStatus, FileDiff};
 
@@ -36,11 +37,14 @@ fn a_commit_that_turned_a_file_into_a_link_lists_it_once() {
 
     let files = ctx.list_commit_files(&commit).unwrap();
 
-    let listed: Vec<_> = files
-        .iter()
-        .map(|file| (file.path.as_str(), file.status))
-        .collect();
-    assert_eq!(listed, [("a.txt", DiffStatus::Typechange)]);
+    assert_eq!(
+        files,
+        [ChangedFile {
+            path: b"a.txt".to_vec(),
+            old_path: None,
+            change: Change::Typechange
+        }]
+    );
 }
 
 #[test]

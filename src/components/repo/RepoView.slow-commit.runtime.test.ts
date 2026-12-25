@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordStatuses } from "../../__tests__/helpers/recorded-statuses.js";
-import { fileDiff } from "../../__tests__/helpers/repo-view-host.js";
+import { listed } from "../../__tests__/helpers/repo-view-host.js";
 import {
 	closeDetails,
 	pressKey,
@@ -121,7 +121,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 		it("leaves the file of a comparison made since", async () => {
 			await host.pressPending("third");
 			await host.compareCommit({ baseOid: "third", targetOid: "fourth" }, [
-				fileDiff("comparison"),
+				listed("comparison"),
 			]);
 			await host.openComparisonFile("comparison", "compared content");
 

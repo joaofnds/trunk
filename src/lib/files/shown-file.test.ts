@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
+import { makeFile } from "../../__tests__/helpers/factories.js";
+import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import type { DiffLine, FileDiff } from "../command-replies.js";
 import { pathKey } from "./file-status.js";
 import {
@@ -233,8 +235,10 @@ describe("selectedLines", () => {
 });
 
 describe("shownFileOf", () => {
+	const deleted = makeFile("src/backoff.ts", "Deleted");
+
 	it("names the file the version after the change holds", () => {
-		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
+		const renamed = renamedFrom("src/retry.ts", "src/backoff.ts");
 
 		expect(shownFileOf(UNSTAGED, renamed, { ofCommit: false })).toEqual({
 			side: { type: "workingTree" },
@@ -243,34 +247,15 @@ describe("shownFileOf", () => {
 	});
 
 	it("names a deleted file on the version before the change, the one that holds it", () => {
-		expect(
-			shownFileOf(COMMIT_DIFF, file({ status: "Deleted" }), {
-				ofCommit: false,
-			}),
-		).toEqual({
+		expect(shownFileOf(COMMIT_DIFF, deleted, { ofCommit: false })).toEqual({
 			side: COMMIT_DIFF.before,
 			path: "src/backoff.ts",
 		});
 	});
 
 	it("names a file a commit deleted on the commit itself, which its history lists", () => {
-		const deleted = file({ status: "Deleted" });
-
 		expect(shownFileOf(COMMIT_DIFF, deleted, { ofCommit: true })).toEqual({
 			side: COMMIT_DIFF.after,
-			path: "src/backoff.ts",
-		});
-	});
-
-	it("names a file a list holds by its status there", () => {
-		const listed = {
-			path: "src/backoff.ts",
-			old_path: null,
-			status: "Deleted",
-		} as const;
-
-		expect(shownFileOf(STAGED, listed, { ofCommit: false })).toEqual({
-			side: STAGED.before,
 			path: "src/backoff.ts",
 		});
 	});
@@ -282,9 +267,13 @@ describe("shownFileOf", () => {
 			before: { type: "empty" },
 		} as const;
 
-		expect(shownFileOf(unknownAfter, file(), { ofCommit: false })).toBeNull();
 		expect(
-			shownFileOf(unknownBefore, file({ status: "Deleted" }), {
+			shownFileOf(unknownAfter, makeFile("src/backoff.ts"), {
+				ofCommit: false,
+			}),
+		).toBeNull();
+		expect(
+			shownFileOf(unknownBefore, deleted, {
 				ofCommit: false,
 			}),
 		).toBeNull();

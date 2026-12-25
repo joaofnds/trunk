@@ -6,7 +6,6 @@ import { copySha } from "../../lib/clipboard.js";
 import type {
 	CommitDetail,
 	DiffStat,
-	FileDiff,
 	FileStatus,
 } from "../../lib/command-replies.js";
 import { exactDate } from "../../lib/exact-date.js";
@@ -26,7 +25,7 @@ interface Props {
 	onfilehistory: (file: FileStatus) => void;
 	/** Right/new side of the compare. */
 	target: CommitDetail;
-	fileDiffs: readonly FileDiff[];
+	files: readonly FileStatus[];
 	/** Whole-compare totals; null while they load (the bar shows counts only). */
 	stat: DiffStat | null;
 	selectedFile: string | null;
@@ -42,7 +41,7 @@ let {
 	repoPath,
 	onfilehistory,
 	target,
-	fileDiffs,
+	files,
 	stat,
 	selectedFile,
 	onfileselect,
@@ -135,7 +134,7 @@ const clock = getMinuteClock();
 			fill
 			{repoPath}
 			{onfilehistory}
-			{fileDiffs}
+			{files}
 			{stat}
 			{selectedFile}
 			{onfileselect}

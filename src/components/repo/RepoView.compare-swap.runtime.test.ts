@@ -2,10 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
-import {
-	hunkless,
-	loadedFile,
-} from "../../__tests__/helpers/repo-view-host.js";
+import { listed, loadedFile } from "../../__tests__/helpers/repo-view-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 
 let host: RepoViewComparisons;
@@ -20,7 +17,7 @@ afterEach(() => host.dispose());
 describe("RepoView comparison swap", () => {
 	it("reverses the base and target and reads their changed files", async () => {
 		await host.openComparison();
-		host.seedComparison([hunkless("reversed")]);
+		host.seedComparison([listed("reversed")]);
 
 		await host.swap();
 
@@ -87,11 +84,11 @@ describe("RepoView comparison swap", () => {
 
 	it("reopens a renamed file under its old name", async () => {
 		await host.openComparison([
-			{ ...hunkless("new"), old_path: "old.txt", status: "Renamed" },
+			{ ...listed("new"), old_path: "old.txt", status: "Renamed" },
 		]);
 		await host.openComparisonFile("new", "forward diff");
 		host.seedComparison([
-			{ ...hunkless("old"), old_path: "new.txt", status: "Renamed" },
+			{ ...listed("old"), old_path: "new.txt", status: "Renamed" },
 		]);
 		const diff = host.holdNextReply("diff_compare_file");
 
@@ -107,11 +104,11 @@ describe("RepoView comparison swap", () => {
 		const first = host.holdNextReply("list_compare_files");
 		await host.swap();
 		await first.entered;
-		host.seedComparison([hunkless("restored")]);
+		host.seedComparison([listed("restored")]);
 
 		await host.swap();
 		await screen.findByText("restored.txt");
-		first.release([hunkless("obsolete")]);
+		first.release([listed("obsolete")]);
 		await repliesShown();
 
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
@@ -149,7 +146,7 @@ describe("RepoView comparison swap", () => {
 	});
 
 	it("keeps the file picked while the reversed list loads", async () => {
-		const files = [hunkless("initial"), hunkless("next")];
+		const files = [listed("initial"), listed("next")];
 		await host.openComparison(files);
 		await host.openComparisonFile("initial", "initial content");
 		const list = host.holdNextReply("list_compare_files");

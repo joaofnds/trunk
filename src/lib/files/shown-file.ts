@@ -1,12 +1,7 @@
 import type { RevSpec } from "../command-arguments.js";
-import type {
-	DiffLine,
-	DiffStatus,
-	FileDiff,
-	FileStatusType,
-} from "../command-replies.js";
+import type { DiffLine, FileDiff, FileStatus } from "../command-replies.js";
 import type { DiffSides } from "./diff-sides.js";
-import { type FileKey, fileKey, pathKey } from "./file-status.js";
+import { type FileKey, fileKey, fileStatusOf, pathKey } from "./file-status.js";
 
 export interface ShownFile {
 	readonly side: Exclude<RevSpec, { readonly type: "empty" }>;
@@ -90,10 +85,16 @@ function numbersOn(lines: readonly DiffLine[], side: LineSide): number[] {
 	});
 }
 
-export type ChangedFile = Pick<
-	FileDiff,
+type FilePaths = Pick<
+	FileStatus,
 	"path" | "path_bytes" | "old_path" | "old_path_bytes"
-> & { readonly status: DiffStatus | FileStatusType };
+>;
+
+export type ChangedFile = FilePaths & Pick<FileStatus, "status">;
+
+export function changedFileOf(diff: FileDiff): ChangedFile {
+	return { ...diff, status: fileStatusOf(diff.status) };
+}
 
 /** A commit names a file it deleted itself, so the history lists the
  *  deletion. Any other diff names a deleted file before the change, because
@@ -111,7 +112,7 @@ export function shownFileOf(
 	return { side: rev, path: keyOn(file, side) };
 }
 
-function keyOn(file: ChangedFile, side: LineSide): FileKey {
+function keyOn(file: FilePaths, side: LineSide): FileKey {
 	if (side === "old" && file.old_path !== null) {
 		return pathKey(file.old_path, file.old_path_bytes);
 	}

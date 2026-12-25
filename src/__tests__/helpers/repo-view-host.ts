@@ -16,6 +16,7 @@ import { repoPanels } from "../../components/repo/repo-panels.js";
 import type {
 	CommitDetail,
 	FileDiff,
+	FileStatus,
 	GraphCommit,
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
@@ -131,7 +132,7 @@ export class RepoViewHost extends RepositoryReadHost {
 
 	seedCommit(oid: string): void {
 		this.seedResponse("get_commit_detail", detailFor(oid));
-		this.seedResponse("list_commit_files", [hunkless(oid)]);
+		this.seedResponse("list_commit_files", [listed(oid)]);
 		this.seedResponse("diff_commit_file", fileDiff(oid));
 		this.seedResponse("commit_stat", {
 			files_changed: 1,
@@ -149,7 +150,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		}
 	}
 
-	seedComparison(files: readonly FileDiff[] = []): void {
+	seedComparison(files: readonly FileStatus[] = []): void {
 		this.seedResponse("list_compare_files", files);
 		this.seedResponse("compare_stat", {
 			files_changed: 0,
@@ -166,7 +167,7 @@ export class RepoViewHost extends RepositoryReadHost {
 
 	async compareCommit(
 		{ baseOid, targetOid }: ComparedCommits,
-		files: readonly FileDiff[] = [],
+		files: readonly FileStatus[] = [],
 	): Promise<void> {
 		this.seedComparison(files);
 		this.seedCommitDetails(baseOid, targetOid);
@@ -200,7 +201,8 @@ export function loadedFile(name: string, content: string): FileDiff {
 	return changedFile([hunk], `${name}.txt`);
 }
 
-export function hunkless(name: string): FileDiff {
+/** The row of `<name>.txt` in the list of files a commit changed. */
+export function listed(name: string): FileStatus {
 	return listedFile(`${name}.txt`);
 }
 

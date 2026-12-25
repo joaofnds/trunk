@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { aChangedFile } from "../../__tests__/helpers/changed-file.js";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	aFileChange,
 	FakeFileHistories,
@@ -201,9 +201,9 @@ describe("FileHistoryPanel", () => {
 	describe("left and right arrows", () => {
 		beforeEach(() => {
 			histories.seedFiles(TIP, [
-				aChangedFile("src/retry.test.ts"),
-				aChangedFile("src/retry.ts"),
-				aChangedFile("src/timer.ts"),
+				makeFile("src/retry.test.ts"),
+				makeFile("src/retry.ts"),
+				makeFile("src/timer.ts"),
 			]);
 		});
 
@@ -378,8 +378,8 @@ describe("FileHistoryPanel", () => {
 				[{ ...RETRY_TEST, change: TIP }],
 			);
 			histories.seedFiles(TIP, [
-				aChangedFile(RETRY.path),
-				aChangedFile(RETRY_TEST.path),
+				makeFile(RETRY.path),
+				makeFile(RETRY_TEST.path),
 			]);
 		});
 

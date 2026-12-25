@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	fileDiff,
@@ -228,11 +229,7 @@ describe("RepoView staging selection", () => {
 	] as const)(
 		"hides the %s hunks while the same file's %s diff loads",
 		async (from, to, action) => {
-			const file = {
-				path: "working.txt",
-				status: "Modified",
-				is_binary: false,
-			};
+			const file = makeFile("working.txt");
 			host.seedResponse("get_status", {
 				unstaged: [file],
 				staged: [file],
