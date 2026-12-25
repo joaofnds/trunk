@@ -1,14 +1,15 @@
+import type { FileStatus } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
+import type { FileHistories } from "./file-history.js";
 
-export type FilesRead<F> =
+export type FilesRead =
 	| { readonly status: "loading" }
-	| { readonly status: "ready"; readonly files: readonly F[] }
+	| { readonly status: "ready"; readonly files: readonly FileStatus[] }
 	| { readonly status: "failed"; readonly message: string };
 
-export class CommitFiles<F> {
-	readonly #read: (commit: string) => Promise<readonly F[]>;
-	readonly #failure: string;
-	#state = $state.raw<FilesRead<F> | null>(null);
+export class CommitFiles {
+	readonly #histories: FileHistories;
+	#state = $state.raw<FilesRead | null>(null);
 	#listing: {
 		readonly commit: string;
 		readonly read: Promise<void>;
@@ -16,15 +17,11 @@ export class CommitFiles<F> {
 	/** Counts the reads, so one the reader moved on from is dropped. */
 	#reads = 0;
 
-	constructor(props: {
-		read: (commit: string) => Promise<readonly F[]>;
-		failure: string;
-	}) {
-		this.#read = props.read;
-		this.#failure = props.failure;
+	constructor(histories: FileHistories) {
+		this.#histories = histories;
 	}
 
-	get state(): FilesRead<F> | null {
+	get state(): FilesRead | null {
 		return this.#state;
 	}
 
@@ -53,7 +50,7 @@ export class CommitFiles<F> {
 		this.#state = { status: "loading" };
 
 		try {
-			const files = await this.#read(commit);
+			const files = await this.#histories.filesOf(commit);
 			if (read !== this.#reads) return;
 
 			this.#state = { status: "ready", files };
@@ -62,7 +59,7 @@ export class CommitFiles<F> {
 
 			this.#state = {
 				status: "failed",
-				message: errorMessage(e, this.#failure),
+				message: errorMessage(e, "Could not list the commit's files"),
 			};
 		}
 	}

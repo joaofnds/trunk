@@ -1,8 +1,7 @@
-import type { FileStatus } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
-import type { FilesRead } from "../files/commit-files.svelte.js";
 import type { FileKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
+import type { FilesRead } from "./commit-files.svelte.js";
 import type {
 	FileChange,
 	FileHistories,
@@ -116,7 +115,7 @@ export class FileHistoryVisit {
 		return this.#reading.version;
 	}
 
-	get changedFiles(): FilesRead<FileStatus> | null {
+	get changedFiles(): FilesRead | null {
 		return this.#reading.commitFiles;
 	}
 

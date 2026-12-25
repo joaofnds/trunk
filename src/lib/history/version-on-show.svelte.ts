@@ -1,6 +1,5 @@
-import type { FileStatus } from "../command-replies.js";
-import { CommitFiles, type FilesRead } from "../files/commit-files.svelte.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
+import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import type { FileHistories } from "./file-history.js";
 
 export interface FileVersion {
@@ -10,21 +9,18 @@ export interface FileVersion {
 }
 
 export class VersionOnShow {
-	readonly #commitFiles: CommitFiles<FileStatus>;
+	readonly #commitFiles: CommitFiles;
 	#version = $state.raw<FileVersion | null>(null);
 
 	constructor(histories: FileHistories) {
-		this.#commitFiles = new CommitFiles({
-			read: (commit) => histories.filesOf(commit),
-			failure: "Could not list the commit's files",
-		});
+		this.#commitFiles = new CommitFiles(histories);
 	}
 
 	get version(): FileVersion | null {
 		return this.#version;
 	}
 
-	get commitFiles(): FilesRead<FileStatus> | null {
+	get commitFiles(): FilesRead | null {
 		return this.#commitFiles.state;
 	}
 
