@@ -113,7 +113,7 @@ pub(crate) async fn credit(
     }
 
     let mut runs: Vec<CreditRun> = Vec::new();
-    for (line, origin) in (*query.shown.lines.start()..).zip(origins) {
+    for (line, origin) in (query.shown.lines.first()..).zip(origins) {
         push(&mut runs, line, source_of(origin, &answers)?);
     }
 

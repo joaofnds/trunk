@@ -1,26 +1,24 @@
 use super::*;
 use crate::file_history::Change;
 use git2::Repository;
+use std::ops::RangeInclusive;
 use trunk_git::error::Code;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
-async fn history_at_head(dir: &Path, path: &str, first: u32, last: u32) -> LineHistory {
-    history_at_head_result(dir, path, first, last)
-        .await
-        .unwrap()
+async fn history_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> LineHistory {
+    history_at_head_result(dir, path, lines).await.unwrap()
 }
 
 async fn history_at_head_result(
     dir: &Path,
     path: &str,
-    first: u32,
-    last: u32,
+    lines: RangeInclusive<u32>,
 ) -> Result<LineHistory, TrunkError> {
     let query = LineHistoryQuery {
         start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        lines: first..=last,
+        lines: lines.try_into().unwrap(),
         page: Page { skip: 0, limit: 50 },
     };
 
@@ -69,7 +67,7 @@ async fn the_commits_that_changed_the_lines_come_newest_first() {
         "Wait longer",
     );
 
-    let history = history_at_head(dir.path(), "retry.ts", 2, 2).await;
+    let history = history_at_head(dir.path(), "retry.ts", 2..=2).await;
 
     assert_eq!(
         events(&history),
@@ -105,7 +103,7 @@ async fn a_change_holds_the_first_line_it_wrote_and_how_many_it_wrote() {
         "Wait longer",
     );
 
-    let history = history_at_head(dir.path(), "retry.ts", 1, 4).await;
+    let history = history_at_head(dir.path(), "retry.ts", 1..=4).await;
 
     assert_eq!(history.changes[0].lines, Some(followed(2, "MIN", 2)));
 }
@@ -126,7 +124,7 @@ async fn a_change_that_only_removed_lines_holds_the_first_it_left() {
         "Never wait less",
     );
 
-    let history = history_at_head(dir.path(), "retry.ts", 1, 2).await;
+    let history = history_at_head(dir.path(), "retry.ts", 1..=2).await;
 
     assert_eq!(history.changes[0].lines, Some(followed(1, "base", 0)));
 }
@@ -163,7 +161,7 @@ async fn the_changes_before_a_rename_stand_under_the_old_path_and_the_rename_is_
         "Shout",
     );
 
-    let history = history_at_head(dir.path(), "retry.ts", 6, 6).await;
+    let history = history_at_head(dir.path(), "retry.ts", 6..=6).await;
 
     assert_eq!(paths(&history), ["retry.ts", "backoff.ts"]);
 }
@@ -187,7 +185,7 @@ async fn a_rename_that_also_changed_the_lines_names_the_old_path() {
         "Move and shout",
     );
 
-    let history = history_at_head(dir.path(), "retry.ts", 6, 6).await;
+    let history = history_at_head(dir.path(), "retry.ts", 6..=6).await;
 
     assert_eq!(
         events(&history)[0],
@@ -219,7 +217,7 @@ async fn a_page_stops_at_its_limit_and_the_next_page_counts_only_changes_to_the_
     }
     let page = |skip| LineHistoryQuery {
         start: HistoryStart::new(head_commit(&repo), "retry.ts"),
-        lines: 1..=1,
+        lines: (1..=1).try_into().unwrap(),
         page: Page { skip, limit: 2 },
     };
 
@@ -257,7 +255,7 @@ async fn a_user_who_drops_the_side_prefixes_from_patches_still_gets_the_paths() 
         .set_bool("diff.noprefix", true)
         .unwrap();
 
-    let history = history_at_head(dir.path(), "retry.ts", 1, 1).await;
+    let history = history_at_head(dir.path(), "retry.ts", 1..=1).await;
 
     assert_eq!(paths(&history), ["retry.ts"]);
 }
@@ -282,7 +280,7 @@ async fn a_user_whose_patches_leave_blank_lines_bare_still_gets_the_history() {
         .set_bool("diff.suppressBlankEmpty", true)
         .unwrap();
 
-    let history = history_at_head(dir.path(), "retry.ts", 1, 3).await;
+    let history = history_at_head(dir.path(), "retry.ts", 1..=3).await;
 
     assert_eq!(paths(&history), ["retry.ts", "retry.ts"]);
 }
@@ -310,7 +308,7 @@ async fn a_user_who_turns_rename_detection_off_still_gets_the_changes_before_a_r
         .set_bool("diff.renames", false)
         .unwrap();
 
-    let history = history_at_head(dir.path(), "retry.ts", 6, 6).await;
+    let history = history_at_head(dir.path(), "retry.ts", 6..=6).await;
 
     assert_eq!(paths(&history), ["retry.ts", "backoff.ts"]);
 }
@@ -325,7 +323,7 @@ async fn a_path_holding_a_space_reads_back_whole() {
         "Retry",
     );
 
-    let history = history_at_head(dir.path(), "my retry.ts", 1, 1).await;
+    let history = history_at_head(dir.path(), "my retry.ts", 1..=1).await;
 
     assert_eq!(paths(&history), ["my retry.ts"]);
 }
@@ -340,7 +338,7 @@ async fn a_path_git_quotes_reads_back_as_the_name_it_holds() {
         "Retry",
     );
 
-    let history = history_at_head(dir.path(), "we\"ird.ts", 1, 1).await;
+    let history = history_at_head(dir.path(), "we\"ird.ts", 1..=1).await;
 
     assert_eq!(paths(&history), ["we\"ird.ts"]);
 }
@@ -356,7 +354,7 @@ async fn lines_past_the_end_of_the_file_are_refused_with_gits_reason() {
     );
     let query = LineHistoryQuery {
         start: HistoryStart::new(head_commit(&repo), "retry.ts"),
-        lines: 5..=6,
+        lines: (5..=6).try_into().unwrap(),
         page: Page { skip: 0, limit: 50 },
     };
 
@@ -392,7 +390,7 @@ async fn reads_the_text_as_stored_where_a_replace_ref_stands_in_for_it() {
     .unwrap();
     let query = LineHistoryQuery {
         start: HistoryStart::new(head_commit(&repo), "retry.ts"),
-        lines: 3..=3,
+        lines: (3..=3).try_into().unwrap(),
         page: Page { skip: 0, limit: 50 },
     };
 
@@ -427,7 +425,7 @@ async fn reads_the_text_as_stored_where_a_textconv_would_rewrite_it() {
         .unwrap();
 
     // The textconv prints each line twice, so its patch numbers other lines.
-    let history = history_at_head(dir.path(), "retry.ts", 1, 2).await;
+    let history = history_at_head(dir.path(), "retry.ts", 1..=2).await;
 
     assert_eq!(history.changes[0].lines, Some(followed(2, "B", 1)));
 }
@@ -451,7 +449,7 @@ async fn a_partial_clone_reads_no_history_it_would_have_to_fetch() {
     // The checkout fetched HEAD's file, so only the older text is missing.
     let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
 
-    let error = history_at_head_result(clone.path(), "retry.ts", 1, 1)
+    let error = history_at_head_result(clone.path(), "retry.ts", 1..=1)
         .await
         .unwrap_err();
 
@@ -473,7 +471,7 @@ async fn a_user_who_shows_signatures_in_their_log_still_gets_the_history() {
     commit_files_as(&repo, &[("retry.ts", Some("b\n"))], &by("Leo", 200), "Wait");
     let query = LineHistoryQuery {
         start: HistoryStart::new(signed_head_shown_in_log(&repo), "retry.ts"),
-        lines: 1..=1,
+        lines: (1..=1).try_into().unwrap(),
         page: Page { skip: 0, limit: 50 },
     };
 

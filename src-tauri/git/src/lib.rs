@@ -27,6 +27,7 @@ pub mod intent_to_add;
 #[cfg(any(test, feature = "test-util"))]
 pub mod layout_dump;
 pub mod line_origin;
+pub mod line_span;
 #[cfg(target_os = "macos")]
 mod macos_metadata;
 pub mod message_comments;

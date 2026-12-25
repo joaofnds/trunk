@@ -3,6 +3,7 @@ use super::{Press, PressStart, PressStep};
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{Hunk, OriginOptions, UncommittedVersion, Version, hunks};
+use crate::line_span::LineSpan;
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
@@ -55,6 +56,22 @@ struct Reached {
     lines: BTreeSet<u32>,
 }
 
+impl Reached {
+    fn press_start(self) -> Result<PressStart, TrunkError> {
+        let lines = self
+            .lines
+            .first()
+            .zip(self.lines.last())
+            .map(|(&first, &last)| LineSpan::try_from(first..=last))
+            .transpose()?;
+
+        Ok(PressStart {
+            start: self.start,
+            lines,
+        })
+    }
+}
+
 pub(super) struct Walk {
     options: OriginOptions,
     steps: Vec<PressStep>,
@@ -70,22 +87,17 @@ impl Walk {
         }
     }
 
-    pub(super) fn press(self) -> Press {
-        Press {
+    pub(super) fn press(self) -> Result<Press, TrunkError> {
+        let starts = self
+            .starts
+            .into_iter()
+            .map(Reached::press_start)
+            .collect::<Result<_, _>>()?;
+
+        Ok(Press {
             steps: self.steps,
-            starts: self
-                .starts
-                .into_iter()
-                .map(|reached| PressStart {
-                    start: reached.start,
-                    lines: reached
-                        .lines
-                        .first()
-                        .zip(reached.lines.last())
-                        .map(|(&first, &last)| first..=last),
-                })
-                .collect(),
-        }
+            starts,
+        })
     }
 
     pub(super) fn visit(&mut self, version: &Version, carried: Carried) -> Result<(), TrunkError> {

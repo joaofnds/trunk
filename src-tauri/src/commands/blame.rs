@@ -2,6 +2,7 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
 
 use super::on_repository::blocking;
@@ -21,8 +22,7 @@ pub(crate) async fn line_credits<R: Runtime>(
     path: RepoPath,
     side: RevSpec,
     file_path: GitPath,
-    first: u32,
-    last: u32,
+    lines: LineSpan,
     ignore_whitespace: bool,
     shown_id: Option<ObjectId>,
     ignore_lists: IgnoreLists,
@@ -46,7 +46,7 @@ pub(crate) async fn line_credits<R: Runtime>(
             shown: ShownLines {
                 shown,
                 path: file_path,
-                lines: first..=last,
+                lines,
                 shown_id,
                 origin: OriginOptions { ignore_whitespace },
             },

@@ -1,11 +1,10 @@
 mod indexed_diff;
 mod walk;
 
-use std::ops::RangeInclusive;
-
 use crate::error::{Code, TrunkError};
 use crate::history_start::HistoryStart;
 use crate::line_origin::{OriginOptions, UncommittedChange, Version};
+use crate::line_span::LineSpan;
 use walk::{Carried, Walk};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,33 +25,33 @@ pub struct PressStart {
     /// the last, so a selection is followed as one block, as it is outside a
     /// merge. None where the walk reached the start only between two lines, as
     /// for a line typed into an unchanged file.
-    pub lines: Option<RangeInclusive<u32>>,
+    pub lines: Option<LineSpan>,
 }
 
 /// # Errors
 ///
-/// Returns `invalid_range` when `lines` is no range of `version`'s lines, and
-/// libgit2's error when a diff cannot be computed.
+/// Returns `invalid_range` when `version` ends before `lines` does, and libgit2's error
+/// when a diff cannot be computed.
 pub fn press(
     version: &Version,
-    lines: RangeInclusive<u32>,
+    lines: LineSpan,
     options: OriginOptions,
 ) -> Result<Press, TrunkError> {
-    let (first, last) = (*lines.start(), *lines.end());
-    if first == 0 || first > last || last > version.line_count() {
+    if lines.last() > version.line_count() {
         return Err(TrunkError::new(
             Code::InvalidRange,
             format!(
-                "Lines {first} to {last} are no range of a file of {} lines.",
+                "Line {} is past the end of a file of {} lines.",
+                lines.last(),
                 version.line_count()
             ),
         ));
     }
 
     let mut walk = Walk::new(options);
-    walk.visit(version, Carried::block(lines))?;
+    walk.visit(version, Carried::block(lines.range()))?;
 
-    Ok(walk.press())
+    walk.press()
 }
 
 #[cfg(test)]

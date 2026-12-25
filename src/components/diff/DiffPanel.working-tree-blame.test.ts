@@ -98,7 +98,7 @@ describe("DiffPanel blame of the working tree", () => {
 			args: CommandArguments["line_credits"],
 			addsTop: boolean,
 		): LineCredits {
-			const { first, last } = args;
+			const { first, last } = args.lines;
 			const reply = creditsReply(args, "Ana Lima");
 			if (!addsTop || first > 1) return reply;
 

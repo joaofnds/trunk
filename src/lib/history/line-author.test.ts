@@ -123,8 +123,7 @@ describe("GitLineAuthors", () => {
 				path: "/repo",
 				side: { type: "workingTree" },
 				filePath: "src/backoff.ts",
-				first: 3,
-				last: 5,
+				lines: { first: 3, last: 5 },
 				ignoreWhitespace: true,
 				shownId: "1d00000000000000000000000000000000000000",
 				ignoreLists: "applied",
@@ -156,7 +155,7 @@ describe("GitLineAuthors", () => {
 		await creditsOf({ ...SPAN, path: pathKey("caf\\xe9.ts", bytes) });
 
 		expect(host.sent("line_credits")).toMatchObject([
-			{ filePath: bytes, first: 12, last: 12 },
+			{ filePath: bytes, lines: { first: 12, last: 12 } },
 		]);
 	});
 

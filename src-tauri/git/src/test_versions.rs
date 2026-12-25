@@ -1,8 +1,11 @@
+use std::ops::RangeInclusive;
+
 use crate::commit_id::CommitId;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{
     OriginOptions, StartVersion, UncommittedChange, UncommittedVersion, Version,
 };
+use crate::line_span::LineSpan;
 
 pub(crate) const HEAD: &str = "1111111111111111111111111111111111111111";
 pub(crate) const MERGE_HEAD: &str = "2222222222222222222222222222222222222222";
@@ -12,6 +15,10 @@ pub(crate) const EXACT: OriginOptions = OriginOptions {
 pub(crate) const IGNORING_WHITESPACE: OriginOptions = OriginOptions {
     ignore_whitespace: true,
 };
+
+pub(crate) fn span(lines: RangeInclusive<u32>) -> LineSpan {
+    LineSpan::try_from(lines).unwrap()
+}
 
 pub(crate) fn start(commit: &str, text: &str) -> Version {
     Version::Start(StartVersion {

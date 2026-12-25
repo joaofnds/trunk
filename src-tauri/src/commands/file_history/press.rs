@@ -2,6 +2,7 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
 
 use crate::commands::on_repository::blocking;
@@ -20,8 +21,7 @@ pub(crate) async fn history_press<R: Runtime>(
     path: RepoPath,
     side: RevSpec,
     file_path: GitPath,
-    first: u32,
-    last: u32,
+    lines: LineSpan,
     ignore_whitespace: bool,
     shown_id: Option<ObjectId>,
     state: State<'_, RepoState>,
@@ -38,15 +38,15 @@ pub(crate) async fn history_press<R: Runtime>(
 
     let press = async {
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
-        let lines = ShownLines {
+        let shown_lines = ShownLines {
             shown,
             path: file_path,
-            lines: first..=last,
+            lines,
             shown_id,
             origin: OriginOptions { ignore_whitespace },
         };
         let dir = dir.clone();
-        blocking(&activity, move || press_of(&dir, &lines)).await
+        blocking(&activity, move || press_of(&dir, &shown_lines)).await
     };
     in_turn(&dir, "Following these lines", press).await
 }

@@ -168,8 +168,7 @@ export class GitFileHistories implements FileHistories {
 			path: this.#repoPath,
 			side: shown.side,
 			filePath: gitPathArgument(shown.path),
-			first: shown.lines.first,
-			last: shown.lines.last,
+			lines: shown.lines,
 			ignoreWhitespace: shown.ignoreWhitespace,
 			shownId: shown.shownId,
 		});

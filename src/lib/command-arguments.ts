@@ -128,9 +128,9 @@ export interface CommandArguments {
 	readonly git_push_publish: { readonly path: RepoPath; readonly remote: RemoteName; readonly branch: BranchName };
 	readonly head_oid: { readonly path: RepoPath };
 	readonly highlight_merge_output: { readonly filePath: string; readonly text: string };
-	readonly history_press: { readonly path: RepoPath; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId: ObjectId | null };
+	readonly history_press: { readonly path: RepoPath; readonly side: RevSpec; readonly filePath: GitPath; readonly lines: LineSpan; readonly ignoreWhitespace: boolean; readonly shownId: ObjectId | null };
 	readonly is_worktree_dirty: { readonly path: RepoPath };
-	readonly line_credits: { readonly path: RepoPath; readonly side: RevSpec; readonly filePath: GitPath; readonly first: number; readonly last: number; readonly ignoreWhitespace: boolean; readonly shownId: ObjectId | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
+	readonly line_credits: { readonly path: RepoPath; readonly side: RevSpec; readonly filePath: GitPath; readonly lines: LineSpan; readonly ignoreWhitespace: boolean; readonly shownId: ObjectId | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
 	readonly line_history: { readonly path: RepoPath; readonly commit: CommitId; readonly filePath: GitPath; readonly lines: LineSpan; readonly skip: number };
 	readonly list_commit_files: { readonly path: RepoPath; readonly oid: CommitId };
 	readonly list_compare_files: { readonly path: RepoPath; readonly baseOid: CommitId | null; readonly targetOid: CommitId };

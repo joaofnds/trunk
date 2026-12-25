@@ -1,13 +1,13 @@
 mod patch;
 
 use std::ffi::OsString;
-use std::ops::RangeInclusive;
 use std::path::Path;
 use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
+use trunk_git::line_span::LineSpan;
 
 use crate::boundary::Boundary;
 use crate::file_history::page::Page;
@@ -18,10 +18,9 @@ use patch::Patch;
 
 pub(crate) struct LineHistoryQuery {
     pub start: HistoryStart,
-    /// The lines followed, numbered from 1, the last part of them. One block, since
-    /// git up to 2.51.0 drops or misattributes commits where several `-L` ranges'
-    /// histories meet.
-    pub lines: RangeInclusive<u32>,
+    /// One block, since git up to 2.51.0 drops or misattributes commits where several
+    /// `-L` ranges' histories meet.
+    pub lines: LineSpan,
     pub page: Page,
 }
 
@@ -41,8 +40,8 @@ pub(crate) async fn line_history(
         .args(["--src-prefix=a/", "--dst-prefix=b/", "-M"])
         .arg(format!("--format={FORMAT}%x00"))
         .arg(format!("--max-count={}", query.page.read_to()));
-    let lines = &query.lines;
-    let mut range = OsString::from(format!("-L{},{}:", lines.start(), lines.end()));
+    let lines = query.lines;
+    let mut range = OsString::from(format!("-L{},{}:", lines.first(), lines.last()));
     range.push(path);
     git.arg(range);
     git.arg(query.start.commit.to_string());

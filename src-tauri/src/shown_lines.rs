@@ -1,8 +1,8 @@
-use std::ops::RangeInclusive;
 use std::path::Path;
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, Version, line_origins};
+use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
 use trunk_git::shown_file::{ShownFile, version_of};
 
@@ -10,8 +10,7 @@ use trunk_git::shown_file::{ShownFile, version_of};
 pub(crate) struct ShownLines {
     pub shown: ShownFile,
     pub path: String,
-    /// Numbered from 1, both ends included.
-    pub lines: RangeInclusive<u32>,
+    pub lines: LineSpan,
     /// The id of the version the view drew, when the view knows it. A different
     /// version on disk now would name lines the view does not show.
     pub shown_id: Option<ObjectId>,
@@ -30,18 +29,18 @@ impl ShownLines {
             Err(refusal) => return Ok(Err(refusal)),
         };
 
-        let (first, last) = (*self.lines.start(), *self.lines.end());
         let origins = line_origins(&version, self.origin)?
             .iter()
-            .skip(first as usize - 1)
-            .take((last - first + 1) as usize)
+            .skip(self.lines.first() as usize - 1)
+            .take(self.lines.range().count())
             .collect();
 
         Ok(Ok(origins))
     }
 
     pub(crate) fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
-        let repo = self.open(dir)?;
+        refuse_git_dir(self.path.as_bytes())?;
+        let repo = git2::Repository::open(dir)?;
         let version = match version_of(&repo, self.shown, &self.path)? {
             Ok(version) => version,
             Err(refusal) => return Ok(Err(refusal)),
@@ -51,26 +50,12 @@ impl ShownLines {
         Ok(Ok(version))
     }
 
-    fn open(&self, dir: &Path) -> Result<git2::Repository, TrunkError> {
-        let (first, last) = (*self.lines.start(), *self.lines.end());
-        if first == 0 || first > last {
-            return Err(TrunkError::new(
-                Code::InvalidRange,
-                format!("Lines {first} to {last} are no range of lines."),
-            ));
-        }
-
-        refuse_git_dir(self.path.as_bytes())?;
-
-        Ok(git2::Repository::open(dir)?)
-    }
-
     fn check(&self, version: &Version) -> Result<(), TrunkError> {
         let redrawn = match self.shown_id {
             Some(id) => id.oid() != version.id()?,
             None => false,
         };
-        if redrawn || *self.lines.end() > version.line_count() {
+        if redrawn || self.lines.last() > version.line_count() {
             return Err(TrunkError::new(
                 Code::VersionChanged,
                 format!("{} changed since the view drew it.", self.path),

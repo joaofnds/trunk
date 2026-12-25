@@ -13,7 +13,7 @@ fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> ShownLines
     ShownLines {
         shown,
         path: path.to_owned(),
-        lines,
+        lines: lines.try_into().unwrap(),
         shown_id: None,
         origin: OriginOptions {
             ignore_whitespace: false,
@@ -35,7 +35,7 @@ fn changes(steps: &[ShownStep]) -> Vec<UncommittedChange> {
 fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> ShownStart {
     ShownStart::from(PressStart {
         start: HistoryStart::new(commit, path),
-        lines,
+        lines: lines.map(|lines| lines.try_into().unwrap()),
     })
 }
 
