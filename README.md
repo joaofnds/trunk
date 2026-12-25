@@ -21,6 +21,16 @@ Most Git GUIs feel heavy or hide what Git is doing. Trunk renders the full commi
 - **Code review** with inline comments anchored to diff lines
 - **Live updates** from a filesystem watcher that refreshes status when files change on disk
 
+## Install with Nix
+
+On Apple Silicon and x86 Linux, run the latest release with:
+
+```sh
+nix run github:joaofnds/trunk/nix
+```
+
+On macOS, the Sharing setting does not work from a Nix install, because it needs Trunk directly in an Applications folder.
+
 ## Find and filter
 
 Press **⌘F** on macOS or **Ctrl+F** on Windows and Linux to find text in the commit graph, a source diff, the selected commit message, or an interactive rebase plan. Click the commit message to search its subject and body while a diff is open. Enter and Shift+Enter step through matches. Escape closes Find.
