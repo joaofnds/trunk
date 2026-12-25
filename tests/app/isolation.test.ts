@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pressIconButton } from "./drivers/dom.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -28,6 +29,8 @@ const VITEST_IMPORT = /\bfrom\s+["']vitest["']|require\(["']vitest["']\)/;
 const IPC_MOCK = /\bvi\.mock\b/;
 const MENU_API =
 	/\bfrom\s+["']@tauri-apps\/api\/menu["']|import\(["']@tauri-apps\/api\/menu["']\)/;
+
+const SHOWN_AS_TREE = "tree_view_enabled";
 
 const ONE_COMMIT: RepoSpec = {
 	steps: [
@@ -69,6 +72,22 @@ describe("each test", () => {
 		expect(app.repo.commitRows()).toEqual(["First"]);
 		expect(app.repo.path).not.toBe(previous.repo);
 		expect(existsSync(previous.home)).toBe(false);
+	});
+
+	it("saves a setting whose last save the test before it never let through", async () => {
+		const closed = await setup({ repo: ONE_COMMIT });
+		await closed.repo.open();
+		const save = closed.holdNextCommand("prefs_set", { key: SHOWN_AS_TREE });
+		await pressIconButton("Switch to tree view", document);
+		await save.entered();
+		await teardown();
+		const app = await setup({ repo: ONE_COMMIT });
+		await app.repo.open();
+
+		await pressIconButton("Switch to tree view", document);
+		await app.settled();
+
+		await expect(app.readPref(SHOWN_AS_TREE)).resolves.toBe(true);
 	});
 });
 

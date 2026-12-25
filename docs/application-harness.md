@@ -43,21 +43,22 @@ tests/app/*.test.ts          the tests
 
 `setup()` spawns a host, seeds a repository, installs the transport seam, runs the polyfills,
 and mounts the same root `src/main.ts` mounts with the same two side effects. `teardown()`
-unmounts, ends any `trunk` run `HostClient.cli` started that has not exited, reaps the
-process and removes its tempdir. The host exits by itself when asked, in milliseconds. One
-that has not exited after 5 s is killed, because a host stuck in a command never reaches the
-request to shut down and would otherwise outlive the run. A host whose input ends before
-it is asked to shut down, or with another request still unanswered when it has been, ends
-at once with status 1, so one stuck in a command does not outlive a runner that died. With
-the request to shut down alone unanswered it shuts down in order all the same.
+unmounts, lets go of every command the test still held back, waits until the application's
+last commands are answered, ends any `trunk` run `HostClient.cli` started that has not
+exited, reaps the process and removes its tempdir. The application queues its saves in
+module state, which every test of a file shares, so a save cut off by the end of one test
+would hold back the same save in the next. The host exits by itself when asked, in
+milliseconds, and leaves the commands still running unanswered. One that has not exited after
+5 s is killed. A host whose input ends before it is asked to shut down ends at once with
+status 1, so it does not outlive a runner that died.
 
 **The host** (`src-tauri/examples/app_host/main.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from
 `trunk_lib::context()`. `src-tauri/src/headless.rs` owns that build, the one `main` webview and
-the delivery of a command to it. The host reads one request to a line on stdin. `Request` in
-`src-tauri/examples/app_host/protocol.rs` names the ones it serves in turn, and `Aside` in
-`src-tauri/examples/app_host/input.rs` the ones it answers while an earlier one is still
-unanswered. One host process is one application is one test, and each gets a fresh tempdir
+the delivery of a command to it. The host reads one request to a line on stdin, which `Verb`
+in `src-tauri/examples/app_host/protocol.rs` names, and answers a command when it finishes, so
+the requests after it are served meanwhile, as the application serves them.
+One host process is one application is one test, and each gets a fresh tempdir
 `HOME`, so every managed state and the resolved `app_data_dir` isolate without
 a reset step — and writing to the installed app's data directory is structurally impossible.
 
@@ -244,7 +245,8 @@ and holds it open until the host closes it, or `teardown()` closes the stand-in.
 The host gives the application a grace and a time for a try that no clock moves
 (`src-tauri/tests/common/deadlines.rs`). `app.machines.connectingTakesTooLong()` waits for a
 connection the stand-in left unanswered, sends the host `connectDeadlinePasses`, which
-gives up every try being made, and returns once the window is settled. A try given up runs
+gives up every try being made, and returns once the connections they waited on have closed
+and the window is settled. A try given up runs
 out of grace first, as it does by the clock, so the tab of a machine that went silent says
 it is not connected before it says why. The window has then heard how a try it asked for
 went. A try the app made by itself when a connection ended is told to the window later, so
@@ -253,11 +255,8 @@ a scenario waits for the tab to say why, with `app.connectionBand.saysWhyNotConn
 last sent, and the driver fails when that is none, which says the time ran out with no try
 to give up. `app.machines.connectingOutlastsItsGrace()` does the same with `connectGracePasses`,
 which has every try being made run out of grace and gives none up, so the try is still
-under way when it returns. The host serves one request at a time and the command that
-waits for a try is unanswered until the grace or the time passes, so the thread that reads
-the host's input answers these two verbs itself. For the same reason a scenario cannot
-send a command for a machine while a try at it waits and its grace has not run out: what
-such a command sees is tested in `src-tauri/tests/suite/machines/`.
+under way when it returns. What a command for a machine sees while a try at it waits and
+its grace has not run out is tested in `src-tauri/tests/suite/machines/`.
 `app.machines.loseDeltaToSilence()` takes delta away this way and returns what the tab says,
 `app.machines.connectionWaits()` returns once a try waits, `app.machines.connectionsLeftWaiting()` lists the
 unanswered connections still running, and `app.machines.connectionsNeverAnswered()` lists them all.

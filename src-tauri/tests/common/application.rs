@@ -84,8 +84,5 @@ impl ApplicationHarness {
 /// Call `command` with `args` as the webview would, and wait for the value it answers
 /// or the error it rejects with.
 pub(crate) fn invoke(caller: &Caller, command: &str, args: Value) -> Result<Value, Value> {
-    super::calls::answer(caller, command, args).map(|body| {
-        body.deserialize::<Value>()
-            .expect("the command answers JSON")
-    })
+    super::calls::in_json(super::calls::answer(caller, command, args))
 }

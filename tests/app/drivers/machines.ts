@@ -153,9 +153,10 @@ export class MachinesDriver {
 
 	/** Waits for a try at connecting that no machine answers and has it run out
 	 *  of the time a try may take, with every other try waiting then. Returns
-	 *  once the window is settled. It has then heard how a try it asked for
-	 *  went. A try the app made by itself when a connection ended is told to the
-	 *  window later, so wait for what the tab says of it. */
+	 *  once the connections they waited on have closed, so the next one to wait is
+	 *  a new try's, and the window is settled. It has then heard how a try it
+	 *  asked for went. A try the app made by itself when a connection ended is told
+	 *  to the window later, so wait for what the tab says of it. */
 	async connectingTakesTooLong(): Promise<void> {
 		await this.connectionWaits();
 
@@ -165,16 +166,8 @@ export class MachinesDriver {
 				"the time for a try at connecting ran out and no try had begun",
 			);
 		}
+		await this.connectionsStopWaiting();
 		await this.clock.settled();
-	}
-
-	/** Waits until no connection that never answered is still open. The app
-	 *  closes one it gave up on a moment after it says why, since the task that
-	 *  holds it ends on its own turn. */
-	async connectionsStopWaiting(): Promise<void> {
-		await waitFor("the connections that never answered to close", () =>
-			this.connectionsLeftWaiting().length > 0 ? null : true,
-		);
 	}
 
 	/** The connections that never answered and are still waiting. */
@@ -185,6 +178,15 @@ export class MachinesDriver {
 	/** Every connection that never answered, waiting or closed. */
 	connectionsNeverAnswered(): number[] {
 		return this.host.otherMachines.neverAnswered();
+	}
+
+	/** Waits until no connection that never answered is still open. The app
+	 *  closes one it gave up on a moment after it says why, since the task that
+	 *  holds it ends on its own turn. */
+	private async connectionsStopWaiting(): Promise<void> {
+		await waitFor("the connections that never answered to close", () =>
+			this.connectionsLeftWaiting().length > 0 ? null : true,
+		);
 	}
 
 	/** Has every try at connecting go on for longer than goes unsaid. */

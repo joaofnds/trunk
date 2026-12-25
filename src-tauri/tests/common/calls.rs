@@ -17,3 +17,11 @@ pub(crate) fn answer(caller: &Caller, command: &str, arguments: Value) -> Answer
 
     answers.recv().expect("the application answers the command")
 }
+
+/// The value a command answered, or the error it rejected with, read as JSON.
+pub(crate) fn in_json(answer: Answer) -> Result<Value, Value> {
+    answer.map(|body| {
+        body.deserialize::<Value>()
+            .expect("the command answers JSON")
+    })
+}

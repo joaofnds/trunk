@@ -16,21 +16,21 @@
     reason = "the host takes the context and the clock its tests drive"
 )]
 mod common;
-mod input;
 mod protocol;
 mod seed;
 
 use common::context::TestContext;
 use common::deadlines::Deadlines;
-use input::{Unanswered, requests};
-use protocol::{Output, Reply, Request, reply_line, request_id};
-use seed::seed;
+use protocol::{Output, Request, Verb, request_id};
+use seed::{RepoSpec, seed};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::error::Error;
 use std::path::PathBuf;
+use tauri::ipc::InvokeBody;
 use tauri::{Emitter, Listener, Manager};
 use trunk_git::environment::Environment;
+use trunk_lib::activity::ActivityState;
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::traffic_lights::TrafficLights;
@@ -42,45 +42,150 @@ fn main() {
     if trunk_lib::fetch_worker::run_if_worker() {
         return;
     }
-    let output = Output::new();
-    let connecting = Deadlines::default();
-    let host = boot(&connecting);
-    let mut repos: Vec<TestContext> = Vec::new();
-    let mut forwarded_events: HashSet<String> = HashSet::new();
+    let mut host = Host::boot();
 
-    let unanswered = Unanswered::default();
-    let answer = |id: u64, reply: Reply| {
-        unanswered.one_fewer();
-        output.send(&reply_line(id, reply));
-    };
+    host.output.send(&json!({ "ready": true }));
 
-    output.send(&json!({ "ready": true }));
-
-    for line in requests(&output, &connecting, &unanswered) {
+    for line in std::io::stdin().lines() {
+        let line = line.expect("read the next request");
         let request: Request = match serde_json::from_str(&line) {
             Ok(request) => request,
             Err(e) => {
-                answer(
-                    request_id(&line),
-                    Err(format!("unreadable request: {e}").into()),
-                );
+                let failure = format!("unreadable request: {e}");
+                host.output.fail(request_id(&line), &failure);
                 continue;
             }
         };
 
-        let id = request.id();
-        let stop = matches!(request, Request::Shutdown { .. });
-        let reply = serve(request, &host, &output, &mut repos, &mut forwarded_events);
-
-        answer(id, reply);
+        let stop = matches!(request.verb, Verb::Shutdown);
+        host.serve(request);
         if stop {
-            break;
+            host.end();
         }
     }
 
-    drop(repos);
-    drop(host);
-    output.end();
+    // Whatever read the answers has gone, so nothing waits for an orderly end.
+    eprintln!("app_host: its input ended before it was asked to shut down");
+    std::process::exit(1)
+}
+
+/// The application under test and what the harness gave it. A command is answered when
+/// it finishes, as the webview's is, while the requests after it are served.
+struct Host {
+    application: Headless,
+    connecting: Deadlines,
+    output: Output,
+    repos: Vec<TestContext>,
+    forwarded_events: HashSet<String>,
+}
+
+impl Host {
+    fn boot() -> Self {
+        let connecting = Deadlines::default();
+
+        Self {
+            application: boot(&connecting),
+            connecting,
+            output: Output::new(),
+            repos: Vec::new(),
+            forwarded_events: HashSet::new(),
+        }
+    }
+
+    fn serve(&mut self, Request { id, verb }: Request) {
+        if let Err(failure) = self.answer(id, verb) {
+            self.output.fail(id, &failure.to_string());
+        }
+    }
+
+    fn answer(&mut self, id: u64, verb: Verb) -> Result<(), Box<dyn Error>> {
+        let app = self.application.app();
+        let answer = match verb {
+            Verb::Invoke { cmd, args } => return self.invoke(id, &cmd, args),
+            Verb::SeedRepo { spec } => Ok(self.seed_repo(spec)),
+            Verb::Emit { event, payload } => {
+                emit(&self.application, &event, payload)
+                    .map_err(|e| format!("emit {event}: {e}"))?;
+                Ok(Value::Null)
+            }
+            Verb::WorktreeChange { repo, paths } => {
+                publish_worktree_change(app.handle(), &changed(&repo, &paths))
+                    .map_err(|e| format!("emit repo-changed: {e}"))?;
+                Ok(Value::Null)
+            }
+            Verb::WatcherCount => Ok(json!(watched(&self.application))),
+            Verb::Asset { url } => Ok(asset(&self.application, &url)),
+            Verb::PrepareUpdate => app
+                .state::<ActivityState>()
+                .begin_drain()
+                .map(|permit| json!(permit))
+                .map_err(|refused| json!(refused)),
+            Verb::ConnectGracePasses => Ok(json!(self.connecting.grace_passes())),
+            Verb::ConnectDeadlinePasses => Ok(json!(self.connecting.pass())),
+            Verb::LinkSilenceRunsOut => Ok(json!(self.connecting.silence_passes())),
+            Verb::Shutdown => Ok(Value::Null),
+        };
+
+        self.output.answer(id, answer);
+        Ok(())
+    }
+
+    fn invoke(&mut self, id: u64, command: &str, args: Value) -> Result<(), Box<dyn Error>> {
+        if command == LISTEN_COMMAND {
+            self.forward_event(&args)?;
+        }
+        let output = self.output.clone();
+
+        self.application
+            .caller()
+            .invoke(command, InvokeBody::Json(args), move |answer| {
+                output.answer(id, common::calls::in_json(answer));
+            });
+        Ok(())
+    }
+
+    fn seed_repo(&mut self, spec: RepoSpec) -> Value {
+        let context = seed(spec);
+        let path = json!(context.path());
+        self.repos.push(context);
+
+        path
+    }
+
+    /// Tauri delivers an event to a webview by evaluating a script the harness
+    /// cannot observe, so the host mirrors each listened-to event onto stdout and the
+    /// harness dispatches from its own id map. The registration itself stays
+    /// real: `plugin:event|listen` still reaches the command.
+    fn forward_event(&mut self, args: &Value) -> Result<(), Box<dyn Error>> {
+        let event = args["event"]
+            .as_str()
+            .ok_or_else(|| format!("{LISTEN_COMMAND} without an event name"))?
+            .to_string();
+
+        if !self.forwarded_events.insert(event.clone()) {
+            return Ok(());
+        }
+
+        let output = self.output.clone();
+        let pushed = event.clone();
+        self.application.app().listen_any(event, move |received| {
+            output.send(&json!({
+                "push": "event",
+                "event": pushed,
+                "payload": received.payload(),
+            }));
+        });
+
+        Ok(())
+    }
+
+    /// Ends as the application does when it quits, with the commands still running left
+    /// unanswered.
+    fn end(self) -> ! {
+        drop(self.repos);
+        drop(self.application);
+        self.output.end()
+    }
 }
 
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
@@ -128,62 +233,10 @@ fn emit(host: &Headless, event: &str, payload: Value) -> tauri::Result<()> {
     host.app().emit(event, payload)
 }
 
-fn serve(
-    request: Request,
-    host: &Headless,
-    output: &Output,
-    repos: &mut Vec<TestContext>,
-    forwarded_events: &mut HashSet<String>,
-) -> Reply {
-    match request {
-        Request::SeedRepo { spec, .. } => {
-            let ctx = seed(spec);
-            let path = json!(ctx.path());
-            repos.push(ctx);
-            Ok(Ok(path))
-        }
-
-        Request::Invoke { cmd, args, .. } => {
-            if cmd == LISTEN_COMMAND {
-                forward_event(host, output, forwarded_events, &args)?;
-            }
-            Ok(common::application::invoke(host.caller(), &cmd, args))
-        }
-
-        Request::Emit { event, payload, .. } => {
-            emit(host, &event, payload).map_err(|e| format!("emit {event}: {e}"))?;
-            Ok(Ok(Value::Null))
-        }
-
-        Request::WorktreeChange { repo, paths, .. } => {
-            publish_worktree_change(host.app().handle(), &changed(&repo, &paths))
-                .map_err(|e| format!("emit repo-changed: {e}"))?;
-            Ok(Ok(Value::Null))
-        }
-
-        Request::WatcherCount { .. } => {
-            let count = host
-                .app()
-                .state::<WatcherState>()
-                .watches
-                .lock()
-                .unwrap()
-                .live_repositories()
-                .len();
-            Ok(Ok(json!(count)))
-        }
-
-        Request::Asset { url, .. } => Ok(Ok(asset(host, &url))),
-
-        Request::PrepareUpdate { .. } => Ok(host
-            .app()
-            .state::<trunk_lib::activity::ActivityState>()
-            .begin_drain()
-            .map(|permit| json!(permit))
-            .map_err(|refused| json!(refused))),
-
-        Request::Shutdown { .. } => Ok(Ok(Value::Null)),
-    }
+fn watched(host: &Headless) -> usize {
+    let watching = host.app().state::<WatcherState>();
+    let watches = watching.watches.lock().unwrap();
+    watches.live_repositories().len()
 }
 
 /// What the webview is answered with when it asks for the picture at `url`, from
@@ -201,36 +254,4 @@ fn asset(host: &Headless, url: &str) -> Value {
         "headers": headers,
         "bytes": response.body().as_ref(),
     })
-}
-
-/// Tauri delivers an event to a webview by evaluating a script the harness
-/// cannot observe, so the host mirrors each listened-to event onto stdout and the
-/// harness dispatches from its own id map. The registration itself stays
-/// real: `plugin:event|listen` still reaches the command.
-fn forward_event(
-    host: &Headless,
-    output: &Output,
-    forwarded_events: &mut HashSet<String>,
-    args: &Value,
-) -> Result<(), Box<dyn Error>> {
-    let event = args["event"]
-        .as_str()
-        .ok_or_else(|| format!("{LISTEN_COMMAND} without an event name"))?
-        .to_string();
-
-    if !forwarded_events.insert(event.clone()) {
-        return Ok(());
-    }
-
-    let output = output.clone();
-    let pushed = event.clone();
-    host.app().listen_any(event, move |received| {
-        output.send(&json!({
-            "push": "event",
-            "event": pushed,
-            "payload": received.payload(),
-        }));
-    });
-
-    Ok(())
 }

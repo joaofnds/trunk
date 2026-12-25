@@ -19,7 +19,12 @@ import { installDomPolyfills, restoreDomPolyfills } from "./dom.js";
 import { HostClient, type RepoSpec } from "./host-client.js";
 import { TauriInternals } from "./internals.js";
 import type { ReachedAs } from "./tailnet.js";
-import { abandonWaits, describeTimeout, driveWaitsWith } from "./wait.js";
+import {
+	abandonWaits,
+	describeTimeout,
+	driveWaitsWith,
+	waitFor,
+} from "./wait.js";
 import { describeWindow } from "./window-text.js";
 
 export type { RepoSpec, SpecStep } from "./host-client.js";
@@ -43,6 +48,7 @@ interface SetupOptions {
 }
 
 interface Running {
+	readonly host: HostClient;
 	readonly internals: TauriInternals;
 	readonly root: HTMLElement;
 	readonly app: Readonly<Record<string, unknown>>;
@@ -102,7 +108,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 
 	undo.defer(startAppServices());
 	const app = mountApp(root, scheduler);
-	running = { internals, root, app, scheduler, undo: undo.move() };
+	running = { host, internals, root, app, scheduler, undo: undo.move() };
 	return new AppDriver(host, internals, { ...fakes, scheduler }, repoPath);
 }
 
@@ -175,7 +181,7 @@ interface FinishedTest {
 export async function teardown(finished?: FinishedTest): Promise<void> {
 	if (!running) return;
 
-	const { internals, app } = running;
+	const { host, internals, app } = running;
 	await using _undo = running.undo;
 	running = null;
 	const waits = abandonWaits();
@@ -186,6 +192,12 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 	}
 
 	await unmount(app);
+	// The application queues its saves in module state, which the next test in
+	// the file shares, so a save left unanswered here would hold back its saves.
+	internals.held.releaseAll();
+	await waitFor("the closed window's last commands to be answered", () =>
+		internals.pendingInvokes === 0 || host.ended ? true : null,
+	);
 	dismissToasts();
 	setPageFonts({});
 }

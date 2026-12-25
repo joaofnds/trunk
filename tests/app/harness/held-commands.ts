@@ -17,6 +17,7 @@ export class HeldCommands {
 	readonly #next = new Set<Hold>();
 	readonly #nextReply = new Set<Hold>();
 	readonly #keptFromHost: Hold[] = [];
+	readonly #keptFromApplication: Hold[] = [];
 
 	/** How many calls wait here instead of reaching the host. */
 	get keptFromHost(): number {
@@ -50,8 +51,18 @@ export class HeldCommands {
 	nextReply(command: SentCommand): HeldCall {
 		const hold = new Hold(command, {});
 		this.#nextReply.add(hold);
+		this.#keptFromApplication.push(hold);
 
 		return hold;
+	}
+
+	/** Lets every held call go, and those that follow. */
+	releaseAll(): void {
+		this.#every.clear();
+		this.#next.clear();
+		this.#nextReply.clear();
+		for (const hold of this.#keptFromHost) hold.release();
+		for (const hold of this.#keptFromApplication) hold.release();
 	}
 
 	/** The hold that keeps `call` from the host. */

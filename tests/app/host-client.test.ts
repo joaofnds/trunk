@@ -70,6 +70,21 @@ describe("host client", () => {
 		expect(order).toEqual(["hook", "promise"]);
 	});
 
+	it("answers a command while one sent before it waits for a machine", async () => {
+		host = await HostClient.spawn({ otherMachines: true });
+		await host.otherMachines.hang("delta");
+		const opening = settles(
+			host.invoke("open_repo", { path: "tailnet://delta/repository" }),
+		);
+		await waitFor("a connection that never answers", () =>
+			host?.otherMachines.stillWaiting().length ? true : null,
+		);
+
+		await host.invoke("prefs_get", { key: "zoom_level" });
+
+		expect(opening()).toBe(false);
+	});
+
 	it("rejects a seed step it cannot parse", async () => {
 		host = await HostClient.spawn();
 		const unknown = { step: "teleport" } as unknown as SpecStep;
@@ -161,13 +176,14 @@ describe("host client", () => {
 		await expect(sent).rejects.toThrow("the host exited with code");
 	});
 
-	it("ends by itself when its input ends with a request to shut down waiting behind that command", async () => {
+	it("shuts down in order when asked to while a command waits for a machine", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.otherMachines.hang("delta");
+		const repository = await host.seedRepo(oneCommit);
 		const opening = host.invoke("open_repo", {
 			path: "tailnet://delta/repository",
 		});
-		const ended = expect(opening).rejects.toThrow("exited with code 1");
+		const ended = expect(opening).rejects.toThrow("exited with code 0");
 		await waitFor("a connection that never answers", () =>
 			host?.otherMachines.stillWaiting().length ? true : null,
 		);
@@ -175,10 +191,10 @@ describe("host client", () => {
 		await host.inputEndsBehindARequestToShutDown();
 
 		await ended;
-		expect(isRunning(host.pid)).toBe(false);
+		expect(existsSync(repository)).toBe(false);
 	});
 
-	it("shuts down in order when its input ends with nothing but that request unanswered", async () => {
+	it("shuts down in order when its input ends right behind the request to", async () => {
 		host = await HostClient.spawn();
 		const repository = await host.seedRepo(oneCommit);
 
