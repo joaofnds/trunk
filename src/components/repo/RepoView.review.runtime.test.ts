@@ -104,7 +104,11 @@ describe("RepoView review jumps", () => {
 	});
 
 	it.each([
-		["returning to the panel", () => host.emit("review-show-panel", null)],
+		[
+			"returning to the panel",
+			(view: Awaited<ReturnType<typeof host.openRepository>>) =>
+				view.pressReview(),
+		],
 		[
 			"leaving review",
 			(view: Awaited<ReturnType<typeof host.openRepository>>) =>
@@ -210,7 +214,7 @@ describe("RepoView review jumps", () => {
 		await view.reviewing(true);
 		await jumpToReviewLine(3);
 		await screen.findByText("current file content");
-		await host.emit("review-show-panel", null);
+		await view.pressReview();
 		host.seedCommit("second");
 		await jumpToReviewLine(1);
 		await screen.findByText("second file content");

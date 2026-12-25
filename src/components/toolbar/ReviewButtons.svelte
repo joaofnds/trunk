@@ -1,7 +1,6 @@
 <script lang="ts">
 import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
 import MessageSquare from "@lucide/svelte/icons/message-square";
-import { emit } from "@tauri-apps/api/event";
 import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import type { CommentCounts } from "../../lib/tabs/tab-states.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -15,23 +14,16 @@ interface Props {
 
 const { review, comments }: Props = $props();
 
-const panelOpen = $derived(review.open && review.panelShowing);
 const threadsLabel = $derived(
 	review.threadsHidden ? "Show review threads" : "Hide review threads",
 );
 
-/** Opens and closes the review. While a diff opened from the review is on show,
- *  it goes back to the panel rather than ending the review. */
-function toggleReview(
-	event: MouseEvent & { currentTarget: HTMLButtonElement },
-) {
-	if (!panelOpen && document.activeElement === event.currentTarget) {
+function pressReview(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+	if (!review.panelShowing && document.activeElement === event.currentTarget) {
 		event.currentTarget.blur();
 	}
 
-	void emit(
-		review.open && !review.panelShowing ? "review-show-panel" : "review-toggle",
-	);
+	review.press();
 }
 </script>
 
@@ -56,10 +48,10 @@ function toggleReview(
 </ButtonGroup>
 <Button
 	icon
-	aria-pressed={panelOpen}
+	aria-pressed={review.panelShowing}
 	aria-label="Review"
 	tooltip="Review"
-	onclick={toggleReview}
+	onclick={pressReview}
 >
 	<ClipboardCheck size={14} />
 	{#if comments.total > 0}

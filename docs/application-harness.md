@@ -86,17 +86,15 @@ hoisting, and nothing in `tests/app/harness/`, `tests/app/drivers/` or `tests/ap
 imports vitest — which is what makes the harness usable from another runner. A test asserts
 that by inspection.
 
-**Trunk's commands, the two event-registration commands and the frontend's own emits go to
-the host.** The ACL check, the event id allocation and the Rust registration are all real. Only
-the delivery hop is the harness's: Tauri delivers an event by evaluating a script this side
-cannot observe, so the host mirrors each emit onto stdout and the harness dispatches from its
-own id map. That map is filled on the registration's reply line itself, through the channel's
+**Trunk's commands and the two event-registration commands go to the host.** The ACL check,
+the event id allocation and the Rust registration are all real. Only the delivery hop is the
+harness's: Tauri delivers an event by evaluating a script this side cannot observe, so the
+host mirrors each emit onto stdout and the harness dispatches from its own id map. That map is filled on the registration's reply line itself, through the channel's
 `onReply` hook, not in a `.then` on the reply promise: the stdout reader fires every line of
 one chunk before a microtask runs, so a listener filled by promise callback lost any event
 that shared a chunk with its own registration reply, with the host having answered everything.
-A frontend `emit` travels as the `plugin:event|emit` command rather than through
-the host's own `emit` verb, so the plugin and the ACL are the real ones; the verb, which
-`driver.events` uses to mirror the watcher, calls `app.emit` directly and skips both.
+The window listens and never emits. The host's own `emit` verb, which `driver.events` uses to
+mirror the menu and the review poll, calls `app.emit` directly.
 
 **Every other `plugin:` command goes to its Fake**, and one with no Fake and no host route
 throws naming itself. That branch is load-bearing: nine commands answered `undefined` over the

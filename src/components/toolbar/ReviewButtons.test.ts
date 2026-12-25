@@ -1,14 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FakeTabReview } from "../../__tests__/helpers/fake-tab-review.svelte.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import type { CommentCounts } from "../../lib/tabs/tab-states.svelte.js";
 import ReviewButtons from "./ReviewButtons.svelte";
 
-let host: RepositoryReadHost;
-
 beforeEach(() => {
-	host = RepositoryReadHost.untilTestEnds();
+	RepositoryReadHost.untilTestEnds();
 });
 
 let review: WindowReview;
@@ -34,11 +33,12 @@ function showReviewButtons(counted: Partial<CommentCounts> = {}) {
 }
 
 describe("the review buttons", () => {
-	it("emits review-toggle on click", async () => {
+	it("open the review on click", async () => {
 		showReviewButtons();
-		const reviewBtn = screen.getByRole("button", { name: /Review/ });
-		await fireEvent.click(reviewBtn);
-		expect(host.emitted).toEqual(["review-toggle"]);
+
+		await fireEvent.click(screen.getByRole("button", { name: /Review/ }));
+
+		expect(review.open).toBe(true);
 	});
 
 	it("shows active state while the review panel is on show", () => {
@@ -50,27 +50,32 @@ describe("the review buttons", () => {
 
 	it("shows inactive state when a diff is showing inside an active review", () => {
 		review.open = true;
-		review.panelShowing = false;
+		review.follow(new FakeTabReview("diff"));
 		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });
 		expect(btn).toHaveAttribute("aria-pressed", "false");
 	});
 
-	it("emits review-show-panel when clicked while a diff is showing in review", async () => {
+	it("go back to the panel when clicked while a diff is showing in review", async () => {
 		review.open = true;
-		review.panelShowing = false;
+		review.follow(new FakeTabReview("diff"));
 		showReviewButtons();
-		const reviewBtn = screen.getByRole("button", { name: /Review/ });
-		await fireEvent.click(reviewBtn);
-		expect(host.emitted).toEqual(["review-show-panel"]);
+		const button = screen.getByRole("button", { name: /Review/ });
+
+		await fireEvent.click(button);
+
+		expect(review.open).toBe(true);
+		expect(button).toHaveAttribute("aria-pressed", "true");
 	});
 
-	it("emits review-toggle when clicked while the review panel is showing", async () => {
+	it("end the review when clicked while the review panel is showing", async () => {
 		review.open = true;
+		review.follow(new FakeTabReview("panel"));
 		showReviewButtons();
-		const reviewBtn = screen.getByRole("button", { name: /Review/ });
-		await fireEvent.click(reviewBtn);
-		expect(host.emitted).toEqual(["review-toggle"]);
+
+		await fireEvent.click(screen.getByRole("button", { name: /Review/ }));
+
+		expect(review.open).toBe(false);
 	});
 
 	it("shows the current-view count on the review filter badge", () => {

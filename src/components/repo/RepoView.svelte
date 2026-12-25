@@ -85,9 +85,14 @@ onMenuCommand({ event: "file-history-find", name: "File History" }, () => {
 });
 
 $effect(() => {
-	if (tabActive && review.open) {
-		props.windowReview.panelShowing = center.showsReview;
-	}
+	if (!tabActive) return;
+
+	return props.windowReview.follow({
+		get showsPanel() {
+			return center.showsReview;
+		},
+		showPanel: () => review.session.showPanel(),
+	});
 });
 
 $effect(() => {

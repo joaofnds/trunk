@@ -118,6 +118,11 @@ export class RepoViewHost extends RepositoryReadHost {
 				windowReview.open = open;
 				await tick();
 			},
+			/** Presses the toolbar's Review button. */
+			pressReview: async () => {
+				windowReview.press();
+				await tick();
+			},
 		};
 	}
 

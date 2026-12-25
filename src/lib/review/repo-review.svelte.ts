@@ -1,8 +1,6 @@
 import { onDestroy, tick, untrack } from "svelte";
-import { onAppEvent } from "../app-event.js";
 import type { ReviewId, Thread } from "../command-replies.js";
 import type { Scheduler } from "../scheduler.js";
-import { isUpdateFrozen } from "../update-freeze.js";
 import { buildCommentTallies } from "./comment-tallies.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
@@ -54,11 +52,6 @@ export class RepoReview {
 		$effect(() => this.comments.setActive(view.tabActive()));
 		$effect(() => this.#followWindow());
 		$effect(() => this.#dropDeadEditors());
-		onAppEvent("review-show-panel", () => {
-			if (!isUpdateFrozen() && view.tabActive() && this.open) {
-				this.session.showPanel();
-			}
-		});
 	}
 
 	get open(): boolean {

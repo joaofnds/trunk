@@ -164,11 +164,6 @@ export class RepositoryReadHost implements HostChannel {
 		return this.requests.map(({ cmd }) => cmd);
 	}
 
-	/** The events the window sent, oldest first. */
-	get emitted(): readonly string[] {
-		return this.sent("plugin:event|emit").map(({ event }) => String(event));
-	}
-
 	/** What each call of `command` carried, oldest first. */
 	sent<Command extends SentCommand>(
 		command: Command,
@@ -266,9 +261,6 @@ export class RepositoryReadHost implements HostChannel {
 			case "plugin:event|listen":
 				return this.register(String(args.event));
 			case "plugin:event|unlisten":
-				return null;
-			case "plugin:event|emit":
-				await this.emit(String(args.event), args.payload);
 				return null;
 			case "get_file_label_style":
 				return this.preferences.get("file_label_style") ?? "filename-first";

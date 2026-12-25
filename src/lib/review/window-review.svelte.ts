@@ -19,14 +19,17 @@ const threadsHiddenPreference: Preference<boolean> = {
 	save: (hidden) => savePreference(HIDDEN_KEY, hidden ? "none" : "all"),
 };
 
+export interface TabReview {
+	readonly showsPanel: boolean;
+	showPanel(): void;
+}
+
 /** Whether the window is reviewing, and which review threads every tab shows. */
 export class WindowReview {
 	/** Whether the window is in review mode. Each repository keeps the review it
 	 *  opened until the window leaves it. */
 	open = $state(false);
-	/** Whether the center shows the review itself and not one of its diffs, so
-	 *  the toolbar's Review button returns to it instead of ending the review. */
-	panelShowing = $state(true);
+	#onScreen = $state.raw<TabReview | null>(null);
 	threadFilter = $state.raw<ThreadFilter>(ALL_THREADS);
 	readonly #threadsHidden = new LoadedPreference(false);
 
@@ -34,6 +37,23 @@ export class WindowReview {
 		this.#threadsHidden.load(threadsHiddenPreference.read, () =>
 			showToast("Could not load hidden review threads", "error"),
 		);
+	}
+
+	get panelShowing(): boolean {
+		return this.open && (this.#onScreen?.showsPanel ?? true);
+	}
+
+	follow(review: TabReview): () => void {
+		this.#onScreen = review;
+
+		return () => {
+			if (this.#onScreen === review) this.#onScreen = null;
+		};
+	}
+
+	press(): void {
+		if (this.open && !this.panelShowing) this.#onScreen?.showPanel();
+		else this.open = !this.open;
 	}
 
 	/** Whether the graph and the diffs leave review threads out. */

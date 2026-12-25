@@ -45,7 +45,7 @@ describe("RepoView file finder", () => {
 	it("keeps the file the finder was opened over when Escape dismisses the finder", async () => {
 		const view = await host.openRepository({ reviewActive: true });
 		await host.pickTrackedFile(file);
-		await host.emit("review-show-panel", null);
+		await view.pressReview();
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		const input = await screen.findByLabelText(
 			"Find a tracked file to comment on",
@@ -199,7 +199,7 @@ describe("RepoView review panel", () => {
 		scroller.scrollTop = 120;
 		await fireEvent.scroll(scroller);
 
-		await host.emit("review-show-panel", null);
+		await view.pressReview();
 		expect(scroller.closest(".invisible")).not.toBeNull();
 		await view.reviewing(false);
 
@@ -214,7 +214,7 @@ describe("RepoView review panel", () => {
 			{ reviewActive: true },
 		);
 		const scroller = diffScroller();
-		await host.emit("review-show-panel", null);
+		await view.pressReview();
 
 		await fireEvent.keyDown(window, { key: "Escape" });
 		await view.reviewing(false);
@@ -238,7 +238,7 @@ describe("RepoView review panel", () => {
 			{ reviewActive: true },
 		);
 		const scroller = diffScroller();
-		await host.emit("review-show-panel", null);
+		await view.pressReview();
 
 		await fireEvent.keyDown(window, { key: "]" });
 		expect(scroller.scrollTop).toBe(0);
@@ -251,14 +251,14 @@ describe("RepoView review panel", () => {
 	it("keeps the merge editor mounted under the panel", async () => {
 		host.seedStatus({ conflicted: [makeFile("notes.txt", "Conflicted")] });
 		host.seedResponse("get_merge_sides", makeMergeSides());
-		await host.openRepository({ reviewActive: true });
+		const view = await host.openRepository({ reviewActive: true });
 		await fireEvent.click(await screen.findByText("notes.txt"));
 		await screen.findAllByText("our change");
 		const editor = await screen.findByRole("button", {
 			name: "Close merge editor",
 		});
 
-		await host.emit("review-show-panel", null);
+		await view.pressReview();
 
 		expect(editor.isConnected).toBe(true);
 		expect(editor.closest(".invisible")).not.toBeNull();
