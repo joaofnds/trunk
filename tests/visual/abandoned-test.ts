@@ -8,6 +8,11 @@ export class AbandonedTest implements CaptureTest {
 	readonly notes: string[] = [];
 	private readonly timeout = new AbortController();
 
+	/** Resolves once the test has been abandoned. */
+	readonly ended = new Promise<void>((resolve) =>
+		this.timeout.signal.addEventListener("abort", () => resolve()),
+	);
+
 	get signal(): AbortSignal {
 		return this.timeout.signal;
 	}
@@ -30,4 +35,11 @@ export async function askForNever({ page }: AppPage): Promise<void> {
 		void fetch("/never-answered");
 	});
 	await asked;
+}
+
+/** Waits in the page for what never comes, as a step no signal reaches does. */
+export async function waitForNever({
+	page,
+}: AppPage): Promise<() => Promise<void>> {
+	return () => page.evaluate(() => new Promise<void>(() => {}));
 }

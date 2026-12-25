@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { AbandonedTest, askForNever } from "./abandoned-test.js";
+import { AbandonedTest, askForNever, waitForNever } from "./abandoned-test.js";
 import { SuiteHarness } from "./harness.js";
 
 /** A fixture build stalled on a loaded machine: it never exits on its own. */
@@ -41,7 +41,10 @@ describe(SuiteHarness, () => {
 	});
 
 	describe("when a test is abandoned", () => {
-		const suite = new SuiteHarness();
+		let suite: SuiteHarness;
+		beforeEach(() => {
+			suite = new SuiteHarness();
+		});
 		afterEach(() => suite.teardown());
 
 		test("names the requests of the page that had no answer", async () => {
@@ -53,6 +56,41 @@ describe(SuiteHarness, () => {
 			);
 
 			expect(abandoned.notes.join("\n")).toMatch(/GET http.*\/never-answered/);
+		});
+
+		test("ends the step it was on", async () => {
+			const harness = await suite.start({ cases: [], pages: 1 });
+			const abandoned = new AbandonedTest();
+
+			const stopped = harness.open(abandoned, waitForNever, async (wait) => {
+				const waiting = wait();
+				abandoned.abandon();
+				await waiting;
+			});
+
+			await expect(stopped).rejects.toThrow("closed");
+		});
+
+		test("leaves the next test a page of its own", async () => {
+			const harness = await suite.start({ cases: [], pages: 1 });
+			const abandoned = new AbandonedTest();
+			const stopped = harness
+				.open(abandoned, waitForNever, async (wait) => {
+					const waiting = wait();
+					abandoned.abandon();
+					await waiting;
+				})
+				.catch(() => undefined);
+			await abandoned.ended;
+
+			const loaded = await harness.open(
+				new AbandonedTest(),
+				async ({ page }) => page,
+				(page) => page.evaluate(() => document.readyState),
+			);
+
+			expect(loaded).toBe("complete");
+			await stopped;
 		});
 	});
 

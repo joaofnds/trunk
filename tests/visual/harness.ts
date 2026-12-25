@@ -10,6 +10,7 @@ import { CAPTURES_AT_ONCE } from "./captures.js";
 import { commitGraph } from "./commit-graph-driver.js";
 import { buildFixtures, repositoriesIn } from "./fixture-builds.js";
 import { closeAfterFailure, Opened } from "./opened.js";
+import { PagePool } from "./page-pool.js";
 import { pixelDifference } from "./pixel-difference.js";
 import type { Scene } from "./scene.js";
 import { PAGE } from "./server.js";
@@ -48,7 +49,7 @@ export class VisualHarness {
 	private constructor(
 		private readonly repos: string,
 		private readonly browser: Browser,
-		private readonly idle: AppPage[],
+		private readonly pages: PagePool,
 		private readonly opened: Opened,
 	) {}
 
@@ -92,16 +93,17 @@ export class VisualHarness {
 		count: number,
 		repos: string,
 		stopped: AbortSignal,
-	): Promise<{ browser: Browser; pages: AppPage[] }> {
+	): Promise<{ browser: Browser; pages: PagePool }> {
 		const { browser, origin } = await openBrowser(opened);
 		stopped.throwIfAborted();
 
-		// A page that opened before another failed closes with the browser.
 		const url = new URL(PAGE, origin).href;
-		const pages = await Promise.all(
-			Array.from({ length: count }, () => AppPage.open(browser, url, repos)),
-		);
-		for (const page of pages) opened.add(() => page.close());
+		const pages = await PagePool.open(count, async () => {
+			const page = await AppPage.open(browser, url, repos);
+			opened.add(() => page.close());
+
+			return page;
+		});
 
 		return { browser, pages };
 	}
@@ -110,8 +112,9 @@ export class VisualHarness {
 	 *  ones, which cost less (docs/visual-regression.md). A capture that fails here
 	 *  is taken again by its repository's own test, which reports the failure. */
 	async warmUp(): Promise<void> {
+		const pages = await this.pages.idlePages();
 		await Promise.allSettled(
-			this.idle.map(async (page) => {
+			pages.map(async (page) => {
 				const graph = await commitGraph(WARM_UP_REPOSITORY)(
 					page,
 					NEVER_ABANDONED,
@@ -133,21 +136,28 @@ export class VisualHarness {
 	 *
 	 *  vitest drops whatever a test throws after its timeout, so the step it was on
 	 *  and what the page showed go to the error output. The note records what the
-	 *  page was still owed when vitest abandoned the test. */
+	 *  page was still owed when vitest abandoned the test. The page then closes,
+	 *  which ends a step no signal reaches, and the next test gets a new one. */
 	async open<S, T>(
 		test: CaptureTest,
 		scene: Scene<S>,
 		act: (driver: S) => Promise<T>,
 	): Promise<T> {
-		const page = this.borrow();
-		const report = () => {
-			this.reports.push(sayWhatItShowed(page));
+		const page = await this.pages.borrow();
+		if (test.signal.aborted) {
+			this.pages.giveBack(page);
+			throw test.signal.reason;
+		}
+
+		const abandon = () => {
+			this.reports.push(sayWhatItShowed(page).then(() => page.close()));
+			this.pages.replaceBorrowed();
 			void test.annotate(
 				`what the page was owed when the test was abandoned:\n${page.describeOwed()}`,
 				"error",
 			);
 		};
-		test.signal.addEventListener("abort", report, { once: true });
+		test.signal.addEventListener("abort", abandon, { once: true });
 
 		try {
 			await page.resetWindow();
@@ -156,8 +166,8 @@ export class VisualHarness {
 			if (test.signal.aborted) sayWhereItStopped(error);
 			throw error;
 		} finally {
-			test.signal.removeEventListener("abort", report);
-			this.idle.push(page);
+			test.signal.removeEventListener("abort", abandon);
+			if (!test.signal.aborted) this.pages.giveBack(page);
 		}
 	}
 
@@ -172,19 +182,8 @@ export class VisualHarness {
 	/** Closing a page first would lose what an abandoned test's page shows. */
 	async teardown(): Promise<void> {
 		await Promise.all(this.reports);
+		await this.pages.settled();
 		await this.opened.close();
-	}
-
-	/** A test that waited for a page would spend its own timeout waiting. */
-	private borrow(): AppPage {
-		const page = this.idle.pop();
-		if (!page) {
-			throw new Error(
-				"every page is taken: a concurrent suite needs CAPTURES_AT_ONCE pages",
-			);
-		}
-
-		return page;
 	}
 }
 

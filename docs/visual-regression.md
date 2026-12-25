@@ -133,9 +133,11 @@ A capture sets no deadline of its own, because how long a runner takes to draw s
 about what it draws. Each of its waits ends when the page shows what it waits for,
 or when vitest abandons the test at its 20-second timeout, which stays as the guard against a
 page that never draws. That failure carries a note listing the host commands and the files the
-page still waited for, and the error output says what the page showed. A runner that takes
-over 20 s on one capture still fails. The slowest test capture recorded on a runner, not
-counting a page's first, took 8.4 s.
+page still waited for, and the error output says what the page showed. The page then closes,
+which ends whatever the test was waiting for in it, and the next test gets a new one, so one
+abandoned test does not fail the ones after it. A runner that takes over 20 s on one capture
+still fails. The slowest test capture recorded on a runner, not counting a page's first, took
+8.4 s.
 
 Before any test runs, each page captures `kitchen-sink` once and discards it, because a page's
 first capture costs more than its later ones and the five pages take their first at once. In
