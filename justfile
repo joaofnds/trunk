@@ -158,8 +158,8 @@ quick: fmt biome svelte-check ratchet
 # Everything that touches the frontend (~25s)
 front: biome svelte-check vitest
 
-# Everything that touches Rust (~30s, more after an edit)
-rust: fmt clippy clippy-shipped clippy-linux clippy-windows cargo-test
+# The Rust side of `just check` (~30s, more after an edit)
+rust: fmt crate-parity clippy clippy-shipped clippy-linux clippy-windows cargo-test
 
 # Run every check a commit needs, the ones that take milliseconds first. The file-watch tests are left to `just file-events` and CI
 check: fmt toolchain-parity mise-parity dev-conf-parity crate-parity contrast machine-hygiene graph-sweep-check ratchet biome svelte-check clippy clippy-shipped clippy-linux clippy-windows cargo-test vitest app-test visual

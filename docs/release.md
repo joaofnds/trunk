@@ -53,8 +53,10 @@ bad too, a retry in the same target directory runs it again. That is why tauri-a
 `retryAttempts` alone does not cover it. Before deleting, the step lists every build
 script binary's size and first bytes under a collapsed group in the log, the only record
 of the failing file once the runner is gone. A job that fails both attempts has a real
-failure. When a run fails some other way, re-run
-its failed jobs (`gh run rerun <run-id> --failed`). `publish` waits for every build, and
+failure, so fix it on `main` and cut the next patch release. The tag stays where it is
+and its draft is never published. When a run fails some other way, re-run
+its failed jobs (`gh run rerun <run-id> --failed`), and when `ci-passed` failed, re-run
+the commit's CI first, as Nothing publishes until CI passes says. `publish` waits for every build, and
 tauri-action replaces an asset already on the draft release, so the re-run is safe.
 
 ## One draft holds every build's files
