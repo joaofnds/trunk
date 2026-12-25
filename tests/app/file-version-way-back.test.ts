@@ -45,7 +45,7 @@ it("returns from a version to the diff the reader left", async () => {
 	await app.fileHistory.backToDiff();
 
 	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
-	expect(app.staging.addedLines()).toEqual([LAST]);
+	await expect.poll(() => app.staging.addedLines()).toEqual([LAST]);
 });
 
 it("comes back from the graph to the version the reader left, with the mouse's back button", async () => {
@@ -123,7 +123,7 @@ it("goes from a version to the diff under it with the mouse's back button", asyn
 	await expect
 		.poll(() => app.fileHistory.marked())
 		.toEqual(["scale the last value"]);
-	expect(app.staging.addedLines()).toEqual([LAST]);
+	await expect.poll(() => app.staging.addedLines()).toEqual([LAST]);
 });
 
 it("steps through the versions with Ctrl+N and Ctrl+P while the code has the focus", async () => {
