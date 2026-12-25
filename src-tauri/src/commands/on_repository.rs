@@ -4,7 +4,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use trunk_git::error::TrunkError;
 
 use crate::activity::Activity;
-use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, RepoState};
+use crate::completed_change;
+use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::watcher::RepoChanged;
 
 /// Runs `work` off the async runtime.
@@ -40,6 +41,9 @@ pub(crate) async fn read<T: Send + 'static>(
 
 /// Runs `work`, which changes the repository open as `path`, then publishes the graph it
 /// leaves and tells every window. A failed `work` publishes nothing.
+///
+/// Nothing that reads or lays out the graph waits for `work`, whose git may run the
+/// user's hooks for as long as they take.
 pub(crate) async fn change<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
@@ -59,22 +63,14 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     path: String,
     work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
-    let cache = app.state::<CommitCache>();
-    let visibility = app.state::<RefVisibilityState>();
-    let handle = app.clone();
-    let repo_path = path.clone();
-    let (_, value) = GraphRebuild::new(activity.clone(), &cache, &visibility)
-        .rebuild_carrying(path.clone(), move || {
-            // Read once this change's turn comes, so a tab opened while it waited is
-            // still one of the tabs `work` must not take a worktree from.
-            let open_repos = handle.state::<RepoState>().snapshot();
-            let value = work(&open_repos, &repo_path)?;
+    let open_repos = app.state::<RepoState>().snapshot();
+    let repository = open_repos.repository(&path)?.clone();
+    let session = app.state::<CommitCache>().capture_session(&path)?;
 
-            Ok((open_repos.read_graph(&repo_path)?, value))
-        })
-        .await?;
+    let addressed = path.clone();
+    let value = blocking(activity, move || work(&open_repos, &addressed)).await?;
 
-    announce(app, path);
+    completed_change::publish(activity, app, &path, session, repository).await;
     Ok(value)
 }
 

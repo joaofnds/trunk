@@ -99,7 +99,7 @@ fn a_failed_rebuild_leaves_the_cache_untouched() {
 }
 
 #[test]
-fn a_superseded_capture_preserves_the_completed_commands_outcome() {
+fn a_capture_the_refs_moved_under_is_not_published() {
     let cache = cache_holding(tagged_graph("0"));
     let visibility = RefVisibilityState::default();
     let (_directory, repo) = capture_repository();
@@ -112,39 +112,34 @@ fn a_superseded_capture_preserves_the_completed_commands_outcome() {
     )
     .unwrap();
     let after = crate::ref_state::RefState::read(&repo).unwrap();
-    let result = tauri::async_runtime::block_on(
-        GraphRebuild::new(activity(), &cache, &visibility).rebuild_carrying(
-            "/repo".to_owned(),
-            move || {
-                Ok((
-                    GraphRead::checked(two_root_source_with_topic_tip(), before, after),
-                    "commit succeeded",
-                ))
-            },
-        ),
+    let kept = tauri::async_runtime::block_on(
+        GraphRebuild::new(activity(), &cache, &visibility).rebuild("/repo".to_owned(), move || {
+            Ok(GraphRead::checked(
+                two_root_source_with_topic_tip(),
+                before,
+                after,
+            ))
+        }),
     )
     .unwrap();
 
-    assert_eq!(result.1, "commit succeeded");
-    assert!(result.0.layout().commits.is_empty());
+    assert!(kept.layout().commits.is_empty());
     assert!(cache.snapshot("/repo").unwrap().layout().commits.is_empty());
 }
 
 #[test]
-fn an_unstable_capture_retains_the_graph_after_a_completed_mutation() {
+fn refs_that_never_hold_still_leave_the_graph_as_it_was() {
     let (_directory, repo) = capture_repository();
     let previous = tagged_graph("previous");
     let cache = cache_holding(previous.clone());
     let visibility = RefVisibilityState::default();
 
-    let outcome = tauri::async_runtime::block_on(
+    tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &visibility)
-            .rebuild_carrying("/repo".to_owned(), move || {
-                Ok((read_while_refs_move(repo)?, "committed"))
-            }),
-    );
+            .rebuild("/repo".to_owned(), move || read_while_refs_move(repo)),
+    )
+    .unwrap();
 
-    assert_eq!(outcome.unwrap().1, "committed");
     assert!(cache.snapshot("/repo").unwrap().same_capture_as(&previous));
 }
 

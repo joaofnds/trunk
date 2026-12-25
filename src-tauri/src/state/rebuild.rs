@@ -2,7 +2,6 @@ use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 
 use super::commit_cache::CommitCache;
-use super::graph_cache::GraphTicket;
 use super::graph_read::GraphRead;
 use super::ref_visibility::RefVisibilityState;
 
@@ -59,31 +58,12 @@ impl<'a> GraphRebuild<'a> {
         F: FnOnce() -> Result<S, TrunkError> + Send + 'static,
         S: Into<GraphRead> + Send + 'static,
     {
-        self.rebuild_carrying(path, || walk().map(|source| (source, ())))
-            .await
-            .map(|(snapshot, ())| snapshot)
-    }
-
-    /// `rebuild`, for a `walk` that carries extra data alongside the snapshot back to the
-    /// caller (an editor's opening message, say). `walk` returns the capture and the extra
-    /// value as a pair; the capture is laid out under the looked-up visibility and only that
-    /// snapshot half is written into the cache.
-    pub(crate) async fn rebuild_carrying<F, S, T>(
-        &self,
-        path: String,
-        walk: F,
-    ) -> Result<(GraphSnapshot, T), TrunkError>
-    where
-        F: FnOnce() -> Result<(S, T), TrunkError> + Send + 'static,
-        S: Into<GraphRead> + Send + 'static,
-        T: Send + 'static,
-    {
         let session = self.cache.capture_session(&path)?;
-        let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
-        self.rebuild_locked(path, ticket, walk).await
+
+        self.rebuild_in_session(path, session, walk).await
     }
 
-    /// Rebuild for the opening session that owned a completed remote command.
+    /// `rebuild`, for the opening `session` that owned a completed change.
     pub(crate) async fn rebuild_in_session<F, S>(
         &self,
         path: String,
@@ -95,41 +75,24 @@ impl<'a> GraphRebuild<'a> {
         S: Into<GraphRead> + Send + 'static,
     {
         let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
-        self.rebuild_locked(path, ticket, || walk().map(|read| (read, ())))
-            .await
-            .map(|(snapshot, ())| snapshot)
-    }
-
-    async fn rebuild_locked<F, S, T>(
-        &self,
-        path: String,
-        ticket: GraphTicket,
-        walk: F,
-    ) -> Result<(GraphSnapshot, T), TrunkError>
-    where
-        F: FnOnce() -> Result<(S, T), TrunkError> + Send + 'static,
-        S: Into<GraphRead> + Send + 'static,
-        T: Send + 'static,
-    {
-        let (read, extra) = self.activity.run_blocking(walk).await?;
-        let read: GraphRead = read.into();
+        let read: GraphRead = self.activity.run_blocking(walk).await?.into();
         if read.changed {
             return self
                 .cache
                 .graphs
                 .lock()
                 .unwrap()
-                .retain_current(&path, ticket)
-                .map(|snapshot| (snapshot, extra));
+                .retain_current(&path, ticket);
         }
+
         let refs = read.ref_state;
         let visibility = self.ref_visibility.get(&path);
         let snapshot = self
             .activity
             .run_blocking(move || Ok(GraphSnapshot::new(read.source, visibility)))
             .await?;
-        let snapshot = self.publish(&path, ticket, snapshot, refs).await?;
-        Ok((snapshot, extra))
+
+        self.publish(&path, ticket, snapshot, refs).await
     }
 }
 

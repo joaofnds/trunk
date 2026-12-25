@@ -127,12 +127,11 @@ async fn finish_pull<R: Runtime>(
         }
         None => None,
     };
-    // Other Git actions may wait for the write turn while holding the graph rebuild lock.
     drop(turn);
 
     // Refresh before reporting the conflict, or the UI never repaints and the files the
     // message points at stay invisible.
-    command.publish_graph(session).await?;
+    command.publish_graph(session).await;
     if let Some(watch_refresh) = watch_refresh {
         watch_refresh.complete();
     }

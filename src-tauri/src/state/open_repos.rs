@@ -60,11 +60,6 @@ impl OpenRepos {
         self.repository(path).map(OpenRepo::location)
     }
 
-    /// Capture the graph of the repository the frontend addresses as `path`.
-    pub(crate) fn read_graph(&self, path: &str) -> Result<GraphRead, TrunkError> {
-        self.repository(path)?.read_graph()
-    }
-
     /// List the refs of the repository the frontend addresses as `path`.
     ///
     /// # Errors

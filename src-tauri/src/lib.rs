@@ -8,6 +8,7 @@ mod blame;
 mod boundary;
 pub mod cli;
 pub mod commands;
+mod completed_change;
 mod data_folder;
 mod desktop;
 pub mod diff_stat;

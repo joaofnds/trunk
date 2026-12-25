@@ -21,7 +21,7 @@ pub async fn every_remote<R: Runtime>(
     let slot = command.run_in_slot(&["fetch", "--all"]).await?;
 
     mark_remotes_checked(command, slot.session).await;
-    command.publish_graph(slot.session).await?;
+    command.publish_graph(slot.session).await;
 
     Ok(report(command))
 }

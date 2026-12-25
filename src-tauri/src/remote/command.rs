@@ -1,15 +1,15 @@
 use std::path::Path;
 
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::shared_directory;
 
 use super::git_error::classify_git_error;
 use crate::activity::Activity;
+use crate::completed_change;
 use crate::remote_ops::{self, RemoteProcess, RemoteReservation, RemoteTarget};
-use crate::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState, RepoState, RunningOp};
+use crate::state::{CommitCache, OpenRepo, RepoState, RunningOp};
 use crate::user_git::{UserGit, refusal};
-use crate::watcher::RepoChanged;
 
 /// A command the user started against the remotes of the repository open as `path`.
 pub struct RemoteCommand<'a, R: Runtime> {
@@ -68,7 +68,8 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
     pub(super) async fn run(&self, args: &[&str]) -> Result<(), TrunkError> {
         let slot = self.run_in_slot(args).await?;
 
-        self.publish_graph(slot.session).await
+        self.publish_graph(slot.session).await;
+        Ok(())
     }
 
     /// Runs git with `args`, handing back the slot it ran in for what follows to keep.
@@ -141,25 +142,16 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         Ok(())
     }
 
-    /// Publishes the graph the command left and tells every window. A repository closed
-    /// since the opening `session` has no window left to tell.
-    pub(super) async fn publish_graph(&self, session: u64) -> Result<(), TrunkError> {
-        let cache = self.app.state::<CommitCache>();
-        let visibility = self.app.state::<RefVisibilityState>();
-        let repository = self.repository.clone();
-        let rebuilt = GraphRebuild::new(self.activity.clone(), &cache, &visibility)
-            .rebuild_in_session(self.path.to_owned(), session, move || {
-                repository.read_graph()
-            })
-            .await;
-        match rebuilt {
-            Err(error) if error.code == Code::NotOpen => return Ok(()),
-            outcome => outcome?,
-        };
-
-        let changed = RepoChanged::completed(self.path.to_owned(), &cache);
-        let _ = self.app.emit("repo-changed", changed);
-        Ok(())
+    /// Publishes the graph the command left, for the opening `session` it ran under.
+    pub(super) async fn publish_graph(&self, session: u64) {
+        completed_change::publish(
+            self.activity,
+            self.app,
+            self.path,
+            session,
+            self.repository.clone(),
+        )
+        .await;
     }
 }
 
