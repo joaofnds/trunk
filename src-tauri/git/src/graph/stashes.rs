@@ -1,11 +1,13 @@
 use git2::{Oid, Repository};
 
+use crate::error::TrunkError;
 use crate::oid_map::OidSet;
+use crate::stash::{self, Stash};
 
 /// The stashes a capture found.
 pub(super) struct Stashes {
     /// Every one of them, in the order git lists them.
-    pub(super) all: Vec<Oid>,
+    pub(super) all: Vec<Stash>,
     /// Those that join the walk. One does only once every object the walk will reach
     /// through it reads back, because the walk fails as a unit: skipping an unreadable
     /// stash costs that stash its row, and letting it through costs the whole graph.
@@ -17,18 +19,14 @@ pub(super) struct Stashes {
 }
 
 impl Stashes {
-    /// Every stash is listed from `repo`, and each one's commits are read from `objects`. A
-    /// stash log that will not read lists none, so the rest of the graph still shows.
-    pub(super) fn read(repo: &mut Repository, objects: &Repository) -> Self {
-        let mut all = Vec::new();
-        let _ = repo.stash_foreach(|_index, _name, oid| {
-            all.push(*oid);
-            true
-        });
+    /// Every stash is listed from `repo`, and each one's commits are read from `objects`.
+    pub(super) fn read(repo: &mut Repository, objects: &Repository) -> Result<Self, TrunkError> {
+        let all = stash::list(repo)?;
 
         let mut walkable = Vec::new();
         let mut internals = OidSet::default();
-        for &stash in &all {
+        for stash in &all {
+            let stash = stash.oid.oid();
             let Ok(commit) = objects.find_commit(stash) else {
                 continue;
             };
@@ -42,10 +40,17 @@ impl Stashes {
             walkable.push(stash);
         }
 
-        Self {
+        Ok(Self {
             all,
             walkable,
             internals,
-        }
+        })
+    }
+
+    pub(super) fn oids(&self) -> impl Iterator<Item = Oid> {
+        self.all.iter().map(|stash| stash.oid.oid())
     }
 }
+
+#[cfg(test)]
+mod tests;

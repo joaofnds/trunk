@@ -130,7 +130,8 @@ still match. The ordering, placement and hydration stages remain the ones below.
 
 ### Commit ordering
 
-1. Stash OIDs are collected via `repo.stash_foreach()`. A stash joins the walk only if it
+1. The stashes come from `stash::list`, which the sidebar reads too, and a stash list that
+   will not read fails the capture. A stash joins the walk only if it
    and every one of its parents read back from the object store (`Stashes` in `graph/stashes.rs`); an
    unreadable one is skipped, so a corrupt object costs that stash its row instead of
    failing the walk for the whole repo.

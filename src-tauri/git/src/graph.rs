@@ -14,6 +14,7 @@ use walk_order::walk_order;
 
 use crate::error::TrunkError;
 use crate::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use crate::head;
 use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;
 use crate::ref_map;
@@ -81,8 +82,9 @@ fn capture_with_worktree_reader(
     let recalled = memo.0.recall(repo);
     let objects = git2::Repository::open(repo.path())?;
 
-    let ref_map = ref_map::build_ref_map(repo)?;
-    let stashes = Stashes::read(repo, &objects);
+    let stashes = Stashes::read(repo, &objects)?;
+    let head = head::reference(repo)?;
+    let ref_map = ref_map::build_ref_map(repo, head.as_ref(), &stashes.all)?;
 
     // Stashes ride the same walk as the refs, so the topological order places each one
     // above its parent whatever its committer time says.
@@ -98,7 +100,7 @@ fn capture_with_worktree_reader(
 
     // An unborn HEAD leaves `head_tip` None, which is what keeps a fresh repository laying
     // out at all.
-    let head_tip = repo.head().ok().and_then(|head_ref| head_ref.target());
+    let head_tip = head.and_then(|head| head.target());
     let tracked_upstream = tracked_upstream_oid(repo);
     let parents = parent_map(&objects, &members, [head_tip, tracked_upstream]);
 
@@ -122,14 +124,14 @@ fn capture_with_worktree_reader(
         placement: PlacementInput {
             oids,
             parents,
-            stashes: stashes.all.iter().copied().collect(),
+            stashes: stashes.oids().collect(),
             head_tip,
             tracked_upstream,
             worktree_dirty,
         },
         commits,
         refs,
-        stash_order: stashes.all,
+        stash_order: stashes.oids().collect(),
     })
 }
 

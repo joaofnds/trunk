@@ -1,22 +1,25 @@
+use git2::Reference;
+
+use crate::error::TrunkError;
 use crate::oid_map::OidMap;
+use crate::stash::Stash;
 use crate::types::{RefLabel, RefType};
 
+/// The branches, tags and `stashes` at each commit. `head` is what HEAD names, compared by
+/// name since other branches may be at its commit too.
+///
 /// # Errors
 ///
 /// Returns the git error when the repository's refs will not list.
-pub fn build_ref_map(repo: &mut git2::Repository) -> Result<OidMap<Vec<RefLabel>>, git2::Error> {
+pub(crate) fn build_ref_map(
+    repo: &git2::Repository,
+    head: Option<&Reference<'_>>,
+    stashes: &[Stash],
+) -> Result<OidMap<Vec<RefLabel>>, TrunkError> {
     let mut map: OidMap<Vec<RefLabel>> = OidMap::default();
 
-    // Use the symbolic HEAD ref name (e.g. "refs/heads/main") to identify the
-    // checked-out branch. OID comparison alone is wrong when multiple branches
-    // point to the same commit.
-    let head_ref_name = repo
-        .head()
-        .ok()
-        .and_then(|h| h.resolve().ok())
-        .map(|r| r.name_bytes().to_vec());
-
-    for reference in repo.references()?.flatten() {
+    for reference in repo.references()? {
+        let reference = reference?;
         let Some(raw_oid) = reference.target() else {
             continue;
         };
@@ -40,7 +43,7 @@ pub fn build_ref_map(repo: &mut git2::Repository) -> Result<OidMap<Vec<RefLabel>
         let name = String::from_utf8_lossy(reference.name_bytes()).into_owned();
         let short_name = String::from_utf8_lossy(reference.shorthand_bytes()).into_owned();
         let is_head = matches!(ref_type, RefType::LocalBranch)
-            && head_ref_name.as_deref() == Some(reference.name_bytes());
+            && head.is_some_and(|head| head.name_bytes() == reference.name_bytes());
 
         map.entry(oid).or_default().push(RefLabel {
             name,
@@ -51,16 +54,18 @@ pub fn build_ref_map(repo: &mut git2::Repository) -> Result<OidMap<Vec<RefLabel>
         });
     }
 
-    let _ = repo.stash_foreach(|_idx, name, oid| {
-        map.entry(*oid).or_default().push(RefLabel {
-            name: name.to_owned(),
+    for stash in stashes {
+        map.entry(stash.oid.oid()).or_default().push(RefLabel {
+            name: stash.message.clone(),
             short_name: "stash".to_owned(),
             ref_type: RefType::Stash,
             is_head: false,
             color_index: 0,
         });
-        true
-    });
+    }
 
     Ok(map)
 }
+
+#[cfg(test)]
+mod tests;
