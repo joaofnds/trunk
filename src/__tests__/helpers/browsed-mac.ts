@@ -1,4 +1,5 @@
 import type { EntryThere, FolderThere } from "../../lib/command-replies.js";
+import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { listMacs, macsListed, sharing } from "./listed-macs.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import {
@@ -55,6 +56,8 @@ export const folders: Readonly<Record<string, FolderThere>> = {
 };
 
 export class BrowsedMac {
+	readonly settings = new ViewSettings();
+
 	constructor(private readonly host: RepositoryReadHost) {
 		host.preferences.set("recent_repos", twoRecent);
 		listMacs(host, macsListed("m5p"), { m5p: sharing() });
@@ -79,7 +82,7 @@ export class BrowsedMac {
 	}
 
 	async browse(): Promise<ShownPicker> {
-		const picker = await ShownPicker.show();
+		const picker = await ShownPicker.show(this.settings);
 		await pick(/m5p.*Sharing/);
 		await pick("Browse folders on m5p…");
 

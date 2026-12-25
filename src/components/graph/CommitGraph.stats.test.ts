@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
+import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { historyOf } from "../../__tests__/helpers/graph-pages.js";
@@ -43,8 +43,7 @@ describe("the numbers in the Diff column", () => {
 	});
 
 	it("are read once a hidden column is shown, and not before", async () => {
-		hideColumns(host, "diff");
-		openGraph();
+		openGraph({ columnVisibility: columnsHiding("diff") });
 		await screen.findByText("commit 0");
 		await repliesShown();
 		const readWhileHidden = host.count("get_commit_stats");

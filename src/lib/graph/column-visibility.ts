@@ -1,6 +1,5 @@
 import { preference } from "../settings/preferences.js";
 import { savedBoolean, savedRecord } from "../settings/saved-values.js";
-import { SharedPreference } from "../settings/shared-preference.js";
 
 export interface ColumnVisibility {
 	readonly ref: boolean;
@@ -22,9 +21,9 @@ export const EVERY_COLUMN_SHOWN: ColumnVisibility = {
 	sha: true,
 };
 
-export const columnVisibilityPreference = new SharedPreference(
-	EVERY_COLUMN_SHOWN,
-	preference("column_visibility", savedColumnVisibility),
+export const columnVisibilityPreference = preference(
+	"column_visibility",
+	savedColumnVisibility,
 );
 
 /** A column added since the user last chose shows. The message always does,

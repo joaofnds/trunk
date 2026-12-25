@@ -13,7 +13,6 @@ import { onAppEvent } from "./lib/app-event.js";
 import { installCodeCopy } from "./lib/diff/code-copy.js";
 import { installParagraphSelection } from "./lib/diff/paragraph-selection.js";
 import { installSideLock } from "./lib/diff/selection-side.js";
-import { ViewSettings } from "./lib/diff/view-settings.svelte.js";
 import { provideFileLabelStyle } from "./lib/files/file-label-style.svelte.js";
 import { copyLegacyUserWidthsOnce } from "./lib/graph/saved-column-widths.js";
 import { keyInDialog } from "./lib/keyboard.js";
@@ -33,6 +32,7 @@ import { showToast } from "./lib/toast.svelte.js";
 import Button from "./lib/ui/Button.svelte";
 import { AppUpdates } from "./lib/updates/app-updates.svelte.js";
 import { provideUpdatePreparation } from "./lib/updates/updates-context.js";
+import { ViewSettings } from "./lib/view-settings.svelte.js";
 import { onWindowShortcuts } from "./lib/window-shortcuts.js";
 import { WindowState } from "./lib/window-state.svelte.js";
 
@@ -56,6 +56,7 @@ provideUpdatePreparation(updates.preparation);
 const windowState = new WindowState();
 const zoom = new WindowZoom();
 const viewSettings = new ViewSettings();
+onMount(() => void viewSettings.load());
 const review = new WindowReview();
 onMount(() => review.load());
 const panes = new PaneLayout({ reviewing: () => review.open });
@@ -65,6 +66,7 @@ const revealActive = () => tabBar?.revealActive();
 const tabs: WindowTabs = new WindowTabs({
 	scheduler,
 	newId: () => crypto.randomUUID(),
+	groupsMachines: () => viewSettings.machineGrouping.value,
 	frozen,
 	revealActive,
 	drawable: () => viewSettings.loaded,
@@ -187,10 +189,12 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 								tabActive={tab.id === tabs.activeId}
 								windowFocused={windowState.focused}
 								windowReview={review}
-								contentMode={viewSettings.contentMode}
+								contentMode={viewSettings.contentMode.value}
 								oncontentmodechange={(mode) =>
-									viewSettings.changeContentMode(mode)}
+									viewSettings.contentMode.choose(mode)}
 								diffPreferences={viewSettings.diff}
+								treeView={viewSettings.treeView}
+								columnVisibility={viewSettings.columnVisibility}
 								onready={() => {
 									if (tab.repoPath) tabs.repositories.viewReady(tab);
 								}}
@@ -221,6 +225,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 			{@const picker = opens.picker}
 			<RecentReposPicker
 				openingName={opens.nameOpening(picker.tabId)}
+				hiddenFolders={viewSettings.hiddenFolders}
 				onpick={(choice) => opens.open(picker.tabId, choice, picker)}
 				onclose={() => opens.closePicker(picker)}
 			/>
@@ -231,6 +236,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 		<SettingsDialog
 			focused={windowState.focused}
 			diffPreferences={viewSettings.diff}
+			machineGrouping={viewSettings.machineGrouping}
 			onclose={() => (settingsOpen = false)}
 		/>
 	{/if}

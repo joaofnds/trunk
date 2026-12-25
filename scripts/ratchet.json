@@ -104,7 +104,6 @@
 		"src/components/repo/RepoView.compare-selection.runtime.test.ts": 1,
 		"src/components/repo/RepoView.escape.runtime.test.ts": 1,
 		"src/components/repo/RepoView.panes.runtime.test.ts": 1,
-		"src/components/repo/RepoView.preferences.runtime.test.ts": 5,
 		"src/components/repo/RepoView.rebase-diff.runtime.test.ts": 1,
 		"src/components/repo/RepoView.rebase-plan.runtime.test.ts": 2,
 		"src/components/repo/RepoView.rebase.runtime.test.ts": 1,

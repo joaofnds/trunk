@@ -8,7 +8,6 @@ import Network from "@lucide/svelte/icons/network";
 import User from "@lucide/svelte/icons/user";
 import type { Component } from "svelte";
 import type { Action } from "svelte/action";
-import { columnVisibilityPreference } from "../../lib/graph/column-visibility.js";
 import {
 	HEADER_ICON_WIDTH,
 	HEADER_LABELS,
@@ -26,7 +25,6 @@ import {
 	TABLE_INSET_X,
 } from "../../lib/graph/graph-constants.js";
 import { popupMenu } from "../../lib/native-menu.js";
-import { showToast } from "../../lib/toast.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 
 interface Props {
@@ -106,29 +104,16 @@ export async function openMenu(event: MouseEvent) {
 	}
 
 	event.preventDefault();
-	// What the columns show can change while the menu is open.
-	const visible = columns.visible;
 	await popupMenu([
 		HEADERS.map(({ key, label }) => ({
 			text: label,
-			checked: visible[key],
+			checked: columns.visible[key],
 			enabled: key !== "message",
-			action: () => showColumn(key, !visible[key]),
+			action: () => {
+				if (key !== "message") columns.toggle(key);
+			},
 		})),
 	]);
-}
-
-async function showColumn(key: ColumnHeader["key"], shown: boolean) {
-	if (key === "message") return;
-
-	try {
-		await columnVisibilityPreference.update((saved) => ({
-			...saved,
-			[key]: shown,
-		}));
-	} catch {
-		showToast("Could not save column visibility", "error");
-	}
 }
 
 function refit(column: SizedColumn) {

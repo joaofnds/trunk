@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import SettingsDialog from "../../components/settings/SettingsDialog.svelte";
 import type { SharingState } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
+import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { repliesShown } from "./replies-shown.js";
 import { aSharingState } from "./sharing-fixture.js";
 
@@ -25,6 +26,7 @@ export class ShownSettings {
 		props: {
 			focused: true,
 			diffPreferences: null,
+			machineGrouping: new ViewSettings().machineGrouping,
 			onclose: () => {
 				this.closes += 1;
 			},

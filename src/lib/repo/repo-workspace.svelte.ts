@@ -1,5 +1,4 @@
 import { onDestroy, tick, untrack } from "svelte";
-import { fromStore } from "svelte/store";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
@@ -24,7 +23,7 @@ import { diffTakesComments } from "../review/takes-comments.js";
 import type { WindowReview } from "../review/window-review.svelte.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
-import { treeViewPreference } from "../settings/shared-settings.js";
+import type { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { StagingSelection } from "../staging/staging-selection.svelte.js";
 import { WorkingTree } from "../staging/working-tree.svelte.js";
 import type {
@@ -32,7 +31,6 @@ import type {
 	StagingSection,
 } from "../staging/working-tree-file.js";
 import type { TabState } from "../tabs/tab-states.svelte.js";
-import { showToast } from "../toast.svelte.js";
 import { AnnouncedChanges } from "./announced-changes.svelte.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
@@ -63,6 +61,7 @@ export interface RepoWorkspaceView {
 	readonly windowReview: WindowReview;
 	readonly contentMode: ContentMode;
 	readonly diffPreferences: DiffPreferences;
+	readonly treeView: LoadedPreference<boolean>;
 	readonly panes: WindowPanes;
 }
 
@@ -93,8 +92,6 @@ export class RepoWorkspace {
 	reviewList = $state<HTMLElement | null>(null);
 
 	readonly #scheduler = getScheduler();
-	readonly #treeViewSetting = fromStore(treeViewPreference);
-	readonly treeView = $derived(this.#treeViewSetting.current.value);
 	#gone = false;
 
 	readonly reviewFilter = $derived.by<ReviewFilter>(() => {
@@ -194,13 +191,12 @@ export class RepoWorkspace {
 		return this.#workingFiles.renderedReads;
 	}
 
+	get treeView(): boolean {
+		return this.view.treeView.value;
+	}
+
 	readonly toggleTreeView = (): void => {
-		const tree = !this.treeView;
-		void treeViewPreference
-			.update(() => tree)
-			.catch(() => {
-				showToast("Could not save the file view setting", "error");
-			});
+		this.view.treeView.choose(!this.treeView);
 	};
 
 	readonly diffOptions = (): DiffRequestOptions =>

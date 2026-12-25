@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import RecentReposPicker from "../../components/picker/RecentReposPicker.svelte";
+import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 
@@ -16,23 +17,26 @@ export const twoRecent = [
 export class ShownPicker {
 	readonly picked: unknown[] = [];
 	closes = 0;
-	readonly #view = render(RecentReposPicker, {
-		props: {
-			openingName: undefined,
-			onpick: (...[repository]: Parameters<PickerProps["onpick"]>) => {
-				this.picked.push(repository ?? "choose");
-			},
-			onclose: () => {
-				this.closes += 1;
-			},
-		},
-		context: clockContext(),
-	});
+	readonly #view: ReturnType<typeof render>;
 
-	private constructor() {}
+	private constructor({ hiddenFolders }: ViewSettings) {
+		this.#view = render(RecentReposPicker, {
+			props: {
+				openingName: undefined,
+				hiddenFolders,
+				onpick: (...[repository]: Parameters<PickerProps["onpick"]>) => {
+					this.picked.push(repository ?? "choose");
+				},
+				onclose: () => {
+					this.closes += 1;
+				},
+			},
+			context: clockContext(),
+		});
+	}
 
-	static async show(): Promise<ShownPicker> {
-		const picker = new ShownPicker();
+	static async show(settings = new ViewSettings()): Promise<ShownPicker> {
+		const picker = new ShownPicker(settings);
 		await repliesShown();
 
 		return picker;

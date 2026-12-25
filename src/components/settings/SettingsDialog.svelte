@@ -14,6 +14,7 @@ import {
 	sharing,
 	type Trouble,
 } from "../../lib/machines/sharing.js";
+import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import SectionList from "../../lib/ui/SectionList.svelte";
 import DiffSection from "./DiffSection.svelte";
@@ -24,10 +25,11 @@ import TabsSection from "./TabsSection.svelte";
 interface Props {
 	focused: boolean;
 	diffPreferences: DiffPreferences | null;
+	machineGrouping: LoadedPreference<boolean>;
 	onclose(): void;
 }
 
-let { focused, diffPreferences, onclose }: Props = $props();
+let { focused, diffPreferences, machineGrouping, onclose }: Props = $props();
 
 const SECTIONS = [
 	{
@@ -196,7 +198,7 @@ onMount(() => void take("read"));
 				oncopy={(command) => void copyText(command)}
 			/>
 		{:else if shown.id === "tabs"}
-			<TabsSection />
+			<TabsSection {machineGrouping} />
 		{:else if shown.id === "fonts"}
 			<FontsSection />
 		{:else if diffPreferences}

@@ -3,9 +3,10 @@ import {
 	type ColumnVisibility,
 	EVERY_COLUMN_SHOWN,
 } from "../../lib/graph/column-visibility.js";
+import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
+import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { reportWidthOf } from "./fake-resize-observer.js";
 import { repliesShown } from "./replies-shown.js";
-import type { RepositoryReadHost } from "./repository-read-host.js";
 
 export const SIZED_COLUMNS = [
 	"ref",
@@ -16,14 +17,16 @@ export const SIZED_COLUMNS = [
 	"sha",
 ] as const;
 
-export function hideColumns(
-	host: RepositoryReadHost,
+export function columnsHiding(
 	...hidden: readonly (keyof ColumnVisibility)[]
-): void {
-	host.preferences.set("column_visibility", {
+): LoadedPreference<ColumnVisibility> {
+	const { columnVisibility } = new ViewSettings();
+	columnVisibility.change(() => ({
 		...EVERY_COLUMN_SHOWN,
 		...Object.fromEntries(hidden.map((column) => [column, false])),
-	});
+	}));
+
+	return columnVisibility;
 }
 
 export function observeListAt(width: number) {

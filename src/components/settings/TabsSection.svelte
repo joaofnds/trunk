@@ -1,19 +1,16 @@
 <script lang="ts">
-import { machineGroupingPreference } from "../../lib/settings/shared-settings.js";
-import { showToast } from "../../lib/toast.svelte.js";
+import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import SettingRow from "../../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../../lib/ui/SettingsGroup.svelte";
 import Switch from "../../lib/ui/Switch.svelte";
 
-const LABEL = "Group each machine's tabs";
-
-function change(on: boolean) {
-	void machineGroupingPreference
-		.update(() => on)
-		.catch(() => {
-			showToast("Could not save the machine grouping setting", "error");
-		});
+interface Props {
+	machineGrouping: LoadedPreference<boolean>;
 }
+
+let { machineGrouping }: Props = $props();
+
+const LABEL = "Group each machine's tabs";
 </script>
 
 {#snippet whatItDoes()}
@@ -26,8 +23,8 @@ function change(on: boolean) {
 		{#snippet control()}
 			<Switch
 				label={LABEL}
-				checked={$machineGroupingPreference.value}
-				onchange={change}
+				checked={machineGrouping.value}
+				onchange={(on) => machineGrouping.choose(on)}
 			/>
 		{/snippet}
 	</SettingRow>

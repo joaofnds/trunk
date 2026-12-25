@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
@@ -10,10 +9,6 @@ import {
 	updatePreference,
 } from "./preferences.js";
 import { savedStrings } from "./saved-values.js";
-import {
-	hiddenFoldersPreference,
-	machineGroupingPreference,
-} from "./shared-settings.js";
 
 let preferences: FakePreferences;
 beforeEach(() => {
@@ -130,34 +125,4 @@ describe("flushPreferencesForUpdate", () => {
 		await changing;
 		expect(preferences.saved.get("recent_repos")).toEqual(["/atlas"]);
 	});
-
-	it.each([
-		{
-			setting: "hidden folders",
-			preference: hiddenFoldersPreference,
-			key: "picker_hidden_folders",
-			chosen: true,
-		},
-		{
-			setting: "machine grouping",
-			preference: machineGroupingPreference,
-			key: "group_machine_tabs",
-			chosen: false,
-		},
-	])(
-		"saves the $setting choice made before the saved one was read",
-		async ({ preference, key, chosen }) => {
-			const releaseReads = preferences.holdReads();
-			const unsubscribe = preference.subscribe(() => {});
-			void preference.update(() => chosen).catch(() => {});
-			freeze();
-
-			const flushed = flushPreferencesForUpdate(anUpdatePermit("permit"));
-			setImmediate(releaseReads);
-			await flushed;
-			unsubscribe();
-
-			expect(preferences.saved.get(key)).toBe(chosen);
-		},
-	);
 });

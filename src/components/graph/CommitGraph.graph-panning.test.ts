@@ -2,8 +2,8 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
+	columnsHiding,
 	doubleClickColumn,
-	hideColumns,
 	observeListAt,
 } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf, TWO_COMMITS } from "../../__tests__/helpers/graph-commits.js";
@@ -43,8 +43,10 @@ async function openLanes(
 		graphOf(TWO_COMMITS, { max_columns: lanes }),
 	);
 	new StoredColumnWidths(host).set({ graph: ONE_LANE, ...widths });
-	if (widths.ref === undefined) hideColumns(host, "ref");
-	const { container } = openGraph();
+	const { container } = openGraph({
+		columnVisibility:
+			widths.ref === undefined ? columnsHiding("ref") : columnsHiding(),
+	});
 	await repliesShown();
 
 	return container;

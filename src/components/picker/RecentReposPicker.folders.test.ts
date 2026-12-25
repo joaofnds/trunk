@@ -213,6 +213,7 @@ describe(RecentReposPicker, () => {
 
 			it("show from the start where the user last showed them", async () => {
 				host.preferences.set("picker_hidden_folders", true);
+				await mac.settings.load();
 
 				await mac.browse();
 

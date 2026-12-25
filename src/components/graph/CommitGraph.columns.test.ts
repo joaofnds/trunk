@@ -2,10 +2,10 @@ import { fireEvent, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	columnHeader,
+	columnsHiding,
 	columnWidth,
 	dragColumn,
 	headerCell,
-	hideColumns,
 	pressOnColumn,
 	renderedWidth,
 	resizeHandle,
@@ -16,6 +16,7 @@ import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
 import {
 	COLUMN_PADDING_X,
@@ -25,14 +26,16 @@ import {
 
 const GRAPH_FLOOR = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
-let host: GraphHost;
-
 beforeEach(() => {
-	host = GraphHost.untilTestEnds();
+	GraphHost.untilTestEnds();
 });
 
-async function openColumns(): Promise<HTMLElement> {
-	const { container } = openGraph();
+async function openColumns(
+	...hidden: readonly (keyof ColumnVisibility)[]
+): Promise<HTMLElement> {
+	const { container } = openGraph({
+		columnVisibility: columnsHiding(...hidden),
+	});
 	await repliesShown();
 
 	return container;
@@ -53,16 +56,13 @@ describe("a column's handle", () => {
 	});
 
 	it("stays on the column a hidden SHA leaves last", async () => {
-		hideColumns(host, "sha");
-
-		const graph = await openColumns();
+		const graph = await openColumns("sha");
 
 		expect(resizeHandle(graph, "date")).toHaveClass("-left-1");
 	});
 
 	it("resizes its column with both neighbours hidden", async () => {
-		hideColumns(host, "diff", "sha");
-		const graph = await openColumns();
+		const graph = await openColumns("diff", "sha");
 		const before = columnWidth(graph, "author");
 
 		await dragColumn(graph, "author", -40);

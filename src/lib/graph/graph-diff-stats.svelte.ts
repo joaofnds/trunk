@@ -40,8 +40,6 @@ export class GraphDiffStats {
 
 	constructor(private readonly view: GraphDiffStatsView) {
 		$effect(() => {
-			if (!view.columns.visibilityResolved) return;
-
 			const shown = this.#shown();
 			void this.#rendered;
 			void view.pages.commits.length;
@@ -82,7 +80,7 @@ export class GraphDiffStats {
 
 	#shown(): boolean {
 		const { columns, tabActive } = this.view;
-		return tabActive() && columns.visibilityResolved && columns.visible.diff;
+		return tabActive() && columns.visible.diff;
 	}
 
 	#follow(shown: boolean): void {

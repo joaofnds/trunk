@@ -1,11 +1,11 @@
 import { untrack } from "svelte";
-import { fromStore } from "svelte/store";
 import type { GraphCommit } from "../command-replies.js";
 import { followDrag } from "../pointer-drag.js";
+import type { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { pageFonts } from "../settings/page-fonts.svelte.js";
 import { measureTextWidth } from "../text-measure.js";
 import { showToast } from "../toast.svelte.js";
-import { columnVisibilityPreference } from "./column-visibility.js";
+import type { ColumnVisibility } from "./column-visibility.js";
 import {
 	authorContentWidth,
 	type ColumnWidths,
@@ -59,13 +59,10 @@ interface GraphColumnsView {
 	readonly laneCount: () => number;
 	/** The width the rows lay their cells out in, 0 until the list is measured. */
 	readonly rowWidth: () => number;
+	readonly visibility: LoadedPreference<ColumnVisibility>;
 }
 
 export class GraphColumns {
-	readonly #preference = fromStore(columnVisibilityPreference);
-	readonly visible = $derived(this.#preference.current.value);
-	readonly visibilityResolved = $derived(this.#preference.current.resolved);
-
 	readonly headerMins = $derived(headerMinWidths(measureTextWidth));
 	readonly floors = $derived(columnFloors(measureTextWidth));
 
@@ -100,6 +97,16 @@ export class GraphColumns {
 			untrack(() => this.remeasure(this.view.commits()));
 		});
 		$effect(() => this.#fit());
+	}
+
+	get visible(): ColumnVisibility {
+		return this.view.visibility.value;
+	}
+
+	toggle(column: SizedColumn) {
+		const shown = !this.visible[column];
+		this.view.visibility.change((columns) => ({ ...columns, [column]: shown }));
+		void this.view.visibility.keep();
 	}
 
 	get widths(): Readonly<ColumnWidths> {

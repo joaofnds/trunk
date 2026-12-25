@@ -54,6 +54,7 @@ export class WindowTabsHarness {
 				this.#tabs = new WindowTabs({
 					scheduler: this.#clock,
 					newId: () => `new-${++this.#idsMade}`,
+					groupsMachines: () => true,
 					frozen: () => this.frozen,
 					drawable: () => true,
 					opening: () => false,

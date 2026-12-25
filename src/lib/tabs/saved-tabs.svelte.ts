@@ -3,9 +3,9 @@ import {
 	flushPreferencesForUpdate,
 	preferenceGeneration,
 } from "../settings/preferences.js";
-import { savedMachineGrouping } from "../settings/shared-settings.js";
 import { showToast } from "../toast.svelte.js";
 import type { UpdateCapture } from "../updates/updates-lifecycle.js";
+import { machineGroupingPreference } from "./machine-grouping.js";
 import { type RestoredTabs, restoredTabs } from "./restored-tabs.js";
 import {
 	openTabSession,
@@ -39,7 +39,7 @@ export class SavedTabs {
 		try {
 			const [session, grouping] = await Promise.all([
 				openTabSession(),
-				savedMachineGrouping.read(),
+				machineGroupingPreference.read(),
 			]);
 			if (this.#disposed) return false;
 

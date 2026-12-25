@@ -1,5 +1,4 @@
-import { onMount, untrack } from "svelte";
-import { machineGroupingPreference } from "../settings/shared-settings.js";
+import { untrack } from "svelte";
 import {
 	type MachineMemory,
 	machinePlacement,
@@ -28,28 +27,25 @@ import {
 } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
 
+interface TabArrangementView {
+	readonly newId: () => string;
+	/** Whether a repository opened on another machine joins its group. */
+	groupsMachines(): boolean;
+}
+
 export class TabArrangement {
 	activeId = $state("");
 	#tabs = $state.raw<readonly TabInfo[]>([]);
 	#groups = $state.raw<readonly TabGroup[]>([]);
 	#closed = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
 	#machines = $state.raw<MachineMemory>(NO_MACHINES);
-	#groupsMachines = $state(true);
 	#keptVisible: string | null = null;
 
 	readonly strip: TabStrip<TabInfo> = $derived(
 		repair({ tabs: this.#tabs, groups: this.#groups, closed: this.#closed }),
 	);
 
-	constructor(private readonly newId: () => string) {
-		// Subscribed for the window's life, since a store read only at an open finds
-		// no subscriber left from Settings and starts again from the default.
-		onMount(() =>
-			machineGroupingPreference.subscribe(({ value }) => {
-				this.#groupsMachines = value;
-			}),
-		);
-	}
+	constructor(private readonly view: TabArrangementView) {}
 
 	get tabs(): readonly TabInfo[] {
 		return this.#tabs;
@@ -94,7 +90,7 @@ export class TabArrangement {
 	}
 
 	startGroup(tabId: string): string {
-		const groupId = this.newId();
+		const groupId = this.view.newId();
 		const colors = rememberedColors(this.#machines);
 		this.arrange(addToNewGroup(this.strip, { tabId, groupId }, colors));
 
@@ -139,7 +135,7 @@ export class TabArrangement {
 	placementOf(tab: OpenRepositoryTab): Placement {
 		return machinePlacement(this.#remembered, tab.id, {
 			path: tab.repoPath,
-			grouping: this.#groupsMachines,
+			grouping: this.view.groupsMachines(),
 		});
 	}
 
@@ -148,7 +144,7 @@ export class TabArrangement {
 			this.#remembered,
 			tab.id,
 			this.placementOf(tab),
-			this.newId,
+			this.view.newId,
 		);
 		this.#machines = memory;
 		this.put(strip);

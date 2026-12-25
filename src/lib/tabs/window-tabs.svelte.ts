@@ -33,6 +33,7 @@ import { groupOf, type TabStrip } from "./tab-strip.js";
 interface WindowTabsView {
 	readonly scheduler: Scheduler;
 	readonly newId: () => string;
+	groupsMachines(): boolean;
 	frozen(): boolean;
 	drawable(): boolean;
 	opening(tabId: string): boolean;
@@ -60,7 +61,7 @@ export class WindowTabs {
 	#disposed = false;
 
 	constructor(private readonly view: WindowTabsView) {
-		this.#arrangement = new TabArrangement(view.newId);
+		this.#arrangement = new TabArrangement(view);
 		this.#saved = new SavedTabs(() => this.#arrangement.snapshot(), view.newId);
 		this.states = new TabStates({
 			onfetched: (tabId) => {

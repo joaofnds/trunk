@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
-	hideColumns,
+	columnsHiding,
 	observeListAt,
 } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
@@ -40,22 +40,23 @@ const SHORT = "b".repeat(20);
 const ONE_LANE = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
 let host: GraphHost;
+let columnVisibility: ReturnType<typeof columnsHiding>;
 
 beforeEach(() => {
 	host = GraphHost.untilTestEnds();
-	hideColumns(host, "ref", "graph");
+	columnVisibility = columnsHiding("ref", "graph");
 });
 
 function showOneLaneBeforeMessage(): void {
 	new StoredColumnWidths(host).set({ graph: ONE_LANE });
-	hideColumns(host, "ref");
+	columnVisibility = columnsHiding("ref");
 }
 
 async function openMessages(
 	...summaries: readonly string[]
 ): Promise<HTMLElement> {
 	host.seedCommits(commitsSaying(summaries));
-	const { container } = openGraph();
+	const { container } = openGraph({ columnVisibility });
 	await repliesShown();
 	layOutSummaries(container);
 
@@ -65,7 +66,7 @@ async function openMessages(
 describe("a sideways wheel over Message", () => {
 	it("moves every summary by the swipe, a stash's too", async () => {
 		host.seedCommits(commitsSaying([LONG, SHORT], { stashes: [SHORT] }));
-		const { container } = openGraph();
+		const { container } = openGraph({ columnVisibility });
 		await repliesShown();
 		layOutSummaries(container);
 
@@ -157,7 +158,11 @@ describe("a sideways wheel over Message", () => {
 
 	it("leaves the row of uncommitted changes where it is", async () => {
 		host.seedCommits(commitsSaying([LONG]));
-		const { container } = openGraph({ wipCount: 1, wipMessage: LONG });
+		const { container } = openGraph({
+			columnVisibility,
+			wipCount: 1,
+			wipMessage: LONG,
+		});
 		await repliesShown();
 		layOutSummaries(container);
 		const [wipSummary] = summariesIn(container);
@@ -202,7 +207,7 @@ describe("once the pan has gone further than the summaries now run", () => {
 			"refresh_commit_graph",
 			graphOf(commitsSaying([SHORT]), { revision: 2 }),
 		);
-		const { container, changes } = openGraph();
+		const { container, changes } = openGraph({ columnVisibility });
 		await repliesShown();
 		layOutSummaries(container);
 		wheelAt(container, 50, { deltaX: 1000 });

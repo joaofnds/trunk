@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
-import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
+import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import {
 	MAIN_TIP,
 	TWO_COMMITS,
@@ -209,8 +209,9 @@ describe("the lanes", () => {
 	});
 
 	it("are not drawn while the Graph column is hidden", async () => {
-		hideColumns(host, "graph");
-		const { container } = openGraph();
+		const { container } = openGraph({
+			columnVisibility: columnsHiding("graph"),
+		});
 		await screen.findByText("first commit");
 		await repliesShown();
 

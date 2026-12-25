@@ -6,8 +6,7 @@ import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { RecentPicker } from "../../lib/picker/recent-picker.svelte.js";
 import { pickerKeyAction } from "../../lib/picker/recent-picker-keys.js";
 import type { RecentRepo } from "../../lib/picker/recent-repos.js";
-import { hiddenFoldersPreference } from "../../lib/settings/shared-settings.js";
-import { showToast } from "../../lib/toast.svelte.js";
+import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
@@ -16,16 +15,17 @@ import PickerList from "./PickerList.svelte";
 
 interface Props {
 	openingName: string | undefined;
+	hiddenFolders: LoadedPreference<boolean>;
 	onpick: (choice?: RecentRepo) => void;
 	onclose: () => void;
 }
 
-let { openingName, onpick, onclose }: Props = $props();
+let { openingName, hiddenFolders, onpick, onclose }: Props = $props();
 
 let field = $state<HTMLInputElement | null>(null);
 let list = $state<PickerList>();
 
-const showHidden = $derived($hiddenFoldersPreference.value);
+const showHidden = $derived(hiddenFolders.value);
 const picker = new RecentPicker(getMinuteClock(), {
 	get showHidden() {
 		return showHidden;
@@ -44,12 +44,7 @@ const backTo = $derived(
 );
 
 function toggleHidden() {
-	const next = !showHidden;
-	void hiddenFoldersPreference
-		.update(() => next)
-		.catch(() => {
-			showToast("Could not save the hidden folders setting", "error");
-		});
+	hiddenFolders.choose(!showHidden);
 }
 
 function handleKeydown(e: KeyboardEvent) {

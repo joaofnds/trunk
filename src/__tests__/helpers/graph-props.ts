@@ -1,5 +1,6 @@
 import type { ComponentProps } from "svelte";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
+import { columnsHiding } from "./graph-columns.js";
 import type GraphOnPages from "./graph-on-pages.svelte";
 import { idleRemote } from "./remote-state.js";
 import { noReviewCounts } from "./review-props.js";
@@ -13,6 +14,7 @@ export function graphProps(
 		headBranch: null,
 		remoteState: idleRemote(),
 		tabActive: true,
+		columnVisibility: columnsHiding(),
 		...noReviewCounts(),
 		onready: () => {},
 		oncommitselect: () => {},

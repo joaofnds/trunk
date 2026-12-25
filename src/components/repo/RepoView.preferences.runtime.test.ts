@@ -1,25 +1,18 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
+import { cleanup, fireEvent, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { PreferencesHost } from "../../__tests__/helpers/preferences-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
-import RepoView from "./RepoView.svelte";
+import { settingsMissing } from "../../__tests__/helpers/settings-missing.js";
+import { ShownRepository } from "../../__tests__/helpers/shown-repository.js";
+import { ViewSettings } from "../../lib/view-settings.svelte.js";
 
 let host: PreferencesHost;
-const readError = { code: "io_error", message: "Could not read preferences" };
 
 beforeEach(() => {
 	host = new PreferencesHost();
@@ -40,18 +33,20 @@ afterEach(async () => {
 
 describe("RepoView global preferences", () => {
 	it("keeps both column changes when made in different mounted tabs", async () => {
-		const first = mountRepository("/first", true);
-		const second = mountRepository("/second", false);
+		const settings = new ViewSettings();
+		const first = new ShownRepository(host, settings, "/first");
+		const second = new ShownRepository(host, settings, "/second");
+		await second.leave();
 		await repliesShown();
 		const write = host.holdPreference("prefs_set", "column_visibility");
 
-		await chooseColumn(first.container, "Diff");
+		await first.chooseColumn("Diff");
 		await write.entered;
-		await first.rerender({ tabActive: false });
-		await second.rerender({ tabActive: true });
-		await chooseColumn(second.container, "Author");
+		await first.leave();
+		await second.comeBack();
+		await second.chooseColumn("Author");
 		await repliesShown();
-		const columnsWhileSaving = headerColumns(second.container);
+		const columnsWhileSaving = second.columns();
 		const savedWhileWriting = host.preferences.get("column_visibility");
 		write.release();
 		await repliesShown();
@@ -63,7 +58,7 @@ describe("RepoView global preferences", () => {
 			"date",
 			"sha",
 		]);
-		expect(headerColumns(first.container)).toEqual(columnsWhileSaving);
+		expect(first.columns()).toEqual(columnsWhileSaving);
 		expect(savedWhileWriting).toBeUndefined();
 		expect(host.preferences.get("column_visibility")).toMatchObject({
 			diff: false,
@@ -78,8 +73,10 @@ describe("RepoView global preferences", () => {
 			staged: [],
 			conflicted: [],
 		});
-		const first = mountRepository("/first", true);
-		const second = mountRepository("/second", false);
+		const settings = new ViewSettings();
+		const first = new ShownRepository(host, settings, "/first");
+		const second = new ShownRepository(host, settings, "/second");
+		await second.leave();
 		const firstPane = within(first.container);
 		const secondPane = within(second.container);
 		const listMode = { name: "Switch to tree view" };
@@ -92,8 +89,8 @@ describe("RepoView global preferences", () => {
 		expect(await firstChanges.findByTitle(nestedFile.path)).toBeVisible();
 
 		await fireEvent.click(firstToggle);
-		await first.rerender({ tabActive: false });
-		await second.rerender({ tabActive: true });
+		await first.leave();
+		await second.comeBack();
 		const secondChanges = within(
 			await secondPane.findByTestId("staging-unstaged-section"),
 		);
@@ -109,89 +106,23 @@ describe("RepoView global preferences", () => {
 		expect(host.preferences.get("tree_view_enabled")).toBe(true);
 	});
 
-	it("keeps a column change made while the saved columns are loading", async () => {
-		host.preferences.set("column_visibility", { diff: false, message: false });
-		const read = host.holdPreference("prefs_get", "column_visibility");
-		const view = mountRepository("/repo", true);
-		await read.entered;
-		await within(view.container).findByText("repository commit");
-
-		await chooseColumn(view.container, "Author");
-		read.release();
-		await repliesShown();
-
-		expect(headerColumns(view.container)).toEqual([
-			"ref",
-			"graph",
-			"message",
-			"date",
-			"sha",
-		]);
-		expect(host.preferences.get("column_visibility")).toMatchObject({
-			diff: false,
-			author: false,
-			message: true,
-		});
-		expect(host.count("get_commit_stats")).toBe(0);
-		expect(host.count("get_wip_diff_stats")).toBe(0);
-	});
-
 	it("preserves saved Diff visibility across a failed read and an Author change", async () => {
 		host.preferences.set("column_visibility", { diff: false });
-		const read = host.holdPreference("prefs_get", "column_visibility");
-		const view = mountRepository("/repo", true);
-		await read.entered;
+		const settings = await settingsMissing(host, "column_visibility");
+		const view = new ShownRepository(host, settings);
 		await within(view.container).findByText("repository commit");
-		read.reject(readError);
-		await repliesShown();
 		const retry = host.holdPreference("prefs_get", "column_visibility");
 
-		await chooseColumn(view.container, "Author");
+		await view.chooseColumn("Author");
 		await repliesShown();
-		const columnsWhileReading = headerColumns(view.container);
+		const columnsWhileReading = view.columns();
 		const savedWhileReading = host.preferences.get("column_visibility");
 		retry.release();
 		await repliesShown();
 
 		expect(savedWhileReading).toEqual({ diff: false });
 		expect(columnsWhileReading).not.toContain("author");
-		expect(headerColumns(view.container)).toEqual([
-			"ref",
-			"graph",
-			"message",
-			"date",
-			"sha",
-		]);
-		expect(host.preferences.get("column_visibility")).toMatchObject({
-			diff: false,
-			author: false,
-		});
-	});
-
-	it("replays an unsaved column change when the next mount restores preferences", async () => {
-		host.preferences.set("column_visibility", { diff: false });
-		const read = host.holdPreference("prefs_get", "column_visibility");
-		const view = mountRepository("/first", true);
-		await read.entered;
-		await within(view.container).findByText("repository commit");
-
-		await chooseColumn(view.container, "Author");
-		read.reject(readError);
-		await repliesShown();
-		const savedAfterFailure = host.preferences.get("column_visibility");
-		view.unmount();
-		const reopened = mountRepository("/second", true);
-		await within(reopened.container).findByText("repository commit");
-		await repliesShown();
-
-		expect(savedAfterFailure).toEqual({ diff: false });
-		expect(headerColumns(reopened.container)).toEqual([
-			"ref",
-			"graph",
-			"message",
-			"date",
-			"sha",
-		]);
+		expect(view.columns()).toEqual(["ref", "graph", "message", "date", "sha"]);
 		expect(host.preferences.get("column_visibility")).toMatchObject({
 			diff: false,
 			author: false,
@@ -199,17 +130,17 @@ describe("RepoView global preferences", () => {
 	});
 
 	it("saves both column changes when a later write recovers", async () => {
-		const view = mountRepository("/repo", true);
+		const view = new ShownRepository(host, new ViewSettings());
 		await within(view.container).findByText("repository commit");
 		await repliesShown();
 		const write = host.holdPreference("prefs_set", "column_visibility");
 
-		await chooseColumn(view.container, "Diff");
+		await view.chooseColumn("Diff");
 		await write.entered;
 		write.reject({ code: "io_error", message: "Could not write preferences" });
 		await repliesShown();
 		const savedAfterFailure = host.preferences.get("column_visibility");
-		await chooseColumn(view.container, "Author");
+		await view.chooseColumn("Author");
 		await repliesShown();
 
 		expect(savedAfterFailure).toBeUndefined();
@@ -219,64 +150,20 @@ describe("RepoView global preferences", () => {
 		});
 	});
 
-	it("uses the column state the open menu showed when the saved columns arrive", async () => {
+	it("hides a column the failed read showed when the user hides it", async () => {
 		host.preferences.set("column_visibility", { diff: false });
-		const read = host.holdPreference("prefs_get", "column_visibility");
-		const view = mountRepository("/repo", true);
-		await read.entered;
+		const settings = await settingsMissing(host, "column_visibility");
+		const view = new ShownRepository(host, settings);
 		await within(view.container).findByText("repository commit");
-		await openColumnMenu(view.container, "Diff");
-		expect(host.contextMenu.checked("Diff")).toBe(true);
+		const shownBefore = view.columns();
 
-		read.release();
+		await view.chooseColumn("Diff");
 		await repliesShown();
-		host.contextMenu.choose("Diff");
-		await openColumnMenu(view.container, "Diff");
 
-		expect(headerColumns(view.container)).not.toContain("diff");
-		expect(host.contextMenu.checked("Diff")).toBe(false);
+		expect(shownBefore).toContain("diff");
+		expect(view.columns()).not.toContain("diff");
 		expect(host.preferences.get("column_visibility")).toMatchObject({
 			diff: false,
 		});
 	});
 });
-
-function mountRepository(repoPath: string, tabActive: boolean) {
-	return render(RepoView, {
-		props: repoViewProps({
-			repoPath,
-			tabActive,
-		}),
-		context: clockContext(),
-	});
-}
-
-function header(container: HTMLElement): HTMLElement {
-	return within(container).getByTestId("column-header");
-}
-
-function headerColumns(container: HTMLElement) {
-	return Array.from(
-		header(container).querySelectorAll("[data-column]"),
-		(cell) => cell.getAttribute("data-column"),
-	);
-}
-
-async function chooseColumn(
-	container: HTMLElement,
-	label: string,
-): Promise<void> {
-	await openColumnMenu(container, label);
-	host.contextMenu.choose(label);
-}
-
-async function openColumnMenu(
-	container: HTMLElement,
-	label: string,
-): Promise<void> {
-	await fireEvent.contextMenu(header(container));
-
-	await waitFor(() =>
-		expect(host.contextMenu.items()).toContainEqual({ label, enabled: true }),
-	);
-}

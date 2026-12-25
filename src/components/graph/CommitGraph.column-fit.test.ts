@@ -2,11 +2,11 @@ import { within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import {
+	columnsHiding,
 	columnWidth,
 	doubleClickColumn,
 	dragColumn,
 	headerCell,
-	hideColumns,
 	observeListAt,
 	pressOnColumn,
 	resizeHandle,
@@ -27,8 +27,8 @@ beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 });
 
-async function openColumns() {
-	const { container, unmount } = openGraph();
+async function openColumns(props: Parameters<typeof openGraph>[0] = {}) {
+	const { container, unmount } = openGraph(props);
 	await repliesShown();
 
 	return { container, unmount };
@@ -162,9 +162,10 @@ describe("inside a list of known width", () => {
 		const fit = columnWidth(wide.container, "sha");
 		wide.unmount();
 		observeListAt(608);
-		hideColumns(host, "ref");
 
-		const { container } = await openColumns();
+		const { container } = await openColumns({
+			columnVisibility: columnsHiding("ref"),
+		});
 
 		expect(columnWidth(container, "sha")).toBe(fit);
 	});
