@@ -19,6 +19,7 @@ import {
 } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -55,13 +56,7 @@ function refs(name: string): RefsResponse {
 }
 
 function graphAtRevision(revision: number): GraphResponse {
-	return {
-		commits: [],
-		max_columns: 0,
-		has_more: false,
-		revision,
-		checked: true,
-	};
+	return graphOf([], { revision });
 }
 
 describe("BranchSidebar branch creation", () => {
@@ -340,13 +335,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 	const slashless = "refs/remotes/standalone";
 	const grouped = "refs/remotes/unknown/standalone";
 	const navigated: string[] = [];
-	const nextGraph: GraphResponse = {
-		commits: [],
-		max_columns: 0,
-		has_more: false,
-		revision: 1,
-		checked: true,
-	};
+	const nextGraph: GraphResponse = graphOf([]);
 	const previews: RebasePreviewTarget[] = [];
 
 	beforeEach(async () => {

@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import type { DiffRequestOptions } from "../../lib/command-arguments.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { makeCommit } from "./factories.js";
+import { graphOf } from "./graph-commits.js";
 import { inShownTab } from "./in-shown-tab.js";
 import { listedFile } from "./listed-file.js";
 import { repliesShown } from "./replies-shown.js";
@@ -81,13 +82,7 @@ export class OneFileCommits {
 			makeCommit({ oid, summary: `${path} commit` }),
 		);
 
-		return {
-			commits,
-			max_columns: commits.length,
-			has_more: false,
-			checked: true,
-			revision: 1,
-		};
+		return graphOf(commits, { max_columns: commits.length, has_more: false });
 	}
 
 	private diff(

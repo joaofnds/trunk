@@ -16,6 +16,7 @@ import {
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aFetchReport } from "./__tests__/helpers/fetch-report.js";
+import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
@@ -40,13 +41,9 @@ beforeEach(() => {
 	]);
 	host.preferences.set("active_tab_id", "tab-1");
 	host.preferences.set("fetch_interval_ms", 60_000);
-	host.seedGraph({
-		commits: [makeCommit({ oid: "restored-oid", summary: "restored commit" })],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+	host.seedGraph(
+		graphOf([makeCommit({ oid: "restored-oid", summary: "restored commit" })]),
+	);
 	host.seedResponse("git_fetch_background", fetched);
 });
 
@@ -172,15 +169,11 @@ describe("App automatic fetch coordination", () => {
 			path: "/repo",
 			intervalMs: 60_000,
 		});
-		host.seedGraph({
-			commits: [
+		host.seedGraph(
+			graphOf([
 				makeCommit({ oid: "other-oid", summary: "other repository commit" }),
-			],
-			max_columns: 1,
-			has_more: false,
-			checked: true,
-			revision: 1,
-		});
+			]),
+		);
 
 		await pickRecentRepository("other");
 		await screen.findByText("other repository commit");

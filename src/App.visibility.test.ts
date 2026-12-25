@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeBranch, makeCommit } from "./__tests__/helpers/factories.js";
+import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { RefsResponse } from "./lib/command-replies.js";
@@ -14,13 +15,10 @@ const topicRefs: RefsResponse = {
 	tags: [],
 	stashes: [],
 };
-const filteredGraph = {
-	commits: [makeCommit({ oid: "history", summary: "filtered history" })],
-	max_columns: 1,
-	has_more: false,
-	checked: true,
-	revision: 2,
-};
+const filteredGraph = graphOf(
+	[makeCommit({ oid: "history", summary: "filtered history" })],
+	{ revision: 2 },
+);
 
 let app: StartupHarness;
 afterEach(() => app?.teardown());

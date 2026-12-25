@@ -4,7 +4,7 @@ import type { Scheduler } from "../../lib/scheduler.js";
 import { clockContext } from "./clock-context.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import GraphOnPages from "./graph-on-pages.svelte";
-import { graphOf } from "./graph-props.js";
+import { graphProps } from "./graph-props.js";
 import { reactiveProps } from "./reactive-props.svelte.js";
 
 interface OpenGraphOptions {
@@ -20,7 +20,7 @@ export function openGraph(
 	{ scheduler, changes = new FakeRepositoryChanges() }: OpenGraphOptions = {},
 ) {
 	const props = reactiveProps<ComponentProps<typeof GraphOnPages>>({
-		...graphOf("/test/repo"),
+		...graphProps("/test/repo"),
 		...given,
 		changes,
 	});

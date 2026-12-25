@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aPushTarget } from "./__tests__/helpers/git-names.js";
+import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { aCommitDetail } from "./__tests__/helpers/shown-commit-detail.js";
 import App from "./App.svelte";
@@ -26,13 +27,7 @@ function graphPathsRequested(): unknown[] {
 }
 
 function showHistory(commits: readonly GraphCommit[]) {
-	host.seedGraph({
-		commits,
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+	host.seedGraph(graphOf(commits, { has_more: false }));
 }
 
 // jsdom inherits custom properties but never substitutes var(), so the header

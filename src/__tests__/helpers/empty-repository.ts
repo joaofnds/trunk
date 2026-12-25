@@ -1,4 +1,5 @@
 import type { CommandReplies } from "../../lib/command-replies.js";
+import { graphOf } from "./graph-commits.js";
 import { NO_UPDATES } from "./no-updates.js";
 import { aSharingState } from "./sharing-fixture.js";
 
@@ -27,13 +28,7 @@ export const EMPTY_REPOSITORY: {
 	updates_abort: NO_UPDATES,
 	refresh_thread_staleness: 0,
 	refresh_thread_ref_staleness: 0,
-	get_commit_graph: {
-		commits: [],
-		max_columns: 0,
-		has_more: false,
-		revision: 1,
-		checked: true,
-	},
+	get_commit_graph: graphOf([]),
 	get_commit_stats: {},
 	get_wip_diff_stats: { files_changed: 0, insertions: 0, deletions: 0 },
 	list_refs: { local: [], remote: [], tags: [], stashes: [] },

@@ -8,7 +8,7 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
-import { PAGE } from "../../__tests__/helpers/graph-commits.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import type GraphOnPages from "../../__tests__/helpers/graph-on-pages.svelte";
 import { historyOf } from "../../__tests__/helpers/graph-pages.js";
@@ -37,19 +37,16 @@ afterEach(() => {
 });
 
 function graph(revision: number): GraphResponse {
-	return {
-		commits: [
+	return graphOf(
+		[
 			makeCommit({
 				oid: "head",
 				summary: `revision ${revision}`,
 				in_head_chain: true,
 			}),
 		],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision,
-	};
+		{ revision },
+	);
 }
 
 interface GraphOnView
@@ -223,13 +220,7 @@ describe("CommitGraph automatic ref updates", () => {
 						{ files_changed: 1, insertions: 11, deletions: 0 },
 					]),
 			);
-		const history = {
-			commits,
-			max_columns: 1,
-			has_more: false,
-			revision: 1,
-			checked: true,
-		};
+		const history = graphOf(commits, { has_more: false });
 		host.seedGraph(history, stats(0, 200));
 		const view = mountGraph(1);
 		await screen.findByText("commit 0");
@@ -278,13 +269,7 @@ describe("CommitGraph automatic ref updates", () => {
 					}
 				: commit,
 		);
-		host.seedGraph({
-			commits: fetched,
-			max_columns: 1,
-			has_more: false,
-			revision: 2,
-			checked: true,
-		});
+		host.seedGraph(graphOf(fetched, { revision: 2, has_more: false }));
 		await view.changes.publish(2);
 		await screen.findByText("origin/fetched");
 		const selected = screen
@@ -370,13 +355,7 @@ describe("CommitGraph automatic ref updates", () => {
 				in_head_chain: true,
 			}),
 		);
-		host.seedGraph({
-			commits,
-			max_columns: 1,
-			has_more: false,
-			revision: 1,
-			checked: true,
-		});
+		host.seedGraph(graphOf(commits, { has_more: false }));
 		host.seedResponse(
 			"get_commit_stats",
 			Object.fromEntries(

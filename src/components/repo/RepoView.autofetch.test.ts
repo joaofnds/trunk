@@ -14,6 +14,7 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeBranch, makeCommit } from "../../__tests__/helpers/factories.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { RefsResponse } from "../../lib/command-replies.js";
@@ -27,19 +28,15 @@ beforeEach(() => {
 	host.install();
 	clock = new FakeScheduler();
 	installDomPolyfills();
-	host.seedGraph({
-		commits: [
+	host.seedGraph(
+		graphOf([
 			makeCommit({
 				oid: "head-oid",
 				summary: "initial commit",
 				in_head_chain: true,
 			}),
-		],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+		]),
+	);
 	host.seedResponse("list_refs", refs("main", ["main", "develop"]));
 });
 

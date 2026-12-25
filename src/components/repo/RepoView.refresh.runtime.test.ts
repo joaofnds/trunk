@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
 import {
@@ -59,13 +60,10 @@ describe("RepoView repository refresh", () => {
 	});
 
 	describe("when the graph changes outside the window", () => {
-		const graphAt = (revision: number) => ({
-			commits: [makeCommit({ oid: "first", summary: `revision ${revision}` })],
-			max_columns: 1,
-			has_more: false,
-			checked: true,
-			revision,
-		});
+		const graphAt = (revision: number) =>
+			graphOf([makeCommit({ oid: "first", summary: `revision ${revision}` })], {
+				revision,
+			});
 		const READS = [
 			"get_commit_graph",
 			"get_graph_prefix",

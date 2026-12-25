@@ -17,6 +17,7 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -55,13 +56,9 @@ beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
 	installDomPolyfills();
-	host.seedGraph({
-		commits: [makeCommit({ oid: "commit-1", summary: "first commit" })],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+	host.seedGraph(
+		graphOf([makeCommit({ oid: "commit-1", summary: "first commit" })]),
+	);
 	host.seedResponse("list_commit_files", [makeFile("f.ts"), makeFile("g.ts")]);
 	host.seedResponse("get_commit_detail", detail("commit-1"));
 	host.seedResponse("commit_stat", {
@@ -170,16 +167,12 @@ describe("RepoView commit file reuse", () => {
 	});
 
 	it("reads a file again after selecting another commit", async () => {
-		host.seedGraph({
-			commits: [
+		host.seedGraph(
+			graphOf([
 				makeCommit({ oid: "commit-1" }),
 				makeCommit({ oid: "commit-2" }),
-			],
-			max_columns: 1,
-			has_more: false,
-			checked: true,
-			revision: 1,
-		});
+			]),
+		);
 		await mountCommit();
 		await openFile("f.ts", "FIRST COMMIT");
 		host.seedResponse("diff_commit_file", file("f.ts", "SECOND COMMIT"));

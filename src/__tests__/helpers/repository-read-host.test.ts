@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GraphResponse } from "../../lib/command-replies.js";
 import { makeCommit } from "./factories.js";
+import { graphOf } from "./graph-commits.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
 describe("RepositoryReadHost graph paging", () => {
@@ -9,13 +10,7 @@ describe("RepositoryReadHost graph paging", () => {
 		const commits = Array.from({ length: 201 }, (_, row) =>
 			makeCommit({ oid: `commit-${row}` }),
 		);
-		const graph = {
-			commits,
-			max_columns: 1,
-			has_more: false,
-			revision: 2,
-			checked: true,
-		};
+		const graph = graphOf(commits, { revision: 2, has_more: false });
 		host.seedGraph(graph);
 
 		const prefix = await host.invoke<GraphResponse>("get_graph_prefix", {
@@ -28,13 +23,7 @@ describe("RepositoryReadHost graph paging", () => {
 
 	it("rejects an obsolete revision before looking up a target", async () => {
 		const host = new RepositoryReadHost();
-		host.seedGraph({
-			commits: [],
-			max_columns: 0,
-			has_more: false,
-			revision: 2,
-			checked: true,
-		});
+		host.seedGraph(graphOf([], { revision: 2 }));
 
 		const page = host.invoke("get_commit_graph", {
 			offset: 0,

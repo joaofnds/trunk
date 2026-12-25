@@ -5,6 +5,7 @@ import {
 	makeRemoteBranch,
 } from "./factories.js";
 import { aRemoteName } from "./git-names.js";
+import { graphOf } from "./graph-commits.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const V1 = makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" });
@@ -12,8 +13,8 @@ const V1 = makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" });
 /** Has `host` hold a commit for each kind of ref: `main`, checked out, the
  *  branch `feature`, `fix` on the remote `origin`, and the tag `v1`. */
 export function seedBranchesAndTags(host: RepositoryReadHost): void {
-	host.seedGraph({
-		commits: [
+	host.seedGraph(
+		graphOf([
 			makeCommit({
 				oid: "main-oid",
 				summary: "on main",
@@ -37,12 +38,8 @@ export function seedBranchesAndTags(host: RepositoryReadHost): void {
 				],
 			}),
 			makeCommit({ oid: "tag-oid", summary: "tagged v1", refs: [V1] }),
-		],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+		]),
+	);
 	host.seedResponse("list_refs", {
 		local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
 		remote: [makeRemoteBranch("origin", "fix")],

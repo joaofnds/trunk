@@ -6,6 +6,7 @@ import {
 	makeStash,
 } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -16,13 +17,10 @@ const HIDDEN_TOPIC = {
 	"/test/repo": { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] },
 };
 const DISK_FULL = { code: "io_error", message: "disk full" } as const;
-const laidOut: GraphResponse = {
-	commits: [makeCommit({ oid: "laid-out-again" })],
-	max_columns: 1,
-	has_more: false,
-	revision: 2,
-	checked: true,
-};
+const laidOut: GraphResponse = graphOf(
+	[makeCommit({ oid: "laid-out-again" })],
+	{ revision: 2 },
+);
 const refs = {
 	local: [makeBranch("main", { is_head: true }), makeBranch("topic")],
 	stashes: [makeStash(0, { oid: "abc123" })],

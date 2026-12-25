@@ -13,6 +13,7 @@ import {
 } from "../tests/app/harness/dom.js";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
+import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
 import App from "./App.svelte";
@@ -31,13 +32,9 @@ beforeEach(() => {
 	host.preferences.set("active_tab_id", "tab-1");
 	host.preferences.set("fetch_interval_ms", 0);
 	host.preferences.set("recent_repos", [{ path: "/repo", name: "repo" }]);
-	host.seedGraph({
-		commits: [makeCommit({ oid: "head-oid", summary: "head commit" })],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+	host.seedGraph(
+		graphOf([makeCommit({ oid: "head-oid", summary: "head commit" })]),
+	);
 });
 
 afterEach(() => {

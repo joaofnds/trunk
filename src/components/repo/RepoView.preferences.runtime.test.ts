@@ -12,6 +12,7 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { PreferencesHost } from "../../__tests__/helpers/preferences-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
@@ -24,13 +25,9 @@ beforeEach(() => {
 	host = new PreferencesHost();
 	host.install();
 	installDomPolyfills({ viewportHeight: 200 });
-	host.seedGraph({
-		commits: [makeCommit({ oid: "head", summary: "repository commit" })],
-		max_columns: 1,
-		has_more: false,
-		checked: true,
-		revision: 1,
-	});
+	host.seedGraph(
+		graphOf([makeCommit({ oid: "head", summary: "repository commit" })]),
+	);
 });
 
 afterEach(async () => {

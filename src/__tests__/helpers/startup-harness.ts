@@ -17,6 +17,7 @@ import type { CommandName } from "../../lib/invoke.js";
 import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
+import { graphOf } from "./graph-commits.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
@@ -46,13 +47,9 @@ export class StartupHarness {
 		this.host.preferences.set("fetch_interval_ms", 0);
 		this.host.preferences.set("column_user_widths_copied", true);
 		this.host.preferences.set("column_visibility", { diff: false });
-		this.host.seedGraph({
-			commits: [makeCommit({ oid: "history", summary: "restored history" })],
-			max_columns: 1,
-			has_more: false,
-			checked: true,
-			revision: 1,
-		});
+		this.host.seedGraph(
+			graphOf([makeCommit({ oid: "history", summary: "restored history" })]),
+		);
 	}
 
 	start(): void {
