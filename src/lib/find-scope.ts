@@ -11,13 +11,7 @@ export function findScope(open: () => void, dismiss?: () => boolean) {
 		const off =
 			dismiss &&
 			on(node, "keydown", (event) => {
-				if (
-					event.defaultPrevented ||
-					event.isComposing ||
-					keyChord(event) !== "Escape"
-				) {
-					return;
-				}
+				if (event.defaultPrevented || keyChord(event) !== "Escape") return;
 				if (
 					keyInDialog(event) ||
 					focusInEditable(node.ownerDocument.activeElement)

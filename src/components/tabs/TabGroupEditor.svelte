@@ -1,4 +1,5 @@
 <script lang="ts" module>
+import { inputMethodTakes } from "../../lib/keyboard.js";
 import type { LaneColor } from "../../lib/lane-color.js";
 
 const SWATCHES: readonly { color: LaneColor; name: string }[] = [
@@ -60,7 +61,7 @@ function closeOnOutsidePress(event: PointerEvent) {
 }
 
 function closeOnEscape(event: KeyboardEvent) {
-	if (event.key !== "Escape" || event.isComposing) return;
+	if (event.key !== "Escape" || inputMethodTakes(event)) return;
 
 	event.preventDefault();
 	event.stopPropagation();
@@ -68,7 +69,7 @@ function closeOnEscape(event: KeyboardEvent) {
 }
 
 function closeOnEnter(event: KeyboardEvent) {
-	if (event.key !== "Enter" || event.isComposing) return;
+	if (event.key !== "Enter") return;
 
 	event.preventDefault();
 	onclose();

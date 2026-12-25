@@ -56,9 +56,6 @@ function handleKeydown(e: KeyboardEvent) {
 	const { action, preventDefault } = pickerKeyAction({
 		key: e.key,
 		queryEmpty: picker.query.length === 0,
-		// WebKit can end the composition before the Enter that confirms it
-		// arrives, which still carries the input method's key code.
-		composing: e.isComposing || e.keyCode === 229,
 		command: e.metaKey,
 		shift: e.shiftKey,
 		completes: picker.completes,

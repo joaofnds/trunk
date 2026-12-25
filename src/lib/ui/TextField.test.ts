@@ -138,6 +138,23 @@ describe("TextField", () => {
 		expect(keys).toEqual(["Enter"]);
 	});
 
+	it.each([
+		["composing", { isComposing: true }],
+		["ending a composition, as WebKit reports it", { keyCode: 229 }],
+	])("keeps a key from its caller for an input method %s", (_, state) => {
+		const keys: string[] = [];
+		render(TextField, {
+			props: {
+				"aria-label": "Branch",
+				onkeydown: (event: KeyboardEvent) => keys.push(event.key),
+			},
+		});
+
+		fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", ...state });
+
+		expect(keys).toEqual([]);
+	});
+
 	it("hands the input to an attachment", () => {
 		const attached: HTMLElement[] = [];
 		render(TextField, {

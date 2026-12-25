@@ -20,6 +20,15 @@ export function keyChord(e: KeyboardEvent): string {
 	return [...held, normalizeKey(e.key)].join("+");
 }
 
+/**
+ * Whether an input method takes the key, as it takes Enter, Escape and the arrows
+ * to choose and confirm the text it composes. WebKit can end the composition before
+ * the Enter that confirms it arrives, which still carries the input method's key code.
+ */
+export function inputMethodTakes(event: KeyboardEvent): boolean {
+	return event.isComposing || event.keyCode === 229;
+}
+
 const MODIFIER_NAMES = new Set(["Meta", "Control", "Alt", "Shift"]);
 
 function isModifierName(key: string): boolean {

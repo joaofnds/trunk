@@ -24,8 +24,6 @@ interface CommentEditorView {
 
 export function onCommentKeys(view: CommentEditorView) {
 	return (event: FieldEvent<KeyboardEvent>) => {
-		if (event.isComposing) return;
-
 		if (leaves(event) || submits(event)) event.preventDefault();
 		if (!view.underway) takeKey(event, view);
 	};

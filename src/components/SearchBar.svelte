@@ -39,7 +39,7 @@ let {
 }: Props = $props();
 
 function handleKeydown(e: KeyboardEvent) {
-	if (e.isComposing || e.defaultPrevented) return;
+	if (e.defaultPrevented) return;
 
 	if (e.key === "Escape") {
 		e.preventDefault();

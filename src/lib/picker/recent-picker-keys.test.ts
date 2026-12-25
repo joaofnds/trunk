@@ -10,7 +10,7 @@ import {
 	pickerKeyAction,
 } from "./recent-picker-keys.js";
 
-/** The keys' context for `key`, with no modifier and no input method composing. */
+/** The keys' context for `key`, with no modifier. */
 function keyed(
 	key: string,
 	queryEmpty: boolean,
@@ -19,7 +19,6 @@ function keyed(
 	return {
 		key,
 		queryEmpty,
-		composing: false,
 		command: false,
 		shift: false,
 		completes: false,
@@ -82,18 +81,6 @@ describe("pickerKeyAction", () => {
 			preventDefault: false,
 		});
 	});
-});
-
-describe("pickerKeyAction while an input method composes", () => {
-	it.each(["Enter", "ArrowDown", "ArrowUp", "Escape", "Backspace"])(
-		"leaves %s to the input method",
-		(key) => {
-			expect(pickerKeyAction(keyed(key, true, { composing: true }))).toEqual({
-				action: { kind: "ignore" },
-				preventDefault: false,
-			});
-		},
-	);
 });
 
 describe("pickerKeyAction for the keys that browse a Mac's folders", () => {

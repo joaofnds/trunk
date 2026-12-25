@@ -158,7 +158,7 @@ function missingChanges(): string {
 // already made, and after a refused amend it would amend the commit the toast
 // has only just named.
 function submitOnModEnter(e: KeyboardEvent) {
-	if (e.key !== "Enter" || !shortcutModifier(e) || e.isComposing) return;
+	if (e.key !== "Enter" || !shortcutModifier(e)) return;
 
 	e.preventDefault();
 	if (e.repeat) return;

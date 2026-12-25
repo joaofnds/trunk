@@ -168,6 +168,18 @@ describe("RebaseEditor message editor", () => {
 		},
 	);
 
+	it("stays open on an Escape an input method takes", async () => {
+		const editor = new OpenRebaseEditor(host);
+		await editor.editMessage(0);
+
+		await fireEvent.keyDown(summaryField(), {
+			key: "Escape",
+			isComposing: true,
+		});
+
+		expect(screen.getByRole("dialog")).toBeVisible();
+	});
+
 	it("leaves a pick a pick once cancelled", async () => {
 		const editor = new OpenRebaseEditor(host);
 		await editor.editMessage(0);

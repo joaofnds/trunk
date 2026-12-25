@@ -151,8 +151,6 @@ function syncScroll(top: number) {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-	if (e.isComposing) return;
-
 	if (e.key === "Escape") {
 		e.stopPropagation();
 		cancel(e);

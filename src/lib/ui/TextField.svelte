@@ -13,6 +13,7 @@ export const FIELD_DISABLED =
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
+import { inputMethodTakes } from "../keyboard.js";
 
 type Shared = Omit<
 	HTMLInputAttributes,
@@ -63,8 +64,13 @@ let {
 	leading,
 	trailing,
 	prose = false,
+	onkeydown,
 	...rest
 }: Props = $props();
+
+function pressed(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+	if (!inputMethodTakes(event)) onkeydown?.(event);
+}
 
 const FIELD = `w-full min-w-0 text-callout text-text ${FIELD_FRAME} ${FIELD_FOCUS}`;
 
@@ -112,6 +118,7 @@ const MARK =
 			]}
 			bind:value
 			bind:this={ref}
+			onkeydown={pressed}
 			{...rest}
 		>
 		{#if leading}
@@ -132,6 +139,7 @@ const MARK =
 		]}
 		bind:value
 		bind:this={ref}
+		onkeydown={pressed}
 		{...rest}
 	>
 {/if}

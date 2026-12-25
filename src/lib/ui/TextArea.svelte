@@ -8,6 +8,7 @@ export const CODE_INSET = "px-2 py-1";
 
 <script lang="ts">
 import type { HTMLTextareaAttributes } from "svelte/elements";
+import { inputMethodTakes } from "../keyboard.js";
 import { FIELD_DISABLED, FIELD_FOCUS, FIELD_FRAME } from "./TextField.svelte";
 
 type Shared = Omit<HTMLTextareaAttributes, "class" | "style" | "value"> & {
@@ -37,8 +38,15 @@ let {
 	variant = "field",
 	fill = false,
 	painted = false,
+	onkeydown,
 	...rest
 }: Props = $props();
+
+function pressed(
+	event: KeyboardEvent & { currentTarget: HTMLTextAreaElement },
+) {
+	if (!inputMethodTakes(event)) onkeydown?.(event);
+}
 
 /* A code pane sets the face, the size and the leading for every layer it
    stacks, painted text and gutter included, so `code` inherits them. */
@@ -67,6 +75,7 @@ const FILL = "h-full resize-none";
 	]}
 	bind:value
 	bind:this={ref}
+	onkeydown={pressed}
 	{...rest}
 ></textarea>
 

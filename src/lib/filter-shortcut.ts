@@ -8,7 +8,6 @@ export function filterShortcut(node: HTMLElement, focus: () => void) {
 			event.ctrlKey ||
 			event.metaKey ||
 			event.altKey ||
-			event.isComposing ||
 			event.defaultPrevented ||
 			focusInEditable(event.target instanceof Element ? event.target : null) ||
 			keyInDialog(event)

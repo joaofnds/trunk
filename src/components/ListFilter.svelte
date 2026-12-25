@@ -47,7 +47,7 @@ async function close() {
 }
 
 export function handleKeydown(event: KeyboardEvent) {
-	if (open && event.key === "Escape" && !event.isComposing) {
+	if (open && event.key === "Escape") {
 		event.preventDefault();
 		event.stopPropagation();
 		void close();

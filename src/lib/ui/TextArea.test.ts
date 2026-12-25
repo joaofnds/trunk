@@ -107,6 +107,23 @@ describe("TextArea", () => {
 		expect(keys).toEqual(["Enter"]);
 	});
 
+	it.each([
+		["composing", { isComposing: true }],
+		["ending a composition, as WebKit reports it", { keyCode: 229 }],
+	])("keeps a key from its caller for an input method %s", (_, state) => {
+		const keys: string[] = [];
+		render(TextArea, {
+			props: {
+				"aria-label": "Body",
+				onkeydown: (event: KeyboardEvent) => keys.push(event.key),
+			},
+		});
+
+		fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", ...state });
+
+		expect(keys).toEqual([]);
+	});
+
 	it("hands the textarea to an attachment", () => {
 		const attached: HTMLElement[] = [];
 		render(TextArea, {

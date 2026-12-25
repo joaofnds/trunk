@@ -25,8 +25,6 @@ export type PickerAction =
 export interface PickerKeyContext {
 	readonly key: string;
 	readonly queryEmpty: boolean;
-	/** Whether an input method is composing the text the key belongs to. */
-	readonly composing: boolean;
 	readonly command: boolean;
 	readonly shift: boolean;
 	/** Whether Tab has a highlighted subfolder to complete the field to. */
@@ -44,10 +42,6 @@ interface PickerKeyResult {
 }
 
 export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
-	// An input method takes Enter, the arrows and Escape to choose and confirm
-	// what it composes, so none of them reaches the list until it is done.
-	if (ctx.composing) return IGNORE;
-
 	switch (ctx.key) {
 		case "ArrowDown":
 			return { action: { kind: "highlight-down" }, preventDefault: true };

@@ -80,7 +80,7 @@ function focusSearch() {
 }
 
 function onSearchKeydown(event: KeyboardEvent) {
-	if (event.key !== "Escape" || !search || event.isComposing) return;
+	if (event.key !== "Escape" || !search) return;
 
 	event.preventDefault();
 	event.stopPropagation();
