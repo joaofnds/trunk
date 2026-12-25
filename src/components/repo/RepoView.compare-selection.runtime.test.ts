@@ -234,10 +234,7 @@ describe("RepoView comparison selection", () => {
 		});
 		const view = await host.openComparison();
 		host.seedCommit("second");
-		await view.rerender({
-			reviewActive: true,
-			onleavereview: () => void view.rerender({ reviewActive: false }),
-		});
+		await view.reviewing(true);
 
 		await fireEvent.click(
 			await screen.findByLabelText("Jump to commit second"),

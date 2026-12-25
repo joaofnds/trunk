@@ -19,6 +19,7 @@ import type { MergePicksStore } from "../merge/merge-picks.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
 import { RepoReview } from "../review/repo-review.svelte.js";
 import { diffTakesComments } from "../review/takes-comments.js";
+import type { WindowReview } from "../review/window-review.svelte.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
 import { treeViewPreference } from "../settings/shared-settings.js";
@@ -28,7 +29,7 @@ import {
 } from "../staging/staging-selection.svelte.js";
 import type { StagingFile } from "../staging/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
-import type { ContentMode, ReviewFilter, ThreadFilter } from "../types.js";
+import type { ContentMode, ReviewFilter } from "../types.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
@@ -55,14 +56,10 @@ export interface RepoWorkspaceView {
 	/** Visited tabs stay mounted, so the window's events need this to tell
 	 *  them apart. */
 	readonly tabActive: boolean;
-	readonly reviewActive: boolean;
-	readonly reviewThreadsHidden: boolean;
-	readonly threadFilter: ThreadFilter;
+	readonly windowReview: WindowReview;
 	readonly contentMode: ContentMode;
 	readonly diffPreferences: DiffPreferences;
 	readonly panes: WindowPanes;
-	readonly onenterreview: () => void;
-	readonly onleavereview: () => void;
 	readonly ondirtychange: (counts: UncommittedCounts) => void;
 	readonly onrecoveryready: (error: string | null) => void;
 }
@@ -110,9 +107,11 @@ export class RepoWorkspace<DetailPanel> {
 	readonly #treeView = fromStore(treeViewPreference);
 	#gone = false;
 
-	readonly reviewFilter = $derived.by<ReviewFilter>(() =>
-		this.view.reviewThreadsHidden ? "none" : this.view.threadFilter,
-	);
+	readonly reviewFilter = $derived.by<ReviewFilter>(() => {
+		const { threadsHidden, threadFilter } = this.view.windowReview;
+
+		return threadsHidden ? "none" : threadFilter;
+	});
 
 	readonly diffComments = $derived.by(() =>
 		this.diffs.commentsIn(
@@ -217,7 +216,7 @@ export class RepoWorkspace<DetailPanel> {
 	takesComments(diff: { compare: boolean; reviewMode: boolean }): boolean {
 		return diffTakesComments({
 			...diff,
-			threadsHidden: this.view.reviewThreadsHidden,
+			threadsHidden: this.view.windowReview.threadsHidden,
 		});
 	}
 
@@ -317,11 +316,10 @@ export class RepoWorkspace<DetailPanel> {
 		const view = this.view;
 		return new RepoReview(view.repoPath, this.#scheduler, {
 			tabActive: () => view.tabActive,
-			windowReviews: () => view.reviewActive,
+			windowReviews: () => view.windowReview.open,
 			filter: () => this.reviewFilter,
 			review: (open) => {
-				if (open) view.onenterreview();
-				else view.onleavereview();
+				view.windowReview.open = open;
 			},
 			ontoggle: (open) => {
 				if (open) this.wayBack.leave({ intoReview: true });
@@ -453,7 +451,7 @@ export class RepoWorkspace<DetailPanel> {
 			available: (purpose) =>
 				purpose === "history"
 					? this.view.tabActive && !this.center.showsRebase
-					: this.view.reviewActive && this.center.reviewVisible,
+					: this.view.windowReview.open && this.center.reviewVisible,
 			review: () =>
 				comments.revision === 0
 					? null
@@ -545,7 +543,7 @@ export class RepoWorkspace<DetailPanel> {
 			openPath: () => (this.diffs.open ? this.diffs.path : null),
 			diff: () => this.diffView,
 			reviewShown: (thread) =>
-				this.view.reviewActive &&
+				this.view.windowReview.open &&
 				review.open &&
 				review.comments.shownReviewId === thread.review_id,
 			leaveReview: () => review.show(false),

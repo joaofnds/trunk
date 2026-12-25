@@ -29,7 +29,7 @@ describe("RepoView in review mode", () => {
 		const view = await host.openRepository({ reviewActive: true });
 		await screen.findByRole("navigation", { name: "Reviews" });
 
-		await view.rerender({ reviewActive: false });
+		await view.reviewing(false);
 
 		expect(screen.getByTestId("branch-sidebar")).toBeVisible();
 		expect(screen.queryByRole("navigation", { name: "Reviews" })).toBeNull();
@@ -38,15 +38,13 @@ describe("RepoView in review mode", () => {
 	// The graph is not on screen in review mode, so showing a commit leaves it.
 	it("leaves for the graph to show a commit's header jump", async () => {
 		new TwoReviews(host);
-		let left = 0;
 		const view = await host.openRepository({ reviewActive: true });
-		await view.rerender({ onleavereview: () => left++ });
 
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Jump to commit first" }),
 		);
 
-		expect(left).toBe(1);
+		expect(view.windowReview.open).toBe(false);
 	});
 
 	describe("when another review is shown", () => {
@@ -108,7 +106,7 @@ describe("RepoView in review mode", () => {
 		commits?.focus();
 		expect(commits).toHaveFocus();
 
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		await reviews.settle();
 
 		expect(
@@ -169,7 +167,7 @@ describe("RepoView in review mode", () => {
 			await reviews.show(OTHER);
 			await reviews.openThread();
 
-			await view.rerender({ reviewActive: false });
+			await view.reviewing(false);
 			await reviews.settle();
 
 			expect(await reviews.cardInTheDiff()).toHaveTextContent(ACTIVE.note);
@@ -248,7 +246,7 @@ describe("RepoView commit notes", () => {
 		});
 		host.seedCommit("first");
 		const view = await host.openRepository();
-		await view.rerender({ threadFilter: { states: ["open"], stale: true } });
+		view.windowReview.threadFilter = { states: ["open"], stale: true };
 
 		await clickCommit("first");
 

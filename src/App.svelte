@@ -57,6 +57,7 @@ const windowState = new WindowState();
 const zoom = new WindowZoom();
 const viewSettings = new ViewSettings();
 const review = new WindowReview();
+onMount(() => review.load());
 const panes = new PaneLayout({ reviewing: () => review.open });
 
 const frozen = () => updates.frozen;
@@ -195,12 +196,7 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 								{panes}
 								tabActive={tab.id === tabs.activeId}
 								windowFocused={windowState.focused}
-								reviewActive={review.open}
-								reviewThreadsHidden={review.threadsHidden}
-								threadFilter={review.threadFilter}
-								onthreadfilterchange={(filter) => {
-									review.threadFilter = filter;
-								}}
+								windowReview={review}
 								contentMode={viewSettings.contentMode}
 								oncontentmodechange={(mode) =>
 									viewSettings.changeContentMode(mode)}
@@ -210,15 +206,6 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 								}}
 								onshownheadchange={(oid) => {
 									tabState.shownHead = oid;
-								}}
-								onreviewpanelshowingchange={(s) => {
-									review.panelShowing = s;
-								}}
-								onenterreview={() => {
-									review.open = true;
-								}}
-								onleavereview={() => {
-									review.open = false;
 								}}
 								onready={() => {
 									if (tab.repoPath) tabs.repositories.viewReady(tab);

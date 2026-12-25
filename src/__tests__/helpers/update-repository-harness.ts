@@ -48,10 +48,6 @@ export class UpdateRepositoryHarness {
 				remoteState: idleRemote(),
 				tabActive: true,
 				windowFocused: false,
-				reviewActive: false,
-				onreviewpanelshowingchange: () => {},
-				onenterreview: () => {},
-				onleavereview: () => {},
 				ondirtychange: () => {},
 				onrecoveryready: (error: string | null) => {
 					this.recovered.push(error);

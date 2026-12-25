@@ -5,6 +5,7 @@ import {
 	screen,
 	within,
 } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -26,6 +27,7 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
+import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
@@ -64,6 +66,8 @@ export class RepoViewHost extends RepositoryReadHost {
 		const panes = new FakePanes({
 			detailPane: { collapsed: options.detailPaneCollapsed ?? false },
 		});
+		const windowReview = new WindowReview();
+		windowReview.open = options.reviewActive ?? false;
 		const scheduler = new FakeScheduler();
 		const connections = new MachineConnections(scheduler, async () => {});
 		this.seedGraph({
@@ -85,7 +89,7 @@ export class RepoViewHost extends RepositoryReadHost {
 				repoPath: options.repoPath ?? "/repo",
 				diffPreferences: this.diffPreferences,
 				panes,
-				reviewActive: options.reviewActive ?? false,
+				windowReview,
 				contentMode: options.contentMode ?? "hunk",
 				oncontentmodechange: (mode) =>
 					void view.rerender({ contentMode: mode }),
@@ -97,7 +101,18 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 
 		await screen.findAllByTestId("commit-row");
-		return { ...view, panes, scheduler, connections };
+		return {
+			...view,
+			panes,
+			windowReview,
+			scheduler,
+			connections,
+			/** Enters or leaves review mode, as the toolbar does. */
+			reviewing: async (open: boolean) => {
+				windowReview.open = open;
+				await tick();
+			},
+		};
 	}
 
 	seedStatus({

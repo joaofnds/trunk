@@ -46,7 +46,7 @@ describe("RepoView choosing something else while a pressed commit loads", () => 
 		host.seedResponse("open_current_file", fileDiff("current"));
 		const view = await host.openRepository();
 		const first = await host.pressPending("first");
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await fireEvent.click(
 			await screen.findByRole("option", { name: "current.txt" }),
@@ -54,7 +54,7 @@ describe("RepoView choosing something else while a pressed commit loads", () => 
 		await screen.findByText("current file content");
 
 		await first.arrives();
-		await view.rerender({ reviewActive: false });
+		await view.reviewing(false);
 
 		expect(screen.getByText("current file content")).toBeVisible();
 		expect(host.selection.details).toBeNull();

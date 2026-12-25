@@ -14,7 +14,7 @@ import {
 import { SidePanes } from "../../lib/repo/side-panes.svelte.js";
 import { badgeFor } from "../../lib/review/review-filter.js";
 import { clearErrorsSaying } from "../../lib/toast.svelte.js";
-import type { ContentMode, ReviewTone, ThreadFilter } from "../../lib/types.js";
+import type { ContentMode, ReviewTone } from "../../lib/types.js";
 import FileFinder from "../files/FileFinder.svelte";
 import MachineBand from "../tabs/MachineBand.svelte";
 import InteractiveRebase from "./InteractiveRebase.svelte";
@@ -31,9 +31,7 @@ interface Props extends RepoWorkspaceView {
 	remoteState: RemoteState;
 	windowFocused: boolean;
 	onready: () => void;
-	onthreadfilterchange: (filter: ThreadFilter) => void;
 	oncontentmodechange: (mode: ContentMode) => void;
-	onreviewpanelshowingchange: (showing: boolean) => void;
 	oncommentcountschange: (counts: {
 		view: number;
 		total: number;
@@ -99,7 +97,7 @@ onMenuCommand({ event: "file-history-find", name: "File History" }, () => {
 
 $effect(() => {
 	if (tabActive && review.open) {
-		props.onreviewpanelshowingchange(center.showsReview);
+		props.windowReview.panelShowing = center.showsReview;
 	}
 });
 
@@ -107,7 +105,10 @@ $effect(() => {
 // would run without end.
 $effect(() => {
 	const view = badgeFor(workspace.commentsInFront, workspace.reviewFilter);
-	const total = badgeFor(review.comments.threads, props.threadFilter);
+	const total = badgeFor(
+		review.comments.threads,
+		props.windowReview.threadFilter,
+	);
 	untrack(() =>
 		props.oncommentcountschange({
 			view: view.count,
@@ -184,8 +185,7 @@ function writeMessage({
 				{panels}
 				{tabActive}
 				windowFocused={props.windowFocused}
-				threadFilter={props.threadFilter}
-				onthreadfilterchange={props.onthreadfilterchange}
+				windowReview={props.windowReview}
 				{draftSummaryFocused}
 				onopenmessageeditor={writeMessage}
 				{onready}

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import RepoView from "../../components/repo/RepoView.svelte";
+import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { FakePanes, type PanesAsSet } from "./fake-panes.svelte.js";
 import { repoViewProps } from "./repo-view-props.js";
@@ -17,8 +18,10 @@ export class RepoPanes {
 
 	private constructor({ reviewActive = false, ...panes }: ShownPanes) {
 		this.#panes = new FakePanes(panes);
+		const windowReview = new WindowReview();
+		windowReview.open = reviewActive;
 		render(RepoView, {
-			props: repoViewProps({ panes: this.#panes, reviewActive }),
+			props: repoViewProps({ panes: this.#panes, windowReview }),
 			context: clockContext(),
 		});
 	}

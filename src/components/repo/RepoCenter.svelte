@@ -5,7 +5,7 @@ import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
-import type { ThreadFilter } from "../../lib/types.js";
+import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import CommitGraph from "../graph/CommitGraph.svelte";
 import LazyView from "../LazyView.svelte";
 import OpenFile from "./OpenFile.svelte";
@@ -20,8 +20,7 @@ interface Props {
 	panels: typeof repoPanels;
 	tabActive: boolean;
 	windowFocused: boolean;
-	threadFilter: ThreadFilter;
-	onthreadfilterchange: (filter: ThreadFilter) => void;
+	windowReview: WindowReview;
 	draftSummaryFocused: boolean;
 	onopenmessageeditor: OpenMessageEditor;
 	onready: () => void;
@@ -35,8 +34,7 @@ const {
 	panels,
 	tabActive,
 	windowFocused,
-	threadFilter,
-	onthreadfilterchange,
+	windowReview,
 	draftSummaryFocused,
 	onopenmessageeditor,
 	onready,
@@ -71,8 +69,10 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 						<ReviewPanel
 							{repoPath}
 							reviewComments={review.comments}
-							{threadFilter}
-							{onthreadfilterchange}
+							threadFilter={windowReview.threadFilter}
+							onthreadfilterchange={(filter) => {
+								windowReview.threadFilter = filter;
+							}}
 							editorSessionForThread={review.panelEditor}
 							editorNoteSessionFor={review.noteEditor}
 							onJump={(thread) => reviewJumps.toThread(thread)}

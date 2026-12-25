@@ -266,13 +266,13 @@ describe("RepoView comparisons", () => {
 				host.seedResponse("diff_compare_file", markdown);
 				const view = await host.openComparison([makeFile("guide.md")]);
 
-				await view.rerender({ reviewActive: true });
+				await view.reviewing(true);
 				await fireEvent.click(await screen.findByText(/Comment on a file/));
 				await fireEvent.click(
 					await screen.findByRole("option", { name: "current.txt" }),
 				);
 				await screen.findByText("current file content");
-				await view.rerender({ reviewActive: false });
+				await view.reviewing(false);
 				await fireEvent.click(await screen.findByText("guide.md"));
 				await screen.findByText("comparison file content");
 			});

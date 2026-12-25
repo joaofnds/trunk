@@ -1,4 +1,3 @@
-import { onMount } from "svelte";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import {
 	type Preference,
@@ -21,8 +20,7 @@ const threadsHiddenPreference: Preference<boolean> = {
 	save: (hidden) => savePreference(HIDDEN_KEY, hidden ? "none" : "all"),
 };
 
-/** Whether the window is reviewing, and which review threads every tab shows.
- *  Construct during component initialisation. */
+/** Whether the window is reviewing, and which review threads every tab shows. */
 export class WindowReview {
 	/** Whether the window is in review mode. Each repository keeps the review it
 	 *  opened until the window leaves it. */
@@ -33,11 +31,9 @@ export class WindowReview {
 	threadFilter = $state.raw<ThreadFilter>(ALL_THREADS);
 	readonly #threadsHidden = new LoadedPreference(false);
 
-	constructor() {
-		onMount(() =>
-			this.#threadsHidden.load(threadsHiddenPreference.read, () =>
-				showToast("Could not load hidden review threads", "error"),
-			),
+	load(): void {
+		this.#threadsHidden.load(threadsHiddenPreference.read, () =>
+			showToast("Could not load hidden review threads", "error"),
 		);
 	}
 

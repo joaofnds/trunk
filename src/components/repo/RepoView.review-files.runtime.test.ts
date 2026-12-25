@@ -43,7 +43,7 @@ describe("RepoView file finder", () => {
 	const file = loadedFile("notes", "file behind the finder");
 
 	it("keeps the file the finder was opened over when Escape dismisses the finder", async () => {
-		const { rerender } = await host.openRepository({ reviewActive: true });
+		const view = await host.openRepository({ reviewActive: true });
 		await host.pickTrackedFile(file);
 		await host.emit("review-show-panel", null);
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
@@ -54,7 +54,7 @@ describe("RepoView file finder", () => {
 
 		await fireEvent.keyDown(input, { key: "Escape" });
 		expect(screen.queryByRole("dialog")).toBeNull();
-		await rerender({ reviewActive: false });
+		await view.reviewing(false);
 
 		expect(await screen.findByText("file behind the finder")).toBeVisible();
 	});
@@ -201,7 +201,7 @@ describe("RepoView review panel", () => {
 
 		await host.emit("review-show-panel", null);
 		expect(scroller.closest(".invisible")).not.toBeNull();
-		await view.rerender({ reviewActive: false });
+		await view.reviewing(false);
 
 		expect(diffScroller()).toBe(scroller);
 		expect(scroller.scrollTop).toBe(120);
@@ -217,7 +217,7 @@ describe("RepoView review panel", () => {
 		await host.emit("review-show-panel", null);
 
 		await fireEvent.keyDown(window, { key: "Escape" });
-		await view.rerender({ reviewActive: false });
+		await view.reviewing(false);
 
 		expect(diffScroller()).toBe(scroller);
 		expect(screen.getByText("initial content")).toBeVisible();
@@ -242,7 +242,7 @@ describe("RepoView review panel", () => {
 
 		await fireEvent.keyDown(window, { key: "]" });
 		expect(scroller.scrollTop).toBe(0);
-		await view.rerender({ reviewActive: false });
+		await view.reviewing(false);
 		await fireEvent.keyDown(window, { key: "]" });
 
 		expect(scroller.scrollTop).toBeGreaterThan(0);

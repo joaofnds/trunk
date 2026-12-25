@@ -26,10 +26,6 @@ export class ReviewingReader {
 		const reviews = new TwoReviews(host);
 		const view = await host.openRepository();
 		const reader = new ReviewingReader(host, reviews, view);
-		await view.rerender({
-			onenterreview: () => void view.rerender({ reviewActive: true }),
-			onleavereview: () => void view.rerender({ reviewActive: false }),
-		});
 		await reader.toggleReview(true);
 
 		return reader;
@@ -37,7 +33,7 @@ export class ReviewingReader {
 
 	/** Presses the toolbar's Review button. */
 	async toggleReview(open: boolean): Promise<void> {
-		await this.view.rerender({ reviewActive: open });
+		await this.view.reviewing(open);
 		await this.reviews.settle();
 	}
 

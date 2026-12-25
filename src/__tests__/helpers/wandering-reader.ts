@@ -119,7 +119,7 @@ export class WanderingReader {
 	}
 
 	async toggleReview(open: boolean): Promise<void> {
-		await this.view?.rerender({ reviewActive: open });
+		await this.view?.reviewing(open);
 		await repliesShown();
 	}
 
@@ -138,10 +138,6 @@ export class WanderingReader {
 	private async open(): Promise<void> {
 		const view = await this.host.openRepository();
 		this.view = view;
-		await view.rerender({
-			onenterreview: () => void view.rerender({ reviewActive: true }),
-			onleavereview: () => void view.rerender({ reviewActive: false }),
-		});
 		followScrolls(this.graph);
 	}
 

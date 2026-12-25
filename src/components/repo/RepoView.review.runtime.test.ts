@@ -88,7 +88,7 @@ describe("RepoView review jumps", () => {
 		const repoPath = "tailnet://delta/repo";
 		reviews.seed(repoPath, REVIEW);
 		const view = await host.openRepository({ repoPath });
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		host.seedCommit("second");
 		const detail = host.holdNextReply("get_commit_detail");
 		await jumpToReviewLine(1);
@@ -108,14 +108,14 @@ describe("RepoView review jumps", () => {
 		[
 			"leaving review",
 			(view: Awaited<ReturnType<typeof host.openRepository>>) =>
-				view.rerender({ reviewActive: false }),
+				view.reviewing(false),
 		],
 	] as const)(
 		"keeps the previous file if a thread's commit answers after %s",
 		async (_action, dismiss) => {
 			const view = await host.openRepository();
 			await host.openFileOf("third");
-			await view.rerender({ reviewActive: true });
+			await view.reviewing(true);
 			host.seedCommit("second");
 			const detail = host.holdNextReply("get_commit_detail");
 			await jumpToReviewLine(1);
@@ -124,7 +124,7 @@ describe("RepoView review jumps", () => {
 			await dismiss(view);
 			detail.release(detailFor("second"));
 			await repliesShown();
-			await view.rerender({ reviewActive: false });
+			await view.reviewing(false);
 
 			expect(screen.getByText("third file content")).toBeVisible();
 			expect(commitRow("third")).toHaveAttribute("aria-selected", "true");
@@ -134,7 +134,7 @@ describe("RepoView review jumps", () => {
 	it("keeps a newly shown review on screen when the old thread's commit answers", async () => {
 		reviews.seed("/repo", REVIEW, ANOTHER);
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		host.seedCommit("second");
 		const detail = host.holdNextReply("get_commit_detail");
 		await jumpToReviewLine(1);
@@ -160,7 +160,7 @@ describe("RepoView review jumps", () => {
 		const detail = host.holdNextReply("get_commit_detail");
 		await clickCommit("second");
 		await detail.entered;
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 
 		await jumpToReviewLine(1);
 		detail.release(detailFor("second"));
@@ -184,7 +184,7 @@ describe("RepoView review jumps", () => {
 		host.seedResponse("list_commit_files", []);
 		await clickCommit("second");
 		await screen.findByText("This commit has no changes");
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 
 		await jumpToReviewLine(3);
 
@@ -194,7 +194,7 @@ describe("RepoView review jumps", () => {
 	it("closes a pin opened over a commit diff with one Escape", async () => {
 		const view = await host.openRepository();
 		await host.openFileOf("third");
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		await jumpToReviewLine(3);
 		await screen.findByText("current file content");
 
@@ -207,7 +207,7 @@ describe("RepoView review jumps", () => {
 
 	it("replaces a pinned file so one Escape closes the commit diff", async () => {
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		await jumpToReviewLine(3);
 		await screen.findByText("current file content");
 		await host.emit("review-show-panel", null);
@@ -224,10 +224,7 @@ describe("RepoView review jumps", () => {
 
 	it("keeps the graph selection when a commit header supersedes a pending thread", async () => {
 		const view = await host.openRepository();
-		await view.rerender({
-			reviewActive: true,
-			onleavereview: () => void view.rerender({ reviewActive: false }),
-		});
+		await view.reviewing(true);
 		host.seedCommit("second");
 		const detail = host.holdNextReply("get_commit_detail");
 		await jumpToReviewLine(1);
@@ -244,7 +241,7 @@ describe("RepoView review jumps", () => {
 
 	it("keeps the newer thread's file when the earlier commit answers last", async () => {
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		host.seedCommit("first");
 		const earlier = host.holdNextReply("get_commit_detail");
 		await jumpToReviewLine(2);
@@ -266,7 +263,7 @@ describe("RepoView review jumps", () => {
 	it("keeps navigating from the open diff if the thread's commit cannot load", async () => {
 		const view = await host.openRepository();
 		await host.openFileOf("third");
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		host.seedCommit("second");
 		const detail = host.holdNextReply("get_commit_detail");
 		await jumpToReviewLine(1);
@@ -276,7 +273,7 @@ describe("RepoView review jumps", () => {
 		await repliesShown();
 
 		expect(screen.getByText("third file content")).toBeVisible();
-		await view.rerender({ reviewActive: false });
+		await view.reviewing(false);
 		await host.selectCommit("first");
 		expect(await screen.findByText("first file content")).toBeVisible();
 	});
@@ -284,7 +281,7 @@ describe("RepoView review jumps", () => {
 	it("reads only the thread's file when jumping from a different diff", async () => {
 		const view = await host.openRepository();
 		await host.openFileOf("third");
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		host.seedCommit("second");
 		host.seedResponse("list_commit_files", [listed("third"), listed("second")]);
 
@@ -299,7 +296,7 @@ describe("RepoView review jumps", () => {
 
 	it("shows the thread when the rewritten commit no longer changes its file", async () => {
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		host.seedCommit("second");
 		host.seedResponse("list_commit_files", [listed("other")]);
 		const diff = host.holdNextReply("diff_commit_file");
@@ -330,7 +327,7 @@ describe("review file finder", () => {
 		const initialReview = host.holdNextReply("read_reviews");
 		const view = await host.openRepository();
 		await initialReview.entered;
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		const files = host.holdNextReply("list_tracked_files");
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await files.entered;
@@ -362,7 +359,7 @@ describe("review file finder", () => {
 
 	it("accepts a query while the tracked files are loading", async () => {
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		const files = host.holdNextReply("list_tracked_files");
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await files.entered;
@@ -385,7 +382,7 @@ describe("review file finder", () => {
 
 	it("keeps a dismissed finder closed when an older listing fails", async () => {
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		const files = host.holdNextReply("list_tracked_files");
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await files.entered;
@@ -405,13 +402,15 @@ describe("review file finder", () => {
 
 	it("drops an older listing when leaving and returning to the review tab", async () => {
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		const older = host.holdNextReply("list_tracked_files");
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await older.entered;
 
-		await view.rerender({ tabActive: false, reviewActive: false });
-		await view.rerender({ tabActive: true, reviewActive: true });
+		view.windowReview.open = false;
+		await view.rerender({ tabActive: false });
+		view.windowReview.open = true;
+		await view.rerender({ tabActive: true });
 		host.seedResponse("list_tracked_files", [
 			{ path: "current.txt", changed: false },
 		]);

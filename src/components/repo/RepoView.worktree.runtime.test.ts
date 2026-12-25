@@ -517,7 +517,7 @@ describe("RepoView current file", () => {
 			{ path: "current.txt", changed: false },
 		]);
 		const view = await host.openRepository();
-		await view.rerender({ reviewActive: true });
+		await view.reviewing(true);
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await fireEvent.click(
 			await screen.findByRole("option", { name: "current.txt" }),
