@@ -3,10 +3,10 @@
 mod read;
 
 use std::collections::HashMap;
-use std::fmt::Write;
 use std::path::Path;
 use std::sync::LazyLock;
 
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, PercentEncode, utf8_percent_encode};
 pub(crate) use read::read;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
@@ -48,9 +48,9 @@ impl Asset {
     pub(crate) fn url(&self) -> String {
         format!(
             "{URL_START}{}&rev={}&path={}",
-            pct_encode(self.repo.as_str()),
-            pct_encode(&self.rev.to_url_token()),
-            pct_encode(&self.path)
+            encoded(self.repo.as_str()),
+            encoded(&self.rev.to_url_token()),
+            encoded(&self.path)
         )
     }
 
@@ -60,19 +60,17 @@ impl Asset {
     }
 }
 
-/// Space becomes `%20`, never `+`, so `Url::query_pairs` decodes it back exactly.
-fn pct_encode(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                out.push(b as char);
-            }
-            _ => write!(out, "%{b:02X}").expect("writing to a String cannot fail"),
-        }
-    }
-    out
+/// A space becomes `%20`, never `+`, so `Url::query_pairs` decodes it back exactly.
+fn encoded(value: &str) -> PercentEncode<'_> {
+    utf8_percent_encode(value, ENCODED)
 }
+
+/// All but the characters RFC 3986 leaves as they are anywhere in a URL.
+const ENCODED: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
 
 static IMAGE_TYPES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../src/lib/image-types.json"))

@@ -116,6 +116,22 @@ mod the_path_of_an_image {
     fn starts_at_the_repository_root_after_a_slash() {
         assert_eq!(at_head("docs/README.md").path_of("/root.png"), "root.png");
     }
+
+    #[test]
+    fn has_the_characters_its_address_encodes() {
+        assert_eq!(
+            at_head("README.md").path_of("img/my%20logo%20%231.png"),
+            "img/my logo #1.png"
+        );
+    }
+
+    #[test]
+    fn leaves_out_the_query_and_the_fragment_of_its_address() {
+        assert_eq!(
+            at_head("README.md").path_of("logo.svg?raw=true#gh-dark-mode-only"),
+            "logo.svg"
+        );
+    }
 }
 
 mod a_url_scheme {

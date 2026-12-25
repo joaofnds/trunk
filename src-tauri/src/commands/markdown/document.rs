@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use comrak::nodes::{AstNode, NodeValue};
+use percent_encoding::percent_decode_str;
 use trunk_git::blob_reader::RevSpec;
 
 use crate::asset::Asset;
@@ -43,9 +44,13 @@ impl Document<'_> {
             .parent()
             .map(|folder| folder.to_string_lossy().replace('\\', "/"))
             .unwrap_or_default();
-        let combined = url
+        let address = url
+            .split_once(['?', '#'])
+            .map_or(url, |(address, _)| address);
+        let named = percent_decode_str(address).decode_utf8_lossy();
+        let combined = named
             .strip_prefix('/')
-            .map_or_else(|| format!("{folder}/{url}"), str::to_owned);
+            .map_or_else(|| format!("{folder}/{named}"), str::to_owned);
 
         let mut parts: Vec<&str> = Vec::new();
         for segment in combined.split('/') {
