@@ -1,10 +1,11 @@
 use std::path::Path;
 
-use git2::{Commit, ErrorCode, IndexEntry, Repository, RepositoryState};
+use git2::{Commit, IndexEntry, Repository, RepositoryState};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::head;
 use trunk_git::operation_heads::{merge_heads, recorded};
+use trunk_git::tree_entry;
 
 use crate::operation::in_progress::extract_merge_source;
 use crate::operation::prepared_message;
@@ -87,11 +88,9 @@ fn supplies(commit: &Commit<'_>, side: &IndexEntry) -> Result<bool, TrunkError> 
         return Ok(false);
     };
 
-    match commit.tree()?.get_path(Path::new(path)) {
-        Ok(entry) => Ok(entry.id() == side.id),
-        Err(absent) if absent.code() == ErrorCode::NotFound => Ok(false),
-        Err(unreadable) => Err(unreadable.into()),
-    }
+    let entry = tree_entry::at(&commit.tree()?, Path::new(path))?;
+
+    Ok(entry.is_some_and(|entry| entry.id() == side.id))
 }
 
 /// Whether `text` is all of the side whose lines `regions` holds, so the pane that shows

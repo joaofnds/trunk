@@ -1,5 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
+use trunk_git::tree_entry;
 
 impl TestContext {
     pub(crate) fn assert_file_staged(&self, file: &str) {
@@ -105,7 +106,9 @@ impl TestContext {
         let repo = self.repo();
         let tree = repo.head().unwrap().peel_to_tree().unwrap();
         assert!(
-            tree.get_path(std::path::Path::new(file)).is_ok(),
+            tree_entry::at(&tree, std::path::Path::new(file))
+                .unwrap()
+                .is_some(),
             "expected HEAD's tree to hold '{file}'"
         );
     }
@@ -127,9 +130,9 @@ impl TestContext {
             .find_commit(oid.oid())
             .unwrap_or_else(|e| panic!("no stash commit '{oid}': {e}"));
         let tree = commit.tree().expect("a stash commit has a tree");
-        let entry = tree
-            .get_path(std::path::Path::new(file))
-            .unwrap_or_else(|e| panic!("'{file}' is not in the stash entry: {e}"));
+        let entry = tree_entry::at(&tree, std::path::Path::new(file))
+            .unwrap()
+            .unwrap_or_else(|| panic!("'{file}' is not in the stash entry"));
         let blob = entry
             .to_object(&repo)
             .ok()

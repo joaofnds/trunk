@@ -187,7 +187,7 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         .unwrap()
         .peel_to_tree()
         .unwrap()
-        .get_path(std::path::Path::new("renamed.ts"))
+        .get_name("renamed.ts")
         .unwrap()
         .id()
         .into();
@@ -248,7 +248,7 @@ fn rewriting_a_removed_path_in_one_commit_keeps_the_file() {
     let repo = ctx.repo();
     let tree = repo.head().unwrap().peel_to_tree().unwrap();
     let entry = tree
-        .get_path(std::path::Path::new("keep.txt"))
+        .get_name("keep.txt")
         .expect("the rewritten file must be in the commit");
     let blob = repo.find_blob(entry.id()).unwrap();
 

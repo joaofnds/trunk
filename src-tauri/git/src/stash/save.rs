@@ -1,5 +1,7 @@
 mod cleaning;
 
+use std::collections::HashSet;
+
 use git2::{Delta, Index, Repository, Tree};
 
 use super::changed_paths;
@@ -9,6 +11,7 @@ use crate::error::{Code, TrunkError};
 use crate::index_change::change_index_in_turn;
 use crate::repository::writing_in_memory;
 use crate::staging::restore_staged_paths;
+use crate::tree_entry;
 use crate::write_gate;
 use cleaning::Cleaning;
 
@@ -78,22 +81,22 @@ fn unstage_what_was_stashed(
     stashed: Stashed<'_, '_>,
 ) -> Result<(), TrunkError> {
     let staged = repo.diff_tree_to_index(Some(stashed.head), Some(index), None)?;
-    let paths = staged
-        .deltas()
-        .filter_map(|delta| {
-            let now = delta.new_file();
-            let path = now.path()?;
-            let stashed = stashed.staged.get_path(path).ok();
-            let unchanged = match (delta.status(), stashed) {
-                (Delta::Deleted, stashed) => stashed.is_none(),
-                (_, Some(entry)) => {
-                    entry.id() == now.id() && entry.filemode() == i32::from(now.mode())
-                }
-                (_, None) => false,
-            };
-            unchanged.then_some(path)
-        })
-        .collect();
+    let mut paths = HashSet::new();
+    for delta in staged.deltas() {
+        let now = delta.new_file();
+        let Some(path) = now.path() else {
+            continue;
+        };
+
+        let unchanged = match (delta.status(), tree_entry::at(stashed.staged, path)?) {
+            (Delta::Deleted, stashed) => stashed.is_none(),
+            (_, Some(entry)) => entry.id() == now.id() && entry.filemode() == i32::from(now.mode()),
+            (_, None) => false,
+        };
+        if unchanged {
+            paths.insert(path);
+        }
+    }
 
     restore_staged_paths(index, &staged, &paths)
 }

@@ -9,6 +9,7 @@ use crate::git_path::display_git_path;
 use crate::index_entry::index_entry;
 use crate::staging::{DiscardBatch, EmptyParent};
 use crate::status;
+use crate::tree_entry;
 use crate::working_text::needs_users_git;
 
 /// What takes the staged changes out of the working tree and keeps every unstaged edit.
@@ -125,15 +126,15 @@ fn edited_since_staged(work: &Repository) -> Result<HashMap<Vec<u8>, Status>, Tr
 }
 
 fn entry_in(tree: &Tree, path: &Path) -> Result<Option<IndexEntry>, TrunkError> {
-    match tree.get_path(path) {
-        Ok(entry) => Ok(Some(index_entry(
+    let entry = tree_entry::at(tree, path)?;
+
+    Ok(entry.map(|entry| {
+        index_entry(
             path.as_os_str().as_encoded_bytes(),
             entry.id(),
             entry.filemode().cast_unsigned(),
-        ))),
-        Err(error) if error.code() == git2::ErrorCode::NotFound => Ok(None),
-        Err(error) => Err(error.into()),
-    }
+        )
+    }))
 }
 
 fn refuse_inseparable(files: BTreeSet<String>) -> Result<(), TrunkError> {

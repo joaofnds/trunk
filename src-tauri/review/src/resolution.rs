@@ -16,6 +16,7 @@ use std::path::Path;
 use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::tree_entry;
 use ts_rs::TS;
 
 /// Why a comment no longer resolves against the repo.
@@ -142,15 +143,10 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
     }
     .map_err(|_| OrphanReason::Unreadable)?;
 
-    let entry = tree
-        .get_path(Path::new(&anchor.lines.file_path))
-        .map_err(|error| match error.code() {
-            git2::ErrorCode::NotFound => OrphanReason::FileGone,
-            _ => OrphanReason::Unreadable,
-        })?;
-    if entry.kind() != Some(git2::ObjectType::Blob) {
-        return Err(OrphanReason::FileGone);
-    }
+    let entry = tree_entry::at(&tree, Path::new(&anchor.lines.file_path))
+        .map_err(|_| OrphanReason::Unreadable)?
+        .filter(|entry| entry.kind() == Some(git2::ObjectType::Blob))
+        .ok_or(OrphanReason::FileGone)?;
 
     let blob = repo
         .find_blob(entry.id())

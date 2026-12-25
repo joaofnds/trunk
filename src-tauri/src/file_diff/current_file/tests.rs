@@ -561,7 +561,7 @@ fn a_tracked_file_replaced_by_a_directory_is_not_found() {
 }
 
 #[test]
-fn an_unreadable_index_is_reported_as_not_found() {
+fn an_unreadable_index_is_not_reported_as_a_missing_file() {
     let (dir, repo) = repo_with_file("present.txt", "one\n");
     drop(repo);
     fs::write(dir.path().join(".git/index"), "not a git index").unwrap();
@@ -571,5 +571,5 @@ fn an_unreadable_index_is_reported_as_not_found() {
         .current_file_diff(&repo, "present.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(err.code, Code::GitError);
 }

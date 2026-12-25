@@ -1,6 +1,7 @@
 use super::*;
 use std::fs;
 use tempfile::TempDir;
+use trunk_git::tree_entry;
 
 fn sig() -> git2::Signature<'static> {
     git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
@@ -29,7 +30,9 @@ fn repo_with_initial_commit() -> (TempDir, git2::Repository) {
 fn tree_contains(repo: &git2::Repository, oid: git2::Oid, path: &str) -> bool {
     let commit = repo.find_commit(oid).unwrap();
     let tree = commit.tree().unwrap();
-    tree.get_path(std::path::Path::new(path)).is_ok()
+    tree_entry::at(&tree, std::path::Path::new(path))
+        .unwrap()
+        .is_some()
 }
 
 // Test A: an untracked-but-not-ignored workdir file IS present in the snapshot.
@@ -252,7 +255,9 @@ fn unborn_head_snapshots_without_parent() {
 // Read a file's blob bytes out of a snapshot commit's tree.
 fn blob_at(repo: &git2::Repository, commit_oid: git2::Oid, path: &str) -> Vec<u8> {
     let tree = repo.find_commit(commit_oid).unwrap().tree().unwrap();
-    let entry = tree.get_path(std::path::Path::new(path)).unwrap();
+    let entry = tree_entry::at(&tree, std::path::Path::new(path))
+        .unwrap()
+        .unwrap();
     repo.find_blob(entry.id()).unwrap().content().to_vec()
 }
 

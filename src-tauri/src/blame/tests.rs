@@ -512,7 +512,7 @@ async fn blames_the_text_as_stored_where_a_replace_ref_stands_in_for_it() {
         .unwrap()
         .tree()
         .unwrap()
-        .get_path(Path::new("retry.ts"))
+        .get_name("retry.ts")
         .unwrap()
         .id();
     let stand_in = repo.blob(b"x\ny\nz\n").unwrap();

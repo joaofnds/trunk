@@ -6,6 +6,7 @@ use crate::error::TrunkError;
 use crate::git_path::git_path;
 use crate::head;
 use crate::history_start::HistoryStart;
+use crate::tree_entry;
 
 /// A path HEAD no longer holds is kept where it was deleted, since its history from
 /// HEAD still lists the deletion.
@@ -22,7 +23,7 @@ pub fn at_head(
         return Ok(None);
     };
     let tree = head.tree()?;
-    let path = if tree.get_path(git_path(path)?).is_ok() {
+    let path = if tree_entry::at(&tree, git_path(path)?)?.is_some() {
         path.to_vec()
     } else {
         let then = repo.find_commit(commit)?.tree()?;

@@ -4,6 +4,7 @@ use crate::commands::markdown::diff_markdown_blocks;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::tree_entry;
 
 /// The scenarios of the fixture corpus that fail the reader today, each named with its card
 /// and what is wrong. The test fails on a violation that is not listed and on a listed one
@@ -94,12 +95,10 @@ fn scenarios_of(repo: &Repository, commit: &Commit<'_>) -> Vec<Scenario> {
 
 /// What `path` holds in `tree`, nothing where the tree has no such file.
 fn text_in(repo: &Repository, tree: &Tree<'_>, path: &str) -> String {
-    tree.get_path(Path::new(path)).map_or_else(
-        |_| String::new(),
-        |entry| {
-            let blob = repo.find_blob(entry.id()).unwrap();
+    let Some(entry) = tree_entry::at(tree, Path::new(path)).unwrap() else {
+        return String::new();
+    };
+    let blob = repo.find_blob(entry.id()).unwrap();
 
-            String::from_utf8(blob.content().to_vec()).unwrap()
-        },
-    )
+    String::from_utf8(blob.content().to_vec()).unwrap()
 }

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use git2::{Delta, ErrorCode, ObjectType, Oid, Repository};
+use git2::{Delta, ObjectType, Oid, Repository};
 
 use super::ShownFile;
 use super::under_index::{commits_under_index, index_over};
@@ -13,6 +13,7 @@ use crate::file_mode;
 use crate::head;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
+use crate::tree_entry;
 use crate::working_text::cleaned;
 
 /// Why building a chain stopped: a refusal to report, or a failure to raise.
@@ -76,10 +77,8 @@ impl Chains<'_> {
     }
 
     fn tree_text(&self, tree: &git2::Tree<'_>, path: &str) -> Result<Option<Vec<u8>>, Stop> {
-        let entry = match tree.get_path(Path::new(path)) {
-            Ok(entry) => entry,
-            Err(error) if error.code() == ErrorCode::NotFound => return Ok(None),
-            Err(error) => return Err(error.into()),
+        let Some(entry) = tree_entry::at(tree, Path::new(path))? else {
+            return Ok(None);
         };
 
         refuse_special_mode(u32::try_from(entry.filemode()).unwrap_or_default())?;

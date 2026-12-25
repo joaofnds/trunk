@@ -6,6 +6,7 @@ use git2::{Commit, Repository};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
+use trunk_git::tree_entry;
 
 use super::settings::BlameSettings;
 use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
@@ -107,7 +108,7 @@ const COMMITS_LOOKED_AT: usize = 256;
 /// text, so blaming the file at either commit credits the same lines.
 fn last_change(repo: &Repository, start: &HistoryStart) -> Result<CommitId, TrunkError> {
     let path = trunk_git::git_path::git_path(&start.path)?;
-    let text = |commit: &Commit<'_>| Some(commit.tree().ok()?.get_path(path).ok()?.id());
+    let text = |commit: &Commit<'_>| Some(tree_entry::at(&commit.tree().ok()?, path).ok()??.id());
 
     let mut commit = repo.find_commit(start.commit.oid())?;
     let shown = text(&commit);

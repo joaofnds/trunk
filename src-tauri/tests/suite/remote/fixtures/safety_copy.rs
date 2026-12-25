@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use trunk_git::tree_entry;
+
 use crate::common::context::TestContext;
 
 pub(crate) const COPY: Option<&str> = Some("Trunk: changes before pull");
@@ -19,8 +21,8 @@ pub(crate) fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
 pub(crate) fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String {
     let repo = ctx.repo();
     let tree = repo.find_tree(tree).unwrap();
-    let blob = tree
-        .get_path(Path::new(file))
+    let blob = tree_entry::at(&tree, Path::new(file))
+        .unwrap()
         .unwrap()
         .to_object(&repo)
         .unwrap()

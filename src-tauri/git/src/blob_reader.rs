@@ -25,6 +25,7 @@ mod working_tree_file;
 
 use crate::error::{Code, TrunkError};
 use crate::head;
+use crate::tree_entry;
 use std::path::Path;
 
 pub use resolution_file::ResolutionFile;
@@ -49,7 +50,8 @@ pub use working_tree_file::{is_binary, merge_text};
 /// Returns `not_found` for the empty rev or a path absent at that revision,
 /// `bare_repo` when a working-tree read has no working tree, `not_a_blob` when the path is not a file,
 /// `path_escape` when a working-tree path resolves outside the repository root,
-/// and `io_error` when a working-tree file will not resolve or read.
+/// `io_error` when a working-tree file will not resolve or read, and the git error when
+/// the index, a commit, a folder or a file's text will not read.
 pub fn read_file_at(
     repo: &git2::Repository,
     file_path: &str,
@@ -117,9 +119,8 @@ fn read_tree_blob(
     tree: &git2::Tree,
     file_path: &str,
 ) -> Result<Vec<u8>, TrunkError> {
-    let entry = tree
-        .get_path(Path::new(file_path))
-        .map_err(|_| TrunkError::new(Code::NotFound, format!("not in tree: {file_path}")))?;
+    let entry = tree_entry::at(tree, Path::new(file_path))?
+        .ok_or_else(|| TrunkError::new(Code::NotFound, format!("not in tree: {file_path}")))?;
     let obj = entry.to_object(repo)?;
     let blob = obj
         .as_blob()

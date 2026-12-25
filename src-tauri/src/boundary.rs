@@ -100,10 +100,12 @@ impl Boundary {
     fn lacks_start(&self) -> bool {
         let lookup = || -> Result<bool, TrunkError> {
             let repo = git2::Repository::open(&self.dir)?;
-            let entry = repo
-                .find_commit(self.start.commit.oid())?
-                .tree()?
-                .get_path(trunk_git::git_path::git_path(&self.start.path)?)?;
+            let tree = repo.find_commit(self.start.commit.oid())?.tree()?;
+            let path = trunk_git::git_path::git_path(&self.start.path)?;
+            let Some(entry) = trunk_git::tree_entry::at(&tree, path)? else {
+                return Ok(false);
+            };
+
             Ok(entry.kind() == Some(git2::ObjectType::Blob) && !repo.odb()?.exists(entry.id()))
         };
         lookup().unwrap_or(false)

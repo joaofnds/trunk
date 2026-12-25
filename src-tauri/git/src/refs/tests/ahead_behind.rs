@@ -85,7 +85,7 @@ mod with_the_counts_of_the_listing_before {
         let tracking = Tracking::new();
         let memo = AheadBehindMemo::default();
         counts(&tracking, &memo);
-        delete_loose_object(tracking.dir.path(), tracking.middle);
+        delete_loose_object(&tracking.open(), tracking.middle);
 
         assert_eq!(counts(&tracking, &memo), (2, 0));
     }

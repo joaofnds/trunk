@@ -6,6 +6,7 @@ use crate::target::Scope;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::error::TrunkError;
+use trunk_git::tree_entry;
 
 /// A commit, and the copy that replaced it.
 #[derive(Clone, Copy)]
@@ -75,13 +76,11 @@ fn blob_at<'r>(
         return Ok(None);
     };
 
-    match tree.get_path(path) {
-        Ok(entry) if entry.kind() == Some(git2::ObjectType::Blob) => {
+    match tree_entry::at(tree, path)? {
+        Some(entry) if entry.kind() == Some(git2::ObjectType::Blob) => {
             Ok(Some(repo.find_blob(entry.id())?))
         }
-        Ok(_) => Ok(None),
-        Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(None),
-        Err(unreadable) => Err(unreadable.into()),
+        _ => Ok(None),
     }
 }
 

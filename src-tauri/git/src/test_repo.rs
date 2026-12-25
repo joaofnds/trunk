@@ -43,13 +43,16 @@ pub fn add_to_config(repo: &Repository, lines: impl AsRef<[u8]>) {
     fs::write(&path, contents).unwrap();
 }
 
-/// Removes the loose object `oid` of the repository checked out at `workdir`, as pruning
-/// one still in use leaves it.
-#[cfg(test)]
-pub(crate) fn delete_loose_object(workdir: &Path, oid: Oid) {
+/// Removes the loose object `oid`, as pruning one still in use leaves it. What `repo`
+/// already read stays in its memory, so open the repository again to find it gone.
+///
+/// # Panics
+///
+/// When the repository holds no loose object `oid`.
+pub fn delete_loose_object(repo: &Repository, oid: Oid) {
     let hex = oid.to_string();
     let (directory, file) = hex.split_at(2);
-    let loose = workdir.join(".git/objects").join(directory).join(file);
+    let loose = repo.commondir().join("objects").join(directory).join(file);
     fs::remove_file(&loose).unwrap_or_else(|e| panic!("removing {}: {e}", loose.display()));
 }
 

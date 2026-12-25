@@ -96,14 +96,14 @@ pub fn working_tree_diff_source(
 /// # Errors
 ///
 /// Returns `not_found` when the path is not an admissible index path or its
-/// index entry is absent or non-regular. Filesystem errors come from
-/// [`read_working_tree_file_without_links`].
+/// index entry is absent or non-regular, and the git error when the index will not
+/// read. Filesystem errors come from [`read_working_tree_file_without_links`].
 pub fn read_tracked_working_tree_file(
     repo: &git2::Repository,
     file_path: &str,
 ) -> Result<WorkingTreeFile, TrunkError> {
     let path = ValidatedRelativePath::parse(file_path)?;
-    let index = repo.index().map_err(|_| not_found(file_path))?;
+    let index = repo.index()?;
     if index
         .get_path(path.as_path(), 0)
         .is_none_or(|entry| !file_mode::is_regular_file(entry.mode))

@@ -3,6 +3,7 @@ use crate::anchor::{FileLines, Source};
 use crate::test_history::missing_commit;
 use git2::{Oid, Repository, Signature};
 use tempfile::TempDir;
+use trunk_git::test_repo::{commit_files, delete_loose_object, head_commit};
 
 /// Deterministic signature so commits are reproducible (F.I.R.S.T.: no clock).
 fn sig() -> Signature<'static> {
@@ -228,19 +229,29 @@ fn resolve_all_tells_code_that_will_not_read_from_a_file_that_is_gone() {
         .unwrap()
         .get_name("foo.rs")
         .unwrap()
-        .id()
-        .to_string();
-    let object = t
-        .repo
-        .path()
-        .join("objects")
-        .join(&blob[..2])
-        .join(&blob[2..]);
-    std::fs::remove_file(object).unwrap();
+        .id();
+    delete_loose_object(&t.repo, blob);
     let repo = Repository::open(t.repo.path()).unwrap();
     let comments = vec![line_comment("u", t.with_file, "foo.rs", Side::New, 1, 1)];
 
     let out = resolve_all(comments, &repo);
+
+    assert_eq!(find(&out, "u").reason, Some(OrphanReason::Unreadable));
+}
+
+#[test]
+fn resolve_all_tells_a_folder_that_will_not_read_from_a_file_that_is_gone() {
+    let dir = TempDir::new().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    std::fs::create_dir(dir.path().join("docs")).unwrap();
+    commit_files(&repo, &[("docs/guide.md", Some("one\n"))]);
+    let tree = repo.head().unwrap().peel_to_tree().unwrap();
+    delete_loose_object(&repo, tree.get_name("docs").unwrap().id());
+    let reopened = Repository::open(dir.path()).unwrap();
+    let head = head_commit(&reopened);
+    let comments = vec![line_comment("u", head, "docs/guide.md", Side::New, 1, 1)];
+
+    let out = resolve_all(comments, &reopened);
 
     assert_eq!(find(&out, "u").reason, Some(OrphanReason::Unreadable));
 }

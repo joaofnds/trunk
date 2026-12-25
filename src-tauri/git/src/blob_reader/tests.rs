@@ -1,5 +1,6 @@
 use super::test_repo::with_three_revs;
 use super::*;
+use crate::test_repo::{commit_files, delete_loose_object, fixture, head_commit};
 
 #[test]
 fn a_nul_in_the_first_8000_bytes_reads_as_binary() {
@@ -82,6 +83,33 @@ fn reads_commit_blob() {
     let rev = RevSpec::Commit { oid: oid.into() };
     let bytes = read_file_at(&repo, "doc.md", &rev).unwrap();
     assert_eq!(bytes, b"committed");
+}
+
+#[test]
+fn a_file_the_commit_lacks_reads_as_not_found() {
+    let (_dir, repo, oid) = with_three_revs();
+    let rev = RevSpec::Commit { oid: oid.into() };
+
+    let err = read_file_at(&repo, "gone.md", &rev).unwrap_err();
+
+    assert_eq!(err.code, Code::NotFound, "{err:?}");
+}
+
+#[test]
+fn a_file_in_a_folder_the_repository_does_not_hold_is_not_read_as_absent() {
+    let (dir, repo) = fixture();
+    std::fs::create_dir(dir.path().join("docs")).unwrap();
+    commit_files(&repo, &[("docs/guide.md", Some("text"))]);
+    let docs = repo.head().unwrap().peel_to_tree().unwrap();
+    delete_loose_object(&repo, docs.get_name("docs").unwrap().id());
+    let rev = RevSpec::Commit {
+        oid: head_commit(&repo).into(),
+    };
+    let reopened = git2::Repository::open(dir.path()).unwrap();
+
+    let err = read_file_at(&reopened, "docs/guide.md", &rev).unwrap_err();
+
+    assert_eq!(err.code, Code::GitError, "{err:?}");
 }
 
 #[test]

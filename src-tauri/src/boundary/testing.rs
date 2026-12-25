@@ -3,6 +3,7 @@ use std::path::Path;
 use crate::user_git::{UserGit, refusal};
 use git2::Repository;
 use tempfile::TempDir;
+use trunk_git::tree_entry;
 
 /// A blob-less partial clone of `source`, made by the user's git, which holds only the
 /// blobs its checkout of HEAD needed.
@@ -36,7 +37,10 @@ pub(crate) fn missing_blob(dir: &Path, name: &str) -> git2::Oid {
         .unwrap()
         .peel_to_tree()
         .unwrap();
-    let blob = tree.get_path(Path::new(path)).unwrap().id();
+    let blob = tree_entry::at(&tree, Path::new(path))
+        .unwrap()
+        .unwrap()
+        .id();
     assert!(!repo.odb().unwrap().exists(blob));
 
     blob

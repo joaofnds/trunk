@@ -63,6 +63,7 @@ pub mod test_rows;
 #[cfg(test)]
 mod test_versions;
 pub mod tracked_files;
+pub mod tree_entry;
 pub mod types;
 pub mod undo;
 pub mod users_git;

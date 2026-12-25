@@ -147,6 +147,17 @@ fn no_link_read_reports_a_fifo_as_not_found() {
 }
 
 #[test]
+fn a_tracked_read_reports_an_index_it_cannot_read() {
+    let (dir, _repo) = repo_with_tracked_file("tracked.txt", "ordinary");
+    fs::write(dir.path().join(".git/index"), "not an index").unwrap();
+    let reopened = git2::Repository::open(dir.path()).unwrap();
+
+    let error = read_tracked_working_tree_file(&reopened, "tracked.txt").unwrap_err();
+
+    assert_eq!(error.code, Code::GitError, "{error:?}");
+}
+
+#[test]
 fn no_link_final_open_is_nonblocking() {
     let (dir, _repo) = repo_with_tracked_file("pipe", "ordinary");
     fs::remove_file(dir.path().join("pipe")).unwrap();

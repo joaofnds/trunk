@@ -1,8 +1,6 @@
 //! `Repo::in_one_pack`: what a build commits reaches the disk as one pack, and a build
 //! that leaves a name on an object no commit reaches fails rather than losing it.
 
-use std::path::Path;
-
 use git2::Repository;
 use trunk_fixtures::repo::{Identity, Repo};
 
@@ -35,11 +33,8 @@ fn a_build_reaches_the_disk_as_one_pack() {
     let reopened = Repository::open(dir.path()).unwrap();
     let head = reopened.head().unwrap().peel_to_commit().unwrap();
     let first = head.parent(0).unwrap();
-    let first_notes = first
-        .tree()
-        .unwrap()
-        .get_path(Path::new("notes.txt"))
-        .unwrap();
+    let first_tree = first.tree().unwrap();
+    let first_notes = first_tree.get_name("notes.txt").unwrap();
     assert_eq!(
         reopened.find_blob(first_notes.id()).unwrap().content(),
         b"v1\n"

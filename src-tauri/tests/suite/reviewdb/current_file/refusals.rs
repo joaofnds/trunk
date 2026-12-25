@@ -147,7 +147,7 @@ fn pinning_refuses_a_regular_index_entry_below_a_symlinked_parent_before_writing
 }
 
 #[test]
-fn pinning_reports_an_unreadable_index_as_not_found_before_writing() {
+fn pinning_reports_an_unreadable_index_before_writing() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "tracked")
         .with_commit("c1")
@@ -169,7 +169,7 @@ fn pinning_reports_an_unreadable_index_as_not_found_before_writing() {
     )
     .unwrap_err();
 
-    assert_eq!(error.code, Code::NotFound);
+    assert_eq!(error.code, Code::GitError);
     assert_eq!(thread_count(&store, &canonical), 0);
 }
 
