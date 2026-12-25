@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
@@ -33,18 +33,52 @@ describe("RepoView comparison swap", () => {
 		});
 	});
 
-	it("returns to the anchor and reports why the reversed list failed", async () => {
-		await host.openForwardDiff();
-		const list = host.holdNextReply("list_compare_files");
-		await host.swap();
-		await list.entered;
+	describe("whose reversed list cannot be read", () => {
+		const MISSING = { code: "git_error", message: "missing commit" } as const;
 
-		list.reject({ code: "git_error", message: "missing commit" });
+		it("keeps the comparison and its open file, and says why", async () => {
+			await host.openForwardDiff();
+			const list = host.holdNextReply("list_compare_files");
+			await host.swap();
+			await list.entered;
 
-		expect(await screen.findByText("first.txt")).toBeVisible();
-		expect(screen.queryByTestId("compare-header")).toBeNull();
-		expect(screen.queryByText("forward diff")).toBeNull();
-		expect(messagesShown()).toEqual(["missing commit"]);
+			list.reject(MISSING);
+			await repliesShown();
+
+			expect(messagesShown()).toEqual(["missing commit"]);
+			expect(screen.getByTestId("compare-header")).toHaveTextContent(
+				/first change.*third change/,
+			);
+			expect(screen.getByText("forward diff")).toBeVisible();
+		});
+
+		it("shows the file that was still being read", async () => {
+			await host.openComparison();
+			const diff = host.holdNextReply("diff_compare_file");
+			await fireEvent.click(screen.getByText("shared.txt"));
+			await diff.entered;
+			host.refusesNext("list_compare_files", MISSING);
+			await host.swap();
+			await repliesShown();
+
+			diff.release(loadedFile("shared", "forward diff"));
+
+			expect(await screen.findByText("forward diff")).toBeVisible();
+		});
+
+		it("can be swapped again", async () => {
+			await host.openComparison();
+			host.refusesNext("list_compare_files", MISSING);
+			await host.swap();
+			await repliesShown();
+
+			await host.swap();
+			await repliesShown();
+
+			expect(screen.getByTestId("compare-header")).toHaveTextContent(
+				/third change.*first change/,
+			);
+		});
 	});
 
 	it("shows the open file's diff for the reversed pair", async () => {

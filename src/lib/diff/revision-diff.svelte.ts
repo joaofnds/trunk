@@ -131,8 +131,9 @@ export class RevisionDiff<Source> {
 		else this.remember(slot, result);
 	}
 
-	beginSwap() {
-		const generation = ++this.#generation;
+	/** Whether the file on show is still the one shown when it was asked. */
+	intent(): () => boolean {
+		const generation = this.#generation;
 		const repository = this.view.repository();
 
 		return () =>

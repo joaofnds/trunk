@@ -47,6 +47,29 @@ interface ComparisonRequest {
 	readonly kind: "selection" | "swap";
 }
 
+interface ComparisonRead {
+	readonly repository: string;
+	readonly pair: ComparePair;
+	/** Whether no later request, and no other repository, took its place. */
+	readonly current: () => boolean;
+}
+
+/** The comparison `read` asks for, or null where it could not be read, which is
+ *  reported unless another took its place. */
+async function loadedFrom({
+	repository,
+	pair,
+	current,
+}: ComparisonRead): Promise<LoadedComparison | null> {
+	try {
+		return await readComparison(repository, pair);
+	} catch (error) {
+		if (current()) reportErrorToast(error, "Failed to load comparison");
+
+		return null;
+	}
+}
+
 export class Comparison {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<ComparePair>;
@@ -76,47 +99,38 @@ export class Comparison {
 		this.diff.reset();
 	}
 
-	select(pair: ComparePair) {
+	async select(pair: ComparePair) {
 		this.#requested = pair;
 		this.diff.close();
+		const read = this.#begin({ kind: "selection", pair });
+		if (!read) return;
 
-		return this.#load({ kind: "selection", pair });
+		const loaded = await loadedFrom(read);
+		if (!read.current()) return;
+		if (!loaded) {
+			this.close();
+			return;
+		}
+
+		this.#pending = null;
+		this.details.show(loaded);
+		await this.diff.reconcile(this.options());
 	}
 
-	swap(selectedOid: string | null) {
+	async swap(selectedOid: string | null) {
 		const compare =
 			this.#pending?.kind === "swap" ? this.#pending.pair : this.details.pair;
 		const pair = swapCompare({ selectedOid, compare }).compare;
 		if (!pair || pair === compare) return;
 
-		return this.#load({ kind: "swap", pair });
-	}
+		const read = this.#begin({ kind: "swap", pair });
+		if (!read) return;
 
-	async #load(request: ComparisonRequest) {
-		const repository = this.repository();
-		if (!repository) return;
-
-		this.#pending = request;
-		const current = () =>
-			this.#pending === request && this.repository() === repository;
-		const fileUnchanged =
-			request.kind === "swap" ? this.diff.beginSwap() : null;
-		let loaded: LoadedComparison;
-		try {
-			loaded = await readComparison(repository, request.pair);
-		} catch (error) {
-			if (!current()) return;
-
-			reportErrorToast(error, "Failed to load comparison");
-			this.close();
-			return;
-		}
-		if (!current()) return;
-
-		if (!fileUnchanged) {
+		const fileUnchanged = this.diff.intent();
+		const loaded = await loadedFrom(read);
+		if (!read.current()) return;
+		if (!loaded) {
 			this.#pending = null;
-			this.details.show(loaded);
-			await this.diff.reconcile(this.options());
 			return;
 		}
 
@@ -127,13 +141,13 @@ export class Comparison {
 			: null;
 		const opened =
 			path === null ? null : await this.#readReversed(loaded, path);
-		if (!current()) return;
+		if (!read.current()) return;
 
 		this.#pending = null;
-		this.#requested = request.pair;
+		this.#requested = pair;
 		this.details.show(loaded);
 		if (opened && path !== null && fileUnchanged()) {
-			this.diff.show({ source: request.pair, path }, opened);
+			this.diff.show({ source: pair, path }, opened);
 			return;
 		}
 
@@ -142,6 +156,20 @@ export class Comparison {
 			: reversedPath(loaded.files, this.diff.path);
 		if (selected === null) this.diff.close();
 		else await this.diff.reload(selected, this.options());
+	}
+
+	#begin(request: ComparisonRequest): ComparisonRead | null {
+		const repository = this.repository();
+		if (!repository) return null;
+
+		this.#pending = request;
+
+		return {
+			repository,
+			pair: request.pair,
+			current: () =>
+				this.#pending === request && this.repository() === repository,
+		};
 	}
 
 	async #readReversed(loaded: LoadedComparison, path: FileKey) {
