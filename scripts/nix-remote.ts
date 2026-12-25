@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { onTestFinished } from "vitest";
 
@@ -55,6 +55,22 @@ export class NixRemote {
 		});
 
 		return run.status;
+	}
+
+	/** Refuses the next push to the nix branch, as when another release moves it first. */
+	async refuseBranchOnce(): Promise<void> {
+		const hook = join(this.folder, ".git", "hooks", "update");
+		await mkdir(dirname(hook), { recursive: true });
+		await writeFile(
+			hook,
+			`#!/bin/bash
+if [ "$1" = refs/heads/nix ]; then
+	rm "$0"
+	exit 1
+fi
+`,
+		);
+		await chmod(hook, 0o755);
 	}
 
 	version(ref: string): string {

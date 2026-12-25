@@ -21,9 +21,7 @@ const WINDOWS = {
 };
 
 async function describeRelease(...assets: object[]) {
-	const gh = await FakeGh.answering(
-		JSON.stringify({ tagName: "v0.63.0", assets }),
-	);
+	const gh = await FakeGh.releasing({ tagName: "v0.63.0", assets });
 
 	return gh.run(SCRIPT);
 }
@@ -40,6 +38,18 @@ describe("nix-release.sh", () => {
 				"x86_64-linux": { url: LINUX.url, sha256: "b".repeat(64) },
 			},
 		});
+	});
+
+	it("describes the release it is given when a newer one is out", async () => {
+		const gh = await FakeGh.releasing(
+			{ tagName: "v0.64.0", assets: [] },
+			{ tagName: "v0.63.0", assets: [MAC, LINUX] },
+		);
+
+		const run = gh.run(SCRIPT, "v0.63.0");
+
+		expect(run.status).toEqual(0);
+		expect(JSON.parse(run.stdout).version).toEqual("0.63.0");
 	});
 
 	it.each([

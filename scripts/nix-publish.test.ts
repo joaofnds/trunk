@@ -36,6 +36,20 @@ describe("nix-publish.sh", () => {
 		expect(remote.version("nix-v0.9.0")).toEqual("0.9.0");
 	});
 
+	it("publishes a release on a rerun after its push to the branch was refused", async () => {
+		const remote = await NixRemote.withoutReleases();
+		await remote.publish({ version: "0.9.0" });
+		await remote.refuseBranchOnce();
+
+		const refused = await remote.publish({ version: "0.10.0" });
+		const rerun = await remote.publish({ version: "0.10.0" });
+
+		expect(refused).toEqual(1);
+		expect(rerun).toEqual(0);
+		expect(remote.version("nix")).toEqual("0.10.0");
+		expect(remote.version("nix-v0.10.0")).toEqual("0.10.0");
+	});
+
 	it("changes nothing for a release that is already published", async () => {
 		const remote = await NixRemote.withoutReleases();
 		await remote.publish({ version: "0.9.0" });
