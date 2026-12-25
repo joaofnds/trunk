@@ -297,7 +297,6 @@
 		"tests/app/remote-update-preparation.test.ts": 1,
 		"tests/app/review-credit.test.ts": 1,
 		"tests/app/review-current-file-filter.test.ts": 3,
-		"tests/app/review-population-forwarding.test.ts": 2,
 		"tests/app/scroll-containers.test.ts": 1,
 		"tests/app/settings-fonts.test.ts": 2,
 		"tests/app/settings-sharing.test.ts": 1,

@@ -34,5 +34,7 @@ export default defineConfig({
 		// the default of 5 s is too short on a busy machine.
 		testTimeout: 20_000,
 		hookTimeout: 20_000,
+		// As long as the harness's own waits.
+		expect: { poll: { timeout: 5_000 } },
 	},
 });
