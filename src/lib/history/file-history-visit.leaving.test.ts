@@ -35,8 +35,8 @@ describe("leaving a file's history", () => {
 		it("shows the diff again", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(NEWEST);
-			visit.show(OLDEST);
+			void visit.show(NEWEST);
+			void visit.show(OLDEST);
 
 			await visit.backToDiff();
 
@@ -247,7 +247,7 @@ describe("leaving a file's history", () => {
 	it("closes the history and the version the reader was reading", async () => {
 		const visit = visitFrom(histories, COMMIT_DIFF);
 		await visit.press(pressTo(histories, RETRY));
-		visit.show(NEWEST);
+		void visit.show(NEWEST);
 
 		visit.close();
 

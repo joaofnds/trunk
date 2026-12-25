@@ -143,7 +143,7 @@ describe("the change to a credited line", () => {
 		it("keeps a listed history that holds the version before", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(NEWEST);
+			void visit.show(NEWEST);
 
 			await visit.showBeforeChange(
 				creditTo(NEWEST, 9, PARENT_OF_TIP),
@@ -157,7 +157,7 @@ describe("the change to a credited line", () => {
 		it("stays where it is for a change with no version before it", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(OLDEST);
+			void visit.show(OLDEST);
 
 			await visit.showBeforeChange(creditTo(OLDEST, 9), SHOWN_AT_TIP);
 
@@ -173,7 +173,7 @@ describe("the change to a credited line", () => {
 				SHOWN_AT_TIP,
 			);
 
-			visit.show(OLDEST);
+			void visit.show(OLDEST);
 			histories.release();
 			await reading;
 
@@ -214,7 +214,7 @@ describe("the change to a credited line", () => {
 				SHOWN_AT_TIP,
 			);
 
-			visit.show(OLDEST);
+			void visit.show(OLDEST);
 			histories.release();
 			await reading;
 

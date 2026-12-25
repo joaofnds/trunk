@@ -75,7 +75,7 @@ const named = $derived.by(() => {
 $effect(() => {
 	const of = tab.repoPath;
 	if (of) {
-		pathFromHome(of).then((shown) => {
+		void pathFromHome(of).then((shown) => {
 			displayed = { of, path: shown };
 		});
 	}

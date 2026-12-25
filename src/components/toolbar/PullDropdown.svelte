@@ -71,7 +71,7 @@ const options: readonly PullOption[] = [
 
 function handleOptionClick(opt: PullOption) {
 	open = false;
-	opt.action();
+	void opt.action();
 }
 
 function toggle() {

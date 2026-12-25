@@ -108,7 +108,7 @@ describe("FileHistoryPanel", () => {
 
 	it("announces the version the reader steps to", async () => {
 		const visit = await opened();
-		visit.show(NEWEST);
+		void visit.show(NEWEST);
 
 		await fireEvent.keyDown(changes(), { key: "ArrowDown" });
 
@@ -164,7 +164,7 @@ describe("FileHistoryPanel", () => {
 
 	it("steps to the older change with the down arrow", async () => {
 		const visit = await opened();
-		visit.show(NEWEST);
+		void visit.show(NEWEST);
 
 		await fireEvent.keyDown(changes(), { key: "ArrowDown" });
 
@@ -287,7 +287,7 @@ describe("FileHistoryPanel", () => {
 	describe("Escape", () => {
 		it("returns to the diff from the version the reader reads", async () => {
 			const visit = await opened();
-			visit.show(RENAME);
+			void visit.show(RENAME);
 
 			await fireEvent.keyDown(changes(), { key: "Escape" });
 

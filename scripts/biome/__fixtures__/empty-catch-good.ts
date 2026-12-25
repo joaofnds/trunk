@@ -2,7 +2,7 @@ export async function hear(work: () => Promise<void>, done: () => void) {
 	work().catch((error: unknown) => console.error(error));
 	const answer = await work().catch(() => null);
 	await Promise.allSettled([work()]);
-	work().then(() => {});
+	void work().then(() => {});
 	try {
 		done();
 	} catch (error) {

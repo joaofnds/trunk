@@ -121,7 +121,7 @@ describe(ReviewComments, () => {
 				const comments = await repo.open();
 				repo.host.holdNextReply("read_reviews");
 
-				comments.refresh();
+				void comments.refresh();
 				await repo.settle();
 
 				expect(comments.shownReadState).toBe("ready");
@@ -161,7 +161,7 @@ describe(ReviewComments, () => {
 				const comments = await repo.open();
 				repo.host.holdNextReply("read_reviews");
 
-				comments.refresh();
+				void comments.refresh();
 				await repo.settle();
 
 				expect(comments.shownReadState).toBe("pending");

@@ -22,7 +22,7 @@ describe("MessageEditor", () => {
 	it("renders title prop in modal heading", async () => {
 		const { ref } = mount("Revert commit message");
 
-		ref.open("anything");
+		void ref.open("anything");
 
 		expect(
 			await screen.findByText("Revert commit message"),
@@ -33,7 +33,7 @@ describe("MessageEditor", () => {
 		const { ref } = mount();
 		const defaultText = "Merge branch 'foo'\n\n# comments preserved verbatim";
 
-		ref.open(defaultText);
+		void ref.open(defaultText);
 
 		const textarea = (await screen.findByRole(
 			"textbox",
@@ -44,7 +44,7 @@ describe("MessageEditor", () => {
 	it("opens on the message, ready to type", async () => {
 		const { ref } = mount();
 
-		ref.open("x");
+		void ref.open("x");
 
 		expect(await screen.findByRole("textbox")).toHaveFocus();
 	});
@@ -95,7 +95,7 @@ describe("MessageEditor", () => {
 	it("opens as a modal named by its title", async () => {
 		const { ref } = mount("Revert commit message");
 
-		ref.open("x");
+		void ref.open("x");
 
 		expect(
 			await screen.findByRole("dialog", { name: "Revert commit message" }),
@@ -188,7 +188,7 @@ describe("MessageEditor", () => {
 	it("draws Save as the primary action beside a plain Cancel", async () => {
 		const { ref } = mount();
 
-		ref.open("");
+		void ref.open("");
 
 		expect(await screen.findByText("Save")).toHaveClass("bg-accent");
 		expect(screen.getByText("Cancel")).toHaveClass("border-border");

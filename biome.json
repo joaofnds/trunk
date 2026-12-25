@@ -50,6 +50,9 @@
 					"options": { "extensionMappings": { "ts": "js" } }
 				}
 			},
+			"nursery": {
+				"noFloatingPromises": "error"
+			},
 			"suspicious": {
 				"noDuplicateSelectors": "error",
 				"noImportCycles": {

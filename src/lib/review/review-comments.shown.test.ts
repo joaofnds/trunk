@@ -135,7 +135,7 @@ describe(ReviewComments, () => {
 			const comments = await repo.open();
 			repo.host.holdNextReply("read_review", ofReview(other.id));
 
-			comments.select(other.id);
+			void comments.select(other.id);
 			await repo.settle();
 
 			expect(comments.shownReadState).toBe("pending");
@@ -225,7 +225,7 @@ describe(ReviewComments, () => {
 			it("is pending from the start of a retry, before the picked review is read", async () => {
 				repo.host.holdNextReply("read_reviews");
 
-				comments.refresh();
+				void comments.refresh();
 				await repo.settle();
 
 				expect(comments.shownReadState).toBe("pending");

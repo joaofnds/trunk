@@ -39,7 +39,7 @@ describe("listeningIn", () => {
 	it("resolves once the instance writes its listening file, with no file event", async () => {
 		const instance = new FakeInstance();
 		let listens = false;
-		listeningIn(dir, instance, 60_000).then(() => {
+		void listeningIn(dir, instance, 60_000).then(() => {
 			listens = true;
 		});
 

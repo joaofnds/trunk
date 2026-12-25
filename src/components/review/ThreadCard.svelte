@@ -128,7 +128,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 		if (!confirmed) return;
 	}
 
-	deleteReply(repoPath, replyId);
+	void deleteReply(repoPath, replyId);
 }
 </script>
 

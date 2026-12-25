@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
 	copyFileSync,
 	mkdtempSync,
@@ -9,16 +8,9 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { onTestFinished } from "vitest";
+import { lintReport } from "./lint-report.js";
 
 const pluginDir = resolve(process.cwd(), "scripts/biome");
-const biome = resolve(process.cwd(), "node_modules/.bin/biome");
-
-interface Report {
-	readonly diagnostics: readonly {
-		readonly severity: string;
-		readonly location: { readonly start: { readonly line: number } };
-	}[];
-}
 
 export interface Finding {
 	readonly severity: string;
@@ -44,7 +36,9 @@ export function lint(plugins: readonly string[], file: string): Finding[] {
 		}),
 	);
 
-	return findings({ configDir: dir, file: linted({ dir, file }) });
+	return lintReport({ configDir: dir, target: linted({ dir, file }) }).map(
+		({ severity, location }) => ({ severity, line: location.start.line }),
+	);
 }
 
 function linted({
@@ -60,27 +54,6 @@ function linted({
 	copyFileSync(file, component);
 
 	return component;
-}
-
-function findings({
-	configDir,
-	file,
-}: {
-	readonly configDir: string;
-	readonly file: string;
-}): Finding[] {
-	const run = spawnSync(
-		biome,
-		["lint", "--config-path", configDir, "--reporter=json", file],
-		{ encoding: "utf8" },
-	);
-	if (run.stdout === "") throw new Error(run.stderr);
-	const report: Report = JSON.parse(run.stdout);
-
-	return report.diagnostics.map((d) => ({
-		severity: d.severity,
-		line: d.location.start.line,
-	}));
 }
 
 /** An error at every line of `file` that `isBad` picks out, so a fixture itself

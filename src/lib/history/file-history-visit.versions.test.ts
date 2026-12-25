@@ -35,7 +35,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 
-			visit.show(MIDDLE);
+			void visit.show(MIDDLE);
 
 			expect(visit.version).toEqual({
 				commit: MIDDLE.commit,
@@ -50,7 +50,7 @@ describe("the versions of a file's history", () => {
 				const visit = visitFrom(histories, COMMIT_DIFF);
 				await visit.press(pressTo(histories, RETRY_LINES));
 
-				visit.show(LINES_WRITTEN);
+				void visit.show(LINES_WRITTEN);
 
 				expect(visit.version?.line).toBe(13);
 			});
@@ -59,7 +59,7 @@ describe("the versions of a file's history", () => {
 				const visit = visitFrom(histories, COMMIT_DIFF);
 				await visit.press(pressTo(histories, RETRY_LINES));
 
-				visit.show(LINES_CUT);
+				void visit.show(LINES_CUT);
 
 				expect(visit.version?.line).toBe(14);
 			});
@@ -68,7 +68,7 @@ describe("the versions of a file's history", () => {
 				const visit = visitFrom(histories, COMMIT_DIFF);
 				await visit.press(pressTo(histories, RETRY_LINES));
 
-				visit.show(LINES_JOINED);
+				void visit.show(LINES_JOINED);
 
 				expect(visit.version?.line).toBeNull();
 			});
@@ -87,7 +87,7 @@ describe("the versions of a file's history", () => {
 		it("shows the change before the chosen one", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(NEWEST);
+			void visit.show(NEWEST);
 
 			await visit.older();
 
@@ -98,7 +98,7 @@ describe("the versions of a file's history", () => {
 			histories.pageSize = 2;
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(MIDDLE);
+			void visit.show(MIDDLE);
 
 			await visit.older();
 
@@ -108,7 +108,7 @@ describe("the versions of a file's history", () => {
 		it("stays at the change that added the file", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(OLDEST);
+			void visit.show(OLDEST);
 
 			await visit.older();
 
@@ -120,9 +120,9 @@ describe("the versions of a file's history", () => {
 		it("shows the change after the chosen one", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(OLDEST);
+			void visit.show(OLDEST);
 
-			visit.newer();
+			void visit.newer();
 
 			expect(visit.version?.commit).toBe(MIDDLE.commit);
 		});
@@ -130,9 +130,9 @@ describe("the versions of a file's history", () => {
 		it("stays at the newest change", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
-			visit.show(NEWEST);
+			void visit.show(NEWEST);
 
-			visit.newer();
+			void visit.newer();
 
 			expect(visit.version?.commit).toBe(NEWEST.commit);
 		});
