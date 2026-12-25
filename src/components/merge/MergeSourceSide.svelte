@@ -5,6 +5,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import CircleX from "@lucide/svelte/icons/circle-x";
 import Plus from "@lucide/svelte/icons/plus";
 import { codeText } from "../../lib/diff/code-copy.js";
+import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
 import { lineEndTabStop } from "../../lib/diff/line-end.js";
 import { flattened } from "../../lib/display-text.js";
 import type { MergeFile } from "../../lib/merge/merge-file.svelte.js";
@@ -23,6 +24,7 @@ import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import Row from "../../lib/ui/Row.svelte";
+import { mountedRuns, rowsAndGaps } from "../../lib/virtual-window.js";
 import MergeConflictHeader from "./MergeConflictHeader.svelte";
 import MergeLineText from "./MergeLineText.svelte";
 
@@ -54,13 +56,25 @@ const revision = $derived(
 const spans = $derived(
 	side === "ours" ? sides?.ours_spans : sides?.theirs_spans,
 );
-const visible = $derived(panes.visible);
+
+let text = $state<HTMLElement | null>(null);
+const held = new HeldRows(() => text);
+const offsets = $derived(rows.model.offsets);
+const runs = $derived(
+	mountedRuns(panes.visible, held.indexes, 0, rows.model.rows.length),
+);
+const top = $derived(runs[0]?.start ?? 0);
+const bottom = $derived(runs.at(-1)?.end ?? 0);
 
 function pressLine(line: SideLine, event: MouseEvent) {
 	// A key press that activates the control carries the modifiers held for
 	// something else.
 	const pointer = event.detail > 0;
 	resolution.toggleLine(line.key, pointer && event.shiftKey);
+}
+
+function keyOf(row: MergeSideRow): string {
+	return `${row.regionIdx}:${row.slot}`;
 }
 
 function hiddenLabel(count: number): string {
@@ -187,6 +201,27 @@ function hiddenLabel(count: number): string {
 	</div>
 {/snippet}
 
+{#snippet sideRow(row: MergeSideRow, index: number)}
+	{@const line = row[side]}
+	{#if row.type === "conflict-header"}
+		<MergeConflictHeader
+			{side}
+			{row}
+			{resolution}
+			disabled={file.saving}
+			onshowbase={onshowbase && ((opener) => onshowbase(row, opener))}
+		/>
+	{:else if row.type === "gap"}
+		{@render gap(row)}
+	{:else if !line}
+		<div class="shrink-0" style:height="{row.height}px"></div>
+	{:else if row.type === "conflict-line"}
+		{@render conflictLine(row, line, index)}
+	{:else}
+		{@render contextLine(row, line, index)}
+	{/if}
+{/snippet}
+
 <section
 	class={[
 		side === "ours" ? "current-side border-r border-border" : "incoming-side",
@@ -216,6 +251,7 @@ function hiddenLabel(count: number): string {
 				></span>
 			</div>
 			<div
+				bind:this={text}
 				data-code-selection
 				{@attach codeText(rows.textOf(side))}
 				style:--code-tab-stop={lineEndTabStop(rows.widest)}
@@ -224,35 +260,19 @@ function hiddenLabel(count: number): string {
 					? undefined
 					: `calc(${rows.widest}ch + 18 * var(--u))`}
 			>
-				<div class="shrink-0" style:height="{visible.offsetTop}px"></div>
-				{#each rows.model.rows.slice(
-					visible.start,
-					visible.end,
-				) as row, i (`${row.regionIdx}:${row.slot}`)}
-					{@const line = row[side]}
-					{@const index = visible.start + i}
-					{#if row.type === "conflict-header"}
-						<MergeConflictHeader
-							{side}
-							{row}
-							{resolution}
-							disabled={file.saving}
-							onshowbase={onshowbase && ((opener) => onshowbase(row, opener))}
-						/>
-					{:else if row.type === "gap"}
-						{@render gap(row)}
-					{:else if !line}
-						<div class="shrink-0" style:height="{row.height}px"></div>
-					{:else if row.type === "conflict-line"}
-						{@render conflictLine(row, line, index)}
+				<div class="shrink-0" style:height="{offsets[top]}px"></div>
+				{#each rowsAndGaps(runs, top, offsets) as entry (entry.kind === "gap"
+					? entry.key
+					: keyOf(rows.model.rows[entry.row]))}
+					{#if entry.kind === "gap"}
+						<div class="shrink-0" style:height="{entry.height}px"></div>
 					{:else}
-						{@render contextLine(row, line, index)}
+						{@render sideRow(rows.model.rows[entry.row], entry.row)}
 					{/if}
 				{/each}
 				<div
 					class="shrink-0"
-					style:height="{visible.totalHeight -
-						rows.model.offsets[visible.end]}px"
+					style:height="{panes.visible.totalHeight - offsets[bottom]}px"
 				></div>
 			</div>
 		{/key}

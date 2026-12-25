@@ -1,9 +1,9 @@
 import { onMount } from "svelte";
 import { CELL, rowOf } from "./code-copy.js";
 
-/** The rows holding the ends of a selection in a diff's list, which stay on the
- *  page while the window moves, since a selection whose end leaves the page
- *  loses it. Construct during component initialisation. */
+/** The rows holding the ends of a selection in a windowed list of code lines,
+ *  which stay on the page while the window moves, since a selection whose end
+ *  leaves the page loses it. Construct during component initialisation. */
 export class HeldRows {
 	#indexes = $state.raw<readonly number[]>([]);
 

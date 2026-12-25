@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { repliesShown } from "./replies-shown.js";
 
 export const SAVE = "Save and Mark Resolved";
@@ -9,7 +9,7 @@ const TITLES = {
 	current: "Current (Ours)",
 	incoming: "Incoming (Theirs)",
 } as const;
-type Side = keyof typeof TITLES;
+export type Side = keyof typeof TITLES;
 
 export function output(): HTMLTextAreaElement {
 	return screen.getByRole("textbox", { name: "Merge output" });
@@ -39,6 +39,23 @@ export function scrollerOf(side: Side): HTMLElement {
 	if (!scroller) throw new Error(`expected ${TITLES[side]} to scroll`);
 
 	return scroller;
+}
+
+export function lineText(side: Side, line: string): Node {
+	const cell = within(pane(side)).getByText(line);
+	const text = Array.from(cell.childNodes).find(
+		(node) => node.nodeValue === line,
+	);
+	if (!text) throw new Error(`expected ${line} to be drawn`);
+
+	return text;
+}
+
+export function selection(): Selection {
+	const selected = document.getSelection();
+	if (!selected) throw new Error("expected the page to hold a selection");
+
+	return selected;
 }
 
 export function line(text: string): HTMLElement {

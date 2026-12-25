@@ -1,13 +1,15 @@
-import { type RenderResult, render } from "@testing-library/svelte";
+import { fireEvent, type RenderResult, render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import MergeEditor from "../../components/merge/MergeEditor.svelte";
 import type { MergeSides } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { MERGE_LINE_HEIGHT } from "../../lib/merge/merge-line-height.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { clockContext } from "./clock-context.js";
 import { makeMergeSides } from "./factories.js";
+import { type Side, scrollerOf } from "./merge-editor.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
@@ -71,6 +73,14 @@ export class MergeEditorHost extends RepositoryReadHost {
 		if (!this.#view) throw new Error("expected the editor to be open");
 
 		await this.#view.rerender(props);
+		await repliesShown();
+	}
+
+	async scrollTo(side: Side, line: number): Promise<void> {
+		const scroller = scrollerOf(side);
+		scroller.scrollTop = line * MERGE_LINE_HEIGHT;
+		await fireEvent.scroll(scroller);
+		this.scheduler.drawFrame();
 		await repliesShown();
 	}
 
