@@ -14,46 +14,44 @@ export async function deleteRemoteBranch(
 	repoPath: string,
 	{ branchName }: { readonly branchName: string },
 	remoteState: RemoteState,
-): Promise<boolean> {
-	if (remoteState.refusesAnother()) return false;
+): Promise<void> {
+	if (remoteState.refusesAnother()) return;
 	try {
 		const confirmed = await ask(
 			`Delete remote branch '${forDisplay(branchName)}'? This will remove it from the remote.`,
 			{ title: "Delete Remote Branch", kind: "warning", okLabel: "Delete" },
 		);
-		if (!confirmed) return false;
+		if (!confirmed) return;
 
 		await remoteState.runAs("push", () =>
 			safeInvoke("delete_remote_branch", { path: repoPath, branchName }),
 		);
 	} catch (e) {
 		reportErrorToast(e, "Failed to delete remote branch");
-		return false;
+		return;
 	}
 
 	showToast(`Deleted remote branch ${branchName}`, "success");
-	return true;
 }
 
 export async function deleteTag(
 	repoPath: string,
 	tagName: TagName,
-): Promise<boolean> {
+): Promise<void> {
 	try {
 		const confirmed = await ask(
 			`Delete tag '${forDisplay(tagName)}'? This cannot be undone.`,
 			{ title: "Delete Tag", kind: "warning", okLabel: "Delete" },
 		);
-		if (!confirmed) return false;
+		if (!confirmed) return;
 
 		await safeInvoke("delete_tag", { path: repoPath, tagName });
 	} catch (e) {
 		reportErrorToast(e, "Failed to delete tag");
-		return false;
+		return;
 	}
 
 	showToast(`Deleted tag ${tagName}`, "success");
-	return true;
 }
 
 export async function listRemotes(
@@ -75,31 +73,30 @@ export async function runTagAction(
 	tagName: TagName,
 	action: TagAction,
 	remoteState: RemoteState,
-): Promise<boolean> {
+): Promise<void> {
 	if (action.kind === "delete") return deleteTag(repoPath, tagName);
 
 	const tag = { path: repoPath, remote: action.remote, tagName };
 	if (action.kind === "push") {
 		const pushed = await onRemote(remoteState, "push_tag", tag);
 		report(pushed, `Pushed tag ${tagName} to ${action.remote}`);
-		return false;
+		return;
 	}
 
-	if (remoteState.refusesAnother()) return false;
+	if (remoteState.refusesAnother()) return;
 	try {
 		const confirmed = await ask(
 			`Delete tag '${forDisplay(tagName)}' from ${forDisplay(action.remote)}? This will remove it from the remote.`,
 			{ title: "Delete Remote Tag", kind: "warning", okLabel: "Delete" },
 		);
-		if (!confirmed) return false;
+		if (!confirmed) return;
 	} catch (e) {
 		reportErrorToast(e, "Failed to delete tag");
-		return false;
+		return;
 	}
 
 	const deleted = await onRemote(remoteState, "delete_remote_tag", tag);
 	report(deleted, `Deleted tag ${tagName} from ${action.remote}`);
-	return false;
 }
 
 export async function branchRemoteMenuGroup(
@@ -208,18 +205,17 @@ function report(outcome: Outcome, done: string): void {
 export async function renameBranch(
 	repoPath: string,
 	rename: { from: BranchName; to: string },
-): Promise<boolean> {
+): Promise<void> {
 	const oldName = rename.from;
 	const newName = rename.to.trim();
-	if (!newName || newName === oldName) return false;
+	if (!newName || newName === oldName) return;
 
 	try {
 		await safeInvoke("rename_branch", { path: repoPath, oldName, newName });
 	} catch (e) {
 		reportErrorToast(e, "Failed to rename branch");
-		return false;
+		return;
 	}
 
 	showToast(`Renamed branch to ${newName}`, "success");
-	return true;
 }

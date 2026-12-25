@@ -11,7 +11,6 @@ export function sidebarOf(
 	return {
 		repoPath,
 		remoteState: idleRemote(),
-		onrefreshed: () => {},
 		onrefschange: () => {},
 		onvisibilitychanged: () => {},
 		loadedRows: () => 0,

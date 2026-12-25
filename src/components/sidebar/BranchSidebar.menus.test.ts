@@ -174,13 +174,15 @@ describe("BranchSidebar stash menu", () => {
 		await screen.findByText("stash@{0}");
 	});
 
-	function answersWithNoStash(): void {
+	/** The backend announces what a command changed before it answers. */
+	async function takeTheStash(): Promise<void> {
 		host.seedResponse("list_refs", {
 			local: [],
 			remote: [],
 			tags: [],
 			stashes: [],
 		});
+		await sidebar.changes.complete("refs");
 	}
 
 	it("opens from the row's toggle too", async () => {
@@ -196,7 +198,7 @@ describe("BranchSidebar stash menu", () => {
 	});
 
 	it("takes a popped stash off the list", async () => {
-		host.answers("stash_pop", answersWithNoStash);
+		host.answers("stash_pop", takeTheStash);
 
 		await sidebar.choose("Pop", "stash@{0}");
 
@@ -210,7 +212,7 @@ describe("BranchSidebar stash menu", () => {
 
 	it("takes a dropped stash off the list once the user agrees", async () => {
 		host.dialog.confirms();
-		host.answers("stash_drop", answersWithNoStash);
+		host.answers("stash_drop", takeTheStash);
 
 		await sidebar.choose("Drop", "stash@{0}");
 
@@ -252,13 +254,14 @@ describe("BranchSidebar tag menu", () => {
 
 	it("takes a deleted tag off the list", async () => {
 		host.dialog.confirms();
-		host.answers("delete_tag", () => {
+		host.answers("delete_tag", async () => {
 			host.seedResponse("list_refs", {
 				local: [],
 				remote: [],
 				tags: [],
 				stashes: [],
 			});
+			await sidebar.changes.complete("refs");
 		});
 
 		await sidebar.choose("Delete v1.0 locally", "v1.0");

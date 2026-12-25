@@ -38,7 +38,6 @@ interface RefMenuView {
 	readonly ask: (form: FormRequest) => void;
 	readonly checkOut: (ref: BranchRef) => void;
 	readonly onScreen: () => boolean;
-	readonly onchanged?: () => Promise<void>;
 }
 
 export async function showRefMenu(
@@ -75,7 +74,7 @@ async function localBranchGroups(
 		[
 			{
 				text: "Rename…",
-				action: () => view.ask(renameForm(repoPath, shown, view.onchanged)),
+				action: () => view.ask(renameForm(repoPath, shown)),
 			},
 		],
 		[
@@ -99,7 +98,12 @@ function remoteBranchGroups(
 			{
 				text: "Delete",
 				enabled: view.remoteState.running === null,
-				action: () => removeRemoteBranch(ref.shown, view),
+				action: () =>
+					deleteRemoteBranch(
+						view.repoPath,
+						{ branchName: ref.shown },
+						view.remoteState,
+					),
 			},
 		],
 	];
@@ -113,55 +117,37 @@ function together(ref: BranchRef, view: RefMenuView): MenuGroup {
 	if (view.head === undefined) return [];
 
 	return [
-		...integrationEntries(ref, { ...view, onDone: view.onchanged }),
+		...integrationEntries(ref, view),
 		interactiveRebaseEntry(ref, view.openRebaseEditor),
 	];
 }
 
 async function showTagMenu(
 	tag: TagName,
-	{ repoPath, remoteState, onchanged }: RefMenuView,
+	{ repoPath, remoteState }: RefMenuView,
 ): Promise<void> {
 	const remotes = await listRemotes(repoPath);
 	await popupTagMenu(
 		tagMenuEntriesOf(tag, remotes, remoteState.running !== null),
-		async (action) => {
-			if (await runTagAction(repoPath, tag, action, remoteState)) {
-				await onchanged?.();
-			}
-		},
+		(action) => runTagAction(repoPath, tag, action, remoteState),
 	);
-}
-
-async function removeRemoteBranch(
-	branch: string,
-	{ repoPath, remoteState, onchanged }: RefMenuView,
-): Promise<void> {
-	if (await deleteRemoteBranch(repoPath, { branchName: branch }, remoteState)) {
-		await onchanged?.();
-	}
 }
 
 async function removeBranch(
 	branch: BranchName,
-	{ repoPath, onScreen, onchanged }: RefMenuView,
+	{ repoPath, onScreen }: RefMenuView,
 ): Promise<void> {
 	try {
 		const outcome = await deleteBranch(repoPath, branch);
-		if (outcome.kind === "declined") return;
+		if (outcome.kind === "declined" || !onScreen()) return;
 
-		if (onScreen()) await onchanged?.();
-		if (onScreen()) showToast(outcome.report, "success");
+		showToast(outcome.report, "success");
 	} catch (e) {
 		if (onScreen()) reportErrorToast(e, "Failed to delete branch");
 	}
 }
 
-function renameForm(
-	repoPath: string,
-	branch: BranchName,
-	onrenamed?: () => Promise<void>,
-): FormRequest {
+function renameForm(repoPath: string, branch: BranchName): FormRequest {
 	return {
 		title: "Rename Branch",
 		confirmLabel: "Rename branch",
@@ -173,10 +159,6 @@ function renameForm(
 				defaultValue: branch,
 			},
 		],
-		onsubmit: async ({ name }) => {
-			if (await renameBranch(repoPath, { from: branch, to: name })) {
-				await onrenamed?.();
-			}
-		},
+		onsubmit: ({ name }) => renameBranch(repoPath, { from: branch, to: name }),
 	};
 }

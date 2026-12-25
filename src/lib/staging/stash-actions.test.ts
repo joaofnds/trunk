@@ -91,9 +91,8 @@ describe("saveStash", () => {
 
 describe("popStash", () => {
 	it("pops the stash and says so", async () => {
-		const changed = await popStash("/repo", { oid: "stash-0" });
+		await popStash("/repo", { oid: "stash-0" });
 
-		expect(changed).toBe(true);
 		expect(host.sent("stash_pop")).toEqual([
 			{
 				path: "/repo",
@@ -111,9 +110,8 @@ describe("popStash", () => {
 			message: "The stash conflicts with your changes.",
 		});
 
-		const changed = await popStash("/repo", { oid: "stash-0" });
+		await popStash("/repo", { oid: "stash-0" });
 
-		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "The stash conflicts with your changes." },
 		]);
@@ -122,9 +120,8 @@ describe("popStash", () => {
 
 describe("applyStash", () => {
 	it("applies the stash and says so", async () => {
-		const changed = await applyStash("/repo", { oid: "stash-0" });
+		await applyStash("/repo", { oid: "stash-0" });
 
-		expect(changed).toBe(true);
 		expect(host.sent("stash_apply")).toEqual([
 			{
 				path: "/repo",
@@ -142,9 +139,8 @@ describe("applyStash", () => {
 			message: "The stash conflicts with your changes.",
 		});
 
-		const changed = await applyStash("/repo", { oid: "stash-0" });
+		await applyStash("/repo", { oid: "stash-0" });
 
-		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "The stash conflicts with your changes." },
 		]);
@@ -153,9 +149,8 @@ describe("applyStash", () => {
 
 describe("dropStash", () => {
 	it("drops the stash once the user agrees and says so", async () => {
-		const changed = await dropStash("/repo", STASH);
+		await dropStash("/repo", STASH);
 
-		expect(changed).toBe(true);
 		expect(host.dialog.questions).toEqual([
 			'Drop stash "On main: wip"? This cannot be undone.',
 		]);
@@ -174,9 +169,8 @@ describe("dropStash", () => {
 	it("keeps the stash when the user declines", async () => {
 		host.dialog.dismisses();
 
-		const changed = await dropStash("/repo", STASH);
+		await dropStash("/repo", STASH);
 
-		expect(changed).toBe(false);
 		expect(host.sent("stash_drop")).toEqual([]);
 		expect(toastsShown()).toEqual([]);
 	});
@@ -192,9 +186,8 @@ describe("dropStash", () => {
 	it("reports in an error toast when the question cannot be asked", async () => {
 		host.dialog.refuses("dialog plugin unavailable");
 
-		const changed = await dropStash("/repo", STASH);
+		await dropStash("/repo", STASH);
 
-		expect(changed).toBe(false);
 		expect(host.sent("stash_drop")).toEqual([]);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
@@ -207,9 +200,8 @@ describe("dropStash", () => {
 			message: "The stash is gone.",
 		});
 
-		const changed = await dropStash("/repo", STASH);
+		await dropStash("/repo", STASH);
 
-		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "The stash is gone." },
 		]);

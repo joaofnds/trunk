@@ -46,7 +46,6 @@ const { review, changes, history } = $derived(workspace);
 			workspace.headBranch = refs.local.find((branch) => branch.is_head)?.name;
 		}}
 		{repoPath}
-		onrefreshed={() => changes.commandCompleted()}
 		onvisibilitychanged={(graph) => workspace.graphPages.show(graph)}
 		onvisibilityresolved={() => {
 			workspace.hiddenRefsKnown = true;

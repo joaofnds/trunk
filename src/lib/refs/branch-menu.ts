@@ -8,12 +8,11 @@ interface Integration {
 	readonly repoPath: string;
 	readonly head: string | undefined;
 	readonly openMessageEditor: OpenMessageEditor;
-	readonly onDone?: (() => Promise<void> | void) | undefined;
 }
 
 export function integrationEntries(
 	{ shown, refName }: MenuRef,
-	{ repoPath, head, openMessageEditor, onDone }: Integration,
+	{ repoPath, head, openMessageEditor }: Integration,
 ): MenuAction[] {
 	if (head === undefined) return [];
 
@@ -21,11 +20,11 @@ export function integrationEntries(
 		{
 			text: `Merge ${shown} into ${head}`,
 			action: () =>
-				mergeBranch({ repoPath, branch: refName, openMessageEditor, onDone }),
+				mergeBranch({ repoPath, branch: refName, openMessageEditor }),
 		},
 		{
 			text: `Rebase ${head} onto ${shown}`,
-			action: () => rebaseBranch({ repoPath, ontoBranch: refName, onDone }),
+			action: () => rebaseBranch({ repoPath, ontoBranch: refName }),
 		},
 	];
 }

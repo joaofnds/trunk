@@ -18,11 +18,9 @@ interface Props {
 	stash: StashEntry;
 	hidden: HiddenRefs;
 	ongoto: (oid: string) => void;
-	/** Runs once the stash has been applied or dropped. */
-	onchanged: () => Promise<void>;
 }
 
-const { repoPath, stash, hidden, ongoto, onchanged }: Props = $props();
+const { repoPath, stash, hidden, ongoto }: Props = $props();
 
 const isHidden = $derived(hidden.isStashHidden(stash));
 
@@ -32,18 +30,14 @@ async function openMenu(event: MouseEvent) {
 
 	await popupMenu([
 		[
-			{ text: "Pop", action: () => settle(popStash(repoPath, { oid })) },
-			{ text: "Apply", action: () => settle(applyStash(repoPath, { oid })) },
+			{ text: "Pop", action: () => popStash(repoPath, { oid }) },
+			{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
 			{
 				text: "Drop",
-				action: () => settle(dropStash(repoPath, { oid, message })),
+				action: () => dropStash(repoPath, { oid, message }),
 			},
 		],
 	]);
-}
-
-async function settle(change: Promise<boolean>) {
-	if (await change) await onchanged();
 }
 </script>
 

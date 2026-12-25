@@ -25,7 +25,6 @@ interface Props {
 	repoPath: string;
 	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
-	onrefreshed: () => void;
 	onrefschange: (refs: RefsResponse) => void;
 	/** The graph as the backend re-laid it out after a visibility change. */
 	onvisibilitychanged: (graph: GraphResponse) => void;
@@ -46,7 +45,6 @@ interface Props {
 const {
 	repoPath,
 	remoteState,
-	onrefreshed,
 	onrefschange,
 	onvisibilitychanged,
 	loadedRows,
@@ -94,10 +92,6 @@ const actions = new SidebarRefActions(path, {
 		return onopenrebaseeditor;
 	},
 	goTo,
-	onchanged: async () => {
-		await refs.reload();
-		onrefreshed();
-	},
 });
 
 const all = $derived(refs.list);
@@ -180,7 +174,6 @@ function submitForm(
 			{search}
 			{hidden}
 			ongoto={goTo}
-			onchanged={() => refs.reload()}
 		/>
 		{#if search && refs.known && !refs.loading && isEmpty(shown)}
 			<p class="px-3 py-2 text-callout text-text-muted" role="status">

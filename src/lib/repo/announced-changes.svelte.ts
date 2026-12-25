@@ -68,11 +68,6 @@ export class AnnouncedChanges implements RepositoryChanges {
 		this.#invalidate({ repo: this.view.repository(), paths: [] });
 	}
 
-	/** Reads everything again after a command the view itself ran. */
-	commandCompleted(): void {
-		this.#refreshAll(readAtOnce);
-	}
-
 	dispose(): void {
 		this.#everything.dispose();
 	}

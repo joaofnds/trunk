@@ -15,7 +15,6 @@ interface SidebarRefActionsView {
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly goTo: (refNameOrOid: string) => void;
-	readonly onchanged: () => Promise<void>;
 }
 
 export class SidebarRefActions {
@@ -61,17 +60,14 @@ export class SidebarRefActions {
 
 		const outcome = await checkOutRef(this.#path, ref);
 		if (outcome === "conflict") this.#refused = ref.refName;
-		if (outcome === "checked-out") await this.#view.onchanged();
 
 		this.#checkingOut = null;
 	}
 
 	async createBranch(name: string): Promise<boolean> {
 		const outcome = await createBranch(this.#path, { name });
-		const created = outcome === "checked-out";
-		if (created) await this.#view.onchanged();
 
-		return created;
+		return outcome === "checked-out";
 	}
 
 	openMenu(ref: ListedRef): Promise<void> {
@@ -89,7 +85,6 @@ export class SidebarRefActions {
 			},
 			checkOut: (branch) => this.checkOut(branch),
 			onScreen: () => !this.#closed,
-			onchanged: this.#view.onchanged,
 		});
 	}
 }

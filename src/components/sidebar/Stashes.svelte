@@ -16,12 +16,9 @@ interface Props {
 	search: string;
 	hidden: HiddenRefs;
 	ongoto: (oid: string) => void;
-	/** Runs once a stash has been made, applied or dropped. */
-	onchanged: () => Promise<void>;
 }
 
-const { repoPath, stashes, total, search, hidden, ongoto, onchanged }: Props =
-	$props();
+const { repoPath, stashes, total, search, hidden, ongoto }: Props = $props();
 
 let expanded = $state(false);
 let creating = $state(false);
@@ -39,7 +36,6 @@ async function save() {
 
 	creating = false;
 	newName = "";
-	await onchanged();
 }
 
 registerUpdateBlocker(() =>
@@ -80,6 +76,6 @@ registerUpdateBlocker(() =>
 		</div>
 	{/if}
 	{#each stashes as stash (stash.index)}
-		<StashRow {repoPath} {stash} {hidden} {ongoto} {onchanged} />
+		<StashRow {repoPath} {stash} {hidden} {ongoto} />
 	{/each}
 </BranchSection>

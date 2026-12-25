@@ -1,3 +1,4 @@
+import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -21,6 +22,23 @@ describe("a change made before the view listens", () => {
 		await repliesShown();
 
 		expect(host.count("list_refs")).toBe(2);
+	});
+});
+
+describe("a branch checked out in the sidebar", () => {
+	it("has the branches read once, and no graph the command already rebuilt", async () => {
+		host.seedBranch();
+		host.answers("checkout_branch", () =>
+			host.emitRepoChanged({ ...COMMAND, graph_revision: 2 }),
+		);
+		await host.openRepository();
+		const read = host.count("list_refs");
+
+		await fireEvent.dblClick(await screen.findByText("topic"));
+		await repliesShown();
+
+		expect(host.count("list_refs")).toBe(read + 1);
+		expect(host.count("refresh_commit_graph")).toBe(0);
 	});
 });
 

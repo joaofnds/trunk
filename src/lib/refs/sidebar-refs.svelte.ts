@@ -31,7 +31,7 @@ export class SidebarRefs {
 			this.#reading.dispose();
 		});
 
-		void this.reload();
+		void this.#reading.run();
 		view.changes.follow("refs", (start) => start(this.#reading));
 	}
 
@@ -46,10 +46,6 @@ export class SidebarRefs {
 
 	get loading(): boolean {
 		return this.#loading;
-	}
-
-	reload(): Promise<void> {
-		return this.#reading.run();
 	}
 
 	async #read(): Promise<void> {

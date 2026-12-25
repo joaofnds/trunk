@@ -4,18 +4,17 @@ import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
 
 let host: RepositoryReadHost;
-let steps: string[];
-const onDone = () => void steps.push("done");
+let messagesOffered: number;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("merge_continue", "rebase_branch");
-	steps = [];
+	messagesOffered = 0;
 });
 
 /** An editor of the merge's message that answers with `message`. */
 const editorAnswering = (message: string | null) => () => {
-	steps.push("editor");
+	messagesOffered += 1;
 	return Promise.resolve(message);
 };
 
@@ -34,20 +33,19 @@ describe(mergeBranch, () => {
 		]);
 	});
 
-	it("is done without an editor when the merge needs no commit message", async () => {
+	it("opens no editor when the merge needs no commit message", async () => {
 		host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 
 		await mergeBranch({
 			repoPath: "/repo",
 			branch: "topic",
 			openMessageEditor: editorAnswering("unused"),
-			onDone,
 		});
 
-		expect(steps).toEqual(["done"]);
+		expect(messagesOffered).toBe(0);
 	});
 
-	it("reports the failure and is not done when the merge is refused", async () => {
+	it("reports the failure when the merge is refused", async () => {
 		host.refuses("merge_branch_begin", {
 			code: "git_conflict",
 			message: "would overwrite",
@@ -57,11 +55,10 @@ describe(mergeBranch, () => {
 			repoPath: "/repo",
 			branch: "topic",
 			openMessageEditor: editorAnswering("unused"),
-			onDone,
 		});
 
 		expect(errorsShown()).toEqual(["would overwrite"]);
-		expect(steps).toEqual([]);
+		expect(messagesOffered).toBe(0);
 	});
 
 	describe("when the merge is ready for its message", () => {
@@ -72,18 +69,16 @@ describe(mergeBranch, () => {
 			}),
 		);
 
-		it("commits it with the edited message, and is done", async () => {
+		it("commits it with the edited message", async () => {
 			await mergeBranch({
 				repoPath: "/repo",
 				branch: "topic",
 				openMessageEditor: editorAnswering("edited message"),
-				onDone,
 			});
 
 			expect(host.sent("merge_continue")).toEqual([
 				{ path: "/repo", message: "edited message" },
 			]);
-			expect(steps).toEqual(["editor", "done"]);
 		});
 
 		it("leaves it in progress when the editor is cancelled", async () => {
@@ -91,34 +86,31 @@ describe(mergeBranch, () => {
 				repoPath: "/repo",
 				branch: "topic",
 				openMessageEditor: editorAnswering(null),
-				onDone,
 			});
 
+			expect(messagesOffered).toBe(1);
 			expect(host.sent("merge_continue")).toEqual([]);
-			expect(steps).toEqual(["editor"]);
 		});
 	});
 });
 
 describe(rebaseBranch, () => {
-	it("rebases onto the target branch, and is done", async () => {
-		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main", onDone });
+	it("rebases onto the target branch", async () => {
+		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main" });
 
 		expect(host.sent("rebase_branch")).toEqual([
 			{ path: "/repo", ontoBranch: "main" },
 		]);
-		expect(steps).toEqual(["done"]);
 	});
 
-	it("reports the failure and is not done when the rebase is refused", async () => {
+	it("reports the failure when the rebase is refused", async () => {
 		host.refuses("rebase_branch", {
 			code: "git_conflict",
 			message: "unstaged changes",
 		});
 
-		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main", onDone });
+		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main" });
 
 		expect(errorsShown()).toEqual(["unstaged changes"]);
-		expect(steps).toEqual([]);
 	});
 });

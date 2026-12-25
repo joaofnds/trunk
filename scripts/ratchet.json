@@ -234,7 +234,7 @@
 		"src/lib/picker/recent-picker-items.test.ts": 1,
 		"src/lib/picker/recent-picker-keys.test.ts": 1,
 		"src/lib/rebase/rebase-plan.svelte.test.ts": 1,
-		"src/lib/refs/branch-op.test.ts": 2,
+		"src/lib/refs/branch-op.test.ts": 1,
 		"src/lib/refs/ref-actions.test.ts": 2,
 		"src/lib/refs/tag-menu.test.ts": 1,
 		"src/lib/remote/remote-error.test.ts": 1,

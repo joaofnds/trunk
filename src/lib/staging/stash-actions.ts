@@ -5,8 +5,6 @@ import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 
-// Each resolves whether the stash list changed, so the caller knows to read the refs again.
-
 // The toolbar, the commit form and the sidebar all stash, and a second stash
 // started while one is being made finds nothing left and reports a failure.
 const stashingIn = new SvelteSet<string>();
@@ -38,16 +36,15 @@ export async function saveStash(
 export async function popStash(
 	repoPath: string,
 	{ oid }: { readonly oid: string },
-): Promise<boolean> {
+): Promise<void> {
 	try {
 		await safeInvoke("stash_pop", { path: repoPath, oid });
 	} catch (e) {
 		reportErrorToast(e, "Failed to pop stash");
-		return false;
+		return;
 	}
 
 	showToast("Stash popped", "success");
-	return true;
 }
 
 // A second Pop pressed while the first runs would pop the next stash, which is
@@ -58,20 +55,17 @@ export function isPopping(repoPath: string): boolean {
 	return poppingIn.has(repoPath);
 }
 
-export async function popLatestStash(repoPath: string): Promise<boolean> {
-	if (poppingIn.has(repoPath)) return false;
+export async function popLatestStash(repoPath: string): Promise<void> {
+	if (poppingIn.has(repoPath)) return;
 
 	poppingIn.add(repoPath);
 	try {
 		const stashes = await safeInvoke("list_stashes", { path: repoPath });
 		const latest = stashes.at(0);
-		if (latest) return await popStash(repoPath, { oid: latest.oid });
-
-		showToast("No stash to pop", "error");
-		return false;
+		if (latest) await popStash(repoPath, { oid: latest.oid });
+		else showToast("No stash to pop", "error");
 	} catch (e) {
 		reportErrorToast(e, "Failed to read the stashes");
-		return false;
 	} finally {
 		poppingIn.delete(repoPath);
 	}
@@ -80,35 +74,33 @@ export async function popLatestStash(repoPath: string): Promise<boolean> {
 export async function applyStash(
 	repoPath: string,
 	{ oid }: { readonly oid: string },
-): Promise<boolean> {
+): Promise<void> {
 	try {
 		await safeInvoke("stash_apply", { path: repoPath, oid });
 	} catch (e) {
 		reportErrorToast(e, "Failed to apply stash");
-		return false;
+		return;
 	}
 
 	showToast("Stash applied", "success");
-	return true;
 }
 
 export async function dropStash(
 	repoPath: string,
 	stash: { oid: string; message: string },
-): Promise<boolean> {
+): Promise<void> {
 	try {
 		const confirmed = await ask(
 			`Drop stash "${forDisplay(stash.message)}"? This cannot be undone.`,
 			{ title: "Drop Stash", kind: "warning", okLabel: "Drop" },
 		);
-		if (!confirmed) return false;
+		if (!confirmed) return;
 
 		await safeInvoke("stash_drop", { path: repoPath, oid: stash.oid });
 	} catch (e) {
 		reportErrorToast(e, "Failed to drop stash");
-		return false;
+		return;
 	}
 
 	showToast("Stash dropped", "success");
-	return true;
 }

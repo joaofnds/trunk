@@ -38,13 +38,12 @@ beforeEach(() => {
 
 describe("deleteRemoteBranch", () => {
 	it("deletes the branch once the user agrees and says so", async () => {
-		const changed = await deleteRemoteBranch(
+		await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
 			idleRemote(),
 		);
 
-		expect(changed).toBe(true);
 		expect(host.sent("delete_remote_branch")).toEqual([
 			{
 				path: "/repo",
@@ -77,13 +76,12 @@ describe("deleteRemoteBranch", () => {
 	it("leaves the branch alone while another remote operation runs", async () => {
 		const remoteState = remoteRunning("pull");
 
-		const changed = await deleteRemoteBranch(
+		await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
 			remoteState,
 		);
 
-		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
 		expect(remoteState.running).toBe("pull");
 		expect(toastsShown()).toEqual([
@@ -106,13 +104,12 @@ describe("deleteRemoteBranch", () => {
 	it("leaves the branch when the user declines", async () => {
 		host.dialog.dismisses();
 
-		const changed = await deleteRemoteBranch(
+		await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
 			idleRemote(),
 		);
 
-		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
 		expect(toastsShown()).toEqual([]);
 	});
@@ -132,13 +129,12 @@ describe("deleteRemoteBranch", () => {
 	it("reports in an error toast when the question cannot be asked", async () => {
 		host.dialog.refuses("dialog plugin unavailable");
 
-		const changed = await deleteRemoteBranch(
+		await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
 			idleRemote(),
 		);
 
-		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
@@ -151,13 +147,12 @@ describe("deleteRemoteBranch", () => {
 			message: "fatal: unable to access the remote",
 		});
 
-		const changed = await deleteRemoteBranch(
+		await deleteRemoteBranch(
 			"/repo",
 			{ branchName: "origin/topic" },
 			idleRemote(),
 		);
 
-		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "fatal: unable to access the remote" },
 		]);
@@ -166,9 +161,8 @@ describe("deleteRemoteBranch", () => {
 
 describe("deleteTag", () => {
 	it("deletes the tag once the user agrees and says so", async () => {
-		const changed = await deleteTag("/repo", aTagName("v1.0"));
+		await deleteTag("/repo", aTagName("v1.0"));
 
-		expect(changed).toBe(true);
 		expect(host.sent("delete_tag")).toEqual([
 			{
 				path: "/repo",
@@ -183,9 +177,8 @@ describe("deleteTag", () => {
 	it("leaves the tag when the user declines", async () => {
 		host.dialog.dismisses();
 
-		const changed = await deleteTag("/repo", aTagName("v1.0"));
+		await deleteTag("/repo", aTagName("v1.0"));
 
-		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
 		expect(toastsShown()).toEqual([]);
 	});
@@ -201,9 +194,8 @@ describe("deleteTag", () => {
 	it("reports in an error toast when the question cannot be asked", async () => {
 		host.dialog.refuses("dialog plugin unavailable");
 
-		const changed = await deleteTag("/repo", aTagName("v1.0"));
+		await deleteTag("/repo", aTagName("v1.0"));
 
-		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
@@ -216,9 +208,8 @@ describe("deleteTag", () => {
 			message: "tag not found",
 		});
 
-		const changed = await deleteTag("/repo", aTagName("v1.0"));
+		await deleteTag("/repo", aTagName("v1.0"));
 
-		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "tag not found" },
 		]);
@@ -299,12 +290,11 @@ describe("pushBranch", () => {
 
 describe("renameBranch", () => {
 	it("renames the branch to the trimmed name and says so", async () => {
-		const changed = await renameBranch("/repo", {
+		await renameBranch("/repo", {
 			from: aBranchName("topic"),
 			to: "  feature  ",
 		});
 
-		expect(changed).toBe(true);
 		expect(host.sent("rename_branch")).toEqual([
 			{
 				path: "/repo",
@@ -320,12 +310,11 @@ describe("renameBranch", () => {
 	it.each(["", "   ", "topic", "  topic  "])(
 		"changes nothing when the name typed is %j",
 		async (typed) => {
-			const changed = await renameBranch("/repo", {
+			await renameBranch("/repo", {
 				from: aBranchName("topic"),
 				to: typed,
 			});
 
-			expect(changed).toBe(false);
 			expect(host.requests).toEqual([]);
 		},
 	);
@@ -336,12 +325,11 @@ describe("renameBranch", () => {
 			message: "a branch named 'feature' already exists",
 		});
 
-		const changed = await renameBranch("/repo", {
+		await renameBranch("/repo", {
 			from: aBranchName("topic"),
 			to: "feature",
 		});
 
-		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "a branch named 'feature' already exists" },
 		]);
@@ -395,10 +383,6 @@ describe("runTagAction", () => {
 		expect(toastsShown()).toEqual([
 			{ kind: "success", message: "Pushed tag v1.0 to origin" },
 		]);
-	});
-
-	it("reports no local change after a tag push", async () => {
-		expect(await pushTag()).toBe(false);
 	});
 
 	it("says in the app's words that the remote has another tag of that name", async () => {
@@ -460,10 +444,6 @@ describe("runTagAction", () => {
 		]);
 	});
 
-	it("reports no local change after deleting the remote's tag", async () => {
-		expect(await deleteRemoteTag()).toBe(false);
-	});
-
 	it("asks nothing and leaves the remote's tag while another remote operation runs", async () => {
 		const remoteState = remoteRunning("pull");
 
@@ -496,14 +476,13 @@ describe("runTagAction", () => {
 	});
 
 	it("deletes the local tag and reports that a ref here changed", async () => {
-		const changed = await runTagAction(
+		await runTagAction(
 			"/repo",
 			aTagName("v1.0"),
 			{ kind: "delete" },
 			idleRemote(),
 		);
 
-		expect(changed).toBe(true);
 		expect(host.sent("delete_tag")).toEqual([
 			{
 				path: "/repo",
