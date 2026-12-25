@@ -29,41 +29,6 @@ const STEPS: &[(i64, &str)] = &[
     (16, include_str!("schema/16_followed_threads.sql")),
 ];
 
-/// A dev store may carry `user_version = 8` from an unreleased commit that numbered
-/// an earlier cleanup 8, before this build's own v8 existed.
-///
-/// Its schema is what v7 produces, so the version is the only thing wrong: renumber it
-/// to 7 so the ladder brings it up to a real 8. Refusing it would tell the user to
-/// restart, which never helps, and leave the app unusable against that store forever.
-///
-/// The version is no longer enough to tell that store from a properly migrated
-/// one, so this asks the schema: a store stamped 8 that lacks v8's own columns
-/// did not run v8, whatever stamped it. Probing `pin_seq` instead would miss the
-/// store that unreleased build produced and then dropped its own `pin_seq` from,
-/// and would accept a stamped-8 store carrying neither.
-pub(crate) fn accept_unreleased_v8(conn: &Connection) -> Result<(), TrunkError> {
-    if user_version(conn)? != 8 {
-        return Ok(());
-    }
-
-    if threads_pin_content(conn)? {
-        return Ok(());
-    }
-
-    conn.execute_batch("PRAGMA user_version = 7;")
-        .map_err(sqlite_error)?;
-
-    Ok(())
-}
-
-fn threads_pin_content(conn: &Connection) -> Result<bool, TrunkError> {
-    conn.one(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('threads') WHERE name = 'pin_block')",
-        [],
-        |row| row.get(0),
-    )
-}
-
 /// # Errors
 ///
 /// Returns the `SQLite` error when the pragma will not read.

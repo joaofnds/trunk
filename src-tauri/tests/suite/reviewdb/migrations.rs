@@ -315,35 +315,6 @@ fn a_store_from_the_earlier_v5_is_reconciled() {
         .expect("a store from the earlier v5 must still take a comment");
 }
 
-/// An unreleased commit numbered this same cleanup 8. A dev store that ran it
-/// has exactly the schema v7 produces, so the version is the only thing wrong.
-/// Refusing it would tell the user to restart, which never helps.
-#[test]
-fn a_store_from_the_unreleased_v8_is_accepted() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-
-    reviewdb::open(ctx.data_dir()).unwrap();
-    {
-        let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
-        review_schema::undo_steps_after(&conn, 10);
-        conn.execute_batch(
-            "CREATE TABLE pin_seq (repo_path TEXT PRIMARY KEY, next INTEGER NOT NULL);
-             DROP TABLE thread_history;
-             DROP TABLE minted_snapshots;
-             DROP TABLE legacy_snapshot_candidates;
-             PRAGMA user_version = 8;",
-        )
-        .unwrap();
-    }
-
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("still works"), 1_000).unwrap();
-
-    let threads = rendered_threads(&store, &canonical, None).unwrap();
-    assert_eq!(threads.len(), 1, "a v8 dev store must still take a comment");
-}
-
 #[test]
 fn a_store_newer_than_the_current_version_is_still_refused() {
     let ctx = TestContext::new_empty();
@@ -373,55 +344,6 @@ fn a_store_newer_than_the_current_version_is_still_refused() {
         version,
         reviewdb::schema::CURRENT_VERSION + 1,
         "a refused store must be left untouched"
-    );
-}
-
-/// A store the unreleased build stamped 8 carries v7's schema, not v8's. Once
-/// this build's own v8 exists, the version alone can no longer tell the two
-/// apart, so the ladder asks the schema instead: a store stamped 8 with none of
-/// v8's columns is demoted to 7 and migrated properly.
-///
-/// Without this the store is read as fully migrated and every current-file
-/// write fails against a column that is not there.
-#[test]
-fn a_store_stamped_eight_without_the_pin_columns_is_migrated() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-
-    reviewdb::open(ctx.data_dir()).unwrap();
-    {
-        let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
-        review_schema::undo_steps_after(&conn, 10);
-        conn.execute_batch(
-            "ALTER TABLE threads DROP COLUMN pin_block;
-             ALTER TABLE threads DROP COLUMN pin_ordinal;
-             ALTER TABLE threads DROP COLUMN resolved_start_line;
-             DROP TABLE thread_history;
-             DROP TABLE minted_snapshots;
-             DROP TABLE legacy_snapshot_candidates;
-             PRAGMA user_version = 8;",
-        )
-        .unwrap();
-    }
-
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("still works"), 1_000).unwrap();
-
-    let has_pin_block: bool = store
-        .read(|conn| {
-            conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('threads')
-                 WHERE name = 'pin_block')",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|e| trunk_git::error::TrunkError::new(Code::Store, e.to_string()))
-        })
-        .unwrap();
-    assert!(
-        has_pin_block,
-        "a store stamped 8 by the unreleased build must be brought up to a real v8, \
-         or every current-file write fails against a column that is not there",
     );
 }
 
