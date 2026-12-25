@@ -34,25 +34,24 @@ interface CommitRead {
 	readonly landed: Promise<void>;
 }
 
-interface CommitSelectionView<DetailPanel> {
+interface CommitSelectionView {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 	readonly treeView: () => boolean;
-	readonly loadDetailPanel: () => Promise<{ readonly default: DetailPanel }>;
+	readonly loadDetailPanel: () => Promise<unknown>;
 	readonly onland: () => void;
 	readonly onopenfile: (path: FileKey) => void;
 }
 
 /** What is on show stays until the pressed commit is read whole, so the
  *  panes never mix two commits. */
-export class CommitSelection<DetailPanel> {
+export class CommitSelection {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
 	readonly scrollPlaces = new ScrollPlaces();
 	#oid = $state<string | null>(null);
 	#requestedOid = $state<string | null>(null);
-	#DetailPanel = $state.raw<DetailPanel | null>(null);
 	#fileInView = $state<FileKey | null>(null);
 	#empty = $state(false);
 	// Presses on the same commit share its read. The last press chooses what to open,
@@ -67,7 +66,7 @@ export class CommitSelection<DetailPanel> {
 	#overdue = $state(false);
 	readonly #pending = $derived(this.#requestedOid !== this.#oid);
 
-	constructor(private readonly view: CommitSelectionView<DetailPanel>) {
+	constructor(private readonly view: CommitSelectionView) {
 		this.diff = new RevisionDiff({
 			repository: view.repository,
 			source: () => this.#oid,
@@ -104,10 +103,6 @@ export class CommitSelection<DetailPanel> {
 
 	get awaitedMachine() {
 		return this.#awaitedMachine;
-	}
-
-	get DetailPanel() {
-		return this.#DetailPanel;
 	}
 
 	get fileInView() {
@@ -209,7 +204,7 @@ export class CommitSelection<DetailPanel> {
 		isCurrent: () => boolean,
 	): Promise<void> {
 		try {
-			const [commit, panel] = await Promise.all([
+			const read = await Promise.all([
 				readCommitDetails({ path: repository, oid }),
 				// Why the browser could not read the code is nothing a user can act
 				// on, so the read fails with no reason of its own.
@@ -217,6 +212,7 @@ export class CommitSelection<DetailPanel> {
 			]);
 			if (!isCurrent()) return;
 
+			const commit = read[0];
 			const kept = this.#keptFile(commit.files);
 			const keptDiff =
 				kept?.kind === "file"
@@ -229,7 +225,6 @@ export class CommitSelection<DetailPanel> {
 			this.#empty = false;
 			this.#oid = oid;
 			this.details.show(commit);
-			this.#DetailPanel = panel.default;
 			if (kept?.kind === "file" && keptDiff) {
 				this.diff.remember({ source: oid, path: kept.path }, keptDiff);
 			}

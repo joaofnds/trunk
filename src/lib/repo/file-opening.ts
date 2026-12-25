@@ -11,7 +11,7 @@ import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 
 interface FileOpeningView {
 	readonly navigation: CommitNavigation;
-	readonly commit: CommitSelection<unknown>;
+	readonly commit: CommitSelection;
 	readonly comparison: Comparison;
 	readonly staging: StagingSelection;
 	readonly workingFiles: OpenWorkingFiles;

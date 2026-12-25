@@ -17,7 +17,7 @@ interface RepoKeysView {
 	 *  too. */
 	readonly tabActive: () => boolean;
 	readonly center: CenterView;
-	readonly commit: CommitSelection<unknown>;
+	readonly commit: CommitSelection;
 	readonly comparison: Comparison;
 	readonly diffs: OpenDiffs;
 	readonly history: FileHistoryVisit;

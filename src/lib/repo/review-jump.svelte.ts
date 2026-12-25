@@ -12,7 +12,7 @@ interface JumpableDiff {
 
 interface ReviewJumpsView {
 	readonly navigation: CommitNavigation;
-	readonly commit: CommitSelection<unknown>;
+	readonly commit: CommitSelection;
 	readonly session: ReviewSession;
 	readonly openCurrentFile: (path: FileKey) => Promise<void>;
 	readonly openPath: () => string | null;

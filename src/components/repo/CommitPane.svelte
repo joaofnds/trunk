@@ -16,10 +16,11 @@ import type { CommitDetailContext } from "./pane-context.js";
 import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 
 interface Props {
-	commit: CommitSelection<CommitDetailPanel>;
+	commit: CommitSelection;
 	comparison: Comparison;
 	navigation: CommitNavigation;
 	panels: typeof repoPanels;
+	DetailPanel: CommitDetailPanel | null;
 	detailContext: CommitDetailContext;
 	pagerKeys: boolean;
 	onfilehistory: (shown: ShownFile) => void;
@@ -31,6 +32,7 @@ const {
 	comparison,
 	navigation,
 	panels,
+	DetailPanel,
 	detailContext,
 	pagerKeys,
 	onfilehistory,
@@ -98,9 +100,8 @@ function pressHistory(shown: ShownFile | null) {
 		onnavigate={(oid) => navigation.goTo(oid)}
 		{pagerKeys}
 	/>
-{:else if commit.oid && details.detail && commit.DetailPanel}
+{:else if commit.oid && details.detail && DetailPanel}
 	{@const commitDetail = details.detail}
-	{@const DetailPanel = commit.DetailPanel}
 	<DetailPanel
 		{...detailContext}
 		{commitDetail}

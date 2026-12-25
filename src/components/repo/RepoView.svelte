@@ -22,7 +22,7 @@ import type { CommitDetailContext, DiffContext } from "./pane-context.js";
 import RepoCenter from "./RepoCenter.svelte";
 import RepoDetailPane from "./RepoDetailPane.svelte";
 import RepoSidebar from "./RepoSidebar.svelte";
-import type { repoPanels } from "./repo-panels.js";
+import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 
 interface Props extends RepoWorkspaceView {
 	panels: typeof repoPanels;
@@ -34,8 +34,10 @@ interface Props extends RepoWorkspaceView {
 const props: Props = $props();
 const { panels, repoPath, tab, tabActive, onready } = $derived(props);
 
+let DetailPanel = $state.raw<CommitDetailPanel | null>(null);
+
 // `props` stays live, so the workspace reads each prop as it is now.
-const workspace = untrack(() => new RepoWorkspace(props, panels.CommitDetail));
+const workspace = untrack(() => new RepoWorkspace(props, loadDetailPanel));
 const { center, keys, rebase, review } = workspace;
 
 let root: HTMLDivElement;
@@ -125,6 +127,11 @@ $effect(() => {
 	return () => clearErrorsSaying(reason);
 });
 
+async function loadDetailPanel() {
+	const panel = await panels.CommitDetail();
+	DetailPanel = panel.default;
+}
+
 function writeMessage({
 	title,
 	message,
@@ -186,6 +193,7 @@ function writeMessage({
 				pane={sidePanes.detailPane}
 				{tabActive}
 				{panels}
+				{DetailPanel}
 				{detailContext}
 				onopenmessageeditor={writeMessage}
 				ondraftsummaryfocuschange={(focused) => {

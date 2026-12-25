@@ -7,7 +7,7 @@ import type { DiffContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
-	workspace: RepoWorkspace<unknown>;
+	workspace: RepoWorkspace;
 	mergePicks: MergePicksStore;
 	diffContext: DiffContext;
 	panels: typeof repoPanels;

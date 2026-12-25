@@ -32,7 +32,7 @@ export type OpenDiff =
 
 interface OpenDiffsView {
 	readonly comparison: Comparison;
-	readonly commit: CommitSelection<unknown>;
+	readonly commit: CommitSelection;
 	readonly workingFiles: OpenWorkingFiles;
 	readonly contentMode: () => ContentMode;
 	readonly options: () => DiffRequestOptions;

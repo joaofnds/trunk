@@ -11,7 +11,7 @@ import BranchSidebar from "../sidebar/BranchSidebar.svelte";
 import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
-	workspace: RepoWorkspace<unknown>;
+	workspace: RepoWorkspace;
 	repoPath: string;
 	remoteState: RemoteState;
 	pane: DrawnPane;

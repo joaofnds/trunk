@@ -24,7 +24,7 @@ interface CommitGraphView {
 }
 
 interface CommitNavigationView {
-	readonly commit: CommitSelection<unknown>;
+	readonly commit: CommitSelection;
 	readonly comparison: Comparison;
 	readonly pages: GraphPages;
 	readonly repository: () => string | null;

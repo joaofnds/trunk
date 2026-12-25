@@ -37,7 +37,7 @@ export interface ReadableView {
 
 interface PlacesView {
 	readonly navigation: CommitNavigation;
-	readonly commit: CommitSelection<unknown>;
+	readonly commit: CommitSelection;
 	readonly comparison: Comparison;
 	readonly diffs: OpenDiffs;
 	readonly history: FileHistoryVisit;

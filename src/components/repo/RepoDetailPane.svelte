@@ -13,12 +13,13 @@ import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 import VersionCommit from "./VersionCommit.svelte";
 
 interface Props {
-	workspace: RepoWorkspace<CommitDetailPanel>;
+	workspace: RepoWorkspace;
 	repoPath: string;
 	mergePicks: MergePicksStore;
 	pane: DrawnPane;
 	tabActive: boolean;
 	panels: typeof repoPanels;
+	DetailPanel: CommitDetailPanel | null;
 	detailContext: CommitDetailContext;
 	onopenmessageeditor: OpenMessageEditor;
 	ondraftsummaryfocuschange: (focused: boolean) => void;
@@ -31,6 +32,7 @@ const {
 	pane,
 	tabActive,
 	panels,
+	DetailPanel,
 	detailContext,
 	onopenmessageeditor,
 	ondraftsummaryfocuschange,
@@ -67,6 +69,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 			comparison={workspace.comparison}
 			navigation={workspace.navigation}
 			{panels}
+			{DetailPanel}
 			{detailContext}
 			pagerKeys={tabActive && !review.open && !center.showsRebase}
 			onfilehistory={workspace.openFileHistory}

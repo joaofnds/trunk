@@ -85,7 +85,7 @@ interface RebaseView {
 	findTarget(): Searchable | null;
 }
 
-export class RepoWorkspace<DetailPanel> {
+export class RepoWorkspace {
 	graph = $state<GraphView | null>(null);
 	diffView = $state<DiffView | null>(null);
 	versionView = $state<(Searchable & ReadableView) | null>(null);
@@ -133,7 +133,7 @@ export class RepoWorkspace<DetailPanel> {
 	readonly version: VersionRead;
 	readonly places: Places;
 	readonly wayBack: WayBack;
-	readonly commit: CommitSelection<DetailPanel>;
+	readonly commit: CommitSelection;
 	readonly comparison: Comparison;
 	readonly navigation: CommitNavigation;
 	readonly staging: StagingSelection;
@@ -148,7 +148,7 @@ export class RepoWorkspace<DetailPanel> {
 
 	constructor(
 		private readonly view: RepoWorkspaceView,
-		loadDetailPanel: () => Promise<{ default: DetailPanel }>,
+		loadDetailPanel: () => Promise<unknown>,
 	) {
 		this.review = this.#repoReview();
 		this.changes = this.#announcedChanges();
@@ -481,9 +481,7 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
-	#commitSelection(
-		loadDetailPanel: () => Promise<{ default: DetailPanel }>,
-	): CommitSelection<DetailPanel> {
+	#commitSelection(loadDetailPanel: () => Promise<unknown>): CommitSelection {
 		return new CommitSelection({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
