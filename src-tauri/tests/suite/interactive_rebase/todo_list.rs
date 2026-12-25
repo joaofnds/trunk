@@ -71,16 +71,20 @@ fn get_rebase_todo_item_has_correct_fields() {
 }
 
 #[test]
-fn an_item_carries_the_body_under_its_summary() {
+fn an_item_carries_its_message_as_it_was_written() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("Base")
         .with_file("a.txt", "two")
-        .with_commit("Summary\n\nWhy it\nchanged\n")
+        .with_commit("Summary\nin two lines\n\nWhy it\nchanged\n")
         .build();
     let head = ctx.repo().head().unwrap().target().unwrap().to_string();
 
     let items = ctx.get_rebase_todo(&head, true).unwrap().items;
 
-    assert_eq!(items[0].body.as_deref(), Some("Why it\nchanged"));
+    assert_eq!(items[0].summary, "Summary in two lines");
+    assert_eq!(
+        items[0].message,
+        "Summary\nin two lines\n\nWhy it\nchanged\n"
+    );
 }

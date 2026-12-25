@@ -53,7 +53,7 @@ mod when_the_graph_will_not_read_after_the_change {
 
         let committed = commit(host.caller(), &ctx);
 
-        assert_eq!(ctx.get_head_commit_message().unwrap().subject, "Second");
+        assert_eq!(ctx.get_head_commit_message().unwrap().message, "Second\n");
         assert_eq!(committed, Ok(Value::Null));
     }
 

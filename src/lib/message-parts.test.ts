@@ -15,6 +15,21 @@ describe("splitMessage", () => {
 			message: "subject\n\n  one\n\ntwo",
 			body: "  one\n\ntwo",
 		},
+		{
+			name: "several blank lines above the body",
+			message: "subject\n\n \n  body",
+			body: "  body",
+		},
+		{
+			name: "carriage returns",
+			message: "subject\r\n\r\none\r\ntwo\r\n",
+			body: "one\ntwo",
+		},
+		{
+			name: "blank lines around it",
+			message: "\n\nsubject\n\nbody\n\n",
+			body: "body",
+		},
 	])("splits a message with $name", ({ message, body }) => {
 		expect(splitMessage(message)).toEqual({ summary: "subject", body });
 	});

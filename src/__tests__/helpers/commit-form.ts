@@ -21,8 +21,7 @@ export function headCommit(
 ): HeadCommitMessage {
 	return {
 		oid: "head-1",
-		subject: "Prev subject",
-		body: "Prev body",
+		message: "Prev subject\n\nPrev body\n",
 		...overrides,
 	};
 }

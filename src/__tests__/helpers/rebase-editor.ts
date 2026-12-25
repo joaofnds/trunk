@@ -18,7 +18,7 @@ export const LOGIN = {
 	oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",
 	short_oid: "aaa111a",
 	summary: "feat: add login",
-	body: "Wrapped\nbody",
+	message: "feat: add login\n\nWrapped\nbody\n",
 	author_name: "Test Author",
 	author_timestamp: 1700000000,
 } as const satisfies RebaseTodoItem;
@@ -26,7 +26,7 @@ export const NULL_CHECK = {
 	oid: "bbb222bbb222bbb2bbb222bbb222bbb2bbb222bb",
 	short_oid: "bbb222b",
 	summary: "fix: null check",
-	body: "Wrapped\nbody",
+	message: "fix: null check\n\nWrapped\nbody\n",
 	author_name: "Test Author",
 	author_timestamp: 1700000100,
 } as const satisfies RebaseTodoItem;
@@ -34,7 +34,7 @@ export const README = {
 	oid: "ccc333ccc333ccc3ccc333ccc333ccc3ccc333cc",
 	short_oid: "ccc333c",
 	summary: "docs: readme",
-	body: "Wrapped\nbody",
+	message: "docs: readme\n\nWrapped\nbody\n",
 	author_name: "Test Author",
 	author_timestamp: 1700000200,
 } as const satisfies RebaseTodoItem;

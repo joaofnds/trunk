@@ -1,5 +1,6 @@
 import type { HeadCommitMessage } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
+import { splitMessage } from "../message-parts.js";
 import { type CommitDraft, NOTHING_WRITTEN } from "./commit-drafts.js";
 
 export class AmendMessage {
@@ -31,7 +32,8 @@ export class AmendMessage {
 
 		this.#aimedAt = head.oid;
 		if (!this.edited) {
-			this.#fill({ subject: head.subject, body: head.body ?? "" });
+			const { summary, body } = splitMessage(head.message);
+			this.#fill({ subject: summary, body });
 		}
 		return head;
 	}

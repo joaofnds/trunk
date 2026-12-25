@@ -72,8 +72,7 @@ describe("RepoView the message of the uncommitted changes", () => {
 	it("keeps an amend being written across a look at a commit", async () => {
 		host.seedResponse("get_head_commit_message", {
 			oid: "head-oid",
-			subject: "feat: as committed",
-			body: null,
+			message: "feat: as committed\n",
 		});
 		await host.openRepository();
 		await fireEvent.click(await screen.findByRole("tab", { name: "Amend" }));

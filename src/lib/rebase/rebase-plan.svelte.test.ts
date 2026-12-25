@@ -6,7 +6,7 @@ const COMMITS = ["oldest", "middle", "newest"].map((oid) => ({
 	oid,
 	short_oid: oid.slice(0, 7),
 	summary: `the ${oid}`,
-	body: null,
+	message: `the ${oid}\n`,
 	author_name: "Ada",
 	author_timestamp: 1_700_000_000,
 }));
@@ -123,6 +123,7 @@ describe("RebasePlan", () => {
 				commits = COMMITS.map((commit) => ({
 					...commit,
 					summary: `#12 ${commit.oid}`,
+					message: `#12 ${commit.oid}\n`,
 				}));
 			});
 
@@ -150,6 +151,19 @@ describe("RebasePlan", () => {
 
 			expect(plan.messageAt(0).text).toBe(
 				"the oldest\n\nthe middle\n\nthe newest",
+			);
+		});
+
+		it("keeps the lines right under a summary on their own", () => {
+			commits = COMMITS.map((commit) => ({
+				...commit,
+				summary: `${commit.oid} - one`,
+				message: `${commit.oid}\n- one\n`,
+			}));
+			decide("squash", "squash", "pick");
+
+			expect(plan.messageAt(0).text).toBe(
+				"oldest\n- one\n\nmiddle\n- one\n\nnewest\n- one",
 			);
 		});
 

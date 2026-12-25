@@ -33,7 +33,10 @@ export class RebasePreview {
 			source: SOURCE,
 			base_oid: baseOid,
 			base_branch: baseBranch,
-			items: [OLDEST, NEWEST],
+			items: [OLDEST, NEWEST].map((commit) => ({
+				...commit,
+				message: commit.summary,
+			})),
 		});
 		host.seedCommit(NEWEST.oid);
 	}

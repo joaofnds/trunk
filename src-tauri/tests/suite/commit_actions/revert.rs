@@ -182,10 +182,7 @@ fn revert_continue_skips_a_resolution_back_to_head_and_reverts_the_rest_of_the_s
 
     assert_eq!(conclusion, Conclusion::Skipped);
     assert_eq!(ctx.repo().state(), git2::RepositoryState::Clean);
-    assert_eq!(
-        ctx.get_head_commit_message().unwrap().subject,
-        "Revert \"Add g\""
-    );
+    ctx.assert_head_message("Revert \"Add g\"");
     assert!(!ctx.repo_path().join("g.txt").exists());
 }
 

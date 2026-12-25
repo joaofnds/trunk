@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use tauri::State;
-use trunk_git::commit::{body, summary};
+use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
@@ -14,8 +14,7 @@ pub struct HeadCommitMessage {
     /// An amend names it, so that the commit replaced is the one the user was shown, not
     /// one that landed meanwhile.
     pub oid: CommitId,
-    pub subject: String,
-    pub body: Option<String>,
+    pub message: String,
 }
 
 impl HeadCommitMessage {
@@ -27,8 +26,7 @@ impl HeadCommitMessage {
 
         Ok(Self {
             oid: commit.id().into(),
-            subject: summary(&commit),
-            body: body(&commit),
+            message: commit::message(&commit),
         })
     }
 }

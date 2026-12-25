@@ -80,7 +80,7 @@ fn cherry_pick_continue_commits_the_resolution_and_clears_the_state() {
     assert_eq!(conclusion, Conclusion::Committed);
     assert!(!cherry_pick_head_exists(&ctx));
     let head = ctx.get_head_commit_message().unwrap();
-    assert_eq!(head.subject, "Pick the side change");
+    assert_eq!(head.message, "Pick the side change\n");
 }
 
 #[test]

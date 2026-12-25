@@ -11,7 +11,7 @@ export interface PlannedCommit {
 	readonly oid: string;
 	readonly shortOid: string;
 	readonly summary: string;
-	readonly body: string;
+	readonly message: string;
 	readonly authorName: string;
 	readonly authorTimestamp: number;
 	readonly action: RebaseAction;
@@ -149,7 +149,7 @@ function picked(commit: RebaseTodoItem): PlannedCommit {
 		oid: commit.oid,
 		shortOid: commit.short_oid,
 		summary: commit.summary,
-		body: commit.body ?? "",
+		message: commit.message.trim(),
 		authorName: commit.author_name,
 		authorTimestamp: commit.author_timestamp,
 		action: "pick",

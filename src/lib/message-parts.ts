@@ -4,8 +4,8 @@ export interface MessageParts {
 }
 
 export function splitMessage(message: string): MessageParts {
-	const [summary, ...rest] = message.split("\n");
-	return { summary, body: rest.join("\n").replace(/^\n/, "") };
+	const [summary, ...rest] = message.trim().split(/\r?\n/);
+	return { summary, body: rest.join("\n").replace(/^\s*\n/, "") };
 }
 
 export function joinMessage({ summary, body }: MessageParts): string {

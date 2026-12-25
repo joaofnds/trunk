@@ -117,7 +117,7 @@ fn undo_commit_refuses_once_the_other_writer_committed() {
 
     assert_eq!(err.code, Code::UndoStale);
     assert_eq!(
-        ctx.get_head_commit_message().unwrap().subject,
+        ctx.get_head_commit_message().unwrap().message,
         "Committed meanwhile"
     );
     assert_eq!(ctx.resolve_ref("HEAD~1").unwrap(), second_oid);

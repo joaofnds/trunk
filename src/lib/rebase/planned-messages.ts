@@ -1,10 +1,9 @@
 import type { RebaseAction } from "../command-arguments.js";
-import { joinMessage } from "../message-parts.js";
 
 interface ReplayedCommit {
 	readonly oid: string;
 	readonly summary: string;
-	readonly body: string;
+	readonly message: string;
 	readonly action: RebaseAction;
 }
 
@@ -54,7 +53,7 @@ function ownMessage(
 	return {
 		covers: commit.oid,
 		shown: rewritten ?? commit.summary,
-		text: rewritten ?? joinMessage(commit),
+		text: rewritten ?? commit.message,
 		written: rewritten !== undefined,
 	};
 }

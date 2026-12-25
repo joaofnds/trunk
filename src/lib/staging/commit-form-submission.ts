@@ -7,6 +7,7 @@ import {
 	type UnconfirmedWrites,
 	type Write,
 } from "../machines/unconfirmed-writes.svelte.js";
+import { splitMessage } from "../message-parts.js";
 import { clearErrorToasts } from "../toast.svelte.js";
 import type { CommitDraft } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
@@ -116,7 +117,7 @@ export class CommitFormSubmission {
 		const message =
 			head === null
 				? refusal.message
-				: `${refusal.message}. HEAD is now "${head.subject}". ${next}`;
+				: `${refusal.message}. HEAD is now "${splitMessage(head.message).summary}". ${next}`;
 		reportErrorToast({ ...refusal, message }, "Amend failed");
 	}
 

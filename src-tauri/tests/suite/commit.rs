@@ -454,8 +454,8 @@ fn an_accent_reads_back_where_the_repository_keeps_commits_in_another_encoding()
     ctx.create_commit("Add the café", None).unwrap();
 
     assert_eq!(
-        ctx.get_head_commit_message().unwrap().subject,
-        "Add the café"
+        ctx.get_head_commit_message().unwrap().message,
+        "Add the café\n"
     );
 }
 
@@ -475,7 +475,7 @@ fn get_user_name_reads_the_name_commits_are_signed_with() {
 }
 
 #[test]
-fn get_head_commit_message_returns_subject_and_body() {
+fn get_head_commit_message_returns_the_message_as_it_was_written() {
     let ctx = TestContext::new_empty();
 
     {
@@ -487,15 +487,20 @@ fn get_head_commit_message_returns_subject_and_body() {
         index.write().unwrap();
         let tree_oid = index.write_tree().unwrap();
         let tree = repo.find_tree(tree_oid).unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, "Subject\n\nBody text", &tree, &[])
-            .unwrap();
+        repo.commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            "Subject\nin two lines\n\nBody text",
+            &tree,
+            &[],
+        )
+        .unwrap();
     }
 
-    let msg = ctx
-        .get_head_commit_message()
-        .expect("get_head_commit_message failed");
-    assert_eq!(msg.subject, "Subject");
-    assert_eq!(msg.body, Some("Body text".to_owned()));
+    let head = ctx.get_head_commit_message().unwrap();
+
+    assert_eq!(head.message, "Subject\nin two lines\n\nBody text");
 }
 
 mod when_another_writer_runs_meanwhile {

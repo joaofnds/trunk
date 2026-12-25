@@ -26,13 +26,16 @@ describe(CommitForm, () => {
 
 	beforeEach(() => {
 		host = commitFormHost();
-		host.seedResponse("get_head_commit_message", headCommit({ body: null }));
+		host.seedResponse(
+			"get_head_commit_message",
+			headCommit({ message: "Prev subject\n" }),
+		);
 	});
 
 	function pullLands(subject = "Pulled subject", oid = "head-2") {
 		host.seedResponse(
 			"get_head_commit_message",
-			headCommit({ oid, subject, body: null }),
+			headCommit({ oid, message: `${subject}\n` }),
 		);
 	}
 
@@ -75,6 +78,22 @@ describe(CommitForm, () => {
 					expectedHeadOid: "head-1",
 				},
 			]);
+		});
+
+		it("shows the lines right under HEAD's subject as its description", async () => {
+			host.seedResponse(
+				"get_head_commit_message",
+				headCommit({ message: "Fix the parser\n- one\n- two\n" }),
+			);
+			await showCommitForm();
+
+			await openTab("Amend");
+
+			expect(formShown()).toEqual({
+				tab: "Amend",
+				summary: "Fix the parser",
+				description: "- one\n- two",
+			});
 		});
 
 		it("says why when HEAD's message cannot be read", async () => {
