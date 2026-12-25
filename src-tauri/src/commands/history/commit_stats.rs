@@ -14,15 +14,14 @@ use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
 /// Reads the cached graph to resolve the range's oids, returns already-cached
 /// stats immediately, and computes only the uncached ones on a blocking thread —
 /// caching them immutably (a commit's diff never changes). Gated on the column
-/// being visible by the caller, so a hidden column does zero work. Omitting count
-/// preserves the original one-page request.
+/// being visible by the caller, so a hidden column does zero work.
 #[tauri::command]
 pub(crate) async fn get_commit_stats(
     activity: crate::activity::Activity,
     path: String,
     offset: usize,
-    count: Option<usize>,
-    revision: Option<u64>,
+    count: usize,
+    revision: u64,
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     commit_stats: State<'_, CommitStatsCache>,
@@ -30,9 +29,11 @@ pub(crate) async fn get_commit_stats(
     let computation_activity = activity.clone();
     cached_commit_stats(
         &path,
-        offset,
-        count,
-        revision,
+        &StatsRange {
+            offset,
+            count,
+            revision,
+        },
         &cache,
         &commit_stats,
         |uncached| async {
@@ -45,11 +46,16 @@ pub(crate) async fn get_commit_stats(
     .await
 }
 
-pub(super) async fn cached_commit_stats<F, C>(
-    path: &str,
+/// The rows whose stats a caller asks for, as the graph had them at `revision`.
+struct StatsRange {
     offset: usize,
-    count: Option<usize>,
-    revision: Option<u64>,
+    count: usize,
+    revision: u64,
+}
+
+async fn cached_commit_stats<F, C>(
+    path: &str,
+    range: &StatsRange,
     cache: &CommitCache,
     commit_stats: &CommitStatsCache,
     compute: F,
@@ -59,12 +65,12 @@ where
     C: std::future::Future<Output = Result<HashMap<CommitId, DiffStat>, TrunkError>>,
 {
     // Resolve the range's oids from the topology cache (lock dropped immediately).
-    let page = cache.read_versioned_with_session(path, revision, |graph, _| {
+    let page = cache.read_versioned_with_session(path, Some(range.revision), |graph, _| {
         graph
             .oids()
             .iter()
-            .skip(offset)
-            .take(count.unwrap_or(PAGE).min(PAGE))
+            .skip(range.offset)
+            .take(range.count.min(PAGE))
             .map(|oid| CommitId::from(*oid))
             .collect::<Vec<_>>()
     })?;
@@ -100,7 +106,7 @@ where
         commit_stats,
         computed.iter().map(|(oid, stat)| (*oid, stat.clone())),
     )?;
-    cache.require_revision(path, page.revision)?;
+    cache.require_revision(path, range.revision)?;
     result.extend(computed);
     Ok(result)
 }

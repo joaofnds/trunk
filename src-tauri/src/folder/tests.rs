@@ -50,7 +50,7 @@ impl Home {
         std::fs::write(self.path().join(relative), "").unwrap();
     }
 
-    fn list(&self, asked: Option<&str>) -> Result<Folder, trunk_git::error::TrunkError> {
+    fn list(&self, asked: &str) -> Result<Folder, trunk_git::error::TrunkError> {
         Folder::at(asked, self.path())
     }
 }
@@ -88,7 +88,7 @@ fn lists_its_subfolders_with_when_each_last_changed_and_none_of_its_files() {
     home.folder("code/trunk", 1_800_000_000);
     home.file("code/notes.txt");
 
-    let listed = home.list(Some(&home.at("code"))).unwrap();
+    let listed = home.list(&home.at("code")).unwrap();
 
     assert_eq!(
         entries(listed),
@@ -103,7 +103,7 @@ fn marks_a_subfolder_holding_a_git_folder_or_file_as_a_repository() {
     home.repository("code/worktree", Git::File, 2);
     home.folder("code/plain", 3);
 
-    let listed = home.list(Some(&home.at("code"))).unwrap();
+    let listed = home.list(&home.at("code")).unwrap();
 
     assert_eq!(
         entries(listed),
@@ -126,7 +126,7 @@ fn marks_a_subfolder_whose_name_starts_with_a_dot_as_hidden() {
     let home = Home::new();
     home.folder(".t3", 1);
 
-    let listed = home.list(Some(&home.at(""))).unwrap();
+    let listed = home.list(&home.at("")).unwrap();
 
     assert_eq!(
         entries(listed),
@@ -150,7 +150,7 @@ fn marks_a_subfolder_carrying_the_hidden_flag_as_hidden() {
     assert!(flagged.success());
     changed_at(&library, 1);
 
-    let listed = home.list(Some(&home.at(""))).unwrap();
+    let listed = home.list(&home.at("")).unwrap();
 
     assert_eq!(
         entries(listed),
@@ -170,8 +170,8 @@ fn leaves_unmarked_the_folders_macos_asks_the_user_before_reading() {
     home.repository("Library/Mobile Documents", Git::Folder, 5);
     home.folder("Library", 4);
 
-    let at_home = home.list(Some(&home.at(""))).unwrap();
-    let in_library = home.list(Some(&home.at("Library"))).unwrap();
+    let at_home = home.list(&home.at("")).unwrap();
+    let in_library = home.list(&home.at("Library")).unwrap();
 
     assert_eq!(
         (entries(at_home), entries(in_library)),
@@ -193,9 +193,7 @@ fn leaves_unmarked_the_folders_macos_asks_about_however_home_is_spelled() {
     home.repository("Documents", Git::Folder, 2);
     home.folder("code", 1);
 
-    let listed = home
-        .list(Some(&format!("{}/code/..", home.at(""))))
-        .unwrap();
+    let listed = home.list(&format!("{}/code/..", home.at(""))).unwrap();
 
     assert_eq!(entries(listed), [entry("Documents", 2), entry("code", 1)]);
 }
@@ -206,7 +204,7 @@ fn leaves_unmarked_the_folders_macos_asks_about_when_home_is_spelled_in_capitals
     let home = Home::new();
     home.repository("Documents", Git::Folder, 2);
 
-    let listed = home.list(Some(&home.at("").to_uppercase())).unwrap();
+    let listed = home.list(&home.at("").to_uppercase()).unwrap();
 
     assert_eq!(
         (listed.path.clone(), entries(listed)),
@@ -225,7 +223,7 @@ fn lists_a_link_into_a_folder_macos_asks_about_as_it_stands_without_following_it
     std::os::unix::fs::symlink("Documents/../Documents/atlas", home.at("atlas")).unwrap();
     let linked = link_changed(&home.at("atlas"));
 
-    let listed = home.list(Some(&home.at(""))).unwrap();
+    let listed = home.list(&home.at("")).unwrap();
 
     let atlas = entries(listed).into_iter().find(|e| e.name == "atlas");
     assert_eq!(atlas, Some(entry("atlas", linked)));
@@ -238,7 +236,7 @@ fn lists_a_link_to_a_folder_elsewhere_as_that_folder_without_looking_into_it() {
     home.repository("code/atlas", Git::Folder, 1);
     std::os::unix::fs::symlink(home.at("code/atlas"), home.at("atlas")).unwrap();
 
-    let listed = home.list(Some(&home.at(""))).unwrap();
+    let listed = home.list(&home.at("")).unwrap();
 
     let atlas = entries(listed).into_iter().find(|e| e.name == "atlas");
     assert_eq!(atlas, Some(entry("atlas", 1)));
@@ -260,7 +258,7 @@ fn says_where_it_is_and_whether_it_is_a_repository_itself() {
     let home = Home::new();
     home.repository("code/trunk", Git::Folder, 1);
 
-    let listed = home.list(Some(&home.at("code/trunk"))).unwrap();
+    let listed = home.list(&home.at("code/trunk")).unwrap();
 
     assert_eq!(
         (listed.path, listed.repository),
@@ -273,21 +271,9 @@ fn is_home_when_asked_for_by_a_tilde_with_or_without_its_slash() {
     let home = Home::new();
     let home_path = home.path().to_string_lossy().into_owned();
 
-    let paths = (
-        home.list(Some("~")).unwrap().path,
-        home.list(Some("~/")).unwrap().path,
-    );
+    let paths = (home.list("~").unwrap().path, home.list("~/").unwrap().path);
 
     assert_eq!(paths, (home_path.clone(), home_path));
-}
-
-#[test]
-fn is_home_when_none_is_asked() {
-    let home = Home::new();
-
-    let listed = home.list(None).unwrap();
-
-    assert_eq!(listed.path, home.path().to_string_lossy());
 }
 
 #[test]
@@ -295,7 +281,7 @@ fn starting_with_a_tilde_is_read_from_home() {
     let home = Home::new();
     home.folder("code/trunk", 1);
 
-    let listed = home.list(Some("~/code")).unwrap();
+    let listed = home.list("~/code").unwrap();
 
     assert_eq!(
         (listed.path, entries_named(listed.entries)),
@@ -311,7 +297,7 @@ fn entries_named(entries: Vec<Entry>) -> Vec<String> {
 fn that_is_no_absolute_path_is_refused() {
     let home = Home::new();
 
-    let listed = home.list(Some("code"));
+    let listed = home.list("code");
 
     assert_eq!(
         listed.err().map(|error| error.message),
@@ -324,7 +310,7 @@ fn that_does_not_exist_says_so() {
     let home = Home::new();
     let gone = home.at("gone");
 
-    let listed = home.list(Some(&gone));
+    let listed = home.list(&gone);
 
     assert_eq!(
         listed.err().map(|error| error.message),
@@ -338,7 +324,7 @@ fn that_is_a_file_says_it_is_no_folder() {
     home.file("notes.txt");
     let notes = home.at("notes.txt");
 
-    let listed = home.list(Some(&notes));
+    let listed = home.list(&notes);
 
     assert_eq!(
         listed.err().map(|error| error.message),

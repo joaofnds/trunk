@@ -204,6 +204,7 @@ export class MergeFile {
 			const sides = await safeInvoke("get_merge_sides", {
 				path: place.repo,
 				filePath: place.path,
+				purpose: "editor",
 			});
 			if (!stale()) this.#show(place, sides);
 		} catch (error) {

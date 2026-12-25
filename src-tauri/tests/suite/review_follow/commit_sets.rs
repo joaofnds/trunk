@@ -129,7 +129,7 @@ fn a_rewrite_in_one_clone_leaves_another_clones_commit_set_alone() {
     let written_on = commit_at(&ctx, "HEAD");
     let [ours, theirs] = [canonical.as_path(), Path::new("/another/clone")].map(|repo| {
         let review = store
-            .write(|tx| reviewdb::reviews::create(tx, repo, Some("a review"), 1_000))
+            .write(|tx| reviewdb::reviews::create(tx, repo, 1_000))
             .unwrap();
         add_members(&store, &review, &[(written_on, "local adds four")]);
         review

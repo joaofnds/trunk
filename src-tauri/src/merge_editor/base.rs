@@ -41,13 +41,10 @@ impl MergeBaseView {
     pub fn read(
         repo: &git2::Repository,
         shown: ShownBase<'_>,
-        selection: Option<&MergeBaseSelection>,
+        selection: &MergeBaseSelection,
     ) -> Result<Self, TrunkError> {
         let base = base_text(repo, shown)?;
-        let marked = match selection {
-            Some(selected) => marked_block(repo, shown.file, selected, &base)?,
-            None => None,
-        };
+        let marked = marked_block(repo, shown.file, selection, &base)?;
 
         Ok(match marked {
             Some(block) if block.is_empty() => Self::Empty,

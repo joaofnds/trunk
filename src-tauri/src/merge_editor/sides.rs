@@ -25,10 +25,9 @@ pub struct MergeSides {
     pub regions: Vec<MergeRegion>,
 }
 
-#[derive(Default, Clone, Copy, serde::Deserialize, PartialEq, Eq, TS)]
+#[derive(Clone, Copy, serde::Deserialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum MergeReadPurpose {
-    #[default]
     Editor,
     Resolution,
 }

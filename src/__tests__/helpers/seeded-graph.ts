@@ -42,7 +42,7 @@ export class SeededGraph {
 	): Record<string, DiffStat> {
 		const shown = this.commits({
 			offset,
-			count: Math.min(PAGE, count ?? PAGE),
+			count: Math.min(PAGE, count),
 		});
 
 		return Object.fromEntries(

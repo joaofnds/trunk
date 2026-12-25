@@ -100,7 +100,7 @@ fn a_store_migrated_underneath_a_running_process_refuses_reads_and_writes() {
         .read(|c| reviewdb::reviews::list(c, &canonical))
         .unwrap_err();
     let write = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, None, 1_000))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
         .unwrap_err();
 
     assert_eq!(read.code, Code::StoreNewer);

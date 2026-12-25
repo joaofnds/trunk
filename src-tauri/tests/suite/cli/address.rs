@@ -171,7 +171,7 @@ fn mutating_one_review_leaves_anothers_cli_output_byte_identical() {
     let published_b = {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         let b = store
-            .write(|tx| reviews::create(tx, &canonical, Some("the other review"), 700))
+            .write(|tx| reviews::create(tx, &canonical, 700))
             .unwrap();
         add_comment(&ctx, &b, comment("b's thread"), 800);
         b

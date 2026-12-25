@@ -149,7 +149,7 @@ fn graph_indexed_reads_reject_a_replaced_revision_before_any_notification() {
     let published = harness.reconcile(fixture.clone.path()).unwrap();
 
     let page = harness.invoke("get_commit_graph", json!({ "path": fixture.clone.path().to_str().unwrap(), "offset": 200, "revision": old_revision }));
-    let stats = harness.invoke("get_commit_stats", json!({ "path": fixture.clone.path().to_str().unwrap(), "offset": 0, "revision": old_revision }));
+    let stats = harness.invoke("get_commit_stats", json!({ "path": fixture.clone.path().to_str().unwrap(), "offset": 0, "count": 200, "revision": old_revision }));
     let current = harness
         .invoke(
             "get_commit_graph",

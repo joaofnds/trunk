@@ -3,7 +3,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use trunk_git::error::Code;
 
-use super::super::fixture::{HistoryFixture, activity, cache, source, source_commit, stats};
+use super::super::fixture::{
+    HistoryFixture, activity, cache, revision_of, source, source_commit, stats,
+};
 use super::*;
 use crate::state::{GraphRebuild, RefVisibilityState, StatsCache};
 
@@ -11,25 +13,16 @@ use crate::state::{GraphRebuild, RefVisibilityState, StatsCache};
 fn a_count_limits_stats_to_the_requested_rows() {
     let fixture = HistoryFixture::with_rows(5);
 
-    let result = fixture.request(1, Some(2));
+    let result = fixture.request(1, 2);
 
     assert_eq!(result, fixture.stats_for(1..3));
-}
-
-#[test]
-fn an_omitted_count_requests_one_full_page() {
-    let fixture = HistoryFixture::with_rows(201);
-
-    let result = fixture.request(0, None);
-
-    assert_eq!(result, fixture.stats_for(0..PAGE));
 }
 
 #[test]
 fn an_oversized_count_stops_at_one_page() {
     let fixture = HistoryFixture::with_rows(201);
 
-    let result = fixture.request(0, Some(usize::MAX));
+    let result = fixture.request(0, usize::MAX);
 
     assert_eq!(result, fixture.stats_for(0..PAGE));
 }
@@ -38,7 +31,7 @@ fn an_oversized_count_stops_at_one_page() {
 fn a_zero_count_returns_no_stats_without_computing() {
     let fixture = HistoryFixture::with_rows(1);
 
-    let result = fixture.request(0, Some(0));
+    let result = fixture.request(0, 0);
 
     assert!(result.is_empty());
 }
@@ -47,7 +40,7 @@ fn a_zero_count_returns_no_stats_without_computing() {
 fn a_maximum_offset_returns_no_stats() {
     let fixture = HistoryFixture::with_rows(1);
 
-    let result = fixture.request(usize::MAX, Some(usize::MAX));
+    let result = fixture.request(usize::MAX, usize::MAX);
 
     assert!(result.is_empty());
 }
@@ -61,9 +54,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
 
     let stale = tauri::async_runtime::block_on(cached_commit_stats(
         "/repo",
-        0,
-        None,
-        None,
+        &first_row(&cache),
         &cache,
         &stored,
         |oids| {
@@ -83,9 +74,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
     .unwrap_err();
     let reused = tauri::async_runtime::block_on(cached_commit_stats(
         "/repo",
-        0,
-        None,
-        None,
+        &first_row(&cache),
         &cache,
         &stored,
         |oids| {
@@ -112,9 +101,7 @@ fn stats_from_a_closed_opening_session_are_discarded() {
 
     let stale = tauri::async_runtime::block_on(cached_commit_stats(
         "/repo",
-        0,
-        None,
-        None,
+        &first_row(&cache),
         &cache,
         &stored,
         |oids| {
@@ -144,4 +131,12 @@ fn stats_from_a_closed_opening_session_are_discarded() {
             .get("/repo", source_commit())
             .is_none()
     );
+}
+
+fn first_row(cache: &CommitCache) -> StatsRange {
+    StatsRange {
+        offset: 0,
+        count: 1,
+        revision: revision_of(cache),
+    }
 }

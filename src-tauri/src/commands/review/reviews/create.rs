@@ -9,14 +9,13 @@ use crate::commands::review::repo_reviews::RepoReviews;
 pub(crate) async fn create_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    title: Option<String>,
     app: AppHandle<R>,
 ) -> Result<ReviewId, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
             store.write(|tx| {
-                let id = reviews::create(tx, repo, title.as_deref(), now_secs())?;
+                let id = reviews::create(tx, repo, now_secs())?;
                 reviews::set_active(tx, repo, &id)?;
                 Ok(id)
             })

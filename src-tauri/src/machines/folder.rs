@@ -152,7 +152,7 @@ fn entry(folder: &Name<'_>, subfolder: &Value) -> Option<Entry> {
     })
 }
 
-/// The subfolders of `folder` on `machine`, its home when `None`, each named as the
+/// The subfolders of `folder` on `machine`, each named as the
 /// window opens it, or why it lists none. It connects as a repository there would,
 /// and opens none.
 ///
@@ -162,14 +162,11 @@ pub(crate) async fn machine_folder<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
     machine: String,
-    folder: Option<String>,
+    folder: String,
 ) -> Result<Folder, TrunkError> {
     activity
         .run_blocking(move || {
-            let mut arguments = Map::new();
-            if let Some(folder) = folder {
-                arguments.insert("folder".into(), Value::String(folder));
-            }
+            let arguments = Map::from_iter([("folder".into(), Value::String(folder))]);
             let answered = asked_and_answered(
                 &app,
                 Question {

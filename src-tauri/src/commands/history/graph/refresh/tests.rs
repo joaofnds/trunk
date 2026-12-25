@@ -27,6 +27,8 @@ fn delete_object(work_tree: &Path, oid: &str) {
     std::fs::remove_file(object).unwrap();
 }
 
+const NOTHING_SHOWN: u64 = 0;
+
 /// A repository of two commits whose graph is published.
 struct PublishedRepository {
     directory: tempfile::TempDir,
@@ -68,7 +70,7 @@ impl PublishedRepository {
         self.cache.invalidate(&self.path);
     }
 
-    fn refresh(&self, shown: Option<u64>) -> Option<GraphResponse> {
+    fn refresh(&self, shown: u64) -> Option<GraphResponse> {
         tauri::async_runtime::block_on(refresh_graph_in_session(
             &activity(),
             &self.path,
@@ -91,7 +93,7 @@ fn a_worktree_refresh_reuses_history_without_reading_its_objects() {
     delete_object(repository.directory.path(), &repository.root);
     repository.save_a_file();
 
-    let refreshed = repository.refresh(None).unwrap();
+    let refreshed = repository.refresh(NOTHING_SHOWN).unwrap();
 
     assert_eq!(refreshed.commits.len(), 2);
     assert_eq!(refreshed.commits[1].summary, "root");
@@ -101,10 +103,10 @@ fn a_worktree_refresh_reuses_history_without_reading_its_objects() {
 fn a_refresh_that_changes_no_row_sends_none_to_a_caller_showing_them() {
     let repository = PublishedRepository::new();
     repository.save_a_file();
-    let shown = repository.refresh(None).unwrap();
+    let shown = repository.refresh(NOTHING_SHOWN).unwrap();
     repository.save_a_file();
 
-    let refreshed = repository.refresh(Some(shown.revision));
+    let refreshed = repository.refresh(shown.revision);
 
     assert!(refreshed.is_none());
 }
@@ -112,10 +114,10 @@ fn a_refresh_that_changes_no_row_sends_none_to_a_caller_showing_them() {
 #[test]
 fn a_refresh_sends_the_rows_to_a_caller_showing_an_older_graph() {
     let repository = PublishedRepository::new();
-    let shown = repository.refresh(None).unwrap();
+    let shown = repository.refresh(NOTHING_SHOWN).unwrap();
     repository.save_a_file();
 
-    let refreshed = repository.refresh(Some(shown.revision)).unwrap();
+    let refreshed = repository.refresh(shown.revision).unwrap();
 
     assert!(refreshed.revision > shown.revision);
     assert_eq!(refreshed.commits.len(), 2);

@@ -67,9 +67,7 @@ describe("a repository without reviews", () => {
 	it("starts one", async () => {
 		await fireEvent.click(newReview());
 
-		expect(host.sent("create_review")).toEqual([
-			{ path: "/repo", title: null },
-		]);
+		expect(host.sent("create_review")).toEqual([{ path: "/repo" }]);
 	});
 
 	it("starts only one for a double click", async () => {

@@ -165,9 +165,7 @@ describe(ReviewList, () => {
 		it("shows the new one", async () => {
 			await press("New review");
 
-			expect(list.host.sent("create_review")).toEqual([
-				{ path: "/repo", title: null },
-			]);
+			expect(list.host.sent("create_review")).toEqual([{ path: "/repo" }]);
 			expect(list.row(OPEN)).toHaveAttribute("aria-current", "true");
 		});
 

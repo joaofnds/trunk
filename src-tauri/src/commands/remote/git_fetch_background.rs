@@ -1,9 +1,7 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
 
-use crate::background_fetch::{
-    self, BackgroundFetch, DEFAULT_FETCH_INTERVAL_MS, FetchContext, FetchReport,
-};
+use crate::background_fetch::{self, BackgroundFetch, FetchContext, FetchReport};
 use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
 /// Check all configured remotes without foreground dialogs.
@@ -12,7 +10,7 @@ use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 pub(crate) async fn git_fetch_background<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    interval_ms: Option<u64>,
+    interval_ms: u64,
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     running: State<'_, RunningOp>,
@@ -22,7 +20,7 @@ pub(crate) async fn git_fetch_background<R: Runtime>(
 ) -> Result<FetchReport, TrunkError> {
     background_fetch::fetch(
         &path,
-        interval_ms.unwrap_or(DEFAULT_FETCH_INTERVAL_MS),
+        interval_ms,
         FetchContext {
             activity: &activity,
             state: &state,

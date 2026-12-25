@@ -77,7 +77,12 @@ impl BlockedFetch {
         let path = self.path.clone();
         let events = self.events.clone();
         self.running = Some(thread::spawn(move || {
-            let report = invoke(&caller, "git_fetch_background", json!({ "path": path })).unwrap();
+            let report = invoke(
+                &caller,
+                "git_fetch_background",
+                json!({ "path": path, "intervalMs": 60_000 }),
+            )
+            .unwrap();
             let _ = events.send(FetchEvent::Finished(report.clone()));
             report
         }));

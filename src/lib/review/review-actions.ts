@@ -22,10 +22,7 @@ export async function startNewReview(
 	reviewComments: ReviewComments,
 ): Promise<void> {
 	try {
-		const id = await safeInvoke("create_review", {
-			path: repoPath,
-			title: null,
-		});
+		const id = await safeInvoke("create_review", { path: repoPath });
 		await reviewComments.select(id);
 	} catch (e) {
 		reportErrorToast(e, "Failed to create review");

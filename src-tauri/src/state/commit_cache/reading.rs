@@ -74,11 +74,7 @@ impl CommitCache {
         let value = render(&published.graph, version);
         drop(cache);
 
-        Ok(CachedGraphRead {
-            value,
-            revision: version.revision,
-            session,
-        })
+        Ok(CachedGraphRead { value, session })
     }
 
     /// Reject a response whose graph revision changed while its data was computed.
@@ -99,6 +95,5 @@ pub(crate) struct GraphVersion {
 
 pub(crate) struct CachedGraphRead<T> {
     pub value: T,
-    pub revision: u64,
     pub session: u64,
 }

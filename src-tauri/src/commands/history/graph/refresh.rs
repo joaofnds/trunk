@@ -8,14 +8,15 @@ use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, Rep
 /// Brings the graph up to date and answers its rows, as deep as the `loaded` ones
 /// the caller holds.
 ///
-/// Answers `None` when the caller already shows them, at `shown_revision`, since a
+/// Answers `None` when the caller already shows them, at `shown_revision`, 0 while it
+/// shows none, since a
 /// saved file seldom changes a row and a deep graph is megabytes.
 #[tauri::command]
 pub(crate) async fn refresh_commit_graph(
     activity: crate::activity::Activity,
     path: String,
     loaded: usize,
-    shown_revision: Option<u64>,
+    shown_revision: u64,
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     ref_visibility: State<'_, RefVisibilityState>,
@@ -40,7 +41,7 @@ pub(crate) async fn refresh_commit_graph(
 /// The graph a caller has on screen.
 struct Shown {
     rows: usize,
-    revision: Option<u64>,
+    revision: u64,
 }
 
 async fn refresh_graph_in_session(
@@ -59,7 +60,7 @@ async fn refresh_graph_in_session(
         .await?;
 
     cache.read_versioned(path, None, |graph, version| {
-        (shown.revision != Some(version.revision))
+        (shown.revision != version.revision)
             .then(|| GraphResponse::cached(graph, 0, shown.rows.max(PAGE), version))
     })
 }

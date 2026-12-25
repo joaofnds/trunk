@@ -13,11 +13,9 @@ pub(crate) async fn unstage_hunk(
     path: String,
     file_path: String,
     hunk: ShownHunk,
-    options: Option<DiffRequestOptions>,
+    options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<LineActionOutcome, TrunkError> {
-    let options = options.unwrap_or_default();
-
     on_repository::run(&activity, &state, path, move |repo| {
         staging::unstage_lines(
             repo,

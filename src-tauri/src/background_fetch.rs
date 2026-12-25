@@ -29,7 +29,7 @@ use worktrees::OpenWorktrees;
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
-pub(crate) const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
+const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
 
 pub struct BackgroundFetch {
     worker: FetchWorker,

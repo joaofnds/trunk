@@ -115,7 +115,7 @@ impl Harness {
     pub(crate) fn fetch(&self, path: &Path) -> Value {
         self.invoke(
             "git_fetch_background",
-            json!({ "path": path.to_str().unwrap() }),
+            json!({ "path": path.to_str().unwrap(), "intervalMs": 60_000 }),
         )
         .unwrap()
     }

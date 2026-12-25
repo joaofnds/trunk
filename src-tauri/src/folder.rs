@@ -18,23 +18,21 @@ pub(crate) struct Folder {
 }
 
 impl Folder {
-    /// The folder `asked`, home when none is asked, with its subfolders. `asked` is a
+    /// The folder `asked` with its subfolders. `asked` is a
     /// full path, or one that starts with `~`, read from `home`. The folder is answered
     /// by the one path the file system gives it, however it was spelled, so the folders
     /// macOS asks about are known by that path too.
-    pub(crate) fn at(asked: Option<&str>, home: &Path) -> Result<Self, TrunkError> {
-        let spelled = match asked {
-            None | Some("~") => home.to_path_buf(),
-            Some(asked) => match asked.strip_prefix("~/") {
-                Some(in_home) => home.join(in_home),
-                None if asked.starts_with('/') => Path::new(asked).to_path_buf(),
-                None => {
-                    return Err(TrunkError::new(
-                        Code::RelativeFolder,
-                        format!("{asked} is not a folder's full path"),
-                    ));
-                }
-            },
+    pub(crate) fn at(asked: &str, home: &Path) -> Result<Self, TrunkError> {
+        let spelled = match asked.strip_prefix("~/") {
+            Some(in_home) => home.join(in_home),
+            None if asked == "~" => home.to_path_buf(),
+            None if asked.starts_with('/') => Path::new(asked).to_path_buf(),
+            None => {
+                return Err(TrunkError::new(
+                    Code::RelativeFolder,
+                    format!("{asked} is not a folder's full path"),
+                ));
+            }
         };
         let unread = |failed: std::io::Error| unreadable(&spelled.to_string_lossy(), &failed);
         let folder = spelled.canonicalize().map_err(unread)?;

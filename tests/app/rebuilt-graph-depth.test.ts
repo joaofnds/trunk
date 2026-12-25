@@ -48,6 +48,7 @@ describe("a rebuild and the depth the caller already holds", () => {
 		const graph = await host.invoke<GraphResponse>("refresh_commit_graph", {
 			path,
 			loaded: 2 * PAGE,
+			shownRevision: 0,
 		});
 
 		expect(graph.commits).toHaveLength(2 * PAGE);
@@ -58,6 +59,7 @@ describe("a rebuild and the depth the caller already holds", () => {
 		const graph = await host.invoke<GraphResponse>("refresh_commit_graph", {
 			path,
 			loaded: 0,
+			shownRevision: 0,
 		});
 
 		expect(graph.commits).toHaveLength(PAGE);

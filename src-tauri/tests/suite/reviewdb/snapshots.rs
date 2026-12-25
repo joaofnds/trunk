@@ -92,7 +92,7 @@ fn snapshots_are_per_repo_not_per_review() {
     let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     // A second review for the same repo — the snapshot is not scoped to either.
     let second_review = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("another"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second_review))

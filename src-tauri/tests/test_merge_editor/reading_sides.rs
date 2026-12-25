@@ -105,7 +105,7 @@ fn indexed_ancestor_shows_only_a_verified_diff3_block() {
                 file: "file.txt",
                 blob,
             },
-            Some(&selection),
+            &selection,
         )
         .unwrap()
     };

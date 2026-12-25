@@ -20,12 +20,17 @@ pub(crate) fn seed_reviews(ctx: &TestContext) -> (ReviewId, ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let unsent = store
-        .write(|tx| reviews::create(tx, &canonical, Some("draft in progress"), 100))
-        .unwrap();
-    let published = store
-        .write(|tx| reviews::create(tx, &canonical, Some("ready for reading"), 200))
-        .unwrap();
+    let titled = |title, now| {
+        store
+            .write(|tx| {
+                let id = reviews::create(tx, &canonical, now)?;
+                reviews::rename(tx, &canonical, &id, title, now)?;
+                Ok(id)
+            })
+            .unwrap()
+    };
+    let unsent = titled("draft in progress", 100);
+    let published = titled("ready for reading", 200);
     add_comment(ctx, &published, comment("a note"), 300);
 
     (unsent, published)

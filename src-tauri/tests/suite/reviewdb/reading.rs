@@ -35,7 +35,7 @@ fn a_review_left_for_another(ctx: &TestContext, store: &Store) -> (ReviewId, Rev
     let left = only_review(store, &canonical).id;
     let active = store
         .write(|tx| {
-            let id = reviewdb::reviews::create(tx, &canonical, Some("second"), 0)?;
+            let id = reviewdb::reviews::create(tx, &canonical, 0)?;
             reviewdb::reviews::set_active(tx, &canonical, &id)?;
             Ok(id)
         })

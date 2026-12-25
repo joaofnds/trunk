@@ -46,7 +46,7 @@ fn adding_and_removing_a_commit_is_idempotent() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let id = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, None, 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
 
     store
@@ -88,10 +88,10 @@ fn each_review_carries_its_own_commit_set() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let first = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("a"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
     let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("b"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
 
     store
@@ -113,7 +113,7 @@ fn a_range_seed_keeps_hand_picked_commits() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let id = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, None, 1_000))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
         .unwrap();
     store
         .write(|tx| reviewdb::commits::seed(tx, &id, &[member(CommitId::repeating('a'), "s")]))

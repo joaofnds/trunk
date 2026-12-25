@@ -150,7 +150,7 @@ fn a_review_with_no_threads_refuses_to_render() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let id = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, None, 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
 
     let err = panel_doc(&ctx, &store, &id, &every_thread(&store, &id)).unwrap_err();
@@ -199,7 +199,7 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
     let before = panel_doc(&ctx, &store, &first, &every_thread(&store, &first)).unwrap();
 
     let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("other"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))

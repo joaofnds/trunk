@@ -78,7 +78,7 @@ pub fn ensure_active(
         return Ok(id);
     }
 
-    let id = create(conn, repo_path, None, now)?;
+    let id = create(conn, repo_path, now)?;
     set_active(conn, repo_path, &id)?;
 
     Ok(id)

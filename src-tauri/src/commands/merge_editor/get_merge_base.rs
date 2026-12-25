@@ -12,7 +12,7 @@ pub(crate) async fn get_merge_base(
     path: String,
     file_path: String,
     base_oid: ObjectId,
-    selection: Option<MergeBaseSelection>,
+    selection: MergeBaseSelection,
     state: State<'_, RepoState>,
 ) -> Result<MergeBaseView, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
@@ -21,7 +21,7 @@ pub(crate) async fn get_merge_base(
             blob: base_oid,
         };
 
-        MergeBaseView::read(repo, shown, selection.as_ref())
+        MergeBaseView::read(repo, shown, &selection)
     })
     .await
 }

@@ -83,7 +83,7 @@ impl ReviewDriver<'_> {
     pub(crate) fn refresh_graph(&self) {
         self.send::<Value>(
             "refresh_commit_graph",
-            json!({ "path": self.ctx.path(), "loaded": 0, "shownRevision": null }),
+            json!({ "path": self.ctx.path(), "loaded": 0, "shownRevision": 0 }),
         )
         .unwrap();
     }

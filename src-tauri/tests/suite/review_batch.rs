@@ -21,7 +21,7 @@ fn setup() -> (TestContext, Store, PathBuf) {
 
 fn a_review(store: &Store, canonical: &Path) -> ReviewId {
     store
-        .write(|tx| reviews::create(tx, canonical, Some("a review"), 1_000))
+        .write(|tx| reviews::create(tx, canonical, 1_000))
         .unwrap()
 }
 

@@ -33,7 +33,7 @@ fn refreshed_graph(blocked: &BlockedFetch) -> Value {
         .harness
         .invoke(
             "refresh_commit_graph",
-            json!({ "path": blocked.path(), "loaded": 200 }),
+            json!({ "path": blocked.path(), "loaded": 200, "shownRevision": 0 }),
         )
         .unwrap()
 }

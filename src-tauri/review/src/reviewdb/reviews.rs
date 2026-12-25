@@ -100,24 +100,18 @@ const SELECT: &str = "
              + (SELECT COUNT(*) FROM replies p JOIN threads t ON t.id = p.thread_id
                 WHERE t.review_id = r.id AND p.pending = 1) AS pending_count";
 
-/// Create an empty review for `repo_path` and return its id.
+/// Create an empty review for `repo_path`, titled with its date, and return its id.
 ///
 /// # Errors
 ///
 /// Returns the `SQLite` error when minting the id or inserting the row fails.
-pub fn create(
-    conn: &Connection,
-    repo_path: &Path,
-    title: Option<&str>,
-    now: i64,
-) -> Result<ReviewId, TrunkError> {
+pub fn create(conn: &Connection, repo_path: &Path, now: i64) -> Result<ReviewId, TrunkError> {
     let id = ReviewId::mint(conn)?;
-    let title = title.map_or_else(|| default_title(now), ToString::to_string);
 
     conn.run(
         "INSERT INTO reviews (id, repo_path, title, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?4)",
-        rusqlite::params![&id, repo_key(repo_path), &title, now],
+        rusqlite::params![&id, repo_key(repo_path), default_title(now), now],
     )?;
 
     Ok(id)

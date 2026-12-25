@@ -157,7 +157,7 @@ fn a_named_review_lists_its_threads_while_another_is_active() {
     submit(&store, &canonical, submission("in the first"), 1_000).unwrap();
     let first = only_review(&store, &canonical).id;
     let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("second"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))

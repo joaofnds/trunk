@@ -67,6 +67,13 @@ pub(super) fn cache() -> CommitCache {
     CommitCache::new(graphs)
 }
 
+/// The revision `cache` publishes its one repository at.
+pub(super) fn revision_of(cache: &CommitCache) -> u64 {
+    cache
+        .read_versioned("/repo", None, |_, version| version.revision)
+        .unwrap()
+}
+
 pub(super) fn cache_with_commits(count: usize) -> CommitCache {
     let mut graph = source();
     let oids: Vec<_> = (1..=count)
@@ -142,17 +149,13 @@ impl HistoryFixture {
         Self { app, oids }
     }
 
-    pub(super) fn request(
-        &self,
-        offset: usize,
-        count: Option<usize>,
-    ) -> HashMap<CommitId, DiffStat> {
+    pub(super) fn request(&self, offset: usize, count: usize) -> HashMap<CommitId, DiffStat> {
         tauri::async_runtime::block_on(super::commit_stats::get_commit_stats(
             activity(),
             "/repo".into(),
             offset,
             count,
-            None,
+            revision_of(&self.app.state()),
             self.app.state(),
             self.app.state(),
             self.app.state(),

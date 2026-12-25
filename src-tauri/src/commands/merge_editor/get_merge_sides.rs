@@ -10,11 +10,11 @@ pub(crate) async fn get_merge_sides(
     activity: crate::activity::Activity,
     path: String,
     file_path: String,
-    purpose: Option<MergeReadPurpose>,
+    purpose: MergeReadPurpose,
     state: State<'_, RepoState>,
 ) -> Result<MergeSides, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
-        MergeSides::read(repo, &file_path, purpose.unwrap_or_default())
+        MergeSides::read(repo, &file_path, purpose)
     })
     .await
 }

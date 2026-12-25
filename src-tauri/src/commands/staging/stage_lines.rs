@@ -14,11 +14,9 @@ pub(crate) async fn stage_lines(
     file_path: String,
     hunk: ShownHunk,
     line_indices: Vec<u32>,
-    options: Option<DiffRequestOptions>,
+    options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<LineActionOutcome, TrunkError> {
-    let options = options.unwrap_or_default();
-
     on_repository::run(&activity, &state, path, move |repo| {
         staging::stage_lines(
             repo,

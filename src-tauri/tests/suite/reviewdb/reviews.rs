@@ -51,7 +51,7 @@ fn gestures_land_in_the_switched_review() {
     let first = only_review(&store, &canonical).id;
 
     let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("second"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))
@@ -214,7 +214,7 @@ fn deleting_one_review_leaves_anothers_threads_intact() {
     let keeper = only_review(&store, &canonical).id;
 
     let doomed = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("doomed"), 0))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &doomed))
@@ -249,7 +249,7 @@ fn lists_every_review_for_the_repo_with_state_and_title() {
     // Explicit, spaced timestamps: the list orders by created_at, so a literal
     // that predates the real clock would invert the two rows.
     let first = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("First pass"), 1_000))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &first))
@@ -259,7 +259,11 @@ fn lists_every_review_for_the_repo_with_state_and_title() {
         .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &first, 1_000))
         .unwrap();
     let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("Second pass"), 2_000))
+        .write(|tx| {
+            let id = reviewdb::reviews::create(tx, &canonical, 2_000)?;
+            reviewdb::reviews::rename(tx, &canonical, &id, "Second pass", 2_000)?;
+            Ok(id)
+        })
         .unwrap();
 
     let listed = store
@@ -313,19 +317,19 @@ fn reviews_keep_their_creation_order_within_one_second() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    for title in ["alpha", "beta", "gamma"] {
+    let created = [(); 3].map(|()| {
         store
-            .write(|tx| reviewdb::reviews::create(tx, &canonical, Some(title), 1_000))
-            .unwrap();
-    }
+            .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
+            .unwrap()
+    });
 
-    let titles: Vec<String> = store
+    let listed: Vec<_> = store
         .read(|c| reviewdb::reviews::list(c, &canonical))
         .unwrap()
         .into_iter()
-        .map(|r| r.title)
+        .map(|review| review.id)
         .collect();
-    assert_eq!(titles, vec!["alpha", "beta", "gamma"]);
+    assert_eq!(listed, created);
 }
 
 #[test]
@@ -336,7 +340,7 @@ fn switching_back_to_the_older_review_lists_its_threads_again() {
     submit(&store, &canonical, submission("in the older"), 1_000).unwrap();
     let older = only_review(&store, &canonical).id;
     let newer = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("newer"), 2_000))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 2_000))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &newer))
@@ -367,7 +371,7 @@ fn activating_an_empty_review_hides_the_repos_other_threads() {
     submit(&store, &canonical, submission("still in the store"), 1_000).unwrap();
 
     let empty = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("empty"), 2_000))
+        .write(|tx| reviewdb::reviews::create(tx, &canonical, 2_000))
         .unwrap();
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &empty))
