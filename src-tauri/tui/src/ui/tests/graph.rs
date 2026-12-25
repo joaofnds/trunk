@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use trunk_git::commit_id::CommitId;
 use trunk_git::refs::{LocalBranch, Refs};
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
@@ -48,7 +49,7 @@ fn date_cell(summary: &str, width: u16) -> Option<usize> {
 fn the_graph_scrolls_to_keep_the_selection_on_screen() {
     let commits = (0..20)
         .map(|n| GraphCommit {
-            oid: format!("c{n}"),
+            oid: format!("{n:040x}").parse().unwrap(),
             summary: format!("commit number {n}"),
             refs: Vec::new(),
             ..commit()
@@ -165,7 +166,7 @@ fn a_long_branch_name_stops_short_of_the_divider() {
             name: "feature/notifications-email-digest".to_owned(),
             is_head: false,
             upstream: None,
-            tip: Some("c".to_owned()),
+            tip: Some(CommitId::repeating('c')),
             ahead: 0,
             behind: 0,
             last_commit_timestamp: 0,

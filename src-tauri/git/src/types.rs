@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::commit_id::CommitId;
+
 // CRITICAL: All fields use owned types (String, Vec, i64, u32, usize, bool, Option<T>).
 // NO git2 types (Commit<'repo>, Diff<'repo>, etc.) — those carry lifetimes and cannot be stored.
 // Every git2 access converts immediately: commit_to_dto(c: &Commit) -> GraphCommit
@@ -59,14 +61,14 @@ impl RefLabel {
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct GraphCommit {
-    pub oid: String,
+    pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
     pub body: Option<String>,
     pub author_name: String,
     pub author_email: String,
     pub author_timestamp: i64,
-    pub parent_oids: Vec<String>,
+    pub parent_oids: Vec<CommitId>,
     pub column: usize,
     pub color_index: usize,
     pub edges: Vec<GraphEdge>,

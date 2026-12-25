@@ -1,4 +1,5 @@
 use crate::common::context::TestContext;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_lib::operation::interactive_rebase::{
     self, RebasePreviewTarget, RebaseSource, RebaseStartResult, RebaseTodo, RebaseTodoAction,
@@ -34,7 +35,7 @@ impl TestContext {
     /// Runs the real `git rebase -i`, editor scripts and all.
     pub(crate) fn start_interactive_rebase(
         &self,
-        base_oid: Option<&str>,
+        base_oid: Option<CommitId>,
         todo_items: &[RebaseTodoAction],
     ) -> Result<RebaseStartResult, TrunkError> {
         let repo = self.repo();
@@ -51,20 +52,15 @@ impl TestContext {
         preview: &RebaseTodo,
         todo_items: &[RebaseTodoAction],
     ) -> Result<RebaseStartResult, TrunkError> {
-        self.start_rebase(&preview.source, preview.base_oid.as_deref(), todo_items)
+        self.start_rebase(&preview.source, preview.base_oid, todo_items)
     }
 
     fn start_rebase(
         &self,
         source: &RebaseSource,
-        base_oid: Option<&str>,
+        base_oid: Option<CommitId>,
         todo_items: &[RebaseTodoAction],
     ) -> Result<RebaseStartResult, TrunkError> {
-        interactive_rebase::start(
-            &self.repo(),
-            source,
-            base_oid.map(str::parse).transpose()?,
-            todo_items,
-        )
+        interactive_rebase::start(&self.repo(), source, base_oid, todo_items)
     }
 }

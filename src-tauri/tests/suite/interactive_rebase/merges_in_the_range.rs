@@ -68,7 +68,7 @@ fn a_merge_below_the_base_lists_and_replays_the_commits_above_it() {
 
     let outcome = ctx
         .start_interactive_rebase(
-            listing.base_oid.as_deref(),
+            listing.base_oid,
             &[todo(
                 oid_of(&ctx, "C"),
                 RebaseAction::Reword,
@@ -153,7 +153,7 @@ fn a_start_over_a_range_holding_a_merge_is_refused_before_git_runs() {
 
     let err = ctx
         .start_interactive_rebase(
-            Some(&oid_of(&ctx, "A").to_string()),
+            Some(oid_of(&ctx, "A").into()),
             &[
                 todo(oid_of(&ctx, "B"), RebaseAction::Pick, None),
                 todo(oid_of(&ctx, "S"), RebaseAction::Pick, None),

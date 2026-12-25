@@ -1,7 +1,6 @@
 //! Draws the selected row's detail: a commit's message, author, parents and files, or the
 //! working tree's changes.
 
-use git2::Oid;
 use ratatui::Frame;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -24,10 +23,9 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.detail_rows.width);
     let (title, Listing { lines, file_rows }) = match app.detail.read() {
         None => (String::new(), Listing::default()),
-        Some(Ok(Detail::Commit(commit, changes))) => (
-            CommitId::from(commit.oid).short(),
-            commit_lines(commit, changes, width),
-        ),
+        Some(Ok(Detail::Commit(commit, changes))) => {
+            (commit.oid.short(), commit_lines(commit, changes, width))
+        }
         Some(Ok(Detail::Uncommitted(uncommitted))) => {
             ("WIP".to_owned(), uncommitted_lines(uncommitted, width))
         }
@@ -207,7 +205,7 @@ fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {
 
 /// "Parent" or "Parents", then each parent's short hash, the first in the accent tone
 /// as the GUI's first-parent chip is, running on to further lines when they fill one.
-fn parent_lines(parents: &[Oid], width: usize) -> Vec<Line<'static>> {
+fn parent_lines(parents: &[CommitId], width: usize) -> Vec<Line<'static>> {
     let label = if parents.len() > 1 {
         "Parents"
     } else {
@@ -217,7 +215,7 @@ fn parent_lines(parents: &[Oid], width: usize) -> Vec<Line<'static>> {
     let mut spans = vec![Span::styled(label, Style::new().fg(theme::TEXT_SUBTLE))];
     let mut used = label.len();
     for (index, parent) in parents.iter().enumerate() {
-        let hash = CommitId::from(*parent).short();
+        let hash = parent.short();
         if used + GAP.len() + hash.len() > width && used > label.len() {
             lines.push(Line::from(std::mem::take(&mut spans)));
             spans.push(Span::raw(" ".repeat(label.len())));

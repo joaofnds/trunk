@@ -27,7 +27,7 @@ fn commit_detail_returns_metadata() {
     let detail = ctx
         .get_commit_detail(&head_oid)
         .expect("get_commit_detail failed");
-    assert_eq!(detail.oid.len(), 40, "expected 40-char oid");
+    assert_eq!(detail.oid.to_string(), head_oid);
     assert_eq!(detail.short_oid.len(), 7, "expected 7-char short_oid");
     assert!(!detail.summary.is_empty(), "expected non-empty summary");
     assert!(

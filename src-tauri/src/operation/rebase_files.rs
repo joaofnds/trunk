@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use trunk_git::commit_id::CommitId;
+
 /// What git keeps on disk of a rebase that stopped. Its two backends keep the same facts
 /// in files of different names.
 pub(super) struct RebaseFiles {
@@ -36,8 +38,8 @@ impl RebaseFiles {
         Some(name.strip_prefix("refs/heads/").unwrap_or(&name).to_owned())
     }
 
-    pub(super) fn onto(&self) -> Option<String> {
-        self.read("onto")
+    pub(super) fn onto(&self) -> Option<CommitId> {
+        self.read("onto")?.parse().ok()
     }
 
     /// The commit it stopped at and how many there are, as in `2/5`.

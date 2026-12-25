@@ -1,5 +1,6 @@
 use git2::Oid;
 use trunk_git::commit_id::CommitId;
+use trunk_git::test_rows::blank_row;
 use trunk_git::types::{GraphCommit, GraphResult, RefLabel, RefType};
 
 use super::{CommitSet, SessionCommit};
@@ -10,26 +11,7 @@ fn ids(oids: &[Oid]) -> Vec<CommitId> {
 }
 
 fn drawn(oid: Oid) -> GraphCommit {
-    GraphCommit {
-        oid: oid.to_string(),
-        short_oid: String::new(),
-        summary: String::new(),
-        body: None,
-        author_name: String::new(),
-        author_email: String::new(),
-        author_timestamp: 0,
-        parent_oids: Vec::new(),
-        column: 0,
-        color_index: 0,
-        edges: Vec::new(),
-        refs: Vec::new(),
-        is_head: false,
-        is_merge: false,
-        is_branch_tip: false,
-        is_stash: false,
-        in_head_chain: false,
-        lane_ref: None,
-    }
+    blank_row(oid.into())
 }
 
 fn graph(commits: Vec<GraphCommit>) -> GraphResult {

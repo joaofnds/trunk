@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::types::GraphCommit;
 
 use crate::rails::{Link, Marker, Node};
@@ -12,10 +13,10 @@ use crate::rails::{Link, Marker, Node};
 #[must_use]
 pub fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> {
     let wip_rows = usize::from(worktree_dirty);
-    let row_of: HashMap<&str, usize> = commits
+    let row_of: HashMap<CommitId, usize> = commits
         .iter()
         .enumerate()
-        .map(|(index, commit)| (commit.oid.as_str(), index + wip_rows))
+        .map(|(index, commit)| (commit.oid, index + wip_rows))
         .collect();
 
     let mut nodes = Vec::with_capacity(commits.len() + wip_rows);
@@ -28,7 +29,7 @@ pub fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> {
             .parent_oids
             .iter()
             .filter_map(|parent| {
-                let parent_row = *row_of.get(parent.as_str())?;
+                let parent_row = *row_of.get(parent)?;
                 let parent_commit = &commits[parent_row - wip_rows];
                 Some(Link {
                     parent_row,

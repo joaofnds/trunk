@@ -9,11 +9,7 @@ pub(super) fn every_row(source: &GraphSource) -> GraphResult {
 }
 
 pub(super) fn commits(graph: &GraphResult) -> Vec<Oid> {
-    graph
-        .commits
-        .iter()
-        .map(|row| Oid::from_str(&row.oid).expect("a row carries its commit's id"))
-        .collect()
+    graph.commits.iter().map(|row| row.oid.oid()).collect()
 }
 
 pub(super) fn pills(row: &GraphCommit) -> Vec<&str> {

@@ -45,7 +45,7 @@ fn a_rebase_that_stops_reports_the_stop_not_a_completion() {
 
     let outcome = ctx
         .start_interactive_rebase(
-            Some(&oids[0].to_string()),
+            Some(oids[0].into()),
             &[
                 todo(oids[1], RebaseAction::Drop, None),
                 todo(oids[2], RebaseAction::Pick, None),
@@ -67,7 +67,7 @@ fn an_unknown_base_is_refused_before_anything_moves() {
 
     let err = ctx
         .start_interactive_rebase(
-            Some(&git2::Oid::ZERO_SHA1.to_string()),
+            Some(git2::Oid::ZERO_SHA1.into()),
             &[todo(oids[1], RebaseAction::Pick, None)],
         )
         .expect_err("an unknown base must not read as a completed rebase");
@@ -113,7 +113,7 @@ fn a_start_listing_a_commit_twice_is_refused() {
 
     let err = ctx
         .start_interactive_rebase(
-            Some(&oids[0].to_string()),
+            Some(oids[0].into()),
             &[
                 todo(oids[1], RebaseAction::Pick, None),
                 todo(oids[1], RebaseAction::Pick, None),
@@ -134,7 +134,7 @@ fn a_start_listing_a_commit_outside_the_range_is_refused() {
 
     let err = ctx
         .start_interactive_rebase(
-            Some(&oids[1].to_string()),
+            Some(oids[1].into()),
             &[todo(oids[1], RebaseAction::Pick, None)],
         )
         .expect_err("the base itself is not in the range, though the count matches");
@@ -157,7 +157,7 @@ fn a_start_git_refuses_is_an_error_that_leaves_no_rebase() {
 
     let err = ctx
         .start_interactive_rebase(
-            Some(&oids[0].to_string()),
+            Some(oids[0].into()),
             &[
                 todo(oids[1], RebaseAction::Pick, None),
                 todo(oids[2], RebaseAction::Pick, None),
@@ -177,7 +177,7 @@ fn a_todo_git_refuses_to_run_leaves_the_branch_checked_out_and_no_rebase() {
 
     let err = ctx
         .start_interactive_rebase(
-            Some(&oids[0].to_string()),
+            Some(oids[0].into()),
             &[
                 todo(oids[1], RebaseAction::Squash, None),
                 todo(oids[2], RebaseAction::Pick, None),

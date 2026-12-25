@@ -1,12 +1,11 @@
-//! What the tests write into the repositories trunk-git's `test_repo` builds, and the
-//! commits a graph lists.
+//! What the tests write into the repositories trunk-git's `test_repo` builds.
 
 use git2::{Oid, Repository, Signature, Time};
 use trunk_git::commit::{self, Commit};
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{Hunk, Line, Origin};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{commit_files_as, head_commit};
-use trunk_git::types::GraphCommit;
 
 pub fn signature() -> Signature<'static> {
     Signature::new(
@@ -34,13 +33,8 @@ pub fn commit_files(repo: &Repository, files: &[(&str, Option<&str>)], message: 
     head_commit(repo)
 }
 
-pub fn oid(hex: &str) -> Oid {
-    Oid::from_str(hex).unwrap()
-}
-
-/// A commit's record under the id `hex` spells, with no message, no parents, and
-/// nobody's name on it.
-pub fn blank_commit(hex: &str) -> Commit {
+/// The record of the commit `oid`, with no message, no parents, and nobody's name on it.
+pub fn blank_commit(oid: CommitId) -> Commit {
     let nobody = commit::Signature {
         name: String::new(),
         email: String::new(),
@@ -49,37 +43,13 @@ pub fn blank_commit(hex: &str) -> Commit {
     };
 
     Commit {
-        oid: oid(hex),
+        oid,
         summary: String::new(),
         body: None,
         message: String::new(),
         author: nobody.clone(),
         committer: nobody,
         parents: Vec::new(),
-    }
-}
-
-/// A commit as the graph lists it, on the first lane with no parents and no refs.
-pub fn graph_commit(oid: &str, summary: &str) -> GraphCommit {
-    GraphCommit {
-        oid: oid.to_owned(),
-        short_oid: oid.chars().take(7).collect(),
-        summary: summary.to_owned(),
-        body: None,
-        author_name: "Ada Lovelace".to_owned(),
-        author_email: "ada@example.invalid".to_owned(),
-        author_timestamp: 0,
-        parent_oids: Vec::new(),
-        column: 0,
-        color_index: 0,
-        edges: Vec::new(),
-        refs: Vec::new(),
-        is_head: false,
-        is_merge: false,
-        is_branch_tip: false,
-        is_stash: false,
-        in_head_chain: false,
-        lane_ref: None,
     }
 }
 

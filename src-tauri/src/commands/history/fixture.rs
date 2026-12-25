@@ -113,7 +113,7 @@ pub(super) fn stats(oid: CommitId) -> HashMap<CommitId, DiffStat> {
 
 pub(super) struct HistoryFixture {
     pub(super) app: App<tauri::test::MockRuntime>,
-    pub(super) oids: Vec<String>,
+    pub(super) oids: Vec<CommitId>,
 }
 
 impl HistoryFixture {
@@ -128,10 +128,11 @@ impl HistoryFixture {
             .map(|row| row.oid)
             .collect::<Vec<_>>();
         let stored = CommitStatsCache(Mutex::new(StatsCache::default()));
-        stored.0.lock().unwrap().extend(
-            "/repo".into(),
-            oids.iter().map(|oid| oid.parse().unwrap()).flat_map(stats),
-        );
+        stored
+            .0
+            .lock()
+            .unwrap()
+            .extend("/repo".into(), oids.iter().copied().flat_map(stats));
 
         let app = tauri::test::mock_app();
         app.manage(RepoState(Mutex::new(OpenRepos::default())));
@@ -160,10 +161,6 @@ impl HistoryFixture {
     }
 
     pub(super) fn stats_for(&self, rows: Range<usize>) -> HashMap<CommitId, DiffStat> {
-        self.oids[rows]
-            .iter()
-            .map(|oid| oid.parse().unwrap())
-            .flat_map(stats)
-            .collect()
+        self.oids[rows].iter().copied().flat_map(stats).collect()
     }
 }

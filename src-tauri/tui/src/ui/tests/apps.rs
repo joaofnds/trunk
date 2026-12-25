@@ -1,14 +1,16 @@
 use trunk_git::commit::{Commit, Signature};
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::Origin;
 use trunk_git::error::TrunkError;
 use trunk_git::refs::{Head, LocalBranch, Refs};
 use trunk_git::status::Change;
+use trunk_git::test_rows::blank_row;
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use crate::app::{Action, App};
 use crate::detail::{ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Uncommitted};
 use crate::diff::FileDiff;
-use crate::fixture::{blank_commit, diff_line, hunk, oid};
+use crate::fixture::{blank_commit, diff_line, hunk};
 use crate::ui::tests::drawing::{NOW, cells};
 
 pub fn commit() -> GraphCommit {
@@ -20,24 +22,15 @@ pub fn commit() -> GraphCommit {
         color_index: 0,
     };
     GraphCommit {
-        oid: "c".to_owned(),
         short_oid: "abc1234".to_owned(),
         summary: "feat: add search".to_owned(),
-        body: None,
         author_name: "Ada Lovelace".to_owned(),
-        author_email: String::new(),
         author_timestamp: NOW.as_secs().cast_signed() - 95 * 24 * 60 * 60,
-        parent_oids: Vec::new(),
-        column: 0,
-        color_index: 0,
-        edges: Vec::new(),
         refs: vec![main],
         is_head: true,
-        is_merge: false,
         is_branch_tip: true,
-        is_stash: false,
         in_head_chain: true,
-        lane_ref: None,
+        ..blank_row(CommitId::repeating('c'))
     }
 }
 
@@ -52,7 +45,7 @@ pub fn app_of(commit: GraphCommit) -> App {
             name: "main".to_owned(),
             is_head: true,
             upstream: None,
-            tip: Some("c".to_owned()),
+            tip: Some(CommitId::repeating('c')),
             ahead: 0,
             behind: 0,
             last_commit_timestamp: 0,
@@ -76,8 +69,8 @@ pub fn detail_commit() -> Commit {
             time: 1_796_343_240,
             offset_minutes: 0,
         },
-        parents: vec![oid("1111111aaaa"), oid("2222222bbbb")],
-        ..blank_commit("1234567890abcdef")
+        parents: vec![CommitId::repeating('1'), CommitId::repeating('2')],
+        ..blank_commit("1234567890".repeat(4).parse().unwrap())
     }
 }
 
@@ -105,7 +98,7 @@ pub fn detail_changes() -> Changes {
 pub fn detail_app(read: Result<Detail, TrunkError>) -> App {
     let mut app = app();
     app.apply(Action::ToggleDetail, 1);
-    app.show_detail(Selection::Commit("c".to_owned()), read);
+    app.show_detail(Selection::Commit(CommitId::repeating('c')), read);
     app
 }
 

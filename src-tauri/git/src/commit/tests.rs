@@ -52,7 +52,7 @@ fn carries_its_message_signatures_and_parents() {
     assert_eq!(
         read,
         Commit {
-            oid,
+            oid: oid.into(),
             summary: "subject".to_owned(),
             body: Some("body line".to_owned()),
             message: "subject\n\nbody line\n".to_owned(),
@@ -68,7 +68,7 @@ fn carries_its_message_signatures_and_parents() {
                 time: COMMITTED_AT,
                 offset_minutes: -300,
             },
-            parents: vec![parent],
+            parents: vec![parent.into()],
         }
     );
 }

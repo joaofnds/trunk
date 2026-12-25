@@ -5,8 +5,9 @@ use std::fmt;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-use git2::{Diff, Oid, Repository};
+use git2::{Diff, Repository};
 use trunk_git::commit::Commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::TrunkError;
 use trunk_git::status::{self, Change, working_tree};
@@ -15,8 +16,7 @@ use trunk_git::status::{self, Change, working_tree};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Selection {
     Wip,
-    /// A commit, by its full hash.
-    Commit(String),
+    Commit(CommitId),
 }
 
 /// What the pane shows for a [`Selection`].
@@ -64,7 +64,7 @@ impl Detail {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Changeset {
     /// A commit's, against its first parent.
-    Commit(Oid),
+    Commit(CommitId),
     /// A conflicted file's, as the working tree holds it against HEAD, its conflict
     /// markers among them.
     Conflicted,
@@ -137,7 +137,7 @@ pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkErr
     match selection {
         Selection::Wip => Ok(Detail::Uncommitted(uncommitted(repo)?)),
         Selection::Commit(oid) => {
-            let (commit, changes) = commit(repo, Oid::from_str(oid)?)?;
+            let (commit, changes) = commit(repo, *oid)?;
             Ok(Detail::of_commit(commit, changes))
         }
     }
@@ -201,8 +201,8 @@ impl fmt::Display for RepoPath {
 /// # Errors
 ///
 /// Returns the git error when the commit, its trees or its diff will not read.
-pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), TrunkError> {
-    let commit = repo.find_commit(oid)?;
+pub fn commit(repo: &Repository, oid: CommitId) -> Result<(Commit, Changes), TrunkError> {
+    let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(repo, &commit, &DiffRequestOptions::default())?;
 
     Ok((Commit::of(&commit), changes(&diff)?))

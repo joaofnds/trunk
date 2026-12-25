@@ -52,6 +52,8 @@ pub mod tag;
 pub mod tag_name;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
+#[cfg(any(test, feature = "test-util"))]
+pub mod test_rows;
 #[cfg(test)]
 mod test_versions;
 pub mod tracked_files;

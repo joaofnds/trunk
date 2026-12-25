@@ -2,13 +2,13 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Style;
 use trunk_git::commit::Commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion};
 use crate::clock::Minute;
 use crate::detail::{Changes, Detail};
-use crate::fixture::oid;
 use crate::theme;
 use crate::ui::draw;
 use crate::ui::tests::apps::{
@@ -150,7 +150,7 @@ fn a_word_wider_than_the_pane_is_broken_across_lines() {
 #[test]
 fn a_single_parent_and_a_single_file_are_named_in_the_singular() {
     let commit = Commit {
-        parents: vec![oid("1111111aaaa")],
+        parents: vec![CommitId::repeating('1')],
         ..detail_commit()
     };
     let changes = Changes {

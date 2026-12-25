@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use trunk_git::commit::{body, summary};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
@@ -11,7 +12,7 @@ use crate::state::RepoState;
 pub struct HeadCommitMessage {
     /// The commit the message belongs to. An amend names it, so that the commit
     /// replaced is the one the user was shown, not one that landed meanwhile.
-    pub oid: String,
+    pub oid: CommitId,
     pub subject: String,
     pub body: Option<String>,
 }
@@ -24,7 +25,7 @@ impl HeadCommitMessage {
         let commit = repo.head()?.peel_to_commit()?;
 
         Ok(Self {
-            oid: commit.id().to_string(),
+            oid: commit.id().into(),
             subject: summary(&commit),
             body: body(&commit),
         })

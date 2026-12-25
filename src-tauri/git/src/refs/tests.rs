@@ -83,7 +83,7 @@ fn lists_local_branches_with_the_checked_out_one_marked() {
         name: name.to_owned(),
         is_head,
         upstream: None,
-        tip: Some(tip.to_string()),
+        tip: Some(tip.into()),
         ahead: 0,
         behind: 0,
         last_commit_timestamp: COMMITTED_AT,
@@ -134,7 +134,7 @@ fn lists_remote_tracking_branches_under_their_remote_without_its_head_alias() {
         [RemoteTrackingBranch {
             name: "origin/main".to_owned(),
             remote: Some("origin".to_owned()),
-            tip: Some(tip.to_string()),
+            tip: Some(tip.into()),
         }]
     );
 }
@@ -152,7 +152,7 @@ fn lists_tags_at_the_commit_they_peel_to() {
         [Tag {
             name: "refs/tags/v1".to_owned(),
             short_name: "v1".to_owned(),
-            tip: Some(tip.to_string()),
+            tip: Some(tip.into()),
         }]
     );
 }

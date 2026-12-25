@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_git::refs::Refs;
 
 use crate::app::tests::apps::{app, commit, commit_c, file, files_app, unread, wip, wip_app};
@@ -15,18 +16,21 @@ fn the_selected_commit_wants_its_detail_until_it_is_shown() {
     let mut app = app();
 
     let wanted = app.detail_wanted();
-    app.show_detail(Selection::Commit("c".to_owned()), Err(unread()));
+    app.show_detail(Selection::Commit(CommitId::repeating('c')), Err(unread()));
     let after_showing = app.detail_wanted();
     app.apply(Action::Move(Motion::Down), 10);
 
-    assert_eq!(wanted, Some(Selection::Commit("c".to_owned())));
+    assert_eq!(wanted, Some(Selection::Commit(CommitId::repeating('c'))));
     assert_eq!(after_showing, None);
-    assert_eq!(app.detail_wanted(), Some(Selection::Commit("b".to_owned())));
+    assert_eq!(
+        app.detail_wanted(),
+        Some(Selection::Commit(CommitId::repeating('b')))
+    );
 }
 
 #[test]
 fn the_wip_row_wants_the_uncommitted_changes() {
-    let commits = vec![commit("a", &[])];
+    let commits = vec![commit('a', &[])];
     let app = App::new("repo".to_owned(), &Refs::default(), commits, true);
 
     assert_eq!(app.detail_wanted(), Some(Selection::Wip));
@@ -53,7 +57,7 @@ fn the_detail_shown_is_the_one_read_for_the_selection() {
     let mut app = app();
     let read = Ok(commit_c(vec![file("one")]));
 
-    app.show_detail(Selection::Commit("c".to_owned()), read.clone());
+    app.show_detail(Selection::Commit(CommitId::repeating('c')), read.clone());
 
     assert_eq!(app.detail.read(), Some(&read));
 }
@@ -102,7 +106,7 @@ fn a_new_detail_starts_at_its_top_and_its_first_file() {
     app.detail.offset = 3;
     app.apply(Action::Move(Motion::Down), 4);
 
-    app.show_detail(Selection::Commit("b".to_owned()), Err(unread()));
+    app.show_detail(Selection::Commit(CommitId::repeating('b')), Err(unread()));
 
     assert_eq!((app.detail.offset, app.detail.file()), (0, 0));
 }

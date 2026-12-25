@@ -44,11 +44,11 @@ readonly pull_safety_copy_refused?: string, readonly working_revision?: string, 
 
 export type CommentResolution = { readonly id: ThreadId, readonly resolvable: boolean, readonly reason: OrphanReason | null, };
 
-export type CommitDetail = { readonly oid: string, readonly short_oid: string, readonly summary: string, readonly body: string | null, 
+export type CommitDetail = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, 
 /**
  * The whole message as written, which `summary` and `body` reshape for display.
  */
-readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<string>, 
+readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, 
 /**
  * The commit is a stash entry, whose own commits record who stashed the changes
  * and when rather than who wrote them.
@@ -238,7 +238,7 @@ export type FontFamily = { readonly name: string,
  */
 readonly monospace: boolean, };
 
-export type GraphCommit = { readonly oid: string, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly parent_oids: ReadonlyArray<string>, readonly column: number, readonly color_index: number, readonly edges: ReadonlyArray<GraphEdge>, readonly refs: ReadonlyArray<RefLabel>, readonly is_head: boolean, readonly is_merge: boolean, readonly is_branch_tip: boolean, readonly is_stash: boolean, readonly in_head_chain: boolean, 
+export type GraphCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly column: number, readonly color_index: number, readonly edges: ReadonlyArray<GraphEdge>, readonly refs: ReadonlyArray<RefLabel>, readonly is_head: boolean, readonly is_merge: boolean, readonly is_branch_tip: boolean, readonly is_stash: boolean, readonly in_head_chain: boolean, 
 /**
  * The ref on the commit that opened this row's lane, which names the line of history
  * the row belongs to. `None` when nothing points at that commit.
@@ -267,7 +267,7 @@ export type HeadCommitMessage = {
  * The commit the message belongs to. An amend names it, so that the commit
  * replaced is the one the user was shown, not one that landed meanwhile.
  */
-readonly oid: string, readonly subject: string, readonly body: string | null, };
+readonly oid: CommitId, readonly subject: string, readonly body: string | null, };
 
 export type HistoryPress = { readonly "status": "pressed", readonly steps: ReadonlyArray<ShownStep>, readonly starts: ReadonlyArray<ShownStart>, } | { readonly "status": "refused", readonly reason: OriginRefusal, };
 
@@ -358,13 +358,13 @@ export type MergeSides = { readonly revision: string, readonly base_oid: string 
 
 export type MergedSpan = { readonly start: number, readonly end: number, readonly syntax_class: string, readonly emphasized: boolean, };
 
-export type OperationCommit = { readonly oid: string, readonly summary: string, };
+export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
 
 export type OperationInfo = { readonly op_type: OperationType, readonly source_branch: string | null, readonly target_branch: string | null, 
 /**
- * The full oid a rebase replays onto, whether or not a branch names it.
+ * The commit a rebase replays onto, whether or not a branch names it.
  */
-readonly onto_oid: string | null, readonly progress: string | null, readonly rebase_message: string | null, 
+readonly onto_oid: CommitId | null, readonly progress: string | null, readonly rebase_message: string | null, 
 /**
  * The commit a cherry-pick applies or a revert undoes. None for a merge or a rebase.
  */
@@ -388,13 +388,13 @@ export type RebaseSource = { readonly ref_name: string, readonly tip_oid: Commit
 
 export type RebaseStartResult = { readonly "kind": "completed" } | { readonly "kind": "stopped" };
 
-export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: string | null, 
+export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: CommitId | null, 
 /**
  * The branch pointing to the resolved base, when there is a plan to show.
  */
 readonly base_branch: string | null, readonly items: ReadonlyArray<RebaseTodoItem>, };
 
-export type RebaseTodoItem = { readonly oid: string, readonly short_oid: string, readonly summary: string, readonly author_name: string, readonly author_timestamp: number, };
+export type RebaseTodoItem = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly author_name: string, readonly author_timestamp: number, };
 
 export type Recent = { readonly "kind": "sharing", readonly repositories: ReadonlyArray<RepositoryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
 
@@ -470,7 +470,7 @@ export type ReviewSnapshots = { readonly working_tree_snapshot: CommitId | null,
 
 export type ReviewState = "open" | "stale" | "settled";
 
-export type SearchResult = { readonly oid: string, readonly match_types: ReadonlyArray<MatchType>, };
+export type SearchResult = { readonly oid: CommitId, readonly match_types: ReadonlyArray<MatchType>, };
 
 export type SessionCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, 
 /**
@@ -546,7 +546,7 @@ export type Source = "Diff" | "FullFile";
 
 export type SourceLineRewrite = { readonly "kind": "frontMatter", readonly sourceLines: number, readonly renderedLines: number, } | { readonly "kind": "unsupported" };
 
-export type StashEntry = { readonly index: number, readonly name: string, readonly short_name: string, readonly oid: string, readonly parent_oid: string | null, };
+export type StashEntry = { readonly index: number, readonly name: string, readonly short_name: string, readonly oid: CommitId, readonly parent_oid: CommitId | null, };
 
 export type StateChange = { readonly state: ThreadState, readonly channel: Channel, 
 /**

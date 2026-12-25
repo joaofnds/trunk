@@ -24,7 +24,7 @@ pub(crate) async fn get_commit_detail(
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct CommitDetail {
-    pub oid: String,
+    pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
     pub body: Option<String>,
@@ -36,7 +36,7 @@ pub struct CommitDetail {
     pub committer_name: String,
     pub committer_email: String,
     pub committer_timestamp: i64,
-    pub parent_oids: Vec<String>,
+    pub parent_oids: Vec<CommitId>,
     /// The commit is a stash entry, whose own commits record who stashed the changes
     /// and when rather than who wrote them.
     pub is_stash: bool,
@@ -52,7 +52,7 @@ impl CommitDetail {
 
         Ok(Self {
             short_oid: oid.short(),
-            oid: oid.to_string(),
+            oid,
             summary: commit.summary,
             body: commit.body,
             message: commit.message,
@@ -62,7 +62,7 @@ impl CommitDetail {
             committer_name: commit.committer.name,
             committer_email: commit.committer.email,
             committer_timestamp: commit.committer.time,
-            parent_oids: commit.parents.iter().map(ToString::to_string).collect(),
+            parent_oids: commit.parents,
             is_stash,
         })
     }

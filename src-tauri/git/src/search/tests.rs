@@ -1,11 +1,16 @@
 use super::{CommitText, MatchType, Query};
+use crate::commit_id::CommitId;
+use crate::test_rows::blank_row;
 use crate::types::{GraphCommit, RefLabel, RefType};
 
-const SHA: &str = "9f3a0c1d";
+/// A commit whose id starts with `9f3a0c1d`.
+fn sha() -> CommitId {
+    format!("9f3a0c1d{}", "0".repeat(32)).parse().unwrap()
+}
 
 fn commit<'a>(summary: &'a str, refs: &'a [RefLabel]) -> CommitText<'a> {
     CommitText {
-        oid: SHA,
+        oid: sha(),
         summary,
         body: None,
         author_name: "Ada Lovelace",
@@ -75,24 +80,11 @@ matches_cases! {
 #[test]
 fn a_graph_row_is_searched_by_its_own_text_and_refs() {
     let row = GraphCommit {
-        oid: SHA.to_owned(),
-        short_oid: SHA[..7].to_owned(),
         summary: "add notes".to_owned(),
         body: Some("Notes for the reader.\n".to_owned()),
         author_name: "Ada Lovelace".to_owned(),
-        author_email: "ada@example.invalid".to_owned(),
-        author_timestamp: 0,
-        parent_oids: Vec::new(),
-        column: 0,
-        color_index: 0,
-        edges: Vec::new(),
         refs: vec![branch("reader")],
-        is_head: false,
-        is_merge: false,
-        is_branch_tip: true,
-        is_stash: false,
-        in_head_chain: false,
-        lane_ref: None,
+        ..blank_row(sha())
     };
     let query = Query::new("reader").unwrap();
 

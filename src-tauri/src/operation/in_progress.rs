@@ -1,5 +1,6 @@
 use serde::Serialize;
 use trunk_git::commit::summary;
+use trunk_git::commit_id::CommitId;
 use ts_rs::TS;
 
 use super::rebase_files::RebaseFiles;
@@ -18,8 +19,8 @@ pub struct OperationInfo {
     pub op_type: OperationType,
     pub source_branch: Option<String>,
     pub target_branch: Option<String>,
-    /// The full oid a rebase replays onto, whether or not a branch names it.
-    pub onto_oid: Option<String>,
+    /// The commit a rebase replays onto, whether or not a branch names it.
+    pub onto_oid: Option<CommitId>,
     pub progress: Option<String>,
     pub rebase_message: Option<String>,
     /// The commit a cherry-pick applies or a revert undoes. None for a merge or a rebase.
@@ -29,7 +30,7 @@ pub struct OperationInfo {
 /// A commit an operation in progress is applying, as its banner names it.
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct OperationCommit {
-    pub oid: String,
+    pub oid: CommitId,
     pub summary: String,
 }
 
@@ -87,9 +88,7 @@ fn rebase_in_progress(repo: &git2::Repository) -> OperationInfo {
 
     OperationInfo {
         source_branch: rebase.branch(),
-        target_branch: onto_oid
-            .as_deref()
-            .and_then(|oid| resolve_oid_to_branch(repo, oid)),
+        target_branch: onto_oid.and_then(|oid| branch_at(repo, oid)),
         onto_oid,
         progress: rebase.progress(),
         rebase_message: rebase.message(),
@@ -105,7 +104,7 @@ fn operation_commit(repo: &git2::Repository, head_file: &str) -> Option<Operatio
         .peel_to_commit()
         .ok()?;
     Some(OperationCommit {
-        oid: commit.id().to_string(),
+        oid: commit.id().into(),
         summary: summary(&commit),
     })
 }
@@ -113,22 +112,21 @@ fn operation_commit(repo: &git2::Repository, head_file: &str) -> Option<Operatio
 fn merge_head_branch(repo: &git2::Repository) -> Option<String> {
     let merge_head = std::fs::read_to_string(repo.path().join("MERGE_HEAD")).ok()?;
     let mut heads = merge_head.lines();
-    let oid = heads.next()?.trim();
+    let oid = heads.next()?.trim().parse().ok()?;
     if heads.next().is_some() {
         return None;
     }
-    resolve_oid_to_branch(repo, oid)
+    branch_at(repo, oid)
 }
 
-/// The one local branch at `oid_str`. Two branches there leave which one the user merged
+/// The one local branch at `oid`. Two branches there leave which one the user merged
 /// unknowable, so neither is named.
-fn resolve_oid_to_branch(repo: &git2::Repository, oid_str: &str) -> Option<String> {
-    let oid = git2::Oid::from_str(oid_str).ok()?;
+fn branch_at(repo: &git2::Repository, oid: CommitId) -> Option<String> {
     let mut at_tip = repo
         .branches(Some(git2::BranchType::Local))
         .ok()?
         .flatten()
-        .filter(|(branch, _)| branch.get().target() == Some(oid));
+        .filter(|(branch, _)| branch.get().target() == Some(oid.oid()));
     let (branch, _) = at_tip.next()?;
     if at_tip.next().is_some() {
         return None;

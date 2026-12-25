@@ -41,10 +41,9 @@ fn whitespace_query_returns_empty() {
 fn sha_prefix_match() {
     let ctx = build_search_ctx();
     let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
-    let first_oid = &commits[0].oid;
-    let prefix = &first_oid[..6];
+    let prefix = commits[0].oid.short();
 
-    let results = ctx.search_commits(prefix);
+    let results = ctx.search_commits(&prefix);
     assert!(!results.is_empty(), "expected at least one SHA match");
     assert!(results[0].match_types.contains(&MatchType::Sha));
 }
@@ -53,8 +52,7 @@ fn sha_prefix_match() {
 fn sha_match_case_insensitive() {
     let ctx = build_search_ctx();
     let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
-    let first_oid = &commits[0].oid;
-    let prefix_upper = first_oid[..6].to_uppercase();
+    let prefix_upper = commits[0].oid.short().to_uppercase();
 
     let results = ctx.search_commits(&prefix_upper);
     assert!(!results.is_empty(), "expected case-insensitive SHA match");
@@ -156,7 +154,7 @@ fn multi_field_match() {
         .unwrap();
     let matched = results
         .iter()
-        .find(|result| result.oid == feature.to_string())
+        .find(|result| result.oid == feature.into())
         .unwrap();
 
     assert!(matched.match_types.contains(&MatchType::Ref));
@@ -461,8 +459,8 @@ fn results_in_graph_order() {
     assert!(results.len() >= 2, "expected at least 2 results");
 
     // Results should be in same order as graph commits
-    let result_oids: Vec<&str> = results.iter().map(|r| r.oid.as_str()).collect();
-    let graph_oids: Vec<&str> = commits.iter().map(|c| c.oid.as_str()).collect();
+    let result_oids: Vec<CommitId> = results.iter().map(|r| r.oid).collect();
+    let graph_oids: Vec<CommitId> = commits.iter().map(|c| c.oid).collect();
 
     let mut in_graph_order = graph_oids;
     in_graph_order.retain(|oid| result_oids.contains(oid));

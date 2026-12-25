@@ -80,10 +80,10 @@ fn a_sidebar_page_that_lands_between_refs_still_moves() {
 #[test]
 fn opening_a_ref_with_uncommitted_work_counts_the_wip_row() {
     let refs = Refs {
-        tags: vec![tag("v1", Some("a"))],
+        tags: vec![tag("v1", Some('a'))],
         ..Refs::default()
     };
-    let commits = vec![commit("b", &["a"]), commit("a", &[])];
+    let commits = vec![commit('b', &['a']), commit('a', &[])];
     let mut app = App::new("repo".to_owned(), &refs, commits, true);
     app.apply(Action::PreviousPane, 10);
 

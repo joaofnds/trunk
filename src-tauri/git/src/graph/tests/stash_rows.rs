@@ -54,7 +54,7 @@ fn tagged_stash_is_not_duplicated() {
 
     let stash_rows: Vec<_> = commits
         .iter()
-        .filter(|c| c.oid == stash_oid.to_string())
+        .filter(|c| c.oid == stash_oid.into())
         .collect();
     assert_eq!(
         stash_rows.len(),
@@ -213,12 +213,12 @@ mod first_parent_never_sorts_above_its_child {
 mod no_oid_appears_twice {
     use super::super::rows::summaries;
     use super::super::rule_inputs;
+    use crate::commit_id::CommitId;
 
     fn assert_holds(shape: &str) {
         let commits = rule_inputs::commits(shape);
 
-        let distinct: std::collections::HashSet<&str> =
-            commits.iter().map(|c| c.oid.as_str()).collect();
+        let distinct: std::collections::HashSet<CommitId> = commits.iter().map(|c| c.oid).collect();
 
         assert_eq!(distinct.len(), commits.len(), "{:?}", summaries(&commits));
     }

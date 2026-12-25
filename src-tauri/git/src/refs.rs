@@ -8,6 +8,7 @@ use git2::{Branch, BranchType, Repository};
 pub use ahead_behind::AheadBehindMemo;
 use ahead_behind::{AheadBehind, Tips};
 
+use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
 use crate::stash::{self, Stash};
@@ -26,8 +27,8 @@ pub struct LocalBranch {
     pub is_head: bool,
     /// The remote-tracking branch it tracks, such as `origin/main`.
     pub upstream: Option<String>,
-    /// The commit it points at, in hex, when it leads to one.
-    pub tip: Option<String>,
+    /// The commit it points at, when it leads to one.
+    pub tip: Option<CommitId>,
     /// Commits on the branch and not on its upstream, and the other way round.
     pub ahead: usize,
     pub behind: usize,
@@ -41,7 +42,7 @@ pub struct RemoteTrackingBranch {
     /// The remote it belongs to, which may itself hold a "/". None when no remote's
     /// fetch refspec writes it, or more than one does.
     pub remote: Option<String>,
-    pub tip: Option<String>,
+    pub tip: Option<CommitId>,
 }
 
 impl RemoteTrackingBranch {
@@ -69,7 +70,7 @@ pub struct Tag {
     pub name: String,
     pub short_name: String,
     /// The commit it peels to, when it peels to one.
-    pub tip: Option<String>,
+    pub tip: Option<CommitId>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -174,7 +175,7 @@ fn uncounted_branch(
         name: branch.name_bytes().map(lossy).unwrap_or_default(),
         is_head: checked_out == Some(branch.get().name_bytes()),
         upstream: upstream.and_then(|upstream| upstream.name_bytes().ok().map(lossy)),
-        tip: tip.as_ref().map(|tip| tip.id().to_string()),
+        tip: tip.as_ref().map(|tip| tip.id().into()),
         ahead: 0,
         behind: 0,
         last_commit_timestamp: tip.map_or(0, |tip| tip.author().when().seconds()),
@@ -203,7 +204,7 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
             Some(RemoteTrackingBranch {
                 name,
                 remote: remotes.name_of(&lossy(reference.name_bytes())),
-                tip: tip.map(|tip| tip.id().to_string()),
+                tip: tip.map(|tip| tip.id().into()),
             })
         })
         .collect();
@@ -227,7 +228,7 @@ fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {
                 .find_object(oid, None)
                 .and_then(|object| object.peel_to_commit())
                 .ok()
-                .map(|commit| commit.id().to_string()),
+                .map(|commit| commit.id().into()),
             name,
         })
         .collect();

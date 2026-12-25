@@ -62,7 +62,7 @@ fn a_commits_file_diff_numbers_each_line_on_the_side_it_belongs_to() {
         mode: 0o100_644,
     });
 
-    let diff = read(&repo, &Changeset::Commit(second), &"a".into()).unwrap();
+    let diff = read(&repo, &Changeset::Commit(second.into()), &"a".into()).unwrap();
 
     assert_eq!(
         diff,
@@ -112,7 +112,7 @@ fn a_renamed_file_shows_only_the_lines_its_move_changed() {
     let edited = lines.replace("line 20\n", "line twenty\n");
     let moved = commit_files(&repo, &[("old", None), ("new", Some(&edited))], "move");
 
-    let diff = read(&repo, &Changeset::Commit(moved), &"new".into()).unwrap();
+    let diff = read(&repo, &Changeset::Commit(moved.into()), &"new".into()).unwrap();
 
     let changed: Vec<&Line> = diff.hunks[0]
         .lines
@@ -301,7 +301,7 @@ fn a_missing_final_newline_is_noted_on_no_line_of_the_file() {
     commit_files(&repo, &[("a", Some("one\n"))], "first");
     let second = commit_files(&repo, &[("a", Some("one\ntwo"))], "second");
 
-    let diff = read(&repo, &Changeset::Commit(second), &"a".into()).unwrap();
+    let diff = read(&repo, &Changeset::Commit(second.into()), &"a".into()).unwrap();
 
     assert_eq!(
         diff.hunks[0].lines.last(),

@@ -1,19 +1,28 @@
+use trunk_git::commit_id::CommitId;
 use trunk_git::refs::Refs;
 use trunk_git::search::Query;
+use trunk_git::test_rows::blank_row;
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use crate::app::{Action, App, Motion, Notice};
-use crate::fixture::graph_commit;
+
+fn row(digit: char, summary: &str) -> GraphCommit {
+    GraphCommit {
+        summary: summary.to_owned(),
+        author_name: "Ada Lovelace".to_owned(),
+        ..blank_row(CommitId::repeating(digit))
+    }
+}
 
 /// Five commits, top to bottom "feat: draw the graph", "fix: the footer", "docs: the
 /// readme", "fix: the scroll" and "feat: first".
 fn searched_commits() -> Vec<GraphCommit> {
     vec![
-        graph_commit("e0", "feat: draw the graph"),
-        graph_commit("d0", "fix: the footer"),
-        graph_commit("c0", "docs: the readme"),
-        graph_commit("b0", "fix: the scroll"),
-        graph_commit("a0", "feat: first"),
+        row('e', "feat: draw the graph"),
+        row('d', "fix: the footer"),
+        row('c', "docs: the readme"),
+        row('b', "fix: the scroll"),
+        row('a', "feat: first"),
     ]
 }
 

@@ -17,7 +17,7 @@ fn get_fork_point_returns_merge_base() {
 
     assert_eq!(
         result.base_oid,
-        Some(oids[0].to_string()),
+        Some(oids[0].into()),
         "Fork point should be the initial commit (merge-base of feature and HEAD)"
     );
 }

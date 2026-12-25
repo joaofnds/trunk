@@ -66,7 +66,7 @@ fn a_stopped_revert_names_the_commit_it_undoes() {
     let info = ctx.get_operation_state();
 
     let commit = info.commit.expect("a revert names its commit");
-    assert_eq!(commit.oid, second_oid);
+    assert_eq!(commit.oid.to_string(), second_oid);
     assert_eq!(commit.summary, "Second commit");
 }
 

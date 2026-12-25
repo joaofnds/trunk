@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Tag};
 use trunk_git::stash::Stash;
 
@@ -34,7 +35,7 @@ pub enum Entry {
         label: String,
         is_head: bool,
         /// The commit the ref opens, when it leads to one.
-        tip: Option<String>,
+        tip: Option<CommitId>,
         ahead: usize,
         behind: usize,
     },
@@ -48,7 +49,7 @@ impl Entry {
         }
     }
 
-    fn plain(section: Section, Named { id, label }: Named, tip: Option<String>) -> Self {
+    fn plain(section: Section, Named { id, label }: Named, tip: Option<CommitId>) -> Self {
         Self::Ref {
             section,
             id,
@@ -98,9 +99,9 @@ impl Sidebar {
     }
 
     /// The commit the selected ref opens, when it leads to one.
-    pub(super) fn selected_tip(&self) -> Option<&str> {
+    pub(super) fn selected_tip(&self) -> Option<CommitId> {
         match self.entries.get(self.row)? {
-            Entry::Ref { tip, .. } => tip.as_deref(),
+            Entry::Ref { tip, .. } => *tip,
             Entry::Gap | Entry::Heading { .. } | Entry::Remote(_) => None,
         }
     }
@@ -215,7 +216,7 @@ fn local_entry(branch: &LocalBranch) -> Entry {
         id: format!("refs/heads/{}", branch.name),
         label: branch.name.clone(),
         is_head: branch.is_head,
-        tip: branch.tip.clone(),
+        tip: branch.tip,
         ahead: branch.ahead,
         behind: branch.behind,
     }
@@ -228,7 +229,7 @@ fn tag_entry(tag: &Tag) -> Entry {
             id: tag.name.clone(),
             label: tag.short_name.clone(),
         },
-        tag.tip.clone(),
+        tag.tip,
     )
 }
 
@@ -239,7 +240,7 @@ fn stash_entry(stash: &Stash) -> Entry {
             id: stash.oid.to_string(),
             label: format!("{} {}", stash.label(), stash.message),
         },
-        Some(stash.oid.to_string()),
+        Some(stash.oid),
     )
 }
 
@@ -261,7 +262,7 @@ fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
                     id: format!("refs/remotes/{}", branch.name),
                     label: label.to_owned(),
                 },
-                branch.tip.clone(),
+                branch.tip,
             )
         }));
     }

@@ -21,7 +21,7 @@ fn a_page_row_carries_the_captured_facts_and_refs() {
     let result = every_row(&source);
 
     let row = &result.commits[0];
-    assert_eq!(row.oid, tip.to_string());
+    assert_eq!(row.oid, tip.into());
     assert_eq!(row.summary, "Add lib");
     assert_eq!(row.body.as_deref(), Some("why it changed"));
     assert_eq!(row.author_name, "Ada");
@@ -58,7 +58,7 @@ fn a_stash_row_exposes_only_its_first_parent() {
 
     let result = every_row(&source);
 
-    assert_eq!(result.commits[0].parent_oids, [tip.to_string()]);
+    assert_eq!(result.commits[0].parent_oids, [tip.into()]);
     assert!(!result.commits[0].is_merge);
     assert!(result.commits[0].is_stash);
 }

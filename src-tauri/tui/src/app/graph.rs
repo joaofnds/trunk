@@ -1,5 +1,6 @@
 //! The graph pane: the history as last read, and which of its rows is selected.
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::search::{CommitText, Query};
 use trunk_git::types::GraphCommit;
 
@@ -81,7 +82,7 @@ impl Graph {
 
         Some(match self.row_at(self.row) {
             Row::Wip => Selection::Wip,
-            Row::Commit(commit) => Selection::Commit(commit.oid.clone()),
+            Row::Commit(commit) => Selection::Commit(commit.oid),
         })
     }
 
@@ -117,7 +118,7 @@ impl Graph {
     }
 
     /// Selects the commit `oid`, and says whether the history holds it.
-    pub(super) fn select_commit(&mut self, oid: &str) -> bool {
+    pub(super) fn select_commit(&mut self, oid: CommitId) -> bool {
         let Some(row) = self.commit_row(oid) else {
             return false;
         };
@@ -149,11 +150,11 @@ impl Graph {
     fn row_of(&self, selection: &Selection) -> Option<usize> {
         match selection {
             Selection::Wip => self.worktree_dirty.then_some(0),
-            Selection::Commit(oid) => self.commit_row(oid),
+            Selection::Commit(oid) => self.commit_row(*oid),
         }
     }
 
-    fn commit_row(&self, oid: &str) -> Option<usize> {
+    fn commit_row(&self, oid: CommitId) -> Option<usize> {
         self.commits
             .iter()
             .position(|commit| commit.oid == oid)

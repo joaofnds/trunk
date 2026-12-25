@@ -82,14 +82,14 @@ fn nothing_follows_a_history_that_ends_with_a_whole_page() {
 fn page_through(
     fixture: &HistoryFixture,
     offset: usize,
-    through: &str,
+    through: CommitId,
 ) -> Result<Option<GraphResponse>, TrunkError> {
     tauri::async_runtime::block_on(get_commit_graph(
         activity(),
         "/repo".into(),
         offset,
         None,
-        Some(through.parse().unwrap()),
+        Some(through),
         None,
         fixture.app.state(),
     ))
@@ -99,7 +99,7 @@ fn page_through(
 fn a_page_through_a_deep_commit_runs_a_page_past_it() {
     let fixture = HistoryFixture::with_rows(1000);
 
-    let page = page_through(&fixture, 200, &fixture.oids[700])
+    let page = page_through(&fixture, 200, fixture.oids[700])
         .unwrap()
         .unwrap();
 
@@ -112,7 +112,7 @@ fn a_page_through_a_deep_commit_runs_a_page_past_it() {
 fn a_page_through_a_commit_near_the_end_stops_at_the_last_row() {
     let fixture = HistoryFixture::with_rows(1000);
 
-    let page = page_through(&fixture, 200, &fixture.oids[950])
+    let page = page_through(&fixture, 200, fixture.oids[950])
         .unwrap()
         .unwrap();
 
@@ -124,7 +124,7 @@ fn a_page_through_a_commit_near_the_end_stops_at_the_last_row() {
 fn a_page_through_a_commit_already_loaded_is_one_page() {
     let fixture = HistoryFixture::with_rows(1000);
 
-    let page = page_through(&fixture, 400, &fixture.oids[100])
+    let page = page_through(&fixture, 400, fixture.oids[100])
         .unwrap()
         .unwrap();
 

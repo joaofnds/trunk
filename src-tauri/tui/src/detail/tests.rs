@@ -39,7 +39,7 @@ fn a_commit_lists_the_files_it_changed_against_its_first_parent_with_line_counts
         "second",
     );
 
-    let (_, changes) = commit(&repo, second).unwrap();
+    let (_, changes) = commit(&repo, second.into()).unwrap();
 
     assert_eq!(
         changes,
@@ -62,7 +62,7 @@ fn a_commit_that_turned_a_file_into_a_link_lists_it_once_as_a_typechange() {
     stage_link(&repo, "a", "elsewhere");
     let second = commit_files(&repo, &[], "second");
 
-    let (_, changes) = commit(&repo, second).unwrap();
+    let (_, changes) = commit(&repo, second.into()).unwrap();
 
     assert_eq!(changes.files, [file("a", Change::Typechange)]);
 }
@@ -72,7 +72,7 @@ fn a_root_commit_lists_its_files_as_added() {
     let (_dir, repo) = fixture();
     let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
 
-    let (_, changes) = commit(&repo, root).unwrap();
+    let (_, changes) = commit(&repo, root.into()).unwrap();
 
     assert_eq!(changes.files, [file("a", Change::New)]);
 }
@@ -84,7 +84,7 @@ fn a_renamed_file_is_listed_once_naming_both_paths() {
     commit_files(&repo, &[("old", Some(&contents))], "first");
     let moved = commit_files(&repo, &[("old", None), ("new", Some(&contents))], "move");
 
-    let (_, changes) = commit(&repo, moved).unwrap();
+    let (_, changes) = commit(&repo, moved.into()).unwrap();
 
     assert_eq!(
         changes.files,
@@ -193,8 +193,8 @@ fn reading_a_commit_row_reads_that_commit() {
     let (_dir, repo) = fixture();
     let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
 
-    let detail = read(&repo, &Selection::Commit(root.to_string())).unwrap();
+    let detail = read(&repo, &Selection::Commit(root.into())).unwrap();
 
-    let (commit, changes) = commit(&repo, root).unwrap();
+    let (commit, changes) = commit(&repo, root.into()).unwrap();
     assert_eq!(detail, Detail::of_commit(commit, changes));
 }

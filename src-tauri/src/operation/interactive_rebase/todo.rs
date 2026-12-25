@@ -12,7 +12,7 @@ use super::source::{RebaseSource, read_rebase_source};
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct RebaseTodoItem {
-    pub oid: String,
+    pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
     pub author_name: String,
@@ -37,7 +37,7 @@ pub enum RebasePreviewTarget {
 #[derive(Debug, Serialize, TS)]
 pub struct RebaseTodo {
     pub source: RebaseSource,
-    pub base_oid: Option<String>,
+    pub base_oid: Option<CommitId>,
     /// The branch pointing to the resolved base, when there is a plan to show.
     pub base_branch: Option<String>,
     pub items: Vec<RebaseTodoItem>,
@@ -75,7 +75,7 @@ impl RebaseTodo {
                 let id = CommitId::from(commit.id());
                 RebaseTodoItem {
                     short_oid: id.short(),
-                    oid: id.to_string(),
+                    oid: id,
                     summary: summary(commit),
                     author_name: Signature::of(&commit.author()).name,
                     author_timestamp: commit.time().seconds(),
@@ -85,7 +85,7 @@ impl RebaseTodo {
 
         Ok(Self {
             source,
-            base_oid: resolved_base.map(|oid| oid.to_string()),
+            base_oid: resolved_base.map(CommitId::from),
             base_branch: resolved_base
                 .filter(|_| !items.is_empty())
                 .and_then(|oid| branch_name_at(repo, oid)),

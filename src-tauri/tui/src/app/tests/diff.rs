@@ -1,11 +1,12 @@
+use trunk_git::commit_id::CommitId;
+
 use crate::app::tests::apps::{app, files_app, two_hunks, two_hunks_app};
 use crate::app::{Action, Focus, Motion};
 use crate::detail::{Changeset, Detail, RepoPath, Selection, Uncommitted};
 use crate::diff::FileDiff;
-use crate::fixture::oid;
 
-fn wanted_diff(hex: &str, path: &str) -> (Changeset, RepoPath) {
-    (Changeset::Commit(oid(hex)), path.into())
+fn wanted_diff(digit: char, path: &str) -> (Changeset, RepoPath) {
+    (Changeset::Commit(CommitId::repeating(digit)), path.into())
 }
 
 #[test]
@@ -17,14 +18,14 @@ fn opening_a_file_shows_its_diff_in_the_graphs_place_and_focuses_it() {
 
     assert!(app.diff_shown());
     assert_eq!(app.focus(), Focus::Diff);
-    assert_eq!(app.diff_wanted(), Some(wanted_diff("c", "two")));
+    assert_eq!(app.diff_wanted(), Some(wanted_diff('c', "two")));
 }
 
 #[test]
 fn a_detail_with_no_files_opens_no_diff() {
     let mut app = app();
     app.show_detail(
-        Selection::Commit("c".to_owned()),
+        Selection::Commit(CommitId::repeating('c')),
         Ok(Detail::Uncommitted(Uncommitted::default())),
     );
     app.apply(Action::NextPane, 10);
@@ -41,7 +42,7 @@ fn the_file_wants_its_diff_until_it_is_shown() {
     app.apply(Action::Open, 10);
 
     app.show_diff(
-        Changeset::Commit(oid("c")),
+        Changeset::Commit(CommitId::repeating('c')),
         "one".into(),
         Ok(FileDiff::default()),
     );
@@ -55,7 +56,7 @@ fn moving_among_the_files_with_the_diff_open_wants_the_next_files_diff() {
     let mut app = files_app();
     app.apply(Action::Open, 10);
     app.show_diff(
-        Changeset::Commit(oid("c")),
+        Changeset::Commit(CommitId::repeating('c')),
         "one".into(),
         Ok(FileDiff::default()),
     );
@@ -63,7 +64,7 @@ fn moving_among_the_files_with_the_diff_open_wants_the_next_files_diff() {
 
     app.apply(Action::Move(Motion::Down), 10);
 
-    assert_eq!(app.diff_wanted(), Some(wanted_diff("c", "two")));
+    assert_eq!(app.diff_wanted(), Some(wanted_diff('c', "two")));
 }
 
 #[test]
@@ -73,7 +74,11 @@ fn keys_in_the_focused_diff_move_its_cursor_and_a_new_diff_starts_with_it_on_top
     app.apply(Action::Move(Motion::PageDown), 4);
     app.apply(Action::Move(Motion::Down), 4);
     let moved = app.diff.row();
-    app.show_diff(Changeset::Commit(oid("c")), "two".into(), Ok(two_hunks()));
+    app.show_diff(
+        Changeset::Commit(CommitId::repeating('c')),
+        "two".into(),
+        Ok(two_hunks()),
+    );
 
     assert_eq!((moved, app.diff.row()), (5, 0));
 }
@@ -94,7 +99,11 @@ fn the_same_diff_read_again_shorter_keeps_the_cursor_on_its_last_line() {
     let mut shorter = two_hunks();
     shorter.hunks.pop();
 
-    app.show_diff(Changeset::Commit(oid("c")), "one".into(), Ok(shorter));
+    app.show_diff(
+        Changeset::Commit(CommitId::repeating('c')),
+        "one".into(),
+        Ok(shorter),
+    );
 
     assert_eq!(app.diff.row(), 3);
 }
@@ -108,7 +117,7 @@ fn the_next_file_opens_in_the_diff_without_leaving_it() {
 
     assert_eq!(
         (app.focus(), app.diff_wanted()),
-        (Focus::Diff, Some(wanted_diff("c", "two")))
+        (Focus::Diff, Some(wanted_diff('c', "two")))
     );
 }
 

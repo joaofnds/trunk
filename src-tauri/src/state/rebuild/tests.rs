@@ -33,7 +33,7 @@ fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {
         1,
         "hiding topic's only ref must drop its unreachable commit from the layout"
     );
-    assert_eq!(snapshot.layout().commits[0].oid, oid(1).to_string());
+    assert_eq!(snapshot.layout().commits[0].oid, oid(1).into());
 }
 
 #[test]

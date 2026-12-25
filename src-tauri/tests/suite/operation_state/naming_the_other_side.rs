@@ -137,7 +137,7 @@ fn a_paused_rebase_onto_a_commit_no_branch_points_at_names_the_commit_not_a_bran
 
     assert_eq!(info.op_type, OperationType::Rebase);
     assert_eq!(info.target_branch, None);
-    assert_eq!(info.onto_oid, Some(onto.to_string()));
+    assert_eq!(info.onto_oid, Some(onto.into()));
 }
 
 #[test]
@@ -156,5 +156,5 @@ fn a_paused_rebase_onto_a_tip_two_branches_share_names_the_commit_not_a_guess() 
     let info = ctx.get_operation_state();
 
     assert_eq!(info.target_branch, None);
-    assert_eq!(info.onto_oid, Some(onto.to_string()));
+    assert_eq!(info.onto_oid, Some(onto.into()));
 }

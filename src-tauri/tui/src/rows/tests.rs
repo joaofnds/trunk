@@ -1,30 +1,24 @@
 use serde::Deserialize;
+use trunk_git::commit_id::CommitId;
+use trunk_git::test_rows::blank_row;
 use trunk_git::types::{EdgeType, GraphCommit, GraphEdge};
 
 use super::nodes;
 use crate::gui_cases::assert_each;
 use crate::rails::{Link, Marker, Node};
 
-fn commit(oid: &str, column: usize, color: usize, parents: &[&str]) -> GraphCommit {
+/// The commit `letter` stands for.
+fn id(letter: char) -> CommitId {
+    format!("{:040x}", u32::from(letter)).parse().unwrap()
+}
+
+fn commit(letter: char, column: usize, color: usize, parents: &[char]) -> GraphCommit {
     GraphCommit {
-        oid: oid.to_owned(),
-        short_oid: oid.to_owned(),
-        summary: String::new(),
-        body: None,
-        author_name: String::new(),
-        author_email: String::new(),
-        author_timestamp: 0,
-        parent_oids: parents.iter().map(|&p| p.to_owned()).collect(),
+        parent_oids: parents.iter().copied().map(id).collect(),
         column,
         color_index: color,
-        edges: Vec::new(),
-        refs: Vec::new(),
-        is_head: false,
         is_merge: parents.len() > 1,
-        is_branch_tip: false,
-        is_stash: false,
-        in_head_chain: false,
-        lane_ref: None,
+        ..blank_row(id(letter))
     }
 }
 
@@ -58,13 +52,13 @@ struct LinkCase {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CaseCommit {
-    oid: String,
+    oid: char,
     column: usize,
     color: usize,
     /// The colour of the lane that leaves the commit, when it is not its own.
     lane_color: Option<usize>,
     #[serde(default)]
-    parents: Vec<String>,
+    parents: Vec<char>,
     #[serde(default)]
     is_stash: bool,
     #[serde(default)]
@@ -81,8 +75,6 @@ struct CaseLink {
 
 impl CaseCommit {
     fn commit(&self) -> GraphCommit {
-        let parents: Vec<&str> = self.parents.iter().map(String::as_str).collect();
-
         GraphCommit {
             edges: self
                 .lane_color
@@ -91,7 +83,7 @@ impl CaseCommit {
                 .collect(),
             is_stash: self.is_stash,
             in_head_chain: self.in_head_chain,
-            ..commit(&self.oid, self.column, self.color, &parents)
+            ..commit(self.oid, self.column, self.color, &self.parents)
         }
     }
 }
@@ -124,7 +116,7 @@ fn rows_are_linked_as_in_the_gui() {
 
 #[test]
 fn a_parent_outside_the_loaded_history_gets_no_link() {
-    let commits = [commit("b", 0, 0, &["a", "gone"]), commit("a", 0, 0, &[])];
+    let commits = [commit('b', 0, 0, &['a', 'x']), commit('a', 0, 0, &[])];
 
     let nodes = nodes(&commits, false);
 
@@ -135,9 +127,9 @@ fn a_parent_outside_the_loaded_history_gets_no_link() {
 fn a_stash_is_marked_and_its_link_dashed() {
     let stash = GraphCommit {
         is_stash: true,
-        ..commit("s", 1, 3, &["a"])
+        ..commit('s', 1, 3, &['a'])
     };
-    let commits = [stash, commit("a", 0, 0, &[])];
+    let commits = [stash, commit('a', 0, 0, &[])];
 
     let nodes = nodes(&commits, false);
 
@@ -160,9 +152,9 @@ fn a_stash_is_marked_and_its_link_dashed() {
 fn a_dirty_worktree_puts_a_wip_row_above_the_head_chain() {
     let head = GraphCommit {
         in_head_chain: true,
-        ..commit("h", 1, 5, &[])
+        ..commit('h', 1, 5, &[])
     };
-    let commits = [commit("t", 0, 0, &["h"]), head];
+    let commits = [commit('t', 0, 0, &['h']), head];
 
     let nodes = nodes(&commits, true);
 

@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
+use super::commit_id::CommitId;
 use super::types::{GraphCommit, GraphResult, RefLabel};
 
 const UNLOADED: &str = "<not-loaded>";
@@ -24,14 +25,19 @@ pub fn render(result: &GraphResult) -> String {
     out
 }
 
-fn summaries_by_oid(commits: &[GraphCommit]) -> HashMap<&str, &str> {
+fn summaries_by_oid(commits: &[GraphCommit]) -> HashMap<CommitId, &str> {
     commits
         .iter()
-        .map(|c| (c.oid.as_str(), c.summary.as_str()))
+        .map(|c| (c.oid, c.summary.as_str()))
         .collect()
 }
 
-fn render_row(out: &mut String, row: usize, commit: &GraphCommit, summaries: &HashMap<&str, &str>) {
+fn render_row(
+    out: &mut String,
+    row: usize,
+    commit: &GraphCommit,
+    summaries: &HashMap<CommitId, &str>,
+) {
     writeln!(out, "\nrow {row}: {}", commit.summary).expect("write to String");
     writeln!(
         out,
@@ -49,7 +55,7 @@ fn render_row(out: &mut String, row: usize, commit: &GraphCommit, summaries: &Ha
     let parents: Vec<&str> = commit
         .parent_oids
         .iter()
-        .map(|oid| *summaries.get(oid.as_str()).unwrap_or(&UNLOADED))
+        .map(|oid| *summaries.get(oid).unwrap_or(&UNLOADED))
         .collect();
     writeln!(out, "  parents: {}", join_or_dash(&parents)).expect("write to String");
 

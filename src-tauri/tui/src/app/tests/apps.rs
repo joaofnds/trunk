@@ -1,38 +1,28 @@
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::Origin;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
 use trunk_git::status::Change;
+use trunk_git::test_rows::blank_row;
 use trunk_git::types::GraphCommit;
 
 use crate::app::{Action, App, Entry};
 use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommitted};
 use crate::diff::FileDiff;
-use crate::fixture::{blank_commit, diff_line, hunk, oid};
+use crate::fixture::{blank_commit, diff_line, hunk};
 
 pub fn unread() -> TrunkError {
     TrunkError::new(Code::NotFound, "unread")
 }
 
-pub fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
+pub fn commit(digit: char, parents: &[char]) -> GraphCommit {
     GraphCommit {
-        oid: oid.to_owned(),
-        short_oid: oid.to_owned(),
-        summary: format!("commit {oid}"),
-        body: None,
+        summary: format!("commit {digit}"),
         author_name: "Ada Lovelace".to_owned(),
-        author_email: String::new(),
         author_timestamp: 1,
-        parent_oids: parents.iter().map(|&p| p.to_owned()).collect(),
-        column: 0,
-        color_index: 0,
-        edges: Vec::new(),
-        refs: Vec::new(),
-        is_head: false,
-        is_merge: false,
-        is_branch_tip: false,
-        is_stash: false,
+        parent_oids: parents.iter().copied().map(CommitId::repeating).collect(),
         in_head_chain: true,
-        lane_ref: None,
+        ..blank_row(CommitId::repeating(digit))
     }
 }
 
@@ -50,23 +40,23 @@ pub fn wip_app() -> App {
     App::new("repo".to_owned(), &refs, commits, true)
 }
 
-pub fn local(name: &str, is_head: bool, tip: Option<&str>) -> LocalBranch {
+pub fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch {
     LocalBranch {
         name: name.to_owned(),
         is_head,
         upstream: None,
-        tip: tip.map(str::to_owned),
+        tip: tip.map(CommitId::repeating),
         ahead: 0,
         behind: 0,
         last_commit_timestamp: 0,
     }
 }
 
-pub fn tag(short_name: &str, tip: Option<&str>) -> Tag {
+pub fn tag(short_name: &str, tip: Option<char>) -> Tag {
     Tag {
         name: format!("refs/tags/{short_name}"),
         short_name: short_name.to_owned(),
-        tip: tip.map(str::to_owned),
+        tip: tip.map(CommitId::repeating),
     }
 }
 
@@ -82,11 +72,11 @@ pub fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
 pub fn main_at_c() -> (Refs, Vec<GraphCommit>) {
     let refs = Refs {
         head: Head::Branch("main".to_owned()),
-        local: vec![local("main", true, Some("c"))],
-        tags: vec![tag("v1", Some("a"))],
+        local: vec![local("main", true, Some('c'))],
+        tags: vec![tag("v1", Some('a'))],
         ..Refs::default()
     };
-    let commits = vec![commit("c", &["b"]), commit("b", &["a"]), commit("a", &[])];
+    let commits = vec![commit('c', &['b']), commit('b', &['a']), commit('a', &[])];
 
     (refs, commits)
 }
@@ -130,7 +120,7 @@ pub fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
 /// Commit `c`, which changed `files`.
 pub fn commit_c(files: Vec<ChangedFile>) -> Detail {
     Detail::of_commit(
-        blank_commit("c"),
+        blank_commit(CommitId::repeating('c')),
         Changes {
             files,
             ..Changes::default()
@@ -143,7 +133,7 @@ pub fn commit_c(files: Vec<ChangedFile>) -> Detail {
 pub fn files_app() -> App {
     let mut app = app();
     app.show_detail(
-        Selection::Commit("c".to_owned()),
+        Selection::Commit(CommitId::repeating('c')),
         Ok(commit_c(vec![file("one"), file("two"), file("three")])),
     );
     app.apply(Action::NextPane, 10);
@@ -202,6 +192,10 @@ pub fn two_hunks() -> FileDiff {
 pub fn two_hunks_app() -> App {
     let mut app = files_app();
     app.apply(Action::Open, 10);
-    app.show_diff(Changeset::Commit(oid("c")), "one".into(), Ok(two_hunks()));
+    app.show_diff(
+        Changeset::Commit(CommitId::repeating('c')),
+        "one".into(),
+        Ok(two_hunks()),
+    );
     app
 }

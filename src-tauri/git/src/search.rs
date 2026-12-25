@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 
+use crate::commit_id::CommitId;
 use crate::graph_input::GraphSnapshot;
 use crate::types::{GraphCommit, RefLabel};
 
@@ -21,14 +22,14 @@ pub enum MatchType {
 /// A commit a query matched, with every part of it that matched.
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct SearchResult {
-    pub oid: String,
+    pub oid: CommitId,
     pub match_types: Vec<MatchType>,
 }
 
 /// The parts of a commit a query is matched against.
 #[derive(Debug, Clone, Copy)]
 pub struct CommitText<'a> {
-    pub oid: &'a str,
+    pub oid: CommitId,
     pub summary: &'a str,
     pub body: Option<&'a str>,
     pub author_name: &'a str,
@@ -38,7 +39,7 @@ pub struct CommitText<'a> {
 impl<'a> From<&'a GraphCommit> for CommitText<'a> {
     fn from(row: &'a GraphCommit) -> Self {
         Self {
-            oid: &row.oid,
+            oid: row.oid,
             summary: &row.summary,
             body: row.body.as_deref(),
             author_name: &row.author_name,
@@ -73,7 +74,10 @@ impl Query {
     pub fn matches(&self, commit: &CommitText<'_>) -> Vec<MatchType> {
         let holds = |text: &str| text.to_lowercase().contains(&self.lowered);
         let parts = [
-            (MatchType::Sha, commit.oid.starts_with(&self.lowered)),
+            (
+                MatchType::Sha,
+                commit.oid.to_string().starts_with(&self.lowered),
+            ),
             (
                 MatchType::Message,
                 holds(commit.summary) || commit.body.is_some_and(holds),
@@ -110,9 +114,9 @@ pub fn search(graph: &GraphSnapshot, typed: &str) -> Vec<SearchResult> {
     graph
         .commits()
         .filter_map(|(oid, facts, refs)| {
-            let oid = oid.to_string();
+            let oid = CommitId::from(oid);
             let match_types = query.matches(&CommitText {
-                oid: &oid,
+                oid,
                 summary: &facts.summary,
                 body: facts.body.as_deref(),
                 author_name: &facts.author_name,

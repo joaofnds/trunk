@@ -41,9 +41,11 @@ fn row(source: &GraphSource, assigned: &placement::Layout, oid: Oid) -> GraphCom
         label.color_index = color_index;
     }
 
+    let id = CommitId::from(oid);
+
     GraphCommit {
-        oid: oid.to_string(),
-        short_oid: CommitId::from(oid).short(),
+        oid: id,
+        short_oid: id.short(),
         summary: facts.summary.clone(),
         body: facts.body.clone(),
         author_name: facts.author_name.clone(),
@@ -51,7 +53,7 @@ fn row(source: &GraphSource, assigned: &placement::Layout, oid: Oid) -> GraphCom
         author_timestamp: facts.author_timestamp,
         parent_oids: placement::drawn_parents(parents, is_stash)
             .iter()
-            .map(Oid::to_string)
+            .map(|&parent| parent.into())
             .collect(),
         column: placed.column,
         color_index,

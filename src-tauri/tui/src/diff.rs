@@ -117,7 +117,7 @@ fn diff_of<'r>(
     match changeset {
         Changeset::Commit(oid) => commit_diff(
             repo,
-            &repo.find_commit(*oid)?,
+            &repo.find_commit(oid.oid())?,
             &DiffRequestOptions::default(),
         ),
         Changeset::Conflicted => tree_to_working_tree(

@@ -21,7 +21,7 @@ fn a_dropped_commit_survives_git_checking_for_missing_commits() {
         .unwrap();
 
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Drop, None),
             todo(oids[2], RebaseAction::Pick, None),
@@ -46,7 +46,7 @@ fn a_summary_cannot_add_a_line_to_the_todo_git_runs() {
     .unwrap();
 
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Pick, None),
             tampered,

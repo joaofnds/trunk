@@ -55,11 +55,7 @@ fn get_rebase_todo_item_has_correct_fields() {
     let items = ctx.get_rebase_todo(&base_oid, false).unwrap().items;
 
     let item = &items[0];
-    assert_eq!(
-        item.oid,
-        oids[1].to_string(),
-        "OID should match second commit"
-    );
+    assert_eq!(item.oid, oids[1].into(), "OID should match second commit");
     assert_eq!(
         item.short_oid,
         &oids[1].to_string()[..7],

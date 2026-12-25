@@ -1,6 +1,7 @@
 //! A commit's own record read as text: its message, who wrote and committed it and
 //! when, and its parents.
 
+use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 
 /// Who wrote or committed a commit, and when.
@@ -28,27 +29,27 @@ impl Signature {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Commit {
-    pub oid: git2::Oid,
+    pub oid: CommitId,
     pub summary: String,
     pub body: Option<String>,
     /// The whole message as written, which `summary` and `body` reshape for display.
     pub message: String,
     pub author: Signature,
     pub committer: Signature,
-    pub parents: Vec<git2::Oid>,
+    pub parents: Vec<CommitId>,
 }
 
 impl Commit {
     #[must_use]
     pub fn of(commit: &git2::Commit<'_>) -> Self {
         Self {
-            oid: commit.id(),
+            oid: commit.id().into(),
             summary: summary(commit),
             body: body(commit),
             message: String::from_utf8_lossy(commit.message_bytes()).into_owned(),
             author: Signature::of(&commit.author()),
             committer: Signature::of(&commit.committer()),
-            parents: commit.parent_ids().collect(),
+            parents: commit.parent_ids().map(CommitId::from).collect(),
         }
     }
 }

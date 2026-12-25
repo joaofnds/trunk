@@ -91,9 +91,8 @@ impl CommitSet {
         let mut listed = Vec::with_capacity(unlisted.len());
 
         for commit in &graph.commits {
-            let oid = commit.oid.parse()?;
-            if unlisted.remove(&oid) {
-                listed.push(self.drawn(oid, commit));
+            if unlisted.remove(&commit.oid) {
+                listed.push(self.drawn(commit));
             }
         }
         for oid in self.oids() {
@@ -105,17 +104,17 @@ impl CommitSet {
         Ok(listed)
     }
 
-    fn drawn(&self, oid: CommitId, commit: &GraphCommit) -> SessionCommit {
+    fn drawn(&self, commit: &GraphCommit) -> SessionCommit {
         SessionCommit {
-            oid,
-            short_oid: oid.short(),
+            oid: commit.oid,
+            short_oid: commit.short_oid.clone(),
             summary: commit.summary.clone(),
-            is_snapshot: self.snapshots.contains(&oid),
+            is_snapshot: self.snapshots.contains(&commit.oid),
             lane_ref: commit.lane_ref.clone(),
             color_index: Some(commit.color_index),
             author_timestamp: Some(commit.author_timestamp),
             exists: true,
-            picked: self.picked.contains(&oid),
+            picked: self.picked.contains(&commit.oid),
         }
     }
 

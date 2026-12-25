@@ -31,7 +31,7 @@ fn a_squash_without_a_message_does_not_steal_the_next_rewords_message() {
     let (ctx, oids) = five_commit_ctx();
 
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Pick, None),
             todo(oids[2], RebaseAction::Squash, None),
@@ -57,7 +57,7 @@ fn a_squash_run_does_not_leave_a_message_behind_for_a_later_reword() {
     let (ctx, oids) = five_commit_ctx();
 
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Pick, None),
             todo(oids[2], RebaseAction::Squash, Some("Combined A")),
@@ -96,7 +96,7 @@ fn a_message_survives_a_conflict_and_lands_when_the_rebase_continues() {
 
     // G2 is dropped, so G3 cannot apply cleanly.
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Drop, None),
             todo(oids[2], RebaseAction::Pick, None),
@@ -148,7 +148,7 @@ fn a_skipped_commit_does_not_hand_its_message_to_another_commit() {
     let oids = oids_oldest_first(&ctx);
 
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Pick, None),
             todo(oids[2], RebaseAction::Drop, None),
@@ -175,7 +175,7 @@ fn a_squash_with_no_message_anywhere_keeps_gits_combined_default() {
     let (ctx, oids) = five_commit_ctx();
 
     ctx.start_interactive_rebase(
-        Some(&oids[0].to_string()),
+        Some(oids[0].into()),
         &[
             todo(oids[1], RebaseAction::Pick, None),
             todo(oids[2], RebaseAction::Squash, None),

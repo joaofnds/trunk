@@ -11,7 +11,7 @@ fn an_inclusive_rebase_applies_a_reordered_base_commit() {
     let listing = ctx.get_rebase_todo(&oids[1].to_string(), true).unwrap();
 
     ctx.start_interactive_rebase(
-        listing.base_oid.as_deref(),
+        listing.base_oid,
         &[
             todo(oids[2], RebaseAction::Pick, None),
             todo(oids[3], RebaseAction::Pick, None),
@@ -34,7 +34,7 @@ fn an_inclusive_rebase_with_no_edits_leaves_history_untouched() {
     let before = oids_oldest_first(&ctx);
 
     ctx.start_interactive_rebase(
-        listing.base_oid.as_deref(),
+        listing.base_oid,
         &[
             todo(oids[1], RebaseAction::Pick, None),
             todo(oids[2], RebaseAction::Pick, None),
@@ -56,7 +56,7 @@ fn an_inclusive_rebase_from_the_root_reorders_the_root_commit() {
     let listing = ctx.get_rebase_todo(&oids[0].to_string(), true).unwrap();
 
     ctx.start_interactive_rebase(
-        listing.base_oid.as_deref(),
+        listing.base_oid,
         &[
             todo(oids[1], RebaseAction::Pick, None),
             todo(oids[0], RebaseAction::Pick, None),

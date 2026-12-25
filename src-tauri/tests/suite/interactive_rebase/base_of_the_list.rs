@@ -6,7 +6,7 @@ fn an_inclusive_todo_resolves_its_base_to_the_clicked_commits_parent() {
 
     let todo = ctx.get_rebase_todo(&oids[1].to_string(), true).unwrap();
 
-    assert_eq!(todo.base_oid, Some(oids[0].to_string()));
+    assert_eq!(todo.base_oid, Some(oids[0].into()));
     assert_eq!(
         todo.items
             .iter()

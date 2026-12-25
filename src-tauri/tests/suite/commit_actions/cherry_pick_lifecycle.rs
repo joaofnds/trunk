@@ -70,7 +70,7 @@ fn a_stopped_cherry_pick_names_the_commit_it_applies() {
     let info = ctx.get_operation_state();
 
     let commit = info.commit.expect("a cherry-pick names its commit");
-    assert_eq!(commit.oid, side_oid);
+    assert_eq!(commit.oid.to_string(), side_oid);
     assert_eq!(commit.summary, "Side change");
 }
 

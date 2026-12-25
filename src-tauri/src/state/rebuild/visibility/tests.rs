@@ -136,5 +136,5 @@ fn a_visibility_change_during_a_blocked_capture_controls_publication() {
 
     assert_eq!(published.visibility(), &hidden);
     assert_eq!(published.layout().commits.len(), 1);
-    assert_eq!(published.layout().commits[0].oid, oid(1).to_string());
+    assert_eq!(published.layout().commits[0].oid, oid(1).into());
 }
