@@ -9,9 +9,11 @@ use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
+use trunk_review::target::Target;
 
 use crate::common::context::TestContext;
 use crate::reviewdb::fixtures::comments::{diff_anchor, held, member, on_lines, submission};
+use crate::reviewdb::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::fixtures::stored::only_review;
 
 /// The document the panel copies while it shows the threads `shown` names.
@@ -217,4 +219,51 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
         before,
         "any operation on one review must leave the others' printed content unchanged",
     );
+}
+
+mod names_the_commit_a_note_is_on {
+    use super::*;
+
+    /// The heading of a note on `commit`, once the working tree has changed since.
+    fn heading_of_a_note_on(repo: &ReviewRepo, commit: CommitId) -> String {
+        let note = NewThread {
+            target: Target::Commit(commit),
+            ..submission("a note")
+        };
+        let shown = [submit(&repo.store, &repo.canonical, note, 1_000).unwrap()];
+        repo.snapshot("changed since", 2_000);
+        let review = only_review(&repo.store, &repo.canonical).id;
+
+        let doc = panel_doc(&repo.ctx, &repo.store, &review, &shown).unwrap();
+
+        doc.lines()
+            .find(|line| line.starts_with("### ["))
+            .unwrap()
+            .replace(shown[0].as_str(), "id")
+    }
+
+    #[test]
+    fn by_its_hash_alone_when_nobody_added_it_to_the_review() {
+        let repo = ReviewRepo::new();
+        let head = repo.ctx.repo().head().unwrap().target().unwrap().into();
+
+        assert_eq!(
+            heading_of_a_note_on(&repo, head),
+            format!("### [id] {}: open", head.short())
+        );
+    }
+
+    #[test]
+    fn as_uncommitted_changes_when_it_is_a_snapshot() {
+        let repo = ReviewRepo::new();
+        let snapshot = repo.snapshot("two", 1_000);
+
+        assert_eq!(
+            heading_of_a_note_on(&repo, snapshot),
+            format!(
+                "### [id] {} -- (uncommitted changes, not a real commit): open",
+                snapshot.short()
+            )
+        );
+    }
 }

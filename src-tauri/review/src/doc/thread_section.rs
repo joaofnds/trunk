@@ -89,9 +89,7 @@ pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thre
             emit_excerpt(out, thread, *scope, excerpt_language(anchor));
         }
         Target::Commit(oid) => {
-            let short = oid.short();
-            let subject = sanitize_heading_text(commits.subject(*oid));
-            emit_heading(out, "###", thread, &format!("{short} -- {subject}"));
+            emit_heading(out, "###", thread, &commits.name(*oid));
         }
         Target::CurrentFile { pin, scope } => {
             emit_current_file_heading(out, thread, pin, *scope);

@@ -1,8 +1,8 @@
 //! The per-review commit set.
 //!
 //! Each member row stores the commit's subject at add time: the doc renders
-//! from stored rows with no repository open, and a snapshot commit that
-//! gc later collects keeps the label it was added under.
+//! from stored rows with no repository open, and a commit that gc later
+//! collects keeps the subject it was added under.
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 
 use super::ids::ReviewId;

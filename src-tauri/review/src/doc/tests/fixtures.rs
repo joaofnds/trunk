@@ -4,7 +4,6 @@ use crate::content_pin::ContentPin;
 use crate::doc::{CommitLabels, DocThread, RenderInput};
 use crate::reviewdb::commits::ReviewCommit;
 use crate::reviewdb::ids::{ReviewId, ThreadId};
-use crate::reviewdb::snapshots::RepoSnapshots;
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
 use std::path::PathBuf;
@@ -51,7 +50,7 @@ pub(crate) fn labels() -> CommitLabels {
             commit(base(), "Add the pager"),
             commit(edit(), "Page from the end"),
         ],
-        snapshots: RepoSnapshots::default(),
+        snapshots: Vec::new(),
     }
 }
 

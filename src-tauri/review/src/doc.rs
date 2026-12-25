@@ -207,9 +207,7 @@ fn emit_commits(out: &mut String, session: &RenderInput) {
 
     out.push_str("## Commits\n\nThe comments below were written while reviewing these commits. They are context for reading the excerpts, not a list of things to review on their own.\n\n");
     for member in &session.commits.commits {
-        let short = member.oid.short();
-        let subject = sanitize_heading_text(session.commits.subject(member.oid));
-        let _ = writeln!(out, "- {short} -- {subject}");
+        let _ = writeln!(out, "- {}", session.commits.name(member.oid));
     }
     out.push('\n');
 }

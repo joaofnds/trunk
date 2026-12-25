@@ -52,8 +52,7 @@ impl SnapshotKind {
         }
     }
 
-    #[must_use]
-    pub const fn label(self) -> &'static str {
+    const fn label(self) -> &'static str {
         match self {
             Self::Workdir => "Uncommitted changes",
             Self::Index => "Staged changes",
