@@ -1,6 +1,6 @@
 use super::fixtures::asking;
 use super::legibility::{Violation, illegible_rows};
-use crate::commands::markdown::diff_markdown_blocks;
+use crate::markdown::diff_markdown_blocks;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::blob_reader::RevSpec;

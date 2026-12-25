@@ -1,4 +1,4 @@
-use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_file};
+use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_file};
 use trunk_git::blob_reader::RevSpec;
 
 const DEFAULT_CONTEXT_LINES: u32 = 3;

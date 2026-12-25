@@ -2,7 +2,7 @@ use super::fixtures::{
     ChangedBlock, asking, assert_has, assert_lacks, changed, diff_rows, kinds, marked_text,
 };
 use super::legibility::{illegible_rows, marks};
-use crate::commands::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
+use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
 use trunk_git::blob_reader::RevSpec;
 
 #[test]

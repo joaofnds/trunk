@@ -1,5 +1,5 @@
 use super::fixtures::{ChangedBlock, asking_in, assert_has, file_rows, kinds, words};
-use crate::commands::markdown::MarkdownDiffRequest;
+use crate::markdown::MarkdownDiffRequest;
 use std::fs;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::blob_reader::test_repo::with_three_revs;

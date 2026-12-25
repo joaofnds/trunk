@@ -1,7 +1,7 @@
 use trunk_git::blob_reader::RevSpec;
 
 use super::*;
-use crate::commands::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
+use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 
 fn trunk_rendered() -> Value {
     let document = |word: &str, step: &str, cell: &str, call: &str| {

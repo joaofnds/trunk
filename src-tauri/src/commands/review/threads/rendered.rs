@@ -13,7 +13,7 @@ use trunk_review::target::Target;
 use trunk_review::thread_state::ThreadState;
 use ts_rs::TS;
 
-use crate::commands::markdown::render_comment_text;
+use crate::markdown::render_comment_text;
 use crate::markup::Markup;
 use crate::syntax::{self, MergedSpan};
 

@@ -1,4 +1,4 @@
-use crate::commands::markdown::legibility::visible;
+use crate::markdown::legibility::visible;
 
 pub(crate) fn items(count: usize) -> Vec<String> {
     (0..count).map(|i| format!("- item {i}")).collect()

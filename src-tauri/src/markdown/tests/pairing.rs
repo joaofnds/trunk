@@ -1,5 +1,5 @@
 use super::fixtures::{assert_has, diff_md_ignoring_whitespace, diff_rows, kinds};
-use crate::commands::markdown::MarkdownRow;
+use crate::markdown::MarkdownRow;
 use std::fmt::Write as _;
 
 fn row_kinds(before: &str, after: &str) -> String {

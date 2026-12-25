@@ -1,5 +1,5 @@
 use super::fixtures::{added, assert_has, assert_lacks, assert_tag_balanced, marked_text, removed};
-use crate::commands::markdown::word_merge::{html_token_merge, is_balanced, strip_asset_rev};
+use crate::markdown::word_merge::{html_token_merge, is_balanced, strip_asset_rev};
 
 #[track_caller]
 fn merge(before: &str, after: &str) -> String {

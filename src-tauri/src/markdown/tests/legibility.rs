@@ -1,8 +1,8 @@
 mod tests;
 
 use super::fixtures::ChangedBlock;
-use crate::commands::markdown::MarkdownRow;
-use crate::commands::markdown::legibility::{shows_nothing, visible};
+use crate::markdown::MarkdownRow;
+use crate::markdown::legibility::{shows_nothing, visible};
 use crate::markup::{MD_TINT_CLASSES, MD_WORD_CLASSES};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

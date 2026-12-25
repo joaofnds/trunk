@@ -1,4 +1,4 @@
-use crate::commands::markdown::tokens::VOID_TAGS;
+use crate::markdown::tokens::VOID_TAGS;
 
 #[track_caller]
 pub(crate) fn assert_has(html: &str, part: &str) {

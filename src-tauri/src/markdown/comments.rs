@@ -17,9 +17,3 @@ pub(crate) fn render_comment_text(text: &str) -> Markup {
     options.extension.front_matter_delimiter = None;
     render_html(text, &options)
 }
-
-#[tauri::command]
-#[must_use]
-pub(crate) fn render_comment_preview(_activity: crate::activity::Activity, text: &str) -> Markup {
-    render_comment_text(text)
-}

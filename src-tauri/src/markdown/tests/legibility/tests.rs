@@ -1,5 +1,5 @@
 use super::{Violation, violations};
-use crate::commands::markdown::tests::fixtures::{ChangedBlock, added, removed};
+use crate::markdown::tests::fixtures::{ChangedBlock, added, removed};
 
 fn pair(before: &str, after: &str) -> ChangedBlock {
     ChangedBlock {

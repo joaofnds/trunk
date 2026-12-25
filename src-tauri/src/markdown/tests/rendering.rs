@@ -1,5 +1,5 @@
 use super::fixtures::{assert_has, assert_lacks, diff_rows};
-use crate::commands::markdown::rendering::{build_options, format_node, render_html};
+use crate::markdown::rendering::{build_options, format_node, render_html};
 use crate::syntax;
 
 fn render(markdown: &str) -> String {

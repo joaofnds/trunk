@@ -1,7 +1,7 @@
 ---
 paths:
-  - "src-tauri/src/commands/markdown.rs"
-  - "src-tauri/src/commands/markdown/**"
+  - "src-tauri/src/markdown.rs"
+  - "src-tauri/src/markdown/**"
   - "src-tauri/git/src/blob_reader.rs"
   - "src/lib/markdown.ts"
   - "src/lib/markdown.test.ts"
@@ -61,7 +61,7 @@ exactly that, because its `<h2>` tags pair as a changed run and the
 strike-through then covers every word. Where a marked pair has no marked word, or no unmarked text
 left to read the change against, the plain renders and the block wash say more.
 
-`illegible_rows` in `src-tauri/src/commands/markdown/tests/legibility.rs` is this
+`illegible_rows` in `src-tauri/src/markdown/tests/legibility.rs` is this
 rule as code, and `every_fixture_scenario_renders_legibly` runs it over the whole
 fixture corpus.
 Neither is a runtime check: the pipeline must satisfy the rule, never consult

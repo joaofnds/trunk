@@ -1,5 +1,5 @@
 use super::fixtures::{ChangedBlock, added, assert_has, diff_rows, kinds, marked_text};
-use crate::commands::markdown::MarkdownRow;
+use crate::markdown::MarkdownRow;
 
 const DOCUMENT: &str = "---\nname: doc\ndescription: old summary\n---\n\n# Body\n\nsame para";
 

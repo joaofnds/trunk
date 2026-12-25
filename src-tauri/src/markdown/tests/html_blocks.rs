@@ -1,5 +1,5 @@
 use super::fixtures::{assert_has, changed, diff_rows, words};
-use crate::commands::markdown::MarkdownRow;
+use crate::markdown::MarkdownRow;
 
 #[test]
 fn an_edited_block_shows_the_source_of_both_sides() {

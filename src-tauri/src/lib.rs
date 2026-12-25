@@ -34,6 +34,7 @@ mod launch;
 pub mod machines;
 #[cfg(target_os = "macos")]
 mod macos_webview;
+mod markdown;
 mod markup;
 mod menu;
 pub mod merge_editor;

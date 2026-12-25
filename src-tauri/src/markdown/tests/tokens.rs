@@ -1,4 +1,4 @@
-use crate::commands::markdown::tokens::{Token, tokenize};
+use crate::markdown::tokens::{Token, tokenize};
 
 fn tag(text: &str) -> Token {
     Token::Tag(text.to_string())

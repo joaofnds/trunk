@@ -1,5 +1,5 @@
 use super::fixtures::{diff_md, diff_rows, outline};
-use crate::commands::markdown::MarkdownRow;
+use crate::markdown::MarkdownRow;
 
 #[test]
 fn a_block_covers_its_source_lines_from_the_first_line_of_the_file() {

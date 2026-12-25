@@ -1,5 +1,5 @@
 use super::diff_rows;
-use crate::commands::markdown::MarkdownRow;
+use crate::markdown::MarkdownRow;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ChangedBlock {

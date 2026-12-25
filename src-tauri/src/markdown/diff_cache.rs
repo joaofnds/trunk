@@ -11,11 +11,11 @@ const CAPACITY: usize = 128;
 pub(crate) struct MarkdownDiffCache(Mutex<HashMap<MarkdownDiffRequest, MarkdownDiff>>);
 
 impl MarkdownDiffCache {
-    pub(super) fn get(&self, request: &MarkdownDiffRequest) -> Option<MarkdownDiff> {
+    pub(crate) fn get(&self, request: &MarkdownDiffRequest) -> Option<MarkdownDiff> {
         self.0.lock().unwrap().get(request).cloned()
     }
 
-    pub(super) fn keep(&self, request: MarkdownDiffRequest, diff: &MarkdownDiff) {
+    pub(crate) fn keep(&self, request: MarkdownDiffRequest, diff: &MarkdownDiff) {
         if !request.is_between_commits() {
             return;
         }

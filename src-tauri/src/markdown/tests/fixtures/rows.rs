@@ -1,7 +1,5 @@
 use super::asking;
-use crate::commands::markdown::{
-    MarkdownDiff, MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks,
-};
+use crate::markdown::{MarkdownDiff, MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
 use trunk_git::blob_reader::RevSpec;
 
 pub(crate) fn diff_md(before: &str, after: &str) -> MarkdownDiff {

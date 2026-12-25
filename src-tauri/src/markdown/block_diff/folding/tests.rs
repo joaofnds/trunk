@@ -1,8 +1,8 @@
 use super::Window;
-use crate::commands::markdown::block_diff::leaf_diff::LeafDiff;
-use crate::commands::markdown::block_diff::lines::{ChangedLines, Side, Sides};
-use crate::commands::markdown::blocks::{Container, Content, extract_blocks};
-use crate::commands::markdown::document::Document;
+use crate::markdown::block_diff::leaf_diff::LeafDiff;
+use crate::markdown::block_diff::lines::{ChangedLines, Side, Sides};
+use crate::markdown::blocks::{Container, Content, extract_blocks};
+use crate::markdown::document::Document;
 use crate::repo_path::fixture::REPO;
 use trunk_git::blob_reader::RevSpec;
 

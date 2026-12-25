@@ -1,5 +1,5 @@
 use super::{CAPACITY, MarkdownDiffCache};
-use crate::commands::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
+use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::commit_id::CommitId;
 

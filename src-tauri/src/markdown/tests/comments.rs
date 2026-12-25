@@ -1,5 +1,5 @@
 use super::fixtures::assert_has;
-use crate::commands::markdown::render_comment_text;
+use crate::markdown::render_comment_text;
 
 #[test]
 fn a_comment_keeps_each_line_it_was_written_on() {
