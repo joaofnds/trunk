@@ -248,7 +248,12 @@ the text color, and a primitive's focus classes switch the ring on.
 
 ## Guards
 
-Three Biome plugins in `scripts/biome/` state, per property, the forms a value may
+`scripts/biome/scoped-focus.grit` refuses `:has(:focus-visible)` in a component's
+`<style>`. Svelte scopes the pseudo-class to the elements the component writes, so
+the focus of a control a primitive draws never matches it. Write
+`:has(:global(:focus-visible))`.
+
+Three more Biome plugins in `scripts/biome/` state, per property, the forms a value may
 take. Each is an allowlist: a value that is not on it is reported as an error
 pointing at this document.
 

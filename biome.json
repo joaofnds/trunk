@@ -204,6 +204,7 @@
 		},
 		{
 			"includes": ["**/*.svelte"],
+			"plugins": ["./scripts/biome/scoped-focus.grit"],
 			"linter": {
 				"rules": {
 					"style": {

@@ -1,0 +1,16 @@
+<script lang="ts">
+import Button from "./Button.svelte";
+</script>
+
+<div class="row"><Button>Reply</Button><input class="name" /></div>
+
+<style>
+.row:has(:focus-visible) { opacity: 1; }
+.row:not(:hover, :has(:focus-visible)) { opacity: 0; }
+.row:has(> :focus) { opacity: 1; }
+
+.row:has(:global(:focus-visible)) { opacity: 1; }
+.row:has(.name:focus-visible) { opacity: 1; }
+.row:focus-within { opacity: 1; }
+.name:focus-visible { opacity: 1; }
+</style>

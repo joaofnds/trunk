@@ -1,0 +1,6 @@
+language css;
+
+`$selector { $declarations }` where {
+	$selector <: r"(?s).*:has\(\s*[>+~]?\s*:focus.*",
+	register_diagnostic(span = $selector, message = "Svelte looks for this focus only among the elements this component writes itself, so a control a primitive draws never matches. Write :has(:global(:focus-visible)), or name the element's own class.")
+}
