@@ -7,3 +7,6 @@
 [profile.default]
 slow-timeout = { period = "30s", terminate-after = 4 }
 fail-fast = false
+# Four thousand lines naming the tests that passed bury the one that failed.
+# `--status-level pass` names them again.
+status-level = "slow"

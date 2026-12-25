@@ -177,9 +177,9 @@ crate-parity:
 ratchet:
     bun scripts/ratchet.ts
 
-# Every audited text/background pair in src/tokens.css still clears its WCAG target (milliseconds)
-contrast:
-    bun scripts/contrast/re-audit-verify.mjs
+# Every audited text/background pair in src/tokens.css still clears its WCAG target; `just contrast --all` lists each ratio (milliseconds)
+contrast *flags:
+    bun scripts/contrast/re-audit-verify.mjs {{flags}}
 
 # Verify every file naming the rust version, or the macOS deployment target, names the same one, and the cask names the macOS release of that target (milliseconds)
 toolchain-parity:

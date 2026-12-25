@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { compose, contrast, ratio, resolve, TOKENS, verdict } from "./contrast.mjs";
 
 let fails = 0;
-const rows = [];
+const sections = [];
 function record(label, r, target, grade) {
 	const ok = r >= target;
 	if (!ok) fails++;
-	rows.push(`  ${ok ? "OK " : "!! "} ${r.toFixed(2)} ${grade} (>=${target}) ${label}`);
+	sections.at(-1).pairs.push({ ok, line: `  ${ok ? "OK " : "!! "} ${r.toFixed(2)} ${grade} (>=${target}) ${label}` });
 }
 function check(label, fg, base, { layers = [], opacity = null, target = 7 } = {}) {
 	const r = contrast(fg, base, { layers, opacity: opacity ?? undefined });
@@ -15,7 +15,7 @@ function check(label, fg, base, { layers = [], opacity = null, target = 7 } = {}
 function checkSurfaces(label, base, layersA, layersB, target) {
 	record(label, ratio(compose(base, layersA), compose(base, layersB)), target, "non-text");
 }
-const section = (t) => rows.push(`\n== ${t} ==`);
+const section = (title) => sections.push({ title, pairs: [] });
 
 function paintOf(source, selector, property) {
 	const rule = new RegExp(`^\\s*${RegExp.escape(selector)}\\s*\\{([^}]+)\\}`, "gmu");
@@ -567,6 +567,10 @@ for (const surface of ["bg", "surface", "surface-raised"]) {
 	check(`a ring's arc on --color-${surface}`, "var(--color-accent)", `var(--color-${surface})`, { target: 3 });
 }
 
-console.log(rows.join("\n"));
-console.log(`\n${fails === 0 ? "ALL TARGETS MET" : `${fails} TARGET(S) MISSED`}`);
+const everyPair = process.argv.includes("--all");
+for (const { title, pairs } of sections) {
+	const shown = pairs.filter((pair) => everyPair || !pair.ok);
+	if (shown.length > 0) console.log([`== ${title} ==`, ...shown.map((pair) => pair.line), ""].join("\n"));
+}
+console.log(fails === 0 ? "ALL TARGETS MET" : `${fails} TARGET(S) MISSED`);
 process.exit(fails === 0 ? 0 : 1);
