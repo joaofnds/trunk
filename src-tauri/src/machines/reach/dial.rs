@@ -8,9 +8,7 @@ use tokio_rustls::TlsConnector;
 use tokio_tungstenite::tungstenite;
 
 use super::carrier::Socket;
-use super::failure::{
-    Unreached, could_not_be_reached, needing_a_change, needing_a_change_as, passing, passing_as,
-};
+use super::failure::{Failure, Unreached};
 #[cfg(feature = "test-util")]
 use super::stand_in::StandIn;
 use crate::serve::{SERVE_PORT, wire};
@@ -20,18 +18,12 @@ pub(super) async fn dial(
     tailscale: &Tailscale,
     #[cfg(feature = "test-util")] stand_in: &StandIn,
     machine: &str,
-) -> io::Result<Socket> {
+) -> Result<Socket, Failure> {
     if !is_a_machine_name(machine) {
         return Err(needing_a_change("it is no name a machine can have"));
     }
 
-    let status = tailscale.status().await.map_err(|failure| {
-        if crate::tailscale::may_pass(&failure) {
-            failure
-        } else {
-            needing_a_change(&failure.to_string())
-        }
-    })?;
+    let status = tailscale.status().await?;
     let name = format!("{machine}.{}", status.suffix);
     if name.eq_ignore_ascii_case(&status.name) {
         return Err(needing_a_change(
@@ -60,7 +52,7 @@ pub(super) async fn dial(
     let (address, roots) = (format!("{name}:{SERVE_PORT}"), Vec::new());
     let tcp = TcpStream::connect(address).await.map_err(|failure| {
         if failure.kind() == io::ErrorKind::ConnectionRefused {
-            needing_a_change_as("Trunk is not sharing there", Unreached::NotSharing)
+            Failure::needing_a_change("Trunk is not sharing there", Unreached::NotSharing)
         } else {
             could_not_be_reached()
         }
@@ -69,7 +61,7 @@ pub(super) async fn dial(
     upgrade(tcp, &name, trusting(roots)?).await
 }
 
-async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Result<Socket> {
+async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> Result<Socket, Failure> {
     let server = ServerName::try_from(name.to_owned())
         .map_err(|_| needing_a_change(&format!("{name} is no name a machine can have")))?;
     let tls = TlsConnector::from(Arc::new(trusted))
@@ -112,7 +104,7 @@ fn trusting(roots: Vec<CertificateDer<'static>>) -> io::Result<ClientConfig> {
         .with_no_client_auth())
 }
 
-pub(super) fn refused(failure: &tungstenite::Error) -> io::Error {
+pub(super) fn refused(failure: &tungstenite::Error) -> Failure {
     let tungstenite::Error::Http(response) = failure else {
         return could_not_be_reached();
     };
@@ -121,24 +113,35 @@ pub(super) fn refused(failure: &tungstenite::Error) -> io::Error {
         403 => {
             needing_a_change("it lets in only devices signed in to Tailscale with its own login")
         }
-        502 => needing_a_change_as(
+        502 => Failure::needing_a_change(
             "Trunk's background service there stopped",
             Unreached::NotServing,
         ),
-        429 => needing_a_change_as(
+        429 => Failure::needing_a_change(
             "Trunk there serves as many windows as it can at once, so close one of them",
             Unreached::Full,
         ),
-        503 => passing_as(
+        503 => Failure::passing(
             "Tailscale there did not say who may come in, or Trunk there is stopping",
             Unreached::Busy,
         ),
-        404 => passing_as(
+        404 => Failure::passing(
             "it answered 404 where Trunk was expected",
             Unreached::BrokenSharing,
         ),
-        status => passing(&format!("it answered {status} where Trunk was expected")),
+        status => Failure::passing(
+            format!("it answered {status} where Trunk was expected"),
+            Unreached::Other,
+        ),
     }
+}
+
+fn needing_a_change(why: &str) -> Failure {
+    Failure::needing_a_change(why, Unreached::Other)
+}
+
+fn could_not_be_reached() -> Failure {
+    Failure::passing("it could not be reached", Unreached::Other)
 }
 
 fn is_a_machine_name(machine: &str) -> bool {

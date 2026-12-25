@@ -1,8 +1,9 @@
+mod no_status;
 mod status;
 
+pub(crate) use no_status::NoStatus;
 pub(crate) use status::{Mac, Status, short_name};
 use std::future::Future;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -39,7 +40,7 @@ impl Tailscale {
     }
 
     #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
-    pub(crate) async fn status(&self) -> io::Result<Status> {
+    pub(crate) async fn status(&self) -> Result<Status, NoStatus> {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
     }
 
@@ -62,21 +63,14 @@ impl Tailscale {
     pub(crate) async fn status_before(
         &self,
         expired: impl Future<Output = ()>,
-    ) -> io::Result<Status> {
+    ) -> Result<Status, NoStatus> {
         let asked = self.command(&["status", "--json"]).output();
         let output = tokio::select! {
             biased;
-            () = expired => return Err(io::Error::new(
-                io::ErrorKind::TimedOut,
-                Passing("Tailscale on this machine did not answer in time"),
-            )),
+            () = expired => return Err(NoStatus::OutOfTime),
             output = asked => output,
         }
-        .map_err(|error| {
-            unasked(&format!(
-                "Tailscale could not be run on this machine: {error}"
-            ))
-        })?;
+        .map_err(NoStatus::NotRun)?;
         if !output.status.success() {
             let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
             let why = if said.is_empty() {
@@ -84,35 +78,11 @@ impl Tailscale {
             } else {
                 said
             };
-            return Err(unasked(&format!("Tailscale on this machine failed: {why}")));
+            return Err(NoStatus::Failed(why));
         }
 
         Status::read(&output.stdout)
     }
-}
-
-#[must_use]
-pub(crate) fn may_pass(failure: &io::Error) -> bool {
-    let Some(inner) = failure.get_ref() else {
-        return false;
-    };
-
-    inner.is::<Passing>()
-}
-
-#[derive(Debug)]
-struct Passing(&'static str);
-
-impl std::fmt::Display for Passing {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(self.0)
-    }
-}
-
-impl std::error::Error for Passing {}
-
-fn unasked(why: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::NotConnected, why)
 }
 
 #[cfg(test)]

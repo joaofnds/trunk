@@ -1,5 +1,4 @@
 use super::*;
-use crate::machines::reach::{needs_a_change, unreached};
 
 fn answered(status: u16) -> String {
     let response = tungstenite::http::Response::builder()
@@ -7,7 +6,7 @@ fn answered(status: u16) -> String {
         .body(None)
         .unwrap();
 
-    refused(&tungstenite::Error::Http(Box::new(response))).to_string()
+    refused(&tungstenite::Error::Http(Box::new(response))).why
 }
 
 #[test]
@@ -46,16 +45,16 @@ fn a_machine_that_answers_as_trunk_does_not_names_its_answer() {
 
 #[test]
 fn a_machine_whose_connection_fails_before_it_answers_could_not_be_reached() {
-    let failure = refused(&tungstenite::Error::ConnectionClosed).to_string();
+    let failure = refused(&tungstenite::Error::ConnectionClosed);
 
-    assert_eq!(failure, "it could not be reached");
+    assert_eq!(failure.why, "it could not be reached");
 }
 
 #[test]
 fn a_machine_that_could_not_be_reached_may_be_reached_by_trying_again() {
     let failure = refused(&tungstenite::Error::ConnectionClosed);
 
-    assert!(!needs_a_change(&failure));
+    assert!(!failure.needs_a_change);
 }
 
 macro_rules! answered_needing_a_change {
@@ -70,7 +69,7 @@ macro_rules! answered_needing_a_change {
 
                 let failure = refused(&tungstenite::Error::Http(Box::new(response)));
 
-                assert_eq!(needs_a_change(&failure), $needs);
+                assert_eq!(failure.needs_a_change, $needs);
             }
         )*
     };
@@ -96,7 +95,7 @@ macro_rules! answered_as {
 
                 let failure = refused(&tungstenite::Error::Http(Box::new(response)));
 
-                assert_eq!(unreached(&failure), $reason);
+                assert_eq!(failure.reason, $reason);
             }
         )*
     };
@@ -115,12 +114,5 @@ answered_as! {
 fn a_machine_whose_connection_fails_before_it_answers_is_unreached_otherwise() {
     let failure = refused(&tungstenite::Error::ConnectionClosed);
 
-    assert_eq!(unreached(&failure), Unreached::Other);
-}
-
-#[test]
-fn a_try_given_up_before_the_machine_answered_had_no_answer() {
-    let failure = io::Error::new(io::ErrorKind::TimedOut, "it did not answer in time");
-
-    assert_eq!(unreached(&failure), Unreached::NoAnswer);
+    assert_eq!(failure.reason, Unreached::Other);
 }

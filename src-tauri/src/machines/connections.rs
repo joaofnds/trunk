@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::connection::{Connection, rejection};
 use super::notice::Tell;
-use super::reach;
+use super::reach::Failure;
 use super::reached::{Locked, Reached};
 use super::{AssetRequest, Deadline, Name, Refused, Settings};
 
@@ -137,10 +137,7 @@ impl Connections {
 
         let made;
         (reached, made) = self.attempt(reached, settings, machine, tell);
-        let made = made.map_err(|unreachable| Refused::Unreached {
-            reason: reach::unreached(&unreachable),
-            why: unreachable.to_string(),
-        });
+        let made = made.map_err(|Failure { why, reason, .. }| Refused::Unreached { reason, why });
         if made.is_err() {
             reached.remove(machine);
         }

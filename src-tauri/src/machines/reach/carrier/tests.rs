@@ -1,12 +1,12 @@
 use super::*;
-use crate::machines::reach::failure::could_not_be_reached;
+use crate::machines::Unreached;
 
 #[test]
 fn a_stream_reads_each_message_in_turn_and_ends_when_they_do() {
     let (arrived, arriving) = mpsc::channel();
-    arrived.send(Ok(b"ab".to_vec())).unwrap();
-    arrived.send(Ok(Vec::new())).unwrap();
-    arrived.send(Ok(b"c\n".to_vec())).unwrap();
+    arrived.send(b"ab".to_vec()).unwrap();
+    arrived.send(Vec::new()).unwrap();
+    arrived.send(b"c\n".to_vec()).unwrap();
     drop(arrived);
     let mut stream = Arriving {
         arriving,
@@ -34,15 +34,13 @@ fn a_write_longer_than_a_message_carries_goes_in_messages_no_longer() {
 }
 
 #[test]
-fn a_stream_whose_machine_could_not_be_reached_reads_why() {
-    let (arrived, arriving) = mpsc::channel();
-    arrived.send(Err(could_not_be_reached())).unwrap();
-    let mut stream = Arriving {
-        arriving,
-        unread: Cursor::default(),
-    };
+fn why_a_machine_was_not_reached_is_told_before_its_stream_ends() {
+    let (told, telling) = mpsc::channel();
+    let unreached = std::future::ready(Err(Failure::passing("it is asleep", Unreached::NoAnswer)));
 
-    let failure = stream.read(&mut [0; 8]).unwrap_err();
+    let mut carrier = carried(unreached, move |failure| told.send(failure).unwrap());
 
-    assert_eq!(failure.to_string(), "it could not be reached");
+    let read = carrier.output.read(&mut [0; 8]).unwrap();
+    assert_eq!(read, 0);
+    assert_eq!(telling.try_recv().unwrap().why, "it is asleep");
 }

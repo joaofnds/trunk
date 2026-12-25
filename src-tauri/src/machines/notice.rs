@@ -4,7 +4,8 @@ use std::sync::Arc;
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Name, reach};
+use super::Name;
+use super::reach::Failure;
 use crate::watcher::RepoChanged;
 
 pub enum Notice {
@@ -21,12 +22,12 @@ impl Notice {
         })
     }
 
-    pub(super) fn not_connected(machine: &str, why: Option<&std::io::Error>) -> Self {
+    pub(super) fn not_connected(machine: &str, why: Option<&Failure>) -> Self {
         Self::Machine(Link {
             machine: machine.into(),
             connected: false,
-            reason: why.map(ToString::to_string),
-            needs_a_change: why.is_some_and(reach::needs_a_change),
+            reason: why.map(|failure| failure.why.clone()),
+            needs_a_change: why.is_some_and(|failure| failure.needs_a_change),
         })
     }
 

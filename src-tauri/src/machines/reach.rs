@@ -15,11 +15,8 @@ use program::run;
 use stand_in::StandIn;
 
 pub(super) use carrier::Carrier;
+pub(super) use failure::Failure;
 pub use failure::Unreached;
-#[cfg(test)]
-pub(super) use failure::needing_a_change;
-pub(super) use failure::needing_a_change_as;
-pub(super) use failure::{needs_a_change, unreached};
 
 #[derive(Clone)]
 pub struct Settings(Route);
@@ -69,9 +66,13 @@ impl Settings {
         Self(Route::Program(program.into()))
     }
 
-    /// The stream to the Trunk on `machine`. A failure to reach it arrives as the
-    /// error its output is read with, before any byte.
-    pub(super) fn reach(&self, machine: &str) -> Carrier {
+    /// The stream to the Trunk on `machine`. `failed` is told why it was not reached
+    /// before the stream's output ends, which it then does with no byte read.
+    pub(super) fn reach(
+        &self,
+        machine: &str,
+        failed: impl FnOnce(Failure) + Send + 'static,
+    ) -> Carrier {
         match &self.0 {
             Route::Tailnet {
                 tailscale,
@@ -83,7 +84,7 @@ impl Settings {
                 let stand_in = stand_in.clone();
                 let machine = machine.to_owned();
 
-                carried(async move {
+                let dialed = async move {
                     dial(
                         &tailscale,
                         #[cfg(feature = "test-util")]
@@ -91,7 +92,8 @@ impl Settings {
                         &machine,
                     )
                     .await
-                })
+                };
+                carried(dialed, failed)
             }
             #[cfg(feature = "test-util")]
             Route::Program(program) => run(program, machine),

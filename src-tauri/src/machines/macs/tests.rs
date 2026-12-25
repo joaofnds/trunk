@@ -40,13 +40,8 @@ fn a_mac_with_no_tailscale_lists_none() {
 
 #[test]
 fn a_mac_whose_tailscale_cannot_say_lists_none_and_says_why() {
-    let failure = io::Error::new(
-        io::ErrorKind::NotConnected,
-        "Tailscale is not connected on this machine",
-    );
-
     assert_eq!(
-        Macs::of(Some(Err(failure))),
+        Macs::of(Some(Err(NoStatus::NotConnected))),
         Macs::Off {
             why: "Tailscale is not connected on this machine".into()
         }

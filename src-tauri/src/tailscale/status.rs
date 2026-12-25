@@ -1,7 +1,6 @@
-use super::{Passing, unasked};
+use super::NoStatus;
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::io;
 use std::net::IpAddr;
 use ts_rs::TS;
 
@@ -30,10 +29,8 @@ pub(crate) struct Mac {
 }
 
 impl Status {
-    pub(crate) fn read(json: &[u8]) -> io::Result<Self> {
-        let printed: Printed = serde_json::from_slice(json).map_err(|_| {
-            unasked("Tailscale on this machine said something Trunk does not understand")
-        })?;
+    pub(crate) fn read(json: &[u8]) -> Result<Self, NoStatus> {
+        let printed: Printed = serde_json::from_slice(json).map_err(|_| NoStatus::NotUnderstood)?;
         let ("Running", Some(own), Some(tailnet)) = (
             printed.backend_state.as_str(),
             printed.this_machine,
@@ -71,15 +68,12 @@ impl Status {
     }
 }
 
-fn not_running(state: &str) -> io::Error {
+fn not_running(state: &str) -> NoStatus {
     if STARTING.contains(&state) {
-        return io::Error::new(
-            io::ErrorKind::NotConnected,
-            Passing("Tailscale on this machine is still starting"),
-        );
+        NoStatus::Starting
+    } else {
+        NoStatus::NotConnected
     }
-
-    unasked("Tailscale is not connected on this machine")
 }
 
 struct Owner {

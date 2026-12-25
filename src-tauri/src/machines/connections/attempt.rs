@@ -6,6 +6,7 @@ use super::Connections;
 use crate::machines::connection::{Connection, Reported};
 use crate::machines::notice::{Notice, Tell};
 use crate::machines::open_repositories::{Hidden, OpenRepositories, reopen};
+use crate::machines::reach::Failure;
 use crate::machines::reached::{Locked, Reached, Trying};
 use crate::machines::{Name, Settings};
 
@@ -63,7 +64,7 @@ impl Connections {
         settings: &Settings,
         machine: &str,
         tell: &Tell,
-    ) -> (Locked<'a>, Result<Arc<Connection>, std::io::Error>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, Failure>) {
         let trying = self.begins_a_try(&mut reached, machine);
         drop(reached);
 
@@ -95,7 +96,7 @@ impl Connections {
         trying: Try,
         settings: &Settings,
         tell: &Tell,
-    ) -> (Locked<'a>, Result<Arc<Connection>, std::io::Error>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, Failure>) {
         let made = self.connect(settings, &trying, tell).map(Arc::new);
 
         let mut reached = self.reached.lock().unwrap();
@@ -121,7 +122,7 @@ impl Connections {
         settings: &Settings,
         trying: &Try,
         tell: &Tell,
-    ) -> Result<Connection, std::io::Error> {
+    ) -> Result<Connection, Failure> {
         let machine = trying.machine.as_str();
         let named = machine.to_owned();
         let open = trying.open.clone();

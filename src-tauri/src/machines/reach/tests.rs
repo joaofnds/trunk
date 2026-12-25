@@ -1,4 +1,4 @@
-use std::io;
+use std::sync::mpsc;
 
 use super::*;
 
@@ -22,20 +22,26 @@ fn tailscale_printing(status: &serde_json::Value) -> (tempfile::TempDir, std::pa
 }
 
 fn reached_through(status: &serde_json::Value, machine: &str) -> String {
-    failed_through(status, machine).to_string()
+    failed_through(status, machine).why
 }
 
-fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
+fn why_unreached(settings: &Settings, machine: &str) -> Failure {
+    let (told, failures) = mpsc::channel();
+
+    let _carrier = settings.reach(machine, move |failure| told.send(failure).unwrap());
+
+    failures.recv().unwrap()
+}
+
+fn failed_through(status: &serde_json::Value, machine: &str) -> Failure {
     let (_client, program) = tailscale_printing(status);
     let settings =
         Settings::from_environment(|_| Some(program.display().to_string()), |_| false).unwrap();
 
-    let mut carrier = settings.reach(machine);
-
-    carrier.output.read(&mut [0; 8]).unwrap_err()
+    why_unreached(&settings, machine)
 }
 
-fn failed_dialing(at: &str) -> io::Error {
+fn failed_dialing(at: &str) -> Failure {
     let (_client, program) = tailscale_printing(&signed_in(7, &[]));
     let settings = Settings::from_environment(
         |variable| match variable {
@@ -47,9 +53,7 @@ fn failed_dialing(at: &str) -> io::Error {
     )
     .unwrap();
 
-    let mut carrier = settings.reach("delta");
-
-    carrier.output.read(&mut [0; 8]).unwrap_err()
+    why_unreached(&settings, "delta")
 }
 
 fn where_nothing_listens() -> String {
@@ -117,7 +121,7 @@ fn tailscale_still_starting_on_this_machine_may_be_reached_by_trying_again() {
 
     let failure = failed_through(&starting, "delta");
 
-    assert!(!needs_a_change(&failure), "{failure}");
+    assert!(!failure.needs_a_change, "{failure:?}");
 }
 
 mod a_change_is_needed_before_dialing {
@@ -126,7 +130,7 @@ mod a_change_is_needed_before_dialing {
     fn assert_needs_a_change(status: &serde_json::Value, machine: &str) {
         let failure = failed_through(status, machine);
 
-        assert!(needs_a_change(&failure), "{failure}");
+        assert!(failure.needs_a_change, "{failure:?}");
     }
 
     #[test]
@@ -157,28 +161,25 @@ fn tailscale_not_connected_on_this_machine_needs_a_change_first() {
 
     let failure = failed_through(&stopped, "delta");
 
-    assert_eq!(
-        failure.to_string(),
-        "Tailscale is not connected on this machine"
-    );
-    assert!(needs_a_change(&failure));
+    assert_eq!(failure.why, "Tailscale is not connected on this machine");
+    assert!(failure.needs_a_change);
 }
 
 #[test]
 fn a_machine_that_refuses_the_connection_needs_a_change_first() {
     let failure = failed_dialing(&where_nothing_listens());
 
-    assert_eq!(failure.to_string(), "Trunk is not sharing there");
-    assert!(needs_a_change(&failure));
-    assert_eq!(unreached(&failure), Unreached::NotSharing);
+    assert_eq!(failure.why, "Trunk is not sharing there");
+    assert!(failure.needs_a_change);
+    assert_eq!(failure.reason, Unreached::NotSharing);
 }
 
 #[test]
 fn a_machine_that_cannot_be_connected_to_otherwise_may_answer_a_later_try() {
     let failure = failed_dialing("255.255.255.255:47801");
 
-    assert_eq!(failure.to_string(), "it could not be reached");
-    assert!(!needs_a_change(&failure));
+    assert_eq!(failure.why, "it could not be reached");
+    assert!(!failure.needs_a_change);
 }
 
 #[test]

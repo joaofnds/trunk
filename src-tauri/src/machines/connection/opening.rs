@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use super::output::next_line;
 use crate::machines::GiveUp;
-use crate::machines::reach::{Unreached, needing_a_change_as};
+use crate::machines::reach::{Failure, Unreached};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Opening {
@@ -19,7 +19,7 @@ pub(super) type Opened<Output> = (Opening, BufReader<Output>);
 
 pub(super) fn read_opening<Output: Read + Send + 'static>(
     output: Output,
-    opened: mpsc::Sender<std::io::Result<Opened<Output>>>,
+    opened: mpsc::Sender<Result<Opened<Output>, Failure>>,
 ) -> std::io::Result<()> {
     std::thread::Builder::new()
         .name("machine-opening".into())
@@ -31,12 +31,12 @@ pub(super) fn read_opening<Output: Read + Send + 'static>(
 }
 
 pub(super) fn gives_up<Opening: Send + 'static>(
-    opened: mpsc::Sender<std::io::Result<Opening>>,
+    opened: mpsc::Sender<Result<Opening, Failure>>,
 ) -> GiveUp {
     Box::new(move || {
-        let _ = opened.send(Err(std::io::Error::new(
-            std::io::ErrorKind::TimedOut,
+        let _ = opened.send(Err(Failure::passing(
             "it did not answer in time",
+            Unreached::NoAnswer,
         )));
     })
 }
@@ -48,25 +48,25 @@ fn this_trunk() -> semver::Version {
 /// Read the server's first message. Returns its beat interval and request byte
 /// limit or why a server on another Trunk version than `ours` is not followed. The
 /// two ends must run one version (`docs/architecture/serve-wire.md`).
-fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result<Opening> {
+fn opening(output: &mut impl BufRead, ours: &semver::Version) -> Result<Opening, Failure> {
     let not_understood = || {
-        std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
+        Failure::passing(
             "its server's first message was not understood",
+            Unreached::Other,
         )
     };
     let hello: Hello = serde_json::from_slice(&next_line(output)?).map_err(|_| not_understood())?;
     let theirs = semver::Version::parse(&hello.trunk).map_err(|_| not_understood())?;
 
     match theirs.cmp(ours) {
-        std::cmp::Ordering::Less => Err(needing_a_change_as(
-            &format!(
+        std::cmp::Ordering::Less => Err(Failure::needing_a_change(
+            format!(
                 "it runs Trunk {theirs}, older than this Mac's {ours}, so open Trunk there to update it"
             ),
             Unreached::OtherVersion,
         )),
-        std::cmp::Ordering::Greater => Err(needing_a_change_as(
-            &format!(
+        std::cmp::Ordering::Greater => Err(Failure::needing_a_change(
+            format!(
                 "it runs Trunk {theirs}, newer than this Mac's {ours}, so update Trunk on this Mac"
             ),
             Unreached::OtherVersion,

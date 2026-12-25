@@ -1,4 +1,3 @@
-use std::io;
 use ts_rs::TS;
 
 use serde::Serialize;
@@ -6,7 +5,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
 
 use super::Machines;
-use crate::tailscale::{Mac, Status};
+use crate::tailscale::{Mac, NoStatus, Status};
 
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -26,7 +25,7 @@ pub(crate) enum Macs {
 
 impl Macs {
     #[must_use]
-    pub(crate) fn of(status: Option<io::Result<Status>>) -> Self {
+    pub(crate) fn of(status: Option<Result<Status, NoStatus>>) -> Self {
         match status {
             None => Self::NoTailscale,
             Some(Err(failure)) => Self::Off {

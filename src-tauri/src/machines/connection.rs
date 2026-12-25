@@ -20,7 +20,7 @@ use trunk_git::error::Code;
 
 use serde_json::{Map, Value, json};
 
-use super::reach::Carrier;
+use super::reach::{Carrier, Failure};
 use super::{Answer, Deadline, Heard, Listened, OutOfGrace, Settings, Timed};
 use crate::serve::wire::RefusalCode;
 use beats::{every, keep_alive};
@@ -68,19 +68,22 @@ impl Connection {
         out_of_grace: OutOfGrace,
         reported: impl Fn(Reported) + Send + 'static,
         when_ended: impl FnOnce() + Send + 'static,
-    ) -> std::io::Result<Self> {
+    ) -> Result<Self, Failure> {
         let (opened, opening_read) = mpsc::channel();
         deadline.begins(Timed {
             out_of_grace,
             give_up: gives_up(opened.clone()),
         });
 
+        let unreached = opened.clone();
         let Carrier {
             output,
             input,
             held,
             cut,
-        } = settings.reach(machine);
+        } = settings.reach(machine, move |failure| {
+            let _ = unreached.send(Err(failure));
+        });
         read_opening(output, opened)?;
         let (opening, output) = opening_read
             .recv()

@@ -6,6 +6,7 @@ use tokio::net::TcpStream;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 
+use super::Failure;
 use crate::machines::Cut;
 use crate::serve::wire::MESSAGE_BYTES;
 
@@ -24,7 +25,8 @@ const WAITING_TO_BE_SENT: usize = 16;
 pub(super) type Socket = WebSocketStream<tokio_rustls::client::TlsStream<TcpStream>>;
 
 pub(super) fn carried(
-    dialed: impl Future<Output = io::Result<Socket>> + Send + 'static,
+    dialed: impl Future<Output = Result<Socket, Failure>> + Send + 'static,
+    failed: impl FnOnce(Failure) + Send + 'static,
 ) -> Carrier {
     let (arrived, arriving) = mpsc::channel();
     let (written, to_send) = mpsc::sync_channel(WAITING_TO_BE_SENT);
@@ -44,9 +46,7 @@ pub(super) fn carried(
     let carrying = tauri::async_runtime::spawn(async move {
         match dialed.await {
             Ok(socket) => carry(socket, &arrived, sending, &cutting).await,
-            Err(failure) => {
-                let _ = arrived.send(Err(failure));
-            }
+            Err(failure) => failed(failure),
         }
     });
 
@@ -63,7 +63,7 @@ pub(super) fn carried(
 
 async fn carry(
     socket: Socket,
-    arrived: &mpsc::Sender<io::Result<Vec<u8>>>,
+    arrived: &mpsc::Sender<Vec<u8>>,
     mut sending: tokio::sync::mpsc::Receiver<Vec<u8>>,
     cut: &tokio::sync::Notify,
 ) {
@@ -74,7 +74,7 @@ async fn carry(
             () = cut.notified() => return,
             message = from.next() => match message {
                 Some(Ok(Message::Binary(bytes))) => {
-                    if arrived.send(Ok(bytes.into())).is_err() {
+                    if arrived.send(bytes.into()).is_err() {
                         return;
                     }
                 }
@@ -95,7 +95,7 @@ async fn carry(
 }
 
 pub(super) struct Arriving {
-    pub(super) arriving: mpsc::Receiver<io::Result<Vec<u8>>>,
+    pub(super) arriving: mpsc::Receiver<Vec<u8>>,
     pub(super) unread: Cursor<Vec<u8>>,
 }
 
@@ -106,7 +106,7 @@ impl Read for Arriving {
                 return Ok(0);
             };
 
-            self.unread = Cursor::new(bytes?);
+            self.unread = Cursor::new(bytes);
         }
 
         self.unread.read(buffer)

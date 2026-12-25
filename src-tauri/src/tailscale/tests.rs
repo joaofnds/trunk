@@ -14,7 +14,7 @@ fn status(own: &serde_json::Value) -> serde_json::Value {
     })
 }
 
-fn read(printed: &serde_json::Value) -> io::Result<Status> {
+fn read(printed: &serde_json::Value) -> Result<Status, NoStatus> {
     Status::read(&serde_json::to_vec(printed).unwrap())
 }
 
@@ -147,7 +147,7 @@ macro_rules! state_may_pass {
 
                     let failure = read(&printed).unwrap_err();
 
-                    assert_eq!(may_pass(&failure), $passes);
+                    assert_eq!(failure.may_pass(), $passes);
                 }
             )*
         };
@@ -186,7 +186,7 @@ async fn a_client_that_does_not_answer_in_time_may_pass() {
         .await
         .unwrap_err();
 
-    assert!(may_pass(&failure), "{failure}");
+    assert!(failure.may_pass(), "{failure}");
 }
 
 #[tokio::test]
@@ -197,7 +197,7 @@ async fn a_client_that_fails_needs_a_change() {
 
     let failure = failing.status().await.unwrap_err();
 
-    assert!(!may_pass(&failure));
+    assert!(!failure.may_pass());
 }
 
 #[tokio::test]
