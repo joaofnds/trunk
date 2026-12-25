@@ -29,21 +29,14 @@ export class RecentPickerDriver {
 	/** Chooses the recent picker's option that starts with `words`, once the
 	 *  picker lists it. */
 	async choose(words: string): Promise<void> {
-		const option = await this.clock.elapseUntil(
-			`the option ${words}`,
-			() =>
-				Array.from(document.querySelectorAll<HTMLElement>(OPTION)).find(
-					(shown) => textOf(shown).startsWith(words),
-				) ?? null,
-		);
-
-		option.click();
+		await this.#press(`the option ${words}`, (text) => text.startsWith(words));
 	}
 
 	/** Goes into `machine` in the recent picker, once the picker says it
 	 *  shares, and returns once the picker lists what is recent there. */
 	async enterMachine(machine: string): Promise<void> {
-		await this.choose(`${machine} Sharing`);
+		const sharing = `${machine} Sharing`;
+		await this.#press(`the option ${sharing}`, (text) => text === sharing);
 
 		await waitFor(`the recent picker in ${machine}`, () =>
 			document.querySelector(
@@ -69,5 +62,21 @@ export class RecentPickerDriver {
 				bubbles: true,
 			}),
 		);
+	}
+
+	/** Presses the option whose text `matches`, once the picker lists it. */
+	async #press(
+		description: string,
+		matches: (text: string) => boolean,
+	): Promise<void> {
+		const option = await this.clock.elapseUntil(
+			description,
+			() =>
+				Array.from(document.querySelectorAll<HTMLElement>(OPTION)).find(
+					(shown) => matches(textOf(shown)),
+				) ?? null,
+		);
+
+		option.click();
 	}
 }

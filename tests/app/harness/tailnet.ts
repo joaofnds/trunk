@@ -100,6 +100,8 @@ const THIS_MACHINES_ADDRESS = "100.64.0.1";
 /** Where the tailnet's files are, and the certificate made of them. */
 interface TailnetFiles {
 	readonly directory: string;
+	/** The accounts of every other machine. */
+	readonly accounts: string;
 	readonly certificate: tls.SecureContext;
 }
 
@@ -152,12 +154,13 @@ export class Tailnet {
 	): Promise<Tailnet> {
 		mkdirSync(directory, { recursive: true });
 		mkdirSync(String(otherMachine.HOME), { recursive: true });
+		const accounts = arrangeSharing(directory, otherMachine);
 		const certificate = certified(directory, SUFFIX);
 		const serve = net.createServer();
 		await new Promise<void>((resolve) => serve.listen(0, "127.0.0.1", resolve));
 
 		return new Tailnet(
-			{ directory, certificate },
+			{ directory, accounts, certificate },
 			otherMachine,
 			reachedAs,
 			serve,
@@ -402,15 +405,12 @@ export class Tailnet {
 	}
 
 	private listen(machine: string): Promise<Listener> {
-		const store = String(this.otherMachine.TRUNK_DATA_DIR);
-		mkdirSync(store, { recursive: true });
-		writeFileSync(join(store, "sharing-secret"), SECRET, { mode: 0o600 });
 		const listener = spawn(ATTENDED, [cliBinary(), "serve", "--port", "0"], {
 			env: {
 				...this.otherMachine,
 				TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
 				TAILSCALE_STAND_IN_STATUS: this.status(machine, "the owner"),
-				TRUNK_ACCOUNTS: this.accounts(),
+				TRUNK_ACCOUNTS: this.files.accounts,
 			},
 			stdio: ["pipe", "pipe", "pipe"],
 		});
@@ -437,15 +437,6 @@ export class Tailnet {
 				),
 			);
 		});
-	}
-
-	/** Writes the accounts every machine has, one a person signs in to, as dscl
-	 *  prints them, and returns where. */
-	private accounts(): string {
-		const path = join(this.files.directory, "accounts.plist");
-		writeAccounts(path, ["ada"]);
-
-		return path;
 	}
 
 	/** Writes how `machine` stands on the tailnet, signed in as `signedIn` is, with
@@ -487,6 +478,23 @@ export class Tailnet {
 
 		return path;
 	}
+}
+
+/** Writes what every other machine shares with, the secret Turn On left and the
+ *  accounts it has, one a person signs in to, and returns where the accounts
+ *  are. It writes them before any Trunk there starts, since each of those reads
+ *  them as it starts and a file written again is empty for a moment. */
+function arrangeSharing(
+	directory: string,
+	otherMachine: NodeJS.ProcessEnv,
+): string {
+	const store = String(otherMachine.TRUNK_DATA_DIR);
+	mkdirSync(store, { recursive: true });
+	writeFileSync(join(store, "sharing-secret"), SECRET, { mode: 0o600 });
+	const accounts = join(directory, "accounts.plist");
+	writeAccounts(accounts, ["ada"]);
+
+	return accounts;
 }
 
 /** The tailnet address of `machine`, one of the other machines. */
