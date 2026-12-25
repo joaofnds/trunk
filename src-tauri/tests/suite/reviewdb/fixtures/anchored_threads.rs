@@ -32,13 +32,7 @@ pub(crate) fn a_thread_on_a_workdir_snapshot(
     let mut request = submission(text);
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
-        lines: FileLines {
-            file_path: "a.txt".to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 1,
-            end_line: 1,
-        },
+        lines: the_one_line_of_a_txt(),
     });
     submit(&store, &canonical, request, 1_000).unwrap();
 
@@ -62,13 +56,7 @@ pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewd
     let mut request = submission(text);
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
-        lines: FileLines {
-            file_path: "a.txt".to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 1,
-            end_line: 1,
-        },
+        lines: the_one_line_of_a_txt(),
     });
     submit(&store, &canonical, request, 1_000).unwrap();
 
@@ -80,13 +68,7 @@ pub(crate) fn a_diff_thread_on(commit_oid: CommitId) -> NewThread {
     let mut request = submission("about the fetched commit");
     request.target = on_lines(Anchor {
         commit_oid,
-        lines: FileLines {
-            file_path: "a.txt".to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 1,
-            end_line: 1,
-        },
+        lines: the_one_line_of_a_txt(),
     });
 
     request
@@ -130,4 +112,14 @@ pub(crate) fn a_repo_with_a_pinned_block(
     .unwrap();
 
     (ctx, store)
+}
+
+fn the_one_line_of_a_txt() -> FileLines {
+    FileLines {
+        file_path: "a.txt".to_string(),
+        source: Source::Diff,
+        side: Side::New,
+        start_line: 1,
+        end_line: 1,
+    }
 }
