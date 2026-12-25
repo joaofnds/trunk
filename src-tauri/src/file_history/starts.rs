@@ -27,19 +27,19 @@ pub(crate) struct FileStart {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Below {
-    commits: Commits,
-    of: Of,
+    starts: Starts,
+    side: Side,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-enum Of {
+enum Side {
     Commit { at_head: Option<HistoryStart> },
     NoCommit,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-enum Commits {
-    Starts(Vec<HistoryStart>),
+enum Starts {
+    Found(Vec<HistoryStart>),
     Candidates(Vec<HistoryStart>),
 }
 
@@ -49,24 +49,24 @@ pub(crate) fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, 
     refuse_git_dir(path)?;
     let repo = git2::Repository::open(dir)?;
 
-    let starts = match std::str::from_utf8(path).map(|path| version_of(&repo, shown, path)) {
+    let found = match std::str::from_utf8(path).map(|path| version_of(&repo, shown, path)) {
         Ok(Ok(Ok(version))) => file_history_starts(&version)?,
         Ok(Err(error)) if error.code != Code::NotFound => return Err(error),
         _ => Vec::new(),
     };
-    let commits = if starts.is_empty() {
-        Commits::Candidates(commits_below(&repo, shown, path)?)
+    let starts = if found.is_empty() {
+        Starts::Candidates(commits_below(&repo, shown, path)?)
     } else {
-        Commits::Starts(starts)
+        Starts::Found(found)
     };
-    let of = match shown {
-        ShownFile::Commit(commit) => Of::Commit {
+    let side = match shown {
+        ShownFile::Commit(commit) => Side::Commit {
             at_head: at_head(&repo, commit, path)?,
         },
-        _ => Of::NoCommit,
+        _ => Side::NoCommit,
     };
 
-    Ok(Below { commits, of })
+    Ok(Below { starts, side })
 }
 
 /// A candidate counts where the user's git names a commit that touched the path, so a
@@ -74,11 +74,11 @@ pub(crate) fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, 
 /// read from HEAD where that history holds the commit's change, so the history is the
 /// same from every commit in it.
 pub(crate) async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, TrunkError> {
-    let kept = match below.commits {
-        Commits::Starts(starts) => starts,
-        Commits::Candidates(candidates) => touched(dir, candidates).await?,
+    let kept = match below.starts {
+        Starts::Found(starts) => starts,
+        Starts::Candidates(candidates) => touched(dir, candidates).await?,
     };
-    let Of::Commit { at_head } = below.of else {
+    let Side::Commit { at_head } = below.side else {
         return Ok(kept.into_iter().map(|at| file_start(at, None)).collect());
     };
 
