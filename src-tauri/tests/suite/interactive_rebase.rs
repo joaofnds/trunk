@@ -6,6 +6,7 @@ mod fork_point;
 mod from_the_base;
 mod merges_in_the_range;
 mod messages;
+mod planned_messages;
 mod refused_starts;
 mod todo_file;
 mod todo_list;

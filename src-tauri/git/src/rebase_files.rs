@@ -6,6 +6,11 @@ use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
 
+/// The folder a rebase Trunk starts keeps in git's own, holding the messages written before
+/// it began, each in a file named for its commit. Git removes it with the rest of the
+/// rebase, however that ends.
+pub const PLANNED_MESSAGES: &str = "trunk-messages";
+
 /// Git's two ways to rebase, which record the same facts in files of different names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Backend {
@@ -88,25 +93,35 @@ impl RebaseFiles {
             .map(|(step, last)| format!("{step}/{last}")))
     }
 
-    /// The message the commit it stopped at will take.
+    /// The message the commit it stopped at will take, which is the one planned for it
+    /// where there is one.
     ///
     /// # Errors
     ///
-    /// Returns `io_error` when the file will not read.
+    /// Returns `io_error` when a file will not read.
     pub fn message(&self) -> Result<Option<String>, TrunkError> {
+        if let Some(planned) = self.planned_message()?
+            && let Some(message) = self.text(&planned)?
+        {
+            return Ok(Some(message));
+        }
+
         self.text(self.message_file())
     }
 
-    /// Gives the commit it stopped at another message. A stop that commits nothing has
-    /// none to give.
+    /// Gives the commit it stopped at another message, in each file that holds the one it
+    /// would take. A stop that commits nothing has none to give.
     ///
     /// # Errors
     ///
-    /// Returns `io_error` when the file will not be written.
+    /// Returns `io_error` when a file will not be read or written.
     pub fn set_message(&self, message: &str) -> Result<(), TrunkError> {
-        let file = self.directory.join(self.message_file());
-        if file.exists() {
-            std::fs::write(file, message)?;
+        let planned = self.planned_message()?;
+        for name in planned.as_deref().into_iter().chain([self.message_file()]) {
+            let file = self.directory.join(name);
+            if file.exists() {
+                std::fs::write(file, message)?;
+            }
         }
 
         Ok(())
@@ -133,6 +148,19 @@ impl RebaseFiles {
     #[must_use]
     pub fn refused_its_todo(&self) -> bool {
         self.backend == Backend::Merge && !self.directory.join("done").exists()
+    }
+
+    /// Where a message planned for the commit it stopped at would be. Git copies each step
+    /// into `done` as it takes it, so the last one there is the stop.
+    fn planned_message(&self) -> Result<Option<String>, TrunkError> {
+        let done = self.text("done")?.unwrap_or_default();
+        let commit = done
+            .lines()
+            .next_back()
+            .and_then(|step| step.split_whitespace().nth(1))
+            .and_then(|named| named.parse::<CommitId>().ok());
+
+        Ok(commit.map(|commit| format!("{PLANNED_MESSAGES}/{commit}")))
     }
 
     const fn message_file(&self) -> &'static str {

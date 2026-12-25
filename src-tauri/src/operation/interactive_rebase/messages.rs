@@ -1,43 +1,19 @@
-use std::path::PathBuf;
+use std::path::Path;
 
 use trunk_git::commit_id::CommitId;
-use trunk_git::editor::MESSAGE_DIR;
 use trunk_git::error::TrunkError;
 
 use super::action::{RebaseAction, RebaseTodoAction};
 
-/// The messages the user edited before the rebase began, each filed under the commit git
-/// will name when it opens the editor.
-///
-/// They live in the repository's git dir rather than the session's scratch directory,
-/// because a rebase that stops on a conflict outlives the call that started it and
-/// `rebase --continue` still has messages left to deliver.
-pub(super) struct EditedMessages(PathBuf);
-
-impl EditedMessages {
-    pub(super) fn write(
-        repo: &git2::Repository,
-        todo_items: &[RebaseTodoAction],
-    ) -> Result<Self, TrunkError> {
-        let messages = Self(repo.path().join(MESSAGE_DIR));
-        // A message left over from an earlier rebase is named for a commit this one could
-        // touch without editing.
-        messages.clear();
-
-        let bindings = message_bindings(todo_items);
-        if !bindings.is_empty() {
-            std::fs::create_dir_all(&messages.0)?;
-        }
-        for (oid, message) in bindings {
-            std::fs::write(messages.0.join(oid.to_string()), message)?;
-        }
-
-        Ok(messages)
+/// Writes the messages the user edited before the rebase began into a new `folder`, each
+/// filed under the commit git will name when it opens the editor.
+pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<(), TrunkError> {
+    std::fs::create_dir(folder)?;
+    for (oid, message) in message_bindings(todo_items) {
+        std::fs::write(folder.join(oid.to_string()), message)?;
     }
 
-    pub(super) fn clear(&self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
+    Ok(())
 }
 
 /// Which commit gets which pre-edited message.

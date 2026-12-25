@@ -2,18 +2,6 @@ use std::fs;
 
 use super::*;
 
-#[test]
-fn keyed_editor_script_reads_the_directory_the_rebase_writes() {
-    let editor = keyed_rebase_editor().unwrap();
-
-    let script = fs::read_to_string(&editor).unwrap();
-
-    assert!(
-        script.contains(&format!("--git-path {MESSAGE_DIR})")),
-        "{script}"
-    );
-}
-
 #[cfg(unix)]
 #[test]
 fn git_can_execute_the_keyed_editor_script() {
