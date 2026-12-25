@@ -139,6 +139,9 @@ fn prepare(
         .disable_pathspec_match(true)
         .target_dir(scratch.path())
         .update_index(false);
+    // libgit2 starts looking at the prefix the paths share, which it reads as a pattern, so a
+    // `\` in it is lost. No path shares one with `*`, and the names still pick the files.
+    checkout.path("*");
     for destination in destinations {
         checkout.path(destination.path);
     }

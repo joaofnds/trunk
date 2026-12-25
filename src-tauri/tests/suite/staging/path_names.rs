@@ -4,6 +4,7 @@ use trunk_git::staging;
 use trunk_git::users_git;
 
 use crate::common::context::TestContext;
+use crate::staging::fixtures::files::committed;
 use crate::staging::fixtures::index::staged_rows;
 
 #[test]
@@ -85,6 +86,17 @@ fn unstaging_a_literal_file_keeps_its_glob_neighbors_staged() {
     assert_eq!(ctx.staged_content("!#leading"), "punctuation");
     assert_eq!(ctx.staged_content(r"back\slash"), "backslash");
     assert_eq!(staged_rows(&ctx), ["new1.txt", "old1.txt", "oneA.txt"]);
+}
+
+#[test]
+#[cfg(unix)] // Windows does not permit \ in file names.
+fn discarding_a_file_with_a_backslash_in_its_name_restores_it() {
+    let ctx = committed(r"back\slash", "base\n");
+    std::fs::write(ctx.repo_path().join(r"back\slash"), "edit\n").unwrap();
+
+    ctx.discard_file(r"back\slash").unwrap();
+
+    ctx.assert_file_content(r"back\slash", "base\n");
 }
 
 #[test]
