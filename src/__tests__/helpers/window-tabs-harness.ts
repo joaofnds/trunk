@@ -65,6 +65,7 @@ export class WindowTabsHarness {
 					revealActive: () => {},
 					onunopened: (tab, error) => this.tabs.closeUnopened(tab, error),
 					onfetched: () => {},
+					onunrecovered: () => {},
 				});
 			},
 		});

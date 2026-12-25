@@ -2,41 +2,22 @@
 import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import { emit } from "@tauri-apps/api/event";
-import type { ReviewTone } from "../../lib/types.js";
+import type { WindowReview } from "../../lib/review/window-review.svelte.js";
+import type { CommentCounts } from "../../lib/tabs/tab-states.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 import CountBadge from "./CountBadge.svelte";
 
 interface Props {
-	reviewActive: boolean;
-	/** Whether the review panel is on show, and not a diff opened from it. */
-	reviewPanelShowing: boolean;
-	/** Hides review threads in the graph and the diff. The review panel keeps
-	 *  them. */
-	reviewThreadsHidden: boolean;
-	/** The comments in the view on show. */
-	viewCommentCount: number;
-	/** The comments in the whole review. */
-	reviewCommentCount: number;
-	viewCommentTone: ReviewTone | null;
-	reviewCommentTone: ReviewTone | null;
-	onreviewthreadshiddenchange: (hidden: boolean) => void;
+	review: WindowReview;
+	comments: CommentCounts;
 }
 
-let {
-	reviewActive,
-	reviewPanelShowing,
-	reviewThreadsHidden,
-	viewCommentCount,
-	reviewCommentCount,
-	viewCommentTone,
-	reviewCommentTone,
-	onreviewthreadshiddenchange,
-}: Props = $props();
+const { review, comments }: Props = $props();
 
-const panelOpen = $derived(reviewActive && reviewPanelShowing);
+const panelOpen = $derived(review.open && review.panelShowing);
 const threadsLabel = $derived(
-	reviewThreadsHidden ? "Show review threads" : "Hide review threads",
+	review.threadsHidden ? "Show review threads" : "Hide review threads",
 );
 
 /** Opens and closes the review. While a diff opened from the review is on show,
@@ -49,7 +30,7 @@ function toggleReview(
 	}
 
 	void emit(
-		reviewActive && !reviewPanelShowing ? "review-show-panel" : "review-toggle",
+		review.open && !review.panelShowing ? "review-show-panel" : "review-toggle",
 	);
 }
 </script>
@@ -58,16 +39,16 @@ function toggleReview(
 	<Button
 		icon
 		joined
-		aria-pressed={!reviewThreadsHidden}
+		aria-pressed={!review.threadsHidden}
 		aria-label={threadsLabel}
 		tooltip={threadsLabel}
-		onclick={() => onreviewthreadshiddenchange?.(!reviewThreadsHidden)}
+		onclick={() => void review.hideThreads(!review.threadsHidden)}
 	>
 		<MessageSquare size={14} />
-		{#if viewCommentCount > 0}
+		{#if comments.view > 0}
 			<CountBadge
-				count={viewCommentCount}
-				tone={viewCommentTone ?? "open"}
+				count={comments.view}
+				tone={comments.viewTone ?? "open"}
 				counted="review comments in this view"
 			/>
 		{/if}
@@ -81,10 +62,10 @@ function toggleReview(
 	onclick={toggleReview}
 >
 	<ClipboardCheck size={14} />
-	{#if reviewCommentCount > 0}
+	{#if comments.total > 0}
 		<CountBadge
-			count={reviewCommentCount}
-			tone={reviewCommentTone ?? "open"}
+			count={comments.total}
+			tone={comments.totalTone ?? "open"}
 			counted="review comments in this review"
 		/>
 	{/if}

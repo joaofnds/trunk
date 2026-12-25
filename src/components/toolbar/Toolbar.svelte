@@ -4,14 +4,14 @@ import ArchiveRestore from "@lucide/svelte/icons/archive-restore";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import { createBranch } from "../../lib/refs/checkout.js";
-import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import {
 	isPopping,
 	isStashing,
 	popLatestStash,
 	saveStash,
 } from "../../lib/staging/stash-actions.js";
-import type { ReviewTone } from "../../lib/types.js";
+import type { TabState } from "../../lib/tabs/tab-states.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import InputDialog from "../InputDialog.svelte";
 import PullDropdown from "./PullDropdown.svelte";
@@ -20,37 +20,12 @@ import UndoRedoButtons from "./UndoRedoButtons.svelte";
 
 interface Props {
 	repoPath: string;
-	remoteState: RemoteState;
-	/** The commit the graph shows as HEAD, or null before it has shown one. */
-	shownHeadOid: string | null;
-	reviewActive: boolean;
-	/** Whether the review panel is on show, and not a diff opened from it. */
-	reviewPanelShowing: boolean;
-	/** Hides review threads in the graph and the diff. The review panel keeps
-	 *  them. */
-	reviewThreadsHidden: boolean;
-	/** The comments in the view on show. */
-	viewCommentCount: number;
-	/** The comments in the whole review. */
-	reviewCommentCount: number;
-	viewCommentTone: ReviewTone | null;
-	reviewCommentTone: ReviewTone | null;
-	onreviewthreadshiddenchange: (hidden: boolean) => void;
+	tab: TabState;
+	review: WindowReview;
 }
 
-let {
-	repoPath,
-	remoteState,
-	shownHeadOid,
-	reviewActive,
-	reviewPanelShowing,
-	reviewThreadsHidden,
-	viewCommentCount,
-	reviewCommentCount,
-	viewCommentTone,
-	reviewCommentTone,
-	onreviewthreadshiddenchange,
-}: Props = $props();
+const { repoPath, tab, review }: Props = $props();
+const remoteState = $derived(tab.remoteState);
 const pushing = $derived(remoteState.running === "push");
 
 let branchDialogOpen = $state(false);
@@ -109,7 +84,7 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 
 <div data-tauri-drag-region class="toolbar">
 	<div class="toolbar-group">
-		<UndoRedoButtons {repoPath} {shownHeadOid} />
+		<UndoRedoButtons {repoPath} shownHeadOid={tab.shownHead} />
 	</div>
 
 	<div class="toolbar-divider"></div>
@@ -162,16 +137,7 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 	<div class="toolbar-divider"></div>
 
 	<div class="toolbar-group">
-		<ReviewButtons
-			{reviewActive}
-			{reviewPanelShowing}
-			{reviewThreadsHidden}
-			{viewCommentCount}
-			{reviewCommentCount}
-			{viewCommentTone}
-			{reviewCommentTone}
-			{onreviewthreadshiddenchange}
-		/>
+		<ReviewButtons {review} comments={tab.commentCounts} />
 	</div>
 </div>
 

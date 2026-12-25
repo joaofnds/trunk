@@ -1,5 +1,5 @@
 import { setImmediate } from "node:timers/promises";
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -67,15 +67,11 @@ describe("RepoView update preparation", () => {
 		await pending.entered;
 		await setImmediate();
 		await tick();
-		expect(harness.recovered).toEqual([]);
+		expect(harness.tab.recovery).toBeNull();
 
 		pending.release();
-		await screen.findByTestId("commit-form-subject");
-		await setImmediate();
-		await tick();
 
-		expect(await harness.recovery).toBeNull();
-		expect(harness.recovered).toEqual([null]);
+		await waitFor(() => expect(harness.tab.recovery).toEqual({ error: null }));
 	});
 	it.each(["commit_drafts", "update_review_composer:/repo"])(
 		"reports a failed %s restoration instead of startup readiness",
@@ -84,9 +80,9 @@ describe("RepoView update preparation", () => {
 			harness.host.failPreference = key;
 			harness.mount();
 
-			const error = await harness.recovery;
-
-			expect(error).toEqual(expect.any(String));
+			await waitFor(() =>
+				expect(harness.tab.recovery).toEqual({ error: expect.any(String) }),
+			);
 			await expect(harness.preparation.install("2.0.0")).rejects.toThrow();
 			expect(harness.installed).toEqual([]);
 		},

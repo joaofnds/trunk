@@ -14,9 +14,13 @@ const TRUNK: TabInfo = {
 
 function statesHearing() {
 	const fetched: string[] = [];
-	const states = new TabStates((tabId) => fetched.push(tabId));
+	const unrecovered: string[] = [];
+	const states = new TabStates({
+		onfetched: (tabId) => fetched.push(tabId),
+		onunrecovered: (error) => unrecovered.push(error),
+	});
 
-	return { states, fetched };
+	return { states, fetched, unrecovered };
 }
 
 describe(TabStates, () => {
@@ -31,6 +35,26 @@ describe(TabStates, () => {
 			.remoteState.run("git_fetch", { path: "/repo" }, "Fetched");
 
 		expect(fetched).toEqual(["second"]);
+	});
+
+	describe("when a tab's unsaved work is read back", () => {
+		it("says nothing", () => {
+			const { states, unrecovered } = statesHearing();
+			states.create(TRUNK);
+
+			states.of(TRUNK.id).recovered(null);
+
+			expect(unrecovered).toEqual([]);
+		});
+
+		it("says why some of it is not back", () => {
+			const { states, unrecovered } = statesHearing();
+			states.create(TRUNK);
+
+			states.of(TRUNK.id).recovered("The commit message could not be read.");
+
+			expect(unrecovered).toEqual(["The commit message could not be read."]);
+		});
 	});
 
 	it("hands a running operation to the next tab of its repository", () => {

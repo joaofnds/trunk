@@ -2,10 +2,9 @@ import type { ComponentProps } from "svelte";
 import type RepoView from "../../components/repo/RepoView.svelte";
 import { repoPanels } from "../../components/repo/repo-panels.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { FakePanes } from "./fake-panes.svelte.js";
-import { idleRemote } from "./remote-state.js";
+import { aTabState } from "./tab-state.js";
 
 type RepoViewProps = ComponentProps<typeof RepoView>;
 
@@ -19,8 +18,7 @@ export function repoViewProps(
 	return {
 		panels: repoPanels,
 		repoPath: "/repo",
-		mergePicks: new MergePicksStore(),
-		remoteState: idleRemote(),
+		tab: aTabState(),
 		panes: new FakePanes(),
 		tabActive: true,
 		windowFocused: false,
@@ -28,11 +26,7 @@ export function repoViewProps(
 		contentMode: "hunk",
 		diffPreferences: DiffPreferences.defaults(),
 		onready: ignore,
-		ondirtychange: ignore,
-		onrecoveryready: ignore,
 		oncontentmodechange: ignore,
-		oncommentcountschange: ignore,
-		onshownheadchange: ignore,
 		...changed,
 	};
 }

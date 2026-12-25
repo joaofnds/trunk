@@ -40,6 +40,7 @@ interface WindowTabsView {
 	revealActive(): void;
 	onunopened(tab: OpenRepositoryTab, error: unknown): void;
 	onfetched(path: string): void;
+	onunrecovered(error: string): void;
 }
 
 interface ShownRepository {
@@ -62,9 +63,12 @@ export class WindowTabs {
 	constructor(private readonly view: WindowTabsView) {
 		this.#arrangement = new TabArrangement(view.newId);
 		this.#saved = new SavedTabs(() => this.#arrangement.snapshot(), view.newId);
-		this.states = new TabStates((tabId) => {
-			const path = this.find(tabId)?.repoPath;
-			if (path) view.onfetched(path);
+		this.states = new TabStates({
+			onfetched: (tabId) => {
+				const path = this.find(tabId)?.repoPath;
+				if (path) view.onfetched(path);
+			},
+			onunrecovered: (error) => view.onunrecovered(error),
 		});
 		const badges = new DirtyBadges({
 			scheduler: view.scheduler,

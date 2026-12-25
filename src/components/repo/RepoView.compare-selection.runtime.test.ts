@@ -269,17 +269,11 @@ describe("RepoView comparison selection", () => {
 			commits: [],
 		});
 		const view = await host.openRepository();
-		let count: number | undefined;
-		await view.rerender({
-			oncommentcountschange: (counts) => {
-				count = counts.view;
-			},
-		});
 		await host.selectCommit("first");
-		await waitFor(() => expect(count).toBe(1));
+		await waitFor(() => expect(view.tab.commentCounts.view).toBe(1));
 
 		await host.compareCommit({ baseOid: "first", targetOid: "third" });
 
-		expect(count).toBe(0);
+		expect(view.tab.commentCounts.view).toBe(0);
 	});
 });

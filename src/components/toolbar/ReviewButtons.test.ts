@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { WindowReview } from "../../lib/review/window-review.svelte.js";
+import type { CommentCounts } from "../../lib/tabs/tab-states.svelte.js";
 import ReviewButtons from "./ReviewButtons.svelte";
 
 let host: RepositoryReadHost;
@@ -10,22 +11,24 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-/** The buttons of a view with no comments and no review open, save what a test
- *  names. */
-function showReviewButtons(
-	overrides: Partial<ComponentProps<typeof ReviewButtons>> = {},
-) {
+let review: WindowReview;
+
+beforeEach(() => {
+	review = new WindowReview();
+});
+
+/** The buttons of a view with no comments, save what `counted` says. */
+function showReviewButtons(counted: Partial<CommentCounts> = {}) {
 	render(ReviewButtons, {
 		props: {
-			reviewActive: false,
-			reviewPanelShowing: true,
-			reviewThreadsHidden: false,
-			viewCommentCount: 0,
-			reviewCommentCount: 0,
-			viewCommentTone: null,
-			reviewCommentTone: null,
-			onreviewthreadshiddenchange: () => {},
-			...overrides,
+			review,
+			comments: {
+				view: 0,
+				total: 0,
+				viewTone: null,
+				totalTone: null,
+				...counted,
+			},
 		},
 	});
 }
@@ -38,34 +41,40 @@ describe("the review buttons", () => {
 		expect(host.emitted).toEqual(["review-toggle"]);
 	});
 
-	it("shows active state when reviewActive is true", () => {
-		showReviewButtons({ reviewActive: true });
+	it("shows active state while the review panel is on show", () => {
+		review.open = true;
+		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });
 		expect(btn).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("shows inactive state when a diff is showing inside an active review", () => {
-		showReviewButtons({ reviewActive: true, reviewPanelShowing: false });
+		review.open = true;
+		review.panelShowing = false;
+		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });
 		expect(btn).toHaveAttribute("aria-pressed", "false");
 	});
 
 	it("emits review-show-panel when clicked while a diff is showing in review", async () => {
-		showReviewButtons({ reviewActive: true, reviewPanelShowing: false });
+		review.open = true;
+		review.panelShowing = false;
+		showReviewButtons();
 		const reviewBtn = screen.getByRole("button", { name: /Review/ });
 		await fireEvent.click(reviewBtn);
 		expect(host.emitted).toEqual(["review-show-panel"]);
 	});
 
 	it("emits review-toggle when clicked while the review panel is showing", async () => {
-		showReviewButtons({ reviewActive: true });
+		review.open = true;
+		showReviewButtons();
 		const reviewBtn = screen.getByRole("button", { name: /Review/ });
 		await fireEvent.click(reviewBtn);
 		expect(host.emitted).toEqual(["review-toggle"]);
 	});
 
 	it("shows the current-view count on the review filter badge", () => {
-		showReviewButtons({ viewCommentCount: 3 });
+		showReviewButtons({ view: 3 });
 		expect(screen.getByText("3")).toBeInTheDocument();
 	});
 
@@ -78,7 +87,7 @@ describe("the review buttons", () => {
 	});
 
 	it("shows the review-comment count on the Review button badge", () => {
-		showReviewButtons({ reviewCommentCount: 4 });
+		showReviewButtons({ total: 4 });
 		const btn = screen.getByRole("button", { name: /Review/ });
 		expect(btn.querySelector(".toolbar-badge")?.textContent).toBe("4");
 	});
@@ -90,7 +99,7 @@ describe("the review buttons", () => {
 	});
 
 	it("renders distinct badges for the view and total counts", () => {
-		showReviewButtons({ viewCommentCount: 2, reviewCommentCount: 4 });
+		showReviewButtons({ view: 2, total: 4 });
 		const threadsButton = screen.getByRole("button", {
 			name: "Hide review threads",
 		});
@@ -103,10 +112,10 @@ describe("the review buttons", () => {
 
 	it("keeps badge accessible names neutral when tone is only visual priority", () => {
 		showReviewButtons({
-			viewCommentCount: 2,
-			viewCommentTone: "open",
-			reviewCommentCount: 2,
-			reviewCommentTone: "addressed",
+			view: 2,
+			viewTone: "open",
+			total: 2,
+			totalTone: "addressed",
 		});
 
 		expect(
@@ -128,8 +137,9 @@ describe("the review buttons", () => {
 		expect(threadsButton).toHaveAttribute("aria-pressed", "true");
 	});
 
-	it("frames the toggle alone, in neutral, when review threads are hidden", () => {
-		showReviewButtons({ reviewThreadsHidden: true });
+	it("frames the toggle alone, in neutral, when review threads are hidden", async () => {
+		await review.hideThreads(true);
+		showReviewButtons();
 		const threadsButton = screen.getByRole("button", {
 			name: "Show review threads",
 		});
@@ -138,8 +148,9 @@ describe("the review buttons", () => {
 		expect(threadsButton.parentElement).not.toHaveClass("bg-accent-bg");
 	});
 
-	it("presses the toggle off when review threads are hidden", () => {
-		showReviewButtons({ reviewThreadsHidden: true });
+	it("presses the toggle off when review threads are hidden", async () => {
+		await review.hideThreads(true);
+		showReviewButtons();
 
 		expect(
 			screen.getByRole("button", { name: "Show review threads" }),
@@ -147,20 +158,17 @@ describe("the review buttons", () => {
 	});
 
 	it.each([
-		{ hidden: false, press: "Hide review threads", asks: true },
-		{ hidden: true, press: "Show review threads", asks: false },
+		{ hidden: false, press: "Hide review threads", outcome: "hides" },
+		{ hidden: true, press: "Show review threads", outcome: "shows" },
 	])(
-		"asks for hidden $asks when $press is pressed",
-		async ({ hidden, press, asks }) => {
-			const asked: boolean[] = [];
-			showReviewButtons({
-				reviewThreadsHidden: hidden,
-				onreviewthreadshiddenchange: (hide) => asked.push(hide),
-			});
+		"$outcome the review threads when $press is pressed",
+		async ({ hidden, press }) => {
+			await review.hideThreads(hidden);
+			showReviewButtons();
 
 			await fireEvent.click(screen.getByRole("button", { name: press }));
 
-			expect(asked).toEqual([asks]);
+			expect(review.threadsHidden).toBe(!hidden);
 		},
 	);
 });

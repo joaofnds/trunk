@@ -71,6 +71,7 @@ const tabs: WindowTabs = new WindowTabs({
 	opening: (tabId) => opens.isOpening(tabId),
 	onunopened: (tab, error) => opens.restoreFailed(tab, error),
 	onfetched: (path) => autofetch.checked(path),
+	onunrecovered: (error) => updates.report(error),
 });
 const opens = new RepositoryOpens({ tabs, frozen, revealActive });
 const autofetch = new TabAutofetch({
@@ -151,19 +152,10 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
 		{#if tabs.active?.repoPath && tabs.repositories.isReady(tabs.active)}
-			{@const activeState = tabs.states.of(tabs.activeId)}
 			<Toolbar
 				repoPath={tabs.active.repoPath}
-				remoteState={activeState.remoteState}
-				shownHeadOid={activeState.shownHead}
-				reviewActive={review.open}
-				reviewPanelShowing={review.panelShowing}
-				reviewThreadsHidden={review.threadsHidden}
-				viewCommentCount={activeState.commentCounts.view}
-				reviewCommentCount={activeState.commentCounts.total}
-				viewCommentTone={activeState.commentCounts.viewTone}
-				reviewCommentTone={activeState.commentCounts.totalTone}
-				onreviewthreadshiddenchange={(hidden) => review.hideThreads(hidden)}
+				tab={tabs.states.of(tabs.activeId)}
+				{review}
 			/>
 		{/if}
 		<TitleBarUpdates {updates} />
@@ -187,12 +179,10 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 				{#if tab.repoPath}
 					{#if viewSettings.diff && tabs.isDrawn(tab)}
 						{#key tab.repoPath}
-							{@const tabState = tabs.states.of(tab.id)}
 							<RepoView
 								panels={repoPanels}
-								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
-								remoteState={tabState.remoteState}
+								tab={tabs.states.of(tab.id)}
 								{panes}
 								tabActive={tab.id === tabs.activeId}
 								windowFocused={windowState.focused}
@@ -201,21 +191,8 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 								oncontentmodechange={(mode) =>
 									viewSettings.changeContentMode(mode)}
 								diffPreferences={viewSettings.diff}
-								oncommentcountschange={(counts) => {
-									tabState.commentCounts = counts;
-								}}
-								onshownheadchange={(oid) => {
-									tabState.shownHead = oid;
-								}}
 								onready={() => {
 									if (tab.repoPath) tabs.repositories.viewReady(tab);
-								}}
-								onrecoveryready={(error) => {
-									tabState.recovery = { error };
-									if (error) updates.report(error);
-								}}
-								ondirtychange={(counts) => {
-									tabState.counted(counts);
 								}}
 							/>
 						{/key}

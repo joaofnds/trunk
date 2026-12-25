@@ -6,7 +6,6 @@ import { inertWhile } from "../../lib/inert-while.js";
 import { onMenuCommand } from "../../lib/menu-command.js";
 import { mergeDraftBlocker } from "../../lib/merge/merge-picks.js";
 import type { MessageToEdit } from "../../lib/message-editor.js";
-import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import {
 	RepoWorkspace,
 	type RepoWorkspaceView,
@@ -14,7 +13,7 @@ import {
 import { SidePanes } from "../../lib/repo/side-panes.svelte.js";
 import { badgeFor } from "../../lib/review/review-filter.js";
 import { clearErrorsSaying } from "../../lib/toast.svelte.js";
-import type { ContentMode, ReviewTone } from "../../lib/types.js";
+import type { ContentMode } from "../../lib/types.js";
 import FileFinder from "../files/FileFinder.svelte";
 import MachineBand from "../tabs/MachineBand.svelte";
 import InteractiveRebase from "./InteractiveRebase.svelte";
@@ -28,22 +27,13 @@ import type { repoPanels } from "./repo-panels.js";
 
 interface Props extends RepoWorkspaceView {
 	panels: typeof repoPanels;
-	remoteState: RemoteState;
 	windowFocused: boolean;
 	onready: () => void;
 	oncontentmodechange: (mode: ContentMode) => void;
-	oncommentcountschange: (counts: {
-		view: number;
-		total: number;
-		viewTone: ReviewTone | null;
-		totalTone: ReviewTone | null;
-	}) => void;
-	onshownheadchange: (oid: string | null) => void;
 }
 
 const props: Props = $props();
-const { panels, repoPath, tabActive, mergePicks, remoteState, onready } =
-	$derived(props);
+const { panels, repoPath, tab, tabActive, onready } = $derived(props);
 
 // `props` stays live, so the workspace reads each prop as it is now.
 const workspace = untrack(() => new RepoWorkspace(props, panels.CommitDetail));
@@ -101,33 +91,28 @@ $effect(() => {
 	}
 });
 
-// The callback writes the state it is read from, so an effect that tracked it
-// would run without end.
 $effect(() => {
 	const view = badgeFor(workspace.commentsInFront, workspace.reviewFilter);
 	const total = badgeFor(
 		review.comments.threads,
 		props.windowReview.threadFilter,
 	);
-	untrack(() =>
-		props.oncommentcountschange({
-			view: view.count,
-			total: total.count,
-			viewTone: view.tone,
-			totalTone: total.tone,
-		}),
-	);
+	tab.commentCounts = {
+		view: view.count,
+		total: total.count,
+		viewTone: view.tone,
+		totalTone: total.tone,
+	};
 });
 
 $effect(() => {
-	const oid = workspace.navigation.headOid;
-	untrack(() => props.onshownheadchange(oid));
+	tab.shownHead = workspace.navigation.headOid;
 });
 
 // The warning goes once it no longer lists the drafts there are.
 $effect(() => {
 	const reason = mergeDraftBlocker(
-		mergePicks,
+		tab.mergePicks,
 		repoPath,
 		"closing this repository",
 	);
@@ -155,7 +140,7 @@ function writeMessage({
 	<MachineBand {repoPath} />
 	<PushRecoveryPrompt
 		{repoPath}
-		{remoteState}
+		remoteState={tab.remoteState}
 		refreshSignal={workspace.signals.repository}
 	/>
 	<main
@@ -172,15 +157,15 @@ function writeMessage({
 			<RepoSidebar
 				{workspace}
 				{repoPath}
-				{remoteState}
+				remoteState={tab.remoteState}
 				pane={sidePanes.sidebar}
 				{panels}
 				onopenmessageeditor={writeMessage}
 			/>
 			<RepoCenter
 				{workspace}
-				{remoteState}
-				{mergePicks}
+				remoteState={tab.remoteState}
+				mergePicks={tab.mergePicks}
 				{diffContext}
 				{panels}
 				{tabActive}
@@ -193,7 +178,7 @@ function writeMessage({
 			<RepoDetailPane
 				{workspace}
 				{repoPath}
-				{mergePicks}
+				mergePicks={tab.mergePicks}
 				pane={sidePanes.detailPane}
 				{tabActive}
 				{panels}

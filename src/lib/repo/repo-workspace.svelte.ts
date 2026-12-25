@@ -7,7 +7,6 @@ import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
-import type { UncommittedCounts } from "../graph/wip-row.js";
 import { GitFileHistories } from "../history/file-history.js";
 import { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
 import {
@@ -15,7 +14,6 @@ import {
 	VersionRead,
 } from "../history/file-version.svelte.js";
 import type { PressTarget } from "../history/history-press.svelte.js";
-import type { MergePicksStore } from "../merge/merge-picks.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
 import { RepoReview } from "../review/repo-review.svelte.js";
 import { diffTakesComments } from "../review/takes-comments.js";
@@ -28,6 +26,7 @@ import {
 	StagingSelection,
 } from "../staging/staging-selection.svelte.js";
 import type { StagingFile } from "../staging/working-tree-file.js";
+import type { TabState } from "../tabs/tab-states.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, ReviewFilter } from "../types.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
@@ -52,7 +51,7 @@ import { WayBack } from "./way-back.js";
 
 export interface RepoWorkspaceView {
 	readonly repoPath: string;
-	readonly mergePicks: MergePicksStore;
+	readonly tab: TabState;
 	/** Visited tabs stay mounted, so the window's events need this to tell
 	 *  them apart. */
 	readonly tabActive: boolean;
@@ -60,8 +59,6 @@ export interface RepoWorkspaceView {
 	readonly contentMode: ContentMode;
 	readonly diffPreferences: DiffPreferences;
 	readonly panes: WindowPanes;
-	readonly ondirtychange: (counts: UncommittedCounts) => void;
-	readonly onrecoveryready: (error: string | null) => void;
 }
 
 interface GraphView extends Searchable {
@@ -332,7 +329,7 @@ export class RepoWorkspace<DetailPanel> {
 		return new DirtyCounts({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
-			onchange: (counts) => this.view.ondirtychange(counts),
+			onchange: (counts) => this.view.tab.counted(counts),
 		});
 	}
 
@@ -412,11 +409,11 @@ export class RepoWorkspace<DetailPanel> {
 			repoPath: this.view.repoPath,
 			repository: this.#repository,
 			review: this.review,
-			mergePicks: () => this.view.mergePicks,
+			mergePicks: () => this.view.tab.mergePicks,
 			open: this.files.commented,
 			composerTarget: () =>
 				this.diffs.open && !this.diffs.error ? this.diffs.composerTarget : null,
-			onrecovered: (error) => this.view.onrecoveryready(error),
+			onrecovered: (error) => this.view.tab.recovered(error),
 		});
 	}
 
@@ -498,7 +495,7 @@ export class RepoWorkspace<DetailPanel> {
 	#stagingSelection(): StagingSelection {
 		return new StagingSelection({
 			diff: this.#workingFiles.staging,
-			mergePicks: this.view.mergePicks,
+			mergePicks: this.view.tab.mergePicks,
 			repository: this.#repository,
 			treeView: () => this.treeView,
 			list: () => this.stagingPanel,

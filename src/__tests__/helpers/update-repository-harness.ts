@@ -8,7 +8,7 @@ import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
 import { makeFile } from "./factories.js";
-import { idleRemote } from "./remote-state.js";
+import { aTabState } from "./tab-state.js";
 import { anUpdatePermit } from "./update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";
@@ -19,8 +19,7 @@ export class UpdateRepositoryHarness {
 	readonly clock = new FakeScheduler();
 	readonly installed: string[] = [];
 	readonly aborted: string[] = [];
-	readonly recovered: Array<string | null> = [];
-	recovery: Promise<string | null> = Promise.resolve(null);
+	readonly tab = aTabState();
 	readonly preparation = new UpdatePreparation({
 		prepare: async () => anUpdatePermit("restart-permit"),
 		drained: async () => {},
@@ -37,22 +36,13 @@ export class UpdateRepositoryHarness {
 		waiting: () => {},
 	});
 	mount() {
-		let recovered!: (error: string | null) => void;
-		this.recovery = new Promise((resolve) => {
-			recovered = resolve;
-		});
 		return render(RepoView, {
 			props: {
 				preparation: this.preparation,
 				repoPath: "/repo",
-				remoteState: idleRemote(),
+				tab: this.tab,
 				tabActive: true,
 				windowFocused: false,
-				ondirtychange: () => {},
-				onrecoveryready: (error: string | null) => {
-					this.recovered.push(error);
-					recovered(error);
-				},
 			},
 			context: clockContext(this.clock),
 		});

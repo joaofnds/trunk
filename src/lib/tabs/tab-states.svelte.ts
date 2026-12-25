@@ -10,7 +10,7 @@ import {
 import type { TabInfo } from "./tab-types.js";
 
 /** How many review comments the toolbar counts, and the most urgent of each. */
-interface CommentCounts {
+export interface CommentCounts {
 	readonly view: number;
 	readonly total: number;
 	readonly viewTone: ReviewTone | null;
@@ -34,11 +34,18 @@ export class TabState {
 	openError = $state<string | null>(null);
 	commentCounts = $state.raw(NO_COMMENTS);
 	#dirty = $state(false);
+	#recovery = $state.raw<{ readonly error: string | null } | null>(null);
+
+	constructor(
+		readonly remoteState: RemoteState,
+		private readonly onunrecovered: (error: string) => void,
+	) {}
+
 	/** How reading back what the last run left unsaved ended, or null until it
 	 *  has. */
-	recovery = $state.raw<{ readonly error: string | null } | null>(null);
-
-	constructor(readonly remoteState: RemoteState) {}
+	get recovery(): { readonly error: string | null } | null {
+		return this.#recovery;
+	}
 
 	get dirty(): boolean {
 		return this.#dirty;
@@ -47,6 +54,20 @@ export class TabState {
 	counted(changes: UncommittedCounts): void {
 		this.#dirty = uncommittedCount(changes) > 0;
 	}
+
+	/** Takes how reading back the last run's unsaved work ended, where `error`
+	 *  says why some of it is not back. */
+	recovered(error: string | null): void {
+		this.#recovery = { error };
+		if (error !== null) this.onunrecovered(error);
+	}
+}
+
+interface TabStatesView {
+	/** A tab's fetch of every remote finished. */
+	onfetched(tabId: string): void;
+	/** Work the last run left unsaved in a tab could not be read back. */
+	onunrecovered(error: string): void;
 }
 
 export class TabStates {
@@ -54,15 +75,17 @@ export class TabStates {
 	/** Remote operations whose tab closed, by repository. */
 	readonly #orphaned = new Map<string, RemoteState>();
 
-	/** `onfetched` hears that a tab's fetch of every remote finished. */
-	constructor(private readonly onfetched: (tabId: string) => void) {}
+	constructor(private readonly view: TabStatesView) {}
 
 	/** Gives a tab a fresh state, which takes over the remote operation a closed
 	 *  tab left running in the same repository. */
 	create({ id, repoPath }: RepositoryTab): void {
 		const remoteState = this.#adopt(repoPath) ?? this.#newRemoteState();
 
-		this.#states.set(id, new TabState(remoteState));
+		this.#states.set(
+			id,
+			new TabState(remoteState, (error) => this.view.onunrecovered(error)),
+		);
 	}
 
 	of(tabId: string): TabState {
@@ -98,7 +121,7 @@ export class TabStates {
 	#newRemoteState(): RemoteState {
 		const remoteState = new RemoteState(() => {
 			for (const [tabId, state] of this.#states) {
-				if (state.remoteState === remoteState) this.onfetched(tabId);
+				if (state.remoteState === remoteState) this.view.onfetched(tabId);
 			}
 		});
 

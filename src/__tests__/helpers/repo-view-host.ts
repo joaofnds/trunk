@@ -36,6 +36,7 @@ import { FakePanes } from "./fake-panes.svelte.js";
 import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import { aTabState } from "./tab-state.js";
 
 /** Drives the mounted repository view through the same reads as the desktop app. */
 export class RepoViewHost extends RepositoryReadHost {
@@ -68,6 +69,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 		const windowReview = new WindowReview();
 		windowReview.open = options.reviewActive ?? false;
+		const tab = aTabState();
 		const scheduler = new FakeScheduler();
 		const connections = new MachineConnections(scheduler, async () => {});
 		this.seedGraph({
@@ -88,6 +90,7 @@ export class RepoViewHost extends RepositoryReadHost {
 				panels: options.panels ?? repoPanels,
 				repoPath: options.repoPath ?? "/repo",
 				diffPreferences: this.diffPreferences,
+				tab,
 				panes,
 				windowReview,
 				contentMode: options.contentMode ?? "hunk",
@@ -103,6 +106,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		await screen.findAllByTestId("commit-row");
 		return {
 			...view,
+			tab,
 			panes,
 			windowReview,
 			scheduler,
