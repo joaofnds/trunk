@@ -11,8 +11,6 @@ for argument; do
 	case "$argument" in
 		-Fo*) : >"${argument#-Fo}" ;;
 		-out:*) : >"${argument#-out:}" ;;
-		# How openssl-sys reads the version of the headers it builds against.
-		-E) echo RUST_VERSION_OPENSSL_0x30000000L ;;
 		--modversion) echo 999.0.0 ;;
 	esac
 	case "$previous" in

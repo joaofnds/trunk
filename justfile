@@ -318,7 +318,7 @@ clippy-for system triple selection:
     for tool in CC CXX AR RC PKG_CONFIG; do
         export "${tool}_{{replace(triple, '-', '_')}}={{justfile_directory()}}/scripts/build-tools-stand-in.sh"
     done
-    PKG_CONFIG_ALLOW_CROSS=1 OPENSSL_NO_VENDOR=1 cargo clippy {{workspace}} \
+    PKG_CONFIG_ALLOW_CROSS=1 cargo clippy {{workspace}} \
         --target-dir "{{target}}/{{system}}-build" --target {{triple}} {{selection}} -- -D warnings
 
 # Write what every command takes and answers with and what every event carries, from the Rust types (src/lib/command-arguments.ts, src/lib/command-replies.ts, src/lib/event-payloads.ts)

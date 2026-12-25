@@ -60,10 +60,9 @@ next. Two things keep them identical:
 - **One `MACOSX_DEPLOYMENT_TARGET`.** `tauri build`, which `just dev-app` runs,
   exports tauri.conf.json's `bundle.macOS.minimumSystemVersion` under that name,
   and `tauri dev` and bare cargo export nothing. The build scripts of libgit2-sys,
-  libsqlite3-sys, libz-sys, openssl-sys, onig_sys and objc2-exception-helper
-  rerun when it changes. With the two values different, every switch between
-  `just dev-app` and any other build recompiled 42 crates, 81s each way
-  (measured 2026-09-23). `.cargo/config.toml` gives the same value to every
+  libsqlite3-sys, libz-sys, onig_sys and objc2-exception-helper rerun when it
+  changes. With the two values different, every switch between `just dev-app` and
+  any other build recompiled 42 crates, 81s each way (measured 2026-09-23). `.cargo/config.toml` gives the same value to every
   cargo run started inside the repo, and `just toolchain-parity` fails when the
   two files disagree. The pin loses to a value already exported in the shell,
   because the entry does not set `force`. A shell that exports a different
