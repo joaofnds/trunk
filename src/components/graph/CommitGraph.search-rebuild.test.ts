@@ -32,7 +32,7 @@ describe("a graph rebuilt before the first search answers", () => {
 		await search.type("change");
 		await search.wait(150);
 
-		search.component.showGraph(changesAt(2, "latest"));
+		search.pages.show(changesAt(2, "latest"));
 		await repliesShown();
 
 		expect(host.count("search_commits")).toBe(0);
@@ -46,7 +46,7 @@ describe("a graph rebuilt before the first search answers", () => {
 		await search.searchFor("change");
 		host.seedResponse("search_commits", matches("latest"));
 
-		search.component.showGraph(changesAt(2, "latest"));
+		search.pages.show(changesAt(2, "latest"));
 		old.release(matches("earlier"));
 		await repliesShown();
 
@@ -78,7 +78,7 @@ describe("a graph rebuilt before the first search answers", () => {
 			await search.clickCommit("latest");
 			host.seedResponse("search_commits", matches("latest"));
 
-			search.component.showGraph(changesAt(2, "latest"));
+			search.pages.show(changesAt(2, "latest"));
 			settle(old);
 			await repliesShown();
 
@@ -94,8 +94,8 @@ describe("a graph rebuilt before the first search answers", () => {
 		const rebuilt = changesAt(2, "latest");
 		host.seedResponse("search_commits", matches("latest"));
 
-		search.component.showGraph(rebuilt);
-		search.component.showGraph(rebuilt);
+		search.pages.show(rebuilt);
+		search.pages.show(rebuilt);
 		await repliesShown();
 
 		expect(host.count("search_commits")).toBe(2);
@@ -105,7 +105,7 @@ describe("a graph rebuilt before the first search answers", () => {
 		host.holdNextReply("search_commits");
 		await search.searchFor("change");
 		const answer = host.holdNextReply("search_commits");
-		search.component.showGraph(changesAt(2, "earlier", "latest"));
+		search.pages.show(changesAt(2, "earlier", "latest"));
 		await answer.entered;
 
 		await search.clickCommit("earlier");
@@ -127,7 +127,7 @@ describe("a graph rebuilt under the matches of a search", () => {
 		await search.next();
 		host.seedResponse("search_commits", matches("newest", "latest", "earlier"));
 
-		search.component.showGraph(changesAt(2, "newest", "earlier", "latest"));
+		search.pages.show(changesAt(2, "newest", "earlier", "latest"));
 		await repliesShown();
 
 		expect(screen.getByText("3 of 3")).toBeVisible();
@@ -138,7 +138,7 @@ describe("a graph rebuilt under the matches of a search", () => {
 		await search.next();
 		host.seedResponse("search_commits", matches("latest-2", "earlier-2"));
 
-		search.component.showGraph(changesAt(2, "latest-2", "earlier-2"));
+		search.pages.show(changesAt(2, "latest-2", "earlier-2"));
 		await repliesShown();
 
 		expect(screen.getByText("2 of 2")).toBeVisible();
@@ -148,7 +148,7 @@ describe("a graph rebuilt under the matches of a search", () => {
 		await search.next();
 		host.seedResponse("search_commits", matches("latest"));
 
-		search.component.showGraph(changesAt(2, "latest"));
+		search.pages.show(changesAt(2, "latest"));
 		await repliesShown();
 
 		expect(screen.getByText("1 of 1")).toBeVisible();
@@ -162,7 +162,7 @@ describe("Next pressed while the rebuilt graph is searched", () => {
 		host.seedResponse("search_commits", matches("latest", "earlier"));
 		await search.searchFor("change");
 		answer = host.holdNextReply("search_commits");
-		search.component.showGraph(changesAt(2, "earlier", "latest"));
+		search.pages.show(changesAt(2, "earlier", "latest"));
 		await answer.entered;
 	});
 
@@ -246,7 +246,7 @@ describe("a graph rebuilt while its tab is hidden", () => {
 	});
 
 	it("is searched once the tab is shown", async () => {
-		search.component.showGraph(changesAt(2, "latest"));
+		search.pages.show(changesAt(2, "latest"));
 
 		await search.rerender({ tabActive: true });
 		await search.wait();

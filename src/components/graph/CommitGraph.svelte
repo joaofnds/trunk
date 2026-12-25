@@ -1,7 +1,6 @@
 <script lang="ts">
 import { onDestroy, tick, untrack } from "svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
-import type { GraphCommit, GraphResponse } from "../../lib/command-replies.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import { authorShowsName } from "../../lib/graph/column-widths.js";
 import type {
@@ -13,14 +12,14 @@ import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import { GraphDiffStats } from "../../lib/graph/graph-diff-stats.svelte.js";
 import { graphKeyTarget, isGraphKey } from "../../lib/graph/graph-keys.js";
 import { GraphMenus } from "../../lib/graph/graph-menus.svelte.js";
-import { GraphPages } from "../../lib/graph/graph-pages.svelte.js";
+import type { GraphPages } from "../../lib/graph/graph-pages.svelte.js";
 import {
 	type GraphList,
 	type GraphPlace,
 	GraphScroller,
 } from "../../lib/graph/graph-scroller.svelte.js";
 import { GraphSearch } from "../../lib/graph/graph-search.svelte.js";
-import { isWipRow, WIP_OID, withWipRow } from "../../lib/graph/wip-row.js";
+import { isWipRow, WIP_OID } from "../../lib/graph/wip-row.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
@@ -44,6 +43,7 @@ import GraphSkeleton from "./GraphSkeleton.svelte";
 interface Props {
 	onready: () => void;
 	repoPath: string;
+	pages: GraphPages;
 	remoteState: RemoteState;
 	headBranch: string | undefined;
 	oncommitselect: (oid: string, click: RowClick) => void;
@@ -51,18 +51,11 @@ interface Props {
 	oncommitnavigate: (oid: string) => void;
 	onsearchleave: () => void;
 	snapshotNavigationIntent: () => () => boolean;
-	oncommitschange: (
-		displayItems: readonly GraphCommit[],
-		hasMore: boolean,
-	) => void;
-	wipCount: number;
 	wipMessage: string;
 	wipStats: WipStats;
 	onWipClick: () => void;
 	onFocusDraftSummary: () => void;
 	draftSummaryFocused: boolean;
-	/** The first page waits until it hears them, so no change falls between that
-	 *  page's read and the listener. */
 	changes: RepositoryChanges;
 	selectedCommitOid: string | null;
 	/** The commit the user chose last, which runs ahead of `selectedCommitOid`
@@ -74,13 +67,11 @@ interface Props {
 	tabActive: boolean;
 	commentTallies: TallyMap;
 	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
-	/** The first page waits for this, since open_repo builds its first graph
-	 *  with nothing hidden. */
-	visibilityResolved: boolean;
 }
 
 let {
 	repoPath,
+	pages,
 	remoteState,
 	headBranch,
 	onready,
@@ -89,8 +80,6 @@ let {
 	oncommitnavigate,
 	onsearchleave,
 	snapshotNavigationIntent,
-	oncommitschange,
-	wipCount,
 	wipMessage,
 	wipStats,
 	onWipClick,
@@ -105,10 +94,7 @@ let {
 	tabActive,
 	commentTallies,
 	reviewComments,
-	visibilityResolved: refVisibilityResolved,
 }: Props = $props();
-// Derived, so an update from the parent that changes neither flag starts no page.
-const pagesReadable = $derived(refVisibilityResolved && changes.listening);
 const scheduler = getScheduler();
 const uncommittedChangesShown = $derived(
 	!navigationCommitOid && compareOids.size === 0,
@@ -143,24 +129,6 @@ onDestroy(() => {
 	mounted = false;
 });
 
-const pages: GraphPages = new GraphPages({
-	repository: () => repoPath,
-	readable: () => pagesReadable,
-	readWorktree: (): Promise<unknown> =>
-		Promise.all([stats.worktreeRead.run(), menus.stashes.run()]),
-	appended: (commits) => columns.measure(commits),
-	replaced(commits) {
-		columns.remeasure(commits);
-		stats.keepOnly(commits);
-	},
-	confirmed: () => stats.askAgain(),
-	holdPlace: () => scroller.holdPlace(),
-});
-const worktreeDirty = $derived(wipCount > 0);
-const displayItems = $derived(
-	worktreeDirty ? withWipRow(pages.commits) : pages.commits,
-);
-
 let rowWidth = $state(0);
 
 $effect(() => {
@@ -190,7 +158,7 @@ const pans = new ColumnPans({
 			"[data-testid=column-header] > [data-column=message]",
 		) ?? null,
 	trackRows() {
-		void displayItems;
+		void pages.rows;
 		void wipMessage;
 		void columns.widths;
 		void rowWidth;
@@ -199,14 +167,12 @@ const pans = new ColumnPans({
 
 const stats = new GraphDiffStats({
 	repository: () => repoPath,
-	pages,
+	pages: untrack(() => pages),
 	columns,
 	tabActive: () => tabActive,
-	wipLeads: () => worktreeDirty,
 });
 const scroller = new GraphScroller({
-	pages,
-	rows: () => displayItems,
+	pages: untrack(() => pages),
 	list: () => listRef,
 	viewport: listViewport,
 	mountedRow: (index) =>
@@ -214,11 +180,8 @@ const scroller = new GraphScroller({
 });
 const search = new GraphSearch(scheduler, {
 	repository: () => repoPath,
-	pages,
+	pages: untrack(() => pages),
 	tabActive: () => tabActive,
-	graphCurrent: () =>
-		changes.graphRevision === undefined ||
-		changes.graphRevision <= pages.revision,
 	watchNavigation() {
 		const isUnmoved = scroller.watch();
 		const isParentCurrent = snapshotNavigationIntent();
@@ -260,10 +223,6 @@ const refPointer: RefPointer = {
 	onfocus: keepFocusOnList,
 };
 
-$effect(() => {
-	oncommitschange(displayItems, pages.hasMore);
-});
-
 let hoveredRow = $state<number | null>(null);
 
 // A row unmounts once it scrolls out of the rendered window, taking focus and the arrow
@@ -287,34 +246,16 @@ export function showPlace(left: GraphPlace): void {
 	scroller.showPlace(left);
 }
 
-export function loadedRows(): number {
-	return pages.commits.length;
-}
-
-/** The server that replaced the one that answered numbers its graphs from
- *  its own start. */
-export function forgetRevision(): void {
-	pages.forgetRevision();
-}
-
-export function showGraph(response: GraphResponse): void {
-	pages.show(response);
-	stats.worktreeRead.request();
-}
-
-$effect(() => {
-	if (!pages.ready || !tabActive || !refVisibilityResolved) return;
-
-	const revision = changes.graphRevision;
-	if (revision === undefined) return;
-
-	untrack(() => {
-		if (revision > pages.revision) pages.requestCatchUp();
-	});
-});
-
 untrack(() => {
-	changes.follow("graph", (start) => pages.refresh(start));
+	pages.drawIn({
+		appended: (commits) => columns.measure(commits),
+		replaced(commits) {
+			columns.remeasure(commits);
+			stats.keepOnly(commits);
+		},
+		confirmed: () => stats.askAgain(),
+		holdPlace: () => scroller.holdPlace(),
+	});
 	changes.follow("worktree", (start) => {
 		start(stats.worktreeRead);
 		start(menus.stashes);
@@ -322,12 +263,7 @@ untrack(() => {
 });
 
 $effect(() => {
-	if (!pagesReadable) return;
-
-	untrack(async () => {
-		await pages.open();
-		await menus.stashes.run();
-	});
+	if (pages.ready) untrack(() => void menus.stashes.run());
 });
 
 let readyReported = false;
@@ -373,7 +309,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 	e.preventDefault();
 
-	const items = displayItems;
+	const items = pages.rows;
 	if (items.length === 0) return;
 
 	const wipLeads = isWipRow(items[0]);
@@ -469,7 +405,7 @@ $effect(() => {
 		{:else}
 			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}
 				<GraphOverlay
-					rows={displayItems}
+					rows={pages.rows}
 					laneCount={pages.laneCount}
 					{columns}
 					{pans}
@@ -485,7 +421,7 @@ $effect(() => {
 
 			<VirtualList
 				bind:this={listRef}
-				items={displayItems}
+				items={pages.rows}
 				bind:rowHeight={scroller.rowHeight}
 				onLoadMore={() => pages.loadNext()}
 				onrangechange={(start, end) => stats.render(start, end)}

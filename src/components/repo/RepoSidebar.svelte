@@ -47,11 +47,11 @@ const { review, changes, history } = $derived(workspace);
 		}}
 		{repoPath}
 		onrefreshed={() => changes.commandCompleted()}
-		onvisibilitychanged={(graph) => workspace.graph?.showGraph(graph)}
+		onvisibilitychanged={(graph) => workspace.graphPages.show(graph)}
 		onvisibilityresolved={() => {
 			workspace.hiddenRefsKnown = true;
 		}}
-		loadedRows={() => workspace.graph?.loadedRows() ?? 0}
+		loadedRows={() => workspace.graphPages.commits.length}
 		onrefnavigate={(name) => workspace.navigation.goToRef(name)}
 		{changes}
 		workingTreeDirty={workspace.dirtyCounts.total > 0}

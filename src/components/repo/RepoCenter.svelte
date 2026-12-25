@@ -109,14 +109,13 @@ const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
 				{remoteState}
 				bind:this={workspace.graph}
 				{repoPath}
+				pages={workspace.graphPages}
 				headBranch={workspace.headBranch}
 				oncommitselect={(oid, click) => navigation.click(oid, click)}
 				oncomparecommits={(commits) => navigation.compareCommits(commits)}
 				oncommitnavigate={(oid) => navigation.select(oid)}
 				onsearchleave={() => workspace.wayBack.leave()}
 				snapshotNavigationIntent={() => navigation.intent()}
-				oncommitschange={(rows, hasMore) => navigation.showRows(rows, hasMore)}
-				wipCount={dirtyCounts.total}
 				wipMessage={workspace.drafts.form.draft.subject.trim()}
 				wipStats={dirtyCounts.byChange}
 				onWipClick={workspace.showUncommitted}
@@ -131,7 +130,6 @@ const { center, changes, dirtyCounts, navigation, review, reviewJumps } =
 				commentTallies={review.tallies.byCommit}
 				reviewComments={review.comments}
 				compareOids={navigation.compared}
-				visibilityResolved={workspace.hiddenRefsKnown}
 			/>
 		</div>
 	</div>

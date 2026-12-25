@@ -72,12 +72,12 @@ describe("a command that finishes while the last one's changes are still read", 
 describe("a refresh the graph was asked for", () => {
 	it("waits until the graph knows which refs are hidden", async () => {
 		host.seedResponse("refresh_commit_graph", graphAt(2));
-		const { changes, props } = openGraph({ visibilityResolved: false });
+		const { changes, props } = openGraph({ hiddenRefsKnown: false });
 		await changes.change("graph");
 		await repliesShown();
 		expect(host.count("refresh_commit_graph")).toBe(0);
 
-		props.visibilityResolved = true;
+		props.hiddenRefsKnown = true;
 
 		expect(await screen.findByText("revision 2")).toBeInTheDocument();
 		expect(host.count("refresh_commit_graph")).toBe(1);

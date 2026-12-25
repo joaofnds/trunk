@@ -64,6 +64,10 @@ export class AnnouncedChanges implements RepositoryChanges {
 		this.#rereads.follow(stale, reread);
 	}
 
+	missed(): void {
+		this.#invalidate({ repo: this.view.repository(), paths: [] });
+	}
+
 	/** Reads everything again after a command the view itself ran. */
 	commandCompleted(): void {
 		this.#refreshAll(readAtOnce);
@@ -77,6 +81,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 		this.view.onrefresh();
 		this.#rereads.start("operation", start);
 		this.#rereads.start("graph", start);
+		this.#rereads.start("worktree", start);
 		this.#rereads.start("refs", start);
 	}
 

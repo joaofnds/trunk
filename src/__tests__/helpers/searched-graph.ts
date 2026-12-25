@@ -58,6 +58,10 @@ export class SearchedGraph {
 		return this.graph.container;
 	}
 
+	get pages() {
+		return this.graph.pages;
+	}
+
 	get changes() {
 		return this.graph.changes;
 	}

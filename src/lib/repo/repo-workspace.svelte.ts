@@ -1,11 +1,12 @@
 import { onDestroy, tick, untrack } from "svelte";
 import { fromStore } from "svelte/store";
 import type { DiffRequestOptions } from "../command-arguments.js";
-import type { GraphResponse, Side, Thread } from "../command-replies.js";
+import type { Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
+import { GraphPages } from "../graph/graph-pages.svelte.js";
 import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
 import { GitFileHistories } from "../history/file-history.js";
 import { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
@@ -65,9 +66,6 @@ interface GraphView extends Searchable {
 	scrollToOid(oid: string, isStillRequested: () => boolean): Promise<void>;
 	place(): GraphPlace | null;
 	showPlace(place: GraphPlace): void;
-	showGraph(graph: GraphResponse): void;
-	loadedRows(): number;
-	forgetRevision(): void;
 }
 
 interface DiffView extends Searchable {
@@ -129,6 +127,7 @@ export class RepoWorkspace<DetailPanel> {
 	readonly review: RepoReview;
 	readonly changes: AnnouncedChanges;
 	readonly dirtyCounts: DirtyCounts;
+	readonly graphPages: GraphPages;
 	readonly drafts: RepoDrafts;
 	readonly finder: FileFinderRequest;
 	readonly history: FileHistoryVisit;
@@ -155,6 +154,7 @@ export class RepoWorkspace<DetailPanel> {
 		this.review = this.#repoReview();
 		this.changes = this.#announcedChanges();
 		this.dirtyCounts = this.#countDirty();
+		this.graphPages = this.#readGraph();
 		this.#workingFiles = this.#openWorkingFiles();
 		this.finder = this.#fileFinder();
 		this.history = this.#fileHistory();
@@ -333,6 +333,16 @@ export class RepoWorkspace<DetailPanel> {
 		});
 	}
 
+	#readGraph(): GraphPages {
+		return new GraphPages({
+			repository: () => this.view.repoPath,
+			changes: this.changes,
+			hiddenRefsKnown: () => this.hiddenRefsKnown,
+			inFront: () => this.view.tabActive && !this.center.coversGraph,
+			dirty: () => this.dirtyCounts.total > 0,
+		});
+	}
+
 	#openWorkingFiles(): OpenWorkingFiles {
 		return new OpenWorkingFiles({
 			scheduler: this.#scheduler,
@@ -433,7 +443,7 @@ export class RepoWorkspace<DetailPanel> {
 			repository: () => this.view.repoPath,
 			active: () => this.view.tabActive,
 			onrefresh: () => this.history.localWorkChanged(),
-			onserverreplaced: () => this.graph?.forgetRevision(),
+			onserverreplaced: () => this.graphPages.forgetRevision(),
 			readsAfter: (paths) => [
 				this.dirtyCounts.refresh,
 				...this.#workingFiles.readsAfter(paths),
@@ -480,6 +490,7 @@ export class RepoWorkspace<DetailPanel> {
 		return new CommitNavigation({
 			commit: this.commit,
 			comparison: this.comparison,
+			pages: this.graphPages,
 			repository: this.#repository,
 			options: this.diffOptions,
 			graph: () => this.graph,

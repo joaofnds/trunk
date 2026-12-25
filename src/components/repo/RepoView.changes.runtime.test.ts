@@ -15,6 +15,15 @@ afterEach(() => host.dispose());
 const OUTSIDE = { repo: "/repo", paths: [] };
 const COMMAND = { ...OUTSIDE, command_completed: true };
 
+describe("a change made before the view listens", () => {
+	it("has the branches read again, as the first graph says one was made", async () => {
+		await host.openRepository({ graphChecked: false });
+		await repliesShown();
+
+		expect(host.count("list_refs")).toBe(2);
+	});
+});
+
 describe("a command that finishes as something outside the app changes the repository", () => {
 	it("has the graph read again as soon as the read under way ends", async () => {
 		await host.openRepository();

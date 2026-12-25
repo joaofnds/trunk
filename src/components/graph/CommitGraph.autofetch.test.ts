@@ -1,10 +1,4 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/svelte";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
@@ -12,16 +6,16 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
-import { graphOf, showingCommit } from "../../__tests__/helpers/graph-props.js";
+import type GraphOnPages from "../../__tests__/helpers/graph-on-pages.svelte";
+import { showingCommit } from "../../__tests__/helpers/graph-props.js";
+import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
-import CommitGraph from "./CommitGraph.svelte";
 
 let host: RepositoryReadHost;
 let clock: FakeScheduler;
@@ -56,7 +50,8 @@ function graph(revision: number): GraphResponse {
 	};
 }
 
-interface GraphOnView extends ComponentProps<typeof CommitGraph> {
+interface GraphOnView
+	extends Omit<ComponentProps<typeof GraphOnPages>, "changes"> {
 	readonly listening: boolean;
 }
 
@@ -67,12 +62,11 @@ function mountGraph(
 	const changes = new FakeRepositoryChanges();
 	changes.graphRevision = revision;
 	changes.listening = listening;
-	const view = render(CommitGraph, {
-		props: { ...graphOf("/repo"), changes, ...given },
-		context: clockContext(clock),
-	});
 
-	return { ...view, changes };
+	return openGraph(
+		{ repoPath: "/repo", ...given },
+		{ scheduler: clock, changes },
+	);
 }
 
 /** A graph the watcher reported a change against since it was published. */
@@ -91,11 +85,11 @@ function graphViewport(container: HTMLElement): HTMLElement {
 describe("CommitGraph before its first page", () => {
 	it("shows no uncommitted changes row alone while the stored ref visibility is read", async () => {
 		host.seedGraph(graph(5));
-		const view = mountGraph(5, { wipCount: 2, visibilityResolved: false });
+		const view = mountGraph(5, { wipCount: 2, hiddenRefsKnown: false });
 		await tick();
 		const rowsBeforeThePage = screen.queryAllByTestId("commit-row-summary");
 
-		await view.rerender({ visibilityResolved: true });
+		await view.rerender({ hiddenRefsKnown: true });
 
 		expect(rowsBeforeThePage).toEqual([]);
 		await screen.findByText("revision 5");
@@ -122,7 +116,7 @@ describe("CommitGraph automatic ref updates", () => {
 		const view = mountGraph(5);
 		await screen.findByText("revision 5");
 
-		view.component.showGraph(unchecked(6));
+		view.pages.show(unchecked(6));
 		await tick();
 
 		expect(screen.getByText("revision 6")).toBeInTheDocument();
@@ -131,9 +125,10 @@ describe("CommitGraph automatic ref updates", () => {
 
 	it("refreshes a first graph shown by a visibility push that predates a reported change", async () => {
 		host.seedResponse("refresh_commit_graph", graph(6));
-		const view = mountGraph(5, { visibilityResolved: false });
+		const view = mountGraph(5, { hiddenRefsKnown: false });
 
-		view.component.showGraph(unchecked(5));
+		view.pages.show(unchecked(5));
+		view.props.hiddenRefsKnown = true;
 
 		await screen.findByText("revision 6");
 		expect(host.count("refresh_commit_graph")).toBe(1);
@@ -282,7 +277,7 @@ describe("CommitGraph automatic ref updates", () => {
 			.getByText("commit 250")
 			.closest('[data-testid="commit-row"]');
 
-		expect(view.component.loadedRows()).toBe(400);
+		expect(view.pages.commits.length).toBe(400);
 		expect(
 			host.requests
 				.filter(

@@ -13,7 +13,6 @@ interface GraphDiffStatsView {
 	readonly pages: GraphPages;
 	readonly columns: GraphColumns;
 	readonly tabActive: () => boolean;
-	readonly wipLeads: () => boolean;
 }
 
 interface Batch {
@@ -46,7 +45,7 @@ export class GraphDiffStats {
 			const shown = this.#shown();
 			void this.#rendered;
 			void view.pages.commits.length;
-			void view.wipLeads();
+			void view.pages.wipLeads;
 			untrack(() => this.#follow(shown));
 		});
 		onDestroy(() => {
@@ -132,7 +131,7 @@ export class GraphDiffStats {
 
 	#nextBatch(): Batch | undefined {
 		const commits = this.view.pages.commits;
-		const wipRows = this.view.wipLeads() ? 1 : 0;
+		const wipRows = this.view.pages.wipLeads ? 1 : 0;
 		const end = Math.min(commits.length, this.#rendered.end - wipRows);
 		const isUnread = ({ oid }: GraphCommit) =>
 			!this.#commits.has(oid) && !this.#attempted.has(oid);

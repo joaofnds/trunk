@@ -1,6 +1,5 @@
 import { onDestroy, tick, untrack } from "svelte";
 import { ROW_HEIGHT } from "../chrome-heights.js";
-import type { GraphCommit } from "../command-replies.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 import {
 	centredRowTop,
@@ -29,8 +28,6 @@ export interface GraphPlace {
 
 interface GraphScrollerView {
 	readonly pages: GraphPages;
-	/** The rows the list shows, the uncommitted changes included. */
-	readonly rows: () => readonly GraphCommit[];
 	readonly list: () => GraphList | null;
 	/** The list's scroller, or null while the list is not mounted. */
 	readonly viewport: () => HTMLElement | null;
@@ -52,7 +49,7 @@ export class GraphScroller {
 
 	constructor(private readonly view: GraphScrollerView) {
 		$effect(() => {
-			if (this.#opened || !view.list() || view.rows().length === 0) return;
+			if (this.#opened || !view.list() || view.pages.rows.length === 0) return;
 			this.#open();
 		});
 		onDestroy(() => {
@@ -110,7 +107,7 @@ export class GraphScroller {
 
 		const top = viewport.scrollTop;
 		const index = Math.floor(top / this.rowHeight);
-		const oid = this.view.rows()[index]?.oid;
+		const oid = this.view.pages.rows[index]?.oid;
 
 		return oid === undefined ? null : { oid, index, top };
 	}
@@ -147,7 +144,7 @@ export class GraphScroller {
 	}
 
 	#indexOf(oid: string): number {
-		return this.view.rows().findIndex((row) => row.oid === oid);
+		return this.view.pages.rows.findIndex((row) => row.oid === oid);
 	}
 
 	#geometry(viewport: HTMLElement): RowGeometry {
@@ -183,7 +180,7 @@ export class GraphScroller {
 		// The head chain rather than the head itself: a detached HEAD, mid-rebase or
 		// on a checked-out commit, marks no row as the head, and looking for one
 		// would page through the entire history.
-		const index = this.view.rows().findIndex((row) => row.in_head_chain);
+		const index = this.view.pages.rows.findIndex((row) => row.in_head_chain);
 		const canLoad = index < 0 && untrack(() => this.view.pages.hasMore);
 		if (canLoad) {
 			untrack(() => void this.view.pages.loadNext());

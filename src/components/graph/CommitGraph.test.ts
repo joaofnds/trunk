@@ -40,41 +40,27 @@ describe("the row of the uncommitted changes", () => {
 		conflicted: 0,
 	};
 
-	it("shows the summary as it is typed, and reports no new rows", async () => {
-		let reports = 0;
-		const { props } = openGraph({
-			wipCount: 1,
-			wipMessage: "fix",
-			oncommitschange: () => {
-				reports += 1;
-			},
-		});
+	it("shows the summary as it is typed, and lists the same rows", async () => {
+		const { props, pages } = openGraph({ wipCount: 1, wipMessage: "fix" });
 		await screen.findByText("first commit");
-		reports = 0;
+		const { rows } = pages;
 
 		props.wipMessage = "typed since";
 
 		expect(await screen.findByText("typed since")).toBeInTheDocument();
-		expect(reports).toBe(0);
+		expect(pages.rows).toBe(rows);
 	});
 
-	it("counts another changed file, and reports no new rows", async () => {
-		let reports = 0;
-		const { props } = openGraph({
-			wipCount: 1,
-			wipStats: ONE_FILE,
-			oncommitschange: () => {
-				reports += 1;
-			},
-		});
+	it("counts another changed file, and lists the same rows", async () => {
+		const { props, pages } = openGraph({ wipCount: 1, wipStats: ONE_FILE });
 		await screen.findByText("first commit");
-		reports = 0;
+		const { rows } = pages;
 
 		props.wipCount = 2;
 		props.wipStats = { ...ONE_FILE, modified: 2 };
 
 		expect(await screen.findByText("M 2")).toBeInTheDocument();
-		expect(reports).toBe(0);
+		expect(pages.rows).toBe(rows);
 	});
 });
 

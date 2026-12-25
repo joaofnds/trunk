@@ -17,6 +17,12 @@ export class FakeRepositoryChanges implements RepositoryChanges {
 		this.#rereads.follow(stale, reread);
 	}
 
+	missed(): void {
+		for (const stale of ["operation", "graph", "worktree", "refs"] as const) {
+			this.#rereads.start(stale, (read) => read.request());
+		}
+	}
+
 	/** Something outside the app leaves `stale` out of date. */
 	async change(stale: Stale): Promise<void> {
 		this.#rereads.start(stale, (read) => read.request());

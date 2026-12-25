@@ -34,8 +34,7 @@ beforeEach(() => {
 async function openPages() {
 	const handedOn: { rows: readonly GraphCommit[]; atEnd: boolean }[] = [];
 	const graph = openGraph({
-		oncommitschange: (rows, hasMore) =>
-			handedOn.push({ rows, atEnd: !hasMore }),
+		onrows: ({ rows, hasMore }) => handedOn.push({ rows, atEnd: !hasMore }),
 	});
 	await screen.findByText("commit 0");
 
@@ -82,11 +81,11 @@ describe("a jump deep into the history", () => {
 		const visible = HISTORY.filter((_, row) => row !== 1);
 		host.seedGraph(graphOf(visible, { revision: 2 }));
 
-		graph.component.showGraph(firstPage(visible, 2));
+		graph.pages.show(firstPage(visible, 2));
 		await repliesShown();
 
 		expect(screen.getByText("commit 700")).toBeInTheDocument();
-		expect(graph.component.loadedRows()).toBe(visible.length);
+		expect(graph.pages.commits.length).toBe(visible.length);
 	});
 
 	it("gives way to a later scroll while the graph catches up with the cache", async () => {
@@ -123,11 +122,11 @@ describe("a graph replaced by a newer one", () => {
 		const cached = host.holdNextReply("get_commit_graph");
 		await graph.changes.publish(3);
 		await cached.entered;
-		graph.component.showGraph(graphOf([older], { revision: 2 }));
+		graph.pages.show(graphOf([older], { revision: 2 }));
 		cached.release(graphOf([newest], { revision: 3 }));
 		await repliesShown();
 
-		graph.component.showGraph(graphOf([older], { revision: 2 }));
+		graph.pages.show(graphOf([older], { revision: 2 }));
 		await repliesShown();
 
 		expect(screen.getByText("newest tip")).toBeInTheDocument();
@@ -139,7 +138,7 @@ describe("a graph replaced by a newer one", () => {
 		await jumpTo(graph.component, oidAt(700));
 		const visible = graphOf(HISTORY.slice(1), { revision: 2 });
 		const depth = host.holdNextReply("get_commit_graph");
-		graph.component.showGraph(firstPage(visible.commits, 2));
+		graph.pages.show(firstPage(visible.commits, 2));
 		await depth.entered;
 		host.holdNextReply("refresh_commit_graph");
 		await graph.changes.change("graph");
@@ -147,7 +146,7 @@ describe("a graph replaced by a newer one", () => {
 		depth.release(visible);
 		await repliesShown();
 
-		expect(graph.component.loadedRows()).toBe(visible.commits.length);
+		expect(graph.pages.commits.length).toBe(visible.commits.length);
 	});
 
 	it("ends where the shorter history ends", async () => {
@@ -161,7 +160,7 @@ describe("a graph replaced by a newer one", () => {
 		await repliesShown();
 
 		expect(handedOn.at(-1)?.atEnd).toBe(true);
-		expect(graph.component.loadedRows()).toBe(PAGE);
+		expect(graph.pages.commits.length).toBe(PAGE);
 		expect(host.count("get_commit_graph")).toBe(reads);
 	});
 
@@ -206,7 +205,7 @@ describe("a jump to a commit the graph hides", () => {
 		await jumpTo(graph.component, HIDDEN);
 		await jumpTo(graph.component, HIDDEN);
 
-		expect(graph.component.loadedRows()).toBe(PAGE);
+		expect(graph.pages.commits.length).toBe(PAGE);
 		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 		expect(host.count("get_commit_graph")).toBe(3);
 	});
@@ -221,7 +220,7 @@ describe("a jump to a commit the graph hides", () => {
 		page.release(null);
 		await Promise.all([hidden, visible]);
 
-		expect(graph.component.loadedRows()).toBe(240 + PAGE);
+		expect(graph.pages.commits.length).toBe(240 + PAGE);
 		expect(lastPageAsked()).toMatchObject({
 			offset: PAGE,
 			revision: 1,
@@ -242,7 +241,7 @@ describe("a jump to a commit the graph hides", () => {
 		await jump;
 		await repliesShown();
 
-		expect(graph.component.loadedRows()).toBe(2 * PAGE);
+		expect(graph.pages.commits.length).toBe(2 * PAGE);
 		expect(lastPageAsked()).toEqual({
 			path: "/test/repo",
 			offset: PAGE,
@@ -257,12 +256,12 @@ describe("a jump to a commit the graph hides", () => {
 		await page.entered;
 		const shown = HISTORY.toSpliced(240, 0, { ...commitAt(0), oid: HIDDEN });
 		host.seedGraph(graphOf(shown, { revision: 2 }));
-		graph.component.showGraph(firstPage(shown, 2));
+		graph.pages.show(firstPage(shown, 2));
 
 		page.release(null);
 		await jump;
 
-		expect(graph.component.loadedRows()).toBe(240 + PAGE);
+		expect(graph.pages.commits.length).toBe(240 + PAGE);
 		expect(lastPageAsked()).toMatchObject({
 			offset: PAGE,
 			revision: 2,

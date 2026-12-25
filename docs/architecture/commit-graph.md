@@ -115,10 +115,11 @@ publication is still checked; stale graph pages and commit-stat requests fail wi
 `graph_changed`. A revision orders the graphs of one backend process and no others. When
 the server of a repository on another machine is replaced, its `repo-changed` says so
 (`server_replaced`, `docs/architecture/serve-wire.md`), and the view forgets the revisions
-it held, `forgetRevision` in `CommitGraph.svelte` among them, so the next graph it reads
+it held, `forgetRevision` in `graph-pages.svelte.ts` among them, so the next graph it reads
 is adopted whatever its number. A repository view reads its first graph, the first page or the sidebar's
 push of a stored hidden set, only after its `repo-changed` listener registers, and an
-unchecked first graph requests the refresh that a missed event would have, so a change the
+unchecked first graph has everything the view shows read again (`missed` in
+`src/lib/repo/announced-changes.svelte.ts`), so a change the
 watcher reported before the view existed still reaches it. Completed commands emit `command_completed` and a graph revision only
 while that publication remains checked. Subscribers request status, counters and relevant
 diffs immediately; the graph reads the published revision at its loaded depth. Without a
@@ -276,7 +277,7 @@ A stash whose parent sits on a topic branch off the HEAD chain branches right in
 taking its own lane and colour (probed 2026-08-03).
 
 Clause 2 exists because the frontend draws its WIP row in the HEAD column whenever the
-worktree is dirty (`CommitGraph.svelte`, `displayItems`), and an inline stash lands in that
+worktree is dirty (`graph-pages.svelte.ts`, `rows`), and an inline stash lands in that
 same column — so without it the stash square sits on the WIP line. The cost is
 accepted churn: because the inline path consumes neither lane nor colour and stashes are
 placed before branch tips, toggling clean↔dirty can shift an unrelated branch's colour, and
@@ -730,7 +731,7 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src/lib/refs/ref-visibility.ts` | The frontend's `RefVisibility`, mirroring the Rust value object field for field; which refs the user hid, and the predicates the sidebar reads |
 | `src/lib/graph/graph-constants.ts` | The sizes the graph is drawn in: the lane width, the dot radius, the strokes and the ref pills |
 | `src/lib/graph/graph-band.ts` | Where dots are held and rails fade once lanes run past an edge of the Graph column |
-| `src/components/graph/CommitGraph.svelte` | Lays out the rows of the pages `src/lib/graph/graph-pages.svelte.ts` reads, and places the overlay over them |
+| `src/components/graph/CommitGraph.svelte` | Lays out the rows `src/lib/graph/graph-pages.svelte.ts` reads and holds for the repository's view, and places the overlay over them |
 | `src/components/graph/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |
 | `src/components/graph/GraphLanes.svelte`, `src/components/graph/GraphDot.svelte` | The rails and the dot shapes |
 | `src/components/graph/RefPill.svelte` | A ref pill, its badge and its connector to the dot |

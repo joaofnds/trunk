@@ -52,15 +52,10 @@ describe("a page still loading while the graph is rebuilt", () => {
 	/** Opens the graph's first page and asks for the second, which the test holds,
 	 *  along with the request that would follow it. */
 	async function openWithPageTwoPending() {
-		let shown: readonly GraphCommit[] = [];
 		host.seedResponse("get_commit_graph", graphOf(pageFrom(0, OLD)));
 		const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
 		const retry = host.holdNextReply("get_commit_graph", isPageTwo);
-		const graph = openGraph({
-			oncommitschange: (commits) => {
-				shown = commits;
-			},
-		});
+		const graph = openGraph();
 		await screen.findByText("old commit 0");
 		void jumpTo(graph.component, oidAt(PAGE, "old"));
 		await pageTwo.entered;
@@ -69,7 +64,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 			graph,
 			pageTwo,
 			retry,
-			shownOids: () => shown.map(({ oid }) => oid),
+			shownOids: () => graph.pages.commits.map(({ oid }) => oid),
 		};
 	}
 
@@ -85,7 +80,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 	it("is dropped when it describes the graph the rebuild replaced", async () => {
 		const { graph, pageTwo, shownOids } = await openWithPageTwoPending();
 
-		graph.component.showGraph(graphOf(pageFrom(0, NEW)));
+		graph.pages.show(graphOf(pageFrom(0, NEW)));
 		await repliesShown();
 		pageTwo.release(graphOf(pageFrom(PAGE, OLD)));
 		await repliesShown();
@@ -109,7 +104,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 	// and the offset it asks with has to index the new layout.
 	it("is asked for again, and reaches the rebuilt graph's own rows", async () => {
 		const { graph, pageTwo, retry } = await openWithPageTwoPending();
-		graph.component.showGraph(graphOf(pageFrom(0, NEW)));
+		graph.pages.show(graphOf(pageFrom(0, NEW)));
 		await repliesShown();
 		pageTwo.release(graphOf(pageFrom(PAGE, OLD)));
 		await repliesShown();
@@ -178,7 +173,7 @@ describe("looking for a commit that never arrives", () => {
 	it("stops when every page is dropped as stale", async () => {
 		let graph: OpenGraph;
 		answerLaterPages(() => {
-			graph.component.showGraph(graphOf(pageFrom(0, { tag: "new" })));
+			graph.pages.show(graphOf(pageFrom(0, { tag: "new" })));
 			return graphOf(pageFrom(PAGE));
 		});
 		graph = await opened();
@@ -259,22 +254,18 @@ describe("reaching a commit deep in history", () => {
 describe("rows loaded page by page", () => {
 	it("are the rows the backend sent, not copies of them", async () => {
 		const served: GraphCommit[] = [];
-		let shown: readonly GraphCommit[] = [];
 		host.answers("get_commit_graph", ({ offset }) => {
 			const page = pageFrom(offset);
 			served.push(...page);
 			return graphOf(page);
 		});
-		const graph = openGraph({
-			oncommitschange: (commits) => {
-				shown = commits;
-			},
-		});
+		const graph = openGraph();
 		await screen.findByText("commit 0");
 
 		await jumpTo(graph.component, oidAt(PAGE));
 		await repliesShown();
 
+		const shown = graph.pages.commits;
 		expect(shown).toHaveLength(2 * PAGE);
 		expect(shown.filter((row, i) => row !== served[i])).toEqual([]);
 	});

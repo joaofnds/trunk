@@ -142,7 +142,7 @@ describe("a match on a page still being read when the user moves on", () => {
 
 		expect(tops()).toEqual(scrolledTo);
 		expect(search.selections.at(-1)).toBe(selected);
-		expect(search.component.loadedRows()).toBe(PAGE + 1);
+		expect(search.pages.commits.length).toBe(PAGE + 1);
 	});
 });
 

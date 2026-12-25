@@ -14,7 +14,6 @@ import {
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { GraphCommit } from "../../lib/command-replies.js";
 
 let host: GraphHost;
 
@@ -119,7 +118,7 @@ describe("a rebuild after the user read a second page", () => {
 		await graph.changes.change("graph");
 		await repliesShown();
 
-		expect(graph.component.loadedRows()).toBe(2 * PAGE);
+		expect(graph.pages.commits.length).toBe(2 * PAGE);
 	});
 
 	it("keeps the author width the second page earned", async () => {
@@ -151,12 +150,10 @@ describe("a newer graph in the cache", () => {
 	const SELECTED = oidAt(0);
 
 	let scheduler: FakeScheduler;
-	let shown: readonly GraphCommit[];
 	let selections: string[];
 
 	beforeEach(() => {
 		scheduler = new FakeScheduler();
-		shown = [];
 		selections = [];
 		const cached = [
 			commitAt(0, {
@@ -178,9 +175,6 @@ describe("a newer graph in the cache", () => {
 			{
 				...showingCommit(SELECTED),
 				oncommitnavigate: (oid) => selections.push(oid),
-				oncommitschange: (commits) => {
-					shown = commits;
-				},
 			},
 			{ scheduler },
 		);
@@ -212,7 +206,9 @@ describe("a newer graph in the cache", () => {
 		expect(cachedReads()).toEqual([
 			{ path: "/test/repo", offset: 0, loaded: 2 * PAGE },
 		]);
-		expect(shown[0].refs).toEqual([makeRef({ short_name: "moved-here" })]);
+		expect(graph.pages.commits[0].refs).toEqual([
+			makeRef({ short_name: "moved-here" }),
+		]);
 	});
 
 	it("is not read while the tab is hidden", async () => {
@@ -234,7 +230,9 @@ describe("a newer graph in the cache", () => {
 		await runTimers();
 
 		expect(cachedReads()).toHaveLength(1);
-		expect(shown[0].refs).toEqual([makeRef({ short_name: "moved-here" })]);
+		expect(graph.pages.commits[0].refs).toEqual([
+			makeRef({ short_name: "moved-here" }),
+		]);
 	});
 
 	it("keeps the rows read and the selected commit, and reads no repository", async () => {
@@ -246,7 +244,7 @@ describe("a newer graph in the cache", () => {
 		const row = screen
 			.getByText("commit 0")
 			.closest("[data-testid=commit-row]");
-		expect(graph.component.loadedRows()).toBe(2 * PAGE);
+		expect(graph.pages.commits.length).toBe(2 * PAGE);
 		expect(row).toHaveAttribute("aria-selected", "true");
 		expect(selections).toEqual([]);
 		expect(host.sent("refresh_commit_graph")).toEqual([]);

@@ -1,12 +1,13 @@
-import { onDestroy } from "svelte";
+import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { GraphCommit, GraphResponse } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import { readAtOnce } from "../repo-change-subscription.js";
-import type { StartRead } from "../repository-changes.js";
+import type { RepositoryChanges, StartRead } from "../repository-changes.js";
 import { getScheduler } from "../scheduler.js";
+import { withWipRow } from "./wip-row.js";
 
 type PageResult = "appended" | "target_absent" | "failed" | "stale";
 
@@ -25,12 +26,15 @@ interface DepthRecovery {
 
 interface GraphPagesView {
 	readonly repository: () => string;
-	/** Whether the stored ref visibility is known and the view hears repository
-	 *  changes. A page read before that shows refs the user hid, or a graph whose
-	 *  next change nobody reports. */
-	readonly readable: () => boolean;
-	/** Reads again what a refresh takes from the working tree and the stashes. */
-	readonly readWorktree: () => Promise<unknown>;
+	readonly changes: RepositoryChanges;
+	/** Whether it is known which refs the user hid, so no page shows one. */
+	readonly hiddenRefsKnown: () => boolean;
+	readonly inFront: () => boolean;
+	readonly dirty: () => boolean;
+}
+
+/** The list that draws the rows. */
+interface GraphDrawing {
 	readonly appended: (commits: readonly GraphCommit[]) => void;
 	readonly replaced: (commits: readonly GraphCommit[]) => void;
 	/** A refresh found the rows on screen current. */
@@ -54,6 +58,11 @@ export class GraphPages {
 	#revision = $state(0);
 	#ready = $state(false);
 
+	readonly wipLeads = $derived.by(() => this.view.dirty());
+	/** The rows as the graph lists them, the uncommitted changes' first. */
+	readonly rows = $derived(
+		this.wipLeads ? withWipRow(this.#commits) : this.#commits,
+	);
 	readonly loading = $derived(this.#pending !== undefined);
 	/** Until the first graph or its failure arrives there is nothing to show but
 	 *  the wait: a page can be held back by the stored ref visibility read, and the
@@ -66,15 +75,26 @@ export class GraphPages {
 	#recovery: DepthRecovery | undefined;
 	/** Whether a change was heard while no page could be read. */
 	#refreshOwed = false;
+	#drawing: GraphDrawing | undefined;
 
+	/** A page read before this shows refs the user hid, or a graph whose next
+	 *  change nobody reports. */
+	readonly #readable = $derived.by(
+		() => this.view.hiddenRefsKnown() && this.view.changes.listening,
+	);
 	readonly #refresh = new CoalescedTask(getScheduler(), () =>
-		this.#readRefreshed(),
+		this.#replaceWith((depth) => this.#refreshed(depth)),
 	);
 	readonly #catchUp = new CoalescedTask(getScheduler(), () =>
-		this.#readCached(),
+		this.#replaceWith((depth) => this.#cachedTo(depth)),
 	);
 
 	constructor(private readonly view: GraphPagesView) {
+		view.changes.follow("graph", (start) => this.#readAgain(start));
+		$effect(() => {
+			if (this.#readable) untrack(() => this.#open());
+		});
+		$effect(() => this.#followPublished());
 		onDestroy(() => {
 			this.#mounted = false;
 			this.#refresh.dispose();
@@ -107,19 +127,19 @@ export class GraphPages {
 		return this.#ready;
 	}
 
-	/** Reads the first page, once pages are readable, and what changed before. */
-	open(): Promise<void> {
-		const firstPage = this.loadNext();
-		if (this.#refreshOwed) this.#refresh.request();
-		this.#refreshOwed = false;
+	/** Whether the backend named no newer graph than the one shown. */
+	get upToDate(): boolean {
+		return (this.view.changes.graphRevision ?? 0) <= this.#revision;
+	}
 
-		return firstPage;
+	drawIn(drawing: GraphDrawing): void {
+		this.#drawing = drawing;
 	}
 
 	/** Joins the page in flight or starts the next one. A target below that page
 	 *  extends it, with up to a page of context. */
 	loadMore(through?: string): PageRequest | undefined {
-		if (!this.#mounted || !this.view.readable() || !this.#hasMore) return;
+		if (!this.#mounted || !this.#readable || !this.#hasMore) return;
 		if (this.#pending) return this.#pending;
 
 		this.#error = null;
@@ -132,12 +152,6 @@ export class GraphPages {
 	async loadNext(): Promise<void> {
 		let result = await this.loadMore()?.result;
 		while (result === "target_absent") result = await this.loadMore()?.result;
-	}
-
-	/** Builds the graph again from the repository. */
-	refresh(start: StartRead): void {
-		if (this.view.readable()) start(this.#refresh);
-		else this.#refreshOwed = true;
 	}
 
 	/** Reads the graph the backend already rebuilt. */
@@ -158,6 +172,30 @@ export class GraphPages {
 	/** Shows a graph read elsewhere, unless a newer one is already here. */
 	show(response: GraphResponse): void {
 		void this.#adopt(response, this.#sequence);
+	}
+
+	/** Reads the first page, once pages are readable, and what changed before. */
+	#open(): void {
+		void this.loadNext();
+		if (this.#refreshOwed) this.#refresh.request();
+		this.#refreshOwed = false;
+	}
+
+	/** Has the backend build the graph again from the repository. */
+	#readAgain(start: StartRead): void {
+		if (this.#readable) start(this.#refresh);
+		else this.#refreshOwed = true;
+	}
+
+	/** Shows a graph the backend rebuilt by itself, once this one is in front. */
+	#followPublished(): void {
+		const published = this.view.changes.graphRevision;
+		if (!this.#ready || !this.#readable || !this.view.inFront()) return;
+		if (published === undefined) return;
+
+		untrack(() => {
+			if (published > this.#revision) this.requestCatchUp();
+		});
 	}
 
 	async #readPage(through: string | undefined): Promise<PageResult> {
@@ -210,20 +248,7 @@ export class GraphPages {
 		this.#describe(response);
 		this.#commits = this.#commits.concat(response.commits);
 		this.#hasMore = response.has_more;
-		this.view.appended(response.commits);
-	}
-
-	async #readRefreshed(): Promise<void> {
-		const worktree = this.view.readWorktree();
-		try {
-			await this.#replaceWith((depth) => this.#refreshed(depth));
-		} finally {
-			await worktree;
-		}
-	}
-
-	#readCached(): Promise<void> {
-		return this.#replaceWith((depth) => this.#cachedTo(depth));
+		this.#drawing?.appended(response.commits);
 	}
 
 	/** Null when the rows on screen are the graph as it stands. */
@@ -272,7 +297,7 @@ export class GraphPages {
 		if (!this.#mounted || readSequence !== this.#sequence) return;
 
 		this.#error = null;
-		this.view.confirmed();
+		this.#drawing?.confirmed();
 	}
 
 	#adopt(
@@ -332,11 +357,11 @@ export class GraphPages {
 
 		// Held at installation, so a scroll or jump while either read was in flight
 		// owns the viewport.
-		const restorePlace = this.view.holdPlace();
+		const restorePlace = this.#drawing?.holdPlace();
 		this.#replace(expanded);
 		const installed = this.#sequence;
 
-		await restorePlace(() => this.#mounted && installed === this.#sequence);
+		await restorePlace?.(() => this.#mounted && installed === this.#sequence);
 	}
 
 	#replace(response: GraphResponse): void {
@@ -346,15 +371,14 @@ export class GraphPages {
 		this.#commits = response.commits;
 		this.#hasMore = response.has_more;
 		this.#error = null;
-		this.view.replaced(response.commits);
+		this.#drawing?.replaced(response.commits);
 	}
 
 	/** The view's first graph can predate a change the watcher reported before this
-	 *  view's listener could hear it, so an unchecked one gets the refresh that
-	 *  change's event would have requested. The listener hears every change after
-	 *  that, so later graphs need none. */
+	 *  view's listener could hear it, which an unchecked one says. The listener
+	 *  hears every change after that, so later graphs say nothing. */
 	#describe(response: GraphResponse): void {
-		if (!this.#ready && !response.checked) this.#refresh.request();
+		if (!this.#ready && !response.checked) this.view.changes.missed();
 		this.#ready = true;
 		this.#revision = response.revision;
 		this.#laneCount = response.max_columns;

@@ -1,5 +1,4 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
-import type { GraphCommit } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { atEitherPath, type FileKey, fileKey } from "../files/file-status.js";
 import {
@@ -11,7 +10,7 @@ import {
 	type SelectionState,
 	shiftClick,
 } from "../graph/compare-select.js";
-import { isWipRow } from "../graph/wip-row.js";
+import type { GraphPages } from "../graph/graph-pages.svelte.js";
 import { safeInvoke } from "../invoke.js";
 import type { CommitNav } from "../types.js";
 import type {
@@ -28,6 +27,7 @@ interface CommitGraphView {
 interface CommitNavigationView {
 	readonly commit: CommitSelection<unknown>;
 	readonly comparison: Comparison;
+	readonly pages: GraphPages;
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
 	readonly graph: () => CommitGraphView | null;
@@ -40,10 +40,6 @@ const FULL_OID = /^[0-9a-f]{40}$/i;
 
 export class CommitNavigation {
 	#intent = 0;
-	// Raw, since the rows are replaced, never edited, and a proxy on each would tax every
-	// walk over them.
-	#rows = $state.raw<readonly GraphCommit[]>([]);
-	#hasMore = $state(false);
 	readonly pager = $derived.by(() => this.#pagerAt(this.view.commit.oid));
 	readonly requestedPager = $derived.by(() => {
 		const { oid, requestedOid } = this.view.commit;
@@ -53,16 +49,13 @@ export class CommitNavigation {
 	readonly compared: ReadonlySet<string> = $derived.by(
 		() => new Set(this.view.comparison.requested?.picked ?? []),
 	);
-	readonly headOid = $derived(
-		this.#rows.find((commit) => commit.in_head_chain)?.oid ?? null,
+	readonly headOid = $derived.by(
+		() =>
+			this.view.pages.commits.find((commit) => commit.in_head_chain)?.oid ??
+			null,
 	);
 
 	constructor(private readonly view: CommitNavigationView) {}
-
-	showRows(rows: readonly GraphCommit[], hasMore: boolean) {
-		this.#rows = rows;
-		this.#hasMore = hasMore;
-	}
 
 	intent(): () => boolean {
 		const intent = this.#intent;
@@ -242,14 +235,18 @@ export class CommitNavigation {
 	}
 
 	#pagerAt(oid: string | null): CommitNav | null {
-		return computeCommitNav(this.#rows, oid, this.#hasMore);
+		const { rows, hasMore } = this.view.pages;
+
+		return computeCommitNav(rows, oid, hasMore);
 	}
 
 	#commitOids(): string[] {
-		return this.#rows.filter((row) => !isWipRow(row)).map((row) => row.oid);
+		return this.view.pages.commits.map(({ oid }) => oid);
 	}
 
 	#firstParentOf(oid: string): string | null {
-		return this.#rows.find((row) => row.oid === oid)?.parent_oids[0] ?? null;
+		const child = this.view.pages.commits.find((row) => row.oid === oid);
+
+		return child?.parent_oids[0] ?? null;
 	}
 }

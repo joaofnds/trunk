@@ -1,6 +1,6 @@
 import type { ComponentProps } from "svelte";
-import type CommitGraph from "../../components/graph/CommitGraph.svelte";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
+import type GraphOnPages from "./graph-on-pages.svelte";
 import { idleRemote } from "./remote-state.js";
 import { noReviewCounts } from "./review-props.js";
 import { NOTHING_CHANGED } from "./wip-stats.js";
@@ -8,7 +8,7 @@ import { NOTHING_CHANGED } from "./wip-stats.js";
 /** What the graph of `repoPath` takes from the tab on screen, with a clean
  *  working tree, no commit selected and no review, and a sidebar and listeners
  *  that are ready. Nobody acts on what the graph asks for. */
-export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
+export function graphOf(repoPath: string): ComponentProps<typeof GraphOnPages> {
 	return {
 		repoPath,
 		headBranch: undefined,
@@ -21,7 +21,7 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 		oncommitnavigate: () => {},
 		onsearchleave: () => {},
 		snapshotNavigationIntent: () => () => true,
-		oncommitschange: () => {},
+		onrows: () => {},
 		wipCount: 0,
 		wipMessage: "",
 		wipStats: NOTHING_CHANGED,
@@ -35,7 +35,7 @@ export function graphOf(repoPath: string): ComponentProps<typeof CommitGraph> {
 		onopenrebaseeditor: () => {},
 		onopenmessageeditor: async () => null,
 		reviewComments: { oids: new Set(), activeReviewId: null },
-		visibilityResolved: true,
+		hiddenRefsKnown: true,
 	};
 }
 

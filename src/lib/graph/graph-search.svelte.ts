@@ -36,8 +36,6 @@ interface GraphSearchView {
 	readonly repository: () => string;
 	readonly pages: GraphPages;
 	readonly tabActive: () => boolean;
-	/** Whether the graph on screen is the newest one the backend reported. */
-	readonly graphCurrent: () => boolean;
 	/** Answers whether the user has gone elsewhere since this call. */
 	readonly watchNavigation: () => () => boolean;
 	/** Selects a match and scrolls to it for as long as it is still wanted. */
@@ -67,7 +65,7 @@ export class GraphSearch {
 			: undefined,
 	);
 	readonly #inFront = $derived.by(
-		() => this.view.tabActive() && this.view.graphCurrent(),
+		() => this.view.tabActive() && this.view.pages.upToDate,
 	);
 	readonly #results = $derived.by(() =>
 		this.#inFront &&

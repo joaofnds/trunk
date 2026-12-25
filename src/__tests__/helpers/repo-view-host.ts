@@ -62,6 +62,8 @@ export class RepoViewHost extends RepositoryReadHost {
 			contentMode?: ContentMode;
 			repoPath?: string;
 			commits?: readonly GraphCommit[];
+			/** Whether no change was reported since the first graph was built. */
+			graphChecked?: boolean;
 		} = {},
 	) {
 		const panes = new FakePanes({
@@ -81,7 +83,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			],
 			max_columns: 1,
 			has_more: false,
-			checked: true,
+			checked: options.graphChecked ?? true,
 			revision: 1,
 		});
 		if (options.panels === undefined) await loadPanels();
