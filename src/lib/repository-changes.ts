@@ -1,28 +1,21 @@
 import { onDestroy } from "svelte";
 import type { CoalescedTask } from "./coalesced-task.js";
 
-/** What a change leaves out of date in a repository's view. `graph` is one the
- *  backend has yet to rebuild. */
 export type Stale = "graph" | "operation" | "refs" | "worktree";
 
-/** Starts a read nobody waits for, as soon as the change behind it asks. */
 export type StartRead = (read: CoalescedTask) => void;
 
 type Reread = (start: StartRead) => void;
 
 export interface RepositoryChanges {
-	/** Whether the view hears changes yet. One made before then goes unheard. */
 	readonly listening: boolean;
-	/** The newest graph the backend holds, or undefined while it named none. */
 	readonly graphRevision: number | undefined;
 	/** Has `reread` hear every change that leaves `stale` out of date. Call during
 	 *  component initialisation. */
 	follow(stale: Stale, reread: Reread): void;
-	/** A change was made before the view heard any. */
 	missed(): void;
 }
 
-/** Those who read something again when a change leaves it out of date. */
 export class StaleReads {
 	readonly #rereads = new Map<Stale, Set<Reread>>();
 

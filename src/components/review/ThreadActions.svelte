@@ -27,8 +27,6 @@ interface StateAction {
 	readonly key?: ReviewKey;
 }
 
-// Mark done comes last and in the success tone, since it is the step the
-// thread is waiting for and it sits at the card's edge.
 const STATE_ACTIONS: readonly StateAction[] = [
 	{
 		next: "dismissed",

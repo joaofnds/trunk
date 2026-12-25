@@ -175,8 +175,6 @@ let bodyClamped = $derived(
 		var(--text-callout)
 	);
 	overflow: hidden;
-	/* Fade the cut so the clamp reads as text continuing rather than as a
-       paragraph that happens to end mid-sentence. */
 	mask-image: linear-gradient(to bottom, black calc(100% - 1.6em), transparent);
 }
 </style>

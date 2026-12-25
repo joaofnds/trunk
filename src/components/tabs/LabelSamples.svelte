@@ -4,9 +4,7 @@ import type { TabLabel } from "../../lib/tabs/strip-labels.js";
 
 interface Props {
 	labels: ReadonlyMap<string, TabLabel>;
-	/** The width of the widest label, everything it shows included. */
 	labelWidth: number;
-	/** The width of the widest label's first letters. */
 	prefixWidth: number;
 }
 

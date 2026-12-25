@@ -244,7 +244,6 @@ function composersBlocker(
 	return null;
 }
 
-/** The entry kept under `identity`, which gives it up. */
 function taken<Entry>(
 	entries: Map<string, Entry>,
 	identity: readonly unknown[],

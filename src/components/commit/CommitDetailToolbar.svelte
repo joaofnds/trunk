@@ -13,14 +13,11 @@ interface Props {
 	oid: string;
 	shortOid: string;
 	onclose: () => void;
-	/** Where the commit the pane shows stands in the graph, for the readout. */
 	pager: CommitPager | null;
-	/** Where the chevrons and the keys step from. */
 	stepFrom: CommitPager | null;
 	onnavigate: ((oid: string) => void) | undefined;
 	/** False while the review panel holds the center, whose J and K move between threads. */
 	pagerKeys: boolean;
-	/** Controls drawn between the SHA and the pager. */
 	children?: Snippet;
 }
 
@@ -113,7 +110,6 @@ function handlePaneKeydown(e: KeyboardEvent) {
 </div>
 
 <style>
-/* The pager steps to the newer or older adjacent commit in graph order. */
 .pager {
 	display: inline-flex;
 	align-items: center;

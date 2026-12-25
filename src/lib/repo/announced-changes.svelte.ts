@@ -18,19 +18,15 @@ interface AnnouncedChangesView {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string;
 	readonly active: () => boolean;
-	/** Hears of every change that can move the working tree, the index or HEAD. */
 	readonly onlocalwork: () => void;
 	readonly onserverreplaced: () => void;
 	readonly readsAfter: (paths: readonly string[]) => readonly CoalescedTask[];
 }
 
-/** The changes the backend announces in a repository, told to those who show what
- *  each one leaves out of date. */
 export class AnnouncedChanges implements RepositoryChanges {
 	#listening = $state(false);
 	#graphRevision = $state<number | undefined>();
 	#waitingRefs = $state<number | undefined>();
-	/** Whether a command made one of the changes `#everything` has yet to read. */
 	#commandCompleted = false;
 	readonly #rereads = new StaleReads();
 	readonly #everything: CoalescedTask;

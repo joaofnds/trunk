@@ -5,8 +5,6 @@ import { ScrollbarThumb } from "./scrollbar-thumb.js";
 
 const LINGER_MS = 900;
 
-/** The thumbs one pane shows, which come and go together: one for each way it
- *  scrolled and for each pan in it that moved. */
 export class PaneThumbs {
 	readonly #thumbs = new Map<"vertical" | "horizontal" | Pan, ScrollbarThumb>();
 	#linger: number | undefined;
@@ -29,7 +27,6 @@ export class PaneThumbs {
 		this.#show(pan, () => panAxis(pan));
 	}
 
-	/** Repaints the thumbs whose place depends on where the pane scrolled. */
 	followPane(): void {
 		for (const thumb of this.#thumbs.values()) {
 			if (thumb.axis.movesWithPane) thumb.paint();
@@ -44,7 +41,6 @@ export class PaneThumbs {
 		for (const thumb of this.#thumbs.values()) thumb.release();
 	}
 
-	/** Lets the thumbs fade unless one is being dragged. */
 	settle(): void {
 		this.#hold();
 		if (this.#dragged) return;

@@ -5,8 +5,6 @@ import { buildOffsets } from "../virtual-window.js";
 /** A row's height in pixels, or the stable key of a row the page measures. */
 export type RowHeight = number | string;
 
-/** A stretch of the list. Rows of a known height are drawn a window at a time,
- *  and each measured row stays on the page. */
 type ListSection =
 	| {
 			readonly kind: "run";
@@ -18,12 +16,9 @@ type ListSection =
 
 interface HeightsView {
 	heights(): readonly RowHeight[];
-	/** Runs `publish`, which moves the rows, and keeps the reader's place. */
 	keepPlace(publish: () => void): void;
 }
 
-/** Where each row of a diff's list starts, with the rows whose height is known
- *  only once they are drawn measured as they change. */
 export class DiffListHeights {
 	readonly #measured = new SvelteMap<string, number>();
 	readonly #rows = new Set<HTMLElement>();
@@ -38,13 +33,11 @@ export class DiffListHeights {
 			),
 		),
 	);
-	/** Whether every row's height is known. */
 	readonly ready = $derived(
 		this.sections.every(
 			(section) => section.kind === "run" || this.#measured.has(section.key),
 		),
 	);
-	/** The top of each row, and the bottom of the last. */
 	readonly offsets = $derived.by(() =>
 		buildOffsets(
 			this.view
@@ -59,7 +52,6 @@ export class DiffListHeights {
 
 	constructor(private readonly view: HeightsView) {}
 
-	/** Whether a measured row is on the page. */
 	get measuring(): boolean {
 		return this.#rows.size > 0;
 	}
@@ -73,7 +65,6 @@ export class DiffListHeights {
 		return this.#indexes.get(keyOf(row));
 	}
 
-	/** Follows the height of a row whose `data-measured-row` holds its key. */
 	readonly measure = (row: HTMLElement) => {
 		this.#observer ??= new ResizeObserver((entries) => this.#resized(entries));
 		const observer = this.#observer;
@@ -148,7 +139,6 @@ function keyOf(row: HTMLElement): string {
 	return row.dataset.measuredRow ?? "";
 }
 
-/** The stretches of a list, or none where every height is known. */
 function sectionsOf(heights: readonly RowHeight[]): ListSection[] {
 	const sections: ListSection[] = [];
 	let start = 0;

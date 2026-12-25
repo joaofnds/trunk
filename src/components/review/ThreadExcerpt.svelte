@@ -8,9 +8,7 @@ import LinkButton from "../../lib/ui/LinkButton.svelte";
 
 interface Props {
 	thread: Thread;
-	/** The code it shows is gone or has changed, so it recedes. */
 	dimmed: boolean;
-	/** Whether a long excerpt shows every line. */
 	open: boolean;
 }
 
@@ -85,8 +83,6 @@ async function toggle(control: HTMLElement) {
 {/if}
 
 <style>
-/* One line per row, cut with an ellipsis rather than wrapped, so it reads as
-   the code it was. */
 .comment-card-diff {
 	font-family: var(--font-mono);
 	font-size: var(--text-small);

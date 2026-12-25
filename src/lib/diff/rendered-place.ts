@@ -6,8 +6,6 @@ import type {
 } from "../command-replies.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 
-/** The row an open comment goes under, the last one its lines reach, or
- *  undefined when no row shows those lines. */
 export function rowUnderComment(
 	diff: MarkdownDiff,
 	{ side, startLine, endLine, wholeFile }: ComposerPlace,

@@ -3,7 +3,6 @@ import type { FileKey } from "../../lib/files/file-status.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
-	/** The files with a merge draft that the staging list no longer names. */
 	paths: readonly FileKey[];
 	onrecover: (path: FileKey) => void;
 }

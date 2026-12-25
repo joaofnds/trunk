@@ -41,7 +41,6 @@ export type Placement =
 	| { readonly kind: "reopen"; readonly group: string }
 	| { readonly kind: "make"; readonly machine: string };
 
-/** The user's arrangement outranks the machine's group. */
 export function machinePlacement<T extends Identified>(
 	{ strip, memory }: RememberedStrip<T>,
 	tabId: string,

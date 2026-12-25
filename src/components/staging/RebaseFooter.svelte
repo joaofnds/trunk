@@ -18,9 +18,7 @@ import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 interface Props {
 	operation: OperationInfo;
 	stopped: StoppedOperation;
-	/** Whether no file is left in conflict, which Continue waits for. */
 	resolved: boolean;
-	/** The height the user gave it, which outlives the rebase. */
 	height: number;
 }
 

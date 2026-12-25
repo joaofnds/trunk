@@ -2,10 +2,8 @@ import type { HeadCommitMessage } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import { type CommitDraft, NOTHING_WRITTEN } from "./commit-drafts.js";
 
-/** The message an amend is being given, and the commit it is aimed at. */
 export class AmendMessage {
 	text = $state.raw(NOTHING_WRITTEN);
-	/** The message the text was filled with, to tell an edit from it. */
 	#filledWith = NOTHING_WRITTEN;
 	/** The amend names this commit, and the backend refuses once HEAD is
 	 *  another, so a pull or a commit landing meanwhile is never replaced under
@@ -13,7 +11,6 @@ export class AmendMessage {
 	#aimedAt: string | null = null;
 	#latestRead = 0;
 
-	/** `showing` says whether the form is in Amend. */
 	constructor(private readonly showing: () => boolean) {}
 
 	get edited(): boolean {
@@ -39,7 +36,6 @@ export class AmendMessage {
 		return head;
 	}
 
-	/** The commit to amend: HEAD as it is now when no read of it has answered. */
 	async target(repository: string): Promise<string> {
 		if (this.#aimedAt !== null) return this.#aimedAt;
 

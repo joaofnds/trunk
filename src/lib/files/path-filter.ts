@@ -84,8 +84,6 @@ function pathIndex<T extends PathEntry>(files: readonly T[]) {
 
 let segmenter: Intl.Segmenter | undefined;
 
-/** The UTF-16 positions in `text` of the runes fzf matched at `positions`,
- *  widened to each whole grapheme a matched rune belongs to. */
 export function displayPositions(
 	text: string,
 	positions: ReadonlySet<number>,

@@ -6,7 +6,6 @@ interface Size {
 	readonly height: number;
 }
 
-/** Where a tooltip goes in the window. */
 interface TooltipPlace {
 	readonly left: number;
 	readonly top: number;
@@ -15,7 +14,6 @@ interface TooltipPlace {
 	readonly maxHeight: number | null;
 }
 
-/** Under the trigger, or above it when the space below runs out. */
 export function tooltipPlace(
 	trigger: DOMRect,
 	{ tooltip, viewport }: { readonly tooltip: Size; readonly viewport: Size },
@@ -41,8 +39,6 @@ export function tooltipPlace(
 	return { left, top, maxHeight: null };
 }
 
-/** Centers a tooltip under its trigger, as far as neither edge of the window
- *  cuts it. */
 function clampedLeft(
 	trigger: { left: number; width: number },
 	{

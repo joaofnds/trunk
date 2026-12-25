@@ -1,7 +1,4 @@
 <script lang="ts">
-// Where a card inside the diff sits. The diff already names the file, so the
-// card names its lines and the review it belongs to.
-
 import type { Thread } from "../../lib/command-replies.js";
 import { diffLabel, fullLocation } from "../../lib/review/thread-labels.js";
 import { threadLocation } from "../../lib/review/thread-location.js";

@@ -6,18 +6,13 @@ import { REVIEW_KEYS } from "./review-shortcuts.js";
 
 interface ReviewKeysView {
 	readonly cursor: ReviewCursor;
-	/** Whether the panel is on screen and takes keys. */
 	active(): boolean;
-	/** The panel and the list of reviews beside it. The keys work from either,
-	 *  and a control anywhere else keeps its own. */
 	owns(element: Element): boolean;
-	/** Goes to the code of a thread, if it has any. */
 	open(thread: Thread): void;
 	reply(thread: Thread): void;
 	setState(thread: Thread, state: ThreadState): void;
 }
 
-/** What the keys do, as the panel says it under the threads. */
 export const REVIEW_KEY_LEGEND: readonly {
 	readonly keys: readonly string[];
 	readonly meaning: string;

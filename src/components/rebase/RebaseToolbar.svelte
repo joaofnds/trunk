@@ -10,9 +10,7 @@ import CommitChip from "../CommitChip.svelte";
 interface Props {
 	branch: string;
 	base: RebaseBase;
-	/** Whether the user changed the plan. */
 	changed: boolean;
-	/** Whether git is running the plan, which holds it as it is. */
 	held: boolean;
 	onfind: () => void;
 	onreset: () => void;

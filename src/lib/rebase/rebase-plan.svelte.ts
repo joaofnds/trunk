@@ -7,7 +7,6 @@ import {
 	type WrittenMessages,
 } from "./planned-messages.js";
 
-/** A commit the rebase replays, and what the plan makes of it. */
 export interface PlannedCommit {
 	readonly oid: string;
 	readonly shortOid: string;
@@ -26,8 +25,6 @@ interface PlanProblem {
 interface RebasePlanView {
 	/** The commits to replay, oldest first, as git replays them. */
 	commits(): readonly RebaseTodoItem[];
-	/** Told the commit the cursor is on, when it moves or the user presses it
-	 *  again. */
 	onfocus(oid: string): void;
 }
 
@@ -49,11 +46,9 @@ export class RebasePlan {
 	readonly order: string = $derived.by(() =>
 		this.#items.map(({ oid }) => oid).join(),
 	);
-	/** Why git could not run it, or null when it can. */
 	readonly problem: PlanProblem | null = $derived.by(() =>
 		problemIn(this.#items),
 	);
-	/** Whether the user changed anything in it. */
 	readonly changed: boolean = $derived.by(() =>
 		this.#items.some(
 			({ oid, action }, index) =>
@@ -94,8 +89,6 @@ export class RebasePlan {
 		return this.#messages[index];
 	}
 
-	/** Whether a message can be written for the commit at `index`. A dropped one
-	 *  takes none, and neither does a squash with no commit to fold into. */
 	takesMessage(index: number): boolean {
 		const { oid, action } = this.#items[index];
 		if (action === "squash") return this.#messages[index].covers !== oid;
@@ -107,7 +100,6 @@ export class RebasePlan {
 		this.#cursor = index;
 	}
 
-	/** Moves the cursor to a commit the user pressed. */
 	press(index: number): void {
 		if (this.#cursor === index) this.view.onfocus(this.#items[index].oid);
 		else this.#cursor = index;
@@ -118,7 +110,6 @@ export class RebasePlan {
 		this.#cursor = Math.max(0, Math.min(last, this.#cursor + direction));
 	}
 
-	/** Moves a commit, and the cursor with it. */
 	move(from: number, to: number): void {
 		if (to < 0 || to >= this.#items.length) return;
 
@@ -133,7 +124,6 @@ export class RebasePlan {
 		);
 	}
 
-	/** Gives a commit the message the user wrote, which makes a pick a reword. */
 	write({
 		oid,
 		message,

@@ -8,8 +8,6 @@ import type { PickerItem } from "./recent-picker-items.js";
 
 type ListedFolder = Extract<FolderThere, { readonly kind: "listed" }>;
 
-/** The path a folder field holds: the folder it names, as typed, and what
- *  follows its last slash, which filters that folder's subfolders. */
 export interface FieldPath {
 	readonly folder: string;
 	readonly filter: string;
@@ -25,11 +23,6 @@ export function fieldPath(value: string): FieldPath | null {
 	return { folder: value.slice(0, cut) || "/", filter: value.slice(cut + 1) };
 }
 
-/** The run of items the picker lists for the path in the folder `field` and
- *  the `folder` it names: with no filter, the folder itself where it is a
- *  repository, the way up and its subfolders, hidden ones only once
- *  `showHidden`; with one, the subfolders it matches, hidden ones too once it
- *  starts with a dot. */
 export function fieldItems(
 	field: FieldPath | null,
 	folder: FolderThere | undefined,
@@ -79,7 +72,6 @@ function filteredItems(
 	];
 }
 
-/** What an empty search lists under the subfolders of `folder` it shows. */
 function folderNotices(folder: ListedFolder, shown: number): PickerItem[] {
 	const notices: string[] = [];
 	if (shown === 0) notices.push(noneShown(folder.entries.length));
@@ -94,10 +86,6 @@ function noneShown(hidden: number): string {
 	return `${plural(hidden, "hidden folder")}. Type . or press ⌘⇧. to show ${hidden === 1 ? "it" : "them"}`;
 }
 
-/** The subfolders among `entries` whose names hold the letters of `filter`
- *  in order: the name it spells first, then as fzf ranks them, which puts a
- *  name the filter starts above one it starts a word of, and the newest first
- *  among those fzf scores alike. */
 function matching(
 	entries: readonly EntryThere[],
 	filter: string,
@@ -123,14 +111,11 @@ function matching(
 	}));
 }
 
-/** The folder that holds `path`, `/` for a folder in the root. */
 function parentOf(path: string): string {
 	const trimmed = path.replace(/\/+$/, "");
 	return trimmed.slice(0, trimmed.lastIndexOf("/")) || "/";
 }
 
-/** What the folder field holds once the picker goes into the folder at
- *  `path`, with `~` for the Mac's `home`. */
 export function fieldValueFor({
 	path,
 	home,
@@ -142,8 +127,6 @@ export function fieldValueFor({
 	return shown.endsWith("/") ? shown : `${shown}/`;
 }
 
-/** What Tab makes of the folder field's `value` on `entry`: the path of a
- *  subfolder, to list it, or the name of a repository, for Enter to open. */
 export function completion(
 	value: string,
 	entry: EntryThere,
@@ -156,7 +139,6 @@ export function completion(
 	return folder + folderName(entry.path);
 }
 
-/** `path` as the picker shows it, with `~` for the Mac's `home`. */
 export function shownPath({
 	path,
 	home,

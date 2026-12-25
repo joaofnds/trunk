@@ -27,7 +27,6 @@ export class NewestReadSlots {
 		this.#admitWaiting = null;
 	}
 
-	/** Hands the slot straight to whoever waits for one. */
 	leave(): void {
 		if (this.#admitWaiting === null) {
 			this.#busy -= 1;

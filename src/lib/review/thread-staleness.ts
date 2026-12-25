@@ -37,7 +37,6 @@ export class ThreadStaleness {
 		if (this.#tabActive) this.#refCheck.invalidate();
 	}
 
-	/** Moved refs wait for their tab to come back on screen. */
 	setActive(active: boolean): void {
 		this.#tabActive = active;
 		if (active && this.#refsPending) this.#refCheck.invalidate();

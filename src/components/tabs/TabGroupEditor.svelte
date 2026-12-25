@@ -26,11 +26,9 @@ interface Props {
 	group: TabGroup;
 	onrename: (name: string) => void;
 	onrecolor: (color: LaneColor) => void;
-	/** Whether the strip has a place for the group one step that way. */
 	canMove: (step: TabStep) => boolean;
 	onmove: (step: TabStep) => void;
 	onungroup: () => void;
-	/** Closes the group's tabs and keeps the group to reopen. */
 	onclosegroup: () => void;
 	onclose: () => void;
 }
@@ -81,8 +79,6 @@ function closeOnEnter(event: KeyboardEvent) {
 	onkeydowncapture={closeOnEscape}
 />
 
-<!-- Opens from a tab group's chip, to name the group, color it, move it, ungroup
-	it and close it. -->
 <div class="contents" bind:this={editor}>
 	<Popover variant="panel" role="dialog" aria-label="Edit group">
 		<TextField

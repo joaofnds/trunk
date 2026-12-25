@@ -17,7 +17,6 @@
 	initial-value: 2000;
 }
 
-/* ── Diff views: how long a jump's flash shows (src/lib/row-flash.svelte.ts) ── */
 @property --diff-flash-duration {
 	syntax: "<time>";
 	inherits: true;
@@ -36,7 +35,6 @@
 	initial-value: 0px;
 }
 
-/* ── Tab groups: member slot progress ── */
 @property --tab-fold-width-progress {
 	syntax: "<number>";
 	inherits: true;
@@ -49,7 +47,6 @@
 	initial-value: ellipsis;
 }
 
-/* ── Diff rows: the fixed heights the views hand their rows (src/lib/diff/diff-row-heights.ts) ── */
 @property --diff-hunk-header-height {
 	syntax: "*";
 	inherits: true;
@@ -66,7 +63,6 @@
 	initial-value: 0px;
 }
 
-/* ── Diff rows: the code's size and leading, and the columns before it ── */
 @property --diff-code-size {
 	syntax: "*";
 	inherits: true;
@@ -88,7 +84,6 @@
 	initial-value: 0px;
 }
 
-/* ── Split view: horizontal pan and each half's widest line ── */
 @property --pan-x {
 	syntax: "*";
 	inherits: true;
@@ -105,21 +100,18 @@
 	initial-value: 0px;
 }
 
-/* ── Diff views: the width of the blame column between the split halves ── */
 @property --blame-between {
 	syntax: "*";
 	inherits: true;
 	initial-value: 0px;
 }
 
-/* ── Blame column: the color of the author a run names ── */
 @property --author {
 	syntax: "<color>";
 	inherits: true;
 	initial-value: transparent;
 }
 
-/* ── Diff views: the blame column's width before each side's line numbers ── */
 @property --blame-inset-old {
 	syntax: "*";
 	inherits: true;
@@ -131,21 +123,18 @@
 	initial-value: 0px;
 }
 
-/* ── Rendered markdown: the inset a container pads its prose with ── */
 @property --md-prose-inset {
 	syntax: "*";
 	inherits: true;
 	initial-value: 0px;
 }
 
-/* ── Commit message: how many body lines show before the fade ── */
 @property --body-clamp-lines {
 	syntax: "<integer>";
 	inherits: true;
 	initial-value: 0;
 }
 
-/* ── Commit list: the measured width of each sized column (src/lib/graph/column-widths.ts) ── */
 @property --column-ref-width {
 	syntax: "*";
 	inherits: true;
@@ -177,14 +166,12 @@
 	initial-value: 0px;
 }
 
-/* ── Thread tones: the state colour a diff line hands its edge and gutter pill ── */
 @property --thread-tone {
 	syntax: "<color>";
 	inherits: true;
 	initial-value: transparent;
 }
 
-/* ── Graph lanes: the lane colour a section hands the refs and rails it draws ── */
 @property --lane {
 	syntax: "<color>";
 	inherits: true;

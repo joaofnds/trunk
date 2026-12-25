@@ -32,7 +32,6 @@ import type { TabInfo } from "./tab-types.js";
 
 interface WindowTabsView {
 	readonly scheduler: Scheduler;
-	/** Names a new tab or group. */
 	readonly newId: () => string;
 	frozen(): boolean;
 	drawable(): boolean;
@@ -368,7 +367,6 @@ export class WindowTabs {
 		this.activate(this.#blank()?.id ?? this.#addBlank({ fallback: true }));
 	}
 
-	/** Selects the tab Chromium would. */
 	#closeInto(
 		tabId: string,
 		next: TabStrip<TabInfo>,

@@ -32,7 +32,6 @@ import {
 import { getRecentRepos, type RecentRepo } from "./recent-repos.js";
 
 interface RecentPickerView {
-	/** Whether a Mac's hidden folders are listed. */
 	readonly showHidden: boolean;
 	focusField(): void;
 	revealHighlighted(): void;
@@ -44,16 +43,12 @@ interface RecentPickerView {
 /** The recent repositories to open one of, here and on the user's other Macs,
  *  whose folders it browses too. Construct during component initialisation. */
 export class RecentPicker {
-	/** What the field holds: a search, or the path of a folder on a Mac. */
 	query = $state("");
-	/** Which of the choices the keys act on. */
 	highlighted = $state(0);
 	readonly machines: MachineAnswers;
 	#view = $state.raw<PickerView>({ kind: "all" });
 	#recents = $state.raw<readonly ShownRepository[] | null>(null);
-	/** The folder on show while browsing a Mac, `undefined` until it answers. */
 	#folder = $state.raw<FolderThere | undefined>();
-	/** Which folder the answer now arriving was asked for. */
 	#asking = 0;
 	readonly #typedPath = $derived(
 		this.#view.kind === "folder" ? fieldPath(this.query) : null,
@@ -96,18 +91,14 @@ export class RecentPicker {
 		return this.#recents?.length === 0;
 	}
 
-	/** Why the Mac could not list the folder being browsed. */
 	get failure(): string | null {
 		return this.#view.kind === "folder" ? folderFailure(this.#folder) : null;
 	}
 
-	/** Whether Tab has a highlighted subfolder to complete the field to. */
 	get completes(): boolean {
 		return completesTo(this.choices[this.highlighted]);
 	}
 
-	/** Goes from a Mac's folders to the Mac, from a Mac to every repository, and
-	 *  from there out of the picker. */
 	back(): void {
 		const view = this.#view;
 		switch (view.kind) {
@@ -229,7 +220,6 @@ export class RecentPicker {
 		void tick().then(() => this.view.focusField());
 	}
 
-	/** Lists the folder the field names while a Mac is browsed. */
 	#followField(): void {
 		const view = this.#view;
 		if (view.kind !== "folder") return;
@@ -241,7 +231,6 @@ export class RecentPicker {
 		});
 	}
 
-	/** Drops the folder on show, and any answer still coming for one. */
 	#forgetFolder(): void {
 		this.#asking += 1;
 		this.#folder = undefined;
@@ -259,7 +248,6 @@ export class RecentPicker {
 		if (folder.kind === "not_connected") this.machines.lost(machine);
 	}
 
-	/** Goes into the folder at `path` on the Mac being browsed. */
 	#enter(path: string): void {
 		if (this.#view.kind !== "folder") return;
 
@@ -287,8 +275,6 @@ export class RecentPicker {
 		this.view.revealHighlighted();
 	}
 
-	/** Among a Mac's folders the highlight starts past the way up, on what Tab
-	 *  and Return go into. */
 	#startPastTheWayUp(): void {
 		if (this.#view.kind !== "folder") return;
 

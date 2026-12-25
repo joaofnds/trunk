@@ -10,7 +10,6 @@ export class WorkQueue {
 		return done;
 	}
 
-	/** Settles once the work asked for so far has run. */
 	settled(): Promise<unknown> {
 		return this.#last;
 	}

@@ -26,7 +26,6 @@ interface Props {
 	dots: readonly OverlayNode[];
 	geometry: PathContext;
 	band: GraphBand;
-	/** Where the band starts in the drawing. */
 	x: number;
 	height: number;
 	/** Ends the id of everything defined here, unique to this graph in the page. */

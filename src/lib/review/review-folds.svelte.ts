@@ -12,9 +12,6 @@ interface Press {
 	readonly folded: boolean;
 }
 
-/** A block whose threads are all settled when it first shows starts folded,
- *  and one the reader settles stays open under them. A search folds of its
- *  own, so clearing it brings the review back as it was folded. */
 export class ReviewFolds {
 	readonly #presses = new SvelteMap<string, Press>();
 	// Not state, since it is written while the bars render, once a key.
@@ -50,7 +47,6 @@ export class ReviewFolds {
 		});
 	}
 
-	/** Two reviews can hold one commit, and each keeps its own folds. */
 	#inReview(key: string): string {
 		return `${this.view.reviewId()}:${key}`;
 	}

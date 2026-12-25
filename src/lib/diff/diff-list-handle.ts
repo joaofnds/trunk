@@ -1,6 +1,5 @@
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 
-/** What the mounted list lets the view around it ask for. */
 export interface DiffListHandle {
 	isReady(): boolean;
 	readingThread(): ThreadReadingPosition | null;

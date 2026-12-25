@@ -2,18 +2,14 @@ import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { HistoryWords } from "./history-naming.js";
 import { refusalDetail } from "./line-author.js";
 
-/** The one sentence that says how the reading of a history stands. */
 interface HistoryNotice {
 	readonly text: string;
 	readonly tone?: "fault" | "busy";
-	/** Whether reading again may answer what this reading could not. */
 	readonly retries: boolean;
 }
 
 type Reading = Pick<FileHistoryVisit, "pressed" | "status" | "changes">;
 
-/** What there is to say beside the versions listed, or null where they say it
- *  all. */
 export function historyNotice(
 	visit: Reading,
 	words: HistoryWords,
@@ -32,7 +28,6 @@ export function historyNotice(
 	return text === null ? null : { text, retries: false };
 }
 
-/** Whether the history waits on a press or on a page of its changes. */
 export function isReading(visit: Reading): boolean {
 	return (
 		visit.pressed?.state.status === "pressing" ||

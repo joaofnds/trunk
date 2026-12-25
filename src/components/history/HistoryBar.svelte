@@ -7,7 +7,6 @@ import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
 	names: HistoryNames;
-	/** The commit the listed history starts from, or null while none is listed. */
 	start: string | null;
 	onclose: () => void;
 }
@@ -28,7 +27,6 @@ const TOOLS = "flex shrink-0 items-center gap-1";
 const closing = $derived(`Close ${names.title.toLowerCase()}`);
 </script>
 
-<!-- The one line that says what the history is of and where it starts. -->
 <div class={BAR}>
 	<span class={TITLE}>{names.title}</span>
 	<span class={SUBJECT}>
@@ -59,7 +57,6 @@ const closing = $derived(`Close ${names.title.toLowerCase()}`);
 </div>
 
 <style>
-/* A narrow dock keeps the file's name and gives up what else the bar says. */
 @container file-history (max-width: 480px) {
 	.title,
 	.start {

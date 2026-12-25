@@ -11,8 +11,6 @@ interface Point {
  *  shorter than a line is tall or a line between two of them goes unseen. */
 const TRIED_EVERY = 8;
 
-/** The line of code in `surface` that a pointer going straight from `from` to
- *  `to` was over last. */
 function lastCrossed(
 	surface: HTMLElement,
 	from: Point,
@@ -59,7 +57,6 @@ export function codeHovers(
 			onpoint(row, side);
 		}
 
-		/** Points at the line a pointer now off the code crossed last. */
 		function pointBehind(e: MouseEvent, from: Point | null) {
 			if (from === null || e.buttons !== 0) return;
 

@@ -8,24 +8,16 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Framing =
 	| {
-			/** One segment of a TabStrip, an equal share of its track, with
-			 *  a fill and frame while selected. */
 			readonly variant?: "strip";
 			readonly trailing?: never;
 	  }
 	| {
-			/** The target of a tab its caller frames and paints as a grid, whose
-			 *  one cell it fills. */
 			readonly variant: "framed";
-			/** The control laid over the tab's trailing edge, in the room the tab
-			 *  keeps clear after its label: one `xs` control, beside the tab and
-			 *  never inside it. */
 			readonly trailing: Snippet;
 	  };
 
 type Props = Omit<HTMLButtonAttributes, "class" | "style" | "role"> &
 	Framing & {
-		/** Whether this is the tab its tablist has open. */
 		readonly selected: boolean;
 	};
 
@@ -61,12 +53,6 @@ const TAB_ORDER: Record<TabVariant, number | undefined> = {
 };
 </script>
 
-<!--
-	One tab of a tablist. In a TabStrip it takes an equal share of the track,
-	and the selected one has a lighter fill and a full frame. Framed,
-	it is the whole target of a tab its caller draws, with the trailing control
-	over its trailing edge as a sibling.
--->
 <button
 	{type}
 	role="tab"

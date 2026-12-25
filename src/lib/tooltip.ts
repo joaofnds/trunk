@@ -4,8 +4,6 @@ import { TooltipPopup } from "./tooltip-popup.js";
 
 export const SHOW_DELAY_MS = 300;
 
-/** The tooltip of one element, from when the reader reaches the element until
- *  they leave it. */
 export class Tooltip {
 	readonly #attending = new AbortController();
 	readonly #textChanges = new MutationObserver(() => this.#refresh());
@@ -86,9 +84,6 @@ export class Tooltip {
 		this.#popup = null;
 	}
 
-	/** Moves the tooltip with its trigger as a pane holding it scrolls, and
-	 *  hides it once the pane scrolls the trigger out of view, where it would
-	 *  float beside the pane with nothing under it. */
 	#followScroll(event: Event): void {
 		const pane = event.target;
 		if (!(pane instanceof Node) || !pane.contains(this.trigger)) return;

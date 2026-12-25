@@ -165,8 +165,6 @@ export class PushRecovery {
 	}
 }
 
-/** True only for as long as the merge or rebase the pull stopped in is under
- *  way. */
 function reportsAStop({ code }: TrunkError): boolean {
 	return code === "rebase_conflict" || code === "merge_conflict";
 }

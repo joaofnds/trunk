@@ -1,5 +1,3 @@
-/** Whether the window reviews this repository, and whether a file has the center
- *  in place of the review. */
 export class ReviewSession {
 	#active = $state(false);
 	#showsDiff = $state(false);

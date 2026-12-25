@@ -73,7 +73,6 @@ import DiffViewer from "./DiffViewer.svelte";
 
 interface Props {
 	file: FileDiff | null;
-	/** The file's row in its revision's list, on show until the diff arrives. */
 	listed?: FileStatus | null;
 	commitDetail: CommitDetail | null;
 	comparison?: ComparePair | null;

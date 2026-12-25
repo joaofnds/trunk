@@ -29,8 +29,6 @@ const fillsHow = $derived.by(() => {
 	<MessageSquare size={16} />
 {/snippet}
 
-<!-- What the panel says while it has no thread to show: why, and what to do
-     about it. -->
 {#if reviewComments.shownReadState === "pending"}
 	<p role="status" class="m-0 px-4 py-6 text-text-muted">
 		{review ? "Reading this review…" : "Reading this repository's reviews…"}

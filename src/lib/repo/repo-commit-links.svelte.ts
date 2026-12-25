@@ -21,7 +21,6 @@ export function linkRepoCommits({
 			safeInvoke("resolve_commit_hashes", { path, hashes }),
 		);
 	let lookups = $state.raw(newLookups());
-	// A fetch or a change of history can bring a commit that was missing.
 	changes.follow("refs", () => {
 		lookups = newLookups();
 	});

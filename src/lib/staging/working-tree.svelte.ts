@@ -16,7 +16,6 @@ import type { StagingAction, StagingSection } from "./working-tree-file.js";
 interface WorkingTreeView {
 	readonly scheduler: Scheduler;
 	readonly changes: RepositoryChanges;
-	/** The files listed are others than before, or were read again. */
 	onstatus(): void;
 }
 

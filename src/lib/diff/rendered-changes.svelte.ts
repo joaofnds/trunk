@@ -4,7 +4,6 @@ import { RowFlash } from "../row-flash.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import { adjacentStop, type StopJump } from "./diff-nav.js";
 
-/** The changes a rendered document shows, for `]` and `[` to step through. */
 export class RenderedChanges {
 	viewport: HTMLElement | null = null;
 	readonly #blocks = new Map<number, HTMLElement>();
@@ -16,7 +15,6 @@ export class RenderedChanges {
 		onDestroy(() => this.#flash.stop());
 	}
 
-	/** Names the block a jump to `change` goes to. */
 	mark(change: number | null): Attachment<HTMLElement> {
 		return (block) => {
 			if (change === null) return;
@@ -63,7 +61,6 @@ export class RenderedChanges {
 		if (this.#lastJump?.top !== this.viewport?.scrollTop) this.#lastJump = null;
 	}
 
-	/** Forgets the last jump, once the blocks are laid out another way. */
 	reset() {
 		this.#lastJump = null;
 		this.#flash.stop();

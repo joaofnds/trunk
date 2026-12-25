@@ -1,7 +1,6 @@
 <script lang="ts">
 interface Props {
 	rows: number;
-	/** Insets the rows for a pane that holds nothing else. */
 	inset?: boolean;
 }
 

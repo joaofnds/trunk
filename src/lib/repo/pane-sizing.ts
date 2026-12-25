@@ -1,30 +1,23 @@
 import { followDrag } from "../pointer-drag.js";
 
-/** A side pane's width and collapse, as the user set them and as they are kept. */
 export interface SidePane {
 	readonly width: number;
 	readonly collapsed: boolean;
 	resize(width: number): void;
-	/** Keeps the width for the next launch. */
 	keepWidth(): void;
 	collapse(collapsed: boolean): void;
 }
 
 interface PaneSizingOptions {
 	readonly pane: SidePane;
-	/** Which of the pane's edges its splitter sits on, so which way widens it. */
 	readonly splitterEdge: "left" | "right";
-	/** The narrowest the pane is drawn open: narrower, it collapses. */
 	readonly floor: () => number;
-	/** The widest the pane may go, which the room beside it can lower. */
 	readonly max: () => number;
-	/** The width the layout draws the open pane at, which the room can narrow. */
 	readonly drawn: () => number;
 	/** Runs before a drag or a step first changes a width, so every pane can adopt its drawn width. */
 	readonly beforeresize: () => void;
 }
 
-/** A run of narrowing steps, and the width the pane had before the first. */
 interface NarrowingSteps {
 	readonly from: number;
 	readonly floor: number;
@@ -67,7 +60,6 @@ export class PaneSizing {
 		this.#storeIfChangedFrom(width);
 	}
 
-	/** Closes the open pane, or reopens a collapsed one at the width it had. */
 	toggle(): void {
 		this.#pane.collapse(!this.#pane.collapsed);
 	}
@@ -114,7 +106,6 @@ export class PaneSizing {
 		if (!this.#resizing) this.#pane.keepWidth();
 	}
 
-	/** How much moving the splitter right by `delta` widens the pane. */
 	#widening(delta: number): number {
 		return this.options.splitterEdge === "right" ? delta : -delta;
 	}
@@ -123,7 +114,6 @@ export class PaneSizing {
 		return this.#pane.collapsed ? 0 : this.options.drawn();
 	}
 
-	/** Adopts every pane's drawn width, and returns this pane's width from before. */
 	#beginResize(): number {
 		const width = this.#pane.width;
 		this.#resizing = true;
@@ -150,7 +140,6 @@ export class PaneSizing {
 		if (this.#pane.width > floor) this.#pane.resize(floor);
 	}
 
-	/** Reports whether the width collapsed the pane. */
 	#resize(width: number): boolean {
 		const floor = this.options.floor();
 		if (width < floor) {

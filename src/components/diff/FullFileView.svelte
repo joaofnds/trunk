@@ -24,13 +24,10 @@ interface Props extends DiffLayoutProps {
 		filePath: string,
 		selectedIndices: ReadonlySet<number>,
 	) => void;
-	/** A shift-click stretched the selection to these lines, which the comment
-	 *  being written follows. */
 	onextendcomment: (
 		filePath: string,
 		selectedIndices: ReadonlySet<number>,
 	) => void;
-	/** Lists the commits that changed the selected lines. */
 	linesHistory: LinesHistory;
 }
 
@@ -67,8 +64,6 @@ const history = $derived(
 		: props.linesHistory(props.file, selection.content),
 );
 
-// The line the selection's actions sit on, its last, from the press
-// that starts the selection and while no composer is open.
 const actionIndex = $derived(
 	(commentable || history !== null) &&
 		props.composer === null &&
@@ -93,7 +88,6 @@ function commentFromKeys(e: KeyboardEvent) {
 	comment();
 }
 
-/** Selects from the lines of the new file, which a comment can be on. */
 function gripOf({ line, path, flatIndex }: LineRow): LineGrip | null {
 	if (line.new_lineno === null) return null;
 

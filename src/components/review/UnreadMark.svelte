@@ -1,7 +1,4 @@
 <script lang="ts">
-// An agent answer the user has not been shown: a dot to find it by while
-// scanning, and words that say what it means without the color.
-
 import type { Snippet } from "svelte";
 
 interface Props {

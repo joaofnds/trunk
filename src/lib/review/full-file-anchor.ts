@@ -31,8 +31,6 @@ export function captureFullFileLines(
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
 
-	// The removed lines carry no new-side number, so they leave both the range and the
-	// excerpt.
 	const survivors = orderedIndices.flatMap((i) => {
 		const line = allLines[i];
 		return line.new_lineno === null ? [] : [{ line, number: line.new_lineno }];

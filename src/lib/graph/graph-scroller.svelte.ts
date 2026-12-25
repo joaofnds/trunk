@@ -12,14 +12,10 @@ import {
  *  the rebuilt graph, low enough that a persistent failure stops quickly. */
 const PAGE_ATTEMPT_BUDGET = 3;
 
-/** The virtual list, as far as scrolling it goes. */
 export interface GraphList {
-	/** Scrolls the least distance that shows the whole row. */
 	reveal(index: number): void;
 }
 
-/** How far down the list is, by the row at its top, which other rows can come to
- *  stand above. */
 export interface GraphPlace {
 	readonly oid: string;
 	readonly index: number;
@@ -29,14 +25,10 @@ export interface GraphPlace {
 interface GraphScrollerView {
 	readonly pages: GraphPages;
 	readonly list: () => GraphList | null;
-	/** The list's scroller, or null while the list is not mounted. */
 	readonly viewport: () => HTMLElement | null;
-	/** The mounted row at `index`, or null outside the rendered window. */
 	readonly mountedRow: (index: number) => Element | null;
 }
 
-/** Moves the graph to a commit. Each move the user asks for replaces the one
- *  before it, so a jump still loading its page never undoes a later choice. */
 export class GraphScroller {
 	/** The height a row takes on screen. The browser snaps rows to device pixels
 	 *  when zoomed, so this drifts from the styled height, and over thousands of
@@ -57,13 +49,11 @@ export class GraphScroller {
 		});
 	}
 
-	/** Answers whether the user has moved elsewhere since this call. */
 	watch(): () => boolean {
 		const move = this.#moves;
 		return () => move === this.#moves;
 	}
 
-	/** Cancels every move still under way. */
 	claim(): () => boolean {
 		this.#moves += 1;
 		return this.watch();
@@ -74,7 +64,6 @@ export class GraphScroller {
 		return Math.max(1, Math.floor(height / this.rowHeight) - 1);
 	}
 
-	/** Centres the row of a commit, loading history until it is there. */
 	async toCommit(oid: string, isStillRequested: () => boolean): Promise<void> {
 		const isLatest = this.claim();
 		const isCurrent = () => this.#mounted && isLatest() && isStillRequested();
@@ -90,7 +79,6 @@ export class GraphScroller {
 		});
 	}
 
-	/** Brings the row at `index` into view by the shortest way, once it is drawn. */
 	async reveal(index: number, isCurrent: () => boolean): Promise<void> {
 		await tick();
 		if (!isCurrent()) return;
@@ -100,7 +88,6 @@ export class GraphScroller {
 		else this.view.list()?.reveal(index);
 	}
 
-	/** Where the list is scrolled, or null while it has no rows. */
 	place(): GraphPlace | null {
 		const viewport = this.view.viewport();
 		if (!viewport) return null;
@@ -112,7 +99,6 @@ export class GraphScroller {
 		return oid === undefined ? null : { oid, index, top };
 	}
 
-	/** Scrolls at once to where `place` was read, wherever its row is now. */
 	showPlace({ oid, index, top }: GraphPlace): void {
 		this.claim();
 		const found = this.#indexOf(oid);
@@ -121,8 +107,6 @@ export class GraphScroller {
 		this.view.viewport()?.scrollTo({ top: top + moved * this.rowHeight });
 	}
 
-	/** Remembers the row at the top of the list. What it returns scrolls back to
-	 *  that row when the rows changed under it, unless the user moved meanwhile. */
 	holdPlace(): (isCurrent: () => boolean) => Promise<void> {
 		const viewport = this.view.viewport();
 		const held = this.place();
@@ -175,7 +159,6 @@ export class GraphScroller {
 		return index;
 	}
 
-	/** Shows the checked-out commit once, loading pages until its row is there. */
 	#open(): void {
 		// The head chain rather than the head itself: a detached HEAD, mid-rebase or
 		// on a checked-out commit, marks no row as the head, and looking for one

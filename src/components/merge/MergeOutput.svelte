@@ -26,9 +26,7 @@ interface Props {
 	 *  null for text git merged. Null in place of the list, as while the output
 	 *  is typed, marks no line. */
 	sources: readonly OutputSource[] | null;
-	/** Where each conflict nothing is taken from sits, by the same lines. */
 	seams: readonly OutputSeam[];
-	/** The choices drawn at one seam, over the output's trailing edge. */
 	chooser: { region: number; content: Snippet<[number]> } | null;
 	ontype: (edit: TypedEdit) => void;
 	onscroll: () => void;
@@ -160,8 +158,6 @@ function reportTyped(
 }
 </script>
 
-<!-- The merged text, typed in a native text area over a painted copy of it,
-     with the line numbers and seams in a layer beneath. -->
 <div
 	class="merge-output grid flex-1 min-w-0 min-h-0 bg-bg text-text font-mono text-callout"
 	style:line-height="{lineHeight}px"
@@ -215,8 +211,6 @@ function reportTyped(
 	position: relative;
 	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
-/* The gutter keeps a column of its own, so text scrolled sideways never
-   slides under the line numbers. */
 .merge-output.with-gutter {
 	grid-template-columns: var(--output-gutter) minmax(0, 1fr);
 }

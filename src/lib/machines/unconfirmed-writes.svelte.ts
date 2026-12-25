@@ -63,7 +63,6 @@ interface FailedWrite {
 	readonly fallback: string;
 }
 
-/** The last write each repository's machine never confirmed. */
 export class UnconfirmedWrites {
 	readonly #writes = new SvelteMap<string, Write>();
 

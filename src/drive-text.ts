@@ -1,8 +1,3 @@
-/**
- * How the drive route (src/drive.ts) finds text a user reads on the page that no
- * control names, such as a line of code, by the words themselves.
- */
-
 import {
 	AmbiguousControl,
 	landmark,
@@ -10,15 +5,11 @@ import {
 	type Scope,
 } from "./drive-gestures.js";
 
-/** The first text of a stretch of the page, and the one it ends with. */
 export interface TextSpan {
 	readonly from: string;
 	readonly to: string;
 }
 
-/** The stretch of the page from the one place that shows `from` to the end of
- *  the first `to` at or after it. The text may run over several elements, as
- *  highlighted code does. */
 export function rangeOf({ from, to }: TextSpan, { within }: Scope): Range {
 	const root = within ? landmark(within) : document.body;
 	const nodes = root ? shownText(root) : [];
@@ -61,8 +52,6 @@ function shownText(root: Element): Text[] {
 	);
 }
 
-/** The node that holds the character at `index` of the nodes' joined text, and
- *  its offset there. */
 function placeOf(nodes: readonly Text[], index: number): [Text, number] {
 	let before = 0;
 	for (const node of nodes) {

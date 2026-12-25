@@ -24,7 +24,6 @@ type DiffPane =
 
 export interface HeldDiff {
 	readonly file: FileDiff | null;
-	/** A revision's file has its name before its diff arrives. */
 	readonly named: ChangedFile | null;
 	readonly ofCommit: boolean;
 	readonly selectedPath: string | null;

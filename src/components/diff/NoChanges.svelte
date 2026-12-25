@@ -38,9 +38,6 @@ const onFile = $derived(
 {/snippet}
 
 <div class="h-full grid content-center-safe overflow-y-auto" data-thread-scroll>
-	<!-- Without this, a rename with nothing in its content to show reads as a
-	     diff that failed to load. A path has no spaces to wrap at, so the line
-	     may break anywhere rather than run out of the box. -->
 	{#if file?.status === "Renamed" && file.old_path}
 		<ReviewEmpty
 			title="Renamed without changes"

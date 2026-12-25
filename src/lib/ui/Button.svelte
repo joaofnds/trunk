@@ -8,8 +8,6 @@ export type ButtonVariant =
 	| "success"
 	| "warning"
 	| "incoming";
-/** `xs` sets its text in the small step, whose 14px line fills the 16px frame
- *  inside its border with nothing to split. */
 export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 </script>
 
@@ -23,17 +21,10 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	 *  It still needs an aria-label: the icon gives it no accessible name. */
 	readonly icon?: boolean;
 	readonly variant?: ButtonVariant;
-	/** Fits the focus ring and steps up the hover fill inside a compact header group. */
 	readonly compactHeader?: boolean;
-	/** Inside a ButtonGroup, which draws the one frame around all of its
-	 *  buttons and sets their height; the button keeps only its end corners. */
 	readonly joined?: boolean;
-	/** Lets a standalone text label wrap and the button grow with it. */
 	readonly wrap?: boolean;
-	/** The visual tooltip from `src/lib/tooltips.ts`, under the trigger after its delay. */
 	readonly tooltip?: string;
-	/** Its action is under way: it keeps its look, turns the app's spinner in
-	 *  place of its glyph, or before its label, and ignores presses. */
 	readonly busy?: boolean | undefined;
 };
 
@@ -62,8 +53,6 @@ const BASE =
 
 const GREYED = "disabled:bg-muted-bg disabled:border-border";
 
-/* A joined button's border is the seam its group divides with, so a pressed
-   one keeps that seam and steps up only its fill. */
 const FRAMES = {
 	standalone: "rounded border enabled:aria-pressed:border-border-strong",
 	joined: "rounded-none first:rounded-l last:rounded-r",

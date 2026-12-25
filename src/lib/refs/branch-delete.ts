@@ -32,8 +32,6 @@ type DeleteOutcome =
 
 const TITLE = "Delete Branch";
 
-/** Another worktree holds the branch, or it now holds work the question did
- *  not warn about. */
 const ASK_AGAIN = new Set<TrunkError["code"]>([
 	"worktree_at_risk",
 	"worktree_changed",

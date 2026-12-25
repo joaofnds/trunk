@@ -11,12 +11,7 @@ readonly connected: boolean,
 /**
  * `None` when the machine is not connected with no try made.
  */
-readonly reason: string | null, 
-/**
- * The last try failed for something a later try alone does not mend, such as
- * Tailscale off on this machine or Trunk not serving on that one.
- */
-readonly needs_a_change: boolean, };
+readonly reason: string | null, readonly needs_a_change: boolean, };
 
 export type RepoChanged = { readonly repo: RepoPath, 
 /**

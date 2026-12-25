@@ -3,12 +3,10 @@ import { chipKey } from "./strip-slots.js";
 
 interface StripElementsView {
 	readonly bar: () => HTMLElement;
-	/** What stands after the last slot. */
 	readonly end: () => HTMLElement;
 	readonly activeTabId: () => string;
 }
 
-/** The strip as it is drawn. */
 export class StripElements {
 	constructor(private readonly view: StripElementsView) {}
 
@@ -20,7 +18,6 @@ export class StripElements {
 		return this.view.end();
 	}
 
-	/** Every slot but the ones on their way out. */
 	slots(): HTMLElement[] {
 		return Array.from(
 			this.bar.querySelectorAll<HTMLElement>(
@@ -33,7 +30,6 @@ export class StripElements {
 		return this.bar.querySelector(`[data-tab-id="${tabId}"]`);
 	}
 
-	/** What a slot shows, without the space around it. */
 	face(key: string): HTMLElement | null {
 		return this.bar.querySelector(`[data-shown="${key}"]`);
 	}

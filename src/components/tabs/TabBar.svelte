@@ -44,7 +44,6 @@ interface Props {
 	tabs: readonly TabInfo[];
 	groups: readonly TabGroup[];
 	closed: readonly ClosedGroup<TabInfo>[];
-	/** The groups Trunk made for machines, whose chips stand for a machine. */
 	machines: readonly MachineGroup[];
 	activeTabId: string;
 	isDirty: (tabId: string) => boolean;
@@ -53,19 +52,12 @@ interface Props {
 	onnew: () => void;
 	oncontextmenu: (tabId: string, event: MouseEvent) => void;
 	onauxclose: (tabId: string) => void;
-	/** Asks for the strip as a move of a tab or a group leaves it. */
 	onarrange: (strip: TabStrip<TabInfo>) => void;
-	/** Asks to ungroup a group, which leaves each of its tabs where it is. */
 	onungroup: (groupId: string) => void;
-	/** Asks to fold an open group to its chip, or to open a folded one. */
 	onfold: (groupId: string) => void;
-	/** Asks to close a group's tabs and keep the group to reopen. */
 	onclosegroup: (groupId: string) => void;
-	/** Asks to reopen a closed group, which a click on its chip does. */
 	onreopen: (groupId: string) => void;
-	/** Asks for a closed group's menu, which a right-click on its chip opens. */
 	onclosedmenu: (groupId: string, event: MouseEvent) => void;
-	/** The group whose editor is open, which a right-click on its chip opens. */
 	editing: string | null;
 }
 
@@ -106,7 +98,6 @@ let labelWidth = $state(0);
 let prefixWidth = $state(0);
 
 const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
-/** The machine each of the machines' groups stands for. */
 const machineOfGroup = $derived(
 	new Map(machines.map(({ group, machine }) => [group, machine])),
 );
@@ -230,8 +221,6 @@ function stepGroup(groupId: string, step: TabStep) {
 	onarrange(moveGroup(strip, groupId, step));
 }
 
-/** The step a move chord asks for, kept from the webview, or nothing for any
- *  other key. */
 function takeStep(event: KeyboardEvent): TabStep | undefined {
 	const step = MOVE_CHORDS.get(keyChord(event));
 	if (step !== undefined) event.preventDefault();
@@ -465,7 +454,6 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	padding: var(--tab-slot-padding-block) calc(var(--space-1) / 2);
 }
 
-/* Only the tab faces share space. */
 .strip-slot[data-kind="tab"] {
 	box-sizing: content-box;
 	flex: 0 1 auto;
@@ -521,7 +509,6 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	border-end-start-radius: var(--radius);
 }
 
-/* A closed group's chip stands alone, as wide as what it shows. */
 .strip-slot.closed {
 	padding-inline-start: var(--space-1);
 }

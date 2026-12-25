@@ -18,15 +18,10 @@ import StatusLine from "../../lib/ui/StatusLine.svelte";
 import Switch from "../../lib/ui/Switch.svelte";
 
 interface Props {
-	/** How sharing stands, or null until it is first read. */
 	current: SharingState | null;
-	/** The step under way, which holds every control, or null. */
 	underway: SharingStep | null;
-	/** The last step, when it failed. */
 	trouble: Trouble | null;
-	/** Asks for `step` to be taken. */
 	onstep(step: SharingStep): void;
-	/** Asks for `command` to be copied. */
 	oncopy(command: string): void;
 }
 
@@ -35,10 +30,7 @@ let { current, underway, trouble, onstep, oncopy }: Props = $props();
 const LABEL = "Share this Mac's repositories";
 
 const busy = $derived(underway !== null);
-/** Whether sharing is off and nothing is under way, which shows no status. */
 const off = $derived(current?.kind === "off" && underway === null);
-/** What the status says: the step that failed, or how sharing stands, or
- *  nothing while sharing is off and nothing is under way. */
 const says: SharingStanding | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
 	if (current === null || off) return null;
@@ -46,8 +38,6 @@ const says: SharingStanding | null = $derived.by(() => {
 	return standing(current, underway);
 });
 
-/** Whether the switch shows sharing on: where a Turn On or a Turn Off under way
- *  is taking it, or else whether any of it is in place. */
 function switchedOn(state: SharingState): boolean {
 	if (underway === "turn-on") return true;
 	if (underway === "turn-off") return false;
@@ -55,7 +45,6 @@ function switchedOn(state: SharingState): boolean {
 	return state.canTurnOff;
 }
 
-/** Take what `fix` offers. */
 function take(fix: SharingFix) {
 	if (fix.runs === "copy-command") oncopy(fix.command);
 	else onstep(fix.runs);

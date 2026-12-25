@@ -1,9 +1,4 @@
 <script lang="ts">
-// Who wrote a message, as a face beside it: the reviewer in a round avatar,
-// the agent as a terminal prompt in a square one in its own color, so a long
-// thread reads as a conversation between the two at a glance. The reviewer's
-// face is their initials once the repo names them, and a person glyph before.
-
 import User from "@lucide/svelte/icons/user";
 import type { Channel } from "../../lib/command-replies.js";
 import { reviewer } from "../../lib/review/reviewer.svelte.js";

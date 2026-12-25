@@ -50,7 +50,6 @@ const ABORTS: Record<Exclude<OperationType, "None">, Abort> = {
 
 interface Continuation {
 	readonly command: "cherry_pick_continue" | "revert_continue";
-	/** The operation as a sentence names it. */
 	readonly noun: string;
 	readonly done: string;
 	readonly editorTitle: string;
@@ -76,11 +75,9 @@ interface StoppedOperationView {
 	 *  null when the user cancels, which commits nothing and leaves the
 	 *  operation to go back to. */
 	readonly openMessageEditor: OpenMessageEditor;
-	/** A step ended, whether or not git took it. */
 	onsettled(): unknown;
 }
 
-/** The ways out of an operation git stopped in, one step at a time. */
 export class StoppedOperation {
 	#running = $state<OperationStep | null>(null);
 
@@ -93,7 +90,6 @@ export class StoppedOperation {
 		return this.#running === step;
 	}
 
-	/** Whether another step is running, which `step` waits for. */
 	isHeld(step: OperationStep): boolean {
 		return this.#running !== null && this.#running !== step;
 	}
@@ -108,8 +104,6 @@ export class StoppedOperation {
 		});
 	}
 
-	/** Continues with the message the user left in the form, or with git's own
-	 *  when they emptied it. */
 	continueRebase(message: string): Promise<void> {
 		return this.#run("continue", "Rebase continue failed", () =>
 			safeInvoke("rebase_continue", {

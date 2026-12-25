@@ -15,15 +15,12 @@ export function readSavedTabs(value: unknown): TabInfo[] {
 	return distinct(savedEntries(value).flatMap(readTab), ({ id }) => id);
 }
 
-/** The groups in what is saved under the `tab_groups` key. */
 export function readSavedGroups(value: unknown): TabGroup[] {
 	const groups = savedEntries(savedRecord(value).groups).flatMap(readGroup);
 
 	return distinct(groups, ({ id }) => id);
 }
 
-/** The closed groups under the `tab_groups` key. A closed group left with no
- *  tab, or whose id an open group holds, is dropped too. */
 export function readSavedClosedGroups(
 	value: unknown,
 	open: readonly TabGroup[],
@@ -96,7 +93,6 @@ function readMachine(value: unknown): MachineGroup[] {
 	return [{ machine, group, color }];
 }
 
-/** What names a group in the strip, open or closed. */
 function readLabel(
 	saved: Record<string, unknown>,
 ): { id: string; name: string; color: LaneColor } | null {

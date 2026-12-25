@@ -30,8 +30,6 @@ export class ShownDiff {
 
 	readonly file = $derived.by(() => this.view.file());
 
-	/** The file by its paths and status, which a revision's list tells before
-	 *  its diff arrives. */
 	readonly named = $derived.by(
 		(): ChangedFile | null => this.file ?? this.view.listed(),
 	);

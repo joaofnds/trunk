@@ -5,7 +5,6 @@ import type { ReviewCursor } from "./review-cursor.svelte.js";
 interface ReviewFocusView {
 	readonly cursor: ReviewCursor;
 	panel(): HTMLElement | undefined;
-	/** Whether the panel is on screen and takes keys. */
 	visible(): boolean;
 	/** Whether the panel shows in its own tab, in front or not. */
 	shown(): boolean;
@@ -49,26 +48,20 @@ export class ReviewFocus {
 		});
 	}
 
-	/** Hears that the reader goes to the code of the thread the keys act on,
-	 *  which is brought into view when they come back. */
 	readonly leaveForCode = (): void => {
 		this.#leftForCode = true;
 	};
 
-	/** Hears where in the panel the focus goes. */
 	readonly remember = ({ target }: FocusEvent): void => {
 		const editing = target instanceof HTMLElement && focusInEditable(target);
 		this.#editor = editing ? target : null;
 	};
 
-	/** Hears that the focus leaves something in the panel. */
 	readonly forget = (): void => {
 		// A tab going inert blurs its editor before the next tab takes the focus.
 		if (this.view.tabActive()) this.#editor = null;
 	};
 
-	/** Takes the focus, unless something else has claimed it since `left` held
-	 *  it. */
 	#take(left: Element | null, reveals: boolean): void {
 		const editor = this.#editor;
 		const focused = document.activeElement;

@@ -5,16 +5,12 @@ import {
 	savedRecord,
 } from "../settings/saved-values.js";
 
-/** What blame looks past in a repository the reader has set nothing in, as in
- *  a plain `git blame`: nothing. */
 export const PLAIN_DETECTION: Detection = {
 	ignoreWhitespace: false,
 	moves: false,
 	copies: false,
 };
 
-/** One choice the blame options menu offers, and what it leaves blame looking
- *  past. */
 interface DetectionEntry {
 	readonly text: string;
 	readonly checked: boolean;
@@ -22,8 +18,6 @@ interface DetectionEntry {
 	readonly chosen: Detection;
 }
 
-/** What blame looks past in each repository as the store holds it, any choice it
- *  holds no answer for at its default. */
 export function storedDetections(stored: unknown): Record<string, Detection> {
 	const detections: Record<string, Detection> = {};
 	for (const [repoPath, held] of Object.entries(savedRecord(stored))) {
@@ -64,8 +58,6 @@ export function detectionEntries(detection: Detection): DetectionEntry[] {
 	];
 }
 
-/** What a failed blame offers the reader: to blame without the ignore lists
- *  where git refused one, and to read again otherwise. */
 interface RetryOffer {
 	readonly action: string;
 	readonly hint: string;

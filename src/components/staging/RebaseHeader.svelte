@@ -6,7 +6,6 @@ import CommitChip from "../CommitChip.svelte";
 
 interface Props {
 	operation: OperationInfo;
-	/** Whether no file is left in conflict. */
 	resolved: boolean;
 }
 

@@ -164,7 +164,6 @@ export class CommitNavigation {
 		});
 	}
 
-	/** The merge stays selected, so closing the comparison returns to it. */
 	async compareParent({
 		mergeOid,
 		parentOid,

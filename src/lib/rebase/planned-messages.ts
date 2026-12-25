@@ -8,15 +8,10 @@ interface ReplayedCommit {
 	readonly action: RebaseAction;
 }
 
-/** The message a plan gives a commit. */
 export interface PlannedMessage {
-	/** The commits whose messages it takes the place of. */
 	readonly covers: string;
-	/** What its row says of it. */
 	readonly shown: string;
-	/** The whole of it, with the messages a squash folds in. */
 	readonly text: string;
-	/** Whether the user wrote any of it. */
 	readonly written: boolean;
 }
 
@@ -26,8 +21,6 @@ export function gitNeeds({ text, written }: PlannedMessage): boolean {
 	return written || /^#/m.test(text);
 }
 
-/** The messages the user wrote, by the commits they cover. One written for a
- *  squash waits while the plan folds other commits together. */
 export type WrittenMessages = ReadonlyMap<string, string>;
 
 /** The message each commit ends up with, the oldest first, as git replays

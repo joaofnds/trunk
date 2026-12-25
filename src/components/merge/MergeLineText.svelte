@@ -7,9 +7,7 @@ import MergeText from "./MergeText.svelte";
 
 interface Props {
 	line: SideLine;
-	/** The line's syntax, and the words the two sides differ in. */
 	spans: readonly MergedSpan[] | undefined;
-	/** The line's place among the rows, which copy finds it by. */
 	index: number;
 	wraps: boolean;
 	wrapped: WrappedLines;

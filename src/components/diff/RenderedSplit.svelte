@@ -7,12 +7,9 @@ import RenderedBlock from "./RenderedBlock.svelte";
 
 interface Props {
 	rows: readonly SplitRow[];
-	/** The side the whole file is missing from. */
 	absentSide: "before" | "after" | null;
-	/** Whether to say so here, which the first stretch of the document does. */
 	saysAbsent: boolean;
 	wordWrap: boolean;
-	/** Pans every column of the document as one. */
 	pansTogether: ReturnType<typeof createHorizontalScrollSync>;
 	changes: RenderedChanges;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
@@ -28,7 +25,6 @@ let {
 	onblockcontextmenu,
 }: Props = $props();
 
-/** A jump goes to the side a reader reaches first. */
 function jumpSide({ before }: SplitRow) {
 	return before ? "before" : "after";
 }
@@ -103,7 +99,6 @@ function jumpSide({ before }: SplitRow) {
 .split-column:first-child {
 	border-right: 1px solid var(--color-border);
 }
-/* Stretches the block over its whole row, so its tint fills it. */
 .split-cell {
 	display: grid;
 }

@@ -1,21 +1,13 @@
-/**
- * The context menu the drive route (src/drive.ts) recorded in place of showing
- * it, read as a tree and chosen from by the labels a user reads on it.
- */
-
 import { Signal } from "./drive-signal.js";
 import type { WaitLimit } from "./drive-wait-limit.js";
 
-/** One item of a recorded menu, as it read when the app popped the menu up. */
 export interface RecordedItem {
 	readonly label: string;
 	readonly enabled: boolean;
-	/** The items it opens, or null for an item that runs an action. */
 	readonly submenu: readonly RecordedItem[] | null;
 	readonly action: ((id: string) => void) | null;
 }
 
-/** What the agent is shown of one item. */
 export interface ShownItem {
 	readonly label: string;
 	readonly enabled: boolean;
@@ -34,10 +26,6 @@ export function shownAs(menu: readonly RecordedItem[]): ShownItem[] {
 	);
 }
 
-/**
- * The item `path` names, one label per level, refused unless a user could
- * choose it: every level shown and enabled, and the last one an action.
- */
 export function itemAt(
 	menu: readonly RecordedItem[],
 	path: readonly string[],
@@ -68,10 +56,6 @@ export function itemAt(
 	return itemAt(item.submenu, rest, label);
 }
 
-/**
- * The menu the app popped up, held until a press reaches the page, as a real
- * menu closes on one.
- */
 export class ShowingMenu {
 	#items: readonly RecordedItem[] | null = null;
 	readonly #recorded: Signal;
@@ -89,7 +73,6 @@ export class ShowingMenu {
 		this.#items = null;
 	}
 
-	/** The menu showing, or the next one recorded before the deadline. */
 	async next(): Promise<readonly RecordedItem[]> {
 		while (!this.#items) {
 			await this.#recorded.next("context menu");

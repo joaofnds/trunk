@@ -22,7 +22,6 @@ interface Props {
 	repoPath: string;
 	refs: RepoRefs;
 	hidden: HiddenRefs;
-	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
 	onrefnavigate: (refNameOrOid: string) => void;
 	workingTreeDirty: boolean;

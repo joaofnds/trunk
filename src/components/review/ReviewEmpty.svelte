@@ -4,7 +4,6 @@ import type { Snippet } from "svelte";
 interface Props {
 	icon?: Snippet;
 	title: string;
-	/** The paragraphs that say why it is empty and what fills it. */
 	children: Snippet;
 	actions?: Snippet | undefined;
 }
@@ -14,7 +13,6 @@ let { icon, title, children, actions }: Props = $props();
 const headingId = $props.id();
 </script>
 
-<!-- Why the review panel has nothing to show, and the way to fill it. -->
 <section
 	aria-labelledby={headingId}
 	class="flex flex-1 items-center justify-center p-6"

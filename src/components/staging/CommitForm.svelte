@@ -27,7 +27,6 @@ interface Props {
 	stagedCount: number;
 	showStagedCount: boolean;
 	session: CommitFormSession;
-	/** The Summary field took or lost the focus while it holds the commit draft. */
 	ondraftsummaryfocuschange: (focused: boolean) => void;
 }
 
@@ -71,7 +70,6 @@ const buttonLabel = $derived.by(() => {
 
 const anyStaged = $derived(stagedCount > 0);
 
-/** Set by a submit, and gone once what it was about has changed. */
 let stagedError = $derived.by(() => {
 	void anyStaged;
 	void session.mode;

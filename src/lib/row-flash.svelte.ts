@@ -1,7 +1,5 @@
 import type { Scheduler } from "./scheduler.js";
 
-/** How long a flash shows. The views hand it to their flash animations as
- *  `--diff-flash-duration`, so the class and the animation end together. */
 const FLASH_MS = 600;
 export const FLASH_DURATION = `${FLASH_MS}ms`;
 
@@ -37,7 +35,6 @@ export class RowFlash {
 		return run !== null && index >= run.from && index < run.to;
 	}
 
-	/** Cancels a flash still showing, for a view that unmounts. */
 	stop(): void {
 		if (this.#timer !== null) this.#scheduler.clearTimeout(this.#timer);
 		this.#timer = null;

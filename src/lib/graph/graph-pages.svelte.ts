@@ -16,8 +16,6 @@ interface PageRequest {
 	readonly result: Promise<PageResult>;
 }
 
-/** A complete prefix being read in place of a replacement that came back shorter
- *  than the rows on screen. */
 interface DepthRecovery {
 	readonly revision: number;
 	readonly sequence: number;
@@ -27,25 +25,18 @@ interface DepthRecovery {
 interface GraphPagesView {
 	readonly repository: () => string;
 	readonly changes: RepositoryChanges;
-	/** Whether it is known which refs the user hid, so no page shows one. */
 	readonly hiddenRefsKnown: () => boolean;
 	readonly inFront: () => boolean;
 	readonly dirty: () => boolean;
 }
 
-/** The list that draws the rows. */
 interface GraphDrawing {
 	readonly appended: (commits: readonly GraphCommit[]) => void;
 	readonly replaced: (commits: readonly GraphCommit[]) => void;
-	/** A refresh found the rows on screen current. */
 	readonly confirmed: () => void;
-	/** Remembers the row at the top of the list. What it returns scrolls back to
-	 *  that row, unless the graph is no longer current or the user moved on. */
 	readonly holdPlace: () => (isCurrent: () => boolean) => Promise<void>;
 }
 
-/** The commits of the graph read so far, page by page, and the reads that extend
- *  or replace them. */
 export class GraphPages {
 	// Rows arrive laid out and are never edited in place, so each change replaces
 	// the list. Deep state would wrap every row in a proxy, and each append re-reads
@@ -59,7 +50,6 @@ export class GraphPages {
 	#ready = $state(false);
 
 	readonly wipLeads = $derived.by(() => this.view.dirty());
-	/** The rows as the graph lists them, the uncommitted changes' first. */
 	readonly rows = $derived(
 		this.wipLeads ? withWipRow(this.#commits) : this.#commits,
 	);
@@ -73,7 +63,6 @@ export class GraphPages {
 	/** Counts whole graphs, so an older answer never overwrites a newer graph. */
 	#sequence = 0;
 	#recovery: DepthRecovery | undefined;
-	/** Whether a change was heard while no page could be read. */
 	#refreshOwed = false;
 	#drawing: GraphDrawing | undefined;
 
@@ -122,12 +111,10 @@ export class GraphPages {
 		return this.#revision;
 	}
 
-	/** Whether a graph has been shown. */
 	get ready(): boolean {
 		return this.#ready;
 	}
 
-	/** Whether the backend named no newer graph than the one shown. */
 	get upToDate(): boolean {
 		return (this.view.changes.graphRevision ?? 0) <= this.#revision;
 	}
@@ -136,8 +123,6 @@ export class GraphPages {
 		this.#drawing = drawing;
 	}
 
-	/** Joins the page in flight or starts the next one. A target below that page
-	 *  extends it, with up to a page of context. */
 	loadMore(through?: string): PageRequest | undefined {
 		if (!this.#mounted || !this.#readable || !this.#hasMore) return;
 		if (this.#pending) return this.#pending;
@@ -154,7 +139,6 @@ export class GraphPages {
 		while (result === "target_absent") result = await this.loadMore()?.result;
 	}
 
-	/** Reads the graph the backend already rebuilt. */
 	catchUp(): Promise<void> {
 		return this.#catchUp.run();
 	}
@@ -163,32 +147,25 @@ export class GraphPages {
 		readAtOnce(this.#catchUp);
 	}
 
-	/** Forgets the revision of the graph shown, so the next one read is adopted
-	 *  whatever its number. */
 	forgetRevision(): void {
 		this.#revision = 0;
 	}
 
-	/** Shows a graph read elsewhere, unless a newer one is already here. */
 	show(response: GraphResponse): void {
 		void this.#adopt(response, this.#sequence);
 	}
 
-	/** Reads the first page, once pages are readable, unless a graph is already
-	 *  shown, and what changed before. */
 	#open(): void {
 		if (!this.#ready) void this.loadNext();
 		if (this.#refreshOwed) this.#refresh.request();
 		this.#refreshOwed = false;
 	}
 
-	/** Has the backend build the graph again from the repository. */
 	#readAgain(start: StartRead): void {
 		if (this.#readable) start(this.#refresh);
 		else this.#refreshOwed = true;
 	}
 
-	/** Shows a graph the backend rebuilt by itself, once this one is in front. */
 	#followPublished(): void {
 		const published = this.view.changes.graphRevision;
 		if (!this.#ready || !this.#readable || !this.view.inFront()) return;
@@ -268,8 +245,6 @@ export class GraphPages {
 		});
 	}
 
-	/** Reads a whole graph as deep as the one on screen, which stays when the read
-	 *  fails. */
 	async #replaceWith(
 		read: (depth: number) => Promise<GraphResponse | null>,
 	): Promise<void> {
@@ -287,7 +262,6 @@ export class GraphPages {
 		}
 	}
 
-	/** The graph on screen is still the newest one. */
 	#keep(readSequence: number): void {
 		if (!this.#mounted || readSequence !== this.#sequence) return;
 

@@ -48,9 +48,6 @@ export function activeAfterFold<T extends Identified>(
 	return nearestShown(strip.tabs, active, hidden)?.id ?? null;
 }
 
-/** The tab to show in place of one that closes before the user has picked any:
- *  the first tab no folded group hides, or, when every other tab is folded away,
- *  the one {@link activeAfterClose} picks. */
 export function firstShownBesides<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -67,8 +64,6 @@ function hiddenTabs(groups: readonly TabGroup[]): ReadonlySet<string> {
 	);
 }
 
-/** The first tab on show to the right of the one at `index`, or else to its
- *  left. */
 function nearestShown<T extends Identified>(
 	tabs: readonly T[],
 	index: number,

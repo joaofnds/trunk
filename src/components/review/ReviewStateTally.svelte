@@ -16,8 +16,6 @@ const STATES = [
 ] as const;
 </script>
 
-<!-- How many threads are in each state, and the stale ones among them. Each
-     count shows or hides its own. -->
 <ul aria-label="Show threads by state" class="flex gap-3 list-none m-0 p-0">
 	{#each STATES as { state, tone } (state)}
 		{@const count = threads.countIn([state])}

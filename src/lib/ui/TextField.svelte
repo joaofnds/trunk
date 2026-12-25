@@ -27,13 +27,8 @@ type Shared = Omit<
 type Field = Shared & {
 	readonly variant?: "field";
 	readonly size?: TextFieldSize;
-	/** A 12px glyph before the text, inside the field's frame. */
 	readonly leading?: Snippet;
-	/** A short mark after the text, inside the field's frame, as a character
-	 *  count. The text stops short of the room it keeps for it. */
 	readonly trailing?: Snippet;
-	/** Sets the text in the text font, for a line of a message rather than a
-	 *  name or a filter. */
 	readonly prose?: boolean;
 };
 
@@ -95,8 +90,6 @@ const SIZED: Record<TextFieldVariant, boolean> = {
 	bare: false,
 };
 
-/* The input fills the frame and the glyph and the mark let a press through, so
-   a press anywhere on the field lands in the text. */
 const OVERLAID = `col-start-1 row-start-1 ${FIELD}`;
 const GLYPH =
 	"col-start-1 row-start-1 flex self-center justify-self-start pl-2 pointer-events-none text-text-subtle";

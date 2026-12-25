@@ -8,7 +8,6 @@ import GroupName from "./GroupName.svelte";
 
 interface Props {
 	group: ClosedGroup<TabInfo>;
-	/** The key of the chip's slot. */
 	slotKey: string;
 	tabindex: number;
 	onreopen: () => void;

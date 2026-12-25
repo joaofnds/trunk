@@ -24,13 +24,9 @@ interface Props {
 		activeThreadId: string | null,
 	) => RangeEdge | undefined;
 	heights: readonly RowHeight[];
-	/** CSS width of the scrollable content, computed rather than measured. */
 	contentWidth: string;
-	/** Space after the last row, for what hangs below it. */
 	trailingSpace: number;
 	renderItem: Snippet<[TItem, number, string | null]>;
-	/** What is drawn over the rows and scrolls with them, given the place of
-	 *  every row's top, which moves whenever a row does. */
 	over: Snippet<[ArrayLike<number>]>;
 }
 

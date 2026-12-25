@@ -5,7 +5,6 @@ import Splitter from "../../lib/ui/Splitter.svelte";
 
 interface Props {
 	stopped: StoppedOperation;
-	/** Whether no file is left in conflict, which the commit waits for. */
 	resolved: boolean;
 }
 

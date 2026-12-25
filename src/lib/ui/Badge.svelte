@@ -6,7 +6,6 @@ type Tone = "plain" | "muted";
 
 interface ButtonBadge extends Omit<HTMLButtonAttributes, "class" | "style"> {
 	readonly variant?: "button";
-	/** `muted` for a count, `plain` for an id or a SHA. */
 	readonly tone?: Tone;
 }
 
@@ -40,10 +39,6 @@ const BUTTON =
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 </script>
 
-<!--
-	A short id or count in a small filled box: a review's id, a commit's SHA, the
-	number of reviews in a list.
--->
 {#if variant === "label"}
 	<span class={[FRAME, TONES[tone]]} {title}>{@render children?.()}</span>
 {:else}

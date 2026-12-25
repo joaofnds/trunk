@@ -21,9 +21,7 @@ interface Props {
 	/** Left/old side of the compare; null is the empty tree (root-based range). */
 	base: CommitDetail | null;
 	repoPath: string;
-	/** Presses for the history of a file the list shows. */
 	onfilehistory: (file: FileStatus) => void;
-	/** Right/new side of the compare. */
 	target: CommitDetail;
 	files: readonly FileStatus[];
 	/** Whole-compare totals; null while they load (the bar shows counts only). */
@@ -83,7 +81,6 @@ const clock = getMinuteClock();
 {/snippet}
 
 <div class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface">
-	<!-- Toolbar -->
 	<div class="h-bar shadow-hairline py-0 px-2 flex items-center gap-1 shrink-0">
 		<span
 			class="text-small text-text-muted flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
@@ -109,7 +106,6 @@ const clock = getMinuteClock();
 		>
 	</div>
 
-	<!-- Base → Target: open blocks split by a hairline carrying the arrow -->
 	<div data-testid="compare-header" class="p-3 border-b border-border shrink-0">
 		{#if base}
 			{@render commitCard(base)}

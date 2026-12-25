@@ -4,11 +4,8 @@ import type { DiffListViewport } from "./diff-list-viewport.svelte.js";
 import { revealDiffMatch } from "./reveal-diff-match.js";
 
 interface Jump {
-	/** The rows the jump was asked for, which a newer list outdates. */
 	readonly items: readonly unknown[];
 	readonly index: number;
-	/** `top` puts the row at the top of the viewport. `reveal` scrolls the least
-	 *  distance that shows it whole. */
 	readonly to: "top" | "reveal";
 	readonly onsettled: (() => void) | undefined;
 }
@@ -39,8 +36,6 @@ export class DiffListJumps {
 		this.#start({ items: this.items(), index, to: "reveal", onsettled });
 	}
 
-	/** Shows the search's match in a row, which can be many wrapped lines below
-	 *  the row's top. */
 	revealMatch(index: number, onrevealed: (mark: HTMLElement) => void): void {
 		this.reveal(index, () => {
 			void tick().then(() => {

@@ -1,7 +1,6 @@
 <script lang="ts" module>
 import type { DiffOrigin, Side } from "../../lib/command-replies.js";
 
-/** One number beside a line's code, and the sides of the change it counts on. */
 export interface LineNumber {
 	readonly column: Side | "Old New";
 	readonly value: number | null;
@@ -16,8 +15,6 @@ const RAIL: Record<DiffOrigin, string> = {
 </script>
 
 <script lang="ts">
-// One line of a diff's source: its marker, its numbers and its code. The
-// numbers are the grip a press selects the line from, where it can be selected.
 import type { Snippet } from "svelte";
 import type { DiffLine } from "../../lib/command-replies.js";
 import {
@@ -36,7 +33,6 @@ import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
 	layout: DiffLayout;
-	/** The row the line is on, and which half of it in a split layout. */
 	row: number;
 	half?: LineSide;
 	place: HunkPlace & {
@@ -46,15 +42,10 @@ interface Props {
 	line: DiffLine;
 	marker: LineMarker | null;
 	numbers: readonly LineNumber[];
-	/** Null where a press on the numbers selects nothing. */
 	grip: LineGrip | null;
 	mark: LineMark;
-	/** The selection's actions, on the line that holds them. */
 	actions?: Snippet | undefined;
-	/** Whether the line has room at its end for the reader's credit, which the
-	 *  surface draws over it. */
 	showsCredit?: boolean;
-	/** Whether the line is lit as part of the run a jump landed on. */
 	lit?: boolean;
 }
 
@@ -231,8 +222,6 @@ const match = $derived(
 	border-right: 1px solid var(--color-border);
 }
 
-/* The window the pan happens inside. The numbers are its sibling, not its child,
-     so they stay put while the code moves. */
 .split-window {
 	flex: 1;
 	min-width: 0;

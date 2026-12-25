@@ -6,14 +6,10 @@ interface Reflow {
 	readonly after: SideRows;
 	readonly top: number;
 	readonly viewport: number;
-	/** The conflict that stays where it is on screen, when it is on screen. */
 	readonly focusedRegion?: number | undefined;
-	/** The side whose line stays at the top otherwise. */
 	readonly readingSide: MergeSide;
 }
 
-/** Where the sides scroll to once their rows are laid out anew, so what the
- *  reader looks at stays in place. */
 export function reflowedSideTop(reflow: Reflow): number {
 	const { before, after, top } = reflow;
 	const focused = focusedConflictTop(reflow);
@@ -48,8 +44,6 @@ function focusedConflictTop(reflow: Reflow): number | undefined {
 	return Math.max(0, after.regionTops[focusedRegion] - (header - top));
 }
 
-/** The row that shows what a row of an earlier layout showed: its line, the gap
- *  the line folded into, or the row in the same place. */
 function rowShowing(
 	anchor: MergeSideRow,
 	{ rows, gaps }: SideRows,

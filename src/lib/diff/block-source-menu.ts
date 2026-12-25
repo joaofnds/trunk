@@ -8,7 +8,6 @@ export async function showBlockSourceMenu({
 	copies,
 }: {
 	show: () => void;
-	/** The reader has selected text to copy. */
 	copies: boolean;
 }): Promise<void> {
 	await popupMenu([

@@ -16,7 +16,6 @@ interface Props {
 	query: string;
 	currentIndex: number;
 	totalMatches: number;
-	/** The query has changed and its answer is not in yet, so no count is known. */
 	searching: boolean;
 	onquerychange: (query: string) => void;
 	onnext: () => void;
@@ -188,9 +187,6 @@ function autofocus(node: HTMLElement) {
 {/if}
 
 <style>
-/* The inline finder's edge is its field's frame, so it steps up while the
-   field has the focus, as a field's own frame does. The floating finder's
-   Popover bar does the same. */
 .inline-finder:has(:global(input:focus)) {
 	border-color: var(--color-border-control);
 }

@@ -32,14 +32,11 @@ function cancelOpening() {
 
 interface RecentEntry {
 	readonly repo: RecentRepo;
-	/** The folder it sits in, as the user reads it. */
 	readonly parent: string;
 }
 
 let recents = $state.raw<readonly RecentEntry[]>([]);
 
-// Storage is uncapped (the picker shows full history); the dashboard intentionally
-// shows only the most recent few to keep the welcome screen compact.
 const DASHBOARD_RECENT_LIMIT = 10;
 
 onMount(showRecents);

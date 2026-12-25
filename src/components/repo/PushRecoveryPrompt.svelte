@@ -25,8 +25,6 @@ const shown = $derived(recovery.shown);
 <style>
 .recovery-surface {
 	flex-shrink: 0;
-	/* No declared height: this one wraps to several lines by design. The rules
-       are still paint, so they cost it no space of its own. */
 	min-height: var(--banded-lg-h);
 	padding: var(--space-1) var(--space-3);
 	box-shadow: var(--shadow-hairline);

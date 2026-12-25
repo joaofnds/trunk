@@ -1,6 +1,5 @@
 import { realScheduler, type Scheduler } from "./lib/scheduler.js";
 
-/** How long a wait of the drive route watches the page before it gives up. */
 export interface WaitLimit {
 	readonly scheduler: Scheduler;
 	readonly deadlineMs: number;

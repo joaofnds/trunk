@@ -1,7 +1,4 @@
 <script lang="ts">
-// The file and lines a card is on, for a card with no file header above it.
-// The directory recedes so the name and the lines carry the location.
-
 import type { Thread } from "../../lib/command-replies.js";
 import { lineSuffix, splitPath } from "../../lib/review/thread-labels.js";
 import type { ThreadLocation } from "../../lib/review/thread-location.js";
@@ -10,7 +7,6 @@ import LinkButton from "../../lib/ui/LinkButton.svelte";
 interface Props {
 	thread: Thread;
 	location: ThreadLocation;
-	/** The code is gone, so the reference to it recedes. */
 	dimmed: boolean;
 	jumpable: boolean;
 	onjump: ((thread: Thread) => void) | undefined;

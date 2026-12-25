@@ -14,7 +14,6 @@ interface Props {
 	/** Seconds since the epoch, as git stores it. */
 	authorTimestamp: number;
 	parentOids: readonly string[];
-	/** The loaded commits that have this one as a parent. */
 	childOids: readonly string[];
 	onjump: ((oid: string) => void) | undefined;
 }

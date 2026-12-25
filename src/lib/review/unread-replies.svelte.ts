@@ -72,7 +72,6 @@ export class UnreadReplies {
 			});
 			this.#failure = null;
 		} catch (error) {
-			// The next change that brings them into view asks again.
 			for (const id of ids) this.#asked.delete(id);
 
 			const failure = errorMessage(

@@ -4,15 +4,12 @@ import type { FilteredFile } from "./path-filter.js";
 
 const SLASH = 47;
 
-/** A directory, joined with each one below it that is all it holds, so that
- *  `src/lib` takes one row rather than two. */
 export interface DirectoryNode {
 	readonly type: "directory";
 	readonly name: string;
 	readonly path: FileKey;
 	readonly children: readonly TreeNode[];
 	readonly compressedParents: readonly FileKey[];
-	/** The characters of `name` a filter matched. */
 	readonly positions: readonly number[];
 }
 

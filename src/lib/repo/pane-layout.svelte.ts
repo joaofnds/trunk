@@ -15,8 +15,6 @@ import type { SidePane } from "./pane-sizing.js";
 import type { WindowPanes } from "./side-panes.svelte.js";
 
 interface PaneLayoutView {
-	/** Whether the window shows a review, whose sidebar collapses on its own and which
-	 *  has no detail pane. */
 	reviewing(): boolean;
 }
 
@@ -78,8 +76,6 @@ export class PaneLayout implements WindowPanes {
 interface KeptPaneSettings {
 	readonly width: KeptSetting<number>;
 	collapsed(): KeptSetting<boolean>;
-	/** Whether the window has the pane at all, since nothing may fold one the user
-	 *  cannot see. */
 	drawn(): boolean;
 }
 

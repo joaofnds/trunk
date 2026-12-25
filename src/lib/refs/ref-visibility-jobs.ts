@@ -1,6 +1,5 @@
 const visibilityJobs = new Map<string, Promise<void>>();
 
-/** Serializes graph changes made by sidebars that use the same backend path. */
 export function enqueueVisibility(path: string, work: () => Promise<void>) {
 	const done = (visibilityJobs.get(path) ?? Promise.resolve())
 		.then(work)

@@ -13,19 +13,15 @@ export function isMarkdownPath(path: string): boolean {
 	return MARKDOWN_EXTENSIONS.has(path.slice(dot + 1).toLowerCase());
 }
 
-/** The source lines a rendered block shows, on the side of the diff that
- *  holds them. */
 export interface BlockSource {
 	readonly side: LineSide;
 	readonly first: number;
 	readonly last: number;
 }
 
-/** Which two versions of a markdown file to compare, and how. */
 export interface MarkdownDiffRequest {
 	readonly repoPath: string;
 	readonly path: string;
-	/** What a renamed file was called, which its before side is read by. */
 	readonly oldPath: string | null;
 	readonly before: RevSpec;
 	readonly after: RevSpec;

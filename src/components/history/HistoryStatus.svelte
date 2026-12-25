@@ -12,7 +12,6 @@ interface Props {
 
 let { visit, words }: Props = $props();
 
-/** Inset as the rows are, and out of the layout while silent. */
 const BESIDE_ROWS = "px-3";
 const ALONE = "flex flex-1 items-center justify-center px-3 py-6";
 const SILENT = "contents";
@@ -25,8 +24,6 @@ const place = $derived.by(() => {
 });
 </script>
 
-<!-- How the reading of the history stands, in the middle of the pane while
-     nothing is listed around it. -->
 <div class={place}>
 	<StatusLine
 		tone={notice?.tone}

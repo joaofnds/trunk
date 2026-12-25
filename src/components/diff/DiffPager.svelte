@@ -6,7 +6,6 @@ import type { ContentMode } from "../../lib/files/diff-modes.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
-	/** Where the reader is among the diff's stops. */
 	position: StopPosition;
 	contentMode: ContentMode;
 	onstep: DiffNav["step"];

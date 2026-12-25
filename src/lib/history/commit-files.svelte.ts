@@ -14,7 +14,6 @@ export class CommitFiles {
 		readonly commit: string;
 		readonly read: Promise<void>;
 	} | null = null;
-	/** Counts the reads, so one the reader moved on from is dropped. */
 	#reads = 0;
 
 	constructor(histories: FileHistories) {

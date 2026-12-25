@@ -72,8 +72,6 @@ export function canMoveGroup<T extends Identified>(
 	return group !== undefined && itemBeside(strip, group, step) !== null;
 }
 
-/** Moves a group, tabs and all, past the one thing beside it: a tab outside
- *  every group, another group with its tabs, or a closed group's chip. */
 export function moveGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	groupId: string,
@@ -97,8 +95,6 @@ export function moveGroup<T extends Identified>(
 	return moveGroupAfter(strip, group, after);
 }
 
-/** The tab or closed chip right beside a group on the side it steps to, null
- *  at the strip's end. */
 function itemBeside<T extends Identified>(
 	strip: TabStrip<T>,
 	group: TabGroup,
@@ -111,7 +107,6 @@ function itemBeside<T extends Identified>(
 	return chip?.id ?? strip.tabs[indexOf(strip.tabs, last) + 1]?.id ?? null;
 }
 
-/** Moves a tab along its group's run, or out of the group past either end. */
 function moveMember<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -131,7 +126,6 @@ function moveMember<T extends Identified>(
 	};
 }
 
-/** The closed chip right beside a tab on the side it steps to. */
 function closedBeside<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,

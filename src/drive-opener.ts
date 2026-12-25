@@ -6,7 +6,6 @@
 
 export * from "@tauri-apps/plugin-opener";
 
-/** Every link the app opened, oldest first. */
 export const openedLinks: string[] = [];
 
 export async function openUrl(url: string | URL): Promise<void> {

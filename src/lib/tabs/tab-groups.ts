@@ -10,8 +10,6 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 
-/** Gathers a tab into a new group, in the first color no group, closed group
- *  or `remembered` color holds. */
 export function addToNewGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	{ tabId, groupId }: { readonly tabId: string; readonly groupId: string },
@@ -46,8 +44,6 @@ export function addToGroup<T extends Identified>(
 	};
 }
 
-/** Takes a tab out of its group, to just after the group's run when it stood
- *  inside it. */
 export function removeFromGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -74,7 +70,6 @@ export function removeFromGroup<T extends Identified>(
 	};
 }
 
-/** Closes one tab. A group it was the last tab of goes with it. */
 export function removeTab<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -132,8 +127,6 @@ export function reveal<T extends Identified>(
 	return edit(strip, group.id, (found) => ({ ...found, folded: false }));
 }
 
-/** The first color no group, closed group or `remembered` color holds, or
- *  the first color again when all eight are taken. */
 export function newGroupColor<T extends Identified>(
 	strip: TabStrip<T>,
 	remembered: readonly LaneColor[],

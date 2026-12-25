@@ -7,21 +7,15 @@ import type { PlannedCommit, RebasePlan } from "./rebase-plan.svelte.js";
 
 interface RebaseMessageView {
 	readonly plan: RebasePlan;
-	/** Whether git is running the plan, which holds it as it is. */
 	held(): boolean;
-	/** The editor closed. */
 	onclose(): void;
 }
 
-/** What the message editor opened on. */
 interface Opened {
 	readonly oid: string;
-	/** The message it opened with, so an edit that changed nothing changes
-	 *  nothing in the plan either. */
 	readonly given: MessageParts;
 }
 
-/** The message being written for one commit of a rebase plan. */
 export class RebaseMessage {
 	summary = $state("");
 	body = $state("");
@@ -33,7 +27,6 @@ export class RebaseMessage {
 		return this.#opened !== null;
 	}
 
-	/** Whether git would take it, which it does not without a summary. */
 	get complete(): boolean {
 		return this.summary.trim() !== "";
 	}

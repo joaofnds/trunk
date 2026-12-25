@@ -5,22 +5,15 @@ import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 const PAGE = 20;
 
 interface HunkContextView {
-	/** Reads the diff of the whole file, or null when it cannot be read. */
 	read(path: string): Promise<FileDiff | null>;
-	/** Hears that a hunk is about to start `by` lines higher. */
 	onshift(hunkIndex: number, shift: { readonly by: number }): void;
 }
 
-/** The unchanged lines the reader opened above the hunks of a file. */
 export class HunkContext {
-	/** How many lines are open above each hunk. */
 	#shown = $state.raw<readonly number[]>([]);
 	#gaps: DiffLine[][] | null = null;
-	/** The hunk the whole file is being read for. */
 	#reading = $state<number | null>(null);
 
-	/** The file with the open lines part of its hunks, or as it was loaded while
-	 *  none are open. */
 	readonly expanded: FileDiff = $derived.by(() => {
 		if (!this.#shown.some(Boolean)) return this.file;
 
@@ -39,7 +32,6 @@ export class HunkContext {
 		private readonly view: HunkContextView,
 	) {}
 
-	/** How far a line of hunk `index` moved down in it. */
 	offset(index: number): number {
 		return this.#shown[index] ?? 0;
 	}
@@ -56,7 +48,6 @@ export class HunkContext {
 		};
 	}
 
-	/** Opens the next lines above hunk `index`. */
 	async reveal(index: number): Promise<void> {
 		const { more, shown, disabled } = this.controls(index);
 		if (!more || disabled) return;

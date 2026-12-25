@@ -4,8 +4,6 @@ import { safeInvoke } from "../invoke.js";
 import type { MinuteClock } from "../minute-clock.svelte.js";
 import { failedWith, type MacStanding, standingOf } from "./mac-standing.js";
 
-/** What the user's other Macs answered: which ones there are, what each
- *  opened last, and where its home is. */
 export class MachineAnswers {
 	#macs = $state.raw<Macs | null>(null);
 	readonly #recents = new SvelteMap<string, Recent>();
@@ -18,12 +16,10 @@ export class MachineAnswers {
 		return this.#macs;
 	}
 
-	/** What a Mac answered when asked for its recent repositories. */
 	recentOf(machine: string): Recent | undefined {
 		return this.#recents.get(machine);
 	}
 
-	/** The home folder on a Mac, once it was listed. */
 	homeOf(machine: string): string | undefined {
 		return this.#homes.get(machine);
 	}
@@ -32,7 +28,6 @@ export class MachineAnswers {
 		return standingOf(mac, this.recentOf(mac.name), this.clock.minute);
 	}
 
-	/** Lists the Macs, and asks each one online for its recent repositories. */
 	async askAll(): Promise<void> {
 		this.#macs = await safeInvoke("list_macs").catch(() => null);
 		if (this.#macs?.kind !== "listed") return;
@@ -49,12 +44,10 @@ export class MachineAnswers {
 		await this.#ask(machine);
 	}
 
-	/** Hears that the window lost a Mac, whose row then offers to reconnect. */
 	lost(machine: string): void {
 		this.#recents.set(machine, { kind: "not_connected" });
 	}
 
-	/** Lists the folder `named` on a Mac. */
 	async listFolder(
 		machine: string,
 		{ named }: { readonly named: string },

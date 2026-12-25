@@ -3,24 +3,15 @@ import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
 
-/** What presses for the history of these lines of a file, or null where the
- *  diff lists no history. */
 export type LinesHistory = (
 	file: FileDiff,
 	lines: readonly DiffLine[],
 ) => (() => void) | null;
 
-/** The space a diff keeps after its last line for the part of the button that
- *  hangs below it. */
 export const SELECTION_ACTIONS_CLEARANCE = CONTROL_SM_HEIGHT;
 </script>
 
 <script lang="ts">
-// The actions on the selected lines, on the bottom edge of the selection's last
-// line: a comment on them, and the list of commits that changed them. It holds
-// no width in the line, so the line's code wraps and measures as it would
-// without it, and it stays inside the viewport's right edge while a wide line
-// pans.
 import History from "@lucide/svelte/icons/history";
 import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import Button from "../../lib/ui/Button.svelte";
@@ -31,10 +22,7 @@ interface Props {
 	 *  selection takes no comment. */
 	commentCount: number | null;
 	oncomment: () => void;
-	/** Presses for the selected lines' history, or null where the diff lists
-	 *  none. */
 	history: (() => void) | null;
-	/** The press that is making the selection is still held. */
 	held: boolean;
 	safeEnd?: boolean;
 }
@@ -91,9 +79,6 @@ let {
 	height: 0;
 	margin-left: auto;
 }
-/* Straddles the line's bottom edge, at its right, where it covers the end of
-   a line rather than its code. It appears at once, since it shows on every
-   selection and a fade would only slow the hand. */
 .selection-actions {
 	position: absolute;
 	right: 0;
@@ -105,8 +90,6 @@ let {
 	user-select: none;
 }
 
-/* The old side of a split diff can run out of room on the leading edge.
-   Keep the whole button reachable by aligning it to the start in that case. */
 .safe-end {
 	position: static;
 	display: flex;

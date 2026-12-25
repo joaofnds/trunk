@@ -108,8 +108,6 @@ export interface ReviewUpdateComposer {
 	readonly text: string;
 }
 
-/** Whether a comment begun while `begunIn` was the active review may go into
- *  `active`. One begun with no review goes into the first there is. */
 export function mayLandIn(
 	begunIn: string | null,
 	active: ReviewId | null,
@@ -195,7 +193,6 @@ export class ReviewComposerSession {
 		return true;
 	}
 
-	/** Moves the open comment onto other lines of the same file. */
 	recapture(captured: ReviewComposerCapture): void {
 		if (this.#comment !== null) this.#comment = { ...this.#comment, captured };
 	}

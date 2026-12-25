@@ -16,7 +16,6 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
 	return a.length === b.length && a.every((member, i) => member === b[i]);
 }
 
-/** The hidden list once every member is on it, or once none is. */
 export function withHidden(
 	list: readonly string[],
 	{
@@ -33,22 +32,10 @@ export function withHidden(
 	return Array.from(next);
 }
 
-/**
- * What clicking a visibility toggle will do, for its accessible name.
- *
- * The label states the action, not the state: a crossed-out eye on a hidden row reads
- * "Show topic", because that is what the click does.
- */
 export function visibilityVerb(hidden: boolean): "Show" | "Hide" {
 	return hidden ? "Show" : "Hide";
 }
 
-/**
- * How much of a sidebar group is hidden, which is all its toggle needs to render.
- *
- * Derived from the rows rather than stored, so the icon on a section or a remote always
- * agrees with the eyes beneath it.
- */
 export type GroupState = "none" | "some" | "all";
 
 export function groupState(

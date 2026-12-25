@@ -16,8 +16,6 @@ function revealOffset({
 	return Math.max(0, end - visibleEnd);
 }
 
-/** The row is mounted. Reveal the occurrence inside it, which can be many
- * wrapped lines below the row's top or far across an unwrapped split half. */
 export function revealDiffMatch(mark: HTMLElement): void {
 	const viewport = mark.closest<HTMLElement>(".exact-virtual-viewport");
 	if (!viewport) return;

@@ -15,8 +15,6 @@ interface Props {
 	active: boolean;
 	grouped: boolean;
 	dragged: boolean;
-	/** Whether the strip shows the tab in part, which leaves no room for its
-	 *  close. */
 	cut: boolean;
 	tabindex: number;
 	onpress: (event: MouseEvent) => void;
@@ -42,7 +40,6 @@ let {
 	onclose,
 }: Props = $props();
 
-/** A name longer than this keeps its last letters in view when it is cut. */
 const LONGEST_WHOLE = 15;
 const KEPT_ENDING = 7;
 const SHORTEST_CUT = 5;
@@ -56,7 +53,6 @@ const standing = $derived(
 const long = $derived(label.letters.length > LONGEST_WHOLE);
 const parent = $derived(label.parent);
 
-/** The path as the user writes it, with the home folder short. */
 let displayed = $state<{ of: string; path: string }>();
 const path = $derived(
 	displayed?.of === tab.repoPath
@@ -66,7 +62,6 @@ const path = $derived(
 const title = $derived(
 	standing ? `${path}\n${standing.says} ${standing.next}` : path,
 );
-/** What the tab is called where its label leaves part of that out. */
 const named = $derived.by(() => {
 	if (parent) return `${tab.repoName}, ${tab.repoPath}`;
 	return machine || long ? tab.repoName : undefined;
@@ -208,7 +203,6 @@ function showMenu(event: MouseEvent) {
 	container-type: inline-size;
 }
 
-/* Reserve the prefix first and keep the end of the name against the right edge. */
 @container (min-width: 9em) {
 	.tab-item:not(.qualified) .tab-text:has(.suffix) {
 		display: flex;
@@ -235,8 +229,6 @@ function showMenu(event: MouseEvent) {
 	text-overflow: ellipsis;
 }
 
-/* Move a soft viewport across the fixed text. Taper the feather as the slot
-   reaches its normal width so a short title stays fully legible at rest. */
 .tab-label > .tab-text.cut {
 	--tab-label-feather: min(
 		var(--space-4),
@@ -282,8 +274,6 @@ function showMenu(event: MouseEvent) {
 	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.6) * 2.5), 1);
 }
 
-/* A dirty tab shows its dot where the close sits, and the close takes that
-   place under the pointer or the keyboard's focus. */
 .tab-slot {
 	display: grid;
 	place-items: center;

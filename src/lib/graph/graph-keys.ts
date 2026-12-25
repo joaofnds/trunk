@@ -1,4 +1,3 @@
-/** The keys that move the graph's selection, as `keyChord` names them. */
 type GraphKey =
 	| "ArrowDown"
 	| "ArrowUp"

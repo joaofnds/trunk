@@ -10,10 +10,8 @@ import type { TabInfo } from "./tab-types.js";
 
 const LONGEST_FOLDER = 18;
 
-/** The folders above a repository that tell it from another of its name. */
 interface ParentLabel {
 	readonly ancestor: string;
-	/** What follows the ancestor, its leading separator included. */
 	readonly tail: string;
 }
 
@@ -30,8 +28,6 @@ export interface TabLabel {
 
 const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-/** The label of every tab, by the tab's id. `machineOfGroup` holds the groups
- *  that stand for a machine. */
 export function labelTabs(
 	{ tabs, groups }: { tabs: readonly TabInfo[]; groups: readonly TabGroup[] },
 	machineOfGroup: ReadonlyMap<string, string>,
@@ -63,7 +59,6 @@ export function labelTabs(
 	);
 }
 
-/** What a group's chip is called: its name and how many tabs it holds. */
 export function groupLabel(
 	group: { readonly name: string },
 	count: number,
@@ -73,7 +68,6 @@ export function groupLabel(
 	return `${name}, ${plural(count, "tab")}`;
 }
 
-/** The label of each repository that shares its name with another one open. */
 function parentLabels(
 	tabs: readonly TabInfo[],
 ): ReadonlyMap<string, ParentLabel> {
@@ -131,8 +125,6 @@ function sharesEnding(
 	return others.some((parts) => parts.slice(-depth).join("/") === ending);
 }
 
-/** Shortens a long folder name to a part that still tells it from its peers:
- *  its last words, then the letters around where it differs, then both ends. */
 function compactFolder(name: string, peers: readonly string[]): string {
 	if (name.length <= LONGEST_FOLDER) return name;
 
@@ -185,7 +177,6 @@ function sharedPrefix({
 	return name.slice(0, length);
 }
 
-/** Numbers the names that share both ends, in alphabetical order. */
 function bothEnds(name: string, peers: readonly string[]): string {
 	const ends = (value: string) => `${value.slice(0, 7)}…${value.slice(-8)}`;
 	const label = ends(name);

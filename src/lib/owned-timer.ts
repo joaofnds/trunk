@@ -1,9 +1,7 @@
 import { onDestroy } from "svelte";
 import { getScheduler, type TimerOptions } from "./scheduler.js";
 
-/** At most one pending callback, which the owning component takes down with it. */
 export interface OwnedTimer {
-	/** Replaces whatever is pending. Arms nothing once the component is destroyed. */
 	arm(callback: () => void, delayMs: number): void;
 	cancel(): void;
 }

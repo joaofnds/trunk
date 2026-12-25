@@ -57,7 +57,6 @@ export class WindowZoom {
 	}
 
 	#choose(level: number): void {
-		// Adding tenths leaves a fraction behind, as 1.1 + 0.1 does.
 		const rounded = Number(level.toFixed(1));
 		this.#level.choose(rounded);
 		void zoomPreference

@@ -5,8 +5,6 @@ import type {
 	ThreadState,
 } from "../command-replies.js";
 
-/** One entry under a thread's root comment: a reply, a move of its state, or
- *  its move onto the rewritten copy of its commit. */
 type TimelineEntry =
 	| { readonly kind: "reply"; readonly key: string; readonly reply: Reply }
 	| {
@@ -38,7 +36,6 @@ const TIE_ORDER: Record<TimelineEntry["kind"], number> = {
 	follow: 2,
 };
 
-/** Replies, state changes and follows in the order they happened. */
 export function threadTimeline(
 	replies: readonly Reply[],
 	history: readonly StateChange[],

@@ -11,12 +11,6 @@ import { partitionPoint } from "../partition-point.js";
  */
 type RegionLayout = ArrayLike<number>;
 
-/**
- * The offset in `to` that shows what `y` shows in `from`: the same region, at
- * the same fraction of its height. A region with no height in `to` (a conflict
- * nothing was taken from) holds `to` still while `from` scrolls through it.
- * Past the last region the two move together.
- */
 export function mapOffset(
 	from: RegionLayout,
 	to: RegionLayout,
@@ -39,10 +33,6 @@ export function regionAt(from: RegionLayout, y: number): number {
 	return Math.max(0, reached - 1);
 }
 
-/**
- * The index of the conflict whose header is nearest the viewport's middle,
- * given each conflict header's centre in document order.
- */
 export function conflictNearest(
 	headerCentres: readonly number[],
 	middle: number,

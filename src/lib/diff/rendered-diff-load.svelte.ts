@@ -13,7 +13,6 @@ type RenderedDiffState =
 
 interface RenderedDiffView {
 	readonly request: () => MarkdownDiffRequest;
-	/** Changes whenever the repository did. */
 	readonly refreshToken: () => number;
 }
 
@@ -80,7 +79,6 @@ async function readState(
 	}
 }
 
-/** Whether both sides are commits, which read the same however often. */
 function isPinned({ before, after }: MarkdownDiffRequest): boolean {
 	return isPinnedRev(before) && isPinnedRev(after);
 }

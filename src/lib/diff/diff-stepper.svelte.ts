@@ -10,8 +10,6 @@ import { changeRunEnd, stepRows } from "./diff-steps.js";
 interface SteppedView {
 	readonly model: () => DiffRowModel;
 	readonly list: () => DiffListHandle | null;
-	/** Whether the rows show hunks or the file whole, which decides what `]`
-	 *  and `[` step between. */
 	readonly content: () => ContentMode;
 }
 
@@ -66,7 +64,6 @@ export class DiffStepper {
 		});
 	}
 
-	/** Lights a hunk's header. A file shown whole draws none. */
 	flashHeader(ordinal: number): void {
 		const nav = this.view.model().hunkNav[ordinal];
 		if (nav && this.view.content() === "hunk") {
@@ -78,8 +75,6 @@ export class DiffStepper {
 		return this.#flash.lit(index);
 	}
 
-	/** A file shown whole has no headers, so a step there lights the run of
-	 *  changed lines it lands on. */
 	#endOfStep(start: number): number {
 		return this.view.content() === "hunk"
 			? start + 1

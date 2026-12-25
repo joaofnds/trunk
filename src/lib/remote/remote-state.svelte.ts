@@ -23,7 +23,6 @@ const ALREADY_RUNNING: TrunkError = {
 	message: "A remote operation is already running",
 };
 
-/** What a tab does with its repository's remotes, one operation at a time. */
 export class RemoteState {
 	#running = $state<RemoteOpKind | null>(null);
 	#failure = $state.raw<RemoteFailure | null>(null);
@@ -53,8 +52,6 @@ export class RemoteState {
 		return true;
 	}
 
-	/** Runs `talk` as the operation under way. While one already runs, refuses
-	 *  without calling `talk`, as the backend would. */
 	async runAs<T>(kind: RemoteOpKind, talk: () => Promise<T>): Promise<T> {
 		if (this.#running !== null) throw ALREADY_RUNNING;
 
@@ -89,7 +86,6 @@ export class RemoteState {
 		);
 	}
 
-	/** Pulls the checked-out branch the way the repository's settings say. */
 	pull(repoPath: string): Promise<void> {
 		return this.run(
 			"git_pull",
@@ -98,7 +94,6 @@ export class RemoteState {
 		);
 	}
 
-	/** Pushes the checked-out branch to where the user's git would push it. */
 	push(repoPath: string): Promise<void> {
 		return this.run("git_push", { path: repoPath }, "Pushed successfully");
 	}
@@ -111,8 +106,6 @@ export class RemoteState {
 		this.#autofetch = report;
 	}
 
-	/** A closed tab shows nothing, so what still runs ends in a toast naming its
-	 *  repository. */
 	tabClosed(repoName: string): void {
 		this.#closedTabName = repoName;
 	}

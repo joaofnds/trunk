@@ -3,9 +3,6 @@ import { forDisplay, MAX_PATH_CHARS } from "../display-text.js";
 import { safeInvoke } from "../invoke.js";
 import { pathFromHome } from "../path.js";
 
-/** The repository to open for a folder the user chose: the folder itself, or the
- *  repository it lies inside once the user agrees to open that instead, or null
- *  when they decline. */
 export async function repositoryToOpen(
 	folder: string,
 	isCurrent: () => boolean,

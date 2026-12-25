@@ -1,9 +1,3 @@
-/**
- * Where on the page the drive route's pointer (src/drive.ts) goes: a point that
- * meets the control a user would aim at and nothing drawn over it, or the ends
- * of a stretch of text.
- */
-
 import {
 	described,
 	findByRole,
@@ -22,7 +16,6 @@ export interface Point {
 	readonly y: number;
 }
 
-/** The controls a press on them reaches in place of the one around them. */
 const OPERABLE = new Set([
 	"button",
 	"checkbox",
@@ -36,7 +29,6 @@ const OPERABLE = new Set([
 	"textbox",
 ]);
 
-/** A point on the target that a pointer meets. */
 export function pointOver(target: Target): Point {
 	if (target.role === "text") return pointOnText(target);
 
@@ -48,7 +40,6 @@ export function pointOver(target: Target): Point {
 	return point;
 }
 
-/** A point on the target that a pointer meets, once a user could operate it. */
 export function pointToPress(target: Target): Point {
 	if (target.role !== "text" && !isEnabled(shown(target))) {
 		throw new NotYet(`${described(target)} is disabled`);
@@ -72,8 +63,6 @@ export function pointToDrag(target: Target): Point {
 	return point;
 }
 
-/** Both ends of a selection from the start of the text `from` to the end of the
- *  first text `to` at or after it. */
 export function selectionEnds(
 	span: TextSpan,
 	scope: Scope,
@@ -96,7 +85,6 @@ export function selectionEnds(
 	};
 }
 
-/** The field of the target, once a user could type in it. */
 export function fieldOf(
 	target: Target,
 ): HTMLInputElement | HTMLTextAreaElement {
@@ -150,8 +138,6 @@ function pointOn(element: HTMLElement): Point | null {
 	return null;
 }
 
-/** Where across a box to look for a part of it a pointer meets, its middle
- *  first. */
 const ACROSS = [0.5, 0.25, 0.75, 0.05, 0.95];
 const DOWN = [0.5, 0.25, 0.75];
 
@@ -170,8 +156,6 @@ function spreadOver(box: DOMRect): Point[] {
 	);
 }
 
-/** Whether a press at `point` reaches `element`, through itself or a label of
- *  its own, rather than something over it or a control inside it. */
 function meets(
 	point: Point,
 	element: HTMLElement,
@@ -186,7 +170,6 @@ function meets(
 	return node === element;
 }
 
-/** `point`, which is on text of `node`, once nothing covers it. */
 function over(node: Node, point: Point): Point {
 	const holder = node.parentElement;
 	const hit = document.elementFromPoint(point.x, point.y);
@@ -218,7 +201,6 @@ function whatHides(hit: Element | null): string {
 	return `under <${hit.tagName.toLowerCase()} class="${styled}">`;
 }
 
-/** The boxes a stretch of text is drawn in, one a line. */
 function boxesOf(range: Range): DOMRect[] {
 	const boxes = Array.from(range.getClientRects()).filter(
 		(box) => box.width > 0,

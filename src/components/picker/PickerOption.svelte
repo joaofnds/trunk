@@ -1,6 +1,4 @@
 <script lang="ts">
-// One choice in the picker's list: a recent repository, a Mac, or a step among a
-// Mac's folders.
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import FolderIcon from "@lucide/svelte/icons/folder";
@@ -18,7 +16,6 @@ import PathMatchText from "../files/PathMatchText.svelte";
 interface Props {
 	choice: PickerChoice;
 	machines: MachineAnswers;
-	/** Whether the keys act on it. */
 	selected: boolean;
 	onhighlight: () => void;
 	onchoose: () => void;
@@ -28,8 +25,6 @@ let { choice, machines, selected, onhighlight, onchoose }: Props = $props();
 
 const clock = getMinuteClock();
 
-/** Where `name` starts in `path`, which ends with it, so the marks the search
- *  left in the path also mark the name. */
 function nameStart({
 	name,
 	path,

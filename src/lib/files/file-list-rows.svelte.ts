@@ -15,15 +15,11 @@ import type { FilteredFile } from "./path-filter.js";
 
 interface FileListRowsView {
 	files(): readonly FilteredFile[];
-	/** Whether the files are drawn in their folders. */
 	treeMode(): boolean;
 	expansion(): FileTreeExpansion;
-	/** The files an action is under way on. */
 	busyFiles(): ReadonlySet<string> | undefined;
 }
 
-/** The rows a list of files draws: the files alone, or with the folders they
- *  are in and only what the open ones hold. */
 export class FileListRows {
 	readonly #tree = $derived.by(() => buildTree(this.view.files()));
 	readonly #directories = $derived.by(() => collectDirPaths(this.#tree));
@@ -37,7 +33,6 @@ export class FileListRows {
 			: this.view.files().map(fileRow),
 	);
 
-	/** Whether the folders are open, as a control over all of them says it. */
 	readonly expansion: DirectoryExpansion = $derived.by(() =>
 		this.view.treeMode()
 			? describeExpansion(this.#directories, { open: this.#open })
@@ -53,7 +48,6 @@ export class FileListRows {
 
 	constructor(private readonly view: FileListRowsView) {}
 
-	/** Whether opening or closing every folder would change the rows. */
 	changesWith(expanded: boolean): boolean {
 		if (this.expansion === "empty") return false;
 
@@ -79,8 +73,6 @@ function fileRow(file: FilteredFile): FlatFileRow {
 	};
 }
 
-/** Adds the folders under `nodes` that hold one of `files` at any depth, and
- *  says whether there is one among `nodes`. */
 function collectHolding(
 	nodes: readonly TreeNode[],
 	files: ReadonlySet<string>,

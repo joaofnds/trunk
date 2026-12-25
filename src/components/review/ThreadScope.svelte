@@ -1,7 +1,4 @@
 <script lang="ts">
-// What a card under its file's header is about: lines, the whole file or, in a
-// commit's own group, the whole commit.
-
 import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import type { Thread } from "../../lib/command-replies.js";

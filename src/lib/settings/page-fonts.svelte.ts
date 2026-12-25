@@ -1,4 +1,3 @@
-/** The families the user chose, by name. One left out draws its default. */
 export interface PageFonts {
 	readonly interface?: string | undefined;
 	readonly text?: string | undefined;
@@ -7,8 +6,6 @@ export interface PageFonts {
 
 export type FontRole = keyof PageFonts;
 
-/** The token each font is drawn through, and what stands behind a family that is
- *  not installed. Text falls back to the interface's font, chosen or not. */
 const TOKENS = {
 	interface: { token: "--font-sans", fallback: "var(--default-sans)" },
 	text: { token: "--font-prose", fallback: "var(--font-sans)" },
@@ -36,8 +33,6 @@ export function setPageFonts(fonts: PageFonts): void {
 	current = fonts;
 }
 
-/** The CSS families that draw `role` in `family`, or in its default when it is
- *  undefined. */
 export function fontStack(role: FontRole, family: string | undefined): string {
 	const fallback = TOKENS[role].fallback;
 

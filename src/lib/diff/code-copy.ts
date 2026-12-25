@@ -5,7 +5,6 @@ import type { Attachment } from "svelte/attachments";
  *  on that side: a header, a thread, the empty half of a split row. */
 export type CodeText = (row: number, side: string) => string | undefined;
 
-/** A surface whose rows copy reads from its model. */
 export const SURFACE = "[data-code-selection]";
 /** One row's code on one side, named by `data-code-line`, "" for a surface
  *  with one column. */
@@ -36,7 +35,6 @@ function closest(node: Node | null, selector: string) {
 	return element?.closest<HTMLElement>(selector) ?? undefined;
 }
 
-/** The row a code cell shows, which it names with `data-row`. */
 export function rowOf(cell: HTMLElement) {
 	return Number(cell.dataset.row);
 }
@@ -85,8 +83,6 @@ function before(a: Point, b: Point) {
 	return a.row < b.row || (a.row === b.row && a.column <= b.column);
 }
 
-/** Where a selection made in a code surface starts and ends on the side it
- *  starts on, in reading order. */
 interface SelectedEnds {
 	readonly surface: HTMLElement;
 	readonly source: CodeText;
@@ -95,9 +91,6 @@ interface SelectedEnds {
 	readonly end: Point;
 }
 
-/** The ends of `selection` in the rows of the code surface it starts in.
- *  Undefined where it starts outside code, or reaches past its surface or
- *  into prose. */
 function endsOf(selection: Selection): SelectedEnds | undefined {
 	const { anchorNode, focusNode } = selection;
 	if (selection.isCollapsed || !anchorNode || !focusNode) return;
@@ -154,7 +147,6 @@ function editable(target: EventTarget | null) {
 	);
 }
 
-/** Copies code selections as the text of their rows. */
 export function installCodeCopy(document: Document) {
 	function copy(event: ClipboardEvent) {
 		if (event.defaultPrevented || !event.clipboardData) return;

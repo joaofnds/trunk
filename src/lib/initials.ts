@@ -1,5 +1,3 @@
-/** Derive up-to-two-letter initials from an author name, for avatar badges.
- *  First word + last word initials; a single word yields one letter. */
 export function initials(name: string): string {
 	const words = name.trim().split(/\s+/).filter(Boolean);
 	if (words.length === 0) return "";

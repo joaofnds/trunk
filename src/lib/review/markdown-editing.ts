@@ -29,8 +29,6 @@ function lineEndOf(value: string, index: number): number {
 	return end === -1 ? value.length : end;
 }
 
-/** Enter inside a list item: the next item, or the end of the list when the
- *  item is empty. */
 export function continueList(field: FieldState): TextEdit | null {
 	const { value, selectionStart: caret, selectionEnd } = field;
 	if (caret !== selectionEnd) return null;
@@ -64,8 +62,6 @@ export function continueList(field: FieldState): TextEdit | null {
 	};
 }
 
-/** Bold, italic or code: the selection between two marks, or out of them when
- *  they already surround it. */
 export function wrapSelection(field: FieldState, mark: string): TextEdit {
 	const { value, selectionStart: start, selectionEnd: end } = field;
 	const selected = value.slice(start, end);
@@ -92,7 +88,6 @@ export function wrapSelection(field: FieldState, mark: string): TextEdit {
 	};
 }
 
-/** A link around the selection, with its url selected to type over. */
 export function linkSelection(field: FieldState): TextEdit {
 	const { value, selectionStart: start, selectionEnd: end } = field;
 	const selected = value.slice(start, end);
@@ -112,8 +107,6 @@ export function linkSelection(field: FieldState): TextEdit {
 	return { start, end, text, selectionStart: url, selectionEnd: url + 3 };
 }
 
-/** A list or a quote over every line the selection touches, or off them when
- *  every one already has it. An ordered list numbers its lines. */
 export function prefixLines(field: FieldState, prefix: string): TextEdit {
 	const { value, selectionStart, selectionEnd } = field;
 	const start = lineStartOf(value, selectionStart);
@@ -138,7 +131,6 @@ export function prefixLines(field: FieldState, prefix: string): TextEdit {
 	};
 }
 
-/** A url pasted over selected text links that text to it. */
 export function pasteAsLink(
 	field: FieldState,
 	pasted: string,

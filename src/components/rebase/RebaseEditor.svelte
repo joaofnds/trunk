@@ -117,7 +117,6 @@ function move(from: number, to: number) {
 	if (heldKeys) void tick().then(focusCurrent);
 }
 
-/** Another action takes another message, so the one being written closes. */
 function act(index: number, action: RebaseAction) {
 	const commit = plan.items[index];
 	if (message.isOn(commit)) message.close();

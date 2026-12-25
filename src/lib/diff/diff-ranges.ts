@@ -10,9 +10,6 @@ import {
 } from "./diff-rows.js";
 import { type LineMarker, markerFor } from "./line-marker.js";
 
-/** Ties each thread over several lines to the rows that draw them, where they
- *  are all on show. Its lines get an edge in place of the marker on the first,
- *  unless another thread's lines overlap them. */
 export function attachRanges(model: DiffRowModel): DiffRowModel {
 	const ranges = withOverlaps(drawnRanges(model.rows));
 	if (ranges.length === 0) return model;
@@ -36,8 +33,6 @@ export function attachRanges(model: DiffRowModel): DiffRowModel {
 	};
 }
 
-/** The edge a row carries: the active thread's where its range covers the row,
- *  or else the one drawn at rest. */
 export function rangeEdgeAt(
 	model: DiffRowModel,
 	index: number,
@@ -167,7 +162,6 @@ function withRanges(row: CommentRow, ranges: RangesByThread): CommentRow {
 		: row;
 }
 
-/** Drops from a row's markers the threads an edge already shows. */
 function withoutMarkersOf(row: DiffRow, ranges: RangesByThread): DiffRow {
 	const unshown = (marker: LineMarker | null) =>
 		marker &&

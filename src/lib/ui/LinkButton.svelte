@@ -6,11 +6,8 @@ type LinkButtonTone = "inherit" | "muted" | "accent" | "danger";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
-	/** `inherit` reads as the text around it; `muted` steps back from it. */
 	tone?: LinkButtonTone;
-	/** For a ref, a SHA or a path, set in the mono face. */
 	mono?: boolean;
-	/** Fills its parent's width and ends a label that overflows it with an ellipsis. */
 	truncate?: boolean;
 }
 
@@ -41,12 +38,6 @@ const FACES = { mono: "font-mono" };
 const SHAPES = { truncate: "block w-full truncate" };
 </script>
 
-<!--
-	A trigger that reads as text: a commit summary, a review title, a ref. It
-	takes its size and weight from the text around it, so a caller sets those
-	on the parent. Preflight already strips a button's frame, padding and
-	default font, so the primitive adds only the pointer and the link look.
--->
 <button
 	{type}
 	class={[

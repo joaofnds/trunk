@@ -42,7 +42,6 @@ export function gitPathArgument(key: FileKey): string | number[] {
 	return delimiter < 0 ? key : JSON.parse(key.slice(delimiter + 1));
 }
 
-/** The files in a folder, named by its key. */
 export function filesUnder<File extends FileStatus>(
 	files: readonly File[],
 	directory: FileKey,

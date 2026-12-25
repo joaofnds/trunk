@@ -1,7 +1,5 @@
 import type { GraphCommit } from "../command-replies.js";
 
-/** The oid of the row that stands for the uncommitted changes, which no commit
- *  has. */
 export const WIP_OID = "__wip__";
 
 export function isWipRow(row: { readonly oid: string }): boolean {
@@ -41,8 +39,6 @@ function makeWipItem({
 		is_branch_tip: false,
 		is_stash: false,
 		in_head_chain: false,
-		// Uncommitted work sits above the lane rather than in it, and names no line of
-		// history of its own.
 		lane_ref: null,
 	};
 }

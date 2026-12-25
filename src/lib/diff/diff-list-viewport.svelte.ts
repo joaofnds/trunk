@@ -4,9 +4,7 @@ import type { DiffListHeights } from "./diff-list-heights.svelte.js";
 
 interface ViewportView {
 	rowCount(): number;
-	/** Space after the last row, for what hangs below it. */
 	trailingSpace(): number;
-	/** Hears that the viewport grew or shrank. */
 	onresize(): void;
 }
 
@@ -14,9 +12,7 @@ interface ViewportView {
  *  initialisation. */
 export class DiffListViewport {
 	element = $state<HTMLElement | null>(null);
-	/** The element the rows are drawn in. */
 	rows = $state<HTMLElement | null>(null);
-	/** How far the list is scrolled sideways. */
 	panLeft = $state(0);
 	#top = $state(0);
 	#height = $state(0);
@@ -40,7 +36,6 @@ export class DiffListViewport {
 			Math.min(this.#top, Math.max(0, this.contentHeight - this.#height)),
 		),
 	);
-	/** The rows to draw: those on screen, and a screen more each way. */
 	readonly shown = $derived.by(() =>
 		windowFor(this.heights.offsets, {
 			scrollTop: this.renderedTop,
@@ -67,31 +62,24 @@ export class DiffListViewport {
 		return this.#height;
 	}
 
-	/** Counts the vertical scrolls, for a caller to tell whether one came. */
 	get revision(): number {
 		return this.#revision;
 	}
 
-	/** Index of the row at the top of the viewport. */
 	topIndex(): number {
 		return this.#indexAt(this.#top);
 	}
 
-	/** Index of the row at the top as the rows are drawn. */
 	renderedTopIndex(): number {
 		return this.#indexAt(this.renderedTop);
 	}
 
-	/** The first row the viewport shows from its top edge, which is the row
-	 *  below the top one where the viewport cuts that one, unless the list ends
-	 *  there. */
 	firstWholeIndex(): number {
 		const top = this.topIndex();
 		const cut = this.heights.offsets[top] < this.#top;
 		return cut && top + 1 < this.view.rowCount() ? top + 1 : top;
 	}
 
-	/** Where an element of the rows sits in the list. */
 	placeOf(element: Element): number {
 		return (
 			element.getBoundingClientRect().top -
@@ -106,8 +94,6 @@ export class DiffListViewport {
 		this.record(this.element.scrollTop);
 	}
 
-	/** Scrolls the least distance that shows the list from `top` to `bottom`,
-	 *  and not at all when it already shows. */
 	reveal(top: number, bottom: number): void {
 		if (!this.element) return;
 
@@ -128,7 +114,6 @@ export class DiffListViewport {
 		this.#revision++;
 	}
 
-	/** Takes in where the browser scrolled to. */
 	follow(): void {
 		this.record(this.element?.scrollTop ?? 0);
 		this.panLeft = this.element?.scrollLeft ?? 0;

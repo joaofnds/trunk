@@ -6,14 +6,11 @@ import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { FileAtCommit } from "./file-history.js";
 
-/** A commit, and what it did to one file against its first parent, with every
- *  line of the file where a full-file read finds no line changed. */
 export interface VersionContent {
 	readonly detail: CommitDetail;
 	readonly file: FileDiff | null;
 }
 
-/** Reads the version of a file a commit left. */
 export interface FileVersions {
 	contentOf(
 		file: FileAtCommit,
@@ -53,8 +50,6 @@ interface Asked {
 	readonly options: DiffRequestOptions;
 }
 
-/** The version on show: what was read of it last, and whether a read is under
- *  way or failed. A read the reader moved on from is dropped. */
 export class VersionRead {
 	readonly #versions: FileVersions;
 	#content = $state.raw<VersionContent | null>(null);
@@ -73,12 +68,10 @@ export class VersionRead {
 		return this.#content;
 	}
 
-	/** The file the content is of. */
 	get shown(): FileAtCommit | null {
 		return this.#shown;
 	}
 
-	/** Whether the content was read as hunks or as the file whole. */
 	get mode(): ContentMode | null {
 		return this.#mode;
 	}
@@ -113,7 +106,6 @@ export class VersionRead {
 		}
 	}
 
-	/** Reads again what was last asked for, as after a read that failed. */
 	retry(): Promise<void> {
 		const asked = this.#asked;
 		if (asked === null) return Promise.resolve();

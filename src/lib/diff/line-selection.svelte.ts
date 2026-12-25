@@ -2,7 +2,6 @@ import { onMount } from "svelte";
 import type { DiffLine, FileDiff, Side } from "../command-replies.js";
 import { isChange, splitSide } from "./diff-line.js";
 
-/** One hunk of a diff, by its place in its file. */
 export interface HunkPlace {
 	readonly path: string;
 	readonly hunkIndex: number;
@@ -19,24 +18,16 @@ interface LineSelectionView {
 	/** Reads what the selection's line numbers count in. The selection drops
 	 *  when any of it changes, since the same numbers then name other lines. */
 	readLoaded(): void;
-	/** The file as the diff shows it now. */
 	file(): FileDiff | null;
-	/** Whether a press on a line's number selects the line. */
 	selects(line: DiffLine): boolean;
-	/** Whether each side of the change has a column of its own. */
 	split(): boolean;
 	/** Runs the comment being written on these lines to the pressed one, or
 	 *  says it follows no selection to stretch. */
 	stretchComment(place: HunkLinePlace): boolean;
-	/** Whether a comment is being written on lines of this diff. */
 	commenting(): boolean;
-	/** Closes the comment being written so other lines can be selected, unless
-	 *  the user keeps it. */
 	leaveComment(): Promise<boolean>;
 }
 
-/** What a view of the diff marks as selected, and where it sends a press on a
- *  line's number. */
 export type SelectedLines = Pick<
 	LineSelection,
 	"lines" | "changes" | "isIn" | "has" | "selects" | "press" | "toggle"
@@ -44,18 +35,13 @@ export type SelectedLines = Pick<
 
 interface Selected {
 	readonly hunk: HunkPlace | null;
-	/** Places of the selected lines in the hunk. */
 	readonly lines: ReadonlySet<number>;
-	/** The line a shift-press measures from. */
 	readonly anchor: number | null;
 }
 
-/** A press that paints the lines the pointer crosses. The line it started on
- *  decides whether it selects them or deselects them. */
 interface Drag {
 	readonly start: HunkLinePlace;
 	readonly paint: "add" | "delete";
-	/** What was selected when it started. */
 	readonly base: ReadonlySet<number>;
 	/** The side of the split layout it stays on, so a removed line's drag never
 	 *  paints the added lines beside it. */
@@ -64,8 +50,6 @@ interface Drag {
 
 const NOTHING: Selected = { hunk: null, lines: new Set(), anchor: null };
 
-/** The places of the lines from one to another, in either order, that `takes`
- *  accepts. */
 export function linesBetween(
 	from: number,
 	to: number,
@@ -117,18 +101,14 @@ export class LineSelection {
 		return this.#selected.hunk;
 	}
 
-	/** The line a shift-press measures from. */
 	get anchor(): number | null {
 		return this.#selected.anchor;
 	}
 
-	/** Whether the press that is making the selection is still held. */
 	get held(): boolean {
 		return this.#held;
 	}
 
-	/** The selection's hunk as the diff shows it, or null when nothing was
-	 *  selected in one. */
 	get shown():
 		| (HunkPlace & { file: FileDiff; lines: readonly DiffLine[] })
 		| null {
@@ -144,23 +124,18 @@ export class LineSelection {
 		return hunk?.path === place.path && hunk.hunkIndex === place.hunkIndex;
 	}
 
-	/** Whether a line of a hunk is selected. */
 	has(place: HunkPlace, lineIndex: number): boolean {
 		return this.lines.has(lineIndex) && this.isIn(place);
 	}
 
-	/** Whether a press on the line's number selects it. */
 	selects(line: DiffLine): boolean {
 		return this.view.selects(line);
 	}
 
-	/** Takes other lines of the hunk in place of the ones selected. */
 	replace(lines: ReadonlySet<number>): void {
 		this.#selected = { ...this.#selected, lines };
 	}
 
-	/** Follows the lines of a hunk that gained or lost unchanged lines above
-	 *  them. */
 	shift(place: HunkPlace, by: number): void {
 		if (!this.isIn(place)) return;
 
@@ -182,8 +157,6 @@ export class LineSelection {
 		this.#selected = NOTHING;
 	}
 
-	/** Selects or deselects a line from the keyboard, or everything up to it
-	 *  with Shift. */
 	async toggle(place: HunkLinePlace, event: MouseEvent): Promise<void> {
 		if (!this.#selectsAt(place)) return;
 		if (event.shiftKey && this.view.stretchComment(place)) return;
@@ -209,8 +182,6 @@ export class LineSelection {
 		this.#select(place, next);
 	}
 
-	/** Starts painting from the line pressed with the mouse, or selects up to it
-	 *  with Shift. A press that never moves toggles its line. */
 	async press(place: HunkLinePlace, event: MouseEvent): Promise<void> {
 		if (!this.#selectsAt(place)) return;
 
@@ -245,8 +216,6 @@ export class LineSelection {
 		this.#paintTo(this.#drag, place.lineIndex);
 	}
 
-	/** Ends the press. The drag's first line stays the one a shift-press measures
-	 *  from, as a click leaves it. */
 	release = (): void => {
 		this.#held = false;
 		document.removeEventListener("mouseover", this.#follow);
@@ -280,8 +249,6 @@ export class LineSelection {
 		this.#paintTo(drag, Number(lineIndex));
 	};
 
-	/** Paints from the line the drag started on to another, over what was
-	 *  selected before it. */
 	#paintTo(drag: Drag, lineIndex: number): void {
 		const { start, base, paint } = drag;
 		const lines = new Set(base);
@@ -312,7 +279,6 @@ export class LineSelection {
 		this.#selected = { hunk: { path, hunkIndex }, lines, anchor: lineIndex };
 	}
 
-	/** The selection with every line from the anchor to the pressed one. */
 	#through(anchor: number, { lineIndex, lines }: HunkLinePlace): Set<number> {
 		const run = linesBetween(anchor, lineIndex, lines, (line) =>
 			this.view.selects(line),

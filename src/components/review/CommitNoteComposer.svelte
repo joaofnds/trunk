@@ -7,7 +7,6 @@ import ComposerFrame from "./ComposerFrame.svelte";
 
 interface Props {
 	note: CommitNote;
-	/** The commit the note is on, as the user reads it. */
 	commit: string;
 	reviewComments: ReviewComments;
 }

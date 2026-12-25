@@ -3,7 +3,6 @@ import type { Snippet } from "svelte";
 import type { ButtonSize } from "./Button.svelte";
 
 interface Props {
-	/** The size its joined buttons are set in, whose height they give up to it. */
 	size?: ButtonSize | undefined;
 	children: Snippet;
 }

@@ -1,5 +1,3 @@
-/** Follows the pointer from a press until its button is let go, wherever in the
- *  window it goes. */
 export function followDrag(
 	press: MouseEvent,
 	onmove: (event: MouseEvent) => void,

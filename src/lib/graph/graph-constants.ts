@@ -7,18 +7,11 @@ export const EDGE_STROKE = 1.5;
 export const MERGE_STROKE = 2;
 export const PILL_STROKE = 1;
 
-/** The length of each dash, and of each gap, in the graph's dashed strokes. */
 export const DASH = 3;
 
-// Column layout constants
-/** How far the header and the rows stand in from the pane's edges. */
 export const TABLE_INSET_X = UNIT;
-/** The space every column keeps each side of its content, in the header and in
- *  every row, so a divider on the edge between two columns sits midway between
- *  their labels and each label stands over what its column holds. */
 export const COLUMN_PADDING_X = 2 * UNIT;
 
-// Ref pill constants
 export const PILL_HEIGHT = 5 * UNIT;
 export const PILL_PADDING_X = 6;
 export const PILL_FONT_SIZE = 11;
@@ -32,7 +25,7 @@ export const PILL_GAP = 4;
 export const BADGE_HEIGHT = 4 * UNIT;
 export const BADGE_FONT_SIZE = 10;
 export const ICON_WIDTH = 10;
-export const ICON_GAP = 2; // flex gap between icon and text in pill foreignObject
+export const ICON_GAP = 2;
 
 let graphInstanceCount = 0;
 

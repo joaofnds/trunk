@@ -7,13 +7,10 @@ const UNFOLD_MS = 190;
 const FOLD_MS = 175;
 
 interface StripFoldsView {
-	/** A tab under way changed size. */
 	readonly onresize: () => void;
-	/** Every tab has come to rest. */
 	readonly onsettled: () => void;
 }
 
-/** The tabs that widen into the strip or narrow out of it. */
 export class StripFolds {
 	readonly #tabs = new Set<Element>();
 	readonly #observer: ResizeObserver;
@@ -31,7 +28,6 @@ export class StripFolds {
 		});
 	}
 
-	/** Whether any tab is still on its way in or out. */
 	get moving(): boolean {
 		return this.#tabs.size > 0;
 	}
@@ -41,7 +37,6 @@ export class StripFolds {
 		return this.#request?.duration ?? null;
 	}
 
-	/** Runs `fold`, which folds a group or opens a folded one. */
 	async run(folded: boolean, fold: () => void) {
 		const request = { duration: motionDuration(folded ? UNFOLD_MS : FOLD_MS) };
 		this.#request = request;
@@ -53,7 +48,6 @@ export class StripFolds {
 		if (!this.moving) this.view.onsettled();
 	}
 
-	/** Widens or narrows a tab over `duration`. */
 	resize(tab: Element, duration: number): TransitionConfig {
 		this.#tabs.add(tab);
 		this.#observer.observe(tab);
@@ -77,7 +71,6 @@ export class StripFolds {
 		});
 	}
 
-	/** Stops every tab where it is, and returns what lets them go on. */
 	pause(): () => void {
 		const paused = Array.from(this.#tabs)
 			.flatMap((tab) => tab.getAnimations())
@@ -91,7 +84,6 @@ export class StripFolds {
 		};
 	}
 
-	/** Takes the tabs on their way out of the strip at once. */
 	finishDeparting() {
 		for (const tab of this.#tabs) {
 			if (!tab.hasAttribute("inert")) continue;

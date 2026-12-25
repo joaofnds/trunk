@@ -1,6 +1,5 @@
 import type { Thread } from "../command-replies.js";
 
-/** The lines of a file a thread is about, first to last. */
 export interface ThreadLocation {
 	readonly path: string;
 	readonly start: number;

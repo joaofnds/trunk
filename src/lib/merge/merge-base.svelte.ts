@@ -9,11 +9,9 @@ export interface ShownBase {
 	readonly conflict: number;
 	/** What was read, or null while it is being read. */
 	readonly content: MergeBaseView | null;
-	/** Why it could not be read. */
 	readonly error: string | null;
 }
 
-/** The text a conflict's two sides both started from, shown on request. */
 export class MergeBase {
 	#shown = $state.raw<ShownBase | null>(null);
 	#opener: HTMLElement | null = null;
@@ -24,8 +22,6 @@ export class MergeBase {
 		return this.#shown;
 	}
 
-	/** Reads the base of a conflict, for a control that takes the focus back
-	 *  when it closes. */
 	async show(
 		{ regionIdx, conflictNum }: { regionIdx: number; conflictNum: number },
 		opener: HTMLElement,
@@ -71,7 +67,6 @@ export class MergeBase {
 		});
 	}
 
-	/** Closes it with its file, whose controls are going too. */
 	drop(): void {
 		this.#shown = null;
 		this.#opener = null;

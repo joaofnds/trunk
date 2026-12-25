@@ -11,7 +11,6 @@ import type { DiffRowModel } from "./diff-rows.js";
 export interface ReadingAnchor {
 	readonly line: ReadingLine | null;
 	readonly thread: ThreadReadingPosition | null;
-	/** How far down a rendered document is, which has no lines to name. */
 	readonly renderedTop: number | null;
 }
 

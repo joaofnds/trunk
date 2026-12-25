@@ -53,8 +53,6 @@ export class FileHistoryVisit {
 	readonly #reading: VersionOnShow;
 	#diff = $state.raw<PressedDiff | null>(null);
 	#listedBefore: ListedBefore | null = null;
-	/** Counts the asks for the version before a change, so the answer to one
-	 *  the reader asked again over is dropped. */
 	#askedBefore = 0;
 
 	constructor(props: {
@@ -96,8 +94,6 @@ export class FileHistoryVisit {
 		return this.#press.isOf(target);
 	}
 
-	/** A press made on the working tree, the index or HEAD before it changed
-	 *  is no longer the one pressing again makes. */
 	localWorkChanged(): void {
 		this.#press.localWorkChanged();
 	}
@@ -149,8 +145,6 @@ export class FileHistoryVisit {
 		return this.chosenChange?.path === version.path;
 	}
 
-	/** Lines a merge brought from several commits list no history, since no
-	 *  one history holds them. */
 	async press(target: PressTarget): Promise<void> {
 		await this.#pressFrom(this.#diffRead, target, null);
 	}
@@ -363,8 +357,6 @@ export class FileHistoryVisit {
 			: this.#listing.listDownTo(scope, change);
 	}
 
-	/** A line copied from another file came from a commit the listed history
-	 *  does not hold, and lists that file's instead. */
 	async #showIn(shown: ShownFile, version: FileVersion): Promise<void> {
 		const diff = this.#diffRead;
 		const visited = this.#visit(version);

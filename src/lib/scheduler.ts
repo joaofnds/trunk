@@ -7,7 +7,6 @@ export interface Scheduler {
 		options?: TimerOptions,
 	): number;
 	clearTimeout(handle: number): void;
-	/** Calls back just before the page next draws, with the time it draws at. */
 	requestFrame(callback: (timeMs: number) => void): number;
 	cancelFrame(handle: number): void;
 	/** How long the page has run. Never goes back. */

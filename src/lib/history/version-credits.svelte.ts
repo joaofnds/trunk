@@ -8,12 +8,8 @@ import {
 	type LineAuthors,
 } from "./line-author.js";
 
-/** One version of a file, with the whitespace setting it is read under. */
 export type CreditedVersion = Omit<ShownLines, "lines">;
 
-/** What reading a line's author found: its last change, or why no line of its
- *  file can be credited. A read fails with git's message, and says whether git
- *  refused an ignore list, which a blame without the lists gets past. */
 export type Found =
 	| { readonly status: "ready"; readonly change: LastChange }
 	| { readonly status: "refused"; readonly reason: OriginRefusal }
@@ -23,9 +19,6 @@ export type Found =
 			readonly listRefused: boolean;
 	  };
 
-/** What reading lines of one version of a file found: who last changed each
- *  line from `first` to `last`, why no line of it can be credited, or why the
- *  read of those lines failed. */
 type LinesRead =
 	| {
 			readonly status: "credited";
@@ -42,17 +35,11 @@ type LinesRead =
 			readonly listRefused: boolean;
 	  };
 
-/** Lines to read for the line the reader is on. */
 interface Wanted {
 	readonly span: ShownLines;
 	readonly line: number;
 }
 
-/**
- * Who last changed the lines of each version of a file read so far. One read
- * runs at a time, and what is asked for while it runs waits for it, so moving
- * quickly into a version nobody read yet reads it once.
- */
 export class VersionCredits {
 	readonly #authors: LineAuthors;
 	readonly #enabled: () => boolean;
@@ -60,18 +47,13 @@ export class VersionCredits {
 	/** What each version's read found, the least recent first. */
 	readonly #reads = new SvelteMap<string, LinesRead>();
 	#wanted: Wanted | null = null;
-	/** The versions to read before the reader is on a line of them, the first to
-	 *  read first. */
 	#ahead: readonly ShownLines[] = [];
 	#reading: Promise<void> | null = null;
-	/** How often it forgot what it read, so a read begun before it forgot keeps
-	 *  nothing it found. */
 	#forgotten = 0;
 
 	constructor(props: {
 		authors: LineAuthors;
 		enabled: () => boolean;
-		/** How many versions' reads are kept for a reader returning to one. */
 		capacity: number;
 	}) {
 		this.#authors = props.authors;
@@ -88,9 +70,6 @@ export class VersionCredits {
 		return foundAt(read, line);
 	}
 
-	/** Reads `span` for the line numbered `line` in it, before any version still
-	 *  to read ahead and in place of a line asked for before, and settles once
-	 *  everything asked for is read. A read of it that failed is made again. */
 	read(span: ShownLines, line: number): Promise<void> {
 		const key = readKey(span);
 		if (this.#reads.get(key)?.status === "failed") this.#reads.delete(key);
@@ -99,14 +78,12 @@ export class VersionCredits {
 		return this.#keepReading();
 	}
 
-	/** Reads `spans` in order, in place of any others still to read ahead. */
 	readAhead(spans: readonly ShownLines[]): Promise<void> {
 		this.#ahead = spans;
 
 		return this.#keepReading();
 	}
 
-	/** Forgets what was read, and drops what is still to read. */
 	forget(): void {
 		this.#dropQueue();
 		this.#reads.clear();
@@ -118,8 +95,6 @@ export class VersionCredits {
 		this.#ahead = [];
 	}
 
-	/** Settles once nothing asked for is left unread, starting to read where no
-	 *  read is under way. */
 	#keepReading(): Promise<void> {
 		if (this.#reading !== null) return this.#reading;
 
@@ -145,8 +120,6 @@ export class VersionCredits {
 		}
 	}
 
-	/** The lines to read next, the reader's before a version read ahead, or null
-	 *  once nothing asked for is left unread. */
 	#next(): ShownLines | null {
 		if (!this.#enabled()) {
 			this.#dropQueue();
@@ -207,7 +180,6 @@ export class VersionCredits {
 	}
 }
 
-/** The smallest run of lines holding both `a` and `b`. */
 export function joined(
 	a: ShownLines["lines"],
 	b: ShownLines["lines"],
@@ -234,12 +206,10 @@ function readKey({
 	return JSON.stringify([side, path, shownId, ignoreWhitespace]);
 }
 
-/** Whether `read` holds the line numbered `line` of its version. */
 function covers(read: LinesRead, line: number): boolean {
 	return read.status === "refused" || (read.first <= line && line <= read.last);
 }
 
-/** What `read`, which covers the line numbered `line`, found of it. */
 function foundAt(read: LinesRead, line: number): Found {
 	if (read.status === "refused") return read;
 	if (read.status === "failed") {

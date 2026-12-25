@@ -2,7 +2,6 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-	/** The heading over the group, which names it. */
 	title?: string;
 	children: Snippet;
 }

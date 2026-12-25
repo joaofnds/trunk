@@ -16,7 +16,6 @@ class WatchedLine {
 		private readonly heights: Map<string, number>,
 	) {}
 
-	/** Keeps the line's height, or says it is the one already known. */
 	keep(height: number): boolean {
 		const { key, estimate } = this.line;
 		if ((this.heights.get(key) ?? estimate) === height) return false;
@@ -52,12 +51,10 @@ export class WrappedLines {
 		return this.#heights;
 	}
 
-	/** Counts the measurements that changed a height. */
 	get measurement(): number {
 		return this.#measurement;
 	}
 
-	/** Measures the cell that shows a line. */
 	watch({
 		key,
 		text,

@@ -61,20 +61,16 @@ interface GraphColumnsView {
 	readonly rowWidth: () => number;
 }
 
-/** The commit graph's columns: which show, and how wide each is laid out. */
 export class GraphColumns {
 	readonly #preference = fromStore(columnVisibilityPreference);
 	readonly visible = $derived(this.#preference.current.value);
-	/** Whether `visible` is the stored choice yet, rather than the default. */
 	readonly visibilityResolved = $derived(this.#preference.current.resolved);
 
 	readonly headerMins = $derived(headerMinWidths(measureTextWidth));
 	readonly floors = $derived(columnFloors(measureTextWidth));
 
 	#widths = $state.raw<ColumnWidths>({ ...DEFAULT_WIDTHS });
-	/** The widest content each column has held, which its fit asks for. */
 	#content = $state.raw(NOTHING_MEASURED);
-	/** The columns whose width the user set, which no fit may change. */
 	#userSized = $state.raw<ReadonlySet<SizedColumn>>(new Set());
 	/** The graph mounts with its repository tab, so a drag or a double-click can
 	 *  come before the stored widths are read. The restore leaves these alone. */
@@ -86,9 +82,7 @@ export class GraphColumns {
 
 	/** Its own value, so the pills it cuts are laid out again only when it moves. */
 	readonly refWidth = $derived(this.#widths.ref);
-	/** Where the Graph column starts in the table, before any sideways scroll. */
 	readonly graphStart = $derived(this.visible.ref ? this.#widths.ref : 0);
-	/** How wide the Graph column is laid out: nothing while it is hidden. */
 	readonly graphWidth = $derived(this.visible.graph ? this.#widths.graph : 0);
 	readonly tableMinWidth = $derived(tableMinWidth(this.#widths, this.visible));
 	readonly #userWidth = $derived(
@@ -112,7 +106,6 @@ export class GraphColumns {
 		return this.#widths;
 	}
 
-	/** Makes room for a page added to the rows already measured. */
 	measure(page: readonly GraphCommit[]) {
 		const widths = contentWidths(page);
 		this.#content = {
@@ -123,7 +116,6 @@ export class GraphColumns {
 		};
 	}
 
-	/** Measures `commits` in place of every row measured before. */
 	remeasure(commits: readonly GraphCommit[]) {
 		this.#content = contentWidths(commits);
 	}
@@ -148,7 +140,6 @@ export class GraphColumns {
 		if (this.#resize(column, width, this.ceiling(column, edge))) this.#store();
 	}
 
-	/** Follows the pointer from a press on the column's edge to its release. */
 	drag(column: SizedColumn, edge: ColumnEdge, press: MouseEvent) {
 		const startWidth = this.#widths[column];
 		const ceiling = this.ceiling(column, edge);
@@ -165,7 +156,6 @@ export class GraphColumns {
 		);
 	}
 
-	/** Hands a column back to its fit, the one way out of a user width. */
 	refit(column: SizedColumn) {
 		const remaining = new Set(this.#userSized);
 		remaining.delete(column);

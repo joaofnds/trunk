@@ -15,20 +15,14 @@ import RebaseActionButton from "./RebaseActionButton.svelte";
 
 interface Props {
 	commit: PlannedCommit;
-	/** The message it ends up with, as a row says it. */
 	message: string;
 	index: number;
 	columns: RebaseColumns;
-	/** Whether the cursor is on it. */
 	current: boolean;
-	/** Whether git is running the plan, which holds it as it is. */
 	held: boolean;
-	/** What the search found of it, when it is the match on show. */
 	match: PlanMatch | undefined;
-	/** The id of the text that says why git could not take it. */
 	problemId: string | undefined;
 	onselect: () => void;
-	/** Opens its message to edit. */
 	onedit: () => void;
 	onact: (action: RebaseAction) => void;
 }

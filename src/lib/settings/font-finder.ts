@@ -8,14 +8,12 @@ interface FontChoice {
 	readonly family: string | undefined;
 }
 
-/** What each font's default is called. */
 const DEFAULTS: Record<FontRole, string> = {
 	interface: "Default",
 	text: "Same as interface",
 	monospace: "Default",
 };
 
-/** `family` as a choice for `role`, or its default when it is undefined. */
 export function fontChoice(
 	role: FontRole,
 	family: string | undefined,
@@ -23,9 +21,6 @@ export function fontChoice(
 	return { label: family ?? DEFAULTS[role], family };
 }
 
-/** Finds the fonts whose name matches a query, best first. An empty query
- *  finds all of them, led by the one in use, so that taking the first changes
- *  nothing. Where no installed family is known, the name typed is a choice. */
 export function createFontFinder(
 	role: FontRole,
 	current: string | undefined,
@@ -55,7 +50,6 @@ export function createFontFinder(
 	};
 }
 
-/** The monospace families before the rest where the font is for code. */
 function inOrder(
 	role: FontRole,
 	installed: readonly FontFamily[],

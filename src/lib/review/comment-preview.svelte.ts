@@ -4,8 +4,6 @@ import type { Markup } from "../markup.js";
 
 interface Preview {
 	readonly text: string;
-	/** The text as it will render, or null while it is being rendered and where
-	 *  there is none. */
 	readonly html: Markup | null;
 }
 

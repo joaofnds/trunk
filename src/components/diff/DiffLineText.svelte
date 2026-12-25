@@ -104,7 +104,6 @@ export { diffLineText };
 	color: var(--color-invisible);
 }
 
-/* Trailing whitespace warning */
 .trailing-ws {
 	background-color: var(--color-trailing-ws-bg);
 	color: var(--color-trailing-ws-fg);

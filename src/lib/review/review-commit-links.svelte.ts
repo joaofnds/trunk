@@ -6,8 +6,6 @@ import { CommitHashText, mayNameCommit } from "../commit-hash-text.js";
 import { whenUnselected } from "../unselected.js";
 
 interface ReviewCommitLinks {
-	/** The commits that hashes stand for. An effect that asks runs again when
-	 *  the repository may answer otherwise. */
 	resolve(hashes: readonly string[]): Promise<ResolvedHashes>;
 	navigate(oid: string): void;
 }
@@ -49,8 +47,6 @@ export function linkCommitReferences(
 	};
 }
 
-/** Links the hashes once their commits are known. Returns a function that
- *  leaves them as they are. */
 function showCommits(
 	element: HTMLElement,
 	text: CommitHashText,

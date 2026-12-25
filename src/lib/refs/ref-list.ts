@@ -18,7 +18,6 @@ export interface LocalBranch extends LocalBranchRef {
 }
 
 export interface RemoteBranch extends RemoteBranchRef {
-	/** Nothing where its name holds no remote. */
 	readonly remote: string | null;
 	readonly nameInRemote: string;
 }

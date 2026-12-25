@@ -13,11 +13,9 @@ export interface Point {
 interface SlotBounds {
 	readonly left: number;
 	readonly right: number;
-	/** Where the slot is drawn while it still slides to `left`. */
 	readonly paintedLeft: number;
 }
 
-/** Where the strip and its slots stand on screen, one place for each slot. */
 export interface StripGeometry {
 	readonly bounds: DOMRect;
 	readonly places: readonly SlotBounds[];
@@ -26,11 +24,9 @@ export interface StripGeometry {
 	readonly trailingMargin: number;
 }
 
-/** What the pointer drags, and where it is. */
 export interface Held {
 	readonly source: MovableSlot;
 	readonly at: Point;
-	/** How far into the slot the pointer pressed. */
 	readonly grabOffset: number;
 }
 
@@ -45,7 +41,6 @@ interface DragRun {
 	readonly start: number;
 	readonly end: number;
 	readonly width: number;
-	/** Where the run's leading edge is while the pointer holds it. */
 	readonly left: number;
 }
 
@@ -62,12 +57,9 @@ interface GroupRail {
 	readonly moving: boolean;
 }
 
-/** What letting go would do, and how the strip shows it until then. */
 export interface Drop {
 	readonly landing: Landing | null;
-	/** How far each slot that makes way moves, by its key. */
 	readonly offsets: ReadonlyMap<string, number>;
-	/** The group the dragged slot would be in. */
 	readonly group: TabGroup | undefined;
 	readonly rail: GroupRail | undefined;
 	readonly trailing: TrailingTabDrop;
@@ -111,7 +103,6 @@ export function partOfDrag(slot: Slot, source: MovableSlot): boolean {
 	);
 }
 
-/** Moves the geometry as a scroll by `distance` moves what is drawn. */
 export function scrolledBy(
 	geometry: StripGeometry,
 	distance: number,
@@ -166,7 +157,6 @@ function dragRun(
 	};
 }
 
-/** The last slot that moves with the one at `start`. */
 function runEnd(slots: readonly Slot[], start: number): number {
 	const first = slots[start];
 	if (first.kind === "closed") return start;
@@ -211,7 +201,6 @@ function landingOf(
 	return { index, previous, next, moved };
 }
 
-/** The last tab that belongs to another group than a dragged tab's own. */
 function lastMemberElsewhere(
 	slots: readonly Slot[],
 	source: MovableSlot,
@@ -226,8 +215,6 @@ function lastMemberElsewhere(
 	);
 }
 
-/** Whether a tab dropped after a group's last tab joins the group, which it
- *  does while it still overlaps that tab. */
 function joinsGroupBefore(
 	{ slots, geometry: { places } }: StripScene,
 	{ source, at }: Held,
@@ -253,8 +240,6 @@ function joinsGroupBefore(
 	return probe <= edge + offset + slack;
 }
 
-/** Runs the rail from the group's first slot as drawn to its last, the dragged
- *  tab among them. */
 function projectedRail(
 	{ slots, geometry: { bounds, places, scrollLeft } }: StripScene,
 	group: TabGroup,
@@ -281,8 +266,6 @@ function projectedRail(
 	};
 }
 
-/** Carries the run under the pointer, and slides what it passed into the space
- *  it left. */
 function previewOffsets(
 	{ slots, geometry: { places } }: StripScene,
 	landing: Landing | null,

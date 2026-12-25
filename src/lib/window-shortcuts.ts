@@ -10,7 +10,6 @@ interface ShortcutsView {
 	readonly opens: RepositoryOpens;
 	readonly zoom: WindowZoom;
 	readonly panes: PaneLayout;
-	/** Whether the window takes no input. */
 	frozen(): boolean;
 	openSettings(): void;
 }
@@ -53,7 +52,6 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
 	["Ctrl+,", openSettings],
 ]);
 
-/** Cmd+1..Cmd+8 pick a tab by position; Cmd+9 picks the last tab. */
 const TAB_CHORD = /^Meta\+([1-9])$/;
 
 /** Runs the window's own shortcuts until the component being initialised is

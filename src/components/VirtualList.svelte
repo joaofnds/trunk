@@ -3,12 +3,7 @@ import { type Snippet, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
 
-// A list whose rows are all one height, of which only those near the viewport
-// are mounted.
-
-/** How many rows are mounted past either edge of the viewport. */
 const BUFFER_ROWS = 20;
-/** How close to the last loaded row the mounted ones come before more load. */
 const LOAD_AHEAD_ROWS = 50;
 
 interface Props {
@@ -18,13 +13,9 @@ interface Props {
 	 *  thousands of rows the two drift apart. */
 	rowHeight: number;
 	renderItem: Snippet<[TItem, number]>;
-	/** Drawn over the rows and scrolled with them. */
 	overlay: Snippet<
 		[contentHeight: number, mountedStart: number, mountedEnd: number]
 	>;
-	/** The narrowest the content lays out. A viewport narrower than this scrolls
-	 *  sideways by the difference, and the content clips at its own width, so
-	 *  nothing drawn wider, the overlay included, adds to that range. */
 	minContentWidth: number;
 	hasMore: boolean;
 	onLoadMore: () => Promise<void>;
@@ -63,7 +54,6 @@ let box = $state.raw<ViewportBox>({
 const contentHeight = $derived(
 	Math.max(box.contentHeight, items.length * rowHeight),
 );
-/** What the viewport shows, its padding included. */
 const openHeight = $derived(
 	box.contentHeight + box.paddingTop + box.paddingBottom,
 );
@@ -144,7 +134,6 @@ const measureRows: Attachment<HTMLElement> = (rows) => {
 	return () => observer.disconnect();
 };
 
-/** Scrolls the least distance that shows the whole row. */
 export function reveal(index: number): void {
 	if (!viewport) return;
 
@@ -157,15 +146,6 @@ export function reveal(index: number): void {
 }
 </script>
 
-<!--
-    DOM structure:
-    1. Container - Overall boundary
-    2. Viewport - Scrollable area
-    3. Content - Full height container, which sets the scroll extent
-    4. Surface - Sticky, viewport-tall clip that stays in view while scrolling
-    5. Document - Offset by the scroll position the list last read (+ overlay)
-    6. Items - The mounted rows, placed at their offset in the document
--->
 <div class="virtual-list-container">
 	<div
 		class="virtual-list-viewport"

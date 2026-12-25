@@ -1,13 +1,10 @@
 import type { RowRun } from "./virtual-window.js";
 
-/** A stretch of a list or of the page, top to bottom. */
 export interface Band {
 	readonly top: number;
 	readonly bottom: number;
 }
 
-/** The rows a band touches, in a list of `count` rows that are all `rowHeight`
- *  tall, and at least one row where the list has any. */
 export function rowsWithin(
 	{ top, bottom }: Band,
 	{ rowHeight, count }: { readonly rowHeight: number; readonly count: number },
@@ -22,8 +19,6 @@ export function rowsWithin(
 	return { start, end };
 }
 
-/** How far to scroll to bring all of a row into the open band by the shortest
- *  way: not at all when it already shows. */
 export function distanceInto({
 	open,
 	row,

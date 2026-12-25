@@ -1,7 +1,6 @@
 import type { StripElements } from "./strip-elements.js";
 import type { Slot } from "./strip-slots.js";
 
-/** How much of each slot the strip shows, from 0 to 1. */
 export class StripVisibility {
 	#shown: Readonly<Record<string, number>> = $state.raw({});
 
@@ -15,7 +14,6 @@ export class StripVisibility {
 		return this.#shown[key] !== 1;
 	}
 
-	/** Whether the slot shows, but not whole. */
 	showsInPart(key: string): boolean {
 		return (this.#shown[key] ?? 1) !== 1;
 	}

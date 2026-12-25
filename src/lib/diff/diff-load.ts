@@ -1,6 +1,5 @@
 import type { ContentMode } from "../files/diff-modes.js";
 
-/** How the read behind a diff on show is doing. */
 export interface DiffLoad {
 	readonly loading: boolean;
 	readonly error: string | null;
@@ -17,8 +16,6 @@ export interface DiffLoad {
 interface DiffRead {
 	readonly loading: boolean;
 	readonly error: string | null;
-	/** Whether the lines on hand were read as hunks or as the file whole, or
-	 *  null before any arrived. */
 	readonly mode: ContentMode | null;
 }
 
@@ -32,7 +29,6 @@ export function readInAnotherMode(read: DiffRead, asked: ContentMode): boolean {
 	return read.error === null && read.mode !== asked;
 }
 
-/** The load of a diff that one read answers for, which nothing supersedes. */
 export function loadOf({ read, contentMode, retry }: LoadView): DiffLoad {
 	return {
 		get loading() {

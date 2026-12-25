@@ -10,35 +10,26 @@ import { folderName, repositoryName } from "../path.js";
 import { matchRecents } from "./recent-filter.js";
 import type { RecentRepo } from "./recent-repos.js";
 
-/** What the picker shows: this Mac's recent repositories with the Macs, a
- *  Mac's recent repositories, or the folders on a Mac, as the path in the
- *  field names them. */
 export type PickerView =
 	| { readonly kind: "all" }
 	| { readonly kind: "machine"; readonly machine: string }
 	| { readonly kind: "folder"; readonly machine: string };
 
-/** A recent repository, with the path the picker shows for it. */
 export interface ShownRepository {
 	readonly repo: RecentRepo;
-	/** The name of its folder. */
 	readonly name: string;
 	readonly path: string;
 }
 
-/** What the user can pick, or go to, in the list. */
 export type PickerChoice =
-	/** A recent repository, with where the search's letters are in its path. */
 	| (ShownRepository & {
 			readonly kind: "repository";
 			readonly marks: readonly number[];
 	  })
 	| { readonly kind: "mac"; readonly mac: Mac }
 	| { readonly kind: "browse"; readonly machine: string }
-	/** The folder listed, which is a repository the window opens as `name`. */
 	| { readonly kind: "here"; readonly name: string }
 	| { readonly kind: "up"; readonly path: string }
-	/** A subfolder, with where the filter's letters are in its name. */
 	| {
 			readonly kind: "entry";
 			readonly entry: EntryThere;
@@ -54,8 +45,6 @@ export function isChoice(item: PickerItem): item is PickerChoice {
 	return item.kind !== "section" && item.kind !== "notice";
 }
 
-/** This Mac's recent repositories that `query` matches on the path shown for
- *  each, with the user's other Macs below them. */
 export function recentItems(
 	query: string,
 	recents: readonly ShownRepository[],
@@ -70,8 +59,6 @@ export function recentItems(
 	return [{ kind: "section", label: "Recent" }, ...repositories, ...machines];
 }
 
-/** The recent repositories of the Mac named `machine` that `query` matches,
- *  with the way to browse its folders below them. */
 export function machineItems(
 	{ query, machine }: { readonly query: string; readonly machine: string },
 	recent: Recent | undefined,
@@ -92,8 +79,6 @@ export function machineItems(
 	];
 }
 
-/** The Machines section: each Mac the search matches, then what there is to
- *  say of them, which only an empty search shows. */
 function machinesSection(query: string, macs: Macs | null): PickerItem[] {
 	if (macs === null) return [];
 
@@ -122,8 +107,6 @@ function matchingItems(
 	);
 }
 
-/** A repository on another Mac, which the window opens by the name that Mac
- *  gave it. */
 function shownThere({ name, path }: RepositoryThere): ShownRepository {
 	return {
 		repo: { name: repositoryName(name), path: name },
@@ -132,8 +115,6 @@ function shownThere({ name, path }: RepositoryThere): ShownRepository {
 	};
 }
 
-/** What the picker's search field and list are called in `view`, with
- *  `shownFolder` the folder a folder view lists, as the picker shows it. */
 export function viewLabels(
 	view: PickerView,
 	shownFolder: string,

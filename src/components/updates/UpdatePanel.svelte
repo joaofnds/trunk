@@ -51,10 +51,7 @@ const percent = $derived(
 		? Math.min(100, Math.round((status.downloaded / status.total) * 100))
 		: null,
 );
-/** An action whose work runs through `busy`. */
 type Action = "retry" | "confirm" | "download" | "check" | "enable";
-/** The action pressed last, whose work `busy` holds until it ends. Work the
- *  panel did not start, such as a check the app runs itself, has none. */
 let pressed = $state<Action | null>(null);
 $effect(() => {
 	if (!busy) pressed = null;
@@ -79,7 +76,6 @@ function press(action: Action, run: () => void) {
 	if (!busy) pressed = null;
 }
 
-/** Whether `action` waits on work another action started. */
 function held(action: Action): boolean {
 	return busy && running !== action;
 }

@@ -76,8 +76,6 @@ function readLines(lines: SavedFields): FileLines {
 	};
 }
 
-/** A saved object whose fields are read as what they should be, or not at
- *  all. */
 class SavedFields {
 	readonly #fields: Readonly<Record<string, unknown>>;
 

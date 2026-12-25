@@ -10,7 +10,6 @@ import {
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { isWipRow } from "./wip-row.js";
 
-/** Every column with a width of its own, which is every column but Message. */
 export const SIZED_COLUMNS = [
 	"ref",
 	"graph",
@@ -24,7 +23,6 @@ export type SizedColumn = (typeof SIZED_COLUMNS)[number];
 
 export type ColumnWidths = Readonly<Record<SizedColumn, number>>;
 
-/** The widths of some of the columns, while they are being worked out. */
 export type WidthsByColumn = Partial<Record<SizedColumn, number>>;
 
 export const DEFAULT_WIDTHS: ColumnWidths = {
@@ -40,8 +38,6 @@ export function isSizedColumn(name: unknown): name is SizedColumn {
 	return typeof name === "string" && Object.hasOwn(DEFAULT_WIDTHS, name);
 }
 
-// The fonts the cells draw in. A width is only as good as the font it is
-// measured in.
 const HEADER_FONT: TextFont = { family: "sans", weight: 600, sizePx: 12 };
 const AUTHOR_CONTENT_FONT: TextFont = {
 	family: "sans",
@@ -55,7 +51,6 @@ const SHA_CONTENT_FONT: TextFont = { family: "mono", weight: 400, sizePx: 11 };
 export const AUTHOR_AVATAR_WIDTH = 18 + 8;
 
 const CELL_PAD = 2 * COLUMN_PADDING_X;
-/** Size of the icon a header falls back to when its word no longer fits. */
 export const HEADER_ICON_WIDTH = 12;
 
 export const HEADER_LABELS: Readonly<Record<SizedColumn, string>> = {
@@ -67,7 +62,6 @@ export const HEADER_LABELS: Readonly<Record<SizedColumn, string>> = {
 	sha: "SHA",
 };
 
-/** The width below which a header shows its icon instead of its word. */
 export function headerMinWidths(measure: MeasureText): ColumnWidths {
 	const widthOf = (label: string) => measure(label, HEADER_FONT) + CELL_PAD;
 
@@ -81,7 +75,6 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
 	};
 }
 
-/** The narrowest each column may be. */
 export type ColumnFloors = ColumnWidths;
 
 /**
@@ -106,11 +99,6 @@ export function columnFloors(measure: MeasureText): ColumnFloors {
 	};
 }
 
-/**
- * Whether the author cell has room for a few letters of the name beside the
- * avatar. Narrower, the cell shows the avatar alone rather than a letter and
- * an ellipsis.
- */
 export function authorShowsName(width: number, measure: MeasureText): boolean {
 	return (
 		width >=
@@ -118,14 +106,8 @@ export function authorShowsName(width: number, measure: MeasureText): boolean {
 	);
 }
 
-/**
- * The narrowest Message may be squeezed to. It has no width of its own and takes
- * what the sized columns leave, so without a floor a narrow list drives the commit
- * subject, the column worth reading, to nothing.
- */
 export const MESSAGE_FLOOR = 180;
 
-/** What Message's floor takes from the row: the whole floor while Message shows. */
 export function messageReserve(visible: ColumnVisibility): number {
 	return visible.message ? MESSAGE_FLOOR : 0;
 }
@@ -136,16 +118,10 @@ export function messageReserve(visible: ColumnVisibility): number {
  */
 export const MESSAGE_FIT = 320;
 
-/** What Message's fit asks of the row: the whole fit while Message shows. */
 export function messageFit(visible: Pick<ColumnVisibility, "message">): number {
 	return visible.message ? MESSAGE_FIT : 0;
 }
 
-/**
- * The narrowest the table lays out: every shown sized column at its width, and
- * Message at its floor. A list narrower than this scrolls sideways by the
- * difference.
- */
 export function tableMinWidth(
 	widths: ColumnWidths,
 	visible: ColumnVisibility,
@@ -158,7 +134,6 @@ export function tableMinWidth(
 	return width;
 }
 
-/** Whether a header of this width has room for its word rather than its icon. */
 export function showsHeaderLabel(
 	width: number,
 	{ labelMin }: { readonly labelMin: number },
@@ -202,7 +177,6 @@ export function shaContentWidth(measure: MeasureText): number {
 	return Math.ceil(measure("0000000", SHA_CONTENT_FONT)) + CELL_PAD;
 }
 
-/** Width that shows every lane. */
 export function graphTargetWidth(laneCount: number): number {
 	return Math.max(laneCount, 1) * LANE_WIDTH + CELL_PAD;
 }
@@ -251,13 +225,9 @@ const GRAPH_CAP_SHARE = 1 / 3;
 const YIELD_ORDER: readonly SizedColumn[] = ["author", "diff", "ref", "graph"];
 
 interface BudgetRequest {
-	/** What each column's fit asks for, before its cap. */
 	readonly wanted: ColumnWidths;
-	/** The columns the app lays out: shown, and not carrying a user width. */
 	readonly fitted: readonly SizedColumn[];
-	/** The width the row lays its cells out in, 0 while the list is unmeasured. */
 	readonly rowWidth: number;
-	/** The part of the row the fits may not use: user widths and Message's floor. */
 	readonly reserved: number;
 	/**
 	 * What Message holds before Author's name gives way, counted against the
@@ -268,14 +238,6 @@ interface BudgetRequest {
 	readonly floors: ColumnFloors;
 }
 
-/**
- * The widths of the fitted columns. Each takes its fit up to its cap. Author
- * then narrows toward its avatar to leave Message its fit, and when together
- * the fits still overrun the budget they yield toward their floors in
- * YIELD_ORDER, so a layout the app chose fits the list whenever the list has
- * room for the floors. Every width moves with the row, a pixel at a time. An
- * unmeasured list has no budget, and only the pixel caps apply.
- */
 export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 	const { wanted, fitted, rowWidth, reserved, floors } = request;
 	const caps = fitCaps(rowWidth);
@@ -295,7 +257,6 @@ export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 	return widths;
 }
 
-/** Narrows the columns toward their floors, in order, until they fit the budget. */
 function yieldWidth(
 	widths: WidthsByColumn,
 	floors: ColumnFloors,

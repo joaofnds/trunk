@@ -21,7 +21,6 @@ export function installParagraphSelection(document: Document) {
 	return () => document.removeEventListener("mousedown", press, true);
 }
 
-/** The nearest block around `element` whose text a reader can select. */
 function paragraphOf(element: Element): Element {
 	let paragraph = element;
 	while (

@@ -30,9 +30,6 @@ async function savedFonts(): Promise<PageFonts> {
 	return { interface: interfaceFont, text, monospace };
 }
 
-/** Draws the page in the fonts the user saved. When they cannot be read the
- *  defaults stay, and the user is told, since their fonts then appear to have
- *  reset. */
 export async function loadFonts(): Promise<void> {
 	try {
 		const saved = await savedFonts();
@@ -44,9 +41,6 @@ export async function loadFonts(): Promise<void> {
 	}
 }
 
-/** Draws the page in `family`, or in the default when it is undefined, and
- *  saves the choice. One that cannot be saved still holds for this session, and
- *  the user is told it will not survive a relaunch. */
 export function chooseFont(role: FontRole, family: string | undefined): void {
 	setPageFonts({ ...pageFonts(), [role]: family });
 	fontPreferences[role]

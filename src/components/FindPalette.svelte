@@ -1,10 +1,4 @@
 <script lang="ts" generics="T">
-// A palette that finds one entry in a list as the user types: a field that
-// narrows the list, arrow and page keys that move the selection, Enter or a
-// click that reports the entry chosen, and Escape that reports a cancel. It
-// mounts only the rows near the viewport, since a list can hold every file of
-// a repository.
-
 import { onMount, type Snippet } from "svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
@@ -12,20 +6,13 @@ import TextField from "../lib/ui/TextField.svelte";
 import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
 
 interface Props {
-	/** The dialog's name for assistive tech. */
 	title: string;
-	/** The field's name for assistive tech. */
 	label: string;
 	placeholder: string;
-	/** The list's name for assistive tech. */
 	listLabel: string;
-	/** The entries that match a query, best first. */
 	find: (query: string) => readonly T[];
-	/** What tells an entry from every other in the list. */
 	keyOf: (entry: T) => string;
-	/** What the palette says where no entry matches. */
 	empty: string;
-	/** A row's name for assistive tech. */
 	rowLabel: (entry: T) => string;
 	row: Snippet<[T]>;
 	onchoose: (entry: T) => void;
@@ -179,7 +166,6 @@ function handleKeydown(e: KeyboardEvent) {
 	revealSelection();
 }
 
-/** How many entries `key` moves the selection by, 0 where it moves none. */
 function stepOf(key: string): number {
 	const page = Math.max(1, Math.floor(viewportHeight / rowHeight));
 	switch (key) {

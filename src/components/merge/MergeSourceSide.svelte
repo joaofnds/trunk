@@ -33,8 +33,6 @@ interface Props {
 	rows: MergeRows;
 	panes: MergePanes;
 	showInvisibles: boolean;
-	/** Shows the text both sides of a conflict started from, on the side that
-	 *  offers it. */
 	onshowbase?: ((row: MergeSideRow, opener: HTMLElement) => void) | undefined;
 }
 
@@ -271,8 +269,6 @@ function hiddenLabel(count: number): string {
 .gap-row {
 	width: 100cqi;
 }
-/* A line waits in a faint tint and rail until it is taken, which paints both
-   at full strength, so the lines the output holds stand out from the rest. */
 .merge-line .source-gutter {
 	display: flex;
 	background-color: var(--color-bg);
@@ -299,7 +295,6 @@ function hiddenLabel(count: number): string {
 .take-all-icon {
 	display: none;
 }
-/* The width of both sides, which the editor names. */
 @container merge-sources (max-width: 20rem) {
 	.take-all-text {
 		display: none;
@@ -308,7 +303,6 @@ function hiddenLabel(count: number): string {
 		display: inline-flex;
 	}
 }
-/* A plus previews taking a line. The check belongs to a line already taken. */
 .merge-line .icon-add {
 	display: none;
 }
@@ -316,7 +310,6 @@ function hiddenLabel(count: number): string {
 	display: inline-flex;
 }
 
-/* Taken lines: show green check by default, swap to red X on row hover */
 .merge-line .icon-remove {
 	display: none;
 }

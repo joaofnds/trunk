@@ -7,8 +7,6 @@ import {
 } from "../../lib/review/review-comment-actions.js";
 import ThreadCard from "../review/ThreadCard.svelte";
 
-// A thread as every diff view draws it among the lines, and under the note of a
-// file with no changes, so the views cannot draw it differently.
 interface Props {
 	thread: Thread;
 	virtualized?: boolean;

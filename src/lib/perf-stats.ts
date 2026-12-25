@@ -1,8 +1,6 @@
 import { appendToList } from "./append-to-list.js";
 import type { PerfSample, SampleKind } from "./perf.js";
 
-/** Distribution of one operation's durations, in milliseconds. Pure: the report
- *  script and any in-app display read the same numbers from the same code. */
 export interface Summary {
 	readonly count: number;
 	readonly mean: number;
@@ -51,9 +49,6 @@ interface PerfGroup {
 	readonly summary: Summary;
 }
 
-/** One row per operation, worst first. Total time rather than count, because
- *  the operation to look at is the one the session spent longest in, not the
- *  one it called most. */
 export function groupSamples(samples: readonly PerfSample[]): PerfGroup[] {
 	const byOperation = new Map<string, PerfSample[]>();
 	for (const sample of samples) {

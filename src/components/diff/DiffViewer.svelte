@@ -109,7 +109,6 @@ export function nav(): DiffNav | null {
 	return (hunkView ?? fullFileView ?? splitView)?.nav ?? null;
 }
 
-/** Whether it shows a file as the document it renders to, which has no lines. */
 export function showsDocument(): boolean {
 	return renderedView !== null;
 }

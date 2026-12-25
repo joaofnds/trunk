@@ -46,8 +46,6 @@ export class StagingLists {
 		return this.tree.rebasing || !this.tree.resolved;
 	}
 
-	/** The user's own edits stay listed beside a merge's conflicts so they can
-	 *  be staged or discarded. */
 	get showsUnstaged(): boolean {
 		if (this.tree.rebasing) return false;
 		return this.tree.resolved || this.unstaged.files.length > 0;

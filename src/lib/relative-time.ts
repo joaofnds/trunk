@@ -9,9 +9,6 @@ const MINUTES_PER_YEAR = 525600;
  *  year threshold is 365, so commits 360-365 days old land in the month bucket. */
 export const WIDEST_LABELS = ["just now", "12mo ago"] as const;
 
-/** Full local date and time behind a relative label, GitHub-style: medium date,
- *  long time with the GMT offset. Locale and zone default to the user's; the
- *  overrides exist so tests can pin both and assert an exact string. */
 export function exactLabel(
 	tsSeconds: number,
 	opts?: { locale?: string; timeZone?: string },
@@ -24,8 +21,6 @@ export function exactLabel(
 	}).format(tsSeconds * 1000);
 }
 
-/** The date and time a reader scans, to the minute in the user's locale and
- *  zone; `exactLabel` holds the seconds and the offset behind it. */
 export function dateTimeLabel(
 	tsSeconds: number,
 	opts?: { locale?: string; timeZone?: string },
@@ -58,8 +53,6 @@ export function relativeLabel(
 	return `${Math.floor(minutesAgo / MINUTES_PER_YEAR)}y ago`;
 }
 
-/** The relative label without its "ago", for a message beside its author where
- *  the design sets the age in as few characters as it takes: "now", "3h", "2d". */
 export function compactLabel(
 	tsSeconds: number,
 	{ nowMinute }: { readonly nowMinute: number },

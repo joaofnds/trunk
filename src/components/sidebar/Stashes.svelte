@@ -11,7 +11,6 @@ import StashRow from "./StashRow.svelte";
 interface Props {
 	repoPath: string;
 	stashes: readonly StashEntry[];
-	/** How many there are when the search leaves none out. */
 	total: number;
 	search: string;
 	hidden: HiddenRefs;

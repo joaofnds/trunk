@@ -66,8 +66,6 @@ export async function showClosedGroupMenu(
 	]);
 }
 
-/** A group's name in quotes, or for a group without one, as Chromium titles
- *  it: its first tab's name and how many tabs follow it. */
 function groupTitle(group: TabGroup, tabs: readonly TabInfo[]): string {
 	const name = groupName(group);
 	if (name) return `"${name}"`;

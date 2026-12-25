@@ -9,11 +9,9 @@ interface DiffKeysView {
 	letGo(): boolean;
 	/** Comments on the selected lines, or says they take no comment. */
 	comment(): boolean;
-	/** Goes to the next change or the one before. */
 	step(direction: 1 | -1): void;
 }
 
-/** Runs a diff's own keys until the component being initialised is gone. */
 export function onDiffKeys(view: DiffKeysView): void {
 	const listens = () =>
 		view.active() && !focusInEditable(document.activeElement);

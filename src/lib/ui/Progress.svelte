@@ -3,10 +3,7 @@ interface Props {
 	/** How far the work has come, from 0 to 100. Work with no measure of how
 	 *  far it has come turns the app's spinner instead. */
 	value: number;
-	/** What is under way, for assistive tech. */
 	label: string;
-	/** `bar` (the default) runs across the width it is given, and `ring` stands
-	 *  in a control's glyph. */
 	shape?: "bar" | "ring";
 }
 

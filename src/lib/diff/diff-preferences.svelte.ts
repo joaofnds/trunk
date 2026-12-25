@@ -25,9 +25,7 @@ export interface DiffSettings {
 	readonly ignoreWhitespace: boolean;
 	readonly showInvisibles: boolean;
 	readonly wordWrap: boolean;
-	/** Whether choosing a line of code shows who last changed it. */
 	readonly lineCredit: boolean;
-	/** What blame looks past in each repository the reader set it in. */
 	readonly blameDetections: Readonly<Record<string, Detection>>;
 }
 
@@ -44,7 +42,6 @@ const DEFAULT_SETTINGS: DiffSettings = {
 
 const LINES_IN_A_FILE = 0xffff_ffff;
 
-// The rendered view starts off, since a reader opens a diff to see its lines.
 const renderModePreference = preference(
 	"render_mode",
 	(saved) =>
@@ -72,10 +69,6 @@ const wordWrapPreference = preference("diff_word_wrap", (saved) =>
 const lineCreditPreference = preference("diff_line_credit", (saved) =>
 	savedBoolean(saved, DEFAULT_SETTINGS.lineCredit),
 );
-/**
- * How diffs are shown, one set for the whole app: a setting changed in any
- * tab's diff holds in every open tab at once, and is saved for the next launch.
- */
 export class DiffPreferences {
 	readonly contextLines: number;
 	#layoutMode = $state(DEFAULT_SETTINGS.layoutMode);
@@ -103,8 +96,6 @@ export class DiffPreferences {
 		return new DiffPreferences(DEFAULT_SETTINGS);
 	}
 
-	/** The saved settings. A store that cannot be read gives the defaults, and
-	 *  the user is told, since their settings then appear to have reset. */
 	static async load(): Promise<DiffPreferences> {
 		try {
 			const [
@@ -173,7 +164,6 @@ export class DiffPreferences {
 		return this.#blameColumn;
 	}
 
-	/** What blame looks past in the repository at `repoPath`. */
 	blameDetection(repoPath: string): Detection {
 		return this.#blameDetections[repoPath] ?? PLAIN_DETECTION;
 	}
@@ -185,7 +175,6 @@ export class DiffPreferences {
 		return this.#listsLeftOut.has(repoPath) ? "leftOut" : "applied";
 	}
 
-	/** The options a diff read for `contentMode` is made with. */
 	requestOptions(contentMode: ContentMode): DiffRequestOptions {
 		return {
 			contextLines: this.contextLines,
@@ -241,8 +230,6 @@ export class DiffPreferences {
 	}
 }
 
-/** A setting that cannot be saved still holds for this session, and the user
- *  is told it will not survive a relaunch. */
 function save(write: Promise<void>): void {
 	write.catch(() => showToast("Could not save diff settings", "error"));
 }

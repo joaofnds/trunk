@@ -3,13 +3,9 @@ import type { DiffNav } from "./diff-nav.js";
 import { atTop, type ReadingAnchor } from "./diff-reading-place.svelte.js";
 
 interface ReadingHandoffView {
-	/** What the diff is of, as one value. */
 	subject(): string;
-	/** The view of the source on show, as one value, or null while none is. */
 	sourceView(): string | null;
-	/** Where another subject opens, in place of its top. */
 	openAt(): ReadingAnchor | null;
-	/** Moves around the view on show. */
 	nav(): DiffNav | null;
 }
 

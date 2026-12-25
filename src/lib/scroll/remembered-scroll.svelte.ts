@@ -6,7 +6,6 @@ interface RememberedScrollView {
 	/** Whether what it shows is all drawn, so it can scroll. */
 	readonly ready: () => boolean;
 	readonly scroller: () => HTMLElement | undefined;
-	/** Outlives the scroller where the caller keeps it. */
 	readonly places: () => ScrollPlaces;
 }
 

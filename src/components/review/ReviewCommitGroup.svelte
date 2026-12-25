@@ -183,7 +183,6 @@ const label = $derived.by(() => {
 </li>
 
 <style>
-/* Under its branch's bar, which stays in view above it. */
 .review-group-head {
 	position: sticky;
 	top: var(--bar-h);
@@ -206,9 +205,6 @@ const label = $derived.by(() => {
 	background: var(--color-surface);
 	border: 1px dashed var(--color-text-subtle);
 }
-/* A commit's files and cards start under its chevron, past the slot that holds
-   its dot, and the commit ends in its own hairline 16px under them. A file's
-   bar sits right under the commit's, and anything else 8px under it. */
 .list {
 	padding: 0 var(--space-4) var(--space-4)
 		calc(var(--space-4) + var(--control-xs-h) + var(--space-2));

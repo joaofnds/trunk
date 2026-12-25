@@ -7,9 +7,7 @@ import {
 export const THUMB_CLASS = "scrollbar-overlay-thumb";
 
 interface ThumbPointer {
-	/** The pointer rests on the thumb or drags it. */
 	onhold(): void;
-	/** The pointer went elsewhere or let go. */
 	onleave(): void;
 }
 
@@ -20,8 +18,6 @@ interface Drag {
 	readonly thumbLength: number;
 }
 
-/** The thumb that shows how far a pane has scrolled along one axis, and drags
- *  it. */
 export class ScrollbarThumb {
 	readonly #element = document.createElement("div");
 	#drag: Drag | null = null;
@@ -54,7 +50,6 @@ export class ScrollbarThumb {
 		this.#element.remove();
 	}
 
-	/** Scrolls the pane to where the pointer drags the thumb. */
 	follow(event: PointerEvent): void {
 		if (!this.#drag) return;
 

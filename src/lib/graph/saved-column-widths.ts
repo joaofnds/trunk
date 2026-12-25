@@ -28,10 +28,6 @@ const COPIED_KEY = "column_user_widths_copied";
 const layouts = new WorkQueue();
 finishBeforeUpdate(() => layouts.settled());
 
-/**
- * The widths the user set in this repository, by column. A column missing from
- * it fits its content.
- */
 export function loadUserWidths(
 	repoPath: string,
 	floors: ColumnFloors,
@@ -43,7 +39,6 @@ export function loadUserWidths(
 	});
 }
 
-/** Replaces this repository's widths, leaving every other repository's alone. */
 export function saveUserWidths(
 	repoPath: string,
 	widths: Partial<ColumnWidths>,
@@ -109,7 +104,6 @@ async function knownRepositoryPaths(): Promise<Set<string>> {
 	]);
 }
 
-/** Each string at `field` in a saved list of records. */
 function savedPaths(list: unknown, field: "path" | "repoPath"): string[] {
 	return savedStrings(
 		savedEntries(list).map((entry) => savedRecord(entry)[field]),

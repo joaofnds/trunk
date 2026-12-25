@@ -18,9 +18,6 @@ const tauriSink: PerfSink = {
 	},
 };
 
-/** Turns instrumentation on for a `VITE_PERF=1` dev session and announces
- *  where the samples land, so the path is never something to go looking for.
- *  Any other build leaves it off and pays one boolean per measurement. */
 export async function startPerfSession(scheduler: Scheduler): Promise<void> {
 	if (import.meta.env.VITE_PERF !== "1") return;
 

@@ -274,8 +274,6 @@ registerUpdateBlocker(() =>
 </nav>
 
 <style>
-/* The item paints the hover and the shown color, since a second shade
-   behind the row alone would ring the radio's column in the first. */
 .review-item {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);

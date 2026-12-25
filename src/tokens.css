@@ -5,7 +5,6 @@
 	   in src/lib/chrome-heights.ts. */
 	--u: 4px;
 
-	/* ── Spacing ── */
 	--space-0: calc(0 * var(--u));
 	--space-1: calc(1 * var(--u));
 	--space-2: calc(2 * var(--u));
@@ -14,7 +13,6 @@
 	--space-5: calc(5 * var(--u));
 	--space-6: calc(6 * var(--u));
 
-	/* ── Chrome heights ── */
 	--row-h: calc(7 * var(--u));
 	--bar-h: calc(7 * var(--u));
 	--topbar-h: calc(11 * var(--u));
@@ -30,43 +28,30 @@
 	   slot, so the eyes share one column whether or not a create button fills it. */
 	--target-min: calc(6 * var(--u));
 
-	/* ── Control heights ── */
 	--control-xs-h: calc(4 * var(--u));
 	--control-sm-h: calc(5 * var(--u));
 	--control-base-h: calc(6 * var(--u));
 	--control-h: calc(7 * var(--u));
 	--control-lg-h: calc(8 * var(--u));
 
-	/* ── Named lengths — functional, not steps on the spacing scale ── */
-	--field-mark-gutter: calc(
-		11 *
-		var(--u)
-	); /* the room a text field keeps for a mark after its text */
-	--dialog-drop: calc(
-		20 *
-		var(--u)
-	); /* how far a centred dialog sits from the top */
-	--welcome-col: calc(112 * var(--u)); /* the welcome screen's centred column */
-	--dialog-min: calc(85 * var(--u)); /* a dialog box is at least this wide… */
-	--dialog-max: calc(120 * var(--u)); /* …and wraps its content past this */
-	/* a toast wraps past this, clear of the right pane */
+	--field-mark-gutter: calc(11 * var(--u));
+	--dialog-drop: calc(20 * var(--u));
+	--welcome-col: calc(112 * var(--u));
+	--dialog-min: calc(85 * var(--u));
+	--dialog-max: calc(120 * var(--u));
 	--toast-max: calc(100 * var(--u));
-	/* the same pair for a message editor */
 	--dialog-lg-min: calc(105 * var(--u));
 	--dialog-lg-max: calc(160 * var(--u));
-	/* a window dialog keeps this size whichever section it shows */
 	--window-dialog-width: calc(170 * var(--u));
 	--window-dialog-height: calc(140 * var(--u));
-	--window-sidebar-width: calc(44 * var(--u)); /* its list of sections */
-	--dropdown-max-h: calc(96 * var(--u)); /* a dropdown list scrolls past this */
-	/* a review's title keeps this much before the header's actions wrap under it */
+	--window-sidebar-width: calc(44 * var(--u));
+	--dropdown-max-h: calc(96 * var(--u));
 	--review-title-min: calc(60 * var(--u));
 
-	/* ── Surfaces — cool-neutral ramp (oklch, hue 260) ── */
-	--bg-0: oklch(0.08 0.003 260); /* deepest — body, editor & input wells */
-	--bg-1: oklch(0.1 0.003 260); /* panels — sidebar, graph, toolbar */
-	--bg-2: oklch(0.13 0.004 260); /* chips, dialogs */
-	--bg-3: oklch(0.16 0.005 260); /* raised badges, avatars */
+	--bg-0: oklch(0.08 0.003 260);
+	--bg-1: oklch(0.1 0.003 260);
+	--bg-2: oklch(0.13 0.004 260);
+	--bg-3: oklch(0.16 0.005 260);
 	--bg-hover: oklch(0.18 0.005 260);
 	--bg-selected: oklch(0.22 0.01 260);
 	--line: oklch(0.22 0.004 260);
@@ -82,19 +67,17 @@
 	   from its original ramp; fg-4 is the only sub-AAA tier, never real text: it
 	   paints disabled controls (WCAG 1.4.6 exempt) and the rim of a control at
 	   rest, so a change to it moves both. */
-	--fg-0: oklch(0.98 0.002 260); /* primary */
-	--fg-1: oklch(0.86 0.003 260); /* body */
+	--fg-0: oklch(0.98 0.002 260);
+	--fg-1: oklch(0.86 0.003 260);
 	--fg-2: oklch(0.73 0.005 260); /* secondary — AAA through bg-selected */
 	--fg-3: oklch(0.7 0.006 260); /* tertiary / captions — AAA on bg-0..2 */
-	--fg-4: oklch(0.38 0.006 260); /* disabled — exempt, never real text */
+	--fg-4: oklch(0.38 0.006 260);
 
-	/* ── Accent — electric blue ── */
 	--accent: oklch(0.76 0.15 245);
 	--accent-hi: oklch(0.84 0.15 245);
 	--accent-lo: oklch(0.5 0.11 245);
 	--accent-fg: oklch(0.14 0.03 245);
 
-	/* ── Semantic status ── */
 	--ok: oklch(0.74 0.12 150);
 	--warn: oklch(0.82 0.14 90);
 	/* err lifted to 0.76 so red text (errors, "D" status, danger labels) clears
@@ -132,19 +115,16 @@
 	--author-6: oklch(0.8 0.11 285);
 	--author-7: oklch(0.8 0.12 335);
 
-	/* ── Motion ── */
 	--duration-fast: 150ms;
 	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 	--animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 	--animate-spin: spin 1s linear infinite;
 
-	/* ── Radius & elevation ── */
 	--radius: calc(1 * var(--u));
 	--radius-pill: 999px;
 	--shadow-1: 0 1px 0 rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
 	--shadow-2: 0 8px 32px -8px rgba(0, 0, 0, 0.6);
 
-	/* ── Typography ── */
 	--default-mono:
 		"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	--default-sans:
@@ -190,17 +170,13 @@
 	   their own names. docs/design-system.md states the rule.
 	   ─────────────────────────────────────────────── */
 
-	/* Surfaces */
 	--color-bg: var(--bg-0);
 	--color-surface: var(--bg-1);
 	--color-surface-raised: var(--bg-2);
 	--color-surface-chip: var(--bg-3);
-	/* A group of settings, one step above the raised surface it sits on. */
 	--color-surface-group: var(--bg-3);
 	--color-border: var(--line);
 	--color-border-strong: var(--line-strong);
-	/* The edge of a control at rest, a switch's off track, one step lighter than
-	   the track it rims. */
 	--color-border-control: var(--fg-4);
 	--color-field-border: var(--line);
 
@@ -211,14 +187,12 @@
 	--color-comment-card-bg: var(--bg-2);
 	--color-comment-card-header-bg: var(--bg-3);
 
-	/* Text */
 	--color-text: var(--fg-1);
 	--color-text-strong: var(--fg-0);
 	--color-text-muted: var(--fg-2);
 	--color-text-subtle: var(--fg-3);
 	--color-text-disabled: var(--fg-4);
 
-	/* Accent */
 	--color-accent: var(--accent);
 	--color-accent-strong: var(--accent-hi);
 	--color-accent-alt: var(--lane-3);
@@ -240,10 +214,7 @@
 		transparent
 	);
 
-	/* Rows & overlays */
 	--color-selected-row: var(--bg-selected);
-	/* The selected entry of the list that holds the focus, one neutral step
-	   above the grey every other list's selection keeps. */
 	--color-selected-row-key: color-mix(in oklch, var(--fg-0) 16%, transparent);
 	/* The run of diff lines a comment will be about, washed light enough that
 	   text the user selects inside them keeps its contrast. */
@@ -251,25 +222,18 @@
 	--color-selection: color-mix(in oklch, var(--accent-lo) 43%, transparent);
 	--color-selection-word: oklch(0.84 0.095 245 / 0.23);
 	--color-selection-inactive: color-mix(in oklch, var(--fg-0) 12%, transparent);
-	/* The selected segment of a segmented strip, raised on its sunken track. */
 	--color-selected-segment: color-mix(in oklch, var(--fg-0) 14%, transparent);
 	--color-hover: var(--bg-hover);
 	--color-backdrop: rgba(0, 0, 0, 0.5);
 
-	/* Code-review commit markers. A commit in the review session
-	   washes its whole row in the accent, since a bar along one edge reads as
-	   cheap; the pending base takes the warning tint and a full warning ring. */
 	--color-review-session: color-mix(in oklch, var(--accent) 8%, transparent);
 
-	/* Thread state chip — aliases onto the already-audited ramp, so no new
-	   contrast audit is owed. */
 	--color-thread-open: var(--color-accent);
 	--color-thread-addressed: var(--color-warning);
 	--color-thread-done: var(--color-success);
 	--color-thread-dismissed: var(--color-text-muted);
 	--color-thread-stale: var(--info);
 
-	/* Diff lines */
 	--color-diff-text: var(--fg-0); /* code content = primary brightness, so
 	   unhighlighted files read as clearly as syntax-colored ones (AAA on every tint) */
 	--color-diff-add: var(--ok);
@@ -288,9 +252,6 @@
 	);
 	--color-md-word-add-bg: color-mix(in oklch, var(--ok) 38%, transparent);
 	--color-md-word-delete-bg: color-mix(in oklch, var(--err) 38%, transparent);
-	/* The merge editor's two sides: current in the accent, incoming in the
-	   graph's pink lane, so neither reads as the other's state color. The
-	   soft pair is the accent variant's 9% fill and 30% frame. */
 	--color-merge-current: var(--color-accent);
 	--color-merge-incoming: var(--lane-2);
 	--color-merge-incoming-bg: color-mix(
@@ -303,8 +264,6 @@
 		var(--color-merge-incoming) 30%,
 		transparent
 	);
-	/* A conflict line nothing has taken yet: the tint and the rail faded, so
-	   the lines the output holds stand out at full strength. */
 	--color-merge-current-line-faint: color-mix(
 		in oklch,
 		var(--color-merge-current) 6%,
@@ -369,7 +328,6 @@
 	--color-word-syn-attribute: oklch(0.95 0.08 232.1);
 	--color-word-syn-property: oklch(0.95 0.08 232.1);
 
-	/* Semantic status */
 	--color-success: var(--ok);
 	/* Lowered with --color-danger-bg so semantic-color button text (ok/err on
 	   their own tints) clears AAA; these fills only ever sit behind light or
@@ -397,10 +355,6 @@
 	--color-muted-bg: color-mix(in oklch, var(--fg-3) 10%, transparent);
 	--color-muted-bg-hover: color-mix(in oklch, var(--fg-3) 18%, transparent);
 
-	/* Rendered-markdown prose (comment bodies + .md diff view). Three aliases
-	   onto the ramp; everything else reuses existing tokens directly. */
-
-	/* File-status icon colors (FileRow status map) */
 	--color-status-new: var(--ok);
 	--color-status-modified: var(--warn);
 	--color-status-deleted: var(--err);
@@ -408,17 +362,14 @@
 	--color-status-typechange: var(--lane-3);
 	--color-status-conflicted: var(--warn);
 
-	/* Banner colors */
 	--color-banner-warning-bg: color-mix(in oklch, var(--warn) 8%, transparent);
 	--color-banner-warning-border: var(--warn);
 	--color-banner-info-bg: color-mix(in oklch, var(--info) 8%, transparent);
 	--color-banner-info-border: var(--info);
 
-	/* Badge colors */
 	--color-badge-warning: var(--warn);
 	--color-badge-warning-bg: color-mix(in oklch, var(--warn) 15%, transparent);
 
-	/* Hunk highlight flash */
 	--color-hunk-flash: color-mix(in oklch, var(--info) 30%, transparent);
 
 	/* Invisible character markers. Opaque, not a translucent
@@ -435,11 +386,9 @@
 	--color-trailing-ws-bg: color-mix(in oklch, var(--err) 12%, transparent);
 	--color-trailing-ws-fg: oklch(0.9 0.004 260);
 
-	/* Search match highlights */
 	--color-search-current: color-mix(in oklch, var(--accent) 20%, transparent);
 	--color-search-match: color-mix(in oklch, var(--accent) 12%, transparent);
 
-	/* Elevation aliases */
 	--shadow-sm: var(--shadow-1);
 	--shadow-md: var(--shadow-1);
 	--shadow-lg: var(--shadow-2);
@@ -448,9 +397,7 @@
 	/* A text field's frame, drawn inside its box so a field of n lines stands a
 	   whole number of units tall */
 	--shadow-field: inset 0 0 0 1px var(--color-field-border);
-	/* The same frame while the field holds the focus, in the edge a control draws */
 	--shadow-field-focus: inset 0 0 0 1px var(--color-border-control);
-	/* The selected segment's edge and the small lift that raises it off its track */
 	--shadow-segment:
 		inset 0 0 0 1px var(--color-border-strong), 0 1px 2px var(--color-backdrop);
 

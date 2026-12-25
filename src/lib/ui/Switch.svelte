@@ -1,16 +1,9 @@
 <script lang="ts">
 interface Props {
-	/** Whether the setting is on, as its caller holds it. */
 	checked: boolean;
-	/** Names the setting for assistive tech. */
 	label: string;
-	/** Greys it out where the state does not offer the change, even while a
-	 *  step is under way. */
 	disabled?: boolean;
-	/** Holds it while its change is under way, still drawn where `checked`
-	 *  stands, and says so. */
 	busy?: boolean;
-	/** Asks for the setting to be turned on or off. */
 	onchange?(on: boolean): void;
 }
 
@@ -24,8 +17,6 @@ let {
 
 const FRAME = "inline-flex items-center";
 
-/** How the switch takes a press: freely, not at all where the state does not
- *  offer the change, or not while its change is under way. */
 type Stance = "free" | "disabled" | "busy";
 
 const CURSORS: Record<Stance, string> = {
@@ -46,8 +37,6 @@ const THUMBS = {
 	disabled: "bg-text-disabled",
 };
 
-/** A switch the state does not offer to change stays grey whatever is under
- *  way, so a step that leaves it so never lights it on the way. */
 function stanceOf(asked: { disabled: boolean; busy: boolean }): Stance {
 	if (asked.disabled) return "disabled";
 	if (asked.busy) return "busy";
@@ -55,7 +44,6 @@ function stanceOf(asked: { disabled: boolean; busy: boolean }): Stance {
 	return "free";
 }
 
-/** Which track it draws: grey where disabled, else where `checked` stands. */
 function trackOf(press: Stance, on: boolean): keyof typeof TRACKS {
 	if (press === "disabled") return "disabled";
 
@@ -74,11 +62,6 @@ function ask(event: Event & { currentTarget: HTMLInputElement }) {
 }
 </script>
 
-<!--
-	A setting that takes effect at once. A checkbox with the switch role, so
-	assistive tech reads it as a switch and Space toggles it, drawn as a track
-	and a thumb.
--->
 <label class={[FRAME, CURSORS[stance]]}>
 	<input
 		type="checkbox"

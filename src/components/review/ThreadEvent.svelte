@@ -1,7 +1,4 @@
 <script lang="ts">
-// One move of a thread's state, set between the replies it came between: who
-// moved it, to what, the commit the agent named as its fix, and how long ago.
-
 import type { StateChange } from "../../lib/command-replies.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";

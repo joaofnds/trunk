@@ -105,8 +105,6 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 		<PillIcon size={ICON_WIDTH} />
 	</g>
 
-	<!-- As wide as the text was measured, with the icon placed on its own, so no
-       layout inside it decides the text's width. -->
 	<foreignObject
 		x={pill.x + PILL_PADDING_X + ICON_WIDTH + ICON_GAP}
 		y={top}

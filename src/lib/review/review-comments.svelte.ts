@@ -42,8 +42,6 @@ interface SelectionAtStart {
 	readonly request: SelectedReviewRequest | null;
 }
 
-/** A read that fails says nothing about the reviews, so what an earlier one
- *  found stays. */
 interface StoreContents {
 	readonly reviews: readonly Review[];
 	readonly active: ReviewContents | null;

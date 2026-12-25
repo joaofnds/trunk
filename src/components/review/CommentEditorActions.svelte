@@ -1,7 +1,4 @@
 <script lang="ts" module>
-/** `framed` draws its own box, `flush` lies inside a card that frames it,
- *  `fill` takes the slack in a fixed-height card and `footer` bounds its own
- *  writing area. */
 export type CommentEditorVariant = "framed" | "flush" | "fill" | "footer";
 </script>
 
@@ -15,7 +12,6 @@ interface Props {
 	variant: CommentEditorVariant;
 	submitLabel: string;
 	submitDisabled: boolean;
-	/** The action under way, or null while none is. */
 	busy: CommentAction | null;
 	previewing: boolean;
 	hint: Snippet | undefined;

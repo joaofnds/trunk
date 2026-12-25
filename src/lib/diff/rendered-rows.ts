@@ -5,13 +5,10 @@ import type {
 } from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";
 
-/** A row of the rendered document as every layout draws it, or the unchanged
- *  lines folded away between two of them. */
 export type RenderedRow =
 	| {
 			readonly kind: "row";
 			readonly row: MarkdownRow;
-			/** Which change this is, counted down the document. */
 			readonly change: number | null;
 	  }
 	| { readonly kind: "hidden"; readonly lines: number };
@@ -20,8 +17,6 @@ export function hasChanges(rows: readonly MarkdownRow[]): boolean {
 	return rows.some((row) => row.kind !== "unchanged");
 }
 
-/** The side a whole file is missing from: before it was added, or after it was
- *  deleted. */
 export function absentSide(
 	rows: readonly MarkdownRow[],
 ): "before" | "after" | null {
@@ -99,8 +94,6 @@ function rowsInContext(
 	return withHeadings(rows, kept);
 }
 
-/** Keeps the heading over any kept row, so a long edited section still says
- *  which one it is (João, 2026-09-07). */
 function withHeadings(
 	rows: readonly MarkdownRow[],
 	kept: readonly boolean[],

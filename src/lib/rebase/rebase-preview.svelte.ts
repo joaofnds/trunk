@@ -22,8 +22,6 @@ import { commentsForView } from "../review/comment-matching.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";
 
-/** What an interactive rebase replays its commits onto: the branch that points
- *  at the base commit, the commit itself when no branch does, or the root. */
 export type RebaseBase =
 	| { readonly kind: "branch"; readonly name: string }
 	| { readonly kind: "commit"; readonly oid: string }

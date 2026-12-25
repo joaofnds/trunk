@@ -1,7 +1,6 @@
 import type { Thread } from "../command-replies.js";
 import { mostUrgentTone, type ReviewTone } from "../review/review-filter.js";
 
-/** The gutter pill on a line where threads start: how many, in which state. */
 export interface LineMarker {
 	readonly count: number;
 	readonly tone: ReviewTone;

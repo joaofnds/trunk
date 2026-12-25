@@ -1,9 +1,6 @@
 import type { Attachment } from "svelte/attachments";
 import { CELL, rowOf } from "./code-copy.js";
 
-/** Hands `onclick` the row and side of the code a primary click lands in,
- *  when nothing is selected after it. A click that ends selecting text, or
- *  lands beside the code, is about something else. */
 export function codeClicks(
 	onclick: (row: number, side: string) => void,
 ): Attachment<HTMLElement> {

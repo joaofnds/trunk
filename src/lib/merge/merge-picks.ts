@@ -14,7 +14,6 @@ export interface MergePosition {
 	readonly direction: "forward" | "backward" | "none";
 }
 
-/** The lines taken in one conflicted file, or the output typed over them. */
 export interface MergePicks {
 	readonly taken: ReadonlySet<string>;
 	readonly typed: string | null;
@@ -22,30 +21,23 @@ export interface MergePicks {
 	readonly position?: MergePosition | undefined;
 }
 
-/** A conflicted file in one of the open repositories. */
 export interface FilePlace {
 	readonly repo: string;
 	readonly path: string;
 }
 
 interface FileDraft {
-	/** What the file's sides read as when the picks were made. */
 	readonly revision: string;
 	readonly refusalReason?: string;
 	readonly picks: MergePicks;
 }
 
-/** Output that could not be saved, and why. */
 interface RefusedOutput {
 	readonly revision: string;
 	readonly text: string;
 	readonly reason: string;
 }
 
-/**
- * The picks made in each conflicted file, kept while the user looks at another
- * file and for only as long as the file's sides read as they did.
- */
 export class MergePicksStore {
 	readonly #kept = new Map<string, FileDraft>();
 	readonly #drafts = new SvelteSet<string>();
@@ -55,7 +47,6 @@ export class MergePicksStore {
 		return this.#kept.get(keyOf(place));
 	}
 
-	/** The output an unsaved draft of the file would write. */
 	draftText(place: FilePlace): string | undefined {
 		const picks = this.get(place)?.picks;
 		return picks?.typed ?? picks?.selectedOutput;
@@ -84,7 +75,6 @@ export class MergePicksStore {
 		};
 	}
 
-	/** Keeps output that was refused as a draft, unless the file moved on. */
 	refused(place: FilePlace, { revision, text, reason }: RefusedOutput): void {
 		const key = keyOf(place);
 		const entry = this.#kept.get(key);

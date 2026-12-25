@@ -19,7 +19,6 @@ export class FileListWindow {
 	#top = $state(0);
 	#height = $state(0);
 
-	/** The rows to build. */
 	readonly shown = $derived.by(() =>
 		rowsWithin(
 			{
@@ -32,17 +31,14 @@ export class FileListWindow {
 
 	constructor(private readonly rowCount: () => number) {}
 
-	/** How tall the rows before the built ones are. */
 	get heightAbove(): number {
 		return this.shown.start * ROW_HEIGHT;
 	}
 
-	/** How tall the rows after the built ones are. */
 	get heightBelow(): number {
 		return (this.rowCount() - this.shown.end) * ROW_HEIGHT;
 	}
 
-	/** Follows what is in sight of the element that holds the rows. */
 	readonly hold: Attachment<HTMLElement> = (list) => {
 		const measure = () => this.#measure();
 		const clips = clipsAround(list);
@@ -61,9 +57,6 @@ export class FileListWindow {
 		};
 	};
 
-	/** Scrolls the least distance that shows the whole row, and not at all when
-	 *  it already shows, so the cursor never moves out of sight. The list scrolls
-	 *  when it overflows, and otherwise the nearest box around it that does. */
 	reveal(row: number): void {
 		const list = this.#list;
 		if (!list || row < 0 || row >= this.rowCount()) return;
@@ -94,7 +87,6 @@ export class FileListWindow {
 	}
 }
 
-/** The list, then each ancestor that clips what overflows it. */
 function clipsAround(list: HTMLElement): HTMLElement[] {
 	const clips = [list];
 	for (let box = list.parentElement; box; box = box.parentElement) {
@@ -103,7 +95,6 @@ function clipsAround(list: HTMLElement): HTMLElement[] {
 	return clips;
 }
 
-/** What the clipping boxes leave open. */
 function openBand(boxes: readonly HTMLElement[]): Band {
 	const rects = boxes.map((box) => box.getBoundingClientRect());
 	return {

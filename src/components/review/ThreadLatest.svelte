@@ -1,8 +1,4 @@
 <script lang="ts">
-// What a card's header says of the conversation: its first words while folded,
-// then its latest state change, so a folded card still says whether the agent
-// claimed it, or how many replies it holds.
-
 import type { Thread } from "../../lib/command-replies.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";

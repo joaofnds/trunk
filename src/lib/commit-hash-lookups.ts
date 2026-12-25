@@ -3,9 +3,6 @@ type ResolveHashes = (hashes: readonly string[]) => Promise<ResolvedHashes>;
 
 const LOOKUP_BATCH_SIZE = 128;
 
-/** The commits that hashes stand for, asked for together when several comments
- *  appear at once and kept until the lookup's owner drops it, as it does when
- *  the repository changes. */
 export class CommitHashLookups {
 	readonly #answers = new Map<string, Promise<string | undefined>>();
 	#queued: string[] = [];

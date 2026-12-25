@@ -50,12 +50,9 @@ interface ComparisonRequest {
 interface ComparisonRead {
 	readonly repository: string;
 	readonly pair: ComparePair;
-	/** Whether no later request, and no other repository, took its place. */
 	readonly current: () => boolean;
 }
 
-/** The comparison `read` asks for, or null where it could not be read, which is
- *  reported unless another took its place. */
 async function loadedFrom({
 	repository,
 	pair,

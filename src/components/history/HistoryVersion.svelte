@@ -16,7 +16,6 @@ interface Props {
 	selected: boolean;
 	onfocus: () => void;
 	onshow: () => void;
-	/** Shows the version's commit in the graph. */
 	onshowcommit: () => void;
 }
 
@@ -31,8 +30,6 @@ const WHEN = "whitespace-nowrap text-small tabular-nums text-text-muted";
 const SHA = "text-small";
 
 const short = $derived(shortOid(change.commit));
-/** What the row hides past its line. The path is the one the file had in that
- *  change, which the row names only where a rename or a copy changed it. */
 const hover = $derived(
 	`${change.summary}\n${change.authorName} · ${exactLabel(change.authorTime)}\n${displayPath(change.path)}`,
 );
@@ -48,9 +45,6 @@ async function showMenu(event: MouseEvent) {
 }
 </script>
 
-<!-- A version across one row, on the line the graph lays a commit on: what it
-     changed, who changed it and when, and its SHA, which copies itself, so
-     copying it leaves the version alone. -->
 <Row
 	variant="entry"
 	role="option"
@@ -92,15 +86,10 @@ async function showMenu(event: MouseEvent) {
 </Row>
 
 <style>
-/* What each version changed takes the width, and who and when keep columns
-   of their own at its end, so they line up down the list as the graph's do. */
 .entry {
 	grid-template-columns: minmax(0, 1fr) minmax(0, 16ch) 11ch;
 }
 
-/* A narrow dock has no room for three columns, so what a version changed
-   takes the whole first line and who and when sit under it, as a narrow
-   commit list lays them. */
 @container file-history (max-width: 480px) {
 	.entry {
 		grid-template-columns: minmax(0, 1fr) auto;

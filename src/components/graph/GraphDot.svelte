@@ -21,9 +21,6 @@ const { node, cx, cy }: Props = $props();
 
 const color = $derived(laneColor(node.colorIndex));
 
-// A stroke straddles the path it is drawn on, so half of it falls outside. Every
-// stroked marker is inset by half its stroke, which makes all four kinds as wide
-// as the filled dot.
 const OUTLINED_RADIUS = DOT_RADIUS - EDGE_STROKE / 2;
 </script>
 

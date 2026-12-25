@@ -5,7 +5,6 @@ interface FullFileSelectionView {
 	/** The file on show. The selection drops when it is loaded again, since the
 	 *  same places can then hold other lines. */
 	file(): FileDiff;
-	/** A shift-press stretched the selection to these lines. */
 	onextend(path: string, lines: ReadonlySet<number>): void;
 }
 
@@ -13,7 +12,6 @@ interface FullFileSelectionView {
  *  of its hunks. */
 interface Run {
 	readonly path: string;
-	/** The line a shift-press measures from. */
 	readonly anchor: number;
 	readonly focus: number;
 }
@@ -40,7 +38,6 @@ export class FullFileSelection {
 	readonly #fileLines = $derived.by(() =>
 		this.view.file().hunks.flatMap((hunk) => hunk.lines),
 	);
-	/** How many lines of the new file it covers. */
 	readonly newLineCount = $derived.by(() => {
 		if (this.#run === null) return 0;
 
@@ -64,12 +61,10 @@ export class FullFileSelection {
 		return this.#run?.path ?? null;
 	}
 
-	/** Whether the press that is making the selection is still held. */
 	get held(): boolean {
 		return this.#held;
 	}
 
-	/** The selected lines themselves. */
 	get content(): DiffLine[] {
 		return Array.from(this.lines).map((index) => this.#fileLines[index]);
 	}
@@ -78,7 +73,6 @@ export class FullFileSelection {
 		return this.path === path && this.lines.has(index);
 	}
 
-	/** Selects a line, or everything up to it with Shift. */
 	select(path: string, index: number, event: MouseEvent): void {
 		if (event.shiftKey && this.#run?.path === path) {
 			this.#run = { ...this.#run, focus: index };
@@ -89,7 +83,6 @@ export class FullFileSelection {
 		this.#run = { path, anchor: index, focus: index };
 	}
 
-	/** Starts a drag from the line pressed with the mouse. */
 	press(path: string, index: number, event: MouseEvent): void {
 		// A drag crosses numbers and code that would select as text.
 		event.preventDefault();

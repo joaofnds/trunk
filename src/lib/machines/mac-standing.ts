@@ -9,20 +9,14 @@ import { isTrunkError } from "../invoke.js";
 import { relativeLabel } from "../relative-time.js";
 import type { StatusDotTone } from "../ui/StatusDot.svelte";
 
-/** How a Mac stands, as its row shows it. */
 export interface MacStanding {
 	readonly label: string;
 	readonly tone: StatusDotTone;
-	/** What the user does about it, or what else there is to know. */
 	readonly advice?: string;
-	/** Whether choosing it lists its repositories. */
 	readonly sharing: boolean;
-	/** Whether choosing it tries to connect again. */
 	readonly reconnects?: boolean;
 }
 
-/** What each reason a Mac could not be reached reads as, and what to do. The
- *  ones with no advice say why in the words the Mac's failure carries. */
 const UNREACHED: Record<
 	Unreached,
 	{ label: string; tone: StatusDotTone; advice?: string }
@@ -63,15 +57,11 @@ const UNREACHED: Record<
 	other: { label: "Can't reach", tone: "fault" },
 };
 
-/** What the picker says of a Mac, or of one of its folders, while this Mac
- *  has no Tailscale to reach it through. */
 const NO_TAILSCALE = {
 	label: "Can't reach",
 	advice: "Tailscale is not installed here",
 };
 
-/** How `mac` stands, given what it answered when asked for its recent
- *  repositories, `undefined` while no answer has come. */
 export function standingOf(
 	mac: Mac,
 	recent: Recent | undefined,
@@ -128,7 +118,6 @@ function offlineLabel(lastSeen: string | null, nowMinute: number): string {
 	return seen ? `Offline · seen ${seen}` : "Offline";
 }
 
-/** What it says of the entries a Mac listed that were left out. */
 export function leftOut(dropped: number): string {
 	return dropped === 1
 		? "1 entry it listed was left out"
@@ -174,7 +163,6 @@ export function folderFailure(folder: FolderThere | undefined): string | null {
 	}
 }
 
-/** A question to a Mac that failed with `error` before the Mac answered it. */
 export function failedWith(error: unknown): { kind: "failed"; why: string } {
 	return {
 		kind: "failed",
@@ -182,7 +170,6 @@ export function failedWith(error: unknown): { kind: "failed"; why: string } {
 	};
 }
 
-/** `words` as the start of a line. */
 function sentence(words: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }

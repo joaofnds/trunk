@@ -4,7 +4,6 @@ import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 </script>
 
-<!-- The three places a comment can start, for a panel that has none yet. -->
 <ul
 	aria-label="Ways to comment"
 	class="review-ways flex flex-col list-none mt-2 mb-0 p-0 rounded ring-1 ring-inset ring-border bg-surface-raised"

@@ -45,9 +45,6 @@ export class StagingSelection {
 
 	constructor(private readonly view: StagingSelectionView) {}
 
-	/** Shows the open file from the section that lists it now, or closes it when
-	 *  none does. A bulk action, a commit or a terminal can move it out of the
-	 *  one it was opened from. */
 	keepListed() {
 		const diff = this.view.diff;
 		const open = diff.selected;
@@ -89,8 +86,6 @@ export class StagingSelection {
 		await this.view.diff.open({ path, kind });
 	}
 
-	/** Opens the file beside `path` once it leaves `section`, unless the user has
-	 *  opened another since. */
 	advanceFrom(path: FileKey, section: StagingSection) {
 		const open = this.view.diff.selected;
 		if (open?.path !== path || open.kind !== section) return;

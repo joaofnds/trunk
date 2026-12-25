@@ -44,8 +44,6 @@ export function refOfLabel(label: RefLabel): GraphRef {
 	});
 }
 
-/** What a ref shows is git's own name for it, without the folder it lives
- *  in. */
 function shownRef(refType: RefLabel["ref_type"], ref: NamedRef): GraphRef {
 	switch (refType) {
 		case "LocalBranch":

@@ -11,7 +11,6 @@ interface UpdateChecks {
 	readonly check: () => Promise<void>;
 }
 
-/** One owned timer serves independent regular and bounded retry deadlines. */
 export class UpdateCheckScheduler {
 	private enabled = false;
 	private pausedAt: number | null = null;
@@ -48,7 +47,6 @@ export class UpdateCheckScheduler {
 		this.arm();
 	}
 
-	/** Explicit user actions begin a fresh retry budget. */
 	reset(): void {
 		this.epoch += 1;
 		this.retries = 0;

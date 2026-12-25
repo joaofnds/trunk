@@ -12,8 +12,6 @@ export interface Identified {
 	readonly id: string;
 }
 
-/** A group whose tabs were closed together, kept in the strip as a chip that
- *  opens them again. */
 export interface ClosedGroup<T extends Identified> {
 	readonly id: string;
 	readonly name: string;
@@ -29,8 +27,6 @@ export interface TabStrip<T extends Identified> {
 	readonly closed: readonly ClosedGroup<T>[];
 }
 
-/** A place in the strip: a tab, the chip heading an open group, or the chip
- *  of a closed one. */
 export interface StripItem {
 	readonly kind: "tab" | "chip" | "closed";
 	readonly id: string;
@@ -58,7 +54,6 @@ export function groupOf(
 	return groups.find(({ members }) => members.includes(tabId));
 }
 
-/** The name a group shows, blank when the user gave it none or only spaces. */
 export function groupName(group: { readonly name: string }): string {
 	return group.name.trim();
 }
@@ -81,7 +76,6 @@ export function replaceGroup(
 	return groups.map((group) => (group.id === changed.id ? changed : group));
 }
 
-/** The tab or closed chip right before a tab, null at the strip's start. */
 export function itemBefore<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -92,8 +86,6 @@ export function itemBefore<T extends Identified>(
 	return closedAfter(strip.closed, previous).at(-1)?.id ?? previous;
 }
 
-/** Takes a tab out of the strip. A closed chip that followed it stays where it
- *  stood, after whatever stood before the tab. */
 export function lift<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -109,8 +101,6 @@ export function lift<T extends Identified>(
 	};
 }
 
-/** Puts tabs in a row right after a tab or a closed chip, or at the strip's
- *  start for null. A closed chip that followed that place now follows them. */
 export function place<T extends Identified>(
 	strip: TabStrip<T>,
 	placed: readonly T[],
@@ -153,8 +143,6 @@ export function moveBefore<T extends Identified>(
 	return place(lifted, [moved], itemBefore(lifted, before));
 }
 
-/** Puts a group's tabs, still in a row, right after an item outside the group,
- *  or at the strip's start for null. */
 export function moveGroupAfter<T extends Identified>(
 	strip: TabStrip<T>,
 	group: TabGroup,
@@ -166,7 +154,6 @@ export function moveGroupAfter<T extends Identified>(
 	return place(rest, run, after);
 }
 
-/** The closed chips that follow an item, one after another. */
 function closedAfter<T extends Identified>(
 	closed: readonly ClosedGroup<T>[],
 	itemId: string | null,
@@ -182,8 +169,6 @@ function closedAfter<T extends Identified>(
 	}
 }
 
-/** The tab a strip item stands behind: the item itself for a tab, and for a
- *  closed chip the tab its chain of closed chips follows, or null for none. */
 function tabBehind<T extends Identified>(
 	closed: readonly ClosedGroup<T>[],
 	itemId: string | null,

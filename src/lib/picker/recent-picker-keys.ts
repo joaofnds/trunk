@@ -1,24 +1,13 @@
 import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
 
-/**
- * Pure key/index logic for the recent-repos picker.
- *
- * Extracted so the keyboard contract (when Backspace goes back, which keys
- * preventDefault, what the arrow keys do at list edges) is unit-testable
- * without rendering the component.
- */
-
 export type PickerAction =
 	| { readonly kind: "highlight-down" }
 	| { readonly kind: "highlight-up" }
 	| { readonly kind: "pick" }
 	| { readonly kind: "close" }
-	/** Back from the view on show: out of a folder, a Mac, or the picker. */
 	| { readonly kind: "back" }
-	/** Complete the folder field to the highlighted subfolder. */
 	| { readonly kind: "complete" }
-	/** Show the hidden folders, or hide them again. */
 	| { readonly kind: "toggle-hidden" }
 	| { readonly kind: "ignore" };
 
@@ -27,7 +16,6 @@ export interface PickerKeyContext {
 	readonly queryEmpty: boolean;
 	readonly command: boolean;
 	readonly shift: boolean;
-	/** Whether Tab has a highlighted subfolder to complete the field to. */
 	readonly completes: boolean;
 }
 
@@ -52,8 +40,6 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 		case "Escape":
 			return { action: { kind: "close" }, preventDefault: true };
 		case "Backspace":
-			// Back only when there's nothing to delete; otherwise let the
-			// browser keep removing characters.
 			return ctx.queryEmpty
 				? { action: { kind: "back" }, preventDefault: false }
 				: IGNORE;
@@ -73,17 +59,12 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 	}
 }
 
-/** Whether Tab completes the folder field to `item`, which it does only for a
- *  subfolder or repository of the folder listed. */
 export function completesTo(
 	item: PickerChoice | undefined,
 ): item is Extract<PickerChoice, { kind: "entry" }> {
 	return item?.kind === "entry";
 }
 
-/** The keys the footer names while the picker browses a Mac's folders, with
- *  `highlighted` the item Return and Tab act on and `field` the path in the
- *  folder field, each as the keys pressed together and what they do. */
 export function folderKeys(
 	highlighted: PickerChoice | undefined,
 	field: FieldPath | null,
@@ -100,7 +81,6 @@ export function folderKeys(
 	return keys;
 }
 
-/** What Return does on `item` among a Mac's folders. */
 function returnMeaning(item: PickerChoice): string | null {
 	switch (item.kind) {
 		case "entry":

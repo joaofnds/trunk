@@ -1,7 +1,4 @@
 <script module lang="ts">
-// Thread headers show ordinary states as a glyph and label. The frame is
-// reserved for flags, held messages and review summaries.
-
 import type { ReviewState, ThreadState } from "../../lib/command-replies.js";
 
 type ThreadPill = ThreadState | "stale" | "orphaned" | "pending";

@@ -13,15 +13,9 @@ interface Props {
 let { repoPath }: Props = $props();
 const connections = machineConnections();
 
-/** What the band says: the sentence, what it says under it, and the one step it
- *  offers, Retry while the machine cannot be reached and Dismiss for a note
- *  that stays once it can. */
 interface Said {
 	readonly tone: StatusDotTone;
 	readonly says: string;
-	/** What it says before what comes next: why the last try at connecting
-	 *  failed, as a sentence, when it says, or under a note, that a try asked
-	 *  for is under way. */
 	readonly reason: string | null;
 	readonly next: string;
 	readonly offers: "retry" | "dismiss";
@@ -62,8 +56,6 @@ const said = $derived.by((): Said | null => {
 	};
 });
 
-/** A reason the app gives, which reads as the end of "Not connected to delta:",
- *  written as a sentence of its own. */
 function asSentence(reason: string): string {
 	const opened = reason.charAt(0).toUpperCase() + reason.slice(1);
 

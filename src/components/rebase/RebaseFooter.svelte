@@ -3,9 +3,7 @@ import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 
 interface Props {
-	/** Whether the plan is one git can run, with no message still being written. */
 	ready: boolean;
-	/** Whether git is running it. */
 	running: boolean;
 	oncancel: () => void;
 	onstart: () => void;

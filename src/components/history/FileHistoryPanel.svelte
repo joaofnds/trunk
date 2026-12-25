@@ -13,7 +13,6 @@ interface Props {
 	/** What the diff the history was opened from shows that no commit holds, as
 	 *  the list names it above the commits, or null where it shows a commit's. */
 	uncommittedLabel: string | null;
-	/** Shows a version's commit in the graph. */
 	onshowcommit: (commit: string) => void;
 }
 
@@ -25,15 +24,12 @@ const OLDER = "flex justify-center py-2";
 const END = "flex justify-center py-2 text-small text-text-muted";
 
 const names = $derived(historyNames(visit));
-/** The oldest change is listed once the history is read and no page is left. */
 const whole = $derived(
 	visit.status?.status === "ready" && !visit.more && visit.changes.length > 0,
 );
 const uncommittedRow = $derived(
 	visit.fromUncommitted && visit.changes.length > 0 ? uncommittedLabel : null,
 );
-/** Names the version the reader moved to, for a screen reader, which hears
- *  nothing else when the arrows step the list. */
 const news = $derived.by(() => {
 	const change = visit.chosenChange;
 	if (change === null) {
@@ -47,9 +43,6 @@ const news = $derived.by(() => {
 });
 </script>
 
-<!-- A file's history, newest first, through its renames. A press on a row
-     shows the file as that change left it, and the arrows step to the next
-     version either way. -->
 <section aria-label={names.title} class={PANEL}>
 	<HistoryBar
 		{names}

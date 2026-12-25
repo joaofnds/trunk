@@ -26,7 +26,6 @@ export class SavedTabs {
 		private readonly newGroupId: () => string,
 	) {}
 
-	/** Whether the tabs of the last run are back. */
 	get restored(): boolean {
 		return this.#restored;
 	}
@@ -35,8 +34,6 @@ export class SavedTabs {
 		return this.#restoreError;
 	}
 
-	/** Reads the tabs of the last run and hands them to `putBack`. Returns whether
-	 *  they are back. */
 	async restore(putBack: (saved: RestoredTabs) => void): Promise<boolean> {
 		this.#restoreError = null;
 		try {
@@ -74,7 +71,6 @@ export class SavedTabs {
 		});
 	}
 
-	/** What a restart into an update has to save of the tabs. */
 	captureForUpdate(): UpdateCapture {
 		const snapshot = this.snapshot();
 		const session = this.#session;

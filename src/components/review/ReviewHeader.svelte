@@ -23,12 +23,9 @@ import UnreadMark from "./UnreadMark.svelte";
 
 interface Props {
 	repoPath: string;
-	/** The review on show, or null when there is none to show. */
 	review: Review | null;
-	/** Whether new comments land in it. */
 	active: boolean;
 	threads: ShownThreads;
-	/** Whether it holds any thread, on the page or not. */
 	hasThreads: boolean;
 	unreadCount: number;
 	oncopy: () => void;
@@ -129,12 +126,7 @@ const copyTitle = $derived.by(() => {
 	{/if}
 {/snippet}
 
-<!-- The shown review's name, id and state over its actions, and under them
-     whether it is the active one, whether the agent can see it, and its
-     threads by state. -->
 <header class="flex flex-col gap-2 py-3 px-4 shadow-hairline shrink-0">
-	<!-- The actions wrap under a title too long to share the line with them,
-	     rather than squeezing it to a few letters. -->
 	<div class="flex flex-wrap items-center gap-2 min-w-0">
 		<div class="title flex items-center gap-2 min-w-0">
 			{#if review}
@@ -167,8 +159,6 @@ const copyTitle = $derived.by(() => {
 </header>
 
 <style>
-/* The title gives way to the actions only down to a readable width, and past
-   that the actions wrap onto their own row. */
 .title {
 	flex: 1 1 var(--review-title-min);
 }

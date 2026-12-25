@@ -22,17 +22,13 @@ import SharingSection from "./SharingSection.svelte";
 import TabsSection from "./TabsSection.svelte";
 
 interface Props {
-	/** Whether the window has the focus, so coming back to it reads sharing again,
-	 *  as after turning the listener on in Login Items. */
 	focused: boolean;
-	/** The diff settings every tab shares, once they are read. */
 	diffPreferences: DiffPreferences | null;
 	onclose(): void;
 }
 
 let { focused, diffPreferences, onclose }: Props = $props();
 
-/** Each section of Settings, with the line its header carries. */
 const SECTIONS = [
 	{
 		id: "sharing",
@@ -63,23 +59,18 @@ const SECTIONS = [
 let shown: (typeof SECTIONS)[number] = $state(SECTIONS[0]);
 
 let sharingState: SharingState | null = $state(null);
-/** The step under way, or null. */
 let underway: SharingStep | null = $state(null);
 let trouble: Trouble | null = $state.raw(null);
 /** How many steps have started, so a read the window's return began yields to
  *  a step started after it. */
 let started = 0;
-/** Whether the window lost the focus since the dialog last read sharing. */
 let away = false;
 
-/** How sharing stands after a step, and each piece of it the step could not
- *  change. */
 interface StepOutcome {
 	readonly state: SharingState;
 	readonly left: readonly string[];
 }
 
-/** How sharing stands, as a step that left nothing behind reports it. */
 async function standingAfter(
 	read: Promise<SharingState>,
 ): Promise<StepOutcome> {
@@ -92,7 +83,6 @@ async function openLoginItems(): Promise<StepOutcome> {
 	return standingAfter(sharing.state());
 }
 
-/** The backend's work for `step`. */
 function work(step: SharingStep): Promise<StepOutcome> {
 	switch (step) {
 		case "read":
@@ -108,16 +98,12 @@ function work(step: SharingStep): Promise<StepOutcome> {
 	}
 }
 
-/** A step `work` has no case for, which the compiler refuses before it runs. */
 function unknown(step: never): never {
 	throw new Error(`No work for the step ${String(step)}`);
 }
 
-/** What a failure says when it carries no message of its own. */
 const NO_CAUSE = "No reason was given.";
 
-/** Take `step`, holding every control until it answers, and show what it says,
- *  or what failed in it. */
 async function take(step: SharingStep) {
 	started += 1;
 	underway = step;

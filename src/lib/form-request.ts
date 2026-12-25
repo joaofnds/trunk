@@ -7,7 +7,6 @@ export interface FormField {
 	readonly defaultValue?: string;
 }
 
-/** A short form to put in front of the user, and what to do with its answers. */
 export interface FormRequest {
 	readonly title: string;
 	readonly confirmLabel: string;

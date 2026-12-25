@@ -1,8 +1,4 @@
 <script lang="ts">
-// A thread's move onto the rewritten copy of its commit, set between the
-// replies it came between: the commit it left, the copy it moved to, and how
-// long ago. The app moved it, so no author leads it.
-
 import GitCommitVertical from "@lucide/svelte/icons/git-commit-vertical";
 import type { ThreadFollow } from "../../lib/command-replies.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";

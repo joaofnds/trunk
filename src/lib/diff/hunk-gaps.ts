@@ -1,7 +1,6 @@
 import type { DiffHunk, DiffLine, FileDiff } from "../command-replies.js";
 import { isChange } from "./diff-line.js";
 
-/** How many unchanged lines lie between hunk `index` and the one above it. */
 export function gapAbove(file: FileDiff, index: number): number {
 	const previous = file.hunks[index - 1];
 	const end = previous ? startOf(previous) + previous.new_lines : 1;
@@ -35,7 +34,6 @@ export function gapsOf(
 	return lines.slice(read).some(isChange) ? null : gaps;
 }
 
-/** `hunk` with `lines`, the unchanged ones right above it, as part of it. */
 export function prepend(hunk: DiffHunk, lines: readonly DiffLine[]): DiffHunk {
 	const first = lines[0];
 	if (!first) return hunk;
@@ -60,8 +58,6 @@ export function prepend(hunk: DiffHunk, lines: readonly DiffLine[]): DiffHunk {
 	};
 }
 
-/** A line of a hunk that `by` lines were put above, still paired with the same
- *  line. */
 function movedDown(line: DiffLine, by: number): DiffLine {
 	return line.pairing.kind === "partner"
 		? { ...line, pairing: { ...line.pairing, line: line.pairing.line + by } }
@@ -80,8 +76,6 @@ interface Stretch {
 	readonly to: number;
 }
 
-/** Where the unchanged lines from `from` on that come before line `number`
- *  stop. */
 function endOfContext(
 	lines: readonly DiffLine[],
 	{ from, number }: { readonly from: number; readonly number: number },
@@ -101,7 +95,6 @@ function isContextBefore(line: DiffLine, number: number): boolean {
 	);
 }
 
-/** Whether the stretch runs up to line `number`, or is empty. */
 function reaches(
 	lines: readonly DiffLine[],
 	{ from, to }: Stretch,

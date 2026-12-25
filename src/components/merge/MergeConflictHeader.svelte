@@ -15,7 +15,6 @@ interface Props {
 	row: MergeSideRow;
 	resolution: MergeResolution;
 	disabled: boolean;
-	/** Shows the text both sides started from, where there is one. */
 	onshowbase: ((opener: HTMLElement) => void) | undefined;
 }
 

@@ -8,7 +8,6 @@ import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
 	repoPath: string;
-	/** The commit the graph shows as HEAD, or null before it has shown one. */
 	shownHeadOid: string | null;
 }
 

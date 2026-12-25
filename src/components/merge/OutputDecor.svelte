@@ -15,9 +15,6 @@ let { lines, seams, scrollTop }: Props = $props();
 const numbered = $derived(lines.painted !== null);
 </script>
 
-<!-- The layer under the text: each line's number and tint, and the seams, at
-     the text's own padding from the top, moved by the text's vertical scroll
-     and never sideways. -->
 <div aria-hidden="true" class="output-decor pointer-events-none select-none">
 	<div class="rows" style:transform="translateY({-scrollTop}px)">
 		{#each lines.heights as height, i}
@@ -79,8 +76,6 @@ const numbered = $derived(lines.painted !== null);
 	display: inline;
 	vertical-align: middle;
 }
-/* A line taken from a side wears that side's tint and rail, and a chevron
-   that points back to the pane it came from. */
 .from-current {
 	--output-source: var(--color-merge-current);
 	background: var(--color-merge-current-line);
@@ -93,7 +88,6 @@ const numbered = $derived(lines.painted !== null);
 .from-incoming .gutter {
 	box-shadow: inset 4px 0 var(--output-source);
 }
-/* Where a conflict with nothing taken sits, between two lines. */
 .seam {
 	position: absolute;
 	left: 0;

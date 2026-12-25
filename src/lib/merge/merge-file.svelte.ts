@@ -17,16 +17,10 @@ interface MergeFileView {
 	picks(): MergePicksStore;
 	repoPath(): string;
 	filePath(): string;
-	/** Whether the file left the conflicted files while a draft of it was
-	 *  kept. */
 	unlistedDraft(): boolean;
-	/** Where the reader is in the file on show, or null when nothing shows. */
 	position(): MergePosition | null;
-	/** Hears that the file on show is about to give way. */
 	onleave(): void;
-	/** Goes to where the reader left the file that just opened. */
 	onopen(position: MergePosition | undefined): void;
-	/** Hears that there is nothing left to resolve in the file. */
 	onclose(): void;
 	onresolved(): void;
 }
@@ -34,7 +28,6 @@ interface MergeFileView {
 interface OpenConflict extends FilePlace {
 	readonly kind: "ready";
 	readonly sides: MergeSides;
-	/** What the working file read as, which a save must still find. */
 	readonly revision: string;
 }
 
@@ -65,8 +58,6 @@ const UNRESOLVABLE_HERE: ReadonlySet<string> = new Set([
 export class MergeFile {
 	#shown = $state.raw<OpenConflict | KeptDraft | FailedLoad | null>(null);
 	#loading = $state(true);
-	/** Counts the loads, so a reply for a file the editor moved off is
-	 *  dropped. */
 	#load = 0;
 
 	// Derived, since a host's object can change without its path changing, and
@@ -75,7 +66,6 @@ export class MergeFile {
 	readonly #path = $derived.by(() => this.view.filePath());
 	readonly #unlisted = $derived.by(() => this.view.unlistedDraft());
 
-	/** The file whose conflicts are on show, or null when none can be. */
 	readonly open: OpenConflict | null = $derived.by(() =>
 		this.#shown?.kind === "ready" ? this.#shown : null,
 	);
@@ -116,7 +106,6 @@ export class MergeFile {
 		return this.#loading;
 	}
 
-	/** Whether the output stays as it is for now. */
 	get held(): boolean {
 		return this.#loading || this.saving;
 	}
@@ -125,8 +114,6 @@ export class MergeFile {
 		void this.#read({ repo: this.#repo, path: this.#path });
 	}
 
-	/** Drops a draft that no longer fits the file, and opens the file afresh
-	 *  when it still has conflicts. */
 	discardDraft(draft: KeptDraft): void {
 		const gone = this.#unlisted;
 		this.view.picks().forget(draft);
@@ -134,7 +121,6 @@ export class MergeFile {
 		else void this.#read(draft);
 	}
 
-	/** Writes the output over the file and stages it. */
 	async save(): Promise<void> {
 		const open = this.open;
 		const resolution = this.view.resolution;
@@ -182,7 +168,6 @@ export class MergeFile {
 		});
 	}
 
-	/** Makes way for another file, and gives the number of its load. */
 	#leave(): number {
 		if (!this.#loading) this.#keepPosition();
 		this.view.onleave();
@@ -295,8 +280,6 @@ export class MergeFile {
 		);
 	}
 
-	/** Keeps output that could not be saved, as a draft of the file as the
-	 *  failed save left it. */
 	#keepUnsaved(saved: OpenConflict, output: string, error: unknown): void {
 		if (!isTrunkError(error)) return;
 

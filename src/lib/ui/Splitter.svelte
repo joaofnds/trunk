@@ -22,19 +22,12 @@ interface Shared
 		| "onkeydown"
 		| "ontoggle"
 	> {
-	/** `pane` is the strip between two panes laid side by side, `column` the
-	 *  one over the trailing edge of a table's header cell and `column-leading`
-	 *  the one over its leading edge, all moving left and right; `bar` is the
-	 *  strip across a panel, between two parts stacked in it, moving up and
-	 *  down. */
 	readonly variant: SplitterVariant;
 }
 
 interface Moving extends Shared {
 	readonly fixed?: false;
 	readonly "aria-label": string;
-	/** The size in pixels of what it resizes, and the limits that size moves
-	 *  between. Leave `max` unset where nothing caps it. */
 	readonly value: number;
 	readonly min: number;
 	readonly max?: number | undefined;
@@ -44,15 +37,11 @@ interface Moving extends Shared {
 	readonly ontoggle?: never;
 }
 
-/** A pane's strip that can also close the pane it resizes. */
 interface ClosingPane extends Omit<Moving, "variant" | "ontoggle"> {
 	readonly variant: "pane";
-	/** Enter closes the pane, or reopens it at the width it had. */
 	readonly ontoggle: () => void;
 }
 
-/** The same strip where nothing can be resized for now: a line between two
- *  parts, and no control. */
 interface Fixed extends Shared {
 	readonly fixed: true;
 	readonly value?: never;
@@ -177,9 +166,6 @@ function answerKey(event: KeyboardEvent) {
 .splitter-pane {
 	background-size: 1px 100%;
 }
-/* A column's divider is a short tick centred in the gutter between two
-   labels, the way a macOS list header draws it, and runs the header's full
-   height only under the pointer. */
 .splitter-column {
 	background-size: 1px calc(100% - 2 * var(--space-2));
 }

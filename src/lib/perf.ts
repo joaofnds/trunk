@@ -1,34 +1,17 @@
-/**
- * Standing performance instrumentation. Off unless something calls
- * `enablePerf`, so a release build and the test suite carry a boolean check per
- * measurement and nothing else.
- *
- * Samples are buffered in memory and written out in batches, because the point
- * is to measure the app rather than the act of measuring it. Nothing here
- * aggregates: the raw durations go to disk and `scripts/perf-report.ts` turns
- * them into distributions, so a better statistic never needs a new run.
- */
-
 import type { Scheduler } from "./scheduler.js";
 
 export type SampleKind = "span" | "frame-gap";
 
-/** Dimensions of one measurement: the file it was about, how many rows it
- *  built. A duration alone says which operation is slow and never on what
- *  input. */
 export type Attrs = Record<string, string | number>;
 
 export interface PerfSample {
 	readonly name: string;
 	readonly ms: number;
 	readonly kind: SampleKind;
-	/** Wall clock at the end of the measurement, for correlating with a session. */
 	readonly at: number;
 	readonly attrs?: Attrs;
 }
 
-/** Handed to a span's body so it can name what the measurement was about,
- *  including facts only known once the work is done. */
 export interface Observation {
 	attr(key: string, value: string | number): void;
 }
@@ -42,7 +25,6 @@ interface PerfOptions {
 	readonly scheduler: Scheduler;
 }
 
-/** Buffered samples that force a write before the interval comes round. */
 const BATCH = 256;
 
 interface OpenSpan extends Observation {
@@ -50,7 +32,6 @@ interface OpenSpan extends Observation {
 	close(): void;
 }
 
-/** What one stretch with instrumentation on measured and has not written yet. */
 class Recording {
 	private readonly openSpans = new Set<OpenSpan>();
 	private buffer: PerfSample[] = [];
@@ -134,8 +115,6 @@ export function recordFrameGap(ms: number): void {
 
 const NO_OBSERVATION: Observation = { attr: () => {} };
 
-/** The synchronous half of `span`, for a computation that has to return its
- *  value directly, such as a derived value or a render pass. */
 export function measure<T>(
 	name: string,
 	fn: (observation: Observation) => T,

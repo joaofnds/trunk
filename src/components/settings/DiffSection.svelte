@@ -5,7 +5,6 @@ import SettingsGroup from "../../lib/ui/SettingsGroup.svelte";
 import Switch from "../../lib/ui/Switch.svelte";
 
 interface Props {
-	/** The diff settings every tab shares. */
 	preferences: DiffPreferences;
 }
 

@@ -49,8 +49,6 @@ class ScrollActivity {
 
 		this.#panes.get(el)?.followPane();
 
-		// A pane with some incidental sideways overflow shows no sideways thumb
-		// while it scrolls up and down; only a sideways scroll brings one.
 		const movedSideways = el.scrollLeft !== (this.#lastScrollLeft.get(el) ?? 0);
 		this.#lastScrollLeft.set(el, el.scrollLeft);
 
@@ -88,7 +86,6 @@ class ScrollActivity {
 	}
 }
 
-/** Whether the user can scroll this pane sideways, rather than only a script. */
 function scrollsSideways(el: HTMLElement): boolean {
 	const overflowX = getComputedStyle(el).overflowX;
 	return overflowX === "auto" || overflowX === "scroll";
@@ -102,8 +99,6 @@ function isShown(el: HTMLElement): boolean {
 	return getComputedStyle(el).visibility === "visible";
 }
 
-/** Whether this scroller takes a thumb. One whose overflow something else
- *  shows, as the tab strip's fades do, sets `data-scroll-thumb="none"`. */
 function wantsThumb(el: HTMLElement): boolean {
 	return el.dataset.scrollThumb !== "none";
 }

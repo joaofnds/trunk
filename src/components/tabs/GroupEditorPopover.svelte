@@ -39,7 +39,6 @@ function holdsFocus(): boolean {
 	return popover.contains(document.activeElement);
 }
 
-/** Hangs the editor under its group's chip, inside the window. */
 function underChip(node: HTMLElement) {
 	void layout;
 	const position = () => {

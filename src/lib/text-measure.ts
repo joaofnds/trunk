@@ -1,6 +1,5 @@
 import { pageFonts } from "./settings/page-fonts.svelte.js";
 
-/** What text is drawn in: one of the page's families, at a weight and a size. */
 export interface TextFont {
 	readonly family: "sans" | "mono";
 	readonly weight: 400 | 500 | 600 | 700;
@@ -31,7 +30,6 @@ let context: CanvasRenderingContext2D | undefined;
 const widthsByFont = new Map<TextFont, FontWidths>();
 let measuredFonts = pageFonts();
 
-/** The width the page draws the text at, kept until the page's fonts change. */
 export function measureTextWidth(text: string, font: TextFont): number {
 	return widthsIn(font).of(text);
 }
@@ -68,17 +66,6 @@ function createContext(): CanvasRenderingContext2D {
 	return created;
 }
 
-/**
- * Truncates text with ellipsis ("…") to fit within maxWidth.
- * Returns the (possibly truncated) text and its measured width.
- *
- * - If text fits: returns { text, width }
- * - If text too long: keeps as much of its head and tail as fits around one "…"
- *   (U+2026) in the middle, the tail taking the odd character
- * - If only "…" fits: returns { text: "…", width: ellipsisWidth }
- * - If not even "…" fits: returns { text: "", width: 0 }
- * - If empty string: returns { text: "", width: 0 }
- */
 export function truncateMiddle(
 	text: string,
 	maxWidth: number,

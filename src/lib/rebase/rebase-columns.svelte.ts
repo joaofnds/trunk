@@ -40,7 +40,6 @@ const visibilityPreference = preference(
 	},
 );
 
-/** The columns the user sizes and hides, in the order they are drawn. */
 const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 	[
 		{ column: "sha", label: "SHA" },
@@ -65,7 +64,6 @@ export class RebaseColumns {
 		COLUMNS.filter(({ column }) => this.shows(column)),
 	);
 
-	/** The grid tracks of the header and of each row. */
 	readonly tracks: string = $derived.by(() => {
 		const floors = this.shown.reduce(
 			(sum, { column }) => sum + this.floor(column),
@@ -97,7 +95,6 @@ export class RebaseColumns {
 		return this.#widths.value[column];
 	}
 
-	/** The narrowest it goes, which keeps its name whole. */
 	floor(column: Column): number {
 		return this.#floors[column];
 	}
@@ -106,14 +103,12 @@ export class RebaseColumns {
 		return WIDEST[column];
 	}
 
-	/** Moves its leading edge right by a key's step. */
 	step(column: Column, delta: number): void {
 		const before = this.width(column);
 		this.#resize(column, before - delta);
 		if (this.width(column) !== before) this.#saveWidths();
 	}
 
-	/** Moves its leading edge with the pointer, from a press to its release. */
 	drag(column: Column, press: MouseEvent): void {
 		const from = this.width(column);
 		followDrag(
@@ -123,7 +118,6 @@ export class RebaseColumns {
 		);
 	}
 
-	/** Offers which columns to show. */
 	openMenu(): Promise<void> {
 		return popupMenu([
 			COLUMNS.map(({ column, label }) => ({

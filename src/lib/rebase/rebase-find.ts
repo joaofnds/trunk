@@ -1,14 +1,11 @@
 import type { MatchRange } from "../literal-pattern.js";
 import type { RebasePlan } from "./rebase-plan.svelte.js";
 
-/** What a search found of a commit in the plan. */
 export interface PlanMatch extends MatchRange {
 	readonly row: number;
 	readonly field: "message" | "sha";
 }
 
-/** The commits whose message holds the text, or whose full SHA starts with
- *  it. */
 export function findInPlan(plan: RebasePlan, query: string): PlanMatch[] {
 	const needle = query.toLowerCase();
 	return plan.items.flatMap(({ oid }, row): PlanMatch[] => {

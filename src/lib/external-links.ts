@@ -11,7 +11,6 @@ export function externalLinks(node: HTMLElement) {
 
 		const href = event.target.closest("a")?.getAttribute("href");
 		if (!href) return;
-		// In-page anchors keep their default scroll behavior.
 		if (href.startsWith("#")) return;
 		event.preventDefault();
 		if (/^(https?|mailto|tel):/i.test(href)) {

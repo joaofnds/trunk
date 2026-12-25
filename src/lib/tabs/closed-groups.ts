@@ -11,8 +11,6 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 
-/** Closes a group's tabs and keeps the group where its chip stood, to open
- *  them again. */
 export function closeGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	groupId: string,
@@ -37,8 +35,6 @@ export function closeGroup<T extends Identified>(
 	};
 }
 
-/** Closes many tabs at once. A group they empty is kept as a closed group,
- *  since the user closed its tabs and not the group. */
 export function closeTabs<T extends Identified>(
 	strip: TabStrip<T>,
 	tabIds: readonly string[],
@@ -54,10 +50,6 @@ export function closeTabs<T extends Identified>(
 	return tabIds.reduce((rest, tabId) => removeTab(rest, tabId), closed);
 }
 
-/** Closes a tab whose repository could not be opened. It leaves its group,
- *  except that the group's last such tab closes the group, which keeps every
- *  tab of it that failed, so a group none of whose repositories opens stays
- *  whole. */
 export function closeFailed<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -77,8 +69,6 @@ export function closeFailed<T extends Identified>(
 	};
 }
 
-/** Opens a closed group's tabs again where its chip stood. A tab already
- *  open elsewhere in the strip moves into the group. */
 export function reopenGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	groupId: string,
@@ -101,7 +91,6 @@ export function reopenGroup<T extends Identified>(
 	return { ...placed, groups: [...placed.groups, group] };
 }
 
-/** Removes a closed group for good. The chips after it keep their place. */
 export function forgetGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	groupId: string,
@@ -119,8 +108,6 @@ export function forgetGroup<T extends Identified>(
 	};
 }
 
-/** Puts a closed chip right after the item it names. A closed chip that
- *  followed that item now follows it. */
 function placeClosed<T extends Identified>(
 	strip: TabStrip<T>,
 	placed: ClosedGroup<T>,

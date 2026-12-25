@@ -11,7 +11,6 @@ interface Props {
 
 let { name, tone = "accent" }: Props = $props();
 
-// A lane chip stands for the graph's pill, which marks a local branch with a laptop.
 const Glyph = $derived(tone === "lane" ? Laptop : GitBranch);
 </script>
 

@@ -1,8 +1,4 @@
 <script lang="ts">
-// Who wrote a comment or a reply, and how long ago. The person at the keyboard
-// is "You" and the agent is "Agent", in its own color and named with the route
-// it wrote through.
-
 import type { Channel } from "../../lib/command-replies.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";

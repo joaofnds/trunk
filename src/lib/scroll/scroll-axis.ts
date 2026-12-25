@@ -1,8 +1,6 @@
 const THUMB_INSET_PX = 3;
 const MIN_THUMB_LENGTH_PX = 24;
 
-/** One axis of a scroller: where its track sits on screen and how far its
- *  content runs past what the pane shows. */
 export interface ScrollAxisExtent {
 	readonly trackStart: number;
 	readonly trackLength: number;
@@ -11,7 +9,6 @@ export interface ScrollAxisExtent {
 	readonly clientLength: number;
 }
 
-/** Where a thumb starts on screen and how long it is. */
 interface ThumbGeometry {
 	readonly start: number;
 	readonly length: number;
@@ -30,8 +27,6 @@ export function thumbGeometry(axis: ScrollAxisExtent): ThumbGeometry {
 	return { start, length };
 }
 
-/** Where a thumb dragged this far leaves the content, the inverse of
- *  `thumbGeometry`. */
 export function dragScrollPosition(drag: {
 	startOffset: number;
 	pointerTravel: number;
@@ -49,16 +44,13 @@ export function dragScrollPosition(drag: {
 	return Math.min(Math.max(moved, 0), maxOffset);
 }
 
-/** The pane a thumb is drawn over, and where along it. */
 interface ScrolledPane {
 	readonly pane: HTMLElement;
 	readonly geometry: ThumbGeometry;
 }
 
-/** How the thumb reads, draws and drives one axis of a scroller. */
 export interface ScrollAxis {
 	readonly name: "vertical" | "horizontal";
-	/** Whether a thumb already up moves when the pane scrolls either way. */
 	readonly movesWithPane: boolean;
 	extent(el: HTMLElement): ScrollAxisExtent;
 	pointerCoordinate(event: PointerEvent): number;

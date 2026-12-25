@@ -41,7 +41,6 @@ interface Props {
 		dirPath: FileKey,
 	) => void;
 	selectedPath: string | null;
-	/** The review comments on each file, by its path. */
 	commentTallies: TallyMap;
 }
 

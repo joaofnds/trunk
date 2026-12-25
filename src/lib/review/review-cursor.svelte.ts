@@ -14,7 +14,6 @@ interface Place {
 	readonly at: number;
 }
 
-/** Once a filter hides the thread, the one shown in its place takes over. */
 export class ReviewCursor {
 	#place = $state.raw<Place | null>(null);
 	#fromKeys = $state(false);
@@ -34,7 +33,6 @@ export class ReviewCursor {
 		return this.view.threads()[this.#at] ?? null;
 	}
 
-	/** A pointer press already shows where it landed. */
 	get drawn(): boolean {
 		return this.#fromKeys;
 	}

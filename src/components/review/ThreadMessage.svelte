@@ -1,8 +1,4 @@
 <script lang="ts">
-// One turn of a thread: the author's face, who they are and how long ago they
-// wrote, then what they wrote. The agent's turns sit on a faint wash of its
-// color, so a long thread still reads as who said what without the names.
-
 import type { Snippet } from "svelte";
 import type { Channel } from "../../lib/command-replies.js";
 import MessageAvatar from "./MessageAvatar.svelte";
@@ -12,9 +8,7 @@ import ThreadAuthor from "./ThreadAuthor.svelte";
 interface Props {
 	channel: Channel;
 	createdAt: number;
-	/** Held in the review's batch, which the agent cannot read until it is sent. */
 	pending: boolean;
-	/** Controls drawn at the end of the author line, such as edit and delete. */
 	actions: Snippet;
 	children: Snippet;
 }
@@ -46,8 +40,6 @@ let { channel, createdAt, pending, actions, children }: Props = $props();
 .thread-message {
 	grid-template-columns: calc(5 * var(--u)) minmax(0, 1fr);
 }
-/* The card header holds its actions a step from the edge, where the message
-   holds its text three; the actions take the header's column. */
 .thread-message-actions {
 	margin-right: calc(-1 * var(--space-2));
 }

@@ -9,11 +9,6 @@ export interface ReviewFile {
 	readonly threads: readonly Thread[];
 }
 
-/**
- * What a group of threads was left on. `uncommitted` is a snapshot of work not
- * yet committed, `current` is a file's own content, which names no commit, and
- * `gone` is a commit the repository no longer has.
- */
 type ReviewGroupKind = "commit" | "gone" | "uncommitted" | "current";
 
 export interface ReviewGroup {
@@ -23,7 +18,6 @@ export interface ReviewGroup {
 	readonly commit: SessionCommit | null;
 	readonly notes: readonly Thread[];
 	readonly files: readonly ReviewFile[];
-	/** Notes, then each file's threads, in the order the panel shows them. */
 	readonly threads: readonly Thread[];
 }
 
@@ -37,18 +31,12 @@ export interface ReviewSection {
 	readonly groups: readonly ReviewGroup[];
 }
 
-/** What the sections of a review are gathered from. */
 interface SectionedReview {
 	readonly threads: readonly Thread[];
 	readonly commits: readonly SessionCommit[];
 	readonly headBranch: string | null;
 }
 
-/**
- * A review's threads gathered the way the panel reads them: by the branch each
- * commit sits on, then by commit in graph order, then by file. Work that is
- * not committed belongs to the checked-out branch.
- */
 export function reviewSections(review: SectionedReview): ReviewSection[] {
 	const { byCommit, onFiles } = gathered(review.threads);
 	const sections = new SectionsBeingBuilt(review);
@@ -73,8 +61,6 @@ export function reviewSections(review: SectionedReview): ReviewSection[] {
 	return sections.inOrder();
 }
 
-/** Splits the threads on a file's own content, which name no commit, from those on a
- *  commit. */
 function gathered(threads: readonly Thread[]) {
 	const onFiles: Thread[] = [];
 	const byCommit = new Map<string, Thread[]>();
@@ -87,8 +73,6 @@ function gathered(threads: readonly Thread[]) {
 	return { onFiles, byCommit };
 }
 
-/** Takes a commit's threads out, leaving those on commits the review does not
- *  hold. */
 function take(
 	byCommit: Map<string, readonly Thread[]>,
 	{ oid }: SessionCommit,
@@ -110,12 +94,10 @@ class SectionsBeingBuilt {
 		appendToList(this.#groups, branch, group(kind, commit, threads));
 	}
 
-	/** Adds a group to the section of the checked-out branch. */
 	addToHead(added: ReviewGroup): void {
 		appendToList(this.#groups, this.#headKey(), added);
 	}
 
-	/** The sections, with the one on no branch last. */
 	inOrder(): ReviewSection[] {
 		return Array.from(this.#groups)
 			.map(([key, groups]) => ({ key, ...this.#branchAt(key), groups }))
@@ -142,7 +124,6 @@ class SectionsBeingBuilt {
 		const lane = this.review.commits.find(
 			(commit) => commit.lane_ref?.name === key,
 		)?.lane_ref;
-		// The graph drew no commit of the checked-out branch.
 		if (!lane) {
 			return { branch: this.review.headBranch, isHead: true, colorIndex: null };
 		}

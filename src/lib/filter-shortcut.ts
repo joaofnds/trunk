@@ -1,6 +1,5 @@
 import { focusInEditable, keyInDialog } from "./keyboard.js";
 
-/** The nearest filter owns slash only while its list owns the keyboard. */
 export function filterShortcut(node: HTMLElement, focus: () => void) {
 	function keydown(event: KeyboardEvent) {
 		if (

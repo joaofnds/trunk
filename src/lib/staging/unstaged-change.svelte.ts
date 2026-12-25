@@ -6,7 +6,6 @@ import { unstagedChangeOf } from "./local-changes.js";
 
 interface UnstagedChangeView {
 	repoPath(): string;
-	/** The file to follow, or null while there is none. */
 	path(): string | null;
 	/** Reads what moves with every write to the repository. */
 	readWrites(): void;

@@ -50,7 +50,6 @@ export class SharedPreference<T> implements Readable<Shown<T>> {
 		return this.#shown.subscribe(run, invalidate);
 	}
 
-	/** Applies the user's change, and settles once it is saved. */
 	update(change: Change<T>): Promise<void> {
 		if (!this.#mounted) return Promise.resolve();
 
@@ -82,7 +81,6 @@ export class SharedPreference<T> implements Readable<Shown<T>> {
 		this.#shown.set({ value, resolved: status !== "loading" });
 	}
 
-	/** Reads the saved value, or waits for the read under way. */
 	#restore(): Promise<void> {
 		this.#restoring ??= this.#readSaved();
 		return this.#restoring;
@@ -110,7 +108,6 @@ export class SharedPreference<T> implements Readable<Shown<T>> {
 		await done;
 	}
 
-	/** Saves once every write before it is through. */
 	#save(value: T): Promise<void> {
 		const done = (this.#writes ?? Promise.resolve()).then(() =>
 			this.preference.save(value),

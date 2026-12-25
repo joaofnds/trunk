@@ -8,7 +8,6 @@ import RemoteGroup from "./RemoteGroup.svelte";
 
 interface Props {
 	branches: readonly RemoteBranch[];
-	/** How many there are when the search leaves none out. */
 	total: number;
 	search: string;
 	hidden: HiddenRefs;

@@ -3,15 +3,12 @@ import type { Snippet } from "svelte";
 import StatusDot, { type StatusDotTone } from "./StatusDot.svelte";
 
 interface Props {
-	/** How the thing it reports on stands, drawn as the dot before the sentence. */
 	tone: StatusDotTone | undefined;
 	/** The one sentence saying how it stands. Without one it says nothing, and
 	 *  keeps its status region mounted, empty and out of the layout, so the next
 	 *  sentence it says is read out as a change. */
 	children: Snippet | undefined;
-	/** What it says beyond the sentence, under it: reasons, the raw cause. */
 	more?: Snippet | undefined;
-	/** The one step that brings it back, at the trailing edge. */
 	action?: Snippet | undefined;
 }
 
@@ -28,9 +25,6 @@ const MORE = "flex min-w-0 flex-1 flex-col gap-1";
 const ACTION = "line flex shrink-0 items-center";
 </script>
 
-<!-- A status: the dot and the sentence, with the action beside the sentence's
-     first line, and what it says more under it across the whole width, in line
-     with the sentence's text. -->
 <div class={[FRAME, !children && SILENT]}>
 	<div class={LINE}>
 		<div class={BODY}>
@@ -56,8 +50,6 @@ const ACTION = "line flex shrink-0 items-center";
 </div>
 
 <style>
-/* The dot and the action are centred on the sentence's first line, however many
-   lines it wraps to. A button taller than the line overhangs it evenly. */
 .line {
 	height: var(--text-callout--line-height);
 }

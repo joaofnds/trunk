@@ -4,13 +4,10 @@ import type { FlatRow } from "./flatten-tree.js";
 interface FileListCursorView {
 	rows(): readonly FlatRow[];
 	treeMode(): boolean;
-	/** The file open beside the list. */
 	selectedPath(): string | null;
-	/** Scrolls a row into sight. */
 	reveal(row: number): void;
 }
 
-/** The selection as the cursor last followed it. */
 interface Followed {
 	readonly path: string | null;
 	readonly index: number;
@@ -26,7 +23,6 @@ export class FileListCursor {
 	 *  top. */
 	#path: string | null = null;
 	#followed: Followed | undefined;
-	/** The selection that a change to come must not scroll to. */
 	#leftInPlace: string | null = null;
 
 	constructor(private readonly view: FileListCursorView) {
@@ -48,13 +44,11 @@ export class FileListCursor {
 		this.#path = this.row?.node.path ?? null;
 	}
 
-	/** Moves by a number of rows, no further than either end. */
 	move(by: number): void {
 		const last = this.view.rows().length - 1;
 		this.place(Math.min(Math.max(this.#index + by, 0), last));
 	}
 
-	/** Moves to the folder a row is in. */
 	moveToParent({ parentPath }: FlatRow): void {
 		const parent = this.view
 			.rows()
@@ -64,7 +58,6 @@ export class FileListCursor {
 		if (parent >= 0) this.place(parent);
 	}
 
-	/** Goes back to the selected file once the rows change. */
 	followSelectionAgain(): void {
 		this.#followed = undefined;
 	}

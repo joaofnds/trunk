@@ -1,12 +1,5 @@
-/** How the text leaves its editor: written at once, or added to a batch. */
 export type SendAction = "submit" | "hold";
 
-/**
- * Text the user is writing in the review, kept until it is saved or abandoned.
- *
- * An editor that is always on screen ignores `editing` and `open`, and calls
- * `close` to clear its field.
- */
 export class DraftText {
 	#editing = $state(false);
 	#text = $state("");
@@ -17,7 +10,6 @@ export class DraftText {
 		return this.#editing;
 	}
 
-	/** Changes whenever the draft is opened, edited or closed. */
 	get revision(): number {
 		return this.#revision;
 	}
@@ -35,7 +27,6 @@ export class DraftText {
 		return this.#text.trim().length > 0;
 	}
 
-	/** What the user pressed to send the text, until its write settles. */
 	get sending(): SendAction | null {
 		return this.#sending;
 	}
@@ -45,7 +36,6 @@ export class DraftText {
 		this.text = text;
 	}
 
-	/** Ends the editing and clears the text. */
 	close(): void {
 		this.#editing = false;
 		this.text = "";

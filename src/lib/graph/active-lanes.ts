@@ -13,8 +13,6 @@ export interface OverlayNode {
 	readonly isWip: boolean;
 }
 
-/** The line from a commit to one parent, its ends counted as a dot's place
- *  is. */
 export interface OverlayConnection {
 	readonly childX: number;
 	readonly childY: number;
@@ -29,7 +27,6 @@ export interface OverlayGraphData {
 	readonly connections: readonly OverlayConnection[];
 }
 
-/** The commits loaded so far, which a parent may sit beyond. */
 interface LoadedPage {
 	readonly nodeByOid: ReadonlyMap<string, OverlayNode>;
 	readonly lastRow: number;
@@ -151,8 +148,6 @@ function offPageEnd(
 	);
 }
 
-/** A line down its own lane takes the lane's color, one a merge brings in takes
- *  the merged branch's, and one that forks off takes the new branch's. */
 function connectionColor(commit: GraphCommit, parent: OverlayNode): number {
 	if (parent.x === commit.column) {
 		return straightEdge(commit)?.color_index ?? commit.color_index;

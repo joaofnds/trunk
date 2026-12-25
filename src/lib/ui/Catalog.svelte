@@ -946,7 +946,6 @@ const SECTIONS = [
 </div>
 
 <style>
-/* A ref chip takes its colour from the graph lane its section hands it. */
 .catalog-lane {
 	--lane: var(--lane-3);
 }

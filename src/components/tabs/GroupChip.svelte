@@ -13,11 +13,8 @@ import MachineGlyph from "./MachineGlyph.svelte";
 
 interface Props {
 	group: TabGroup;
-	/** The tabs of the whole strip, the group's among them. */
 	tabs: readonly TabInfo[];
-	/** The machine the group stands for, if Trunk made it for one. */
 	machine: string | undefined;
-	/** The key of the chip's slot. */
 	slotKey: string;
 	tabindex: number;
 	ontoggle: () => void;
@@ -38,7 +35,6 @@ let {
 
 const connections = machineConnections();
 
-/** Worst first: a try under way turns the spinner over any tone. */
 const SEVERITY: Record<ConnectionStanding["tone"], number> = {
 	busy: 0,
 	fault: 1,
@@ -48,14 +44,12 @@ const SEVERITY: Record<ConnectionStanding["tone"], number> = {
 const label = $derived(groupLabel(group, group.members.length));
 const action = $derived(`${group.folded ? "Expand" : "Collapse"} ${label}`);
 
-/** How each machine of the group that cannot be reached stands. */
 const standings = $derived(
 	Array.from(machinesOf(group)).flatMap((name) => {
 		const standing = connections?.standingOf(name);
 		return standing ? [{ name, standing }] : [];
 	}),
 );
-/** The standings the chip shows. An open group's tabs show their own. */
 const shown = $derived(
 	standings
 		.filter(({ name }) => group.folded || name === machine)

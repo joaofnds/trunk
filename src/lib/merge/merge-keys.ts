@@ -11,12 +11,9 @@ interface MergeKeysView {
 	 *  tabs stay mounted, so a hidden one would act on a file the user cannot
 	 *  see. */
 	active(): boolean;
-	/** The editor on the page. */
 	editor(): HTMLElement | undefined;
 	save(): void;
-	/** Whether there is a conflict that way to go to. */
 	canStep(direction: 1 | -1): boolean;
-	/** Goes to the next conflict or the one before. */
 	step(direction: 1 | -1): void;
 }
 
@@ -24,7 +21,6 @@ interface MergeKeysView {
  *  gone. */
 export function onMergeKeys(view: MergeKeysView): void {
 	function save(event: KeyboardEvent) {
-		// A field outside the editor, or a dialog over it, keeps its own Return.
 		const active = document.activeElement;
 		const elsewhere =
 			focusInEditable(active) && !view.editor()?.contains(active);

@@ -6,10 +6,7 @@ import HistoryVersion from "./HistoryVersion.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
-	/** What the listed versions are of. */
 	of: string;
-	/** Names the row that leads back to the diff of uncommitted work, above the
-	 *  newest commit, or null where the history was opened from none. */
 	uncommittedRow: string | null;
 	onshowcommit: (commit: string) => void;
 }
@@ -23,8 +20,6 @@ const SUBJECT = "min-w-0 truncate text-callout text-text";
 
 let list: HTMLDivElement | undefined = $state();
 
-/** Whether the press passed changes no commit holds yet, which the list
- *  leaves out, so its title says it lists committed changes. */
 const passedLocal = $derived(
 	visit.steps.length > 0 && uncommittedRow === null && visit.changes.length > 0,
 );

@@ -5,7 +5,6 @@ interface VirtualWindow {
 	readonly start: number;
 	/** Last row index to render, exclusive. */
 	readonly end: number;
-	/** Distance from the top of the content to the top of row `start`. */
 	readonly offsetTop: number;
 	readonly totalHeight: number;
 }
@@ -56,7 +55,6 @@ export function windowFor(
 	);
 
 	const start = partitionPoint(count, (row) => offsets[row] <= top) - 1;
-	// A row whose top sits exactly on the viewport's bottom edge is not visible.
 	const reached = partitionPoint(count, (row) => offsets[row] < bottom);
 	const end = Math.max(start + 1, reached);
 
@@ -69,8 +67,6 @@ export interface RowRun {
 	readonly end: number;
 }
 
-/** The runs of rows to mount from `from` to `to`, top to bottom: the window's,
- *  and each `held` row outside it, joined where they meet. */
 export function mountedRuns(
 	shown: RowRun,
 	held: readonly number[],
@@ -99,13 +95,10 @@ export function mountedRuns(
 	return runs;
 }
 
-/** A row to draw, or the room of the rows left out between two of them. */
 type RowOrGap =
 	| { readonly kind: "row"; readonly key: string; readonly row: number }
 	| { readonly kind: "gap"; readonly key: string; readonly height: number };
 
-/** The rows of `runs` in order, each run after a gap as tall as the rows between
- *  it and what comes before it, counted from row `top`. */
 export function rowsAndGaps(
 	runs: readonly RowRun[],
 	top: number,

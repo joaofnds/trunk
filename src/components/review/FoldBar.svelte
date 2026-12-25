@@ -16,12 +16,9 @@ import HitArea from "../../lib/ui/HitArea.svelte";
 
 interface Props {
 	collapsed: boolean;
-	/** What the bar folds, named in the toggle's label. */
 	noun: string;
-	/** How far the content sits in from the bar's edges. */
 	inset: FoldInset;
 	ontoggle: () => void;
-	/** Drawn before the chevron. */
 	lead?: Snippet;
 	children: Snippet;
 }

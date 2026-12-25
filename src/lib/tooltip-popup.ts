@@ -1,8 +1,6 @@
 import type { Scheduler } from "./scheduler.js";
 import { tooltipPlace } from "./tooltip-place.js";
 
-/** A tooltip on show: the text, as an element over the page beside its
- *  trigger. */
 export class TooltipPopup {
 	readonly #element = document.createElement("div");
 	#scrolls = false;
@@ -20,7 +18,6 @@ export class TooltipPopup {
 		);
 	}
 
-	/** Whether the text is too tall for the window, so the reader scrolls it. */
 	get scrolls(): boolean {
 		return this.#scrolls;
 	}
@@ -38,7 +35,6 @@ export class TooltipPopup {
 		this.place();
 	}
 
-	/** Moves it to where its trigger is now. */
 	place(): void {
 		const { style, classList } = this.#element;
 		style.maxHeight = "";

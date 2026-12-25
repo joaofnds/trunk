@@ -14,8 +14,6 @@ interface StripClosingView {
 	readonly strip: () => TabStrip<TabInfo>;
 }
 
-/** Holds the strip still while the user closes tabs one after another, so the
- *  next close lands under the pointer. The strip settles once it leaves. */
 export class StripClosing {
 	#width = $state<number>();
 	#space = $state(0);
@@ -23,17 +21,14 @@ export class StripClosing {
 
 	constructor(private readonly view: StripClosingView) {}
 
-	/** The width every tab is held at, undefined while none is. */
 	get width(): number | undefined {
 		return this.#width;
 	}
 
-	/** The room the closed tabs leave at the strip's end. */
 	get space(): number {
 		return this.#space;
 	}
 
-	/** The room a closed group's chip leaves before the slot of this key. */
 	gapBefore(key: string): number | undefined {
 		return this.#gaps.get(key);
 	}
@@ -58,14 +53,12 @@ export class StripClosing {
 		this.#reserveChip(tabId, slot);
 	}
 
-	/** Lets the strip go at once. */
 	release() {
 		this.#width = undefined;
 		this.#space = 0;
 		this.#gaps.clear();
 	}
 
-	/** Lets the strip go and eases the tabs into the space it kept. */
 	settle() {
 		if (this.#width === undefined) return;
 
@@ -75,8 +68,6 @@ export class StripClosing {
 		this.release();
 	}
 
-	/** The last tab of a group takes its chip with it. Keeps that gap before the
-	 *  next tab, so its close lands where the closed one's was. */
 	#reserveChip(tabId: string, slot: HTMLElement) {
 		const chip = slot.previousElementSibling;
 		const next = slot.nextElementSibling;
@@ -98,7 +89,6 @@ export class StripClosing {
 		);
 	}
 
-	/** Takes over from a strip still settling, at the widths it has reached. */
 	#resume() {
 		const elements = this.view.elements;
 		const settling = elements.bar

@@ -78,8 +78,6 @@ export class FileOpening {
 		}
 	};
 
-	/** Opens the file once its commit is read, unless something else was chosen
-	 *  since. */
 	#ofCommit(oid: string, path: FileKey): Promise<void> {
 		const navigation = this.view.navigation;
 

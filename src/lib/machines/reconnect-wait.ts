@@ -18,7 +18,6 @@ export class ReconnectWait {
 		private readonly onover: () => void,
 	) {}
 
-	/** Leaves a wait already under way as it is. */
 	start(): void {
 		if (this.#stayedConnected()) this.#waitMs = FIRST_WAIT_MS;
 		this.#connectedAtMs = null;

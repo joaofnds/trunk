@@ -9,12 +9,7 @@ import VisibilityIcon from "./VisibilityIcon.svelte";
 
 interface Props {
 	name: string;
-	/** Whether a search leaves out some of its branches. */
 	filtered: boolean;
-	/**
-	 * How much of this remote is hidden, derived from its rows so the icon can never
-	 * contradict them.
-	 */
 	groupState: GroupState;
 	ontogglevisibility: () => void;
 	children: Snippet;

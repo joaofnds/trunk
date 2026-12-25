@@ -8,7 +8,6 @@ interface Props {
 	lines: readonly string[];
 	spans: LineSpans | null;
 	showInvisibles: boolean;
-	/** Whether the text is long enough to mark only the whitespace in view. */
 	windowed: boolean;
 }
 

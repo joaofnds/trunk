@@ -142,7 +142,6 @@ $effect(() => {
 	tab.shownHead = workspace.navigation.headOid;
 });
 
-// The warning goes once it no longer lists the drafts there are.
 $effect(() => {
 	const reason = mergeDraftBlocker(
 		tab.mergePicks,

@@ -60,8 +60,6 @@ export class RepoKeys {
 	#closedByEscape(): (() => void) | null {
 		const { center, commit, comparison, diffs, history, navigation } =
 			this.view;
-		// A file's history, and a version of the file it lays over the code, end
-		// in one step on the code the reader opened the history from.
 		if (history.shown || center.showsVersion) return () => history.close();
 		// The diff or merge editor under the review panel is the one ending the
 		// review returns to, so an Escape on the panel leaves it.

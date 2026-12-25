@@ -8,13 +8,11 @@ import {
 	ScrollMatches,
 } from "./merge-region-scroll.js";
 
-/** A row of the region and the output line that shows the same text. */
 interface Match {
 	readonly row: number;
 	readonly line: number;
 }
 
-/** How the output scrolls with a region Git merged. */
 export function contextScroll(
 	source: RegionSource,
 	lines: readonly string[],
@@ -77,7 +75,6 @@ function matchLines(
 	}
 }
 
-/** A stretch of the output's lines, read from the top once. */
 class OutputStretch {
 	#next: number;
 	#places: ReadonlyMap<string, readonly number[]> | undefined;
@@ -94,8 +91,6 @@ class OutputStretch {
 		return this.#next >= this.end;
 	}
 
-	/** Moves past the first line left that reads as either text, and says which
-	 *  it was. */
 	take(...texts: readonly (string | undefined)[]): number | undefined {
 		const line = texts.includes(this.lines[this.#next])
 			? this.#next

@@ -34,8 +34,6 @@ const layout = new SplitDiff(
 
 export const nav: DiffNav = layout.view;
 
-/** The side of a pair row the selection's actions sit on, the side its last
- *  line belongs to, or null when the row does not hold it. */
 function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 	const place = props.hunks.selectionActions;
 	if (place?.path !== path || place.hunkIndex !== hunkIndex) return null;
@@ -80,8 +78,6 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 	{/if}
 {/snippet}
 
-<!-- Who last changed the row's line, once where both halves show the same
-     text, and otherwise the old text's author before the new text's. -->
 {#snippet blameBetween(index: number)}
 	{@const cells = layout.blameAt(index)}
 	<div class="blame-between">
@@ -151,8 +147,6 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 	position: absolute;
 	inset: 0;
 }
-/* Once each side has room for a readable card, keep it under its own lines.
-   A narrower pane shares its full width with both sides' threads. */
 @container (min-width: 640px) {
 	.split-view :global(.range-card) {
 		width: var(--split-half);
@@ -180,8 +174,6 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 	border-right: 1px solid var(--color-border);
 }
 
-/* Spans the half the action belongs to, as a flex row whose end the action's
-   track sits at. */
 .split-action {
 	position: absolute;
 	right: 0;

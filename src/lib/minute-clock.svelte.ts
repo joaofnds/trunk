@@ -7,8 +7,6 @@ const EARLY_FIRE_MARGIN_MS = 20;
 
 export const MINUTE_CLOCK = Symbol("minute-clock");
 
-/** The minute it is now, counted from 1970. One timer serves every label that
- *  reads it, and none runs while no label does. */
 export class MinuteClock {
 	#minute = $state(0);
 	#timer: number | undefined;

@@ -5,13 +5,10 @@ import type { ReviewNoteEditorSession } from "../review/review-editors.svelte.js
 
 interface CommitNoteView {
 	repoPath(): string;
-	/** Where the note is being written, which outlives the panel. */
 	session(): ReviewNoteEditorSession;
-	/** The review a note lands in, whichever one is on show. */
 	activeReview(): Review | null;
 }
 
-/** The note being written on a whole commit of the review. */
 export class CommitNote {
 	readonly session: ReviewNoteEditorSession = $derived.by(() =>
 		this.view.session(),
@@ -19,8 +16,6 @@ export class CommitNote {
 
 	constructor(private readonly view: CommitNoteView) {}
 
-	/** Whether the note joins a batch the user holds, which it cannot be sent
-	 *  ahead of. */
 	get joinsBatch(): boolean {
 		return (this.view.activeReview()?.pending_count ?? 0) > 0;
 	}
@@ -41,7 +36,6 @@ export class CommitNote {
 		return this.#save("submit");
 	}
 
-	/** Starts a batch with the note. */
 	hold(): Promise<void> {
 		return this.#save("hold");
 	}

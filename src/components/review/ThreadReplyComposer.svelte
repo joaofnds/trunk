@@ -56,13 +56,9 @@ async function submit(action: SendAction) {
 </div>
 
 <style>
-/* The reply field, then the send actions on the same line while the field
-   rests, and on their own line once it opens to write. */
 .thread-reply-composer {
 	box-shadow: inset 0 1px 0 var(--color-border);
 }
-/* The field keeps room to type in, and the actions wrap under it in a pane too
-   narrow for both. */
 .thread-reply-composer > :global(.comment-editor) {
 	flex: 1 1 calc(40 * var(--u));
 }

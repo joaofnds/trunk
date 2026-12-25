@@ -19,15 +19,12 @@ import { exactLabel, relativeLabel } from "../relative-time.js";
 import { shortOid } from "../short-oid.js";
 import type { FileAtCommit } from "./file-history.js";
 
-/** The commit that last changed one line, who wrote it and when, and where the
- *  line's text stood in that commit. */
 export interface LineAuthor {
 	readonly commit: string;
 	readonly summary: string;
 	readonly name: string;
 	/** The author date, in seconds since the epoch. */
 	readonly time: number;
-	/** The path key the file had in that commit. */
 	readonly sourcePath: FileKey;
 	readonly sourceLine: number;
 	readonly credit: Credit;
@@ -39,14 +36,11 @@ export interface LineAuthor {
 	readonly before: FileAtCommit | null;
 }
 
-/** A line an uncommitted change wrote. */
 export interface UncommittedChange {
 	readonly commit: null;
 	readonly change: UncommittedChangeKind;
 }
 
-/** The last change to a line: the commit that made it, with its author, or a
- *  change not committed yet. */
 export type LastChange = LineAuthor | UncommittedChange;
 
 const UNCOMMITTED_LABELS: Record<UncommittedChangeKind, string> = {
@@ -57,13 +51,10 @@ const UNCOMMITTED_LABELS: Record<UncommittedChangeKind, string> = {
 	keptByReview: "Kept by a review",
 };
 
-/** The uncommitted change that wrote a line, as the credit names it. */
 export function uncommittedLabel(change: UncommittedChange): string {
 	return UNCOMMITTED_LABELS[change.change];
 }
 
-/** The author and how long ago they wrote the line, as the credit shows it, or
- *  the uncommitted change that wrote it. */
 export function creditLabel(change: LastChange, nowMinute: number): string {
 	if (change.commit === null) return uncommittedLabel(change);
 
@@ -78,9 +69,6 @@ const WHY_CREDITED: Record<Credit, string | null> = {
 		"The repository's ignore list names this commit, and no earlier one holds the line.",
 };
 
-/** What the credit shows on hover and focus, a line each: the exact time, the
- *  commit, where the text stood in it, and why that commit holds the credit
- *  where it is not simply the one that changed the line. */
 export function creditDetail(
 	author: LineAuthor,
 	zone: { locale?: string; timeZone?: string } = {},
@@ -100,15 +88,11 @@ export function creditDetail(
 	return lines.join("\n");
 }
 
-/** How blame reads the lines of one repository: whether its ignore lists apply,
- *  and the changes it looks past. */
 export interface BlameOptions {
 	readonly ignoreLists: IgnoreLists;
 	readonly detection: Detection;
 }
 
-/** Git refused an ignore list, as one it cannot open or read, and would blame
- *  without the lists. */
 export class IgnoreListRefused extends Error {}
 
 const REFUSALS: Record<OriginRefusal, { label: string; detail: string }> = {
@@ -161,29 +145,22 @@ const REFUSALS: Record<OriginRefusal, { label: string; detail: string }> = {
 	},
 };
 
-/** Why no line of a file can be credited, in a few words. */
 export function refusalLabel(reason: OriginRefusal): string {
 	return REFUSALS[reason].label;
 }
 
-/** Why no line of a file can be credited, in a sentence. */
 export function refusalDetail(reason: OriginRefusal): string {
 	return REFUSALS[reason].detail;
 }
 
-/** The last change to each line of a span, in line order, or why no line of
- *  its file can be credited. */
 export type Credits =
 	| { readonly status: "credited"; readonly changes: readonly LastChange[] }
 	| { readonly status: "refused"; readonly reason: OriginRefusal };
 
-/** Where the authors of lines are looked up. */
 export interface LineAuthors {
 	creditsOf(shown: ShownLines): Promise<Credits>;
 }
 
-/** Authors as the user's own git blames them in the repository at `repoPath`,
- *  with the options `options` gives when asked. */
 export class GitLineAuthors implements LineAuthors {
 	readonly #repoPath: string;
 	readonly #options: () => BlameOptions;
@@ -220,8 +197,6 @@ export class GitLineAuthors implements LineAuthors {
 	}
 }
 
-/** The last change to each line of `run`, whose text stood on consecutive
- *  lines. */
 function linesOf(
 	run: CreditRun,
 	commits: Readonly<Record<string, BlameCommit>>,

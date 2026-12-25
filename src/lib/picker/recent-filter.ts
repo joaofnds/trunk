@@ -1,8 +1,6 @@
 import { extendedMatch, Fzf, type FzfResultItem } from "fzf";
 import { displayPositions } from "../files/path-filter.js";
 
-/** A recent repository the search matched, with where the search's letters
- *  are in the path it shows. */
 interface RecentMatch<T> {
 	readonly repo: T;
 	readonly marks: readonly number[];
@@ -14,17 +12,12 @@ interface Shown<T> {
 	readonly lastSlash: number;
 }
 
-/** How far into the repository's own folder name the match starts, so a
- *  search that starts the name ranks above one that only reaches its folders. */
 function nameOffset<T>({ item, start }: FzfResultItem<Shown<T>>): number {
 	return start >= item.lastSlash
 		? start - item.lastSlash
 		: Number.MAX_SAFE_INTEGER;
 }
 
-/** The `repos` whose shown path holds each word of `query`, its letters in
- *  order, best match first as fzf ranks them, and the most recent first among
- *  those that match alike. */
 export function matchRecents<T>(
 	repos: readonly T[],
 	shownPath: (repo: T) => string,

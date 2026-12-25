@@ -30,8 +30,6 @@ export interface LineNumbers {
 	readonly newLine: number | null;
 }
 
-/** A removed line exists only before the change, and every other line is
- *  read after it. */
 export function inlineSide(line: DiffLine): LineSide {
 	return line.origin === "Delete" ? "old" : "new";
 }
@@ -57,8 +55,6 @@ export function creditedLine(
 	return { rev, path: keyOn(file, side), shownId, line: number };
 }
 
-/** On the side after the change where any selected line is there, and
- *  otherwise before it, which then holds only lines the change removed. */
 export function selectedLines(
 	sides: DiffSides,
 	file: FileDiff,
@@ -121,8 +117,6 @@ function keyOn(file: FilePaths, side: LineSide): FileKey {
 	return fileKey(file);
 }
 
-/** Both halves can show lines from one version, as a file shown whole shows
- *  the working tree's on either side, and that version is read once. */
 export function shownSpans(
 	sides: DiffSides,
 	file: FileDiff,

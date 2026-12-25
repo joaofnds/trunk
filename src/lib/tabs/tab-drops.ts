@@ -18,7 +18,6 @@ interface DropGap {
 	readonly next: StripItem | null;
 }
 
-/** Whether a tab dropped right after a group's last tab joins the group. */
 export type TrailingTabDrop = "join-group" | "outside";
 
 interface TabDropGap extends DropGap {
@@ -78,7 +77,6 @@ export function dropGroup<T extends Identified>(
 	return moveGroupAfter(strip, group, groupLanding(strip.groups, gap));
 }
 
-/** The group a tab dropped in the gap ends up in. */
 export function groupForTabDrop(
 	groups: readonly TabGroup[],
 	{ previous, next, trailing }: TabDropGap,

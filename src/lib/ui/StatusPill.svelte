@@ -6,11 +6,7 @@ type StatusTone = "done" | "lane" | "neutral";
 import type { Snippet } from "svelte";
 
 interface Props {
-	/** `done` in the success color, for a thing settled; `lane` in the color
-	 *  an ancestor hands it through `--lane`, for a thing part done on that
-	 *  side; `neutral` outlined in the muted text, for a thing still open. */
 	tone?: StatusTone;
-	/** A glyph and the status, as a review thread's state pill draws them. */
 	children: Snippet;
 }
 
@@ -26,7 +22,6 @@ const TONES: Record<StatusTone, string> = {
 };
 </script>
 
-<!-- A short state in a framed pill: how far one side of a conflict is taken. -->
 <span class={[FRAME, TONES[tone]]}>{@render children()}</span>
 
 <style>

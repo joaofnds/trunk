@@ -59,8 +59,6 @@ import { WayBack } from "./way-back.js";
 export interface RepoWorkspaceView {
 	readonly repoPath: string;
 	readonly tab: TabState;
-	/** Visited tabs stay mounted, so the window's events need this to tell
-	 *  them apart. */
 	readonly tabActive: boolean;
 	readonly windowReview: WindowReview;
 	readonly contentMode: ContentMode;
@@ -596,8 +594,6 @@ export class RepoWorkspace {
 		});
 	}
 
-	/** Every tab shares the diff settings, so a change made in one reads the
-	 *  diffs open in each again. */
 	#followDiffOptions(): void {
 		let read = untrack(this.diffOptions);
 		$effect(() => {

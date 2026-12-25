@@ -44,8 +44,6 @@ interface CommitSelectionView {
 	readonly onopenfile: (path: FileKey) => void;
 }
 
-/** What is on show stays until the pressed commit is read whole, so the
- *  panes never mix two commits. */
 export class CommitSelection {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;

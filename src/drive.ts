@@ -126,7 +126,6 @@ function selection(span: TextSpan, scope: Scope) {
 	return settled(() => selectionEnds(span, scope), PAGE_WAIT);
 }
 
-/** Puts the caret at the end of the target's text. */
 async function focusField(target: Target): Promise<void> {
 	await settled(() => nameOf(fieldOf(target)), PAGE_WAIT);
 
@@ -178,8 +177,6 @@ addEventListener(
 type AskedItem = NonNullable<MenuOptions["items"]>[number];
 type NamedItem = Extract<AskedItem, { readonly text: string }>;
 
-/** The items the app asked for, separators and the system's own items dropped,
- *  since neither is anything the app chose to offer. */
 function recorded(items: readonly AskedItem[]): RecordedItem[] {
 	return items.filter(isNamed).map((item) => ({
 		label: item.text,
@@ -193,14 +190,11 @@ function isNamed(item: AskedItem): item is NamedItem {
 	return "text" in item && typeof item.text === "string";
 }
 
-/** Every item of the menu the app popped up, once one is showing. */
 async function menu(): Promise<readonly ShownItem[]> {
 	const items = await showing.next();
 	return shownAs(items);
 }
 
-/** Picks an item the way a user does, by the label they read on it and on
- *  each submenu that leads to it. */
 async function choose(...path: readonly string[]): Promise<void> {
 	const items = await showing.next();
 	const item = itemAt(items, path);

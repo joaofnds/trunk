@@ -5,7 +5,6 @@ import { storedDetections } from "./blame-options.js";
 
 const BLAME_OPTIONS_KEY = "blame_options";
 
-/** What blame looks past in each repository the reader set it in. */
 export async function readBlameDetections(): Promise<
 	Record<string, Detection>
 > {

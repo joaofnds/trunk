@@ -21,7 +21,6 @@ import {
 } from "./commit-actions.js";
 import type { ComparedCommits } from "./compare-select.js";
 
-/** The base of the range of commits the user is choosing for the review. */
 interface RangeBase {
 	readonly oid: string | null;
 	set(oid: string | null): void;
@@ -30,9 +29,7 @@ interface RangeBase {
 export interface CommitMenuView {
 	readonly repoPath: string;
 	readonly commits: readonly GraphCommit[];
-	/** The branch checked out, or null while HEAD is detached. */
 	readonly head: string | null;
-	/** The commit whose details are on show. */
 	readonly selected: string | null;
 	readonly inReview: (oid: string) => boolean;
 	readonly rangeBase: RangeBase;
@@ -92,8 +89,6 @@ function branchGroup(commit: GraphCommit, view: CommitMenuView): MenuGroup {
 	);
 }
 
-/** What moves the checked-out branch over this commit, for every commit it is
- *  not already on. */
 function moveBranchGroup(
 	commit: GraphCommit,
 	{ repoPath, commits, head, openRebaseEditor }: CommitMenuView,
@@ -139,7 +134,6 @@ function compareGroup(
 	];
 }
 
-/** Always offered, since adding a commit starts a review where none is active. */
 function reviewGroup(
 	{ oid }: GraphCommit,
 	{ repoPath: path, inReview, rangeBase }: CommitMenuView,

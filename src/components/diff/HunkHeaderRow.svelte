@@ -1,6 +1,4 @@
 <script lang="ts">
-// The bar over a hunk. It stays put while a wide file pans sideways, so its
-// buttons never scroll out of reach.
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
 import HunkActions from "./HunkActions.svelte";
@@ -9,7 +7,6 @@ import HunkHeading from "./HunkHeading.svelte";
 interface Props {
 	item: Extract<DiffRow, { kind: "hunk-header" }>;
 	view: HunkLayoutProps;
-	/** Whether a jump just landed on the hunk. */
 	lit: boolean;
 }
 

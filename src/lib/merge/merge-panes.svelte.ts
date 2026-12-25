@@ -16,7 +16,6 @@ import type { MergeSide, MergeSideRow } from "./merge-side-rows.js";
 interface MergePanesView {
 	readonly rows: MergeRows;
 	readonly resolution: MergeResolution;
-	/** The file on show. */
 	sides(): MergeSides | undefined;
 }
 
@@ -38,16 +37,12 @@ export class MergePanes {
 	#height = $state(400);
 	#outputColumns = $state(0);
 	#conflict = $state(0);
-	/** The side the reader last moved in, whose lines the output follows. */
 	#reading: MergeSide = "ours";
-	/** Whether the scroll events that arrive come from a scroll made here. */
 	#settling = false;
 	#frame = 0;
 
-	/** Pans the two sides together. */
 	readonly pan = createHorizontalScrollSync();
 
-	/** The rows on screen, with some to spare. */
 	readonly visible = $derived.by(() =>
 		windowFor(this.view.rows.model.offsets, {
 			scrollTop: this.#top,
@@ -81,12 +76,10 @@ export class MergePanes {
 		onDestroy(() => this.scheduler.cancelFrame(this.#frame));
 	}
 
-	/** The place among the file's conflicts of the one the reader is at. */
 	get conflict(): number {
 		return this.#conflict;
 	}
 
-	/** The region of the conflict the reader is at. */
 	get region(): number | undefined {
 		return this.view.resolution.conflicts[this.#conflict];
 	}
@@ -107,12 +100,10 @@ export class MergePanes {
 		return this.#outputColumns;
 	}
 
-	/** Hears which element shows the output, and that none does any more. */
 	placeOutput(element: HTMLElement | undefined): void {
 		this.#elements.output = element;
 	}
 
-	/** Scrolls an element as one of the sides. */
 	hold(side: MergeSide): Attachment<HTMLElement> {
 		return (element) => {
 			this.#elements[side] = element;
@@ -122,17 +113,14 @@ export class MergePanes {
 		};
 	}
 
-	/** Hears how tall the sides are. */
 	resize(height: number): void {
 		this.#height = height;
 	}
 
-	/** Hears how many columns the output wraps at. */
 	wrapOutput(columns: number): void {
 		this.#outputColumns = columns;
 	}
 
-	/** Moves the other panes with one the reader scrolled. */
 	follow(pane: Pane): void {
 		const element = this.#elements[pane];
 		if (this.#settling || !element) return;
@@ -160,8 +148,6 @@ export class MergePanes {
 		if (this.hasNext) this.#goTo(this.#conflict + 1);
 	}
 
-	/** Moves to the next conflict or the one before from the keyboard, taking
-	 *  the focus to the same kind of control there. */
 	step(direction: 1 | -1): void {
 		const from = document.activeElement;
 		const side = this.#elements.theirs?.contains(from) ? "theirs" : "ours";
@@ -184,8 +170,6 @@ export class MergePanes {
 		});
 	}
 
-	/** Unfolds a gap, handing the focus of the control that did it to the first
-	 *  line it uncovers. */
 	unfold(row: MergeSideRow, side: MergeSide, control: HTMLElement): void {
 		const focused = document.activeElement === control;
 		this.#reading = side;
@@ -201,8 +185,6 @@ export class MergePanes {
 		});
 	}
 
-	/** Where the reader is, to come back to, or null while no output is on
-	 *  show. */
 	position(): MergePosition | null {
 		const { ours, output } = this.#elements;
 		if (!(output instanceof HTMLTextAreaElement)) return null;
@@ -221,8 +203,6 @@ export class MergePanes {
 		};
 	}
 
-	/** Goes to where the reader left a file that just opened, or to its first
-	 *  conflict. */
 	open(position: MergePosition | undefined): void {
 		if (position) this.view.rows.restore(position);
 		this.#conflict = position?.conflict ?? 0;
@@ -280,8 +260,6 @@ export class MergePanes {
 		);
 	}
 
-	/** Scrolls every pane to what the sides show at an offset, in place of any
-	 *  scroll still under way. */
 	#scrollHere(top: number): void {
 		this.scheduler.cancelFrame(this.#frame);
 		this.#ignoreOwnScroll();
@@ -307,8 +285,6 @@ export class MergePanes {
 		});
 	}
 
-	/** Keeps the line at the top of the sides where it is when rows above it
-	 *  fold, unfold or wrap, or the reader's conflict when they all do. */
 	#holdPlaceWhenRowsChange(): void {
 		const rows = this.view.rows;
 		const read = () => ({
@@ -353,8 +329,6 @@ export class MergePanes {
 		});
 	}
 
-	/** Taking lines changes the output's height above the place on screen, so
-	 *  the output lines up again with what the sides show. */
 	#realignOutputWhenTakesChange(): void {
 		$effect(() => {
 			const { ours, output } = this.#elements;

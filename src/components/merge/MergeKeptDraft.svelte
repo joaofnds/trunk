@@ -7,7 +7,6 @@ import FilePathLabel from "../files/FilePathLabel.svelte";
 
 interface Props {
 	draft: KeptDraft;
-	/** Whether the file still has conflicts to open once the draft is gone. */
 	reopens: boolean;
 	onclose: () => void;
 	onretry: () => void;

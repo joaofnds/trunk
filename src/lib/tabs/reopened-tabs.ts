@@ -3,15 +3,10 @@ import type { ClosedGroup } from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 
 interface ReopenedTabs {
-	/** Every tab of the group, in its order. */
 	readonly tabs: readonly TabInfo[];
-	/** Those of them that were not open anywhere. */
 	readonly fresh: readonly TabInfo[];
 }
 
-/** The tabs a closed group comes back as. A repository that `showing` finds
- *  open keeps its tab, since a repository has one tab, and `newId` names every
- *  other one. */
 export function reopenedTabs(
 	group: ClosedGroup<TabInfo>,
 	showing: (path: string) => TabInfo | undefined,

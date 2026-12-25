@@ -22,31 +22,25 @@ interface TabSlot extends Place {
 	readonly group: TabGroup | undefined;
 }
 
-/** The chip at the head of a group. */
 interface ChipSlot extends Place {
 	readonly kind: "chip";
 	readonly group: TabGroup;
 }
 
-/** The chip a closed group leaves to reopen it by. */
 interface ClosedSlot extends Place {
 	readonly kind: "closed";
 	readonly closed: ClosedGroup<TabInfo>;
 	readonly group: undefined;
 }
 
-/** A slot the user can drag. */
 export type MovableSlot = TabSlot | ChipSlot;
 
-/** One place in the strip. */
 export type Slot = MovableSlot | ClosedSlot;
 
-/** The key of a group's chip, open or closed. */
 export function chipKey(groupId: string): string {
 	return `chip:${groupId}`;
 }
 
-/** The strip's places in the order they are drawn. */
 export function stripSlots(
 	strip: TabStrip<TabInfo>,
 	activeTabId: string,
@@ -87,12 +81,10 @@ export function stripSlots(
 	return slots;
 }
 
-/** Changes whenever the slots may stand elsewhere than they did. */
 export function slotLayout(slots: readonly Slot[]): string {
 	return JSON.stringify(slots.map((slot) => [slot.key, ...sizing(slot)]));
 }
 
-/** What a slot's width follows from. */
 function sizing(slot: Slot) {
 	switch (slot.kind) {
 		case "tab":

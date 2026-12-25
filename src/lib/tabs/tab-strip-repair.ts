@@ -7,8 +7,6 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 
-/** The strip with each group's tabs side by side, each tab in one group, and
- *  no group or closed chip left without its tabs or its place. */
 export function repair<T extends Identified>(strip: TabStrip<T>): TabStrip<T> {
 	const owners = ownersOf(strip.groups);
 	const tabs = gatherRuns(strip.tabs, owners);
@@ -24,7 +22,6 @@ export function repair<T extends Identified>(strip: TabStrip<T>): TabStrip<T> {
 	return { tabs, groups, closed: settleClosed(tabs, groups, strip.closed) };
 }
 
-/** The group each tab belongs to, the first that lists it. */
 function ownersOf(groups: readonly TabGroup[]): ReadonlyMap<string, string> {
 	const owners = new Map<string, string>();
 	for (const group of groups) {
@@ -36,7 +33,6 @@ function ownersOf(groups: readonly TabGroup[]): ReadonlyMap<string, string> {
 	return owners;
 }
 
-/** The tabs with each group's together, where the first of them stands. */
 function gatherRuns<T extends Identified>(
 	tabs: readonly T[],
 	owners: ReadonlyMap<string, string>,
@@ -53,9 +49,6 @@ function gatherRuns<T extends Identified>(
 	});
 }
 
-/** Gives each closed group with tabs a place: after a run's last tab rather
- *  than inside the run, one after another where several follow one item, and
- *  at the strip's end where the item it followed is gone. */
 function settleClosed<T extends Identified>(
 	tabs: readonly T[],
 	groups: readonly TabGroup[],
@@ -93,8 +86,6 @@ function settleClosed<T extends Identified>(
 	});
 }
 
-/** The tab a closed chip saved after an item follows: the item itself, or the
- *  last tab of the run it sits inside. */
 function runEnd(
 	groups: readonly TabGroup[],
 	item: string | null,

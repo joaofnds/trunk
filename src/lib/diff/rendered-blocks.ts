@@ -6,40 +6,29 @@ import type { RenderedRow } from "./rendered-rows.js";
 
 type ChangedRow = Extract<MarkdownRow, { readonly kind: "changed" }>;
 
-/** One block of the rendered document, as one column or the single stream
- *  draws it. */
 export interface RenderedBlock {
 	readonly tint: "added" | "removed" | null;
 	readonly html: Markup;
 	readonly source: BlockSource;
-	/** Whether the tint fills the block, or only its rail shows because what
-	 *  changed inside it is marked already. */
 	readonly wash: boolean;
 }
 
-/** What a row draws in the single stream. */
 interface InlineRow {
 	readonly blocks: readonly RenderedBlock[];
-	/** Said under the blocks when nothing in them could be marked. */
 	readonly note: string | null;
 }
 
-/** What a row draws side by side, null where that side has no such block. */
 export interface SplitRow {
 	readonly before: RenderedBlock | null;
 	readonly after: RenderedBlock | null;
 	readonly change: number | null;
 }
 
-/** A stretch of the side by side view that pans as one. */
 type SplitSegment =
 	| { readonly kind: "rows"; readonly rows: readonly SplitRow[] }
 	| { readonly kind: "hidden"; readonly lines: number }
 	| { readonly kind: "comment" };
 
-/** A changed row draws one copy with its edits marked inside it. Code, a dense
- *  rewrite and a changed structure have no such copy, so they draw the block as
- *  it was over the block as it is. */
 export function inlineRow(
 	row: MarkdownRow,
 	contentMode: ContentMode,
@@ -69,8 +58,6 @@ export function inlineRow(
 	return { blocks: [pair.before, pair.after], note };
 }
 
-/** The rows of the side by side view, cut where lines are hidden and where the
- *  open comment goes, under `commentRow`. */
 export function splitSegments(
 	rows: readonly RenderedRow[],
 	contentMode: ContentMode,
@@ -159,8 +146,6 @@ function bothCopies(row: ChangedRow, { before: was, after: is }: Copies) {
 	} satisfies Record<string, RenderedBlock>;
 }
 
-/** The copy of a list or table to draw: the one with its far unchanged items
- *  folded in hunk mode, where the row has one, and the whole one otherwise. */
 function mergedCopy(
 	row: ChangedRow,
 	contentMode: ContentMode,

@@ -36,8 +36,6 @@ export function threadExcerpt(thread: Thread): readonly ExcerptLine[] {
 	);
 }
 
-/** An unchanged-lines marker is a row but stands for no line of the
- *  selection. */
 export function rowsHolding(
 	lines: readonly ExcerptLine[],
 	count: number,

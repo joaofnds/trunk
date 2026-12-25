@@ -10,10 +10,7 @@ import type { WindowTabs } from "./window-tabs.svelte.js";
 interface TabAutofetchView {
 	readonly scheduler: Scheduler;
 	readonly tabs: WindowTabs;
-	/** Whether the window has the keyboard and takes input, since nothing is
-	 *  fetched behind the user's back. */
 	attended(): boolean;
-	/** Whether a restart is under way, which no new fetch may hold up. */
 	restarting(): boolean;
 }
 
@@ -48,7 +45,6 @@ export class TabAutofetch {
 		onDestroy(() => this.#schedule.dispose());
 	}
 
-	/** Counts a fetch the user made as the repository's latest. */
 	checked(path: string): void {
 		this.#schedule.checked(path);
 	}

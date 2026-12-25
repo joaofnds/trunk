@@ -11,7 +11,6 @@ interface Props {
 	pager: CommitPager | null;
 	onnavigate: (oid: string) => void;
 	pagerKeys: boolean;
-	/** The machine the commit's read waits for, while it cannot be reached. */
 	awaiting: string | null;
 }
 
@@ -19,7 +18,6 @@ let { oid, onclose, pager, onnavigate, pagerKeys, awaiting }: Props = $props();
 
 const short = $derived(shortOid(oid));
 const connections = machineConnections();
-/** How the machine stands, so the sentence carries the band's mark. */
 const stands = $derived(
 	awaiting ? (connections?.standingOf(awaiting) ?? null) : null,
 );

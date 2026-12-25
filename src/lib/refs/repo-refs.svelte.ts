@@ -8,7 +8,6 @@ import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
 import { NO_REFS, type RefList, refListOf } from "./ref-list.js";
 
-/** A repository's refs, read again as they change. */
 export class RepoRefs {
 	readonly #path: string;
 	readonly #reading: CoalescedTask;
@@ -40,7 +39,6 @@ export class RepoRefs {
 		return this.#list ?? NO_REFS;
 	}
 
-	/** Whether the refs have been read at least once. */
 	get known(): boolean {
 		return this.#list !== null;
 	}
@@ -57,7 +55,6 @@ export class RepoRefs {
 
 			this.#list = refListOf(refs);
 		} catch (e) {
-			// The refs read last stay: a read that fails says nothing about them.
 			if (this.#closed || this.known || failedForNoConnection(e)) return;
 
 			reportErrorToast(e, "Could not read the branches");

@@ -24,10 +24,7 @@ export interface TabReview {
 	showPanel(): void;
 }
 
-/** Whether the window is reviewing, and which review threads every tab shows. */
 export class WindowReview {
-	/** Whether the window is in review mode. Each repository keeps the review it
-	 *  opened until the window leaves it. */
 	open = $state(false);
 	#onScreen = $state.raw<TabReview | null>(null);
 	threadFilter = $state.raw<ThreadFilter>(ALL_THREADS);
@@ -56,7 +53,6 @@ export class WindowReview {
 		else this.open = !this.open;
 	}
 
-	/** Whether the graph and the diffs leave review threads out. */
 	get threadsHidden(): boolean {
 		return this.#threadsHidden.value;
 	}

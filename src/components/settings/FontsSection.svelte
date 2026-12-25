@@ -19,7 +19,6 @@ import SettingRow from "../../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../../lib/ui/SettingsGroup.svelte";
 import FindPalette from "../FindPalette.svelte";
 
-/** What a font is for, and the letters that tell two of its candidates apart. */
 interface Font {
 	readonly role: FontRole;
 	readonly name: string;

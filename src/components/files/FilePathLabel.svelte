@@ -26,7 +26,6 @@ let title = $derived(oldPath === null ? path : `${oldPath} → ${path}`);
 let toOffset = $derived(path.length - to.length);
 let fromOffset = $derived(oldPath && from ? oldPath.length - from.length : 0);
 
-// A shared basename or directory is printed once for both names of a rename.
 function sharedPositions(shift: number) {
 	if (!match?.oldPath.length) return match?.path;
 
@@ -61,8 +60,6 @@ let directoryPositions = $derived(
 	{/if}
 {/snippet}
 
-<!-- A full path reads as one isolated run: the folders muted, the name set
-     apart in bold, as the name-first style sets it. -->
 {#snippet fullPathLabel(
 	text: string,
 	positions?: readonly number[],

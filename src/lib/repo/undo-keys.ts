@@ -23,8 +23,6 @@ export function onUndoKeys(view: UndoKeysView): void {
 	});
 }
 
-/** Cmd is the shortcut key on macOS, where Ctrl+Z belongs to nothing, and Ctrl
- *  or the system key elsewhere. */
 function stepOf(chord: string): "undo" | "redo" | null {
 	const modifiers = onMac() ? ["Meta"] : ["Ctrl", "Meta"];
 	if (modifiers.some((modifier) => chord === `${modifier}+z`)) return "undo";
@@ -35,8 +33,6 @@ function stepOf(chord: string): "undo" | "redo" | null {
 	return null;
 }
 
-/** A focused field undoes its own typing, an open dialog is still asking the
- *  user something, and an update in preparation has frozen the app. */
 function belongsElsewhere(): boolean {
 	return (
 		isUpdateFrozen() ||

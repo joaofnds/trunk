@@ -15,7 +15,6 @@ interface OutputPlace {
 	readonly bottom: number;
 }
 
-/** Where the output shows each line taken from a conflict, in its order. */
 interface PickPlaces {
 	readonly height: number;
 	readonly byKey: ReadonlyMap<string, OutputPlace>;
@@ -37,8 +36,6 @@ export function placesOf(
 	return { height, byKey };
 }
 
-/** How the output scrolls with a conflict, whose output holds only the lines
- *  taken from it. */
 export function conflictScroll(
 	source: RegionSource,
 	picks: PickPlaces,
@@ -55,8 +52,6 @@ export function conflictScroll(
 	};
 }
 
-/** Matches a side's rows to what was taken from them, reading the side's own
- *  line on a row before the other side's. */
 function sideMatches(
 	source: RegionSource,
 	{ byKey, height }: PickPlaces,

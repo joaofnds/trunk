@@ -7,8 +7,6 @@ interface Toggle {
 	readonly collapsed: boolean;
 }
 
-/** A reader's toggle holds only until the thread's state next moves, so
- *  marking a thread done always folds it. */
 export class ThreadFolds {
 	readonly #toggles = new SvelteMap<ThreadId, Toggle>();
 

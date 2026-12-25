@@ -14,8 +14,6 @@ interface Saved {
 	readonly content: string;
 }
 
-/** Resolves a repository's conflicted files from outside the merge editor,
- *  without losing what the user has written in it. */
 export class ConflictedFiles {
 	constructor(
 		private readonly repo: string,
@@ -100,8 +98,6 @@ export class ConflictedFiles {
 		});
 	}
 
-	/** Holds the files against a second save while `work` runs, or answers false
-	 *  when one is already under way. */
 	async #whileSaving(
 		paths: readonly FileKey[],
 		work: () => Promise<boolean>,
@@ -193,8 +189,6 @@ export class ConflictedFiles {
 	}
 }
 
-/** Whether to stage these files all the same, though each still holds conflict
- *  markers, which would be committed as content. */
 async function acceptsMarkers(marked: readonly string[]): Promise<boolean> {
 	if (marked.length === 0) return true;
 

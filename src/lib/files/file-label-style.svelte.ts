@@ -15,7 +15,6 @@ export function getFileLabelStyle(): FileLabels {
 	return getContext<FileLabels | undefined>(FILE_LABEL_STYLE) ?? defaults;
 }
 
-/** The native View menu owns the saved choice. All mounted rows share this one subscription. */
 export function provideFileLabelStyle(): void {
 	let current = $state<FileLabelStyle>(defaults.current);
 	setContext<FileLabels>(FILE_LABEL_STYLE, {

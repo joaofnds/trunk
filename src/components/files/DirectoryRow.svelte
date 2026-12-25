@@ -39,7 +39,6 @@ let {
 
 let fileCount = $derived(countFiles(node.children));
 
-// The files of an open directory show their own counts.
 let commentTally = $derived(tallyInSubtree(node.children, commentTallies));
 
 // WebKit leaves a clicked button unfocused, and the focus is what sends Enter

@@ -8,18 +8,14 @@ import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";
 
 interface Props {
-	/** The merge, cherry-pick or revert under way. */
 	operation: OperationInfo;
 	stopped: StoppedOperation;
-	/** Whether no file is left in conflict, which Continue waits for. */
 	resolved: boolean;
 }
 
 const { operation, stopped, resolved }: Props = $props();
 
 const merging = $derived(operation.op_type === "Merge");
-/** What is applied one commit at a time, and so continued from here. A merge
- *  is committed from the panel's foot. */
 const picking = $derived(
 	operation.op_type === "CherryPick" || operation.op_type === "Revert"
 		? operation.op_type

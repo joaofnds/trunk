@@ -21,20 +21,16 @@ function forwardSlashes(path: string, separator: PathSeparator): string {
 	return separator === "\\" ? path.replaceAll("\\", "/") : path;
 }
 
-/** A repository on another machine: `tailnet://<machine><absolute path>`. */
 const ON_ANOTHER_MACHINE = /^tailnet:\/\/([^/]+)(\/.*)$/;
 
-/** The machine a repository is on when that is not the one the window runs on. */
 export function machineOf(path: string): string | null {
 	return ON_ANOTHER_MACHINE.exec(path)?.[1] ?? null;
 }
 
-/** The path a repository has on the machine it lives on. */
 function onItsMachine(path: string): string {
 	return ON_ANOTHER_MACHINE.exec(path)?.[2] ?? path;
 }
 
-/** The folders of a repository's path, on the machine it lives on. */
 export function repositoryParts(path: string): string[] {
 	const there = onItsMachine(path);
 
@@ -43,8 +39,6 @@ export function repositoryParts(path: string): string[] {
 		.split("/");
 }
 
-/** The folder a repository sits in, on the machine it lives on, written as
- *  `displayed` writes the repository's path. */
 export function repositoryParent({
 	path,
 	displayed,
@@ -78,7 +72,6 @@ function parentFolder({
 	return displayed.slice(0, last);
 }
 
-/** The path as the user reads it: under their home folder it starts at `~`. */
 export async function pathFromHome(path: string): Promise<string> {
 	return writtenFrom({ home: await getHome(), path });
 }
@@ -103,8 +96,6 @@ export function writtenFrom({
 		: path;
 }
 
-/** The name a repository goes by in a tab, a list or a message: its folder's
- *  name, followed by its machine's when that is not the one the window runs on. */
 export function repositoryName(path: string): string {
 	const elsewhere = ON_ANOTHER_MACHINE.exec(path);
 	if (!elsewhere) return folderName(path);
@@ -113,7 +104,6 @@ export function repositoryName(path: string): string {
 	return `${folderName(pathThere)} on ${machine}`;
 }
 
-/** The name of a repository's folder, on the machine it lives on. */
 export function folderName(path: string): string {
 	return repositoryParts(path).at(-1) || path;
 }

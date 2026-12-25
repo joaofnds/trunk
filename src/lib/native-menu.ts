@@ -21,14 +21,12 @@ interface MenuFold {
 	readonly groups: readonly MenuGroup[];
 }
 
-/** An entry the system names and acts on itself. */
 interface SystemEntry {
 	readonly system: "Copy";
 }
 
 export type MenuEntry = MenuAction | MenuFold | SystemEntry;
 
-/** Entries that belong together. A line divides one group from the next. */
 export type MenuGroup = readonly MenuEntry[];
 
 type NativeEntry =

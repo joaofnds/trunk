@@ -72,8 +72,6 @@ export class RevisionDiff<Source> {
 		return loaded?.diff ?? null;
 	}
 
-	/** The open file as the revision's list names it, known before its diff
-	 *  arrives. */
 	get listed(): FileStatus | null {
 		return this.#path === null ? null : this.#listedAt(this.#path);
 	}
@@ -169,7 +167,6 @@ export class RevisionDiff<Source> {
 		await this.reload(path, options);
 	}
 
-	/** Reads the file on show again, or nothing while none is. */
 	async reread(options: DiffRequestOptions) {
 		if (this.#path !== null) await this.reload(this.#path, options);
 	}

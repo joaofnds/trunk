@@ -1,6 +1,4 @@
 <script lang="ts">
-// A line of a layout with one column, beside who last changed it where the
-// blame column shows.
 import type { Snippet } from "svelte";
 import type { InlineDiff } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
@@ -13,12 +11,9 @@ interface Props {
 	layout: InlineDiff;
 	item: Extract<DiffRow, { kind: "line" }>;
 	index: number;
-	/** Null where a press on the line's number selects nothing. */
 	grip: LineGrip | null;
 	mark: LineMark;
-	/** The selection's actions, on the line that holds them. */
 	actions: Snippet | undefined;
-	/** Whether the line is lit as part of the run a jump landed on. */
 	lit?: boolean;
 }
 
@@ -70,8 +65,6 @@ const numbers = $derived.by((): LineNumber[] => {
 {/if}
 
 <style>
-/* The blame column sits outside the line's change rail, which stays against
-   the line's numbers and code. */
 .blamed-row {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);

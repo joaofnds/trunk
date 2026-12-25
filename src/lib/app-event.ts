@@ -3,14 +3,10 @@ import { onMount } from "svelte";
 import type { EventPayloads } from "./event-payloads.js";
 
 export interface AppEventSubscription {
-	/** Settles once the listener is in place, or rejects when it cannot be. */
 	readonly registered: Promise<void>;
-	/** Ends delivery at once, and removes a listener still being registered. */
 	stop(): void;
 }
 
-/** Puts a listener in place that calls `hear` with each payload, and returns
- *  what removes it. */
 type Register<T> = (hear: (payload: T) => void) => Promise<() => void>;
 
 function subscribe<T>(
@@ -43,7 +39,6 @@ function appEvent<Name extends keyof EventPayloads>(
 		listen<EventPayloads[Name]>(event, ({ payload }) => hear(payload));
 }
 
-/** Hands `handle` the payload of each `event` the app emits, until stopped. */
 export function subscribeToAppEvent<Name extends keyof EventPayloads>(
 	event: Name,
 	handle: (payload: EventPayloads[Name]) => void,
@@ -51,10 +46,6 @@ export function subscribeToAppEvent<Name extends keyof EventPayloads>(
 	return subscribe(appEvent(event), handle);
 }
 
-/**
- * Keeps the listener `register` puts in place for as long as the component
- * being initialised is mounted. `onunregistered` hears that it could not be.
- */
 export function listenWhileMounted<T>(
 	register: Register<T>,
 	handle: (payload: T) => void,
@@ -68,9 +59,6 @@ export function listenWhileMounted<T>(
 	});
 }
 
-/** Subscribes to `event` for as long as the component being initialised is
- *  mounted. `onunregistered` hears that the listener could not be put in
- *  place. */
 export function onAppEvent<Name extends keyof EventPayloads>(
 	event: Name,
 	handle: (payload: EventPayloads[Name]) => void,

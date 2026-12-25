@@ -5,8 +5,6 @@ import {
 	type ThreadState,
 } from "../command-replies.js";
 
-/** Which review threads show: those in one of `states`, and a stale one only
- *  while `stale` is on. */
 export interface ThreadFilter {
 	readonly states: readonly ThreadState[];
 	readonly stale: boolean;
@@ -17,7 +15,6 @@ export type ReviewFilter = ThreadFilter | "none";
 
 export type ReviewTone = "open" | "addressed" | "done" | "dismissed" | "stale";
 
-/** How many counted threads fall in each tone. */
 export type ReviewTally = Partial<Record<ReviewTone, number>>;
 
 export const ALL_THREADS: ThreadFilter = { states: THREAD_STATES, stale: true };
@@ -28,8 +25,6 @@ export function isSettled(state: ThreadState): boolean {
 
 export type ThreadPreset = "all" | "needs" | "settled";
 
-/** The review panel's one-press filters, each showing its states and the
- * stale threads among them. */
 export const THREAD_PRESETS: readonly {
 	id: ThreadPreset;
 	label: string;
@@ -51,7 +46,6 @@ export const THREAD_PRESETS: readonly {
 	},
 ];
 
-/** The preset a filter shows exactly the threads of, if any. */
 export function presetOf(filter: ReviewFilter): ThreadPreset | null {
 	if (filter === "none" || !filter.stale) return null;
 	const found = THREAD_PRESETS.find((preset) =>
@@ -63,8 +57,6 @@ export function presetOf(filter: ReviewFilter): ThreadPreset | null {
 	return found?.id ?? null;
 }
 
-/** The filter with `state` flipped, in the tally's order. Pressed while every
- * thread is hidden, it shows that state alone. */
 export function toggleState(
 	filter: ReviewFilter,
 	state: ThreadState,
@@ -80,8 +72,6 @@ export function toggleState(
 	};
 }
 
-/** The filter with stale threads flipped. Pressed while every thread is
- * hidden, it turns stale threads on and no state. */
 export function toggleStale(filter: ReviewFilter): ThreadFilter {
 	if (filter === "none") return { states: [], stale: true };
 	return { states: filter.states, stale: !filter.stale };
@@ -97,8 +87,6 @@ export function threadMatchesFilter(
 	);
 }
 
-/** The threads that receive a count pill for a filter. While every thread
- * shows, only unresolved work counts; a narrower filter counts what it shows. */
 export function badgeToneForThread(
 	thread: Thread,
 	filter: ReviewFilter,
@@ -115,7 +103,6 @@ export function filterThreads(
 	return threads.filter((thread) => threadMatchesFilter(thread, filter));
 }
 
-/** The threads that receive a count pill for a filter, counted by tone. */
 export function tallyBadgeThreads(
 	threads: readonly Thread[],
 	filter: ReviewFilter,
@@ -137,7 +124,6 @@ const REVIEW_TONE_ORDER: readonly ReviewTone[] = [
 	"dismissed",
 ];
 
-/** A tally with one more thread counted in `tone`. */
 export function tallyWith(
 	tally: ReviewTally | undefined,
 	tone: ReviewTone,
@@ -145,7 +131,6 @@ export function tallyWith(
 	return { ...tally, [tone]: (tally?.[tone] ?? 0) + 1 };
 }
 
-/** Two tallies summed tone by tone. */
 export function sumTallies(
 	left: ReviewTally | null | undefined,
 	right: ReviewTally | null | undefined,
@@ -158,7 +143,6 @@ export function sumTallies(
 	return sum;
 }
 
-/** A tally's tones that hold a thread, most urgent first, with their counts. */
 export function tallyEntries(
 	tally: ReviewTally | null | undefined,
 ): { tone: ReviewTone; count: number }[] {
@@ -168,13 +152,10 @@ export function tallyEntries(
 	});
 }
 
-/** How many threads a tally counts, in every tone. */
 export function tallyTotal(tally: ReviewTally | null | undefined): number {
 	return tallyEntries(tally).reduce((total, { count }) => total + count, 0);
 }
 
-/** What one badge says of `threads`: how many it counts, in the most urgent
- *  tone among them. */
 export function badgeFor(
 	threads: readonly Thread[],
 	filter: ReviewFilter,
@@ -187,7 +168,6 @@ export function badgeFor(
 	};
 }
 
-/** The spoken breakdown of a badge that displays more than one state. */
 export function tallyBreakdown(
 	entries: ReturnType<typeof tallyEntries>,
 ): string {
@@ -196,14 +176,12 @@ export function tallyBreakdown(
 	return `${counts.slice(0, -1).join(", ")} and ${counts.at(-1)}`;
 }
 
-/** The state a gutter draws for several threads at once: the most urgent. */
 export function mostUrgentTone(threads: readonly Thread[]): ReviewTone | null {
 	const states = new Set<ReviewTone>(threads.map(({ state }) => state));
 
 	return REVIEW_TONE_ORDER.find((tone) => states.has(tone)) ?? null;
 }
 
-/** The colour a state's tone draws in, for a stylesheet that reads `--thread-tone`. */
 export function threadToneColor(tone: ReviewTone): string {
 	return `var(--color-thread-${tone})`;
 }

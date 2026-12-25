@@ -20,10 +20,6 @@ interface Props {
 	showCreateButton?: boolean;
 	oncreate?: () => void;
 	createLabel?: string;
-	/**
-	 * How much of this section is hidden, derived from its rows so the icon can never
-	 * contradict them. Pass nothing when the section does not offer a toggle.
-	 */
 	groupState: GroupState;
 	ontogglevisibility: (() => void) | undefined;
 	children: Snippet;
@@ -102,7 +98,6 @@ let allHidden = $derived(groupState === "all");
 		</span>
 	</Row>
 
-	<!-- Section content -->
 	{#if open}
 		{@render children()}
 	{/if}

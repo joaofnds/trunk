@@ -12,8 +12,6 @@ interface TagMenuEntry {
 	readonly enabled: boolean;
 }
 
-/** A local delete alone comes back with the next fetch from a remote that
- *  still has the tag, so each remote gets a delete of its own. */
 export function tagMenuEntriesOf(
 	tag: string,
 	remotes: readonly RemoteName[],

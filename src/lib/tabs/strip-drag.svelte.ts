@@ -26,7 +26,6 @@ interface StripDragView {
 	readonly onarrange: (strip: TabStrip<TabInfo>) => void;
 }
 
-/** A press on a slot, which becomes a drag once the pointer moves far enough. */
 interface Press {
 	/** The width every tab keeps, unless the press caught a fold under way. */
 	readonly width: number | undefined;
@@ -39,7 +38,6 @@ interface Press {
 	readonly at: Point | null;
 }
 
-/** Follows the pointer as it carries a tab or a group along the strip. */
 export class StripDrag {
 	#press = $state.raw<Press | null>(null);
 	#drop = $state.raw<Drop | null>(null);
@@ -49,7 +47,6 @@ export class StripDrag {
 	readonly #dragging = $derived(
 		this.#press !== null && this.#press.at !== null,
 	);
-	/** The slot the pointer carries, undefined while nothing is dragged. */
 	readonly source: MovableSlot | undefined = $derived.by(() => {
 		if (!this.#dragging) return undefined;
 
@@ -77,7 +74,6 @@ export class StripDrag {
 		return this.#drop;
 	}
 
-	/** The width a press holds every tab at. */
 	get heldWidth(): number | undefined {
 		return this.#press?.width;
 	}
@@ -185,7 +181,6 @@ export class StripDrag {
 		this.#lastScroll = null;
 	}
 
-	/** Draws the drop again on the next frame. */
 	schedule() {
 		if (this.#dragging && this.#frame === null) {
 			this.#frame = this.scheduler.requestFrame((now) => this.#preview(now));
@@ -232,7 +227,6 @@ export class StripDrag {
 		if (scrolled !== 0 || this.#drop.rail?.moving) this.schedule();
 	}
 
-	/** Scrolls the strip for one frame at `speed` and answers how far it went. */
 	#scroll({
 		speed,
 		now,

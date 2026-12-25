@@ -14,11 +14,7 @@ type RowActionSize = "target" | "compact";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
-	/** The text color the glyph takes; `subtle` for an action a row reveals,
-	 *  `destructive` for a delete that rests subtle and turns danger when
-	 *  pointed at, so a list of them does not shout. */
 	tone?: RowActionTone;
-	/** `target` fills the minimum hit target; `compact` hugs the glyph. */
 	size?: RowActionSize;
 }
 

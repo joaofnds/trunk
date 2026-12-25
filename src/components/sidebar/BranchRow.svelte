@@ -13,16 +13,13 @@ interface Props {
 	kind: "branch" | "tag";
 	isHead: boolean;
 	isLoading: boolean;
-	/** Whether checking it out was refused to keep uncommitted changes. */
 	refused: boolean;
 	ahead: number;
 	behind: number;
 	onclick: () => void;
 	ondblclick: (() => void) | undefined;
 	oncontextmenu: (e: MouseEvent) => void;
-	/** Whether this ref is hidden from the graph. */
 	hidden: boolean;
-	/** Undefined for a row that cannot be hidden, such as HEAD's own branch. */
 	ontogglevisibility: (() => void) | undefined;
 }
 

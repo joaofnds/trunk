@@ -45,12 +45,10 @@ export class SavedCommitDraft {
 		return this.#loaded;
 	}
 
-	/** Why the saved message could not be read. */
 	get error(): string | null {
 		return this.#error;
 	}
 
-	/** Drops the save still waiting, for a caller that writes the draft itself. */
 	forgetUnsaved(): void {
 		this.#timer.cancel();
 		this.#unsaved = null;

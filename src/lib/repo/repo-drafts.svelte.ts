@@ -8,15 +8,11 @@ import { keepDraftsThroughUpdate } from "../updates/drafts-for-update.js";
 
 interface RepoDraftsView {
 	readonly repoPath: string;
-	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
 	readonly review: RepoReview;
 	readonly mergePicks: () => MergePicksStore;
-	/** Shows the file a comment was being written on. */
 	readonly open: (target: ReviewComposerTarget) => Promise<void>;
-	/** Where a comment on the diff on show would go, or null while none shows. */
 	readonly composerTarget: () => ReviewComposerTarget | null;
-	/** Told once what an update interrupted is back, or why it is not. */
 	readonly onrecovered: (error: string | null) => void;
 }
 

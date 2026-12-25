@@ -1,10 +1,7 @@
 import { COLUMN_PADDING_X, DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
 
-/** The strip of the Graph column its lanes are drawn in, and the part of each
- *  edge where dots gather once lanes run past it. */
 export interface GraphBand {
 	readonly width: number;
-	/** How much of the lanes is panned out past the band's start. */
 	readonly pannedX: number;
 	readonly hugLeft: number;
 	readonly hugRight: number;
@@ -16,7 +13,6 @@ interface PannedLanes {
 	readonly pannedX: number;
 }
 
-/** What a pile of dots held at an edge covers at most: one dot and its padding. */
 const HUG_MAX = 2 * DOT_RADIUS + COLUMN_PADDING_X;
 
 /** Where the fade reaches zero, measured in from the band's edge. A dot held
@@ -64,7 +60,6 @@ interface FadeStop {
 	readonly opacity: 0 | 1;
 }
 
-/** The stops that end a rail under the dots held at each edge it runs past. */
 export function railFade({
 	width,
 	hugLeft,
@@ -84,8 +79,6 @@ export function railFade({
 	return [...(hugLeft > 0 ? left : []), ...(hugRight > 0 ? right : [])];
 }
 
-/** Where a dot is drawn: at `laneX`, its lane's centre before any pan, or slid
- *  along its row to stay inside the band. */
 export function heldDotX(laneX: number, band: GraphBand): number {
 	const halfLane = LANE_WIDTH / 2;
 

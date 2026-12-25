@@ -11,22 +11,18 @@ import Button from "./Button.svelte";
 
 interface Common
 	extends Omit<HTMLDialogAttributes, "class" | "style" | "open"> {
-	/** The heading the dialog is named by for assistive tech. */
 	readonly title: string;
 	readonly children: Snippet;
 }
 
 interface Modal extends Common {
-	/** Centred over the app, which turns inert behind it. */
 	readonly variant?: "modal";
-	/** How wide the box may grow before its content wraps. */
 	readonly size?: DialogSize;
 	readonly onclose?: never;
 	readonly sidebar?: never;
 }
 
 interface Anchored extends Omit<Common, "oncancel"> {
-	/** Fills the width of the box its caller places; what is around it stays live. */
 	readonly variant: "anchored";
 	readonly size?: never;
 	readonly onclose?: never;
@@ -41,13 +37,9 @@ interface Palette extends Common {
 }
 
 interface Window extends Omit<Common, "oncancel"> {
-	/** One size whatever it holds, centred over the app, which turns inert
-	 *  behind it, with a title bar that closes it. */
 	readonly variant: "window";
 	readonly size?: never;
-	/** Asks to close it, from the title bar's button or from Escape. */
 	onclose(): void;
-	/** A column at its leading edge, as a window's list of sections. */
 	readonly sidebar?: Snippet;
 }
 
@@ -63,7 +55,6 @@ let {
 	...rest
 }: Props = $props();
 
-/** Escape on a window asks its caller to close it, which takes it down. */
 function cancelled(event: Event) {
 	if (!onclose) return;
 

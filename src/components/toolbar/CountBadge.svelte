@@ -3,9 +3,7 @@ import type { ReviewTone } from "../../lib/review/review-filter.js";
 
 interface Props {
 	count: number;
-	/** The most urgent state among the comments counted. */
 	tone: ReviewTone;
-	/** What the count is of, after the number. */
 	counted: string;
 }
 
@@ -31,8 +29,6 @@ let { count, tone, counted }: Props = $props();
 	align-items: center;
 	justify-content: center;
 	border-radius: var(--radius-pill);
-	/* A ring of the bar's own color parts the badge from the button it sits
-	   on, pressed or not. */
 	box-shadow: 0 0 0 2px var(--color-surface);
 	background: var(--color-accent);
 	color: var(--color-on-accent);

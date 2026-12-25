@@ -12,8 +12,6 @@ export interface CapturedLines {
 	readonly cachedExcerpt: string;
 }
 
-/** A renamed file anchors to its new path, and a range of unchanged lines to
- *  the new side. */
 export function resolveSide(
 	status: Change | null,
 	selected: readonly DiffLine[],

@@ -25,7 +25,6 @@ export async function checkOutCommit(
 	await checkOutDetached(path, commit);
 }
 
-/** Asks for the name of a branch to start at the commit and check out. */
 export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 	return {
 		title: "Create Branch",
@@ -37,7 +36,6 @@ export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 	};
 }
 
-/** Asks for the name of a tag to put on the commit. */
 export function newTagForm(path: string, { oid }: Commit): FormRequest {
 	return {
 		title: "Create Tag",
@@ -124,7 +122,6 @@ function named({ short_oid, summary }: Commit): string {
 	return `${short_oid} "${summary}"`;
 }
 
-/** Moves the branch checked out, or HEAD while it is detached, to the commit. */
 export async function resetTo(
 	path: string,
 	{ oid, short_oid, summary }: Commit,

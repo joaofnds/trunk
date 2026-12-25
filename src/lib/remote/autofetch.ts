@@ -9,8 +9,6 @@ interface OpenRepositories {
 	readonly manualBusy: boolean;
 }
 
-/** One completion-based queue for every open repository. The backend additionally
- *  owns the execution permit; this queue controls cadence and tab fairness. */
 export class AutofetchScheduler {
 	private readonly dueAt = new Map<string, number>();
 	private interval = 0;
@@ -62,7 +60,6 @@ export class AutofetchScheduler {
 		this.arm();
 	}
 
-	/** A successful manual all-remotes fetch already performed this check. */
 	checked(path: string): void {
 		if (this.dueAt.has(path)) this.waitAnInterval(path);
 		this.arm();

@@ -71,8 +71,6 @@ export class OutputSyntax {
 	}
 }
 
-/** The spans of the lines `now` still starts and ends with, at the numbers
- *  those lines have now. */
 function carriedSpans(before: Highlighted, now: readonly string[]): LineSpans {
 	if (before.lines === now) return before.spans;
 

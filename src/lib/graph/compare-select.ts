@@ -2,8 +2,6 @@
 // range, which always compares parent(oldest) → newest so every commit in the range
 // contributes its changes.
 
-/** What a click on a commit asks for: that commit alone, a comparison with the
- *  one selected, or the range from there. */
 export type RowClick = "plain" | "compare" | "range";
 
 interface ClickKeys {

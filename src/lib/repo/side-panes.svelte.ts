@@ -10,19 +10,13 @@ const DETAIL_PANE = { floor: 200, ceiling: 700 };
 // Room for the diff toolbar's compact controls beside a file name.
 const CENTER_FLOOR = 400;
 
-/**
- * Which side panes the window draws beside the center: review mode has no
- * detail pane, and the rebase editor no sidebar.
- */
 export type SidePaneView = "main" | "review" | "rebase";
 
-/** The side panes of the window, which every tab shares. */
 export interface WindowPanes {
 	readonly sidebar: SidePane;
 	readonly detailPane: SidePane;
 }
 
-/** A side pane as the layout draws it, with the splitter controls that resize it. */
 export class DrawnPane {
 	constructor(
 		private readonly sizing: PaneSizing,
@@ -56,15 +50,10 @@ export class DrawnPane {
 
 interface SidePanesView {
 	view(): SidePaneView;
-	/** Whether the sidebar lists a file's history in place of what it holds,
-	 *  which opens it while the history is listed. */
 	listsHistory(): boolean;
 	readonly panes: WindowPanes;
 }
 
-/** The panes either side of the center. The main view stays laid out under the
- *  rebase editor, so it keeps a fit of its own and leaving the editor returns to
- *  the panes as they were drawn. */
 export class SidePanes {
 	// Unmeasured until the observer first reports, so nothing narrows the panes.
 	#rowWidth = $state(Number.POSITIVE_INFINITY);
@@ -83,7 +72,6 @@ export class SidePanes {
 	readonly #detailSizing: PaneSizing;
 	readonly sidebar: DrawnPane;
 	readonly detailPane: DrawnPane;
-	/** The detail pane beside the rebase editor. */
 	readonly rebaseDetailPane: DrawnPane;
 
 	constructor(private readonly view: SidePanesView) {
@@ -114,7 +102,6 @@ export class SidePanes {
 		);
 	}
 
-	/** Fits the panes to the width of the row they and the center share. */
 	readonly observeRow: Attachment<HTMLElement> = (row) => {
 		const observer = new ResizeObserver((entries) => {
 			for (const entry of entries) this.#rowWidth = entry.contentRect.width;

@@ -14,14 +14,11 @@ import DiffPanel from "../diff/DiffPanel.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
-	/** The read of the version on show, which the commit pane beside it shares. */
 	read: VersionRead;
 	repoPath: string;
 	diffPreferences: DiffPreferences;
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
-	/** Where the reader was in the version when they left it, for it to open
-	 *  there again rather than at the line the version was opened for. */
 	resumeAt: ReadingAnchor | null;
 	reviewFilter: ReviewFilter;
 	keysActive: boolean;
@@ -71,8 +68,6 @@ export function readingPlace(): ReadingAnchor | null {
 }
 </script>
 
-<!-- The file as one commit in its history left it, with that commit's change
-     marked, in place of the diff the reader came from. -->
 <DiffPanel
 	bind:this={panel}
 	{diffPreferences}

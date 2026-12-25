@@ -1,11 +1,9 @@
 <script lang="ts">
-// The keys that act on a Mac's folders, below the picker's list.
 import Keycap from "../../lib/ui/Keycap.svelte";
 
 let {
 	keys,
 }: {
-	/** The keys pressed together, and what they do. */
 	keys: readonly [readonly string[], string][];
 } = $props();
 </script>

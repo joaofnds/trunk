@@ -31,18 +31,12 @@ import Splitter from "../../lib/ui/Splitter.svelte";
 
 interface Props {
 	columns: GraphColumns;
-	/** Scrolls the header sideways with the rows. */
 	syncScroll: Action<HTMLElement>;
-	/** Told that a column was handed back to its fit. */
 	onrefit: (column: SizedColumn) => void;
 }
 
 const { columns, syncScroll, onrefit }: Props = $props();
 
-/**
- * Message has no width of its own and no resize handle. The union keeps that
- * difference in the type rather than in a comparison against the key.
- */
 type ColumnHeader =
 	| {
 			readonly key: SizedColumn;
@@ -106,8 +100,6 @@ const HEADERS: readonly ColumnHeader[] = [
 
 let header = $state<HTMLElement | null>(null);
 
-/** Opens the menu of columns for a right-click on the header, and leaves any
- *  other to what it landed on. */
 export async function openMenu(event: MouseEvent) {
 	if (!(event.target instanceof Node) || !header?.contains(event.target)) {
 		return;
@@ -145,8 +137,6 @@ function refit(column: SizedColumn) {
 }
 </script>
 
-<!-- The header's inset surrounds its scroller. The rows carry their inset
-     inside their scrollable surface so their fills reach the pane edges. -->
 <div
 	class="flex-shrink-0 h-bar bg-surface shadow-hairline text-callout font-semibold text-text"
 	style:padding="0 {TABLE_INSET_X}px"

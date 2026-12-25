@@ -2,7 +2,6 @@ import type { ResolvedHashes } from "./commit-hash-lookups.js";
 
 const COMMIT_HASH = /(?<!\w)[a-f\d]{4,40}(?!\w)/gi;
 
-/** Whether a text could name a commit, which spares the rest a search. */
 export function mayNameCommit(text: string): boolean {
 	return /[a-f\d]{4}/i.test(text);
 }
@@ -13,8 +12,6 @@ interface HashReference {
 	readonly hash: string;
 }
 
-/** The commit hashes written in an element's text, drawn as links once their
- *  commits are known. */
 export class CommitHashText {
 	readonly #texts: readonly HashedText[];
 	readonly #commits = new WeakMap<Element, string>();
@@ -50,7 +47,6 @@ export class CommitHashText {
 		this.#shown = resolved;
 	}
 
-	/** The commit a link made here leads to. */
 	commitOf(link: Element): string | undefined {
 		return this.#commits.get(link);
 	}

@@ -3,7 +3,6 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 
 interface Props {
-	/** Whether the fold it leads is open. */
 	open: boolean;
 }
 

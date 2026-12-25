@@ -8,10 +8,7 @@ import Dialog from "../../lib/ui/Dialog.svelte";
 
 interface Props {
 	repoPath: string;
-	/** A review with comments held for the agent. */
 	review: Review;
-	/** Whether a filter keeps some of its threads off the page, which are sent
-	 *  all the same. */
 	filtered: boolean;
 }
 
@@ -21,7 +18,6 @@ let asking = $state(false);
 let anchor = $state<HTMLElement>();
 
 const count = $derived(review.pending_count);
-// An archived review stays unseen after its batch is sent.
 const when = $derived(review.archived ? " once the review is unarchived" : "");
 
 function cancel() {
@@ -75,7 +71,6 @@ function dismiss({ target }: PointerEvent) {
 </div>
 
 <style>
-/* Under its button and aligned to its trailing edge. */
 .popover {
 	position: absolute;
 	top: 100%;

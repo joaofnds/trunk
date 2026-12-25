@@ -5,8 +5,6 @@ import {
 	outputLineStarts,
 } from "./merge-parser.js";
 
-/** A longer or larger output stays out of the syntax parser and is drawn with
- *  no line numbers. */
 const MAX_PAINTED_LENGTH = 128 * 1024;
 const MAX_PAINTED_LINES = 1000;
 
@@ -20,8 +18,6 @@ interface OutputLinesView {
 	readonly seams: readonly OutputSeam[];
 }
 
-/** The merged output as the text area shows it, line by line, with where each
- *  line came from and how far down the seams sit. */
 export class OutputLines {
 	readonly #view: OutputLinesView;
 
@@ -53,7 +49,6 @@ export class OutputLines {
 	 *  which a carriage return no newline follows breaks further. */
 	readonly #starts = $derived.by(() => outputLineStarts(this.#view.text));
 
-	/** The side each painted line was taken from, or null where none is known. */
 	readonly sources: readonly OutputSource[] | null = $derived.by(() => {
 		const { text, sources } = this.#view;
 		const painted = this.painted;
@@ -68,7 +63,6 @@ export class OutputLines {
 		);
 	});
 
-	/** How far from the first line's top each conflict's seam sits. */
 	readonly seamTops: ReadonlyMap<number, number> = $derived.by(() => {
 		const tops = new Map<number, number>();
 		if (this.#view.seams.length === 0) return tops;

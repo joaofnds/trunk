@@ -41,14 +41,10 @@ function showSuccess(message: string): void {
 	_toasts = [..._toasts, { id: _nextId++, message, kind: "success" }];
 }
 
-/** Clears the errors on screen, as a success toast does, for an action whose
- *  success shows nothing but the repository changing. */
 export function clearErrorToasts(): void {
 	_toasts = _toasts.filter((t) => t.kind !== "error");
 }
 
-/** Clears the errors that give `reason`, once it no longer holds, since it
- *  would read as current. */
 export function clearErrorsSaying(reason: string): void {
 	_toasts = _toasts.filter(
 		(t) => t.kind !== "error" || !t.message.includes(reason),

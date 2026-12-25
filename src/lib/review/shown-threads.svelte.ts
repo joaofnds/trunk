@@ -164,7 +164,6 @@ export class ShownThreads {
 	}
 }
 
-/** One path can sit under several commits. */
 function fileKey(group: ReviewGroup, file: ReviewFile): string {
 	return `${group.key}:${file.path}`;
 }

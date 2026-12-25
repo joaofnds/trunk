@@ -58,8 +58,6 @@ export class RepoReview {
 		return this.session.active;
 	}
 
-	/** The panel stays mounted once shown, so the reader comes back to it as
-	 *  they left it. */
 	get entered(): boolean {
 		return this.#entered;
 	}
@@ -101,8 +99,6 @@ export class RepoReview {
 			this.editors.thread(thread.review_id, host, thread.id);
 	}
 
-	/** A tab switch keeps its review under the other tab, and ending review
-	 *  ends it in every tab. */
 	#followWindow() {
 		const reviews = this.view.windowReviews();
 		const toggled = reviews !== this.#windowReviewed;

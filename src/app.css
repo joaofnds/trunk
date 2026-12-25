@@ -114,8 +114,6 @@ body {
 	}
 }
 
-/* The row fill lifts while the list holds the keys. The graph and file lists
-   use the repository tint at both levels. */
 @layer base {
 	.keyed-list.repo-rows {
 		--color-selected-row: color-mix(
@@ -324,8 +322,6 @@ a.review-commit-link:focus-visible {
 	line-height: var(--leading-normal);
 	white-space: pre;
 }
-/* A review comment sets its code spans as the design's review view does: the
-   chip surface and the strong text, held to the line's height. */
 .comment-card-text.markdown-body :not(pre) > code,
 .thread-reply-text.markdown-body :not(pre) > code {
 	padding: 0 0.2em;
@@ -579,9 +575,6 @@ li.md-removed::before {
 	padding-left: var(--space-2);
 	text-decoration: none;
 }
-/* Text on a mark is the primary diff color, whatever it is: body text, a link,
-   a code span, .markdown-body del's muted strikethrough. Descendants too, so
-   a marked link does not keep its accent. */
 .markdown-body .md-word-delete,
 .markdown-body .md-word-add,
 .markdown-body .md-word-delete *,

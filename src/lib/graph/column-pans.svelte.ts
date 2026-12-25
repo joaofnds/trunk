@@ -9,17 +9,13 @@ import {
 	TABLE_INSET_X,
 } from "./graph-constants.js";
 
-/** A column whose content pans sideways inside it. */
 interface ColumnPan extends Pan {
-	/** Whether a pointer this far into the table is over the column. */
 	holds(x: number): boolean;
 	offset(): number;
-	/** How far the content runs past the column. */
 	range(): number;
 }
 
 function columnPan(column: {
-	/** Where the column lies in the table, before any sideways scroll. */
 	band(): { start: number; width: number };
 	offset(): number;
 	range(): number;
@@ -51,7 +47,6 @@ function columnPan(column: {
 	};
 }
 
-/** The summaries the list shows now, of all the rows it has mounted. */
 function summariesOnScreen(viewport: HTMLElement): HTMLElement[] {
 	const { top, bottom } = viewport.getBoundingClientRect();
 	const mounted = viewport.querySelectorAll<HTMLElement>(
@@ -67,20 +62,15 @@ function summariesOnScreen(viewport: HTMLElement): HTMLElement[] {
 interface ColumnPansView {
 	readonly columns: GraphColumns;
 	readonly laneCount: () => number;
-	/** The virtual list's scroller, or null while the list is not mounted. */
 	readonly viewport: () => HTMLElement | null;
-	/** Message's header cell: the engine lays out the column's width there. */
 	readonly messageHeader: () => HTMLElement | null;
-	/** Reads what decides which summaries the rows show, and how much of each. */
 	readonly trackRows: () => void;
 }
 
-/** How far the Graph and Message columns are panned sideways inside themselves. */
 export class ColumnPans {
 	#graphOffset = $state(0);
 	#messageOffset = $state(0);
 
-	/** The width that draws every lane. */
 	readonly lanesWidth = $derived.by(
 		() => Math.max(this.view.laneCount(), 1) * LANE_WIDTH,
 	);
@@ -116,7 +106,6 @@ export class ColumnPans {
 		});
 	}
 
-	/** How much of the lanes is panned out past the Graph column's start. */
 	get graphOffset(): number {
 		return Math.min(this.#graphOffset, this.#graphRange);
 	}
@@ -188,7 +177,6 @@ export class ColumnPans {
 		});
 	}
 
-	/** How far the longest cut summary on screen runs past what its row shows. */
 	#messageOverrun(): number {
 		const viewport = this.view.viewport();
 		if (!viewport) return 0;

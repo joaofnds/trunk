@@ -2,7 +2,6 @@
 	/* Tailwind's default theme ends here: a utility reads a token below or generates nothing */
 	--*: initial;
 
-	/* ── Spacing ── */
 	--spacing-0: var(--space-0);
 	--spacing-1: var(--space-1);
 	--spacing-2: var(--space-2);
@@ -11,7 +10,6 @@
 	--spacing-5: var(--space-5);
 	--spacing-6: var(--space-6);
 
-	/* ── Chrome heights, so markup writes h-row and never h-(--row-h) ── */
 	--spacing-row: var(--row-h);
 	--spacing-bar: var(--bar-h);
 	--spacing-topbar: var(--topbar-h);
@@ -24,7 +22,6 @@
 	--spacing-control-lg: var(--control-lg-h);
 	--spacing-dropdown-max: var(--dropdown-max-h);
 
-	/* ── Named lengths ── */
 	--container-welcome: var(--welcome-col);
 	--container-toast: var(--toast-max);
 	--spacing-dialog-min: var(--dialog-min);
@@ -32,10 +29,8 @@
 	--spacing-dialog-lg-min: var(--dialog-lg-min);
 	--spacing-dialog-lg-max: var(--dialog-lg-max);
 
-	/* ── Radius ── */
 	--radius: var(--radius);
 
-	/* ── Type ── */
 	--text-caption: var(--text-caption);
 	--text-caption--line-height: var(--text-caption--line-height);
 	--text-small: var(--text-small);
@@ -49,17 +44,14 @@
 	--text-display: var(--text-display);
 	--text-display--line-height: var(--text-display--line-height);
 
-	/* ── Weight ── */
 	--font-weight-regular: var(--weight-regular);
 	--font-weight-medium: var(--weight-medium);
 	--font-weight-semibold: var(--weight-semibold);
 
-	/* ── Family ── */
 	--font-mono: var(--font-mono);
 	--font-sans: var(--font-sans);
 	--font-prose: var(--font-prose);
 
-	/* ── Leading and tracking ── */
 	--leading-none: var(--leading-none);
 	--leading-tight: var(--leading-tight);
 	--leading-normal: var(--leading-normal);
@@ -69,7 +61,6 @@
 	--tracking-wider: var(--tracking-wider);
 	--tracking-widest: var(--tracking-widest);
 
-	/* ── Shadow roles ── */
 	--shadow-sm: var(--shadow-sm);
 	--shadow-md: var(--shadow-md);
 	--shadow-lg: var(--shadow-lg);
@@ -78,13 +69,11 @@
 	--shadow-field-focus: var(--shadow-field-focus);
 	--shadow-segment: var(--shadow-segment);
 
-	/* ── Motion ── */
 	--default-transition-duration: var(--duration-fast);
 	--default-transition-timing-function: var(--ease-standard);
 	--animate-pulse: var(--animate-pulse);
 	--animate-spin: var(--animate-spin);
 
-	/* ── Color roles ── */
 	--color-scrollbar-thumb: var(--color-scrollbar-thumb);
 	--color-bg: var(--color-bg);
 	--color-surface: var(--color-surface);

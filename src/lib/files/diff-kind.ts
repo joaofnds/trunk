@@ -5,5 +5,4 @@ export type DiffKind =
 	| "conflicted"
 	| "current_file";
 
-/** A conflicted file goes to MergeEditor instead. */
 export type PanelDiffKind = Exclude<DiffKind, "conflicted">;

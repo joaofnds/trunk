@@ -1,7 +1,6 @@
 import type { Change, FileStatus } from "../command-replies.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
 
-/** How many uncommitted files hold each kind of change. */
 export interface WipStats {
 	readonly modified: number;
 	readonly new: number;
@@ -22,7 +21,6 @@ const COUNTED_AS: readonly Change[] = [
 	"Modified",
 ];
 
-/** Counts each of `files` once, one that two sections list included. */
 export function wipStatsOf(files: readonly FileStatus[]): WipStats {
 	const changes = new Map<FileKey, Change>();
 	for (const file of files) {
@@ -51,7 +49,6 @@ function countedChange(one: Change, other: Change): Change {
 	return COUNTED_AS.indexOf(one) < COUNTED_AS.indexOf(other) ? one : other;
 }
 
-/** Most common first. */
 export const WIP_BADGE_ORDER: readonly {
 	readonly key: keyof WipStats;
 	readonly status: Change;

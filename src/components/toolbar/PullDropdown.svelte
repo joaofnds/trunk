@@ -13,7 +13,6 @@ interface Props {
 	repoPath: string;
 	disabled: boolean;
 	remoteState: RemoteState;
-	/** The plain pull, run from the main button; the menu holds the other strategies. */
 	onpull: () => void;
 }
 
@@ -78,7 +77,6 @@ function toggle() {
 	if (!disabled) open = !open;
 }
 
-// Close on outside click
 function handleWindowClick(e: MouseEvent) {
 	const inside =
 		e.target instanceof Element && e.target.closest(".pull-dropdown");
@@ -140,8 +138,6 @@ function closeOnEscape(e: KeyboardEvent) {
 		>
 			<ArrowDown size={14} />
 		</Button>
-		<!-- Narrower than the button it hangs off: this is that button's menu,
-		     not a peer of it. -->
 		<Button
 			icon
 			joined

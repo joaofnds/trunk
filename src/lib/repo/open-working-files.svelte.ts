@@ -18,8 +18,6 @@ interface OpenWorkingFilesView {
 
 export class OpenWorkingFiles {
 	readonly staging: LiveFileDiff<StagingFile>;
-	/** One that has gone, or stopped being readable, drops its lines, so the
-	 *  user cannot select lines no longer in it. */
 	readonly current: LiveFileDiff<CurrentFile>;
 	/** The rendered Markdown reads its file for itself, so a change of the
 	 *  repository has to tell it to. */

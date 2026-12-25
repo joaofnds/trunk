@@ -40,9 +40,6 @@ interface Chosen {
 	readonly heard: boolean;
 }
 
-/** The first line chosen in a version of a file reads every line the diff
- *  shows of that version in one blame, so moving to another line answers at
- *  once. */
 export class LineCredit {
 	readonly #credits: VersionCredits;
 	readonly #enabled: () => boolean;

@@ -61,12 +61,10 @@ interface Props {
 		reviewId: ReviewId | null,
 		surface: string,
 	) => ReviewNoteEditorSession;
-	/** Every tab keeps its own panel mounted. */
 	keysActive: boolean;
 	tabActive: boolean;
 	shown: boolean;
 	reviewList: HTMLElement | null;
-	/** A reply on screen in a window the user is not looking at stays unread. */
 	windowFocused: boolean;
 }
 

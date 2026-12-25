@@ -35,15 +35,12 @@ export class TabArrangement {
 	#closed = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
 	#machines = $state.raw<MachineMemory>(NO_MACHINES);
 	#groupsMachines = $state(true);
-	/** The selected tab stays visible when the user folds away its group and
-	 *  no other tab is left to show. */
 	#keptVisible: string | null = null;
 
 	readonly strip: TabStrip<TabInfo> = $derived(
 		repair({ tabs: this.#tabs, groups: this.#groups, closed: this.#closed }),
 	);
 
-	/** @param newId names each group it starts */
 	constructor(private readonly newId: () => string) {
 		// Subscribed for the window's life, since a store read only at an open finds
 		// no subscriber left from Settings and starts again from the default.

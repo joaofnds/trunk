@@ -9,16 +9,10 @@ import type {
 	PressStep,
 } from "./file-history.js";
 
-/** What a reader pressed for history on: lines of the file one side of a view
- *  shows, or that side's whole file. */
 export type PressTarget =
 	| { readonly kind: "lines"; readonly shown: ShownLines }
 	| { readonly kind: "file"; readonly shown: ShownFile };
 
-/** Where a press stands: under way, failed, refused for the file, or pressed,
- *  with the uncommitted changes it passed and the histories it lists: each
- *  commit's it reached below them, none where no commit holds the lines
- *  pressed. */
 type PressState =
 	| { readonly status: "pressing" }
 	| { readonly status: "failed"; readonly message: string }
@@ -29,8 +23,6 @@ type PressState =
 			readonly starts: readonly HistoryScope[];
 	  };
 
-/** A press and where it stands, with how many times the working tree, the
- *  index or HEAD had changed when it was made. */
 export interface Press {
 	readonly target: PressTarget;
 	readonly state: PressState;
@@ -49,38 +41,29 @@ const FAILURES: Record<PressTarget["kind"], string> = {
 	file: "Could not read where the file's history starts",
 };
 
-/** The press a history is reached by. The answer to one the reader moved on
- *  from is dropped. */
 export class HistoryPress {
 	readonly #histories: FileHistories;
 	#current = $state.raw<Press | null>(null);
-	/** Counts the changes to the working tree, the index and HEAD, so a press
-	 *  on one of them is current only until the next. */
 	#localWorkChanges = $state(0);
 
 	constructor(histories: FileHistories) {
 		this.#histories = histories;
 	}
 
-	/** The press made last, or null where none was. */
 	get current(): Press | null {
 		return this.#current;
 	}
 
-	/** The histories the press reached, none until it is answered. */
 	get starts(): readonly HistoryScope[] {
 		const state = this.#current?.state;
 		return state?.status === "pressed" ? state.starts : [];
 	}
 
-	/** The uncommitted changes the press passed, newest first. */
 	get steps(): readonly PressStep[] {
 		const state = this.#current?.state;
 		return state?.status === "pressed" ? state.steps : [];
 	}
 
-	/** Whether the press is the one `target` names, made since the side it was
-	 *  made on last changed. */
 	isOf(target: PressTarget): boolean {
 		const press = this.#current;
 		if (press === null || !sameTarget(press.target, target)) return false;
@@ -91,7 +74,6 @@ export class HistoryPress {
 		);
 	}
 
-	/** Records that the working tree, the index or HEAD changed. */
 	localWorkChanged(): void {
 		this.#localWorkChanges++;
 	}
@@ -114,12 +96,10 @@ export class HistoryPress {
 		return { press, change: reached.change };
 	}
 
-	/** Shows a press made before in place of the last one, or none. */
 	restore(press: Press | null): void {
 		this.#current = press;
 	}
 
-	/** Forgets the press, for a history no press reached. */
 	drop(): void {
 		this.#current = null;
 	}
@@ -172,8 +152,6 @@ function changeShown(starts: readonly FileStart[]): string | null {
 	return starts.length === 1 ? starts[0].change : null;
 }
 
-/** The history a press lists from `start`: the block of lines the start holds,
- *  or the whole file there. */
 function startScope(start: PressStart): HistoryScope {
 	const file = { commit: start.commit, path: start.path };
 	if (start.lines === null) return file;

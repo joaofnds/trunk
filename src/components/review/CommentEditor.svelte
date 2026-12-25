@@ -16,7 +16,6 @@ import CommentEditorActions, {
 
 interface Props {
 	text: string;
-	/** The field's accessible name. */
 	label: string;
 	fieldHint?:
 		| Pick<HTMLTextareaAttributes, "title" | "aria-keyshortcuts">
@@ -24,24 +23,15 @@ interface Props {
 	placeholder: string;
 	submitLabel: string;
 	submitDisabled: boolean;
-	/** The action under way, absent while none is: that action turns its
-	 *  spinner, the others are unavailable, and the text holds still. */
 	busy: CommentAction | null;
 	onsubmit: () => void;
-	/** Holds the comment in a new batch rather than sending it, offered beside
-	 *  submit while the review holds no batch. */
 	onhold?: (() => void) | undefined;
 	oncancel: () => void;
 	oninput?: (() => void) | undefined;
-	/** What Escape does in the text; without it Escape lets go of the focus. */
 	onescape?: (() => void) | undefined;
 	variant?: CommentEditorVariant;
-	/** Rest on one line with no actions until it is clicked or holds text, as a
-	 *  thread's reply does, rather than opening focused. */
 	collapsible?: boolean;
-	/** Inline diff editors take focus from the live edit request. */
 	focusOnMount?: boolean;
-	/** Hints laid before the submit hint. */
 	hint?: Snippet;
 }
 
@@ -128,8 +118,6 @@ function onfocusout(
 }
 </script>
 
-<!-- The one place a review comment is written: a new comment, a reply, and the
-     edit of either. -->
 <div
 	class="comment-editor comment-editor-{variant}"
 	class:comment-editor-open={open}
@@ -196,8 +184,6 @@ function onfocusout(
 	overflow: hidden;
 }
 
-/* The frame is its field's, so it steps up while the field has the focus, as
-   a field's own frame does. */
 .comment-editor-framed:has(:global(textarea:focus)) {
 	box-shadow: var(--shadow-field-focus);
 }
@@ -211,9 +197,6 @@ function onfocusout(
 	container-type: inline-size;
 }
 
-/* The field grows with its text: a hidden copy of the text shares the field's
-   grid cell and type, so the cell is as tall as the text, up to a cap past
-   which the field scrolls. */
 .comment-editor-grow {
 	display: grid;
 	color: var(--color-text-strong);
@@ -296,8 +279,6 @@ function onfocusout(
 	padding: var(--space-1) var(--space-2);
 }
 
-/* A collapsible editor at rest is one line in a frame of the control height,
-   and opens to the full editor once it holds the focus or any text. */
 .comment-editor:not(.comment-editor-open) {
 	height: var(--control-h);
 }

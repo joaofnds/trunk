@@ -3,10 +3,7 @@ import { initials } from "../lib/initials.js";
 
 interface Props {
 	name: string;
-	/** Diameter in px. */
 	size?: number;
-	/** `author` fills it with the color an ancestor hands it through
-	 *  `--author`, where the color tells one author from another. */
 	tone?: "neutral" | "author";
 }
 

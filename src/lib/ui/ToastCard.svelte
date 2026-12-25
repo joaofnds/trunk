@@ -6,7 +6,6 @@ export type ToastTone = "neutral" | "danger";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
-	/** `neutral` for news; `danger` for a failure. */
 	tone?: ToastTone;
 }
 
@@ -22,10 +21,6 @@ const TONES: Record<ToastTone, string> = {
 };
 </script>
 
-<!--
-	A notice that dismisses itself when clicked. The whole card is the
-	button, so the message is its accessible name.
--->
 <button {type} class={[BASE, TONES[tone]]} {...rest}>
 	{@render children?.()}
 </button>

@@ -1,16 +1,12 @@
 export interface PaneWidths {
-	/** The width the user gave the pane. */
 	readonly width: number;
 	readonly floor: number;
 	readonly ceiling: number;
-	/** Whether the view draws the pane: not while it is collapsed or the view has none. */
 	readonly open: boolean;
 }
 
 export interface FittedPane {
-	/** The width the layout draws the pane at: none while it is closed. */
 	readonly drawn: number;
-	/** The widest a resize may take the pane, which leaves the center its floor. */
 	readonly max: number;
 }
 
@@ -20,9 +16,7 @@ export interface PaneFit {
 }
 
 interface PaneRow {
-	/** The width of the row the panes and the center share. */
 	readonly width: number;
-	/** The narrowest the center is drawn, the splitters beside it included. */
 	readonly centerFloor: number;
 	readonly left: PaneWidths;
 	readonly right: PaneWidths;
@@ -43,9 +37,6 @@ export function fitPanes(row: PaneRow): PaneFit {
 	};
 }
 
-// When the panes and the center's floor do not fit the row, both panes give
-// up the same share of what they hold above their floors, so neither reaches
-// its floor first. Past their floors the center gives way instead.
 function drawnWidths(row: PaneRow): { left: number; right: number } {
 	const leftFloor = heldFloor(row.left);
 	const rightFloor = heldFloor(row.right);

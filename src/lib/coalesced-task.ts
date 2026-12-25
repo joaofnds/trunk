@@ -19,9 +19,7 @@ export class CoalescedTask {
 	#running = false;
 	#rerunPending = false;
 	#disposed = false;
-	/** Those who wait for a run that has yet to start. */
 	#waiting: Waiter[] = [];
-	/** Those who wait for the run under way. */
 	#served: Waiter[] = [];
 
 	constructor(
@@ -31,8 +29,6 @@ export class CoalescedTask {
 			console.error("Coalesced task failed", error),
 	) {}
 
-	/** Starts work now when the delay has passed since the last run finished,
-	 *  otherwise once it has, and never moves that deadline. */
 	invalidate(): void {
 		if (this.#disposed) return;
 
@@ -40,7 +36,6 @@ export class CoalescedTask {
 		this.#schedule();
 	}
 
-	/** Starts notification work now, retaining only one pending rerun while busy. */
 	request(): void {
 		if (this.#disposed) return;
 
@@ -48,7 +43,6 @@ export class CoalescedTask {
 		this.#startNow();
 	}
 
-	/** Runs immediately when idle, or as soon as active work finishes. */
 	run(): Promise<void> {
 		if (this.#disposed) return Promise.resolve();
 

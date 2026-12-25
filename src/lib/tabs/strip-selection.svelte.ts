@@ -6,16 +6,12 @@ interface StripSelectionView {
 	readonly elements: StripElements;
 	readonly folds: StripFolds;
 	readonly activeTabId: () => string;
-	/** Changes whenever a slot may stand elsewhere than it did. */
 	readonly layout: () => string;
-	/** Whether the strip keeps the space of tabs closed under the pointer. */
 	readonly closing: () => boolean;
 	readonly dragging: () => boolean;
 }
 
-/** Keeps the selected tab in view as the strip changes around it. */
 export class StripSelection {
-	/** Whether the user had the tab in view before a fold, which then holds. */
 	#wasInView = true;
 	#moved: string | null = null;
 
@@ -29,13 +25,10 @@ export class StripSelection {
 		if (selected) scrollToSlot(selected);
 	}
 
-	/** Shows the slot with this key, rather than the selected tab, once the strip
-	 *  has moved. */
 	revealMoved(key: string) {
 		this.#moved = key;
 	}
 
-	/** Notes whether the tab is in view. A fold of its own group always shows it. */
 	beforeFold(members: readonly string[]) {
 		const { elements, activeTabId } = this.view;
 		const selected = elements.selectedTab();
@@ -55,7 +48,6 @@ export class StripSelection {
 		this.#wasInView = true;
 	}
 
-	/** A window resize or a change to the toolbar can push the tab out of view. */
 	#followSize() {
 		const { elements, folds, activeTabId, closing } = this.view;
 		void activeTabId();
@@ -75,7 +67,6 @@ export class StripSelection {
 		return () => observer.disconnect();
 	}
 
-	/** A group can shift the tab without resizing it. */
 	#followLayout() {
 		const { elements, folds, layout, closing } = this.view;
 		void layout();

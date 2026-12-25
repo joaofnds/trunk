@@ -6,11 +6,6 @@ type DiffTarget =
 	| { readonly kind: "file"; readonly path: FileKey }
 	| { readonly kind: "empty" };
 
-/**
- * Decide which file (if any) diff-in-view navigation should land on for a
- * newly-selected commit: the remembered path when the commit still touches
- * it, else the first file in the visible display order.
- */
 export function resolveDiffTarget(
 	remembered: FileKey | null,
 	files: readonly FileStatus[],

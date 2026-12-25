@@ -1,8 +1,6 @@
 import type { FileStatus } from "../command-replies.js";
 import { ask } from "../dialog.js";
 
-/** Whether git tracks nothing by the name of an unstaged file, so discarding it deletes
- *  it. */
 export function isUntracked(unstaged: FileStatus): boolean {
 	return unstaged.status === "New";
 }

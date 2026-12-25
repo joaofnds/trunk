@@ -55,7 +55,6 @@ export class Places {
 	#returning = $state(false);
 
 	constructor(private readonly view: PlacesView) {
-		// A diff the reader opens anew later opens at its top.
 		$effect(() => {
 			if (this.#returned === null || this.#returning) return;
 			if (view.diffs.name !== this.#returned.diffName) this.#returned = null;

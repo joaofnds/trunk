@@ -1,8 +1,6 @@
 import type { ShownLines } from "../files/shown-file.js";
 import type { Credits, LineAuthors } from "./line-author.js";
 
-/** Remembers the authors of the lines it read, so the line credit and the blame
- *  column of one diff ask git once for the same lines. */
 export class RememberedLineAuthors implements LineAuthors {
 	readonly #authors: LineAuthors;
 	readonly #capacity: number;
@@ -28,7 +26,6 @@ export class RememberedLineAuthors implements LineAuthors {
 		return read;
 	}
 
-	/** Forgets every line read, as once what git credits them to can differ. */
 	forget(): void {
 		this.#reads.clear();
 	}

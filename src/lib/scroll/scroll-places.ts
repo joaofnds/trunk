@@ -1,4 +1,3 @@
-/** How far down each thing was left, by the thing's name. */
 export class ScrollPlaces {
 	readonly #tops = new Map<string, number>();
 

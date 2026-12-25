@@ -26,8 +26,6 @@ interface ReviewDraftRecoveryView {
 	) => boolean;
 }
 
-/** A draft that cannot be put back exactly stays saved, and `error` says
- *  why. */
 export class ReviewDraftRecovery {
 	#loaded = $state(false);
 	#error = $state<string | null>(null);

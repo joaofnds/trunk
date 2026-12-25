@@ -52,7 +52,6 @@ export function keyInDialog(event?: KeyboardEvent): boolean {
 	);
 }
 
-/** Whether the focused element consumes typing, so plain-key shortcuts must stand down. */
 export function focusInEditable(active: Element | null): boolean {
 	if (!(active instanceof HTMLElement)) return false;
 	if (
@@ -68,7 +67,6 @@ export function focusInEditable(active: Element | null): boolean {
 	);
 }
 
-/** Whether the app runs on macOS, where Ctrl edits text and Cmd runs shortcuts. */
 export function onMac(): boolean {
 	return navigator.platform.startsWith("Mac");
 }

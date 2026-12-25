@@ -9,7 +9,6 @@ import RefRow from "./RefRow.svelte";
 
 interface Props {
 	branches: readonly LocalBranch[];
-	/** How many there are when the search leaves none out. */
 	total: number;
 	search: string;
 	loading: boolean;
@@ -35,7 +34,6 @@ function stopCreating() {
 	newName = "";
 }
 
-/** A refused name stays in the field, since nothing was written. */
 async function create() {
 	const name = newName.trim();
 	if (!name) return;

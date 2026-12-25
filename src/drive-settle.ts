@@ -6,8 +6,6 @@
 import { NotYet } from "./drive-gestures.js";
 import type { WaitLimit } from "./drive-wait-limit.js";
 
-/** What `read` answers once two frames in a row agree on it. It gives up at
- *  the deadline with the reason `read` last gave for having no answer. */
 export async function settled<T>(
 	read: () => T,
 	{ scheduler, deadlineMs }: WaitLimit,

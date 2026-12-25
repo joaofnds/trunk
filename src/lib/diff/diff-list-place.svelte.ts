@@ -9,14 +9,11 @@ import type { DiffListViewport } from "./diff-list-viewport.svelte.js";
 
 const MEASURED_ROW = "[data-measured-row]";
 
-/** An element at the top of the viewport, and how far below its top edge the
- *  viewport starts. */
 interface ElementAnchor {
 	readonly element: Element;
 	readonly offset: number;
 }
 
-/** What the reader has at the top of the viewport. */
 interface Anchor {
 	readonly index: number;
 	readonly offset: number;
@@ -30,7 +27,6 @@ export class DiffListPlace {
 	#reading: ElementAnchor | null = null;
 	#focused: ElementAnchor | null = null;
 	#thread: ThreadReadingPosition | null = null;
-	/** Where the list was scrolled to when it remembered them. */
 	#rememberedAt = 0;
 
 	constructor(
@@ -40,14 +36,12 @@ export class DiffListPlace {
 		$effect(() => this.#remember());
 	}
 
-	/** Where in a conversation the viewport starts. */
 	get thread(): ThreadReadingPosition | null {
 		if (this.#thread === null) return null;
 
 		return { ...this.#thread, offset: this.#thread.offset + this.#scrolled };
 	}
 
-	/** Returns to a place in a conversation, unless it is no longer listed. */
 	restoreThread(position: ThreadReadingPosition): boolean {
 		const rows = this.viewport.rows;
 		const target = rows && threadPositionTarget(rows, position);
@@ -84,7 +78,6 @@ export class DiffListPlace {
 		});
 	}
 
-	/** Brings a control that took the focus into view. */
 	async followFocus(target: EventTarget | null): Promise<void> {
 		if (!(target instanceof HTMLElement) || !target.closest(MEASURED_ROW)) {
 			return;
@@ -94,7 +87,6 @@ export class DiffListPlace {
 		await this.#revealFocused(target);
 	}
 
-	/** Keeps the control with the focus in view once the viewport resized. */
 	followResize(): void {
 		const active = this.#focused?.element;
 		if (active instanceof HTMLElement && active === document.activeElement) {
@@ -102,7 +94,6 @@ export class DiffListPlace {
 		}
 	}
 
-	/** Takes the focus off a control scrolled out of the rows drawn. */
 	releaseHiddenFocus(): void {
 		const { element, shown } = this.viewport;
 		const active = document.activeElement;

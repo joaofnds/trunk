@@ -68,8 +68,6 @@ const gone = $derived(group.kind === "gone");
 </div>
 
 <style>
-/* A file's bar stays under its commit's head while the file's threads scroll,
-   so every card in view shows its branch, its commit and its file. */
 .review-file-head {
 	position: sticky;
 	top: calc(2 * var(--bar-h));

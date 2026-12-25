@@ -11,7 +11,6 @@ interface RepoChangeSubscriber {
 	listenerSettled?(): void;
 }
 
-/** Reads as soon as a read under way ends, for nobody who waits. */
 export function readAtOnce(read: { run(): Promise<void> }): void {
 	void read.run().catch(logFailedRefresh);
 }
@@ -20,7 +19,6 @@ function logFailedRefresh(error: unknown): void {
 	console.error("Repository refresh failed", error);
 }
 
-/** Completed commands bypass the watcher deadline, including an already busy reader. */
 export function requestRepoChange(
 	subscriber: RepoChangeSubscriber,
 	event: RepoChanged,

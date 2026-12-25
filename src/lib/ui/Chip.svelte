@@ -8,9 +8,6 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface ButtonChip extends Omit<HTMLButtonAttributes, "class" | "style"> {
 	readonly variant?: "button";
-	/** `accent` for the chip a row leads with; `neutral` for the ones beside it;
-	 *  `lane` for a ref drawn in its graph lane's colour, read from `--lane`;
-	 *  `lane-hollow` for the same chip with no fill, for a thing kept aside. */
 	readonly tone?: ChipTone;
 	readonly truncate?: boolean;
 }
@@ -50,7 +47,6 @@ const TONES: Record<ChipTone, string> = {
 	"lane-hollow": "chip-lane chip-hollow",
 };
 
-/* A lane chip stands for the graph's ref pill, so it takes that pill's face. */
 const FACES: Record<ChipTone, string> = {
 	accent: "font-mono",
 	neutral: "font-mono",
@@ -66,10 +62,6 @@ const HOVERS: Record<ChipTone, string> = {
 };
 </script>
 
-<!--
-	A pill that names a ref or a commit and acts on it. Its children are a
-	glyph and the name or short SHA.
--->
 {#if variant === "label"}
 	<span
 		class={[FRAME, LABEL, TONES[tone], FACES[tone], truncate ? SHRINK : null]}
@@ -93,7 +85,6 @@ const HOVERS: Record<ChipTone, string> = {
 {/if}
 
 <style>
-/* A glyph leading the name stands in for some of the padding before it. */
 .chip-button:has(> :global(svg:first-child)) {
 	padding-inline-start: var(--space-1);
 }
@@ -104,8 +95,6 @@ const HOVERS: Record<ChipTone, string> = {
 	background: color-mix(in oklch, var(--lane) 14%, transparent);
 }
 
-/* A lane chip deepens its own tint under the pointer, as the accent chip does,
-   since its color is what it is. */
 .chip-lane-hover:hover {
 	background: color-mix(in oklch, var(--lane) 22%, transparent);
 }
@@ -118,9 +107,6 @@ const HOVERS: Record<ChipTone, string> = {
 	background: color-mix(in oklch, var(--lane) 25%, transparent);
 }
 
-/* A hollow lane chip keeps the lane's ring and drops its fill, so it reads as
-   the same group set aside. It takes a fainter tint under the pointer than
-   the filled chip rests in, so a hovered hollow chip still reads as hollow. */
 .chip-hollow {
 	background: transparent;
 }

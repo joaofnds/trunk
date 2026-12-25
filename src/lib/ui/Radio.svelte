@@ -3,15 +3,11 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface ButtonRadio
 	extends Omit<HTMLButtonAttributes, "class" | "style" | "aria-pressed"> {
-	/** `swatch` is the same control filled with the color an ancestor hands
-	 *  it through `--lane`, for a choice among colors. */
 	readonly variant?: "button" | "swatch";
-	/** Whether this is the one of its set that is chosen. */
 	readonly checked: boolean;
 }
 
 interface MarkRadio {
-	/** The same mark drawn as decoration, for a legend that explains it. */
 	readonly variant: "mark";
 	readonly checked: boolean;
 	readonly type?: never;
@@ -69,8 +65,6 @@ const BUTTON =
 button.radio:not([data-checked]):hover {
 	border-color: var(--color-text);
 }
-/* A swatch is its color, so the ring that marks the chosen one stands off it
-   by a gap of the surface it sits on. */
 .radio-swatch {
 	width: calc(5 * var(--u));
 	height: calc(5 * var(--u));

@@ -41,8 +41,6 @@ export class SourceJump {
 		this.#jump = null;
 	}
 
-	/** A line drawn nowhere lands on the first hunk, so its file is at least
-	 *  in view. */
 	to(line: SourceLine): void {
 		const nav = this.view.nav();
 		if (nav?.isReady() && !this.view.rendered()) this.#scroll(nav, line);

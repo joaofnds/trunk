@@ -31,7 +31,6 @@ export class LoadedPreference<T> {
 		this.change(() => next);
 	}
 
-	/** Reads the saved value, and calls `onunread` when it cannot be read. */
 	load(read: () => Promise<T>, onunread: () => void): void {
 		this.#readSaved = () => {
 			this.#reading = this.#take(read, onunread);

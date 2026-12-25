@@ -13,7 +13,6 @@ export function flattened(text: string): string {
 	return text.replace(RENDER_UNSAFE, "�");
 }
 
-/** As `flattened`, keeping the tabs and line breaks a multi-line message carries. */
 export function flattenedKeepingLineBreaks(text: string): string {
 	return text.replace(RENDER_UNSAFE_WITHIN_LINES, "�");
 }

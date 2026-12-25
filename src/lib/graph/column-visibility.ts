@@ -2,7 +2,6 @@ import { preference } from "../settings/preferences.js";
 import { savedBoolean, savedRecord } from "../settings/saved-values.js";
 import { SharedPreference } from "../settings/shared-preference.js";
 
-/** The graph's columns, each shown or hidden. */
 export interface ColumnVisibility {
 	readonly ref: boolean;
 	readonly graph: boolean;

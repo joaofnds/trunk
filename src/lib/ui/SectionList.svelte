@@ -12,12 +12,9 @@ interface ListedSection {
 import Row from "./Row.svelte";
 
 interface Props {
-	/** Names the list for assistive tech. */
 	label: string;
 	sections: readonly Section[];
-	/** The section on show. */
 	selected: Section;
-	/** Asks for `section` to be shown. */
 	onselect(section: Section): void;
 }
 
@@ -28,7 +25,6 @@ let list: HTMLDivElement | undefined = $state();
 const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
 const ENTRY = "flex min-w-0 items-center gap-2";
 
-/** Ask for the section the arrow key moves to, staying put at either end. */
 function stepped(event: KeyboardEvent) {
 	const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
 	if (step === undefined) return;
@@ -40,12 +36,6 @@ function stepped(event: KeyboardEvent) {
 }
 </script>
 
-<!--
-	The sections of a window as a source list, as macOS System Settings lists
-	its panes. The list holds the focus and the arrow keys; a press on a row
-	shows its section. While the focus is in the list, the section on show
-	lifts one neutral step, as the app's other keyed lists lift theirs.
--->
 <div
 	bind:this={list}
 	role="listbox"

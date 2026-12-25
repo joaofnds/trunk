@@ -20,8 +20,6 @@ export function describeExpansion(
 	return open.size === folders.size ? "expanded" : "expandable";
 }
 
-/** How the folders of several lists stand together, as one control over all of
- *  them offers to open or close them. */
 export function combinedExpansion(
 	expansions: readonly DirectoryExpansion[],
 ): DirectoryExpansion {

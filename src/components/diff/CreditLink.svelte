@@ -17,8 +17,6 @@ import RowAction from "../../lib/ui/RowAction.svelte";
 interface Props {
 	answer: CreditAnswer;
 	onopen: (author: LineAuthor) => void;
-	/** Shows the file as it stood just before the credited change. Without it
-	 *  the credit offers no way there. */
 	onbefore: ((author: LineAuthor) => void) | undefined;
 	onretry: () => void;
 }

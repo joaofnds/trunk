@@ -116,7 +116,6 @@ export function filteredFiles(section: Section) {
 	return lists[section].matches;
 }
 
-/** A merge or a rebase in progress shows no commit form. */
 export async function focusDraftSummary() {
 	await commitForm?.focusDraftSummary();
 }

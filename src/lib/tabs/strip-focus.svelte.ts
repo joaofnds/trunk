@@ -6,12 +6,10 @@ interface StripFocusView {
 	readonly elements: StripElements;
 	readonly slots: () => readonly Slot[];
 	readonly activeTabId: () => string;
-	/** Whether the strip cuts a slot off or has scrolled it away. */
 	readonly isCut: (key: string) => boolean;
 	readonly onactivate: (tabId: string) => void;
 }
 
-/** Walks the strip with the keys, and keeps the focus in it as slots go. */
 export class StripFocus {
 	/** The chip that holds the focus. Arrowing onto one leaves the repository
 	 *  selected, so it borrows the strip's one Tab stop until the focus leaves
@@ -25,7 +23,6 @@ export class StripFocus {
 		$effect(() => this.#afterSlotsChange());
 	}
 
-	/** The key of the slot Tab stops at. */
 	get stop(): string {
 		return this.#chip ?? this.view.activeTabId();
 	}

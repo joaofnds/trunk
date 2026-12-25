@@ -72,8 +72,6 @@ const summary = $derived.by(() => {
 </section>
 
 <style>
-/* A branch's head stays in view while its commits scroll under it, and each
-   commit's head stays under that. */
 .head {
 	position: sticky;
 	top: 0;

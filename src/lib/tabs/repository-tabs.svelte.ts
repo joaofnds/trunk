@@ -33,7 +33,6 @@ interface RepositoryLifecycle {
 	failed(tab: OpenRepositoryTab, error: unknown): void;
 }
 
-/** One open of a repository, which every tab asking for it meanwhile shares. */
 class SharedOpen {
 	#waiting = 0;
 

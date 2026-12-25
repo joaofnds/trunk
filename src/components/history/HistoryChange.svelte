@@ -27,9 +27,6 @@ const followed = $derived(change.lines ?? []);
 const written = $derived(followed.filter((line) => line.written));
 </script>
 
-<!-- What a version changed: a file's subject or the first of the lines it
-     wrote, with the subject under that, after the event that changed the file
-     there, such as Added or Renamed. -->
 <span class={WHAT}>
 	{#if followed.length > 0}
 		{#if written.length > 0}
@@ -68,9 +65,6 @@ const written = $derived(followed.filter((line) => line.written));
 </span>
 
 <style>
-/* An event as short as Added sits beside the subject. A rename names the
-   whole path it left, so it takes a line of its own where the subject would
-   keep less than most of the width beside it. */
 @container file-history (max-width: 480px) {
 	.lead {
 		flex-wrap: wrap;

@@ -5,14 +5,11 @@ import { isTrunkError, safeInvoke } from "../invoke.js";
 import type { Scheduler } from "../scheduler.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 
-/** How long typing pauses before the search runs. */
 export const TYPING_PAUSE_MS = 200;
 
 interface SearchQuery {
 	readonly path: string;
 	readonly text: string;
-	/** Whether the user is still where they were when they typed it, so the first
-	 *  match may take them to it. */
 	readonly wantsFirstMatch: () => boolean;
 }
 
@@ -26,7 +23,6 @@ interface SearchAnswer {
 	readonly results: readonly SearchResult[];
 }
 
-/** A Next or Previous pressed while the matches were being read again. */
 interface PendingStep {
 	readonly index: number;
 	readonly isCurrent: () => boolean;
@@ -36,16 +32,13 @@ interface GraphSearchView {
 	readonly repository: () => string;
 	readonly pages: GraphPages;
 	readonly tabActive: () => boolean;
-	/** Answers whether the user has gone elsewhere since this call. */
 	readonly watchNavigation: () => () => boolean;
-	/** Selects a match and scrolls to it for as long as it is still wanted. */
 	readonly select: (oid: string, isWanted: () => boolean) => void;
 }
 
 const isGraphChanged = (error: unknown): boolean =>
 	isTrunkError(error) && error.code === "graph_changed";
 
-/** The search over the commits, its matches and the one the user is on. */
 export class GraphSearch {
 	#text = $state("");
 	#query = $state.raw<SearchQuery>();
@@ -198,8 +191,6 @@ export class GraphSearch {
 		if (this.#isCurrent(read)) this.#show({ read, results });
 	}
 
-	/** A search the backend refused because the graph moved on runs again once the
-	 *  graph has caught up. Where nothing newer arrived it is given up. */
 	async #fail(read: SearchRead, error: unknown): Promise<void> {
 		if (isGraphChanged(error)) {
 			await this.view.pages.catchUp();

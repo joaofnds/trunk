@@ -8,7 +8,6 @@ import {
 } from "./repository-tabs.svelte.js";
 import type { TabInfo } from "./tab-types.js";
 
-/** How many review comments the toolbar counts, and the most urgent of each. */
 export interface CommentCounts {
 	readonly view: number;
 	readonly total: number;
@@ -23,16 +22,11 @@ const NO_COMMENTS: CommentCounts = {
 	totalTone: null,
 };
 
-/** What the window keeps for a tab beside the repository view it draws, which
- *  is gone while the tab has none. */
 export class TabState {
 	readonly mergePicks = new MergePicksStore();
-	/** The commit the tab's graph shows as HEAD, which the toolbar aims Undo at. */
 	shownHead = $state<string | null>(null);
-	/** Why the repository chosen on the welcome screen did not open. */
 	openError = $state<string | null>(null);
 	commentCounts = $state.raw(NO_COMMENTS);
-	/** Whether the repository holds uncommitted changes. */
 	dirty = $state(false);
 	#recovery = $state.raw<{ readonly error: string | null } | null>(null);
 
@@ -47,8 +41,6 @@ export class TabState {
 		return this.#recovery;
 	}
 
-	/** Takes how reading back the last run's unsaved work ended, where `error`
-	 *  says why some of it is not back. */
 	recovered(error: string | null): void {
 		this.#recovery = { error };
 		if (error !== null) this.onunrecovered(error);
@@ -56,21 +48,16 @@ export class TabState {
 }
 
 interface TabStatesView {
-	/** A tab's fetch of every remote finished. */
 	onfetched(tabId: string): void;
-	/** Work the last run left unsaved in a tab could not be read back. */
 	onunrecovered(error: string): void;
 }
 
 export class TabStates {
 	readonly #states = new SvelteMap<string, TabState>();
-	/** Remote operations whose tab closed, by repository. */
 	readonly #orphaned = new Map<string, RemoteState>();
 
 	constructor(private readonly view: TabStatesView) {}
 
-	/** Gives a tab a fresh state, which takes over the remote operation a closed
-	 *  tab left running in the same repository. */
 	create({ id, repoPath }: RepositoryTab): void {
 		const remoteState = this.#adopt(repoPath) ?? this.#newRemoteState();
 
@@ -103,7 +90,6 @@ export class TabStates {
 		this.#states.delete(tabId);
 	}
 
-	/** Whether any tab runs a push, pull or fetch the user started. */
 	get remoteBusy(): boolean {
 		return Array.from(this.#states.values()).some(
 			({ remoteState }) => remoteState.running !== null,

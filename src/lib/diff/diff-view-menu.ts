@@ -4,7 +4,6 @@ import { detectionEntries } from "../history/blame-options.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
 
-/** A way of showing the diff that the More menu turns on and off. */
 export interface ViewToggle {
 	readonly text: string;
 	readonly checked: boolean;
@@ -22,15 +21,12 @@ type ToggledSettings = Pick<
 	| "changeIgnoreWhitespace"
 >;
 
-/** Which of the settings the view on screen can follow. */
 interface ViewAbilities {
 	/** Wrapped rows need a font whose every glyph is as wide as the next. */
 	readonly wraps: boolean;
-	/** Rendered Markdown draws no invisible characters. */
 	readonly drawsInvisibles: boolean;
 }
 
-/** The toggles the More menu offers, each at its setting's current state. */
 export function viewToggles(
 	settings: ToggledSettings,
 	{ wraps, drawsInvisibles }: ViewAbilities,
@@ -57,7 +53,6 @@ export function viewToggles(
 	];
 }
 
-/** The blame options the More menu offers, where the diff can blame. */
 interface BlameChoices {
 	readonly detection: Detection;
 	readonly onchange: (chosen: Detection) => void;
@@ -65,8 +60,6 @@ interface BlameChoices {
 
 const BLAME_OPTIONS = "Blame options";
 
-/** Shows the More menu below `anchor`: the view's toggles, then the blame
- *  options in a submenu of their own where `blame` offers them. */
 export async function showDiffViewMenu({
 	anchor,
 	toggles,

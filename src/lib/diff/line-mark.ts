@@ -1,4 +1,3 @@
-/** Where a line stands in a run of selected lines. */
 export interface LineMark {
 	readonly selected: boolean;
 	readonly first: boolean;

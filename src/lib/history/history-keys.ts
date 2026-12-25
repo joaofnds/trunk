@@ -5,10 +5,6 @@ interface HistoryKeysView {
 	readonly onshowcommit: (commit: string) => void;
 }
 
-/** Steps through the versions with the up and down arrows and through the
- *  files the chosen version's commit changed with the left and right ones,
- *  shows the chosen version's commit in the graph with Enter, and ends the
- *  visit with Escape, on the code the history was opened from. */
 export function onHistoryKeys(view: HistoryKeysView) {
 	return (event: KeyboardEvent) => {
 		const act = actionOf(event.key, view);

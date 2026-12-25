@@ -76,8 +76,6 @@ export class OpenDiffs implements DiffLoad {
 		return this.#source.file;
 	}
 
-	/** The open file as its revision's list names it. The working tree's file
-	 *  is in no such list. */
 	get listed(): FileStatus | null {
 		return this.#revision?.listed ?? null;
 	}
@@ -100,7 +98,6 @@ export class OpenDiffs implements DiffLoad {
 		return this.#source.loading;
 	}
 
-	/** A current file is always whole, so it never waits for another shape. */
 	get payloadStale(): boolean {
 		return (
 			(this.#revision !== null ||

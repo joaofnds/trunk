@@ -10,15 +10,10 @@ interface RebaseKeysView {
 	/** The editor on the page. Each open tab has its own in the one document,
 	 *  and answers only the keys pressed in it. */
 	editor(): HTMLElement | undefined;
-	/** The dialog the message is written in, which keeps its own keys. */
 	messageDialog(): HTMLElement | null;
-	/** Whether git is running the plan, which holds it as it is. */
 	held(): boolean;
-	/** Gives the commit at the cursor another action. */
 	act(action: RebaseAction): void;
-	/** Moves the commit at the cursor. */
 	move(direction: 1 | -1): void;
-	/** Brings the commit at the cursor into view. */
 	reveal(): void;
 }
 
@@ -45,7 +40,6 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 		view.reveal();
 	}
 
-	/** What a chord does to the plan, or undefined for one it does not take. */
 	function commandOf(chord: string): (() => void) | undefined {
 		// Shift is held by the letter a user types in capitals.
 		const action = ACTIONS[chord.replace(/^Shift\+(?=.$)/, "")];

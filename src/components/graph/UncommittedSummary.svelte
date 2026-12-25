@@ -6,13 +6,9 @@ import HitArea from "../../lib/ui/HitArea.svelte";
 import ConventionalSummary from "./ConventionalSummary.svelte";
 
 interface Props {
-	/** The commit draft's subject, empty while it has none. */
 	summary: string;
-	/** How many files hold each kind of change. */
 	stats: WipStats;
-	/** Whether the draft's Summary field has the focus. */
 	draftFocused: boolean;
-	/** Asks for the draft's Summary field. */
 	onedit: () => void;
 	onfocus: () => void;
 }
