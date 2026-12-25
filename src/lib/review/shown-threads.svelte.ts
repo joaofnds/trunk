@@ -5,11 +5,11 @@ import type {
 	ThreadId,
 	ThreadState,
 } from "../command-replies.js";
-import type { ThreadFilter } from "../types.js";
 import {
 	ALL_THREADS,
 	filterThreads,
 	presetOf,
+	type ThreadFilter,
 	type ThreadPreset,
 	toggleStale,
 	toggleState,

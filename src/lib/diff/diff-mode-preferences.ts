@@ -1,10 +1,10 @@
+import type { ContentMode, LayoutMode } from "../files/diff-modes.js";
 import {
 	type Preference,
 	readPreference,
 	savePreference,
 } from "../settings/preferences.js";
 import { savedOption } from "../settings/saved-values.js";
-import type { ContentMode, LayoutMode } from "../types.js";
 
 export const contentModePreference = diffMode<ContentMode>(
 	"diff_content_mode",

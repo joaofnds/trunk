@@ -5,18 +5,18 @@ import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
+import type {
+	ContentMode,
+	LayoutMode,
+	RenderMode,
+} from "../../lib/files/diff-modes.js";
 import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import type { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
+import type { ReviewTally } from "../../lib/review/review-filter.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-	ReviewTally,
-} from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../files/FilePathLabel.svelte";

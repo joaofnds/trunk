@@ -2,11 +2,11 @@ import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import { sameData } from "../same-data.js";
 import type { Scheduler } from "../scheduler.js";
-import type { ContentMode } from "../types.js";
 import { modeFor } from "./loaded-diffs.js";
 import { fileFromCurrentRead } from "./revision-diff.svelte.js";
 

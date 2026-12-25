@@ -1,7 +1,7 @@
 import type { DiffRow } from "../command-replies.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import type { BlockSource } from "../markdown.js";
 import type { Markup } from "../markup.js";
-import type { ContentMode } from "../types.js";
 import type { RenderedRow } from "./rendered-rows.js";
 
 type ChangedRow = Extract<DiffRow, { readonly kind: "changed" }>;

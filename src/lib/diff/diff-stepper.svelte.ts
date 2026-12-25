@@ -1,7 +1,7 @@
 import { onMount } from "svelte";
+import type { ContentMode } from "../files/diff-modes.js";
 import { RowFlash } from "../row-flash.svelte.js";
 import type { Scheduler } from "../scheduler.js";
-import type { ContentMode } from "../types.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
 import { type StopJump, type StopPosition, stopPosition } from "./diff-nav.js";
 import type { DiffRowModel } from "./diff-rows.js";

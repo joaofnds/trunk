@@ -4,7 +4,7 @@ import {
 	type TextFont,
 	truncateMiddle,
 } from "../text-measure.js";
-import type { OverlayNode, OverlayRefPill } from "../types.js";
+import type { OverlayNode } from "./active-lanes.js";
 import {
 	BADGE_FONT_SIZE,
 	COLUMN_PADDING_X,
@@ -94,6 +94,29 @@ export function refRowChrome(overflowCount: number): number {
 		ICON_GAP +
 		badge
 	);
+}
+
+/** A pill placed in the overlay, in pixels from its top left. */
+export interface OverlayRefPill {
+	readonly x: number;
+	/** The middle of the pill's height. */
+	readonly y: number;
+	readonly width: number;
+	readonly textWidth: number;
+	/** The ref the pill names, first in `allRefs`. */
+	readonly primary: RefLabel;
+	readonly truncatedLabel: string;
+	readonly isRemoteOnly: boolean;
+	readonly overflowCount: number;
+	/** The hovered row's lane name: a real pill, drawn dimmed. */
+	readonly isGhost?: boolean;
+	readonly allRefs: readonly RefLabel[];
+	readonly dotCx: number;
+	readonly dotCy: number;
+	readonly commitColorIndex: number;
+	readonly rowIndex: number;
+	/** Whether the commit's dot is a merge's, drawn as an outline. */
+	readonly isHollow: boolean;
 }
 
 /** The column the ref pills sit in. */

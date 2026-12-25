@@ -7,8 +7,8 @@ import {
 	filesListed,
 	sectionOf,
 } from "../../__tests__/helpers/staging-panel.js";
+import type { ReviewTally } from "../../lib/review/review-filter.js";
 import { toasts } from "../../lib/toast.svelte.js";
-import type { ReviewTally } from "../../lib/types.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 let host: StagingHost;

@@ -4,12 +4,21 @@ import {
 	type Thread,
 	type ThreadState,
 } from "../command-replies.js";
-import type {
-	ReviewFilter,
-	ReviewTally,
-	ReviewTone,
-	ThreadFilter,
-} from "../types.js";
+
+/** Which review threads show: those in one of `states`, and a stale one only
+ *  while `stale` is on. */
+export interface ThreadFilter {
+	readonly states: readonly ThreadState[];
+	readonly stale: boolean;
+}
+
+/** `"none"` hides every thread and leaves the review's actions working. */
+export type ReviewFilter = ThreadFilter | "none";
+
+export type ReviewTone = "open" | "addressed" | "done" | "dismissed" | "stale";
+
+/** How many counted threads fall in each tone. */
+export type ReviewTally = Partial<Record<ReviewTone, number>>;
 
 export const ALL_THREADS: ThreadFilter = { states: THREAD_STATES, stale: true };
 

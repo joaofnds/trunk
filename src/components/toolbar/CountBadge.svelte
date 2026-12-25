@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ReviewTone } from "../../lib/types.js";
+import type { ReviewTone } from "../../lib/review/review-filter.js";
 
 interface Props {
 	count: number;

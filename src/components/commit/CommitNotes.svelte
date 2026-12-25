@@ -12,9 +12,9 @@ import {
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import {
 	filterThreads,
+	type ReviewFilter,
 	threadMatchesFilter,
 } from "../../lib/review/review-filter.js";
-import type { ReviewFilter } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 import ThreadCard from "../review/ThreadCard.svelte";

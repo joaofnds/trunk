@@ -5,8 +5,7 @@ import {
 	savePreference,
 } from "../settings/preferences.js";
 import { showToast } from "../toast.svelte.js";
-import type { ThreadFilter } from "../types.js";
-import { ALL_THREADS } from "./review-filter.js";
+import { ALL_THREADS, type ThreadFilter } from "./review-filter.js";
 
 const HIDDEN_KEY = "review_filter";
 

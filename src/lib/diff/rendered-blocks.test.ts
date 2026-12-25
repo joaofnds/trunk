@@ -7,7 +7,7 @@ import {
 } from "../../__tests__/helpers/markdown-rows.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import type { DiffRow } from "../command-replies.js";
-import type { ContentMode } from "../types.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { inlineRow, splitSegments } from "./rendered-blocks.js";
 
 const list = {

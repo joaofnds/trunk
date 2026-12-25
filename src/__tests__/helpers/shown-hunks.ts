@@ -7,7 +7,7 @@ import type {
 	HunkLayoutProps,
 	SelectionActionsPlace,
 } from "../../lib/diff/hunk-layout.js";
-import type { ContentMode } from "../../lib/types.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import {
 	added,
 	changedFile,

@@ -1,4 +1,4 @@
-import type { WipStats } from "../../lib/types.js";
+import type { WipStats } from "../../lib/graph/wip-badges.js";
 
 export const NOTHING_CHANGED: WipStats = {
 	modified: 0,

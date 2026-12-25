@@ -1,7 +1,7 @@
 <script lang="ts">
 import Search from "@lucide/svelte/icons/search";
 import { onMac } from "../../lib/keyboard.js";
-import type { RebaseBase } from "../../lib/types.js";
+import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
 import BranchChip from "../BranchChip.svelte";

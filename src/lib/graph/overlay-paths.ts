@@ -2,9 +2,16 @@ import type {
 	OverlayConnection,
 	OverlayGraphData,
 	OverlayNode,
-	OverlayPath,
-} from "../types.js";
+} from "./active-lanes.js";
 import { DASH, DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
+
+export interface OverlayPath {
+	readonly d: string;
+	readonly colorIndex: number;
+	readonly dashed: boolean;
+	readonly minRow: number;
+	readonly maxRow: number;
+}
 
 export interface PathContext {
 	readonly cx: (col: number) => number;

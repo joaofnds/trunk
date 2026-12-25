@@ -1,6 +1,7 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
+import type { OverlayNode } from "../../lib/graph/active-lanes.js";
 import {
 	fadesRails,
 	type GraphBand,
@@ -14,8 +15,10 @@ import {
 	EDGE_STROKE,
 } from "../../lib/graph/graph-constants.js";
 import { LANE_COUNT, laneColor } from "../../lib/graph/lanes.js";
-import type { PathContext } from "../../lib/graph/overlay-paths.js";
-import type { OverlayNode, OverlayPath } from "../../lib/types.js";
+import type {
+	OverlayPath,
+	PathContext,
+} from "../../lib/graph/overlay-paths.js";
 import GraphDot from "./GraphDot.svelte";
 
 interface Props {

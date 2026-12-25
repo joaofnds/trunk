@@ -19,6 +19,7 @@ import {
 	GraphScroller,
 } from "../../lib/graph/graph-scroller.svelte.js";
 import { GraphSearch } from "../../lib/graph/graph-search.svelte.js";
+import type { WipStats } from "../../lib/graph/wip-badges.js";
 import { isWipRow, WIP_OID } from "../../lib/graph/wip-row.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
@@ -30,7 +31,6 @@ import type { ReviewComments } from "../../lib/review/review-comments.svelte.js"
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import { measureTextWidth } from "../../lib/text-measure.js";
-import type { WipStats } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import InputDialog from "../InputDialog.svelte";
 import SearchBar from "../SearchBar.svelte";

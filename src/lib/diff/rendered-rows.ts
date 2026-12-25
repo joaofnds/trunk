@@ -1,5 +1,5 @@
 import type { DiffRow, MarkdownDiff } from "../command-replies.js";
-import type { ContentMode } from "../types.js";
+import type { ContentMode } from "../files/diff-modes.js";
 
 /** A row of the rendered document as every layout draws it, or the unchanged
  *  lines folded away between two of them. */

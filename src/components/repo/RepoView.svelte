@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { openFocusedFind } from "../../lib/find-scope.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import { onMenuCommand } from "../../lib/menu-command.js";
@@ -13,7 +13,6 @@ import {
 import { SidePanes } from "../../lib/repo/side-panes.svelte.js";
 import { badgeFor } from "../../lib/review/review-filter.js";
 import { clearErrorsSaying } from "../../lib/toast.svelte.js";
-import type { ContentMode } from "../../lib/types.js";
 import FileFinder from "../files/FileFinder.svelte";
 import MachineBand from "../tabs/MachineBand.svelte";
 import InteractiveRebase from "./InteractiveRebase.svelte";

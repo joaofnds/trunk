@@ -11,8 +11,8 @@ import {
 } from "../../lib/diff/hunk-layout.js";
 import { hunkLineGrip } from "../../lib/diff/line-grip.js";
 import { lineMark } from "../../lib/diff/line-mark.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
-import type { ContentMode } from "../../lib/types.js";
 import BlameCell from "./BlameCell.svelte";
 import CodeLine from "./CodeLine.svelte";
 import DiffSurface from "./DiffSurface.svelte";

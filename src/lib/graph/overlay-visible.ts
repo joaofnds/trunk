@@ -1,4 +1,6 @@
-import type { OverlayNode, OverlayPath, OverlayRefPill } from "../types.js";
+import type { OverlayNode } from "./active-lanes.js";
+import type { OverlayPath } from "./overlay-paths.js";
+import type { OverlayRefPill } from "./ref-pill-data.js";
 
 export interface OverlayElements {
 	readonly paths: readonly OverlayPath[];

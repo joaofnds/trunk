@@ -1,4 +1,4 @@
-import type { ContentMode } from "../types.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { isChange } from "./diff-line.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
 

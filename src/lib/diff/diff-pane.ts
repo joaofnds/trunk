@@ -1,8 +1,12 @@
 import type { FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import type {
+	ContentMode,
+	LayoutMode,
+	RenderMode,
+} from "../files/diff-modes.js";
 import type { ChangedFile } from "../files/shown-file.js";
 import { isMarkdownPath } from "../markdown.js";
-import type { ContentMode, LayoutMode, RenderMode } from "../types.js";
 import { isImagePath } from "./binary-file.js";
 
 type SourcePane = "hunk" | "full" | "split";

@@ -31,6 +31,11 @@ import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
+import type {
+	ContentMode,
+	LayoutMode,
+	RenderMode,
+} from "../../lib/files/diff-modes.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import { findScope } from "../../lib/find-scope.js";
@@ -50,7 +55,10 @@ import type {
 	ReviewComposerTarget,
 } from "../../lib/review/review-composer.svelte.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import { tallyBadgeThreads } from "../../lib/review/review-filter.js";
+import {
+	type ReviewFilter,
+	tallyBadgeThreads,
+} from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { threadsOnFile } from "../../lib/review/thread-location.js";
 import type {
@@ -58,12 +66,6 @@ import type {
 	StagingActionCompletion,
 	StagingSide,
 } from "../../lib/staging/working-tree-file.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-	ReviewFilter,
-} from "../../lib/types.js";
 import CommentComposer from "./CommentComposer.svelte";
 import DiffFind from "./DiffFind.svelte";
 import DiffToolbar from "./DiffToolbar.svelte";

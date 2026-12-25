@@ -7,7 +7,7 @@ import type {
 	FileStatus,
 	ObjectId,
 } from "../../lib/command-replies.js";
-import type { ContentMode } from "../../lib/types.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { makeFile, makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
 import {

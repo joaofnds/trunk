@@ -1,10 +1,10 @@
 import { untrack } from "svelte";
 import type { ThreadId } from "../command-replies.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { measure } from "../perf.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 import { getScheduler } from "../scheduler.js";
-import type { ContentMode } from "../types.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
 import type { DiffNav, StopPosition } from "./diff-nav.js";
 import { rangeEdgeAt } from "./diff-ranges.js";

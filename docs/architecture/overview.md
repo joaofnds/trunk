@@ -142,7 +142,7 @@
 **Frontend Library Layer:**
 - Purpose: Pure utilities, IPC wrapper, Svelte reactive stores
 - Location: `src/lib/`
-- Contains: `invoke.ts`, `command-arguments.ts` and `command-replies.ts` (what every command takes and answers with, written from Rust by `just command-types`), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
+- Contains: `invoke.ts`, `command-arguments.ts` and `command-replies.ts` (what every command takes and answers with, written from Rust by `just command-types`), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, graph pipeline utilities
 - Depends on: `@tauri-apps/api/*` plugins
 - Used by: `src/components/`
 

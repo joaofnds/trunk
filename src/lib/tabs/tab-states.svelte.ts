@@ -2,7 +2,7 @@ import { SvelteMap } from "svelte/reactivity";
 import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { MergePicksStore } from "../merge/merge-picks.js";
 import { RemoteState } from "../remote/remote-state.svelte.js";
-import type { ReviewTone } from "../types.js";
+import type { ReviewTone } from "../review/review-filter.js";
 import {
 	type RepositoryTab,
 	repositoryPathKey,

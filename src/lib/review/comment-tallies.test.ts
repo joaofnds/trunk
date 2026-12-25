@@ -4,7 +4,6 @@ import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor, ReviewSnapshots, Thread } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
-import type { ReviewTally } from "../types.js";
 import {
 	buildCommentTallies,
 	commitOidForComment,
@@ -12,7 +11,7 @@ import {
 	fileTallyKey,
 	tallyInSubtree,
 } from "./comment-tallies.js";
-import { ALL_THREADS } from "./review-filter.js";
+import { ALL_THREADS, type ReviewTally } from "./review-filter.js";
 
 const EMPTY_SNAPSHOTS: ReviewSnapshots = {
 	working_tree_snapshot: null,

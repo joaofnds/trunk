@@ -1,7 +1,7 @@
 import type { GraphCommit } from "../../lib/command-replies.js";
+import type { OverlayConnection } from "../../lib/graph/active-lanes.js";
 import LINK_CASES from "../../lib/graph/link-cases.json";
 import { withWipRow } from "../../lib/graph/wip-row.js";
-import type { OverlayConnection } from "../../lib/types.js";
 import { makeCommit, makeEdge } from "./factories.js";
 
 interface LinkCase {

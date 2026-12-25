@@ -5,10 +5,11 @@ import {
 	atTop,
 	type ReadingAnchor,
 } from "../../lib/diff/diff-reading-place.svelte.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { VersionRead } from "../../lib/history/file-version.svelte.js";
-import type { ContentMode, ReviewFilter } from "../../lib/types.js";
+import type { ReviewFilter } from "../../lib/review/review-filter.js";
 import DiffPanel from "../diff/DiffPanel.svelte";
 
 interface Props {

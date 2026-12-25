@@ -17,7 +17,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
 import type { GraphCommit, GraphResponse } from "../src/lib/command-replies.js";
-import { buildGraphData } from "../src/lib/graph/active-lanes.js";
+import {
+	buildGraphData,
+	type OverlayNode,
+} from "../src/lib/graph/active-lanes.js";
 import {
 	DASH,
 	DOT_RADIUS,
@@ -30,7 +33,6 @@ import {
 	wipMarkerPath,
 } from "../src/lib/graph/overlay-paths.js";
 import { isWipRow, withWipRow } from "../src/lib/graph/wip-row.js";
-import type { OverlayNode } from "../src/lib/types.js";
 import { TOKENS } from "./graph-connector-render.js";
 
 const EXPORTS_DIR = "src-tauri/git/graph-corpus/goldens/exports";

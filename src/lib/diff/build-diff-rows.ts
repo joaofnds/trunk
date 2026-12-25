@@ -5,6 +5,7 @@ import type {
 	Thread,
 } from "../command-replies.js";
 import { displayColumns } from "../display-columns.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { pairLines } from "../files/line-pairs.js";
 import type { LineNumbers } from "../files/shown-file.js";
 import {
@@ -16,9 +17,8 @@ import {
 	composerOpensAbove,
 	composerSitsUnder,
 } from "../review/composer-place.js";
-import { filterThreads } from "../review/review-filter.js";
+import { filterThreads, type ReviewFilter } from "../review/review-filter.js";
 import { threadsOnFile } from "../review/thread-location.js";
-import type { ContentMode, ReviewFilter } from "../types.js";
 import { binarySummary } from "./binary-file.js";
 import type { DiffRow, DiffRowModel, HunkNavEntry } from "./diff-rows.js";
 import { MARKER_CHARS, markerFor } from "./line-marker.js";

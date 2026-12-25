@@ -16,11 +16,14 @@ import {
 	makePathContext,
 } from "../../lib/graph/overlay-paths.js";
 import { getVisibleOverlayElements } from "../../lib/graph/overlay-visible.js";
-import { buildRefPills, refPill } from "../../lib/graph/ref-pill-data.js";
+import {
+	buildRefPills,
+	type OverlayRefPill,
+	refPill,
+} from "../../lib/graph/ref-pill-data.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import { measureTextWidth } from "../../lib/text-measure.js";
-import type { OverlayRefPill } from "../../lib/types.js";
 import GraphLanes from "./GraphLanes.svelte";
 import RefPill from "./RefPill.svelte";
 import RefPillFullName from "./RefPillFullName.svelte";

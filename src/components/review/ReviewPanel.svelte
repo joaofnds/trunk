@@ -18,6 +18,7 @@ import type {
 	ReviewNoteEditorSession,
 	ThreadEditorSession,
 } from "../../lib/review/review-editors.svelte.js";
+import type { ThreadFilter } from "../../lib/review/review-filter.js";
 import { ReviewFocus } from "../../lib/review/review-focus.svelte.js";
 import {
 	onReviewKeys,
@@ -37,7 +38,6 @@ import { UnreadReplies } from "../../lib/review/unread-replies.svelte.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { showToast } from "../../lib/toast.svelte.js";
-import type { ThreadFilter } from "../../lib/types.js";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import ReviewBranchSection from "./ReviewBranchSection.svelte";

@@ -9,8 +9,10 @@ import {
 	ReviewPanelHost,
 	SETTLED,
 } from "../../__tests__/helpers/review-panel-host.js";
-import { ALL_THREADS } from "../../lib/review/review-filter.js";
-import type { ThreadFilter } from "../../lib/types.js";
+import {
+	ALL_THREADS,
+	type ThreadFilter,
+} from "../../lib/review/review-filter.js";
 
 /** One thread in each state a review shows but dismissed, and a stale open one. */
 const THREADS = [

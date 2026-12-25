@@ -1,6 +1,7 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
+import type { OverlayNode } from "../../lib/graph/active-lanes.js";
 import {
 	DASH,
 	DOT_RADIUS,
@@ -9,7 +10,6 @@ import {
 } from "../../lib/graph/graph-constants.js";
 import { laneColor } from "../../lib/graph/lanes.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
-import type { OverlayNode } from "../../lib/types.js";
 
 interface Props {
 	node: OverlayNode;

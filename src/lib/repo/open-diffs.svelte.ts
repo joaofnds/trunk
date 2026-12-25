@@ -7,6 +7,7 @@ import type {
 } from "../command-replies.js";
 import { type DiffLoad, readInAnotherMode } from "../diff/diff-load.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
 import type { ComparePair, SelectionState } from "../graph/compare-select.js";
 import { commentsForView } from "../review/comment-matching.js";
@@ -15,7 +16,6 @@ import {
 	type ReviewComposerTarget,
 } from "../review/review-composer.svelte.js";
 import type { StagingFile } from "../staging/working-tree-file.js";
-import type { ContentMode } from "../types.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";

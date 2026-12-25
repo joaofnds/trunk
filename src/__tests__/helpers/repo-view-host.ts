@@ -22,13 +22,13 @@ import type {
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import type { ComparedCommits } from "../../lib/graph/compare-select.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
-import type { ContentMode } from "../../lib/types.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
 import { makeBranch, makeCommit } from "./factories.js";

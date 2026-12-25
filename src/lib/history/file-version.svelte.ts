@@ -1,9 +1,9 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
-import type { ContentMode } from "../types.js";
 import type { FileAtCommit } from "./file-history.js";
 
 /** A commit, and what it did to one file against its first parent, with every

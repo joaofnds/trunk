@@ -2,7 +2,6 @@ import { onDestroy, tick, untrack } from "svelte";
 import { onAppEvent } from "../app-event.js";
 import type { ReviewId, Thread } from "../command-replies.js";
 import type { Scheduler } from "../scheduler.js";
-import type { ReviewFilter } from "../types.js";
 import { isUpdateFrozen } from "../update-freeze.js";
 import { buildCommentTallies } from "./comment-tallies.js";
 import { ReviewComments } from "./review-comments.svelte.js";
@@ -11,6 +10,7 @@ import {
 	type ReviewEditorHost,
 	ReviewEditorStore,
 } from "./review-editors.svelte.js";
+import type { ReviewFilter } from "./review-filter.js";
 import { ReviewSession } from "./review-session.svelte.js";
 import { provideSigningReviewer } from "./reviewer.svelte.js";
 

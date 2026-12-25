@@ -1,4 +1,4 @@
-import type { ContentMode } from "../types.js";
+import type { ContentMode } from "../files/diff-modes.js";
 
 /** How the read behind a diff on show is doing. */
 export interface DiffLoad {

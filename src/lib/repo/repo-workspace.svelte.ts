@@ -4,6 +4,7 @@ import type { DiffRequestOptions } from "../command-arguments.js";
 import type { Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import { GraphPages } from "../graph/graph-pages.svelte.js";
@@ -17,6 +18,7 @@ import {
 import type { PressTarget } from "../history/history-press.svelte.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
 import { RepoReview } from "../review/repo-review.svelte.js";
+import type { ReviewFilter } from "../review/review-filter.js";
 import { diffTakesComments } from "../review/takes-comments.js";
 import type { WindowReview } from "../review/window-review.svelte.js";
 import { sameData } from "../same-data.js";
@@ -29,7 +31,6 @@ import {
 import type { StagingFile } from "../staging/working-tree-file.js";
 import type { TabState } from "../tabs/tab-states.svelte.js";
 import { showToast } from "../toast.svelte.js";
-import type { ContentMode, ReviewFilter } from "../types.js";
 import { AnnouncedChanges } from "./announced-changes.svelte.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";

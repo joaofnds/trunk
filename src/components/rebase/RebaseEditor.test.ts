@@ -9,7 +9,7 @@ import {
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { RebaseBase } from "../../lib/types.js";
+import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 
 const BASE_OID = "9959ac6f00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5";
 

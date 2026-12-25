@@ -3,7 +3,7 @@ import { treeIndent } from "../../lib/chrome-heights.js";
 import { filePathText } from "../../lib/files/file-path.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
 import { STATUS_BADGES } from "../../lib/files/status-badges.js";
-import type { ReviewTally } from "../../lib/types.js";
+import type { ReviewTally } from "../../lib/review/review-filter.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";

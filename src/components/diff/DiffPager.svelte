@@ -2,7 +2,7 @@
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import type { DiffNav, StopPosition } from "../../lib/diff/diff-nav.js";
-import type { ContentMode } from "../../lib/types.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {

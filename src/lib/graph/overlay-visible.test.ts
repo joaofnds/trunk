@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeRef } from "../../__tests__/helpers/factories.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
-import type {
-	OverlayConnection,
-	OverlayNode,
-	OverlayPath,
-	OverlayRefPill,
-} from "../types.js";
-import { buildOverlayPaths } from "./overlay-paths.js";
+import type { OverlayConnection, OverlayNode } from "./active-lanes.js";
+import { buildOverlayPaths, type OverlayPath } from "./overlay-paths.js";
 import {
 	getVisibleOverlayElements,
 	type OverlayElements,
 } from "./overlay-visible.js";
+import type { OverlayRefPill } from "./ref-pill-data.js";
 
 /** Factory: minimal OverlayPath with minRow/maxRow */
 function makePath(overrides: {

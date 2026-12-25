@@ -13,6 +13,10 @@
  */
 
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
+import type {
+	OverlayConnection,
+	OverlayNode,
+} from "../src/lib/graph/active-lanes.js";
 import {
 	DASH,
 	DOT_RADIUS,
@@ -24,7 +28,6 @@ import {
 	buildOverlayPaths,
 	wipMarkerPath,
 } from "../src/lib/graph/overlay-paths.js";
-import type { OverlayConnection, OverlayNode } from "../src/lib/types.js";
 
 /** Mirrors the :root block in src/tokens.css — the only place these values are authored. */
 export const TOKENS = `

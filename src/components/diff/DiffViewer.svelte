@@ -17,6 +17,7 @@ import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
+import type { ContentMode, RenderMode } from "../../lib/files/diff-modes.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { ChangedFile } from "../../lib/files/shown-file.js";
 import type { BlockSource } from "../../lib/markdown.js";
@@ -24,7 +25,6 @@ import {
 	type DiffComposer,
 	diffHoldsComposer,
 } from "../../lib/review/composer-place.js";
-import type { ContentMode, RenderMode } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import FullFileView from "./FullFileView.svelte";
 import HunkView from "./HunkView.svelte";

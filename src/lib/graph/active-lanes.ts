@@ -1,10 +1,33 @@
 import type { GraphCommit } from "../command-replies.js";
-import type {
-	OverlayConnection,
-	OverlayGraphData,
-	OverlayNode,
-} from "../types.js";
 import { isWipRow } from "./wip-row.js";
+
+/** A commit's dot, its place counted in lanes across and rows down. */
+export interface OverlayNode {
+	readonly oid: string;
+	readonly x: number;
+	readonly y: number;
+	readonly colorIndex: number;
+	readonly isMerge: boolean;
+	readonly isBranchTip: boolean;
+	readonly isStash: boolean;
+	readonly isWip: boolean;
+}
+
+/** The line from a commit to one parent, its ends counted as a dot's place
+ *  is. */
+export interface OverlayConnection {
+	readonly childX: number;
+	readonly childY: number;
+	readonly parentX: number;
+	readonly parentY: number;
+	readonly colorIndex: number;
+	readonly dashed: boolean;
+}
+
+export interface OverlayGraphData {
+	readonly nodes: readonly OverlayNode[];
+	readonly connections: readonly OverlayConnection[];
+}
 
 /** The commits loaded so far, which a parent may sit beyond. */
 interface LoadedPage {

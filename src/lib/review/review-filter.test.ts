@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import type { ReviewFilter } from "../types.js";
 import {
 	ALL_THREADS,
 	badgeFor,
@@ -10,6 +9,7 @@ import {
 	isSettled,
 	mostUrgentTone,
 	presetOf,
+	type ReviewFilter,
 	THREAD_PRESETS,
 	tallyBadgeThreads,
 	toggleStale,

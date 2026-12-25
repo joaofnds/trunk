@@ -2,11 +2,11 @@
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import { plural } from "../lib/plural.js";
 import {
+	type ReviewTally,
 	tallyBreakdown,
 	tallyEntries,
 	tallyTotal,
 } from "../lib/review/review-filter.js";
-import type { ReviewTally } from "../lib/types.js";
 
 interface Props {
 	tally: ReviewTally | null | undefined;

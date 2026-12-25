@@ -22,10 +22,10 @@ import {
 } from "../../lib/review/comment-tallies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import type { ReviewFilter } from "../../lib/review/review-filter.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { shortOid } from "../../lib/short-oid.js";
-import type { ReviewFilter } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import ChangedFileList from "../files/ChangedFileList.svelte";
 import PaneFind from "../PaneFind.svelte";

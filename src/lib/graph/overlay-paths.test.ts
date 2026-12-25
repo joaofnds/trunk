@@ -4,7 +4,7 @@ import type {
 	OverlayConnection,
 	OverlayGraphData,
 	OverlayNode,
-} from "../types.js";
+} from "./active-lanes.js";
 import { DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
 import {
 	buildOverlayPaths,

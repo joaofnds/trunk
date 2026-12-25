@@ -1,7 +1,7 @@
 <script lang="ts">
 import { type ComponentProps, untrack } from "svelte";
 import RepoView from "../../components/repo/RepoView.svelte";
-import type { ContentMode } from "../../lib/types.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { repoViewProps } from "./repo-view-props.js";
 
 const {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit, RefLabel } from "../command-replies.js";
-import type { OverlayNode } from "../types.js";
+import type { OverlayNode } from "./active-lanes.js";
 import {
 	COLUMN_PADDING_X,
 	DOT_RADIUS,

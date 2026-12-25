@@ -10,11 +10,15 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { type ViewToggle, viewToggles } from "../../lib/diff/diff-view-menu.js";
 import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
+import type {
+	ContentMode,
+	LayoutMode,
+	RenderMode,
+} from "../../lib/files/diff-modes.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import type { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
 import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
-import type { ContentMode, LayoutMode, RenderMode } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import BlameToggle from "./BlameToggle.svelte";
 

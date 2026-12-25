@@ -9,8 +9,10 @@ import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import RebaseEditor from "../../components/rebase/RebaseEditor.svelte";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
-import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
-import type { RebaseBase } from "../../lib/types.js";
+import type {
+	RebaseBase,
+	RebaseStep,
+} from "../../lib/rebase/rebase-preview.svelte.js";
 import { clockContext } from "./clock-context.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 

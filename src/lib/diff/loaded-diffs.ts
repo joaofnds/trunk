@@ -1,7 +1,7 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
-import type { ContentMode } from "../types.js";
 
 export interface LoadedDiff {
 	readonly diff: FileDiff | null;

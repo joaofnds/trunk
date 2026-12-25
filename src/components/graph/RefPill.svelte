@@ -14,11 +14,13 @@ import {
 	PILL_STROKE,
 } from "../../lib/graph/graph-constants.js";
 import { laneColor } from "../../lib/graph/lanes.js";
-import { overflowBadgeWidth } from "../../lib/graph/ref-pill-data.js";
+import {
+	type OverlayRefPill,
+	overflowBadgeWidth,
+} from "../../lib/graph/ref-pill-data.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import { checksOut, refOfLabel } from "../../lib/refs/shown-ref.js";
-import type { OverlayRefPill } from "../../lib/types.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 
 interface Props {

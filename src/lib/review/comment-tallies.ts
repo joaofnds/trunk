@@ -1,8 +1,14 @@
 import type { ReviewSnapshots, Thread } from "../command-replies.js";
 import type { TreeNode } from "../files/build-tree.js";
 import { WIP_OID } from "../graph/wip-row.js";
-import type { ReviewFilter, ReviewTally, ReviewTone } from "../types.js";
-import { badgeToneForThread, sumTallies, tallyWith } from "./review-filter.js";
+import {
+	badgeToneForThread,
+	type ReviewFilter,
+	type ReviewTally,
+	type ReviewTone,
+	sumTallies,
+	tallyWith,
+} from "./review-filter.js";
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 

@@ -1,6 +1,7 @@
 import type { FileDiff } from "../command-replies.js";
 import { TAB_SIZE } from "../display-columns.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { inlineSide, type LineSide } from "../files/shown-file.js";
 import type { BlameCell, BlameColumn } from "../history/blame-column.svelte.js";
 import { CreditedRow } from "../history/credited-row.svelte.js";
@@ -8,7 +9,6 @@ import type { LineAuthor } from "../history/line-author.js";
 import type { LineCredit } from "../history/line-credit.svelte.js";
 import { measure } from "../perf.js";
 import type { DiffComposer } from "../review/composer-place.js";
-import type { ContentMode } from "../types.js";
 import {
 	buildInlineRows,
 	buildSplitRows,

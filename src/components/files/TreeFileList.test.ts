@@ -11,7 +11,7 @@ import {
 	flatList,
 	showFileList,
 } from "../../__tests__/helpers/shown-file-list.js";
-import type { ReviewTally } from "../../lib/types.js";
+import type { ReviewTally } from "../../lib/review/review-filter.js";
 import TreeFileList from "./TreeFileList.svelte";
 
 describe(TreeFileList, () => {

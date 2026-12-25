@@ -384,7 +384,7 @@ each. `commit.edges[]` is read for one purpose only: the same-column colour look
 above, and the off-page continuation, which uses that same edge to decide the child
 holds its column at all. Nothing consumes the Rust `EdgeType` variants on this side.
 
-**`OverlayConnection`** (`types.ts`): `childX/childY` → `parentX/parentY`, plus
+**`OverlayConnection`**: `childX/childY` → `parentX/parentY`, plus
 `colorIndex` and `dashed`. Same column and cross-column use the same record; Layer 3
 branches on the coordinates.
 
@@ -722,9 +722,8 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src-tauri/git/src/layout_dump.rs` | Renders a `GraphResult` as the deterministic text the committed layout text goldens (`goldens/graph/*.txt`) are pinned against; the JSON exports and the frontend render goldens have their own renderers |
 | `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the dirty counters |
 | `src-tauri/git/src/types.rs` | Rust types: `GraphCommit`, `GraphEdge`, `EdgeType` |
-| `src/lib/types.ts` | Overlay types (`OverlayNode`, `OverlayConnection`, `OverlayPath`) |
 | `src/lib/graph/wip-row.ts` | `withWipRow()` — prepends the WIP row at index 0 while the worktree is dirty |
-| `src/lib/graph/active-lanes.ts` | `buildGraphData()` — per-parent connections, off-page lane continuation, WIP sentinel |
+| `src/lib/graph/active-lanes.ts` | `buildGraphData()` — the overlay's nodes, per-parent connections, off-page lane continuation, WIP sentinel |
 | `src/lib/graph/overlay-paths.ts` | `buildOverlayPaths()` — SVG path generation; `wipMarkerPath()` — the WIP marker's ring |
 | `src/lib/graph/overlay-visible.ts` | Viewport culling of paths, dots and pills before render |
 | `src/lib/graph/lane-ref.ts` | `laneRefForRow()` — reads a row's `lane_ref`, the ref that opened its lane, for the hover pill |

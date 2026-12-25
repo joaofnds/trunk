@@ -10,11 +10,14 @@ import {
 	COLUMN_PADDING_X,
 	TABLE_INSET_X,
 } from "../../lib/graph/graph-constants.js";
+import type { WipStats } from "../../lib/graph/wip-badges.js";
 import { isWipRow } from "../../lib/graph/wip-row.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
-import { tallyTotal } from "../../lib/review/review-filter.js";
-import type { ReviewTally, WipStats } from "../../lib/types.js";
+import {
+	type ReviewTally,
+	tallyTotal,
+} from "../../lib/review/review-filter.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import Avatar from "../Avatar.svelte";
 import CommentBadge from "../CommentBadge.svelte";
