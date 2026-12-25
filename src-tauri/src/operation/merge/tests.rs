@@ -128,6 +128,30 @@ fn merge_branch_begin_fast_forwards_without_editor() {
 }
 
 #[test]
+fn a_branch_strictly_ahead_gets_a_merge_commit_where_the_user_turned_fast_forward_off() {
+    let (dir, repo) = ff_repo();
+    let before = repo.head().unwrap().target();
+    repo.config().unwrap().set_bool("merge.ff", false).unwrap();
+
+    let outcome = start(&repo, "feature").unwrap();
+
+    assert_eq!(kind_of(&outcome), "ready");
+    assert!(merge_head_path(&dir).exists());
+    assert_eq!(repo.head().unwrap().target(), before);
+}
+
+#[test]
+fn merging_a_branch_already_merged_leaves_nothing_to_commit() {
+    let (dir, repo) = ff_repo();
+    start(&repo, "feature").unwrap();
+
+    let outcome = start(&repo, "feature").unwrap();
+
+    assert_eq!(kind_of(&outcome), "fast_forwarded");
+    assert!(!merge_head_path(&dir).exists());
+}
+
+#[test]
 fn merge_branch_begin_non_ff_clean_returns_ready_with_verbatim_message() {
     let (dir, repo) = clean_divergent_repo();
     let outcome = start(&repo, "feature").unwrap();

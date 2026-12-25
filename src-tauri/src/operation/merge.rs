@@ -77,38 +77,38 @@ pub fn fast_forward(repo: &git2::Repository, target: CommitId) -> Result<(), Tru
     })
 }
 
-/// Merge `branch` into HEAD, fast-forwarding when it can and otherwise stopping
-/// before the merge commit.
+/// Merge `branch` into HEAD, stopping before the merge commit. Whether a branch strictly
+/// ahead gets one is git's to decide, from `merge.ff` and the branch's `mergeOptions`.
 fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
-    // Refuses a merge that is not a fast-forward before it changes anything.
-    let probe = UserGit::in_repository(repo)
-        .args(["merge", "--ff-only", "--", branch])
-        .output()
-        .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
-    if probe.status.success() {
-        return Ok(MergeBeginResult::FastForwarded);
-    }
-
-    let already_merging = repo.state() == git2::RepositoryState::Merge;
+    let already_merging = is_merging(repo);
 
     let output = UserGit::in_repository(repo)
         .args(["merge", "--no-commit", "--", branch])
         .output()
         .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
 
+    let started = !already_merging && is_merging(repo);
     if !output.status.success() {
         // A merge under --no-commit that started and still failed met a conflict. Its
         // index can hold none, when rerere.autoupdate staged the resolutions it knew.
-        let started = !already_merging && repo.state() == git2::RepositoryState::Merge;
         if started {
             return Ok(MergeBeginResult::Conflicts);
         }
+
         return Err(TrunkError::new(Code::MergeError, refusal(&output)));
+    }
+
+    if !started {
+        return Ok(MergeBeginResult::FastForwarded);
     }
 
     Ok(MergeBeginResult::Ready {
         message: prepared_message::read(repo)?.unwrap_or_default(),
     })
+}
+
+fn is_merging(repo: &git2::Repository) -> bool {
+    repo.state() == git2::RepositoryState::Merge
 }
 
 /// The name a user would type for the reference `branch` names: its short form,
