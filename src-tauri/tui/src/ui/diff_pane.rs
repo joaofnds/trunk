@@ -1,11 +1,15 @@
 //! Draws the open diff in the graph's place, as the GUI's `HunkView.svelte` draws its
 //! inline layout.
 
+use std::iter;
+use std::ops::Range;
+
 use ratatui::Frame;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use trunk_git::diff::{Hunk, Line as DiffLine, Origin};
+use trunk_git::error::TrunkError;
 
 use super::changed_file::file_line;
 use super::fit::{fit, text_lines};
@@ -20,24 +24,6 @@ const TAB_SIZE: usize = 4;
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.graph_rows.width);
-    let lines = match app.diff.read() {
-        None => Vec::new(),
-        Some(Ok(diff)) => diff_lines(diff, width),
-        Some(Err(error)) => {
-            let mut lines = text_lines(
-                "Could not read the diff",
-                width,
-                Style::new().fg(theme::DANGER).add_modifier(Modifier::BOLD),
-            );
-            lines.extend(text_lines(
-                &error.message,
-                width,
-                Style::new().fg(theme::TEXT_MUTED),
-            ));
-            lines
-        }
-    };
-
     let position = position(app);
     let room = width.saturating_sub(position.len());
     frame.render_widget(Paragraph::new(header(app, room)), regions.graph_header);
@@ -46,29 +32,108 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         regions.graph_header,
     );
 
+    let body = Body::of(app.diff.read(), width);
     let height = usize::from(regions.graph_rows.height);
-    let full = app.diff.offset.min(lines.len().saturating_sub(height));
-    app.diff.offset = View {
-        offset: full,
+    let offset = View {
+        offset: app.diff.offset.min(body.rows().saturating_sub(height)),
         selected: app.diff.row(),
     }
     .offset_showing_selection(height);
 
+    let mut lines = body.lines(offset..offset + height, width);
     let cursor = Style::new().bg(selection(app, Focus::Diff));
-    let shown: Vec<Line<'_>> = lines
-        .into_iter()
-        .enumerate()
-        .skip(app.diff.offset)
-        .take(height)
-        .map(|(row, line)| {
-            if row == app.diff.row() {
-                line.style(cursor)
-            } else {
-                line
+    if let Some(selected) = app
+        .diff
+        .row()
+        .checked_sub(offset)
+        .and_then(|row| lines.get_mut(row))
+    {
+        *selected = std::mem::take(selected).style(cursor);
+    }
+
+    app.diff.offset = offset;
+    frame.render_widget(Paragraph::new(lines), regions.graph_rows);
+}
+
+/// What the pane holds: the diff's rows, or a message in their place.
+enum Body<'a> {
+    Diff(&'a FileDiff),
+    Message(Vec<Line<'static>>),
+}
+
+impl<'a> Body<'a> {
+    fn of(read: Option<&'a Result<FileDiff, TrunkError>>, width: usize) -> Self {
+        let note = |text| Self::Message(vec![Line::styled(text, theme::TEXT_MUTED)]);
+
+        match read {
+            None => Self::Message(Vec::new()),
+            Some(Err(error)) => Self::Message(failure_lines(error, width)),
+            Some(Ok(diff)) if diff.binary => note(" Binary file"),
+            Some(Ok(diff)) if diff.hunks.is_empty() => note(" No changes"),
+            Some(Ok(diff)) => Self::Diff(diff),
+        }
+    }
+
+    fn rows(&self) -> usize {
+        match self {
+            Self::Diff(diff) => diff.rows(),
+            Self::Message(lines) => lines.len(),
+        }
+    }
+
+    /// The lines of the rows `shown`. A diff can hold tens of thousands, so no other row's
+    /// is made.
+    fn lines(self, shown: Range<usize>, width: usize) -> Vec<Line<'static>> {
+        match self {
+            Self::Diff(diff) => {
+                let widths = Widths {
+                    gutter: gutter_width(&diff.hunks),
+                    row: width,
+                };
+
+                rows_of(diff)
+                    .skip(shown.start)
+                    .take(shown.len())
+                    .map(|row| match row {
+                        Row::Header(hunk) => hunk_header(&text(&hunk.header), width),
+                        Row::Line(line) => diff_line(line, &widths),
+                    })
+                    .collect()
             }
-        })
-        .collect();
-    frame.render_widget(Paragraph::new(shown), regions.graph_rows);
+            Self::Message(lines) => lines
+                .into_iter()
+                .skip(shown.start)
+                .take(shown.len())
+                .collect(),
+        }
+    }
+}
+
+/// A row the diff is drawn in.
+enum Row<'a> {
+    Header(&'a Hunk),
+    Line(&'a DiffLine),
+}
+
+fn rows_of(diff: &FileDiff) -> impl Iterator<Item = Row<'_>> {
+    diff.hunks
+        .iter()
+        .flat_map(|hunk| iter::once(Row::Header(hunk)).chain(hunk.lines.iter().map(Row::Line)))
+}
+
+fn failure_lines(error: &TrunkError, width: usize) -> Vec<Line<'static>> {
+    let mut lines = text_lines(
+        "Could not read the diff",
+        width,
+        Style::new().fg(theme::DANGER).add_modifier(Modifier::BOLD),
+    );
+    lines.extend(text_lines(
+        &error.message,
+        width,
+        Style::new().fg(theme::TEXT_MUTED),
+    ));
+
+    lines
 }
 
 /// Which of the detail's files the diff is of, as ` 2/4 `, so stepping through them
@@ -101,28 +166,6 @@ fn header(app: &App, width: usize) -> Line<'static> {
     }
 
     Line::from(spans)
-}
-
-fn diff_lines(diff: &FileDiff, width: usize) -> Vec<Line<'static>> {
-    let muted = Style::new().fg(theme::TEXT_MUTED);
-    if diff.binary {
-        return vec![Line::styled(" Binary file", muted)];
-    }
-    if diff.hunks.is_empty() {
-        return vec![Line::styled(" No changes", muted)];
-    }
-
-    let widths = Widths {
-        gutter: gutter_width(&diff.hunks),
-        row: width,
-    };
-    let mut lines = Vec::new();
-    for hunk in &diff.hunks {
-        lines.push(hunk_header(&text(&hunk.header), width));
-        lines.extend(hunk.lines.iter().map(|line| diff_line(line, &widths)));
-    }
-
-    lines
 }
 
 /// The cells the widest line number takes.
