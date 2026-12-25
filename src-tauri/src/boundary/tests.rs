@@ -6,10 +6,10 @@ fn a_remote_marked_as_a_promisor_with_no_value_makes_a_partial_clone() {
     let (dir, repo) = fixture();
     add_to_config(&repo, "[remote \"origin\"]\n\tpromisor\n");
 
-    let boundary = Boundary::reading(
+    let boundary = tauri::async_runtime::block_on(Boundary::reading(
         dir.path(),
         &HistoryStart::new(git2::Oid::ZERO_SHA1, "a.txt"),
-    )
+    ))
     .unwrap();
 
     assert!(boundary.partial_clone);

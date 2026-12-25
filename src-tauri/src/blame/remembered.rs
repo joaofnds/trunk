@@ -4,12 +4,13 @@ use std::sync::Mutex;
 
 use git2::{Commit, Repository};
 use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::tree_entry;
 
 use super::settings::BlameSettings;
 use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
+use crate::boundary::off_the_runtime;
 
 /// Blames git already answered.
 ///
@@ -77,7 +78,7 @@ impl Version {
         let (dir, start) = (dir.to_path_buf(), query.start.clone());
         let (ignore_lists, detection) = (query.ignore_lists, query.detection);
 
-        tauri::async_runtime::spawn_blocking(move || {
+        off_the_runtime(move || {
             let settings = BlameSettings::read(&dir)?;
             let commit = last_change(&Repository::open(&dir)?, &start)?;
             Ok(Self {
@@ -89,7 +90,6 @@ impl Version {
             })
         })
         .await
-        .map_err(|e| TrunkError::new(Code::SpawnError, e.to_string()))?
     }
 }
 

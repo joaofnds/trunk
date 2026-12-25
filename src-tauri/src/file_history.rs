@@ -31,7 +31,7 @@ pub(crate) async fn file_history(
     query: &FileHistoryQuery,
 ) -> Result<FileHistory, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
-    let boundary = Boundary::reading(dir, &query.start)?;
+    let boundary = Boundary::reading(dir, &query.start).await?;
     let mut git = boundary.git();
     // A signature printed into the log, or a first commit shown without its change,
     // would break the records Trunk reads.

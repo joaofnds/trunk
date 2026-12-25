@@ -7,6 +7,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::setting;
 
+use crate::shell_env;
 use crate::user_git::{UserGit, refusal};
 
 pub(crate) struct Boundary {
@@ -17,21 +18,20 @@ pub(crate) struct Boundary {
 }
 
 impl Boundary {
-    pub(crate) fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
-        let config = git2::Repository::open(dir)?.config()?.snapshot()?;
-        // Git marks each remote a partial clone fetches from as a promisor. libgit2
-        // will not open a repository that also names `extensions.partialClone`.
-        let mut promisors = config.entries(Some(r"remote\..*\.promisor"))?;
-        let mut partial_clone = false;
-        while let Some(entry) = promisors.next() {
-            partial_clone |= git2::Config::parse_bool(setting::value_of(entry?)?)?;
-        }
+    pub(crate) async fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
+        let (dir, start) = (dir.to_path_buf(), start.clone());
 
-        Ok(Self {
-            dir: dir.to_path_buf(),
-            partial_clone,
-            start: start.clone(),
+        off_the_runtime(move || {
+            // The first git waits here for the login shell's PATH, not where it is built.
+            shell_env::system_path();
+
+            Ok(Self {
+                partial_clone: is_partial_clone(&dir)?,
+                dir,
+                start,
+            })
         })
+        .await
     }
 
     /// The user's git in the repository, reading each path as written, never
@@ -106,6 +106,28 @@ impl Boundary {
         };
         lookup().unwrap_or(false)
     }
+}
+
+/// Git marks each remote a partial clone fetches from as a promisor. libgit2 will not
+/// open a repository that also names `extensions.partialClone`.
+fn is_partial_clone(dir: &Path) -> Result<bool, TrunkError> {
+    let config = git2::Repository::open(dir)?.config()?.snapshot()?;
+    let mut promisors = config.entries(Some(r"remote\..*\.promisor"))?;
+    let mut partial_clone = false;
+    while let Some(entry) = promisors.next() {
+        partial_clone |= git2::Config::parse_bool(setting::value_of(entry?)?)?;
+    }
+
+    Ok(partial_clone)
+}
+
+/// Runs `work`, which opens a repository or reads a file, where it holds up no other task.
+pub(crate) async fn off_the_runtime<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
+) -> Result<T, TrunkError> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?
 }
 
 #[derive(Clone, Copy)]

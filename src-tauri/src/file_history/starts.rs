@@ -132,7 +132,7 @@ async fn touched(
 ) -> Result<Vec<HistoryStart>, TrunkError> {
     let mut kept = Vec::new();
     for start in candidates {
-        let boundary = Boundary::reading(dir, &start)?;
+        let boundary = Boundary::reading(dir, &start).await?;
         let mut git = boundary.git();
         git.args(["-c", "log.showSignature=false"])
             .args(["log", "-1", "--format=%H"])

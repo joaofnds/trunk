@@ -11,7 +11,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 
-use crate::boundary::{Boundary, ReadCommand};
+use crate::boundary::{Boundary, ReadCommand, off_the_runtime};
 use crate::user_git::refusal;
 
 pub(crate) mod line_credit;
@@ -60,14 +60,18 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 
 pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
-    let boundary = Boundary::reading(dir, &query.start)?;
+    let boundary = Boundary::reading(dir, &query.start).await?;
 
     let output = run(dir, &boundary, query, path, query.ignore_lists).await?;
     if output.status.success() {
-        let mut blame = porcelain::parse(&output.stdout)?;
-        blame.mark_edges(&shallow_edges(dir)?);
+        let dir = dir.to_path_buf();
+        return off_the_runtime(move || {
+            let mut blame = porcelain::parse(&output.stdout)?;
+            blame.mark_edges(&shallow_edges(&dir)?);
 
-        return Ok(blame);
+            Ok(blame)
+        })
+        .await;
     }
 
     let reason = refusal(&output);
@@ -124,7 +128,8 @@ async fn run(
     }
     match ignore_lists {
         IgnoreLists::Applied => {
-            if let Some(root) = root_list(dir)? {
+            let dir = dir.to_path_buf();
+            if let Some(root) = off_the_runtime(move || root_list(&dir)).await? {
                 git.arg("--ignore-revs-file").arg(root);
             }
         }

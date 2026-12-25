@@ -30,7 +30,7 @@ pub(crate) async fn line_history(
     query: &LineHistoryQuery,
 ) -> Result<LineHistory, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
-    let boundary = Boundary::reading(dir, &query.start)?;
+    let boundary = Boundary::reading(dir, &query.start).await?;
     let mut git = boundary.git();
     // The user's config can print a signature into the log, drop the a/ and b/ from
     // paths, or strip the space that opens a blank line, and each breaks the records

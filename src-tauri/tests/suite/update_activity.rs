@@ -59,7 +59,7 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
 const STARTS_WORK_WITHOUT_A_LEASE: [&str; 14] = [
     "activity/lease.rs",
     "application.rs",
-    "blame/remembered.rs",
+    "boundary.rs",
     "commands/updates/updates_drained.rs",
     "commands/updates/updates_enable.rs",
     "commands/updates/updates_install.rs",
