@@ -32,16 +32,15 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 14 } };
 	const WROTE = aFileChange(TIP, {
 		summary: "Retry with jitter",
-		lines: [
-			{ number: 12, text: "const delay = backoff(attempt);", written: false },
-			{ number: 13, text: "return retry(jitter(delay));", written: true },
-		],
+		lines: { number: 13, text: "return retry(jitter(delay));", written: 1 },
 	});
 	const REMOVED = aFileChange("5eed000000000000000000000000000000000000", {
 		summary: "Drop the second log line",
-		lines: [
-			{ number: 12, text: "const delay = backoff(attempt);", written: false },
-		],
+		lines: {
+			number: 12,
+			text: "const delay = backoff(attempt);",
+			written: 0,
+		},
 	});
 
 	async function openedOn(
@@ -79,22 +78,18 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 		expect(pane).toHaveTextContent("Line 12");
 	});
 
-	it("shows the first of the lines each change wrote", async () => {
+	it("shows the line that stands for what a change wrote", async () => {
 		await openedOn(RETRY_LINES.lines);
 
 		const newest = versions()[0];
 
 		expect(newest).toHaveTextContent("return retry(jitter(delay));");
-		expect(newest).not.toHaveTextContent("backoff(attempt)");
 	});
 
 	it("numbers the first line a change wrote and counts the rest", async () => {
 		const WROTE_TWO = aFileChange(TIP, {
 			summary: "Retry with jitter",
-			lines: [
-				{ number: 13, text: "return retry(jitter(delay));", written: true },
-				{ number: 14, text: "}", written: true },
-			],
+			lines: { number: 13, text: "return retry(jitter(delay));", written: 2 },
 		});
 		await openedOn(RETRY_LINES.lines, [WROTE_TWO]);
 
@@ -116,7 +111,7 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	it("says nothing of the lines on a merge that took them from a parent", async () => {
 		const merge = aFileChange(TIP, {
 			summary: "Merge the retry work",
-			lines: [],
+			lines: null,
 		});
 		await openedOn(RETRY_LINES.lines, [merge]);
 

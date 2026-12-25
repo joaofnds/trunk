@@ -67,23 +67,20 @@ pub(crate) struct LineHistory {
 pub(crate) struct LineChange {
     #[serde(flatten)]
     pub file: FileChange,
-    /// The followed lines as the commit left them, a run for each range git followed,
-    /// in the file's order. None for a merge that changed them while joining its
-    /// parents, for which git prints no patch.
-    pub ranges: Vec<LineRange>,
+    /// None for a merge that changed the lines while joining its parents, and for a
+    /// binary version, since git prints no lines for either.
+    pub lines: Option<FollowedLines>,
 }
 
+/// The one line that stands for what a commit did to the followed lines: the first it
+/// wrote, or the first it left where it only removed some.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub(crate) struct LineRange {
-    /// The number of the run's first line, from 1.
-    pub start: u32,
-    pub lines: Vec<RangeLine>,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub(crate) struct RangeLine {
+pub(crate) struct FollowedLines {
+    /// The line's number as the commit left the file, from 1.
+    pub number: u32,
     pub text: String,
-    pub changed: bool,
+    /// How many of the followed lines the commit wrote.
+    pub written: u32,
 }
 
 struct LineLog<'a> {
@@ -93,8 +90,8 @@ struct LineLog<'a> {
 
 impl LineLog<'_> {
     /// After its fields, each commit holds the patch git prints for the lines, or no
-    /// patch where a merge changed them while joining its parents. Such a merge keeps the
-    /// path the commit read before it held the lines under.
+    /// patch. A commit with none keeps the path the commit read before it held the lines
+    /// under.
     fn changes(&self) -> Result<Vec<LineChange>, TrunkError> {
         let mut changes = Vec::new();
         let mut carried = self.path.to_vec();
@@ -134,10 +131,7 @@ fn line_change(
     let Some(patch) = patch else {
         let file = FileChange::new(fields, carried, Change::Edited)?;
         return Ok(ReadChange {
-            change: LineChange {
-                file,
-                ranges: Vec::new(),
-            },
+            change: LineChange { file, lines: None },
             earlier_path: None,
         });
     };
@@ -152,7 +146,7 @@ fn line_change(
     Ok(ReadChange {
         change: LineChange {
             file,
-            ranges: patch.ranges,
+            lines: patch.lines,
         },
         earlier_path: patch.old_path,
     })

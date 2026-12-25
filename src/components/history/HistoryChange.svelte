@@ -23,23 +23,22 @@ const REMOVED = "text-callout text-text-muted";
 const SECONDARY = "truncate text-small text-text-muted";
 
 const event = $derived(changeEvent(change.change));
-const followed = $derived(change.lines ?? []);
-const written = $derived(followed.filter((line) => line.written));
+const lines = $derived(change.lines);
 </script>
 
 <span class={WHAT}>
-	{#if followed.length > 0}
-		{#if written.length > 0}
+	{#if lines !== null}
+		{#if lines.written > 0}
 			<span class={CODE_LEAD}
 				><span class="sr-only">{"Line "}</span
-				><span class={LINE_NUMBER}>{written[0].number}</span
+				><span class={LINE_NUMBER}>{lines.number}</span
 				><span class="sr-only">{": "}</span
-				><span class={EXCERPT}>{written[0].text}</span>
-				{#if written.length > 1}
+				><span class={EXCERPT}>{lines.text}</span>
+				{#if lines.written > 1}
 					<span class={MORE_WRITTEN} aria-hidden="true"
-						>+{written.length - 1}</span
+						>+{lines.written - 1}</span
 					><span class="sr-only"
-						>and {plural(written.length - 1, "more line")}</span
+						>and {plural(lines.written - 1, "more line")}</span
 					>
 				{/if}</span
 			>

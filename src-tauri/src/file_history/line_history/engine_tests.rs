@@ -81,40 +81,54 @@ async fn the_commits_that_changed_the_lines_come_newest_first() {
     assert!(!history.more);
 }
 
+fn followed(number: u32, text: &str, written: u32) -> FollowedLines {
+    FollowedLines {
+        number,
+        text: text.to_owned(),
+        written,
+    }
+}
+
 #[tokio::test]
-async fn a_change_holds_the_lines_as_it_left_them_with_the_ones_it_wrote_marked() {
+async fn a_change_holds_the_first_line_it_wrote_and_how_many_it_wrote() {
     let (dir, repo) = fixture();
     commit_files_as(
         &repo,
-        &[("retry.ts", Some("base\nmax\n"))],
+        &[("retry.ts", Some("base\nmin\nmax\nend\n"))],
         &by("Mia", 100),
         "Retry",
     );
     commit_files_as(
         &repo,
-        &[("retry.ts", Some("base\nMAX\n"))],
+        &[("retry.ts", Some("base\nMIN\nMAX\nend\n"))],
         &by("Adam", 200),
         "Wait longer",
     );
 
+    let history = history_at_head(dir.path(), "retry.ts", 1, 4).await;
+
+    assert_eq!(history.changes[0].lines, Some(followed(2, "MIN", 2)));
+}
+
+#[tokio::test]
+async fn a_change_that_only_removed_lines_holds_the_first_it_left() {
+    let (dir, repo) = fixture();
+    commit_files_as(
+        &repo,
+        &[("retry.ts", Some("base\nmin\nmax\n"))],
+        &by("Mia", 100),
+        "Retry",
+    );
+    commit_files_as(
+        &repo,
+        &[("retry.ts", Some("base\nmax\n"))],
+        &by("Adam", 200),
+        "Never wait less",
+    );
+
     let history = history_at_head(dir.path(), "retry.ts", 1, 2).await;
 
-    assert_eq!(
-        history.changes[0].ranges,
-        [LineRange {
-            start: 1,
-            lines: vec![
-                RangeLine {
-                    text: "base".to_owned(),
-                    changed: false,
-                },
-                RangeLine {
-                    text: "MAX".to_owned(),
-                    changed: true,
-                },
-            ],
-        }]
-    );
+    assert_eq!(history.changes[0].lines, Some(followed(1, "base", 0)));
 }
 
 fn paths(history: &LineHistory) -> Vec<&str> {
@@ -415,12 +429,7 @@ async fn reads_the_text_as_stored_where_a_textconv_would_rewrite_it() {
     // The textconv prints each line twice, so its patch numbers other lines.
     let history = history_at_head(dir.path(), "retry.ts", 1, 2).await;
 
-    let lines: Vec<(&str, bool)> = history.changes[0].ranges[0]
-        .lines
-        .iter()
-        .map(|line| (line.text.as_str(), line.changed))
-        .collect();
-    assert_eq!(lines, [("a", false), ("B", true)]);
+    assert_eq!(history.changes[0].lines, Some(followed(2, "B", 1)));
 }
 
 #[tokio::test]

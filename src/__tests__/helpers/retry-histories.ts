@@ -59,18 +59,12 @@ export const TEST_ADDED = aFileChange(
 
 export const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 13 } };
 export const LINES_WRITTEN = aFileChange(TIP, {
-	lines: [
-		{ number: 12, text: "const base = 100;", written: false },
-		{ number: 13, text: "const max = 2500;", written: true },
-	],
+	lines: { number: 13, text: "const max = 2500;", written: 1 },
 });
 export const LINES_CUT = aFileChange(MIDDLE.commit, {
-	lines: [
-		{ number: 14, text: "const base = 100;", written: false },
-		{ number: 15, text: "const max = 1500;", written: false },
-	],
+	lines: { number: 14, text: "const base = 100;", written: 0 },
 });
-export const LINES_JOINED = aFileChange(OLDEST.commit, { lines: [] });
+export const LINES_JOINED = aFileChange(OLDEST.commit);
 
 export const COMMIT_DIFF = "retry.ts in c0ffee0";
 export const SHOWN_AT_TIP: ShownFile = {

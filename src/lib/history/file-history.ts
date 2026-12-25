@@ -1,6 +1,7 @@
 import type {
 	DiffHunk,
 	FileStatus,
+	FollowedLines,
 	LineSpan,
 	OriginRefusal,
 	UncommittedChangeKind,
@@ -23,12 +24,6 @@ export interface FileAtCommit {
 
 export interface HistoryScope extends FileAtCommit {
 	readonly lines?: LineSpan;
-}
-
-interface FollowedLine {
-	readonly number: number;
-	readonly text: string;
-	readonly written: boolean;
 }
 
 export type Change =
@@ -71,9 +66,9 @@ export interface FileChange {
 	readonly authorTime: number;
 	readonly path: FileKey;
 	readonly change: Change;
-	/** None where a merge changed these lines while joining its parents, and
-	 *  null in the history of the whole file. */
-	readonly lines: readonly FollowedLine[] | null;
+	/** Null in the history of the whole file, and where git prints no lines for
+	 *  the commit. */
+	readonly lines: FollowedLines | null;
 }
 
 export interface PressStep {
@@ -210,15 +205,7 @@ function fileChange(wire: WireChange): FileChange {
 }
 
 function lineChange(wire: WireLineChange): FileChange {
-	const lines = wire.ranges.flatMap((range) =>
-		range.lines.map((line, at) => ({
-			number: range.start + at,
-			text: line.text,
-			written: line.changed,
-		})),
-	);
-
-	return { ...changeIn(wire), lines };
+	return { ...changeIn(wire), lines: wire.lines };
 }
 
 function changeIn(wire: WireChange): Omit<FileChange, "lines"> {

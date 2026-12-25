@@ -126,6 +126,16 @@ export type FileStatus = { readonly path: string, readonly old_path: string | nu
 
 export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
 
+export type FollowedLines = { 
+/**
+ * The line's number as the commit left the file, from 1.
+ */
+readonly number: number, readonly text: string, 
+/**
+ * How many of the followed lines the commit wrote.
+ */
+readonly written: number, };
+
 export type FontFamily = { readonly name: string, readonly monospace: boolean, };
 
 export type GraphCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly column: number, readonly color_index: number, readonly edges: ReadonlyArray<GraphEdge>, readonly refs: ReadonlyArray<RefLabel>, readonly is_head: boolean, readonly is_merge: boolean, readonly is_branch_tip: boolean, readonly is_stash: boolean, readonly in_head_chain: boolean, 
@@ -168,11 +178,10 @@ readonly file_still_changed: boolean, };
 
 export type LineChange = { 
 /**
- * The followed lines as the commit left them, a run for each range git followed,
- * in the file's order. None for a merge that changed them while joining its
- * parents, for which git prints no patch.
+ * None for a merge that changed the lines while joining its parents, and for a
+ * binary version, since git prints no lines for either.
  */
-readonly ranges: ReadonlyArray<LineRange>, readonly commit: CommitId, readonly parents: ReadonlyArray<CommitId>, readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, 
+readonly lines: FollowedLines | null, readonly commit: CommitId, readonly parents: ReadonlyArray<CommitId>, readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, 
 /**
  * The file's path after the change, or the path a deletion removed.
  */
@@ -183,12 +192,6 @@ export type LineCredits = { readonly "status": "credited", readonly runs: Readon
 export type LineHistory = { readonly changes: ReadonlyArray<LineChange>, readonly more: boolean, };
 
 export type LinePairing = { readonly "kind": "partner", readonly line: number, } | { readonly "kind": "alone" } | { readonly "kind": "unknown" };
-
-export type LineRange = { 
-/**
- * The number of the run's first line, from 1.
- */
-readonly start: number, readonly lines: ReadonlyArray<RangeLine>, };
 
 export type LineSpan = { readonly first: number, readonly last: number, };
 
@@ -270,8 +273,6 @@ export type OriginRefusal = "binary" | "submodule" | "symlink" | "pathNotUtf8" |
 export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone" | "Unreadable";
 
 export type PushTarget = { readonly remote: RemoteName | null, readonly branch: BranchName | null, };
-
-export type RangeLine = { readonly text: string, readonly changed: boolean, };
 
 export type RebaseSource = { readonly ref_name: string, readonly tip_oid: CommitId, };
 

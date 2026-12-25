@@ -1,4 +1,4 @@
-use super::{LineRange, RangeLine};
+use super::FollowedLines;
 use crate::file_history::malformed;
 use trunk_git::error::TrunkError;
 use trunk_git::quoted_path::unquote;
@@ -7,7 +7,7 @@ pub(super) struct Patch {
     /// None where the commit added the file.
     pub(super) old_path: Option<Vec<u8>>,
     pub(super) new_path: Vec<u8>,
-    pub(super) ranges: Vec<LineRange>,
+    pub(super) lines: Option<FollowedLines>,
 }
 
 impl Patch {
@@ -20,11 +20,14 @@ impl Patch {
         let mut old_path = None;
         let mut new_path = None;
         let mut hunks: Vec<Hunk> = Vec::new();
+        let mut lines = None;
         for line in text.split(|byte| *byte == b'\n') {
             if let Some(header) = line.strip_prefix(b"@@ ") {
                 hunks.push(Hunk::opening(header)?);
             } else if let Some(hunk) = hunks.last_mut() {
-                hunk.read(line)?;
+                if let Some(left) = hunk.read(line)? {
+                    lines = Some(followed_with(lines, &left));
+                }
             } else if let Some(field) = line.strip_prefix(b"--- ") {
                 old_path = Some(Side::Old.path(field)?);
             } else if let Some(field) = line.strip_prefix(b"+++ ") {
@@ -32,16 +35,18 @@ impl Patch {
             }
         }
 
-        let ranges = hunks
-            .into_iter()
-            .map(Hunk::complete)
-            .collect::<Result<_, _>>()?;
+        if !hunks.iter().all(Hunk::is_complete) {
+            return Err(malformed(
+                "a hunk holds more or fewer lines than its header counts",
+            ));
+        }
+
         match (old_path, new_path) {
             (None, None) => Ok(None),
             (Some(old_path), Some(Some(new_path))) => Ok(Some(Self {
                 old_path,
                 new_path,
-                ranges,
+                lines,
             })),
             _ => Err(malformed(
                 "a commit's patch does not name the file on both sides",
@@ -51,8 +56,9 @@ impl Patch {
 }
 
 struct Hunk {
-    range: LineRange,
-    count: usize,
+    start: u32,
+    count: u32,
+    read: u32,
 }
 
 impl Hunk {
@@ -60,43 +66,58 @@ impl Hunk {
         let (start, count) = new_side(header)?;
 
         Ok(Self {
-            range: LineRange {
-                start,
-                lines: Vec::new(),
-            },
+            start,
             count,
+            read: 0,
         })
     }
 
-    fn read(&mut self, line: &[u8]) -> Result<(), TrunkError> {
-        let (changed, text) = match line.split_first() {
+    /// The line a hunk line says the commit left, or None where it says something else.
+    fn read<'a>(&mut self, line: &'a [u8]) -> Result<Option<LeftLine<'a>>, TrunkError> {
+        let (written, text) = match line.split_first() {
             Some((b'+', text)) => (true, text),
             Some((b' ', text)) => (false, text),
-            Some((b'-' | b'\\', _)) | None => return Ok(()),
+            Some((b'-' | b'\\', _)) | None => return Ok(None),
             Some(_) => return Err(malformed("a patch holds a line outside its hunks")),
         };
-        self.range.lines.push(RangeLine {
-            text: String::from_utf8_lossy(text).into_owned(),
-            changed,
-        });
+        let number = self.start + self.read;
+        self.read += 1;
 
-        Ok(())
+        Ok(Some(LeftLine {
+            number,
+            text,
+            written,
+        }))
     }
 
-    fn complete(self) -> Result<LineRange, TrunkError> {
-        if self.range.lines.len() != self.count {
-            return Err(malformed(
-                "a hunk holds more or fewer lines than its header counts",
-            ));
-        }
+    const fn is_complete(&self) -> bool {
+        self.read == self.count
+    }
+}
 
-        Ok(self.range)
+struct LeftLine<'a> {
+    number: u32,
+    text: &'a [u8],
+    written: bool,
+}
+
+fn followed_with(lines: Option<FollowedLines>, left: &LeftLine<'_>) -> FollowedLines {
+    match lines {
+        Some(lines) if lines.written > 0 || !left.written => FollowedLines {
+            written: lines.written + u32::from(left.written),
+            ..lines
+        },
+        _ => FollowedLines {
+            number: left.number,
+            text: String::from_utf8_lossy(left.text).into_owned(),
+            written: u32::from(left.written),
+        },
     }
 }
 
 /// The first line and the count a hunk header gives for the file after the commit,
 /// from the header past its opening `@@ `.
-fn new_side(header: &[u8]) -> Result<(u32, usize), TrunkError> {
+fn new_side(header: &[u8]) -> Result<(u32, u32), TrunkError> {
     let broken = || malformed("a hunk header does not say where its lines stand");
     let side = header
         .split(|byte| *byte == b' ')

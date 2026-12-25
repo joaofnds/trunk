@@ -164,13 +164,10 @@ export class FileHistoryVisit {
 	}
 
 	show(change: FileChange): Promise<void> {
-		const lines = change.lines ?? [];
-		const opening = lines.find((line) => line.written) ?? lines[0];
-
 		return this.#visit({
 			commit: change.commit,
 			path: change.path,
-			line: opening?.number ?? null,
+			line: change.lines?.number ?? null,
 		});
 	}
 

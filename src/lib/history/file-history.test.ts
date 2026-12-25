@@ -150,7 +150,7 @@ describe("GitFileHistories", () => {
 
 		it("asks git for the changes to the lines from the file's commit, after the ones already shown", async () => {
 			host.seedResponse("line_history", {
-				changes: [{ ...EDIT, ranges: [] }],
+				changes: [{ ...EDIT, lines: null }],
 				more: false,
 			});
 
@@ -167,33 +167,16 @@ describe("GitFileHistories", () => {
 			]);
 		});
 
-		it("numbers the lines as each change left them and marks the ones it wrote", async () => {
+		it("carries the line that stands for each change to the lines", async () => {
+			const lines = { number: 13, text: "const max = 2500;", written: 2 };
 			host.seedResponse("line_history", {
-				changes: [
-					{
-						...EDIT,
-						ranges: [
-							{
-								start: 12,
-								lines: [
-									{ text: "const base = 100;", changed: false },
-									{ text: "const max = 2500;", changed: true },
-								],
-							},
-							{ start: 30, lines: [{ text: "}", changed: false }] },
-						],
-					},
-				],
+				changes: [{ ...EDIT, lines }],
 				more: false,
 			});
 
 			const page = await new GitFileHistories("/repo").pageOf(LINES, 0);
 
-			expect(page.changes[0]?.lines).toEqual([
-				{ number: 12, text: "const base = 100;", written: false },
-				{ number: 13, text: "const max = 2500;", written: true },
-				{ number: 30, text: "}", written: false },
-			]);
+			expect(page.changes[0]?.lines).toEqual(lines);
 		});
 	});
 

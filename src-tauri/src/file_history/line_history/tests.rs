@@ -30,13 +30,19 @@ fn a_merge_that_changed_the_lines_while_joining_keeps_the_path_read_before_it() 
 
     let merge = &changes[1];
     assert_eq!(
-        (
-            merge.file.path.as_str(),
-            &merge.file.change,
-            merge.ranges.len()
-        ),
-        ("old.ts", &Change::Edited, 0)
+        (merge.file.path.as_str(), &merge.file.change, &merge.lines),
+        ("old.ts", &Change::Edited, &None)
     );
+}
+
+#[test]
+fn a_version_git_compares_as_binary_holds_no_lines() {
+    let binary = "\ndiff --git a/retry.ts b/retry.ts\nindex 1..2 100644\nBinary files a/retry.ts and b/retry.ts differ\n";
+    let output = record(LEO, binary);
+
+    let changes = changes_in(&output).unwrap();
+
+    assert_eq!(changes[0].lines, None);
 }
 
 #[test]
@@ -55,14 +61,12 @@ fn a_hunk_header_that_leaves_out_a_count_of_one_reads_one_line() {
     let changes = changes_in(&output).unwrap();
 
     assert_eq!(
-        changes[0].ranges,
-        [LineRange {
-            start: 2,
-            lines: vec![RangeLine {
-                text: "MAX".to_owned(),
-                changed: true,
-            }],
-        }]
+        changes[0].lines,
+        Some(FollowedLines {
+            number: 2,
+            text: "MAX".to_owned(),
+            written: 1,
+        })
     );
 }
 
