@@ -12,6 +12,7 @@ import {
 	RestoredApp,
 } from "./__tests__/helpers/restored-app.js";
 import { aReplyId, aThreadId } from "./__tests__/helpers/review-ids.js";
+import { lineThread } from "./__tests__/helpers/review-panel-host.js";
 import { doneReview, openReview } from "./__tests__/helpers/stored-reviews.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 
@@ -148,6 +149,25 @@ describe("App review", () => {
 		await app.enterReviewOfCommits();
 
 		expect(currentThread()).toHaveFocus();
+	});
+
+	it("comes back over the code a thread led to from its menu item", async () => {
+		const app = RestoredApp.withOneTab();
+		app.commits.seed(REPO_A, "commit-1", "src/main.ts");
+		app.reviews.seed(
+			REPO_A,
+			openReview([lineThread("t1", "why this?", "commit-1")]),
+		);
+		app.start();
+		await app.enterReviewOfCommits();
+		await fireEvent.click(screen.getByRole("button", { name: /^Lines 10/ }));
+		await screen.findByText(`HUNK ${REPO_A}`);
+
+		await app.host.emit("review-toggle", null);
+
+		expect(
+			await screen.findByRole("region", { name: "Review threads" }),
+		).toBeVisible();
 	});
 
 	it("drops unsaved note and reply text when its repository tab closes", async () => {

@@ -109,7 +109,7 @@ onAppEvent("settings-open", () => {
 	if (!keyInDialog()) settingsOpen = true;
 });
 onAppEvent("review-toggle", () => {
-	if (!updates.frozen) review.open = !review.open;
+	if (!updates.frozen) review.press();
 });
 onAppEvent("watch-unavailable", ({ repo }) => {
 	const name = repositoryName(repo);
