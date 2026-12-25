@@ -27,54 +27,25 @@ const ACTIONS: Partial<Record<string, RebaseAction>> = {
 /** Runs the rebase editor's own keys until the component being initialised is
  *  gone. */
 export function onRebaseKeys(view: RebaseKeysView): void {
-	const { plan, message } = view;
-
-	function act(action: RebaseAction) {
-		view.act(action);
-		if (action === "reword") {
-			message.edit(plan.cursor);
-			return;
-		}
-
-		plan.step(1);
-		view.reveal();
-	}
-
-	function commandOf(chord: string): (() => void) | undefined {
-		// Shift is held by the letter a user types in capitals.
-		const action = ACTIONS[chord.replace(/^Shift\+(?=.$)/, "")];
-		if (action) return () => act(action);
-
-		if (chord === "ArrowUp" || chord === "ArrowDown") {
-			return () => {
-				plan.step(chord === "ArrowUp" ? -1 : 1);
-				view.reveal();
-			};
-		}
-		if (chord === "Shift+ArrowUp") return () => view.move(-1);
-		if (chord === "Shift+ArrowDown") return () => view.move(1);
-		if (chord === "Escape" && message.open) return () => message.close();
-
-		return undefined;
-	}
-
 	function press(event: KeyboardEvent) {
 		const target = event.target;
 		if (!(target instanceof Element) || !view.editor()?.contains(target)) {
 			return;
 		}
+
 		if (view.held() || event.defaultPrevented || inputMethodTakes(event)) {
 			return;
 		}
 
 		if (view.messageDialog()?.contains(target)) {
 			event.stopPropagation();
-			if (event.key === "Escape") message.close();
+			if (event.key === "Escape") view.message.close();
 			return;
 		}
+
 		if (target.closest("input, textarea, search")) return;
 
-		const command = commandOf(keyChord(event));
+		const command = commandOf(keyChord(event), view);
 		if (!command) return;
 
 		event.preventDefault();
@@ -85,4 +56,42 @@ export function onRebaseKeys(view: RebaseKeysView): void {
 		document.addEventListener("keydown", press);
 		return () => document.removeEventListener("keydown", press);
 	});
+}
+
+function commandOf(
+	chord: string,
+	view: RebaseKeysView,
+): (() => void) | undefined {
+	// Shift is held by the letter a user types in capitals.
+	const action = ACTIONS[chord.replace(/^Shift\+(?=.$)/, "")];
+	if (action) return () => act(action, view);
+
+	if (chord === "ArrowUp") return () => step(-1, view);
+
+	if (chord === "ArrowDown") return () => step(1, view);
+
+	if (chord === "Shift+ArrowUp") return () => view.move(-1);
+
+	if (chord === "Shift+ArrowDown") return () => view.move(1);
+
+	if (chord === "Escape" && view.message.open) {
+		return () => view.message.close();
+	}
+
+	return undefined;
+}
+
+function act(action: RebaseAction, view: RebaseKeysView): void {
+	view.act(action);
+	if (action === "reword") {
+		view.message.edit(view.plan.cursor);
+		return;
+	}
+
+	step(1, view);
+}
+
+function step(direction: 1 | -1, view: RebaseKeysView): void {
+	view.plan.step(direction);
+	view.reveal();
 }
