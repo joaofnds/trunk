@@ -9,6 +9,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use crate::reviewdb::{Store, minted, pins, snapshots, threads};
@@ -29,23 +30,22 @@ pub fn ensure(
     repo_path: &Path,
     kind: SnapshotKind,
     now: i64,
-) -> Result<String, TrunkError> {
+) -> Result<CommitId, TrunkError> {
     let repo = git2::Repository::open(repo_path)?;
 
     store.write(|conn| {
         let prior = snapshots::get(conn, repo_path)?
             .for_kind(kind)
-            .map(git2::Oid::from_str)
-            .transpose()?;
+            .map(CommitId::oid);
         let oid = snapshot::current(&repo, kind, prior)?;
         snapshot::keep_snapshot_ref(&repo, oid)?;
 
-        let oid = oid.to_string();
-        snapshots::set(conn, repo_path, kind, &oid, now)?;
-        pins::mark_minted(conn, repo_path, &oid, now)?;
+        let oid = CommitId::from(oid);
+        snapshots::set(conn, repo_path, kind, oid, now)?;
+        pins::mark_minted(conn, repo_path, oid, now)?;
         // Here and never in `pins::mark_minted`, which `pins::reconcile` also calls for
         // any ref it finds in the keepalive namespace.
-        minted::record(conn, repo_path, &oid)?;
+        minted::record(conn, repo_path, oid)?;
 
         Ok(oid)
     })
@@ -67,28 +67,29 @@ pub fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, TrunkEr
     let repo = git2::Repository::open(repo_path)?;
 
     store.write_quiet(|conn| {
-        let pinned = snapshot::pinned_snapshot_oids(&repo)?;
-        let on_disk: Vec<String> = pinned.iter().map(git2::Oid::to_string).collect();
-        pins::reconcile(conn, repo_path, &on_disk, now)?;
+        let pinned: Vec<CommitId> = snapshot::pinned_snapshot_oids(&repo)?
+            .into_iter()
+            .map(CommitId::from)
+            .collect();
+        pins::reconcile(conn, repo_path, &pinned, now)?;
 
         let finished = finished_with(conn, repo_path, now)?;
         let mut reclaimed = 0;
         for oid in pinned {
-            let written = oid.to_string();
-            if !finished.contains(&written) {
+            if !finished.contains(&oid) {
                 continue;
             }
 
-            if let Err(error) = snapshot::prune_snapshot_ref(&repo, oid) {
+            if let Err(error) = snapshot::prune_snapshot_ref(&repo, oid.oid()) {
                 eprintln!(
-                    "pin {written} in {} could not be unpinned: {}",
+                    "pin {oid} in {} could not be unpinned: {}",
                     repo_path.display(),
                     error.message
                 );
                 continue;
             }
 
-            pins::forget(conn, repo_path, &[written])?;
+            pins::forget(conn, repo_path, &[oid])?;
             reclaimed += 1;
         }
 
@@ -101,7 +102,7 @@ fn finished_with(
     conn: &Connection,
     repo_path: &Path,
     now: i64,
-) -> Result<HashSet<String>, TrunkError> {
+) -> Result<HashSet<CommitId>, TrunkError> {
     let mut finished = pins::reclaimable(conn, repo_path, now)?;
     let anchored = threads::anchored_oids(conn, repo_path)?;
     let current = snapshots::get(conn, repo_path)?.oids();

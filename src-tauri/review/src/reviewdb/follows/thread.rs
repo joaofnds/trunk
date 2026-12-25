@@ -6,9 +6,11 @@ use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
 use crate::reviewdb::stale::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
+use crate::reviewdb::stored_commit::StoredCommit;
 use crate::target::{Scope, Target};
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// The first and last line of a range, both in it, numbered from one.
@@ -55,7 +57,7 @@ pub(crate) struct Landed {
 /// A thread that names a commit, as the follow step needs it.
 pub(crate) struct AnchoredThread {
     id: ThreadId,
-    pub(crate) commit_oid: String,
+    pub(crate) commit_oid: CommitId,
     pub(crate) lines: Option<Lines>,
     pub(crate) code_changed: bool,
     pub(crate) written_on: Option<Original>,
@@ -63,7 +65,7 @@ pub(crate) struct AnchoredThread {
 
 /// The commit and lines a thread was written on, from its first follow.
 pub(crate) struct Original {
-    pub(crate) oid: String,
+    pub(crate) oid: CommitId,
     /// None on a thread about its commit as a whole.
     pub(crate) range: Option<LineRange>,
 }
@@ -71,7 +73,7 @@ pub(crate) struct Original {
 impl Original {
     /// A thread that never followed was written where it is.
     fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Self>> {
-        let Some(oid) = row.get("from_oid")? else {
+        let Some(StoredCommit(oid)) = row.get("from_oid")? else {
             return Ok(None);
         };
 
@@ -88,7 +90,7 @@ impl Original {
 impl AnchoredThread {
     /// The move onto `to_oid`, where its lines landed. A thread on a commit as a
     /// whole has no lines to land.
-    pub(crate) fn moved_to(self, to_oid: String, landed: Option<Landed>) -> Move {
+    pub(crate) fn moved_to(self, to_oid: CommitId, landed: Option<Landed>) -> Move {
         Move {
             id: self.id,
             from_oid: self.commit_oid,
@@ -104,9 +106,9 @@ impl AnchoredThread {
 /// moved it first wins.
 pub(crate) struct Move {
     id: ThreadId,
-    from_oid: String,
+    from_oid: CommitId,
     from: Option<LineRange>,
-    to_oid: String,
+    to_oid: CommitId,
     to: Option<LineRange>,
     code_changed: bool,
 }
@@ -131,7 +133,7 @@ pub(super) fn on_commits(
         |row| {
             Ok(AnchoredThread {
                 id: row.get("id")?,
-                commit_oid: row.get("commit_oid")?,
+                commit_oid: row.get("commit_oid").map(StoredCommit::id)?,
                 lines: Lines::of(anchor::from_row(row)?),
                 code_changed: row.get("code_changed")?,
                 written_on: Original::read(row)?,
@@ -165,11 +167,11 @@ impl Move {
                    AND start_line IS ?7 AND end_line IS ?8",
             rusqlite::params![
                 self.id,
-                self.to_oid,
+                StoredCommit(self.to_oid),
                 self.to.map(|range| range.start),
                 self.to.map(|range| range.end),
                 self.code_changed,
-                self.from_oid,
+                StoredCommit(self.from_oid),
                 self.from.map(|range| range.start),
                 self.from.map(|range| range.end),
                 stale,
@@ -186,8 +188,8 @@ impl Move {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             rusqlite::params![
                 self.id,
-                self.from_oid,
-                self.to_oid,
+                StoredCommit(self.from_oid),
+                StoredCommit(self.to_oid),
                 self.from.map(|range| range.start),
                 self.from.map(|range| range.end),
                 self.to.map(|range| range.start),

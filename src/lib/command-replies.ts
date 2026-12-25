@@ -7,7 +7,7 @@ import type { Markup } from "./markup.js";
  *  for its review's. No value in the window holds it. */
 declare const kind: unique symbol;
 
-export type Anchor = { readonly commit_oid: string, readonly file_path: string, readonly source: Source, readonly side: Side, readonly start_line: number, readonly end_line: number, };
+export type Anchor = { readonly commit_oid: CommitId, readonly file_path: string, readonly source: Source, readonly side: Side, readonly start_line: number, readonly end_line: number, };
 
 export type BlameCommit = { readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, 
 /**
@@ -141,7 +141,7 @@ export type DiffStat = { readonly insertions: number, readonly deletions: number
 
 export type DirtyCounts = { readonly staged: number, readonly unstaged: number, readonly conflicted: number, readonly modified: number, readonly new: number, readonly deleted: number, readonly renamed: number, readonly typechange: number, };
 
-export type Draft = { readonly text: string, readonly commit_oid: string | null, readonly lines: FileLines, readonly whole_file: boolean, };
+export type Draft = { readonly text: string, readonly commit_oid: CommitId | null, readonly lines: FileLines, readonly whole_file: boolean, };
 
 export type EdgeType = "Straight" | "MergeLeft" | "MergeRight" | "ForkLeft" | "ForkRight";
 
@@ -466,13 +466,13 @@ readonly commits: ReadonlyArray<SessionCommit>, };
 
 export type ReviewId = string & { readonly [kind]: "ReviewId" };
 
-export type ReviewSnapshots = { readonly working_tree_snapshot: string | null, readonly index_snapshot: string | null, };
+export type ReviewSnapshots = { readonly working_tree_snapshot: CommitId | null, readonly index_snapshot: CommitId | null, };
 
 export type ReviewState = "open" | "stale" | "settled";
 
 export type SearchResult = { readonly oid: string, readonly match_types: ReadonlyArray<MatchType>, };
 
-export type SessionCommit = { readonly oid: string, readonly short_oid: string, readonly summary: string, 
+export type SessionCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, 
 /**
  * True for a commit Trunk made to hold uncommitted work.
  */
@@ -552,11 +552,11 @@ export type StateChange = { readonly state: ThreadState, readonly channel: Chann
 /**
  * The commit an agent named as the fix when it claimed addressed.
  */
-readonly commit: string | null, readonly created_at: number, };
+readonly commit: CommitId | null, readonly created_at: number, };
 
 export type TabSession = { readonly writer: number, readonly tabs: unknown, readonly tabGroups: unknown, readonly activeTabId: unknown, };
 
-export type Thread = { readonly id: ThreadId, readonly review_id: ReviewId, readonly text: string, readonly anchor: Anchor | null, readonly cached_excerpt: string | null, readonly commit_oid: string | null, readonly content_pin: ContentPin | null, 
+export type Thread = { readonly id: ThreadId, readonly review_id: ReviewId, readonly text: string, readonly anchor: Anchor | null, readonly cached_excerpt: string | null, readonly commit_oid: CommitId | null, readonly content_pin: ContentPin | null, 
 /**
  * Where the backend most recently found the pinned block. The frontend
  * renders at this line and performs no occurrence search of its own, so
@@ -600,7 +600,7 @@ readonly follows: ReadonlyArray<ThreadFollow>,
  */
 readonly created_at: number, };
 
-export type ThreadFollow = { readonly from: string, readonly to: string, readonly created_at: number, };
+export type ThreadFollow = { readonly from: CommitId, readonly to: CommitId, readonly created_at: number, };
 
 export type ThreadId = string & { readonly [kind]: "ThreadId" };
 
@@ -688,7 +688,7 @@ export interface CommandReplies {
 	readonly edit_reply: void;
 	readonly edit_thread: void;
 	readonly enclosing_repository: string | null;
-	readonly ensure_review_snapshot: string;
+	readonly ensure_review_snapshot: CommitId;
 	readonly fast_forward_to: void;
 	readonly file_history: FileHistory;
 	readonly file_history_starts: ReadonlyArray<FileStart>;

@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::drafts::{self, Draft};
@@ -62,7 +63,7 @@ fn a_draft_on_a_commit_reads_back_with_that_commit() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let on_a_commit = Draft {
-        commit_oid: Some("abc123def456".to_string()),
+        commit_oid: Some(CommitId::repeating('a')),
         ..draft("on a commit")
     };
     drafts::autosave(&store, &canonical, &on_a_commit, 1_000).unwrap();
@@ -190,7 +191,7 @@ fn a_commit_note_leaves_the_diff_composers_draft_alone() {
         &canonical,
         NewThread {
             text: "a note about the commit".to_string(),
-            target: Target::Commit("deadbeef".to_string()),
+            target: Target::Commit(CommitId::repeating('d')),
             cached_excerpt: None,
             delivery: Delivery::Send,
         },

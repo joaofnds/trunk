@@ -10,6 +10,7 @@ use super::anchor::{self, Columns};
 use super::ids::{ReviewId, ThreadId};
 use super::replies::{self, Reply};
 use super::statements::Statements;
+use super::stored_commit::StoredCommit;
 use super::{repo_key, reviews};
 use crate::anchor::Source;
 use crate::channel::Channel;
@@ -19,6 +20,7 @@ use crate::thread_state::ThreadState;
 use rusqlite::Connection;
 use std::collections::HashSet;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Clone)]
@@ -191,13 +193,13 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
 pub(crate) fn anchored_oids(
     conn: &Connection,
     repo_path: &Path,
-) -> Result<HashSet<String>, TrunkError> {
+) -> Result<HashSet<CommitId>, TrunkError> {
     let oids = conn.all(
         "SELECT DISTINCT commit_oid FROM threads
              WHERE commit_oid IS NOT NULL
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
         [repo_key(repo_path)],
-        |row| row.get(0),
+        |row| row.get(0).map(StoredCommit::id),
     )?;
 
     Ok(oids.into_iter().collect())

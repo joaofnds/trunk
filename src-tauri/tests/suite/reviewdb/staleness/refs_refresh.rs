@@ -43,11 +43,7 @@ fn refs_refresh_recovers_a_snapshot_anchor_without_clearing_supersession() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
     stale::recompute(&store, &canonical).unwrap();
-    let object = ctx
-        .repo_path()
-        .join(".git/objects")
-        .join(&snapshot[..2])
-        .join(&snapshot[2..]);
+    let object = snapshots::loose_object(&ctx, snapshot);
     let bytes = std::fs::read(&object).unwrap();
     std::fs::remove_file(&object).unwrap();
 
@@ -79,12 +75,8 @@ fn refs_refresh_recovers_a_restored_commit_anchor() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let oid = snapshots::a_commit_off_every_branch(&ctx);
-    submit(&store, &canonical, a_diff_thread_on(&oid), 1_000).unwrap();
-    let object = ctx
-        .repo_path()
-        .join(".git/objects")
-        .join(&oid[..2])
-        .join(&oid[2..]);
+    submit(&store, &canonical, a_diff_thread_on(oid), 1_000).unwrap();
+    let object = snapshots::loose_object(&ctx, oid);
     let bytes = std::fs::read(&object).unwrap();
     std::fs::remove_file(&object).unwrap();
     assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 1);

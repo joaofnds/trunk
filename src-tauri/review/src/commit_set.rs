@@ -4,10 +4,11 @@ use crate::reviewdb::ids::ReviewId;
 use std::collections::HashSet;
 use std::path::Path;
 
-use git2::{Oid, Repository};
+use git2::Repository;
 use rusqlite::Connection;
 use serde::Serialize;
 use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::types::{GraphCommit, GraphResult, RefLabel};
 use ts_rs::TS;
@@ -17,16 +18,16 @@ use crate::reviewdb::{commits, minted, snapshots};
 #[derive(Debug, Default)]
 pub struct CommitSet {
     /// Commits someone added to the review.
-    pub picked: Vec<String>,
+    pub picked: Vec<CommitId>,
     /// Commits a thread of the review is about, picked or not.
-    pub threaded: Vec<String>,
+    pub threaded: Vec<CommitId>,
     /// Commits Trunk made to hold uncommitted work under review.
-    pub snapshots: Vec<String>,
+    pub snapshots: Vec<CommitId>,
 }
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct SessionCommit {
-    pub oid: String,
+    pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
     /// True for a commit Trunk made to hold uncommitted work.
@@ -57,9 +58,9 @@ impl CommitSet {
         // The repo holds only its current pair of snapshots, but a thread keeps an older
         // one alive, and the mint record still names it.
         let mut snapshots = snapshots::get(conn, repo_path)?.oids();
-        for oid in &threaded {
+        for &oid in &threaded {
             if minted::was_minted(conn, repo_path, oid)? {
-                snapshots.push(oid.clone());
+                snapshots.push(oid);
             }
         }
 
@@ -71,8 +72,8 @@ impl CommitSet {
     }
 
     /// Every commit of the review, one it both holds and discusses twice.
-    pub fn oids(&self) -> impl Iterator<Item = &str> {
-        self.picked.iter().chain(&self.threaded).map(String::as_str)
+    pub fn oids(&self) -> impl Iterator<Item = CommitId> {
+        self.picked.iter().chain(&self.threaded).copied()
     }
 
     /// The commits `graph` drew in its order, then the ones it did not.
@@ -86,16 +87,17 @@ impl CommitSet {
         graph: &GraphResult,
         repo: &Repository,
     ) -> Result<Vec<SessionCommit>, TrunkError> {
-        let mut unlisted: HashSet<&str> = self.oids().collect();
+        let mut unlisted: HashSet<CommitId> = self.oids().collect();
         let mut listed = Vec::with_capacity(unlisted.len());
 
         for commit in &graph.commits {
-            if unlisted.remove(commit.oid.as_str()) {
-                listed.push(self.drawn(commit));
+            let oid = commit.oid.parse()?;
+            if unlisted.remove(&oid) {
+                listed.push(self.drawn(oid, commit));
             }
         }
         for oid in self.oids() {
-            if unlisted.remove(oid) {
+            if unlisted.remove(&oid) {
                 listed.push(self.undrawn(oid, repo)?);
             }
         }
@@ -103,22 +105,22 @@ impl CommitSet {
         Ok(listed)
     }
 
-    fn drawn(&self, commit: &GraphCommit) -> SessionCommit {
+    fn drawn(&self, oid: CommitId, commit: &GraphCommit) -> SessionCommit {
         SessionCommit {
-            oid: commit.oid.clone(),
-            short_oid: commit.short_oid.clone(),
+            oid,
+            short_oid: oid.short(),
             summary: commit.summary.clone(),
-            is_snapshot: self.snapshots.contains(&commit.oid),
+            is_snapshot: self.snapshots.contains(&oid),
             lane_ref: commit.lane_ref.clone(),
             color_index: Some(commit.color_index),
             author_timestamp: Some(commit.author_timestamp),
             exists: true,
-            picked: self.picked.contains(&commit.oid),
+            picked: self.picked.contains(&oid),
         }
     }
 
-    fn undrawn(&self, oid: &str, repo: &Repository) -> Result<SessionCommit, TrunkError> {
-        let Some(commit) = commit::find(repo, Oid::from_str(oid)?)? else {
+    fn undrawn(&self, oid: CommitId, repo: &Repository) -> Result<SessionCommit, TrunkError> {
+        let Some(commit) = commit::find(repo, oid.oid())? else {
             return Ok(self.gone(oid));
         };
 
@@ -130,17 +132,17 @@ impl CommitSet {
         })
     }
 
-    fn gone(&self, oid: &str) -> SessionCommit {
+    fn gone(&self, oid: CommitId) -> SessionCommit {
         SessionCommit {
-            oid: oid.to_owned(),
-            short_oid: format!("{oid:.7}"),
+            oid,
+            short_oid: oid.short(),
             summary: "(unavailable)".to_owned(),
-            is_snapshot: self.snapshots.iter().any(|snapshot| snapshot == oid),
+            is_snapshot: self.snapshots.contains(&oid),
             lane_ref: None,
             color_index: None,
             author_timestamp: None,
             exists: false,
-            picked: self.picked.iter().any(|picked| picked == oid),
+            picked: self.picked.contains(&oid),
         }
     }
 }

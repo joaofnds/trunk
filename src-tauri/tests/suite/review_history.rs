@@ -3,6 +3,7 @@
 
 use crate::common::context::TestContext;
 use crate::common::rendered_threads::rendered_threads;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::channel::Channel;
@@ -19,7 +20,7 @@ fn submission() -> NewThread {
         text: "a comment".to_string(),
         target: Target::Diff {
             anchor: Anchor {
-                commit_oid: "abc123def456".to_string(),
+                commit_oid: CommitId::repeating('a'),
                 lines: FileLines {
                     file_path: "src/lib/foo.rs".to_string(),
                     source: Source::Diff,
@@ -91,15 +92,15 @@ fn an_addressed_claim_keeps_the_commit_it_names() {
                 &thread,
                 ThreadState::Addressed,
                 Channel::Agent,
-                Some("a3f9c21d00000000000000000000000000000000"),
+                Some(CommitId::repeating('b')),
                 1_001,
             )
         })
         .unwrap();
 
     assert_eq!(
-        history(&store, &thread)[0].commit.as_deref(),
-        Some("a3f9c21d00000000000000000000000000000000")
+        history(&store, &thread)[0].commit,
+        Some(CommitId::repeating('b'))
     );
 }
 

@@ -2,11 +2,12 @@
 //! colours its code as the diff does.
 
 use crate::common::context::TestContext;
+use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 
 fn anchor_in(file_path: &str) -> Anchor {
     Anchor {
-        commit_oid: "0".repeat(40),
+        commit_oid: CommitId::repeating('0'),
         lines: FileLines {
             file_path: file_path.to_string(),
             source: Source::Diff,

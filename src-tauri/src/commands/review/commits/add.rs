@@ -23,10 +23,7 @@ pub(crate) async fn add_review_commit<R: Runtime>(
             store.write(|tx| {
                 let review_id = reviews::ensure_active(tx, canonical, now)?;
                 let subject = member_subject(&repo, &snapshots::get(tx, canonical)?, oid)?;
-                let member = ReviewCommit {
-                    oid: oid.to_string(),
-                    subject,
-                };
+                let member = ReviewCommit { oid, subject };
 
                 commits::seed(tx, &review_id, &[member])
             })
@@ -44,9 +41,8 @@ fn member_subject(
     snapshots: &snapshots::RepoSnapshots,
     oid: CommitId,
 ) -> Result<String, TrunkError> {
-    let written = oid.to_string();
     for kind in [SnapshotKind::Workdir, SnapshotKind::Index] {
-        if snapshots.for_kind(kind) == Some(&written) {
+        if snapshots.for_kind(kind) == Some(oid) {
             return Ok(kind.label().to_owned());
         }
     }

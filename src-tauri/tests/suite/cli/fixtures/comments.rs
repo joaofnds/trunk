@@ -1,4 +1,5 @@
 use std::ops::RangeInclusive;
+use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
@@ -38,15 +39,12 @@ pub(crate) fn comment_on(text: &str, target: Target) -> NewThread {
 
 /// `lines` as they read after a commit no test looks up.
 pub(crate) fn on_lines(lines: FileLines) -> Target {
-    on_lines_in("abc123def4567", lines)
+    on_lines_in(CommitId::repeating('a'), lines)
 }
 
-pub(crate) fn on_lines_in(commit_oid: &str, lines: FileLines) -> Target {
+pub(crate) const fn on_lines_in(commit_oid: CommitId, lines: FileLines) -> Target {
     Target::Diff {
-        anchor: Anchor {
-            commit_oid: commit_oid.to_string(),
-            lines,
-        },
+        anchor: Anchor { commit_oid, lines },
         scope: Scope::Lines,
     }
 }

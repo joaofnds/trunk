@@ -1,5 +1,6 @@
 use super::*;
 use crate::anchor::{FileLines, Source};
+use crate::test_history::missing_commit;
 use git2::{Oid, Repository, Signature};
 use tempfile::TempDir;
 
@@ -80,17 +81,17 @@ fn make_file_repo() -> FileRepo {
     }
 }
 
-/// A comment on lines `start_line..=end_line` of `file_path` on `side` of `commit_oid`.
+/// A comment on lines `start_line..=end_line` of `file_path` on `side` of `commit`.
 fn line_comment(
     id: &str,
-    commit_oid: &str,
+    commit: Oid,
     file_path: &str,
     side: Side,
     start_line: u32,
     end_line: u32,
 ) -> (ThreadId, Target) {
     let anchor = Anchor {
-        commit_oid: commit_oid.to_string(),
+        commit_oid: commit.into(),
         lines: FileLines {
             file_path: file_path.to_string(),
             source: Source::Diff,
@@ -109,8 +110,8 @@ fn line_comment(
     )
 }
 
-fn commit_comment(id: &str, commit_oid: &str) -> (ThreadId, Target) {
-    (ThreadId::from(id), Target::Commit(commit_oid.to_string()))
+fn commit_comment(id: &str, commit: Oid) -> (ThreadId, Target) {
+    (ThreadId::from(id), Target::Commit(commit.into()))
 }
 
 fn find(resolutions: &[CommentResolution], id: &str) -> CommentResolution {
@@ -124,20 +125,13 @@ fn find(resolutions: &[CommentResolution], id: &str) -> CommentResolution {
 #[test]
 fn resolve_all_returns_one_resolution_per_comment() {
     let t = make_file_repo();
-    let b = t.with_file.to_string();
+    let b = t.with_file;
     let comments = vec![
-        line_comment("ok", &b, "foo.rs", Side::New, 1, 3),
-        line_comment(
-            "commit-gone",
-            "0".repeat(40).as_str(),
-            "foo.rs",
-            Side::New,
-            1,
-            1,
-        ),
-        line_comment("file-gone", &b, "missing.rs", Side::New, 1, 1),
-        line_comment("line-oob", &b, "foo.rs", Side::New, 1, 99),
-        commit_comment("commit-level", &b),
+        line_comment("ok", b, "foo.rs", Side::New, 1, 3),
+        line_comment("commit-gone", missing_commit(), "foo.rs", Side::New, 1, 1),
+        line_comment("file-gone", b, "missing.rs", Side::New, 1, 1),
+        line_comment("line-oob", b, "foo.rs", Side::New, 1, 99),
+        commit_comment("commit-level", b),
     ];
 
     let given = comments.len();
@@ -154,8 +148,8 @@ fn resolve_all_returns_one_resolution_per_comment() {
 #[test]
 fn resolve_all_classifies_resolvable_line_anchor() {
     let t = make_file_repo();
-    let b = t.with_file.to_string();
-    let comments = vec![line_comment("ok", &b, "foo.rs", Side::New, 1, 3)];
+    let b = t.with_file;
+    let comments = vec![line_comment("ok", b, "foo.rs", Side::New, 1, 3)];
 
     let out = resolve_all(comments, &t.repo);
 
@@ -172,8 +166,8 @@ fn resolve_all_classifies_resolvable_line_anchor() {
 #[test]
 fn resolve_all_classifies_unknown_commit_as_commit_gone() {
     let t = make_file_repo();
-    let gone = "0".repeat(40);
-    let comments = vec![line_comment("g", &gone, "foo.rs", Side::New, 1, 1)];
+    let gone = missing_commit();
+    let comments = vec![line_comment("g", gone, "foo.rs", Side::New, 1, 1)];
 
     let out = resolve_all(comments, &t.repo);
 
@@ -184,8 +178,8 @@ fn resolve_all_classifies_unknown_commit_as_commit_gone() {
 #[test]
 fn resolve_all_classifies_missing_file_as_file_gone() {
     let t = make_file_repo();
-    let b = t.with_file.to_string();
-    let comments = vec![line_comment("f", &b, "missing.rs", Side::New, 1, 1)];
+    let b = t.with_file;
+    let comments = vec![line_comment("f", b, "missing.rs", Side::New, 1, 1)];
 
     let out = resolve_all(comments, &t.repo);
 
@@ -196,8 +190,8 @@ fn resolve_all_classifies_missing_file_as_file_gone() {
 fn resolve_all_classifies_old_side_on_root_commit_as_file_gone() {
     let t = make_file_repo();
     // The root commit has no parent, so the Old side has no tree to read.
-    let root = t.root.to_string();
-    let comments = vec![line_comment("r", &root, "foo.rs", Side::Old, 1, 1)];
+    let root = t.root;
+    let comments = vec![line_comment("r", root, "foo.rs", Side::Old, 1, 1)];
 
     let out = resolve_all(comments, &t.repo);
 
@@ -209,8 +203,8 @@ fn resolve_all_reads_old_side_from_parent_tree() {
     let t = make_file_repo();
     // B's parent is the root A, which has NO foo.rs → Old side is FileGone,
     // proving Old reads the PARENT tree (B's own tree does have the file).
-    let b = t.with_file.to_string();
-    let comments = vec![line_comment("old", &b, "foo.rs", Side::Old, 1, 1)];
+    let b = t.with_file;
+    let comments = vec![line_comment("old", b, "foo.rs", Side::Old, 1, 1)];
 
     let out = resolve_all(comments, &t.repo);
 
@@ -244,14 +238,7 @@ fn resolve_all_tells_code_that_will_not_read_from_a_file_that_is_gone() {
         .join(&blob[2..]);
     std::fs::remove_file(object).unwrap();
     let repo = Repository::open(t.repo.path()).unwrap();
-    let comments = vec![line_comment(
-        "u",
-        &t.with_file.to_string(),
-        "foo.rs",
-        Side::New,
-        1,
-        1,
-    )];
+    let comments = vec![line_comment("u", t.with_file, "foo.rs", Side::New, 1, 1)];
 
     let out = resolve_all(comments, &repo);
 
@@ -261,11 +248,11 @@ fn resolve_all_tells_code_that_will_not_read_from_a_file_that_is_gone() {
 #[test]
 fn resolve_all_treats_last_line_as_in_range() {
     let t = make_file_repo();
-    let b = t.with_file.to_string();
+    let b = t.with_file;
     // foo.rs has exactly 3 lines.
     let comments = vec![
-        line_comment("last", &b, "foo.rs", Side::New, 3, 3),
-        line_comment("past", &b, "foo.rs", Side::New, 4, 4),
+        line_comment("last", b, "foo.rs", Side::New, 3, 3),
+        line_comment("past", b, "foo.rs", Side::New, 4, 4),
     ];
 
     let out = resolve_all(comments, &t.repo);
@@ -284,13 +271,13 @@ fn resolve_all_treats_last_line_as_in_range() {
 #[test]
 fn resolve_all_rejects_inverted_line_range() {
     let t = make_file_repo();
-    let b = t.with_file.to_string();
+    let b = t.with_file;
     // start_line > end_line on a 3-line file: the bound check would pass
     // (start_line >= 1, end_line <= line_count) without the inverted-range
     // guard, and the panel would render a normal jump affordance against an
     // empty/inverted span. classify_anchor is the one chokepoint, so it
     // enforces start_line <= end_line.
-    let comments = vec![line_comment("inverted", &b, "foo.rs", Side::New, 3, 2)];
+    let comments = vec![line_comment("inverted", b, "foo.rs", Side::New, 3, 2)];
 
     let out = resolve_all(comments, &t.repo);
 
@@ -302,32 +289,11 @@ fn resolve_all_rejects_inverted_line_range() {
 }
 
 #[test]
-fn resolve_all_classifies_unparseable_oid_as_commit_gone_without_panicking() {
-    let t = make_file_repo();
-    // "not-a-valid-oid" is not 40 hex chars → Oid::from_str errors.
-    let comments = vec![line_comment(
-        "bad",
-        "not-a-valid-oid",
-        "foo.rs",
-        Side::New,
-        1,
-        1,
-    )];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert_eq!(find(&out, "bad").reason, Some(OrphanReason::CommitGone));
-}
-
-#[test]
 fn resolve_all_classifies_commit_level_comment_by_commit_existence() {
     let t = make_file_repo();
-    let b = t.with_file.to_string();
-    let gone = "0".repeat(40);
-    let comments = vec![
-        commit_comment("present", &b),
-        commit_comment("absent", &gone),
-    ];
+    let b = t.with_file;
+    let gone = missing_commit();
+    let comments = vec![commit_comment("present", b), commit_comment("absent", gone)];
 
     let out = resolve_all(comments, &t.repo);
 

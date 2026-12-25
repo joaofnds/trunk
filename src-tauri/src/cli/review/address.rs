@@ -3,6 +3,7 @@
 use super::output::print;
 use std::io::Write;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::{Store, now_secs, threads, visible};
@@ -29,7 +30,7 @@ pub(super) fn address(
             &thread.id,
             ThreadState::Addressed,
             Channel::Agent,
-            commit.as_deref(),
+            commit,
             now,
         )?;
         Ok(thread)
@@ -40,11 +41,11 @@ pub(super) fn address(
 
 /// The full oid of the commit `rev` names in the repo, so the history keeps a
 /// name that a later branch move cannot change.
-fn resolve_commit(repo: &Path, rev: &str) -> Result<String, TrunkError> {
+fn resolve_commit(repo: &Path, rev: &str) -> Result<CommitId, TrunkError> {
     let not_found = || TrunkError::new(Code::BadRequest, format!("no commit named {rev}"));
     let repo = git2::Repository::open(repo)?;
     let object = repo.revparse_single(rev).map_err(|_| not_found())?;
     let commit = object.peel_to_commit().map_err(|_| not_found())?;
 
-    Ok(commit.id().to_string())
+    Ok(commit.id().into())
 }

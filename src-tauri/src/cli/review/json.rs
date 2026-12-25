@@ -1,6 +1,7 @@
 //! The shapes every `--json` answer is built from, so one reader parses them all.
 
 use serde::Serialize;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::anchor::Anchor;
 use trunk_review::content_pin::ContentPin;
@@ -31,7 +32,7 @@ pub(super) struct ThreadLine<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     anchor: Option<&'a Anchor>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    commit_oid: Option<&'a str>,
+    commit_oid: Option<CommitId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     content_pin: Option<PinJson>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]

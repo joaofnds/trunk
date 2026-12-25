@@ -3,12 +3,13 @@
 
 use crate::common::context::TestContext;
 use crate::review_driver::ReviewDriver;
+use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::reviewdb::ids::ReplyId;
 
 fn anchor() -> Anchor {
     Anchor {
-        commit_oid: "0".repeat(40),
+        commit_oid: CommitId::repeating('0'),
         lines: FileLines {
             file_path: "a.txt".to_string(),
             source: Source::Diff,

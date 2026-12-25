@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::{reviewdb, snapshot_pins};
 
@@ -32,7 +33,7 @@ fn a_stored_snapshot_the_repo_no_longer_holds_is_minted_again() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let collected = "58838e427dca16fb2e2f16f53934bd91064b43b0";
+    let collected = CommitId::repeating('5');
     store
         .write(|tx| {
             reviewdb::snapshots::set(tx, &canonical, SnapshotKind::Workdir, collected, 1_000)
@@ -44,8 +45,7 @@ fn a_stored_snapshot_the_repo_no_longer_holds_is_minted_again() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
     assert_ne!(minted, collected);
     assert!(
-        repo.find_commit(git2::Oid::from_str(&minted).unwrap())
-            .is_ok(),
+        repo.find_commit(minted.oid()).is_ok(),
         "a gc'd or rebuilt repo must still take a comment on its working tree",
     );
 }

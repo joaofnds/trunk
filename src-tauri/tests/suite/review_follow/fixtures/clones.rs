@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_git::test_repo::RemoteCommit;
 use trunk_review::reviewdb::Store;
 
@@ -29,6 +30,10 @@ pub(crate) fn behind_upstream() -> TestContext {
         .with_file("a.txt", LOCAL)
         .with_commit("local adds four")
         .build()
+}
+
+pub(crate) fn commit_at(ctx: &TestContext, rev: &str) -> CommitId {
+    git(ctx, &["rev-parse", rev]).parse().unwrap()
 }
 
 pub(crate) fn git(ctx: &TestContext, args: &[&str]) -> String {
@@ -74,9 +79,9 @@ pub(crate) fn same_second_pair() -> TestContext {
 /// Comments on the local commit and pulls with rebase in a terminal, returning
 /// the commit that left the graph. The comment gives the next publication's
 /// follow a thread to move, so the follow a test waits out has real work.
-pub(crate) fn commented_then_pulled_with_rebase(ctx: &TestContext, store: &Store) -> String {
-    let written_on = git(ctx, &["rev-parse", "HEAD"]);
-    comment_on(store, ctx, &written_on, 4);
+pub(crate) fn commented_then_pulled_with_rebase(ctx: &TestContext, store: &Store) -> CommitId {
+    let written_on = commit_at(ctx, "HEAD");
+    comment_on(store, ctx, written_on, 4);
     git(ctx, &["pull", "--rebase", "--quiet"]);
 
     written_on

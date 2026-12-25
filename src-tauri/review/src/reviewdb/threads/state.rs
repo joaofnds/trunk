@@ -6,6 +6,7 @@ use crate::reviewdb::{history, repo_key};
 use crate::thread_state::ThreadState;
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// Move a thread's state, enforcing `ThreadState::transition` inside the same
@@ -42,7 +43,7 @@ pub fn set_state_at_commit(
     id: &ThreadId,
     next: ThreadState,
     channel: Channel,
-    commit: Option<&str>,
+    commit: Option<CommitId>,
     now: i64,
 ) -> Result<(), TrunkError> {
     let current: Option<ThreadState> = conn.first(

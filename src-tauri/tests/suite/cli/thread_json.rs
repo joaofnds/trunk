@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, threads};
@@ -114,7 +115,7 @@ mod json_names_only_the_location_a_thread_has {
     fn on_a_commit_level_thread_in_the_index() {
         let ctx = repo_with_one_file();
         let (_, published) = seed_reviews(&ctx);
-        let commit = Target::Commit("deadbeefcafebabe1234".to_string());
+        let commit = Target::Commit(CommitId::repeating('d'));
         let commit_level = add_comment(&ctx, &published, comment_on("commit note", commit), 970);
 
         let thread = indexed(&ctx, &published, &commit_level);

@@ -1,11 +1,12 @@
 use git2::Oid;
+use trunk_git::commit_id::CommitId;
 use trunk_git::types::{GraphCommit, GraphResult, RefLabel, RefType};
 
 use super::{CommitSet, SessionCommit};
 use crate::test_history::{TestHistory, missing_commit};
 
-fn ids(oids: &[Oid]) -> Vec<String> {
-    oids.iter().map(Oid::to_string).collect()
+fn ids(oids: &[Oid]) -> Vec<CommitId> {
+    oids.iter().copied().map(CommitId::from).collect()
 }
 
 fn drawn(oid: Oid) -> GraphCommit {
@@ -42,8 +43,8 @@ fn listed(set: &CommitSet, history: &TestHistory, graph: &GraphResult) -> Vec<Se
     set.in_graph_order(graph, &history.repo).unwrap()
 }
 
-fn oids(listed: &[SessionCommit]) -> Vec<String> {
-    listed.iter().map(|commit| commit.oid.clone()).collect()
+fn oids(listed: &[SessionCommit]) -> Vec<CommitId> {
+    listed.iter().map(|commit| commit.oid).collect()
 }
 
 #[test]

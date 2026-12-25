@@ -36,6 +36,7 @@ use crate::target::Target;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
@@ -78,12 +79,6 @@ impl<'a> CheckoutPaths<'a> {
             git_dir: repo.path(),
         }
     }
-}
-
-/// The first seven characters of a commit id.
-#[must_use]
-pub fn short_sha(oid: &str) -> &str {
-    oid.get(..7).unwrap_or(oid)
 }
 
 /// The document of a review, from its stored rows.
@@ -212,8 +207,8 @@ fn emit_commits(out: &mut String, session: &RenderInput) {
 
     out.push_str("## Commits\n\nThe comments below were written while reviewing these commits. They are context for reading the excerpts, not a list of things to review on their own.\n\n");
     for member in &session.commits.commits {
-        let short = short_sha(&member.oid);
-        let subject = sanitize_heading_text(session.commits.subject(&member.oid));
+        let short = member.oid.short();
+        let subject = sanitize_heading_text(session.commits.subject(member.oid));
         let _ = writeln!(out, "- {short} -- {subject}");
     }
     out.push('\n');
@@ -222,11 +217,11 @@ fn emit_commits(out: &mut String, session: &RenderInput) {
 /// The comments on a commit's code, under a heading for each file and commit and in line
 /// order within it.
 fn emit_anchored(out: &mut String, session: &RenderInput) {
-    let mut groups: BTreeMap<(&str, &str), Vec<(u32, &DocThread)>> = BTreeMap::new();
+    let mut groups: BTreeMap<(&str, CommitId), Vec<(u32, &DocThread)>> = BTreeMap::new();
     for thread in &session.threads {
         if let Target::Diff { anchor, .. } = &thread.target {
             groups
-                .entry((&anchor.lines.file_path, &anchor.commit_oid))
+                .entry((&anchor.lines.file_path, anchor.commit_oid))
                 .or_default()
                 .push((anchor.lines.start_line, thread));
         }
@@ -238,7 +233,7 @@ fn emit_anchored(out: &mut String, session: &RenderInput) {
     out.push_str("## Anchored Comments\n\n");
     for ((file_path, commit_oid), mut threads) in groups {
         let file_path = sanitize_heading_text(file_path);
-        let _ = writeln!(out, "### {file_path} ({})\n", short_sha(commit_oid));
+        let _ = writeln!(out, "### {file_path} ({})\n", commit_oid.short());
         threads.sort_by_key(|(start_line, _)| *start_line);
         for (_, thread) in threads {
             emit_thread_section(out, &session.commits, thread);

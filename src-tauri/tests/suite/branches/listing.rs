@@ -105,7 +105,8 @@ fn list_refs_counts_a_branch_against_its_upstream() {
 fn list_refs_keeps_the_counts_of_an_open_repository_that_has_not_moved() {
     let ctx = two_commits_ahead();
     main_against_its_upstream(&ctx);
-    make_the_object_unreadable(&ctx, &ctx.resolve_ref("main~1").unwrap());
+    let parent = ctx.resolve_ref("main~1").unwrap();
+    make_the_object_unreadable(&ctx, parent.parse().unwrap());
 
     assert_eq!(
         main_against_its_upstream(&ctx),

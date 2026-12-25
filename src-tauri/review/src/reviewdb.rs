@@ -21,6 +21,7 @@ pub mod schema;
 pub mod snapshots;
 pub mod stale;
 mod statements;
+mod stored_commit;
 pub mod threads;
 pub mod visible;
 mod words;

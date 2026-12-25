@@ -1,4 +1,5 @@
 use crate::common::rendered_threads::rendered_threads;
+use trunk_git::commit_id::CommitId;
 use trunk_review::submission::submit;
 use trunk_review::target::Target;
 
@@ -11,11 +12,11 @@ use crate::reviewdb::fixtures::review_repo::{NO_PINS, ReviewRepo};
 fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
     let repo = ReviewRepo::new();
     let anchored = repo.snapshot("edit 1", 1_000);
-    repo.comment_on(&anchored, 1_000);
+    repo.comment_on(anchored, 1_000);
 
     repo.snapshot("edit 2", 1_001);
 
-    assert!(repo.is_pinned(&anchored));
+    assert!(repo.is_pinned(anchored));
 }
 
 /// Git collects an unpinned commit, and the thread's diff then has nothing to show.
@@ -23,13 +24,13 @@ fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
 fn the_sweep_never_reclaims_an_anchored_snapshot() {
     let repo = ReviewRepo::new();
     let anchored = repo.snapshot("commented", 1_000);
-    repo.comment_on(&anchored, 1_000);
+    repo.comment_on(anchored, 1_000);
     repo.snapshot("moved on", 1_001);
 
     repo.sweep(SWEEP_NOW);
     repo.collect_garbage();
 
-    assert!(repo.has_commit(&anchored));
+    assert!(repo.has_commit(anchored));
 }
 
 /// Handing the snapshot out and storing the comment are two calls, so anything may happen
@@ -43,9 +44,9 @@ mod when_a_comment_is_still_being_written {
         let in_flight = repo.snapshot("edit 1", 1_000);
 
         repo.snapshot("edit 2", 1_001);
-        repo.comment_on(&in_flight, 1_002);
+        repo.comment_on(in_flight, 1_002);
 
-        assert!(repo.is_pinned(&in_flight));
+        assert!(repo.is_pinned(in_flight));
     }
 
     #[test]
@@ -54,10 +55,10 @@ mod when_a_comment_is_still_being_written {
         let in_flight = repo.snapshot("edit 1", 1_000);
 
         repo.snapshot("edit 2", 1_001);
-        repo.comment_on(&in_flight, 1_002);
+        repo.comment_on(in_flight, 1_002);
         repo.collect_garbage();
 
-        assert!(repo.has_commit(&in_flight));
+        assert!(repo.has_commit(in_flight));
     }
 
     #[test]
@@ -67,10 +68,10 @@ mod when_a_comment_is_still_being_written {
         repo.snapshot("edit 2", 1_001);
 
         repo.sweep(1_002);
-        repo.comment_on(&in_flight, 1_003);
+        repo.comment_on(in_flight, 1_003);
         repo.sweep(SWEEP_NOW);
 
-        assert!(repo.is_pinned(&in_flight));
+        assert!(repo.is_pinned(in_flight));
     }
 
     #[test]
@@ -81,9 +82,9 @@ mod when_a_comment_is_still_being_written {
 
         repo.sweep(1_002);
         repo.sweep(1_003);
-        repo.comment_on(&in_flight, 2_002);
+        repo.comment_on(in_flight, 2_002);
 
-        assert!(repo.is_pinned(&in_flight));
+        assert!(repo.is_pinned(in_flight));
     }
 
     /// Undoing an edit hands out a snapshot whose earlier thread is gone, which on its own
@@ -98,7 +99,7 @@ mod when_a_comment_is_still_being_written {
         repo.snapshot("state C", 1_003);
         repo.sweep(1_004);
 
-        assert!(repo.is_pinned(&snapshot));
+        assert!(repo.is_pinned(snapshot));
     }
 
     #[test]
@@ -111,7 +112,7 @@ mod when_a_comment_is_still_being_written {
         repo.snapshot("state C", SWEEP_NOW + 1);
         repo.sweep(SWEEP_NOW + 2);
 
-        assert!(repo.is_pinned(&snapshot));
+        assert!(repo.is_pinned(snapshot));
     }
 }
 
@@ -126,10 +127,10 @@ mod when_a_comment_outlives_the_grace_window {
         repo.snapshot("edit 2", 1_001);
         repo.sweep(SWEEP_NOW);
 
-        repo.comment_on(&stale, SWEEP_NOW + 1);
+        repo.comment_on(stale, SWEEP_NOW + 1);
         repo.collect_garbage();
 
-        assert!(repo.has_commit(&stale));
+        assert!(repo.has_commit(stale));
     }
 
     /// The thread is stored before its pin is repaired, so a failure would say the comment
@@ -142,7 +143,7 @@ mod when_a_comment_outlives_the_grace_window {
         repo.sweep(SWEEP_NOW);
         repo.collect_garbage();
 
-        repo.comment_on(&stale, SWEEP_NOW + 1);
+        repo.comment_on(stale, SWEEP_NOW + 1);
 
         let threads = rendered_threads(&repo.store, &repo.canonical, None).unwrap();
         assert_eq!(threads.len(), 1);
@@ -154,17 +155,17 @@ mod when_a_comment_outlives_the_grace_window {
 mod when_the_commit_is_not_a_snapshot {
     use super::*;
 
-    fn head(repo: &ReviewRepo) -> String {
+    fn head(repo: &ReviewRepo) -> CommitId {
         let git = repo.ctx.repo();
         let head = git.head().unwrap().peel_to_commit().unwrap();
-        head.id().to_string()
+        head.id().into()
     }
 
     #[test]
     fn a_comment_on_its_lines_pins_nothing() {
         let repo = ReviewRepo::new();
 
-        repo.comment_on(&head(&repo), 1_000);
+        repo.comment_on(head(&repo), 1_000);
 
         assert_eq!(repo.pins(), NO_PINS);
     }
@@ -185,7 +186,7 @@ mod when_the_commit_is_not_a_snapshot {
         let repo = ReviewRepo::new();
         let impostor = snapshots::a_commit_impersonating_a_snapshot(&repo.ctx);
 
-        repo.comment_on(&impostor, 1_000);
+        repo.comment_on(impostor, 1_000);
 
         assert_eq!(repo.pins(), NO_PINS);
     }

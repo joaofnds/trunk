@@ -27,6 +27,7 @@ use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::Arc;
 use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
 
@@ -66,7 +67,7 @@ pub fn follow_while<S: BuildHasher>(
             continue;
         };
 
-        let provenance = named.snapshots.provenance(&left.to_string());
+        let provenance = named.snapshots.provenance(left.into());
         if provenance.names_a_snapshot(&commit) {
             continue;
         }
@@ -84,8 +85,8 @@ pub fn follow_while<S: BuildHasher>(
             moves.push(thread::carry(repo, replaced, thread)?);
         }
         rewrites.push(Rewrite {
-            from: left.to_string(),
-            to: replacement.id().to_string(),
+            from: left.into(),
+            to: replacement.id().into(),
             subject: replacement
                 .summary()
                 .ok()
@@ -110,9 +111,10 @@ pub fn follow_while<S: BuildHasher>(
 fn by_commit(threads: Vec<AnchoredThread>) -> BTreeMap<Oid, Vec<AnchoredThread>> {
     let mut grouped: BTreeMap<Oid, Vec<AnchoredThread>> = BTreeMap::new();
     for thread in threads {
-        if let Ok(oid) = Oid::from_str(&thread.commit_oid) {
-            grouped.entry(oid).or_default().push(thread);
-        }
+        grouped
+            .entry(thread.commit_oid.oid())
+            .or_default()
+            .push(thread);
     }
 
     grouped
@@ -121,12 +123,12 @@ fn by_commit(threads: Vec<AnchoredThread>) -> BTreeMap<Oid, Vec<AnchoredThread>>
 /// Every named commit the capture does not hold, in oid order so a run is
 /// deterministic.
 fn left_the_graph<S: BuildHasher>(
-    oids: &[String],
+    oids: &[CommitId],
     on_commit: &BTreeMap<Oid, Vec<AnchoredThread>>,
     captured: &HashMap<Oid, Arc<CommitFacts>, S>,
 ) -> BTreeSet<Oid> {
     oids.iter()
-        .filter_map(|oid| Oid::from_str(oid).ok())
+        .map(|oid| oid.oid())
         .chain(on_commit.keys().copied())
         .filter(|oid| !captured.contains_key(oid))
         .collect()

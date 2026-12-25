@@ -8,14 +8,16 @@
 use super::ids::ReviewId;
 use super::repo_key;
 use super::statements::Statements;
+use super::stored_commit::StoredCommit;
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// One member of the set: the oid plus the subject it was added under.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReviewCommit {
-    pub oid: String,
+    pub oid: CommitId,
     pub subject: String,
 }
 
@@ -39,7 +41,7 @@ pub fn seed(
         let inserted = conn.run(
             "INSERT OR IGNORE INTO review_commits (review_id, oid, position, subject)
                  VALUES (?1, ?2, ?3, ?4)",
-            rusqlite::params![review_id, member.oid, next, member.subject],
+            rusqlite::params![review_id, StoredCommit(member.oid), next, member.subject],
         )?;
         if inserted > 0 {
             next += 1;
@@ -54,10 +56,10 @@ pub fn seed(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn remove(conn: &Connection, review_id: &ReviewId, oid: &str) -> Result<(), TrunkError> {
+pub fn remove(conn: &Connection, review_id: &ReviewId, oid: CommitId) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM review_commits WHERE review_id = ?1 AND oid = ?2",
-        rusqlite::params![review_id, oid],
+        rusqlite::params![review_id, StoredCommit(oid)],
     )?;
 
     Ok(())
@@ -74,7 +76,7 @@ pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<ReviewCommit>
         [review_id],
         |row| {
             Ok(ReviewCommit {
-                oid: row.get(0)?,
+                oid: row.get(0).map(StoredCommit::id)?,
                 subject: row.get(1)?,
             })
         },
@@ -87,14 +89,14 @@ pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<ReviewCommit>
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn threaded(conn: &Connection, review_id: &ReviewId) -> Result<Vec<String>, TrunkError> {
+pub fn threaded(conn: &Connection, review_id: &ReviewId) -> Result<Vec<CommitId>, TrunkError> {
     conn.all(
         "SELECT commit_oid FROM threads
              WHERE review_id = ?1 AND commit_oid IS NOT NULL
              GROUP BY commit_oid
              ORDER BY MIN(created_at), MIN(rowid)",
         [review_id],
-        |row| row.get(0),
+        |row| row.get(0).map(StoredCommit::id),
     )
 }
 
@@ -108,18 +110,18 @@ fn next_position(conn: &Connection, review_id: &ReviewId) -> Result<i64, TrunkEr
 
 /// A commit a rebase or amend replaced, and the copy that replaced it.
 pub(crate) struct Rewrite {
-    pub from: String,
-    pub to: String,
+    pub from: CommitId,
+    pub to: CommitId,
     pub subject: String,
 }
 
 /// Every commit the repository's commit sets hold, archived reviews included.
-pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
+pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitId>, TrunkError> {
     conn.all(
         "SELECT DISTINCT oid FROM review_commits
              WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
         [repo_key(repo_path)],
-        |row| row.get(0),
+        |row| row.get(0).map(StoredCommit::id),
     )
 }
 
@@ -139,13 +141,18 @@ pub(crate) fn replace_in_repo(
              WHERE oid = ?2
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
                AND review_id IN (SELECT review_id FROM review_commits WHERE oid = ?3)",
-        rusqlite::params![repo, rewrite.from, rewrite.to],
+        rusqlite::params![repo, StoredCommit(rewrite.from), StoredCommit(rewrite.to)],
     )?;
     let replaced = conn.run(
         "UPDATE review_commits SET oid = ?3, subject = ?4
              WHERE oid = ?2
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
-        rusqlite::params![repo, rewrite.from, rewrite.to, rewrite.subject],
+        rusqlite::params![
+            repo,
+            StoredCommit(rewrite.from),
+            StoredCommit(rewrite.to),
+            rewrite.subject
+        ],
     )?;
 
     Ok(dropped + replaced)

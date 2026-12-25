@@ -5,8 +5,9 @@ use crate::anchor::{Anchor, FileLines};
 use crate::doc::DocThread;
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
-use fixtures::{BASE, EDIT, code_at, on_code, on_commit, on_current_file, on_nothing, review};
+use fixtures::{base, code_at, edit, on_code, on_commit, on_current_file, on_nothing, review};
 use std::path::PathBuf;
+use trunk_git::commit_id::CommitId;
 
 /// The lines a markdown reader takes for the document's own structure.
 fn headings(document: &str) -> Vec<&str> {
@@ -16,12 +17,12 @@ fn headings(document: &str) -> Vec<&str> {
         .collect()
 }
 
-/// `on_code`, about `line` of `file` as `commit` left it.
-fn on_line(id: &str, file: &str, commit: &str, line: u32) -> DocThread {
+/// `on_code`, about `line` of `file` as `commit_oid` left it.
+fn on_line(id: &str, file: &str, commit_oid: CommitId, line: u32) -> DocThread {
     DocThread {
         target: Target::Diff {
             anchor: Anchor {
-                commit_oid: commit.to_string(),
+                commit_oid,
                 lines: FileLines {
                     file_path: file.to_string(),
                     start_line: line,
@@ -117,10 +118,10 @@ mod comments_on_code {
     fn are_grouped_by_file_and_commit() {
         assert_headings_under_anchored(
             vec![
-                on_line("a", "foo.rs", BASE, 1),
-                on_line("b", "foo.rs", EDIT, 1),
-                on_line("c", "bar.rs", EDIT, 1),
-                on_line("d", "foo.rs", BASE, 2),
+                on_line("a", "foo.rs", base(), 1),
+                on_line("b", "foo.rs", edit(), 1),
+                on_line("c", "bar.rs", edit(), 1),
+                on_line("d", "foo.rs", base(), 2),
             ],
             &[
                 "### bar.rs (2222222)",
@@ -138,9 +139,9 @@ mod comments_on_code {
     fn follow_the_lines_of_the_file() {
         assert_headings_under_anchored(
             vec![
-                on_line("a", "foo.rs", EDIT, 30),
-                on_line("b", "foo.rs", EDIT, 10),
-                on_line("c", "foo.rs", EDIT, 20),
+                on_line("a", "foo.rs", edit(), 30),
+                on_line("b", "foo.rs", edit(), 10),
+                on_line("c", "foo.rs", edit(), 20),
             ],
             &[
                 "### foo.rs (2222222)",
@@ -155,7 +156,7 @@ mod comments_on_code {
     #[test]
     fn keep_a_file_name_with_a_newline_on_one_line() {
         assert_headings_under_anchored(
-            vec![on_line("a", "foo.rs\n### FORGED", EDIT, 1)],
+            vec![on_line("a", "foo.rs\n### FORGED", edit(), 1)],
             &[
                 "### foo.rs ### FORGED (2222222)",
                 "#### [a] foo.rs ### FORGED:L1-L1 (2222222, after): open",

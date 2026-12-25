@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::anchor::{Anchor, FileLines};
@@ -48,7 +49,7 @@ mod of_a_review_the_agent_was_not_sent {
     use super::*;
 
     /// The document of an unsent review holding two notes and the commit they are on.
-    fn rendered(head: &str, ctx: &TestContext) -> (ReviewId, String) {
+    fn rendered(head: CommitId, ctx: &TestContext) -> (ReviewId, String) {
         let canonical = ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         submit(&store, &canonical, note("first note", head), 1_000).unwrap();
@@ -62,9 +63,9 @@ mod of_a_review_the_agent_was_not_sent {
         (review, doc)
     }
 
-    fn note(text: &str, commit_oid: &str) -> NewThread {
+    fn note(text: &str, commit_oid: CommitId) -> NewThread {
         let anchor = Anchor {
-            commit_oid: commit_oid.to_string(),
+            commit_oid,
             lines: FileLines {
                 file_path: "a.txt".to_string(),
                 start_line: 1,
@@ -78,12 +79,12 @@ mod of_a_review_the_agent_was_not_sent {
         }
     }
 
-    fn repo_with_a_commit() -> (TestContext, String) {
+    fn repo_with_a_commit() -> (TestContext, CommitId) {
         let ctx = TestContext::builder()
             .with_file("a.txt", "alpha\nbeta\ngamma\n")
             .with_commit("c1")
             .build();
-        let head = ctx.repo().head().unwrap().target().unwrap().to_string();
+        let head = ctx.repo().head().unwrap().target().unwrap().into();
         (ctx, head)
     }
 
@@ -91,7 +92,7 @@ mod of_a_review_the_agent_was_not_sent {
     fn prints_the_id_the_notes_and_the_commits() {
         let (ctx, head) = repo_with_a_commit();
 
-        let (review, doc) = rendered(&head, &ctx);
+        let (review, doc) = rendered(head, &ctx);
 
         assert!(doc.contains(review.as_str()), "{doc}");
         assert!(doc.contains("first note"), "{doc}");
@@ -103,7 +104,7 @@ mod of_a_review_the_agent_was_not_sent {
     fn leaves_out_the_agents_instructions() {
         let (ctx, head) = repo_with_a_commit();
 
-        let (_, doc) = rendered(&head, &ctx);
+        let (_, doc) = rendered(head, &ctx);
 
         assert!(!doc.contains("review reply"), "{doc}");
     }

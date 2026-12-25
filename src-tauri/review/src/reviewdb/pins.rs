@@ -17,9 +17,11 @@
 
 use super::repo_key;
 use super::statements::Statements;
+use super::stored_commit::StoredCommit;
 use rusqlite::Connection;
 use std::collections::HashSet;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// Record a snapshot as handed out. Called in the same transaction that stores
@@ -38,7 +40,7 @@ use trunk_git::error::TrunkError;
 pub fn mark_minted(
     conn: &Connection,
     repo_path: &Path,
-    oid: &str,
+    oid: CommitId,
     now: i64,
 ) -> Result<(), TrunkError> {
     conn.run(
@@ -47,7 +49,7 @@ pub fn mark_minted(
          ON CONFLICT(repo_path, oid) DO UPDATE SET
              anchored = 0,
              minted_at = excluded.minted_at",
-        rusqlite::params![repo_key(repo_path), oid, now],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid), now],
     )?;
 
     Ok(())
@@ -68,12 +70,12 @@ pub fn mark_minted(
 pub fn mark_anchored(
     conn: &Connection,
     repo_path: &Path,
-    oid: &str,
+    oid: CommitId,
     now: i64,
 ) -> Result<Anchored, TrunkError> {
     let updated = conn.run(
         "UPDATE snapshot_pins SET anchored = 1 WHERE repo_path = ?1 AND oid = ?2",
-        rusqlite::params![repo_key(repo_path), oid],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
     )?;
     if updated > 0 {
         return Ok(Anchored::Marked);
@@ -82,7 +84,7 @@ pub fn mark_anchored(
     conn.run(
         "INSERT INTO snapshot_pins (repo_path, oid, anchored, minted_at)
          VALUES (?1, ?2, 1, ?3)",
-        rusqlite::params![repo_key(repo_path), oid, now],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid), now],
     )?;
 
     Ok(Anchored::Restored)
@@ -118,12 +120,12 @@ pub fn reclaimable(
     conn: &Connection,
     repo_path: &Path,
     now: i64,
-) -> Result<HashSet<String>, TrunkError> {
+) -> Result<HashSet<CommitId>, TrunkError> {
     let oids = conn.all(
         "SELECT oid FROM snapshot_pins
              WHERE repo_path = ?1 AND (anchored = 1 OR minted_at < ?2)",
         rusqlite::params![repo_key(repo_path), now - IN_FLIGHT_GRACE_SECS],
-        |row| row.get(0),
+        |row| row.get(0).map(StoredCommit::id),
     )?;
 
     Ok(oids.into_iter().collect())
@@ -149,22 +151,22 @@ pub fn reclaimable(
 pub fn reconcile(
     conn: &Connection,
     repo_path: &Path,
-    on_disk: &[String],
+    on_disk: &[CommitId],
     now: i64,
 ) -> Result<(), TrunkError> {
     let key = repo_key(repo_path);
-    let refs: HashSet<&str> = on_disk.iter().map(String::as_str).collect();
+    let refs: HashSet<CommitId> = on_disk.iter().copied().collect();
 
-    let recorded: HashSet<String> = conn
+    let recorded: HashSet<CommitId> = conn
         .all(
             "SELECT oid FROM snapshot_pins WHERE repo_path = ?1",
             [&key],
-            |row| row.get(0),
+            |row| row.get(0).map(StoredCommit::id),
         )?
         .into_iter()
         .collect();
 
-    for oid in refs.iter().filter(|oid| !recorded.contains(**oid)) {
+    for &oid in refs.difference(&recorded) {
         mark_minted(conn, repo_path, oid, now)?;
     }
 
@@ -173,9 +175,9 @@ pub fn reconcile(
     // the walk simply predates it, and dropping it would make the record lie
     // about a pin an in-flight submit is holding.
     let mut vanished = Vec::new();
-    for oid in recorded.iter().filter(|oid| !refs.contains(oid.as_str())) {
+    for &oid in recorded.difference(&refs) {
         if !minted_since(conn, repo_path, oid, now)? {
-            vanished.push(oid.clone());
+            vanished.push(oid);
         }
     }
     forget(conn, repo_path, &vanished)?;
@@ -188,12 +190,12 @@ pub fn reconcile(
 fn minted_since(
     conn: &Connection,
     repo_path: &Path,
-    oid: &str,
+    oid: CommitId,
     since: i64,
 ) -> Result<bool, TrunkError> {
     let minted: Option<i64> = conn.first(
         "SELECT minted_at FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
-        rusqlite::params![repo_key(repo_path), oid],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),
     )?;
 
@@ -205,10 +207,10 @@ fn minted_since(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn recorded(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool, TrunkError> {
+pub fn recorded(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS(SELECT 1 FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2)",
-        rusqlite::params![repo_key(repo_path), oid],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),
     )
 }
@@ -220,13 +222,13 @@ pub fn recorded(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool, 
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn forget(conn: &Connection, repo_path: &Path, oids: &[String]) -> Result<(), TrunkError> {
+pub fn forget(conn: &Connection, repo_path: &Path, oids: &[CommitId]) -> Result<(), TrunkError> {
     let key = repo_key(repo_path);
 
-    for oid in oids {
+    for &oid in oids {
         conn.run(
             "DELETE FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
-            rusqlite::params![&key, oid],
+            rusqlite::params![&key, StoredCommit(oid)],
         )?;
     }
 

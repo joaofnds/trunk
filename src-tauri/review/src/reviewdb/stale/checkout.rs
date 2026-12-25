@@ -7,6 +7,7 @@ use crate::working_files;
 use std::cell::OnceCell;
 use std::path::Path;
 use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// Where a thread's anchor oid stands against the repository right now.
@@ -23,10 +24,7 @@ pub(in crate::reviewdb) enum SnapshotStanding {
     /// can be. A commit that is present and will not read is not this, and fails
     /// the pass.
     Collected,
-    /// A real commit, which never goes stale. Also where an oid that will not
-    /// parse lands: a corrupt row is not a collected object, and reporting
-    /// unrecoverable code for a malformed record would point the same dangerous
-    /// way `Collected` exists to fix.
+    /// A real commit, which never goes stale.
     NotASnapshot,
 }
 
@@ -64,7 +62,7 @@ impl<'a> Checkout<'a> {
     /// while that tree equals one of the two the repo would capture now.
     pub(super) fn standing_of(
         &self,
-        oid: &str,
+        oid: CommitId,
         provenance: Provenance,
     ) -> Result<SnapshotStanding, TrunkError> {
         let snapshot = match self.anchor(oid, provenance)? {
@@ -86,7 +84,7 @@ impl<'a> Checkout<'a> {
     /// takes a look at the working tree.
     pub(super) fn standing_at_the_refs(
         &self,
-        oid: &str,
+        oid: CommitId,
         provenance: Provenance,
     ) -> Result<Option<SnapshotStanding>, TrunkError> {
         Ok(match self.anchor(oid, provenance)? {
@@ -99,12 +97,8 @@ impl<'a> Checkout<'a> {
         content_pin::text_of(&self.repo, file_path)
     }
 
-    fn anchor(&self, oid: &str, provenance: Provenance) -> Result<Anchor<'_>, TrunkError> {
-        let Ok(oid) = git2::Oid::from_str(oid) else {
-            return Ok(Anchor::Other(SnapshotStanding::NotASnapshot));
-        };
-
-        Ok(match commit::find(&self.repo, oid)? {
+    fn anchor(&self, oid: CommitId, provenance: Provenance) -> Result<Anchor<'_>, TrunkError> {
+        Ok(match commit::find(&self.repo, oid.oid())? {
             Some(commit) if provenance.names_a_snapshot(&commit) => Anchor::Snapshot(commit),
             Some(_) => Anchor::Other(SnapshotStanding::NotASnapshot),
             None => Anchor::Other(SnapshotStanding::Collected),

@@ -3,7 +3,7 @@ use std::fmt::Write;
 use super::markdown::{
     Fence, emit_fence, fence_language, neutralize_leading_hashes, sanitize_heading_text,
 };
-use super::{CommitLabels, DocThread, short_sha};
+use super::{CommitLabels, DocThread};
 use crate::anchor::{Anchor, Side, Source};
 use crate::channel::Channel;
 use crate::content_pin::ContentPin;
@@ -89,8 +89,8 @@ pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thre
             emit_excerpt(out, thread, *scope, excerpt_language(anchor));
         }
         Target::Commit(oid) => {
-            let short = short_sha(oid);
-            let subject = sanitize_heading_text(commits.subject(oid));
+            let short = oid.short();
+            let subject = sanitize_heading_text(commits.subject(*oid));
             emit_heading(out, "###", thread, &format!("{short} -- {subject}"));
         }
         Target::CurrentFile { pin, scope } => {
@@ -146,7 +146,7 @@ fn emit_heading(out: &mut String, level: &str, thread: &DocThread, subject: &str
 fn emit_diff_heading(out: &mut String, thread: &DocThread, anchor: &Anchor, scope: Scope) {
     let file_path = sanitize_heading_text(&anchor.lines.file_path);
     let (range, scope) = heading_scope(scope, anchor.lines.start_line, anchor.lines.end_line);
-    let short = short_sha(&anchor.commit_oid);
+    let short = anchor.commit_oid.short();
     let side = side_label(&anchor.lines.side);
     emit_heading(
         out,

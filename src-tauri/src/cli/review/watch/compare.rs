@@ -92,7 +92,7 @@ fn thread_added(changes: &mut Vec<WatchChange>, added: &ThreadSnap) {
         state: thread.state,
         text: thread.text.clone(),
         anchor: thread.target.anchor().cloned(),
-        commit_oid: thread.target.noted_commit().map(str::to_owned),
+        commit_oid: thread.target.noted_commit(),
         content_pin: PinJson::of(&thread.target),
         whole_file: thread.target.is_whole_file(),
     });
@@ -133,8 +133,8 @@ fn thread_changed(changes: &mut Vec<WatchChange>, before: &ThreadSnap, after: &T
         changes.push(WatchChange::ThreadFollowed {
             review: review(),
             thread: thread(),
-            from: from.to_owned(),
-            to: to.to_owned(),
+            from,
+            to,
             start_line: is.target.anchor().map(|anchor| anchor.lines.start_line),
             end_line: is.target.anchor().map(|anchor| anchor.lines.end_line),
         });

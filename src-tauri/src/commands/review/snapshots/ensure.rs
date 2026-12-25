@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::now_secs;
 use trunk_review::snapshot::SnapshotKind;
@@ -12,7 +13,7 @@ pub(crate) async fn ensure_review_snapshot<R: Runtime>(
     path: String,
     kind: SnapshotKind,
     app: AppHandle<R>,
-) -> Result<String, TrunkError> {
+) -> Result<CommitId, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| snapshot_pins::ensure(store, repo, kind, now_secs()))

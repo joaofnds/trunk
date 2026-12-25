@@ -1,6 +1,7 @@
 use crate::reviewdb::ids::ThreadId;
 use std::path::Path;
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use crate::content_pin::{self, Selection};
@@ -37,7 +38,7 @@ pub fn submit(
 
     // The comment is stored either way, so failing here would invite sending it twice.
     if let Some(oid) = landed.unpinned
-        && let Err(error) = repin(repo_path, &oid)
+        && let Err(error) = repin(repo_path, oid)
     {
         eprintln!(
             "re-pin failed for {oid} in {}: {}",
@@ -51,7 +52,7 @@ pub fn submit(
 
 struct Landed {
     thread_id: ThreadId,
-    unpinned: Option<String>,
+    unpinned: Option<CommitId>,
 }
 
 /// Only the mint record tells a reclaimed snapshot from a commit the user made, which
@@ -61,7 +62,7 @@ fn take_snapshot(
     repo_path: &Path,
     target: &Target,
     now: i64,
-) -> Result<Option<String>, TrunkError> {
+) -> Result<Option<CommitId>, TrunkError> {
     let Some(oid) = target.commit() else {
         return Ok(None);
     };
@@ -69,7 +70,7 @@ fn take_snapshot(
     let restored = pins::mark_anchored(conn, repo_path, oid, now)? == pins::Anchored::Restored;
     let reclaimed = restored && minted::was_minted(conn, repo_path, oid)?;
 
-    Ok(reclaimed.then(|| oid.to_owned()))
+    Ok(reclaimed.then_some(oid))
 }
 
 /// A note on a whole commit has a field of its own and leaves a half-typed comment
@@ -81,10 +82,10 @@ const fn was_drafted(target: &Target) -> bool {
     }
 }
 
-fn repin(repo_path: &Path, oid: &str) -> Result<(), TrunkError> {
+fn repin(repo_path: &Path, oid: CommitId) -> Result<(), TrunkError> {
     let repo = git2::Repository::open(repo_path)?;
 
-    snapshot::keep_snapshot_ref(&repo, git2::Oid::from_str(oid)?)
+    snapshot::keep_snapshot_ref(&repo, oid.oid())
 }
 
 #[derive(Debug)]

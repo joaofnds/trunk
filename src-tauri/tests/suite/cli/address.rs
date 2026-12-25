@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, reviews, threads};
@@ -19,7 +20,7 @@ fn thread_state(ctx: &TestContext, review_id: &ReviewId, thread_id: &ThreadId) -
         .state
 }
 
-fn named_commits(ctx: &TestContext, thread_id: &ThreadId) -> Vec<Option<String>> {
+fn named_commits(ctx: &TestContext, thread_id: &ThreadId) -> Vec<Option<CommitId>> {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     store
         .read(|c| reviewdb::history::list_for_threads(c, std::slice::from_ref(thread_id)))
@@ -76,7 +77,10 @@ fn cli_address_keeps_the_commit_it_names_as_the_fix() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert_eq!(named_commits(&ctx, &thread_id), vec![Some(head)]);
+    assert_eq!(
+        named_commits(&ctx, &thread_id),
+        vec![Some(head.parse().unwrap())]
+    );
 }
 
 #[test]
@@ -102,7 +106,7 @@ fn cli_address_refuses_a_commit_the_repo_lacks_and_writes_nothing() {
     );
     assert_eq!(
         named_commits(&ctx, &thread_id),
-        Vec::<Option<String>>::new()
+        Vec::<Option<CommitId>>::new()
     );
 }
 

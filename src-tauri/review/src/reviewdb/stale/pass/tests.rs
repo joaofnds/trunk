@@ -13,9 +13,21 @@ use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::thread;
 use tempfile::TempDir;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 const REPO: &str = "/repo";
+
+/// Each commit is the id of its digit over and over.
+const OLD_SNAPSHOT: char = '1';
+const NEW_SNAPSHOT: char = '2';
+const SNAPSHOT: char = '3';
+const SNAPSHOT_A: char = 'a';
+const SNAPSHOT_B: char = 'b';
+const GONE: char = '4';
+const COMMIT: char = 'c';
+const FIRST: char = '5';
+const SECOND: char = '6';
 
 fn store() -> (TempDir, Store) {
     let dir = TempDir::new().unwrap();
@@ -27,7 +39,7 @@ fn repo_path() -> PathBuf {
     PathBuf::from(REPO)
 }
 
-fn thread_anchored_to(store: &Store, oid: &str) -> ThreadId {
+fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
     store
         .write(|tx| {
             let review_id = reviews::ensure_active(tx, &repo_path(), 0)?;
@@ -38,7 +50,7 @@ fn thread_anchored_to(store: &Store, oid: &str) -> ThreadId {
                     text: "comment".into(),
                     target: Target::Diff {
                         anchor: Anchor {
-                            commit_oid: oid.into(),
+                            commit_oid: CommitId::repeating(commit),
                             lines: FileLines {
                                 file_path: "src/main.rs".into(),
                                 source: Source::Diff,
@@ -86,16 +98,16 @@ fn staleness_of(store: &Store, id: &ThreadId) -> bool {
 /// superseded and collected ones left every test here green, since both
 /// standings mean stale.
 fn standing_where(
-    table: &[(&str, SnapshotStanding)],
-) -> impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError> {
-    let table: HashMap<String, SnapshotStanding> = table
+    table: &[(char, SnapshotStanding)],
+) -> impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError> {
+    let table: HashMap<CommitId, SnapshotStanding> = table
         .iter()
-        .map(|(oid, standing)| ((*oid).to_string(), *standing))
+        .map(|&(commit, standing)| (CommitId::repeating(commit), standing))
         .collect();
 
-    move |oid: &str, _: Provenance| {
+    move |oid: CommitId, _: Provenance| {
         Ok(table
-            .get(oid)
+            .get(&oid)
             .copied()
             .unwrap_or(SnapshotStanding::NotASnapshot))
     }
@@ -104,14 +116,14 @@ fn standing_where(
 #[test]
 fn a_superseded_snapshot_thread_is_stale() {
     let (_dir, store) = store();
-    let id = thread_anchored_to(&store, "OLDSNAP");
+    let id = thread_anchored_to(&store, OLD_SNAPSHOT);
 
     let changed = over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
-            ("NEWSNAP", SnapshotStanding::Current),
-            ("OLDSNAP", SnapshotStanding::Superseded),
+            (NEW_SNAPSHOT, SnapshotStanding::Current),
+            (OLD_SNAPSHOT, SnapshotStanding::Superseded),
         ]),
         &no_file,
     )
@@ -127,12 +139,12 @@ fn a_superseded_snapshot_thread_is_stale() {
 #[test]
 fn a_current_snapshot_thread_is_not_stale() {
     let (_dir, store) = store();
-    let id = thread_anchored_to(&store, "NEWSNAP");
+    let id = thread_anchored_to(&store, NEW_SNAPSHOT);
 
     over_everything(
         &store,
         &repo_path(),
-        &standing_where(&[("NEWSNAP", SnapshotStanding::Current)]),
+        &standing_where(&[(NEW_SNAPSHOT, SnapshotStanding::Current)]),
         &no_file,
     )
     .unwrap();
@@ -146,7 +158,7 @@ fn a_current_snapshot_thread_is_not_stale() {
 #[test]
 fn a_refs_projection_updates_staleness_without_triggering_a_full_poll_refresh() {
     let (dir, store) = store();
-    let id = thread_anchored_to(&store, "MISSING");
+    let id = thread_anchored_to(&store, GONE);
     let (ticker, driver) = crate::reviewdb::poll::ManualTicker::new();
     let poll_events = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let notified = std::sync::Arc::clone(&poll_events);
@@ -173,10 +185,10 @@ fn a_refs_projection_updates_staleness_without_triggering_a_full_poll_refresh() 
 #[test]
 fn a_standing_error_aborts_recomputation() {
     let (_dir, store) = store();
-    let first = thread_anchored_to(&store, "FIRST");
-    let second = thread_anchored_to(&store, "SECOND");
+    let first = thread_anchored_to(&store, FIRST);
+    let second = thread_anchored_to(&store, SECOND);
     let calls = Cell::new(0);
-    let failing_standing = |_: &str, _: Provenance| {
+    let failing_standing = |_: CommitId, _: Provenance| {
         calls.set(calls.get() + 1);
         if calls.get() == 1 {
             Ok(SnapshotStanding::Superseded)
@@ -203,7 +215,7 @@ fn a_standing_error_aborts_recomputation() {
 fn repository_observation_does_not_block_an_unrelated_store_write() {
     let dir = TempDir::new().unwrap();
     let store = open(dir.path()).unwrap();
-    let id = thread_anchored_to(&store, "SNAP");
+    let id = thread_anchored_to(&store, SNAPSHOT);
 
     let changed = over_everything(
         &store,
@@ -234,11 +246,11 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
 fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass() {
     let dir = TempDir::new().unwrap();
     let store = Arc::new(open(dir.path()).unwrap());
-    let id = thread_anchored_to(&store, "SNAP");
+    let id = thread_anchored_to(&store, SNAPSHOT);
     over_everything(
         &store,
         &repo_path(),
-        &standing_where(&[("SNAP", SnapshotStanding::Superseded)]),
+        &standing_where(&[(SNAPSHOT, SnapshotStanding::Superseded)]),
         &no_file,
     )
     .unwrap();
@@ -286,7 +298,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
 fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
     let (_dir, store) = store();
     let store = Arc::new(store);
-    let id = thread_anchored_to(&store, "SNAPSHOT");
+    let id = thread_anchored_to(&store, SNAPSHOT);
     let (observed, wait_for_observation) = mpsc::sync_channel(0);
     let (release, released) = mpsc::sync_channel(0);
     let local_store = Arc::clone(&store);
@@ -317,7 +329,7 @@ fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
 fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
     let (_dir, store) = store();
     let store = Arc::new(store);
-    let id = thread_anchored_to(&store, "COMMIT");
+    let id = thread_anchored_to(&store, COMMIT);
     let (observed, wait_for_observation) = mpsc::sync_channel(0);
     let (release, released) = mpsc::sync_channel(0);
     let old_store = Arc::clone(&store);
@@ -350,14 +362,14 @@ fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
 #[test]
 fn a_collected_anchor_thread_is_stale() {
     let (_dir, store) = store();
-    let id = thread_anchored_to(&store, "GONE");
+    let id = thread_anchored_to(&store, GONE);
 
     let changed = over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
-            ("NEWSNAP", SnapshotStanding::Current),
-            ("GONE", SnapshotStanding::Collected),
+            (NEW_SNAPSHOT, SnapshotStanding::Current),
+            (GONE, SnapshotStanding::Collected),
         ]),
         &no_file,
     )
@@ -374,14 +386,14 @@ fn a_collected_anchor_thread_is_stale() {
 #[test]
 fn a_commit_diff_thread_is_never_stale() {
     let (_dir, store) = store();
-    let id = thread_anchored_to(&store, "REALCOMMIT");
+    let id = thread_anchored_to(&store, COMMIT);
 
     over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
-            ("NEWSNAP", SnapshotStanding::Current),
-            ("OLDSNAP", SnapshotStanding::Superseded),
+            (NEW_SNAPSHOT, SnapshotStanding::Current),
+            (OLD_SNAPSHOT, SnapshotStanding::Superseded),
         ]),
         &no_file,
     )
@@ -397,10 +409,10 @@ fn a_commit_diff_thread_is_never_stale() {
 #[test]
 fn a_pass_that_changes_nothing_reports_zero() {
     let (_dir, store) = store();
-    thread_anchored_to(&store, "OLDSNAP");
+    thread_anchored_to(&store, OLD_SNAPSHOT);
     let standing = standing_where(&[
-        ("NEWSNAP", SnapshotStanding::Current),
-        ("OLDSNAP", SnapshotStanding::Superseded),
+        (NEW_SNAPSHOT, SnapshotStanding::Current),
+        (OLD_SNAPSHOT, SnapshotStanding::Superseded),
     ]);
     over_everything(&store, &repo_path(), &standing, &no_file).unwrap();
 
@@ -415,15 +427,15 @@ fn a_pass_that_changes_nothing_reports_zero() {
 #[test]
 fn another_repos_threads_are_left_alone() {
     let (_dir, store) = store();
-    let id = thread_anchored_to(&store, "OLDSNAP");
+    let id = thread_anchored_to(&store, OLD_SNAPSHOT);
     let other = PathBuf::from("/other-repo");
 
     let changed = over_everything(
         &store,
         &other,
         &standing_where(&[
-            ("NEWSNAP", SnapshotStanding::Current),
-            ("OLDSNAP", SnapshotStanding::Superseded),
+            (NEW_SNAPSHOT, SnapshotStanding::Current),
+            (OLD_SNAPSHOT, SnapshotStanding::Superseded),
         ]),
         &no_file,
     )
@@ -439,13 +451,13 @@ fn another_repos_threads_are_left_alone() {
 #[test]
 fn a_stale_thread_clears_when_its_snapshot_is_current_again() {
     let (_dir, store) = store();
-    let id = thread_anchored_to(&store, "SNAPA");
+    let id = thread_anchored_to(&store, SNAPSHOT_A);
     over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
-            ("SNAPB", SnapshotStanding::Current),
-            ("SNAPA", SnapshotStanding::Superseded),
+            (SNAPSHOT_B, SnapshotStanding::Current),
+            (SNAPSHOT_A, SnapshotStanding::Superseded),
         ]),
         &no_file,
     )
@@ -455,8 +467,8 @@ fn a_stale_thread_clears_when_its_snapshot_is_current_again() {
         &store,
         &repo_path(),
         &standing_where(&[
-            ("SNAPA", SnapshotStanding::Current),
-            ("SNAPB", SnapshotStanding::Superseded),
+            (SNAPSHOT_A, SnapshotStanding::Current),
+            (SNAPSHOT_B, SnapshotStanding::Superseded),
         ]),
         &no_file,
     )

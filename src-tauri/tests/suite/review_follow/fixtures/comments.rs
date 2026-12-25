@@ -1,4 +1,5 @@
 use crate::common::rendered_threads::rendered_threads;
+use trunk_git::commit_id::CommitId;
 use trunk_lib::commands::review::RenderedThread;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::delivery::Delivery;
@@ -11,14 +12,26 @@ use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
 
-pub(crate) fn comment_on(store: &Store, ctx: &TestContext, oid: &str, line: u32) -> ThreadId {
-    comment_with(store, ctx, oid, Side::New, (line, line), Scope::Lines)
+pub(crate) fn comment_on(
+    store: &Store,
+    ctx: &TestContext,
+    commit_oid: CommitId,
+    line: u32,
+) -> ThreadId {
+    comment_with(
+        store,
+        ctx,
+        commit_oid,
+        Side::New,
+        (line, line),
+        Scope::Lines,
+    )
 }
 
 pub(crate) fn comment_with(
     store: &Store,
     ctx: &TestContext,
-    oid: &str,
+    commit_oid: CommitId,
     side: Side,
     (start_line, end_line): (u32, u32),
     scope: Scope,
@@ -28,7 +41,7 @@ pub(crate) fn comment_with(
         text: "why four?".to_string(),
         target: Target::Diff {
             anchor: Anchor {
-                commit_oid: oid.to_string(),
+                commit_oid,
                 lines: FileLines {
                     file_path: "a.txt".to_string(),
                     source: Source::Diff,

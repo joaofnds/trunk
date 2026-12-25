@@ -1,4 +1,5 @@
 use crate::common::rendered_threads::rendered_threads;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
@@ -206,7 +207,7 @@ mod from_v1 {
              INSERT INTO threads (id, review_id, body, channel, anchor_kind, created_at, updated_at)
              VALUES ('THREAD01', 'REVIEW01', 'pre-existing', 'human', 'none', 1000, 1000);
              INSERT INTO review_commits (review_id, oid, position)
-             VALUES ('REVIEW01', 'oldoid', 0);",
+             VALUES ('REVIEW01', 'dddddddddddddddddddddddddddddddddddddddd', 0);",
         )
         .unwrap();
         drop(v1);
@@ -244,7 +245,7 @@ mod from_v1 {
             .read(|c| reviewdb::commits::list(c, &ReviewId::from("REVIEW01")))
             .unwrap();
 
-        assert_eq!(commits, [member("oldoid", "")]);
+        assert_eq!(commits, [member(CommitId::repeating('d'), "")]);
     }
 
     #[test]
@@ -449,8 +450,8 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let shared = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    submit(&store, &canonical, a_diff_thread_on(&shared), 1_001).unwrap();
-    submit(&store, &canonical, a_diff_thread_on(&shared), 1_002).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(shared), 1_001).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(shared), 1_002).unwrap();
     let drafted = Draft {
         commit_oid: Some(shared),
         ..draft("half typed")

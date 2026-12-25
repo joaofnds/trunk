@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::reviewdb::{pins, stale};
 
 use crate::common::context::TestContext;
@@ -19,11 +20,11 @@ mod when_a_pin_has_no_record {
         let repo = ReviewRepo::new();
         let legacy = repo.snapshot("legacy", NOW);
         repo.snapshot("current", NOW + 1);
-        repo.forget(&legacy);
+        repo.forget(legacy);
 
         repo.sweep(NOW + 2);
 
-        assert!(repo.is_pinned(&legacy));
+        assert!(repo.is_pinned(legacy));
     }
 
     #[test]
@@ -31,38 +32,38 @@ mod when_a_pin_has_no_record {
         let repo = ReviewRepo::new();
         let legacy = repo.snapshot("legacy", 1_000);
         repo.snapshot("current", 1_001);
-        repo.forget(&legacy);
+        repo.forget(legacy);
         repo.sweep(1_002);
 
         repo.sweep(SWEEP_NOW);
 
-        assert!(!repo.is_pinned(&legacy));
+        assert!(!repo.is_pinned(legacy));
     }
 
     #[test]
     fn a_sweep_keeps_it_while_a_thread_anchors_to_it() {
         let repo = ReviewRepo::new();
         let anchored = repo.snapshot("commented", 1_000);
-        repo.comment_on(&anchored, 1_000);
+        repo.comment_on(anchored, 1_000);
         repo.snapshot("moved on", 1_001);
-        repo.forget(&anchored);
+        repo.forget(anchored);
         repo.sweep(1_002);
 
         repo.sweep(SWEEP_NOW);
 
-        assert!(repo.is_pinned(&anchored));
+        assert!(repo.is_pinned(anchored));
     }
 
     #[test]
     fn a_sweep_keeps_it_while_it_is_current() {
         let repo = ReviewRepo::new();
         let current = repo.snapshot("edited", 1_000);
-        repo.forget(&current);
+        repo.forget(current);
         repo.sweep(1_002);
 
         repo.sweep(SWEEP_NOW);
 
-        assert!(repo.is_pinned(&current));
+        assert!(repo.is_pinned(current));
     }
 }
 
@@ -75,11 +76,11 @@ mod when_a_record_has_no_ref {
     fn a_sweep_drops_it() {
         let repo = ReviewRepo::new();
         let vanished = repo.snapshot("edited", 1_000);
-        repo.delete_ref(&vanished);
+        repo.delete_ref(vanished);
 
         repo.sweep(1_001);
 
-        assert!(!repo.is_recorded(&vanished));
+        assert!(!repo.is_recorded(vanished));
     }
 
     #[test]
@@ -87,7 +88,7 @@ mod when_a_record_has_no_ref {
         let repo = ReviewRepo::new();
         let vanished = repo.snapshot("gone", 1_000);
         repo.snapshot("current", 1_001);
-        repo.delete_ref(&vanished);
+        repo.delete_ref(vanished);
 
         let reclaimed = repo.sweep(SWEEP_NOW);
 
@@ -98,13 +99,12 @@ mod when_a_record_has_no_ref {
     #[test]
     fn reconciling_keeps_one_minted_after_the_refs_were_walked() {
         let repo = ReviewRepo::new();
-        let unseen = "3333333333333333333333333333333333333333";
-        let walked: [String; 0] = [];
+        let unseen = CommitId::repeating('3');
 
         repo.store
             .write(|tx| {
                 pins::mark_minted(tx, &repo.canonical, unseen, 5_000)?;
-                pins::reconcile(tx, &repo.canonical, &walked, 5_000)
+                pins::reconcile(tx, &repo.canonical, &[], 5_000)
             })
             .unwrap();
 
@@ -123,7 +123,7 @@ mod when_no_ref_can_be_deleted {
 
     use super::*;
 
-    fn repo_with_three_unused_pins() -> (ReviewRepo, [String; 3]) {
+    fn repo_with_three_unused_pins() -> (ReviewRepo, [CommitId; 3]) {
         let repo = ReviewRepo::new();
         let unused = [
             repo.snapshot("edit 1", 1_000),
@@ -161,7 +161,7 @@ mod when_no_ref_can_be_deleted {
         let swept = sweep_while_locked(&repo);
 
         assert!(swept.is_ok(), "{swept:?}");
-        assert!(unused.iter().all(|oid| repo.is_pinned(oid)));
+        assert!(unused.into_iter().all(|oid| repo.is_pinned(oid)));
     }
 
     #[test]
@@ -171,7 +171,7 @@ mod when_no_ref_can_be_deleted {
 
         repo.sweep(SWEEP_NOW);
 
-        assert!(!unused.iter().any(|oid| repo.is_pinned(oid)));
+        assert!(!unused.into_iter().any(|oid| repo.is_pinned(oid)));
     }
 }
 

@@ -26,6 +26,21 @@ impl CommitId {
     pub fn short(self) -> String {
         format!("{:.7}", self.0.to_string())
     }
+
+    /// The id of `digit` over and over, for a test that names a commit no repository has.
+    ///
+    /// # Panics
+    ///
+    /// When `digit` is not a hex digit.
+    #[cfg(any(test, feature = "test-util"))]
+    #[must_use]
+    pub fn repeating(digit: char) -> Self {
+        digit
+            .to_string()
+            .repeat(40)
+            .parse()
+            .expect("forty hex digits are an id")
+    }
 }
 
 impl FromStr for CommitId {

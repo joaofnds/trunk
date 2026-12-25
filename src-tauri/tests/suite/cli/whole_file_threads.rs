@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, threads};
@@ -22,7 +23,7 @@ fn seed_anchored_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> Thre
                     text: "split this file up".to_string(),
                     target: Target::Diff {
                         anchor: trunk_review::anchor::Anchor {
-                            commit_oid: "abc123def4567".to_string(),
+                            commit_oid: CommitId::repeating('a'),
                             lines: trunk_review::anchor::FileLines {
                                 file_path: "a.txt".to_string(),
                                 source: trunk_review::anchor::Source::FullFile,
@@ -142,7 +143,7 @@ fn cli_thread_on_a_whole_file_thread_on_a_commit_names_the_file_and_prints_no_co
     let out = review_cli(&ctx, &["thread", thread_id.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("a.txt (whole file, abc123d"), "{stdout}");
+    assert!(stdout.contains("a.txt (whole file, aaaaaaa"), "{stdout}");
     assert!(!stdout.contains("L1-L3"), "{stdout}");
     assert!(!stdout.contains("EXCERPT_TOKEN"), "{stdout}");
     assert!(!stdout.contains("No excerpt was captured"), "{stdout}");

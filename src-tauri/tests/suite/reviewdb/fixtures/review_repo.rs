@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_review::content_pin::Selection;
 use trunk_review::delivery::Delivery;
@@ -15,7 +16,7 @@ use crate::reviewdb::fixtures::comments::{draft, submission};
 use crate::reviewdb::fixtures::earlier_schema::upgraded_from_v8;
 use crate::reviewdb::fixtures::stored::{only_review, only_thread};
 
-pub(crate) const NO_PINS: [&str; 0] = [];
+pub(crate) const NO_PINS: [CommitId; 0] = [];
 
 /// A repository with one committed file, `a.txt`, beside the store holding its reviews.
 pub(crate) struct ReviewRepo {
@@ -85,16 +86,16 @@ impl ReviewRepo {
 
     /// Edit the file to `content` and snapshot the working tree, superseding the snapshot
     /// before it.
-    pub(crate) fn snapshot(&self, content: &str, now: i64) -> String {
+    pub(crate) fn snapshot(&self, content: &str, now: i64) -> CommitId {
         self.edit(content);
         self.snapshot_kind(SnapshotKind::Workdir, now)
     }
 
-    pub(crate) fn snapshot_kind(&self, kind: SnapshotKind, now: i64) -> String {
+    pub(crate) fn snapshot_kind(&self, kind: SnapshotKind, now: i64) -> CommitId {
         snapshot_pins::ensure(&self.store, &self.canonical, kind, now).unwrap()
     }
 
-    pub(crate) fn comment_on(&self, oid: &str, now: i64) -> ThreadId {
+    pub(crate) fn comment_on(&self, oid: CommitId, now: i64) -> ThreadId {
         submit(&self.store, &self.canonical, a_diff_thread_on(oid), now).unwrap()
     }
 
@@ -141,9 +142,9 @@ impl ReviewRepo {
 
     /// A snapshot that carried a thread and carries none now, so a sweep may reclaim it
     /// without waiting out the grace window.
-    pub(crate) fn snapshot_with_a_deleted_thread(&self, content: &str, now: i64) -> String {
+    pub(crate) fn snapshot_with_a_deleted_thread(&self, content: &str, now: i64) -> CommitId {
         let oid = self.snapshot(content, now);
-        let thread = self.comment_on(&oid, now);
+        let thread = self.comment_on(oid, now);
         self.delete_thread(&thread);
         oid
     }
@@ -157,32 +158,31 @@ impl ReviewRepo {
     }
 
     /// The snapshots holding a keepalive ref, as git lists them.
-    pub(crate) fn pins(&self) -> Vec<String> {
+    pub(crate) fn pins(&self) -> Vec<CommitId> {
         pinned_snapshot_oids(&self.ctx.repo())
             .unwrap()
-            .iter()
-            .map(git2::Oid::to_string)
+            .into_iter()
+            .map(CommitId::from)
             .collect()
     }
 
-    pub(crate) fn is_pinned(&self, oid: &str) -> bool {
-        self.pins().iter().any(|pinned| pinned == oid)
+    pub(crate) fn is_pinned(&self, oid: CommitId) -> bool {
+        self.pins().contains(&oid)
     }
 
     /// Delete the keepalive ref and leave its record, as another tool would.
-    pub(crate) fn delete_ref(&self, oid: &str) {
-        let oid = git2::Oid::from_str(oid).unwrap();
-        trunk_review::snapshot::prune_snapshot_ref(&self.ctx.repo(), oid).unwrap();
+    pub(crate) fn delete_ref(&self, oid: CommitId) {
+        trunk_review::snapshot::prune_snapshot_ref(&self.ctx.repo(), oid.oid()).unwrap();
     }
 
     /// Delete the record and leave its ref, as a build older than the record would.
-    pub(crate) fn forget(&self, oid: &str) {
+    pub(crate) fn forget(&self, oid: CommitId) {
         self.store
-            .write(|tx| reviewdb::pins::forget(tx, &self.canonical, &[oid.to_owned()]))
+            .write(|tx| reviewdb::pins::forget(tx, &self.canonical, &[oid]))
             .unwrap();
     }
 
-    pub(crate) fn is_recorded(&self, oid: &str) -> bool {
+    pub(crate) fn is_recorded(&self, oid: CommitId) -> bool {
         self.store
             .read(|conn| reviewdb::pins::recorded(conn, &self.canonical, oid))
             .unwrap()
@@ -197,8 +197,7 @@ impl ReviewRepo {
         assert!(gc.status.success(), "git gc failed: {gc:?}");
     }
 
-    pub(crate) fn has_commit(&self, oid: &str) -> bool {
-        let oid = git2::Oid::from_str(oid).unwrap();
-        self.ctx.repo().find_commit(oid).is_ok()
+    pub(crate) fn has_commit(&self, oid: CommitId) -> bool {
+        self.ctx.repo().find_commit(oid.oid()).is_ok()
     }
 }

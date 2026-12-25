@@ -32,7 +32,7 @@ pub(super) async fn shown_of<R: Runtime>(
     match side {
         Side::Shown(shown) => Ok(shown),
         Side::Commit(oid) => {
-            let provenance = super::review::provenance(activity, app, path, oid).await?;
+            let provenance = super::review::provenance(activity, app, path, oid.into()).await?;
             let dir = dir.to_path_buf();
             blocking(activity, move || shown_commit(&dir, oid, provenance)).await
         }

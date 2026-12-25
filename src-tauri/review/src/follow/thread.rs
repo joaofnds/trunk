@@ -2,7 +2,7 @@
 
 use super::lines::{self, Replaced};
 use crate::reviewdb::follows::{AnchoredThread, Landed, LineRange, Lines, Move};
-use git2::{Commit, Oid, Repository};
+use git2::{Commit, Repository};
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
@@ -13,7 +13,7 @@ pub(super) fn carry(
     commits: Replaced<'_, '_>,
     thread: AnchoredThread,
 ) -> Result<Move, TrunkError> {
-    let to_oid = commits.replacement.id().to_string();
+    let to_oid = commits.replacement.id().into();
     let Some(lines) = &thread.lines else {
         return Ok(thread.moved_to(to_oid, None));
     };
@@ -63,7 +63,7 @@ impl<'r> Basis<'r> {
             });
         };
 
-        let original = commit::find(repo, Oid::from_str(&written_on.oid)?)?;
+        let original = commit::find(repo, written_on.oid.oid())?;
 
         Ok(original.map_or_else(
             || Self {

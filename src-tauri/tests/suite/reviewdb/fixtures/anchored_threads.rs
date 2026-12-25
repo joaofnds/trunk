@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::threads::NewThread;
@@ -16,7 +17,9 @@ pub(crate) const SWEEP_NOW: i64 = 10_000 + trunk_review::reviewdb::pins::IN_FLIG
 /// A repo with an edited `a.txt`, a workdir snapshot of that edit, and a thread
 /// anchored to the snapshot. Returns the context, the store and the snapshot
 /// oid, which is what the staleness tests then move the repo away from.
-pub(crate) fn a_thread_on_a_workdir_snapshot(text: &str) -> (TestContext, reviewdb::Store, String) {
+pub(crate) fn a_thread_on_a_workdir_snapshot(
+    text: &str,
+) -> (TestContext, reviewdb::Store, CommitId) {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("c1")
@@ -28,7 +31,7 @@ pub(crate) fn a_thread_on_a_workdir_snapshot(text: &str) -> (TestContext, review
 
     let mut request = submission(text);
     request.target = on_lines(Anchor {
-        commit_oid: snapshot.clone(),
+        commit_oid: snapshot,
         lines: FileLines {
             file_path: "a.txt".to_string(),
             source: Source::Diff,
@@ -72,11 +75,11 @@ pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewd
     (ctx, store)
 }
 
-/// A request for a one-line diff thread on `a.txt` as `oid` holds it.
-pub(crate) fn a_diff_thread_on(oid: &str) -> NewThread {
+/// A request for a one-line diff thread on `a.txt` as `commit_oid` holds it.
+pub(crate) fn a_diff_thread_on(commit_oid: CommitId) -> NewThread {
     let mut request = submission("about the fetched commit");
     request.target = on_lines(Anchor {
-        commit_oid: oid.to_string(),
+        commit_oid,
         lines: FileLines {
             file_path: "a.txt".to_string(),
             source: Source::Diff,

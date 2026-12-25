@@ -1,4 +1,5 @@
 use serde::Serialize;
+use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, Source};
 use trunk_review::channel::Channel;
 use trunk_review::content_pin::ContentPin;
@@ -29,7 +30,7 @@ pub struct RenderedThread {
     pub text: String,
     pub anchor: Option<Anchor>,
     pub cached_excerpt: Option<String>,
-    pub commit_oid: Option<String>,
+    pub commit_oid: Option<CommitId>,
     pub content_pin: Option<ContentPin>,
     /// Where the backend most recently found the pinned block. The frontend
     /// renders at this line and performs no occurrence search of its own, so
@@ -101,7 +102,7 @@ impl RenderedThread {
             text: t.text,
             anchor: t.target.anchor().cloned(),
             cached_excerpt: t.cached_excerpt,
-            commit_oid: t.target.noted_commit().map(str::to_owned),
+            commit_oid: t.target.noted_commit(),
             content_pin: t.target.content_pin().cloned(),
             resolved_start_line: t.resolved_start_line,
             state: t.state,

@@ -5,6 +5,7 @@ use crate::reviewdb::ids::ReviewId;
 use crate::reviewdb::snapshots::{self, RepoSnapshots};
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 pub(crate) struct CommitLabels {
@@ -30,12 +31,12 @@ impl CommitLabels {
     /// The commit's subject. A current snapshot is named as one, since its own
     /// subject is a raw timestamp, and a row from before subjects were stored
     /// says it has none.
-    pub(super) fn subject(&self, oid: &str) -> &str {
-        if self.snapshots.working_tree_snapshot.as_deref() == Some(oid) {
+    pub(super) fn subject(&self, oid: CommitId) -> &str {
+        if self.snapshots.working_tree_snapshot == Some(oid) {
             return "(uncommitted changes in the working tree, not a real commit)";
         }
 
-        if self.snapshots.index_snapshot.as_deref() == Some(oid) {
+        if self.snapshots.index_snapshot == Some(oid) {
             return "(staged changes, not a real commit)";
         }
 

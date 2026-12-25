@@ -8,11 +8,17 @@ use crate::reviewdb::snapshots::RepoSnapshots;
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
 use std::path::PathBuf;
+use trunk_git::commit_id::CommitId;
 
-pub(crate) const BASE: &str = "1111111111111111111111111111111111111111";
-pub(crate) const EDIT: &str = "2222222222222222222222222222222222222222";
+pub(crate) fn base() -> CommitId {
+    CommitId::repeating('1')
+}
 
-/// An unsent review of `BASE` and `EDIT` in the working tree at `/work/pager`.
+pub(crate) fn edit() -> CommitId {
+    CommitId::repeating('2')
+}
+
+/// An unsent review of `base` and `edit` in the working tree at `/work/pager`.
 pub(crate) fn review(threads: Vec<DocThread>) -> RenderInput {
     RenderInput {
         review_id: ReviewId::from("3F7K2QAB"),
@@ -35,15 +41,15 @@ pub(crate) fn bare_review(threads: Vec<DocThread>) -> RenderInput {
 }
 
 pub(crate) fn labels() -> CommitLabels {
-    let commit = |oid: &str, subject: &str| ReviewCommit {
-        oid: oid.to_string(),
+    let commit = |oid: CommitId, subject: &str| ReviewCommit {
+        oid,
         subject: subject.to_string(),
     };
 
     CommitLabels {
         commits: vec![
-            commit(BASE, "Add the pager"),
-            commit(EDIT, "Page from the end"),
+            commit(base(), "Add the pager"),
+            commit(edit(), "Page from the end"),
         ],
         snapshots: RepoSnapshots::default(),
     }
@@ -65,7 +71,7 @@ pub(crate) fn on_nothing(id: &str) -> DocThread {
 
 pub(crate) fn on_commit(id: &str) -> DocThread {
     DocThread {
-        target: Target::Commit(EDIT.to_string()),
+        target: Target::Commit(edit()),
         ..on_nothing(id)
     }
 }
@@ -98,10 +104,10 @@ pub(crate) fn on_current_file(id: &str) -> DocThread {
     }
 }
 
-/// Two lines of a file as `EDIT` left it.
+/// Two lines of a file as `edit` left it.
 pub(crate) fn code_at() -> Anchor {
     Anchor {
-        commit_oid: EDIT.to_string(),
+        commit_oid: edit(),
         lines: FileLines {
             file_path: "src/pager.rs".to_string(),
             source: Source::FullFile,

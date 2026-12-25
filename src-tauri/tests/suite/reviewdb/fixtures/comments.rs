@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::anchor::{Anchor, FileLines, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
@@ -27,7 +28,7 @@ pub(crate) const fn on_lines(anchor: Anchor) -> Target {
 
 pub(crate) fn diff_anchor() -> Anchor {
     Anchor {
-        commit_oid: "abc123def456".to_string(),
+        commit_oid: CommitId::repeating('a'),
         lines: FileLines {
             file_path: "src/lib/foo.rs".to_string(),
             source: Source::Diff,
@@ -116,9 +117,9 @@ pub(crate) fn human_reply(
 }
 
 /// A commit-set member with the subject a test stores it under.
-pub(crate) fn member(oid: &str, subject: &str) -> reviewdb::commits::ReviewCommit {
+pub(crate) fn member(oid: CommitId, subject: &str) -> reviewdb::commits::ReviewCommit {
     reviewdb::commits::ReviewCommit {
-        oid: oid.to_string(),
+        oid,
         subject: subject.to_string(),
     }
 }

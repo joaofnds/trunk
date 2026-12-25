@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_git::refs::{Head, Refs, RemoteTrackingBranch};
 use trunk_git::stash::Stash;
 
@@ -107,7 +108,7 @@ fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() 
         stashes: vec![Stash {
             index: 0,
             message: "On main: wip".to_owned(),
-            oid: "5".repeat(40).parse().unwrap(),
+            oid: CommitId::repeating('5'),
             parent_oid: None,
         }],
         ..Refs::default()

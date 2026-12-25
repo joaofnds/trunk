@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::Target;
@@ -28,7 +29,7 @@ fn cli_thread_prints_the_chain_from_one_thread() {
         &[
             "a.txt:L3-L5",
             "after",
-            "abc123d",
+            "aaaaaaa",
             "EXCERPT_TOKEN line",
             "please rename this",
             "**Agent reply:**",
@@ -129,7 +130,7 @@ mod cli_thread_prints_the_comment_of {
 
     #[test]
     fn a_commit_level_thread() {
-        let commit = Target::Commit("b918e53abcdef0123456789".to_string());
+        let commit = Target::Commit(CommitId::repeating('b'));
         prints_its_text(comment_on("COMMIT_LEVEL_BODY", commit));
     }
 

@@ -62,7 +62,7 @@ fn a_failed_store_write_leaves_the_old_pin_in_place() {
     let failed = snapshot_pins::ensure(&repo.store, &repo.canonical, SnapshotKind::Workdir, 1_001);
 
     assert!(failed.is_err());
-    assert!(repo.is_pinned(&old));
+    assert!(repo.is_pinned(old));
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn review_deletion_touches_no_refs() {
 
     repo.delete_review();
 
-    assert!(repo.is_pinned(&snapshot));
+    assert!(repo.is_pinned(snapshot));
 }
 
 /// The submit that asked for the snapshot may still be in flight, and nothing the sweep
@@ -88,7 +88,7 @@ fn a_snapshot_that_never_carried_a_thread_survives_repeated_sweeps() {
     repo.sweep(1_003);
     repo.sweep(1_004);
 
-    assert!(repo.is_pinned(&in_flight));
+    assert!(repo.is_pinned(in_flight));
 }
 
 #[test]
@@ -99,20 +99,20 @@ fn an_abandoned_snapshot_is_reclaimed_once_the_grace_window_passes() {
 
     repo.sweep(SWEEP_NOW);
 
-    assert!(!repo.is_pinned(&abandoned));
+    assert!(!repo.is_pinned(abandoned));
 }
 
 #[test]
 fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
     let repo = ReviewRepo::new();
     let anchored = repo.snapshot("edit 1", 1_000);
-    repo.comment_on(&anchored, 1_000);
+    repo.comment_on(anchored, 1_000);
     repo.snapshot("edit 2", 1_001);
     repo.delete_review();
 
     repo.sweep(1_002);
 
-    assert!(!repo.is_pinned(&anchored));
+    assert!(!repo.is_pinned(anchored));
 }
 
 /// The current pins carry no thread until someone comments, and they are what the next
@@ -125,7 +125,7 @@ fn the_sweep_never_reclaims_a_current_pin() {
     repo.sweep(SWEEP_NOW);
     repo.sweep(SWEEP_NOW);
 
-    assert!(repo.is_pinned(&current));
+    assert!(repo.is_pinned(current));
 }
 
 /// `sweep_once` is what listing the threads runs.
@@ -137,7 +137,7 @@ fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
 
     sweep_once(&repo.store, &repo.canonical, &SweptRepos::default());
 
-    assert!(!repo.is_pinned(&stranded));
+    assert!(!repo.is_pinned(stranded));
 }
 
 /// Sweeping on every read of the panel would put ref I/O on the path of each comment.
@@ -151,7 +151,7 @@ fn the_sweep_runs_once_per_process_per_repo() {
 
     sweep_once(&repo.store, &repo.canonical, &swept);
 
-    assert!(repo.is_pinned(&garbage));
+    assert!(repo.is_pinned(garbage));
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
 
     repo.sweep(1_002);
 
-    assert!(!repo.is_pinned(&snapshot));
+    assert!(!repo.is_pinned(snapshot));
 }
 
 /// The deletion is stored before its sweep runs, so a command that failed with the sweep
@@ -209,7 +209,7 @@ fn reclaiming_a_pin_forgets_its_record() {
 
     repo.sweep(SWEEP_NOW);
 
-    assert!(!repo.is_recorded(&gone));
+    assert!(!repo.is_recorded(gone));
 }
 
 /// The two kinds share one table keyed by oid alone.
@@ -224,7 +224,7 @@ fn superseding_one_kind_does_not_expose_the_others_current_pin() {
 
     repo.sweep(SWEEP_NOW);
 
-    assert!(repo.is_pinned(&index));
+    assert!(repo.is_pinned(index));
 }
 
 /// Snapshot oids come from the tree, so undoing an edit hands out the same oid again.
@@ -238,7 +238,7 @@ fn a_snapshot_handed_out_again_is_not_reclaimed() {
     repo.sweep(SWEEP_NOW);
 
     assert_eq!(again, snapshot);
-    assert!(repo.is_pinned(&snapshot));
+    assert!(repo.is_pinned(snapshot));
 }
 
 /// The sweep holds the store's lock across its git work, so the two cannot interleave. This
@@ -259,7 +259,7 @@ fn a_snapshot_handed_out_under_a_concurrent_sweep_is_pinned() {
         for (now, content) in (1_002..1_042).zip(["state A", "state B"].iter().cycle()) {
             let handed_out = repo.snapshot(content, now);
 
-            assert!(repo.is_pinned(&handed_out));
+            assert!(repo.is_pinned(handed_out));
         }
     });
 }
@@ -272,8 +272,8 @@ fn a_comment_held_across_a_sweep_keeps_its_commit() {
     let held = repo.snapshot("state A", 1_002);
 
     repo.sweep(SWEEP_NOW);
-    repo.comment_on(&held, SWEEP_NOW);
+    repo.comment_on(held, SWEEP_NOW);
     repo.collect_garbage();
 
-    assert!(repo.has_commit(&held));
+    assert!(repo.has_commit(held));
 }

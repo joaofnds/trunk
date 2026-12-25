@@ -1,4 +1,5 @@
 use serde::Serialize;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_review::commit_set::SessionCommit;
@@ -27,7 +28,7 @@ impl ReviewContents {
         repo: &git2::Repository,
     ) -> Result<Self, TrunkError> {
         let oids = stored.commits.oids();
-        let drawn = graph.select(oids.filter_map(|oid| git2::Oid::from_str(oid).ok()));
+        let drawn = graph.select(oids.map(CommitId::oid));
 
         Ok(Self {
             review_id: stored.review_id,

@@ -13,12 +13,14 @@ use super::commits::Rewrite;
 use super::ids::ThreadId;
 use super::repo_key;
 use super::statements::{Statements, by_id, placeholders};
+use super::stored_commit::StoredCommit;
 use crate::channel::Channel;
 use crate::thread_state::ThreadState;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
@@ -27,7 +29,7 @@ pub struct StateChange {
     pub state: ThreadState,
     pub channel: Channel,
     /// The commit an agent named as the fix when it claimed addressed.
-    pub commit: Option<String>,
+    pub commit: Option<CommitId>,
     pub created_at: i64,
 }
 
@@ -37,13 +39,13 @@ pub(crate) fn record(
     thread_id: &ThreadId,
     state: ThreadState,
     channel: Channel,
-    commit: Option<&str>,
+    commit: Option<CommitId>,
     now: i64,
 ) -> Result<(), TrunkError> {
     conn.run(
         "INSERT INTO thread_history (thread_id, state, channel, commit_oid, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5)",
-        rusqlite::params![thread_id, state, channel, commit, now],
+        rusqlite::params![thread_id, state, channel, commit.map(StoredCommit), now],
     )?;
     Ok(())
 }
@@ -76,7 +78,9 @@ pub fn list_for_threads(
                 StateChange {
                     state: row.get("state")?,
                     channel: row.get("channel")?,
-                    commit: row.get("commit_oid")?,
+                    commit: row
+                        .get::<_, Option<StoredCommit>>("commit_oid")?
+                        .map(StoredCommit::id),
                     created_at: row.get("created_at")?,
                 },
             ))
@@ -90,13 +94,13 @@ pub fn list_for_threads(
 pub(crate) fn fix_commits_in_repo(
     conn: &Connection,
     repo_path: &Path,
-) -> Result<Vec<String>, TrunkError> {
+) -> Result<Vec<CommitId>, TrunkError> {
     conn.all(
         "SELECT DISTINCT h.commit_oid FROM thread_history h JOIN threads t ON t.id = h.thread_id
              WHERE t.review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
                AND h.commit_oid IS NOT NULL",
         [repo_key(repo_path)],
-        |row| row.get(0),
+        |row| row.get(0).map(StoredCommit::id),
     )
 }
 
@@ -112,6 +116,10 @@ pub(crate) fn replace_fix_commit(
          WHERE commit_oid = ?2
            AND thread_id IN (SELECT id FROM threads WHERE review_id IN
                (SELECT id FROM reviews WHERE repo_path = ?1))",
-        rusqlite::params![repo_key(repo_path), rewrite.from, rewrite.to],
+        rusqlite::params![
+            repo_key(repo_path),
+            StoredCommit(rewrite.from),
+            StoredCommit(rewrite.to)
+        ],
     )
 }

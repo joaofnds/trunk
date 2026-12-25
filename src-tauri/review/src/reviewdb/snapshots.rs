@@ -6,40 +6,39 @@
 
 use super::repo_key;
 use super::statements::Statements;
+use super::stored_commit::StoredCommit;
 use crate::snapshot::SnapshotKind;
-use rusqlite::Connection;
+use rusqlite::{Connection, Row};
 use serde::Serialize;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, Default, TS)]
 #[ts(rename = "ReviewSnapshots")]
 pub struct RepoSnapshots {
-    pub working_tree_snapshot: Option<String>,
-    pub index_snapshot: Option<String>,
+    pub working_tree_snapshot: Option<CommitId>,
+    pub index_snapshot: Option<CommitId>,
 }
 
 impl RepoSnapshots {
     /// The stored oid for one kind, if the repo has one.
     #[must_use]
-    pub fn for_kind(&self, kind: SnapshotKind) -> Option<&str> {
+    pub const fn for_kind(&self, kind: SnapshotKind) -> Option<CommitId> {
         match kind {
-            SnapshotKind::Workdir => self.working_tree_snapshot.as_deref(),
-            SnapshotKind::Index => self.index_snapshot.as_deref(),
+            SnapshotKind::Workdir => self.working_tree_snapshot,
+            SnapshotKind::Index => self.index_snapshot,
         }
     }
 
     /// Every snapshot oid this repo has pinned.
     #[must_use]
-    pub(crate) fn oids(&self) -> Vec<String> {
-        [
-            self.working_tree_snapshot.clone(),
-            self.index_snapshot.clone(),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
+    pub(crate) fn oids(&self) -> Vec<CommitId> {
+        [self.working_tree_snapshot, self.index_snapshot]
+            .into_iter()
+            .flatten()
+            .collect()
     }
 }
 
@@ -54,13 +53,19 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<RepoSnapshots, TrunkEr
         [repo_key(repo_path)],
         |row| {
             Ok(RepoSnapshots {
-                working_tree_snapshot: row.get("working_tree_snapshot")?,
-                index_snapshot: row.get("index_snapshot")?,
+                working_tree_snapshot: read(row, "working_tree_snapshot")?,
+                index_snapshot: read(row, "index_snapshot")?,
             })
         },
     )?;
 
     Ok(snapshots.unwrap_or_default())
+}
+
+fn read(row: &Row<'_>, column: &str) -> rusqlite::Result<Option<CommitId>> {
+    let pinned: Option<StoredCommit> = row.get(column)?;
+
+    Ok(pinned.map(StoredCommit::id))
 }
 
 /// Point one of the repo's snapshot fields at `oid`, leaving the other alone.
@@ -72,7 +77,7 @@ pub fn set(
     conn: &Connection,
     repo_path: &Path,
     kind: SnapshotKind,
-    oid: &str,
+    oid: CommitId,
     now: i64,
 ) -> Result<(), TrunkError> {
     let column = match kind {
@@ -87,7 +92,7 @@ pub fn set(
                  {column} = excluded.{column},
                  updated_at = excluded.updated_at"
         ),
-        rusqlite::params![repo_key(repo_path), oid, now],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid), now],
     )?;
 
     Ok(())

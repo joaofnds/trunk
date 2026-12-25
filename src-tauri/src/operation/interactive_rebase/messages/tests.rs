@@ -1,7 +1,7 @@
 use super::*;
 
 fn commit(digit: char) -> CommitId {
-    digit.to_string().repeat(40).parse().unwrap()
+    CommitId::repeating(digit)
 }
 
 fn item(oid: CommitId, action: RebaseAction, new_message: Option<&str>) -> RebaseTodoAction {

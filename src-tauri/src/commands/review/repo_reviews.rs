@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{Store, minted};
 
@@ -103,13 +104,11 @@ pub(crate) async fn provenance<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: &str,
-    oid: git2::Oid,
+    oid: CommitId,
 ) -> Result<minted::Provenance, TrunkError> {
     RepoReviews::open(activity, app, path)
         .await?
-        .run(move |store, repo| {
-            store.read(|conn| minted::provenance_of(conn, repo, &oid.to_string()))
-        })
+        .run(move |store, repo| store.read(|conn| minted::provenance_of(conn, repo, oid)))
         .await
 }
 

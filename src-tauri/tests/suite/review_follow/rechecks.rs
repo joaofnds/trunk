@@ -2,7 +2,7 @@ use trunk_review::reviewdb;
 
 use crate::common::context::TestContext;
 use crate::review_follow::fixtures::clones::{
-    behind_upstream, commented_then_pulled_with_rebase, git,
+    behind_upstream, commented_then_pulled_with_rebase, commit_at, git,
 };
 use crate::review_follow::fixtures::comments::{comment_on, thread};
 
@@ -22,13 +22,13 @@ fn a_thread_written_on_a_commit_that_already_left_the_graph_follows_on_the_next_
     let written_on = commented_then_pulled_with_rebase(&ctx, &store);
     let review = ctx.review();
     review.wait_for_background_work();
-    let late = comment_on(&store, &ctx, &written_on, 4);
+    let late = comment_on(&store, &ctx, written_on, 4);
 
     review.refresh_staleness().unwrap();
 
     assert_eq!(
         thread(&store, &ctx, &late).anchor.unwrap().commit_oid,
-        git(&ctx, &["rev-parse", "HEAD"])
+        commit_at(&ctx, "HEAD")
     );
 }
 
@@ -39,7 +39,7 @@ fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
     let written_on = commented_then_pulled_with_rebase(&ctx, &store);
     let review = ctx.review();
     review.wait_for_background_work();
-    let late = comment_on(&store, &ctx, &written_on, 4);
+    let late = comment_on(&store, &ctx, written_on, 4);
     let announced = review.announcements();
 
     review.refresh_ref_staleness().unwrap();
@@ -49,7 +49,7 @@ fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
         .expect("the ref recheck returned before announcing its follow");
     assert_eq!(
         thread(&store, &ctx, &late).anchor.unwrap().commit_oid,
-        git(&ctx, &["rev-parse", "HEAD"])
+        commit_at(&ctx, "HEAD")
     );
 }
 
@@ -72,8 +72,8 @@ fn a_follow_decided_on_a_graph_older_than_the_published_one_moves_nothing() {
 fn a_follow_that_fails_still_lets_the_recheck_clear_a_stale_marker() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     behind_the_stores_back(
         &ctx,
         &format!(

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{self, Store};
@@ -22,15 +23,15 @@ fn a_commit() -> (TestContext, Store, PathBuf) {
     (ctx, store, canonical)
 }
 
-fn head(ctx: &TestContext) -> String {
-    ctx.repo().head().unwrap().target().unwrap().to_string()
+fn head(ctx: &TestContext) -> CommitId {
+    ctx.repo().head().unwrap().target().unwrap().into()
 }
 
 /// A review whose one comment is on the last commit, and an empty review made active
 /// after it.
 fn a_review_left_for_another(ctx: &TestContext, store: &Store) -> (ReviewId, ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    submit(store, &canonical, a_diff_thread_on(&head(ctx)), 1_000).unwrap();
+    submit(store, &canonical, a_diff_thread_on(head(ctx)), 1_000).unwrap();
     let left = only_review(store, &canonical).id;
     let active = store
         .write(|tx| {
@@ -72,7 +73,7 @@ mod every_review {
     #[test]
     fn the_active_one_comes_with_its_comments_and_their_commits() {
         let (ctx, store, canonical) = a_commit();
-        submit(&store, &canonical, a_diff_thread_on(&head(&ctx)), 1_000).unwrap();
+        submit(&store, &canonical, a_diff_thread_on(head(&ctx)), 1_000).unwrap();
         let driver = ctx.review();
 
         let read = driver.read_reviews().unwrap();

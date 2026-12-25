@@ -1,5 +1,6 @@
 use crate::anchor::Anchor;
 use crate::content_pin::{ContentPin, Selection};
+use trunk_git::commit_id::CommitId;
 
 #[derive(Debug, Clone)]
 pub enum Target {
@@ -7,7 +8,7 @@ pub enum Target {
         anchor: Anchor,
         scope: Scope,
     },
-    Commit(String),
+    Commit(CommitId),
     CurrentFile {
         pin: ContentPin,
         scope: Scope,
@@ -45,18 +46,18 @@ impl From<Selection> for Scope {
 
 impl Target {
     #[must_use]
-    pub fn commit(&self) -> Option<&str> {
+    pub const fn commit(&self) -> Option<CommitId> {
         match self {
-            Self::Diff { anchor, .. } => Some(&anchor.commit_oid),
-            Self::Commit(oid) => Some(oid),
+            Self::Diff { anchor, .. } => Some(anchor.commit_oid),
+            Self::Commit(oid) => Some(*oid),
             Self::CurrentFile { .. } | Self::None => None,
         }
     }
 
     #[must_use]
-    pub fn noted_commit(&self) -> Option<&str> {
+    pub const fn noted_commit(&self) -> Option<CommitId> {
         match self {
-            Self::Commit(oid) => Some(oid),
+            Self::Commit(oid) => Some(*oid),
             Self::Diff { .. } | Self::CurrentFile { .. } | Self::None => None,
         }
     }

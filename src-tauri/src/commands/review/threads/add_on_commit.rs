@@ -20,7 +20,7 @@ pub(crate) async fn add_commit_thread<R: Runtime>(
 ) -> Result<(), TrunkError> {
     let new = NewThread {
         text,
-        target: Target::Commit(commit_oid.to_string()),
+        target: Target::Commit(commit_oid),
         cached_excerpt: None,
         delivery,
     };

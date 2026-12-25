@@ -14,6 +14,7 @@ use crate::target::{Scope, Target};
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
@@ -23,7 +24,7 @@ use ts_rs::TS;
 /// `OrphanReason` union mirrors these variant names string-for-string.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum OrphanReason {
-    /// The anchor/comment's commit is unknown to the repo (or its oid is unparseable).
+    /// The anchor/comment's commit is unknown to the repo.
     CommitGone,
     /// The file does not exist in the commit's tree on the anchor's side
     /// (includes a `Side::Old` anchor on a root commit, which has no parent tree).
@@ -130,7 +131,7 @@ fn resolve_all(
 /// `Ok(())` when resolvable, `Err(reason)` for the orphan kind. Pure helper so
 /// `resolve_all` reads as a flat per-comment match; never panics.
 fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), OrphanReason> {
-    let commit = find_commit(repo, &anchor.commit_oid)?;
+    let commit = find_commit(repo, anchor.commit_oid)?;
 
     // Side semantics: New reads the commit's own tree; Old
     // reads the parent's tree, and a root commit (no parent) is FileGone on Old.
@@ -196,17 +197,12 @@ fn classify_pin(
 }
 
 /// A note on a whole commit resolves for as long as the commit exists.
-fn classify_commit(oid: &str, repo: &git2::Repository) -> Result<(), OrphanReason> {
+fn classify_commit(oid: CommitId, repo: &git2::Repository) -> Result<(), OrphanReason> {
     find_commit(repo, oid).map(|_| ())
 }
 
-fn find_commit<'repo>(
-    repo: &'repo git2::Repository,
-    oid: &str,
-) -> Result<git2::Commit<'repo>, OrphanReason> {
-    let oid = git2::Oid::from_str(oid).map_err(|_| OrphanReason::CommitGone)?;
-
-    commit::find(repo, oid)
+fn find_commit(repo: &git2::Repository, oid: CommitId) -> Result<git2::Commit<'_>, OrphanReason> {
+    commit::find(repo, oid.oid())
         .map_err(|_| OrphanReason::Unreadable)?
         .ok_or(OrphanReason::CommitGone)
 }
@@ -214,7 +210,7 @@ fn find_commit<'repo>(
 fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason> {
     match target {
         Target::Diff { anchor, .. } => classify_anchor(anchor, repo),
-        Target::Commit(oid) => classify_commit(oid, repo),
+        Target::Commit(oid) => classify_commit(*oid, repo),
         Target::CurrentFile { pin, scope } => classify_pin(pin, *scope, repo),
         Target::None => Err(OrphanReason::CommitGone),
     }

@@ -2,9 +2,11 @@
 
 use super::super::ids::ThreadId;
 use crate::reviewdb::statements::{Statements, by_id, placeholders};
+use crate::reviewdb::stored_commit::StoredCommit;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
@@ -13,8 +15,8 @@ use ts_rs::TS;
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(rename = "ThreadFollow")]
 pub struct Followed {
-    pub from: String,
-    pub to: String,
+    pub from: CommitId,
+    pub to: CommitId,
     pub created_at: i64,
 }
 
@@ -43,8 +45,8 @@ pub fn list_for_threads(
             Ok((
                 row.get("thread_id")?,
                 Followed {
-                    from: row.get("from_oid")?,
-                    to: row.get("to_oid")?,
+                    from: row.get("from_oid").map(StoredCommit::id)?,
+                    to: row.get("to_oid").map(StoredCommit::id)?,
                     created_at: row.get("created_at")?,
                 },
             ))

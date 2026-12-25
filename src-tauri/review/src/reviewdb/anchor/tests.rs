@@ -5,7 +5,7 @@ use crate::reviewdb::statements::Statements;
 
 fn an_anchor() -> Anchor {
     Anchor {
-        commit_oid: "abc".to_string(),
+        commit_oid: CommitId::repeating('a'),
         lines: FileLines {
             file_path: "src/a.rs".to_string(),
             source: Source::FullFile,
@@ -26,7 +26,7 @@ fn a_diff_anchor_maps_every_field_onto_a_column() {
     let cols = Columns::of(&target);
 
     assert_eq!(cols.kind, Kind::Diff);
-    assert_eq!(cols.commit_oid, Some("abc"));
+    assert_eq!(cols.commit_oid, Some("a".repeat(40)));
     assert_eq!(cols.file_path, Some("src/a.rs"));
     assert_eq!(cols.source, Some(&Source::FullFile));
     assert_eq!(cols.side, Some(&Side::Old));
@@ -36,12 +36,12 @@ fn a_diff_anchor_maps_every_field_onto_a_column() {
 
 #[test]
 fn a_commit_note_keeps_its_oid_and_no_line_range() {
-    let target = Target::Commit("deadbeef".to_string());
+    let target = Target::Commit(CommitId::repeating('d'));
 
     let cols = Columns::of(&target);
 
     assert_eq!(cols.kind, Kind::Commit);
-    assert_eq!(cols.commit_oid, Some("deadbeef"));
+    assert_eq!(cols.commit_oid, Some("d".repeat(40)));
     assert_eq!(
         (cols.file_path, cols.start_line),
         (None, None),
@@ -63,9 +63,10 @@ fn read_row(select: &str) -> Result<Target, TrunkError> {
 
 fn read_lines_from(start_line: i64) -> Result<Target, TrunkError> {
     read_row(&format!(
-        "SELECT 'diff' AS anchor_kind, 'abc' AS commit_oid, 'src/a.rs' AS file_path,
+        "SELECT 'diff' AS anchor_kind, '{}' AS commit_oid, 'src/a.rs' AS file_path,
                 'FullFile' AS source, 'Old' AS side, {start_line} AS start_line, 9 AS end_line,
-                0 AS whole_file"
+                0 AS whole_file",
+        CommitId::repeating('a')
     ))
 }
 
@@ -79,6 +80,14 @@ fn a_line_number_that_fits_reads_back_unchanged() {
 #[test]
 fn a_kind_this_build_does_not_know_is_a_corrupt_row() {
     let err = read_row("SELECT 'galaxy' AS anchor_kind").expect_err("an unknown kind is refused");
+
+    assert_eq!(err.code, Code::Store);
+}
+
+#[test]
+fn part_of_a_commit_id_is_a_corrupt_row() {
+    let err = read_row("SELECT 'commit' AS anchor_kind, 'abc1234' AS commit_oid")
+        .expect_err("part of an id names no commit");
 
     assert_eq!(err.code, Code::Store);
 }

@@ -11,10 +11,12 @@
 
 use super::repo_key;
 use super::statements::Statements;
+use super::stored_commit::StoredCommit;
 use crate::snapshot::carries_snapshot_author;
 use rusqlite::Connection;
 use std::collections::HashSet;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// What Trunk's own records say an anchor oid is.
@@ -68,10 +70,10 @@ impl Provenance {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn record(conn: &Connection, repo_path: &Path, oid: &str) -> Result<(), TrunkError> {
+pub fn record(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<(), TrunkError> {
     conn.run(
         "INSERT OR IGNORE INTO minted_snapshots (repo_path, oid) VALUES (?1, ?2)",
-        rusqlite::params![repo_key(repo_path), oid],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
     )?;
 
     Ok(())
@@ -86,13 +88,13 @@ pub fn record(conn: &Connection, repo_path: &Path, oid: &str) -> Result<(), Trun
 pub fn provenance_of(
     conn: &Connection,
     repo_path: &Path,
-    oid: &str,
+    oid: CommitId,
 ) -> Result<Provenance, TrunkError> {
     let minted = was_minted(conn, repo_path, oid)?;
     let legacy: bool = conn.one(
         "SELECT EXISTS(SELECT 1 FROM legacy_snapshot_candidates \
              WHERE repo_path = ?1 AND oid = ?2)",
-        rusqlite::params![repo_key(repo_path), oid],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),
     )?;
 
@@ -102,8 +104,8 @@ pub fn provenance_of(
 /// Every oid either record names in one repo, for a pass that asks about each of
 /// its threads.
 pub(crate) struct Snapshots {
-    minted: HashSet<String>,
-    legacy: HashSet<String>,
+    minted: HashSet<CommitId>,
+    legacy: HashSet<CommitId>,
 }
 
 impl Snapshots {
@@ -116,23 +118,25 @@ impl Snapshots {
             )?,
             legacy: oids(
                 conn,
-                "SELECT oid FROM legacy_snapshot_candidates WHERE repo_path = ?1",
+                "SELECT oid FROM legacy_snapshot_candidates WHERE repo_path = ?1 AND oid <> ''",
                 repo_path,
             )?,
         })
     }
 
     /// As [`provenance_of`], from what was read.
-    pub(crate) fn provenance(&self, oid: &str) -> Provenance {
+    pub(crate) fn provenance(&self, oid: CommitId) -> Provenance {
         Provenance::from(Records {
-            minted: self.minted.contains(oid),
-            legacy: self.legacy.contains(oid),
+            minted: self.minted.contains(&oid),
+            legacy: self.legacy.contains(&oid),
         })
     }
 }
 
-fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String>, TrunkError> {
-    let oids = conn.all(sql, [repo_key(repo_path)], |row| row.get(0))?;
+fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<CommitId>, TrunkError> {
+    let oids = conn.all(sql, [repo_key(repo_path)], |row| {
+        row.get(0).map(StoredCommit::id)
+    })?;
 
     Ok(oids.into_iter().collect())
 }
@@ -141,11 +145,11 @@ fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String
 pub(crate) fn was_minted(
     conn: &Connection,
     repo_path: &Path,
-    oid: &str,
+    oid: CommitId,
 ) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS(SELECT 1 FROM minted_snapshots WHERE repo_path = ?1 AND oid = ?2)",
-        rusqlite::params![repo_key(repo_path), oid],
+        rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),
     )
 }

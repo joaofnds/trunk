@@ -28,7 +28,7 @@ pub(crate) async fn seed_review_range<R: Runtime>(
                 .into_iter()
                 .map(|oid| {
                     Ok(commits::ReviewCommit {
-                        oid: oid.to_string(),
+                        oid: oid.into(),
                         subject: commit::summary(&repo.find_commit(oid)?),
                     })
                 })

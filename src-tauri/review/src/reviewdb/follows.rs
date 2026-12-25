@@ -13,13 +13,14 @@ use super::minted::Snapshots;
 use super::{commits, history};
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// Everything a repository's reviews name a commit by, read in one transaction.
 pub(crate) struct References {
     pub(crate) threads: Vec<AnchoredThread>,
     /// The commit-set members and fix commits, which carry no lines.
-    pub(crate) oids: Vec<String>,
+    pub(crate) oids: Vec<CommitId>,
     pub(crate) snapshots: Snapshots,
 }
 
@@ -34,7 +35,7 @@ impl References {
 }
 
 /// The commits the repository's commit sets hold and its fix claims name.
-fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
+fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitId>, TrunkError> {
     let mut oids = commits::in_repo(conn, repo_path)?;
     oids.extend(history::fix_commits_in_repo(conn, repo_path)?);
 

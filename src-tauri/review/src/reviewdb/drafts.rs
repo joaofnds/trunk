@@ -7,18 +7,20 @@
 
 use super::anchor::{self, Columns};
 use super::statements::Statements;
+use super::stored_commit::StoredCommit;
 use super::{Store, repo_key};
 use crate::anchor::FileLines;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub struct Draft {
     pub text: String,
-    pub commit_oid: Option<String>,
+    pub commit_oid: Option<CommitId>,
     pub lines: FileLines,
     pub whole_file: bool,
 }
@@ -92,7 +94,9 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
         |row| {
             Ok(Draft {
                 text: row.get("body")?,
-                commit_oid: row.get("commit_oid")?,
+                commit_oid: row
+                    .get::<_, Option<StoredCommit>>("commit_oid")?
+                    .map(StoredCommit::id),
                 lines: anchor::read_lines(row)?,
                 whole_file: row.get("whole_file")?,
             })

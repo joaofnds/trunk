@@ -4,10 +4,12 @@
 //! `threads` has the content pin columns, so a draft never names a current file.
 
 use super::drafts::Draft;
+use super::stored_commit::StoredCommit;
 use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
 use rusqlite::Row;
+use trunk_git::commit_id::CommitId;
 
 /// Which target a row's columns hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +23,7 @@ pub(super) enum Kind {
 /// The anchor columns, ready to bind.
 pub(super) struct Columns<'a> {
     pub(super) kind: Kind,
-    pub(super) commit_oid: Option<&'a str>,
+    pub(super) commit_oid: Option<String>,
     pub(super) file_path: Option<&'a str>,
     pub(super) source: Option<&'a Source>,
     pub(super) side: Option<&'a Side>,
@@ -38,7 +40,7 @@ impl<'a> Columns<'a> {
         match target {
             Target::Diff { anchor, .. } => Self::of_anchor(anchor),
             Target::Commit(oid) => Self {
-                commit_oid: Some(oid),
+                commit_oid: Some(oid.to_string()),
                 ..Self::empty(Kind::Commit)
             },
             Target::CurrentFile { pin, .. } => Self::of_pin(pin),
@@ -49,15 +51,17 @@ impl<'a> Columns<'a> {
     /// No commit is written as an empty id, because an older Trunk open on the same store
     /// refuses to read a null one.
     pub(super) fn of_draft(draft: &'a Draft) -> Self {
+        let commit_oid = draft.commit_oid.map(|oid| oid.to_string());
+
         Self {
-            commit_oid: Some(draft.commit_oid.as_deref().unwrap_or_default()),
+            commit_oid: Some(commit_oid.unwrap_or_default()),
             ..Self::of_lines(&draft.lines)
         }
     }
 
     fn of_anchor(anchor: &'a Anchor) -> Self {
         Self {
-            commit_oid: Some(&anchor.commit_oid),
+            commit_oid: Some(anchor.commit_oid.to_string()),
             ..Self::of_lines(&anchor.lines)
         }
     }
@@ -102,7 +106,7 @@ pub(super) fn from_row(row: &Row<'_>) -> rusqlite::Result<Target> {
             anchor: read_anchor(row)?,
             scope: read_scope(row)?,
         },
-        Kind::Commit => Target::Commit(row.get("commit_oid")?),
+        Kind::Commit => Target::Commit(read_commit(row)?),
         Kind::CurrentFile => Target::CurrentFile {
             pin: read_pin(row)?,
             scope: read_scope(row)?,
@@ -113,9 +117,13 @@ pub(super) fn from_row(row: &Row<'_>) -> rusqlite::Result<Target> {
 
 fn read_anchor(row: &Row<'_>) -> rusqlite::Result<Anchor> {
     Ok(Anchor {
-        commit_oid: row.get("commit_oid")?,
+        commit_oid: read_commit(row)?,
         lines: read_lines(row)?,
     })
+}
+
+fn read_commit(row: &Row<'_>) -> rusqlite::Result<CommitId> {
+    row.get("commit_oid").map(StoredCommit::id)
 }
 
 pub(super) fn read_lines(row: &Row<'_>) -> rusqlite::Result<FileLines> {

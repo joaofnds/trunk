@@ -77,7 +77,7 @@ fn thread_location(thread: &Thread) -> String {
         Target::CurrentFile { pin, scope } => {
             code_location(&pin.file_path, pin.start_line, pin.end_line, *scope)
         }
-        Target::Commit(oid) => doc::short_sha(oid).to_string(),
+        Target::Commit(oid) => oid.short(),
         Target::None => "no target".to_string(),
     }
 }

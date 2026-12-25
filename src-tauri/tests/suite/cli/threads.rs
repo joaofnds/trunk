@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
 
 use crate::cli::fixtures::binary::review_cli;
@@ -93,7 +94,7 @@ fn cli_threads_names_each_thread_shapes_location() {
         &published,
         comment_on(
             "this commit needs a why",
-            Target::Commit("abc123def4567890".to_string()),
+            Target::Commit(CommitId::repeating('c')),
         ),
         800,
     );
@@ -111,7 +112,7 @@ fn cli_threads_names_each_thread_shapes_location() {
     assert!(line_for(anchored.as_str()).contains("a.txt:3-5"));
     let commit_line = line_for(commit_level.as_str());
     assert!(
-        commit_line.contains("abc123d") && !commit_line.contains("abc123def4567890"),
+        commit_line.contains(" ccccccc:"),
         "a commit-level thread shows the short oid, got {commit_line:?}",
     );
     assert!(line_for(untargeted.as_str()).contains("no target"));

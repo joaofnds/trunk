@@ -1,4 +1,5 @@
 use std::process::Command;
+use trunk_git::commit_id::CommitId;
 use trunk_git::test_repo::RemoteCommit;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
@@ -15,7 +16,7 @@ use crate::common::context::TestContext;
 
 /// A published review holding one thread anchored to a fresh workdir snapshot
 /// of an edited `a.txt`. Returns the review id and the snapshot oid.
-fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, String) {
+fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, CommitId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(ctx);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -28,7 +29,7 @@ fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, Strin
             cached_excerpt: Some("edited".to_string()),
             ..comment_on(
                 "this uncommitted line is wrong",
-                on_lines_in(&snapshot, lines_of("a.txt", 1..=1)),
+                on_lines_in(snapshot, lines_of("a.txt", 1..=1)),
             )
         },
         600,
@@ -115,12 +116,12 @@ mod after_the_commented_commit_is_rewritten {
 
     /// Comment on line 4 of `a.txt` as HEAD has it.
     fn comment_on_the_fourth_line(ctx: &TestContext, review: &ReviewId) -> ThreadId {
-        let fourth_line = on_lines_in(&head_of(ctx), lines_of("a.txt", 4..=4));
+        let fourth_line = on_lines_in(head_of(ctx), lines_of("a.txt", 4..=4));
         add_comment(ctx, review, comment_on("why four?", fourth_line), 400)
     }
 
-    fn head_of(ctx: &TestContext) -> String {
-        ctx.repo().head().unwrap().target().unwrap().to_string()
+    fn head_of(ctx: &TestContext) -> CommitId {
+        ctx.repo().head().unwrap().target().unwrap().into()
     }
 
     fn git(ctx: &TestContext, args: &[&str]) {
@@ -227,7 +228,7 @@ fn watch_json_reports_a_collected_anchor_stale_and_keeps_it_stale() {
     let (published, snapshot) = a_published_thread_on_uncommitted_work(&ctx);
     let watch = WatchChild::spawn_json(&ctx);
 
-    crate::common::snapshots::collect_the_object(&ctx, &snapshot);
+    crate::common::snapshots::collect_the_object(&ctx, snapshot);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let changed = stale::recompute(&store, &canonical).unwrap();
 

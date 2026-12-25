@@ -3,7 +3,10 @@
 //! for the tests about what makes an oid a snapshot and what a thread reads
 //! once its anchor is gone or unreadable.
 
+use std::path::PathBuf;
+
 use super::context::TestContext;
+use trunk_git::commit_id::CommitId;
 
 /// An outside actor's `git gc`: drop any keepalive ref Trunk holds the commit
 /// with, then prune, and assert the object really is unreachable, since a gc
@@ -11,10 +14,9 @@ use super::context::TestContext;
 ///
 /// git2 0.21 exposes no gc or prune API, so this shells out, as the other gc
 /// tests in this suite do.
-pub(crate) fn collect_the_object(ctx: &TestContext, oid: &str) {
+pub(crate) fn collect_the_object(ctx: &TestContext, oid: CommitId) {
     let repo = git2::Repository::open(ctx.path()).unwrap();
-    let parsed = git2::Oid::from_str(oid).unwrap();
-    trunk_review::snapshot::prune_snapshot_ref(&repo, parsed).unwrap();
+    trunk_review::snapshot::prune_snapshot_ref(&repo, oid.oid()).unwrap();
 
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now"])
@@ -25,7 +27,7 @@ pub(crate) fn collect_the_object(ctx: &TestContext, oid: &str) {
 
     let fresh = git2::Repository::open(ctx.path()).unwrap();
     assert!(
-        fresh.find_commit(parsed).is_err(),
+        fresh.find_commit(oid.oid()).is_err(),
         "the test needs the object gone, and gc kept {oid}",
     );
 }
@@ -35,7 +37,7 @@ pub(crate) fn collect_the_object(ctx: &TestContext, oid: &str) {
 /// minted it. Its `a.txt` matches neither the index nor the worktree, the way a
 /// commit fetched from elsewhere would, so a reader that took it for a snapshot
 /// would find it superseded.
-pub(crate) fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> String {
+pub(crate) fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> CommitId {
     let impostor =
         git2::Signature::new("Trunk", "review@trunk.local", &git2::Time::new(0, 0)).unwrap();
     commit_on_head(
@@ -49,7 +51,7 @@ pub(crate) fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> String {
 
 /// A commit by an ordinary author that no ref reaches, as a commit rebased away
 /// leaves behind. Trunk never minted it, and `collect_the_object` can collect it.
-pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> String {
+pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> CommitId {
     let author = git2::Signature::new("Ada", "ada@example.com", &git2::Time::new(1, 0)).unwrap();
     commit_on_head(
         ctx,
@@ -68,7 +70,7 @@ fn commit_on_head(
     author: &git2::Signature,
     a_txt: &[u8],
     message: &str,
-) -> String {
+) -> CommitId {
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
     let blob = repo.blob(a_txt).unwrap();
@@ -78,24 +80,30 @@ fn commit_on_head(
 
     repo.commit(update_ref, author, author, message, &tree, &[&head])
         .unwrap()
-        .to_string()
+        .into()
+}
+
+/// The file git keeps the unpacked object `oid` in.
+pub(crate) fn loose_object(ctx: &TestContext, oid: CommitId) -> PathBuf {
+    let written = oid.to_string();
+
+    ctx.repo_path()
+        .join(".git/objects")
+        .join(&written[..2])
+        .join(&written[2..])
 }
 
 /// Overwrite the loose object `oid` with bytes that are not a git object, as a
 /// torn write or a failing disk leaves it. The object is still there, so a read
 /// fails with something other than not-found.
-pub(crate) fn make_the_object_unreadable(ctx: &TestContext, oid: &str) {
-    let loose = ctx
-        .repo_path()
-        .join(".git/objects")
-        .join(&oid[..2])
-        .join(&oid[2..]);
+pub(crate) fn make_the_object_unreadable(ctx: &TestContext, oid: CommitId) {
+    let loose = loose_object(ctx, oid);
     std::fs::remove_file(&loose).unwrap();
     std::fs::write(&loose, b"not a git object").unwrap();
 
     let fresh = git2::Repository::open(ctx.path()).unwrap();
     let error = fresh
-        .find_commit(git2::Oid::from_str(oid).unwrap())
+        .find_commit(oid.oid())
         .expect_err("the test needs the read to fail");
     assert_ne!(
         error.code(),

@@ -1,6 +1,7 @@
 //! The lines of a commit's file a comment is left on.
 
 use serde::{Deserialize, Serialize};
+use trunk_git::commit_id::CommitId;
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
@@ -17,7 +18,7 @@ pub enum Side {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub struct Anchor {
-    pub commit_oid: String,
+    pub commit_oid: CommitId,
     #[serde(flatten)]
     pub lines: FileLines,
 }

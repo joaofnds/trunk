@@ -22,13 +22,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
-    let head = repo
-        .head()
-        .unwrap()
-        .peel_to_commit()
-        .unwrap()
-        .id()
-        .to_string();
+    let head = repo.head().unwrap().peel_to_commit().unwrap().id().into();
     let mut request = submission("about the commit");
     request.target = on_lines(Anchor {
         commit_oid: head,
@@ -65,7 +59,7 @@ fn a_commit_claiming_the_snapshot_author_never_goes_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let impostor = snapshots::a_commit_impersonating_a_snapshot(&ctx);
-    submit(&store, &canonical, a_diff_thread_on(&impostor), 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(impostor), 1_000).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();
 
@@ -88,16 +82,15 @@ fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let impostor = snapshots::a_commit_impersonating_a_snapshot(&ctx);
-    trunk_review::snapshot::keep_snapshot_ref(&repo, git2::Oid::from_str(&impostor).unwrap())
-        .unwrap();
+    trunk_review::snapshot::keep_snapshot_ref(&repo, impostor.oid()).unwrap();
     snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
     assert!(
         store
-            .read(|c| reviewdb::pins::recorded(c, &canonical, &impostor))
+            .read(|c| reviewdb::pins::recorded(c, &canonical, impostor))
             .unwrap(),
         "the sweep must adopt the planted ref, or this test exercises nothing",
     );
-    submit(&store, &canonical, a_diff_thread_on(&impostor), SWEEP_NOW).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(impostor), SWEEP_NOW).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();
 
@@ -115,7 +108,7 @@ fn a_thread_whose_anchor_object_is_collected_is_stale() {
     let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("this line is wrong");
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
-    snapshots::collect_the_object(&ctx, &snapshot);
+    snapshots::collect_the_object(&ctx, snapshot);
     let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1, "the collected thread must change value");
@@ -132,7 +125,7 @@ fn a_thread_whose_anchor_object_is_collected_is_stale() {
 fn a_thread_whose_anchor_object_will_not_read_is_not_marked_stale() {
     let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("this line is wrong");
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    snapshots::make_the_object_unreadable(&ctx, &snapshot);
+    snapshots::make_the_object_unreadable(&ctx, snapshot);
 
     let outcome = stale::recompute(&store, &canonical);
 

@@ -9,6 +9,7 @@ use crate::reviewdb::Store;
 use crate::reviewdb::minted::Provenance;
 use crate::target::{Scope, Target};
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 /// `standing` receives each anchor oid with its `Provenance`, read in the same
@@ -17,7 +18,7 @@ use trunk_git::error::TrunkError;
 pub(super) fn over_everything(
     store: &Store,
     repo_path: &Path,
-    standing: &impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError>,
+    standing: &impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<usize, TrunkError> {
     let clock = Clock::of(store, repo_path);
@@ -39,7 +40,7 @@ pub(super) fn over_everything(
 pub(super) fn over_the_refs(
     store: &Store,
     repo_path: &Path,
-    standing: &impl Fn(&str, Provenance) -> Result<Option<SnapshotStanding>, TrunkError>,
+    standing: &impl Fn(CommitId, Provenance) -> Result<Option<SnapshotStanding>, TrunkError>,
 ) -> Result<usize, TrunkError> {
     let clock = Clock::of(store, repo_path);
     let pass = clock.start_refs();
@@ -65,7 +66,7 @@ pub(super) fn over_the_refs(
 /// A pinned file that will not read decides nothing, so its thread keeps its marker.
 fn plan(
     threads: Vec<Marked>,
-    standing: &impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError>,
+    standing: &impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<Vec<Change>, TrunkError> {
     let mut changes = Vec::new();
@@ -84,7 +85,7 @@ fn plan(
                 ..
             }
             | Target::Commit(oid) => {
-                let standing = standing(oid, thread.provenance)?;
+                let standing = standing(*oid, thread.provenance)?;
                 Verdict::on_anchor(standing, thread.provenance, thread.code_changed)
             }
             Target::None => Verdict::FRESH,
@@ -97,7 +98,7 @@ fn plan(
 
 fn plan_from_refs(
     threads: Vec<Marked>,
-    standing: &impl Fn(&str, Provenance) -> Result<Option<SnapshotStanding>, TrunkError>,
+    standing: &impl Fn(CommitId, Provenance) -> Result<Option<SnapshotStanding>, TrunkError>,
 ) -> Result<Vec<Change>, TrunkError> {
     let mut changes = Vec::new();
     for thread in threads {

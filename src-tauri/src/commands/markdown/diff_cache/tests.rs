@@ -1,11 +1,12 @@
 use super::{CAPACITY, MarkdownDiffCache};
 use crate::commands::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::commit_id::CommitId;
 
 /// The commit whose id is `digit` over and over.
-fn commit(digit: &str) -> RevSpec {
+fn commit(digit: char) -> RevSpec {
     RevSpec::Commit {
-        oid: digit.repeat(40).parse().unwrap(),
+        oid: CommitId::repeating(digit),
     }
 }
 
@@ -15,8 +16,8 @@ fn between_commits() -> MarkdownDiffRequest {
         asset_repo: "/r".into(),
         file_path: "d.md".into(),
         old_path: None,
-        before_rev: commit("a"),
-        after_rev: commit("b"),
+        before_rev: commit('a'),
+        after_rev: commit('b'),
         ignore_whitespace: false,
         context_lines: 3,
     }

@@ -3,7 +3,9 @@ use trunk_review::reviewdb;
 use trunk_review::target::Scope;
 
 use crate::common::context::TestContext;
-use crate::review_follow::fixtures::clones::{BASE, amend_line_four, behind_upstream, git};
+use crate::review_follow::fixtures::clones::{
+    BASE, amend_line_four, behind_upstream, commit_at, git,
+};
 use crate::review_follow::fixtures::comments::{comment_on, comment_with, thread};
 use crate::review_follow::fixtures::rechecks::{follow, full_recheck, recheck, ref_recheck};
 
@@ -11,10 +13,10 @@ use crate::review_follow::fixtures::rechecks::{follow, full_recheck, recheck, re
 fn a_thread_whose_own_line_changed_follows_and_stays_stale_through_the_full_recheck() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     amend_line_four(&ctx, "FOUR");
-    let amended = git(&ctx, &["rev-parse", "HEAD"]);
+    let amended = commit_at(&ctx, "HEAD");
 
     follow(&store, &ctx);
     full_recheck(&store, &ctx);
@@ -28,8 +30,8 @@ fn a_thread_whose_own_line_changed_follows_and_stays_stale_through_the_full_rech
 fn a_thread_whose_own_line_changed_stays_stale_through_the_ref_recheck() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     amend_line_four(&ctx, "FOUR");
 
     follow(&store, &ctx);
@@ -42,11 +44,14 @@ fn a_thread_whose_own_line_changed_stays_stale_through_the_ref_recheck() {
 fn following_back_onto_the_original_commit_clears_the_stale_marker() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     amend_line_four(&ctx, "FOUR");
     follow(&store, &ctx);
-    git(&ctx, &["reset", "--quiet", "--keep", &written_on]);
+    git(
+        &ctx,
+        &["reset", "--quiet", "--keep", &written_on.to_string()],
+    );
 
     follow(&store, &ctx);
     recheck(&store, &ctx);
@@ -62,12 +67,12 @@ fn following_back_onto_the_original_commit_clears_the_stale_marker() {
 fn a_thread_whose_lines_are_untouched_follows_unmarked_when_other_files_of_its_commit_changed() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     std::fs::write(ctx.repo_path().join("b.txt"), "another file\n").unwrap();
     git(&ctx, &["add", "b.txt"]);
     git(&ctx, &["commit", "--quiet", "--amend", "--no-edit"]);
-    let amended = git(&ctx, &["rev-parse", "HEAD"]);
+    let amended = commit_at(&ctx, "HEAD");
 
     follow(&store, &ctx);
     recheck(&store, &ctx);
@@ -81,8 +86,8 @@ fn a_thread_whose_lines_are_untouched_follows_unmarked_when_other_files_of_its_c
 fn a_thread_whose_file_became_a_submodule_on_the_copy_follows_as_changed() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     git(&ctx, &["rm", "--quiet", "--cached", "a.txt"]);
     git(
         &ctx,
@@ -94,7 +99,7 @@ fn a_thread_whose_file_became_a_submodule_on_the_copy_follows_as_changed() {
         ],
     );
     git(&ctx, &["commit", "--quiet", "--amend", "--no-edit"]);
-    let amended = git(&ctx, &["rev-parse", "HEAD"]);
+    let amended = commit_at(&ctx, "HEAD");
 
     let moved = follow(&store, &ctx);
 
@@ -108,8 +113,8 @@ fn a_thread_whose_file_became_a_submodule_on_the_copy_follows_as_changed() {
 fn a_thread_is_judged_against_the_commit_it_was_written_on_through_every_later_follow() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_on(&store, &ctx, &written_on, 4);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_on(&store, &ctx, written_on, 4);
     amend_line_four(&ctx, "FOUR");
     follow(&store, &ctx);
     std::fs::write(ctx.repo_path().join("b.txt"), "b\n").unwrap();
@@ -132,8 +137,8 @@ fn a_thread_on_the_before_side_is_judged_by_the_parent_the_rewrite_kept() {
         .with_commit("local shouts two")
         .build();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_with(&store, &ctx, &written_on, Side::Old, (2, 2), Scope::Lines);
+    let written_on = commit_at(&ctx, "HEAD");
+    let id = comment_with(&store, &ctx, written_on, Side::Old, (2, 2), Scope::Lines);
     std::fs::write(ctx.repo_path().join("a.txt"), "one\n2\nthree\n").unwrap();
     git(
         &ctx,
@@ -143,10 +148,7 @@ fn a_thread_on_the_before_side_is_judged_by_the_parent_the_rewrite_kept() {
     follow(&store, &ctx);
 
     let followed = thread(&store, &ctx, &id);
-    assert_eq!(
-        followed.anchor.unwrap().commit_oid,
-        git(&ctx, &["rev-parse", "HEAD"])
-    );
+    assert_eq!(followed.anchor.unwrap().commit_oid, commit_at(&ctx, "HEAD"));
     assert!(!followed.stale);
 }
 
@@ -154,11 +156,11 @@ fn a_thread_on_the_before_side_is_judged_by_the_parent_the_rewrite_kept() {
 fn a_whole_file_thread_goes_stale_when_a_pull_with_rebase_changed_its_file() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = git(&ctx, &["rev-parse", "HEAD"]);
+    let written_on = commit_at(&ctx, "HEAD");
     let id = comment_with(
         &store,
         &ctx,
-        &written_on,
+        written_on,
         Side::New,
         (1, 4),
         Scope::WholeFile,
@@ -168,9 +170,6 @@ fn a_whole_file_thread_goes_stale_when_a_pull_with_rebase_changed_its_file() {
     follow(&store, &ctx);
 
     let followed = thread(&store, &ctx, &id);
-    assert_eq!(
-        followed.anchor.unwrap().commit_oid,
-        git(&ctx, &["rev-parse", "HEAD"])
-    );
+    assert_eq!(followed.anchor.unwrap().commit_oid, commit_at(&ctx, "HEAD"));
     assert!(followed.stale);
 }

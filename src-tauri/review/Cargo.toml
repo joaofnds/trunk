@@ -31,6 +31,7 @@ rusqlite = { workspace = true }
 getrandom = "0.4"
 
 [dev-dependencies]
+trunk-git = { path = "../git", features = ["test-util"] }
 tempfile = { workspace = true }
 
 [lints]

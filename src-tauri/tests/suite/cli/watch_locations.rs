@@ -1,3 +1,4 @@
+use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
 
 use crate::cli::fixtures::comments::{add_comment, comment, comment_on};
@@ -71,7 +72,7 @@ fn watch_json_names_only_the_commit_on_a_commit_level_thread() {
         &published,
         comment_on(
             "about the whole commit",
-            Target::Commit("abc123def456".to_string()),
+            Target::Commit(CommitId::repeating('c')),
         ),
         600,
     );
@@ -84,7 +85,7 @@ fn watch_json_names_only_the_commit_on_a_commit_level_thread() {
             "thread": thread,
             "state": "open",
             "text": "about the whole commit",
-            "commit_oid": "abc123def456",
+            "commit_oid": CommitId::repeating('c'),
         }),
     );
 }
