@@ -45,6 +45,25 @@ describe("BranchSidebar", () => {
 		);
 	});
 
+	it("starts no second checkout until the first one ends", async () => {
+		const first = host.holdNextReply("checkout_branch");
+		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
+		const sidebar = new Sidebar(host, { refs });
+		await sidebar.pressSection("Remote (1)");
+		await sidebar.doubleClick("feature");
+		await first.entered;
+
+		await sidebar.doubleClick("topic");
+		await repliesShown();
+		const whileRunning = host.count("checkout_remote_branch");
+		first.release();
+		await repliesShown();
+		await sidebar.doubleClick("topic");
+
+		expect(whileRunning).toBe(0);
+		expect(host.count("checkout_remote_branch")).toBe(1);
+	});
+
 	it("creates a branch and checks it out", async () => {
 		host.accepts("create_branch");
 		const sidebar = new Sidebar(host, { refs });

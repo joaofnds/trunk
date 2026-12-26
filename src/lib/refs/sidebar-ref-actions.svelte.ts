@@ -55,6 +55,8 @@ export class SidebarRefActions {
 	}
 
 	async checkOut(ref: BranchRef): Promise<void> {
+		if (this.#checkingOut !== null) return;
+
 		this.#refused = null;
 		this.#checkingOut = ref.refName;
 
