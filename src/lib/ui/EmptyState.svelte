@@ -25,7 +25,7 @@ const headingId = $props.id();
 				>{@render icon()}</span
 			>
 		{/if}
-		<h3 id={headingId} class="m-0 text-title font-semibold text-text-strong">
+		<h3 id={headingId} class="text-title font-semibold text-text-strong">
 			{title}
 		</h3>
 		{@render children()}

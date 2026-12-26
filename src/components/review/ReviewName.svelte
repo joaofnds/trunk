@@ -24,7 +24,7 @@ const renaming = new ReviewRenaming(() => repoPath);
 		/>
 	</div>
 {:else}
-	<h1 class="m-0 min-w-0 truncate text-title font-semibold text-text-strong">
+	<h1 class="min-w-0 truncate text-title font-semibold text-text-strong">
 		<LinkButton
 			truncate
 			tooltip="Click to rename"

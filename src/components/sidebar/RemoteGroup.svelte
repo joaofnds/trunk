@@ -24,7 +24,7 @@ const allHidden = $derived(groupState === "all");
 <div>
 	<div
 		data-testid="remote-group-subheader"
-		class="h-bar py-0 pr-2 pl-4 text-small text-text-subtle font-medium font-mono flex items-center"
+		class="h-bar pr-2 pl-4 text-small text-text-subtle font-medium font-mono flex items-center"
 	>
 		<span class="flex-1 min-w-0 overflow-hidden text-ellipsis">{name}</span>
 		<RowAction

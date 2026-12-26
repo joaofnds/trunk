@@ -30,8 +30,7 @@ let {
 }: Props = $props();
 
 const BASE =
-	"inline-flex shrink-0 items-center justify-center cursor-pointer " +
-	"bg-transparent border-none p-0 " +
+	"inline-flex shrink-0 items-center justify-center cursor-pointer bg-transparent " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 const TONES: Record<RowActionTone, string> = {

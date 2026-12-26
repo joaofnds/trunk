@@ -57,10 +57,7 @@ const gone = $derived(group.kind === "gone");
 			<ReviewMeta>{plural(threads.count(file.threads), "thread")}</ReviewMeta>
 		</FoldBar>
 	</div>
-	<ul
-		class="flex flex-col gap-2 list-none m-0 p-0"
-		style:display={folded ? "none" : "flex"}
-	>
+	<ul class="flex flex-col gap-2" style:display={folded ? "none" : "flex"}>
 		{#each file.threads as thread (thread.id)}
 			<li style:display={threads.shows(thread) ? "list-item" : "none"}>
 				{@render card(thread)}

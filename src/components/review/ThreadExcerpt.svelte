@@ -87,7 +87,7 @@ async function toggle(control: HTMLElement) {
 			{/each}
 		</div>
 		{#if linesPastCap > 0}
-			<p class="m-0 flex h-control items-center px-3 font-sans text-small">
+			<p class="flex h-control items-center px-3 font-sans text-small">
 				<LinkButton
 					tone="accent"
 					onclick={(event) => toggle(event.currentTarget)}

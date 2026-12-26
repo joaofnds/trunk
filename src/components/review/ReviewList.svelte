@@ -164,7 +164,7 @@ function deletePrompt(review: Review): string {
 				aria-label="Delete {reviewTitle(review)}?"
 				class="col-span-full mx-2 mb-2 flex flex-col gap-2 rounded border border-danger-border bg-danger-bg p-2 text-small leading-normal text-text"
 			>
-				<p class="m-0">
+				<p>
 					Delete
 					<b class="font-semibold text-text-strong">{reviewTitle(review)}</b
 					><span>{deletePrompt(review)}</span>
@@ -196,7 +196,7 @@ function deletePrompt(review: Review): string {
 >
 	<div class="flex items-center gap-2 h-bar shrink-0 pl-3 pr-1 shadow-hairline">
 		<h2
-			class="flex flex-1 items-center gap-2 m-0 text-callout font-semibold text-text"
+			class="flex flex-1 items-center gap-2 text-callout font-semibold text-text"
 		>
 			Reviews
 			<Badge variant="label" tone="muted">{reviews.length}</Badge>
@@ -213,9 +213,7 @@ function deletePrompt(review: Review): string {
 			<span>New</span>
 		</Button>
 	</div>
-	<ul
-		class="flex flex-col gap-px flex-1 min-h-0 overflow-auto list-none m-0 py-1 px-0"
-	>
+	<ul class="flex flex-col gap-px flex-1 min-h-0 overflow-auto py-1">
 		{#each reviews as review (review.id)}
 			{@render reviewItem(review)}
 		{/each}
@@ -243,7 +241,7 @@ function deletePrompt(review: Review): string {
 	</ul>
 	{#if reviews.length > 0}
 		<p
-			class="flex items-center gap-2 shrink-0 m-0 py-2 px-3 shadow-hairline text-small text-text-subtle"
+			class="flex items-center gap-2 shrink-0 py-2 px-3 shadow-hairline text-small text-text-subtle"
 		>
 			<Radio variant="mark" checked />
 			Active review. New comments land here.

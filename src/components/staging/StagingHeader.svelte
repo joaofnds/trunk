@@ -36,7 +36,7 @@ export function focusFilter() {
 
 <div
 	class={[
-		"h-bar bg-surface-raised shadow-hairline py-0 flex items-center justify-center shrink-0",
+		"h-bar bg-surface-raised shadow-hairline flex items-center justify-center shrink-0",
 		compact ? "gap-1 px-2" : "gap-2 px-3",
 	]}
 >

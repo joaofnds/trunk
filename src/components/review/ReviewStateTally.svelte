@@ -11,7 +11,7 @@ const { threads }: { threads: ShownThreads } = $props();
 const STATES = ["open", "addressed", "done", "dismissed", "stale"] as const;
 </script>
 
-<ul aria-label="Show threads by state" class="flex gap-3 list-none m-0 p-0">
+<ul aria-label="Show threads by state" class="flex gap-3">
 	{#each STATES as state (state)}
 		{@const count = threads.countIn([state])}
 		{@const on = threads.isStateShown(state)}

@@ -10,7 +10,7 @@ interface Props {
 let { value, label, shape = "bar" }: Props = $props();
 
 const BAR =
-	"progress block h-1 w-full appearance-none overflow-clip rounded-full border-0 bg-muted-bg ring-1 ring-inset ring-border";
+	"progress block h-1 w-full appearance-none overflow-clip rounded-full bg-muted-bg ring-1 ring-inset ring-border";
 const RING = "inline-flex shrink-0";
 const RING_TRACK = "stroke-border";
 const RING_ARC = "stroke-accent";

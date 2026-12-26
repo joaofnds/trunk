@@ -35,7 +35,7 @@ let {
 
 const VARIANTS: Record<TabVariant, string> = {
 	strip:
-		"flex-1 p-0 rounded text-callout cursor-pointer text-text-subtle " +
+		"flex-1 rounded text-callout cursor-pointer text-text-subtle " +
 		"aria-selected:bg-selected-segment aria-selected:shadow-segment " +
 		"aria-selected:font-medium aria-selected:text-text-strong disabled:cursor-default " +
 		"enabled:not-aria-selected:hover:text-text transition-colors motion-reduce:transition-none " +

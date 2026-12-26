@@ -54,7 +54,7 @@ function send() {
 	{#if asking}
 		<div class="popover" bind:this={question}>
 			<Dialog variant="anchored" title="Send {review.id}?">
-				<p class="m-0 text-callout leading-normal text-text-muted"
+				<p class="text-callout leading-normal text-text-muted"
 					>The agent will be able to read and reply to
 					{plural(count, "held comment")}{when}. Nothing is deleted.</p
 				>

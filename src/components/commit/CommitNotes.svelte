@@ -123,7 +123,7 @@ async function saveNote(delivery: Delivery) {
 	{/if}
 
 	{#if notes.length > 0}
-		<ul class="flex flex-col gap-1 list-none m-0 pb-2 px-3">
+		<ul class="flex flex-col gap-1 pb-2 px-3">
 			{#each notes as comment (comment.id)}
 				<li
 					style:display={reviewFilter !== "none" &&

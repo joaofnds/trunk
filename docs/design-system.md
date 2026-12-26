@@ -369,7 +369,9 @@ object's keys, a `const` the component's own script binds, and a lookup into a
 static prefix is checked against the declared classes. The same
 test fails a `style:` directive whose value is a literal, because a constant belongs
 in a stylesheet rule where the token plugins read it; a `style:--name` directive
-is the runtime hand-off and passes. The same test fails a control drawn in a
+is the runtime hand-off and passes. It fails a class that sets what Tailwind's
+reset has already set, such as `m-0`, `border-0` or a list's `list-none`, since it
+changes nothing and reads as if it did. The same test fails a control drawn in a
 component outside `src/lib/ui/`: a raw `<button>`, an element whose `role` can be
 `button` or `tab`, a `<svelte:element>` whose `this` can be `button`, a
 `<summary>`, a `<details>`, a `<progress>`, a `<select>`, a `<textarea>`, and

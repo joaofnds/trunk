@@ -25,7 +25,7 @@ const { operation, resolved }: Props = $props();
 	</div>
 {/if}
 <div
-	class="h-bar shadow-hairline py-0 px-3 flex items-center justify-center gap-2 shrink-0 text-small text-text-muted"
+	class="h-bar shadow-hairline px-3 flex items-center justify-center gap-2 shrink-0 text-small text-text-muted"
 >
 	Rebasing
 	{#if operation.source_branch}

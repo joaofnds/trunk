@@ -166,7 +166,7 @@ const label = $derived.by(() => {
 		{/if}
 
 		{#if group.notes.length > 0}
-			<ul class="flex flex-col gap-2 list-none m-0 p-0">
+			<ul class="flex flex-col gap-2">
 				{#each group.notes as thread (thread.id)}
 					<li style:display={threads.shows(thread) ? "list-item" : "none"}>
 						{@render card(thread)}

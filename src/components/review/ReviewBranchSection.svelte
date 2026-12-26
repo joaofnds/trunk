@@ -66,7 +66,7 @@ const summary = $derived.by(() => {
 		<span class="flex-1"></span>
 		<ReviewMeta>{summary}</ReviewMeta>
 	</header>
-	<ul class="list-none m-0 p-0">
+	<ul>
 		{#each section.groups as group (group.key)}
 			{@render drawGroup(group)}
 		{/each}

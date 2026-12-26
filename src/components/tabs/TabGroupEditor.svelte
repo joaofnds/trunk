@@ -74,7 +74,7 @@ function closeOnEnter(event: KeyboardEvent) {
 		oninput={(event) => onrename(event.currentTarget.value)}
 		onkeydown={closeOnEnter}
 	/>
-	<fieldset class="flex gap-2 m-0 p-0 border-0" aria-label="Color">
+	<fieldset class="flex gap-2" aria-label="Color">
 		{#each SWATCHES as swatch (swatch.color)}
 			<span class="flex" style:--lane={laneColor(swatch.color)}>
 				<Radio

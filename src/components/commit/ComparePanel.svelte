@@ -81,7 +81,7 @@ const clock = getMinuteClock();
 {/snippet}
 
 <div class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface">
-	<div class="h-bar shadow-hairline py-0 px-2 flex items-center gap-1 shrink-0">
+	<div class="h-bar shadow-hairline px-2 flex items-center gap-1 shrink-0">
 		<span
 			class="text-small text-text-muted flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
 			>Comparing</span
@@ -116,7 +116,7 @@ const clock = getMinuteClock();
 		{/if}
 		<div
 			aria-hidden="true"
-			class="flex items-center gap-2 my-2 mx-0 text-text-muted"
+			class="flex items-center gap-2 my-2 text-text-muted"
 		>
 			<span class="flex-1 border-t border-border"></span>
 			<ArrowDown size={16} />

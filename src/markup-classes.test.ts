@@ -24,6 +24,7 @@ import {
 } from "./__tests__/helpers/markup-guards/one-edge-bars.js";
 import { raisedShadows } from "./__tests__/helpers/markup-guards/raised-shadows.js";
 import { rawControls } from "./__tests__/helpers/markup-guards/raw-controls.js";
+import { resetRepeats } from "./__tests__/helpers/markup-guards/reset-repeats.js";
 import {
 	restyledPrimitives,
 	unlayeredRestyles,
@@ -853,6 +854,21 @@ describe("markup classes", () => {
 		"%s greys a disabled control rather than fading it (docs/design-system.md, Principles)",
 		(file) => {
 			expect(disabledFades(join(root, file))).toEqual([]);
+		},
+	);
+
+	const KEPT_FROM_THE_RESET: Record<string, readonly string[]> = {
+		"lib/ui/Disclosure.svelte": ["list-none"],
+	};
+
+	it.each(components)(
+		"%s sets no margin, padding, border or list marker to the nothing the reset leaves (docs/design-system.md, Tokens)",
+		(file) => {
+			const kept = KEPT_FROM_THE_RESET[file] ?? [];
+
+			expect(
+				resetRepeats(join(root, file)).filter((word) => !kept.includes(word)),
+			).toEqual([]);
 		},
 	);
 

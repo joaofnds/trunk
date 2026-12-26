@@ -306,7 +306,7 @@ async function copyShown() {
 		{#if all.length === 0}
 			<ReviewPlaceholder {repoPath} {reviewComments} />
 		{:else if threads.matching.length === 0}
-			<p class="m-0 px-4 py-6 text-text-muted">
+			<p class="px-4 py-6 text-text-muted">
 				{threads.searching
 					? "No threads match this filter."
 					: "No threads here."}
@@ -319,7 +319,7 @@ async function copyShown() {
 		{/each}
 
 		{#if threads.matching.length > 0 && threads.hiddenCount > 0}
-			<p class="m-0 px-4 pt-3 text-small text-text-muted">
+			<p class="px-4 pt-3 text-small text-text-muted">
 				{plural(threads.hiddenCount, "thread")}
 				hidden.
 				{@render showMore()}
@@ -330,7 +330,7 @@ async function copyShown() {
 		<p
 			role="note"
 			aria-label="Keyboard shortcuts"
-			class="border-t border-border flex items-center gap-1 h-bar px-4 m-0 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
+			class="border-t border-border flex items-center gap-1 h-bar px-4 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
 		>
 			{#each REVIEW_KEY_LEGEND as { keys, meaning } (meaning)}
 				{#each keys as key (key)}

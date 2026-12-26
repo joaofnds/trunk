@@ -59,7 +59,7 @@ function measures(source: string) {
 }
 </script>
 
-<figure class="m-0 flex min-w-0 flex-col gap-2" aria-labelledby={captionId}>
+<figure class="flex min-w-0 flex-col gap-2" aria-labelledby={captionId}>
 	<figcaption
 		id={captionId}
 		class="flex items-baseline justify-between gap-2 text-callout"
@@ -78,9 +78,7 @@ function measures(source: string) {
 			{@attach measures(url)}
 		>
 		{#if failed}
-			<p class="m-0 text-body text-text-muted"
-				>This image cannot be previewed</p
-			>
+			<p class="text-body text-text-muted">This image cannot be previewed</p>
 		{/if}
 	</div>
 </figure>

@@ -27,7 +27,7 @@ let {
 }: ButtonRadio | MarkRadio = $props();
 
 const FRAME =
-	"radio inline-flex shrink-0 items-center justify-center rounded-full p-0";
+	"radio inline-flex shrink-0 items-center justify-center rounded-full";
 
 const SWATCH = "radio-swatch";
 
