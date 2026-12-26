@@ -11,11 +11,11 @@ export function repositoryPathKey(path: string | null): string | null {
 	return path?.replace(/\/+$/, "") ?? null;
 }
 
+const STEPS = ["waiting", "opening", "open", "visited", "drawn"] as const;
+type Step = (typeof STEPS)[number];
+
 class RepositorySession {
-	ready = $state(false);
-	visited = $state(false);
-	viewReady = false;
-	preparation: Promise<void> | undefined;
+	#step = $state<Step>("waiting");
 
 	readonly id: string;
 	readonly path: string;
@@ -23,6 +23,16 @@ class RepositorySession {
 	constructor({ id, repoPath }: OpenRepositoryTab) {
 		this.id = id;
 		this.path = repoPath;
+	}
+
+	/** Never goes back, since an open still under way can end after the reader
+	 *  has already been to the tab. */
+	reach(step: Step): void {
+		if (!this.reached(step)) this.#step = step;
+	}
+
+	reached(step: Step): boolean {
+		return STEPS.indexOf(this.#step) >= STEPS.indexOf(step);
 	}
 }
 
@@ -84,12 +94,12 @@ export class RepositoryTabs {
 	opened(tab: OpenRepositoryTab): void {
 		const current = this.sessions.get(tab.id);
 		if (current?.path === tab.repoPath) {
-			current.ready = true;
+			current.reach("open");
 			return;
 		}
 
 		const session = new RepositorySession(tab);
-		session.ready = true;
+		session.reach("open");
 		this.sessions.set(tab.id, session);
 	}
 
@@ -134,33 +144,30 @@ export class RepositoryTabs {
 		this.activeId = activeId;
 		const active = this.sessions.get(activeId);
 		if (active) {
-			if (active.ready) active.visited = true;
+			if (active.reached("open")) active.reach("visited");
 			void this.prepare(active);
 		}
 		this.armBackground();
 	}
 
 	isReady(tab: RepositoryTab): boolean {
-		const session = this.sessions.get(tab.id);
-		return !!session && session.path === tab.repoPath && session.ready;
+		return this.#hasReached(tab, "open");
 	}
 
 	wasVisited(tab: RepositoryTab): boolean {
-		const session = this.sessions.get(tab.id);
-		return (
-			!!session &&
-			session.path === tab.repoPath &&
-			session.ready &&
-			session.visited
-		);
+		return this.#hasReached(tab, "visited");
 	}
 
 	viewReady(tab: RepositoryTab): void {
-		const session = this.sessions.get(tab.id);
-		if (!session || session.path !== tab.repoPath) return;
+		if (!this.wasVisited(tab)) return;
 
-		session.viewReady = true;
+		this.sessions.get(tab.id)?.reach("drawn");
 		this.armBackground();
+	}
+
+	#hasReached(tab: RepositoryTab, step: Step): boolean {
+		const session = this.sessions.get(tab.id);
+		return session?.path === tab.repoPath && session.reached(step);
 	}
 
 	dispose(): void {
@@ -169,30 +176,29 @@ export class RepositoryTabs {
 	}
 
 	private async prepare(session: RepositorySession): Promise<void> {
-		if (session.ready || this.disposed) return;
-
-		if (session.preparation) return session.preparation;
-
-		if (this.opening) return;
+		if (session.reached("opening") || this.disposed || this.opening) return;
 
 		this.opening = session;
-		session.preparation = (async () => {
-			try {
-				await this.openSession(session);
-				if (!session.ready || this.sessions.get(session.id) !== session) return;
-
-				this.releaseOpen(session);
-				if (!session.visited) {
-					await this.lifecycle.loadUnvisitedBadge({
-						id: session.id,
-						repoPath: session.path,
-					});
-				}
-			} finally {
-				this.releaseOpen(session);
+		session.reach("opening");
+		try {
+			await this.openSession(session);
+			if (
+				!session.reached("open") ||
+				this.sessions.get(session.id) !== session
+			) {
+				return;
 			}
-		})();
-		return session.preparation;
+
+			this.releaseOpen(session);
+			if (!session.reached("visited")) {
+				await this.lifecycle.loadUnvisitedBadge({
+					id: session.id,
+					repoPath: session.path,
+				});
+			}
+		} finally {
+			this.releaseOpen(session);
+		}
 	}
 
 	private async openSession(session: RepositorySession): Promise<void> {
@@ -202,8 +208,7 @@ export class RepositoryTabs {
 			await this.openForTab(session.path, () => {
 				if (!isCurrent()) return;
 
-				session.ready = true;
-				if (session.id === this.activeId) session.visited = true;
+				session.reach(session.id === this.activeId ? "visited" : "open");
 			});
 		} catch (error) {
 			if (isCurrent()) {
@@ -221,7 +226,7 @@ export class RepositoryTabs {
 
 		this.opening = undefined;
 		const active = this.sessions.get(this.activeId);
-		if (active && !active.ready) void this.prepare(active);
+		if (active && !active.reached("open")) void this.prepare(active);
 		else this.armBackground();
 	}
 
@@ -236,15 +241,9 @@ export class RepositoryTabs {
 		}
 
 		const active = this.sessions.get(this.activeId);
-		if (active && !active.viewReady) return;
+		if (active && !active.reached("drawn")) return;
 
-		if (
-			!Array.from(this.sessions.values()).some(
-				(session) => !session.ready && !session.preparation,
-			)
-		) {
-			return;
-		}
+		if (!this.#nextWaiting()) return;
 
 		// Yield after the foreground render and between repositories.
 		this.timer = this.scheduler.setTimeout(() => {
@@ -253,13 +252,17 @@ export class RepositoryTabs {
 		}, 0);
 	}
 
+	#nextWaiting(): RepositorySession | undefined {
+		return Array.from(this.sessions.values()).find(
+			(session) => !session.reached("opening"),
+		);
+	}
+
 	private async prepareNext(): Promise<void> {
 		const active = this.sessions.get(this.activeId);
-		if (this.disposed || (active && !active.viewReady)) return;
+		if (this.disposed || (active && !active.reached("drawn"))) return;
 
-		const next = Array.from(this.sessions.values()).find(
-			(session) => !session.ready && !session.preparation,
-		);
+		const next = this.#nextWaiting();
 		if (!next) return;
 
 		this.backgroundRunning = true;
