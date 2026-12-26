@@ -11,7 +11,7 @@ import { defineConfig } from "vite";
 // waits on a Rust artifact and the harness stays out of the frontend coverage
 // denominator.
 export default defineConfig({
-	plugins: [svelte(), svelteTesting()],
+	plugins: [svelte({ configFile: false }), svelteTesting()],
 	css: {
 		postcss: {
 			plugins: [

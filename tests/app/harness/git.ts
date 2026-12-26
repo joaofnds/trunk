@@ -11,5 +11,6 @@ export function git(
 		env: { ...withoutDevelopersGit(), ...env },
 		input,
 		encoding: "utf8",
+		stdio: "pipe",
 	});
 }

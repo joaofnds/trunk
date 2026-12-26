@@ -56,7 +56,7 @@ const driveBuild = env.VITE_TRUNK_DRIVE === "1";
 
 export default defineConfig({
 	plugins: [
-		svelte(),
+		svelte({ configFile: false }),
 		svelteTesting(),
 		macOSBundle && classicStartup,
 		driveBuild && standInForPlugins,
