@@ -53,12 +53,3 @@ fn the_diff_of_a_file_marked_intent_to_add_is_of_a_new_file() {
 
     assert_eq!(diff.status, Some(Change::New));
 }
-
-#[test]
-fn an_empty_file_marked_intent_to_add_counts_among_the_changed_files() {
-    let ctx = marked_intent_to_add("");
-
-    let stat = ctx.wip_diff_stats().unwrap();
-
-    assert_eq!(stat.files_changed, 1);
-}

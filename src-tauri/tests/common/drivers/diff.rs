@@ -1,10 +1,10 @@
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::status::ChangedFile;
 use trunk_lib::commands::diff::CommitDetail;
-use trunk_lib::diff_stat::DiffStat;
 use trunk_lib::file_diff::{self, Comparison, FileDiff};
 
 impl TestContext {

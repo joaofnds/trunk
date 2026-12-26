@@ -2,15 +2,16 @@ use std::collections::HashSet;
 
 use git2::{Delta, Patch, Repository};
 use serde::Serialize;
-use trunk_git::commit_id::CommitId;
-use trunk_git::diff::{self, DiffRequestOptions};
-use trunk_git::error::TrunkError;
-use trunk_git::git_path::git_path;
-use trunk_git::intent_to_add;
-use trunk_git::sparse_checkout;
-use trunk_git::status::changed_files;
-use trunk_git::working_tree_diff::index_to_working_tree;
 use ts_rs::TS;
+
+use crate::commit_id::CommitId;
+use crate::diff::{self, DiffRequestOptions};
+use crate::error::TrunkError;
+use crate::git_path::git_path;
+use crate::intent_to_add;
+use crate::sparse_checkout;
+use crate::status::changed_files;
+use crate::working_tree_diff::index_to_working_tree;
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct DiffStat {
@@ -33,7 +34,10 @@ impl DiffStat {
         )?)
     }
 
-    pub(crate) fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
+    /// # Errors
+    ///
+    /// Returns the git error when the diff will not count its lines.
+    pub fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
         let stats = diff.stats()?;
 
         Ok(Self {
@@ -47,7 +51,7 @@ impl DiffStat {
     /// counted as insertions.
     ///
     /// A file both staged and unstaged counts once, so the file count matches the badges
-    /// beside it, which come from `trunk_git::status`.
+    /// beside it, which come from `crate::status`.
     ///
     /// # Errors
     ///
@@ -94,3 +98,6 @@ impl DiffStat {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

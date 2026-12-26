@@ -10,7 +10,6 @@ pub mod commands;
 mod completed_change;
 mod data_folder;
 mod desktop;
-pub mod diff_stat;
 #[cfg(feature = "drive")]
 mod drive;
 mod file_history;

@@ -1,7 +1,7 @@
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::Origin;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::status::Change;
-use trunk_lib::diff_stat::DiffStat;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};

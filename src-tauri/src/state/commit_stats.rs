@@ -3,8 +3,8 @@ use std::sync::Mutex;
 
 use trunk_git::commit_id::CommitId;
 
-use crate::diff_stat::DiffStat;
 use crate::repo_path::RepoPath;
+use trunk_git::diff_stat::DiffStat;
 
 pub(crate) struct CommitStatsCache(pub Mutex<StatsCache>);
 

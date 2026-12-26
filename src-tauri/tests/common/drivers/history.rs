@@ -1,11 +1,11 @@
 use crate::common::context::TestContext;
 use std::collections::HashMap;
 use trunk_git::commit_id::CommitId;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::{SearchResult, search};
 use trunk_lib::commands::history;
-use trunk_lib::diff_stat::DiffStat;
 
 impl TestContext {
     pub(crate) fn search_commits(&self, query: &str) -> Vec<SearchResult> {
@@ -24,10 +24,6 @@ impl TestContext {
         oids: &[CommitId],
     ) -> Result<HashMap<CommitId, DiffStat>, TrunkError> {
         history::stats_of_commits(self.state_map().repository(self.path()).unwrap(), oids)
-    }
-
-    pub(crate) fn wip_diff_stats(&self) -> Result<DiffStat, TrunkError> {
-        DiffStat::of_working_tree(&self.repo())
     }
 
     /// Populate the graph cache by taking a graph snapshot of the test repo.

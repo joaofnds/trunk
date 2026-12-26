@@ -5,12 +5,12 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::graph::PAGE;
-use crate::diff_stat::DiffStat;
 use crate::parallel;
 use crate::repo_path::RepoPath;
 use crate::state::{
     CommitStatsCache, GraphRevision, OpenRepo, PublishedGraphs, RepoSession, RepoState,
 };
+use trunk_git::diff_stat::DiffStat;
 
 #[tauri::command]
 pub(crate) async fn get_commit_stats(

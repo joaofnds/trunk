@@ -9,8 +9,8 @@ use super::commit_stats::CommitStatsCache;
 use super::graph_cache::{GraphCache, GraphTicket};
 use super::ref_visibility::RefVisibilityState;
 use super::repo_session::RepoSession;
-use crate::diff_stat::DiffStat;
 use crate::repo_path::RepoPath;
+use trunk_git::diff_stat::DiffStat;
 
 mod reading;
 
