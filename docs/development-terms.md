@@ -1,7 +1,8 @@
 # Development terms
 
 The words this project uses for its own machinery: what the app holds in memory, how the
-frontend waits, and what its tests are built from. The terms of the field Trunk serves are
+frontend waits and lays out its widths, what the review store keeps, and what the tests are
+built from. The terms of the field Trunk serves are
 in [GLOSSARY.md](../GLOSSARY.md).
 
 ## Graphs and operations in memory
@@ -98,38 +99,128 @@ runtime recorded no dependencies for it and nothing can ever invalidate it again
 effect whose early-return guard reads only plain variables ends this way, and the symptom
 is a feature that works until the first time its guard trips and never again.
 
+## Widths in the commit list and the panes
+
+[A decision record](decisions/2026-09-21-column-widths-are-measured-not-declared.md) says why
+columns are measured.
+
+**Fit**: the width a sized column computes for what it draws, in the font it draws it in,
+from the rows that have loaded. Graph fits its lane count, Date
+the widest label the relative clock can ever produce, SHA seven characters, so neither moves
+as pages load; Branch/Tag fits the widest pill on a loaded row, badge included, and Author
+the widest name. A fit keeps a running maximum across loaded pages, so scrolling into a
+wider author widens the column and scrolling on never narrows it. Narrowing is correct only
+when the commits themselves changed, as a visibility toggle can do by hiding the widest
+author's commit. A fit is bounded by its cap and by the list: the sized columns'
+fits share the list's width less the slack column's floor, and when they do not all fit
+they yield toward their floors, rightmost first. A column with a user width is exempt from
+fitting.
+
+**User width**: a width the user set by dragging a column's divider. It replaces the
+column's fit, has a floor and no ceiling, is stored by column id for the repository it
+was set in, and holds until a double-click on the divider hands the column back to its fit.
+
+**Slack column**: Message: the column with no fit and no user width, which takes what the
+sized columns leave, down to a floor. Past that floor the row is wider than the list and the
+surplus scrolls.
+
+**Cap**: the most a fit may claim, per column: a fixed width for Branch/Tag and Author, a
+share of the list for Graph. It bounds what the app decides on its own and never a user
+width, because the app must not lay out a column badly by itself while the user may make
+any width they ask for (João, 2026-09-22).
+
+**Floor**: the narrowest a sized column may be, however its width is set: a fit, a drag, a
+stored width, or the budget's yield. It is sized for what the cell must show, never for the
+header word, which gives way to an icon when the column is too narrow for it: Graph's floor
+is one lane, Branch/Tag's is HEAD's `main` pill whole, measured in the font it is drawn in
+(João, 2026-09-23), SHA's and Date's are their whole text (João, 2026-11-25), and Diff's
+and Author's are the width of the header icon and the avatar. The slack column has a floor
+of its own.
+
+**Budget**: the width the sized columns' fits share: the list's width less the slack
+column's floor. Each fit is laid into it up to its cap. Author narrows toward its avatar
+until the slack column has its fit, and when the fits together still exceed the budget they
+yield toward their floors, Author first, so a layout the app chose fits the list whenever
+the list is at least the floors' sum. A user width sits outside the
+budget, which is how a dragged column can push the row past the list and into a scroll.
+
+**Center floor**: the narrowest the center pane is drawn between the sidebar and the
+detail pane, their dividers included, sized so the diff toolbar's compact controls fit
+beside a file name. Each side pane has a floor of its own, under which it collapses. When
+the window is too narrow for the side panes at the widths the user set, both give up the
+same share of their width above their floors, and the widths the user set come back as
+the window widens. Only once both stand at their floors does the center go under its own.
+
+## Moving between commits, and failed pushes
+
+**Commit switch**: the selected commit changing by any gesture: parent/child topology
+chips, the detail-pane header pager, a graph row click, or a branch/ref jump.
+
+**Diff-in-view navigation**: the mode where a commit file diff (or the empty-commit
+placeholder) is open in the center pane and every commit switch keeps a diff in view:
+the same file when the new commit touches that exact path, else the first file in the
+new commit's file list. Ends when the user closes the diff or the placeholder.
+
+**Push recovery prompt**: the persistent in-app surface Trunk shows when a push fails
+with an *actionable failure*, offering quick actions that resolve the failure without
+leaving the app. Ephemeral app state, scoped to one repo tab; unlike the operation
+banner, it is not backed by a git repository state.
+
+**Actionable failure**: a remote-operation failure Trunk can offer a resolving action
+for: a branch that was never published, a diverged push, and a lease refusal.
+
+**Actionless failure**: a remote-operation failure with no button that fixes it, such as a
+missing SSH key, a bad credential helper, or a push a hook on the remote declined. It gets
+persistent feedback and no quick actions.
+
+## What the review store keeps
+
+**Snapshot pin**: the keepalive ref under `refs/trunk/review-snapshots/` that holds
+a snapshot against `git gc`. Without it the snapshot is collected, the comment
+anchored to it drops out of the panel as `CommitGone`, and it reads stale on the CLI.
+
+**Pin sweep**: what reclaims snapshot pins. It may only delete a pin for a
+snapshot a thread has *ever* anchored to and none anchors to now. A snapshot that
+never carried a thread may belong to a comment still being submitted, so it is
+kept until a grace window passes. See
+`docs/decisions/2026-08-31-snapshot-pin-sweep.md`.
+
+**Content pin**: what a current-file comment is attached to: the block of text the
+user selected, which occurrence of it they picked (the ordinal), and the line range
+it covered when they wrote the comment. The ordinal is a display hint, not an
+identity: it clamps to the last surviving occurrence, so deleting an earlier twin
+moves the comment onto a different one rather than marking it stale. A different
+thing from a **Snapshot pin**, which is a ref holding a commit alive; the word "pin"
+carries both senses here.
+
+**Resolved line**: the line a pinned block currently starts at. Written when the
+comment is submitted, then rewritten by the same pass that recomputes the stale
+marker, so it is current as of that pass rather than as of the file on disk: a repo
+edited while Trunk is closed carries the line from before it until the app next
+shows that repository. Absent for a thread
+with no pin at all, for one whose block a pass found gone (the same condition that
+raises the marker for a *pinned* thread, though a snapshot thread goes stale with no
+resolved line to lose), and for a comment written before Trunk stored it at submit,
+until the next pass fills it in.
+
 ## Commit graph testing
 
-**Fixture repository**: a git repository built from scratch by a generator, with pinned
-author and committer timestamps and a fixed identity so two builds produce byte-identical
-history. Timestamps must be spaced, never same-second: the graph sorts with
-`TOPOLOGICAL | TIME`, and same-second commits sort arbitrarily. A fixture is a program, not a
-directory: the generator is what is versioned, the repository is build output. The
-generators are the case modules of the `trunk-fixtures` crate in `src-tauri/fixtures/`,
-built by `just fixtures` into the gitignored `repos/`.
+**Fixture repository**: a git repository a generator builds from scratch, with fixed
+authors and spaced timestamps, so two builds produce the same history. The generator is in
+version control and the repository is build output. [fixtures.md](fixtures.md) is the page
+about them.
 
-**Case**: one generator and the set of fixture repositories it builds for one purpose
-(`06-stash-lanes` builds 21, `09-kitchen-sink` builds 1).
-Each case has a one-line summary `just fixtures-list` prints and, per built repository, a
-`SCENARIO.md` saying what to look at and what would count as wrong (`06-stash-lanes` carries
-one README for the corpus, `04` and `05` are described in `docs/fixtures.md`, and
-`07-remote-branch` a `WALKTHROUGH.md`).
+**Case**: one generator and the fixture repositories it builds for one purpose, a module of
+the `trunk-fixtures` crate in `src-tauri/fixtures/`.
 
 **Corpus fingerprint**: the text `fixtures fingerprint` prints for a set of built
-repositories: HEAD, every ref, the stash reflog, the repository state, `MERGE_HEAD`,
-`MERGE_MSG`, every unmerged index stage and the worktree status, in a fixed order. Two builds
-of the same generator must print the same fingerprint, and one **oracle** fingerprint per
-case lives under `src-tauri/fixtures/oracle/`, captured once from the shell corpus before the
-port, which `tests/oracle.rs` compares a fresh build against. Refs alone were not enough: a
-stopped merge can be lost without any ref moving. An oracle is a golden: never
-edited to make a test pass.
+repositories, everything in them that Trunk can observe, in a fixed order. Refs alone are not
+enough, since a stopped merge can be lost without any ref moving. The **oracle** of a case is
+its committed fingerprint, which a fresh build must match.
 
-**Byte parity**: the property that a verb of the fixture builder writes the same object bytes
-`git` writes for the same inputs, so a repository built with git2 has the same OIDs as one
-built with the CLI. Proven per verb by a test that builds the same scenario both ways and
-compares fingerprints (`src-tauri/fixtures/tests/parity/main.rs`). The rules that make it hold
-(message newlines, stash helper commits, reflog identity, merge labels, the spelled-out bare
-clone) are in `docs/decisions/2026-09-02-fixtures-built-by-libgit2.md`.
+**Byte parity**: a verb of the fixture builder writes the same object bytes `git` writes for
+the same inputs. A test builds each scenario both ways and compares the fingerprints.
+`docs/decisions/2026-09-02-fixtures-built-by-libgit2.md` has the rules that make it hold.
 
 **Fixture corpus**: the full set of fixture repositories the golden suites run over.
 
@@ -142,7 +233,6 @@ these instead of building repositories, so the corpus scripts leave the test loo
 
 Two directories, by audience. `src-tauri/git/graph-corpus/inputs/` holds one per **fixture corpus**
 repository, feeding the golden suites. `src-tauri/git/graph-corpus/rule-inputs/` holds one per shape a
-
 **named-rule test** reads, captured from `src-tauri/git/src/graph/tests/shapes/` by
 `fidelity.rs` beside it. They stay apart because the golden corpus tests demand a
 golden and an export for everything under `inputs/`, and a rule input has neither.
@@ -205,7 +295,7 @@ of fixture size. Worse than an empty render, because nothing about the artifact 
 `TOPOLOGICAL | TIME` sort. Commits sharing a second resolve by tie-break; commits with distinct,
 spaced timestamps resolve by time, and the two can yield different row orders.
 `TestContext::builder` spaces commits by a day and provides `with_commit_at` for explicit
-ordering cases. The shell fixture corpus is also day-spaced.
+ordering cases.
 
 ## Application harness
 
@@ -234,7 +324,7 @@ branches and rule variants stay at the base of the pyramid and are never replaye
 assumption about the other. Mechanically findable from the `safeInvoke` call sites and what
 asserts them.
 
-**Harness residue**: the named classes of correctness a headless DOM cannot observe, and
-which therefore still need a human: layout and paint, scroll and virtualization,
-WKWebView-specific rendering, native OS chrome, and real pointer gestures. Naming the
-residue is what makes "no manual QA for correctness" an honest claim rather than a slogan.
+**Harness residue**: what a headless DOM cannot observe: layout and paint,
+WKWebView-specific rendering, native OS chrome, and real pointer gestures.
+[application-harness.md](application-harness.md) says under What a headless DOM cannot see
+which tool sees each.

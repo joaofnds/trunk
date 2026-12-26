@@ -103,6 +103,7 @@ The crate's tests run inside `just check` (`cargo nextest run --workspace`):
 | `isolation` | The operator's global or XDG git config reaches a fixture. This shipped once, in the shell era: a `core.hooksPath` pre-commit was baked into 20 fixtures while the build still exited 0. The system level cannot be planted from a test; the oracle comparison covers it on a machine that has one. |
 | `catalogue` | A case has no summary, or builds a repository nobody can judge a result against. |
 | `cli` | `fixtures build` and `fixtures list` stop behaving the way the scripts and recipes rely on. |
+| `in_one_pack` | A repository built in memory reaches the disk with an object missing, or as loose files. |
 | `fingerprint` | The fingerprint prints something other than what Trunk can observe, or prints it in an unstable order. |
 
 ## Writing a new case

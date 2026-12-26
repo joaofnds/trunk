@@ -17,7 +17,26 @@ name the commit too, as long as no other commit starts with them.
 **Ref**: a name pointing at a commit: a local branch, a remote-tracking branch, a tag, or
 a stash entry.
 
+**Remote**: another copy of the repository, which this one fetches from and pushes to under
+a short name such as `origin`.
+
+**Remote-tracking branch**: this repository's record of where a branch stood on a remote
+at the last fetch or push, such as `origin/main`. Only a fetch, a pull or a push moves it.
+
+**Upstream**: the branch a local branch pulls from by default, as its configuration names
+it, usually the remote-tracking branch of the same name. Ahead and behind are counted
+against it.
+
 **HEAD**: the commit, and usually the branch, that is checked out.
+
+**Detached HEAD**: HEAD on a commit and on no branch, as after checking out a tag or an
+old commit. A commit made there is on no branch until the user makes one.
+
+**Merge base**: the newest commit that two lines of history share. A merge compares each
+side with it to find what that side changed.
+
+**Fast-forward**: moving a branch ahead to a commit that already descends from it, which
+needs no merge commit.
 
 **Head chain**: the commits reachable from HEAD by first parents. The WIP row sits above
 the first of them.
@@ -45,12 +64,19 @@ deletion.
 an unstaged one again. A file HEAD does not have leaves the index and stays in the
 working tree, untracked.
 
+**Discard**: throw a file's unstaged change away, so the working tree holds the file as the
+index does, and delete an untracked file. What is staged stays. Git keeps no copy of what
+is discarded.
+
 **Conflicted file**: a file a merge, rebase or cherry-pick could not combine. The index
 holds its versions apart until it is resolved, and the working tree holds it with
 conflict markers around each conflict, so it is neither staged nor unstaged.
 
 **Ignored path**: a working-tree path a `.gitignore` rule matches and the index does not
 track. Changes to it change nothing git shows.
+
+**Submodule**: another repository checked out in a folder of this one, which records only
+the commit it should be at.
 
 **Stash**: a saved set of uncommitted changes, kept as a commit off to the side of the
 history it was taken from.
@@ -115,58 +141,17 @@ is a linear continuation of it; a diverged branch is not.
 ref that is not that branch's configured upstream is not its tracking pair, however similar
 the name.
 
-**Hidden ref**: a ref the user has switched off in the sidebar. It leaves the graph the way GitKraken hides it: its pill goes, and so does every commit reachable only through hidden refs, so the remaining history is laid out and coloured as if the ref did not exist. The repository is untouched. HEAD's own branch cannot be hidden, because column 0, the WIP row and the head-lane extension assume it is in the walk (João, 2026-09-02).
+**Hidden ref**: a ref the user has switched off in the sidebar. It leaves the graph as in
+GitKraken: its pill goes, and so does every commit only hidden refs reach, so the rest of
+the history is laid out and colored as if the ref did not exist. The repository is
+untouched. HEAD's own branch cannot be hidden, because the HEAD lane and the WIP row stand
+on it (João, 2026-09-02).
 
-**Ref visibility**: the per-repository set of hidden refs, kept in the preferences file and restored when the repository opens. Every hidden ref is named in it individually. The sidebar's section and remote toggles are bulk actions that write each row they cover, not rules of their own, so the eye on a row always shows that row's own state and a group icon can never contradict the rows beneath it. Holding group state separately was tried first and reverted: it let a row be hidden by a rule its own eye did not show, and showing a group resurrected rows the user had hidden individually (João, 2026-09-02).
-
-**Solo**: GitKraken's inverse of hide: show only the soloed refs. Not built; a follow-up card if wanted.
-
-**Fit**: the width a sized column computes for what it draws, in the font it draws it in,
-from the rows that have loaded (earlier cards say auto-fit). Graph fits its lane count, Date
-the widest label the relative clock can ever produce, SHA seven characters, so neither moves
-as pages load; Branch/Tag fits the widest pill on a loaded row, badge included, and Author
-the widest name. A fit keeps a running maximum across loaded pages, so scrolling into a
-wider author widens the column and scrolling on never narrows it. Narrowing is correct only
-when the commits themselves changed, as a visibility toggle can do by hiding the widest
-author's commit. A fit is bounded by its cap and by the list: the sized columns'
-fits share the list's width less the slack column's floor, and when they do not all fit
-they yield toward their floors, rightmost first. A column with a user width is exempt from
-fitting.
-
-**User width**: a width the user set by dragging a column's divider. It replaces the
-column's fit, has a floor and no ceiling, is stored by column id for the repository it
-was set in, and holds until a double-click on the divider hands the column back to its fit.
-
-**Slack column**: Message: the column with no fit and no user width, which takes what the
-sized columns leave, down to a floor. Past that floor the row is wider than the list and the
-surplus scrolls.
-
-**Cap**: the most a fit may claim, per column: a fixed width for Branch/Tag and Author, a
-share of the list for Graph. It bounds what the app decides on its own and never a user
-width, because the app must not lay out a column badly by itself while the user may make
-any width they ask for (João, 2026-09-22).
-
-**Floor**: the narrowest a sized column may be, however its width is set: a fit, a drag, a
-stored width, or the budget's yield. It is sized for what the cell must show, never for the
-header word, which gives way to an icon when the column is too narrow for it: Graph's floor
-is one lane, Branch/Tag's is HEAD's `main` pill whole, measured in the font it is drawn in
-(João, 2026-09-23), SHA's and Date's are their whole text (João, 2026-11-25), and Diff's
-and Author's are the width of the header icon and the avatar. The slack column has a floor
-of its own.
-
-**Budget**: the width the sized columns' fits share: the list's width less the slack
-column's floor. Each fit is laid into it up to its cap. Author narrows toward its avatar
-until the slack column has its fit, and when the fits together still exceed the budget they
-yield toward their floors, Author first, so a layout the app chose fits the list whenever
-the list is at least the floors' sum. A user width sits outside the
-budget, which is how a dragged column can push the row past the list and into a scroll.
-
-**Center floor**: the narrowest the center pane is drawn between the sidebar and the
-detail pane, their dividers included, sized so the diff toolbar's compact controls fit
-beside a file name. Each side pane has a floor of its own, under which it collapses. When
-the window is too narrow for the side panes at the widths the user set, both give up the
-same share of their width above their floors, and the widths the user set come back as
-the window widens. Only once both stand at their floors does the center go under its own.
+**Ref visibility**: which refs of a repository are hidden, restored when the repository
+opens. It names each hidden ref on its own. Hiding a section or a remote hides each row
+under it and is no rule of its own, because a rule would hide a row whose own eye says it
+is shown, and lifting it would bring back rows the user had hidden one by one
+(João, 2026-09-02).
 
 ## Visual regression
 
@@ -179,13 +164,9 @@ machines, is a break until the user accepts it with a reason (`docs/visual-regre
 
 ## Diff surfaces
 
-**Content mode**: the global choice between **hunk mode**, which shows changed hunks with
-context, and **full-file mode**, which shows the whole file. On request-backed Source views,
-the toolbar, view and `DiffRequestOptions.showFullFile` derive from the same value in every
-mounted tab; Source hunks from another mode stay hidden while their replacement loads or has
-failed. Rendered Markdown holds both complete revisions and projects either mode
-locally, so its rows remain available while Source reloads. A current-file view is always
-full-file, as its entry below says.
+**Content mode**: the one choice for every diff between **hunk mode**, which shows changed
+hunks with context, and **full-file mode**, which shows the whole file. A current-file view
+is always full-file, as its entry below says.
 
 **Current-file view**: the diff pane showing a tracked file's present content rather than a
 diff, opened from the file finder that a review's "Comment on a file" action brings up. It is
@@ -199,18 +180,14 @@ the hunk as the view showed it. When the file has changed since and no longer ho
 hunk, the action changes nothing and the diff reloads to show the file as it is. Staging or
 unstaging a hunk moves its lines alone and leaves the file's other hunks where they were.
 
-**Old path**: where a renamed file came from, carried on every file diff as `old_path`
-and null for every other status. Rename pairing runs over the whole tree
-before a single file is picked out, so a rename arrives already paired from commit,
-compare and staged diffs; an unstaged workdir rename is deliberately not paired, matching
-git. A surface that reads a file's before side reads it by the old path, because at the
-before rev the file exists only under that name, and reading by the new path shows a moved
-document as all added.
+**Old path**: where a renamed file came from. A commit's diff, a compare and the staged
+changes pair a rename. Unstaged changes do not, as in git, so a file renamed only in the
+working tree shows as one deleted and one untracked. The file's before side is read by the
+old path, because the older commit has it only under that name.
 
 **Rendered view**: the diff pane's markdown mode: both sides of a `.md` file are read at
 their revs, parsed into blocks, and shown as one document with the changed blocks tinted
-or word-marked, rather than as source lines. One fetch per file and rev pair; every
-layout (inline/split × hunk/full) is a projection of the returned rows.
+or word-marked, rather than as source lines.
 
 **Compare**: the A→B diff view between any two commits picked in the graph.
 Distinct from a single commit's diff (parent(0) vs commit) and from a review range (which
@@ -334,28 +311,12 @@ characters are the same width.
 
 ## Dates
 
-**Relative date**: the compact age label (`5m ago`, `2d ago`, `just now`) produced by
-`relativeLabel` in `src/lib/relative-time.ts` and shown wherever a commit timestamp is
-rendered: the commit list's date column, the rebase editor, the compare panel.
+**Relative date**: how long ago a commit was made, written short (`5m ago`, `2d ago`,
+`just now`). The app shows every commit's date this way.
 
 **Exact date**: the full local date and time behind a relative date, GitHub-style:
 medium date + long time with the GMT offset (e.g. `Aug 30, 2026, 6:07:23 PM GMT-3`),
-in the user's locale and timezone. Revealed on hover in the app's own tooltip
-and carried as the trigger's `aria-label` for accessibility.
-
-## Commit navigation
-
-**Commit switch**: the selected commit changing by any gesture: parent/child topology
-chips, the detail-pane header pager, a graph row click, or a branch/ref jump.
-
-**Diff-in-view navigation**: the mode where a commit file diff (or the empty-commit
-placeholder) is open in the center pane and every commit switch keeps a diff in view:
-the same file when the new commit touches that exact path, else the first file in the
-new commit's file list. Ends when the user closes the diff or the placeholder.
-
-**Empty commit**: a commit whose file list (`list_commit_files`) has zero entries.
-During diff-in-view navigation it shows a placeholder in the still-open diff pane, and
-the remembered file path survives the hop.
+in the user's locale and timezone. Resting the pointer on a relative date shows it.
 
 ## Reviews
 
@@ -475,16 +436,6 @@ or draft named before Trunk kept that record (review store version 9). The autho
 still decides staleness for it, so a fetched commit that claims the author and was
 commented on before the upgrade still takes a stale marker.
 
-**Snapshot pin**: the keepalive ref under `refs/trunk/review-snapshots/` that holds
-a snapshot against `git gc`. Without it the snapshot is collected, the comment
-anchored to it drops out of the panel as `CommitGone`, and it reads stale on the CLI.
-
-**Pin sweep**: what reclaims snapshot pins. It may only delete a pin for a
-snapshot a thread has *ever* anchored to and none anchors to now. A snapshot that
-never carried a thread may belong to a comment still being submitted, so it is
-kept until a grace window passes. See
-`docs/decisions/2026-08-31-snapshot-pin-sweep.md`.
-
 **Current-file comment**: a comment anchored to the present content of a tracked
 file, independent of any pending change. Pins to the content at comment time; the
 stale marker arrives when that pinned block no longer occurs anywhere in the file,
@@ -498,24 +449,6 @@ commit or a snapshot it targets that file there. On the current file it goes sta
 any edit to the file, a final newline or a line ending included, since no single edit
 can be told apart as the one it is about, and it still sits above the file's first line.
 A selection that happens to cover every line is a comment on those lines, not this.
-
-**Content pin**: what a current-file comment is attached to: the block of text the
-user selected, which occurrence of it they picked (the ordinal), and the line range
-it covered when they wrote the comment. The ordinal is a display hint, not an
-identity: it clamps to the last surviving occurrence, so deleting an earlier twin
-moves the comment onto a different one rather than marking it stale. A different
-thing from a **Snapshot pin**, which is a ref holding a commit alive; the word "pin"
-carries both senses here.
-
-**Resolved line**: the line a pinned block currently starts at. Written when the
-comment is submitted, then rewritten by the same pass that recomputes the stale
-marker, so it is current as of that pass rather than as of the file on disk: a repo
-edited while Trunk is closed carries the line from before it until the app next
-shows that repository. Absent for a thread
-with no pin at all, for one whose block a pass found gone (the same condition that
-raises the marker for a *pinned* thread, though a snapshot thread goes stale with no
-resolved line to lose), and for a comment written before Trunk stored it at submit,
-until the next pass fills it in.
 
 **Review CLI**: the Trunk-shipped, fully local command-line tool agents use to list
 the reviews visible to it, read one in full, reply to threads, and claim `addressed`.
@@ -541,9 +474,6 @@ come as a pack, and `git gc` gathers loose ones into one.
 each other, with a `.idx` file beside it that locates each object.
 
 ## Worktrees
-
-A worktree here is a checkout. Elsewhere in this file "worktree status" and
-`worktree_dirty` mean the state of a checkout's files, not this.
 
 **Main worktree**: the checkout `git init` or `git clone` made, the one the repository's
 git directory belongs to. A bare repository has none. Git refuses to remove it
@@ -605,23 +535,8 @@ forgets it, so all its repositories reopen together. Not a Git concept (João, 2
 
 ## Remote operations
 
-**Push recovery prompt**: the persistent in-app surface Trunk shows when a push fails
-with an *actionable failure*, offering quick actions that resolve the failure without
-leaving the app. Ephemeral app state, scoped to one repo tab; unlike the operation
-banner, it is not backed by a git repository state.
-
-**Actionable failure**: a remote-operation failure Trunk can offer a resolving action
-for. Currently `non_fast_forward` (local and remote have diverged) only.
-
-**Actionless failure**: a remote-operation failure with no button that fixes it,
-e.g. `auth_failure` (missing SSH key, bad credential helper), `remote_error`, or
-`no_upstream` (branch was never published; actionless because, under the user's
-`push.autoSetupRemote` config, a plain push already sets the upstream). Gets persistent
-feedback, no quick actions.
-
 **Diverged push**: a push rejected because the remote branch has commits the local
-branch does not, while the local branch also has commits the remote does not. Surfaces as
-the `non_fast_forward` error code.
+branch does not, while the local branch also has commits the remote does not.
 
 **Lease-protected force push**: Trunk's only force push: `git push --force-with-lease
 --force-if-includes`. Both flags are required. `--force-with-lease` alone is unsafe in
@@ -632,12 +547,21 @@ Trunk never issues a bare `--force`.
 
 **Lease refusal**: a lease-protected force push rejected because the local reflog does not
 contain the current remote tip: the user fetched remote commits but never integrated them.
-Git reports it as `remote ref updated since checkout` or `stale info`, both of which
-re-classify as `non_fast_forward`, so the error code alone cannot distinguish a lease refusal
-from a first-time divergence, though the stderr can. Retrying the force push is a guaranteed no-op
-until the user integrates, so Trunk offers no force-push action on a lease refusal.
+Git reports it as `remote ref updated since checkout` or `stale info`. The same force push is
+refused again until the user integrates those commits, so Trunk offers a pull there and no force
+push.
 
-## Interactive rebase
+## Rebase
+
+**Rebase**: replay commits onto another commit, each as a new commit that makes the same
+change.
+
+**Rebase action**: what an interactive rebase does with a commit of its range. Pick replays
+it as it is. Reword replays it under another message. Squash folds it into the commit
+before it. Drop leaves it out.
+
+**Autostash**: git setting the uncommitted changes aside while a rebase or a merge runs and
+putting them back when it ends, when `rebase.autoStash` or `merge.autoStash` asks for it.
 
 **Rebase range**: the commits an interactive rebase replays: every commit reachable from
 HEAD and not from the commit the rebase replays them onto, or every commit reachable from
@@ -653,6 +577,25 @@ refused unless the edited list names each commit of the range exactly once and n
 else, so a commit that landed after the editor opened is never silently dropped.
 
 ## Committing
+
+**Amend**: replace the commit HEAD is on with a new one that also holds what is staged,
+under the message as edited. The replaced commit leaves the branch.
+
+**Cherry-pick**: make a commit on HEAD that repeats the change another commit made.
+
+**Revert**: make a commit that takes back the change an earlier commit made. The earlier
+commit stays in the history.
+
+**Reset**: move the checked-out branch to another commit. A soft reset keeps the index and
+the working tree, a mixed one puts the index back as that commit has it, and a hard one
+puts the working tree back too, which throws uncommitted changes away.
+
+**Undo**: take back the last thing done here, the newest commit or the deletion of a
+branch. Undoing a commit is a soft reset to its parent, so its changes are staged again.
+Trunk undoes no merge commit and no repository's first commit. **Redo** puts back what the
+undo took, for as long as HEAD has not moved.
+
+**Empty commit**: a commit that changes no file.
 
 **Hook**: a program that git runs at a fixed point of a command, found in `.git/hooks` or
 in the directory `core.hooksPath` names, which is how husky installs its own. A commit runs
