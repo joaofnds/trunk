@@ -1,4 +1,5 @@
 import type { ErrorCode, FetchReport } from "../../lib/command-replies.js";
+import { aRemoteName } from "./git-names.js";
 
 export const CHECKED_AT = 1_000_000;
 export const RETRY_AT = 2_000_000;
@@ -18,7 +19,7 @@ export function aFetchReport(
 		graph_rebuilds: 0,
 		remotes: [
 			{
-				remote: "origin",
+				remote: aRemoteName("origin"),
 				outcome,
 				last_attempt_ms: CHECKED_AT,
 				last_success_ms: CHECKED_AT,
