@@ -20,9 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: bun install --frozen-lockfile
       - run: just biome
 
@@ -31,9 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: rustup component add rustfmt
       - run: just fmt
 
@@ -42,99 +38,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: bun install --frozen-lockfile
       - run: just svelte-check
 
-  graph-sweep-check:
-    name: Graph Mutation Anchors
+  guards:
+    name: Guards
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Pure string matching over two source files: no bun install, no cargo invocation.
-      - run: just graph-sweep-check
-
-  toolchain-parity:
-    name: Toolchain and Deployment Target Agreement
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Pure string matching over five config files: no bun install, no cargo invocation.
-      - run: just toolchain-parity
-
-  mise-parity:
-    name: Mise Pin Agreement
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Pure string matching over the workflow files: no bun install, no cargo invocation.
-      - run: just mise-parity
-
-  dev-conf-parity:
-    name: Dev Overlay Window Agreement
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Two JSON files compared with the stdlib: no bun install, no cargo invocation.
-      - run: just dev-conf-parity
-
-  contrast:
-    name: Theme Contrast Targets
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Pure arithmetic over src/tokens.css under the pinned bun: no bun install, no cargo invocation.
-      - run: just contrast
-
-  machine-hygiene:
-    name: Machine Hygiene
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Tracked sources matched with the stdlib: no bun install, no cargo invocation.
-      - run: just machine-hygiene
-
-  ratchet:
-    name: Counts That Only Fall
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # Tracked sources matched under the pinned bun: no bun install, no cargo invocation.
-      - run: just ratchet
-
-  crate-parity:
-    name: Crates Share One Set of Lints
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      # TOML files compared with the stdlib: no bun install, no cargo invocation.
-      - run: just crate-parity
+      - uses: ./.github/actions/tools
+      - run: just guards
 
   check-parity:
     name: CI Mirrors just check
@@ -158,11 +72,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: rustup component add clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - &rust-cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "src-tauri -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -173,14 +86,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: rustup component add clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - *rust-cache
       - run: just clippy-windows
 
   cargo-test:
@@ -192,14 +100,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install system dependencies
         uses: ./.github/actions/linux-build-deps
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: rustup component add llvm-tools-preview
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - *rust-cache
       # cargo-test-cov drives the suite through nextest, which mise.toml pins.
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
@@ -219,14 +122,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: rustup component add clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - *rust-cache
       # The Linux jobs cfg out macos_traffic_lights and the macOS shell_env
       # branches entirely; this is the only job that compiles them.
       - run: just clippy
@@ -245,13 +143,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/tools
+      - *rust-cache
       # nextest fails a run that matches no test, where `cargo test` passes one.
       - run: mise exec -- cargo nextest run --manifest-path src-tauri/Cargo.toml --test test_current_file_links_windows
       - run: mise exec -- cargo nextest run --manifest-path src-tauri/Cargo.toml --test test_merge_editor -E "test(=saving::save_merge_result_writes_and_stages)"
@@ -264,13 +157,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install system dependencies
         uses: ./.github/actions/linux-build-deps
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/tools
+      - *rust-cache
       - run: bun install --frozen-lockfile
       # Builds a Rust example and the trunk CLI and runs vitest over them, so this
       # job needs both toolchains.
@@ -283,9 +171,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
+      - uses: ./.github/actions/tools
       - run: bun install --frozen-lockfile
       - name: Run tests with coverage
         run: just vitest-cov
@@ -304,13 +190,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        with:
-          version: 2026.11.5
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/tools
+      - *rust-cache
       - run: bun install --frozen-lockfile
       - run: bunx playwright install webkit
       - run: just visual

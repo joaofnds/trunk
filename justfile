@@ -152,25 +152,21 @@ release version:
 
 # ── Checks ───────────────────────────────────────────
 
-# Static checks only, with no compile and no tests (~5s)
-quick: fmt biome svelte-check ratchet
+# Static checks only, with no compile and no tests (~10s)
+quick: guards fmt biome svelte-check
 
 # Everything that touches the frontend (~25s)
 front: biome svelte-check vitest
 
 # The Rust side of `just check` (~30s, more after an edit)
-rust: fmt crate-parity clippy clippy-shipped clippy-linux clippy-windows cargo-test
+rust: guards fmt clippy clippy-shipped clippy-linux clippy-windows cargo-test
 
 # Run every check a commit needs, the ones that take milliseconds first. The file-watch tests are left to `just file-events` and CI
-check: fmt toolchain-parity mise-parity dev-conf-parity crate-parity contrast machine-hygiene graph-sweep-check ratchet biome svelte-check clippy clippy-shipped clippy-linux clippy-windows cargo-test vitest app-test visual
+check: guards fmt biome svelte-check clippy clippy-shipped clippy-linux clippy-windows cargo-test vitest app-test visual
 
-# No tool in the repo leaves state on the machine that outlives it, such as a virtual display WindowServer keeps until it restarts, and the build cache sweep keeps only what a build still reads (milliseconds)
-machine-hygiene:
-    cd scripts && python3 -m unittest test_repository_sources test_machine_hygiene test_program_starts test_cargo_builds test_target_sweep
-
-# Every crate denies the same lints and keeps the shared clippy bans, and the library stays rlib only (milliseconds)
-crate-parity:
-    cd scripts && python3 -m unittest test_crate_parity
+# The checks that only read the repository's files, every scripts/test_*.py among them (~3s)
+guards: contrast ratchet graph-sweep-check
+    cd scripts && python3 -m unittest
 
 # No file gains a mocked module or callback, a wait of a guessed length, a helper declared among tests, or a comment citing a card, a numbered document, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
 ratchet:
@@ -179,89 +175,6 @@ ratchet:
 # Every audited text/background pair in src/tokens.css still clears its WCAG target; `just contrast --all` lists each ratio (milliseconds)
 contrast *flags:
     bun scripts/contrast/contrast.ts {{flags}}
-
-# Verify every file naming the rust version, or the macOS deployment target, names the same one, and the cask names the macOS release of that target (milliseconds)
-toolchain-parity:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    pinned=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
-    mised=$(sed -n 's/^rust *= *"\(.*\)"/\1/p' mise.toml)
-    released=$(sed -n 's/^ *toolchain: *\(.*\)/\1/p' .github/workflows/release.yml)
-    for pair in "mise.toml:$mised" "release.yml:$released"; do
-        if [ "${pair#*:}" != "$pinned" ]; then
-            echo "::error::${pair%%:*} says '${pair#*:}', rust-toolchain.toml says '$pinned'. A rustup directory override outranks both, so the mismatch would build on the pin with the other file's targets and caches. Make them equal."
-            exit 1
-        fi
-    done
-    noded=$(sed -n 's/^node *= *"\(.*\)"/\1/p' mise.toml)
-    running=$(node --version)
-    if [ -z "$noded" ] || [ "$running" != "v$noded" ]; then
-        echo "::error::mise.toml pins node '$noded' and this run's node is '$running'. The vitest forks run on whatever node is first on PATH, so an unpinned or shadowed node runs the suite on a different V8 here and in CI. Pin it in mise.toml and run the recipe through mise."
-        exit 1
-    fi
-    bundled=$(sed -n 's/^ *"minimumSystemVersion": *"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json)
-    exported=$(sed -n 's/^MACOSX_DEPLOYMENT_TARGET *= *"\(.*\)"/\1/p' .cargo/config.toml 2>/dev/null || true)
-    if [ -z "$bundled" ] || [ "$exported" != "$bundled" ]; then
-        echo "::error::.cargo/config.toml sets MACOSX_DEPLOYMENT_TARGET to '$exported' and tauri.conf.json's bundle.macOS.minimumSystemVersion is '$bundled'. tauri build exports the second to cargo and every other build takes the first, so a mismatch recompiles the C dependencies and everything built on them on every switch between \`just dev-app\` and any other build (docs/build-environment.md). Make them equal."
-        exit 1
-    fi
-    casked=$(sed -n 's/^ *depends_on macos: :\([a-z_]*\)$/\1/p' scripts/homebrew-cask.sh)
-    case "${bundled%%.*}" in
-        13) release=ventura ;;
-        14) release=sonoma ;;
-        15) release=sequoia ;;
-        26) release=tahoe ;;
-        27) release=golden_gate ;;
-        *) release="" ;;
-    esac
-    if [ -z "$release" ] || [ "$casked" != "$release" ]; then
-        echo "::error::scripts/homebrew-cask.sh says 'depends_on macos: :$casked' and tauri.conf.json's bundle.macOS.minimumSystemVersion is '$bundled', which belongs to '${release:-a release this recipe does not name}'. Homebrew names a floor only by release, so the cask names the release of the bundle's floor, or brew installs an app that macOS then refuses to open. Make them agree, adding the release to this recipe when it is new."
-        exit 1
-    fi
-
-# Verify every mise-action step pins the same mise version (milliseconds)
-mise-parity:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    uses=$(grep -c 'uses: jdx/mise-action' .github/workflows/*.yml | cut -d: -f2 | paste -sd+ - | bc)
-    pinned=$(grep -A 2 'uses: jdx/mise-action' .github/workflows/*.yml | grep -c 'version: ' || true)
-    if [ "$uses" != "$pinned" ]; then
-        echo "::error::$uses mise-action steps but $pinned carry a 'version:' on the two lines after 'uses:'. Without it the action installs whatever mise tagged most recently. A tag is readable before its release binaries finish uploading, and every runner 404s during that window. Pin the same version as the others."
-        exit 1
-    fi
-    versions=$(grep -A 2 'uses: jdx/mise-action' .github/workflows/*.yml | sed -n 's/.*version: *//p' | sort -u)
-    if [ "$(echo "$versions" | wc -l)" -ne 1 ]; then
-        echo "::error::mise-action steps disagree on the version: $(echo "$versions" | paste -sd' ' -). CI and release must install the same mise. Make them equal."
-        exit 1
-    fi
-
-# Verify the dev and drive overlays' windows equal the shipped one plus their own keys (milliseconds)
-dev-conf-parity:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    python3 - <<'EOF'
-    import json, sys
-    shipped_config = json.load(open("src-tauri/tauri.conf.json"))
-    dev_config = json.load(open("tauri.dev.conf.json"))
-    if shipped_config["productName"] != "Trunk" or dev_config.get("productName") != "Trunk Dev":
-        print("::error::the shipped product must be named 'Trunk' and the dev overlay must rename it to 'Trunk Dev', so both running apps are distinguishable in macOS.")
-        sys.exit(1)
-    shipped = shipped_config["app"]["windows"]
-    dev = dev_config["app"]["windows"]
-    dev_only = {"acceptFirstMouse": True}
-    stripped = [{k: v for k, v in w.items() if k not in dev_only} for w in dev]
-    missing = [k for w in dev for k, v in dev_only.items() if w.get(k) != v]
-    if stripped != shipped or missing:
-        print("::error::tauri.dev.conf.json's windows must equal tauri.conf.json's plus acceptFirstMouse=true. The overlay replaces the array whole (RFC 7396), so a shipped window change not copied there is silently absent from `just dev-app`, and without acceptFirstMouse a session's background clicks never reach the webview.")
-        sys.exit(1)
-    drive = json.load(open("tauri.drive.conf.json"))["app"]["windows"]
-    drive_only = {"visible": False, "focus": False, "incognito": True}
-    stripped = [{k: v for k, v in w.items() if k not in drive_only} for w in drive]
-    missing = [k for w in drive for k, v in drive_only.items() if w.get(k) != v]
-    if stripped != shipped or missing:
-        print("::error::tauri.drive.conf.json's windows must equal tauri.conf.json's plus visible=false, focus=false and incognito=true. The overlay replaces the array whole (RFC 7396), so a shipped window change not copied there is silently absent from `just drive-build`, and a drive window that is visible or focused at creation covers the user's screen before the drive route can send it to the back, and one that is not incognito keeps a WebKit store under ~/Library that every drive instance shares.")
-        sys.exit(1)
-    EOF
 
 # Check Rust formatting
 fmt:

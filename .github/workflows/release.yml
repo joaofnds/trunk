@@ -79,12 +79,11 @@ jobs:
       # Installs bun at the mise.toml pin; rust is handled below by
       # dtolnay/rust-toolchain instead, per the comment on that step.
       - &mise
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: ./.github/actions/tools
         with:
-          version: 2026.11.5
-          install_args: bun
+          install: bun
           # Same reason as the rust-cache below.
-          cache_save: false
+          save-cache: 'false'
 
       - run: bun install --frozen-lockfile
 
@@ -240,11 +239,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      - uses: ./.github/actions/tools
         with:
-          version: 2026.11.5
-          install_args: bun
-          cache: false
+          install: bun
+          cache: 'false'
 
       - run: bun install --frozen-lockfile
 

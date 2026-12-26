@@ -1,0 +1,23 @@
+name: Pinned tools
+description: Installs what mise.toml pins, with one version of mise for every workflow.
+inputs:
+  install:
+    description: The tools to install, every one mise.toml pins when empty.
+    default: ''
+  cache:
+    description: Whether to restore the tools an earlier run saved.
+    default: 'true'
+  save-cache:
+    description: Whether to save the tools for later runs.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    # Pinned, because without a version the action installs whatever mise tagged most
+    # recently, and a tag is readable before its binaries finish uploading.
+    - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      with:
+        version: 2026.11.5
+        install_args: ${{ inputs.install }}
+        cache: ${{ inputs.cache }}
+        cache_save: ${{ inputs.save-cache }}

@@ -15,13 +15,13 @@ section, ahead of the screen-tools material that agents no longer use.
 ## One toolchain, pinned
 
 Three files name the rust version and all three must agree: `rust-toolchain.toml`
-pins it, `mise.toml` feeds CI through `mise-action`, and `release.yml` passes it
-to `dtolnay/rust-toolchain`. `just toolchain-parity` fails the gate when they
+pins it, `mise.toml` feeds CI through `.github/actions/tools`, and `release.yml` passes it
+to `dtolnay/rust-toolchain`. `just guards` fails the gate when they
 drift, so bump the version by editing all three in one commit.
 
 `mise.toml` also pins node, which runs every vitest fork. Without the pin a fork
 ran on mise's newest node here and on the runner's Homebrew node in CI, two
-different V8s. `just toolchain-parity` fails when the node first on PATH is not
+different V8s. `just guards` fails when the node first on PATH is not
 the pinned one, which is what happens when a recipe runs outside `mise exec`.
 
 The pin is a rustup *directory override*: inside this repo it beats a toolchain
@@ -63,7 +63,7 @@ next. Two things keep them identical:
   libsqlite3-sys, libz-sys, onig_sys and objc2-exception-helper rerun when it
   changes. With the two values different, every switch between `just dev-app` and
   any other build recompiled 42 crates, 81s each way (measured 2026-09-23). `.cargo/config.toml` gives the same value to every
-  cargo run started inside the repo, and `just toolchain-parity` fails when the
+  cargo run started inside the repo, and `just guards` fails when the
   two files disagree. The pin loses to a value already exported in the shell,
   because the entry does not set `force`. A shell that exports a different
   `MACOSX_DEPLOYMENT_TARGET` brings the rebuilds back while the check stays
@@ -74,7 +74,7 @@ next. Two things keep them identical:
   drops the hash from the lib's file names. The dev build, the test build
   (`test-util` on) and the bundle build then share one copy of `trunk`, and each
   switch recompiled it: 7s going from `just check` to `just dev`. Tauri's mobile
-  setup adds them back, and `just crate-parity` refuses that.
+  setup adds them back, and `just guards` refuses that.
 
 One switch still costs a `trunk` recompile, about 7s, and only `trunk`. The
 `trunk` build script reruns when `TAURI_CONFIG` changes. `just dev` and `just
@@ -120,7 +120,7 @@ Homebrew names a floor only by release, so brew installs on 13.0 to 13.2 and
 macOS then refuses to open it. The bare release means that release or newer
 from Homebrew 7 on. Homebrew 5.1.7 read it as that release alone, which
 refuses every newer macOS, and the string form `">= :ventura"` that both read
-is deprecated in Homebrew 7, so the cask is written for Homebrew 7. `just toolchain-parity` fails when the three
+is deprecated in Homebrew 7, so the cask is written for Homebrew 7. `just guards` fails when the three
 disagree, and a test in `src/properties.css.test.ts` fails when the floor
 drops below 13.3.
 
@@ -285,7 +285,7 @@ A drive instance keeps clear of the user and of every other Trunk on the
 machine:
 
 - Its window is created hidden, unfocused and incognito (`tauri.drive.conf.json`,
-  held to the shipped window by `just dev-conf-parity`), then ordered behind
+  held to the shipped window by `just guards`), then ordered behind
   every other window so a launch never covers the user's work. It is on screen
   there, 1280 by 800, and shows wherever the user's own windows leave a gap.
   The app refuses every change of its activation policy, which starts as the one
@@ -455,7 +455,7 @@ brings the window forward.
 
 The overlay merges as an RFC 7396 patch, and a patch replaces an array whole:
 the dev config must carry the entire window object, not just the extra key.
-`just dev-conf-parity` fails the gate when the two windows differ by anything
+`just guards` fails the gate when the two windows differ by anything
 but that key, so a change to the shipped window that is not copied into the
 overlay cannot silently vanish from the dev build.
 
@@ -492,7 +492,7 @@ link. The anchored `!!backlog` exclusion leaves application files checked.
 
 ## No tool here creates a virtual display
 
-`just machine-hygiene` fails any tracked source that names `CGVirtualDisplay`. On macOS
+`just guards` fails any tracked source that names `CGVirtualDisplay`. On macOS
 27.2 WindowServer keeps every virtual display it has created until it restarts, with a
 backstop window and a color restore timer that blocks its main thread on ColorSync twice
 every five seconds. Eight runs of a screen recorder that made one each raised those
