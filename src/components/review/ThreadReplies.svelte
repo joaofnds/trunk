@@ -1,26 +1,18 @@
 <script lang="ts">
-import Pencil from "@lucide/svelte/icons/pencil";
-import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
 import type { ReplyId, Thread } from "../../lib/command-replies.js";
-import { externalLinks } from "../../lib/external-links.js";
-import { markup } from "../../lib/markup.js";
-import { editReply } from "../../lib/review/review-comment-actions.js";
-import {
-	linkCommitReferences,
-	reviewCommitLinks,
-} from "../../lib/review/review-commit-links.svelte.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { reviewVisibility } from "../../lib/review/review-visibility.svelte.js";
-import { threadTimeline } from "../../lib/review/thread-timeline.js";
+import {
+	earlierEntries,
+	threadTimeline,
+} from "../../lib/review/thread-timeline.js";
 import { isUnseenAgentReply } from "../../lib/review/unread.js";
 import Row from "../../lib/ui/Row.svelte";
-import RowAction from "../../lib/ui/RowAction.svelte";
-import CommentEditor from "./CommentEditor.svelte";
 import MessageAvatar from "./MessageAvatar.svelte";
 import ThreadEvent from "./ThreadEvent.svelte";
 import ThreadFollowEvent from "./ThreadFollowEvent.svelte";
-import ThreadMessage from "./ThreadMessage.svelte";
+import ThreadReply from "./ThreadReply.svelte";
 
 interface Props {
 	thread: Thread;
@@ -35,35 +27,21 @@ const { thread, repoPath, editor, searchQuery, virtualized, ondelete }: Props =
 	$props();
 
 const visibility = reviewVisibility();
-const commitLinks = reviewCommitLinks();
-const replyEditDraft = $derived(editor.replyEdit);
-const editingReplyId = $derived(editor.editingReplyId);
-const replyEditSaving = $derived(replyEditDraft.busy !== null);
 const timelineId = $props.id();
 
 const timeline = $derived(
 	threadTimeline(thread.replies, thread.history, thread.follows),
 );
-const earlierEntries = $derived.by(() => {
-	if (timeline.length <= 4) return [];
-
-	const latestReply = timeline.findLastIndex((entry) => entry.kind === "reply");
-	const count = Math.min(
-		timeline.length - 3,
-		latestReply < 0 ? timeline.length : latestReply,
-	);
-	return count >= 2 ? timeline.slice(0, count) : [];
-});
-const earlierCount = $derived(earlierEntries.length);
+const earlier = $derived(earlierEntries(timeline));
 const editingEarlierReply = $derived(
-	earlierEntries.some(
-		(entry) => entry.kind === "reply" && entry.key === editingReplyId,
+	earlier.some(
+		(entry) => entry.kind === "reply" && entry.key === editor.editingReplyId,
 	),
 );
 let expanded = $derived(
 	Boolean(
 		searchQuery &&
-			earlierEntries.some(
+			earlier.some(
 				(entry) =>
 					entry.kind === "reply" &&
 					entry.reply.text.toLowerCase().includes(searchQuery),
@@ -78,35 +56,34 @@ function setExpanded(value: boolean) {
 	else editor.repliesExpanded = value;
 }
 const visibleEntries = $derived(
-	expanded ? timeline : timeline.slice(earlierCount),
+	expanded ? timeline : timeline.slice(earlier.length),
 );
 const earlierAuthors = $derived(
 	Array.from(
 		new Set(
-			earlierEntries.flatMap((entry) =>
+			earlier.flatMap((entry) =>
 				entry.kind === "reply" ? [entry.reply.channel] : [],
 			),
 		),
 	),
 );
 const disclosureLabel = $derived.by(() => {
-	const repliesOnly = earlierEntries.every((entry) => entry.kind === "reply");
+	const repliesOnly = earlier.every((entry) => entry.kind === "reply");
 	if (expanded) {
 		return repliesOnly ? "Hide earlier replies" : "Hide earlier activity";
 	}
 
 	return repliesOnly
-		? `Show ${earlierCount} earlier replies`
-		: `Show earlier activity (${earlierCount})`;
+		? `Show ${earlier.length} earlier replies`
+		: `Show earlier activity (${earlier.length})`;
 });
 
 let list: HTMLUListElement | undefined = $state();
-let replyEditor: ReturnType<typeof CommentEditor> | undefined = $state();
 let earlierHistoryExceedsViewport = $state(false);
 
 $effect(() => {
 	const timelineList = list;
-	const count = earlierEntries.length;
+	const count = earlier.length;
 	const recent = timelineList?.children.item(count);
 	const viewport = timelineList?.closest<HTMLElement>("[data-thread-scroll]");
 	if (!expanded || count === 0 || !timelineList || !recent || !viewport) {
@@ -145,31 +122,10 @@ async function backToRecent() {
 		firstRecent.focus({ preventScroll: virtualized });
 	}
 }
-
-async function openReplyEdit(replyId: ReplyId, text: string) {
-	editor.editReply(replyId, text);
-	if (virtualized) {
-		await tick();
-		replyEditor?.focus();
-	}
-}
-
-function cancelReplyEdit() {
-	if (!replyEditSaving) replyEditDraft.close();
-}
-
-async function saveReplyEdit() {
-	const replyId = editingReplyId;
-	if (replyId === null) return;
-
-	await replyEditDraft.save("send", (text) =>
-		editReply(repoPath, replyId, text),
-	);
-}
 </script>
 
 {#if timeline.length > 0}
-	{#if earlierCount > 0}
+	{#if earlier.length > 0}
 		<div class="thread-replies-more bg-surface shadow-hairline-top">
 			<Row
 				variant="flush"
@@ -188,12 +144,7 @@ async function saveReplyEdit() {
 			</Row>
 		</div>
 	{/if}
-	<ul
-		id={timelineId}
-		bind:this={list}
-		class="flex flex-col"
-		class:thread-replies-dismissed={thread.state === "dismissed"}
-	>
+	<ul id={timelineId} bind:this={list} class="flex flex-col">
 		{#each visibleEntries as entry (entry.key)}
 			<li
 				class="thread-reply shadow-hairline-top"
@@ -208,59 +159,14 @@ async function saveReplyEdit() {
 				{:else if entry.kind === "follow"}
 					<ThreadFollowEvent follow={entry.follow} />
 				{:else}
-					{@const reply = entry.reply}
-					<ThreadMessage
-						channel={reply.channel}
-						createdAt={reply.created_at}
-						pending={reply.pending}
-					>
-						{#snippet actions()}
-							{#if reply.channel === "human" && editingReplyId !== reply.id}
-								<RowAction
-									size="compact"
-									aria-label="Edit reply"
-									disabled={replyEditSaving}
-									onclick={() => openReplyEdit(reply.id, reply.text)}
-								>
-									<Pencil size={12} aria-hidden="true" />
-								</RowAction>
-							{/if}
-							<RowAction
-								size="compact"
-								tone="destructive"
-								aria-label="Delete reply"
-								disabled={replyEditSaving}
-								onclick={() => ondelete(reply.id)}
-							>
-								<Trash2 size={12} aria-hidden="true" />
-							</RowAction>
-						{/snippet}
-						{#if editingReplyId === reply.id}
-							<CommentEditor
-								bind:this={replyEditor}
-								draft={replyEditDraft}
-								focusOnMount={!virtualized}
-								label="Edit reply"
-								placeholder="Leave a reply"
-								batch="none"
-								submitLabel="Save"
-								onsubmit={() => void saveReplyEdit()}
-								oncancel={cancelReplyEdit}
-								escapeKey="cancels"
-							/>
-						{:else}
-							<div
-								class="thread-reply-text markdown-body"
-								data-prose
-								data-thread-reply-body
-								use:externalLinks
-								{@attach linkCommitReferences(commitLinks, {
-									source: markup(reply.text_html),
-								})}
-								>{@html markup(reply.text_html)}</div
-							>
-						{/if}
-					</ThreadMessage>
+					<ThreadReply
+						reply={entry.reply}
+						{repoPath}
+						{editor}
+						dimmed={thread.state === "dismissed"}
+						{virtualized}
+						ondelete={() => ondelete(entry.reply.id)}
+					/>
 				{/if}
 			</li>
 		{/each}
@@ -289,14 +195,5 @@ async function saveReplyEdit() {
 .thread-replies-more:has(:global(:focus-visible)),
 .thread-reply:focus-visible {
 	box-shadow: inset 0 0 0 2px var(--color-accent);
-}
-.thread-reply-text {
-	color: var(--color-text-strong);
-	font-size: var(--text-body);
-	line-height: var(--leading-prose);
-	overflow-wrap: anywhere;
-}
-.thread-replies-dismissed .thread-reply-text {
-	color: var(--color-text-subtle);
 }
 </style>

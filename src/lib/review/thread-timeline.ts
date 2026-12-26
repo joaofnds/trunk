@@ -65,6 +65,23 @@ export function threadTimeline(
 	);
 }
 
+const LATEST_SHOWN = 3;
+const FEWEST_FOLDED = 2;
+
+/** The entries a long thread folds away until the reader asks for them. The
+ *  newest reply is never one, however many changes and follows came after. */
+export function earlierEntries(
+	timeline: readonly TimelineEntry[],
+): readonly TimelineEntry[] {
+	const latestReply = timeline.findLastIndex(({ kind }) => kind === "reply");
+	const count = Math.min(
+		timeline.length - LATEST_SHOWN,
+		latestReply < 0 ? timeline.length : latestReply,
+	);
+
+	return count < FEWEST_FOLDED ? [] : timeline.slice(0, count);
+}
+
 function happenedAt(entry: TimelineEntry): number {
 	switch (entry.kind) {
 		case "reply":

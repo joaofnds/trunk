@@ -10,9 +10,9 @@ export interface ThreadReadingPosition {
 const THREAD = "[data-thread-id]";
 const HEADER = "[data-thread-heading]";
 const ENTRY = "[data-thread-entry]";
-const ROOT = "[data-thread-root-body]";
+const ROOT = '[data-message-text="comment"]';
 const COMPOSER = "[data-thread-composer]";
-const REPLY = "[data-thread-reply-body]";
+const REPLY = '[data-message-text="reply"]';
 
 function atY<T extends Element>(nodes: ArrayLike<T>, y: number): T | null {
 	const above = partitionPoint(

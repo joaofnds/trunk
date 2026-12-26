@@ -1,12 +1,5 @@
-/* Global, because the text of a comment is put in the page through {@html}, where
-   a component's scoped styles do not reach. */
-.comment-card-text.markdown-body :not(pre) > code,
-.thread-reply-text.markdown-body :not(pre) > code {
-	padding: 0 0.2em;
-	background: var(--color-surface-chip);
-	color: var(--color-text-strong);
-	font-size: 0.92em;
-}
+/* Global, because a script puts these links in a comment's text, where a
+   component's scoped styles do not reach. */
 a.review-commit-link {
 	color: var(--color-accent);
 	text-decoration: none;

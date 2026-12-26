@@ -13,8 +13,8 @@ export const THREAD_SCOPE = '[data-testid="thread-scope"]';
 export const THREAD_MESSAGE = '[data-testid="thread-message"]';
 export const MESSAGE_ACTIONS = '[data-testid="message-actions"]';
 export const PENDING_PILL = '[data-testid="state-pill"][data-state="pending"]';
-export const COMMENT_BODY = "[data-thread-root-body]";
-export const REPLY_BODY = "[data-thread-reply-body]";
+export const COMMENT_BODY = '[data-message-text="comment"]';
+export const REPLY_BODY = '[data-message-text="reply"]';
 /** A reply, or a change of state between replies. */
 export const THREAD_ENTRY = "[data-thread-entry]";
 

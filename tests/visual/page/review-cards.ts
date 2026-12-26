@@ -61,7 +61,7 @@ export function edgeMeetsCard(card: Element, lines: number): boolean {
 export function readTail(viewport: Element, latest: string) {
 	const surface = viewport.querySelector('[data-testid="diff-surface"]');
 	const reply = Array.from(
-		viewport.querySelectorAll("[data-thread-reply-body]"),
+		viewport.querySelectorAll('[data-message-text="reply"]'),
 	).find((message) => message.textContent?.trim() === latest);
 	const composer = viewport.querySelector('textarea[aria-label="Reply"]');
 	const isReachable = (target: Element | null | undefined) =>

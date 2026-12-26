@@ -94,7 +94,7 @@ describe(ThreadCard, () => {
 
 			await press("Expand thread");
 
-			expect(commentBody(container)).toHaveClass("comment-card-text-dim");
+			expect(commentBody(container)).toHaveClass("message-text-dimmed");
 		});
 
 		it("stays strong in a done thread", async () => {
@@ -104,7 +104,7 @@ describe(ThreadCard, () => {
 
 			await press("Expand thread");
 
-			expect(commentBody(container)).not.toHaveClass("comment-card-text-dim");
+			expect(commentBody(container)).not.toHaveClass("message-text-dimmed");
 		});
 
 		it.each(["Edit comment", "Delete comment"])(

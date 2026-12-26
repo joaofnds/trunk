@@ -15,6 +15,7 @@ import {
 	aReply,
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
+import { REPLY_BODY } from "../../__tests__/helpers/thread-parts.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
 import type { Markup } from "../../lib/markup.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
@@ -26,16 +27,21 @@ const oneReply = [
 
 describe(ThreadReplies, () => {
 	it("dims what the replies of a dismissed thread say", () => {
-		showReplies({ replies: oneReply, state: "dismissed" });
+		const { container } = showReplies({
+			replies: oneReply,
+			state: "dismissed",
+		});
 
-		expect(screen.getByRole("list")).toHaveClass("thread-replies-dismissed");
+		expect(container.querySelector(REPLY_BODY)).toHaveClass(
+			"message-text-dimmed",
+		);
 	});
 
 	it("keeps the replies of any other thread strong", () => {
-		showReplies({ replies: oneReply, state: "open" });
+		const { container } = showReplies({ replies: oneReply, state: "open" });
 
-		expect(screen.getByRole("list")).not.toHaveClass(
-			"thread-replies-dismissed",
+		expect(container.querySelector(REPLY_BODY)).not.toHaveClass(
+			"message-text-dimmed",
 		);
 	});
 
@@ -139,6 +145,15 @@ describe(ThreadReplies, () => {
 
 			expect(screen.getByText("reply 3")).toBeInTheDocument();
 			expect(screen.queryByText("reply 2")).not.toBeInTheDocument();
+		});
+
+		it("shows a lone reply that would fold away under later state changes", () => {
+			showReplies({
+				replies: repliesInOrder(2),
+				history: [3, 4, 5].map((created_at) => aStateChange({ created_at })),
+			});
+
+			expect(screen.getByText("reply 1")).toBeInTheDocument();
 		});
 
 		it("shows the faces of the authors it hides", () => {
@@ -300,9 +315,7 @@ describe(ThreadReplies, () => {
 				],
 			});
 
-			expect(
-				container.querySelector("[data-thread-reply-body]"),
-			).toBeEmptyDOMElement();
+			expect(container.querySelector(REPLY_BODY)).toBeEmptyDOMElement();
 		});
 	});
 });

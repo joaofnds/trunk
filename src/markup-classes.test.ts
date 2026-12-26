@@ -98,12 +98,11 @@ describe("markup classes", () => {
 		"components/diff/CodeLine.svelte": [".diff-line-add", ".diff-line-delete"],
 		"components/diff/DiffLineText.svelte": [".word-add", ".word-delete"],
 		"components/diff/RenderedBlock.svelte": [".markdown-body"],
-		"components/review/ThreadExcerpt.svelte": [".diff-content"],
-		"components/review/ThreadReplies.svelte": [".thread-reply-text"],
-		"components/review/ThreadRoot.svelte": [
-			".comment-card-text",
-			".comment-card-text-dim",
+		"components/review/MessageText.svelte": [
+			".message-text",
+			".message-text-dimmed",
 		],
+		"components/review/ThreadExcerpt.svelte": [".diff-content"],
 		"lib/ui/Row.svelte": [".row-wrap-actions"],
 	};
 

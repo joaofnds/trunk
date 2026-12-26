@@ -9,7 +9,7 @@
 @import "./lib/diff/syntax-colors.css";
 @import "./lib/diff/rendered-changes.css";
 @import "./lib/diff/marked-lines.css";
-@import "./lib/review/comment-text.css";
+@import "./lib/review/commit-links.css";
 
 html,
 body {

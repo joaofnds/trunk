@@ -431,7 +431,7 @@ class InlineReviewDriver {
 
 	focusedReply(): Promise<string | null> {
 		return this.viewport
-			.locator("[data-thread-entry]:focus [data-thread-reply-body]")
+			.locator(`[data-thread-entry]:focus ${REPLY_BODY}`)
 			.evaluateAll((elements) => elements[0]?.textContent?.trim() ?? null);
 	}
 

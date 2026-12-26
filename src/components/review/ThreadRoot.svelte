@@ -3,16 +3,11 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
 import type { Thread } from "../../lib/command-replies.js";
-import { externalLinks } from "../../lib/external-links.js";
-import { markup } from "../../lib/markup.js";
 import type { DraftText } from "../../lib/review/draft-text.svelte.js";
 import { editThread } from "../../lib/review/review-comment-actions.js";
-import {
-	linkCommitReferences,
-	reviewCommitLinks,
-} from "../../lib/review/review-commit-links.svelte.js";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import CommentEditor from "./CommentEditor.svelte";
+import MessageText from "./MessageText.svelte";
 import ThreadMessage from "./ThreadMessage.svelte";
 
 interface Props {
@@ -25,7 +20,6 @@ interface Props {
 
 const { thread, repoPath, draft, virtualized, ondelete }: Props = $props();
 
-const commitLinks = reviewCommitLinks();
 let editor: ReturnType<typeof CommentEditor> | undefined = $state();
 
 async function openEdit() {
@@ -34,10 +28,6 @@ async function openEdit() {
 
 	await tick();
 	editor?.focus();
-}
-
-function cancelEdit() {
-	draft.close();
 }
 
 async function saveEdit() {
@@ -76,33 +66,14 @@ async function saveEdit() {
 			batch="none"
 			submitLabel="Save"
 			onsubmit={saveEdit}
-			oncancel={cancelEdit}
+			oncancel={() => draft.close()}
 			escapeKey="cancels"
 		/>
 	{:else}
-		<div
-			class="comment-card-text markdown-body"
-			class:comment-card-text-dim={thread.state === "dismissed"}
-			data-prose
-			data-thread-root-body
-			use:externalLinks
-			{@attach linkCommitReferences(commitLinks, {
-				source: markup(thread.text_html),
-			})}
-			>{@html markup(thread.text_html)}</div
-		>
+		<MessageText
+			of="comment"
+			rendered={thread.text_html}
+			dimmed={thread.state === "dismissed"}
+		/>
 	{/if}
 </ThreadMessage>
-
-<style>
-.comment-card-text {
-	color: var(--color-text-strong);
-	font-family: var(--font-prose);
-	font-size: var(--text-body);
-	line-height: var(--leading-prose);
-	overflow-wrap: anywhere;
-}
-.comment-card-text-dim {
-	color: var(--color-text-subtle);
-}
-</style>
