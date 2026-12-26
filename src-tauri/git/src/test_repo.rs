@@ -309,7 +309,7 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
 #[cfg(test)]
 pub(crate) fn file(path: &str, change: Change) -> ChangedFile {
     ChangedFile {
-        path: path.as_bytes().to_vec(),
+        path: path.into(),
         old_path: None,
         change,
     }

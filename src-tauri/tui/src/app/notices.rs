@@ -1,9 +1,10 @@
 use std::process::ExitStatus;
 use std::{fmt, mem};
 
+use trunk_git::git_path::GitPath;
 use trunk_git::search::Query;
 
-use crate::detail::RepoPath;
+use crate::shown_path::shown_path;
 use crate::staging::{Refusal, Staging};
 
 pub const NOT_FOLLOWING: &str = "not following changes";
@@ -12,7 +13,7 @@ pub const NOT_FOLLOWING: &str = "not following changes";
 pub enum Notice {
     ReadFailed(String),
     NotFollowing(String),
-    NotAFile(RepoPath),
+    NotAFile(GitPath),
     EditorFailed(EditorFailure),
     NotMoved(Staging, Refusal),
     NotFound(Query),
@@ -25,7 +26,11 @@ impl fmt::Display for Notice {
                 write!(formatter, "could not read the repository: {reason}")
             }
             Self::NotFollowing(reason) => write!(formatter, "{NOT_FOLLOWING}: {reason}"),
-            Self::NotAFile(path) => write!(formatter, "{path} is not a file in the working tree"),
+            Self::NotAFile(path) => write!(
+                formatter,
+                "{} is not a file in the working tree",
+                shown_path(path)
+            ),
             Self::EditorFailed(EditorFailure::Start(reason)) => {
                 write!(formatter, "could not start the editor: {reason}")
             }

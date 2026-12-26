@@ -41,7 +41,7 @@ fn a_commit_that_turned_a_file_into_a_link_lists_it_once() {
     assert_eq!(
         files,
         [ChangedFile {
-            path: b"a.txt".to_vec(),
+            path: "a.txt".into(),
             old_path: None,
             change: Change::Typechange
         }]

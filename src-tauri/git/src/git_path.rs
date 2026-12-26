@@ -3,6 +3,35 @@ use std::path::Path;
 
 use crate::error::{Code, TrunkError};
 
+/// A path from the repository's root as git holds it, bytes that need not be UTF-8.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct GitPath(Vec<u8>);
+
+impl GitPath {
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl From<Vec<u8>> for GitPath {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+}
+
+impl From<&[u8]> for GitPath {
+    fn from(bytes: &[u8]) -> Self {
+        Self(bytes.to_vec())
+    }
+}
+
+impl From<&str> for GitPath {
+    fn from(path: &str) -> Self {
+        path.as_bytes().into()
+    }
+}
+
 /// Git paths are bytes on Unix. Keep that identity at the filesystem and
 /// index boundary and reject wire values that cannot name a repository file.
 ///

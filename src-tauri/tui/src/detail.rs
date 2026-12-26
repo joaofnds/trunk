@@ -1,13 +1,9 @@
-use std::ffi::OsStr;
-use std::fmt;
-use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
-
 use git2::{Diff, Repository};
 use trunk_git::commit::Commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::status::{self, Change, working_tree};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,44 +122,9 @@ pub struct Changes {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangedFile {
-    pub path: RepoPath,
-    pub old_path: Option<RepoPath>,
+    pub path: GitPath,
+    pub old_path: Option<GitPath>,
     pub change: Change,
-}
-
-/// A path from the repository's root as git holds it, bytes that need not be UTF-8, so
-/// git and the file system find the file a lossy name would miss.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RepoPath(Vec<u8>);
-
-impl RepoPath {
-    #[must_use]
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.0
-    }
-
-    #[must_use]
-    pub fn as_path(&self) -> &Path {
-        Path::new(OsStr::from_bytes(&self.0))
-    }
-}
-
-impl From<&[u8]> for RepoPath {
-    fn from(bytes: &[u8]) -> Self {
-        Self(bytes.to_vec())
-    }
-}
-
-impl From<&str> for RepoPath {
-    fn from(path: &str) -> Self {
-        path.as_bytes().into()
-    }
-}
-
-impl fmt::Display for RepoPath {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&String::from_utf8_lossy(&self.0))
-    }
 }
 
 /// # Errors
@@ -194,8 +155,8 @@ pub(crate) fn uncommitted(repo: &Repository) -> Result<Uncommitted, TrunkError> 
 impl From<status::ChangedFile> for ChangedFile {
     fn from(file: status::ChangedFile) -> Self {
         Self {
-            path: RepoPath(file.path),
-            old_path: file.old_path.map(RepoPath),
+            path: file.path,
+            old_path: file.old_path,
             change: file.change,
         }
     }

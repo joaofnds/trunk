@@ -1,5 +1,5 @@
 use serde::Serialize;
-use trunk_git::git_path::{display_git_path, display_old_git_path};
+use trunk_git::git_path::{GitPath, display_git_path, display_old_git_path};
 use trunk_git::status::{Change, ChangedFile};
 use ts_rs::TS;
 
@@ -18,8 +18,9 @@ pub struct FileStatus {
 
 impl From<ChangedFile> for FileStatus {
     fn from(file: ChangedFile) -> Self {
-        let (path, path_bytes) = display_git_path(&file.path);
-        let (old_path, old_path_bytes) = display_old_git_path(file.old_path.as_deref());
+        let (path, path_bytes) = display_git_path(file.path.as_bytes());
+        let (old_path, old_path_bytes) =
+            display_old_git_path(file.old_path.as_ref().map(GitPath::as_bytes));
 
         Self {
             path,

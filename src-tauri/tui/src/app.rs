@@ -11,10 +11,11 @@ mod shown;
 mod sidebar;
 
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{Head, Refs};
 
-use crate::detail::{Changeset, Detail, RepoPath, Selection};
+use crate::detail::{Changeset, Detail, Selection};
 use crate::diff::FileDiff;
 use crate::rails::Glyphs;
 
@@ -164,7 +165,7 @@ impl App {
     }
 
     #[must_use]
-    pub fn diff_wanted(&self) -> Option<(Changeset, RepoPath)> {
+    pub fn diff_wanted(&self) -> Option<(Changeset, GitPath)> {
         self.open_change()
             .filter(|change| !self.diff.holds(change, &self.now()))
     }
@@ -172,7 +173,7 @@ impl App {
     pub fn show_diff(
         &mut self,
         changeset: Changeset,
-        path: RepoPath,
+        path: GitPath,
         read: Result<FileDiff, TrunkError>,
     ) {
         self.diff.show((changeset, path), self.now(), read);
@@ -296,7 +297,7 @@ impl App {
         self.diff.of(&self.open_change()?)
     }
 
-    fn open_change(&self) -> Option<(Changeset, RepoPath)> {
+    fn open_change(&self) -> Option<(Changeset, GitPath)> {
         if !self.panes.diff_shown() {
             return None;
         }

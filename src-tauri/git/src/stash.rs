@@ -148,7 +148,7 @@ fn would_overwrite(paths: &[String]) -> TrunkError {
 fn paths_of(files: &[ChangedFile]) -> Result<Vec<PathBuf>, TrunkError> {
     files
         .iter()
-        .map(|file| Ok(git_path(&file.path)?.to_owned()))
+        .map(|file| Ok(git_path(file.path.as_bytes())?.to_owned()))
         .collect()
 }
 

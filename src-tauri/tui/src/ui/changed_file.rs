@@ -4,6 +4,7 @@ use trunk_git::status::Change;
 
 use super::fit::clipped;
 use crate::detail::ChangedFile;
+use crate::shown_path::shown_path;
 use crate::theme;
 
 pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
@@ -15,8 +16,8 @@ pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
         Change::Typechange => ('T', theme::lane(3)),
         Change::Conflicted => ('C', theme::WARNING),
     };
-    let path = file.path.to_string();
-    let old_path = file.old_path.as_ref().map(ToString::to_string);
+    let path = shown_path(&file.path);
+    let old_path = file.old_path.as_ref().map(shown_path);
     let (directory, name) = split_path(&path);
     let previous = old_path.as_deref().map(split_path);
     let moved = previous.is_some_and(|(old_directory, _)| old_directory != directory);

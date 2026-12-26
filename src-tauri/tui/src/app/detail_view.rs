@@ -1,9 +1,10 @@
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 
 use super::Motion;
 use super::motion::{Place, View};
 use super::shown::{ReadAt, Shown};
-use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
+use crate::detail::{Changeset, Detail, Listed, Selection};
 
 #[derive(Default)]
 pub struct DetailView {
@@ -53,7 +54,7 @@ impl DetailView {
         self.files().into_iter().nth(self.file)
     }
 
-    pub(super) fn selected_change(&self) -> Option<(Changeset, RepoPath)> {
+    pub(super) fn selected_change(&self) -> Option<(Changeset, GitPath)> {
         let listed = self.selected()?;
 
         Some((listed.changeset, listed.file.path.clone()))

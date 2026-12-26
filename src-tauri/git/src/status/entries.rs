@@ -62,10 +62,10 @@ impl<'r> Entries<'r> {
         // libgit2 finds nothing to list in a marked file that is empty.
         let mut unlisted = self.marked.clone();
         for file in &unstaged {
-            unlisted.remove(&file.path);
+            unlisted.remove(file.path.as_bytes());
         }
         unstaged.extend(unlisted.into_iter().map(|path| ChangedFile {
-            path,
+            path: path.into(),
             old_path: None,
             change: Change::New,
         }));

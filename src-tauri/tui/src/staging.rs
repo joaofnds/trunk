@@ -3,11 +3,12 @@ use std::fmt;
 use git2::Repository;
 use trunk_git::diff::Hunk;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::git_path::GitPath;
 use trunk_git::git_process;
 use trunk_git::staging::{LineSelection, stage_lines, stage_paths, unstage_lines, unstage_paths};
 
-use crate::detail::RepoPath;
 use crate::diff::view_options;
+use crate::shown_path::shown_path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Staging {
@@ -17,8 +18,8 @@ pub enum Staging {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Part {
-    File(RepoPath),
-    Hunk(RepoPath, Hunk),
+    File(GitPath),
+    Hunk(GitPath, Hunk),
 }
 
 impl Staging {
@@ -49,8 +50,8 @@ impl fmt::Display for Staging {
 impl fmt::Display for Part {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::File(path) => write!(formatter, "{path}"),
-            Self::Hunk(path, _) => write!(formatter, "a hunk of {path}"),
+            Self::File(path) => formatter.write_str(&shown_path(path)),
+            Self::Hunk(path, _) => write!(formatter, "a hunk of {}", shown_path(path)),
         }
     }
 }
@@ -88,7 +89,7 @@ impl From<TrunkError> for Refusal {
     }
 }
 
-fn stage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Refusal> {
+fn stage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), Refusal> {
     stage_lines(
         repo,
         path.as_bytes(),
@@ -100,7 +101,7 @@ fn stage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Re
     Ok(())
 }
 
-fn unstage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Refusal> {
+fn unstage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), Refusal> {
     unstage_lines(
         repo,
         path.as_bytes(),

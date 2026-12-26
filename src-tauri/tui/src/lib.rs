@@ -23,6 +23,7 @@ mod labels;
 pub mod loader;
 pub mod rails;
 mod rows;
+mod shown_path;
 mod staging;
 pub mod terminal;
 pub mod terminal_editor;

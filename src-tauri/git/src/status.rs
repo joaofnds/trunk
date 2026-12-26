@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use crate::diff::{DiffRequestOptions, staged_diff};
 use crate::error::TrunkError;
+use crate::git_path::GitPath;
 use crate::head;
 
 /// The one definition of "dirty" in Trunk, shared by the graph walk and the status that
@@ -117,8 +118,8 @@ impl Change {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangedFile {
-    pub path: Vec<u8>,
-    pub old_path: Option<Vec<u8>>,
+    pub path: GitPath,
+    pub old_path: Option<GitPath>,
     pub change: Change,
 }
 
@@ -130,8 +131,8 @@ impl ChangedFile {
         let path = delta.new_file().path_bytes().or(old)?;
 
         Some(Self {
-            path: path.to_vec(),
-            old_path: old.filter(|old| *old != path).map(<[u8]>::to_vec),
+            path: path.into(),
+            old_path: old.filter(|old| *old != path).map(GitPath::from),
             change,
         })
     }

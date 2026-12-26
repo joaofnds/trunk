@@ -7,7 +7,7 @@ use crate::test_repo::{
 
 fn renamed(from: &str, to: &str) -> ChangedFile {
     ChangedFile {
-        old_path: Some(from.as_bytes().to_vec()),
+        old_path: Some(from.into()),
         ..file(to, Change::Renamed)
     }
 }
@@ -86,7 +86,7 @@ fn a_link_replaced_by_a_moved_file_is_staged_once_naming_where_the_file_came_fro
     assert_eq!(
         tree.staged,
         [ChangedFile {
-            old_path: Some(b"from".to_vec()),
+            old_path: Some("from".into()),
             ..file("to", Change::Typechange)
         }]
     );

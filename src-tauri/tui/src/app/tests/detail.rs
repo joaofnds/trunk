@@ -1,11 +1,12 @@
 use trunk_git::commit_id::CommitId;
+use trunk_git::git_path::GitPath;
 use trunk_git::refs::Refs;
 
 use crate::app::tests::apps::{app, commit, commit_c, file, files_app, unread, wip, wip_app};
 use crate::app::{Action, App, Motion};
-use crate::detail::{Changeset, RepoPath, Selection};
+use crate::detail::{Changeset, Selection};
 
-fn selected_file_of(app: &App) -> Option<(Changeset, RepoPath)> {
+fn selected_file_of(app: &App) -> Option<(Changeset, GitPath)> {
     app.detail
         .selected()
         .map(|listed| (listed.changeset, listed.file.path.clone()))

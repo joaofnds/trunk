@@ -3,9 +3,7 @@ use std::fs;
 use trunk_git::status::Change;
 use trunk_git::test_repo::{conflict, fixture, replace_with_a_link, stage, stage_link, stage_move};
 
-use super::{
-    ChangedFile, Changes, Detail, RepoPath, Selection, Uncommitted, commit, read, uncommitted,
-};
+use super::{ChangedFile, Changes, Detail, Selection, Uncommitted, commit, read, uncommitted};
 use crate::fixture::commit_files;
 
 fn file(path: &str, change: Change) -> ChangedFile {
@@ -14,11 +12,6 @@ fn file(path: &str, change: Change) -> ChangedFile {
         old_path: None,
         change,
     }
-}
-
-#[test]
-fn a_path_that_is_not_utf_8_reads_with_a_replacement_character() {
-    assert_eq!(RepoPath::from(&b"caf\xe9"[..]).to_string(), "caf\u{fffd}");
 }
 
 #[test]

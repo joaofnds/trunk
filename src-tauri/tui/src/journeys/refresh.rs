@@ -7,6 +7,7 @@ use trunk_git::test_repo::stage;
 
 use crate::journeys::session::Session;
 use crate::journeys::two_files::two_files_changed;
+use crate::shown_path::shown_path;
 
 #[test]
 fn a_wake_for_the_next_minute_does_not_read_the_repository_again() {
@@ -60,7 +61,10 @@ fn a_j_typed_ahead_after_a_capital_r_moves_among_the_files_it_read() {
     session.type_ahead("Rjs");
 
     let staged = crate::detail::uncommitted(&session.repo).unwrap().staged;
-    let paths: Vec<_> = staged.iter().map(|file| file.path.to_string()).collect();
+    let paths: Vec<_> = staged
+        .iter()
+        .map(|file| shown_path(&file.path).into_owned())
+        .collect();
     assert_eq!(paths, ["b.txt"], "{}", session.dump());
 }
 

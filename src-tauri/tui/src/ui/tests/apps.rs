@@ -2,13 +2,14 @@ use trunk_git::commit::{Commit, Signature};
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::Origin;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 use trunk_git::refs::{Head, LocalBranch, Refs};
 use trunk_git::status::Change;
 use trunk_git::test_rows::blank_row;
 
 use crate::app::{Action, App};
-use crate::detail::{ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Uncommitted};
+use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommitted};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
 use crate::ui::tests::drawing::{NOW, cells};
@@ -76,7 +77,7 @@ pub(crate) fn detail_commit() -> Commit {
 pub(crate) fn changed(path: &str, old_path: Option<&str>, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.into(),
-        old_path: old_path.map(RepoPath::from),
+        old_path: old_path.map(GitPath::from),
         change,
     }
 }

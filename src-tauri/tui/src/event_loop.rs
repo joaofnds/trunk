@@ -1,4 +1,6 @@
+use std::ffi::OsStr;
 use std::io;
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -161,7 +163,7 @@ where
         edit: Edit,
     ) -> Result<(), Fault<B::Error>> {
         let Some(file) = workdir
-            .map(|root| root.join(edit.path.as_path()))
+            .map(|root| root.join(OsStr::from_bytes(edit.path.as_bytes())))
             .filter(|file| file.is_file())
         else {
             app.note(Notice::NotAFile(edit.path));

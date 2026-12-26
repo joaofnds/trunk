@@ -1,5 +1,6 @@
+use trunk_git::git_path::GitPath;
+
 use super::Motion;
-use crate::detail::RepoPath;
 use crate::staging::Staging;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +45,6 @@ pub enum Job {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edit {
-    pub path: RepoPath,
+    pub path: GitPath,
     pub line: Option<u32>,
 }

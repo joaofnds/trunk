@@ -6,10 +6,11 @@ use trunk_git::diff::{
     workdir_diff_opts,
 };
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::head;
 use trunk_git::working_tree_diff::tree_to_working_tree;
 
-use crate::detail::{Changeset, RepoPath};
+use crate::detail::Changeset;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FileDiff {
@@ -69,7 +70,7 @@ pub(crate) fn text(bytes: &[u8]) -> Cow<'_, str> {
 pub(crate) fn read(
     repo: &Repository,
     changeset: &Changeset,
-    file_path: &RepoPath,
+    file_path: &GitPath,
 ) -> Result<FileDiff, TrunkError> {
     let diff = diff_of(repo, changeset, file_path)?;
     let mut file = FileDiff::default();
@@ -95,7 +96,7 @@ pub(crate) fn view_options() -> DiffRequestOptions {
 fn diff_of<'r>(
     repo: &'r Repository,
     changeset: &Changeset,
-    file_path: &RepoPath,
+    file_path: &GitPath,
 ) -> Result<Diff<'r>, TrunkError> {
     match changeset {
         Changeset::Commit(oid) => commit_diff(

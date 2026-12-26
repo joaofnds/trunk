@@ -15,7 +15,7 @@ fn compare_across_divergent_branches_lists_tree_differences() {
 
     let changes: Vec<_> = files
         .iter()
-        .map(|file| (file.path.as_slice(), file.change))
+        .map(|file| (file.path.as_bytes(), file.change))
         .collect();
     assert_eq!(
         changes,

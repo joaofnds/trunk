@@ -1,14 +1,15 @@
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 
 use super::Motion;
 use super::motion::{Direction, Place, View};
 use super::shown::{ReadAt, Shown};
-use crate::detail::{Changeset, RepoPath};
+use crate::detail::Changeset;
 use crate::diff::FileDiff;
 
 #[derive(Default)]
 pub struct DiffView {
-    shown: Option<Shown<(Changeset, RepoPath), FileDiff>>,
+    shown: Option<Shown<(Changeset, GitPath), FileDiff>>,
     view: View,
 }
 
@@ -39,13 +40,13 @@ impl DiffView {
         self.view.show_selection(height);
     }
 
-    pub(super) fn of(&self, change: &(Changeset, RepoPath)) -> Option<&FileDiff> {
+    pub(super) fn of(&self, change: &(Changeset, GitPath)) -> Option<&FileDiff> {
         let shown = self.shown.as_ref().filter(|shown| shown.of == *change)?;
 
         shown.read.as_ref().ok()
     }
 
-    pub(super) fn holds(&self, change: &(Changeset, RepoPath), now: &ReadAt) -> bool {
+    pub(super) fn holds(&self, change: &(Changeset, GitPath), now: &ReadAt) -> bool {
         self.shown
             .as_ref()
             .is_some_and(|shown| shown.answers(change, now))
@@ -53,7 +54,7 @@ impl DiffView {
 
     pub(super) fn show(
         &mut self,
-        change: (Changeset, RepoPath),
+        change: (Changeset, GitPath),
         at: ReadAt,
         read: Result<FileDiff, TrunkError>,
     ) {
@@ -70,7 +71,7 @@ impl DiffView {
         });
     }
 
-    pub(super) fn move_by(&mut self, change: &(Changeset, RepoPath), motion: Motion, page: usize) {
+    pub(super) fn move_by(&mut self, change: &(Changeset, GitPath), motion: Motion, page: usize) {
         let place = Place {
             index: self.row(),
             count: self.of(change).map_or(0, FileDiff::rows),
@@ -78,7 +79,7 @@ impl DiffView {
         self.view.select(place.moved(motion, page));
     }
 
-    pub(super) fn select_hunk(&mut self, change: &(Changeset, RepoPath), direction: Direction) {
+    pub(super) fn select_hunk(&mut self, change: &(Changeset, GitPath), direction: Direction) {
         let Some(diff) = self.of(change) else {
             return;
         };

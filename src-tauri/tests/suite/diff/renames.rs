@@ -43,7 +43,7 @@ fn renamed_without_an_edit() -> TestContext {
 fn moved_to(path: &str) -> ChangedFile {
     ChangedFile {
         path: path.into(),
-        old_path: Some(b"util.ts".to_vec()),
+        old_path: Some("util.ts".into()),
         change: Change::Renamed,
     }
 }
@@ -85,7 +85,7 @@ fn a_commit_moving_many_files_lists_them_in_path_order() {
 
     let files = ctx.list_commit_files(&head_oid(&ctx)).unwrap();
 
-    let listed: Vec<_> = files.iter().map(|file| file.path.as_slice()).collect();
+    let listed: Vec<_> = files.iter().map(|file| file.path.as_bytes()).collect();
     let mut expected = vec![b"aside.txt".as_slice()];
     expected.extend(moves.iter().map(|[_, new, _]| new.as_bytes()));
     expected.push(b"new/edited.txt");
