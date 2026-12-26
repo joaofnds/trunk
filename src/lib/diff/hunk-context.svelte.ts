@@ -38,7 +38,7 @@ export class HunkContext {
 
 	controls(index: number) {
 		const shown = this.offset(index);
-		const inGap = this.#gaps?.[index].length ?? gapAbove(this.file, index);
+		const inGap = this.#gaps?.[index]?.length ?? gapAbove(this.file, index);
 
 		return {
 			more: Math.min(PAGE, inGap - shown),
@@ -53,11 +53,8 @@ export class HunkContext {
 		if (!more || disabled) return;
 
 		this.#gaps ??= await this.#readGaps(index);
-		if (this.#gaps) {
-			this.#show(index, {
-				count: Math.min(shown + more, this.#gaps[index].length),
-			});
-		}
+		const gap = this.#gaps?.[index];
+		if (gap) this.#show(index, { count: Math.min(shown + more, gap.length) });
 	}
 
 	collapse(index: number): void {

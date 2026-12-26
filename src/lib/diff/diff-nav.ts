@@ -1,4 +1,5 @@
 import type { ThreadId } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { partitionPoint } from "../partition-point.js";
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 import type { HunkLine, ReadingLine, ThreadStart } from "./diff-row-lookup.js";
@@ -64,7 +65,7 @@ export function stopPosition(
 	}
 
 	// Scrolling updates the toolbar every frame, even on a file with thousands of stops.
-	const current = partitionPoint(total, (stop) => stops[stop] <= top);
+	const current = partitionPoint(total, (stop) => itemAt(stops, stop) <= top);
 
 	let previous = current - 1;
 	while (previous >= 0 && stops[previous] === top) previous--;

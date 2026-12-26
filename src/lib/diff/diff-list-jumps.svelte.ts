@@ -1,4 +1,5 @@
 import { flushSync, tick } from "svelte";
+import { itemAt } from "../item-at.js";
 import type { DiffListHeights } from "./diff-list-heights.svelte.js";
 import type { DiffListViewport } from "./diff-list-viewport.svelte.js";
 import { revealDiffMatch } from "./reveal-diff-match.js";
@@ -72,8 +73,9 @@ export class DiffListJumps {
 	#land({ items, index, to, onsettled }: Jump): void {
 		const row = Math.max(0, Math.min(index, items.length - 1));
 		const offsets = this.heights.offsets;
-		if (to === "top") this.viewport.scrollTo(offsets[row]);
-		else this.viewport.reveal(offsets[row], offsets[row + 1]);
+		const top = itemAt(offsets, row);
+		if (to === "top") this.viewport.scrollTo(top);
+		else this.viewport.reveal(top, itemAt(offsets, row + 1));
 
 		onsettled?.();
 	}

@@ -4,6 +4,7 @@ import type {
 	MarkdownRow,
 } from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";
+import { itemAt } from "../item-at.js";
 
 export type RenderedRow =
 	| {
@@ -103,7 +104,7 @@ function withHeadings(
 	const shown = Array.from(kept);
 	let sectionKept = false;
 	for (let at = rows.length - 1; at >= 0; at--) {
-		const row = rows[at];
+		const row = itemAt(rows, at);
 		if (row.kind === "unchanged" && row.blockKind === "heading") {
 			shown[at] ||= sectionKept;
 			sectionKept = false;

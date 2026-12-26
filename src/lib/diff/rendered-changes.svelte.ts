@@ -1,5 +1,6 @@
 import { onDestroy } from "svelte";
 import type { Attachment } from "svelte/attachments";
+import { itemAt } from "../item-at.js";
 import { RowFlash } from "../row-flash.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import { adjacentStop, type StopJump } from "./diff-nav.js";
@@ -51,8 +52,8 @@ export class RenderedChanges {
 		);
 		if (ordinal < 0) return;
 
-		const change = changes[ordinal][0];
-		pane.scrollTop = stops[ordinal];
+		const change = itemAt(changes, ordinal)[0];
+		pane.scrollTop = itemAt(stops, ordinal);
 		this.#flash.show(change, change + 1);
 		this.#lastJump = { ordinal, top: pane.scrollTop };
 	}

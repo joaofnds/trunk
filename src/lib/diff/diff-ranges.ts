@@ -1,4 +1,5 @@
 import type { Side, Thread } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { rangeOn } from "../review/comment-matching.js";
 import {
 	type AttachedRange,
@@ -42,7 +43,8 @@ export function rangeEdgeAt(
 		activeThreadId === null
 			? undefined
 			: model.rangeAttachments.get(activeThreadId);
-	const active = range && edgeFor(range, model.rows[index], index);
+	const row = model.rows[index];
+	const active = range && row && edgeFor(range, row, index);
 
 	return active ?? model.rangeEdges.get(index);
 }
@@ -71,7 +73,7 @@ function drawnRange(
 	const { side, start, end } = place;
 	let expected = end;
 	for (let index = commentRow - 1; index >= 0; index--) {
-		const numbers = lineNumbersOf(rows[index]);
+		const numbers = lineNumbersOf(itemAt(rows, index));
 		const line = side === "Old" ? numbers?.oldLine : numbers?.newLine;
 		if (line == null) continue;
 
@@ -102,12 +104,12 @@ function withOverlaps(ranges: readonly AttachedRange[]): AttachedRange[] {
 	const overlapping = new Set<AttachedRange>();
 	// The range that ends furthest down is the one the next can still reach,
 	// whichever side of a split view either is on.
-	let furthest = ranges[0];
-	for (const range of ranges.slice(1)) {
-		if (range.startRow < furthest.commentRow) {
+	let furthest: AttachedRange | undefined;
+	for (const range of ranges) {
+		if (furthest && range.startRow < furthest.commentRow) {
 			overlapping.add(range).add(furthest);
 		}
-		if (range.commentRow > furthest.commentRow) furthest = range;
+		if (!furthest || range.commentRow > furthest.commentRow) furthest = range;
 	}
 
 	return ranges.map((range) => ({
@@ -125,7 +127,7 @@ function edgesOf(
 		if (range.overlaps) continue;
 
 		for (let index = range.startRow; index < range.commentRow; index++) {
-			const edge = edgeFor(range, rows[index], index);
+			const edge = edgeFor(range, itemAt(rows, index), index);
 			if (edge) edges.set(index, edge);
 		}
 	}

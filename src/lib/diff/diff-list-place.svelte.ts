@@ -1,4 +1,5 @@
 import { flushSync, tick } from "svelte";
+import { itemAt, lastItem } from "../item-at.js";
 import {
 	type ThreadReadingPosition,
 	threadPositionAt,
@@ -177,7 +178,7 @@ export class DiffListPlace {
 		const remembered = focused ?? this.#reading;
 		return {
 			index,
-			offset: top - this.heights.offsets[index],
+			offset: top - itemAt(this.heights.offsets, index),
 			element: remembered && {
 				element: remembered.element,
 				offset: remembered.offset + this.#scrolled,
@@ -185,11 +186,17 @@ export class DiffListPlace {
 		};
 	}
 
+	/** Where the row starts, or the end of a list that no longer has it. */
+	#topOf(index: number): number {
+		const offsets = this.heights.offsets;
+		return offsets[index] ?? lastItem(offsets);
+	}
+
 	#restore({ index, offset, element: anchored }: Anchor): void {
 		const top =
 			anchored && this.viewport.rows?.contains(anchored.element)
 				? this.viewport.placeOf(anchored.element) + anchored.offset
-				: this.heights.offsets[index] + offset;
+				: this.#topOf(index) + offset;
 		this.viewport.scrollTo(top);
 
 		if (

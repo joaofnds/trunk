@@ -1,5 +1,6 @@
 import type { Side } from "../command-replies.js";
 import type { LineNumbers } from "../files/shown-file.js";
+import { itemAt } from "../item-at.js";
 import { rangeOn } from "../review/comment-matching.js";
 import { type DiffRow, type DiffRowModel, lineNumbersOf } from "./diff-rows.js";
 
@@ -14,8 +15,7 @@ export function readingLineAt(
 	index: number,
 ): ReadingLine | null {
 	for (let at = Math.max(0, index); at < model.rows.length; at++) {
-		const row = model.rows[at];
-		const numbers = lineNumbersOf(row);
+		const numbers = lineNumbersOf(itemAt(model.rows, at));
 		if (numbers) return { path: model.path, ...numbers };
 	}
 
@@ -58,7 +58,7 @@ export function rowIndexForLine(
 	if (start === undefined) return -1;
 
 	for (let index = start; index < rows.length; index++) {
-		const row = rows[index];
+		const row = itemAt(rows, index);
 		if (row.kind === "binary") break;
 
 		if (row.hunkIndex !== hunkIndex) break;

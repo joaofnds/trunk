@@ -1,5 +1,6 @@
 import { onMount } from "svelte";
 import type { DiffLine, FileDiff } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 
 interface FullFileSelectionView {
 	/** The file on show. The selection drops when it is loaded again, since the
@@ -65,7 +66,9 @@ export class FullFileSelection {
 	}
 
 	get content(): DiffLine[] {
-		return Array.from(this.lines).map((index) => this.#fileLines[index]);
+		return Array.from(this.lines).map((index) =>
+			itemAt(this.#fileLines, index),
+		);
 	}
 
 	select(index: number, event: MouseEvent): void {

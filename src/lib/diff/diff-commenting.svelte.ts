@@ -1,6 +1,7 @@
 import { onDestroy } from "svelte";
 import type { CommitDetail, DiffLine, FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import { itemAt } from "../item-at.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import {
 	captureDiffLines,
@@ -137,7 +138,7 @@ export class DiffCommenting {
 		const merge = (this.view.commit()?.parent_oids.length ?? 0) > 1;
 		if (!file || !hunk || merge || lines.size === 0) return;
 
-		const chosen = Array.from(lines).map((i) => hunk.lines[i]);
+		const chosen = Array.from(lines).map((i) => itemAt(hunk.lines, i));
 		if (!this.takesLines(file, chosen)) {
 			refuseRemovedLines();
 			return;

@@ -1,6 +1,11 @@
 import type { FileStatus } from "../command-replies.js";
-import { buildTree } from "../files/build-tree.js";
+import {
+	buildTree,
+	type FileNode,
+	type TreeNode,
+} from "../files/build-tree.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
+import { itemAt } from "../item-at.js";
 
 type DiffTarget =
 	| { readonly kind: "file"; readonly path: FileKey }
@@ -11,7 +16,8 @@ export function resolveDiffTarget(
 	files: readonly FileStatus[],
 	treeViewEnabled: boolean,
 ): DiffTarget {
-	if (files.length === 0) return { kind: "empty" };
+	const first = files[0];
+	if (first === undefined) return { kind: "empty" };
 
 	if (
 		remembered !== null &&
@@ -20,10 +26,13 @@ export function resolveDiffTarget(
 		return { kind: "file", path: remembered };
 	}
 
-	if (!treeViewEnabled) return { kind: "file", path: fileKey(files[0]) };
+	if (!treeViewEnabled) return { kind: "file", path: fileKey(first) };
 
-	let first = buildTree(files)[0];
-	while (first.type === "directory") first = first.children[0];
+	return { kind: "file", path: firstFileIn(buildTree(files)).path };
+}
 
-	return { kind: "file", path: first.path };
+/** The file the tree draws highest, for a tree that holds one. */
+function firstFileIn(tree: readonly TreeNode[]): FileNode {
+	const first = itemAt(tree, 0);
+	return first.type === "file" ? first : firstFileIn(first.children);
 }

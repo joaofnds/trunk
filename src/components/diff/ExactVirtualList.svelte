@@ -10,6 +10,7 @@ import { DiffListPlace } from "../../lib/diff/diff-list-place.svelte.js";
 import { DiffListViewport } from "../../lib/diff/diff-list-viewport.svelte.js";
 import type { RangeEdge } from "../../lib/diff/diff-rows.js";
 import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
+import { itemAt } from "../../lib/item-at.js";
 import type { ThreadReadingPosition } from "../../lib/review/diff-thread-position.js";
 import {
 	mountedRuns,
@@ -117,14 +118,14 @@ export function revealSearchRow(
 }
 </script>
 
-{#snippet itemAt(index: number)}
+{#snippet mountedRow(index: number)}
 	{@const edge = rangeEdgeAt(index, range.threadId)}
 	<div
 		data-range-row={edge === undefined ? undefined : ""}
 		class="diff-item contents"
 		class:range-edge-row={edge !== undefined}
 	>
-		{@render renderItem(items[index], index, range.threadId)}
+		{@render renderItem(itemAt(items, index), index, range.threadId)}
 		{#if edge}
 			<div
 				class="range-edge-pin"
@@ -147,7 +148,7 @@ export function revealSearchRow(
 		{#if entry.kind === "gap"}
 			<div style:height="{entry.height}px"></div>
 		{:else}
-			{@render itemAt(entry.row)}
+			{@render mountedRow(entry.row)}
 		{/if}
 	{/each}
 {/snippet}
@@ -183,7 +184,7 @@ export function revealSearchRow(
 				bind:this={viewport.rows}
 				style:--pan-x="{viewport.panLeft}px"
 				style:top="{(sections.length === 0
-					? heights.offsets[runs[0]?.start ?? 0]
+					? itemAt(heights.offsets, runs[0]?.start ?? 0)
 					: 0) - viewport.renderedTop}px"
 			>
 				{#if sections.length === 0}
@@ -199,13 +200,13 @@ export function revealSearchRow(
 									section.index >= viewport.shown.end}
 								{@attach heights.measure}
 							>
-								{@render itemAt(section.index)}
+								{@render mountedRow(section.index)}
 							</div>
 						{:else}
 							<div
 								class="flow-root"
-								style:height="{heights.offsets[section.end] -
-									heights.offsets[section.start]}px"
+								style:height="{itemAt(heights.offsets, section.end) -
+									itemAt(heights.offsets, section.start)}px"
 							>
 								{#if heights.ready}
 									{@render mountedRows(

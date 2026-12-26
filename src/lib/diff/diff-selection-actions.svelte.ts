@@ -3,6 +3,7 @@ import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { DiffSides } from "../files/diff-sides.js";
 import { selectedLines } from "../files/shown-file.js";
 import type { PressTarget } from "../history/history-press.svelte.js";
+import { itemAt } from "../item-at.js";
 import { resolveSide, sourceLineRange } from "../review/diff-anchor.js";
 import type { DiffCommenting } from "./diff-commenting.svelte.js";
 import { isChange, takesNewComment } from "./diff-line.js";
@@ -28,7 +29,7 @@ export class DiffSelectionActions {
 		}
 
 		const places = Array.from(selection.lines);
-		const lines = places.map((i) => shown.lines[i]);
+		const lines = places.map((i) => itemAt(shown.lines, i));
 		const commentCount = this.#commentCount(shown.file, lines);
 		const history = this.linesHistory(shown.file, lines);
 		if (commentCount === null && history === null) return null;

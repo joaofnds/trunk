@@ -1,4 +1,5 @@
 import { onMount } from "svelte";
+import { itemAt } from "../item-at.js";
 import { windowFor } from "../virtual-window.js";
 import type { DiffListHeights } from "./diff-list-heights.svelte.js";
 
@@ -25,7 +26,7 @@ export class DiffListViewport {
 
 		const count = this.view.rowCount();
 		return count > 0
-			? this.heights.offsets[count] + this.view.trailingSpace()
+			? itemAt(this.heights.offsets, count) + this.view.trailingSpace()
 			: 0;
 	});
 	/** The scroll position the rows are drawn for, held within the list while
@@ -76,7 +77,7 @@ export class DiffListViewport {
 
 	firstWholeIndex(): number {
 		const top = this.topIndex();
-		const cut = this.heights.offsets[top] < this.#top;
+		const cut = itemAt(this.heights.offsets, top) < this.#top;
 		return cut && top + 1 < this.view.rowCount() ? top + 1 : top;
 	}
 

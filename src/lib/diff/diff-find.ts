@@ -19,8 +19,7 @@ export function findDiffMatches(
 	query: string,
 ): FoundMatches<DiffMatch> {
 	return findLiteralMatches<DiffLocation>(query, (collect) => {
-		for (let row = 0; row < rows.length; row++) {
-			const shown = rows[row];
+		for (const [row, shown] of rows.entries()) {
 			if (shown.kind === "line") collectLine(shown, row, collect);
 			else if (shown.kind === "pair") collectPair(shown, row, collect);
 		}

@@ -1,11 +1,12 @@
 import type { DiffHunk, DiffLine, FileDiff } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { isChange } from "./diff-line.js";
 
 export function gapAbove(file: FileDiff, index: number): number {
 	const previous = file.hunks[index - 1];
 	const end = previous ? startOf(previous) + previous.new_lines : 1;
 
-	return Math.max(0, startOf(file.hunks[index]) - end);
+	return Math.max(0, startOf(itemAt(file.hunks, index)) - end);
 }
 
 /** The unchanged lines right above each hunk of `file`, read from the diff of
@@ -82,7 +83,9 @@ function endOfContext(
 	{ from, number }: { readonly from: number; readonly number: number },
 ): number {
 	let end = from;
-	while (end < lines.length && isContextBefore(lines[end], number)) end++;
+	while (end < lines.length && isContextBefore(itemAt(lines, end), number)) {
+		end++;
+	}
 
 	return end;
 }
@@ -101,7 +104,7 @@ function reaches(
 	{ from, to }: Stretch,
 	number: number,
 ): boolean {
-	return from === to || lines[to - 1].new_lineno === number - 1;
+	return from === to || itemAt(lines, to - 1).new_lineno === number - 1;
 }
 
 /** Where the last run of consecutive lines in the stretch starts. Even the diff
@@ -110,7 +113,7 @@ function startOfRun(lines: readonly DiffLine[], { from, to }: Stretch): number {
 	let start = to;
 	while (
 		start > from &&
-		(start === to || follows(lines[start - 1], lines[start]))
+		(start === to || follows(itemAt(lines, start - 1), itemAt(lines, start)))
 	) {
 		start--;
 	}
@@ -136,7 +139,7 @@ function sameLines(
 ): boolean {
 	return (
 		lines.length === others.length &&
-		lines.every((line, i) => sameLine(line, others[i]))
+		lines.every((line, i) => sameLine(line, itemAt(others, i)))
 	);
 }
 

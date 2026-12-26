@@ -49,9 +49,9 @@ export class DiffStepper {
 
 		const { next, previous } = this.#position;
 		const ordinal = direction === 1 ? next : previous;
-		if (ordinal < 0) return;
-
 		const start = this.#steps[ordinal];
+		if (start === undefined) return;
+
 		list.scrollToIndex(start, () => {
 			this.#flash.show(start, this.#endOfStep(start));
 			this.#lastJump = {

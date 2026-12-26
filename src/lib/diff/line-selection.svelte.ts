@@ -1,5 +1,6 @@
 import { onMount } from "svelte";
 import type { DiffLine, FileDiff, Side } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { isChange, splitSide } from "./diff-line.js";
 
 export interface HunkPlace {
@@ -205,7 +206,7 @@ export class LineSelection {
 			return;
 		}
 
-		const line = place.lines[place.lineIndex];
+		const line = itemAt(place.lines, place.lineIndex);
 		this.#drag = {
 			path: this.view.file()?.path,
 			start: place,

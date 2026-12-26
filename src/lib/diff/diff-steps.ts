@@ -27,12 +27,10 @@ export function stepRows(model: DiffRowModel, content: ContentMode): number[] {
 
 /** Where the run of changed lines starting at `start` ends, exclusive. */
 export function changeRunEnd(model: DiffRowModel, start: number): number {
-	for (let index = start; index < model.rows.length; index++) {
-		const row = model.rows[index];
-		if (!isChangeRow(row) && !isThreadRow(row)) return index;
-	}
-
-	return model.rows.length;
+	const end = model.rows.findIndex(
+		(row, index) => index >= start && !isChangeRow(row) && !isThreadRow(row),
+	);
+	return end === -1 ? model.rows.length : end;
 }
 
 function isChangeRow(row: DiffRow): boolean {

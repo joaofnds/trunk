@@ -109,11 +109,12 @@ export class DiffListHeights {
 
 	#resized(entries: readonly ResizeObserverEntry[]): void {
 		const changes = this.#changes(
-			entries.flatMap(({ target, borderBoxSize }) =>
-				target instanceof HTMLElement && this.#rows.has(target)
-					? [[target, borderBoxSize[0].blockSize] as const]
-					: [],
-			),
+			entries.flatMap(({ target, borderBoxSize }) => {
+				const box = borderBoxSize[0];
+				return box && target instanceof HTMLElement && this.#rows.has(target)
+					? [[target, box.blockSize] as const]
+					: [];
+			}),
 		);
 		if (changes.length > 0) this.view.keepPlace(() => this.#publish(changes));
 	}

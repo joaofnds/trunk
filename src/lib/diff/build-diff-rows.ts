@@ -8,6 +8,7 @@ import { displayColumns } from "../display-columns.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import { pairLines } from "../files/line-pairs.js";
 import type { LineNumbers } from "../files/shown-file.js";
+import { itemAt } from "../item-at.js";
 import {
 	type FileThreads,
 	indexFileThreads,
@@ -141,7 +142,7 @@ class RowsBeingBuilt {
 	}
 
 	#widen(side: 0 | 1, columns: number): void {
-		this.#widest[side] = Math.max(this.#widest[side], columns);
+		this.#widest[side] = Math.max(itemAt(this.#widest, side), columns);
 	}
 }
 
