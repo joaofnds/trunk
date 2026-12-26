@@ -4,6 +4,7 @@ import {
 	accentStateClasses,
 	accentStateRules,
 } from "./__tests__/helpers/markup-guards/accent-states.js";
+import { boxlessTooltips } from "./__tests__/helpers/markup-guards/boxless-tooltips.js";
 import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import {
 	classOffences,
@@ -995,6 +996,26 @@ describe("markup classes", () => {
 		"%s says it in the app's tooltip and never in the browser's (docs/design-system.md, Tooltips)",
 		(file) => {
 			expect(nativeTitles(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		['<b data-tooltip="Why" class="contents">x</b>', ["<b> at line 1"]],
+		[
+			'<b data-tooltip="Why" class={["contents", on && "p-1"]} />',
+			["<b> at line 1"],
+		],
+		['<b data-tooltip="Why" class="inline-flex">x</b>', []],
+		['<b data-tooltip="Why">x</b>', []],
+		['<b class="contents">x</b>', []],
+	])("finds a tooltip on an element with no box in %s", (markup, offences) => {
+		expect(boxlessTooltips(markup)).toEqual(offences);
+	});
+
+	it.each(components)(
+		"%s hangs a tooltip on an element that has a box, or it opens in the window's corner (docs/design-system.md, Tooltips)",
+		(file) => {
+			expect(boxlessTooltips(sourceOf(file))).toEqual([]);
 		},
 	);
 

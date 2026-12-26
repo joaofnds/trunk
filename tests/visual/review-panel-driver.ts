@@ -2,6 +2,7 @@ import type { Locator, Page } from "playwright";
 import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { commentOnHunk, sendReplies } from "./inline-review-driver.js";
+import { extentOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
 import { painted } from "./settle.js";
 import { openUnstagedFile } from "./unstaged-file.js";
@@ -23,10 +24,7 @@ export function linkedReview(
 			(_, index) => `Reply ${index + 1}, see ${commit}.`,
 		);
 		await sendReplies(app, path, links);
-		await page
-			.getByRole("button", { name: "Review", exact: true })
-			.click({ signal });
-		const panel = page.getByRole("region", { name: "Review threads" });
+		const panel = await openPanel(page, signal);
 		await panel
 			.getByRole("button", { name: /^Show \d+ earlier replies$/ })
 			.click({ signal });
@@ -34,6 +32,40 @@ export function linkedReview(
 
 		return new ReviewPanelDriver(page, panel, commit, signal);
 	};
+}
+
+/** One thread on the first line of an edited file, whose edit was then discarded. */
+export function reviewOfVanishedCode(
+	repo: RepoSpec,
+	file: string,
+): Scene<ReviewPanelDriver> {
+	return async (app, signal) => {
+		const { page } = app;
+		await app.resize(1200, 800);
+		const path = await app.openRepository(repo, signal);
+		await app.invoke("add_current_file_thread", {
+			path,
+			filePath: file,
+			startLine: 1,
+			endLine: 1,
+			text: "Root comment",
+			delivery: "send",
+			wholeFile: false,
+		});
+		await app.invoke("discard_file", { path, filePath: file });
+		const commit = await app.invoke<string>("head_oid", { path });
+		const panel = await openPanel(page, signal);
+
+		return new ReviewPanelDriver(page, panel, commit, signal);
+	};
+}
+
+async function openPanel(page: Page, signal: AbortSignal): Promise<Locator> {
+	await page
+		.getByRole("button", { name: "Review", exact: true })
+		.click({ signal });
+
+	return page.getByRole("region", { name: "Review threads" });
 }
 
 class ReviewPanelDriver {
@@ -68,6 +100,15 @@ class ReviewPanelDriver {
 			.click({ signal: this.signal });
 		await this.panel.waitFor({ state: "hidden", signal: this.signal });
 		await painted(this.page);
+	}
+
+	async pointAtMark(name: string) {
+		const mark = this.panel.getByTestId("state-pill").filter({ hasText: name });
+		await mark.hover({ signal: this.signal });
+		const tooltip = this.page.getByRole("tooltip");
+		await tooltip.waitFor({ signal: this.signal });
+
+		return { mark: await extentOf(mark), tooltip: await extentOf(tooltip) };
 	}
 
 	async goBack(): Promise<void> {

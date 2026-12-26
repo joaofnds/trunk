@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { linkedReview } from "./review-panel-driver.js";
+import { linkedReview, reviewOfVanishedCode } from "./review-panel-driver.js";
 
 const FILE = "review.txt";
 const EDITED: RepoSpec = {
@@ -12,7 +12,7 @@ const EDITED: RepoSpec = {
 	],
 };
 
-describe("returning to the review", () => {
+describe("the review panel", () => {
 	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
@@ -22,7 +22,7 @@ describe("returning to the review", () => {
 
 	afterAll(() => suite.teardown());
 
-	test("keeps the panel scrolled where a commit link was followed", async (context) => {
+	test("comes back scrolled where a commit link was followed", async (context) => {
 		await harness.open(
 			context,
 			linkedReview(EDITED, FILE, 40),
@@ -34,6 +34,20 @@ describe("returning to the review", () => {
 
 				expect(left).toBeGreaterThan(0);
 				expect(await panel.scrollTop()).toBe(left);
+			},
+		);
+	});
+
+	test("says why a thread's code cannot be opened right under its mark", async (context) => {
+		await harness.open(
+			context,
+			reviewOfVanishedCode(EDITED, FILE),
+			async (panel) => {
+				const { mark, tooltip } = await panel.pointAtMark("Code gone");
+
+				expect(tooltip.top - mark.bottom).toBeCloseTo(6, 0);
+				expect(tooltip.left).toBeLessThan(mark.right);
+				expect(tooltip.right).toBeGreaterThan(mark.left);
 			},
 		);
 	});

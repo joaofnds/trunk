@@ -216,7 +216,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 			{#if orphanReason}
 				<span
 					data-testid="thread-orphaned"
-					class="pointer-events-auto contents"
+					class="pointer-events-auto inline-flex"
 					data-tooltip="{orphanReason}. Jump to code is unavailable."
 					><StatePill state="orphaned" reason={orphanReason} /></span
 				>
