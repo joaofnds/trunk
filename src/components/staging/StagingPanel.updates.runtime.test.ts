@@ -45,7 +45,7 @@ async function openPausedRebase(message: string) {
 		props: { preparation },
 		context: clockContext(),
 	});
-	await screen.findByPlaceholderText("Commit message summary");
+	await screen.findByTestId("rebase-footer");
 	await tick();
 	return { preparation, installed };
 }
@@ -70,14 +70,14 @@ describe("StagingPanel update preparation", () => {
 		},
 	);
 	it.each([
-		{ field: "Commit message summary", value: "edited subject" },
-		{ field: "Description (optional)", value: "edited body" },
-		{ field: "Commit message summary", value: "subject " },
-		{ field: "Description (optional)", value: "body\n" },
+		{ field: "Summary", value: "edited subject" },
+		{ field: "Description", value: "edited body" },
+		{ field: "Summary", value: "subject " },
+		{ field: "Description", value: "body\n" },
 	])("blocks the authored $field edit '$value'", async ({ field, value }) => {
 		const view = await openPausedRebase("subject\n\nbody");
 
-		await fireEvent.input(screen.getByPlaceholderText(field), {
+		await fireEvent.input(screen.getByRole("textbox", { name: field }), {
 			target: { value },
 		});
 		await expect(view.preparation.install("2.0.0")).rejects.toThrow(

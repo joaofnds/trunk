@@ -59,6 +59,7 @@ registerUpdateBlocker(() =>
 		<div class="flex gap-1 px-2 py-1">
 			<TextField
 				size="sm"
+				aria-label="Stash name"
 				placeholder="Stash name (optional)"
 				bind:value={newName}
 				onkeydown={({ key }) => key === "Enter" && save()}

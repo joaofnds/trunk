@@ -47,7 +47,7 @@ describe("RepoView update preparation", () => {
 		expect(await screen.findByTestId("commit-form-subject")).toHaveValue(
 			"latest commit summary",
 		);
-		expect(screen.getByPlaceholderText("Description (optional)")).toHaveValue(
+		expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue(
 			"latest commit body",
 		);
 	});

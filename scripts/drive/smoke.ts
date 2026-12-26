@@ -84,7 +84,7 @@ async function commitThroughTheForm(instance: Instance): Promise<void> {
 	await instance.until(
 		`window.__trunkDrive.list("button").includes("Staged files 1") || null`,
 	);
-	await instance.type({ role: "textbox", name: "Summary (required)" }, SUMMARY);
+	await instance.type({ role: "textbox", name: "Summary" }, SUMMARY);
 	await instance.click({ role: "button", name: "Commit" });
 	await instance.until(
 		`window.__trunkDrive.list("option").some((name) => name.startsWith(${JSON.stringify(SUMMARY)}) && / [0-9a-f]{7}$/.test(name)) || null`,

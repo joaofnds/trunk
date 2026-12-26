@@ -78,7 +78,9 @@ describe("BranchSidebar branch creation", () => {
 			screen.getByRole("button", { name: "Create new branch" }),
 		);
 
-		expect(screen.queryByPlaceholderText("New branch name")).toHaveFocus();
+		expect(
+			screen.queryByRole("textbox", { name: "New branch name" }),
+		).toHaveFocus();
 		expect(screen.getByText("main")).toBeInTheDocument();
 	});
 
@@ -87,7 +89,7 @@ describe("BranchSidebar branch creation", () => {
 			name: "Create new branch",
 		});
 		await fireEvent.click(create);
-		const input = screen.getByPlaceholderText("New branch name");
+		const input = screen.getByRole("textbox", { name: "New branch name" });
 		await fireEvent.input(input, { target: { value: "draft" } });
 		create.focus();
 
@@ -102,7 +104,7 @@ describe("BranchSidebar branch creation", () => {
 			name: "Create new branch",
 		});
 		await fireEvent.click(create);
-		const input = screen.getByPlaceholderText("New branch name");
+		const input = screen.getByRole("textbox", { name: "New branch name" });
 		await fireEvent.input(input, { target: { value: "draft" } });
 
 		await fireEvent.keyDown(input, { key: "Escape" });
@@ -110,13 +112,17 @@ describe("BranchSidebar branch creation", () => {
 		expect(input).not.toBeInTheDocument();
 		expect(host.count("create_branch")).toBe(0);
 		await fireEvent.click(create);
-		expect(screen.getByPlaceholderText("New branch name")).toHaveFocus();
-		expect(screen.getByPlaceholderText("New branch name")).toHaveValue("");
+		expect(
+			screen.getByRole("textbox", { name: "New branch name" }),
+		).toHaveFocus();
+		expect(
+			screen.getByRole("textbox", { name: "New branch name" }),
+		).toHaveValue("");
 	});
 });
 
 describe("BranchSidebar stash creation", () => {
-	const FIELD = "Stash name (optional)";
+	const FIELD = "Stash name";
 	let save: ReturnType<RepositoryReadHost["holdNextReply"]>;
 
 	beforeEach(() => {
@@ -137,7 +143,7 @@ describe("BranchSidebar stash creation", () => {
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Create new stash" }),
 		);
-		const field = screen.getByPlaceholderText(FIELD);
+		const field = screen.getByRole("textbox", { name: FIELD });
 		await fireEvent.input(field, { target: { value: name } });
 		return field;
 	}

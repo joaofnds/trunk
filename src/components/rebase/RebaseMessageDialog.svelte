@@ -29,12 +29,14 @@ function selectAll(field: HTMLInputElement) {
 	<TextField
 		prose
 		tabindex={0}
+		aria-label="Summary"
 		placeholder="Summary (required)"
 		bind:value={message.summary}
 		{@attach selectAll}
 	/>
 	<TextArea
-		placeholder="Body (optional)"
+		aria-label="Description"
+		placeholder="Description (optional)"
 		tabindex={0}
 		rows={4}
 		bind:value={message.body}

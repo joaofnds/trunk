@@ -72,6 +72,7 @@ registerUpdateBlocker(() =>
 				<TextField
 					data-testid="branch-create-input"
 					size="lg"
+					aria-label="New branch name"
 					placeholder="New branch name"
 					bind:value={newName}
 					bind:ref={nameField}

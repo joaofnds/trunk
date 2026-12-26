@@ -1,7 +1,7 @@
 import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
 
-const FIELD = { role: "textbox", name: "Summary (required)" };
+const FIELD = { role: "textbox", name: "Summary" };
 
 export async function editTheSummary(app: Instance): Promise<void> {
 	await app.type(FIELD, "naïve fix");
@@ -32,7 +32,7 @@ export async function editTheSummary(app: Instance): Promise<void> {
 
 	await app.key("Tab");
 	const focused = await app.evaluate("document.activeElement.placeholder");
-	check(focused === "Description (optional)", {
+	check(focused === "Description", {
 		ok: "Tab goes from the summary to the description",
 		failure: `Tab went to ${focused}`,
 	});

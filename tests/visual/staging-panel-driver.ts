@@ -84,7 +84,7 @@ class StagingPanelDriver {
 		const { signal } = this;
 		await this.submit.click({ signal });
 		await this.app.page
-			.getByText("Subject is required", { exact: true })
+			.getByText("Summary is required", { exact: true })
 			.waitFor({ signal });
 	}
 

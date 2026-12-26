@@ -54,7 +54,7 @@ describe(StagingPanel, () => {
 		it("shows the commit's message in the text font", async () => {
 			await host.open();
 
-			const summary = screen.getByPlaceholderText("Commit message summary");
+			const summary = screen.getByRole("textbox", { name: "Summary" });
 
 			expect(summary).toHaveValue("reword the parser");
 			expect(summary).toHaveClass("font-prose");
@@ -69,17 +69,17 @@ describe(StagingPanel, () => {
 
 			await host.open();
 
-			expect(screen.getByPlaceholderText("Commit message summary")).toHaveValue(
+			expect(screen.getByRole("textbox", { name: "Summary" })).toHaveValue(
 				"#12 reword the parser",
 			);
-			expect(screen.getByPlaceholderText("Description (optional)")).toHaveValue(
+			expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue(
 				"# Why\nit is slow",
 			);
 		});
 
 		it("keeps what the user typed when a change leaves the rebase at the same commit", async () => {
 			await host.open();
-			const summary = screen.getByPlaceholderText("Commit message summary");
+			const summary = screen.getByRole("textbox", { name: "Summary" });
 			await fireEvent.input(summary, { target: { value: "reword the lexer" } });
 
 			await host.reportChange();

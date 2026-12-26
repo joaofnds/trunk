@@ -4,6 +4,7 @@ import {
 	commitFormHost,
 	drafted,
 	openTab,
+	SUMMARY,
 	showCommitForm,
 } from "../../__tests__/helpers/commit-form.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -11,6 +12,18 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {
+	it("reads out that an empty summary is what stopped the commit", async () => {
+		commitFormHost();
+		await showCommitForm();
+
+		await press("Commit");
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Summary is required");
+		const summary = screen.getByRole("textbox", { name: SUMMARY });
+		expect(summary).toBeInvalid();
+		expect(summary).toHaveAccessibleDescription("Summary is required");
+	});
+
 	describe("with nothing staged", () => {
 		let host: RepositoryReadHost;
 
@@ -23,7 +36,8 @@ describe(CommitForm, () => {
 
 			await press("Commit");
 
-			expect(screen.getByText("No files staged")).toBeInTheDocument();
+			expect(screen.getByRole("alert")).toHaveTextContent("No files staged");
+			expect(screen.getByRole("textbox", { name: SUMMARY })).toBeValid();
 			expect(host.count("create_commit")).toBe(0);
 		});
 

@@ -291,9 +291,9 @@ describe("RepoView side panes", () => {
 	describe("collapsing around the focus", () => {
 		it("takes it from the detail pane", async () => {
 			const panes = await RepoPanes.open({ detailPane: { width: 204 } });
-			const [field] = await screen.findAllByPlaceholderText(
-				"Description (optional)",
-			);
+			const [field] = await screen.findAllByRole("textbox", {
+				name: "Description",
+			});
 			field.focus();
 
 			await panes.press("detail pane", "ArrowRight");

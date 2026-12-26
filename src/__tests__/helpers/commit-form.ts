@@ -6,8 +6,8 @@ import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
-export const SUMMARY = "Summary (required)";
-export const DESCRIPTION = "Description (optional)";
+export const SUMMARY = "Summary";
+export const DESCRIPTION = "Description";
 
 export function commitFormHost(): RepositoryReadHost {
 	const host = RepositoryReadHost.untilTestEnds();
@@ -56,7 +56,7 @@ export async function openTab(name: string): Promise<void> {
 }
 
 export async function write(field: string, text: string): Promise<void> {
-	await fireEvent.input(screen.getByPlaceholderText(field), {
+	await fireEvent.input(screen.getByRole("textbox", { name: field }), {
 		target: { value: text },
 	});
 }
@@ -67,10 +67,13 @@ export async function pressEnterIn(
 	field: string,
 	keys: KeyboardEventInit = {},
 ): Promise<boolean> {
-	const typed = await fireEvent.keyDown(screen.getByPlaceholderText(field), {
-		key: "Enter",
-		...keys,
-	});
+	const typed = await fireEvent.keyDown(
+		screen.getByRole("textbox", { name: field }),
+		{
+			key: "Enter",
+			...keys,
+		},
+	);
 	await repliesShown();
 	return typed;
 }
@@ -92,7 +95,9 @@ function selectedTab(): string | undefined {
 }
 
 function description(): { description?: string } {
-	const field = screen.queryByPlaceholderText<HTMLTextAreaElement>(DESCRIPTION);
+	const field = screen.queryByRole<HTMLTextAreaElement>("textbox", {
+		name: DESCRIPTION,
+	});
 	return field ? { description: field.value } : {};
 }
 

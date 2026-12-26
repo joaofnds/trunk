@@ -39,12 +39,12 @@ describe(CommitForm, () => {
 		it("drops the error an empty summary left", async () => {
 			await showCommitForm();
 			await press("Commit");
-			const before = screen.queryByText("Subject is required");
+			const before = screen.queryByText("Summary is required");
 
 			await openTab("Amend");
 
 			expect(before).not.toBeNull();
-			expect(screen.queryByText("Subject is required")).toBeNull();
+			expect(screen.queryByText("Summary is required")).toBeNull();
 		});
 
 		it("keeps a summary typed before HEAD's message arrives", async () => {

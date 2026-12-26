@@ -65,9 +65,19 @@ function startResize(press: MouseEvent) {
 	<div class="text-small leading-normal text-text-muted mb-1">
 		Rebasing commit {step[0] ?? "?"} out of {step[1] ?? "?"}
 	</div>
-	<TextField prose bind:value={summary} placeholder="Commit message summary" />
+	<TextField
+		prose
+		aria-label="Summary"
+		bind:value={summary}
+		placeholder="Summary"
+	/>
 	<div class="flex-1 min-h-0">
-		<TextArea fill bind:value={body} placeholder="Description (optional)" />
+		<TextArea
+			fill
+			aria-label="Description"
+			bind:value={body}
+			placeholder="Description (optional)"
+		/>
 	</div>
 	<div class="grid">
 		<Button

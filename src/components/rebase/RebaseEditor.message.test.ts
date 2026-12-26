@@ -35,9 +35,9 @@ beforeEach(() => {
 afterEach(restoreDomPolyfills);
 
 function summaryField(): HTMLElement {
-	return within(screen.getByRole("dialog")).getByPlaceholderText(
-		"Summary (required)",
-	);
+	return within(screen.getByRole("dialog")).getByRole("textbox", {
+		name: "Summary",
+	});
 }
 
 async function update(): Promise<void> {
@@ -240,7 +240,7 @@ describe("RebaseEditor message editor", () => {
 			await editor.chooseAction(0, "Squash");
 
 			expect(summaryField()).toHaveValue("feat: add login");
-			expect(screen.getByPlaceholderText("Body (optional)")).toHaveValue(
+			expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue(
 				"Wrapped\nbody\n\nfix: null check\n\nWrapped\nbody\n\ndocs: readme\n\nWrapped\nbody",
 			);
 		});

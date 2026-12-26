@@ -37,6 +37,7 @@ const submission = new CommitFormSubmission({
 });
 
 let subjectError = $state("");
+const errorId = $props.id();
 let subjectInput = $state<HTMLInputElement | null>(null);
 
 function setSubject(value: string) {
@@ -63,6 +64,8 @@ let stagedError = $derived.by(() => {
 	void session.mode;
 	return "";
 });
+
+const error = $derived(subjectError || stagedError);
 
 async function handleModeSwitch(newMode: CommitFormMode) {
 	if (newMode === session.mode) return;
@@ -111,7 +114,7 @@ async function handleSubmit() {
 
 	subjectError = missingSubject();
 	stagedError = subjectError ? "" : missingChanges();
-	if (subjectError || stagedError) return;
+	if (error) return;
 
 	await submission.send();
 }
@@ -120,7 +123,7 @@ function missingSubject(): string {
 	const optional = session.mode === "stash";
 	return optional || session.message.subject.trim()
 		? ""
-		: "Subject is required";
+		: "Summary is required";
 }
 
 // Stash repeats the backend's nothing_to_stash wording, so the user reads the
@@ -182,6 +185,9 @@ function submitOnClick(e: MouseEvent) {
 	<div class="flex flex-col gap-2">
 		<TextField
 			data-testid="commit-form-subject"
+			aria-label={session.mode === "stash" ? "Stash name" : "Summary"}
+			aria-invalid={subjectError !== ""}
+			aria-describedby={error ? errorId : undefined}
 			size="lg"
 			prose
 			bind:ref={subjectInput}
@@ -199,9 +205,13 @@ function submitOnClick(e: MouseEvent) {
 			class:resize-y={session.mode !== "stash"}
 		>
 			<div>
-				{#if subjectError || stagedError}
-					<p class="text-danger text-small leading-normal pb-1">
-						{subjectError || stagedError}
+				{#if error}
+					<p
+						id={errorId}
+						role="alert"
+						class="text-danger text-small leading-normal pb-1"
+					>
+						{error}
 					</p>
 				{:else if session.mode === "stash"}
 					<p class="text-text-muted text-small px-1">
@@ -212,6 +222,7 @@ function submitOnClick(e: MouseEvent) {
 			{#if session.mode !== "stash"}
 				<TextArea
 					fill
+					aria-label="Description"
 					bind:value={
 						() => session.message.body,
 						(body) => session.write({ body })

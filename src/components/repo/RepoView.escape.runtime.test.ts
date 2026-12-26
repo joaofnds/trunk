@@ -47,7 +47,9 @@ describe("RepoView on Escape", () => {
 		await host.openOn("first");
 		await press("Create new branch");
 
-		await pressEscapeIn(screen.getByPlaceholderText("New branch name"));
+		await pressEscapeIn(
+			screen.getByRole("textbox", { name: "New branch name" }),
+		);
 
 		expect(host.selection.row).toBe("first");
 	});

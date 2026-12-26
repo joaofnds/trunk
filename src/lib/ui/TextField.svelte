@@ -1,4 +1,9 @@
 <script lang="ts" module>
+/** A field names itself, or carries the `id` a `<label>` points at. */
+export type NamedField =
+	| { readonly "aria-label": string }
+	| { readonly id: string };
+
 type TextFieldVariant = "field" | "title" | "palette" | "bare";
 type TextFieldSize = "sm" | "md" | "lg";
 type TextFieldType = "text" | "search" | "email" | "url" | "tel" | "password";
@@ -48,7 +53,7 @@ type Unframed = Shared & {
 	readonly prose?: never;
 };
 
-type Props = Field | Title | Unframed;
+type Props = NamedField & (Field | Title | Unframed);
 
 let {
 	value = $bindable(),

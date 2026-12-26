@@ -71,7 +71,7 @@ export class UpdateRepositoryHarness {
 			target: { value: "latest commit summary" },
 		});
 		await fireEvent.input(
-			screen.getByPlaceholderText("Description (optional)"),
+			screen.getByRole("textbox", { name: "Description" }),
 			{ target: { value: "latest commit body" } },
 		);
 		await fireEvent.click(await screen.findByText("draft.txt"));

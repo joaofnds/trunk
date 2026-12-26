@@ -9,7 +9,12 @@ export const CODE_INSET = "px-2 py-1";
 <script lang="ts">
 import type { HTMLTextareaAttributes } from "svelte/elements";
 import { inputMethodTakes } from "../keyboard.js";
-import { FIELD_DISABLED, FIELD_FOCUS, FIELD_FRAME } from "./TextField.svelte";
+import {
+	FIELD_DISABLED,
+	FIELD_FOCUS,
+	FIELD_FRAME,
+	type NamedField,
+} from "./TextField.svelte";
 
 type Shared = Omit<HTMLTextareaAttributes, "class" | "style" | "value"> & {
 	readonly value?: string;
@@ -27,7 +32,7 @@ type Prose = Shared & {
 	readonly painted?: never;
 };
 
-type Props = Code | Prose;
+type Props = NamedField & (Code | Prose);
 
 let {
 	value = $bindable(),
