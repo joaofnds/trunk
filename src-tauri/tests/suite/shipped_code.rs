@@ -16,19 +16,29 @@ pub(crate) fn workspace_crate_roots() -> Vec<PathBuf> {
     roots
 }
 
-pub(crate) fn rust_files_under(folder: &Path) -> Vec<PathBuf> {
-    std::fs::read_dir(folder)
-        .expect("read a source directory")
-        .map(|entry| entry.expect("a directory entry").path())
-        .flat_map(|path| {
-            if path.is_dir() {
-                rust_files_under(&path)
-            } else {
-                vec![path]
-            }
-        })
-        .filter(|path| path.extension().is_some_and(|extension| extension == "rs"))
-        .collect()
+/// The files a release compiles from `root`, found through the modules each declares.
+pub(crate) fn shipped_files(root: &Path) -> Vec<PathBuf> {
+    let mut files = vec![root.to_path_buf()];
+    collect_declared(&items_of(root), root.parent().unwrap(), &mut files);
+
+    files
+}
+
+fn collect_declared(items: &[Item], folder: &Path, files: &mut Vec<PathBuf>) {
+    for item in items.iter().filter(|item| !is_test_only(item)) {
+        let Item::Mod(module) = item else {
+            continue;
+        };
+
+        let inside = folder.join(module.ident.to_string());
+        if let Some((_, items)) = &module.content {
+            collect_declared(items, &inside, files);
+        } else {
+            let file = file_of(module, folder);
+            collect_declared(&items_of(&file), &inside, files);
+            files.push(file);
+        }
+    }
 }
 
 pub(crate) fn items_of(file: &Path) -> Vec<Item> {
@@ -50,7 +60,11 @@ const TEST_ONLY: [&str; 3] = [
 ];
 
 pub(crate) fn is_test_only(item: &Item) -> bool {
-    attributes_of(item).iter().any(|attribute| {
+    marks_test_only(attributes_of(item))
+}
+
+pub(crate) fn marks_test_only(attributes: &[syn::Attribute]) -> bool {
+    attributes.iter().any(|attribute| {
         let written = attribute
             .meta
             .to_token_stream()
@@ -64,12 +78,20 @@ pub(crate) fn is_test_only(item: &Item) -> bool {
 fn attributes_of(item: &Item) -> &[syn::Attribute] {
     match item {
         Item::Const(item) => &item.attrs,
+        Item::Enum(item) => &item.attrs,
+        Item::ExternCrate(item) => &item.attrs,
         Item::Fn(item) => &item.attrs,
+        Item::ForeignMod(item) => &item.attrs,
         Item::Impl(item) => &item.attrs,
         Item::Macro(item) => &item.attrs,
         Item::Mod(item) => &item.attrs,
+        Item::Static(item) => &item.attrs,
         Item::Struct(item) => &item.attrs,
+        Item::Trait(item) => &item.attrs,
+        Item::TraitAlias(item) => &item.attrs,
+        Item::Type(item) => &item.attrs,
+        Item::Union(item) => &item.attrs,
         Item::Use(item) => &item.attrs,
-        _ => &[],
+        _ => panic!("the guards must read the attributes of every kind of item"),
     }
 }

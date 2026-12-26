@@ -3,11 +3,9 @@ use std::path::{Path, PathBuf};
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::visit::{self, Visit};
-use syn::{
-    Attribute, FnArg, ImplItem, Item, ItemFn, ItemImpl, ItemMod, Pat, Signature, TraitItemFn,
-};
+use syn::{Attribute, FnArg, ImplItem, Item, ItemFn, ItemImpl, Pat, Signature, TraitItemFn};
 
-use crate::shipped_code::{file_of, is_test_only, items_of, workspace_crate_roots};
+use crate::shipped_code::{is_test_only, items_of, shipped_files, workspace_crate_roots};
 
 const CONVENTIONS: [(&str, &str); 17] = [
     ("a", "b"),
@@ -40,13 +38,12 @@ pub(super) fn swappable_in_the_workspace() -> Vec<String> {
     let mut reader = Reader::default();
     let mut crate_roots = workspace_crate_roots();
     crate_roots.retain(|root| !root.ends_with("fixtures"));
-    for crate_root in crate_roots {
-        reader.folder = crate_root.join("src");
-        for file in ["lib.rs", "main.rs"].map(|name| reader.folder.join(name)) {
-            if file.is_file() {
-                reader.read(file);
-            }
-        }
+    let programs = crate_roots
+        .iter()
+        .flat_map(|root| ["src/lib.rs", "src/main.rs"].map(|file| root.join(file)))
+        .filter(|file| file.is_file());
+    for file in programs.flat_map(|root| shipped_files(&root)) {
+        reader.read(file);
     }
 
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -67,18 +64,17 @@ struct Found {
 
 #[derive(Default)]
 struct Reader {
-    folder: PathBuf,
     file: PathBuf,
     found: Vec<Found>,
 }
 
 impl Reader {
     fn read(&mut self, file: PathBuf) {
-        let declaring = std::mem::replace(&mut self.file, file);
-        for item in items_of(&self.file) {
-            self.visit_item(&item);
+        let items = items_of(&file);
+        self.file = file;
+        for item in &items {
+            self.visit_item(item);
         }
-        self.file = declaring;
     }
 
     fn check(&mut self, signature: &Signature) {
@@ -103,17 +99,6 @@ impl<'ast> Visit<'ast> for Reader {
         if !is_test_only(item) {
             visit::visit_item(self, item);
         }
-    }
-
-    fn visit_item_mod(&mut self, module: &'ast ItemMod) {
-        let file = file_of(module, &self.folder);
-        self.folder.push(module.ident.to_string());
-        if module.content.is_some() {
-            visit::visit_item_mod(self, module);
-        } else {
-            self.read(file);
-        }
-        self.folder.pop();
     }
 
     fn visit_item_fn(&mut self, function: &'ast ItemFn) {

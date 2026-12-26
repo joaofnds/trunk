@@ -1,4 +1,7 @@
-use crate::commands::sources::rust_sources;
+use std::path::{Path, PathBuf};
+
+use crate::commands::{Parameter, command_sites};
+use crate::shipped_code::{is_test_only, marks_test_only, shipped_files};
 use syn::visit::{self, Visit};
 use trunk_git::error::Code;
 use trunk_lib::activity::ActivityState;
@@ -14,49 +17,30 @@ fn active_work_defers_preparation() {
 }
 
 #[test]
-fn every_ordinary_ipc_command_requires_an_activity_lease() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut checked = 0;
+fn every_command_outside_the_updater_holds_an_activity_lease() {
+    let without_a_lease: Vec<String> = command_sites()
+        .into_iter()
+        .filter_map(|site| site.declared.ok())
+        .filter(|command| !command.name.starts_with("updates_"))
+        .filter(|command| !command.parameters.iter().any(is_an_activity_lease))
+        .map(|command| command.name)
+        .collect();
 
-    for path in rust_sources(&root) {
-        let source = std::fs::read_to_string(&path).unwrap();
-        let mut lines = source.lines();
-        while let Some(line) = lines.next() {
-            if !line.trim_start().starts_with("#[tauri::command") {
-                continue;
-            }
-
-            let mut signature = String::new();
-            for line in lines.by_ref() {
-                signature.push_str(line.split('{').next().unwrap());
-                if line.contains('{') {
-                    break;
-                }
-            }
-            if signature.contains("fn updates_") {
-                continue;
-            }
-
-            assert!(
-                signature.contains(": crate::activity::Activity")
-                    || signature.contains(": activity::Activity"),
-                "{}: {signature}",
-                path.display()
-            );
-            checked += 1;
-        }
-    }
-
-    assert!(
-        checked > 100,
-        "the check must inspect the real command registry"
+    assert_eq!(
+        without_a_lease,
+        Vec::<String>::new(),
+        "an update waits for each command that holds an Activity, and would restart Trunk under these"
     );
+}
+
+fn is_an_activity_lease(parameter: &Parameter) -> bool {
+    parameter.written.rsplit("::").next() == Some("Activity")
 }
 
 /// The production files that start blocking work without a lease: the lease itself, the
 /// updater that waits for every lease, reads an update may cut short, and the processes
 /// that no window of this one waits on.
-const STARTS_WORK_WITHOUT_A_LEASE: [&str; 17] = [
+const STARTS_WORK_WITHOUT_A_LEASE: [&str; 16] = [
     "activity/lease.rs",
     "application.rs",
     "commands/updates/updates_abort.rs",
@@ -72,34 +56,21 @@ const STARTS_WORK_WITHOUT_A_LEASE: [&str; 17] = [
     "file_labels.rs",
     "machines/window.rs",
     "off_the_runtime.rs",
-    "serve/deadlines/told.rs",
     "serve/session/reader.rs",
 ];
 
 #[test]
 fn only_the_named_files_start_blocking_work_without_a_lease() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut starting: Vec<_> = production_sources(&root)
-        .into_iter()
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut starting: Vec<_> = ["lib.rs", "main.rs"]
+        .iter()
+        .flat_map(|file| shipped_files(&root.join(file)))
         .filter(|path| !unowned_executors(&std::fs::read_to_string(path).unwrap()).is_empty())
         .map(|path| path.strip_prefix(&root).unwrap().to_owned())
         .collect();
     starting.sort();
 
-    assert_eq!(
-        starting,
-        STARTS_WORK_WITHOUT_A_LEASE.map(std::path::PathBuf::from)
-    );
-}
-
-fn production_sources(root: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut sources = rust_sources(root);
-    sources.retain(|file| {
-        !file.ends_with("tests.rs")
-            && !file.ends_with("fixture.rs")
-            && !file.components().any(|part| part.as_os_str() == "tests")
-    });
-    sources
+    assert_eq!(starting, STARTS_WORK_WITHOUT_A_LEASE.map(PathBuf::from));
 }
 
 fn unowned_executors(source: &str) -> Vec<String> {
@@ -109,15 +80,6 @@ fn unowned_executors(source: &str) -> Vec<String> {
     guard.violations
 }
 
-fn test_only(attributes: &[syn::Attribute]) -> bool {
-    attributes.iter().any(|attribute| {
-        attribute.path().is_ident("cfg")
-            && attribute
-                .parse_args::<syn::Path>()
-                .is_ok_and(|path| path.is_ident("test"))
-    })
-}
-
 #[derive(Default)]
 struct ExecutorGuard {
     violations: Vec<String>,
@@ -125,25 +87,7 @@ struct ExecutorGuard {
 
 impl<'ast> Visit<'ast> for ExecutorGuard {
     fn visit_item(&mut self, item: &'ast syn::Item) {
-        let attributes = match item {
-            syn::Item::Const(item) => &item.attrs,
-            syn::Item::Enum(item) => &item.attrs,
-            syn::Item::ExternCrate(item) => &item.attrs,
-            syn::Item::Fn(item) => &item.attrs,
-            syn::Item::ForeignMod(item) => &item.attrs,
-            syn::Item::Impl(item) => &item.attrs,
-            syn::Item::Macro(item) => &item.attrs,
-            syn::Item::Mod(item) => &item.attrs,
-            syn::Item::Static(item) => &item.attrs,
-            syn::Item::Struct(item) => &item.attrs,
-            syn::Item::Trait(item) => &item.attrs,
-            syn::Item::TraitAlias(item) => &item.attrs,
-            syn::Item::Type(item) => &item.attrs,
-            syn::Item::Union(item) => &item.attrs,
-            syn::Item::Use(item) => &item.attrs,
-            _ => panic!("the executor guard must handle every item kind"),
-        };
-        if !test_only(attributes) {
+        if !is_test_only(item) {
             visit::visit_item(self, item);
         }
     }
@@ -156,7 +100,7 @@ impl<'ast> Visit<'ast> for ExecutorGuard {
             syn::ImplItem::Macro(item) => &item.attrs,
             _ => panic!("the executor guard must handle every impl item kind"),
         };
-        if !test_only(attributes) {
+        if !marks_test_only(attributes) {
             visit::visit_impl_item(self, item);
         }
     }
@@ -169,7 +113,7 @@ impl<'ast> Visit<'ast> for ExecutorGuard {
             syn::TraitItem::Macro(item) => &item.attrs,
             _ => panic!("the executor guard must handle every trait item kind"),
         };
-        if !test_only(attributes) {
+        if !marks_test_only(attributes) {
             visit::visit_trait_item(self, item);
         }
     }

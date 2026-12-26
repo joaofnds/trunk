@@ -1,9 +1,8 @@
-use crate::commands::sources;
+use crate::shipped_code::shipped_files;
 use std::path::Path;
 
 fn searches_for_a_conflict_in_text(source: &str) -> Vec<&str> {
-    let production = source.split("#[cfg(test)]").next().unwrap();
-    production
+    source
         .lines()
         .filter(|line| {
             let line = line.to_lowercase();
@@ -30,9 +29,8 @@ fn a_search_for_a_conflict_in_text_is_found() {
 #[test]
 fn no_source_learns_of_a_conflict_from_gits_words() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut files = sources::rust_sources(&root.join("src"));
-    files.extend(sources::rust_sources(&root.join("git/src")));
-    files.retain(|file| !file.ends_with("tests.rs"));
+    let mut files = shipped_files(&root.join("src/lib.rs"));
+    files.extend(shipped_files(&root.join("git/src/lib.rs")));
     files.push(root.join("../src/components/staging/StagingPanel.svelte"));
 
     let searching: Vec<String> = files

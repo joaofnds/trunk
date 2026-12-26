@@ -6,7 +6,8 @@
 //! checks.
 use std::path::{Path, PathBuf};
 
-use crate::shipped_code::{rust_files_under, workspace_crate_roots};
+use crate::commands::sources::rust_sources;
+use crate::shipped_code::workspace_crate_roots;
 
 struct Fence {
     file: PathBuf,
@@ -91,7 +92,7 @@ fn no_doc_comment_carries_a_runnable_example() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let sources: Vec<PathBuf> = workspace_crate_roots()
         .iter()
-        .flat_map(|crate_root| rust_files_under(&crate_root.join("src")))
+        .flat_map(|crate_root| rust_sources(&crate_root.join("src")))
         .collect();
     assert!(
         !sources.is_empty(),
