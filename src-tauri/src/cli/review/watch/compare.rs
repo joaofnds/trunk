@@ -1,6 +1,6 @@
 use super::change::WatchChange;
 use super::snapshot::{ReviewSnap, Snapshot, ThreadSnap};
-use crate::cli::review::json::PinJson;
+use crate::cli::review::json::TargetJson;
 use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::replies::Reply;
 
@@ -86,10 +86,7 @@ fn thread_added(changes: &mut Vec<WatchChange>, added: &ThreadSnap) {
         thread: thread.id.clone(),
         state: thread.state,
         text: thread.text.clone(),
-        anchor: thread.target.anchor().cloned(),
-        commit_oid: thread.target.noted_commit(),
-        content_pin: PinJson::of(&thread.target),
-        whole_file: thread.target.is_whole_file(),
+        target: TargetJson::of(&thread.target),
     });
 
     changes.extend(
@@ -179,3 +176,6 @@ fn reply_added(on: &ThreadSnap, reply: &Reply) -> WatchChange {
         text: reply.text.clone(),
     }
 }
+
+#[cfg(test)]
+mod tests;

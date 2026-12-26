@@ -1,8 +1,10 @@
 use super::change::WatchChange;
+use crate::cli::review::json::TargetJson;
 use std::path::Path;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::reviews::ReviewState;
+use trunk_review::target::Target;
 use trunk_review::thread_state::ThreadState;
 
 fn event_name(change: &WatchChange) -> String {
@@ -24,10 +26,7 @@ fn changes_that_ask_for_an_answer() -> [WatchChange; 6] {
             thread: thread.clone(),
             state: ThreadState::Open,
             text: String::new(),
-            anchor: None,
-            commit_oid: None,
-            content_pin: None,
-            whole_file: false,
+            target: TargetJson::of(&Target::None),
         },
         WatchChange::ThreadEdited {
             review: review.clone(),

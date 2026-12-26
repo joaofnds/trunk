@@ -6,6 +6,8 @@
 //! store keys by would miss.
 
 mod address;
+#[cfg(test)]
+mod fixture;
 mod guide;
 mod json;
 mod list;

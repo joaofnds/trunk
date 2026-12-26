@@ -1,7 +1,6 @@
-use crate::cli::review::json::PinJson;
+use crate::cli::review::json::TargetJson;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
-use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::reviews::ReviewState;
@@ -38,14 +37,8 @@ pub(super) enum WatchChange {
         thread: ThreadId,
         state: ThreadState,
         text: String,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        anchor: Option<Anchor>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        commit_oid: Option<CommitId>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        content_pin: Option<PinJson>,
-        #[serde(skip_serializing_if = "std::ops::Not::not")]
-        whole_file: bool,
+        #[serde(flatten)]
+        target: TargetJson,
     },
     ThreadEdited {
         review: ReviewId,

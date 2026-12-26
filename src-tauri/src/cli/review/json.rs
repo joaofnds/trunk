@@ -15,10 +15,7 @@ pub(super) fn line(value: &impl Serialize) -> Result<String, TrunkError> {
     Ok(format!("{json}\n"))
 }
 
-/// One `threads --json` line. Optional fields are skipped rather than sent as
-/// null, exactly as `watch`'s `ThreadAdded` does: a reader tells a thread's
-/// shape by which of `anchor`, `commit_oid` and `content_pin` is present, and a
-/// null would read as an anchor.
+/// One `threads --json` line.
 #[derive(Serialize)]
 pub(super) struct ThreadLine<'a> {
     review: &'a ReviewId,
@@ -26,14 +23,8 @@ pub(super) struct ThreadLine<'a> {
     state: ThreadState,
     stale: bool,
     text: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    anchor: Option<&'a Anchor>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    commit_oid: Option<CommitId>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    content_pin: Option<PinJson>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    whole_file: bool,
+    #[serde(flatten)]
+    target: TargetJson,
 }
 
 impl<'a> ThreadLine<'a> {
@@ -44,10 +35,33 @@ impl<'a> ThreadLine<'a> {
             state: thread.state,
             stale: thread.stale,
             text: &thread.text,
-            anchor: thread.target.anchor(),
-            commit_oid: thread.target.noted_commit(),
-            content_pin: PinJson::of(&thread.target),
-            whole_file: thread.target.is_whole_file(),
+            target: TargetJson::of(&thread.target),
+        }
+    }
+}
+
+/// What a comment is about, as every JSON stream shows it. Optional fields are skipped
+/// rather than sent as null: a reader tells a thread's shape by which of `anchor`,
+/// `commit_oid` and `content_pin` is present, and a null would read as an anchor.
+#[derive(Serialize)]
+pub(super) struct TargetJson {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    anchor: Option<Anchor>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    commit_oid: Option<CommitId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    content_pin: Option<PinJson>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    whole_file: bool,
+}
+
+impl TargetJson {
+    pub(super) fn of(target: &Target) -> Self {
+        Self {
+            anchor: target.anchor().cloned(),
+            commit_oid: target.noted_commit(),
+            content_pin: PinJson::of(target),
+            whole_file: target.is_whole_file(),
         }
     }
 }
@@ -55,8 +69,8 @@ impl<'a> ThreadLine<'a> {
 /// A content pin as the JSON streams show it. A whole-file pin's block is the
 /// entire file, which the comment is about rather than quoting, so its block
 /// and ordinal are left out and only the file and its span remain.
-#[derive(Serialize, Clone)]
-pub(super) struct PinJson {
+#[derive(Serialize)]
+struct PinJson {
     file_path: String,
     start_line: u32,
     end_line: u32,
@@ -67,7 +81,7 @@ pub(super) struct PinJson {
 }
 
 impl PinJson {
-    pub(super) fn of(target: &Target) -> Option<Self> {
+    fn of(target: &Target) -> Option<Self> {
         let Target::CurrentFile { pin, scope } = target else {
             return None;
         };
@@ -96,3 +110,6 @@ impl PinJson {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
