@@ -1,9 +1,8 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-use trunk_review::reviewdb::commits::{self, ReviewCommit};
-use trunk_review::reviewdb::{now_secs, reviews};
+use trunk_review::commit_set;
+use trunk_review::reviewdb::now_secs;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::repo_path::RepoPath;
@@ -17,17 +16,6 @@ pub(crate) async fn add_review_commit<R: Runtime>(
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .change(move |store, canonical| {
-            let repo = git2::Repository::open(path.location()).map_err(TrunkError::from)?;
-            let commit = commit::find(&repo, oid.oid())?;
-            let subject = commit.as_ref().map(commit::summary).unwrap_or_default();
-            let member = ReviewCommit { oid, subject };
-
-            let now = now_secs();
-            store.write(|tx| {
-                let review_id = reviews::ensure_active(tx, canonical, now)?;
-                commits::seed(tx, &review_id, &[member])
-            })
-        })
+        .change(move |store, repo| commit_set::add(store, repo, oid, now_secs()))
         .await
 }

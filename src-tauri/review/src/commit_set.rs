@@ -1,3 +1,7 @@
+mod edit;
+
+pub use edit::{add, add_range, remove};
+
 use crate::reviewdb::ids::ReviewId;
 use std::collections::HashSet;
 use std::path::Path;
