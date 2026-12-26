@@ -1,8 +1,7 @@
 use trunk_git::error::TrunkError;
 use trunk_git::operation::cherry_pick;
 use trunk_git::tag;
-use trunk_git::undo::{self, Undo};
-use trunk_lib::operation::undo::{redo, undo};
+use trunk_git::undo::{Undo, redo, undo};
 use trunk_lib::user_git;
 
 use crate::common::context::TestContext;
@@ -30,19 +29,10 @@ impl TestContext {
     }
 
     pub(crate) fn undo_commit(&self) -> Result<Undo, TrunkError> {
-        let head = self.resolve_ref("HEAD").expect("HEAD did not resolve");
-        self.undo_commit_on(&head)
-    }
-
-    pub(crate) fn undo_commit_on(&self, expected_head: &str) -> Result<Undo, TrunkError> {
-        undo(&self.repo(), expected_head.parse()?)
+        undo(&self.repo(), self.id_of("HEAD"), user_git::command)
     }
 
     pub(crate) fn redo_commit(&self, undone: Undo) -> Result<(), TrunkError> {
-        redo(&self.repo(), undone)
-    }
-
-    pub(crate) fn check_undo_available(&self) -> Result<bool, TrunkError> {
-        undo::is_available(&self.repo())
+        redo(&self.repo(), undone, user_git::command)
     }
 }

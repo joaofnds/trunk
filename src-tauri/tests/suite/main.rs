@@ -11,7 +11,6 @@ mod cli;
 #[path = "../common/commands.rs"]
 mod commands;
 mod commit;
-mod commit_actions;
 #[path = "../common/mod.rs"]
 mod common;
 mod conflict_words;

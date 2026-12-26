@@ -2,12 +2,13 @@ use git2::{Commit, Reflog, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::head;
+use crate::git_process::{UsersGit, run};
+use crate::{head, write_gate};
 
 /// What HEAD's log calls an undo's reset and a redo's, so that a later undo can tell them
 /// from a reset of the user's own.
-pub const UNDO_ACTION: &str = "trunk undo";
-pub const REDO_ACTION: &str = "trunk redo";
+const UNDO_ACTION: &str = "trunk undo";
+const REDO_ACTION: &str = "trunk redo";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Undo {
@@ -15,13 +16,56 @@ pub struct Undo {
     pub lands_on: CommitId,
 }
 
+/// # Errors
+///
+/// Returns `undo_stale` when HEAD is no longer `expected_head`, the commit the user pressed
+/// Undo on, `nothing_to_undo` for the initial commit or a HEAD that last moved by something
+/// other than a commit, `merge_commit` for a merge, `undo_error` carrying git's own message
+/// when the reset fails, and the git error when HEAD or its log will not read.
+pub fn undo(
+    repo: &Repository,
+    expected_head: CommitId,
+    users_git: UsersGit,
+) -> Result<Undo, TrunkError> {
+    write_gate::hold_for_git(repo, |repo| {
+        // Read under the hold: an undo queued behind a pull or a commit would otherwise
+        // take back the commit that landed meanwhile, not the one the user pressed Undo on.
+        let undo = Undo::of_head(repo, expected_head)?;
+        run(
+            users_git(repo)
+                .env("GIT_REFLOG_ACTION", UNDO_ACTION)
+                .args(["reset", "--soft", "HEAD~1"]),
+            Code::UndoError,
+        )?;
+
+        Ok(undo)
+    })
+}
+
+/// # Errors
+///
+/// Returns `redo_stale` when HEAD has moved since the undo or the undone commit's one parent
+/// is not HEAD, `redo_missing` when that commit is not in the repository, `redo_error` when
+/// the reset fails, and the git error when HEAD or the commit will not read.
+pub fn redo(repo: &Repository, undo: Undo, users_git: UsersGit) -> Result<(), TrunkError> {
+    write_gate::hold_for_git(repo, |repo| {
+        check_redo(repo, undo)?;
+
+        // The `--` keeps a file named like the oid from being read as a path.
+        run(
+            users_git(repo).env("GIT_REFLOG_ACTION", REDO_ACTION).args([
+                "reset",
+                "--soft",
+                &undo.undone.to_string(),
+                "--",
+            ]),
+            Code::RedoError,
+        )
+    })
+}
+
 impl Undo {
-    /// # Errors
-    ///
-    /// Returns `undo_stale` when HEAD is no longer `expected_head`, `nothing_to_undo` for
-    /// the initial commit or a HEAD that last moved by something other than a commit,
-    /// `merge_commit` for a merge, and the git error when HEAD or its log will not read.
-    pub fn of_head(repo: &Repository, expected_head: CommitId) -> Result<Self, TrunkError> {
+    fn of_head(repo: &Repository, expected_head: CommitId) -> Result<Self, TrunkError> {
         let Some(head) = head::commit_if_still(repo, expected_head)? else {
             return Err(TrunkError::new(
                 Code::UndoStale,
@@ -66,13 +110,7 @@ pub fn is_available(repo: &Repository) -> Result<bool, TrunkError> {
 ///
 /// An undo from here took back a commit whose one parent is HEAD. Restoring any other
 /// commit would move the branch to history the user never made on it.
-///
-/// # Errors
-///
-/// Returns `redo_stale` when HEAD has moved since the undo or the undone commit's one
-/// parent is not HEAD, `redo_missing` when that commit is not in the repository, and the
-/// git error when HEAD or the commit will not read.
-pub fn check_redo(repo: &Repository, undo: Undo) -> Result<(), TrunkError> {
+fn check_redo(repo: &Repository, undo: Undo) -> Result<(), TrunkError> {
     if head::commit_if_still(repo, undo.lands_on)?.is_none() {
         return Err(TrunkError::new(
             Code::RedoStale,

@@ -1,11 +1,11 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::undo::Undo;
+use trunk_git::undo::{Undo, redo};
 
 use super::on_repository;
-use crate::operation::undo::redo;
 use crate::repo_path::RepoPath;
+use crate::user_git;
 
 #[tauri::command]
 pub(crate) async fn redo_commit<R: Runtime>(
@@ -22,7 +22,10 @@ pub(crate) async fn redo_commit<R: Runtime>(
         lands_on: expected_head_oid,
     };
 
-    on_repository::change(&activity, &app, path, move |repo| redo(repo, undo)).await
+    on_repository::change(&activity, &app, path, move |repo| {
+        redo(repo, undo, user_git::command)
+    })
+    .await
 }
 
 /// Two clones of one repository share every oid, so the position a redo names cannot tell

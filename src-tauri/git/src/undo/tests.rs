@@ -1,3 +1,6 @@
+mod offering;
+mod running;
+
 use git2::{Oid, Repository};
 use tempfile::TempDir;
 
