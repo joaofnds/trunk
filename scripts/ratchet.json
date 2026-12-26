@@ -171,7 +171,6 @@
 		"src/components/toolbar/UndoRedoButtons.test.ts": 2,
 		"src/components/updates/UpdatePanel.test.ts": 3,
 		"src/drive-menu.test.ts": 1,
-		"src/html-tags.test.ts": 6,
 		"src/lib/commit-hash-lookups.test.ts": 1,
 		"src/lib/dialog.test.ts": 1,
 		"src/lib/diff/build-diff-rows.threads.test.ts": 3,

@@ -10,6 +10,10 @@ import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
 import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
 import {
+	bareHtmlTags,
+	markupSinks,
+} from "./__tests__/helpers/markup-guards/html-tags.js";
+import {
 	handDrawnFolds,
 	offScaleGlyphs,
 	typedSymbols,
@@ -74,6 +78,16 @@ describe("markup classes", () => {
 		"%s puts a static value in a stylesheet rule, not a style directive (docs/design-system.md, Guards)",
 		(file) => {
 			expect(staticStyleDirectives(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s injects only the HTML the backend sanitized, read by markup (src/lib/markup.ts)",
+		(file) => {
+			const source = sourceOf(file);
+
+			expect(bareHtmlTags(file, { source })).toEqual([]);
+			expect(markupSinks(source)).toEqual([]);
 		},
 	);
 

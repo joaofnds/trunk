@@ -13,7 +13,7 @@ declare const sanitized: unique symbol;
 
 /** What a `{@html}` injects: the markup `rendered` holds, or nothing when what
  *  arrived is no Markup. The window does not parse a reply, so a server on
- *  another machine can put anything where a Markup belongs. `src/html-tags.test.ts`
+ *  another machine can put anything where a Markup belongs. `src/markup-classes.test.ts`
  *  fails on a `{@html}` that injects anything else. */
 export function markup(rendered: Markup): string {
 	const arrived: unknown = rendered;
