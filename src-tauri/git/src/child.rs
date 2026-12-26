@@ -1,6 +1,10 @@
+mod process_group;
+
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Output};
+
+pub use process_group::ProcessGroup;
 
 /// A command for `program` whose child holds no descriptor of Trunk's beyond
 /// its standard input, output and error once it runs its program.

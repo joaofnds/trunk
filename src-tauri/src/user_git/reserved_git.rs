@@ -2,11 +2,12 @@ use std::io::{self, ErrorKind};
 use std::process::Output;
 use std::time::Duration;
 
+use trunk_git::child::ProcessGroup;
 use trunk_git::error::{Code, TrunkError};
 
 use super::git_error::classify_git_error;
 use super::{RunningGit, UserGit, refusal};
-use crate::remote_ops::{self, RemoteProcess, RemoteReservation};
+use crate::remote_ops::{self, RemoteReservation};
 
 /// Git at work on a remote, which whoever cancels `reservation` stops.
 pub(crate) struct ReservedGit<'a> {
@@ -21,7 +22,7 @@ impl<'a> ReservedGit<'a> {
     ) -> Result<Self, TrunkError> {
         let running = git.spawn().map_err(unfinished)?;
         if let Some(pid) = running.id() {
-            reservation.attach(RemoteProcess { pid });
+            reservation.attach(ProcessGroup { pid });
         }
 
         Ok(Self {

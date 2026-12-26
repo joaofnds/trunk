@@ -1,6 +1,5 @@
 use super::*;
 use crate::repo_path::fixture::REPO;
-use trunk_git::test_repo::by;
 
 fn repo() -> RemoteTarget<'static> {
     worktree(&REPO, "/shared.git")
@@ -154,50 +153,6 @@ async fn ref_reconciliation_allows_foreground_and_unrelated_background_work() {
 
 #[cfg(unix)]
 #[test]
-fn foreground_cancellation_lets_git_remove_transaction_locks() {
-    use std::io::{BufRead, BufReader, Write};
-    use std::os::unix::process::CommandExt;
-    use std::process::{Command, Stdio};
-
-    let temp = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init_bare(temp.path()).unwrap();
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let signature = by("Mia", 100);
-    let oid = repo
-        .commit(None, &signature, &signature, "Initial", &tree, &[])
-        .unwrap();
-    let mut child = Command::new("git")
-        .args(["update-ref", "--stdin"])
-        .current_dir(temp.path())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
-        .unwrap();
-    let mut input = child.stdin.take().unwrap();
-    writeln!(input, "start\ncreate refs/heads/topic {oid}\nprepare").unwrap();
-    input.flush().unwrap();
-    let mut output = BufReader::new(child.stdout.take().unwrap());
-    let mut line = String::new();
-    output.read_line(&mut line).unwrap();
-    assert_eq!(line.trim(), "start: ok");
-    line.clear();
-    output.read_line(&mut line).unwrap();
-    assert_eq!(line.trim(), "prepare: ok");
-    assert!(repo.path().join("refs/heads/topic.lock").exists());
-
-    RemoteProcess { pid: child.id() }.stop();
-    let status = child.wait().unwrap();
-
-    assert!(!status.success());
-    assert!(!repo.path().join("refs/heads/topic.lock").exists());
-    assert!(repo.find_reference("refs/heads/topic").is_err());
-}
-
-#[cfg(unix)]
-#[test]
 fn a_quit_stops_a_background_fetch() {
     use std::os::unix::process::{CommandExt, ExitStatusExt};
     let running = Mutex::new(RemoteOps::default());
@@ -208,7 +163,7 @@ fn a_quit_stops_a_background_fetch() {
         .process_group(0)
         .spawn()
         .unwrap();
-    reservation.attach(RemoteProcess { pid: fetching.id() });
+    reservation.attach(ProcessGroup { pid: fetching.id() });
 
     running.lock().unwrap().stop_background();
 

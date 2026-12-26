@@ -4,10 +4,10 @@ use std::process::Output;
 use std::time::Duration;
 
 use tokio::time::timeout;
+use trunk_git::child::ProcessGroup;
 use trunk_git::users_git::read_from_start;
 
 use crate::off_the_runtime::off_the_runtime;
-use crate::remote_ops::RemoteProcess;
 
 const TIME_TO_STOP: Duration = Duration::from_secs(5);
 
@@ -25,7 +25,7 @@ impl RunningGit {
     }
 
     pub(crate) async fn wait_bounded(self, budget: Duration) -> io::Result<Output> {
-        let process = self.id().map(|pid| RemoteProcess { pid });
+        let process = self.id().map(|pid| ProcessGroup { pid });
         let mut wait = std::pin::pin!(self.wait());
         if let Ok(result) = timeout(budget, &mut wait).await {
             return result;

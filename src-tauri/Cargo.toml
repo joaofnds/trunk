@@ -103,13 +103,8 @@ signal-hook-registry = "1"
 [target.'cfg(windows)'.dependencies]
 # AttachConsole for the `trunk review` argv branch: the release binary is
 # windows_subsystem = "windows", so an interactive invocation has no console
-# until it attaches to its parent's. Threading waits retain an aborted remote
-# operation's ownership until its child has exited.
-windows-sys = { workspace = true, features = [
-  "Win32_Foundation",
-  "Win32_System_Console",
-  "Win32_System_Threading",
-] }
+# until it attaches to its parent's.
+windows-sys = { workspace = true, features = ["Win32_System_Console"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

@@ -1,8 +1,9 @@
 use std::sync::Mutex;
 
+use trunk_git::child::ProcessGroup;
 use trunk_git::error::TrunkError;
 
-use super::{Admission, RemoteOps, RemoteProcess, RemoteTarget, session_closed};
+use super::{Admission, RemoteOps, RemoteTarget, session_closed};
 
 struct WaitingForeground<'a> {
     running: &'a Mutex<RemoteOps>,
@@ -83,7 +84,7 @@ impl<'a> RemoteReservation<'a> {
 
     /// Attach the child only while the reservation still exists. Cancellation before
     /// spawn is remembered, so it cannot lose the newly created process.
-    pub(crate) fn attach(&self, process: RemoteProcess) {
+    pub(crate) fn attach(&self, process: ProcessGroup) {
         let mut running = self.running.lock().unwrap();
         let wanted = running
             .operations

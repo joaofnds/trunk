@@ -1,11 +1,11 @@
-/// A process that leads a group of its own, which holds everything it started.
+/// The process group a child leads, which holds everything it started.
 #[derive(Clone, Copy, Debug)]
-pub struct RemoteProcess {
+pub struct ProcessGroup {
     pub pid: u32,
 }
 
-impl RemoteProcess {
-    /// Asks the process to end, which git answers by removing the lock files it holds.
+impl ProcessGroup {
+    /// Asks the group to end, which git answers by removing the lock files it holds.
     #[cfg(unix)]
     pub fn stop(self) {
         self.signal(libc::SIGTERM);
@@ -16,16 +16,16 @@ impl RemoteProcess {
         self.kill();
     }
 
-    /// Ends a process that would not stop. Git leaves its lock files behind, and then
+    /// Ends a group that would not stop. Git leaves its lock files behind, and then
     /// refuses to write what they lock.
     #[cfg(unix)]
-    pub(crate) fn kill(self) {
+    pub fn kill(self) {
         self.signal(libc::SIGKILL);
     }
 
     #[cfg(windows)]
-    pub(crate) fn kill(self) {
-        let _ = trunk_git::child::command("taskkill")
+    pub fn kill(self) {
+        let _ = super::command("taskkill")
             .args(["/PID", &self.pid.to_string(), "/T", "/F"])
             .output();
     }
@@ -43,7 +43,7 @@ impl RemoteProcess {
     }
 
     #[cfg(unix)]
-    pub(super) fn kill_and_wait(self) {
+    pub fn kill_and_wait(self) {
         self.kill();
         let Some(pid) = i32::try_from(self.pid).ok().filter(|&pid| pid > 0) else {
             return;
@@ -57,7 +57,7 @@ impl RemoteProcess {
     }
 
     #[cfg(windows)]
-    pub(super) fn kill_and_wait(self) {
+    pub fn kill_and_wait(self) {
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::System::Threading::{
             INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
@@ -77,3 +77,6 @@ impl RemoteProcess {
         }
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

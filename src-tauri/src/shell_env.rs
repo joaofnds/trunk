@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use crate::remote_ops::RemoteProcess;
+use trunk_git::child::ProcessGroup;
 
 static SHELL_PATH: OnceLock<String> = OnceLock::new();
 
@@ -65,7 +65,7 @@ pub(crate) fn stop_background() {
     // Held while stopping, so the lookup cannot reap the shell in between.
     let asking = asked();
     if let Some(pid) = *asking {
-        RemoteProcess { pid }.kill();
+        ProcessGroup { pid }.kill();
     }
     drop(asking);
 }
@@ -145,7 +145,7 @@ fn ask_login_shell(
     let mut asking = asked();
     asking.take();
     if path.is_none() {
-        RemoteProcess { pid: child.id() }.kill();
+        ProcessGroup { pid: child.id() }.kill();
     }
     drop(asking);
     reap(child);

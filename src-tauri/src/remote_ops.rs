@@ -1,4 +1,3 @@
-mod process;
 mod reconciliation;
 mod reservation;
 
@@ -8,9 +7,9 @@ use std::sync::{Arc, Mutex};
 
 use crate::repo_path::RepoPath;
 use tokio::sync::Notify;
+use trunk_git::child::ProcessGroup;
 use trunk_git::error::{Code, TrunkError};
 
-pub(crate) use process::RemoteProcess;
 pub(crate) use reconciliation::wait_background_idle;
 pub use reservation::RemoteReservation;
 
@@ -19,7 +18,7 @@ struct Operation {
     path: RepoPath,
     common: PathBuf,
     kind: OperationKind,
-    process: Option<RemoteProcess>,
+    process: Option<ProcessGroup>,
     cancelled: bool,
 }
 
@@ -124,7 +123,7 @@ impl RemoteOps {
 
     /// A user operation still waiting for a background fetch is the one cancelled, and the
     /// fetch it waits for runs on.
-    pub fn cancel(&mut self, path: &RepoPath) -> Option<RemoteProcess> {
+    pub fn cancel(&mut self, path: &RepoPath) -> Option<ProcessGroup> {
         let mut waiter_cancelled = false;
         for waiter in self.waiters.values_mut() {
             if waiter.path == *path {
@@ -150,7 +149,7 @@ impl RemoteOps {
 
     /// An operation the user started is left to finish, since stopping a pull partway can
     /// leave a rebase half done.
-    pub(crate) fn cancel_background(&mut self, path: &RepoPath) -> Option<RemoteProcess> {
+    pub(crate) fn cancel_background(&mut self, path: &RepoPath) -> Option<ProcessGroup> {
         let operation = self.operations.values_mut().find(|operation| {
             operation.path == *path && operation.kind == OperationKind::Background
         })?;
