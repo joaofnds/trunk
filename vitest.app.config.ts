@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 
+import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/postcss";
 import { svelteTesting } from "@testing-library/svelte/vite";
@@ -14,7 +15,9 @@ export default defineConfig({
 	css: {
 		postcss: {
 			plugins: [
-				tailwindcss({ base: new URL("./src", import.meta.url).pathname }),
+				tailwindcss({
+					base: fileURLToPath(new URL("./src", import.meta.url)),
+				}),
 			],
 		},
 	},

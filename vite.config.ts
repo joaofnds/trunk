@@ -86,7 +86,9 @@ export default defineConfig({
 			// Scan only the frontend tree for class candidates, since the repo root
 			// also holds src-tauri/target, which is not source and is huge.
 			plugins: [
-				tailwindcss({ base: new URL("./src", import.meta.url).pathname }),
+				tailwindcss({
+					base: fileURLToPath(new URL("./src", import.meta.url)),
+				}),
 			],
 		},
 	},
