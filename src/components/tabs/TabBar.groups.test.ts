@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	aTab,
-	chipOf,
 	ShownTabStrip,
-	tabNamed,
 } from "../../__tests__/helpers/shown-tab-strip.js";
+import { chipOf, tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
 import { writeIn } from "../../__tests__/helpers/write-in.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";

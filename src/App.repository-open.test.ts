@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
+import { itemOf } from "./__tests__/helpers/tab-strip-parts.js";
 import type { TrunkError } from "./lib/invoke.js";
 import { toasts } from "./lib/toast.svelte.js";
 
@@ -327,11 +328,7 @@ describe("opening a recent repository", () => {
 			[activeTab],
 			[{ name: activeTab.repoName, path: activeTab.repoPath }],
 		);
-		const item = screen
-			.getByRole("tab", { name: activeTab.repoName, selected: true })
-			.closest(".tab-item");
-		if (!item) throw new Error("Missing active tab");
-
+		const item = itemOf(activeTab.repoName);
 		let revealed = false;
 		item.scrollIntoView = () => {
 			revealed = true;

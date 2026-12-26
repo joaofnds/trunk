@@ -2,10 +2,9 @@ import { within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
 	aTab,
-	chipOf,
 	ShownTabStrip,
-	textOf,
 } from "../../__tests__/helpers/shown-tab-strip.js";
+import { chipOf, textOf } from "../../__tests__/helpers/tab-strip-parts.js";
 import type { MachineGroup } from "../../lib/tabs/machine-groups.js";
 import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";

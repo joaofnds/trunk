@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import TabBar from "../../components/tabs/TabBar.svelte";
@@ -12,6 +12,7 @@ import { clockContext } from "./clock-context.js";
 import { FakeWindowTabs, type GivenTabs } from "./fake-window-tabs.svelte.js";
 import { repliesShown } from "./replies-shown.js";
 import { recordReveals } from "./reveal-recorder.js";
+import { tabStrip } from "./tab-strip-parts.js";
 
 type GivenStrip = Partial<GivenTabs> & Pick<GivenTabs, "tabs">;
 
@@ -64,7 +65,7 @@ export class ShownTabStrip {
 	}
 
 	get list(): HTMLElement {
-		return screen.getByRole("tablist", { name: "Repository tabs" });
+		return tabStrip();
 	}
 
 	get activated(): readonly string[] {
@@ -120,33 +121,6 @@ export class ShownTabStrip {
 		this.#connections.retry(machine);
 		flushSync();
 	}
-}
-
-export function tabNamed(name: string | RegExp): HTMLElement {
-	return screen.getByRole("tab", { name });
-}
-
-export function itemOf(name: string | RegExp): HTMLElement {
-	const item = tabNamed(name).closest<HTMLElement>(".tab-item");
-	if (!item) throw new Error(`no tab item around the tab named ${name}`);
-
-	return item;
-}
-
-export function closeOf(name: string): HTMLElement {
-	return within(itemOf(name)).getByRole("button", { name: "Close tab" });
-}
-
-export function chipOf(name: string): HTMLElement {
-	return screen.getByRole("button", { name: new RegExp(`^${name},`) });
-}
-
-export function tabTexts(): string[] {
-	return screen.getAllByRole("tab").map(textOf);
-}
-
-export function textOf(element: HTMLElement): string {
-	return element.textContent?.trim().replace(/\s+/g, " ") ?? "";
 }
 
 /** Clicks `element` with a button other than the primary one, and says whether

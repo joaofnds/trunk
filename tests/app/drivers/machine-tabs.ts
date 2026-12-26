@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 import { fireEvent, screen, within } from "@testing-library/svelte";
+import { tabReading } from "../../../src/__tests__/helpers/tab-strip-parts.js";
 import {
 	type MachineMemory,
 	NO_MACHINES,
@@ -10,7 +11,6 @@ import { setup } from "../harness/index.js";
 import { openContextMenu } from "./dom.js";
 import type { AppDriver } from "./index.js";
 import { seedRepositories } from "./saved-tabs.js";
-import { shownTab } from "./tab-strip.js";
 
 export async function onDelta(names: readonly string[]) {
 	const app = await setup({ otherMachines: true });
@@ -43,7 +43,7 @@ export const remembered: MachineMemory = {
 };
 
 export async function openShownTabMenu(app: AppDriver, label: string) {
-	const tab = shownTab(label);
+	const tab = tabReading(label);
 	if (tab === undefined) throw new Error(`no tab shows ${label}`);
 
 	await openContextMenu(tab, app.contextMenu, `the ${label} tab`);
@@ -57,7 +57,7 @@ export async function openInNewTab(
 	await app.newTab();
 	await app.openByName(tab.repoPath ?? "");
 	await app.elapseUntil(`the tab of ${label}`, () =>
-		shownTab(label) ? true : null,
+		tabReading(label) ? true : null,
 	);
 	await app.settled();
 }

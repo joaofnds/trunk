@@ -16,6 +16,14 @@ import { insideInert } from "./inert.js";
 import { repliesShown } from "./replies-shown.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import {
+	closeOf,
+	itemOf,
+	pickTab,
+	selectedTab,
+	tabStrip,
+	tabTexts,
+} from "./tab-strip-parts.js";
 import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
 export class StartupHarness {
@@ -52,6 +60,12 @@ export class StartupHarness {
 		cleanup();
 	}
 
+	async relaunch(): Promise<void> {
+		this.quit();
+		this.start();
+		await repliesShown();
+	}
+
 	async launch(): Promise<void> {
 		this.start();
 		await this.historyShown();
@@ -74,18 +88,15 @@ export class StartupHarness {
 	}
 
 	async activate(name: string): Promise<void> {
-		await fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+		await pickTab(name);
 	}
 
 	tabNames(): string[] {
-		return this.tabs().map(nameOf);
+		return tabTexts();
 	}
 
 	activeTab(): string | undefined {
-		return this.tabs()
-			.filter((tab) => tab.getAttribute("aria-selected") === "true")
-			.map(nameOf)
-			.at(0);
+		return selectedTab();
 	}
 
 	async pickRecent(name: string): Promise<void> {
@@ -107,12 +118,7 @@ export class StartupHarness {
 	}
 
 	async close(name: string): Promise<void> {
-		const item = screen.getByRole("tab", { name }).parentElement;
-		if (!item) throw new Error("tab has no container");
-
-		await fireEvent.click(
-			within(item).getByRole("button", { name: "Close tab" }),
-		);
+		await fireEvent.click(closeOf(name));
 	}
 
 	savedPreference(key: string): unknown {
@@ -126,10 +132,7 @@ export class StartupHarness {
 	}
 
 	dirty(name: string): boolean {
-		const item = screen.getByRole("tab", { name }).parentElement;
-		if (!item) throw new Error("tab has no container");
-
-		return item.querySelector(".dirty-dot") !== null;
+		return itemOf(name).querySelector(".dirty-dot") !== null;
 	}
 
 	async selectedHistoryRow(): Promise<HTMLElement> {
@@ -160,9 +163,7 @@ export class StartupHarness {
 
 	/** Whether the restart froze input in the tab strip and the view under it. */
 	frozen(): boolean {
-		const strip = insideInert(
-			screen.getByRole("tablist", { name: "Repository tabs" }),
-		);
+		const strip = insideInert(tabStrip());
 		const view = insideInert(screen.getByRole("main"));
 		if (strip !== view) {
 			throw new Error("the restart froze only a part of the window");
@@ -189,14 +190,4 @@ export class StartupHarness {
 			await repliesShown();
 		}
 	}
-
-	private tabs(): HTMLElement[] {
-		const strip = screen.getByRole("tablist", { name: "Repository tabs" });
-
-		return within(strip).getAllByRole("tab");
-	}
-}
-
-function nameOf(tab: HTMLElement): string {
-	return tab.textContent?.trim() ?? "";
 }

@@ -7,10 +7,9 @@ import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	aTab,
-	closeOf,
-	itemOf,
 	ShownTabStrip,
 } from "../../__tests__/helpers/shown-tab-strip.js";
+import { closeOf, itemOf } from "../../__tests__/helpers/tab-strip-parts.js";
 import { trackScrollActivity } from "../../lib/scroll/scrollbar-activity.js";
 import { THUMB_CLASS } from "../../lib/scroll/scrollbar-thumb.js";
 import TabBar from "./TabBar.svelte";

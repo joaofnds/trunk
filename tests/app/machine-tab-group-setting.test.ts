@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { strip } from "../../src/__tests__/helpers/tab-strip-parts.js";
 import { NO_MACHINES } from "../../src/lib/tabs/machine-groups.js";
 import {
 	deltaTabs,
@@ -9,7 +10,6 @@ import {
 	turnOffMachineGrouping,
 } from "./drivers/machine-tabs.js";
 import { launch, relaunch } from "./drivers/saved-tabs.js";
-import { strip } from "./drivers/tab-strip.js";
 import { teardown } from "./harness/index.js";
 
 describe("grouping each machine's tabs", () => {

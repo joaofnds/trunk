@@ -74,8 +74,25 @@ describe("a tab that opens another repository in place", () => {
 	});
 });
 
-describe("Ctrl+Tab", () => {
-	it("hands the arrow keys to the commit list of the tab it shows", async () => {
+describe("the tab shortcuts", () => {
+	it.each([
+		{ keys: "Cmd+1", press: { key: "1", metaKey: true }, tab: "first" },
+		{ keys: "Ctrl+Tab", press: { key: "Tab", ctrlKey: true }, tab: "last" },
+		{
+			keys: "Ctrl+Shift+Tab",
+			press: { key: "Tab", ctrlKey: true, shiftKey: true },
+			tab: "first",
+		},
+	])("select the $tab tab with $keys", async ({ press, tab }) => {
+		const app = StartupHarness.withThreeTabs();
+		await app.launch();
+
+		await fireEvent.keyDown(window, press);
+
+		expect(app.activeTab()).toBe(tab);
+	});
+
+	it("hand the arrow keys to the commit list of the tab they show", async () => {
 		const app = StartupHarness.withThreeTabs();
 		await app.launch();
 		const left = app.commitList();

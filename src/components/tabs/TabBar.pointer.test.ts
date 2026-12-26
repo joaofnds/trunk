@@ -3,10 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	aTab,
 	auxClick,
-	closeOf,
 	ShownTabStrip,
-	tabNamed,
 } from "../../__tests__/helpers/shown-tab-strip.js";
+import { closeOf, tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
 import TabBar from "./TabBar.svelte";
 
 describe(TabBar, () => {

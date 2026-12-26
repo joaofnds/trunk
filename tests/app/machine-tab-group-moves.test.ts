@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { chipOf, strip } from "../../src/__tests__/helpers/tab-strip-parts.js";
 import {
 	deltaTabs,
 	onDelta,
@@ -8,7 +9,7 @@ import {
 	remembered,
 } from "./drivers/machine-tabs.js";
 import { launch } from "./drivers/saved-tabs.js";
-import { chip, closeTab, strip } from "./drivers/tab-strip.js";
+import { closeTab } from "./drivers/tab-strip.js";
 import { teardown } from "./harness/index.js";
 
 describe("a repository moved between machine groups", () => {
@@ -76,7 +77,7 @@ describe("a repository moved between machine groups", () => {
 			machines: remembered,
 			active: "first",
 		});
-		await fireEvent.contextMenu(chip("delta"));
+		await fireEvent.contextMenu(chipOf("delta"));
 		await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 		await app.settled();
 

@@ -293,7 +293,6 @@
 		"tests/app/settings-sharing.test.ts": 1,
 		"tests/app/staging-tree-expansion.test.ts": 3,
 		"tests/app/stall-reports.test.ts": 1,
-		"tests/app/tab-group-editor.test.ts": 1,
 		"tests/app/uncommitted-line-history.test.ts": 1,
 		"tests/app/wait-diagnostics.test.ts": 1,
 		"tests/app/working-tree-file-comment.test.ts": 1,

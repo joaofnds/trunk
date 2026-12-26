@@ -5,15 +5,7 @@ import type { RepoSpec } from "../harness/host-client.js";
 import { remount, setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
 
-export const work: TabGroup = {
-	id: "work",
-	name: "work",
-	color: 2,
-	folded: false,
-	members: ["second", "third"],
-};
-
-export const ONE_COMMIT: RepoSpec = {
+const ONE_COMMIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "README.md", content: "hello\n" },
 		{ step: "commit", message: "Add readme" },
@@ -83,13 +75,6 @@ export async function relaunch(app: AppDriver) {
 	await app.settled();
 	await remount();
 	await app.settled();
-}
-
-export function repositoryCommands(app: AppDriver): string[] {
-	return app
-		.invokes()
-		.map(({ cmd }) => cmd)
-		.filter((cmd) => /^(open|close|force_close)_repo$/.test(cmd));
 }
 
 export async function savedTabs(app: AppDriver) {

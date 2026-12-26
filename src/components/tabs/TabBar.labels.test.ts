@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
 	aTab,
 	ShownTabStrip,
-	tabNamed,
-	tabTexts,
 } from "../../__tests__/helpers/shown-tab-strip.js";
+import { tabNamed, tabTexts } from "../../__tests__/helpers/tab-strip-parts.js";
 import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import TabBar from "./TabBar.svelte";
 

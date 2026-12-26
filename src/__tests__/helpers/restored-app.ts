@@ -59,12 +59,6 @@ export class RestoredApp extends StartupHarness {
 		});
 	}
 
-	async relaunch(): Promise<void> {
-		this.quit();
-		this.start();
-		await repliesShown();
-	}
-
 	async showTab(name: string): Promise<void> {
 		await this.activate(name);
 		await repliesShown();

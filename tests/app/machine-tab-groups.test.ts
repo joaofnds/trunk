@@ -1,5 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+	chipOf,
+	closedChipOf,
+	laneOf,
+	selectedTab,
+	strip,
+} from "../../src/__tests__/helpers/tab-strip-parts.js";
 import { NO_MACHINES } from "../../src/lib/tabs/machine-groups.js";
 import { openContextMenu } from "./drivers/dom.js";
 import {
@@ -9,15 +16,7 @@ import {
 	remembered,
 } from "./drivers/machine-tabs.js";
 import { launch } from "./drivers/saved-tabs.js";
-import {
-	chip,
-	closedChip,
-	closeGroup,
-	laneOf,
-	openTabMenu,
-	selectedTab,
-	strip,
-} from "./drivers/tab-strip.js";
+import { closeGroup, openTabMenu } from "./drivers/tab-strip.js";
 import { teardown } from "./harness/index.js";
 
 describe("a machine's tab group", () => {
@@ -75,11 +74,11 @@ describe("a machine's tab group", () => {
 			groups: [deltaTabs],
 			machines: remembered,
 		});
-		await fireEvent.contextMenu(chip("delta"));
+		await fireEvent.contextMenu(chipOf("delta"));
 		await fireEvent.click(screen.getByRole("button", { name: "Green" }));
 		await closeGroup(app, "delta");
 		await openContextMenu(
-			closedChip("delta"),
+			closedChipOf("delta"),
 			app.contextMenu,
 			"the closed delta chip",
 		);
@@ -88,7 +87,7 @@ describe("a machine's tab group", () => {
 
 		await openInNewTab(app, tab("Third"), folder("Third"));
 
-		expect(laneOf(chip("delta"))).toBe("var(--lane-4)");
+		expect(laneOf(chipOf("delta"))).toBe("var(--lane-4)");
 	});
 
 	it("gives a new group a color no machine keeps", async () => {
@@ -105,6 +104,6 @@ describe("a machine's tab group", () => {
 		app.contextMenu.choose("Add to New Group");
 		await app.settled();
 
-		expect(laneOf(chip("Unnamed group"))).toBe("var(--lane-1)");
+		expect(laneOf(chipOf("Unnamed group"))).toBe("var(--lane-1)");
 	});
 });

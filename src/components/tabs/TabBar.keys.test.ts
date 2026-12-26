@@ -3,11 +3,13 @@ import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 import {
 	aTab,
+	ShownTabStrip,
+} from "../../__tests__/helpers/shown-tab-strip.js";
+import {
 	chipOf,
 	itemOf,
-	ShownTabStrip,
 	tabNamed,
-} from "../../__tests__/helpers/shown-tab-strip.js";
+} from "../../__tests__/helpers/tab-strip-parts.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
 

@@ -1,35 +1,72 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import { relaunch, restore, savedTabs } from "./drivers/saved-tabs.js";
-import { closeTab, pickTab, selectedTab, strip } from "./drivers/tab-strip.js";
-import { remount, teardown } from "./harness/index.js";
+import {
+	chipOf,
+	laneOf,
+	pickTab,
+	selectedTab,
+	strip,
+} from "../../src/__tests__/helpers/tab-strip-parts.js";
+import { work } from "../../src/__tests__/helpers/work-group.js";
+import {
+	launch,
+	relaunch,
+	restore,
+	savedTabs,
+	seedRepositories,
+} from "./drivers/saved-tabs.js";
+import { closeGroup, closeTab, openTabMenu } from "./drivers/tab-strip.js";
+import { remount, setup, teardown } from "./harness/index.js";
 
-describe("tab restoration", () => {
+const THREE = ["First", "Second", "Third"];
+
+describe("the tab strip after a relaunch", () => {
 	afterEach(teardown);
 
-	it.each([
-		{ shortcut: "Cmd+2", key: { key: "2", metaKey: true }, name: "Second" },
-		{
-			shortcut: "Ctrl+Tab",
-			key: { key: "Tab", ctrlKey: true },
-			name: "Second",
-		},
-		{
-			shortcut: "Ctrl+Shift+Tab",
-			key: { key: "Tab", ctrlKey: true, shiftKey: true },
-			name: "Third",
-		},
-	])("restores the tab chosen with $shortcut", async ({ key, name }) => {
-		const app = await restore(["First", "Second", "Third"]);
+	it("selects the tab selected last", async () => {
+		const app = await restore(THREE);
+		await fireEvent.keyDown(window, { key: "2", metaKey: true });
 
-		await fireEvent.keyDown(window, key);
-		const chosen = selectedTab();
 		await relaunch(app);
 
-		expect({ chosen, restored: selectedTab() }).toEqual({
-			chosen: name,
-			restored: name,
+		expect(selectedTab()).toBe("Second");
+	});
+
+	it("holds the tabs in the order a move left them", async () => {
+		const app = await restore(THREE);
+		await openTabMenu(app, "Second");
+		app.contextMenu.choose("Move Right");
+		await app.settled();
+
+		await relaunch(app);
+
+		expect(strip()).toEqual(["First", "Third", "Second"]);
+	});
+
+	it("holds a group under the name and color it was given", async () => {
+		const app = await restore(THREE, [work]);
+		await fireEvent.contextMenu(chipOf("work"));
+		await fireEvent.input(screen.getByRole("textbox", { name: "Group name" }), {
+			target: { value: "web" },
 		});
+		await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+
+		await relaunch(app);
+
+		expect(strip()).toEqual(["First", "[web, 2 tabs]", "Second", "Third"]);
+		expect(laneOf(chipOf("web"))).toBe("var(--lane-4)");
+	});
+
+	it("holds a closed group", async () => {
+		const app = await setup();
+		await app.settled();
+		const tab = await seedRepositories(app, THREE);
+		await launch(app, { open: THREE.map(tab), groups: [work] });
+		await closeGroup(app, "work");
+
+		await relaunch(app);
+
+		expect(strip()).toEqual(["First", "[work, 2 tabs, closed]"]);
 	});
 
 	describe("when the window is replaced before its restore reaches native", () => {
