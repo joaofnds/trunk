@@ -17,19 +17,23 @@ pub(crate) struct ServeHarness {
     login_shell: PathBuf,
     pub(super) secret: bool,
     pub(super) sessions_at_once: Option<usize>,
-    installed: Option<Arc<tempfile::TempDir>>,
 }
 
 impl ServeHarness {
-    pub(crate) fn setup(trunk: &str) -> Self {
+    /// Runs a copy of `built`, since a listener that finds its own program replaced
+    /// starts again, and a build in this checkout replaces the one cargo built.
+    pub(crate) fn setup(built: &Path) -> Self {
+        let home = tempfile::tempdir().unwrap();
+        let trunk = home.path().join("trunk");
+        std::fs::copy(built, &trunk).unwrap();
+
         Self {
-            trunk: PathBuf::from(trunk),
-            home: Arc::new(tempfile::tempdir().unwrap()),
+            trunk,
+            home: Arc::new(home),
             data_dir: Some(Arc::new(tempfile::tempdir().unwrap())),
             login_shell: PathBuf::from("/bin/sh"),
             secret: true,
             sessions_at_once: None,
-            installed: None,
         }
     }
 
@@ -57,22 +61,8 @@ impl ServeHarness {
         self
     }
 
-    #[must_use]
-    pub(crate) fn with_a_trunk_of_its_own(mut self) -> Self {
-        let installed = tempfile::tempdir().unwrap();
-        let trunk = installed.path().join("trunk");
-        std::fs::copy(&self.trunk, &trunk).unwrap();
-        self.trunk = trunk;
-        self.installed = Some(Arc::new(installed));
-        self
-    }
-
     pub(crate) fn update_trunk(&self) {
-        let installed = self
-            .installed
-            .as_ref()
-            .expect("the harness runs a trunk of its own");
-        let updated = installed.path().join("trunk.new");
+        let updated = self.trunk.with_extension("new");
         std::fs::copy(&self.trunk, &updated).unwrap();
         std::fs::rename(&updated, &self.trunk).unwrap();
     }

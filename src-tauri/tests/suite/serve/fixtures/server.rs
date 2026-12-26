@@ -1,9 +1,11 @@
+use std::path::Path;
+
 use crate::common::context::TestContext;
 use crate::common::serve::harness::ServeHarness;
 use crate::common::serve::web_socket::Login;
 
 pub(crate) fn harness() -> ServeHarness {
-    ServeHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+    ServeHarness::setup(Path::new(env!("CARGO_BIN_EXE_trunk")))
 }
 
 pub(crate) fn repository() -> TestContext {
