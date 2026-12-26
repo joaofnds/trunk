@@ -9,7 +9,9 @@ import {
 	DOT_RADIUS,
 	EDGE_STROKE,
 	LANE_WIDTH,
+	MERGE_RADIUS,
 	MERGE_STROKE,
+	OUTLINED_RADIUS,
 } from "../src/lib/graph/graph-constants.js";
 import {
 	buildOverlayPaths,
@@ -230,16 +232,16 @@ export function marker(n: OverlayNode): string {
 	const [x, y] = [cx(n.x), cy(n.y)];
 
 	if (n.mark === "wip") {
-		return `<path d="${wipMarkerPath(x, y, DOT_RADIUS)}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}"/>`;
+		return `<path d="${wipMarkerPath(x, y, OUTLINED_RADIUS)}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}"/>`;
 	}
 
 	if (n.mark === "stash") {
-		const side = DOT_RADIUS * 2;
-		return `<rect x="${x - DOT_RADIUS}" y="${y - DOT_RADIUS}" width="${side}" height="${side}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}" stroke-dasharray="${DASH} ${DASH}"/>`;
+		const side = OUTLINED_RADIUS * 2;
+		return `<rect x="${x - OUTLINED_RADIUS}" y="${y - OUTLINED_RADIUS}" width="${side}" height="${side}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}" stroke-dasharray="${DASH} ${DASH}"/>`;
 	}
 
 	if (n.mark === "merge") {
-		return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="var(--bg-1)" stroke="${color}" stroke-width="${MERGE_STROKE}"/>`;
+		return `<circle cx="${x}" cy="${y}" r="${MERGE_RADIUS}" fill="var(--bg-1)" stroke="${color}" stroke-width="${MERGE_STROKE}"/>`;
 	}
 
 	return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="${color}"/>`;

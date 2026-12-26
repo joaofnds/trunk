@@ -6,7 +6,9 @@ import {
 	DASH,
 	DOT_RADIUS,
 	EDGE_STROKE,
+	MERGE_RADIUS,
 	MERGE_STROKE,
+	OUTLINED_RADIUS,
 } from "../../lib/graph/graph-constants.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
 import { laneColor } from "../../lib/lane-color.js";
@@ -20,8 +22,6 @@ interface Props {
 const { node, cx, cy }: Props = $props();
 
 const color = $derived(laneColor(node.colorIndex));
-
-const OUTLINED_RADIUS = DOT_RADIUS - EDGE_STROKE / 2;
 </script>
 
 {#if node.mark === "wip"}
@@ -46,7 +46,7 @@ const OUTLINED_RADIUS = DOT_RADIUS - EDGE_STROKE / 2;
 	<circle
 		{cx}
 		{cy}
-		r={DOT_RADIUS - MERGE_STROKE / 2}
+		r={MERGE_RADIUS}
 		fill="var(--color-surface)"
 		stroke={color}
 		stroke-width={MERGE_STROKE}

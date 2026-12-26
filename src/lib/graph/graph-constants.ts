@@ -6,6 +6,9 @@ export const DOT_RADIUS = 6;
 export const EDGE_STROKE = 1.5;
 export const MERGE_STROKE = 2;
 export const PILL_STROKE = 1;
+/** A hollow mark's stroke stays inside the size of a filled dot. */
+export const OUTLINED_RADIUS = DOT_RADIUS - EDGE_STROKE / 2;
+export const MERGE_RADIUS = DOT_RADIUS - MERGE_STROKE / 2;
 
 export const DASH = 3;
 
