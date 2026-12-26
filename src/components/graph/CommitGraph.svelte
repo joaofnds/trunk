@@ -137,7 +137,6 @@ const pans = new ColumnPans({
 	messageWidth: () => header?.messageWidth() ?? 0,
 	trackRows() {
 		void pages.rows;
-		void wip.summary;
 		void columns.widths;
 		void rowWidth;
 	},
