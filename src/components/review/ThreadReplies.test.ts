@@ -32,17 +32,15 @@ function aFollow(createdAt: number): ThreadFollow {
 
 describe(ThreadReplies, () => {
 	it("dims what the replies of a dismissed thread say", () => {
-		const { container } = showReplies({ replies: oneReply, dismissed: true });
+		showReplies({ replies: oneReply, dismissed: true });
 
-		expect(container.querySelector(".thread-replies")).toHaveClass(
-			"thread-replies-dismissed",
-		);
+		expect(screen.getByRole("list")).toHaveClass("thread-replies-dismissed");
 	});
 
 	it("keeps the replies of any other thread strong", () => {
-		const { container } = showReplies({ replies: oneReply, dismissed: false });
+		showReplies({ replies: oneReply, dismissed: false });
 
-		expect(container.querySelector(".thread-replies")).not.toHaveClass(
+		expect(screen.getByRole("list")).not.toHaveClass(
 			"thread-replies-dismissed",
 		);
 	});

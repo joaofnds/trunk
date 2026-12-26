@@ -18,7 +18,8 @@ const location = $derived(threadLocation(thread));
 </script>
 
 <span
-	class="comment-card-scope inline-flex shrink-0 items-stretch self-stretch whitespace-nowrap text-small text-text-muted"
+	data-testid="thread-scope"
+	class="inline-flex shrink-0 items-stretch self-stretch whitespace-nowrap text-small text-text-muted"
 	data-tooltip={location !== null && onjump
 		? fullLocation(location)
 		: undefined}

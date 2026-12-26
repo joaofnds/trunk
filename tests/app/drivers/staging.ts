@@ -1,5 +1,6 @@
 import {
 	ADDED_LINE,
+	CHANGED_WORD,
 	DELETED_LINE,
 	DIFF_LINE,
 	HUNK_HEADER,
@@ -33,8 +34,8 @@ const UNSTAGED_SECTION = '[data-testid="staging-unstaged-section"]';
 const STAGED_SECTION = '[data-testid="staging-staged-section"]';
 const CONFLICTED_SECTION = '[data-testid="staging-conflicted-section"]';
 const FILE_ROW = '[data-testid="staging-file"]';
-const STAGING_ACTION = `${HUNK_HEADER} button, .file-actions button`;
-const HUNK_RANGE = `${HUNK_HEADER} .hunk-header-text`;
+const STAGING_ACTION = `${HUNK_HEADER} button, [aria-label="File actions"] button`;
+const HUNK_RANGE = `${HUNK_HEADER} [data-testid="hunk-range"]`;
 const CODE = `${DIFF_LINE} ${LINE_CODE}`;
 const ADDED_CODE = `${ADDED_LINE} ${LINE_CODE}`;
 const DELETED_CODE = `${DELETED_LINE} ${LINE_CODE}`;
@@ -193,11 +194,11 @@ export class StagingDriver {
 	}
 
 	emphasizedRemoved(): string[] {
-		return contentsOf(`${DELETED_CODE} .word-delete`);
+		return contentsOf(`${DELETED_CODE} ${CHANGED_WORD}`);
 	}
 
 	emphasizedAdded(): string[] {
-		return contentsOf(`${ADDED_CODE} .word-add`);
+		return contentsOf(`${ADDED_CODE} ${CHANGED_WORD}`);
 	}
 
 	async stageHunk(ordinal: number): Promise<void> {

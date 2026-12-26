@@ -29,8 +29,8 @@ function sourceMenu(node: HTMLElement) {
 	class="rendered-block"
 	class:md-added={block.tint === "added"}
 	class:md-removed={block.tint === "removed"}
-	class:no-wash={!block.wash}
-	class:hunk-highlight={changes.lit(change)}
+	data-wash={block.wash ? undefined : "none"}
+	data-lit={changes.lit(change) ? "" : undefined}
 	use:externalLinks
 	{@attach changes.mark(change)}
 	{@attach sourceMenu}
@@ -47,11 +47,11 @@ function sourceMenu(node: HTMLElement) {
 	padding: var(--space-2) var(--md-prose-inset);
 	min-width: 0;
 }
-.hunk-highlight {
+.rendered-block[data-lit] {
 	animation: hunk-flash var(--diff-flash-duration) ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-	.hunk-highlight {
+	.rendered-block[data-lit] {
 		animation-timing-function: step-end;
 	}
 }

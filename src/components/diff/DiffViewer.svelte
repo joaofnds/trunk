@@ -178,7 +178,9 @@ const inlineComposer = $derived(
 </script>
 
 {#snippet composerFooter(card: DiffComposer["card"])}
-	<div class="composer-footer">{@render card("footer")}</div>
+	<div data-testid="composer-footer" class="composer-footer"
+		>{@render card("footer")}</div
+	>
 {/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">

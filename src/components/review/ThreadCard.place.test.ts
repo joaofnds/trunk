@@ -9,6 +9,11 @@ import {
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import {
+	EXCERPT,
+	THREAD_FILE,
+	THREAD_SCOPE,
+} from "../../__tests__/helpers/thread-parts.js";
 import type { Thread } from "../../lib/command-replies.js";
 import ThreadCard from "./ThreadCard.svelte";
 
@@ -61,9 +66,7 @@ describe(ThreadCard, () => {
 		])("names $place", ({ thread, named }) => {
 			const { container } = showThread(thread);
 
-			expect(
-				container.querySelector(".comment-card-fileref")?.textContent,
-			).toBe(named);
+			expect(container.querySelector(THREAD_FILE)?.textContent).toBe(named);
 		});
 	});
 
@@ -86,9 +89,7 @@ describe(ThreadCard, () => {
 		])("names $place without the file", ({ thread, named }) => {
 			const { container } = showThread(thread, { scoped: true });
 
-			expect(container.querySelector(".comment-card-scope")).toHaveTextContent(
-				named,
-			);
+			expect(container.querySelector(THREAD_SCOPE)).toHaveTextContent(named);
 			expect(screen.queryByText("src/foo.ts")).not.toBeInTheDocument();
 		});
 
@@ -222,7 +223,7 @@ describe(ThreadCard, () => {
 		it("dims the code it was written on", () => {
 			const { container } = showThread(aLineComment({ stale: true }));
 
-			expect(container.querySelector(".comment-card-diff")).toHaveClass(
+			expect(container.querySelector(EXCERPT)).toHaveClass(
 				"comment-card-diff-dim",
 			);
 		});

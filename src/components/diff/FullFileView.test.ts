@@ -8,12 +8,17 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { COMPOSER_ROW } from "../../__tests__/helpers/composer-parts.js";
 import {
+	COMMENT_ROW,
 	DIFF_CONTENT,
 	DIFF_LINE,
 	DIFF_ROWS,
 	DIFF_VIEWPORT,
+	INVISIBLE,
 	LINE_CODE,
+	LINE_NUMBER,
+	TRAILING_SPACE,
 } from "../../__tests__/helpers/diff-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
@@ -28,6 +33,7 @@ import {
 	COMPOSER_TEXT,
 	composerOn,
 } from "../../__tests__/helpers/open-composer.js";
+import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { markerColumnOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine } from "../../lib/command-replies.js";
@@ -47,7 +53,7 @@ function firstLine(): Element | null {
 }
 
 function lineArea(): HTMLElement {
-	const area = document.querySelector<HTMLElement>(".list-area");
+	const area = document.querySelector<HTMLElement>("[data-pane]");
 	if (!area) throw new Error("the file is not on screen");
 
 	return area;
@@ -62,7 +68,7 @@ function viewport(): Element {
 
 function resizablePane() {
 	const pane = reportWidthOf(
-		(target) => target.matches(".list-area, [data-measured-row]"),
+		(target) => target.matches("[data-pane], [data-measured-row]"),
 		900,
 	);
 
@@ -97,9 +103,7 @@ describe("FullFileView", () => {
 
 		const numbers = Array.from(
 			document.querySelectorAll(`${DIFF_LINE}[data-flat-index]`),
-		).map((row) =>
-			Array.from(row.querySelectorAll(".gutter-num")).map((n) => n.textContent),
-		);
+		).map((row) => textsOf(row, LINE_NUMBER));
 		expect(numbers).toEqual([["1"], ["2"]]);
 	});
 
@@ -262,7 +266,7 @@ describe("FullFileView whitespace", () => {
 			context: clockContext(),
 		});
 
-		expect(document.querySelector(".invisible-char")).toHaveTextContent("→·");
+		expect(document.querySelector(INVISIBLE)).toHaveTextContent("→·");
 	});
 
 	it.each([
@@ -282,9 +286,7 @@ describe("FullFileView whitespace", () => {
 				context: clockContext(),
 			});
 
-			const trailing = Array.from(document.querySelectorAll(".trailing-ws"));
-
-			expect(trailing.map((mark) => mark.textContent)).toEqual(["··"]);
+			expect(textsOf(document.body, TRAILING_SPACE)).toEqual(["··"]);
 		},
 	);
 });
@@ -320,7 +322,7 @@ describe("FullFileView thread marker", () => {
 			context: clockContext(),
 		});
 
-		const row = document.querySelector(`${DIFF_ROWS} .comment-row`);
+		const row = document.querySelector(`${DIFF_ROWS} ${COMMENT_ROW}`);
 
 		expect(row).toHaveStyle("position: sticky; left: 0");
 	});
@@ -333,8 +335,8 @@ describe("FullFileView thread marker", () => {
 				context: clockContext(),
 			});
 
-			expect(document.querySelectorAll(".thread-marker-cell")).toHaveLength(
-				document.querySelectorAll(`${DIFF_LINE}:not(.metrics-probe)`).length,
+			expect(screen.getAllByTestId("marker-column")).toHaveLength(
+				document.querySelectorAll(DIFF_LINE).length,
 			);
 		},
 	);
@@ -361,7 +363,7 @@ describe("FullFileView composer", () => {
 			context: clockContext(),
 		});
 
-		const row = screen.getByText(COMPOSER_TEXT).closest(".composer-row");
+		const row = screen.getByText(COMPOSER_TEXT).closest(COMPOSER_ROW);
 
 		expect(row).toHaveStyle("position: sticky; left: 0");
 	});

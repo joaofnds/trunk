@@ -61,7 +61,7 @@ export function edgeMeetsCard(card: Element, lines: number): boolean {
 export function readTail(viewport: Element, latest: string) {
 	const surface = viewport.querySelector('[data-testid="diff-surface"]');
 	const reply = Array.from(
-		viewport.querySelectorAll(".thread-reply-text"),
+		viewport.querySelectorAll("[data-thread-reply-body]"),
 	).find((message) => message.textContent?.trim() === latest);
 	const composer = viewport.querySelector('textarea[aria-label="Reply"]');
 	const isReachable = (target: Element | null | undefined) =>
@@ -81,7 +81,9 @@ function drawnLines(viewport: Element): DrawnLine[] {
 	return Array.from(
 		viewport.querySelectorAll("[data-diff-line][data-line-index]"),
 		(line) => ({
-			number: Number(line.querySelector(".gutter-num:last-child")?.textContent),
+			number: Number(
+				line.querySelector("[data-range-column]:last-child")?.textContent,
+			),
 			bottom: line.getBoundingClientRect().bottom,
 			edge: line.parentElement?.querySelector<HTMLElement>("[data-range-edge]"),
 		}),
@@ -99,7 +101,9 @@ function topBelow(line: DrawnLine, previous: HTMLElement | undefined): number {
 }
 
 function railOf(card: Element): Element | null {
-	return card.closest(".range-card")?.querySelector(".range-rail") ?? null;
+	const thread = card.closest('[data-testid="range-thread"]');
+
+	return thread?.querySelector("[data-rail]") ?? null;
 }
 
 function isDrawn(element: Element): boolean {
@@ -142,7 +146,7 @@ function railSpansCard(rail: Element, card: Element): boolean {
 
 function staysOnAfterSide(edge: Element, rail: Element, card: Element) {
 	const after = edge
-		.closest(".range-edge-row")
+		.closest("[data-range-row]")
 		?.querySelector('[data-side="new"]')
 		?.getBoundingClientRect();
 	if (!after) return true;

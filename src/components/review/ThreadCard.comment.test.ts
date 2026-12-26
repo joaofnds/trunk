@@ -13,6 +13,11 @@ import {
 	threadCardProps,
 } from "../../__tests__/helpers/thread-card.js";
 import {
+	COMMENT_BODY,
+	EXCERPT_NUMBER,
+	THREAD_MESSAGE,
+} from "../../__tests__/helpers/thread-parts.js";
+import {
 	fieldNamed,
 	sendWithKeys,
 	writeIn,
@@ -28,7 +33,7 @@ beforeEach(() => {
 });
 
 function commentBody(container: Element) {
-	return container.querySelector(".comment-card-text");
+	return container.querySelector(COMMENT_BODY);
 }
 
 describe(ThreadCard, () => {
@@ -53,7 +58,7 @@ describe(ThreadCard, () => {
 			expect(
 				screen.getByText("const x = 2;").closest("[data-code-line]"),
 			).toHaveClass("select-text");
-			expect(container.querySelector(".diff-gutter")).toHaveClass(
+			expect(container.querySelector(EXCERPT_NUMBER)).toHaveClass(
 				"select-none",
 			);
 		});
@@ -105,7 +110,7 @@ describe(ThreadCard, () => {
 				showThread(aLineComment());
 
 				const action = screen.getByRole("button", { name });
-				expect(action.closest(".thread-message")).toHaveTextContent(
+				expect(action.closest(THREAD_MESSAGE)).toHaveTextContent(
 					"needs a null check here",
 				);
 				expect(action.closest(".opacity-0")).toBeNull();

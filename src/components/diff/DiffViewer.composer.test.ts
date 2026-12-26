@@ -6,6 +6,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { COMPOSER_FOOTER } from "../../__tests__/helpers/composer-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
@@ -96,7 +97,7 @@ describe(DiffViewer, () => {
 			});
 
 			expect(screen.getByText("New block")).toBeInTheDocument();
-			expect(container.querySelector(".composer-footer")).toContainElement(
+			expect(container.querySelector(COMPOSER_FOOTER)).toContainElement(
 				screen.getByText("the composer card in the footer"),
 			);
 		});

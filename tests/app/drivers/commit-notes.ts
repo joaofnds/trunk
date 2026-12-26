@@ -1,7 +1,7 @@
 import { waitFor } from "../harness/wait.js";
 import { enabledIn, visibleElement, writeVisible } from "./dom.js";
 
-const COMMIT_NOTES = ".commit-notes";
+const COMMIT_NOTES = '[data-testid="commit-notes"]';
 const COMMIT_NOTE_TEXT = 'textarea[placeholder="Leave a note on this commit…"]';
 
 export class CommitNotesDriver {
@@ -31,7 +31,10 @@ export class CommitNotesDriver {
 			visibleElement<HTMLTextAreaElement>(COMMIT_NOTE_TEXT),
 		);
 		const button = await waitFor("the commit note save control", () =>
-			enabledIn(editor.closest<HTMLElement>(".add-note-composer"), "Add note"),
+			enabledIn(
+				editor.closest<HTMLElement>('[data-testid="note-composer"]'),
+				"Add note",
+			),
 		);
 		button.click();
 	}

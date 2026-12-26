@@ -53,18 +53,21 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 </script>
 
 <fieldset
+	data-testid="comment-composer"
 	class="comment-composer"
 	class:footer-composer={editorVariant === "footer"}
 	aria-labelledby={headingId}
 >
 	<header class="composer-header">
 		<span
-			class="composer-preview flex items-center gap-2 text-callout leading-normal font-medium whitespace-nowrap text-text-strong"
+			data-testid="composer-heading"
+			class="composer-heading flex items-center gap-2 text-callout leading-normal font-medium whitespace-nowrap text-text-strong"
 			id={headingId}
 			>{@render heading()}</span
 		>
 		<p
-			class="composer-landing ml-auto flex min-w-0 items-center gap-2 text-small whitespace-nowrap text-text-subtle"
+			data-testid="composer-landing"
+			class="ml-auto flex min-w-0 items-center gap-2 text-small whitespace-nowrap text-text-subtle"
 		>
 			Lands in
 			{#if landingReviewId}
@@ -136,7 +139,7 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	box-shadow: var(--shadow-hairline);
 }
 
-.footer-composer .composer-preview {
+.footer-composer .composer-heading {
 	min-width: 0;
 	white-space: normal;
 	overflow-wrap: anywhere;

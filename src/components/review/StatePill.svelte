@@ -64,6 +64,7 @@ const PILL =
 </script>
 
 <span
+	data-testid="state-pill"
 	class={PILL}
 	data-state={shown}
 	style:--thread-tone={toneOf(shown)}

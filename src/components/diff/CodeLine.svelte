@@ -105,12 +105,12 @@ const match = $derived(
 		mark.first && "selection-first",
 		mark.last && "selection-last",
 		actions && "holds-action",
-		credited && "credited-line",
-		lit && "run-flash",
 	]}
 	{@attach credited && showsCredit && layout.creditedRow.mark}
 	data-diff-line={line.origin}
 	data-side={half}
+	data-credited={credited ? "" : undefined}
+	data-lit={lit ? "" : undefined}
 	data-hunk-index={place.hunkIndex}
 	data-line-index={place.lineIndex}
 	data-flat-index={place.flatIndex}

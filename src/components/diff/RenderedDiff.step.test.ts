@@ -55,8 +55,8 @@ describe(RenderedDiff, () => {
 			await tick();
 
 			expect(viewport.scrollTop).toBe(80);
-			expect(blockOf("block before")).toHaveClass("hunk-highlight");
-			expect(blockOf("block")).not.toHaveClass("hunk-highlight");
+			expect(blockOf("block before")).toHaveAttribute("data-lit");
+			expect(blockOf("block")).not.toHaveAttribute("data-lit");
 		});
 
 		it("goes to an addition above a deletion side by side", async () => {
@@ -74,7 +74,7 @@ describe(RenderedDiff, () => {
 			component.step(1);
 			await tick();
 
-			expect(blockOf("addition")).toHaveClass("hunk-highlight");
+			expect(blockOf("addition")).toHaveAttribute("data-lit");
 		});
 	});
 });

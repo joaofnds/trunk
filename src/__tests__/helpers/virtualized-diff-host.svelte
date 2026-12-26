@@ -73,7 +73,6 @@ untrack(() => onready(vd));
 
 <div bind:this={vd.pane.element}>
 	<div
-		class="diff-line metrics-probe"
 		bind:this={vd.pane.probe}
 		style:font-family={DIFF_ROW_FONT.fontFamily}
 		style:font-size={DIFF_ROW_FONT.fontSize}

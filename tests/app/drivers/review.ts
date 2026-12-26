@@ -23,7 +23,8 @@ const SHOW_ALL = "Show all";
 const PANEL = 'section[aria-label="Review threads"]';
 const PANEL_HEADER = `${PANEL} > header`;
 const PRESETS = `${PANEL_HEADER} fieldset button[aria-pressed]`;
-const UNREAD_DOT = ".unread-dot";
+const COUNT_BADGE = '[role="img"]';
+const UNREAD_MARK = '[data-testid="unread-mark"]';
 const ACTIVE_REVIEW_RADIO =
 	'nav[aria-label="Reviews"] button[aria-label^="Active review "][aria-pressed="true"]';
 const NEW_REVIEW = 'nav[aria-label="Reviews"] [aria-label="New review"]';
@@ -195,14 +196,16 @@ export class ReviewDriver {
 	}
 
 	unreadSummary(): string | null {
-		const dot = document.querySelector(`${PANEL_HEADER} ${UNREAD_DOT}`);
+		const mark = document.querySelector<HTMLElement>(
+			`${PANEL_HEADER} ${UNREAD_MARK}`,
+		);
 
-		return dot?.parentElement ? textOf(dot.parentElement) : null;
+		return mark ? textOf(mark) : null;
 	}
 
 	reviewBadgeCount(): number | null {
 		const badge = document.querySelector<HTMLElement>(
-			`${REVIEW} .toolbar-badge`,
+			`${REVIEW} ${COUNT_BADGE}`,
 		);
 		if (!badge) return null;
 
@@ -215,7 +218,7 @@ export class ReviewDriver {
 
 	reviewBadgeTone(): string | null {
 		const badge = document.querySelector<HTMLElement>(
-			`${REVIEW} .toolbar-badge`,
+			`${REVIEW} ${COUNT_BADGE}`,
 		);
 		return badge ? toneOf(badge) : null;
 	}

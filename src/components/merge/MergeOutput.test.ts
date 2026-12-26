@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { assert, beforeEach, describe, expect, it } from "vitest";
+import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
@@ -82,7 +83,7 @@ describe(MergeOutput, () => {
 			await output.given({ showInvisibles: true });
 
 			expect(output.glyphs).toEqual(["·", "→", "·", "→"]);
-			expect(output.painted.querySelectorAll(".trailing-ws")).toHaveLength(2);
+			expect(output.painted.querySelectorAll(TRAILING_SPACE)).toHaveLength(2);
 		});
 
 		it("keeps the text it marks, out of reach of assistive tech", async () => {
@@ -106,7 +107,7 @@ describe(MergeOutput, () => {
 
 				expect(output.glyphs.length).toBeGreaterThan(0);
 				expect(output.glyphs.length).toBeLessThan(text.length / 2);
-				expect(output.painted.querySelector(".trailing-ws")).toBeNull();
+				expect(output.painted.querySelector(TRAILING_SPACE)).toBeNull();
 				expect(output.paintedText).toBe(text);
 			});
 

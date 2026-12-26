@@ -220,6 +220,7 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 
 	<div
 		bind:this={rowProbe}
+		data-testid="row-probe"
 		class="finder-row-probe absolute invisible"
 		aria-hidden="true"
 	></div>

@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import type { FileDiff } from "../../lib/command-replies.js";
@@ -73,7 +74,7 @@ describe(DiffViewer, () => {
 			file: { ...logo, path: "assets/font.woff2" },
 		});
 
-		expect(container.querySelector(".binary-row")).toHaveTextContent(
+		expect(container.querySelector(BINARY_ROW)).toHaveTextContent(
 			"Binary file, 1.2 KB → 3.4 KB",
 		);
 		expect(imagesShown()).toEqual({});

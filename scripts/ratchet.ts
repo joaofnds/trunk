@@ -81,7 +81,7 @@ const JOINED_ABSENCE =
  *  ones the backend writes into highlighted code and rendered Markdown, and the
  *  one that marks such a document, are a contract, so they do not count. */
 const CLASS_LOOKUP =
-	/(?:\b(?:querySelector(?:All)?|closest|matches|locator|textsOf)(?:<[\w<>[\]]+>)?\(\s*(?:[\w.]+(?:\(\))?,\s*)?|^const [A-Z_]+ =\s*)(["'`])(?:(?!\1).)*?(?<![\w)\]}./])\.(?!md-|syn-|markdown-body)[a-z]/gm;
+	/(?:\b(?:querySelector(?:All)?|closest|matches|locator|textsOf)(?:<[\w<>[\]]+>)?\(\s*(?:[\w.]+(?:\(\))?,\s*)?|^const [A-Z_]+ =\s*)(["'`])(?:(?!\1).)*?(?<![\w)\]}./])\.(?!md-|syn-|lucide-|markdown-body|rendered-fold-note)[a-z]/gm;
 const HELPER =
 	/^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+|^const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
 

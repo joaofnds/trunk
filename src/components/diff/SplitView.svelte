@@ -107,7 +107,7 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 			data-testid="split-row"
 			class="split-row"
 			class:holds-action={actionsOn !== null}
-			class:run-flash={layout.view.flashLit(index)}
+			data-lit={layout.view.flashLit(index) ? "" : undefined}
 		>
 			{@render half(item, index, "old", actionsOn === "Old")}
 			{#if props.authors.blame?.file}

@@ -67,8 +67,9 @@ function pointAtRow(index: number, half: string) {
 )}
 	{#if item.kind === "comment"}
 		<div
+			data-testid="comment-row"
 			class={[
-				"comment-row pan-pinned",
+				"pan-pinned",
 				item.attachedRanges === undefined &&
 					(layout.split ? "p-2" : "py-2 pr-2 pl-3"),
 			]}
@@ -82,11 +83,13 @@ function pointAtRow(index: number, half: string) {
 			/>
 		</div>
 	{:else if item.kind === "composer"}
-		<div class="composer-row pan-pinned"
+		<div data-testid="composer-row" class="composer-row pan-pinned"
 			>{@render given.composer?.card("row")}</div
 		>
 	{:else if item.kind === "binary"}
-		<div class="binary-row pan-pinned">{item.text}</div>
+		<div data-testid="binary-row" class="binary-row pan-pinned"
+			>{item.text}</div
+		>
 	{:else}
 		{@render row(item, index)}
 	{/if}
@@ -106,7 +109,7 @@ function pointAtRow(index: number, half: string) {
 {/snippet}
 
 <div
-	class="list-area relative h-full"
+	class="relative h-full"
 	data-pane={pane}
 	style:--diff-flash-duration={FLASH_DURATION}
 	style:--blame-inset-old={blameInset}

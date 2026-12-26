@@ -30,14 +30,15 @@ function jumpSide({ before }: SplitRow) {
 }
 
 const COLUMN =
-	"split-column overflow-x-auto overscroll-x-none scrollbar-none bg-bg first:border-r first:border-border";
+	"overflow-x-auto overscroll-x-none scrollbar-none bg-bg first:border-r first:border-border";
 </script>
 
-<div class="split-columns grid grid-cols-2">
+<div data-testid="rendered-columns" class="grid grid-cols-2">
 	{#each ["before", "after"] as const as side}
 		{#if side === absentSide}
 			<!-- Outside the rows, so the note cannot stretch the first of them. -->
 			<div
+				data-testid="rendered-column"
 				class={[COLUMN, "p-4 text-body leading-normal text-text-muted italic"]}
 				style:grid-row="span {rows.length}"
 			>
@@ -47,6 +48,7 @@ const COLUMN =
 			</div>
 		{:else}
 			<div
+				data-testid="rendered-column"
 				class={[COLUMN, "shares-rows"]}
 				style:grid-row="span {rows.length}"
 				use:pansTogether

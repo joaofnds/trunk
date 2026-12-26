@@ -130,6 +130,7 @@ function onfocusout(
 </script>
 
 <div
+	data-testid="comment-editor"
 	class={[
 		"comment-editor flex min-w-0 flex-col bg-bg",
 		`comment-editor-${variant}`,

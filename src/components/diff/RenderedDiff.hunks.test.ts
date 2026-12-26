@@ -126,14 +126,9 @@ describe(RenderedDiff, () => {
 			});
 
 			it("says so when only whitespace did", async () => {
-				const { container } = await showHunks({
-					...unchanged,
-					whitespaceOnly: true,
-				});
+				await showHunks({ ...unchanged, whitespaceOnly: true });
 
-				expect(container.querySelector(".rendered-nochange")).toHaveTextContent(
-					WHITESPACE_ONLY,
-				);
+				expect(screen.getByText(WHITESPACE_ONLY)).toBeVisible();
 			});
 
 			it("says nothing over the whole file", async () => {

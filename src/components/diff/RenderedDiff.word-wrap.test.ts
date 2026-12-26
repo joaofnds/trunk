@@ -1,3 +1,4 @@
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { aParagraph } from "../../__tests__/helpers/markdown-rows.js";
@@ -24,7 +25,7 @@ describe(RenderedDiff, () => {
 		});
 
 		expect(container.querySelector(RENDERED_DIFF)).toHaveClass("wrap");
-		expect(container.querySelector(".rendered-content")).toHaveClass("w-full");
+		expect(screen.getByTestId("rendered-content")).toHaveClass("w-full");
 	});
 
 	it("widens an unwrapped document to its longest line", async () => {
@@ -33,7 +34,7 @@ describe(RenderedDiff, () => {
 		});
 
 		expect(container.querySelector(RENDERED_DIFF)).not.toHaveClass("wrap");
-		expect(container.querySelector(".rendered-content")).toHaveClass(
+		expect(screen.getByTestId("rendered-content")).toHaveClass(
 			"w-max",
 			"min-w-full",
 		);
@@ -48,7 +49,7 @@ describe(RenderedDiff, () => {
 		const [before, after] = container.querySelectorAll(
 			"[data-prose-selection]",
 		);
-		expect(container.querySelector(".rendered-content")).toHaveClass("w-full");
+		expect(screen.getByTestId("rendered-content")).toHaveClass("w-full");
 		expect(before).toHaveClass("w-max", "min-w-full");
 		expect(after).toHaveClass("w-max", "min-w-full");
 	});

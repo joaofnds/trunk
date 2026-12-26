@@ -13,9 +13,10 @@ interface Props {
 let { marker, origin }: Props = $props();
 </script>
 
-<span class="thread-marker-cell"
+<span data-testid="marker-column" class="thread-marker-cell"
 	>{#if marker}
 		<span
+			data-testid="thread-marker"
 			class="thread-marker"
 			aria-hidden="true"
 			style:--thread-tone={threadToneColor(marker.tone)}

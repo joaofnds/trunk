@@ -440,9 +440,9 @@ a.review-commit-link:is(:hover, :focus-visible) {
    neutral one (CodeLine's .diff-line-add / .diff-line-delete). Colour is
    still not the sole carrier: the tinted leaf carries its own 3px rail below,
    at the same pane edge, so the carrier moved to the leaf rather than going
-   away. Two classes beat the single-class rule above on specificity. */
-.rendered-block.md-added.no-wash,
-.rendered-block.md-removed.no-wash {
+   away. Their selectors outrank the single-class rule above. */
+.rendered-block.md-added[data-wash="none"],
+.rendered-block.md-removed[data-wash="none"] {
 	background: var(--color-bg);
 	box-shadow: none;
 }
@@ -523,18 +523,18 @@ li.md-removed::before {
 /* The item's own rail, on the far edge of its ::before, at the pane edge, which
    is where the source view rails a changed line (CodeLine's
    .diff-line border-left), so one edit reads as one shape across the two views
-   and both layouts. This is the carrier the no-wash rule above hands down: a
+   and both layouts. This is the carrier the unwashed rule above hands down: a
    Changed pair's columns rail their changed leaf, not their whole block.
 
    Not when the block is washing. A wholly added or removed block paints its
    own background and rail across everything inside it, and a leaf rail there
    would draw a second edge inside a surface that is already entirely the one
    colour. */
-.rendered-block.no-wash li.md-added::before,
+.rendered-block[data-wash="none"] li.md-added::before,
 .rendered-block:not(.md-added):not(.md-removed) li.md-added::before {
 	box-shadow: inset 3px 0 0 var(--color-diff-add);
 }
-.rendered-block.no-wash li.md-removed::before,
+.rendered-block[data-wash="none"] li.md-removed::before,
 .rendered-block:not(.md-added):not(.md-removed) li.md-removed::before {
 	box-shadow: inset 3px 0 0 var(--color-diff-delete);
 }
@@ -655,15 +655,15 @@ li.md-removed::before {
 /* ── The run of changed lines a jump landed on ──
    Over each half of a split row, whose own background covers the row's. Global because
    the unified, split and full-file views all paint it. */
-.diff-line.run-flash,
-.run-flash > .split-cell {
+.diff-line[data-lit],
+.split-row[data-lit] > .split-cell {
 	animation: run-flash var(--diff-flash-duration) ease-out;
 }
 /* Under reduced motion the flash holds its colour and clears at once, so the
    place a jump landed is still marked. */
 @media (prefers-reduced-motion: reduce) {
-	.diff-line.run-flash,
-	.run-flash > .split-cell {
+	.diff-line[data-lit],
+	.split-row[data-lit] > .split-cell {
 		animation-timing-function: step-end;
 	}
 }
@@ -683,11 +683,11 @@ li.md-removed::before {
    edges, while the code holds the focus and a key moved its credit last, so a
    click leaves no ring. Without a credited line the code rings itself. Global
    because the unified, split and full-file views all paint it. */
-[data-keyed]:focus .credited-line {
+[data-keyed]:focus [data-credited] {
 	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;
 }
-[role="textbox"][data-code-selection]:focus-visible:not(:has(.credited-line)) {
+[role="textbox"][data-code-selection]:focus-visible:not(:has([data-credited])) {
 	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;
 }

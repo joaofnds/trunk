@@ -9,7 +9,10 @@ import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import {
+	ADDED_LINE,
+	CHANGED_WORD,
 	CONTEXT_LINE,
+	DELETED_LINE,
 	DIFF_LINE,
 	DIFF_ROWS,
 	SPLIT_HALF,
@@ -165,14 +168,18 @@ describe("DiffPanel", () => {
 	it("emphasizes the words a replacement changed", async () => {
 		const { container } = await showDiff({ file: replacedWord });
 
-		expect(textsOf(container, ".word-delete")).toEqual(["world"]);
-		expect(textsOf(container, ".word-add")).toEqual(["mars"]);
+		expect(textsOf(container, `${DELETED_LINE} ${CHANGED_WORD}`)).toEqual([
+			"world",
+		]);
+		expect(textsOf(container, `${ADDED_LINE} ${CHANGED_WORD}`)).toEqual([
+			"mars",
+		]);
 	});
 
 	it("emphasizes no word of a line whose words were not compared", async () => {
 		const { container } = await showDiff();
 
-		expect(textsOf(container, ".word-add, .word-delete")).toEqual([]);
+		expect(textsOf(container, CHANGED_WORD)).toEqual([]);
 	});
 
 	it("colors the code by its syntax, the emphasized words included", async () => {

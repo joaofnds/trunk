@@ -101,6 +101,7 @@ $effect(() => {
 	bind:this={track}
 >
 	<div
+		data-testid="row-credit"
 		class="row-credit"
 		class:roomy
 		style:transform="translateY({top}px)"

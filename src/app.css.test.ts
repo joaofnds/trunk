@@ -380,7 +380,7 @@ describe("rendered markdown list item tints", () => {
 
 	it("drops the block rail where the leaves carry the change", () => {
 		const noWash = css.match(
-			/\.rendered-block\.md-added\.no-wash,[^{]*\{([^}]*)\}/,
+			/\.rendered-block\.md-added\[data-wash="none"\],[^{]*\{([^}]*)\}/,
 		)?.[1];
 
 		expect(noWash).toBeDefined();

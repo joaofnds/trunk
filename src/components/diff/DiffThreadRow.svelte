@@ -22,13 +22,14 @@ const others = $derived(
 	{@const active = range.thread.id === activeRangeThreadId}
 	{@const railed = !range.overlaps || active}
 	<div
+		data-testid="range-thread"
 		class="range-card"
 		data-range-side={split ? range.side : undefined}
 		data-range-rail={railed ? "" : undefined}
 		data-range-active={active ? "" : undefined}
 	>
 		{#if railed}
-			<span class="range-rail" aria-hidden="true"></span>
+			<span data-rail aria-hidden="true"></span>
 		{/if}
 		<InlineThread
 			virtualized

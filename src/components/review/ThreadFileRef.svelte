@@ -18,7 +18,8 @@ const path = $derived(splitPath(location.path));
 </script>
 
 <span
-	class="comment-card-fileref min-w-0 truncate font-mono text-small"
+	data-testid="thread-file"
+	class="min-w-0 truncate font-mono text-small"
 	class:comment-card-fileref-dim={dimmed}
 	class:pointer-events-auto={jumpable && onjump}
 >

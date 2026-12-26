@@ -1,4 +1,20 @@
+import { LINE_CODE } from "../../../src/__tests__/helpers/diff-parts.js";
 import { FakeIntersectionObserver } from "../../../src/__tests__/helpers/fake-intersection-observer.js";
+import {
+	EXCERPT,
+	MESSAGE_ACTIONS,
+	PENDING_PILL,
+	REPLY_BODY,
+	THREAD_CARD,
+	THREAD_ENTRY,
+	THREAD_FILE,
+	THREAD_LINES,
+	THREAD_MESSAGE,
+	THREAD_ORPHANED,
+	THREAD_SCOPE,
+	THREAD_STALE,
+	THREAD_STATE,
+} from "../../../src/__tests__/helpers/thread-parts.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -14,23 +30,13 @@ import {
 	writeVisible,
 } from "./dom.js";
 
-const CARD = ".comment-card";
-const FILE_REF = ".comment-card-fileref";
-const RANGE = ".comment-card-range";
-const SCOPE = ".comment-card-scope";
-const STATE_CHIP = ".thread-state-chip";
-const CARD_ACTION =
-	'[aria-label="Thread actions"] button, .thread-message-actions button';
-const ORPHAN_BADGE = ".orphan-badge";
-const STALE_CHIP = ".thread-stale-chip";
-const EXCERPT_LINE = ".comment-card-diff .diff-content";
-const PENDING_PILL = '.state-pill[data-state="pending"]';
+const CARD_ACTION = `[aria-label="Thread actions"] button, ${MESSAGE_ACTIONS} button`;
+const EXCERPT_LINE = `${EXCERPT} ${LINE_CODE}`;
 const MARK_DONE = "Mark done";
 const DISMISS = "Dismiss";
-const JUMP_TO_CODE = `[aria-label="Jump to code"], ${SCOPE} button`;
+const JUMP_TO_CODE = `[aria-label="Jump to code"], ${THREAD_SCOPE} button`;
 const DIFF_PATH = '[data-testid="diff-path"]';
 const REPLY_TEXT = 'textarea[aria-label="Reply"]';
-const REPLY_BODY = ".thread-reply-text";
 const ROOT_EDIT_TEXT = 'textarea[aria-label="Edit comment"]';
 const REPLY_EDIT_TEXT = 'textarea[aria-label="Edit reply"]';
 
@@ -51,7 +57,7 @@ export class ThreadCardsDriver {
 	}
 
 	scopes(): string[] {
-		return cards().map((card) => textIn(card, SCOPE));
+		return cards().map((card) => textIn(card, THREAD_SCOPE));
 	}
 
 	excerpt(): string[] {
@@ -65,11 +71,11 @@ export class ThreadCardsDriver {
 	}
 
 	staleMarkers(): string[] {
-		return cards().map((card) => textIn(card, STALE_CHIP).toLowerCase());
+		return cards().map((card) => textIn(card, THREAD_STALE).toLowerCase());
 	}
 
 	orphanBadges(): string[] {
-		return cards().map((card) => textIn(card, ORPHAN_BADGE));
+		return cards().map((card) => textIn(card, THREAD_ORPHANED));
 	}
 
 	pendingCount(): number {
@@ -131,7 +137,7 @@ export class ThreadCardsDriver {
 		const reply = body.closest("li");
 		if (!reply) throw new Error(`the reply reading ${text} is in no list`);
 
-		const card = reply.closest<HTMLElement>(CARD);
+		const card = reply.closest<HTMLElement>(THREAD_CARD);
 		if (!card) throw new Error(`the reply reading ${text} is in no card`);
 
 		FakeIntersectionObserver.enter(card);
@@ -218,7 +224,7 @@ export class ThreadCardsDriver {
 			visibleElement<HTMLTextAreaElement>(ROOT_EDIT_TEXT),
 		);
 		const button = await waitFor("the root comment save control", () =>
-			enabledIn(editor.closest<HTMLElement>(".comment-editor"), "Save"),
+			enabledIn(editor.closest<HTMLElement>(THREAD_MESSAGE), "Save"),
 		);
 		button.click();
 	}
@@ -246,20 +252,20 @@ export class ThreadCardsDriver {
 			visibleElement<HTMLTextAreaElement>(REPLY_EDIT_TEXT),
 		);
 		const button = await waitFor("the reply edit save control", () =>
-			enabledIn(editor.closest<HTMLElement>(".thread-reply"), "Save"),
+			enabledIn(editor.closest<HTMLElement>(THREAD_ENTRY), "Save"),
 		);
 		button.click();
 	}
 }
 
 function cards(): HTMLElement[] {
-	return Array.from(document.querySelectorAll<HTMLElement>(CARD)).filter(
+	return Array.from(document.querySelectorAll<HTMLElement>(THREAD_CARD)).filter(
 		visible,
 	);
 }
 
 function stateOf(card: HTMLElement): string {
-	return textIn(card, STATE_CHIP).toLowerCase();
+	return textIn(card, THREAD_STATE).toLowerCase();
 }
 
 function cardFor(fileRef: string): HTMLElement | undefined {
@@ -268,9 +274,9 @@ function cardFor(fileRef: string): HTMLElement | undefined {
 
 function locationOf(card: HTMLElement): string {
 	return (
-		textIn(card, FILE_REF) ||
-		card.querySelector<HTMLElement>(SCOPE)?.dataset.tooltip ||
-		card.querySelector<HTMLElement>(RANGE)?.dataset.tooltip ||
+		textIn(card, THREAD_FILE) ||
+		card.querySelector<HTMLElement>(THREAD_SCOPE)?.dataset.tooltip ||
+		card.querySelector<HTMLElement>(THREAD_LINES)?.dataset.tooltip ||
 		""
 	);
 }

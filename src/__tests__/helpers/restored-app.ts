@@ -111,7 +111,7 @@ export async function pressCommandWith(key: string): Promise<void> {
 }
 
 export function reviewCount(): number | null {
-	const badge = reviewButton().querySelector(".toolbar-badge");
+	const badge = within(reviewButton()).queryByRole("img");
 
 	return badge ? Number(badge.textContent) : null;
 }

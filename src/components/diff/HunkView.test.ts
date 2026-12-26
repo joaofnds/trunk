@@ -1,8 +1,10 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { COMPOSER_ROW } from "../../__tests__/helpers/composer-parts.js";
 import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { lineOf } from "../../__tests__/helpers/diff-lines.js";
 import {
+	COMMENT_ROW,
 	DIFF_CONTENT,
 	DIFF_LINE,
 	DIFF_ROWS,
@@ -111,9 +113,9 @@ describe(HunkView, () => {
 				threads: threadsWith({ all: [threadOn("t1", "New", 11)] }),
 			});
 
-			expect(container.querySelector(`${DIFF_ROWS} .comment-row`)).toHaveStyle(
-				"position: sticky; left: 0",
-			);
+			expect(
+				container.querySelector(`${DIFF_ROWS} ${COMMENT_ROW}`),
+			).toHaveStyle("position: sticky; left: 0");
 		});
 	});
 
@@ -123,7 +125,7 @@ describe(HunkView, () => {
 
 			const rows = textsOf(
 				container,
-				`${DIFF_ROWS} :is(${DIFF_LINE}, .composer-row)`,
+				`${DIFF_ROWS} :is(${DIFF_LINE}, ${COMPOSER_ROW})`,
 			);
 			expect(rows.slice(0, 3)).toEqual([
 				expect.stringContaining("context before"),
@@ -135,9 +137,9 @@ describe(HunkView, () => {
 		it("stays at the pane's left edge while the code pans", () => {
 			showInline({ composer: composerOn(10) });
 
-			expect(
-				screen.getByText(COMPOSER_TEXT).closest(".composer-row"),
-			).toHaveStyle("position: sticky; left: 0");
+			expect(screen.getByText(COMPOSER_TEXT).closest(COMPOSER_ROW)).toHaveStyle(
+				"position: sticky; left: 0",
+			);
 		});
 	});
 });

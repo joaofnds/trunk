@@ -9,7 +9,9 @@ import {
 import {
 	DIFF_ROWS,
 	DIFF_VIEWPORT,
+	INVISIBLE,
 	LINE_CODE,
+	LINE_NUMBER,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
@@ -65,7 +67,7 @@ describe(SplitView, () => {
 		it("leaves the line numbers where they are", () => {
 			showSideBySide();
 
-			const numbers = shown(".gutter-num");
+			const numbers = shown(LINE_NUMBER);
 
 			expect(getComputedStyle(numbers).transform).not.toContain("translateX");
 			expect(numbers.closest("[data-split-pan]")).toBeNull();
@@ -158,9 +160,9 @@ describe(SplitView, () => {
 			const newHalf = shown('[data-code-line="new"]');
 			expect(newHalf.textContent).toBe("fn→··main\t");
 			expect(textsOf(newHalf, "[data-diff-match]").join("")).toBe("n→··m");
-			expect(
-				textsOf(newHalf, "[data-diff-match] .invisible-char").join(""),
-			).toBe("→··");
+			expect(textsOf(newHalf, `[data-diff-match] ${INVISIBLE}`).join("")).toBe(
+				"→··",
+			);
 			expect(
 				textsOf(shown('[data-code-line="old"]'), "[data-diff-match]"),
 			).toEqual([]);

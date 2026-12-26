@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import {
+	BINARY_ROW,
+	COMMENT_ROW,
 	DIFF_CONTENT,
 	DIFF_ROWS,
 	HUNK_HEADER,
@@ -63,7 +65,7 @@ describe(SplitView, () => {
 			file: binaryFile(),
 		});
 
-		const notice = container.querySelector(".binary-row");
+		const notice = container.querySelector(BINARY_ROW);
 		expect(notice).toHaveTextContent("Binary file");
 		expect(notice).toHaveStyle({ width: `${window.innerWidth}px` });
 		expect(container.querySelector(SPLIT_ROW)).toBeNull();
@@ -87,7 +89,7 @@ describe(SplitView, () => {
 				threads: threadsWith({ all: [threadOn("t1", "New", 11)] }),
 			});
 
-			const thread = container.querySelector(`${DIFF_ROWS} .comment-row`);
+			const thread = container.querySelector(`${DIFF_ROWS} ${COMMENT_ROW}`);
 			expect(thread).toHaveStyle({ width: `${window.innerWidth}px` });
 			expect(
 				gutterOf("added one").compareDocumentPosition(thread as Node),

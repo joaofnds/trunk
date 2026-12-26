@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { DIFF_LINE, DIFF_VIEWPORT } from "./diff-parts.js";
+import { DIFF_LINE, DIFF_VIEWPORT, LINE_NUMBER } from "./diff-parts.js";
 import { textsOf } from "./texts-of.js";
 
 export function lineOf(text: string): HTMLElement {
@@ -7,7 +7,7 @@ export function lineOf(text: string): HTMLElement {
 }
 
 export function numbersBeside(row: Element): string[] {
-	return textsOf(row, ".gutter-num").map((number) => number.trim());
+	return textsOf(row, LINE_NUMBER).map((number) => number.trim());
 }
 
 export function gutterOf(text: string): HTMLElement {

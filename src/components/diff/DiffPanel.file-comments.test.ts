@@ -5,6 +5,10 @@ import {
 	getByTooltip,
 	queryByTooltip,
 } from "../../__tests__/helpers/by-tooltip.js";
+import {
+	COMPOSER,
+	COMPOSER_ROW,
+} from "../../__tests__/helpers/composer-parts.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
@@ -122,9 +126,9 @@ describe("DiffPanel comments on a file", () => {
 	});
 
 	function composerAndLines(): string[] {
-		return Array.from(document.querySelectorAll(`.composer-row, ${DIFF_LINE}`))
-			.filter((el) => !el.classList.contains("metrics-probe"))
-			.map((el) => (el.classList.contains("diff-line") ? "line" : "composer"));
+		return Array.from(
+			document.querySelectorAll(`${COMPOSER_ROW}, ${DIFF_LINE}`),
+		).map((el) => (el.matches(DIFF_LINE) ? "line" : "composer"));
 	}
 
 	it("opens a comment on the whole file above the file's first line", async () => {
@@ -209,9 +213,7 @@ describe("DiffPanel comments on a file", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
-		const composer = container.querySelector(
-			".comment-composer",
-		) as HTMLElement;
+		const composer = container.querySelector(COMPOSER) as HTMLElement;
 		const style = getComputedStyle(composer);
 
 		expect(style.width).toBe("100%");

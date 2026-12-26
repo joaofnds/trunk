@@ -22,6 +22,7 @@ import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import {
 	DIFF_CONTENT,
 	HUNK_HEADER,
+	LIT,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
@@ -32,6 +33,7 @@ import {
 	flushPrefs,
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
+import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { FileDiff, Thread } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
@@ -201,8 +203,8 @@ describe("DiffPanel hunk navigation", () => {
 			"2 / 2",
 		);
 		expect(
-			screen.getByText("@@ -10,3 +10,2 @@").closest(HUNK_HEADER)?.className,
-		).toContain("hunk-highlight");
+			screen.getByText("@@ -10,3 +10,2 @@").closest(HUNK_HEADER),
+		).toHaveAttribute("data-lit");
 	});
 
 	it.each([
@@ -302,16 +304,16 @@ describe("DiffPanel hunk navigation", () => {
 		expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
 			"2 / 2",
 		);
-		expect(lastHeader).toHaveClass("hunk-highlight");
+		expect(lastHeader).toHaveAttribute("data-lit");
 		clock.flush();
 		await tick();
-		expect(lastHeader).not.toHaveClass("hunk-highlight");
+		expect(lastHeader).not.toHaveAttribute("data-lit");
 		await fireEvent.scroll(viewport, { target: { scrollTop: bottom - 1 } });
 		await fireEvent.scroll(viewport, { target: { scrollTop: bottom } });
 
 		await fireEvent.keyDown(window, { key: "]" });
 
-		expect(lastHeader).toHaveClass("hunk-highlight");
+		expect(lastHeader).toHaveAttribute("data-lit");
 	});
 
 	it("scrolls to the hunk below on ] after a refetch moved the hunks", async () => {
@@ -403,16 +405,14 @@ describe("DiffPanel hunk navigation", () => {
 				await fireEvent.keyDown(window, { key: "]" });
 				await tick();
 
-				const lit = Array.from(container.querySelectorAll(".run-flash")).map(
-					(row) => row.textContent ?? "",
-				);
-				expect(lit.join(" ")).toMatch(/delta[\s\S]*epsilon/);
-				expect(lit.join(" ")).not.toContain("gamma");
+				const lit = textsOf(container, LIT).join(" ");
+				expect(lit).toMatch(/delta[\s\S]*epsilon/);
+				expect(lit).not.toContain("gamma");
 
 				clock.flush();
 				await tick();
 
-				expect(container.querySelectorAll(".run-flash")).toHaveLength(0);
+				expect(container.querySelectorAll(LIT)).toHaveLength(0);
 			},
 		);
 
@@ -525,12 +525,12 @@ describe("DiffPanel hunk navigation", () => {
 		await tick();
 
 		const header = screen.getByText("@@ -10,3 +10,2 @@").closest(HUNK_HEADER);
-		expect(header).toHaveClass("hunk-highlight");
+		expect(header).toHaveAttribute("data-lit");
 
 		clock.flush();
 		await tick();
 
-		expect(header).not.toHaveClass("hunk-highlight");
+		expect(header).not.toHaveAttribute("data-lit");
 	});
 
 	describe("when a jump lands on a done thread", () => {

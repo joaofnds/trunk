@@ -3,6 +3,7 @@ import {
 	DIFF_LINE,
 	DIFF_VIEWPORT,
 	LINE_CODE,
+	ROW_CREDIT,
 } from "../../../src/__tests__/helpers/diff-parts.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
@@ -20,7 +21,6 @@ const DIFF_PATH = '[data-testid="diff-path"]';
 const NEW_SIDE_LINE = `${DIFF_LINE}:not(${DELETED_LINE}) ${LINE_CODE}`;
 const GRIP = "[data-gutter-grip]";
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
-const CREDIT = ".row-credit";
 const FIND_TRACKED_FILE =
 	'[aria-label="Find a tracked file to see its history"]';
 const COMMIT_PANE = '[data-testid="commit-detail"]';
@@ -203,15 +203,15 @@ export class FileHistoryDriver {
 		line.click();
 
 		return waitFor(`the credit of ${text}`, () => {
-			if (!row?.classList.contains("credited-line")) return null;
+			if (!row?.hasAttribute("data-credited")) return null;
 
-			const [credit] = shown<HTMLElement>(CREDIT);
+			const [credit] = shown<HTMLElement>(ROW_CREDIT);
 			return credit ? read(credit) : null;
 		});
 	}
 
 	drawnCredits(): string[] {
-		return Array.from(document.querySelectorAll<HTMLElement>(CREDIT))
+		return Array.from(document.querySelectorAll<HTMLElement>(ROW_CREDIT))
 			.filter((credit) => getComputedStyle(credit).visibility === "visible")
 			.map((credit) => textOf(credit) ?? "");
 	}

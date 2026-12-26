@@ -1,4 +1,8 @@
 import type { Page } from "playwright";
+import {
+	COMPOSER,
+	COMPOSER_FOOTER,
+} from "../../src/__tests__/helpers/composer-parts.js";
 import { RENDERED_DIFF } from "../../src/__tests__/helpers/diff-parts.js";
 import type {
 	RepositoryReviews,
@@ -10,9 +14,8 @@ import { type ProseSelection, selectProse } from "./prose-selection.js";
 import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
-const EDITOR = '.comment-composer textarea[aria-label="Comment"]';
-const COMMENT_PREVIEW = ".comment-editor-preview";
-const COMPOSER_FOOTER = ".composer-footer";
+const EDITOR = `${COMPOSER} textarea[aria-label="Comment"]`;
+const COMMENT_PREVIEW = '[aria-label="Comment preview"]';
 
 export function markdownDiff(
 	repo: RepoSpec,
@@ -60,7 +63,9 @@ export class MarkdownCommentDriver {
 			.getByRole("group", { name: `${scope} actions`, exact: true })
 			.evaluate(
 				(group) => {
-					const row = group.closest('.toolbar, [data-testid="hunk-header"]');
+					const row = group.closest(
+						'[data-testid="diff-toolbar"], [data-testid="hunk-header"]',
+					);
 					if (!row) throw new Error("Action group has no header row");
 
 					const rowBox = row.getBoundingClientRect();
@@ -127,7 +132,7 @@ export class MarkdownCommentDriver {
 	}
 
 	async narrowDiffPane(width: number): Promise<void> {
-		await this.page.locator(".toolbar-container").evaluate(
+		await this.page.getByTestId("diff-toolbar").evaluate(
 			(toolbar, width) => {
 				const pane = toolbar.parentElement;
 				if (!pane) throw new Error("Toolbar has no diff pane");
@@ -181,7 +186,9 @@ export class MarkdownCommentDriver {
 
 	renderedLayout(): Promise<"inline" | "split"> {
 		return this.markdown.evaluate((viewport) =>
-			viewport.querySelector(".split-columns") ? "split" : "inline",
+			viewport.querySelector('[data-testid="rendered-columns"]')
+				? "split"
+				: "inline",
 		);
 	}
 

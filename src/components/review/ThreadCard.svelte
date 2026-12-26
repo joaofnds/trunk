@@ -171,7 +171,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 					>{rangeLabel}</span
 				>
 			{/if}
-			<span class="thread-state-chip contents"
+			<span data-testid="thread-state" class="contents"
 				><StatePill state={thread.state} /></span
 			>
 			{#if unread}
@@ -193,13 +193,14 @@ async function requestDeleteReply(replyId: ReplyId) {
 				/>
 			{/if}
 			{#if thread.stale}
-				<span class="thread-stale-chip contents"
+				<span data-testid="thread-stale" class="contents"
 					><StatePill state="stale" /></span
 				>
 			{/if}
 			{#if orphanReason}
 				<span
-					class="orphan-badge pointer-events-auto contents"
+					data-testid="thread-orphaned"
+					class="pointer-events-auto contents"
 					data-tooltip="{orphanReason}. Jump to code is unavailable."
 					><StatePill state="orphaned" reason={orphanReason} /></span
 				>

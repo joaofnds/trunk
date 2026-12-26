@@ -1,5 +1,6 @@
 import type { Locator, Page, Route } from "playwright";
 import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
+import { REPLY_BODY } from "../../src/__tests__/helpers/thread-parts.js";
 import type { RepositoryReviews } from "../../src/lib/command-replies.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
@@ -404,9 +405,7 @@ class InlineReviewDriver {
 	}
 
 	async replyTexts(): Promise<string[]> {
-		const texts = await this.viewport
-			.locator(".thread-reply-text")
-			.allTextContents();
+		const texts = await this.viewport.locator(REPLY_BODY).allTextContents();
 		return texts.map((text) => text.trim());
 	}
 

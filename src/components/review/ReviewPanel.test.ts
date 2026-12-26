@@ -14,7 +14,9 @@ import {
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
+import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { aLineThread } from "../../__tests__/helpers/thread-fixture.js";
+import { COMMENT_BODY } from "../../__tests__/helpers/thread-parts.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 
 let host: ReviewPanelHost;
@@ -70,7 +72,7 @@ describe("the commits of a review", () => {
 		await host.open();
 
 		const barOf = (shortOid: string) =>
-			commit(shortOid).querySelector(".review-group-head");
+			commit(shortOid).querySelector('[data-testid="review-group-bar"]');
 		expect(barOf("aaaaaaa")).toHaveTextContent("2 threads");
 		expect(barOf("bbbbbbb")).toHaveTextContent("1 thread");
 	});
@@ -114,11 +116,7 @@ describe("the commits of a review", () => {
 
 		const { container } = await host.open();
 
-		expect(
-			Array.from(container.querySelectorAll(".comment-card-text")).map(
-				(text) => text.textContent,
-			),
-		).toEqual([
+		expect(textsOf(container, COMMENT_BODY)).toEqual([
 			"commit note one",
 			"commit note two",
 			"line note one",
@@ -294,7 +292,7 @@ describe("the files of a commit", () => {
 
 		const bar = screen
 			.getByRole("button", { name: "Open src/main.ts" })
-			.closest(".review-file-head");
+			.closest('[data-testid="review-file-bar"]');
 		expect(bar).toHaveStyle({ position: "sticky", top: "64px" });
 	});
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
 import {
+	invisibleKind,
 	splitInvisibles,
 	trailingWhitespaceStart,
 } from "../../lib/diff/invisibles.js";
@@ -30,8 +31,8 @@ function endsLine(end: number): boolean {
 		{#if segment.isInvisible}
 			{#each segment.text as whitespace, i}
 				<span
-					class="invisible-char relative"
-					class:trailing-ws={segment.isTrailing}
+					class="relative"
+					data-invisible={invisibleKind(segment)}
 					class:bg-trailing-ws-bg={segment.isTrailing}
 					data-glyph={segment.glyph[i]}
 					>{whitespace}</span
@@ -73,12 +74,12 @@ function endsLine(end: number): boolean {
 <style>
 /* The glyph floats over a real space or tab so both layers of the native
    editor advance and wrap at the same position. */
-.invisible-char::before {
+[data-invisible]::before {
 	position: absolute;
 	content: attr(data-glyph);
 	color: var(--color-invisible);
 }
-.trailing-ws::before {
+[data-invisible="trailing"]::before {
 	color: var(--color-trailing-ws-fg);
 }
 </style>

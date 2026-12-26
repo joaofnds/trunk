@@ -119,7 +119,11 @@ export function revealSearchRow(
 
 {#snippet itemAt(index: number)}
 	{@const edge = rangeEdgeAt(index, range.threadId)}
-	<div class="diff-item contents" class:range-edge-row={edge !== undefined}>
+	<div
+		data-range-row={edge === undefined ? undefined : ""}
+		class="diff-item contents"
+		class:range-edge-row={edge !== undefined}
+	>
 		{@render renderItem(items[index], index, range.threadId)}
 		{#if edge}
 			<div
@@ -269,7 +273,8 @@ export function revealSearchRow(
 	border-start-start-radius: var(--radius);
 }
 .range-edge-pin[data-active-range] .range-edge,
-.range-edge-row:has(:global(.run-flash)) .range-edge {
+.range-edge-row:has(:global(:is(.diff-line, .split-row)[data-lit]))
+	.range-edge {
 	border-color: var(--comment-range-active);
 }
 .exact-virtual-viewport {
@@ -284,13 +289,13 @@ export function revealSearchRow(
 	overflow-anchor: none;
 }
 /* The edge goes on down beside a range's card (DiffThreadRow.svelte). */
-.exact-virtual-viewport :global(.range-card .range-rail) {
+.exact-virtual-viewport :global(.range-card [data-rail]) {
 	box-sizing: content-box;
 	width: 0;
 	border: 1px solid var(--comment-range-edge);
 	border-end-start-radius: var(--radius);
 }
-.exact-virtual-viewport :global(.range-card[data-range-active] .range-rail) {
+.exact-virtual-viewport :global(.range-card[data-range-active] [data-rail]) {
 	border-color: var(--comment-range-active);
 }
 .exact-virtual-viewport
@@ -302,7 +307,7 @@ export function revealSearchRow(
 	color: var(--range-number-color);
 	font-weight: var(--weight-semibold);
 }
-.range-edge-row:has(:global(.run-flash)) {
+.range-edge-row:has(:global(:is(.diff-line, .split-row)[data-lit])) {
 	--range-number-color: var(--color-diff-text);
 }
 </style>

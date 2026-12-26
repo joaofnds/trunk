@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeTabReview } from "../../__tests__/helpers/fake-tab-review.svelte.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -87,23 +87,23 @@ describe("the review buttons", () => {
 		const threadsButton = screen.getByRole("button", {
 			name: "Hide review threads",
 		});
-		expect(threadsButton.querySelector(".toolbar-badge")).toBeNull();
+		expect(within(threadsButton).queryByRole("img")).toBeNull();
 	});
 
 	it("shows the review-comment count on the Review button badge", () => {
 		showReviewButtons({ total: 4 });
 		const btn = screen.getByRole("button", { name: /Review/ });
-		expect(btn.querySelector(".toolbar-badge")?.textContent).toBe("4");
+		expect(within(btn).getByRole("img")).toHaveTextContent(/^4$/);
 	});
 
 	it("draws the count in the most urgent thread's color", () => {
 		showReviewButtons({ total: 4, totalTone: "stale" });
 
-		const badge = screen
-			.getByRole("button", { name: /Review/ })
-			.querySelector<HTMLElement>(".toolbar-badge");
+		const badge = within(
+			screen.getByRole("button", { name: /Review/ }),
+		).getByRole("img");
 
-		expect(badge?.style.getPropertyValue("--thread-tone")).toBe(
+		expect(badge.style.getPropertyValue("--thread-tone")).toBe(
 			"var(--color-thread-stale)",
 		);
 	});
@@ -111,7 +111,7 @@ describe("the review buttons", () => {
 	it("hides the Review button badge when review-comment count is zero", () => {
 		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });
-		expect(btn.querySelector(".toolbar-badge")).toBeNull();
+		expect(within(btn).queryByRole("img")).toBeNull();
 	});
 
 	it("renders distinct badges for the view and total counts", () => {
@@ -120,10 +120,8 @@ describe("the review buttons", () => {
 			name: "Hide review threads",
 		});
 		const reviewBtn = screen.getByRole("button", { name: /Review/ });
-		expect(threadsButton.querySelector(".toolbar-badge")?.textContent).toBe(
-			"2",
-		);
-		expect(reviewBtn.querySelector(".toolbar-badge")?.textContent).toBe("4");
+		expect(within(threadsButton).getByRole("img")).toHaveTextContent(/^2$/);
+		expect(within(reviewBtn).getByRole("img")).toHaveTextContent(/^4$/);
 	});
 
 	it("keeps badge accessible names neutral when tone is only visual priority", () => {

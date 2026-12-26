@@ -17,7 +17,7 @@ const ROW_HEIGHT = 18;
 const VIEWPORT_HEIGHT = 200;
 
 const renderItem = createRawSnippet<[unknown, number]>((_, index) => ({
-	render: () => `<div class="row" data-index="${index()}"></div>`,
+	render: () => `<div data-index="${index()}"></div>`,
 }));
 
 function mountList(count: number, rowHeight: number = ROW_HEIGHT) {
@@ -52,8 +52,9 @@ function viewportOf(container: Element): HTMLElement {
 }
 
 function rowIndices(container: Element): number[] {
-	return Array.from(container.querySelectorAll<HTMLElement>(".row"), (row) =>
-		Number(row.dataset.index),
+	return Array.from(
+		container.querySelectorAll<HTMLElement>("[data-index]"),
+		(row) => Number(row.dataset.index),
 	);
 }
 
@@ -74,7 +75,7 @@ describe("ExactVirtualList", () => {
 		const content = () => heightOf(container, DIFF_CONTENT);
 
 		expect(content()).toBe("9182px");
-		expect(container.querySelectorAll(".row")).toHaveLength(24);
+		expect(container.querySelectorAll("[data-index]")).toHaveLength(24);
 
 		expect(row.inert).toBe(true);
 		setLayout(row, { height: 500.5 });
@@ -105,13 +106,13 @@ describe("ExactVirtualList", () => {
 	it("mounts the rows covering the viewport plus one screen of runway", () => {
 		const { container } = mountList(5000);
 
-		expect(container.querySelectorAll(".row").length).toBe(23);
+		expect(container.querySelectorAll("[data-index]").length).toBe(23);
 	});
 
 	it("keeps the mounted count independent of the list's length", () => {
 		const { container } = mountList(50_000);
 
-		expect(container.querySelectorAll(".row").length).toBeLessThan(200);
+		expect(container.querySelectorAll("[data-index]").length).toBeLessThan(200);
 	});
 
 	it("preserves the full scroll extent around a viewport-height row surface", () => {

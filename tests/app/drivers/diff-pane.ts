@@ -1,4 +1,6 @@
 import {
+	BINARY_ROW,
+	COMMENT_ROW,
 	CONTEXT_LINE,
 	DIFF_LINE,
 	HUNK_HEADER,
@@ -20,12 +22,9 @@ const MORE = 'button[aria-label="More view options"]';
 const CLOSE_DIFF = 'button[aria-label="Close diff"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const LOAD_ERROR = '[data-testid="diff-retry"]';
-const COMMENT_ROW = ".comment-row";
-const METRICS_PROBE = ".metrics-probe";
 const ADDED_BLOCK = `${RENDERED_DIFF} .md-added`;
 const REMOVED_BLOCK = `${RENDERED_DIFF} .md-removed`;
 const IMAGE_SIDE = "figure";
-const BINARY_ROW = ".binary-row";
 
 export class DiffPaneDriver {
 	constructor(private readonly menu: FakeMenu) {}
@@ -54,7 +53,9 @@ export class DiffPaneDriver {
 	}
 
 	disabledActionReasons(): string[] {
-		const toolbar = document.querySelector(DIFF_PATH)?.closest(".toolbar");
+		const toolbar = document
+			.querySelector(DIFF_PATH)
+			?.closest('[data-testid="diff-toolbar"]');
 		return Array.from(
 			toolbar?.querySelectorAll<HTMLButtonElement>(
 				'button[aria-disabled="true"][aria-describedby]',
@@ -121,15 +122,13 @@ export class DiffPaneDriver {
 			`[data-pane="hunk"] :is(${COMMENT_ROW}, ${HUNK_HEADER}, ${DIFF_LINE})`,
 		);
 
-		return Array.from(rows)
-			.filter((row) => !row.closest(METRICS_PROBE))
-			.map((row) => {
-				if (row.matches(COMMENT_ROW)) return "comment";
+		return Array.from(rows).map((row) => {
+			if (row.matches(COMMENT_ROW)) return "comment";
 
-				if (row.matches(HUNK_HEADER)) return "hunk";
+			if (row.matches(HUNK_HEADER)) return "hunk";
 
-				return "line";
-			});
+			return "line";
+		});
 	}
 
 	commentRows(): string[] {
@@ -137,9 +136,7 @@ export class DiffPaneDriver {
 			`[data-pane] ${COMMENT_ROW}`,
 		);
 
-		return Array.from(rows)
-			.filter((row) => !row.closest(METRICS_PROBE))
-			.map((row) => row.textContent ?? "");
+		return Array.from(rows).map((row) => row.textContent ?? "");
 	}
 
 	async showSideBySide(): Promise<void> {
@@ -304,13 +301,13 @@ export class DiffPaneDriver {
 	}
 
 	renderedBlockNotes(): string[] {
-		return textsOf(`${RENDERED_DIFF} .rendered-fold`);
+		return textsOf(`${RENDERED_DIFF} [data-testid="block-note"]`);
 	}
 
 	renderedWashed(): Element[] {
 		return Array.from(
 			document.querySelectorAll(
-				`${RENDERED_DIFF} .md-removed:not(.no-wash), ${RENDERED_DIFF} .md-added:not(.no-wash)`,
+				`${RENDERED_DIFF} :is(.md-removed, .md-added):not([data-wash="none"])`,
 			),
 		);
 	}
@@ -350,7 +347,7 @@ export class DiffPaneDriver {
 
 function shownText(cell: Element): string {
 	const text = cell.textContent ?? "";
-	const mark = cell.querySelector(".line-end")?.textContent ?? "";
+	const mark = cell.querySelector("[data-line-end]")?.textContent ?? "";
 	return text.slice(0, text.length - mark.length);
 }
 

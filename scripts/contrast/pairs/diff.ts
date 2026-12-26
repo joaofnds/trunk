@@ -131,7 +131,7 @@ const ACTIVE_NUMBER = list
 	.valueOf("--range-number-color")
 	.replace("var(--comment-range-active)", ACTIVE_RANGE);
 const FLASHING_NUMBER = list
-	.rule(".range-edge-row:has(:global(.run-flash))")
+	.rule(".range-edge-row:has(:global(:is(.diff-line, .split-row)[data-lit]))")
 	.valueOf("--range-number-color");
 
 const COMMENT_RANGE: Section = {

@@ -16,7 +16,7 @@ let { item, view, lit }: Props = $props();
 <fieldset
 	data-testid="hunk-header"
 	class="hunk-toolbar"
-	class:hunk-highlight={lit}
+	data-lit={lit ? "" : undefined}
 	aria-label="Actions for {item.header}"
 >
 	<HunkHeading
@@ -55,13 +55,13 @@ let { item, view, lit }: Props = $props();
 	z-index: 1;
 }
 
-.hunk-highlight {
+.hunk-toolbar[data-lit] {
 	animation: hunk-flash var(--diff-flash-duration) ease-out;
 }
 /* Under reduced motion the flash holds its colour and clears at once, so the
    place a jump landed is still marked. */
 @media (prefers-reduced-motion: reduce) {
-	.hunk-highlight {
+	.hunk-toolbar[data-lit] {
 		animation-timing-function: step-end;
 	}
 }

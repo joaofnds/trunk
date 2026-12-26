@@ -99,7 +99,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 }
 </script>
 
-<div class="toolbar-container">
+<div data-testid="diff-toolbar" class="toolbar-container">
 	<div
 		class={["toolbar", paged && "paged"]}
 		{@attach backLabel === null ? undefined : observeToolbarWidth}

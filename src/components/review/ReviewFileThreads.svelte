@@ -32,7 +32,10 @@ const gone = $derived(group.kind === "gone");
 	class="flex flex-col gap-2"
 	style:display={threads.hides(file.threads) ? "none" : "flex"}
 >
-	<div class="review-file-head flex h-bar min-w-0 bg-bg text-text-subtle">
+	<div
+		data-testid="review-file-bar"
+		class="review-file-head flex h-bar min-w-0 bg-bg text-text-subtle"
+	>
 		<FoldBar
 			noun="file"
 			inset="file"

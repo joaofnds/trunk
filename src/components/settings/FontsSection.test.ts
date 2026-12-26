@@ -47,7 +47,9 @@ describe("FontsSection", () => {
 		stubLayout({
 			height: 10 * ROW_HEIGHT,
 			measure: (el) =>
-				el.matches(".finder-row-probe") ? { height: ROW_HEIGHT } : undefined,
+				el.matches('[data-testid="row-probe"]')
+					? { height: ROW_HEIGHT }
+					: undefined,
 		});
 	});
 

@@ -20,6 +20,7 @@ import {
 	menuOffers,
 } from "../../__tests__/helpers/diff-panel-host.js";
 import {
+	LIT,
 	RENDERED_BLOCK,
 	RENDERED_DIFF,
 } from "../../__tests__/helpers/diff-parts.js";
@@ -288,14 +289,12 @@ describe("DiffPanel navigation of rendered changes", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await fireEvent.scroll(viewport);
 		expect(viewport.scrollTop).toBe(130);
-		expect(viewport.querySelector(".hunk-highlight")).toHaveTextContent(
-			"block 5",
-		);
+		expect(viewport.querySelector(LIT)).toHaveTextContent("block 5");
 
 		await fireEvent.keyDown(window, { key: "]" });
 
 		expect(viewport.scrollTop).toBe(130);
-		const landing = viewport.querySelector(".hunk-highlight");
+		const landing = viewport.querySelector(LIT);
 		expect(landing).toHaveTextContent("block 6");
 		expect(getComputedStyle(landing as Element).animation).toContain(
 			"hunk-flash",
@@ -308,18 +307,14 @@ describe("DiffPanel navigation of rendered changes", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await fireEvent.scroll(viewport);
 		await fireEvent.keyDown(window, { key: "]" });
-		expect(viewport.querySelector(".hunk-highlight")).toHaveTextContent(
-			"block 6",
-		);
+		expect(viewport.querySelector(LIT)).toHaveTextContent("block 6");
 		await fireEvent.scroll(viewport, { target: { scrollTop: 110 } });
 		await fireEvent.scroll(viewport, { target: { scrollTop: 130 } });
 
 		await fireEvent.keyDown(window, { key: "]" });
 
 		expect(viewport.scrollTop).toBe(130);
-		expect(viewport.querySelector(".hunk-highlight")).toHaveTextContent(
-			"block 5",
-		);
+		expect(viewport.querySelector(LIT)).toHaveTextContent("block 5");
 	});
 
 	it.each([

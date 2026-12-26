@@ -8,6 +8,7 @@ import { aMarkup } from "./markup.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { aReplyId } from "./review-ids.js";
 import { aReply } from "./thread-fixture.js";
+import { THREAD_ENTRY } from "./thread-parts.js";
 
 type ThreadRepliesProps = ComponentProps<typeof ThreadReplies>;
 
@@ -44,7 +45,7 @@ export function repliesInOrder(count: number): Reply[] {
 }
 
 export function shownEntries(container: Element): (string | undefined)[] {
-	return Array.from(container.querySelectorAll(".thread-replies > li")).map(
-		(entry) => entry.textContent?.replace(/\s+/g, " ").trim(),
+	return Array.from(container.querySelectorAll(THREAD_ENTRY)).map((entry) =>
+		entry.textContent?.replace(/\s+/g, " ").trim(),
 	);
 }

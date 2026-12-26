@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { ROW_CREDIT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { AppPage } from "./app-page.js";
 import { chooseFromMore } from "./more-menu.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
@@ -146,7 +147,7 @@ export class DiffTextDriver {
 			(viewport) => {
 				const cells = Array.from(viewport.querySelectorAll("[data-code-line]"));
 				const wrapped = cells.filter((cell) => {
-					const mark = cell.querySelector(".line-end");
+					const mark = cell.querySelector("[data-line-end]");
 					if (!mark) throw new Error("A code cell has no line-break mark.");
 
 					const text = document.createRange();
@@ -218,7 +219,7 @@ export class DiffTextDriver {
 			(cell, beyond) => {
 				const text = document.createRange();
 				text.selectNodeContents(cell);
-				const lineEnd = cell.querySelector(".line-end");
+				const lineEnd = cell.querySelector("[data-line-end]");
 				if (lineEnd) text.setEndBefore(lineEnd);
 				const rects = Array.from(text.getClientRects()).filter(
 					(rect) => rect.width,
@@ -236,12 +237,12 @@ export class DiffTextDriver {
 	}
 
 	private creditedLine(): Locator {
-		return this.viewport.locator(".credited-line [data-code-line]");
+		return this.viewport.locator("[data-credited] [data-code-line]");
 	}
 
 	private authorName(): Locator {
 		return this.viewport
-			.locator(".row-credit")
+			.locator(ROW_CREDIT)
 			.filter({ visible: true, hasText: /\S/ });
 	}
 

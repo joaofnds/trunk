@@ -1,5 +1,6 @@
 import type { Locator, Page } from "playwright";
 import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
+import { EXCERPT } from "../../src/__tests__/helpers/thread-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
 import { byTooltip } from "./by-tooltip.js";
@@ -39,7 +40,7 @@ export function reviewExcerpt(
 			.getByRole("button", { name: "Review", exact: true })
 			.click({ signal });
 
-		return codeIn(app, page.locator(".comment-card-diff").first(), signal);
+		return codeIn(app, page.locator(EXCERPT).first(), signal);
 	};
 }
 

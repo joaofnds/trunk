@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { revealFirstStretch } from "../../__tests__/helpers/revealed-text.js";
@@ -130,7 +131,7 @@ describe(MergeOutput, () => {
 		expect(output.inSyntax("comment")).toEqual(["a \t"]);
 		expect(output.inSyntax("string")).toEqual([line.slice(3)]);
 		expect(output.glyphs).toHaveLength(100);
-		expect(output.painted.querySelectorAll(".trailing-ws")).toHaveLength(2);
+		expect(output.painted.querySelectorAll(TRAILING_SPACE)).toHaveLength(2);
 		expect(output.paintedText).toBe(text);
 	});
 });

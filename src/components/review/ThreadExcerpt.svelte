@@ -42,7 +42,8 @@ async function toggle(control: HTMLElement) {
 
 {#if lines.length > 0}
 	<div
-		class="comment-card-diff font-mono text-small leading-code bg-bg shadow-hairline"
+		data-testid="excerpt"
+		class="font-mono text-small leading-code bg-bg shadow-hairline"
 		data-code-selection
 		{@attach codeText(code)}
 		class:comment-card-diff-dim={dimmed}
@@ -57,14 +58,18 @@ async function toggle(control: HTMLElement) {
 						line.kind === "del" && "bg-diff-delete-bg",
 					]}
 				>
-					<span class="diff-number pr-2 text-right text-text-subtle select-none"
+					<span
+						data-testid="excerpt-number"
+						class="pr-2 text-right text-text-subtle select-none"
 						>{line.number ?? ""}</span
 					>
 					<span class="diff-gutter text-text-subtle select-none"
 						>{line.gutter}</span
 					>
 					<span class="diff-content select-text" data-code-line data-row={i}
-						><span class="diff-code min-w-0 overflow-hidden text-ellipsis"
+						><span
+							data-testid="excerpt-code"
+							class="min-w-0 overflow-hidden text-ellipsis"
 							>{#if line.spans.length > 0}
 								{#each line.spans as span, j (j)}
 									<span class={span.syntax_class}

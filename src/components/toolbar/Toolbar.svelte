@@ -68,10 +68,7 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 }
 </style>
 
-<div
-	data-tauri-drag-region
-	class="toolbar shrink-0 flex items-center gap-2 pl-2 pr-3"
->
+<div data-tauri-drag-region class="shrink-0 flex items-center gap-2 pl-2 pr-3">
 	<div class="flex items-center gap-2">
 		<UndoRedoButtons {repoPath} shownHeadOid={tab.shownHead} />
 	</div>

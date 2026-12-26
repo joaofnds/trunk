@@ -7,6 +7,7 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
+import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import {
 	type DiffViewerProps,
@@ -47,7 +48,7 @@ describe(DiffViewer, () => {
 				file: { ...binaryFile(), path: "assets/font.woff2" },
 			});
 
-			expect(container.querySelector(".binary-row")).not.toBeNull();
+			expect(container.querySelector(BINARY_ROW)).not.toBeNull();
 			expect(screen.queryByText("Loading diff…")).toBeNull();
 		});
 

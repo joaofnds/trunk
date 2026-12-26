@@ -3,6 +3,7 @@ import type { DiffLine } from "../../lib/command-replies.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import { codeLine } from "../../lib/diff/diff-line.js";
 import {
+	invisibleKind,
 	splitInvisibles,
 	trailingWhitespaceStart,
 } from "../../lib/diff/invisibles.js";
@@ -15,18 +16,21 @@ export { diffLineText };
 	invisibles: boolean,
 	trailFrom: number,
 	classes = "",
+	changed = false,
 )}
 	{#if invisibles}
 		{#each splitInvisibles(text, trailFrom) as segment}
 			<span
-				class="{classes}{segment.isInvisible
-					? " invisible-char"
-					: ""}{segment.isTrailing ? " trailing-ws" : ""}"
+				class={classes}
+				data-changed-word={changed ? "" : undefined}
+				data-invisible={invisibleKind(segment)}
 				>{segment.isInvisible ? segment.glyph : segment.text}</span
 			>
 		{/each}
 	{:else if classes}
-		<span class={classes}>{text}</span>
+		<span class={classes} data-changed-word={changed ? "" : undefined}
+			>{text}</span
+		>
 	{:else}
 		{text}
 	{/if}
@@ -56,6 +60,7 @@ export { diffLineText };
 				invisibles,
 				trail - Math.max(from, span.start),
 				classes,
+				span.emphasized,
 			)}
 		{/each}
 	{:else}
@@ -100,11 +105,11 @@ export { diffLineText };
 
 /* Each space or tab shows as one glyph, · or →, in the line's text, so a selection
    paints over it like any other character. Copy reads the row's own text. */
-.invisible-char {
+[data-invisible] {
 	color: var(--color-invisible);
 }
 
-.trailing-ws {
+[data-invisible="trailing"] {
 	background-color: var(--color-trailing-ws-bg);
 	color: var(--color-trailing-ws-fg);
 }
@@ -112,14 +117,14 @@ export { diffLineText };
 /* Trailing whitespace inside a word patch keeps the patch color: its own red
      tint on top would take the glyph below AAA on a selected line, and the
      patch plus the marker glyph already say everything the tint said. */
-.word-add.trailing-ws {
+.word-add[data-invisible="trailing"] {
 	background-color: var(--color-diff-word-add-bg);
 }
-.word-delete.trailing-ws {
+.word-delete[data-invisible="trailing"] {
 	background-color: var(--color-diff-word-delete-bg);
 }
 
-mark .invisible-char {
+mark [data-invisible] {
 	color: var(--color-on-accent);
 }
 </style>

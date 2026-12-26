@@ -136,12 +136,7 @@ describe("markup classes", () => {
 	// layer, which a utility loses to, or in `Row` a utility, which it only ties.
 	const SETTLED: Record<string, readonly string[]> = {
 		"components/diff/CodeLine.svelte": [".diff-line-add", ".diff-line-delete"],
-		"components/diff/DiffLineText.svelte": [
-			".word-add",
-			".word-delete",
-			".invisible-char",
-			".trailing-ws",
-		],
+		"components/diff/DiffLineText.svelte": [".word-add", ".word-delete"],
 		"components/diff/RenderedBlock.svelte": [".markdown-body"],
 		"components/review/ThreadExcerpt.svelte": [".diff-content"],
 		"components/review/ThreadReplies.svelte": [".thread-reply-text"],

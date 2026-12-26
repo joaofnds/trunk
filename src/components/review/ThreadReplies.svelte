@@ -206,7 +206,7 @@ async function saveReplyEdit() {
 	<ul
 		id={timelineId}
 		bind:this={list}
-		class="thread-replies list-none m-0 p-0 flex flex-col"
+		class="list-none m-0 p-0 flex flex-col"
 		class:thread-replies-dismissed={dismissed}
 	>
 		{#each visibleEntries as entry (entry.key)}

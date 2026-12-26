@@ -143,6 +143,7 @@ export function step(direction: 1 | -1) {
 			onscroll={() => changes.onscroll()}
 		>
 			<div
+				data-testid="rendered-content"
 				class="rendered-content min-w-full"
 				data-prose-selection={layoutMode === "inline" ? "" : undefined}
 				class:split={layoutMode === "split"}
@@ -187,7 +188,8 @@ export function step(direction: 1 | -1) {
 							{/each}
 							{#if note}
 								<div
-									class="rendered-fold px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
+									data-testid="block-note"
+									class="px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
 									>{note}</div
 								>
 							{/if}

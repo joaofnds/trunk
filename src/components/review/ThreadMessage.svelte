@@ -17,6 +17,7 @@ let { channel, createdAt, pending, actions, children }: Props = $props();
 </script>
 
 <div
+	data-testid="thread-message"
 	class="thread-message grid gap-2 px-3 py-2"
 	class:thread-message-agent={channel === "agent"}
 >
@@ -28,7 +29,7 @@ let { channel, createdAt, pending, actions, children }: Props = $props();
 				<StatePill state="pending" />
 			{/if}
 			<span class="flex-1"></span>
-			<span class="thread-message-actions -mr-2 flex items-center gap-2">
+			<span data-testid="message-actions" class="-mr-2 flex items-center gap-2">
 				{@render actions()}
 			</span>
 		</div>

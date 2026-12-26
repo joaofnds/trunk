@@ -15,6 +15,7 @@ const location = $derived(threadLocation(thread));
 
 {#if location !== null}
 	<span
+		data-testid="thread-lines"
 		class="comment-card-range pointer-events-auto"
 		data-tooltip={fullLocation(location)}
 		>{diffLabel(thread, { split })}</span

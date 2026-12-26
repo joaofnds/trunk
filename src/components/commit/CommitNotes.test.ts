@@ -355,8 +355,8 @@ describe("CommitNotes", () => {
 	});
 
 	it("hides the notes chrome and active composer for Hide all", async () => {
-		const { container, rerender } = renderNotes([], { reviewFilter: "none" });
-		const root = container.querySelector(".commit-notes");
+		const { rerender } = renderNotes([], { reviewFilter: "none" });
+		const root = screen.getByTestId("commit-notes");
 
 		expect(root).toHaveStyle({ display: "none" });
 		expect(root).toHaveAttribute("aria-hidden", "true");
@@ -378,7 +378,7 @@ describe("CommitNotes", () => {
 			reviewFilter: "none",
 		});
 
-		expect(container.querySelector(".commit-notes")).toHaveStyle({
+		expect(screen.getByTestId("commit-notes")).toHaveStyle({
 			display: "none",
 		});
 		expect(

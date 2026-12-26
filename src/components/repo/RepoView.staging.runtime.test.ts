@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
+import { COMPOSER } from "../../__tests__/helpers/composer-parts.js";
 import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -239,7 +240,7 @@ describe("RepoView staging diff", () => {
 
 			expect(screen.getByText("new full file")).toBeVisible();
 			expect(toasts.items).toEqual([]);
-			expect(document.querySelector(".comment-composer textarea")).toBeNull();
+			expect(document.querySelector(COMPOSER)).toBeNull();
 		},
 	);
 

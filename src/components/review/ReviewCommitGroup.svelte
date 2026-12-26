@@ -115,7 +115,8 @@ const label = $derived.by(() => {
 	style:display={threads.hides(group.threads) ? "none" : "block"}
 >
 	<div
-		class="review-group-head sticky top-bar z-3 shadow-hairline flex h-bar bg-surface text-callout text-text"
+		data-testid="review-group-bar"
+		class="sticky top-bar z-3 shadow-hairline flex h-bar bg-surface text-callout text-text"
 	>
 		<FoldBar
 			noun={FOLD_NOUNS[group.kind]}

@@ -1,4 +1,13 @@
-import { HUNK_HEADER } from "../../../src/__tests__/helpers/diff-parts.js";
+import {
+	COMPOSER,
+	COMPOSER_HEADING,
+	COMPOSER_LANDING,
+	COMPOSER_ROW,
+} from "../../../src/__tests__/helpers/composer-parts.js";
+import {
+	HUNK_HEADER,
+	LINE_NUMBER,
+} from "../../../src/__tests__/helpers/diff-parts.js";
 import { waitFor } from "../harness/wait.js";
 import {
 	enabledButton,
@@ -13,7 +22,7 @@ import {
 
 const COMMENT = "Comment";
 const COMMENT_FILE = 'button[aria-label="Comment File"]';
-const COMPOSER_TEXT = '.comment-composer textarea[aria-label="Comment"]';
+const COMPOSER_TEXT = `${COMPOSER} textarea[aria-label="Comment"]`;
 const SUBMIT = '[data-testid="comment-submit"]';
 const HOLD = "Start a batch";
 const SELECTABLE_LINE = "[data-gutter-grip]";
@@ -63,7 +72,7 @@ export class CommentComposerDriver {
 				).find(
 					(line) =>
 						line
-							.querySelectorAll<HTMLElement>(".gutter-num")[1]
+							.querySelectorAll<HTMLElement>(LINE_NUMBER)[1]
 							?.textContent?.trim() === String(lineno),
 				) ?? null,
 		);
@@ -94,14 +103,14 @@ export class CommentComposerDriver {
 
 	draft(): { text: string; range: string } | null {
 		const field = visibleElement<HTMLTextAreaElement>(COMPOSER_TEXT);
-		const composer = field?.closest<HTMLElement>(".comment-composer");
+		const composer = field?.closest<HTMLElement>(COMPOSER);
 		const lines = composer?.querySelector<HTMLElement>(
-			".composer-preview [data-tooltip]",
+			`${COMPOSER_HEADING} [data-tooltip]`,
 		)?.dataset.tooltip;
 		return field && composer
 			? {
 					text: field.value,
-					range: lines ?? textIn(composer, ".composer-preview"),
+					range: lines ?? textIn(composer, COMPOSER_HEADING),
 				}
 			: null;
 	}
@@ -109,20 +118,20 @@ export class CommentComposerDriver {
 	showsRangeExtensionHint(): boolean {
 		return (
 			document
-				.querySelector(".comment-composer .comment-editor-hint")
+				.querySelector(COMPOSER)
 				?.textContent?.includes("click a line number to extend") ?? false
 		);
 	}
 
 	async settleInSourceRow(): Promise<void> {
 		await waitFor("the composer in its row of the source", () =>
-			document.querySelector(".composer-row .comment-composer"),
+			document.querySelector(`${COMPOSER_ROW} ${COMPOSER}`),
 		);
 	}
 
 	landing(): string | null {
-		const composer = visibleElement<HTMLElement>(".comment-composer");
-		return composer ? textIn(composer, ".composer-landing") : null;
+		const composer = visibleElement<HTMLElement>(COMPOSER);
+		return composer ? textIn(composer, COMPOSER_LANDING) : null;
 	}
 
 	async submit(): Promise<void> {

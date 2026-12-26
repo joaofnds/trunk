@@ -71,7 +71,8 @@ async function saveNote(delivery: Delivery) {
 </script>
 
 <div
-	class="commit-notes flex flex-col"
+	data-testid="commit-notes"
+	class="flex flex-col"
 	style:display={reviewFilter === "none" ? "none" : "flex"}
 	aria-hidden={reviewFilter === "none"}
 >
@@ -91,7 +92,8 @@ async function saveNote(delivery: Delivery) {
 
 	{#if draft.editing}
 		<div
-			class="add-note-composer flex flex-col pb-2 px-3"
+			data-testid="note-composer"
+			class="flex flex-col pb-2 px-3"
 			style:display={reviewFilter === "none" ? "none" : "flex"}
 		>
 			<ComposerFrame

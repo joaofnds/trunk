@@ -26,6 +26,14 @@ export function trailingWhitespaceStart(text: string): number {
  *  whitespace begins at `trailingStart`, counted from the start of `text`. That
  *  is before 0 or past the end where `text` is a slice of its line. Slice first
  *  and split after, since span offsets count the line's own characters. */
+export function invisibleKind(
+	segment: InvisibleSegment,
+): "inline" | "trailing" | undefined {
+	if (segment.isTrailing) return "trailing";
+
+	return segment.isInvisible ? "inline" : undefined;
+}
+
 export function splitInvisibles(
 	text: string,
 	trailingStart: number,
