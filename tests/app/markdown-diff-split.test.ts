@@ -1,36 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
+import { showRenderedDoc } from "./drivers/rendered-doc.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { EDITED_LONG_LIST, editedDoc } from "./histories/edited-doc.js";
 
-const EDITED_PARAGRAPH: RepoSpec = {
-	steps: [
-		{
-			step: "file",
-			path: "doc.md",
-			content: "State a finding as fact. Put no headline in front of it.\n",
-		},
-		{ step: "commit", message: "base" },
-		{
-			step: "file",
-			path: "doc.md",
-			content: "State a finding as fact. Put no preamble in front of it.\n",
-		},
-	],
-};
+const EDITED_PARAGRAPH = editedDoc({
+	before: "State a finding as fact. Put no headline in front of it.",
+	after: "State a finding as fact. Put no preamble in front of it.",
+});
 
 describe("the rendered markdown diff, side by side", () => {
 	afterEach(teardown);
 
 	it("marks the changed words in each column and washes neither", async () => {
 		const app = await setup({ repo: EDITED_PARAGRAPH });
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 		await app.diffPane.showSideBySide();
 
 		const before = await waitFor("the before column's mark", () => {
@@ -47,26 +31,8 @@ describe("the rendered markdown diff, side by side", () => {
 	});
 
 	it("shows a fold note in both columns, one per gap", async () => {
-		const list = (third: string) =>
-			Array.from({ length: 20 }, (_, i) =>
-				i === 10 ? `- item ${i} ${third}` : `- item ${i}`,
-			).join("\n");
-		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${list("old")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${list("new")}\n` },
-				],
-			},
-		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		const app = await setup({ repo: EDITED_LONG_LIST });
+		await showRenderedDoc(app);
 		await app.diffPane.showSideBySide();
 
 		const notes = await waitFor("the split fold notes", () => {
@@ -85,21 +51,9 @@ describe("the rendered markdown diff, side by side", () => {
 		const doc = (third: string) =>
 			["- alpha", "- beta", `- ${third}`].join("\n");
 		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${doc("old")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${doc("new")}\n` },
-				],
-			},
+			repo: editedDoc({ before: doc("old"), after: doc("new") }),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 		await app.diffPane.showSideBySide();
 
 		const tinted = await waitFor("the tinted items", () => {

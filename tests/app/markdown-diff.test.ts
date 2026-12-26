@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { showRenderedDoc } from "./drivers/rendered-doc.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { editedDoc } from "./histories/edited-doc.js";
 import { EDITED_MARKDOWN } from "./histories/two-markdown-commits.js";
 
 describe("the rendered markdown diff", () => {
@@ -29,31 +31,14 @@ describe("the rendered markdown diff", () => {
 
 	it("marks a clause removed from a bullet inside the item, with no wash", async () => {
 		const app = await setup({
-			repo: {
-				steps: [
-					{
-						step: "file",
-						path: "doc.md",
-						content:
-							"- On conflict, the specific rule governs. The repo's own file wins over this skill. A language file wins over this core file.\n- Resolve conflicts out loud.\n",
-					},
-					{ step: "commit", message: "base" },
-					{
-						step: "file",
-						path: "doc.md",
-						content:
-							"- On conflict, the specific rule governs. A language file wins over this core file.\n- Resolve conflicts out loud.\n",
-					},
-				],
-			},
+			repo: editedDoc({
+				before:
+					"- On conflict, the specific rule governs. The repo's own file wins over this skill. A language file wins over this core file.\n- Resolve conflicts out loud.",
+				after:
+					"- On conflict, the specific rule governs. A language file wins over this core file.\n- Resolve conflicts out loud.",
+			}),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		const marks = await waitFor("the del word mark", () => {
 			const texts = app.diffPane.renderedWordDeleted();
@@ -75,21 +60,9 @@ describe("the rendered markdown diff", () => {
 				`3. compare against ${emphasis}the stored baseline${emphasis} first`,
 			].join("\n");
 		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${doc("**")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${doc("")}\n` },
-				],
-			},
+			repo: editedDoc({ before: doc("**"), after: doc("") }),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		const items = await waitFor("the rendered list", () => {
 			const rendered = app.diffPane.renderedListItems();
@@ -117,31 +90,14 @@ describe("the rendered markdown diff", () => {
 
 	it("says a rewrapped paragraph renders identically", async () => {
 		const app = await setup({
-			repo: {
-				steps: [
-					{
-						step: "file",
-						path: "doc.md",
-						content:
-							"State a finding as fact. No headline in front of it,\nand no account of how or when you found it.\n",
-					},
-					{ step: "commit", message: "base" },
-					{
-						step: "file",
-						path: "doc.md",
-						content:
-							"State a finding as fact. No headline in\nfront of it, and no account of how or when\nyou found it.\n",
-					},
-				],
-			},
+			repo: editedDoc({
+				before:
+					"State a finding as fact. No headline in front of it,\nand no account of how or when you found it.",
+				after:
+					"State a finding as fact. No headline in\nfront of it, and no account of how or when\nyou found it.",
+			}),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		await expect(
 			waitFor("the reflow note", () => {
@@ -153,29 +109,12 @@ describe("the rendered markdown diff", () => {
 
 	it("shows one merged copy per changed list, with no style to choose", async () => {
 		const app = await setup({
-			repo: {
-				steps: [
-					{
-						step: "file",
-						path: "doc.md",
-						content: "- keep one\n- old third here\n- keep two\n",
-					},
-					{ step: "commit", message: "base" },
-					{
-						step: "file",
-						path: "doc.md",
-						content: "- keep one\n- new third here\n- keep two\n",
-					},
-				],
-			},
+			repo: editedDoc({
+				before: "- keep one\n- old third here\n- keep two",
+				after: "- keep one\n- new third here\n- keep two",
+			}),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		const dels = await waitFor("the merged del mark", () => {
 			const texts = app.diffPane.renderedWordDeleted();

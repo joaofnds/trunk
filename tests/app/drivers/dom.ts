@@ -2,6 +2,7 @@ import {
 	COMMENT_BADGE,
 	COMMENT_PILL,
 } from "../../../src/__tests__/helpers/comment-pills.js";
+import { HUNK_HEADER } from "../../../src/__tests__/helpers/diff-parts.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
@@ -40,6 +41,10 @@ export function fileRowAt(selector: string, path: string): HTMLElement | null {
 	return document.querySelector<HTMLElement>(
 		`${selector}[data-path="${CSS.escape(path)}"]`,
 	);
+}
+
+export function hunkToolbars(): HTMLElement[] {
+	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_HEADER));
 }
 
 export function firstMatching(

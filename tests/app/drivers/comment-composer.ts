@@ -4,16 +4,14 @@ import {
 	COMPOSER_LANDING,
 	COMPOSER_ROW,
 } from "../../../src/__tests__/helpers/composer-parts.js";
-import {
-	HUNK_HEADER,
-	LINE_NUMBER,
-} from "../../../src/__tests__/helpers/diff-parts.js";
+import { LINE_NUMBER } from "../../../src/__tests__/helpers/diff-parts.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import { waitFor } from "../harness/wait.js";
 import {
 	enabledButton,
 	enabledControl,
 	enabledIn,
+	hunkToolbars,
 	textIn,
 	textOf,
 	visible,
@@ -37,7 +35,7 @@ const SELECTABLE_LINE = "[data-gutter-grip]";
 export class CommentComposerDriver {
 	async commentOnHunk(ordinal: number): Promise<void> {
 		const button = await waitFor(`${COMMENT} on hunk ${ordinal}`, () =>
-			enabledIn(toolbars()[ordinal], COMMENT),
+			enabledIn(hunkToolbars()[ordinal], COMMENT),
 		);
 
 		button.click();
@@ -152,10 +150,6 @@ export class CommentComposerDriver {
 
 		button.click();
 	}
-}
-
-function toolbars(): HTMLElement[] {
-	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_HEADER));
 }
 
 function selectionCommentButton(): HTMLButtonElement | null {

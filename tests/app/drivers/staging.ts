@@ -16,6 +16,7 @@ import {
 	enabledIn,
 	fileRowAt,
 	firstMatching,
+	hunkToolbars,
 	openContextMenu,
 	pressButton,
 	pressIconButton,
@@ -204,7 +205,7 @@ export class StagingDriver {
 
 	async stageHunk(ordinal: number): Promise<void> {
 		const button = await waitFor(`${STAGE_HUNK} on hunk ${ordinal}`, () =>
-			enabledIn(toolbars()[ordinal], STAGE_HUNK),
+			enabledIn(hunkToolbars()[ordinal], STAGE_HUNK),
 		);
 
 		button.click();
@@ -232,7 +233,7 @@ export class StagingDriver {
 	}
 
 	lineActions(): string[] {
-		return toolbars().flatMap((toolbar) =>
+		return hunkToolbars().flatMap((toolbar) =>
 			Array.from(toolbar.querySelectorAll("button"))
 				.map((action) => action.getAttribute("aria-label") ?? "")
 				.filter((label) =>
@@ -341,12 +342,8 @@ function filesIn(section: string): string[] {
 	return Array.from(rows).map(textOf);
 }
 
-function toolbars(): HTMLElement[] {
-	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_HEADER));
-}
-
 function offeredAnywhere(label: string): HTMLButtonElement | null {
-	for (const toolbar of toolbars()) {
+	for (const toolbar of hunkToolbars()) {
 		const action = enabledIn(toolbar, label);
 		if (action) return action;
 	}

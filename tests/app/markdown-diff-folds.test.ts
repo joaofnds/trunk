@@ -1,31 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { showRenderedDoc } from "./drivers/rendered-doc.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { EDITED_LONG_LIST, editedDoc } from "./histories/edited-doc.js";
 
 describe("the folds of a rendered markdown diff", () => {
 	afterEach(teardown);
 
 	it("hides a long list's unchanged items in hunk mode, and shows them all in full mode", async () => {
-		const list = (third: string) =>
-			Array.from({ length: 20 }, (_, i) =>
-				i === 10 ? `- item ${i} ${third}` : `- item ${i}`,
-			).join("\n");
-		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${list("old")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${list("new")}\n` },
-				],
-			},
-		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		const app = await setup({ repo: EDITED_LONG_LIST });
+		await showRenderedDoc(app);
 
 		const items = await waitFor("the rendered list", () => {
 			const rendered = app.diffPane.renderedListItems();
@@ -73,21 +57,9 @@ describe("the folds of a rendered markdown diff", () => {
 				),
 			].join("\n");
 		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${doc("old")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${doc("new")}\n` },
-				],
-			},
+			repo: editedDoc({ before: doc("old"), after: doc("new") }),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		await waitFor("the rendered list", () => {
 			const rendered = app.diffPane.renderedListItems();
@@ -110,21 +82,9 @@ describe("the folds of a rendered markdown diff", () => {
 				i === 9 ? `> - item ${ninth}` : `> - item ${i}`,
 			).join("\n");
 		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${doc("nine")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${doc("NINE")}\n` },
-				],
-			},
+			repo: editedDoc({ before: doc("nine"), after: doc("NINE") }),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		const items = await waitFor("the rendered quote", () => {
 			const rendered = app.diffPane.renderedListItems();
@@ -154,21 +114,9 @@ describe("the folds of a rendered markdown diff", () => {
 				),
 			].join("\n");
 		const app = await setup({
-			repo: {
-				steps: [
-					{ step: "file", path: "doc.md", content: `${table("old")}\n` },
-					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${table("new")}\n` },
-				],
-			},
+			repo: editedDoc({ before: table("old"), after: table("new") }),
 		});
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await waitFor("the plain diff of doc.md", () =>
-			app.staging.removedLines().length > 0 ? true : null,
-		);
-		await app.diffPane.showRendered();
+		await showRenderedDoc(app);
 
 		const notes = await waitFor("the table fold notes", () => {
 			const found = app.diffPane.renderedFoldNoteElements();

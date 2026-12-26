@@ -7,8 +7,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { freshCommitEditors } from "../../__tests__/helpers/review-props.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import type { ReviewId, Thread } from "../../lib/command-replies.js";
-import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
+import type { Thread } from "../../lib/command-replies.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 import { toasts } from "../../lib/toast.svelte.js";
 import CommitNotes from "./CommitNotes.svelte";
@@ -244,14 +243,7 @@ describe("CommitNotes", () => {
 
 	it("adds a note to another commit while the first note saves", async () => {
 		host.holdNextReply("add_commit_thread");
-		const editors = new ReviewEditorStore();
-		const editorDraftFor = (
-			reviewId: ReviewId | null,
-			{
-				surface,
-				target,
-			}: { readonly surface: string; readonly target: string },
-		) => editors.draft(reviewId, { surface, target });
+		const { editorDraftFor } = freshCommitEditors();
 		const view = renderNotes([], { editorDraftFor });
 		await fireEvent.click(screen.getByText("Add note"));
 		await fireEvent.input(
@@ -273,14 +265,7 @@ describe("CommitNotes", () => {
 
 	it("does not clear a replacement commit draft when the first save resolves", async () => {
 		const firstSave = host.holdNextReply("add_commit_thread");
-		const editors = new ReviewEditorStore();
-		const editorDraftFor = (
-			reviewId: ReviewId | null,
-			{
-				surface,
-				target,
-			}: { readonly surface: string; readonly target: string },
-		) => editors.draft(reviewId, { surface, target });
+		const { editorDraftFor } = freshCommitEditors();
 		const view = renderNotes([], {
 			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
@@ -388,14 +373,7 @@ describe("CommitNotes", () => {
 	});
 
 	it("restores and saves an externally owned note after Hide all", async () => {
-		const editors = new ReviewEditorStore();
-		const editorDraftFor = (
-			reviewId: ReviewId | null,
-			{
-				surface,
-				target,
-			}: { readonly surface: string; readonly target: string },
-		) => editors.draft(reviewId, { surface, target });
+		const { editorDraftFor } = freshCommitEditors();
 		const view = renderNotes([], {
 			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
