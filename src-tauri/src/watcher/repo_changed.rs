@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
@@ -86,7 +87,11 @@ impl RepoChanged {
                 return Self::whole_repo(repository.repo.clone());
             }
 
-            paths.push(relative.to_string_lossy().replace('\\', "/"));
+            let Some(name) = as_git_names(relative) else {
+                return Self::whole_repo(repository.repo.clone());
+            };
+
+            paths.push(name);
         }
 
         paths.sort_unstable();
@@ -97,6 +102,14 @@ impl RepoChanged {
             ..Self::whole_repo(repository.repo.clone())
         }
     }
+}
+
+/// `file` with the `/` git puts between folders on every system. `None` where a part of
+/// it is not text.
+fn as_git_names(file: &Path) -> Option<String> {
+    let parts: Option<Vec<&str>> = file.iter().map(OsStr::to_str).collect();
+
+    Some(parts?.join("/"))
 }
 
 /// # Errors
