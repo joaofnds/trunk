@@ -184,7 +184,7 @@ fmt:
 # makes a refusal in a log three times as long.
 # Lint & format with Biome
 biome:
-    bunx biome ci $([ -t 2 ] || echo --colors=off) .
+    bunx biome ci --error-on-warnings $([ -t 2 ] || echo --colors=off) .
 
 # Separate passes, because `biome check --write` (2.5.14) rewrites expressions
 # inside Svelte markup into code Svelte cannot parse, while the format, lint and

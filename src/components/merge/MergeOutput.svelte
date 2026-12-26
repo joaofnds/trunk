@@ -221,6 +221,10 @@ function reportTyped(
 .merge-output > pre {
 	font: inherit;
 }
+/* Positioned, so it paints over the line tints, which are positioned too. */
+.merge-output > :global(textarea) {
+	position: relative;
+}
 .merge-output > pre,
 .merge-output > :global(textarea) {
 	white-space: pre;
@@ -229,10 +233,6 @@ function reportTyped(
 .merge-output.wrapped > :global(textarea) {
 	white-space: break-spaces;
 	word-break: break-all;
-}
-/* Positioned, so it paints over the line tints, which are positioned too. */
-.merge-output > :global(textarea) {
-	position: relative;
 }
 .merge-output.with-gutter > pre,
 .merge-output.with-gutter > :global(textarea) {
