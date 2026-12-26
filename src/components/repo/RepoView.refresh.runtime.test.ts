@@ -96,38 +96,33 @@ describe("RepoView repository refresh", () => {
 		}
 
 		async function reportRefs(revision: number) {
-			await host.emitRepoChanged({
-				repo: "/repo",
-				paths: [],
-				refs_only: true,
-				graph_revision: revision,
+			await host.emitRepoChanged("/repo", {
+				kind: "refs",
+				revision: revision,
+				worktree_context_changed: false,
 			});
 		}
 
 		it.each([
 			{
 				how: "rebuilding it",
-				revision: {},
+				change: { kind: "files", paths: ["readme"] },
 				command: "refresh_commit_graph",
 			},
 			{
 				how: "taking the one already built",
-				revision: { graph_revision: 2 },
+				change: { kind: "refs", revision: 2, worktree_context_changed: true },
 				command: "get_graph_prefix",
 			},
-		])(
+		] as const)(
 			"reads the graph, the status, the uncommitted totals and the stashes once each, $how",
-			async ({ revision, command }) => {
+			async ({ change, command }) => {
 				host.seedStatus({ unstaged: [makeFile("readme")] });
 				const { scheduler } = await host.openRepository();
 
 				const reads = await readsAfter(scheduler, async () => {
 					host.seedGraph(graphAt(2));
-					await host.emitRepoChanged({
-						repo: "/repo",
-						paths: ["readme"],
-						...revision,
-					});
+					await host.emitRepoChanged("/repo", change);
 				});
 
 				expect(await screen.findByText("revision 2")).toBeVisible();
@@ -187,7 +182,10 @@ describe("RepoView repository refresh", () => {
 	it("does not read the graph again when a diff that covered it closes", async () => {
 		const { scheduler } = await host.openRepository();
 		host.seedResponse("refresh_commit_graph", null);
-		await host.emitRepoChanged({ repo: "/repo", paths: ["first.txt"] });
+		await host.emitRepoChanged("/repo", {
+			kind: "files",
+			paths: ["first.txt"],
+		});
 		await repliesShown();
 		scheduler.flush();
 		await repliesShown();

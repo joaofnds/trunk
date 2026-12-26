@@ -4,7 +4,7 @@ import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
 
-const FIRST_CHANGED = { repo: "/first", paths: ["file.txt"] };
+const FILE_CHANGED = { kind: "files", paths: ["file.txt"] } as const;
 
 describe("the dirty badge of a tab that has not been shown", () => {
 	let app: StartupHarness;
@@ -27,7 +27,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		await app.prepareNextRepository();
 		app.host.seedResponse("is_worktree_dirty", false);
 
-		await app.host.emitRepoChanged(FIRST_CHANGED);
+		await app.host.emitRepoChanged("/first", FILE_CHANGED);
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await repliesShown();
 
@@ -39,7 +39,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		await app.prepareNextRepository();
 		const read = app.host.holdNextReply("is_worktree_dirty");
 
-		await app.host.emitRepoChanged(FIRST_CHANGED);
+		await app.host.emitRepoChanged("/first", FILE_CHANGED);
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await read.entered;
 		read.reject({ code: "git_error", message: "the index will not read" });
@@ -51,7 +51,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 	it("looks for changes without reading the history", async () => {
 		await app.prepareNextRepository();
 
-		await app.host.emitRepoChanged(FIRST_CHANGED);
+		await app.host.emitRepoChanged("/first", FILE_CHANGED);
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await repliesShown();
 
@@ -62,9 +62,9 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		await app.prepareNextRepository();
 		app.host.seedResponse("is_worktree_dirty", true);
 
-		await app.host.emitRepoChanged({
-			...FIRST_CHANGED,
-			command_completed: true,
+		await app.host.emitRepoChanged("/first", {
+			kind: "command",
+			revision: null,
 		});
 
 		await waitFor(() => expect(app.dirty("first")).toBe(true));
@@ -96,16 +96,16 @@ describe("the dirty badge of a tab that has not been shown", () => {
 			readsBefore = app.host.count("is_worktree_dirty");
 			const read = app.host.holdNextReply("is_worktree_dirty");
 			finishRead = () => read.release(false);
-			await app.host.emitRepoChanged(FIRST_CHANGED);
+			await app.host.emitRepoChanged("/first", FILE_CHANGED);
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 			await read.entered;
 			app.host.seedResponse("is_worktree_dirty", true);
 		});
 
 		it("reads once more for every change made meanwhile", async () => {
-			await app.host.emitRepoChanged(FIRST_CHANGED);
+			await app.host.emitRepoChanged("/first", FILE_CHANGED);
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-			await app.host.emitRepoChanged(FIRST_CHANGED);
+			await app.host.emitRepoChanged("/first", FILE_CHANGED);
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 
 			finishRead();
@@ -117,9 +117,9 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		});
 
 		it("reads again for a finished command as soon as the first read ends", async () => {
-			await app.host.emitRepoChanged({
-				...FIRST_CHANGED,
-				command_completed: true,
+			await app.host.emitRepoChanged("/first", {
+				kind: "command",
+				revision: null,
 			});
 
 			finishRead();

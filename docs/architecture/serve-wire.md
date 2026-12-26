@@ -519,11 +519,10 @@ A change made while no connection exists reaches nobody. So for each repository 
 connection opened again, the viewing side emits one more `repo-changed` once that
 repository is open and its refs hidden, before it sends any command that waited for the
 connection, and after them one `reviews-changed`, since the review store there may have
-been written too. It names the
-repository as the tab does, has no `paths`, which is how a change to the whole repository
-is written, and carries `server_replaced: true`. No server can say that of itself: the
-viewing side sets the field to false in every event it reads from one. A tab that hears it forgets
-the graph revision it held, since the new server's lower numbers would otherwise lose to
+been written too. It names the repository as the tab does and carries the change
+`server_replaced`. No server can say that of itself: the viewing side reads it from one as
+`unscoped`, a change to the whole repository. A tab that hears it forgets the graph revision it
+held, since the new server's lower numbers would otherwise lose to
 it and the graph would stay as the old server last drew it, and reads again what it
 shows, keeping its selection.
 

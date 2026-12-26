@@ -1,5 +1,10 @@
 use git2::Oid;
 use serde_json::Value;
+use trunk_lib::state::GraphRevision;
+
+pub(crate) fn revision_of(graph: &Value) -> GraphRevision {
+    GraphRevision::numbered(graph["revision"].as_u64().unwrap())
+}
 
 pub(crate) fn rows(graph: &Value) -> &[Value] {
     graph["commits"].as_array().unwrap()

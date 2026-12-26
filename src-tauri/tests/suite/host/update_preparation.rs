@@ -1,11 +1,10 @@
 use serde_json::json;
 use tauri::{Listener, Manager};
-use trunk_lib::state::PublishedGraphs;
 use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::invoke;
 use crate::common::context::TestContext;
-use crate::host::fixtures::application::boot;
+use crate::host::fixtures::application::{boot, graph_revision};
 
 #[test]
 fn update_preparation_rejects_ordinary_ipc_even_with_a_flush_permit() {
@@ -83,12 +82,7 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     // waits for it.
     let token = activity.begin_drain().unwrap();
     invoke(caller, "updates_drained", json!({ "token": token })).unwrap();
-    let cache = app.state::<PublishedGraphs>();
-    assert!(
-        trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache)
-            .graph_revision
-            .is_some()
-    );
+    assert!(graph_revision(app, &ctx).is_some());
     let (repo_events, repositories) = std::sync::mpsc::channel();
     app.listen_any("repo-changed", move |event| {
         repo_events
@@ -107,10 +101,7 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     activity.cancel_prepare(&token).unwrap();
     trunk_lib::resume_after_update(app.handle()).unwrap();
 
-    assert_eq!(
-        trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision,
-        None
-    );
+    assert_eq!(graph_revision(app, &ctx), None);
     assert_eq!(
         repositories.try_recv().unwrap(),
         trunk_lib::repo_changed::RepoChanged::whole_repo(ctx.path().clone())

@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { aRepoChange } from "../__tests__/helpers/repo-change.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { CoalescedTask } from "./coalesced-task.js";
-import type { RepoChanged } from "./event-payloads.js";
+import type { WhatChanged } from "./event-payloads.js";
 import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 
 let host: RepositoryReadHost;
@@ -15,20 +14,23 @@ afterEach(() => {
 });
 
 describe("subscribeToRepoChanges", () => {
-	it.each([
-		aRepoChange({ repo: "/repo", paths: ["src/a.ts", "src/b.ts"] }),
-		aRepoChange({ repo: "/repo", graph_revision: 2 }),
-		aRepoChange({ repo: "/repo", refs_only: true, graph_revision: 3 }),
-	])("delivers the complete event for %j", async (payload) => {
-		const seen: RepoChanged[] = [];
+	it.each<WhatChanged>([
+		{ kind: "unscoped" },
+		{ kind: "files", paths: ["src/a.ts", "src/b.ts"] },
+		{ kind: "refs", revision: 3, worktree_context_changed: false },
+		{ kind: "refs", revision: 3, worktree_context_changed: true },
+		{ kind: "command", revision: 2 },
+		{ kind: "server_replaced" },
+	])("delivers %j", async (change) => {
+		const seen: WhatChanged[] = [];
 		const dispose = subscribeToRepoChanges("/repo", {
 			includeRefs: true,
-			invalidate: (event) => seen.push(event),
+			invalidate: (change) => seen.push(change),
 		});
 
-		await host.emitRepoChanged(payload);
+		await host.emitRepoChanged("/repo", change);
 
-		expect(seen).toEqual([payload]);
+		expect(seen).toEqual([change]);
 		dispose();
 	});
 
@@ -40,11 +42,7 @@ describe("subscribeToRepoChanges", () => {
 		});
 		const dispose = subscribeToRepoChanges("/repo", refresh);
 
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			command_completed: true,
-		});
+		await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 
 		expect(scheduler.time).toBe(0);
 		expect(status).toBe("clean");
@@ -63,11 +61,7 @@ describe("subscribeToRepoChanges", () => {
 		const dispose = subscribeToRepoChanges("/repo", refresh);
 		const active = refresh.run();
 
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			command_completed: true,
-		});
+		await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 		busy.resolve();
 		await active;
 
@@ -78,35 +72,34 @@ describe("subscribeToRepoChanges", () => {
 	});
 
 	it("filters foreign repositories and ref-only events for file subscribers", async () => {
-		const seen: RepoChanged[] = [];
+		const seen: WhatChanged[] = [];
 		const dispose = subscribeToRepoChanges("/repo", {
-			invalidate: (event) => seen.push(event),
+			invalidate: (change) => seen.push(change),
 		});
 
-		await host.emitRepoChanged({ repo: "/other", paths: [] });
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			refs_only: true,
-			graph_revision: 3,
+		await host.emitRepoChanged("/other");
+		await host.emitRepoChanged("/repo", {
+			kind: "refs",
+			revision: 3,
+			worktree_context_changed: false,
 		});
-		await host.emitRepoChanged({ repo: "/repo", paths: [] });
+		await host.emitRepoChanged("/repo");
 
-		expect(seen).toEqual([aRepoChange({ repo: "/repo" })]);
+		expect(seen).toEqual([{ kind: "unscoped" }]);
 		dispose();
 	});
 
 	it("ignores delivery after disposal even before registration finishes", async () => {
 		const registration = host.holdNextReply("plugin:event|listen");
-		const seen: RepoChanged[] = [];
+		const seen: WhatChanged[] = [];
 		const dispose = subscribeToRepoChanges("/repo", {
-			invalidate: (event) => seen.push(event),
+			invalidate: (change) => seen.push(change),
 		});
 		await registration.entered;
 
 		dispose();
 		registration.release(1);
-		await host.emitRepoChanged({ repo: "/repo", paths: [] });
+		await host.emitRepoChanged("/repo");
 
 		expect(seen).toEqual([]);
 		expect(host.count("plugin:event|unlisten")).toBe(1);

@@ -12,10 +12,7 @@ fn open(paths: &[&str]) -> OpenRepositories {
 #[test]
 fn a_change_in_an_open_repository_names_it_as_the_window_does() {
     let open = open(&["/Users/ada/trunk"]);
-    let reported = RepoChanged {
-        paths: vec!["a.txt".into()],
-        ..RepoChanged::whole_repo("/Users/ada/trunk".into())
-    };
+    let reported = RepoChanged::scoped_to("/Users/ada/trunk".into(), &["a.txt".into()]);
 
     let relayed = open.as_the_window_names_it("delta", reported.clone());
 

@@ -30,11 +30,7 @@ afterEach(() => {
 
 it("updates review projections after a completed command without either timer", async () => {
 	const stale = host.holdNextReply("refresh_thread_staleness");
-	await host.emitRepoChanged({
-		repo: "/repo",
-		paths: [],
-		command_completed: true,
-	});
+	await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 	await stale.entered;
 	reviews.seed("/repo", {
 		review: aReview({ title: "after" }),
@@ -49,17 +45,9 @@ it("updates review projections after a completed command without either timer", 
 it("catches up a busy staleness read before projecting the completed command", async () => {
 	const first = host.holdNextReply("refresh_thread_staleness");
 	const second = host.holdNextReply("refresh_thread_staleness");
-	await host.emitRepoChanged({
-		repo: "/repo",
-		paths: [],
-		command_completed: true,
-	});
+	await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 	await first.entered;
-	await host.emitRepoChanged({
-		repo: "/repo",
-		paths: [],
-		command_completed: true,
-	});
+	await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 	first.release(0);
 	await second.entered;
 	reviews.seed("/repo", {

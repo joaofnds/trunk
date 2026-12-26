@@ -39,7 +39,11 @@ impl PublishedGraphs {
         self.session_id(session.path) == Some(session.id)
     }
 
-    pub(crate) fn checked_revision(&self, path: &RepoPath) -> Option<GraphRevision> {
+    /// # Panics
+    ///
+    /// Panics when the cache lock is poisoned.
+    #[must_use]
+    pub fn checked_revision(&self, path: &RepoPath) -> Option<GraphRevision> {
         self.graphs
             .lock()
             .unwrap()

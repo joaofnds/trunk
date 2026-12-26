@@ -1,9 +1,9 @@
 import { subscribeToAppEvent } from "./app-event.js";
-import type { RepoChanged } from "./event-payloads.js";
+import type { WhatChanged } from "./event-payloads.js";
 
 interface RepoChangeSubscriber {
 	readonly includeRefs?: boolean;
-	invalidate(event: RepoChanged): void;
+	invalidate(change: WhatChanged): void;
 	run?(): Promise<void>;
 	/** A read made before this can miss a change reported between the read and
 	 *  the registration. A failed registration settles too, so no reader waits
@@ -21,13 +21,17 @@ function logFailedRefresh(error: unknown): void {
 
 export function requestRepoChange(
 	subscriber: RepoChangeSubscriber,
-	event: RepoChanged,
+	change: WhatChanged,
 ): void {
-	if (event.command_completed && subscriber.run) {
+	if (change.kind === "command" && subscriber.run) {
 		void subscriber.run().catch(logFailedRefresh);
 	} else {
-		subscriber.invalidate(event);
+		subscriber.invalidate(change);
 	}
+}
+
+export function leavesWorktree(change: WhatChanged): boolean {
+	return change.kind === "refs" && !change.worktree_context_changed;
 }
 
 export function subscribeToRepoChanges(
@@ -39,9 +43,9 @@ export function subscribeToRepoChanges(
 	const { registered, stop } = subscribeToAppEvent("repo-changed", (event) => {
 		if (event.repo !== repoPath) return;
 
-		if (event.refs_only && !subscriber.includeRefs) return;
+		if (leavesWorktree(event.change) && !subscriber.includeRefs) return;
 
-		requestRepoChange(subscriber, event);
+		requestRepoChange(subscriber, event.change);
 	});
 	void registered
 		.catch((error: unknown) =>

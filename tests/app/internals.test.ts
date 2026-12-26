@@ -43,14 +43,14 @@ describe("TauriInternals", () => {
 
 	it("describes the commands it sent, their answers and the events it read, in order", async () => {
 		const graph = sendCommand("get_graph_prefix", { path: "/repo", loaded: 1 });
-		host.push("repo-changed", { repo: "/repo", refs_only: true });
+		host.push("repo-changed", { repo: "/repo", change: { kind: "unscoped" } });
 		host.reply({ commits: [] });
 		await graph;
 
 		expect(internals.describeTrail()).toBe(
 			[
 				'sent get_graph_prefix {"loaded":1}',
-				'read event repo-changed {"repo":"/repo","refs_only":true}, heard by 0 listeners',
+				'read event repo-changed {"repo":"/repo","change":{"kind":"unscoped"}}, heard by 0 listeners',
 				"answered get_graph_prefix",
 			].join("\n"),
 		);

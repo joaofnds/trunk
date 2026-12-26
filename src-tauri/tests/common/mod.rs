@@ -1,5 +1,6 @@
 pub(crate) mod application;
 pub(crate) mod calls;
+pub(crate) mod changed_files;
 pub(crate) mod conflicts;
 pub(crate) mod context;
 pub(crate) mod deadlines;

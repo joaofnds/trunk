@@ -121,7 +121,7 @@ is adopted whatever its number. A repository view reads its first graph, the fir
 push of a stored hidden set, only after its `repo-changed` listener registers, and an
 unchecked first graph has everything the view shows read again (`missed` in
 `src/lib/repo/announced-changes.svelte.ts`), so a change the
-watcher reported before the view existed still reaches it. Completed commands emit `command_completed` and a graph revision only
+watcher reported before the view existed still reaches it. Completed commands emit the change `command`, with a graph revision only
 while that publication remains checked. Subscribers request status, counters and relevant
 diffs immediately; the graph reads the published revision at its loaded depth. Without a
 checked revision, it requests a checked refresh immediately. Watcher bursts retain their

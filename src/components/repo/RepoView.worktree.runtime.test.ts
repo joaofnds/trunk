@@ -336,11 +336,7 @@ describe("RepoView staging selection", () => {
 			await screen.findByText("index is locked");
 			const reload = host.holdNextReply("diff_unstaged");
 
-			await host.emitRepoChanged({
-				repo: "/repo",
-				paths: [file.path],
-				command_completed: true,
-			});
+			await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 			await reload.entered;
 			reload.reject({
 				code: "connection_ended",
@@ -364,11 +360,7 @@ describe("RepoView staging selection", () => {
 			await screen.findByText("first file content");
 			const reload = host.holdNextReply("diff_unstaged");
 
-			await host.emitRepoChanged({
-				repo: "/repo",
-				paths: [file.path],
-				command_completed: true,
-			});
+			await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 			await reload.entered;
 			reload.reject(rejection);
 			await repliesShown();
@@ -498,11 +490,7 @@ describe("RepoView current file", () => {
 
 		async function reloadCurrentFileRejectedAs(rejection: CommandError) {
 			const reload = host.holdNextReply("open_current_file");
-			await host.emitRepoChanged({
-				repo: "/repo",
-				paths: ["current.txt"],
-				command_completed: true,
-			});
+			await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 			await reload.entered;
 			reload.reject(rejection);
 			await repliesShown();

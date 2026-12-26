@@ -156,6 +156,6 @@ export class ReviewedRepo {
 	}
 
 	async filesChanged(repo: string): Promise<void> {
-		await this.host.emitRepoChanged({ repo, paths: [] });
+		await this.host.emitRepoChanged(repo);
 	}
 }

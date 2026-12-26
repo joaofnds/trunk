@@ -1,6 +1,7 @@
 import { CoalescedTask } from "../coalesced-task.js";
-import type { RepoChanged } from "../event-payloads.js";
+import type { WhatChanged } from "../event-payloads.js";
 import { safeInvoke } from "../invoke.js";
+import { leavesWorktree } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 
 export class ThreadStaleness {
@@ -27,8 +28,8 @@ export class ThreadStaleness {
 		this.#treeCheck.invalidate();
 	}
 
-	follow(change: RepoChanged): void {
-		if (!change.refs_only) {
+	follow(change: WhatChanged): void {
+		if (!leavesWorktree(change)) {
 			this.checkSoon();
 			return;
 		}

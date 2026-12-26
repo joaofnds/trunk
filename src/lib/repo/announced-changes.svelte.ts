@@ -1,6 +1,6 @@
 import { untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
-import type { RepoChanged } from "../event-payloads.js";
+import type { WhatChanged } from "../event-payloads.js";
 import {
 	readAtOnce,
 	requestRepoChange,
@@ -43,7 +43,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 				listenerSettled: () => {
 					this.#listening = true;
 				},
-				invalidate: (event) => this.#invalidate(event),
+				invalidate: (change) => this.#invalidate(change),
 			}),
 		);
 		$effect(() => this.#adoptWaitingRefs());
@@ -78,33 +78,48 @@ export class AnnouncedChanges implements RepositoryChanges {
 		this.#rereads.start("refs", start);
 	}
 
-	#invalidate(event: RepoChanged): void {
-		if (event.server_replaced) {
-			this.#graphRevision = undefined;
-			this.#waitingRefs = undefined;
-			this.view.onserverreplaced();
+	#invalidate(change: WhatChanged): void {
+		switch (change.kind) {
+			case "refs":
+				if (!change.worktree_context_changed) {
+					this.#waitingRefs = newest(this.#waitingRefs, change.revision);
+					return;
+				}
+
+				this.#adopt(change.revision, startAfter(false));
+				break;
+			case "command":
+				if (change.revision === null) {
+					this.#commandCompleted = true;
+					requestRepoChange(this.#everything, change);
+				} else {
+					this.#adopt(change.revision, readAtOnce);
+				}
+				break;
+			case "server_replaced":
+				this.#graphRevision = undefined;
+				this.#waitingRefs = undefined;
+				this.view.onserverreplaced();
+				requestRepoChange(this.#everything, change);
+				break;
+			case "files":
+			case "unscoped":
+				requestRepoChange(this.#everything, change);
+				break;
 		}
 
-		if (event.refs_only && event.graph_revision !== null) {
-			this.#waitingRefs = newest(this.#waitingRefs, event.graph_revision);
-			return;
+		const paths = change.kind === "files" ? change.paths : [];
+		for (const read of this.view.readsAfter(paths)) {
+			requestRepoChange(read, change);
 		}
+	}
 
-		if (event.graph_revision === null) {
-			this.#commandCompleted ||= event.command_completed;
-			requestRepoChange(this.#everything, event);
-		} else {
-			const start = startAfter(event.command_completed);
-			this.view.onlocalwork();
-			this.#graphRevision = newest(this.#graphRevision, event.graph_revision);
-			this.#rereads.start("operation", start);
-			this.#rereads.start("worktree", start);
-			this.#rereads.start("refs", start);
-		}
-
-		for (const read of this.view.readsAfter(event.paths)) {
-			requestRepoChange(read, event);
-		}
+	#adopt(revision: number, start: StartRead): void {
+		this.view.onlocalwork();
+		this.#graphRevision = newest(this.#graphRevision, revision);
+		this.#rereads.start("operation", start);
+		this.#rereads.start("worktree", start);
+		this.#rereads.start("refs", start);
 	}
 
 	#adoptWaitingRefs(): void {

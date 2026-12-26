@@ -15,6 +15,5 @@ pub(crate) fn graph_revision(
     app: &App<headless::Runtime>,
     ctx: &TestContext,
 ) -> Option<GraphRevision> {
-    let cache = app.state::<PublishedGraphs>();
-    trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision
+    app.state::<PublishedGraphs>().checked_revision(ctx.path())
 }

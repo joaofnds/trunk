@@ -9,7 +9,7 @@ use super::output::{following, next_line};
 use super::rejections::{mismatch, refused};
 use crate::machines::Heard;
 use crate::markup;
-use crate::repo_changed::{REPO_CHANGED, RepoChanged};
+use crate::repo_changed::{REPO_CHANGED, RepoChanged, WhatChanged};
 use crate::serve::wire::RefusalCode;
 use crate::state::REVIEWS_CHANGED;
 
@@ -122,11 +122,12 @@ pub(crate) enum Reported {
 /// store was written.
 fn report(event: &str, payload: Value) -> Option<Reported> {
     if event == REPO_CHANGED.name {
-        let change = serde_json::from_value(payload).ok()?;
-        return Some(Reported::Change(RepoChanged {
-            server_replaced: false,
-            ..change
-        }));
+        let mut reported: RepoChanged = serde_json::from_value(payload).ok()?;
+        if reported.change == WhatChanged::ServerReplaced {
+            reported.change = WhatChanged::Unscoped;
+        }
+
+        return Some(Reported::Change(reported));
     }
 
     (event == REVIEWS_CHANGED.name).then_some(Reported::ReviewsWritten)

@@ -10,9 +10,6 @@ beforeEach(() => {
 	host = RepoViewHost.untilTestEnds();
 });
 
-const OUTSIDE = { repo: "/repo", paths: [] };
-const COMMAND = { ...OUTSIDE, command_completed: true };
-
 describe("a change made before the view listens", () => {
 	it("has the branches read again, as the first graph says one was made", async () => {
 		await host.openRepository({ graphChecked: false });
@@ -26,7 +23,7 @@ describe("a branch checked out in the sidebar", () => {
 	it("has the branches read once, and no graph the command already rebuilt", async () => {
 		host.seedBranch();
 		host.answers("checkout_branch", () =>
-			host.emitRepoChanged({ ...COMMAND, graph_revision: 2 }),
+			host.emitRepoChanged("/repo", { kind: "command", revision: 2 }),
 		);
 		await host.openRepository();
 		const read = host.count("list_refs");
@@ -44,12 +41,12 @@ describe("a command that finishes as something outside the app changes the repos
 		await host.openRepository();
 		host.seedResponse("refresh_commit_graph", graphOf([], { revision: 3 }));
 		const underWay = host.holdNextReply("refresh_commit_graph");
-		await host.emitRepoChanged(OUTSIDE);
+		await host.emitRepoChanged("/repo");
 		await underWay.entered;
 
 		await Promise.all([
-			host.emitRepoChanged(COMMAND),
-			host.emitRepoChanged(OUTSIDE),
+			host.emitRepoChanged("/repo", { kind: "command", revision: null }),
+			host.emitRepoChanged("/repo"),
 		]);
 		await repliesShown();
 		underWay.release(graphOf([], { revision: 2 }));

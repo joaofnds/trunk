@@ -186,7 +186,7 @@ describe("the Undo button", () => {
 		await waitFor(() => expect(host.count("check_undo_available")).toBe(1));
 
 		for (let index = 0; index < 5; index += 1) {
-			await host.emitRepoChanged({ repo: "/test/repo", paths: [] });
+			await host.emitRepoChanged("/test/repo");
 			scheduler.advanceBy(200);
 		}
 		expect(host.count("check_undo_available")).toBe(1);

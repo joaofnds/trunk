@@ -71,11 +71,10 @@ describe("RepoView automatic ref updates", () => {
 			refs("develop", ["main", "develop", "fetched-topic"]),
 		);
 
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			refs_only: true,
-			graph_revision: 2,
+		await host.emitRepoChanged("/repo", {
+			kind: "refs",
+			revision: 2,
+			worktree_context_changed: false,
 		});
 		await tick();
 		clock.advanceBy(200);
@@ -95,11 +94,10 @@ describe("RepoView automatic ref updates", () => {
 			refs("develop", ["main", "develop", "fetched-topic"]),
 		);
 
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			refs_only: true,
-			graph_revision: 2,
+		await host.emitRepoChanged("/repo", {
+			kind: "refs",
+			revision: 2,
+			worktree_context_changed: false,
 		});
 		await tick();
 		clock.advanceBy(200);

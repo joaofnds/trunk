@@ -183,9 +183,10 @@ fails.
 2. A batch waits while git holds the worktree's `index.lock`, for up to a second, so an operation
    run in a terminal shows its result and not a state halfway through it. It also waits, with no
    limit, while a command of the application's own is writing the repository.
-3. `repo-changed` carries the paths that changed. An empty list means that anything may have, and
-   every view reads again. A change of refs alone says so and carries the revision of the graph
-   published for it, so the views of the working tree stay idle.
+3. `repo-changed` says what changed. `files` carries the paths. `unscoped` means that anything may
+   have, and every view reads again. `refs` carries the revision of the graph published for them,
+   and the views of the working tree stay idle unless `worktree_context_changed` says that HEAD
+   or a stash changed too.
 4. A view that listens through `src/lib/repo-change-subscription.ts` reads at once when its last
    read ended at least 200 ms ago, and otherwise 200 ms after it ended. It has one read running and
    at most one waiting, so a burst of events costs no more reads.

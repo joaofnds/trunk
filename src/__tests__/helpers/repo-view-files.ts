@@ -164,7 +164,7 @@ export class RepoViewFiles extends RepoViewHost {
 	}
 
 	async reportWrite(path: string, scheduler: FakeScheduler): Promise<void> {
-		await this.emitRepoChanged({ repo: "/repo", paths: [path] });
+		await this.emitRepoChanged("/repo", { kind: "files", paths: [path] });
 		await repliesShown();
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 		await repliesShown();

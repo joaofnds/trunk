@@ -359,8 +359,10 @@ fn part_of_an_assets_bytes_is_heard_on_its_link_before_the_rest_arrives() {
 #[test]
 fn each_change_a_server_reports_is_handed_on_between_its_replies() {
     let reported = RepoChanged {
-        graph_revision: Some(GraphRevision::numbered(4)),
-        ..RepoChanged::whole_repo("/Users/ada/trunk".into())
+        repo: "/Users/ada/trunk".into(),
+        change: WhatChanged::Command {
+            revision: Some(GraphRevision::numbered(4)),
+        },
     };
     let event = pushed("repo-changed", &reported);
     let output = format!("{{\"id\":1,\"ok\":null}}\n{event}\n{{\"id\":2,\"ok\":null}}\n");
@@ -383,8 +385,8 @@ fn each_change_a_server_reports_is_handed_on_between_its_replies() {
 fn a_server_is_not_believed_when_it_says_it_took_the_place_of_another() {
     let change = RepoChanged::whole_repo("/Users/ada/trunk".into());
     let claimed = RepoChanged {
-        server_replaced: true,
-        ..change.clone()
+        repo: change.repo.clone(),
+        change: WhatChanged::ServerReplaced,
     };
 
     let heard = report("repo-changed", serde_json::to_value(claimed).unwrap());

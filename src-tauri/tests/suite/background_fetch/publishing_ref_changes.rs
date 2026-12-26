@@ -3,11 +3,11 @@ use std::path::Path;
 use tauri::Manager;
 use trunk_git::repository::shared_directory;
 use trunk_lib::remote_ops::{RemoteReservation, RemoteTarget};
-use trunk_lib::repo_changed::RepoChanged;
+use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
 use trunk_lib::state::{GraphRevision, RunningOp};
 use trunk_lib::watcher::WatcherState;
 
-use crate::background_fetch::fixtures::graph::has_ref;
+use crate::background_fetch::fixtures::graph::{has_ref, revision_of};
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 
@@ -26,9 +26,11 @@ fn assert_changed_once(
     assert_eq!(
         changes,
         vec![RepoChanged {
-            graph_revision: graph["revision"].as_u64().map(GraphRevision::numbered),
-            refs_only: true,
-            ..RepoChanged::whole_repo(path.to_str().unwrap().into())
+            repo: path.to_str().unwrap().into(),
+            change: WhatChanged::Refs {
+                revision: revision_of(&graph),
+                worktree_context_changed: false,
+            },
         }]
     );
     assert!(
@@ -212,10 +214,7 @@ fn an_unchanged_fetch_of_a_watched_repository_keeps_its_capture() {
     assert!(report["remotes"][0]["last_success_ms"].is_u64());
     assert_eq!(
         harness.changes()[told_before..],
-        [RepoChanged {
-            paths: vec!["marker".to_owned()],
-            ..RepoChanged::whole_repo(fixture.path())
-        }],
+        [RepoChanged::scoped_to(fixture.path(), &["marker".into()])],
         "only the marker written afterwards may be reported"
     );
     assert!(
@@ -293,17 +292,17 @@ mod when_the_watcher_reports_refs_too {
         harness.open(fixture.clone.path());
         let running = harness.app().state::<RunningOp>();
         let _held = hold_the_repository(&running, &fixture);
-        let revision = harness.graph(fixture.clone.path())["revision"]
-            .as_u64()
-            .map(GraphRevision::numbered);
+        let shown = revision_of(&harness.graph(fixture.clone.path()));
         write_a_branch(&fixture);
 
         harness.deliver_change(fixture.clone.path(), ".git/refs/heads/terminal");
 
         let changes = harness.changes();
         assert_eq!(changes.len(), 1);
-        assert!(changes[0].refs_only);
-        assert!(changes[0].graph_revision > revision);
+        assert!(matches!(
+            changes[0].change,
+            WhatChanged::Refs { revision, worktree_context_changed: false } if revision > shown
+        ));
         assert!(running.0.lock().unwrap().busy(&fixture.path()));
         assert!(has_ref(
             &harness.graph(fixture.clone.path()),

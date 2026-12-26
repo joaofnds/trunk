@@ -143,7 +143,10 @@ describe("tabs with unsaved merge output", () => {
 			staged: [],
 			conflicted: [],
 		});
-		await app.host.emitRepoChanged({ repo: "/active", paths: ["draft.txt"] });
+		await app.host.emitRepoChanged("/active", {
+			kind: "files",
+			paths: ["draft.txt"],
+		});
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await repliesShown();
 		const recover = screen.getByRole("button", {

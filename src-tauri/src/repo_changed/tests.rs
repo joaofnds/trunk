@@ -6,12 +6,26 @@ use tauri::test::{MockRuntime, mock_app};
 use super::*;
 use crate::repo_path::fixture::REPO;
 
+fn files<const N: usize>(paths: [&str; N]) -> RepoChanged {
+    RepoChanged {
+        repo: REPO.clone(),
+        change: WhatChanged::Files {
+            paths: paths.map(str::to_owned).to_vec(),
+        },
+    }
+}
+
 #[test]
 fn an_unscoped_change_names_no_path() {
     let payload = RepoChanged::whole_repo(REPO.clone());
 
-    assert_eq!(payload.repo, *REPO);
-    assert_eq!(payload.paths, [] as [String; 0]);
+    assert_eq!(
+        payload,
+        RepoChanged {
+            repo: REPO.clone(),
+            change: WhatChanged::Unscoped,
+        }
+    );
 }
 
 #[test]
@@ -21,7 +35,7 @@ fn a_scoped_change_names_each_path_relative_to_the_repository() {
         &[PathBuf::from("src/main.rs"), PathBuf::from("README.md")],
     );
 
-    assert_eq!(payload.paths, vec!["README.md", "src/main.rs"]);
+    assert_eq!(payload, files(["README.md", "src/main.rs"]));
 }
 
 #[cfg(unix)]
@@ -29,7 +43,7 @@ fn a_scoped_change_names_each_path_relative_to_the_repository() {
 fn a_backslash_in_a_file_name_is_part_of_the_name() {
     let payload = RepoChanged::scoped_to(REPO.clone(), &[PathBuf::from("units/a\\b.service")]);
 
-    assert_eq!(payload.paths, vec!["units/a\\b.service"]);
+    assert_eq!(payload, files(["units/a\\b.service"]));
 }
 
 /// The window tells such a file from others by its bytes, which this text cannot carry.
@@ -52,7 +66,7 @@ fn a_path_repeated_in_one_batch_is_named_once() {
         &[PathBuf::from("a.txt"), PathBuf::from("a.txt")],
     );
 
-    assert_eq!(payload.paths, vec!["a.txt"]);
+    assert_eq!(payload, files(["a.txt"]));
 }
 
 #[test]
@@ -99,9 +113,11 @@ mod when_the_refs_were_read_again {
         assert_eq!(
             changes.try_iter().collect::<Vec<_>>(),
             [RepoChanged {
-                graph_revision: Some(GraphRevision::numbered(7)),
-                refs_only: true,
-                ..RepoChanged::whole_repo(REPO.clone())
+                repo: REPO.clone(),
+                change: WhatChanged::Refs {
+                    revision: GraphRevision::numbered(7),
+                    worktree_context_changed: false,
+                },
             }]
         );
     }

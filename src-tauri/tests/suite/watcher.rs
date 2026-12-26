@@ -13,6 +13,7 @@ use trunk_lib::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilitySta
 use trunk_lib::watcher::{WatcherState, watch_in_background};
 
 use crate::common::application::ApplicationHarness;
+use crate::common::changed_files::files_in;
 use crate::common::context::TestContext;
 
 /// How long a test waits for a watch to go live. macOS registers the watch through
@@ -69,11 +70,11 @@ fn await_event_naming(events: &Receiver<String>, relative_path: &str) -> RepoCha
 
         let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
 
-        if emitted.paths.iter().any(|path| path == relative_path) {
+        if files_in(&emitted).iter().any(|path| path == relative_path) {
             return emitted;
         }
 
-        seen.push(emitted.paths);
+        seen.push(files_in(&emitted).to_vec());
     }
 
     panic!("no repo-changed event named {relative_path}; saw {seen:?}");
@@ -143,7 +144,7 @@ fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_dir
     deliver(app, &root, ["meta/HEAD"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
-    assert_eq!(emitted.paths, ["meta/HEAD"]);
+    assert_eq!(files_in(&emitted), ["meta/HEAD"]);
 }
 
 #[test]
@@ -158,7 +159,7 @@ fn a_write_to_the_index_emits_a_repository_change_naming_it() {
     deliver(app, &root, [".git/index"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
-    assert_eq!(emitted.paths, [".git/index"]);
+    assert_eq!(files_in(&emitted), [".git/index"]);
 }
 
 fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
@@ -244,7 +245,7 @@ fn an_unreadable_index_reports_ignored_writes_and_invalidates_the_capture() {
 
     std::fs::write(index, readable).unwrap();
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
-    assert_eq!(emitted.paths, ["artifacts/probe.txt"]);
+    assert_eq!(files_in(&emitted), ["artifacts/probe.txt"]);
     assert!(graph_was_invalidated(app, context.repo_path()));
 }
 
@@ -277,7 +278,7 @@ fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
     );
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
-    assert_eq!(emitted.paths, ["artifacts", "artifacts/tracked.txt"]);
+    assert_eq!(files_in(&emitted), ["artifacts", "artifacts/tracked.txt"]);
 }
 
 #[test]
@@ -311,7 +312,7 @@ fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(
-        emitted.paths,
+        files_in(&emitted),
         ["artifacts/.gitignore", "artifacts/conflict.txt"]
     );
 }
@@ -347,5 +348,5 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
     deliver(app, parent.repo_path(), ["vendor/lib/src/a.rs"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
-    assert_eq!(emitted.paths, ["vendor/lib/src/a.rs"]);
+    assert_eq!(files_in(&emitted), ["vendor/lib/src/a.rs"]);
 }

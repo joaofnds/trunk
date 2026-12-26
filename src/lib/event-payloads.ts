@@ -13,22 +13,13 @@ readonly connected: boolean,
  */
 readonly reason: string | null, readonly needs_a_change: boolean, };
 
-export type RepoChanged = { readonly repo: RepoPath, 
-/**
- * The files the change touched, relative to the repository's root and sorted. Empty
- * where the writer could not say, so every subscriber refreshes.
- */
-readonly paths: ReadonlyArray<string>, readonly graph_revision: GraphRevision | null, readonly refs_only: boolean, readonly command_completed: boolean, 
-/**
- * The server that answered for the repository ended and this one took its place. It
- * numbers its graphs from its own start, so the window forgets the number of the
- * graph it shows and reads again what it shows.
- */
-readonly server_replaced: boolean, };
+export type RepoChanged = { readonly repo: RepoPath, readonly change: WhatChanged, };
 
 export type RepoPath = string;
 
 export type WatchUnavailable = { readonly repo: RepoPath, };
+
+export type WhatChanged = { readonly "kind": "unscoped" } | { readonly "kind": "files", readonly paths: ReadonlyArray<string>, } | { readonly "kind": "refs", readonly revision: GraphRevision, readonly worktree_context_changed: boolean, } | { readonly "kind": "command", readonly revision: GraphRevision | null, } | { readonly "kind": "server_replaced" };
 
 export interface EventPayloads {
 	readonly "file-history-find": null;

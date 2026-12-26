@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use std::path::Path;
 use trunk_git::test_repo::by;
-use trunk_lib::repo_changed::RepoChanged;
+use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
 
 use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;
 use crate::background_fetch::fixtures::graph::{has_stash, refs, row, rows};
@@ -9,8 +9,7 @@ use crate::background_fetch::fixtures::remotes::RemoteFixture;
 
 fn assert_reported_during_the_fetch(change: &RepoChanged, blocked: &BlockedFetch) {
     assert_eq!(change.repo, *blocked.path());
-    assert!(!change.refs_only);
-    assert_eq!(change.graph_revision, None);
+    assert!(matches!(change.change, WhatChanged::Files { .. }));
     assert!(
         blocked.holds_the_repository(),
         "a local change must be delivered before the fetch reservation is released"

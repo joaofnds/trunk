@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use super::Name;
 use super::reach::Failure;
-use crate::repo_changed::RepoChanged;
+use crate::repo_changed::{RepoChanged, WhatChanged};
 
 pub enum Notice {
     Repository(RepoChanged),
@@ -17,8 +17,8 @@ pub enum Notice {
 impl Notice {
     pub(super) fn server_replaced(repository: &Name<'_>) -> Self {
         Self::Repository(RepoChanged {
-            server_replaced: true,
-            ..RepoChanged::whole_repo(repository.to_string().into())
+            repo: repository.to_string().into(),
+            change: WhatChanged::ServerReplaced,
         })
     }
 

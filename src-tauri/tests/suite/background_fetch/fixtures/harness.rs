@@ -10,6 +10,7 @@ use trunk_lib::watcher::WatcherState;
 
 use crate::background_fetch::fixtures::told_changes::ToldChanges;
 use crate::common::application::{ApplicationHarness, invoke};
+use crate::common::changed_files::files_in;
 
 /// Registering a watch waits on fseventsd, which takes tens of seconds while it is
 /// busy. This only bounds a stalled test.
@@ -77,10 +78,10 @@ impl Harness {
 
     pub(crate) fn wait_until_told_of(&self, file: &str) {
         assert!(
-            self.told.told_within(LONGEST_WAIT, 0, |change| change
-                .paths
-                .iter()
-                .any(|path| path == file)),
+            self.told
+                .told_within(LONGEST_WAIT, 0, |change| files_in(change)
+                    .iter()
+                    .any(|path| path == file)),
             "the window is told that {file} changed"
         );
     }

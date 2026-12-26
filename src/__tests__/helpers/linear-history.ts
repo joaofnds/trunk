@@ -88,11 +88,7 @@ export class LinearHistory {
 	}
 
 	private async announce(): Promise<void> {
-		await this.host.emitRepoChanged({
-			repo: REPO,
-			paths: [],
-			command_completed: true,
-		});
+		await this.host.emitRepoChanged(REPO, { kind: "command", revision: null });
 		this.repaint(this.tip);
 	}
 }

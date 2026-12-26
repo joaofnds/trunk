@@ -95,11 +95,10 @@ async function mountPanel() {
 }
 
 async function deliverRefs(): Promise<void> {
-	await host.emitRepoChanged({
-		repo: "/repo",
-		paths: [],
-		refs_only: true,
-		graph_revision: 2,
+	await host.emitRepoChanged("/repo", {
+		kind: "refs",
+		revision: 2,
+		worktree_context_changed: false,
 	});
 	clock.advanceBy(200);
 	await waitFor(() =>
@@ -192,17 +191,15 @@ describe("refs-only review refresh", () => {
 			commits: [{ ...goneCommit, exists: true }],
 		});
 
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			refs_only: true,
-			graph_revision: 2,
+		await host.emitRepoChanged("/repo", {
+			kind: "refs",
+			revision: 2,
+			worktree_context_changed: false,
 		});
-		await host.emitRepoChanged({
-			repo: "/repo",
-			paths: [],
-			refs_only: true,
-			graph_revision: 3,
+		await host.emitRepoChanged("/repo", {
+			kind: "refs",
+			revision: 3,
+			worktree_context_changed: false,
 		});
 		clock.advanceBy(400);
 		await tick();
@@ -230,7 +227,10 @@ describe("refs-only review refresh", () => {
 		clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		const local = host.holdNextReply("refresh_thread_staleness");
 
-		await host.emitRepoChanged({ repo: "/repo", paths: ["local.txt"] });
+		await host.emitRepoChanged("/repo", {
+			kind: "files",
+			paths: ["local.txt"],
+		});
 		expect(await local.entered).toEqual({ path: "/repo" });
 		local.release(0);
 

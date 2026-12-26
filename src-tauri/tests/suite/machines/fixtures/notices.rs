@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use std::sync::{Condvar, Mutex};
-use trunk_lib::repo_changed::RepoChanged;
+use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
 
 #[derive(Default)]
 pub(crate) struct Told {
@@ -18,8 +18,8 @@ pub(crate) fn not_connected(why: Option<&str>) -> Value {
 
 pub(crate) fn replaced(path: &str) -> [Value; 2] {
     let change = RepoChanged {
-        server_replaced: true,
-        ..RepoChanged::whole_repo(format!("tailnet://delta{path}").into())
+        repo: format!("tailnet://delta{path}").into(),
+        change: WhatChanged::ServerReplaced,
     };
 
     [serde_json::to_value(change).unwrap(), Value::Null]

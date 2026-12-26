@@ -2,7 +2,10 @@ import { onDestroy, untrack } from "svelte";
 import { onAppEvent } from "../app-event.js";
 import { CoalescedTask } from "../coalesced-task.js";
 import { safeInvoke } from "../invoke.js";
-import { requestRepoChange } from "../repo-change-subscription.js";
+import {
+	leavesWorktree,
+	requestRepoChange,
+} from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 import type { TabState } from "./tab-states.svelte.js";
 
@@ -16,10 +19,10 @@ export class DirtyBadges {
 	readonly #refreshes = new Map<string, CoalescedTask>();
 
 	constructor(private readonly view: DirtyBadgesView) {
-		onAppEvent("repo-changed", (event) => {
-			if (event.refs_only || !view.undrawn(event.repo)) return;
+		onAppEvent("repo-changed", ({ repo, change }) => {
+			if (leavesWorktree(change) || !view.undrawn(repo)) return;
 
-			requestRepoChange(this.#refresh(event.repo), event);
+			requestRepoChange(this.#refresh(repo), change);
 		});
 		$effect(() => {
 			const live = new Set(view.paths());

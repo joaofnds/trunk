@@ -163,10 +163,7 @@ fn pushes_repo_changed_when_a_file_is_written_in_the_working_tree() {
         changes,
         [
             RepoChanged::whole_repo(repository.path().clone()),
-            RepoChanged {
-                paths: vec!["written.txt".to_owned()],
-                ..RepoChanged::whole_repo(repository.path().clone())
-            }
+            RepoChanged::scoped_to(repository.path().clone(), &["written.txt".into()])
         ]
     );
 }

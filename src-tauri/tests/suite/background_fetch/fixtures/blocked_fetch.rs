@@ -11,6 +11,7 @@ use crate::background_fetch::fixtures::blocked_remote::{BlockedRemote, FetchEven
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 use crate::common::application::invoke;
+use crate::common::changed_files::files_in;
 
 pub(crate) struct BlockedFetch {
     pub harness: Harness,
@@ -101,8 +102,7 @@ impl BlockedFetch {
         loop {
             match self.observations.recv().unwrap() {
                 FetchEvent::WorktreeChanged(change)
-                    if change
-                        .paths
+                    if files_in(&change)
                         .iter()
                         .any(|file| files.contains(&file.as_str())) =>
                 {

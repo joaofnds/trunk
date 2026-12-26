@@ -27,12 +27,12 @@ import type {
 	DiffStat,
 	GraphResponse,
 } from "../../lib/command-replies.js";
+import type { WhatChanged } from "../../lib/event-payloads.js";
 import { creditsReply } from "./credits-reply.js";
 import { EMPTY_REPOSITORY } from "./empty-repository.js";
 import { type HeldReply, type Matches, NextReplies } from "./next-replies.js";
 import { PreferenceFile } from "./preference-file.js";
 import { repliesShown } from "./replies-shown.js";
-import { aRepoChange, type RepoChange } from "./repo-change.js";
 import { SeededGraph } from "./seeded-graph.js";
 
 type Answer<Command extends SentCommand> = (
@@ -193,8 +193,11 @@ export class RepositoryReadHost implements HostChannel {
 		await this.choose(label);
 	}
 
-	async emitRepoChanged(change: RepoChange): Promise<void> {
-		await this.emit("repo-changed", aRepoChange(change));
+	async emitRepoChanged(
+		repo: string,
+		change: WhatChanged = { kind: "unscoped" },
+	): Promise<void> {
+		await this.emit("repo-changed", { repo, change });
 	}
 
 	async emit<Name extends keyof HeardEvents>(

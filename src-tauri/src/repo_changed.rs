@@ -14,16 +14,27 @@ pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed")
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct RepoChanged {
     pub repo: RepoPath,
-    /// The files the change touched, relative to the repository's root and sorted. Empty
-    /// where the writer could not say, so every subscriber refreshes.
-    pub paths: Vec<String>,
-    pub graph_revision: Option<GraphRevision>,
-    pub refs_only: bool,
-    pub command_completed: bool,
+    pub change: WhatChanged,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum WhatChanged {
+    /// The writer could not say, so anything may have, and every subscriber refreshes.
+    Unscoped,
+    /// These files, relative to the repository's root and sorted.
+    Files { paths: Vec<String> },
+    Refs {
+        revision: GraphRevision,
+        worktree_context_changed: bool,
+    },
+    /// A command of Trunk's own ended. It has no revision where no graph could be
+    /// published for what it left.
+    Command { revision: Option<GraphRevision> },
     /// The server that answered for the repository ended and this one took its place. It
     /// numbers its graphs from its own start, so the window forgets the number of the
     /// graph it shows and reads again what it shows.
-    pub server_replaced: bool,
+    ServerReplaced,
 }
 
 impl RepoChanged {
@@ -31,31 +42,28 @@ impl RepoChanged {
     pub const fn whole_repo(repo: RepoPath) -> Self {
         Self {
             repo,
-            paths: Vec::new(),
-            graph_revision: None,
-            refs_only: false,
-            command_completed: false,
-            server_replaced: false,
+            change: WhatChanged::Unscoped,
         }
     }
 
     #[must_use]
-    pub fn completed(repo: RepoPath, cache: &PublishedGraphs) -> Self {
-        let graph_revision = cache.checked_revision(&repo);
+    pub(crate) fn completed(repo: RepoPath, cache: &PublishedGraphs) -> Self {
+        let revision = cache.checked_revision(&repo);
 
         Self {
-            graph_revision,
-            command_completed: true,
-            ..Self::whole_repo(repo)
+            repo,
+            change: WhatChanged::Command { revision },
         }
     }
 
     #[must_use]
-    pub(crate) fn reconciled(repo: RepoPath, graph: &ReconciledGraph) -> Self {
+    pub(crate) const fn reconciled(repo: RepoPath, graph: &ReconciledGraph) -> Self {
         Self {
-            graph_revision: Some(graph.revision),
-            refs_only: !graph.worktree_context_changed,
-            ..Self::whole_repo(repo)
+            repo,
+            change: WhatChanged::Refs {
+                revision: graph.revision,
+                worktree_context_changed: graph.worktree_context_changed,
+            },
         }
     }
 
@@ -65,7 +73,7 @@ impl RepoChanged {
     #[must_use]
     pub fn scoped_to(repo: RepoPath, files: &[PathBuf]) -> Self {
         let names: Option<Vec<String>> = files.iter().map(|file| as_git_names(file)).collect();
-        let Some(mut paths) = names else {
+        let Some(mut paths) = names.filter(|names| !names.is_empty()) else {
             return Self::whole_repo(repo);
         };
 
@@ -73,8 +81,8 @@ impl RepoChanged {
         paths.dedup();
 
         Self {
-            paths,
-            ..Self::whole_repo(repo)
+            repo,
+            change: WhatChanged::Files { paths },
         }
     }
 }

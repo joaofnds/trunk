@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use trunk_lib::headless::{Caller, Headless};
-use trunk_lib::repo_changed::RepoChanged;
+use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
 use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::{announced_changes, invoke};
@@ -85,8 +85,8 @@ mod when_the_graph_will_not_read_after_the_change {
         assert_eq!(
             changes.try_recv().unwrap(),
             RepoChanged {
-                command_completed: true,
-                ..RepoChanged::whole_repo(ctx.path().clone())
+                repo: ctx.path().clone(),
+                change: WhatChanged::Command { revision: None }
             }
         );
     }
@@ -108,8 +108,8 @@ fn the_window_hears_of_what_a_pick_left_when_it_stopped_on_a_conflict() {
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
-            command_completed: true,
-            ..RepoChanged::whole_repo(ctx.path().clone())
+            repo: ctx.path().clone(),
+            change: WhatChanged::Command { revision: None }
         })
     );
 }

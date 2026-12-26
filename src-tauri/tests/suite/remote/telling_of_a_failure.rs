@@ -1,4 +1,4 @@
-use trunk_lib::repo_changed::RepoChanged;
+use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
 
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
 
@@ -14,8 +14,8 @@ fn a_pull_that_stops_on_a_conflict_tells_the_windows_what_it_left() {
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
-            command_completed: true,
-            ..RepoChanged::whole_repo(ctx.path().clone())
+            repo: ctx.path().clone(),
+            change: WhatChanged::Command { revision: None }
         })
     );
 }
@@ -34,8 +34,8 @@ fn a_fetch_one_remote_failed_tells_the_windows_what_the_others_brought() {
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
-            command_completed: true,
-            ..RepoChanged::whole_repo(ctx.path().clone())
+            repo: ctx.path().clone(),
+            change: WhatChanged::Command { revision: None }
         })
     );
 }

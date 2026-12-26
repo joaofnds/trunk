@@ -124,7 +124,10 @@ export class UpdatingApp extends StartupHarness {
 
 	async restartDuringRefresh(): Promise<HeldReply<"get_status">> {
 		const refresh = this.host.holdNextReply("get_status");
-		await this.host.emitRepoChanged({ repo: "/active", paths: ["file.txt"] });
+		await this.host.emitRepoChanged("/active", {
+			kind: "files",
+			paths: ["file.txt"],
+		});
 		this.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await refresh.entered;
 		await this.confirmRestart();
