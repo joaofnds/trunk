@@ -8,7 +8,7 @@ use syntect::easy::HighlightLines;
 use syntect::parsing::{SyntaxReference, SyntaxSet};
 
 pub use self::merged_spans::MergedSpan;
-pub(crate) use self::merged_spans::{merge_spans, merged_spans_to_utf16};
+pub(crate) use self::merged_spans::{classed_text, spans_of};
 use self::theme::{THEME, color_to_css_class};
 use serde::Serialize;
 

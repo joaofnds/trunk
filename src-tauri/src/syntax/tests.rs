@@ -219,7 +219,7 @@ mod merged_spans_of_real_grammar_output {
         for line in snippet.lines().filter(|line| !line.is_empty()) {
             let tokens = highlight_line_with(&mut highlighter, line);
             let length = u32::try_from(line.len()).expect("a short line");
-            let merged = merge_spans(&tokens, &[], length);
+            let merged = spans_of(line, &tokens, &[]);
 
             let edges: Vec<_> = merged.iter().map(|span| span.end).collect();
             let starts: Vec<_> = merged.iter().map(|span| span.start).collect();

@@ -57,13 +57,8 @@ impl Pane {
             return;
         }
 
-        let mut spans = syntax::merge_spans(
-            &tokens,
-            words,
-            u32::try_from(line.len()).unwrap_or(u32::MAX),
-        );
-        syntax::merged_spans_to_utf16(&mut spans, line);
-        self.spans.insert(self.number, spans);
+        self.spans
+            .insert(self.number, syntax::spans_of(line, &tokens, words));
     }
 
     fn region(&mut self, lines: &[String], words: &[Vec<WordSpan>]) {

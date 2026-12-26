@@ -130,10 +130,8 @@ fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
                 .as_mut()
                 .map(|h| syntax::highlight_line_with(h, code))
                 .unwrap_or_default();
-            let len = u32::try_from(code.len()).unwrap_or(u32::MAX);
-            let mut spans = syntax::merge_spans(&tokens, &[], len);
-            syntax::merged_spans_to_utf16(&mut spans, code);
-            spans
+
+            syntax::spans_of(code, &tokens, &[])
         })
         .collect()
 }

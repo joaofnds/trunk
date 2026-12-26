@@ -47,20 +47,13 @@ fn write_highlighted_lines(
     let mut lines = code.split('\n').peekable();
     while let Some(line) = lines.next() {
         let tokens = syntax::highlight_line_with(hl, line);
-        let spans =
-            syntax::merge_spans(&tokens, &[], u32::try_from(line.len()).unwrap_or(u32::MAX));
-        if spans.is_empty() {
-            comrak::html::escape(output, line)?;
-        } else {
-            for s in spans {
-                let slice = &line[s.start as usize..s.end as usize];
-                if s.syntax_class.is_empty() {
-                    comrak::html::escape(output, slice)?;
-                } else {
-                    write!(output, "<span class=\"{}\">", s.syntax_class)?;
-                    comrak::html::escape(output, slice)?;
-                    output.write_str("</span>")?;
-                }
+        for (class, text) in syntax::classed_text(line, &tokens) {
+            if class.is_empty() {
+                comrak::html::escape(output, text)?;
+            } else {
+                write!(output, "<span class=\"{class}\">")?;
+                comrak::html::escape(output, text)?;
+                output.write_str("</span>")?;
             }
         }
         if lines.peek().is_some() {

@@ -42,9 +42,7 @@ pub fn enrich_file_diff(file: &mut FileDiff, side: &SideContent) {
                 .unwrap_or_default();
 
             if !tokens.is_empty() || !words.is_empty() {
-                let len = u32::try_from(line.content.len()).unwrap_or(u32::MAX);
-                line.spans = syntax::merge_spans(tokens, words, len);
-                syntax::merged_spans_to_utf16(&mut line.spans, &line.content);
+                line.spans = syntax::spans_of(&line.content, tokens, words);
             }
         }
     }

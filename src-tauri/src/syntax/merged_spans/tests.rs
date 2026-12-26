@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn merge_spans_covers_full_range() {
+fn the_spans_cover_the_whole_line() {
     let syntax = vec![
         SyntaxToken {
             start: 0,
@@ -14,8 +14,8 @@ fn merge_spans_covers_full_range() {
             scope: "syn-function",
         },
     ];
-    let word = vec![];
-    let merged = merge_spans(&syntax, &word, 10);
+
+    let merged = spans_of("fn main() ", &syntax, &[]);
 
     assert_eq!(merged[0].start, 0);
     assert_eq!(merged.last().unwrap().end, 10);
@@ -23,7 +23,7 @@ fn merge_spans_covers_full_range() {
 }
 
 #[test]
-fn merge_spans_breaks_where_either_a_token_or_a_word_does() {
+fn a_span_ends_where_either_a_token_or_a_word_does() {
     let tokens = [
         SyntaxToken {
             start: 1,
@@ -38,7 +38,7 @@ fn merge_spans_breaks_where_either_a_token_or_a_word_does() {
     ];
     let words = [WordSpan { start: 2, end: 7 }];
 
-    let merged = merge_spans(&tokens, &words, 9);
+    let merged = spans_of("xlet \"a\" ", &tokens, &words);
 
     let shown: Vec<_> = merged
         .iter()
@@ -66,38 +66,33 @@ fn merge_spans_breaks_where_either_a_token_or_a_word_does() {
 }
 
 #[test]
-fn merge_spans_empty_content() {
-    let merged = merge_spans(&[], &[], 0);
-    assert!(merged.is_empty(), "Empty content should produce no spans");
-}
-
-fn span_at(start: u32, end: u32) -> MergedSpan {
-    MergedSpan {
-        start,
-        end,
-        syntax_class: String::new(),
-        emphasized: false,
-    }
+fn an_empty_line_has_no_spans() {
+    assert_eq!(spans_of("", &[], &[]), []);
 }
 
 #[test]
-fn utf16_conversion_counts_cjk_as_one_unit() {
-    let content = "日本語 code";
-    let mut spans = vec![span_at(0, 9), span_at(9, 14)];
-
-    merged_spans_to_utf16(&mut spans, content);
-
-    assert_eq!((spans[0].start, spans[0].end), (0, 3));
-    assert_eq!((spans[1].start, spans[1].end), (3, 8));
+fn a_character_of_three_bytes_takes_one_offset() {
+    assert_eq!(offsets("日本語 code", 10..14), [(0, 4), (4, 8)]);
 }
 
 #[test]
-fn utf16_conversion_leaves_ascii_offsets_alone() {
-    let content = "plain ascii";
-    let mut spans = vec![span_at(0, 5), span_at(5, 11)];
+fn a_character_of_four_bytes_takes_two_offsets() {
+    assert_eq!(offsets("👍 code", 5..9), [(0, 3), (3, 7)]);
+}
 
-    merged_spans_to_utf16(&mut spans, content);
+#[test]
+fn a_plain_character_takes_one_offset() {
+    assert_eq!(offsets("some code", 5..9), [(0, 5), (5, 9)]);
+}
 
-    assert_eq!((spans[0].start, spans[0].end), (0, 5));
-    assert_eq!((spans[1].start, spans[1].end), (5, 11));
+fn offsets(line: &str, word: Range<u32>) -> Vec<(u32, u32)> {
+    let words = [WordSpan {
+        start: word.start,
+        end: word.end,
+    }];
+
+    spans_of(line, &[], &words)
+        .iter()
+        .map(|span| (span.start, span.end))
+        .collect()
 }

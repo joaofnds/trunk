@@ -1,4 +1,6 @@
+use std::iter;
 use std::ops::Range;
+use std::str::Chars;
 
 use crate::syntax::SyntaxToken;
 use crate::word_spans::WordSpan;
@@ -13,46 +15,80 @@ pub struct MergedSpan {
     pub emphasized: bool,
 }
 
-/// Merge syntax tokens and word spans into one array that covers bytes 0 to `content_len`
-/// with no gaps. Both inputs are in order and do not overlap.
+/// The spans that cover `line` with no gap, each in one syntax class and one emphasis, with
+/// the offsets the window slices a string by. Both inputs are in order and do not overlap.
 #[must_use]
-pub(crate) fn merge_spans(
-    syntax_tokens: &[SyntaxToken],
-    word_spans: &[WordSpan],
-    content_len: u32,
-) -> Vec<MergedSpan> {
-    let mut tokens = syntax_tokens.iter().peekable();
-    let mut words = word_spans.iter().peekable();
-    let mut merged = Vec::new();
+pub(crate) fn spans_of(line: &str, tokens: &[SyntaxToken], words: &[WordSpan]) -> Vec<MergedSpan> {
+    let is_ascii = line.is_ascii();
+    let mut offsets = Utf16Offsets::of(line);
+    let mut offset_of = |byte| if is_ascii { byte } else { offsets.at(byte) };
 
+    stretches(line, tokens, words)
+        .map(|stretch| MergedSpan {
+            start: offset_of(stretch.bytes.start),
+            end: offset_of(stretch.bytes.end),
+            syntax_class: stretch.class.to_owned(),
+            emphasized: stretch.emphasized,
+        })
+        .collect()
+}
+
+/// The text of `line` in order, each part with its syntax class, which is empty where no
+/// token covers it.
+pub(crate) fn classed_text<'a>(
+    line: &'a str,
+    tokens: &'a [SyntaxToken],
+) -> impl Iterator<Item = (&'static str, &'a str)> {
+    stretches(line, tokens, &[]).map(|stretch| {
+        let bytes = stretch.bytes.start as usize..stretch.bytes.end as usize;
+
+        (stretch.class, &line[bytes])
+    })
+}
+
+struct Stretch {
+    bytes: Range<u32>,
+    class: &'static str,
+    emphasized: bool,
+}
+
+fn stretches<'a>(
+    line: &str,
+    tokens: &'a [SyntaxToken],
+    words: &'a [WordSpan],
+) -> impl Iterator<Item = Stretch> + use<'a> {
+    let line_end = u32::try_from(line.len()).unwrap_or(u32::MAX);
+    let mut tokens = tokens.iter().peekable();
+    let mut words = words.iter().peekable();
     let mut start = 0;
-    while start < content_len {
+
+    iter::from_fn(move || {
+        if start >= line_end {
+            return None;
+        }
+
         while tokens.next_if(|token| token.end <= start).is_some() {}
         while words.next_if(|word| word.end <= start).is_some() {}
         let token = tokens.peek();
         let word = words.peek();
 
-        let end = content_len
-            .min(token.map_or(content_len, |token| {
+        let end = line_end
+            .min(token.map_or(line_end, |token| {
                 next_edge(&(token.start..token.end), start)
             }))
-            .min(word.map_or(content_len, |word| {
-                next_edge(&(word.start..word.end), start)
-            }));
+            .min(word.map_or(line_end, |word| next_edge(&(word.start..word.end), start)));
 
-        merged.push(MergedSpan {
-            start,
-            end,
-            syntax_class: token
+        let stretch = Stretch {
+            bytes: start..end,
+            class: token
                 .filter(|token| token.start <= start)
-                .map(|token| token.scope.to_owned())
-                .unwrap_or_default(),
+                .map_or("", |token| token.scope),
             emphasized: word.is_some_and(|word| word.start <= start),
-        });
+        };
         start = end;
-    }
 
-    merged
+        Some(stretch)
+    })
 }
 
 const fn next_edge(range: &Range<u32>, position: u32) -> u32 {
@@ -63,34 +99,31 @@ const fn next_edge(range: &Range<u32>, position: u32) -> u32 {
     }
 }
 
-/// Re-express merged span offsets as UTF-16 code units, in place.
-///
-/// Rust-side span math is UTF-8 byte-based; the frontend renders with
-/// `content.slice(start, end)`, which indexes UTF-16 code units, so spans convert here,
-/// once, before they ship. Requires spans sorted and non-overlapping, as `merge_spans`
-/// emits them: the walker only moves forward, so an offset behind a previously visited
-/// one converts wrong.
-pub(crate) fn merged_spans_to_utf16(spans: &mut [MergedSpan], content: &str) {
-    if content.is_ascii() {
-        return;
+/// It only moves forward, so a byte before the last one asked for converts wrong.
+struct Utf16Offsets<'a> {
+    chars: Chars<'a>,
+    byte: u32,
+    utf16: u32,
+}
+
+impl<'a> Utf16Offsets<'a> {
+    fn of(line: &'a str) -> Self {
+        Self {
+            chars: line.chars(),
+            byte: 0,
+            utf16: 0,
+        }
     }
 
-    let mut chars = content.chars();
-    let mut byte: u32 = 0;
-    let mut utf16: u32 = 0;
-    let mut advance_to = |target: u32| {
-        while byte < target {
-            let Some(c) = chars.next() else { break };
+    fn at(&mut self, byte: u32) -> u32 {
+        while self.byte < byte {
+            let Some(c) = self.chars.next() else { break };
 
-            byte += u32::from(u8::try_from(c.len_utf8()).unwrap_or(4));
-            utf16 += u32::from(u8::try_from(c.len_utf16()).unwrap_or(2));
+            self.byte += u32::from(u8::try_from(c.len_utf8()).unwrap_or(4));
+            self.utf16 += u32::from(u8::try_from(c.len_utf16()).unwrap_or(2));
         }
-        utf16
-    };
 
-    for span in spans {
-        span.start = advance_to(span.start);
-        span.end = advance_to(span.end);
+        self.utf16
     }
 }
 
