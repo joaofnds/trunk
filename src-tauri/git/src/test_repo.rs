@@ -17,6 +17,7 @@ mod repository;
 #[cfg(all(test, unix))]
 mod signing;
 mod staged;
+mod submodules;
 mod waiting;
 
 use std::fs;
@@ -220,6 +221,17 @@ pub fn stage_move(repo: &Repository, from: &str, to: &str) {
     let mut index = repo.index().unwrap();
     index.remove_path(Path::new(from)).unwrap();
     index.add_path(Path::new(to)).unwrap();
+    index.write().unwrap();
+}
+
+/// # Panics
+///
+/// When the file is not there or a write fails.
+#[cfg(test)]
+pub(crate) fn stage_removal(repo: &Repository, name: &str) {
+    fs::remove_file(repo.workdir().unwrap().join(name)).unwrap();
+    let mut index = repo.index().unwrap();
+    index.remove_path(Path::new(name)).unwrap();
     index.write().unwrap();
 }
 

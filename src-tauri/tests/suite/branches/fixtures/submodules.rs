@@ -4,7 +4,6 @@ use trunk_git::test_repo::{by, commit_tree};
 use git2::FileMode;
 
 use crate::common::context::TestContext;
-use crate::common::submodules::commit_submodule;
 
 /// `main` records a submodule at `module`, where the `vendored` branch has files.
 pub(crate) fn submodule_with_files_in_its_place_on_vendored() -> TestContext {
@@ -17,7 +16,7 @@ pub(crate) fn submodule_with_files_in_its_place_on_vendored() -> TestContext {
         .with_commit("vendored")
         .checkout("main")
         .build();
-    commit_submodule(&ctx, "module");
+    ctx.commit_submodule("module");
 
     ctx
 }

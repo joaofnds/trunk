@@ -20,10 +20,6 @@ impl TestContext {
         stash::pop(&mut self.repo(), oid)
     }
 
-    pub(crate) fn stash_apply(&self, oid: CommitId) -> Result<(), TrunkError> {
-        stash::apply(&mut self.repo(), oid)
-    }
-
     pub(crate) fn stash_drop(&self, oid: CommitId) -> Result<(), TrunkError> {
         stash::drop(&mut self.repo(), oid)
     }

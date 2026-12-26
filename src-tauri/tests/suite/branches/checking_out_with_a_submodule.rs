@@ -1,10 +1,11 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::stage_path;
 
 use crate::branches::fixtures::submodules::{
     assert_not_staged, files_with_a_submodule_in_their_place_on_linked,
     submodule_with_files_in_its_place_on_vendored,
 };
-use crate::common::submodules::{moved_submodule, recorded_submodule, stage_submodule};
+use crate::common::submodules::{moved_submodule, recorded_submodule};
 
 #[test]
 fn a_branch_without_the_submodule_leaves_its_folder_as_it_is() {
@@ -67,7 +68,7 @@ mod when_the_checkout_would_lose_work {
     #[test]
     fn a_staged_submodule_change_is_refused() {
         let ctx = moved_submodule("module");
-        stage_submodule(&ctx, "module");
+        stage_path(&ctx.repo(), "module");
 
         let refused = ctx.checkout_branch("before").unwrap_err();
 
@@ -80,7 +81,7 @@ mod when_the_checkout_would_lose_work {
     fn a_submodule_staged_at_another_commit_than_the_branch_records_is_refused() {
         let ctx = moved_submodule("module");
         ctx.checkout_branch("before").unwrap();
-        stage_submodule(&ctx, "module");
+        stage_path(&ctx.repo(), "module");
 
         let refused = ctx.checkout_branch("main").unwrap_err();
 

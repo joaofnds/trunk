@@ -1,3 +1,11 @@
+mod cleaning;
+#[cfg(unix)]
+mod links;
+mod naming;
+mod part_of_a_file;
+mod refusals;
+mod with_converted_line_endings;
+
 use git2::Repository;
 
 use super::{Stashed, staged_tree, unstage_what_was_stashed};

@@ -35,3 +35,6 @@ pub(crate) fn remove(repo: &Repository, oid: CommitId) -> Result<bool, git2::Err
 
     Ok(true)
 }
+
+#[cfg(test)]
+mod tests;

@@ -36,7 +36,6 @@ mod serve;
 mod serve_session;
 mod shipped_code;
 mod staging;
-mod stash;
 mod swappable_arguments;
 mod test_programs;
 mod update_activity;
