@@ -1,8 +1,6 @@
-use super::*;
+mod sent_paths;
 
-fn sent(json: &str) -> GitPath {
-    serde_json::from_str(json).unwrap()
-}
+use sent_paths::sent;
 
 #[test]
 fn a_path_sent_as_text_is_the_bytes_of_the_text() {

@@ -1,29 +1,14 @@
+mod begun_merges;
+
 use serde_json::json;
 
 use super::*;
 use crate::git_process::on_path;
-use crate::operation::conflict_stop::StoppedOperation;
 use crate::operation::heads::merge_heads;
 use crate::test_repo::histories::{diverged, diverged_on_one_file, feature_ahead, one_commit};
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, git, stage};
-
-fn begin(repository: &TestRepository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
-    start(&repository.repo(), &RefName(branch.to_owned()), on_path)
-}
-
-fn ready(message: &str) -> MergeBeginResult {
-    MergeBeginResult::Ready {
-        message: message.to_owned(),
-    }
-}
-
-fn stopped_on(branch_tip: CommitId) -> MergeBeginResult {
-    MergeBeginResult::Stopped(ConflictStop {
-        operation: StoppedOperation::Merge,
-        commit: branch_tip,
-    })
-}
+use begun_merges::{begin, ready, stopped_on};
 
 mod starting_one {
     use super::*;

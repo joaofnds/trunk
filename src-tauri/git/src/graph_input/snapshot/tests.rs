@@ -1,7 +1,12 @@
+mod shared_plans;
+mod walks;
+
 use super::*;
 use crate::graph_input::drawn_rows::{self, every_row};
-use crate::graph_input::hand_walk::{Walk, commit_ids, hiding, tip_with_local_and_remote_main};
+use crate::graph_input::hand_walk::{commit_ids, hiding, tip_with_local_and_remote_main};
 use crate::layout_dump;
+use shared_plans::assert_shares_its_plans;
+use walks::branch_behind_its_upstream;
 
 #[test]
 fn a_capture_lays_out_only_the_worktree_state_it_observed() {
@@ -47,13 +52,6 @@ fn an_observation_that_turned_clean_again_shares_both_placement_plans() {
     assert_shares_its_plans(&clean, &restored);
 }
 
-fn assert_shares_its_plans(first: &GraphSnapshot, second: &GraphSnapshot) {
-    assert!(Arc::ptr_eq(&first.capture, &second.capture));
-    assert!(Arc::ptr_eq(&first.visible, &second.visible));
-    assert!(Arc::ptr_eq(&first.layouts, &second.layouts));
-    assert!(Arc::ptr_eq(&first.positions, &second.positions));
-}
-
 #[test]
 fn a_snapshot_re_laid_out_under_a_visibility_equals_a_fresh_layout_under_it() {
     let source = tip_with_local_and_remote_main();
@@ -67,15 +65,6 @@ fn a_snapshot_re_laid_out_under_a_visibility_equals_a_fresh_layout_under_it() {
         layout_dump::render(&toggled.layout()),
         layout_dump::render(&every_row(&apply_visibility(&source, &hidden)))
     );
-}
-
-fn branch_behind_its_upstream() -> Walk {
-    let [upstream, tip, root] = commit_ids();
-
-    Walk::default()
-        .line([upstream, tip, root])
-        .head(tip)
-        .upstream(upstream)
 }
 
 #[test]

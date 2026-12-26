@@ -1,3 +1,5 @@
+mod drafts;
+
 use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 
@@ -10,17 +12,7 @@ use crate::git_process::on_path;
 use crate::operation::merge;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, stage_path};
-
-/// Saves over `revision` and says why it was refused.
-fn refusal(repository: &TestRepository, revision: &str) -> Code {
-    save_over(repository, "file.txt", "draft", revision)
-        .unwrap_err()
-        .code
-}
-
-fn revision_of(repository: &TestRepository) -> String {
-    read(repository, "file.txt").unwrap().revision
-}
+use drafts::{refusal, revision_of};
 
 #[test]
 fn are_never_written_over_a_later_edit() {

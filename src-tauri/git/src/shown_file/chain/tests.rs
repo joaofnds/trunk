@@ -5,10 +5,10 @@ use crate::line_origin::{LineOrigin, Refusal, UncommittedChange};
 use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::{
     STAGED, UNSTAGED, UNTRACKED, commit_beside_head, held, origins, refusal, signature,
-    staged_rename_from_latin1, write,
+    staged_rename_from_latin1,
 };
 use crate::test_repo::{
-    commit_beside, commit_files, fixture, head_commit, skip_worktree, stage, stage_move,
+    commit_beside, commit_files, fixture, head_commit, skip_worktree, stage, stage_move, write_file,
 };
 use std::path::Path;
 
@@ -42,7 +42,7 @@ fn walks_the_working_tree_through_the_index_to_head() {
     commit_files(&repo, &[("f", Some("a\nb\n"))]);
     let head = head_commit(&repo);
     stage(&repo, &[("f", "a\nstaged\nb\n")]);
-    write(&repo, "f", b"a\nstaged\nb\nunstaged\n");
+    write_file(&repo, "f", b"a\nstaged\nb\nunstaged\n");
 
     let found = origins(&repo, ShownFile::WorkingTree, "f");
 
@@ -56,7 +56,7 @@ fn walks_the_working_tree_through_the_index_to_head() {
 fn writes_every_line_of_an_untracked_file_by_untracked() {
     let (_dir, repo) = fixture();
     commit_files(&repo, &[("other", Some("x\n"))]);
-    write(&repo, "f", b"a\nb\n");
+    write_file(&repo, "f", b"a\nb\n");
 
     assert_eq!(
         origins(&repo, ShownFile::WorkingTree, "f"),
@@ -108,7 +108,7 @@ fn reads_working_tree_line_endings_as_git_stores_them() {
         &[(".gitattributes", Some("f text\n")), ("f", Some("a\nb\n"))],
     );
     let head = head_commit(&repo);
-    write(&repo, "f", b"a\r\nb\r\n");
+    write_file(&repo, "f", b"a\r\nb\r\n");
 
     assert_eq!(
         origins(&repo, ShownFile::WorkingTree, "f"),
@@ -122,7 +122,7 @@ fn walks_a_stash_over_its_base_as_one_change() {
     commit_files(&repo, &[("f", Some("a\nb\n"))]);
     let base = head_commit(&repo);
     stage(&repo, &[("f", "a\nstaged\nb\n")]);
-    write(&repo, "f", b"a\nstaged\nb\nunstaged\n");
+    write_file(&repo, "f", b"a\nstaged\nb\nunstaged\n");
     let stash = repo.stash_save(&signature(), "wip", None).unwrap();
 
     let found = origins(&repo, ShownFile::Stash(stash), "f");
@@ -175,7 +175,7 @@ fn holds_a_stashed_file_on_the_path_its_staged_rename_left() {
     commit_files(&repo, &[("old.txt", Some("1\n2\n3\n4\n5\n"))]);
     let base = head_commit(&repo);
     stage_move(&repo, "old.txt", "new.txt");
-    write(&repo, "new.txt", b"1\n2\n3\n4\n5\n6\n");
+    write_file(&repo, "new.txt", b"1\n2\n3\n4\n5\n6\n");
     let stash = repo.stash_save(&signature(), "wip", None).unwrap();
 
     let found = origins(&repo, ShownFile::Stash(stash), "new.txt");
@@ -191,7 +191,7 @@ fn writes_an_edit_to_a_skip_worktree_file_by_unstaged() {
     commit_files(&repo, &[("f", Some("a\nb\n"))]);
     let head = head_commit(&repo);
     skip_worktree(&repo, "f");
-    write(&repo, "f", b"a\nb\nc\n");
+    write_file(&repo, "f", b"a\nb\nc\n");
 
     assert_eq!(
         origins(&repo, ShownFile::WorkingTree, "f"),
@@ -203,7 +203,7 @@ fn writes_an_edit_to_a_skip_worktree_file_by_unstaged() {
 fn writes_a_stat_clean_file_a_text_attribute_renormalizes_by_unstaged() {
     let (_dir, repo) = fixture();
     commit_files(&repo, &[("f", Some("a\r\nb\r\n"))]);
-    write(&repo, ".gitattributes", b"f text\n");
+    write_file(&repo, ".gitattributes", b"f text\n");
 
     assert_eq!(
         origins(&repo, ShownFile::WorkingTree, "f"),

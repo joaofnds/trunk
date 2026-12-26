@@ -30,6 +30,10 @@ pub(super) fn columns<const N: usize>(commits: &[GraphCommit], rows: [&str; N]) 
     rows.map(|summary| row(commits, summary).column)
 }
 
+pub(super) fn stash_row(commits: &[GraphCommit]) -> &GraphCommit {
+    commits.iter().find(|c| c.is_stash).expect("no stash row")
+}
+
 pub(super) fn stash_and_parent(commits: &[GraphCommit]) -> (usize, usize) {
     let stash_idx = commits
         .iter()

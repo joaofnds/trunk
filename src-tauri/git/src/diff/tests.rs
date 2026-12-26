@@ -1,13 +1,10 @@
+mod head_diffs;
+
 use git2::Delta;
 
 use super::{DiffRequestOptions, commit_diff, file_indices, staged_diff};
 use crate::test_repo::{commit_files, fixture, stage_link};
-
-fn head_diff(repo: &git2::Repository) -> git2::Diff<'_> {
-    let commit = repo.head().unwrap().peel_to_commit().unwrap();
-
-    commit_diff(repo, &commit, &DiffRequestOptions::default()).unwrap()
-}
+use head_diffs::head_diff;
 
 #[test]
 fn the_full_file_shows_every_line_however_far_from_a_change() {

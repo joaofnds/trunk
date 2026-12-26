@@ -1,18 +1,12 @@
-use super::fixture::{base_of, conflicted_between, read};
+mod checkouts;
+
+use super::fixture::{base_of, read};
 use crate::conflict_resolution::MergeBaseView;
 use crate::conflicted_file::MergeRegion;
 use crate::test_lines::lines;
-use crate::test_repo::TestRepository;
+use checkouts::checked_out_as;
 
 const ONE_LINE: [&str; 3] = ["base\n", "ours\n", "theirs\n"];
-
-/// Leaves `text` in the working tree as git checks it out under `core.autocrlf`.
-fn checked_out_as(versions: [&str; 3], text: &str) -> TestRepository {
-    let repository = conflicted_between(versions);
-    repository.write("file.txt", text.replace('\n', "\r\n"));
-
-    repository
-}
 
 #[test]
 fn keep_the_lines_around_a_conflict_beside_what_git_merged() {

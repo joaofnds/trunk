@@ -1,22 +1,10 @@
+mod refspec_checks;
+
 use super::*;
 use crate::operation::conflict_stop::Outcome;
 use crate::stash;
 use crate::test_repo::{add_to_config, by, commit_files, fixture, stage};
-
-/// What the check makes of a remote with `refspecs`, or nothing when it leaves it out.
-fn checked(refspecs: &[&str]) -> Option<bool> {
-    let (dir, repo) = fixture();
-    let mut config = repo.config().unwrap();
-    config.set_str("remote.origin.url", "elsewhere").unwrap();
-    for refspec in refspecs {
-        config
-            .set_multivar("remote.origin.fetch", "^none yet$", refspec)
-            .unwrap();
-    }
-
-    let mut remotes = preflight(dir.path()).unwrap().remotes;
-    remotes.pop().map(|remote| remote.writes_only_copies)
-}
+use refspec_checks::{checked, checks};
 
 #[test]
 fn a_remote_whose_name_is_not_text_leaves_the_others_to_fetch() {
@@ -41,15 +29,6 @@ fn a_remote_the_user_leaves_out_of_every_fetch_is_not_checked() {
     let remotes = applicable_remotes(&repo).unwrap();
 
     assert_eq!(remotes, [RemoteName("origin".to_owned())]);
-}
-
-macro_rules! checks {
-    ($($name:ident: $refspecs:expr => $checked:expr,)*) => {$(
-        #[test]
-        fn $name() {
-            assert_eq!(checked(&$refspecs), $checked);
-        }
-    )*};
 }
 
 checks! {

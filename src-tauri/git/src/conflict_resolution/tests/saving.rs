@@ -1,5 +1,6 @@
-use std::collections::BTreeSet;
-use std::ffi::OsString;
+mod git_folder;
+mod locked_index;
+
 use std::fs::{self, File};
 use std::io::Read as _;
 
@@ -7,10 +8,10 @@ use git2::Repository;
 
 use super::fixture::{is_conflicted, read, record_every_side_as, save, save_over};
 use crate::conflict_resolution::{self, ConflictSides, Draft, MergeReadPurpose};
-use crate::error::Code;
 use crate::git_process::on_path;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-use crate::test_repo::{TestRepository, git, git_that_stops};
+use crate::test_repo::{git, git_that_stops};
+use git_folder::names_in_the_git_folder;
 
 #[test]
 fn stages_what_it_writes() {
@@ -31,13 +32,6 @@ fn leaves_nothing_of_its_own_in_the_git_folder() {
     save(&repository, "file.txt", "resolved").unwrap();
 
     assert_eq!(names_in_the_git_folder(&repository), before);
-}
-
-fn names_in_the_git_folder(repository: &TestRepository) -> BTreeSet<OsString> {
-    fs::read_dir(repository.repo().path())
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name())
-        .collect()
 }
 
 #[test]
@@ -112,19 +106,8 @@ fn stages_in_the_worktree_it_is_done_in_alone() {
 }
 
 mod while_another_git_holds_the_index {
+    use super::locked_index::saved_but_not_staged;
     use super::*;
-
-    fn saved_but_not_staged() -> (TestRepository, String) {
-        let repository = merge_stopped_on_a_conflict();
-        let lock = repository.repo().path().join("index.lock");
-        File::create_new(&lock).unwrap();
-
-        let refused = save(&repository, "file.txt", "first draft").unwrap_err();
-        fs::remove_file(lock).unwrap();
-
-        assert_eq!(refused.code, Code::GitLocked);
-        (repository, refused.working_revision.unwrap())
-    }
 
     #[test]
     fn writes_the_file_and_leaves_the_conflict() {

@@ -229,6 +229,12 @@ pub fn signed_head_shown_in_log(repo: &Repository) -> Oid {
     signed
 }
 
+/// Writes `name` in the working tree and stages nothing.
+#[cfg(test)]
+pub(crate) fn write_file(repo: &Repository, name: &str, contents: impl AsRef<[u8]>) {
+    fs::write(repo.workdir().unwrap().join(name), contents).unwrap();
+}
+
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.

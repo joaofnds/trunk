@@ -1,24 +1,10 @@
+mod attributes;
+
 use super::fixture::{conflicted_between, is_conflicted, save, save_over};
 use crate::error::Code;
 use crate::test_repo::TestRepository;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-
-fn with_the_attribute(attribute: &str) -> TestRepository {
-    let repository = merge_stopped_on_a_conflict();
-    repository.write(".gitattributes", format!("file.txt {attribute}\n"));
-
-    repository
-}
-
-fn cleaned_by(command: &str) -> TestRepository {
-    let repository = with_the_attribute("filter=chosen");
-    repository.set_config(&[
-        ("filter.chosen.clean", command),
-        ("filter.chosen.required", "true"),
-    ]);
-
-    repository
-}
+use attributes::{cleaned_by, with_the_attribute};
 
 mod line_endings {
     use super::*;

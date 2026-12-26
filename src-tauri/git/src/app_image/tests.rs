@@ -1,24 +1,14 @@
+mod launches;
+
 use std::os::unix::fs::symlink;
 
 use tempfile::TempDir;
 
 use super::*;
+use launches::{image_file, started_by};
 
 const MOUNT: &str = "/tmp/.mount_TrunkXYZ";
 const RUNNING: &str = "/tmp/.mount_TrunkXYZ/usr/bin/trunk";
-
-fn image_file(dir: &TempDir) -> PathBuf {
-    let file = dir.path().join("Trunk.AppImage");
-    std::fs::write(&file, b"").unwrap();
-    file
-}
-
-fn started_by(file: impl AsRef<Path>, mount: impl AsRef<Path>) -> Environment {
-    Environment::from_iter([
-        ("APPIMAGE", file.as_ref().as_os_str()),
-        ("APPDIR", mount.as_ref().as_os_str()),
-    ])
-}
 
 #[test]
 fn names_the_appimage_file_over_its_running_mount() {

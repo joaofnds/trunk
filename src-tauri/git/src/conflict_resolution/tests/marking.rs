@@ -1,3 +1,5 @@
+mod marks;
+
 use std::fs;
 use std::os::unix::fs::symlink;
 
@@ -5,21 +7,12 @@ use super::fixture::{confirm, conflicted_files, is_conflicted, mark, record_ever
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::merge;
-use crate::test_repo::TestRepository;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-
-fn mark_file_txt(repository: &TestRepository) {
-    let confirmation = confirm(repository, &["file.txt"]);
-
-    mark(repository, &confirmation).unwrap();
-}
+use marks::mark_file_txt;
 
 mod asking_first {
+    use super::marks::asks_about;
     use super::*;
-
-    fn asks_about(repository: &TestRepository) -> Vec<String> {
-        confirm(repository, &["file.txt"]).marked
-    }
 
     #[test]
     fn names_a_file_that_still_holds_a_conflict() {

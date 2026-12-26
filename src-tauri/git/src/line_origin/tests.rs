@@ -1,21 +1,8 @@
+mod held_lines;
+
 use super::{LineOrigin, UncommittedChange, line_origins};
-use crate::test_versions::{
-    EXACT, HEAD, IGNORING_WHITESPACE, MERGE_HEAD, head, index, merge_head, start_at, working_tree,
-};
-
-fn held_by_head(line: u32) -> LineOrigin {
-    LineOrigin::Held {
-        start: start_at(HEAD),
-        line,
-    }
-}
-
-fn held_by_merge_head(line: u32) -> LineOrigin {
-    LineOrigin::Held {
-        start: start_at(MERGE_HEAD),
-        line,
-    }
-}
+use crate::test_versions::{EXACT, IGNORING_WHITESPACE, head, index, merge_head, working_tree};
+use held_lines::{held_by_head, held_by_merge_head};
 
 const UNSTAGED: LineOrigin = LineOrigin::Written(UncommittedChange::Unstaged);
 const STAGED: LineOrigin = LineOrigin::Written(UncommittedChange::Staged);

@@ -1,16 +1,13 @@
-use std::fs;
+mod head_stats;
 
 use git2::Repository;
 use tempfile::TempDir;
 
 use super::DiffStat;
 use crate::test_repo::{
-    RepositoryBuilder, commit_files, fixture, head_commit, leave_out, mark_intent_to_add, stage,
+    RepositoryBuilder, commit_files, fixture, leave_out, mark_intent_to_add, stage, write_file,
 };
-
-fn of_head(repo: &Repository) -> DiffStat {
-    DiffStat::of_commit(repo, head_commit(repo).into()).unwrap()
-}
+use head_stats::of_head;
 
 #[test]
 fn a_commit_counts_the_lines_it_added_and_removed() {
@@ -104,17 +101,13 @@ fn a_binary_file_counts_as_one_file_with_no_lines() {
 mod of_the_working_tree {
     use super::*;
 
-    fn write(repo: &Repository, name: &str, contents: &str) {
-        fs::write(repo.workdir().unwrap().join(name), contents).unwrap();
-    }
-
     #[test]
     fn counts_staged_unstaged_and_untracked_changes_together() {
         let (_dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("a1\n")), ("b", Some("b1\nb2\nb3\n"))]);
         stage(&repo, &[("a", "a1\na2\n")]);
-        write(&repo, "b", "b1\nCHANGED\nb3\n");
-        write(&repo, "new", "n1\nn2\n");
+        write_file(&repo, "b", "b1\nCHANGED\nb3\n");
+        write_file(&repo, "new", "n1\nn2\n");
 
         assert_eq!(
             DiffStat::of_working_tree(&repo).unwrap(),
@@ -131,7 +124,7 @@ mod of_the_working_tree {
         let (_dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("1\n"))]);
         stage(&repo, &[("a", "1\nstaged\n")]);
-        write(&repo, "a", "1\nstaged\nunstaged\n");
+        write_file(&repo, "a", "1\nstaged\nunstaged\n");
 
         assert_eq!(
             DiffStat::of_working_tree(&repo).unwrap(),
@@ -146,7 +139,7 @@ mod of_the_working_tree {
     #[test]
     fn counts_an_empty_file_marked_intent_to_add() {
         let (_dir, repo) = fixture();
-        write(&repo, "new", "");
+        write_file(&repo, "new", "");
         mark_intent_to_add(&repo, "new");
 
         assert_eq!(

@@ -1,45 +1,10 @@
-use git2::Repository;
+mod ref_labels;
 
-use super::build_ref_map;
-use crate::graph_layout::{RefLabel, RefType};
-use crate::head;
-use crate::stash;
-use crate::test_repo::{by, commit_files, fixture, head_commit, stage};
+use crate::graph_layout::RefType;
+use crate::test_repo::{by, commit_files, fixture, stage};
+use ref_labels::{heads, labels, pack_branches_not_utf8};
 
 const LOSSY: &str = "caf\u{FFFD}";
-
-/// Writes branches whose names hold a byte that is not UTF-8 straight into
-/// `packed-refs`, at HEAD's commit, since neither git2's API nor a macOS file name
-/// accepts one.
-fn pack_branches_not_utf8(repo: &Repository, names: &[&[u8]]) {
-    let tip = head_commit(repo);
-    let mut lines = Vec::new();
-    for name in names {
-        lines.extend_from_slice(format!("{tip} ").as_bytes());
-        lines.extend_from_slice(name);
-        lines.push(b'\n');
-    }
-    std::fs::write(repo.path().join("packed-refs"), lines).unwrap();
-}
-
-fn labels(repo: &mut Repository) -> Vec<RefLabel> {
-    let stashes = stash::list(repo).unwrap();
-    let head = head::reference(repo).unwrap();
-
-    build_ref_map(repo, head.as_ref(), &stashes)
-        .unwrap()
-        .into_values()
-        .flatten()
-        .collect()
-}
-
-fn heads(labels: &[RefLabel]) -> Vec<&str> {
-    labels
-        .iter()
-        .filter(|label| label.is_head)
-        .map(|label| label.name.as_str())
-        .collect()
-}
 
 #[test]
 fn marks_the_checked_out_branch_apart_from_another_at_its_commit() {

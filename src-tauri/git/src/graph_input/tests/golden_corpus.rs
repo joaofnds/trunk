@@ -1,14 +1,17 @@
+mod artifacts;
 mod exports;
 mod goldens;
+mod inputs;
+mod layouts;
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
 
-use super::super::{FixtureInput, apply_visibility, layout};
+use super::super::{apply_visibility, layout};
 use crate::graph_input::hand_walk::hiding;
-use crate::graph_layout::GraphResult;
 use crate::layout_dump;
-use crate::test_goldens::write;
+use artifacts::{Drift, committed_names};
+use inputs::{fixture, fixtures};
+use layouts::{layout_of, walk};
 
 /// Fixtures that pin a paginated slice as well as the full walk, and the skip and
 /// limit that cuts a fork and a merge mid-shape. `layout` lays out the whole
@@ -21,91 +24,6 @@ const PAGED: [(&str, usize, usize); 1] = [("merge-12-pagination-boundary", 1, 4)
 /// two commits `main` does not reach, so hiding it has to drop those rows and leave the rest
 /// laid out as before. Each entry is (fixture, full ref name to hide).
 const HIDDEN: [(&str, &str); 1] = [("lane-05-diverged", "refs/remotes/origin/main")];
-
-fn inputs_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/inputs")
-}
-
-fn fixtures() -> Vec<(String, FixtureInput)> {
-    let mut found = Vec::new();
-
-    for entry in std::fs::read_dir(inputs_dir()).expect("read inputs dir") {
-        let path = entry.expect("read input entry").path();
-        let file_name = path
-            .file_name()
-            .expect("input has a name")
-            .to_string_lossy()
-            .into_owned();
-        let Some(name) = file_name.strip_suffix(".json") else {
-            continue;
-        };
-
-        let text = std::fs::read_to_string(&path).expect("read input");
-        let input: FixtureInput =
-            serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {file_name}: {e}"));
-        found.push((name.to_owned(), input));
-    }
-
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    found
-}
-
-fn fixture(name: &str) -> FixtureInput {
-    fixtures()
-        .into_iter()
-        .find(|(n, _)| n == name)
-        .unwrap_or_else(|| panic!("no fixture named {name}"))
-        .1
-}
-
-fn walk(input: &FixtureInput, offset: usize, limit: usize) -> GraphResult {
-    layout(&input.capture.to_source(), offset, limit)
-}
-
-fn layout_of(name: &str) -> String {
-    layout_dump::render(&walk(&fixture(name), 0, usize::MAX))
-}
-
-fn committed_names(dir: &Path, suffix: &str) -> BTreeSet<String> {
-    std::fs::read_dir(dir)
-        .expect("read artifact dir")
-        .filter_map(|entry| {
-            let name = entry.expect("read artifact entry").file_name();
-            name.to_string_lossy()
-                .strip_suffix(suffix)
-                .map(str::to_owned)
-        })
-        .collect()
-}
-
-#[derive(Default)]
-struct Drift(Vec<String>);
-
-impl Drift {
-    fn check(&mut self, name: &str, artifact: &Path, rendered: &str) {
-        if goldens::update_requested() {
-            write(artifact, rendered);
-            return;
-        }
-
-        match std::fs::read_to_string(artifact) {
-            Ok(committed) if committed == rendered => {}
-            Ok(_) => self.0.push(format!("{name}: changed")),
-            Err(_) => self.0.push(format!("{name}: nothing committed")),
-        }
-    }
-
-    fn assert_none(self, artifact: &str) {
-        let Self(drifted) = self;
-        assert!(
-            drifted.is_empty(),
-            "{} fixture(s) drifted from their committed {artifact}:\n  {}\n\n{}",
-            drifted.len(),
-            drifted.join("\n  "),
-            goldens::ACCEPT_HINT,
-        );
-    }
-}
 
 #[test]
 fn layout_text_keys_rows_by_summary() {

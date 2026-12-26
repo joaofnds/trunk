@@ -1,7 +1,7 @@
-use std::fs;
-use std::process::Command;
+mod stubborn_git;
+mod untouched;
 
-use git2::Repository;
+use std::fs;
 
 use super::fixture::{
     dropped, four_commits, list_from, picked, squashed, start_from, start_over, with_a_merge,
@@ -11,31 +11,9 @@ use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::interactive_rebase::start;
 use crate::test_repo::stops::{is_rebasing, merge_stopped_on_a_conflict};
-use crate::test_repo::{TestRepository, commit_files, commit_what_is_staged};
-
-const REFUSES_TO_ABORT: &str = r#"
-case "$*" in
-    *--abort) echo "abort refused" >&2; exit 1 ;;
-    *) exec git "$@" ;;
-esac
-"#;
-
-fn git_that_will_not_abort(repo: &Repository) -> Command {
-    let git = on_path(repo);
-    let mut shell = Command::new("/bin/sh");
-    shell
-        .current_dir(repo.workdir().unwrap())
-        .args(["-c", REFUSES_TO_ABORT, "git"])
-        .args(git.get_args());
-
-    shell
-}
-
-fn assert_untouched(repository: &TestRepository, before: CommitId) {
-    assert!(!is_rebasing(repository));
-    repository.assert_head_at("main");
-    assert_eq!(repository.id_of("HEAD"), before);
-}
+use crate::test_repo::{commit_files, commit_what_is_staged};
+use stubborn_git::git_that_will_not_abort;
+use untouched::assert_untouched;
 
 #[test]
 fn over_a_base_the_repository_does_not_have() {

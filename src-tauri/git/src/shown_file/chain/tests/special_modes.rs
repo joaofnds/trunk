@@ -1,9 +1,9 @@
 use crate::line_origin::Refusal;
 use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::{
-    STAGED, UNSTAGED, link_tree, origins, refusal, signature, stage_entry, write,
+    STAGED, UNSTAGED, link_tree, origins, refusal, signature, stage_entry,
 };
-use crate::test_repo::{commit_files, commit_tree, fixture, head_commit, stage};
+use crate::test_repo::{commit_files, commit_tree, fixture, head_commit, stage, write_file};
 use git2::build::CheckoutBuilder;
 use std::fs;
 use std::path::Path;
@@ -34,7 +34,7 @@ fn writes_a_file_that_replaces_a_staged_symlink_by_unstaged() {
         .read_tree(&repo.find_commit(commit).unwrap().tree().unwrap())
         .unwrap();
     index.write().unwrap();
-    write(&repo, "f", b"a\n");
+    write_file(&repo, "f", b"a\n");
 
     assert_eq!(origins(&repo, ShownFile::WorkingTree, "f"), vec![UNSTAGED]);
 }
@@ -134,7 +134,7 @@ fn writes_a_file_that_replaced_a_symlink_by_its_own_change() {
     let (_dir, repo) = fixture();
     commit_files(&repo, &[("target", Some("a\n"))]);
     link_tree(&repo, "f", "target");
-    write(&repo, "f", b"a\n");
+    write_file(&repo, "f", b"a\n");
     stage(&repo, &[("f", "a\n")]);
 
     assert_eq!(origins(&repo, ShownFile::WorkingTree, "f"), vec![STAGED]);

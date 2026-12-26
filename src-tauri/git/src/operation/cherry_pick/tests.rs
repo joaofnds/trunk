@@ -1,29 +1,12 @@
+mod picks;
+
 use git2::RepositoryState;
 
 use super::*;
-use crate::git_process::on_path;
 use crate::operation::conflict_stop::{ConflictStop, StoppedOperation};
 use crate::test_repo::histories::{diverged, diverged_on_one_file};
-use crate::test_repo::{TestRepository, stage_path};
-
-fn pick_feature(repository: &TestRepository) -> Result<Outcome, TrunkError> {
-    start(&repository.repo(), repository.id_of("feature"), on_path)
-}
-
-/// `feature` and `main`, the branch HEAD is on, made the same change.
-fn with_the_same_change_on_both() -> TestRepository {
-    TestRepository::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "changed")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "changed")
-        .with_commit("Same change on main")
-        .build()
-}
+use crate::test_repo::stage_path;
+use picks::{pick_feature, with_the_same_change_on_both};
 
 #[test]
 fn puts_the_commit_on_top_of_head() {

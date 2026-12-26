@@ -1,20 +1,15 @@
+mod side_labels;
+
 use std::fs;
 
-use super::fixture::{read, replace_the_incoming_side};
+use super::fixture::replace_the_incoming_side;
 use crate::git_process::on_path;
 use crate::operation::rebase;
 use crate::ref_name::RefName;
 use crate::test_repo::histories::{diverged_on_one_file, on_feature_diverged_on_one_file};
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-use crate::test_repo::{TestRepository, git, git_that_stops, keep_git_files};
-
-#[track_caller]
-fn assert_labels(repository: &TestRepository, current: &str, incoming: Option<&str>) {
-    let sides = read(repository, "file.txt").unwrap();
-
-    assert_eq!(sides.current_label.as_deref(), Some(current));
-    assert_eq!(sides.incoming_label.as_deref(), incoming);
-}
+use crate::test_repo::{git, git_that_stops, keep_git_files};
+use side_labels::assert_labels;
 
 #[test]
 fn are_the_branches_of_a_merge() {

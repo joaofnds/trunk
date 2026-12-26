@@ -1,17 +1,16 @@
+mod refusals;
+
 use std::fs;
 use std::os::unix::fs::symlink;
 
 use super::fixture::{
-    conflicted_between, deleted_on_the_incoming_side, read, record_every_side_as,
+    conflicted_between, deleted_on_the_incoming_side, record_every_side_as,
     replace_the_incoming_side,
 };
 use crate::error::Code;
 use crate::test_repo::TestRepository;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-
-fn refusal(repository: &TestRepository) -> Code {
-    read(repository, "file.txt").unwrap_err().code
-}
+use refusals::refusal;
 
 #[test]
 fn where_the_file_has_no_conflict() {

@@ -1,36 +1,12 @@
+mod topic_layouts;
+mod worktree_edits;
+
 use std::path::Path;
 
-use git2::Repository;
-
-use super::rows::{laid_out, row, stash_and_parent};
 use super::rule_inputs;
-use super::shapes::stashes::{stash_on_tip_with_ignore_repo, topic_and_stash_repo};
-use crate::graph_layout::{GraphCommit, GraphResult};
-use crate::status::{WorkingTree, working_tree};
-
-/// Invariant 1: `graph::snapshot` and the changed files the WIP row counts must never disagree
-/// about whether the worktree is dirty, since drift between them reproduces the stash/WIP
-/// collision intermittently. `graph::snapshot`'s reading is invisible in `GraphResult`, so the
-/// stash's column is the only observable that stands in for it.
-fn assert_readings_agree(dirty_the_tree: impl Fn(&Repository)) {
-    let (_directory, mut repo) = stash_on_tip_with_ignore_repo();
-    dirty_the_tree(&repo);
-
-    let tree = working_tree(&repo).unwrap();
-    let result = laid_out(&mut repo);
-
-    let (stash_idx, _) = stash_and_parent(&result.commits);
-    let counts_say_dirty = tree != WorkingTree::default();
-    let graph_says_dirty = result.commits[stash_idx].column == 1;
-    assert_eq!(
-        counts_say_dirty, graph_says_dirty,
-        "changed files dirty={counts_say_dirty}, graph dirty={graph_says_dirty}"
-    );
-}
-
-fn write(repo: &Repository, file: &str, content: &str) {
-    std::fs::write(repo.workdir().unwrap().join(file), content).unwrap();
-}
+use crate::test_repo::write_file;
+use topic_layouts::{place, topic_layout, topic_layout_clean_then_dirty};
+use worktree_edits::assert_readings_agree;
 
 #[test]
 fn graph_and_dirty_counts_agree_when_clean() {
@@ -39,18 +15,18 @@ fn graph_and_dirty_counts_agree_when_clean() {
 
 #[test]
 fn graph_and_dirty_counts_agree_when_only_ignored() {
-    assert_readings_agree(|repo| write(repo, "ignored.txt", "i"));
+    assert_readings_agree(|repo| write_file(repo, "ignored.txt", "i"));
 }
 
 #[test]
 fn graph_and_dirty_counts_agree_when_only_untracked() {
-    assert_readings_agree(|repo| write(repo, "untracked.txt", "u"));
+    assert_readings_agree(|repo| write_file(repo, "untracked.txt", "u"));
 }
 
 #[test]
 fn graph_and_dirty_counts_agree_when_only_staged() {
     assert_readings_agree(|repo| {
-        write(repo, "staged.txt", "s");
+        write_file(repo, "staged.txt", "s");
         let mut index = repo.index().unwrap();
         index.add_path(Path::new("staged.txt")).unwrap();
         index.write().unwrap();
@@ -59,32 +35,7 @@ fn graph_and_dirty_counts_agree_when_only_staged() {
 
 #[test]
 fn graph_and_dirty_counts_agree_when_only_unstaged() {
-    assert_readings_agree(|repo| write(repo, "f2.txt", "modified"));
-}
-
-/// `max_columns`, then T1's column and colour.
-type TopicLayout = (usize, usize, usize);
-
-fn topic_layout(result: &GraphResult) -> TopicLayout {
-    let (column, color) = place(&result.commits, "T1");
-
-    (result.max_columns, column, color)
-}
-
-/// The topic's layout clean, then with the worktree dirtied. Built from a repository rather
-/// than a capture: this is one of the two tests outside `walk.rs` and `fidelity.rs` that pin the
-/// walk's `TOPOLOGICAL | TIME` order, which a committed capture would freeze (count re-measured
-/// 2026-12-23 by reversing `walk_order`'s time comparison: the same two failed, and
-/// `.claude/rules/commit-graph.md` states the same count. Making `walk_order`'s time comparison
-/// always false is a weaker mutant that fails only the stash test of the pair).
-fn topic_layout_clean_then_dirty(t1_secs: i64) -> (TopicLayout, TopicLayout) {
-    let (_directory, mut repo) = topic_and_stash_repo(t1_secs);
-
-    let clean = topic_layout(&laid_out(&mut repo));
-    write(&repo, "f1.txt", "dirty");
-    let dirty = topic_layout(&laid_out(&mut repo));
-
-    (clean, dirty)
+    assert_readings_agree(|repo| write_file(repo, "f2.txt", "modified"));
 }
 
 /// The `!worktree_dirty` clause in `.claude/rules/commit-graph.md`: a branching stash
@@ -109,12 +60,6 @@ fn dirtiness_recolors_branches_below_the_stash_parent() {
 
     assert_eq!(clean, (2, 1, 1), "clean: (max_columns, T1 col, T1 color)");
     assert_eq!(dirty, (2, 1, 2), "dirty: (max_columns, T1 col, T1 color)");
-}
-
-fn place(commits: &[GraphCommit], summary: &str) -> (usize, usize) {
-    let c = row(commits, summary);
-
-    (c.column, c.color_index)
 }
 
 /// The working tree outranks the tracked upstream for the HEAD lane. While it is dirty the

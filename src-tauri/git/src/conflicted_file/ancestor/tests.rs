@@ -1,17 +1,10 @@
+mod ancestors;
+
 use super::*;
+use ancestors::first_ancestor;
 
 const REPLACED: &str =
     "top\n<<<<<<< HEAD\nmine\n||||||| base\nold\n=======\nyours\n>>>>>>> topic\nbottom";
-
-fn first_ancestor<'a>(working: &'a str, ancestor: &str) -> Option<Vec<&'a str>> {
-    let shown = ShownConflict {
-        ordinal: 0,
-        ours: &["mine".to_owned()],
-        theirs: &["yours".to_owned()],
-    };
-
-    marked_ancestor(working, 7, shown, ancestor)
-}
 
 #[test]
 fn holds_the_lines_both_sides_replaced() {

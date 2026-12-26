@@ -1,15 +1,7 @@
-use super::fixture::{dropped, four_commits, linear, picked, reworded, start_over};
-use crate::commit_id::CommitId;
-use crate::test_repo::{TestRepository, git};
+mod moved_branches;
 
-/// Has git move the branches a rebase passes, and puts `along` on `commit`.
-fn moving_a_branch_on(repository: &TestRepository, commit: CommitId) {
-    repository.set_config(&[("rebase.updateRefs", "true")]);
-    git(
-        repository.repo_path(),
-        &["branch", "along", &commit.to_string()],
-    );
-}
+use super::fixture::{dropped, four_commits, linear, picked, reworded, start_over};
+use moved_branches::moving_a_branch_on;
 
 #[test]
 fn a_branch_moves_with_its_commit() {

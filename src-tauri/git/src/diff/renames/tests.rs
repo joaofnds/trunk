@@ -1,126 +1,18 @@
-use std::fmt::Write as _;
+mod files;
+mod pairings;
+mod trees;
 
-use git2::{Delta, FileMode, Index, IndexEntry, IndexTime, Oid, Repository, Tree};
+use git2::Delta;
 
 use super::{Sides, paired_diff};
 use crate::diff::DiffRequestOptions;
 use crate::test_repo::fixture;
+use files::{directory, edited, file, link, text};
+use pairings::{all_renamed, changed, changes, listed, renamed};
+use trees::{index_of, tree_of};
 
 /// Past the number of files Trunk pairs by comparing every one with every other.
 const MANY: usize = 120;
-
-#[derive(Clone)]
-struct File {
-    path: String,
-    contents: String,
-    mode: FileMode,
-}
-
-fn file(path: impl Into<String>, contents: impl Into<String>) -> File {
-    File {
-        path: path.into(),
-        contents: contents.into(),
-        mode: FileMode::Blob,
-    }
-}
-
-fn link(path: &str, target: &str) -> File {
-    File {
-        mode: FileMode::Link,
-        ..file(path, target)
-    }
-}
-
-fn text(seed: &str) -> String {
-    (1..=20).fold(String::new(), |mut text, line| {
-        writeln!(text, "{seed} {line}").unwrap();
-        text
-    })
-}
-
-fn directory(dir: &str, count: usize) -> Vec<File> {
-    (0..count)
-        .map(|place| file(format!("{dir}/f{place:03}"), text(&place.to_string())))
-        .collect()
-}
-
-fn edited(files: Vec<File>) -> Vec<File> {
-    files
-        .into_iter()
-        .map(|file| File {
-            contents: format!("{}edited\n", file.contents),
-            ..file
-        })
-        .collect()
-}
-
-fn index_of(repo: &Repository, files: &[File]) -> Index {
-    let mut index = Index::new().unwrap();
-    for file in files {
-        index
-            .add(&IndexEntry {
-                ctime: IndexTime::new(0, 0),
-                mtime: IndexTime::new(0, 0),
-                dev: 0,
-                ino: 0,
-                mode: file.mode.into(),
-                uid: 0,
-                gid: 0,
-                file_size: 0,
-                id: repo.blob(file.contents.as_bytes()).unwrap(),
-                flags: 0,
-                flags_extended: 0,
-                path: file.path.clone().into_bytes(),
-            })
-            .unwrap();
-    }
-    index
-}
-
-fn tree_of<'r>(repo: &'r Repository, files: &[File]) -> Tree<'r> {
-    let id: Oid = index_of(repo, files).write_tree_to(repo).unwrap();
-    repo.find_tree(id).unwrap()
-}
-
-fn changes(repo: &Repository, old: &[File], new: &[File]) -> Vec<(Delta, String, String)> {
-    let (old, new) = (tree_of(repo, old), tree_of(repo, new));
-    let sides = Sides::Trees {
-        old: Some(&old),
-        new: Some(&new),
-    };
-
-    listed(&paired_diff(repo, sides, &DiffRequestOptions::default()).unwrap())
-}
-
-fn listed(diff: &git2::Diff<'_>) -> Vec<(Delta, String, String)> {
-    let path = |file: git2::DiffFile<'_>| file.path().unwrap().to_str().unwrap().to_owned();
-    let mut changes: Vec<_> = diff
-        .deltas()
-        .map(|delta| {
-            (
-                delta.status(),
-                path(delta.old_file()),
-                path(delta.new_file()),
-            )
-        })
-        .collect();
-    changes.sort_by(|a, b| a.2.cmp(&b.2));
-    changes
-}
-
-fn renamed(old: impl Into<String>, new: impl Into<String>) -> (Delta, String, String) {
-    (Delta::Renamed, old.into(), new.into())
-}
-
-fn changed(delta: Delta, path: &str) -> (Delta, String, String) {
-    (delta, path.to_owned(), path.to_owned())
-}
-
-fn all_renamed(from: &str, to: &str, count: usize) -> Vec<(Delta, String, String)> {
-    (0..count)
-        .map(|place| renamed(format!("{from}/f{place:03}"), format!("{to}/f{place:03}")))
-        .collect()
-}
 
 #[test]
 fn pairs_a_moved_file_with_the_path_it_had() {

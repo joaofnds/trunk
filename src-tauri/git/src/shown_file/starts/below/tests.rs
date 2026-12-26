@@ -3,8 +3,8 @@ use std::path::Path;
 use super::*;
 #[cfg(unix)]
 use crate::shown_file::test_sides::staged_rename_from_latin1;
-use crate::shown_file::test_sides::{commit_beside_head, merge, signature, write};
-use crate::test_repo::{commit_files, fixture, head_commit, stage_move};
+use crate::shown_file::test_sides::{commit_beside_head, merge, signature};
+use crate::test_repo::{commit_files, fixture, head_commit, stage_move, write_file};
 
 fn below(repo: &Repository, shown: ShownFile, path: &str) -> Vec<HistoryStart> {
     commits_below(repo, shown, &path.into()).unwrap()
@@ -101,7 +101,7 @@ fn names_a_stashs_base_at_the_path_its_staged_rename_left() {
 #[test]
 fn names_nothing_below_a_working_tree_with_no_commit() {
     let (_dir, repo) = fixture();
-    write(&repo, "f", b"a\n");
+    write_file(&repo, "f", b"a\n");
 
     assert_eq!(below(&repo, ShownFile::WorkingTree, "f"), []);
 }

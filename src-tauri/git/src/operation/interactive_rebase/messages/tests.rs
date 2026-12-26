@@ -1,16 +1,7 @@
+mod todo_items;
+
 use super::*;
-
-fn commit(digit: char) -> CommitId {
-    CommitId::repeating(digit)
-}
-
-fn item(oid: CommitId, action: RebaseAction, new_message: Option<&str>) -> RebaseTodoAction {
-    RebaseTodoAction {
-        oid,
-        action,
-        new_message: new_message.map(str::to_string),
-    }
-}
+use todo_items::{commit, item};
 
 #[test]
 fn a_reword_binds_its_message_to_its_own_commit() {

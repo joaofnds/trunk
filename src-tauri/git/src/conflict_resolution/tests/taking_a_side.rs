@@ -1,14 +1,13 @@
+mod offers;
+
 use std::path::Path;
 
 use super::fixture::{conflicted_between, deleted_on_the_incoming_side, record_every_side_as};
 use crate::conflict_resolution::can_take_sides;
 use crate::error::Code;
+use crate::test_repo::delete_loose_object;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-use crate::test_repo::{TestRepository, delete_loose_object};
-
-fn is_offered(repository: &TestRepository, path: &str) -> bool {
-    can_take_sides(&repository.repo(), path).unwrap()
-}
+use offers::is_offered;
 
 #[test]
 fn is_offered_for_text() {

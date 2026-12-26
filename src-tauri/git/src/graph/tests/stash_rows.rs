@@ -1,7 +1,10 @@
+mod row_rules;
+
 use super::rows::{laid_out, row_of, summaries};
 use super::rule_inputs;
 use super::shapes::backdated_stashes::{tagged_stash_repo, two_backdated_stashes_repo};
-use crate::graph_layout::{EdgeType, GraphCommit};
+use crate::graph_layout::EdgeType;
+use row_rules::assert_no_stash_internals;
 
 #[test]
 fn backdated_stash_sorts_above_its_parent() {
@@ -28,16 +31,6 @@ fn backdated_stash_sorts_above_its_parent() {
         "the stash re-occupies the lane, so its parent is no longer a branch tip"
     );
     assert_no_stash_internals(commits);
-}
-
-fn assert_no_stash_internals(commits: &[GraphCommit]) {
-    let internals: Vec<&str> = summaries(commits)
-        .into_iter()
-        .filter(|summary| {
-            summary.starts_with("index on ") || summary.starts_with("untracked files on ")
-        })
-        .collect();
-    assert_eq!(internals, Vec::<&str>::new());
 }
 
 #[test]
@@ -151,92 +144,59 @@ fn orphan_stash_shows_its_parent() {
 /// Asserted over every captured shape whose ordering the timestamp merge could invert, and
 /// not over plain linear history, which could never violate it.
 mod first_parent_never_sorts_above_its_child {
-    use super::super::rows::summaries;
-    use super::super::rule_inputs;
-
-    fn assert_holds(shape: &str) {
-        let commits = rule_inputs::commits(shape);
-
-        let above_its_child: Vec<&str> = commits
-            .iter()
-            .enumerate()
-            .filter(|(row, parent)| {
-                commits[*row..]
-                    .iter()
-                    .any(|child| child.parent_oids.first() == Some(&parent.oid))
-            })
-            .map(|(_, parent)| parent.summary.as_str())
-            .collect();
-
-        assert_eq!(
-            above_its_child,
-            Vec::<&str>::new(),
-            "{:?}",
-            summaries(&commits)
-        );
-    }
+    use super::row_rules::assert_no_first_parent_above_its_child;
 
     #[test]
     fn with_a_backdated_stash() {
-        assert_holds("backdated-stash");
+        assert_no_first_parent_above_its_child("backdated-stash");
     }
 
     #[test]
     fn with_a_tagged_stash() {
-        assert_holds("tagged-stash");
+        assert_no_first_parent_above_its_child("tagged-stash");
     }
 
     #[test]
     fn with_a_stash_on_a_stash() {
-        assert_holds("stash-on-stash");
+        assert_no_first_parent_above_its_child("stash-on-stash");
     }
 
     #[test]
     fn with_two_backdated_stashes() {
-        assert_holds("two-backdated-stashes");
+        assert_no_first_parent_above_its_child("two-backdated-stashes");
     }
 
     #[test]
     fn with_an_orphan_stash() {
-        assert_holds("orphan-stash");
+        assert_no_first_parent_above_its_child("orphan-stash");
     }
 }
 
 mod no_oid_appears_twice {
-    use super::super::rows::summaries;
-    use super::super::rule_inputs;
-    use crate::commit_id::CommitId;
-
-    fn assert_holds(shape: &str) {
-        let commits = rule_inputs::commits(shape);
-
-        let distinct: std::collections::HashSet<CommitId> = commits.iter().map(|c| c.oid).collect();
-
-        assert_eq!(distinct.len(), commits.len(), "{:?}", summaries(&commits));
-    }
+    use super::row_rules::assert_no_oid_twice;
 
     #[test]
     fn with_a_backdated_stash() {
-        assert_holds("backdated-stash");
+        assert_no_oid_twice("backdated-stash");
     }
 
     #[test]
     fn with_a_tagged_stash() {
-        assert_holds("tagged-stash");
+        assert_no_oid_twice("tagged-stash");
     }
 
     #[test]
     fn with_a_stash_on_a_stash() {
-        assert_holds("stash-on-stash");
+        assert_no_oid_twice("stash-on-stash");
     }
 
     #[test]
     fn with_two_backdated_stashes() {
-        assert_holds("two-backdated-stashes");
+        assert_no_oid_twice("two-backdated-stashes");
     }
 
     #[test]
     fn with_an_orphan_stash() {
-        assert_holds("orphan-stash");
+        assert_no_oid_twice("orphan-stash");
     }
 }

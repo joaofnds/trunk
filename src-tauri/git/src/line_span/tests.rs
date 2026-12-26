@@ -1,8 +1,7 @@
-use super::*;
+mod refusals;
 
-fn refusal_of(lines: RangeInclusive<u32>) -> Code {
-    LineSpan::try_from(lines).unwrap_err().code
-}
+use super::*;
+use refusals::refusal_of;
 
 #[test]
 fn holds_one_line() {

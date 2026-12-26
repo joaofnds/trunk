@@ -1,4 +1,3 @@
-use std::fs;
 #[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
@@ -33,10 +32,6 @@ pub(crate) fn held(commit: Oid, path: &str, line: u32) -> LineOrigin {
         start: HistoryStart::new(commit, path),
         line,
     }
-}
-
-pub(crate) fn write(repo: &Repository, path: &str, contents: &[u8]) {
-    fs::write(repo.workdir().unwrap().join(path), contents).unwrap();
 }
 
 pub(crate) fn signature() -> Signature<'static> {

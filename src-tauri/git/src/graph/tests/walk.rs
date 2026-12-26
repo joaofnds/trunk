@@ -1,30 +1,12 @@
-use git2::{ErrorCode, Oid, Repository, Sort};
+mod walk_orders;
 
-use super::super::{WalkedCommit, walk_order, walk_tips};
+use git2::{ErrorCode, Repository};
+
+use super::super::walk_tips;
 use super::history::{generated_history, main_tip, signature, walk_history};
 use crate::error::Code;
 use crate::test_repo::commit_beside;
-
-fn libgit2_order(repo: &Repository, stashes: &[Oid]) -> Vec<Oid> {
-    let mut revwalk = repo.revwalk().unwrap();
-    revwalk.push_glob("refs/heads").unwrap();
-    revwalk.push_glob("refs/remotes").unwrap();
-    revwalk.push_glob("refs/tags").unwrap();
-    for &stash in stashes {
-        revwalk.push(stash).unwrap();
-    }
-    revwalk.set_sorting(Sort::TIME | Sort::TOPOLOGICAL).unwrap();
-    revwalk.collect::<Result<Vec<_>, _>>().unwrap()
-}
-
-fn ported_order(repo: &Repository, stashes: &[Oid]) -> Vec<Oid> {
-    let tips = walk_tips(repo, stashes).unwrap();
-    walk_order(&tips, |oid| {
-        let commit = WalkedCommit::read(repo, oid)?;
-        Ok((commit.parents.clone(), commit.committer_time))
-    })
-    .unwrap()
-}
+use walk_orders::{libgit2_order, ported_order};
 
 #[test]
 fn the_walk_orders_commits_as_libgit2s_topological_time_walk_does() {

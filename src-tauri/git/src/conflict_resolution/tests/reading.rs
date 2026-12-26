@@ -1,5 +1,6 @@
+mod readings;
+
 use super::fixture::{conflicted_between, read, record_the_base_as};
-use crate::conflict_resolution::{ConflictSides, MergeReadPurpose};
 use crate::conflicted_file::MergeRegion;
 use crate::error::Code;
 use crate::test_lines::lines;
@@ -146,15 +147,8 @@ fn finds_the_conflict_in_a_file_the_binary_driver_did_not_merge() {
 }
 
 mod once_the_user_resolved_the_file {
+    use super::readings::merged_into;
     use super::*;
-
-    fn merged_into(text: &str) -> [MergeRegion; 1] {
-        [MergeRegion::Merged {
-            ours_lines: lines("main content"),
-            theirs_lines: lines("feature content"),
-            merged_lines: lines(text),
-        }]
-    }
 
     #[test]
     fn has_what_they_wrote_as_merged() {
@@ -189,12 +183,8 @@ mod once_the_user_resolved_the_file {
 }
 
 mod to_take_a_side {
+    use super::readings::read_to_take_a_side;
     use super::*;
-
-    fn read_to_take_a_side(repository: &TestRepository) -> Result<ConflictSides, Code> {
-        ConflictSides::read(&repository.repo(), "file.txt", MergeReadPurpose::Resolution)
-            .map_err(|error| error.code)
-    }
 
     #[test]
     fn has_what_the_editor_has() {

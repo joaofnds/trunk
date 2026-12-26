@@ -1,6 +1,9 @@
+mod edges;
+
 use super::rows::row;
 use super::rule_inputs;
-use crate::graph_layout::{EdgeType, GraphCommit};
+use crate::graph_layout::EdgeType;
+use edges::edges_of;
 
 #[test]
 fn linear_topology() {
@@ -16,14 +19,6 @@ fn linear_topology() {
             (0, vec![])
         ]
     );
-}
-
-fn edges_of(commit: &GraphCommit) -> Vec<(EdgeType, usize, usize)> {
-    commit
-        .edges
-        .iter()
-        .map(|e| (e.edge_type.clone(), e.from_column, e.to_column))
-        .collect()
 }
 
 #[test]

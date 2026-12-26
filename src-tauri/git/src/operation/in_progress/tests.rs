@@ -1,10 +1,14 @@
+mod git_files;
+mod merges;
+mod rebases;
+mod single_commits;
+
 use git2::BranchType;
 
 use super::*;
 use crate::error::Code;
-use crate::test_repo::histories::{TwoCommits, one_commit, two_commits};
-use crate::test_repo::stops::merge_stopped_on_a_conflict;
-use crate::test_repo::{TestRepository, fixture, keep_an_unreadable_git_file, keep_git_files};
+use crate::test_repo::histories::one_commit;
+use crate::test_repo::{fixture, keep_an_unreadable_git_file, keep_git_files};
 
 #[test]
 fn a_repository_at_rest_has_nothing_under_way() {
@@ -14,50 +18,27 @@ fn a_repository_at_rest_has_nothing_under_way() {
 }
 
 mod an_operation_trunk_does_not_show {
-    use super::*;
-
-    fn is_left_out(git_file: &str) {
-        let repository = one_commit();
-        keep_git_files(&repository.repo(), &[(git_file, "")]);
-
-        let operation = Operation::under_way(&repository.repo()).unwrap();
-
-        assert_ne!(repository.repo().state(), RepositoryState::Clean);
-        assert_eq!(operation, None);
-    }
+    use super::git_files::assert_left_out;
 
     #[test]
     fn is_a_bisect() {
-        is_left_out("BISECT_LOG");
+        assert_left_out("BISECT_LOG");
     }
 
     #[test]
     fn is_a_mailbox_of_patches_being_applied() {
-        is_left_out("rebase-apply/applying");
+        assert_left_out("rebase-apply/applying");
     }
 
     #[test]
     fn is_a_patch_git_does_not_say_who_applies() {
-        is_left_out("rebase-apply/next");
+        assert_left_out("rebase-apply/next");
     }
 }
 
 mod a_merge {
+    use super::merges::{into_main, stopped_with_message};
     use super::*;
-
-    fn stopped_with_message(message: &str) -> TestRepository {
-        let repository = merge_stopped_on_a_conflict();
-        keep_git_files(&repository.repo(), &[("MERGE_MSG", message)]);
-
-        repository
-    }
-
-    fn into_main(source: Option<&str>) -> Operation {
-        Operation::Merge {
-            source: source.map(str::to_owned),
-            target: Some("main".to_owned()),
-        }
-    }
 
     #[test]
     fn goes_by_the_branch_its_message_names() {
@@ -156,65 +137,28 @@ mod a_merge {
 }
 
 mod an_operation_on_one_commit {
+    use super::single_commits::assert_on_the_second_commit;
     use super::*;
-
-    fn on_the_second_commit(
-        head: &str,
-        operation: impl FnOnce(Option<OperationCommit>) -> Operation,
-    ) {
-        let TwoCommits {
-            repository, second, ..
-        } = two_commits();
-        keep_git_files(&repository.repo(), &[(head, &format!("{second}\n"))]);
-
-        let under_way = Operation::under_way(&repository.repo()).unwrap();
-
-        let commit = Some(OperationCommit {
-            oid: second,
-            summary: "Second commit".to_owned(),
-        });
-        assert_eq!(under_way, Some(operation(commit)));
-    }
 
     #[test]
     fn names_the_commit_a_cherry_pick_applies() {
-        on_the_second_commit("CHERRY_PICK_HEAD", |commit| Operation::CherryPick {
+        assert_on_the_second_commit("CHERRY_PICK_HEAD", |commit| Operation::CherryPick {
             commit,
         });
     }
 
     #[test]
     fn names_the_commit_a_revert_undoes() {
-        on_the_second_commit("REVERT_HEAD", |commit| Operation::Revert { commit });
+        assert_on_the_second_commit("REVERT_HEAD", |commit| Operation::Revert { commit });
     }
 }
 
 #[cfg(unix)]
 mod a_rebase {
+    use super::rebases::{of_feature, stop_on_main};
     use super::*;
-    use crate::git_process::on_path;
-    use crate::operation::rebase;
-    use crate::ref_name::RefName;
     use crate::test_repo::git;
     use crate::test_repo::histories::on_feature_diverged_on_one_file;
-
-    fn stop_on_main(repository: &TestRepository) {
-        let main = RefName("main".to_owned());
-
-        rebase::start(&repository.repo(), &main, on_path).unwrap();
-    }
-
-    fn of_feature(onto_branch: Option<&str>, onto: CommitId) -> Operation {
-        Operation::Rebase {
-            branch: Some("feature".to_owned()),
-            onto: Some(RebaseOnto {
-                commit: onto,
-                branch: onto_branch.map(str::to_owned),
-            }),
-            progress: Some(RebaseProgress { step: 1, of: 1 }),
-            message: Some("Feature commit".to_owned()),
-        }
-    }
 
     #[test]
     fn names_its_branch_the_one_it_goes_onto_and_the_commit_it_is_at() {

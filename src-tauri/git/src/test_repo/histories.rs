@@ -86,6 +86,25 @@ pub(crate) fn on_feature_diverged_on_one_file() -> TestRepository {
         .build()
 }
 
+/// `feature` has two commits over `main`, the branch HEAD is on. The first one conflicts with
+/// `main` over `file.txt`, and the second one writes `text` to `file`.
+#[cfg(unix)]
+pub(crate) fn feature_conflicting_then_writing(file: &str, text: &str) -> TestRepository {
+    TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("file.txt", "feature content")
+        .with_commit("First on feature")
+        .with_file(file, text)
+        .with_commit("Second on feature")
+        .checkout("main")
+        .with_file("file.txt", "main content")
+        .with_commit("Main commit")
+        .build()
+}
+
 /// HEAD on a branch with no commit, as `git switch --orphan` makes one, and the commit left
 /// behind, which changed `file.txt`.
 #[cfg(unix)]

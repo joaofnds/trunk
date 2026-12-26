@@ -3,9 +3,8 @@ mod generated_texts;
 
 use crate::diff::{DiffRequestOptions, staged_diff, unstaged_view_diff};
 use crate::line_origin::{OriginOptions, UncommittedChange, line_origins};
-use crate::shown_file::test_sides::write;
 use crate::shown_file::{ShownFile, version_of};
-use crate::test_repo::{commit_files, fixture, stage};
+use crate::test_repo::{commit_files, fixture, stage, write_file};
 use found_lines::{added_lines, written_lines};
 use generated_texts::GeneratedTexts;
 
@@ -19,7 +18,7 @@ fn writes_exactly_the_lines_each_view_draws_as_added() {
         let working = generated.edited(&staged);
         commit_files(&repo, &[("f", Some(&head.concat()))]);
         stage(&repo, &[("f", &staged.concat())]);
-        write(&repo, "f", working.concat().as_bytes());
+        write_file(&repo, "f", working.concat().as_bytes());
 
         for ignore_whitespace in [false, true] {
             let options = OriginOptions { ignore_whitespace };

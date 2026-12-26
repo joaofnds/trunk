@@ -1,12 +1,12 @@
-use super::rows::{columns, has_fork_right, row, stash_and_parent};
+use super::rows::{columns, has_fork_right, row, stash_and_parent, stash_row};
 use super::rule_inputs;
-use crate::graph_layout::{EdgeType, GraphCommit};
+use crate::graph_layout::EdgeType;
 
 #[test]
 fn stash_inline_on_head_tip() {
     let commits = rule_inputs::commits("stash-on-head-tip");
 
-    let stash = only_stash(&commits);
+    let stash = stash_row(&commits);
     let parent = row(&commits, "C2");
     assert_eq!(
         (stash.column, stash.color_index),
@@ -15,15 +15,11 @@ fn stash_inline_on_head_tip() {
     assert_eq!(parent.column, 0);
 }
 
-fn only_stash(commits: &[GraphCommit]) -> &GraphCommit {
-    commits.iter().find(|c| c.is_stash).expect("no stash row")
-}
-
 #[test]
 fn a_stash_is_a_branch_tip_with_one_parent() {
     let commits = rule_inputs::commits("stash-on-head-tip");
 
-    let stash = only_stash(&commits);
+    let stash = stash_row(&commits);
     assert!(stash.is_branch_tip);
     assert!(!stash.is_merge);
     assert_eq!(stash.parent_oids.len(), 1);

@@ -1,6 +1,8 @@
+mod row_colors;
+
 use super::rows::row;
 use super::rule_inputs;
-use crate::graph_layout::GraphCommit;
+use row_colors::colors;
 
 #[test]
 fn color_index_deterministic() {
@@ -8,17 +10,6 @@ fn color_index_deterministic() {
     let result2 = rule_inputs::walk("merge-feature", 0, usize::MAX);
 
     assert_eq!(colors(&result1.commits), colors(&result2.commits));
-}
-
-fn colors(commits: &[GraphCommit]) -> Vec<(&str, usize, Vec<usize>)> {
-    commits
-        .iter()
-        .map(|c| {
-            let edges = c.edges.iter().map(|e| e.color_index).collect();
-
-            (c.summary.as_str(), c.color_index, edges)
-        })
-        .collect()
 }
 
 #[test]

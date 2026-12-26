@@ -1,14 +1,9 @@
+mod outputs;
+
 use std::os::unix::process::ExitStatusExt;
 
 use super::*;
-
-const fn silent(status: ExitStatus) -> Output {
-    Output {
-        status,
-        stdout: Vec::new(),
-        stderr: Vec::new(),
-    }
-}
+use outputs::silent;
 
 #[test]
 fn a_silent_exit_names_its_code_and_the_hook_that_may_have_refused() {

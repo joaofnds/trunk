@@ -1,65 +1,17 @@
+mod killed_rebases;
+mod stopped_rebases;
+
 use super::*;
 use crate::git_process::on_path;
 use crate::operation::conflict_stop::StoppedOperation;
 use crate::test_repo::histories::on_feature_diverged_on_one_file;
 use crate::test_repo::stops::{is_rebasing, resolve};
-use crate::test_repo::{TestRepository, git, git_that_stops};
-
-fn onto_main(repository: &TestRepository) -> Result<Outcome, TrunkError> {
-    start(&repository.repo(), &RefName("main".to_owned()), on_path)
-}
-
-fn stopped_on_a_conflict() -> TestRepository {
-    let repository = on_feature_diverged_on_one_file();
-    onto_main(&repository).unwrap();
-
-    repository
-}
-
-/// `feature` has two commits over `main`, and git stopped on the first one, which conflicts.
-/// The second one writes `text` to `file`.
-fn stopped_before_one_that_writes(file: &str, text: &str) -> TestRepository {
-    let repository = TestRepository::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("First on feature")
-        .with_file(file, text)
-        .with_commit("Second on feature")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .checkout("feature")
-        .build();
-    onto_main(&repository).unwrap();
-
-    repository
-}
-
-/// The same history and the same stop, in a rebase whose list a terminal's user edited with
-/// `editor`.
-fn stopped_in_a_list_edited_with(editor: &str) -> TestRepository {
-    let repository = stopped_before_one_that_writes("other.txt", "other");
-    abort(&repository.repo(), on_path).unwrap();
-    repository.set_config(&[("core.editor", "false"), ("sequence.editor", editor)]);
-    git_that_stops(repository.repo_path(), &["rebase", "--interactive", "main"]);
-
-    repository
-}
-
-fn stopped_at(repository: &TestRepository) -> String {
-    repository.commit_at("REBASE_HEAD").summary
-}
-
-/// The stop on the last commit of `feature`, which stays where it was until the rebase ends.
-fn stopped_on_the_tip_of_feature(repository: &TestRepository) -> Outcome {
-    Outcome::Stopped(ConflictStop {
-        operation: StoppedOperation::Rebase,
-        commit: repository.id_of("feature"),
-    })
-}
+use crate::test_repo::{TestRepository, git};
+use killed_rebases::killed_before_it_began;
+use stopped_rebases::{
+    onto_main, stopped_at, stopped_before_one_that_writes, stopped_in_a_list_edited_with,
+    stopped_on_a_conflict, stopped_on_the_tip_of_feature,
+};
 
 mod starting_one {
     use super::*;
@@ -368,26 +320,6 @@ mod aborting_one {
 
         assert!(!repository.repo().index().unwrap().has_conflicts());
     }
-}
-
-/// Git took the uncommitted change away, and was killed before it wrote the rebase down.
-fn killed_before_it_began() -> TestRepository {
-    let repository = TestRepository::builder()
-        .with_file("notes.txt", "notes")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .with_file("main.txt", "main work")
-        .with_commit("Main commit")
-        .checkout("feature")
-        .with_file("feature.txt", "feature work")
-        .with_commit("Feature commit")
-        .build();
-    repository.set_config(&[("rebase.autoStash", "true")]);
-    repository.install_hook("pre-rebase", "kill -KILL $PPID");
-    repository.write("notes.txt", "uncommitted notes");
-    onto_main(&repository).unwrap_err();
-
-    repository
 }
 
 mod one_killed_before_it_began {

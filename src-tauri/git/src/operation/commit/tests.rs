@@ -1,29 +1,17 @@
+mod amendments;
+mod messages;
+mod staged_changes;
+
 use super::{AmendMessage, NewMessage, amend, create};
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::test_repo::histories::{TwoCommits, one_commit, two_commits};
 use crate::test_repo::{TestRepository, commit_what_is_staged, git, stage};
+use messages::{retitled, titled};
+use staged_changes::with_a_file_staged;
 
 const TRAILER_HOOK: &str = "printf '\\nHook-Ran: yes\\n' >> \"$1\"";
 const REFUSING_HOOK: &str = "echo 'refused by the hook'\nexit 1";
-
-fn titled(subject: &str) -> NewMessage {
-    NewMessage {
-        subject: subject.to_owned(),
-        body: None,
-    }
-}
-
-fn retitled(subject: &str) -> AmendMessage {
-    AmendMessage::Replace(titled(subject))
-}
-
-fn with_a_file_staged() -> TestRepository {
-    let repository = one_commit();
-    stage(&repository.repo(), &[("new.txt", "new")]);
-
-    repository
-}
 
 mod a_new_commit {
     use super::*;
@@ -205,17 +193,8 @@ mod a_new_commit {
 }
 
 mod an_amended_commit {
+    use super::amendments::amend_head;
     use super::*;
-
-    fn amend_head(repository: &TestRepository, message: &AmendMessage) {
-        amend(
-            &repository.repo(),
-            repository.id_of("HEAD"),
-            message,
-            on_path,
-        )
-        .unwrap();
-    }
 
     #[test]
     fn takes_the_place_of_the_one_before_under_its_new_message() {

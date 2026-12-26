@@ -1,60 +1,14 @@
+mod captures;
+mod history_moves;
+
 use std::sync::Arc;
 
-use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository};
 
-use super::super::{CommitMemo, capture, capture_remembering};
-use super::history::{generated_history, main_tip, signature};
-use crate::graph_input::{CapturedGraph, GraphSource};
-use crate::test_repo::{commit_beside, commit_files_as};
-
-fn committed(source: &GraphSource) -> String {
-    serde_json::to_string(&CapturedGraph::from_source(source)).unwrap()
-}
-
-fn fresh_capture(repo: &mut Repository) -> String {
-    committed(&capture(repo).unwrap())
-}
-
-fn remembering(repo: &mut Repository, memo: &CommitMemo) -> String {
-    committed(&capture_remembering(repo, memo).unwrap())
-}
-
-fn commit_on(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
-    commit_beside(repo, parents, &[], &signature(9_000_000), message)
-}
-
-fn on_main_with_a_file(repo: &Repository) {
-    repo.set_head("refs/heads/main").unwrap();
-    repo.checkout_head(Some(CheckoutBuilder::new().force()))
-        .unwrap();
-    let work = [("work.txt", Some("work"))];
-    commit_files_as(repo, &work, &signature(9_000_000), "add work");
-}
-
-fn stash_an_edit(repo: &mut Repository) {
-    let workdir = repo.workdir().unwrap().to_owned();
-    std::fs::write(workdir.join("work.txt"), "edited").unwrap();
-    repo.stash_save(&signature(9_000_100), "an edit", None)
-        .unwrap();
-}
-
-fn assert_recapture_matches_a_fresh_one(
-    prepare: impl Fn(&mut Repository),
-    history_move: impl Fn(&mut Repository),
-) {
-    for seed in 1..=10 {
-        let (_directory, mut repo) = generated_history(seed);
-        prepare(&mut repo);
-        let memo = CommitMemo::default();
-        remembering(&mut repo, &memo);
-
-        history_move(&mut repo);
-        let recaptured = remembering(&mut repo, &memo);
-
-        assert_eq!(recaptured, fresh_capture(&mut repo), "history seed {seed}");
-    }
-}
+use super::super::{CommitMemo, capture_remembering};
+use super::history::{generated_history, main_tip};
+use captures::{assert_recapture_matches_a_fresh_one, fresh_capture, remembering};
+use history_moves::{commit_on, on_main_with_a_file, stash_an_edit};
 
 #[test]
 fn a_recapture_after_a_commit_matches_a_capture_that_remembers_nothing() {

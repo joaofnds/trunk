@@ -1,17 +1,12 @@
+mod conflict_markers;
+
 use super::fixture::{base_of, conflicted_between, read};
 use crate::conflict_resolution::{MergeBaseSelection, MergeBaseView, ShownBase};
 use crate::error::Code;
-use crate::test_repo::TestRepository;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
+use conflict_markers::conflicted_with_markers;
 
 const BASE: &str = "start\nancestor\nend\n";
-
-fn conflicted_with_markers(markers: &str) -> TestRepository {
-    let repository = conflicted_between([BASE, "start\nmain\nend\n", "start\nfeature\nend\n"]);
-    repository.write("file.txt", format!("start\n{markers}end\n"));
-
-    repository
-}
 
 #[test]
 fn has_the_lines_git_wrote_between_the_sides() {

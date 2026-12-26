@@ -1,3 +1,5 @@
+mod head_messages;
+
 use super::fixture::{
     conflicting_once_one_is_dropped, four_commits, message_shown, picked,
     rebase_in_a_terminal_to_the_conflict, resolve_the_conflict, reworded, squashed, squashed_as,
@@ -5,13 +7,9 @@ use super::fixture::{
 };
 use crate::git_process::on_path;
 use crate::operation::rebase::resume;
-use crate::test_repo::TestRepository;
+use head_messages::message_of_head;
 
 const WITH_COMMENTS: &str = "#123 fix the crash\n\n# Steps\nrun it";
-
-fn message_of_head(repository: &TestRepository) -> String {
-    repository.commit_at("HEAD").message.trim_end().to_owned()
-}
 
 #[test]
 fn stay_in_a_reworded_message() {

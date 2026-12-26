@@ -1,3 +1,5 @@
+mod visible_rows;
+
 use super::*;
 use crate::graph_input::drawn_rows::{self, every_row};
 use crate::graph_input::hand_walk::{
@@ -5,21 +7,7 @@ use crate::graph_input::hand_walk::{
 };
 use crate::graph_layout::GraphResult;
 use crate::layout_dump;
-
-fn laid_out_under(visibility: &RefVisibility, source: &GraphSource) -> GraphResult {
-    every_row(&apply_visibility(source, visibility))
-}
-
-fn main_beside_a_remote_topic() -> GraphSource {
-    let [topic, tip, root] = commit_ids();
-
-    Walk::default()
-        .row(topic, [root])
-        .line([tip, root])
-        .checked_out(tip, "main")
-        .remote_branch(topic, "origin/topic")
-        .source()
-}
+use visible_rows::{laid_out_under, main_beside_a_remote_topic};
 
 #[test]
 fn a_hidden_ref_drops_its_pill_and_the_commits_only_it_reaches() {
