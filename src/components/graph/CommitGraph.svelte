@@ -406,8 +406,11 @@ $effect(() => {
 		{#if pages.commits.length === 0 && (pages.loading || pages.awaitingFirst)}
 			<GraphSkeleton rows={SKELETON_COUNT} inset />
 		{:else if pages.commits.length === 0 && pages.error}
-			<div class="error-banner m-4 rounded px-4 py-3 text-body">
-				{pages.error}
+			<div
+				class="error-banner m-4 flex items-center justify-between gap-3 rounded px-4 py-3 text-body"
+			>
+				<span class="min-w-0">{pages.error}</span>
+				<Button onclick={() => void pages.loadNext()}>Retry</Button>
 			</div>
 		{:else}
 			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
@@ -15,6 +15,11 @@ import type { GraphCommit, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 
 type OpenGraph = ReturnType<typeof openGraph>;
+
+const UNAVAILABLE: TrunkError = {
+	code: "graph_metadata",
+	message: "page unavailable",
+};
 
 let host: GraphHost;
 
@@ -34,6 +39,22 @@ describe("where the graph opens", () => {
 		await repliesShown();
 
 		expect(host.count("get_commit_graph")).toBe(1);
+	});
+});
+
+describe("a history that cannot be read", () => {
+	it("says why and reads it on Retry", async () => {
+		host.answers("get_commit_graph", () => {
+			throw UNAVAILABLE;
+		});
+		openGraph();
+		await screen.findByText("page unavailable");
+		host.seedCommits([commitAt(0)]);
+
+		await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+		expect(await screen.findByText("commit 0")).toBeInTheDocument();
+		expect(screen.queryByText("page unavailable")).toBeNull();
 	});
 });
 
@@ -125,11 +146,6 @@ describe("looking for a commit that never arrives", () => {
 	/** More requests than any search should need, so reaching it means the search has
 	 *  no bound. Without it these tests hang instead of failing. */
 	const RUNAWAY = 25;
-	const UNAVAILABLE: TrunkError = {
-		code: "graph_metadata",
-		message: "page unavailable",
-	};
-
 	function answerLaterPages(answer: () => GraphResponse): void {
 		host.answers("get_commit_graph", () => {
 			const asked = host.count("get_commit_graph");
