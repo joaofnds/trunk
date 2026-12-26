@@ -157,7 +157,7 @@ jobs:
 
       - name: Record what the packages hash to
         shell: bash
-        run: scripts/updater-feed.sh hashes "src-tauri/target/${{ matrix.rust_target }}/release/bundle" > package-hashes.txt
+        run: scripts/release-packages.sh hashes "src-tauri/target/${{ matrix.rust_target }}/release/bundle" > package-hashes.txt
 
       # A re-run job uploads again under the same name.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -166,36 +166,6 @@ jobs:
           path: package-hashes.txt
           if-no-files-found: error
           overwrite: true
-
-      - name: Create portable archive (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          cd src-tauri/target/${{ matrix.rust_target }}/release/bundle/macos
-          tar -czf trunk-macos-${{ matrix.rust_target }}.tar.gz *.app
-
-      - name: Create portable archive (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          cd src-tauri/target/release/bundle/appimage
-          tar -czf trunk-linux-x86_64.tar.gz *.AppImage
-
-      - name: Create portable archive (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cd src-tauri/target/release
-          tar -czf trunk-windows-x86_64.tar.gz trunk.exe
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: trunk-${{ matrix.platform }}-${{ matrix.rust_target || 'x64' }}
-          path: |
-            src-tauri/target/**/release/bundle/**/*.dmg
-            src-tauri/target/**/release/bundle/appimage/*.AppImage
-            src-tauri/target/**/release/bundle/**/*.msi
-            src-tauri/target/**/release/bundle/**/*.tar.gz
-            src-tauri/target/**/release/*.tar.gz
-          if-no-files-found: error
 
   # Compiles each target's dependencies on main and saves them where build can
   # restore them (docs/release.md). It runs build's setup steps unchanged,
@@ -294,8 +264,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Homebrew and Nix vouch for whatever the published release holds.
+      - name: Refuse a package this run did not build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/release-packages.sh check "$GITHUB_REF_NAME"
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

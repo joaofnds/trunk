@@ -2,7 +2,6 @@
 # Give a tag's draft release the feed its in-app updates come from. No step does anything
 # while no target updates in the app, or for a pre-release, whose feed no copy reads.
 #
-#   updater-feed.sh hashes <bundle folder>     print the hash of each package a build made
 #   updater-feed.sh download <tag> <folder>    fetch the packages, refusing any no build made
 #   updater-feed.sh sign <tag> <folder>        sign them with the private key in UPDATER_KEY
 #   updater-feed.sh publish <tag> <folder>     add the feed that lists them to the release
@@ -24,38 +23,17 @@ packages() {
     fi
 }
 
-hash_of() {
-    if command -v sha256sum > /dev/null; then
-        sha256sum < "$1"
-    else
-        shasum -a 256 < "$1"
-    fi | cut -d ' ' -f 1
-}
-
-hashes() {
-    local bundles=$1 package
-    find "$bundles" -type f \
-        \( -name '*.app.tar.gz' -o -name '*.AppImage' -o -name '*.exe' -o -name '*.msi' \) |
-        while read -r package; do hash_of "$package"; done
-}
-
 download() {
-    local tag=$1 folder=$2 wanted package built
+    local tag=$1 folder=$2 wanted package
     wanted=$(packages "$tag")
     if [[ -z $wanted ]]; then
         return
     fi
 
-    built=$(mktemp -d)
-    gh run download "$GITHUB_RUN_ID" --repo joaofnds/trunk --pattern 'package-hashes-*' --dir "$built"
     for package in $wanted; do
         gh release download "$tag" --repo joaofnds/trunk --pattern "$package" --dir "$folder"
-        if ! grep -rqx "$(hash_of "$folder/$package")" "$built"; then
-            echo "::error::$package on $tag is not a package this run built." >&2
-            exit 1
-        fi
     done
-    rm -rf "$built"
+    scripts/release-packages.sh hashes "$folder" | scripts/release-packages.sh built
 }
 
 sign() {
@@ -89,9 +67,9 @@ publish() {
 }
 
 case ${1:-} in
-    hashes | download | sign | publish) "$@" ;;
+    download | sign | publish) "$@" ;;
     *)
-        echo "usage: updater-feed.sh hashes <bundle folder> | (download | sign | publish) <tag> <folder>" >&2
+        echo "usage: updater-feed.sh (download | sign | publish) <tag> <folder>" >&2
         exit 2
         ;;
 esac

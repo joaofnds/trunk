@@ -32,9 +32,9 @@ app.
 
 ## What the release workflow does
 
-Each build records the hashes of the packages it made. The `updater-feed` job then takes
-three steps of `scripts/updater-feed.sh` once every build has uploaded its files to the draft,
-and `publish` waits for it:
+Each build records the hashes of the packages it made, and the workflow's `publish` job refuses
+a draft that holds any other package. Before that, once every build has uploaded its files to the
+draft, the `updater-feed` job takes three steps of `scripts/updater-feed.sh`:
 
 1. `download` fetches the package of each target in the file from the draft, and refuses one
    that no build of this run recorded.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UpdaterDraft } from "./updater-draft.js";
+import { BuiltDraft } from "./built-draft.js";
 
 const MAC = "Trunk_1.2.3_aarch64.app.tar.gz";
 const LINUX = "Trunk_1.2.3_amd64.AppImage";
@@ -8,7 +8,7 @@ const MSI = "Trunk_1.2.3_x64_en-US.msi";
 
 describe("updater-feed.sh", () => {
 	it("adds nothing while no target updates in the app", async () => {
-		const draft = await UpdaterDraft.holding(MAC);
+		const draft = await BuiltDraft.holding(MAC);
 
 		const added = draft.addFeed("v1.2.3", { key: "" });
 
@@ -17,7 +17,7 @@ describe("updater-feed.sh", () => {
 	});
 
 	it("adds nothing to a pre-release", async () => {
-		const draft = await UpdaterDraft.holding(MAC);
+		const draft = await BuiltDraft.holding(MAC);
 		await draft.updateFrom(MAC);
 
 		const added = draft.addFeed("v1.2.3-rc.1");
@@ -29,7 +29,7 @@ describe("updater-feed.sh", () => {
 	it.each([MAC, LINUX, SETUP, MSI])(
 		"adds a feed with %s signed for the release's version",
 		async (name) => {
-			const draft = await UpdaterDraft.holding(name);
+			const draft = await BuiltDraft.holding(name);
 			await draft.updateFrom(name);
 
 			const added = draft.addFeed("v1.2.3");
@@ -40,7 +40,7 @@ describe("updater-feed.sh", () => {
 	);
 
 	it("adds a feed of every package the updates come from", async () => {
-		const draft = await UpdaterDraft.holding(MAC, LINUX, MSI);
+		const draft = await BuiltDraft.holding(MAC, LINUX, MSI);
 		await draft.updateFrom(MAC, LINUX);
 
 		const added = draft.addFeed("v1.2.3");
@@ -52,7 +52,7 @@ describe("updater-feed.sh", () => {
 	});
 
 	it("replaces the feed a run before it added", async () => {
-		const draft = await UpdaterDraft.holding(MAC);
+		const draft = await BuiltDraft.holding(MAC);
 		await draft.updateFrom(MAC);
 		draft.addFeed("v1.2.3");
 
@@ -63,7 +63,7 @@ describe("updater-feed.sh", () => {
 	});
 
 	it("leaves the feed of a published release alone", async () => {
-		const draft = await UpdaterDraft.holding(MAC);
+		const draft = await BuiltDraft.holding(MAC);
 		await draft.updateFrom(MAC);
 		await draft.publish();
 
@@ -74,7 +74,7 @@ describe("updater-feed.sh", () => {
 	});
 
 	it("adds no feed when a package is not the one that was built", async () => {
-		const draft = await UpdaterDraft.holding(MAC, LINUX);
+		const draft = await BuiltDraft.holding(MAC, LINUX);
 		await draft.updateFrom(MAC, LINUX);
 		await draft.replace(LINUX);
 
@@ -85,7 +85,7 @@ describe("updater-feed.sh", () => {
 	});
 
 	it("adds no feed when a package is missing from the release", async () => {
-		const draft = await UpdaterDraft.holding(MAC);
+		const draft = await BuiltDraft.holding(MAC);
 		await draft.updateFrom(MAC, LINUX);
 
 		const added = draft.addFeed("v1.2.3");
@@ -95,7 +95,7 @@ describe("updater-feed.sh", () => {
 	});
 
 	it("adds no feed without the signing key", async () => {
-		const draft = await UpdaterDraft.holding(MAC);
+		const draft = await BuiltDraft.holding(MAC);
 		await draft.updateFrom(MAC);
 
 		const added = draft.addFeed("v1.2.3", { key: "" });

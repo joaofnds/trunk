@@ -13,7 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished } from "vitest";
 
-const SCRIPT = join(import.meta.dirname, "updater-feed.sh");
+const FEED = join(import.meta.dirname, "updater-feed.sh");
+const PACKAGES = join(import.meta.dirname, "release-packages.sh");
 const KEY = "the-private-key";
 
 const REFUSE_THE_KEY = `if env | grep -q ${KEY}; then
@@ -27,7 +28,16 @@ case "$1 $2" in
 	"run download")
 		while [ "$1" != --dir ]; do shift; done
 		cp -R "$ROOT/hashes/" "$2" ;;
-	"release view") cat "$ROOT/is-draft" ;;
+	"release view")
+		if [[ " $* " != *" --json assets"* ]]; then
+			cat "$ROOT/is-draft"
+			exit
+		fi
+		for file in "$ROOT"/release/*; do
+			[ -e "$file" ] || continue
+			hash=$(shasum -a 256 "$file" | cut -d ' ' -f 1)
+			printf '{"name":"%s","digest":"sha256:%s"}\\n' "$(basename "$file")" "$hash"
+		done | jq --slurp '{ assets: . }' ;;
 	"release download")
 		while [ "$1" != --pattern ]; do shift; done
 		name=$2
@@ -60,13 +70,13 @@ echo "$(basename "$file") signed for $5" > "$file.sig"
 /** A tag's draft release after its builds, with a `gh` that keeps the release and the
  *  builds' hashes in folders, and stand-ins for the signer and for the feed tool, which
  *  prints the signatures it was given as the feed. */
-export class UpdaterDraft {
+export class BuiltDraft {
 	private constructor(private readonly root: string) {}
 
-	static async holding(...packages: readonly string[]): Promise<UpdaterDraft> {
-		const root = await mkdtemp(join(tmpdir(), "trunk-updater-draft-"));
+	static async holding(...packages: readonly string[]): Promise<BuiltDraft> {
+		const root = await mkdtemp(join(tmpdir(), "trunk-built-draft-"));
 		onTestFinished(() => rm(root, { recursive: true, force: true }));
-		const draft = new UpdaterDraft(root);
+		const draft = new BuiltDraft(root);
 		const tools = { gh: GH, cargo: CARGO, bun: BUN };
 		await Promise.all(
 			["tools", "release"].map((name) => mkdir(join(root, name))),
@@ -103,10 +113,15 @@ export class UpdaterDraft {
 		const folder = mkdtempSync(join(this.root, "signing-"));
 
 		return (
-			this.run(["download", tag, folder]).status === 0 &&
-			this.run(["sign", tag, folder], { UPDATER_KEY: key }).status === 0 &&
-			this.run(["publish", tag, folder]).status === 0
+			this.run(FEED, ["download", tag, folder]).status === 0 &&
+			this.run(FEED, ["sign", tag, folder], { UPDATER_KEY: key }).status ===
+				0 &&
+			this.run(FEED, ["publish", tag, folder]).status === 0
 		);
+	}
+
+	check() {
+		return this.run(PACKAGES, ["check", "v1.2.3"]);
 	}
 
 	async files(): Promise<string[]> {
@@ -127,12 +142,16 @@ export class UpdaterDraft {
 		await writeFile(join(bundle, name), `what built ${name}`);
 		await writeFile(join(this.root, "release", name), `what built ${name}`);
 
-		const run = this.run(["hashes", bundle]);
+		const run = this.run(PACKAGES, ["hashes", bundle]);
 		await writeFile(join(hashes, "package-hashes.txt"), run.stdout);
 	}
 
-	private run(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
-		return spawnSync("bash", [SCRIPT, ...args], {
+	private run(
+		script: string,
+		args: readonly string[],
+		env: NodeJS.ProcessEnv = {},
+	) {
+		return spawnSync("bash", [script, ...args], {
 			encoding: "utf8",
 			env: {
 				...process.env,
