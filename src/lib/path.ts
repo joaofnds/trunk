@@ -21,6 +21,18 @@ function forwardSlashes(path: string, separator: PathSeparator): string {
 	return separator === "\\" ? path.replaceAll("\\", "/") : path;
 }
 
+export function absolutePath({
+	repoPath,
+	path,
+}: {
+	readonly repoPath: string;
+	readonly path: string;
+}): string {
+	const separator = repositorySeparator(repoPath);
+
+	return `${repoPath}${separator}${path.replaceAll("/", separator)}`;
+}
+
 const ON_ANOTHER_MACHINE = /^tailnet:\/\/([^/]+)(\/.*)$/;
 
 export function machineOf(path: string): string | null {

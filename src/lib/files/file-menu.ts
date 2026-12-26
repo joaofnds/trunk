@@ -1,6 +1,7 @@
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { copyText } from "../clipboard.js";
 import { type MenuAction, popupMenu } from "../native-menu.js";
+import { absolutePath } from "../path.js";
 
 interface PathMenuEntry {
 	readonly text: string;
@@ -18,7 +19,7 @@ export function pathMenuEntriesOf({
 }): PathMenuEntry[] {
 	const entries = [
 		{ text: "Copy Relative Path", value: path },
-		{ text: "Copy Absolute Path", value: `${repoPath}/${path}` },
+		{ text: "Copy Absolute Path", value: absolutePath({ repoPath, path }) },
 	];
 
 	if (oldPath === null) return entries;
@@ -26,7 +27,10 @@ export function pathMenuEntriesOf({
 	return [
 		...entries,
 		{ text: "Copy Old Relative Path", value: oldPath },
-		{ text: "Copy Old Absolute Path", value: `${repoPath}/${oldPath}` },
+		{
+			text: "Copy Old Absolute Path",
+			value: absolutePath({ repoPath, path: oldPath }),
+		},
 	];
 }
 

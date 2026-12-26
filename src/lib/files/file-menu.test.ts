@@ -27,4 +27,25 @@ describe("pathMenuEntriesOf", () => {
 			{ text: "Copy Old Absolute Path", value: "/repo/code/util.ts" },
 		]);
 	});
+
+	it("writes absolute paths the way Windows does in a repository on Windows", () => {
+		expect(
+			pathMenuEntriesOf({
+				repoPath: "C:\\work\\repo",
+				path: "code/math-util.ts",
+				oldPath: "code/util.ts",
+			}),
+		).toEqual([
+			{ text: "Copy Relative Path", value: "code/math-util.ts" },
+			{
+				text: "Copy Absolute Path",
+				value: "C:\\work\\repo\\code\\math-util.ts",
+			},
+			{ text: "Copy Old Relative Path", value: "code/util.ts" },
+			{
+				text: "Copy Old Absolute Path",
+				value: "C:\\work\\repo\\code\\util.ts",
+			},
+		]);
+	});
 });
