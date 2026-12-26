@@ -1,20 +1,12 @@
 use std::path::Path;
+use std::process::Output;
 
-use crate::cli::fixtures::binary::{review_cli, trunk_review_in};
+use crate::cli::fixtures::binary::{printed, review_cli, trunk_review_in};
 use crate::cli::fixtures::store::{bare_repository, comment_in_the_window, repo_with_one_file};
 use crate::common::context::TestContext;
 
-fn listed(output: &std::process::Output) -> usize {
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .filter(|line| line.contains(" open "))
-        .count()
+fn listed(answer: Output) -> usize {
+    printed(answer).lines().count()
 }
 
 fn put_working_tree(ctx: &TestContext, elsewhere: &Path) {
@@ -35,7 +27,20 @@ fn a_review_of_a_repository_is_listed_from_a_folder_inside_it() {
 
     let output = trunk_review_in(&folder, &["list"], ctx.data_dir());
 
-    assert_eq!(listed(&output), 1);
+    assert_eq!(listed(output), 1);
+}
+
+#[test]
+fn a_review_of_a_repository_is_listed_through_a_symlink_to_it() {
+    let ctx = repo_with_one_file();
+    comment_in_the_window(&ctx);
+    let elsewhere = tempfile::tempdir().unwrap();
+    let link = elsewhere.path().join("link");
+    std::os::unix::fs::symlink(ctx.repo_path(), &link).unwrap();
+
+    let output = review_cli(&ctx, &["list", "--repo", link.to_str().unwrap()]);
+
+    assert_eq!(listed(output), 1);
 }
 
 #[test]
@@ -45,7 +50,7 @@ fn a_review_of_a_bare_repository_is_listed() {
 
     let output = review_cli(&ctx, &["list"]);
 
-    assert_eq!(listed(&output), 1);
+    assert_eq!(listed(output), 1);
 }
 
 #[test]
@@ -57,7 +62,7 @@ fn a_review_of_a_repository_whose_working_tree_is_elsewhere_is_listed() {
 
     let output = review_cli(&ctx, &["list"]);
 
-    assert_eq!(listed(&output), 1);
+    assert_eq!(listed(output), 1);
 }
 
 #[test]
@@ -72,5 +77,5 @@ fn a_review_of_a_folder_whose_git_directory_is_bare_is_listed() {
 
     let output = review_cli(&ctx, &["list"]);
 
-    assert_eq!(listed(&output), 1);
+    assert_eq!(listed(output), 1);
 }

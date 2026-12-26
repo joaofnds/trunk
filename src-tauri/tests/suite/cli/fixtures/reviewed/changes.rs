@@ -29,7 +29,21 @@ impl Reviewed {
             .unwrap();
     }
 
+    pub(crate) fn send(&self) {
+        self.store
+            .write(|tx| reviews::send_batch(tx, &self.canonical, &self.sent, 900))
+            .unwrap();
+    }
+
     pub(crate) fn reply(&self, thread: &ThreadId, text: &str) -> ReplyId {
+        self.reply_with(Delivery::Send, thread, text)
+    }
+
+    pub(crate) fn hold_reply(&self, thread: &ThreadId, text: &str) {
+        self.reply_with(Delivery::Hold, thread, text);
+    }
+
+    fn reply_with(&self, delivery: Delivery, thread: &ThreadId, text: &str) -> ReplyId {
         self.store
             .write(|tx| {
                 replies::add(
@@ -38,7 +52,7 @@ impl Reviewed {
                     thread,
                     text,
                     Channel::Human,
-                    Delivery::Send,
+                    delivery,
                     700,
                 )
             })

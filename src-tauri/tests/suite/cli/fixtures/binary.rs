@@ -22,6 +22,17 @@ pub(crate) fn wait_or_kill(child: Child) -> Output {
     output.expect("wait_with_output failed")
 }
 
+/// What it printed, once it has done what it was asked.
+pub(crate) fn printed(answer: Output) -> String {
+    assert!(
+        answer.status.success(),
+        "{}",
+        String::from_utf8_lossy(&answer.stderr)
+    );
+
+    String::from_utf8(answer.stdout).unwrap()
+}
+
 pub(crate) fn trunk_review(args: &[&str], data_dir: &Path) -> Output {
     trunk_review_in(data_dir, args, data_dir)
 }
@@ -30,10 +41,19 @@ pub(crate) fn review_cli(ctx: &TestContext, args: &[&str]) -> Output {
     trunk_review_in(ctx.repo_path(), args, ctx.data_dir())
 }
 
+pub(crate) fn spawn_review(ctx: &TestContext, args: &[&str], stdin: Stdio) -> Child {
+    command(ctx.repo_path(), &under_review(args), ctx.data_dir())
+        .stdin(stdin)
+        .spawn()
+        .expect("failed to spawn the trunk binary")
+}
+
 pub(crate) fn trunk_review_in(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
-    let mut full = vec!["review"];
-    full.extend_from_slice(args);
-    trunk(cwd, &full, data_dir)
+    trunk(cwd, &under_review(args), data_dir)
+}
+
+fn under_review<'args>(args: &[&'args str]) -> Vec<&'args str> {
+    [&["review"], args].concat()
 }
 
 pub(crate) fn trunk(cwd: &Path, args: &[&str], data_dir: &Path) -> Output {
@@ -48,15 +68,23 @@ pub(crate) fn trunk_with_env(
     data_dir: &Path,
     env: &[(&str, &Path)],
 ) -> Output {
-    let child = Command::new(env!("CARGO_BIN_EXE_trunk"))
+    let child = command(cwd, args, data_dir)
+        .envs(env.iter().copied())
+        .spawn()
+        .expect("failed to spawn the trunk binary");
+
+    wait_or_kill(child)
+}
+
+fn command(cwd: &Path, args: &[&str], data_dir: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_trunk"));
+    command
         .args(args)
         .current_dir(cwd)
         .env("TRUNK_DATA_DIR", data_dir)
-        .envs(env.iter().copied())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("failed to spawn the trunk binary");
-    wait_or_kill(child)
+        .stderr(Stdio::piped());
+
+    command
 }

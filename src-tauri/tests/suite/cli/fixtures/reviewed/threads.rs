@@ -2,7 +2,7 @@ use trunk_review::content_pin::ContentPin;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads;
 use trunk_review::target::{Scope, Target};
-use trunk_review::test_review::Comment;
+use trunk_review::test_review::{self, Comment};
 
 use crate::cli::fixtures::reviewed::Reviewed;
 
@@ -15,6 +15,10 @@ impl Reviewed {
         self.store
             .write(|tx| threads::insert(tx, review, comment.into(), 500))
             .unwrap()
+    }
+
+    pub(crate) fn mark_stale(&self, thread: &ThreadId) {
+        test_review::mark_stale(&self.store, thread);
     }
 
     pub(crate) fn comment_on_the_first_line(&self) -> ThreadId {

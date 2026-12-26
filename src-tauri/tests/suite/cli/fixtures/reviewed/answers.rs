@@ -1,16 +1,34 @@
-use crate::cli::fixtures::binary::review_cli;
+use crate::cli::fixtures::binary::{printed, review_cli};
 use crate::cli::fixtures::reviewed::Reviewed;
 
-impl Reviewed {
-    /// What the command prints once it has done what it was asked.
-    pub(crate) fn printed_by(&self, args: &[&str]) -> String {
-        let answer = review_cli(&self.ctx, args);
-        assert!(
-            answer.status.success(),
-            "{}",
-            String::from_utf8_lossy(&answer.stderr)
-        );
+const NOBODYS_ID: &str = "ZZZZZZZZ";
 
-        String::from_utf8(answer.stdout).unwrap()
+impl Reviewed {
+    pub(crate) fn printed_by(&self, args: &[&str]) -> String {
+        printed(review_cli(&self.ctx, args))
+    }
+
+    /// What the command says instead of printing anything. It ends in 1, since 2 is for a
+    /// command it could not read.
+    pub(crate) fn refusal_of(&self, args: &[&str]) -> String {
+        let answer = review_cli(&self.ctx, args);
+        let refusal = String::from_utf8(answer.stderr).unwrap();
+        assert_eq!(answer.status.code(), Some(1), "{refusal}");
+        assert_eq!(String::from_utf8(answer.stdout).unwrap(), "");
+
+        refusal
+    }
+
+    /// Whoever asks must not learn that the store holds something they were not sent.
+    pub(crate) fn assert_answered_as_nobodys(&self, id: &str, args: &[&str]) {
+        let about_nobodys: Vec<&str> = args
+            .iter()
+            .map(|arg| if *arg == id { NOBODYS_ID } else { arg })
+            .collect();
+
+        assert_eq!(
+            self.refusal_of(args).replace(id, NOBODYS_ID),
+            self.refusal_of(&about_nobodys)
+        );
     }
 }

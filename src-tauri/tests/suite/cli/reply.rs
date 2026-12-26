@@ -1,147 +1,67 @@
-use std::process::{Command, Stdio};
+use std::io::Write;
+use std::process::Stdio;
+
 use trunk_review::channel::Channel;
-use trunk_review::reviewdb;
 use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::binary::{review_cli, wait_or_kill};
-use crate::cli::fixtures::comments::add_comment;
-use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
+use crate::cli::fixtures::binary::{printed, spawn_review, wait_or_kill};
+use crate::cli::fixtures::reviewed::Reviewed;
 
 #[test]
-fn cli_reply_posts_an_agent_attributed_reply() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
+fn posts_the_reply_as_the_agents() {
+    let repo = Reviewed::new();
 
-    let out = review_cli(
-        &ctx,
-        &["reply", thread_id.as_str(), "done, see the new commit"],
-    );
+    let printed = repo.printed_by(&["reply", repo.note.as_str(), "done, see the new commit"]);
 
-    assert_eq!(
-        out.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let replies = store
-        .read(|c| {
-            trunk_review::reviewdb::replies::list_for_threads(c, &[thread_id], Channel::Human)
-        })
-        .unwrap();
-    let reply = replies
-        .values()
-        .flatten()
-        .next()
-        .expect("the reply must land in the store");
+    let [reply] = repo.replies_to(&repo.note).try_into().unwrap();
     assert_eq!(reply.text, "done, see the new commit");
+    assert_eq!(reply.channel, Channel::Agent);
     assert_eq!(
-        reply.channel,
-        trunk_review::channel::Channel::Agent,
-        "a CLI write renders as agent, whoever drove it",
+        printed,
+        format!("replied to {} as agent ({})\n", repo.note, reply.id)
     );
 }
 
 #[test]
-fn cli_reply_reads_the_text_from_stdin() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
+fn reads_the_text_from_stdin() {
+    let repo = Reviewed::new();
+    let args = ["reply", repo.note.as_str(), "--stdin"];
+    let mut child = spawn_review(&repo.ctx, &args, Stdio::piped());
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_trunk"))
-        .args(["review", "reply", thread_id.as_str(), "--stdin"])
-        .current_dir(ctx.repo_path())
-        .env("TRUNK_DATA_DIR", ctx.data_dir())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    {
-        use std::io::Write;
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(b"multi\nline\nreply")
-            .unwrap();
-    }
-    let out = wait_or_kill(child);
+    let mut input = child.stdin.take().unwrap();
+    input.write_all(b"multi\nline\nreply").unwrap();
+    drop(input);
+    printed(wait_or_kill(child));
 
-    assert_eq!(
-        out.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let replies = store
-        .read(|c| {
-            trunk_review::reviewdb::replies::list_for_threads(c, &[thread_id], Channel::Human)
-        })
-        .unwrap();
-    assert_eq!(
-        replies.values().flatten().next().unwrap().text,
-        "multi\nline\nreply",
-    );
+    let [reply] = repo.replies_to(&repo.note).try_into().unwrap();
+    assert_eq!(reply.text, "multi\nline\nreply");
 }
 
 #[test]
-fn two_concurrent_cli_replies_both_land() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
-
-    let spawn = |text: &str| {
-        Command::new(env!("CARGO_BIN_EXE_trunk"))
-            .args(["review", "reply", thread_id.as_str(), text])
-            .current_dir(ctx.repo_path())
-            .env("TRUNK_DATA_DIR", ctx.data_dir())
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap()
+fn two_replies_at_once_both_land() {
+    let repo = Reviewed::new();
+    let start = |text| {
+        let args = ["reply", repo.note.as_str(), text];
+        spawn_review(&repo.ctx, &args, Stdio::null())
     };
-    let first = spawn("first writer");
-    let second = spawn("second writer");
 
-    let first = wait_or_kill(first);
-    let second = wait_or_kill(second);
+    let (first, second) = (start("first writer"), start("second writer"));
+    printed(wait_or_kill(first));
+    printed(wait_or_kill(second));
 
-    assert!(
-        first.status.success() && second.status.success(),
-        "busy_timeout must turn contention into queueing; stderr: {} / {}",
-        String::from_utf8_lossy(&first.stderr),
-        String::from_utf8_lossy(&second.stderr),
-    );
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let replies = store
-        .read(|c| {
-            trunk_review::reviewdb::replies::list_for_threads(c, &[thread_id], Channel::Human)
-        })
-        .unwrap();
-    assert_eq!(
-        replies.values().flatten().count(),
-        2,
-        "both concurrent writes must land",
-    );
+    let mut landed: Vec<String> = repo
+        .replies_to(&repo.note)
+        .into_iter()
+        .map(|reply| reply.text)
+        .collect();
+    landed.sort();
+    assert_eq!(landed, ["first writer", "second writer"]);
 }
 
 #[test]
-fn cli_reply_to_a_unsent_thread_answers_as_missing() {
-    let ctx = repo_with_one_file();
-    let (unsent, _) = seed_reviews(&ctx);
-    let unsent_thread = add_comment(&ctx, &unsent, Comment::saying("unpublished").held(), 600);
+fn answers_a_thread_of_an_unsent_review_as_nobodys() {
+    let repo = Reviewed::new();
+    let unsent = repo.comment_in(&repo.unsent, Comment::saying("not sent").held());
 
-    let of_unsent = review_cli(&ctx, &["reply", unsent_thread.as_str(), "hello"]);
-    let of_missing = review_cli(&ctx, &["reply", "ZZZZZZZZ", "hello"]);
-
-    assert_ne!(of_unsent.status.code(), Some(0));
-    assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent_thread.as_str(), "ZZZZZZZZ"),
-        String::from_utf8_lossy(&of_missing.stderr),
-        "an unpublished review must not leak through reply either",
-    );
+    repo.assert_answered_as_nobodys(unsent.as_str(), &["reply", unsent.as_str(), "hello"]);
 }

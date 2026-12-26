@@ -1,92 +1,52 @@
-use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::add_comment;
-use crate::cli::fixtures::store::{archive, published_thread_id, repo_with_one_file, seed_reviews};
-use crate::common::context::TestContext;
-use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::test_review::Comment;
 
-fn send_thread(ctx: &TestContext, review: &ReviewId) {
-    add_comment(ctx, review, Comment::saying("sent"), 400);
-}
+use crate::cli::fixtures::reviewed::Reviewed;
 
-fn refuses_to_write_to_an_archived_reviews_thread(verb: &[&str]) {
-    let ctx = TestContext::new_empty();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
-    archive(&ctx, &published);
-    let [verb, rest @ ..] = verb else {
-        unreachable!("each case names its verb")
-    };
+fn archived() -> Reviewed {
+    let repo = Reviewed::new();
+    repo.archive();
 
-    let refused = review_cli(&ctx, &[&[*verb, thread_id.as_str()], rest].concat());
-
-    assert_ne!(refused.status.code(), Some(0));
-    assert!(
-        String::from_utf8_lossy(&refused.stderr)
-            .contains(&format!("no thread with id {thread_id}")),
-        "{}",
-        String::from_utf8_lossy(&refused.stderr),
-    );
+    repo
 }
 
 #[test]
-fn cli_list_leaves_out_an_archived_review() {
-    let ctx = repo_with_one_file();
-    let (other, published) = seed_reviews(&ctx);
-    send_thread(&ctx, &other);
-    archive(&ctx, &published);
+fn list_leaves_out_an_archived_review() {
+    let repo = archived();
+    repo.comment_in(&repo.unsent, Comment::saying("sent now"));
 
-    let out = review_cli(&ctx, &["list"]);
+    let listed = repo.printed_by(&["list"]);
 
-    assert_eq!(out.status.code(), Some(0));
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains(other.as_str()) && !stdout.contains(published.as_str()),
-        "only the archived review is put away from the agent, got {stdout:?}",
-    );
-}
-
-#[test]
-fn cli_answers_an_archived_review_exactly_as_missing() {
-    let ctx = TestContext::new_empty();
-    let (_, published) = seed_reviews(&ctx);
-    archive(&ctx, &published);
-
-    let of_archived = review_cli(&ctx, &["show", published.as_str()]);
-    let of_missing = review_cli(&ctx, &["show", "ZZZZZZZZ"]);
-
-    assert_ne!(of_archived.status.code(), Some(0));
-    assert_eq!(of_archived.status.code(), of_missing.status.code());
     assert_eq!(
-        String::from_utf8_lossy(&of_archived.stderr).replace(published.as_str(), "ZZZZZZZZ"),
-        String::from_utf8_lossy(&of_missing.stderr),
+        listed,
+        format!("- {} open \"draft in progress\" (1 thread)\n", repo.unsent)
     );
 }
 
 #[test]
-fn cli_answers_an_archived_reviews_thread_exactly_as_missing() {
-    let ctx = TestContext::new_empty();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
-    archive(&ctx, &published);
+fn show_answers_it_as_nobodys() {
+    let repo = archived();
 
-    let of_archived = review_cli(&ctx, &["thread", thread_id.as_str()]);
-    let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
-
-    assert_ne!(of_archived.status.code(), Some(0));
-    assert_eq!(of_archived.status.code(), of_missing.status.code());
-    assert_eq!(
-        String::from_utf8_lossy(&of_archived.stderr).replace(thread_id.as_str(), "ZZZZZZZZ"),
-        String::from_utf8_lossy(&of_missing.stderr),
-    );
+    repo.assert_answered_as_nobodys(repo.sent.as_str(), &["show", repo.sent.as_str()]);
 }
 
 #[test]
-fn cli_refuses_a_reply_to_an_archived_reviews_thread() {
-    refuses_to_write_to_an_archived_reviews_thread(&["reply", "too late"]);
+fn thread_answers_its_threads_as_nobodys() {
+    let repo = archived();
+
+    repo.assert_answered_as_nobodys(repo.note.as_str(), &["thread", repo.note.as_str()]);
 }
 
 #[test]
-fn cli_refuses_to_address_an_archived_reviews_thread() {
-    refuses_to_write_to_an_archived_reviews_thread(&["address"]);
+fn reply_answers_its_threads_as_nobodys() {
+    let repo = archived();
+    let too_late = ["reply", repo.note.as_str(), "too late"];
+
+    repo.assert_answered_as_nobodys(repo.note.as_str(), &too_late);
+}
+
+#[test]
+fn address_answers_its_threads_as_nobodys() {
+    let repo = archived();
+
+    repo.assert_answered_as_nobodys(repo.note.as_str(), &["address", repo.note.as_str()]);
 }

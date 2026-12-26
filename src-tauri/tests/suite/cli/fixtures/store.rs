@@ -51,14 +51,6 @@ pub(crate) fn seed_reviews(ctx: &TestContext) -> (ReviewId, ReviewId) {
     (unsent, published)
 }
 
-pub(crate) fn archive(ctx: &TestContext, review: &ReviewId) {
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    reviewdb::open(ctx.data_dir())
-        .unwrap()
-        .write(|tx| reviews::archive(tx, &canonical, review, 500))
-        .unwrap();
-}
-
 pub(crate) fn published_thread_id(ctx: &TestContext, published: &ReviewId) -> ThreadId {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     store
