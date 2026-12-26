@@ -1,39 +1,34 @@
-use std::future::Future;
-
 use trunk_git::error::{Code, TrunkError};
 
-use super::agent::{self, TARGET};
+use super::agent::TARGET;
 use super::host::{Host, Places};
-use super::remove_if_there::remove_if_there;
 use super::state::{Kind, State, read};
+use super::stopping::{stop_job, unmap};
 use super::system::{Listener, System};
-use super::waits::{Wait, Waits};
+use super::waits::{Clock, Wait, until};
 use crate::activity::Activity;
 use crate::serve::secret::Secret;
+use crate::storage::remove_if_there;
 
 /// Turn sharing on: whatever runs of it stopped first, so the files a listener
 /// reads are written only once none runs, then the listener, so the mapping never
 /// points at nothing, admitting only requests whose path starts with `secret`, and
 /// then the mapping behind it.
-pub(crate) async fn turn_on<Paused, Expired>(
+pub(crate) async fn turn_on(
     activity: &Activity,
     system: &impl System,
     host: &Host,
     secret: &Secret,
-    waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<State, TrunkError>
-where
-    Paused: Future<Output = ()> + Send,
-    Expired: Future<Output = ()> + Send,
-{
+    clock: &impl Clock,
+) -> Result<State, TrunkError> {
     let places = allowed(host, &read(system, host).await)?;
 
-    stop_what_runs(system, waits).await?;
+    stop_what_runs(system, clock).await?;
     let (written, kept) = (places.clone(), secret.clone());
     activity
         .run_blocking(move || write_files(&written, &kept))
         .await?;
-    start_listener(system, places, waits).await?;
+    start_listener(system, places, clock).await?;
     map_port(system, secret.target(TARGET)).await?;
 
     Ok(read(system, host).await)
@@ -61,25 +56,10 @@ fn refusal(state: &State) -> String {
     }
 }
 
-async fn stop_what_runs<Paused, Expired>(
-    system: &impl System,
-    waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<(), TrunkError>
-where
-    Paused: Future<Output = ()> + Send,
-    Expired: Future<Output = ()> + Send,
-{
-    let mapping = system.mapping().await?;
-    if mapping.is_some_and(|target| agent::is_the_listener(&target)) {
-        system.unmap().await?;
-    }
+async fn stop_what_runs(system: &impl System, clock: &impl Clock) -> Result<(), TrunkError> {
+    unmap(system).await?;
 
-    if !system.loaded().await? {
-        return Ok(());
-    }
-
-    system.bootout().await?;
-    if !waits.released(system).await? {
+    if !stop_job(system, clock).await? {
         return Err(TrunkError::new(
             Code::ListenerNotStopped,
             "The listener that was running did not stop in time",
@@ -118,20 +98,16 @@ fn unwritten(why: String) -> TrunkError {
     TrunkError::new(Code::IoError, why)
 }
 
-async fn start_listener<Paused, Expired>(
+async fn start_listener(
     system: &impl System,
     places: &Places,
-    waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<(), TrunkError>
-where
-    Paused: Future<Output = ()> + Send,
-    Expired: Future<Output = ()> + Send,
-{
+    clock: &impl Clock,
+) -> Result<(), TrunkError> {
     system.bootstrap(&places.plist).await?;
 
     let listening = &Listener::Program(places.program.clone());
     let answering = move || async move { Ok(system.listener().await? == *listening) };
-    if waits.until(Wait::Listening, answering).await? {
+    if until(clock, Wait::Listening, answering).await? {
         return Ok(());
     }
 

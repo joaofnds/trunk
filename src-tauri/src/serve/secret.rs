@@ -11,6 +11,8 @@
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
+use crate::storage::remove_if_there;
+
 const NAME: &str = "sharing-secret";
 
 const BYTES: usize = 32;
@@ -70,7 +72,7 @@ impl Secret {
         if let Some(directory) = path.parent() {
             std::fs::create_dir_all(directory)?;
         }
-        remove(path)?;
+        remove_if_there(path)?;
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -105,13 +107,6 @@ impl Secret {
     #[must_use]
     pub(crate) fn target(&self, listener: &str) -> String {
         format!("{listener}/{}", self.0)
-    }
-}
-
-fn remove(path: &Path) -> io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
     }
 }
 

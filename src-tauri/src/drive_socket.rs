@@ -6,6 +6,8 @@ use std::io;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 
+use crate::storage::remove_if_there;
+
 const SOCKET: &str = "drive.sock";
 /// Created once the socket accepts connections. A socket's own creation raises
 /// no file event the launcher's watcher sees, and a renamed file does.
@@ -40,13 +42,8 @@ pub(crate) fn announce_listening(dir: &Path) -> io::Result<()> {
 }
 
 fn remove_leftover(path: &Path) -> io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(while_doing(
-            &format!("remove the leftover {}", path.display()),
-            &e,
-        )),
-        _ => Ok(()),
-    }
+    remove_if_there(path)
+        .map_err(|e| while_doing(&format!("remove the leftover {}", path.display()), &e))
 }
 
 fn while_doing(what: &str, error: &io::Error) -> io::Error {

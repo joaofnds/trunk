@@ -1,16 +1,14 @@
-use std::future::Future;
 use ts_rs::TS;
 
 use serde::Serialize;
-use trunk_git::error::{Code, TrunkError};
 
-use super::agent;
 use super::host::{Host, Places};
-use super::remove_if_there::remove_if_there;
 use super::state::{State, read};
+use super::stopping::{stop_job, unmap};
 use super::system::System;
-use super::waits::{Wait, Waits};
+use super::waits::Clock;
 use crate::activity::Activity;
+use crate::storage::remove_if_there;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingTurnedOff")]
@@ -25,18 +23,14 @@ pub(crate) struct TurnedOff {
 /// job, which it does once the job's process has ended, so the last exit that
 /// process writes as it ends is removed with them. Each piece is removed when it is
 /// there, whatever happened to the others.
-pub(crate) async fn turn_off<Paused, Expired>(
+pub(crate) async fn turn_off(
     activity: &Activity,
     system: &impl System,
     host: &Host,
-    waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> TurnedOff
-where
-    Paused: Future<Output = ()> + Send,
-    Expired: Future<Output = ()> + Send,
-{
+    clock: &impl Clock,
+) -> TurnedOff {
     let left = match host {
-        Host::Mac(places) => remove_pieces(activity, system, places, waits).await,
+        Host::Mac(places) => remove_pieces(activity, system, places, clock).await,
         Host::OtherSystem => Vec::new(),
     };
 
@@ -46,68 +40,31 @@ where
     }
 }
 
-async fn remove_pieces<Paused, Expired>(
+async fn remove_pieces(
     activity: &Activity,
     system: &impl System,
     places: &Places,
-    waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Vec<String>
-where
-    Paused: Future<Output = ()> + Send,
-    Expired: Future<Output = ()> + Send,
-{
+    clock: &impl Clock,
+) -> Vec<String> {
     let mut left = Vec::new();
 
     if let Err(why) = unmap(system).await {
         left.push(format!("the Serve mapping: {why}"));
     }
 
-    match stop_job(system, waits).await {
-        Ok(()) => {
+    match stop_job(system, clock).await {
+        Ok(true) => {
             let places = places.clone();
             let kept = activity
                 .run_blocking(move || Ok(remove_files(&places)))
                 .await;
             left.extend(kept.unwrap_or_else(|error| vec![error.message]));
         }
-        Err(error) => left.push(error.message),
+        Ok(false) => left.push("the listener, which did not stop in time".to_owned()),
+        Err(error) => left.push(format!("the listener's job: {error}")),
     }
 
     left
-}
-
-async fn unmap(system: &impl System) -> Result<(), TrunkError> {
-    match system.mapping().await? {
-        Some(target) if agent::is_the_listener(&target) => system.unmap().await,
-        _ => Ok(()),
-    }
-}
-
-async fn stop_job<Paused, Expired>(
-    system: &impl System,
-    waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<(), TrunkError>
-where
-    Paused: Future<Output = ()> + Send,
-    Expired: Future<Output = ()> + Send,
-{
-    let failed = |error: TrunkError| TrunkError {
-        message: format!("the listener's job: {error}"),
-        ..error
-    };
-    if !system.loaded().await.map_err(failed)? {
-        return Ok(());
-    }
-
-    system.bootout().await.map_err(failed)?;
-    if !waits.released(system).await.map_err(failed)? {
-        return Err(TrunkError::new(
-            Code::ListenerNotStopped,
-            "the listener, which did not stop in time",
-        ));
-    }
-
-    Ok(())
 }
 
 fn remove_files(places: &Places) -> Vec<String> {

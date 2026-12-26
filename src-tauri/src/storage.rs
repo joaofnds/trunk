@@ -1,5 +1,5 @@
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
 
@@ -33,6 +33,13 @@ pub(crate) fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
         n += 1;
     }
     Ok(fs::rename(final_path, corrupt)?)
+}
+
+pub(crate) fn remove_if_there(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]
