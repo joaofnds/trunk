@@ -31,7 +31,7 @@ export async function editTheSummary(app: Instance): Promise<void> {
 	});
 
 	await app.key("Tab");
-	const focused = await app.evaluate("document.activeElement.placeholder");
+	const focused = await app.evaluate("document.activeElement.ariaLabel");
 	check(focused === "Description", {
 		ok: "Tab goes from the summary to the description",
 		failure: `Tab went to ${focused}`,
@@ -43,7 +43,7 @@ async function holds(
 	{ text, what }: { readonly text: string; readonly what: string },
 ): Promise<void> {
 	const held = await app.evaluate(
-		`document.querySelector('[placeholder="${FIELD.name}"]').value`,
+		`document.querySelector('[aria-label="${FIELD.name}"]').value`,
 	);
 
 	check(held === text, {

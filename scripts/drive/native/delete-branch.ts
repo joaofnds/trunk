@@ -22,7 +22,7 @@ async function refuseTheRebasingBranch(
 
 	const refusal = `Cannot delete 'feature' while the worktree at ${worktree} is rebasing it.`;
 	await app.until(
-		`[...document.querySelectorAll('[role="status"]')].some(node => node.textContent.includes(${JSON.stringify(refusal)}))`,
+		`document.querySelector('[role="log"]').textContent.includes(${JSON.stringify(refusal)})`,
 	);
 	check(holds(repo, { branch: "feature" }), {
 		ok: "Delete identifies the rebasing worktree and leaves its branch",
