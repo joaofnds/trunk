@@ -64,8 +64,8 @@ export class FileHistoryDriver {
 		});
 
 		return rows.map((row) => ({
-			summary: textOf(row.querySelector(SUMMARY)) ?? "",
-			event: textOf(row.querySelector(EVENT)),
+			summary: trimmedText(row.querySelector(SUMMARY)) ?? "",
+			event: trimmedText(row.querySelector(EVENT)),
 			path: row.dataset.tooltip?.split("\n").at(-1) ?? null,
 		}));
 	}
@@ -92,7 +92,8 @@ export class FileHistoryDriver {
 			`the ${summary} change`,
 			() =>
 				shown<HTMLElement>(CHANGE).find(
-					(candidate) => textOf(candidate.querySelector(SUMMARY)) === summary,
+					(candidate) =>
+						trimmedText(candidate.querySelector(SUMMARY)) === summary,
 				) ?? null,
 		);
 
@@ -104,7 +105,8 @@ export class FileHistoryDriver {
 			`the ${summary} change`,
 			() =>
 				shown<HTMLElement>(CHANGE).find(
-					(candidate) => textOf(candidate.querySelector(SUMMARY)) === summary,
+					(candidate) =>
+						trimmedText(candidate.querySelector(SUMMARY)) === summary,
 				) ?? null,
 		);
 
@@ -119,7 +121,7 @@ export class FileHistoryDriver {
 	async version(): Promise<ShownVersion> {
 		return waitFor("a version of the file", () => {
 			const path = this.shownPath();
-			const lines = shown(NEW_SIDE_LINE).map((line) => textOf(line) ?? "");
+			const lines = shown(NEW_SIDE_LINE).map((line) => trimmedText(line) ?? "");
 			const open = shown(BACK_TO_DIFF).length > 0;
 
 			return open && path !== null && lines.length > 0 ? { path, lines } : null;
@@ -161,7 +163,7 @@ export class FileHistoryDriver {
 		return waitFor("the version's commit", () => {
 			if (shown(BACK_TO_DIFF).length === 0) return null;
 
-			const summary = textOf(shown(COMMIT_PANE_SUMMARY)[0] ?? null);
+			const summary = trimmedText(shown(COMMIT_PANE_SUMMARY)[0] ?? null);
 			const files = shown<HTMLElement>(COMMIT_PANE_FILE).map(
 				(row) => row.dataset.path ?? "",
 			);
@@ -182,7 +184,7 @@ export class FileHistoryDriver {
 	}
 
 	async creditOf(text: string): Promise<string> {
-		return this.pressForCredit(text, (credit) => textOf(credit) || null);
+		return this.pressForCredit(text, (credit) => trimmedText(credit) || null);
 	}
 
 	/** Presses the line that reads `text`, and returns what `read` finds in its
@@ -197,7 +199,7 @@ export class FileHistoryDriver {
 			`the line ${text}`,
 			() =>
 				shown<HTMLElement>(NEW_SIDE_LINE).find(
-					(candidate) => textOf(candidate) === text,
+					(candidate) => trimmedText(candidate) === text,
 				) ?? null,
 		);
 		const row = line.closest(DIFF_LINE);
@@ -215,7 +217,7 @@ export class FileHistoryDriver {
 	drawnCredits(): string[] {
 		return Array.from(document.querySelectorAll<HTMLElement>(ROW_CREDIT))
 			.filter((credit) => getComputedStyle(credit).visibility === "visible")
-			.map((credit) => textOf(credit) ?? "");
+			.map((credit) => trimmedText(credit) ?? "");
 	}
 
 	async historyOfLine(text: string): Promise<void> {
@@ -223,7 +225,7 @@ export class FileHistoryDriver {
 			`the gutter of ${text}`,
 			() =>
 				shown<HTMLElement>(DIFF_LINE)
-					.find((line) => textOf(line.querySelector(LINE_CODE)) === text)
+					.find((line) => trimmedText(line.querySelector(LINE_CODE)) === text)
 					?.querySelector<HTMLElement>(GRIP) ?? null,
 		);
 		grip.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -232,7 +234,7 @@ export class FileHistoryDriver {
 			"the selection's Line history",
 			() =>
 				shown<HTMLButtonElement>("button").find(
-					(button) => textOf(button) === "Line history",
+					(button) => trimmedText(button) === "Line history",
 				) ?? null,
 		);
 
@@ -278,7 +280,8 @@ export class FileHistoryDriver {
 
 	marked(): string[] {
 		return shown(`${CHANGE}[aria-selected="true"]`).map(
-			(row) => textOf(row.querySelector(SUMMARY)) ?? textOf(row) ?? "",
+			(row) =>
+				trimmedText(row.querySelector(SUMMARY)) ?? trimmedText(row) ?? "",
 		);
 	}
 
@@ -335,7 +338,7 @@ export class FileHistoryDriver {
 
 	async says(): Promise<string> {
 		return waitFor("the history to read", () => {
-			const said = textOf(shown(STATUS)[0] ?? null);
+			const said = trimmedText(shown(STATUS)[0] ?? null);
 			return said && !said.startsWith("Reading") ? said : null;
 		});
 	}
@@ -351,6 +354,6 @@ function shown<E extends Element = Element>(selector: string): E[] {
 	);
 }
 
-function textOf(element: Element | null): string | null {
+function trimmedText(element: Element | null): string | null {
 	return element?.textContent?.trim() ?? null;
 }

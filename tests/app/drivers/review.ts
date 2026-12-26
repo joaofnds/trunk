@@ -1,3 +1,4 @@
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import {
 	THREAD_PRESETS,
@@ -9,7 +10,6 @@ import {
 	enabledControl,
 	enabledIn,
 	firstMatching,
-	textOf,
 	toneOf,
 	visibleElement,
 } from "./dom.js";

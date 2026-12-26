@@ -1,7 +1,8 @@
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { enabledControl, textOf } from "./dom.js";
+import { enabledControl } from "./dom.js";
 
 const PUSH = '[aria-label="Push"]';
 const PULL_OPTIONS = '[aria-label="Pull options"]';

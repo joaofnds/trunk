@@ -4,7 +4,8 @@ import {
 	aTab,
 	ShownTabStrip,
 } from "../../__tests__/helpers/shown-tab-strip.js";
-import { tabNamed, textOf } from "../../__tests__/helpers/tab-strip-parts.js";
+import { textOf } from "../../__tests__/helpers/shown-text.js";
+import { tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
 import TabBar from "./TabBar.svelte";
 
 const atlas = aTab("atlas on delta", {

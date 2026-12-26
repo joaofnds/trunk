@@ -1,6 +1,7 @@
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { enabledButton, fileRowAt, textOf } from "./dom.js";
+import { enabledButton, fileRowAt } from "./dom.js";
 
 const EDITOR = '[data-testid="rebase-editor"]';
 const ROW = "[data-rebase-row]";

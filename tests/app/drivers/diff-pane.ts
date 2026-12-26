@@ -8,9 +8,10 @@ import {
 	RENDERED_BLOCK,
 	RENDERED_DIFF,
 } from "../../../src/__tests__/helpers/diff-parts.js";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { openContextMenu, textOf } from "./dom.js";
+import { openContextMenu } from "./dom.js";
 
 const SHOW_RENDERED = 'button[aria-label="Show rendered markdown"]';
 const SHOW_SOURCE = 'button[aria-label="Show source"]';

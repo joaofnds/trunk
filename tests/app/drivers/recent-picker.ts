@@ -1,6 +1,6 @@
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import { waitFor } from "../harness/wait.js";
 import type { AppClock } from "./app-clock.js";
-import { textOf } from "./dom.js";
 
 const OPTION = 'dialog[open] [role="option"]';
 

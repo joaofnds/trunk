@@ -14,7 +14,7 @@ import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
-import { textOf } from "./tab-strip-parts.js";
+import { textOf } from "./shown-text.js";
 
 export const LOGIN = {
 	oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",

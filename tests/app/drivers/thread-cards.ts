@@ -1,5 +1,6 @@
 import { LINE_CODE } from "../../../src/__tests__/helpers/diff-parts.js";
 import { FakeIntersectionObserver } from "../../../src/__tests__/helpers/fake-intersection-observer.js";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import {
 	EXCERPT,
 	MESSAGE_ACTIONS,
@@ -23,7 +24,6 @@ import {
 	enabledIn,
 	openContextMenu,
 	textIn,
-	textOf,
 	typeInto,
 	visible,
 	visibleElement,

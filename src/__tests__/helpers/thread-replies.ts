@@ -7,6 +7,7 @@ import { clockContext } from "./clock-context.js";
 import { aMarkup } from "./markup.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { aReplyId } from "./review-ids.js";
+import { textOf } from "./shown-text.js";
 import { aReply } from "./thread-fixture.js";
 import { THREAD_ENTRY } from "./thread-parts.js";
 
@@ -44,8 +45,6 @@ export function repliesInOrder(count: number): Reply[] {
 	});
 }
 
-export function shownEntries(container: Element): (string | undefined)[] {
-	return Array.from(container.querySelectorAll(THREAD_ENTRY)).map((entry) =>
-		entry.textContent?.replace(/\s+/g, " ").trim(),
-	);
+export function shownEntries(container: Element): string[] {
+	return Array.from(container.querySelectorAll(THREAD_ENTRY)).map(textOf);
 }

@@ -3,6 +3,7 @@ import {
 	COMMENT_PILL,
 } from "../../../src/__tests__/helpers/comment-pills.js";
 import { HUNK_HEADER } from "../../../src/__tests__/helpers/diff-parts.js";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
@@ -178,10 +179,6 @@ export function enabledIn(
 
 export function accessibleName(control: Element): string {
 	return control.getAttribute("aria-label") ?? textOf(control);
-}
-
-export function textOf(element: Element | null | undefined): string {
-	return (element?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 export function textIn(owner: HTMLElement, selector: string): string {

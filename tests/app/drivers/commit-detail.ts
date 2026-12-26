@@ -1,4 +1,5 @@
 import { insideInert } from "../../../src/__tests__/helpers/inert.js";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -9,7 +10,6 @@ import {
 	openContextMenu,
 	pressIconButton,
 	pressMenuKey,
-	textOf,
 } from "./dom.js";
 
 const FILE_ROW = '[data-testid="staging-file"]';

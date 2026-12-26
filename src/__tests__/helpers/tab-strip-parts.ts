@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
+import { textOf } from "./shown-text.js";
 
 export function tabStrip(): HTMLElement {
 	return screen.getByRole("tablist", { name: "Repository tabs" });
@@ -81,8 +82,4 @@ export function laneOf(element: HTMLElement): string | undefined {
 
 export async function pickTab(name: string): Promise<void> {
 	await fireEvent.mouseDown(tabNamed(name), { button: 0 });
-}
-
-export function textOf(element: HTMLElement): string {
-	return element.textContent?.trim().replace(/\s+/g, " ") ?? "";
 }

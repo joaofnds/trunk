@@ -5,6 +5,7 @@ import {
 	COMPOSER_ROW,
 } from "../../../src/__tests__/helpers/composer-parts.js";
 import { LINE_NUMBER } from "../../../src/__tests__/helpers/diff-parts.js";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -13,7 +14,6 @@ import {
 	enabledIn,
 	hunkToolbars,
 	textIn,
-	textOf,
 	visible,
 	visibleElement,
 	writeVisible,

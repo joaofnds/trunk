@@ -7,6 +7,7 @@ import {
 	LINE_CODE,
 } from "../../../src/__tests__/helpers/diff-parts.js";
 import { insideInert } from "../../../src/__tests__/helpers/inert.js";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
@@ -20,7 +21,6 @@ import {
 	openContextMenu,
 	pressButton,
 	pressIconButton,
-	textOf,
 	typeInto,
 } from "./dom.js";
 

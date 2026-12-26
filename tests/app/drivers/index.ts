@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import type { UpdateStatus } from "../../../src/lib/command-replies.js";
 import type { FakeClipboard } from "../fakes/clipboard.js";
 import type { FakeDialog } from "../fakes/dialog.js";
@@ -25,7 +26,7 @@ import { CommitDetailDriver } from "./commit-detail.js";
 import { CommitNotesDriver } from "./commit-notes.js";
 import { ConnectionBandDriver } from "./connection-band.js";
 import { DiffPaneDriver } from "./diff-pane.js";
-import { pressButton, textOf } from "./dom.js";
+import { pressButton } from "./dom.js";
 import { EventsDriver } from "./events.js";
 import { FileFinderDriver } from "./file-finder.js";
 import { FileHistoryDriver } from "./file-history.js";
