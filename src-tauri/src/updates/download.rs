@@ -9,9 +9,10 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::MAX_PACKAGE_BYTES;
 
 use super::{
-    Phase, UpdateState, UpdateStatus,
+    UpdateState, UpdateStatus,
     feed::verify,
     network::{self, Bounds, Cancellation},
+    stage::{Download, Offer, Progress, Stage},
 };
 
 pub(crate) async fn download<R: Runtime>(
@@ -48,21 +49,17 @@ where
     F: FnOnce(Update, Cancellation) -> Fut,
     Fut: Future<Output = Result<Vec<u8>, TrunkError>>,
 {
-    let (cancel, candidate) = begin(&app, version)?;
+    let (cancel, update) = begin(&app, version)?;
 
-    let result = fetch(candidate.clone(), cancel)
+    let fetched = fetch(update.clone(), cancel)
         .await
-        .and_then(|bytes| verify(&candidate, &bytes).map(|()| bytes));
+        .and_then(|bytes| verify(&update, &bytes).map(|()| Arc::new(bytes)));
 
     let mut coordinator = UpdateState::of(&app);
-    let message = match result {
-        Ok(bytes) => {
-            coordinator.bytes = Some(Arc::new(bytes));
-            None
-        }
-        Err(error) => Some(error.message),
-    };
-    coordinator.settle(message);
+    coordinator.settle(|held| match fetched {
+        Ok(bytes) => (Offer::Downloaded(Download { update, bytes }), None),
+        Err(error) => (held, Some(error.message)),
+    });
 
     Ok(coordinator.emit(&app))
 }
@@ -72,10 +69,10 @@ fn begin<R: Runtime>(
     version: &str,
 ) -> Result<(Cancellation, Update), TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    let candidate = coordinator
-        .candidate
-        .as_ref()
-        .filter(|candidate| candidate.version == version)
+    let update = coordinator
+        .stage
+        .installable()
+        .filter(|update| update.version == version)
         .ok_or_else(|| {
             TrunkError::new(
                 Code::UpdateStale,
@@ -83,34 +80,42 @@ fn begin<R: Runtime>(
             )
         })?
         .clone();
-    if coordinator.bytes.is_some() {
+    if matches!(
+        coordinator.stage,
+        Stage::Resting {
+            offer: Offer::Downloaded(_),
+            ..
+        }
+    ) {
         return Err(TrunkError::new(
             Code::UpdateActive,
             "An update is already downloaded",
         ));
     }
 
-    let (cancel, _) = coordinator.begin_installable(Phase::Downloading)?;
-    coordinator.status.downloaded = 0;
+    let cancel = coordinator.leave_rest(|_, cancellation| Stage::Downloading {
+        update: update.clone(),
+        progress: Progress::default(),
+        cancellation,
+    })?;
     coordinator.emit(app);
     drop(coordinator);
 
-    Ok((cancel, candidate))
+    Ok((cancel, update))
 }
 
 fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, progress: Progress) {
     let mut coordinator = UpdateState::of(app);
-    coordinator.status.downloaded = progress.downloaded;
-    coordinator.status.total = progress.total;
+    if let Stage::Downloading {
+        progress: shown, ..
+    } = &mut coordinator.stage
+    {
+        *shown = progress;
+    }
+
     if gate.admit(progress).is_some() {
         coordinator.emit(app);
     }
-}
-
-#[derive(Clone, Copy)]
-struct Progress {
-    downloaded: u64,
-    total: Option<u64>,
 }
 
 /// Lets a download's progress through when the whole percent the update panel

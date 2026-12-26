@@ -1,6 +1,8 @@
 use super::*;
-use crate::updates::fixture::{PersistenceFixture, prepared_app};
-use crate::updates::{allow_exit, status};
+use crate::updates::fixture::{
+    PersistenceFixture, prepared_app, tamper_with_the_prepared_download,
+};
+use crate::updates::{Phase, allow_exit, status};
 
 #[test]
 fn preparation_waits_for_work_admitted_before_it() {
@@ -58,7 +60,7 @@ fn preparation_checks_the_exact_downloaded_version() {
 fn a_changed_download_never_reaches_the_installer() {
     let app = prepared_app();
     let permit = prepare(app.handle(), "2.0.0").unwrap();
-    UpdateState::of(app.handle()).bytes = Some(Arc::new(b"tampered".to_vec()));
+    tamper_with_the_prepared_download(&app);
     let mut ran = false;
 
     let refused = install_with(app.handle(), "2.0.0", &permit, |_, _| {

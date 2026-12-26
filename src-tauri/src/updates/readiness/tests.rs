@@ -1,6 +1,6 @@
 use super::*;
 use crate::updates::fixture::PersistenceFixture;
-use crate::updates::{initialize, status};
+use crate::updates::{Phase, initialize, status};
 
 mod a_launch_whose_saved_data_opens {
     use super::*;

@@ -12,6 +12,7 @@ use super::{
     UpdateState,
     feed::offered,
     record::{self, Record},
+    stage::{Download, Offer, Stage},
 };
 use crate::application::{self, Backend};
 
@@ -77,19 +78,36 @@ fn build(mut context: Context<MockRuntime>, backend: Backend) -> App<MockRuntime
 
 fn offer(app: &App<MockRuntime>) {
     let update = offered_update(app);
-    let mut coordinator = UpdateState::of(app.handle());
-    coordinator.target = Some(Target::MacAppleSilicon);
-    coordinator.offer(update.version.clone(), None);
-    coordinator.candidate = Some(update);
-    coordinator.settle(None);
+    rest_with(app, Offer::Installable(update));
 }
 
 fn finish_download(app: &App<MockRuntime>) {
-    offer(app);
+    let update = offered_update(app);
+    let bytes = Arc::new(PACKAGE.to_vec());
+    rest_with(app, Offer::Downloaded(Download { update, bytes }));
+}
 
+fn rest_with(app: &App<MockRuntime>, offer: Offer) {
     let mut coordinator = UpdateState::of(app.handle());
-    coordinator.bytes = Some(Arc::new(PACKAGE.to_vec()));
-    coordinator.settle(None);
+    coordinator.target = Some(Target::MacAppleSilicon);
+    coordinator.settle(|_| (offer, None));
+}
+
+pub(super) fn downloaded(app: &App<MockRuntime>) -> Download {
+    match &UpdateState::of(app.handle()).stage {
+        Stage::Resting {
+            offer: Offer::Downloaded(download),
+            ..
+        } => download.clone(),
+        _ => panic!("no download waits to be installed"),
+    }
+}
+
+pub(super) fn tamper_with_the_prepared_download(app: &App<MockRuntime>) {
+    match &mut UpdateState::of(app.handle()).stage {
+        Stage::Preparing(download) => download.bytes = Arc::new(b"tampered".to_vec()),
+        _ => panic!("no update is prepared"),
+    }
 }
 
 pub(super) struct PersistenceFixture {

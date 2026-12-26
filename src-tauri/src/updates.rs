@@ -14,9 +14,10 @@ mod record;
 mod relaunch;
 mod releases;
 mod resume;
+mod stage;
 mod startup;
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
@@ -34,19 +35,17 @@ pub(crate) use startup::initialize;
 
 use network::Cancellation;
 use record::Record;
-use tauri_plugin_updater::Update;
+use stage::{Offer, Progress, Stage};
 use trunk_update_release::Target;
 
-use crate::activity::UpdatePermit;
 use crate::event::Event;
 
 pub(crate) const UPDATES_CHANGED: Event<UpdateStatus> = Event::named("updates-changed");
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "UpdatePhase")]
 #[serde(rename_all = "snake_case")]
 enum Phase {
-    #[default]
     Manual,
     Idle,
     Checking,
@@ -70,21 +69,6 @@ pub(crate) struct UpdateStatus {
     eligible: bool,
 }
 
-impl Default for UpdateStatus {
-    fn default() -> Self {
-        Self {
-            phase: Phase::Manual,
-            current_version: env!("CARGO_PKG_VERSION").into(),
-            version: None,
-            notes: None,
-            message: None,
-            downloaded: 0,
-            total: None,
-            eligible: false,
-        }
-    }
-}
-
 #[derive(Default)]
 pub(crate) struct UpdateState(Mutex<Coordinator>);
 
@@ -95,7 +79,7 @@ impl UpdateState {
 }
 
 pub(crate) fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
-    UpdateState::of(app).status.clone()
+    UpdateState::of(app).status()
 }
 
 pub(crate) fn allow_exit<R: Runtime>(app: &AppHandle<R>) -> bool {
@@ -108,110 +92,112 @@ pub(crate) fn allow_exit<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.state::<UpdateState>()
         .0
         .try_lock()
-        .is_ok_and(|coordinator| coordinator.status.phase == Phase::Recovery)
+        .is_ok_and(|coordinator| matches!(coordinator.stage, Stage::Recovery { .. }))
 }
 
 pub(crate) fn cancel<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
     let coordinator = UpdateState::of(app);
-    if let Some(cancellation) = &coordinator.cancellation {
+    if let Some(cancellation) = coordinator.stage.cancellation() {
         cancellation.cancel();
     }
 
     coordinator.emit(app)
 }
 
-#[derive(Default)]
 struct Coordinator {
-    status: UpdateStatus,
+    current_version: String,
     target: Option<Target>,
     record: Record,
-    candidate: Option<Update>,
-    release: Option<releases::Release>,
-    bytes: Option<Arc<Vec<u8>>>,
-    cancellation: Option<Cancellation>,
-    preparation: Option<UpdatePermit>,
-    startup_error: Option<TrunkError>,
+    stage: Stage,
+}
+
+impl Default for Coordinator {
+    fn default() -> Self {
+        Self {
+            current_version: env!("CARGO_PKG_VERSION").into(),
+            target: None,
+            record: Record::default(),
+            stage: Stage::default(),
+        }
+    }
 }
 
 impl Coordinator {
-    const fn resting_phase(&self) -> Phase {
-        if self.bytes.is_some() {
-            Phase::Ready
-        } else if self.candidate.is_some() || self.release.is_some() {
-            Phase::Available
-        } else if self.status.eligible {
-            Phase::Idle
-        } else {
-            Phase::Manual
+    fn status(&self) -> UpdateStatus {
+        let release = self.stage.release();
+        let Progress { downloaded, total } = self.stage.progress();
+
+        UpdateStatus {
+            phase: self.phase(),
+            current_version: self.current_version.clone(),
+            version: release.as_ref().map(|release| release.version.clone()),
+            notes: release.and_then(|release| release.notes),
+            message: self.stage.message(),
+            downloaded,
+            total,
+            eligible: self.target.is_some() && self.stage.by_hand().is_none(),
         }
     }
 
-    fn available(&self) -> Result<(), TrunkError> {
-        if matches!(
-            self.status.phase,
-            Phase::Manual | Phase::Idle | Phase::Available | Phase::Ready
-        ) {
-            return Ok(());
+    const fn phase(&self) -> Phase {
+        match &self.stage {
+            Stage::Resting { offer, .. } => match offer {
+                Offer::Nothing if self.target.is_some() => Phase::Idle,
+                Offer::Nothing => Phase::Manual,
+                Offer::ByHand(_) | Offer::Installable(_) => Phase::Available,
+                Offer::Downloaded(_) => Phase::Ready,
+            },
+            Stage::Checking { .. } => Phase::Checking,
+            Stage::Downloading { .. } => Phase::Downloading,
+            Stage::Preparing(_) => Phase::Preparing,
+            Stage::Installing(_) => Phase::Installing,
+            Stage::Recovery { .. } => Phase::Recovery,
+        }
+    }
+
+    /// Hands the offer to the step that starts, unless another one is under way.
+    fn leave_rest(
+        &mut self,
+        next: impl FnOnce(Offer, Cancellation) -> Stage,
+    ) -> Result<Cancellation, TrunkError> {
+        if !matches!(self.stage, Stage::Resting { .. }) {
+            return Err(TrunkError::new(
+                Code::UpdateActive,
+                "Another update action is active, or this installation requires a manual update",
+            ));
         }
 
-        Err(TrunkError::new(
-            Code::UpdateActive,
-            "Another update action is active, or this installation requires a manual update",
-        ))
-    }
-
-    fn begin_installable(&mut self, phase: Phase) -> Result<(Cancellation, Target), TrunkError> {
-        self.available()?;
-        let target = self.target.ok_or_else(installation::unsupported)?;
-
-        Ok((self.start(phase), target))
-    }
-
-    fn start(&mut self, phase: Phase) -> Cancellation {
         let cancellation = Cancellation::default();
-        self.cancellation = Some(cancellation.clone());
-        self.status.phase = phase;
-        self.status.message = None;
+        self.stage = next(self.take_offer(), cancellation.clone());
 
-        cancellation
+        Ok(cancellation)
     }
 
     /// Ends the step under way. Nothing but quitting ends a recovery.
-    fn settle(&mut self, message: Option<String>) {
-        self.cancellation = None;
-        if self.status.phase == Phase::Recovery {
+    fn settle(&mut self, outcome: impl FnOnce(Offer) -> (Offer, Option<String>)) {
+        if matches!(self.stage, Stage::Recovery { .. }) {
             return;
         }
 
-        self.status.eligible = self.target.is_some() && self.release.is_none();
-        self.status.phase = self.resting_phase();
-        self.status.message = message;
+        let (offer, message) = outcome(self.take_offer());
+        self.stage = Stage::Resting { offer, message };
     }
 
-    fn offer(&mut self, version: String, notes: Option<String>) {
-        self.status.version = Some(version);
-        self.status.notes = notes;
-        self.status.downloaded = 0;
-        self.status.total = None;
+    fn hold_for_recovery(&mut self, error: TrunkError) {
+        self.stage = Stage::Recovery {
+            offer: self.take_offer(),
+            error,
+        };
     }
 
-    fn withdraw(&mut self) {
-        self.candidate = None;
-        self.release = None;
-        self.bytes = None;
-        self.status.version = None;
-        self.status.notes = None;
-        self.status.downloaded = 0;
-        self.status.total = None;
+    fn take_offer(&mut self) -> Offer {
+        std::mem::take(&mut self.stage).into_offer()
     }
 
     fn emit<R: Runtime>(&self, app: &AppHandle<R>) -> UpdateStatus {
-        let snapshot = self.status.clone();
+        let snapshot = self.status();
         UPDATES_CHANGED.emit(app, &snapshot);
 
         snapshot
     }
 }
-
-#[cfg(test)]
-mod tests;

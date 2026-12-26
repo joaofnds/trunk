@@ -1,6 +1,8 @@
 use super::*;
-use crate::updates::fixture::{PersistenceFixture, offering_app, prepared_app};
-use crate::updates::{abort, cancel, download, initialize, prepare, ready, status};
+use crate::updates::fixture::{
+    PersistenceFixture, downloaded, offering_app, prepared_app, updating_app,
+};
+use crate::updates::{Phase, abort, cancel, download, initialize, prepare, ready, status};
 use serde_json::json;
 
 fn offline() -> TrunkError {
@@ -24,15 +26,8 @@ fn failed_refresh_preserves_the_verified_download() {
     assert_eq!(refreshed.phase, Phase::Ready);
     assert_eq!(refreshed.version.as_deref(), Some("2.0.0"));
     assert_eq!(refreshed.message.as_deref(), Some("offline"));
-    {
-        let coordinator = UpdateState::of(app.handle());
-        coordinator
-            .candidate
-            .as_ref()
-            .unwrap()
-            .verify(coordinator.bytes.as_ref().unwrap())
-            .unwrap();
-    }
+    let kept = downloaded(&app);
+    kept.update.verify(&kept.bytes).unwrap();
     let token = prepare(app.handle(), "2.0.0").unwrap();
     assert_eq!(status(app.handle()).phase, Phase::Preparing);
     abort(app.handle(), &token).unwrap();
@@ -54,7 +49,6 @@ fn no_update_refresh_clears_an_undownloaded_candidate() {
     assert_eq!(refreshed.downloaded, 0);
     assert!(refreshed.total.is_none());
     assert_eq!(refreshed.message.as_deref(), Some("Trunk is up to date"));
-    assert!(UpdateState::of(app.handle()).candidate.is_none());
     assert!(tauri::async_runtime::block_on(download(app.handle().clone(), "2.0.0")).is_err());
 }
 
@@ -208,7 +202,7 @@ fn a_check_that_ends_once_saved_data_failed_to_open_leaves_recovery_in_place() {
 
 mod when_the_feed_cannot_serve_a_copy_that_installs_updates {
     use super::*;
-    use crate::updates::fixture::{offered_update, updating_app};
+    use crate::updates::fixture::offered_update;
 
     const NEWER: &[u8] = br#"{"tag_name":"v999.0.0","draft":false,"prerelease":false}"#;
 
@@ -325,6 +319,41 @@ async fn release_checks_hold_request_ownership_until_completion() {
         ))
         .unwrap();
     assert_eq!(first.await.unwrap().unwrap().phase, Phase::Available);
+}
+
+#[test]
+fn a_copy_that_cannot_install_updates_asks_for_no_signed_one() {
+    let app = updating_app();
+
+    let refused = tauri::async_runtime::block_on(check_with_discovery(
+        app.handle().clone(),
+        |_, _, _| async { panic!("nothing here could install what the feed offers") },
+    ));
+
+    assert_eq!(
+        refused.err().map(|error| error.code),
+        Some(Code::UpdateUnsupported)
+    );
+    assert_eq!(status(app.handle()).phase, Phase::Manual);
+}
+
+#[test]
+fn a_cancelled_check_keeps_its_place_until_it_ends() {
+    let app = prepared_app();
+    let mut second = None;
+
+    let first = check_with_discovery(app.handle().clone(), |_, _, _| async {
+        cancel(app.handle());
+        let refused = check_with_discovery(app.handle().clone(), |_, _, _| async {
+            panic!("a second check must not start")
+        });
+        second = refused.await.err();
+
+        Ok(None)
+    });
+    tauri::async_runtime::block_on(first).unwrap();
+
+    assert_eq!(second.map(|error| error.code), Some(Code::UpdateActive));
 }
 
 #[test]

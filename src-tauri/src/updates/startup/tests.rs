@@ -1,6 +1,6 @@
 use super::*;
 use crate::updates::fixture::PersistenceFixture;
-use crate::updates::{allow_exit, ready, status};
+use crate::updates::{Phase, allow_exit, ready, status};
 
 #[test]
 fn startup_keeps_the_record_and_blocks_work_when_preferences_are_corrupt() {

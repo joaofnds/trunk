@@ -6,12 +6,11 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::Target;
 
 use super::{
-    Coordinator, Phase, ReleaseSource, UpdateState, UpdateStatus, feed,
+    Coordinator, ReleaseSource, UpdateState, UpdateStatus, feed, installation,
     network::{self, Cancellation},
     releases::{self, Release},
+    stage::{Offer, Stage},
 };
-
-const UP_TO_DATE: &str = "Trunk is up to date";
 
 pub(crate) async fn check<R: Runtime>(app: AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
     let source = app.state::<ReleaseSource>().inner().clone();
@@ -49,7 +48,7 @@ where
 /// hear of another version.
 fn leaves_no_update<R: Runtime>(app: &AppHandle<R>, error: &TrunkError) -> bool {
     matches!(error.code, Code::UpdateUntrusted | Code::UpdateUndelivered)
-        && UpdateState::of(app).candidate.is_none()
+        && UpdateState::of(app).stage.installable().is_none()
 }
 
 async fn check_release_with_fetch<R, F, Fut>(
@@ -67,33 +66,26 @@ where
         .await
         .and_then(|bytes| releases::newer(&bytes, &current));
 
-    let mut coordinator = UpdateState::of(&app);
-    let settled = found.map(|release| accept_release(&mut coordinator, release));
-    finish(&app, &mut coordinator, settled)
+    finish(&app, found, |_, release| offer_by_hand(release))
 }
 
 fn begin_release_check<R: Runtime>(
     app: &AppHandle<R>,
 ) -> Result<(Cancellation, String), TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    coordinator.available()?;
-    let cancel = coordinator.start(Phase::Checking);
+    let cancel = start(&mut coordinator)?;
     let current = coordinator.emit(app).current_version;
     drop(coordinator);
 
     Ok((cancel, current))
 }
 
-fn accept_release(coordinator: &mut Coordinator, release: Option<Release>) -> Option<String> {
-    let Some(release) = release else {
-        coordinator.withdraw();
-        return Some(UP_TO_DATE.into());
-    };
+fn offer_by_hand(newer: Option<Release>) -> (Offer, Option<String>) {
+    newer.map_or_else(up_to_date, |release| (Offer::ByHand(release), None))
+}
 
-    coordinator.offer(release.version.clone(), release.notes.clone());
-    coordinator.release = Some(release);
-
-    None
+fn up_to_date() -> (Offer, Option<String>) {
+    (Offer::Nothing, Some("Trunk is up to date".into()))
 }
 
 async fn check_with_discovery<R, F, Fut>(
@@ -109,49 +101,51 @@ where
 
     let found = discovery(app.clone(), target, cancel).await;
 
-    let mut coordinator = UpdateState::of(&app);
-    let settled = found.map(|candidate| accept_candidate(&mut coordinator, candidate));
-    finish(&app, &mut coordinator, settled)
+    finish(&app, found, offer_to_install)
 }
 
 fn begin_discovery<R: Runtime>(app: &AppHandle<R>) -> Result<(Cancellation, Target), TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    let begun = coordinator.begin_installable(Phase::Checking)?;
+    let target = coordinator.target.ok_or_else(installation::unsupported)?;
+    let cancel = start(&mut coordinator)?;
     coordinator.emit(app);
     drop(coordinator);
 
-    Ok(begun)
+    Ok((cancel, target))
 }
 
-fn accept_candidate(coordinator: &mut Coordinator, candidate: Option<Update>) -> Option<String> {
-    if coordinator.bytes.is_some() {
-        return Some("The downloaded update is ready to install".into());
+fn start(coordinator: &mut Coordinator) -> Result<Cancellation, TrunkError> {
+    coordinator.leave_rest(|offer, cancellation| Stage::Checking {
+        offer,
+        cancellation,
+    })
+}
+
+fn offer_to_install(held: Offer, newer: Option<Update>) -> (Offer, Option<String>) {
+    if matches!(held, Offer::Downloaded(_)) {
+        return (
+            held,
+            Some("The downloaded update is ready to install".into()),
+        );
     }
 
-    let Some(candidate) = candidate else {
-        coordinator.withdraw();
-        return Some(UP_TO_DATE.into());
-    };
-
-    let notes = candidate.body.as_deref().map(releases::shown_notes);
-    coordinator.offer(candidate.version.clone(), notes);
-    coordinator.candidate = Some(candidate);
-    coordinator.release = None;
-
-    None
+    newer.map_or_else(up_to_date, |update| (Offer::Installable(update), None))
 }
 
-fn finish<R: Runtime>(
+/// A check that failed keeps the offer it started with.
+fn finish<R: Runtime, T>(
     app: &AppHandle<R>,
-    coordinator: &mut Coordinator,
-    settled: Result<Option<String>, TrunkError>,
+    found: Result<T, TrunkError>,
+    offer: impl FnOnce(Offer, T) -> (Offer, Option<String>),
 ) -> Result<UpdateStatus, TrunkError> {
-    let (message, failure) = match settled {
-        Ok(message) => (message, None),
-        Err(error) => (Some(error.message.clone()), Some(error)),
-    };
-    coordinator.settle(message);
+    let failure = found.as_ref().err().cloned();
+    let mut coordinator = UpdateState::of(app);
+    coordinator.settle(|held| match found {
+        Ok(newer) => offer(held, newer),
+        Err(error) => (held, Some(error.message)),
+    });
     let snapshot = coordinator.emit(app);
+    drop(coordinator);
 
     failure.map_or(Ok(snapshot), Err)
 }

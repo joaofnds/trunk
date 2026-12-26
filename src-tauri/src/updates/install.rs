@@ -1,11 +1,10 @@
-use std::sync::Arc;
-
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_updater::Update;
 use trunk_git::error::{Code, TrunkError};
 
 use super::resume_after_update;
-use super::{Phase, UpdateState, UpdateStatus, feed::verify, record};
+use super::stage::{Download, Offer, Stage};
+use super::{UpdateState, UpdateStatus, feed::verify, record};
 use crate::activity::{ActivityState, UpdatePermit};
 
 pub(crate) fn prepare<R: Runtime>(
@@ -13,17 +12,16 @@ pub(crate) fn prepare<R: Runtime>(
     version: &str,
 ) -> Result<UpdatePermit, TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    if coordinator.status.phase != Phase::Ready
-        || coordinator.status.version.as_deref() != Some(version)
-        || coordinator.bytes.is_none()
-    {
-        return Err(stale("The downloaded update is no longer ready"));
-    }
+    let ready = match &coordinator.stage {
+        Stage::Resting {
+            offer: Offer::Downloaded(download),
+            ..
+        } if download.update.version == version => download.clone(),
+        _ => return Err(stale("The downloaded update is no longer ready")),
+    };
 
     let permit = app.state::<ActivityState>().begin_drain()?;
-    coordinator.preparation = Some(permit.clone());
-    coordinator.status.phase = Phase::Preparing;
-    coordinator.status.message = None;
+    coordinator.stage = Stage::Preparing(ready);
     coordinator.emit(app);
     drop(coordinator);
 
@@ -44,13 +42,12 @@ pub(crate) fn abort<R: Runtime>(
     permit: &UpdatePermit,
 ) -> Result<UpdateStatus, TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    if coordinator.preparation.as_ref() != Some(permit) {
+    if !matches!(coordinator.stage, Stage::Preparing(_)) {
         return Err(stale("Update preparation is no longer current"));
     }
 
     app.state::<ActivityState>().cancel_prepare(permit)?;
-    coordinator.preparation = None;
-    coordinator.settle(None);
+    coordinator.settle(|offer| (offer, None));
     let status = coordinator.emit(app);
     drop(coordinator);
     resume_after_update(app)?;
@@ -84,10 +81,10 @@ fn install_with<R: Runtime>(
     permit: &UpdatePermit,
     run_installer: impl FnOnce(&Update, &[u8]) -> tauri_plugin_updater::Result<()>,
 ) -> Result<(), TrunkError> {
-    let (candidate, bytes) = begin(app, version, permit)?;
+    let Download { update, bytes } = begin(app, version, permit)?;
 
-    let installed = preflight(app, &candidate, &bytes)
-        .and_then(|()| run_installer(&candidate, &bytes).map_err(|error| not_installed(&error)));
+    let installed = preflight(app, &update, &bytes)
+        .and_then(|()| run_installer(&update, &bytes).map_err(|error| not_installed(&error)));
     if let Err(error) = installed {
         reopen(app, permit, &error)?;
         return Err(error);
@@ -102,35 +99,31 @@ fn begin<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
     permit: &UpdatePermit,
-) -> Result<(Update, Arc<Vec<u8>>), TrunkError> {
+) -> Result<Download, TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    let downloaded = coordinator.candidate.clone().zip(coordinator.bytes.clone());
-    let Some(downloaded) = downloaded.filter(|_| {
-        coordinator.status.phase == Phase::Preparing
-            && coordinator.preparation.as_ref() == Some(permit)
-            && coordinator.status.version.as_deref() == Some(version)
-    }) else {
-        return Err(stale("Update preparation is no longer current"));
+    let prepared = match &coordinator.stage {
+        Stage::Preparing(download) if download.update.version == version => download.clone(),
+        _ => return Err(stale("Update preparation is no longer current")),
     };
 
     app.state::<ActivityState>().finish_prepare(permit)?;
-    coordinator.status.phase = Phase::Installing;
+    coordinator.stage = Stage::Installing(prepared.clone());
     coordinator.emit(app);
     drop(coordinator);
 
-    Ok(downloaded)
+    Ok(prepared)
 }
 
 fn preflight<R: Runtime>(
     app: &AppHandle<R>,
-    candidate: &Update,
+    update: &Update,
     bytes: &[u8],
 ) -> Result<(), TrunkError> {
-    verify(candidate, bytes)?;
+    verify(update, bytes)?;
     #[cfg(not(feature = "drive"))]
     save_window_state(app)?;
 
-    record_installing(app, candidate)
+    record_installing(app, update)
 }
 
 #[cfg(not(feature = "drive"))]
@@ -161,11 +154,11 @@ fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
         })
 }
 
-fn record_installing<R: Runtime>(app: &AppHandle<R>, candidate: &Update) -> Result<(), TrunkError> {
+fn record_installing<R: Runtime>(app: &AppHandle<R>, update: &Update) -> Result<(), TrunkError> {
     let data_dir = crate::data_folder::of(app)?;
     let mut coordinator = UpdateState::of(app);
     coordinator.record.installing = Some(
-        candidate
+        update
             .version
             .parse()
             .expect("the updater wrote it from a version"),
@@ -193,13 +186,12 @@ fn reopen<R: Runtime>(
 ) -> Result<(), TrunkError> {
     let mut coordinator = UpdateState::of(app);
     app.state::<ActivityState>().recover_install(permit)?;
-    coordinator.preparation = None;
     if coordinator.record.installing.take().is_some() {
         // A record this leaves behind is settled by the next launch, which finds the old version.
         let _ = crate::data_folder::of(app)
             .and_then(|data_dir| record::save(&data_dir, &coordinator.record));
     }
-    coordinator.settle(Some(error.message.clone()));
+    coordinator.settle(|offer| (offer, Some(error.message.clone())));
     coordinator.emit(app);
     drop(coordinator);
     resume_after_update(app)?;

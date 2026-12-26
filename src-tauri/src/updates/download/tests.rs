@@ -3,7 +3,7 @@ use tauri::test::MockRuntime;
 
 use super::*;
 use crate::updates::fixture::{PACKAGE, offering_app, prepared_app};
-use crate::updates::{cancel, prepare, status};
+use crate::updates::{Phase, cancel, prepare, status};
 
 #[test]
 fn download_progress_reaches_the_panel_once_for_each_percent_it_shows() {
