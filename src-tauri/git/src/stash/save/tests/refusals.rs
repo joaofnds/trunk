@@ -7,6 +7,7 @@ use crate::stash::save_staged;
 use crate::stash::tests::fixture::stashes;
 use crate::test_repo::TestRepository;
 use crate::test_repo::histories::{one_commit, with_a_file_marked_intent_to_add};
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 fn refusal(repository: &TestRepository) -> TrunkError {
     save_staged(&repository.repo(), "wip").unwrap_err()
@@ -53,9 +54,7 @@ fn refuses_a_file_marked_intent_to_add_alone() {
 
 #[test]
 fn refuses_while_a_conflict_is_unresolved() {
-    let repository = TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build();
+    let repository = merge_stopped_on_a_conflict();
 
     let refused = refusal(&repository);
 

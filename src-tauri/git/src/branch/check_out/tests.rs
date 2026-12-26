@@ -7,6 +7,7 @@ use super::check_out;
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::test_repo::histories::{feature_changing_a_and_b, with_topic_on};
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, branch, git, stage};
 
 #[test]
@@ -49,9 +50,7 @@ fn a_file_a_sparse_checkout_leaves_out_stays_out() {
 
 #[test]
 fn a_merge_in_progress_is_kept() {
-    let repository = TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build();
+    let repository = merge_stopped_on_a_conflict();
     stage(&repository.repo(), &[("file.txt", "resolved")]);
 
     let refused = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();

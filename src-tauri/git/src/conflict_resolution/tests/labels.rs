@@ -1,10 +1,11 @@
 use std::fs;
 
-use super::fixture::{conflicted_file, read, replace_the_incoming_side};
+use super::fixture::{read, replace_the_incoming_side};
 use crate::git_process::on_path;
 use crate::operation::rebase;
 use crate::ref_name::RefName;
 use crate::test_repo::histories::{diverged_on_one_file, on_feature_diverged_on_one_file};
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, git, git_that_stops, keep_git_files};
 
 #[track_caller]
@@ -17,7 +18,7 @@ fn assert_labels(repository: &TestRepository, current: &str, incoming: Option<&s
 
 #[test]
 fn are_the_branches_of_a_merge() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     keep_git_files(
         &repository.repo(),
         &[("MERGE_MSG", "Merge branch 'feature'\n")],
@@ -28,7 +29,7 @@ fn are_the_branches_of_a_merge() {
 
 #[test]
 fn keep_the_apostrophe_in_the_name_of_a_branch() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     git(
         repository.repo_path(),
         &["branch", "dev's-feature", "feature"],
@@ -43,7 +44,7 @@ fn keep_the_apostrophe_in_the_name_of_a_branch() {
 
 #[test]
 fn have_the_commit_for_a_branch_that_moved_since() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     keep_git_files(
         &repository.repo(),
         &[("MERGE_MSG", "Merge branch 'feature'\n")],
@@ -77,7 +78,7 @@ fn are_the_branch_and_the_commit_picked_onto_it() {
 
 #[test]
 fn leave_out_the_side_the_user_edited() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let conflicted = fs::read_to_string(repository.repo_path().join("file.txt")).unwrap();
     repository.write(
         "file.txt",
@@ -90,7 +91,7 @@ fn leave_out_the_side_the_user_edited() {
 /// A stashed change that conflicts is a side no commit has.
 #[test]
 fn leave_out_a_side_no_commit_has() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     replace_the_incoming_side(&repository, b"never committed");
     repository.write(
         "file.txt",
@@ -103,7 +104,7 @@ fn leave_out_a_side_no_commit_has() {
 /// The index does not say which of the merged commits a side is from.
 #[test]
 fn leave_out_the_incoming_side_of_a_merge_of_several_branches() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let [first, second] = ["feature", "main~1"].map(|name| repository.id_of(name));
     keep_git_files(
         &repository.repo(),

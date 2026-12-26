@@ -4,18 +4,6 @@ use crate::diff::{
     DiffRequestOptions, Hunk, file_indices, hunks_of, staged_diff, unstaged_view_diff,
 };
 
-pub(super) fn numbered(rewritten: &[u32]) -> String {
-    (1..=30)
-        .map(|number| {
-            if rewritten.contains(&number) {
-                format!("line {number} rewritten\n")
-            } else {
-                format!("line {number}\n")
-            }
-        })
-        .collect()
-}
-
 pub(super) fn two_alike_blocks(first: &str, second: &str) -> String {
     let block = |middle: &str| format!("same\nsame\nsame\n{middle}\nsame\nsame\nsame\n");
 

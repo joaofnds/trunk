@@ -1,0 +1,47 @@
+use crate::test_random::SeededRandom;
+
+/// Small files and edits of them, the same ones on every run.
+pub(super) struct GeneratedFiles(SeededRandom);
+
+impl GeneratedFiles {
+    pub(super) const fn from_seed(seed: u64) -> Self {
+        Self(SeededRandom::from_seed(seed))
+    }
+
+    pub(super) fn file(&mut self) -> Vec<String> {
+        let len = 4 + self.0.below(24);
+        (0..len).map(|_| self.line()).collect()
+    }
+
+    fn line(&mut self) -> String {
+        ["a", "b", "c", "}", "", "d"][self.0.below(6)].to_owned()
+    }
+
+    fn edit(&mut self, base: &[String]) -> Vec<String> {
+        let mut lines = base.to_vec();
+        for _ in 0..=self.0.below(4) {
+            let at = self.0.below(lines.len() + 1);
+            match self.0.below(3) {
+                0 if at < lines.len() => drop(lines.remove(at)),
+                1 if at < lines.len() => lines[at] = format!("{}y", self.line()),
+                _ => lines.insert(at, format!("{}x", self.line())),
+            }
+        }
+        lines
+    }
+
+    pub(super) fn edited(&mut self, base: &[String]) -> String {
+        let lines = self.edit(base);
+        self.text(&lines)
+    }
+
+    pub(super) fn text(&mut self, lines: &[String]) -> String {
+        let text = lines.join("\n");
+        let ends_in_newline = self.0.below(4) != 0;
+        if ends_in_newline && !text.is_empty() {
+            text + "\n"
+        } else {
+            text
+        }
+    }
+}

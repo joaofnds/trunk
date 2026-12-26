@@ -9,12 +9,11 @@ use tempfile::TempDir;
 use super::actions::{
     discard_hunk_shown_with, stage_hunk, stage_hunk_shown_with, unstage_hunk, unstage_these_lines,
 };
-use super::hunks::{
-    ignoring_whitespace, numbered, staged_hunk, unstaged_hunk, unstaged_hunk_shown_with,
-};
+use super::hunks::{ignoring_whitespace, staged_hunk, unstaged_hunk, unstaged_hunk_shown_with};
 use super::on_disk::write_executable;
 use crate::git_process::on_path;
 use crate::staging::{LineActionOutcome, stage_paths};
+use crate::test_lines::numbered;
 use crate::test_repo::{commit_files, fixture, stage, stage_move};
 
 const NOTHING: LineActionOutcome = LineActionOutcome {

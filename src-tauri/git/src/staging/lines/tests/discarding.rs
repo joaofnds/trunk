@@ -5,13 +5,14 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 use git2::Repository;
 
 use super::actions::{discard_hunk, discard_hunk_shown_with, discard_these_lines};
-use super::hunks::{numbered, unstaged_hunk, unstaged_hunk_shown_with, with_context};
+use super::hunks::{unstaged_hunk, unstaged_hunk_shown_with, with_context};
 use super::on_disk::{index_paths, staged_text, write_executable};
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::shown_hunk::ShownHunk;
 use crate::staging::{LineSelection, discard_lines};
 use crate::status::{WorkingTree, working_tree};
+use crate::test_lines::numbered;
 use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory, stage_path};
 
 #[test]

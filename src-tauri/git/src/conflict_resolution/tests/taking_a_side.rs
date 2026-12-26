@@ -1,10 +1,9 @@
 use std::path::Path;
 
-use super::fixture::{
-    conflicted_between, conflicted_file, deleted_on_the_incoming_side, record_every_side_as,
-};
+use super::fixture::{conflicted_between, deleted_on_the_incoming_side, record_every_side_as};
 use crate::conflict_resolution::can_take_sides;
 use crate::error::Code;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, delete_loose_object};
 
 fn is_offered(repository: &TestRepository, path: &str) -> bool {
@@ -13,17 +12,17 @@ fn is_offered(repository: &TestRepository, path: &str) -> bool {
 
 #[test]
 fn is_offered_for_text() {
-    assert!(is_offered(&conflicted_file(), "file.txt"));
+    assert!(is_offered(&merge_stopped_on_a_conflict(), "file.txt"));
 }
 
 #[test]
 fn is_not_offered_for_a_file_with_no_conflict() {
-    assert!(!is_offered(&conflicted_file(), "absent.txt"));
+    assert!(!is_offered(&merge_stopped_on_a_conflict(), "absent.txt"));
 }
 
 #[test]
 fn is_not_offered_under_another_case_of_the_name() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.set_config(&[("core.ignoreCase", "true")]);
 
     assert!(!is_offered(&repository, "FILE.txt"));
@@ -38,7 +37,7 @@ fn is_not_offered_for_a_binary_file() {
 
 #[test]
 fn is_not_offered_for_links() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     record_every_side_as(&repository, 0o120_000);
 
     assert!(!is_offered(&repository, "file.txt"));
@@ -51,7 +50,7 @@ fn is_not_offered_for_a_file_one_side_deleted() {
 
 #[test]
 fn is_an_error_where_git_lost_a_side() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let index = repository.repo().index().unwrap();
     let incoming = index.get_path(Path::new("file.txt"), 3).unwrap();
     delete_loose_object(&repository.repo(), incoming.id);

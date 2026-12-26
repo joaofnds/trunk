@@ -4,7 +4,7 @@ use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_process::on_path;
 use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
-use crate::operation::in_progress::{Operation, OperationKind};
+use crate::operation::in_progress::Operation;
 use crate::operation::interactive_rebase::source::read_rebase_source;
 use crate::operation::interactive_rebase::{RebaseTodo, RebaseTodoAction, start};
 use crate::test_repo::{TestRepository, git_that_stops, stage};
@@ -42,10 +42,6 @@ pub(in super::super) const fn stopped_on(commit: CommitId) -> Outcome {
         operation: StoppedOperation::Rebase,
         commit,
     })
-}
-
-pub(in super::super) fn is_stopped(repository: &TestRepository) -> bool {
-    OperationKind::under_way(&repository.repo()) == Some(OperationKind::Rebase)
 }
 
 pub(in super::super) fn message_shown(repository: &TestRepository) -> Option<String> {

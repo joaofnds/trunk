@@ -6,6 +6,7 @@ use tauri::test::{MockRuntime, mock_context, noop_assets};
 use tauri::{App, Context, Manager};
 use tauri_plugin_updater::Update;
 use trunk_git::environment::Environment;
+use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::{Package, Release, Target};
 
 use super::{
@@ -173,4 +174,8 @@ impl PersistenceFixture {
             .acquire()
             .is_ok()
     }
+}
+
+pub(super) fn offline() -> TrunkError {
+    TrunkError::new(Code::UpdateUndelivered, "offline")
 }

@@ -3,6 +3,7 @@ use crate::conflict_resolution::{
 };
 use crate::error::TrunkError;
 use crate::git_process::on_path;
+use crate::test_lines::lines;
 use crate::test_repo::TestRepository;
 
 pub(in super::super) fn read(
@@ -56,8 +57,4 @@ pub(in super::super) fn save_over(
 
 pub(in super::super) fn is_conflicted(repository: &TestRepository) -> bool {
     repository.repo().index().unwrap().has_conflicts()
-}
-
-pub(in super::super) fn lines(text: &str) -> Vec<String> {
-    text.split('\n').map(str::to_owned).collect()
 }

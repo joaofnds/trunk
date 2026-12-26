@@ -1,9 +1,10 @@
 use super::fixture::{
-    conflicting_once_one_is_dropped, dropped, four_commits, is_stopped, list_from, picked,
-    reworded, start_from, start_over, stopped_on, with_a_merge,
+    conflicting_once_one_is_dropped, dropped, four_commits, list_from, picked, reworded,
+    start_from, start_over, stopped_on, with_a_merge,
 };
 use crate::operation::conflict_stop::Outcome;
 use crate::operation::interactive_rebase::RebaseTodoAction;
+use crate::test_repo::stops::is_rebasing;
 
 #[test]
 fn replays_the_commits_in_the_order_of_the_list() {
@@ -13,7 +14,7 @@ fn replays_the_commits_in_the_order_of_the_list() {
     let started = start_from(&repository, &listed, &[picked(c3), picked(c4), picked(c2)]);
 
     assert_eq!(started, Ok(Outcome::Landed));
-    assert!(!is_stopped(&repository));
+    assert!(!is_rebasing(&repository));
     assert_eq!(repository.summaries(4), ["C2", "C4", "C3", "C1"]);
 }
 
@@ -29,7 +30,7 @@ fn replays_the_root_commit_after_another() {
     );
 
     assert_eq!(started, Ok(Outcome::Landed));
-    assert!(!is_stopped(&repository));
+    assert!(!is_rebasing(&repository));
     assert_eq!(repository.summaries(4), ["C4", "C3", "C1", "C2"]);
 }
 
@@ -41,7 +42,7 @@ fn leaves_every_commit_as_it_was_where_the_list_is_as_it_opened() {
     let started = start_from(&repository, &listed, &[picked(c2), picked(c3), picked(c4)]);
 
     assert_eq!(started, Ok(Outcome::Landed));
-    assert!(!is_stopped(&repository));
+    assert!(!is_rebasing(&repository));
     assert_eq!(repository.id_of("HEAD"), c4);
 }
 

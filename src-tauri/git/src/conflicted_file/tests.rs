@@ -1,10 +1,12 @@
 mod every_merge;
+mod generated_files;
 mod git_merges;
 mod regions;
 
 use super::{MergeRegion, ReadError, Side, Sides, regions, unmerged_regions};
+use crate::test_lines::lines;
 use every_merge::{LineEndings, assert_every_merge_reads_back, with_carriage_returns};
-use regions::{MARKER_SIZE, conflicts, lines, merged_output, pane, taking};
+use regions::{MARKER_SIZE, conflicts, merged_output, pane, taking};
 
 #[test]
 fn every_merge_git_writes_reads_back_as_both_sides_and_both_resolutions() {
@@ -230,7 +232,8 @@ fn a_conflict_reads_through_windows_line_endings() {
 }
 
 mod when_a_line_looks_like_a_marker {
-    use super::{MARKER_SIZE, Sides, conflicts, lines, regions};
+    use super::{MARKER_SIZE, Sides, conflicts, regions};
+    use crate::test_lines::lines;
 
     #[test]
     fn a_marker_run_followed_by_more_text_is_content() {

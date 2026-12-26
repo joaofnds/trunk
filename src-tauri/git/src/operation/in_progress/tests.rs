@@ -3,6 +3,7 @@ use git2::BranchType;
 use super::*;
 use crate::error::Code;
 use crate::test_repo::histories::{TwoCommits, one_commit, two_commits};
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, fixture, keep_an_unreadable_git_file, keep_git_files};
 
 #[test]
@@ -45,9 +46,7 @@ mod a_merge {
     use super::*;
 
     fn stopped_with_message(message: &str) -> TestRepository {
-        let repository = TestRepository::builder()
-            .with_a_conflict_over("file.txt")
-            .build();
+        let repository = merge_stopped_on_a_conflict();
         keep_git_files(&repository.repo(), &[("MERGE_MSG", message)]);
 
         repository

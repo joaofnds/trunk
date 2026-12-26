@@ -8,6 +8,10 @@ pub(crate) enum Answer {
     Raw { mime: String, bytes: Vec<u8> },
 }
 
+pub(crate) fn refused(code: &str) -> Answer {
+    Answer::Refused { code: code.into() }
+}
+
 pub(super) struct Message {
     pub(super) line: Value,
     pub(super) raw: Vec<u8>,

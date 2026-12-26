@@ -1,13 +1,14 @@
 use std::fs;
 
 use super::actions::{unstage_hunk, unstage_hunk_shown_with, unstage_these_lines};
-use super::hunks::{ignoring_whitespace, numbered, staged_hunk, staged_hunk_shown_with};
+use super::hunks::{ignoring_whitespace, staged_hunk, staged_hunk_shown_with};
 use super::on_disk::{EXECUTABLE, index_paths, staged_mode, staged_text, write_executable};
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::git_process;
 use crate::shown_hunk::ShownHunk;
 use crate::staging::{LineSelection, stage_paths, unstage_lines, unstage_paths};
+use crate::test_lines::numbered;
 use crate::test_repo::{commit_files, fixture, stage, stage_move};
 
 #[test]

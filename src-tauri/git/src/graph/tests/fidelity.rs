@@ -5,8 +5,6 @@
 //! without this check the claim "the committed data is what the repository produces" would be
 //! true only on the day it was captured. `just graph-fidelity` runs it alone.
 
-use std::path::Path;
-
 use git2::Repository;
 
 use super::super::capture;
@@ -33,6 +31,7 @@ use super::shapes::stashes::{
 use super::shapes::{Shape, opened};
 use crate::graph_input::{CapturedGraph, FixtureInput};
 use crate::status::working_tree;
+use crate::test_goldens::{is_asked_through, write};
 use crate::test_repo::RepositoryBuilder;
 
 /// Set by `just graph-capture`, never by an ordinary test recipe. An input that rewrites
@@ -111,14 +110,6 @@ fn linear_300_commits_repo() -> Shape {
     opened(builder.build())
 }
 
-#[expect(
-    clippy::disallowed_methods,
-    reason = "scripts/graph-capture.sh asks for new inputs through it"
-)]
-fn update_requested() -> bool {
-    std::env::var_os(UPDATE_VAR).is_some()
-}
-
 fn render(repo: &mut Repository) -> String {
     let tree = working_tree(repo).expect("read the changed files");
 
@@ -132,11 +123,6 @@ fn render(repo: &mut Repository) -> String {
     json
 }
 
-fn write(path: &Path, contents: &str) {
-    std::fs::create_dir_all(path.parent().expect("input has a parent")).expect("create inputs dir");
-    std::fs::write(path, contents).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
-}
-
 fn input_drift() -> Vec<String> {
     let mut drifted = Vec::new();
 
@@ -145,7 +131,7 @@ fn input_drift() -> Vec<String> {
         let rendered = render(&mut repo);
         let committed = rule_inputs::path(name);
 
-        if update_requested() {
+        if is_asked_through(UPDATE_VAR) {
             write(&committed, &rendered);
             continue;
         }

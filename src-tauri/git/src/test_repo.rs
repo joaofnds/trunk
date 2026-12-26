@@ -35,6 +35,8 @@ mod session;
 mod signing;
 mod staged;
 #[cfg(test)]
+pub(crate) mod stops;
+#[cfg(test)]
 mod submodules;
 mod waiting;
 #[cfg(test)]
@@ -87,7 +89,6 @@ pub(crate) use worktree_records::branch_checked_out_in;
 #[cfg(test)]
 use crate::branch_name::BranchName;
 use crate::index_entry::index_entry;
-#[cfg(test)]
 use crate::status::{Change, ChangedFile};
 
 /// # Panics
@@ -326,8 +327,8 @@ pub(crate) fn branch(name: &str) -> BranchName {
     name.parse().unwrap()
 }
 
-#[cfg(test)]
-pub(crate) fn file(path: &str, change: Change) -> ChangedFile {
+#[must_use]
+pub fn file(path: &str, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: None,

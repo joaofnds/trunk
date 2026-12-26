@@ -8,6 +8,7 @@ use super::super::{FixtureInput, apply_visibility, layout};
 use crate::graph_input::hand_walk::hiding;
 use crate::graph_layout::GraphResult;
 use crate::layout_dump;
+use crate::test_goldens::write;
 
 /// Fixtures that pin a paginated slice as well as the full walk, and the skip and
 /// limit that cuts a fork and a merge mid-shape. `layout` lays out the whole
@@ -83,7 +84,7 @@ struct Drift(Vec<String>);
 impl Drift {
     fn check(&mut self, name: &str, artifact: &Path, rendered: &str) {
         if goldens::update_requested() {
-            goldens::write(artifact, rendered);
+            write(artifact, rendered);
             return;
         }
 

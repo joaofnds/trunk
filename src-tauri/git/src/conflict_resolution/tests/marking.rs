@@ -1,13 +1,12 @@
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use super::fixture::{
-    confirm, conflicted_file, conflicted_files, is_conflicted, mark, record_every_side_as,
-};
+use super::fixture::{confirm, conflicted_files, is_conflicted, mark, record_every_side_as};
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::merge;
 use crate::test_repo::TestRepository;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 fn mark_file_txt(repository: &TestRepository) {
     let confirmation = confirm(repository, &["file.txt"]);
@@ -24,12 +23,12 @@ mod asking_first {
 
     #[test]
     fn names_a_file_that_still_holds_a_conflict() {
-        assert_eq!(asks_about(&conflicted_file()), ["file.txt"]);
+        assert_eq!(asks_about(&merge_stopped_on_a_conflict()), ["file.txt"]);
     }
 
     #[test]
     fn finds_markers_of_the_size_the_attributes_set() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write(".gitattributes", "file.txt conflict-marker-size=9\n");
         repository.write(
             "file.txt",
@@ -41,7 +40,7 @@ mod asking_first {
 
     #[test]
     fn leaves_out_a_file_whose_markers_are_gone() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "main content\n");
 
         assert_eq!(asks_about(&repository), Vec::<String>::new());
@@ -49,7 +48,7 @@ mod asking_first {
 
     #[test]
     fn leaves_out_a_file_with_no_marker_but_a_separator() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "Title\n=======\n");
 
         assert_eq!(asks_about(&repository), Vec::<String>::new());
@@ -57,7 +56,7 @@ mod asking_first {
 
     #[test]
     fn leaves_out_a_binary_file() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write(
             "file.txt",
             "<<<<<<< HEAD\nmain\0\n=======\nfeature\0\n>>>>>>> feature\n",
@@ -68,7 +67,7 @@ mod asking_first {
 
     #[test]
     fn leaves_out_a_deleted_file() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         fs::remove_file(repository.repo_path().join("file.txt")).unwrap();
 
         assert_eq!(asks_about(&repository), Vec::<String>::new());
@@ -76,7 +75,7 @@ mod asking_first {
 
     #[test]
     fn leaves_out_a_link_whose_target_reads_like_a_conflict() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         let file = repository.repo_path().join("file.txt");
         let target = fs::read_to_string(&file).unwrap();
         fs::remove_file(&file).unwrap();
@@ -107,7 +106,7 @@ fn stages_what_each_file_holds() {
 
 #[test]
 fn stages_what_the_files_filter_makes_of_it() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(".gitattributes", "file.txt filter=upper\n");
     repository.set_config(&[("filter.upper.clean", "tr a-z A-Z")]);
     repository.write("file.txt", "chosen text");
@@ -120,7 +119,7 @@ fn stages_what_the_files_filter_makes_of_it() {
 
 #[test]
 fn stages_a_file_in_another_encoding_as_utf_8() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(
         ".gitattributes",
         "file.txt working-tree-encoding=ISO-8859-1\n",
@@ -134,7 +133,7 @@ fn stages_a_file_in_another_encoding_as_utf_8() {
 
 #[test]
 fn stages_an_executable_file_as_one_where_the_disk_cannot_tell() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     record_every_side_as(&repository, 0o100_755);
     repository.set_config(&[("core.fileMode", "false")]);
     repository.write("file.txt", "chosen");
@@ -151,7 +150,7 @@ mod a_link {
 
     #[test]
     fn stages_its_target_without_the_files_filter() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         record_every_side_as(&repository, LINK);
         let file = repository.repo_path().join("file.txt");
         fs::remove_file(&file).unwrap();
@@ -167,7 +166,7 @@ mod a_link {
 
     #[test]
     fn stages_a_link_where_the_disk_holds_its_target_in_a_file() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         record_every_side_as(&repository, LINK);
         repository.set_config(&[("core.symlinks", "false")]);
         repository.write("file.txt", "target");
@@ -181,7 +180,7 @@ mod a_link {
 
 #[test]
 fn stages_a_file_that_took_the_place_of_a_link() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     record_every_side_as(&repository, 0o120_000);
     repository.write("file.txt", "a file now");
 
@@ -215,7 +214,7 @@ mod once_something_changed_since_the_user_confirmed {
 
     #[test]
     fn refuses_a_file_edited_while_another_writer_held_the_repository() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         let confirmation = confirm(&repository, &["file.txt"]);
 
         let refused = repository
@@ -232,7 +231,7 @@ mod once_something_changed_since_the_user_confirmed {
 
     #[test]
     fn refuses_a_file_replaced_by_a_copy_of_it() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         let confirmation = confirm(&repository, &["file.txt"]);
         let [file, copy] = ["file.txt", "copy"].map(|name| repository.repo_path().join(name));
         fs::copy(&file, &copy).unwrap();
@@ -246,7 +245,7 @@ mod once_something_changed_since_the_user_confirmed {
 
     #[test]
     fn refuses_a_file_git_is_told_not_to_merge() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         let confirmation = confirm(&repository, &["file.txt"]);
         repository.write(".gitattributes", "file.txt -merge\n");
 
@@ -257,7 +256,7 @@ mod once_something_changed_since_the_user_confirmed {
 
     #[test]
     fn leaves_an_edit_made_after_the_merge_was_aborted_unstaged() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         let confirmation = confirm(&repository, &["file.txt"]);
         merge::abort(&repository.repo(), on_path).unwrap();
         repository.write("file.txt", "unrelated edit");

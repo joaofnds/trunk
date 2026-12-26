@@ -1,5 +1,6 @@
 use super::actions::{discard_hunk, stage_hunk, unstage_hunk};
-use super::hunks::{numbered, staged_hunk, unstaged_hunk};
+use super::hunks::{staged_hunk, unstaged_hunk};
+use crate::test_lines::numbered;
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, stage_path};
 

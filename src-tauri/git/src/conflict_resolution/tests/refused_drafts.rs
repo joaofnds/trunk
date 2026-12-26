@@ -2,12 +2,13 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 
 use super::fixture::{
-    conflicted_file, deleted_on_the_incoming_side, is_conflicted, read, record_every_side_as,
+    deleted_on_the_incoming_side, is_conflicted, read, record_every_side_as,
     replace_the_incoming_side, save_over,
 };
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::merge;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, stage_path};
 
 /// Saves over `revision` and says why it was refused.
@@ -23,7 +24,7 @@ fn revision_of(repository: &TestRepository) -> String {
 
 #[test]
 fn are_never_written_over_a_later_edit() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     repository.write("file.txt", "a later edit");
 
@@ -34,7 +35,7 @@ fn are_never_written_over_a_later_edit() {
 
 #[test]
 fn are_never_written_once_a_side_changed() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     let before = fs::read_to_string(repository.repo_path().join("file.txt")).unwrap();
     replace_the_incoming_side(&repository, b"another incoming side");
@@ -47,7 +48,7 @@ fn are_never_written_once_a_side_changed() {
 /// answered other conflicts.
 #[test]
 fn are_never_written_once_the_markers_have_another_size() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     repository.write(".gitattributes", "file.txt conflict-marker-size=12\n");
 
@@ -57,7 +58,7 @@ fn are_never_written_once_the_markers_have_another_size() {
 
 #[test]
 fn are_never_written_once_the_merge_was_aborted() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     merge::abort(&repository.repo(), on_path).unwrap();
 
@@ -67,7 +68,7 @@ fn are_never_written_once_the_merge_was_aborted() {
 
 #[test]
 fn are_never_written_once_another_writer_resolved_the_file_meanwhile() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     let before = fs::read_to_string(repository.repo_path().join("file.txt")).unwrap();
 
@@ -85,7 +86,7 @@ fn are_never_written_once_another_writer_resolved_the_file_meanwhile() {
 
 #[test]
 fn are_never_written_over_a_binary_side() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     let before = fs::read_to_string(repository.repo_path().join("file.txt")).unwrap();
     replace_the_incoming_side(&repository, b"incoming\0version");
@@ -106,7 +107,7 @@ fn are_never_written_where_a_side_deleted_the_file() {
 
 #[test]
 fn are_never_written_where_the_sides_are_links() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     let before = fs::read_to_string(repository.repo_path().join("file.txt")).unwrap();
     record_every_side_as(&repository, 0o120_000);
@@ -117,7 +118,7 @@ fn are_never_written_where_the_sides_are_links() {
 
 #[test]
 fn are_never_written_through_a_link_in_the_files_place() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     let outside = tempfile::tempdir().unwrap();
     let secret = outside.path().join("secret.txt");
@@ -152,7 +153,7 @@ fn are_never_written_through_a_link_in_the_folders_place() {
 
 #[test]
 fn say_why_the_file_cannot_be_read() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = revision_of(&repository);
     let file = repository.repo_path().join("file.txt");
     fs::set_permissions(file, Permissions::from_mode(0o000)).unwrap();

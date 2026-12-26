@@ -155,3 +155,5 @@ impl CameFrom {
 
 #[cfg(test)]
 mod engine_tests;
+#[cfg(test)]
+mod test_edits;

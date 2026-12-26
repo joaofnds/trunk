@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
-use crate::common::serve::answer::Answer;
+use crate::common::serve::answer::{Answer, refused};
 use crate::common::serve::link::{Carried, Link};
 use crate::common::serve::stream::{PipeReader, PipeWriter, pipe, pipe_holding};
 use crate::common::serve::viewer::Viewer;
@@ -197,10 +197,6 @@ fn ends_its_output_and_succeeds_once_its_input_has_closed() {
     assert_eq!(served.viewer.answer(echoed), Answer::Ok(json!("hello")));
     assert_eq!(served.viewer.rest(), Vec::<Value>::new());
     assert_eq!(served.driven.session.wait(), 0);
-}
-
-fn refused(code: &str) -> Answer {
-    Answer::Refused { code: code.into() }
 }
 
 #[test]

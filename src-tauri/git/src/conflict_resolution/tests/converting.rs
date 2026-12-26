@@ -1,9 +1,10 @@
-use super::fixture::{conflicted_between, conflicted_file, is_conflicted, save, save_over};
+use super::fixture::{conflicted_between, is_conflicted, save, save_over};
 use crate::error::Code;
 use crate::test_repo::TestRepository;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 fn with_the_attribute(attribute: &str) -> TestRepository {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(".gitattributes", format!("file.txt {attribute}\n"));
 
     repository
@@ -34,7 +35,7 @@ mod line_endings {
 
     #[test]
     fn stages_those_the_configuration_asks_for_where_no_attribute_does() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.set_config(&[("core.autocrlf", "input")]);
 
         save(&repository, "file.txt", "chosen\r\n").unwrap();
@@ -57,7 +58,7 @@ mod line_endings {
 
     #[test]
     fn refuses_one_git_could_not_restore_where_the_configuration_says_so() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.set_config(&[("core.autocrlf", "true"), ("core.safecrlf", "true")]);
 
         let refused = save(&repository, "file.txt", "chosen\n").unwrap_err();

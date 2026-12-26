@@ -81,6 +81,7 @@ fn ends_and_says_so_where_head_already_undoes_the_commit() {
 
 mod is_refused {
     use super::*;
+    use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
     #[test]
     fn over_staged_changes_its_commit_would_take() {
@@ -123,9 +124,7 @@ mod is_refused {
 
     #[test]
     fn while_a_merge_is_stopped_on_a_conflict() {
-        let repository = TestRepository::builder()
-            .with_a_conflict_over("file.txt")
-            .build();
+        let repository = merge_stopped_on_a_conflict();
 
         let refused = start(&repository.repo(), repository.id_of("HEAD"), on_path).unwrap_err();
 

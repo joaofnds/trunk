@@ -153,4 +153,6 @@ const BLAME: ReadCommand = ReadCommand {
 const ROOT_LIST: &str = ".git-blame-ignore-revs";
 
 #[cfg(test)]
+mod test_blames;
+#[cfg(test)]
 mod tests;

@@ -2,10 +2,6 @@ use super::super::{MergeRegion, Side};
 
 pub(super) const MARKER_SIZE: usize = 7;
 
-pub(super) fn lines(text: &str) -> Vec<String> {
-    text.split('\n').map(str::to_owned).collect()
-}
-
 pub(super) fn merged_output(regions: &[MergeRegion]) -> String {
     let lines: Vec<&str> = regions
         .iter()

@@ -11,13 +11,8 @@ use trunk_git::test_repo::{
 use trunk_git::test_repo::{give_next_reader, make_unsized};
 
 use super::RememberedBlames;
-use crate::history::blame::{Blame, BlameQuery, Detection, IgnoreLists, blame};
-
-const PLAIN: Detection = Detection {
-    ignore_whitespace: false,
-    moves: false,
-    copies: false,
-};
+use crate::history::blame::test_blames::{PLAIN, authors};
+use crate::history::blame::{BlameQuery, Detection, IgnoreLists, blame};
 
 const ROOM: usize = 100;
 
@@ -34,20 +29,6 @@ fn query(commit: Oid, path: &str, lines: RangeInclusive<u32>) -> BlameQuery {
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
     }
-}
-
-fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
-    blame
-        .runs
-        .iter()
-        .map(|run| {
-            (
-                run.line,
-                run.count,
-                blame.commits[&run.commit].author_name.as_str(),
-            )
-        })
-        .collect()
 }
 
 fn commit_at(repo: &Repository, revision: &str) -> Oid {

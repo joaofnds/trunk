@@ -65,6 +65,12 @@ pub mod stash;
 pub mod status;
 pub mod tag;
 pub mod tag_name;
+#[cfg(test)]
+mod test_goldens;
+#[cfg(any(test, feature = "test-util"))]
+pub mod test_lines;
+#[cfg(test)]
+mod test_random;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
 #[cfg(any(test, feature = "test-util"))]

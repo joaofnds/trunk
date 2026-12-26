@@ -4,8 +4,8 @@ use trunk_lib::commands::registry;
 use trunk_lib::repo_changed::RepoChanged;
 
 use crate::common::context::TestContext;
-use crate::common::serve::answer::Answer;
-use crate::serve::fixtures::answers::{refused, strings};
+use crate::common::serve::answer::{Answer, refused};
+use crate::serve::fixtures::answers::strings;
 use crate::serve::fixtures::held_commit::hold_a_commit;
 use crate::serve::fixtures::server::{harness, repository};
 

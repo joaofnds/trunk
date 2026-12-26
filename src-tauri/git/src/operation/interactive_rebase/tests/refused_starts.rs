@@ -4,13 +4,13 @@ use std::process::Command;
 use git2::Repository;
 
 use super::fixture::{
-    dropped, four_commits, is_stopped, list_from, picked, squashed, start_from, start_over,
-    with_a_merge,
+    dropped, four_commits, list_from, picked, squashed, start_from, start_over, with_a_merge,
 };
 use crate::commit_id::CommitId;
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::interactive_rebase::start;
+use crate::test_repo::stops::{is_rebasing, merge_stopped_on_a_conflict};
 use crate::test_repo::{TestRepository, commit_files, commit_what_is_staged};
 
 const REFUSES_TO_ABORT: &str = r#"
@@ -32,7 +32,7 @@ fn git_that_will_not_abort(repo: &Repository) -> Command {
 }
 
 fn assert_untouched(repository: &TestRepository, before: CommitId) {
-    assert!(!is_stopped(repository));
+    assert!(!is_rebasing(repository));
     repository.assert_head_at("main");
     assert_eq!(repository.id_of("HEAD"), before);
 }
@@ -186,9 +186,7 @@ fn over_an_edit_git_would_lose() {
 
 #[test]
 fn while_a_merge_is_stopped_on_a_conflict() {
-    let repository = TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build();
+    let repository = merge_stopped_on_a_conflict();
     let [base, last] = ["HEAD~1", "HEAD"].map(|name| repository.id_of(name));
 
     let refused = start_over(&repository, base, &[picked(last)]).unwrap_err();
@@ -247,6 +245,6 @@ fn keep_the_rebase_that_a_file_stands_in_the_way_of() {
 
     assert_eq!(refused.code, Code::RebaseError);
     assert!(refused.message.contains("c4.txt"), "{refused:?}");
-    assert!(is_stopped(&repository));
+    assert!(is_rebasing(&repository));
     repository.assert_file_content("c4.txt", "mine");
 }

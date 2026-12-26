@@ -8,7 +8,8 @@ use crate::git_process;
 use crate::staging::stage_paths;
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::histories::one_commit;
-use crate::test_repo::{TestRepository, commit_files, file, fixture, leave_out};
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
+use crate::test_repo::{commit_files, file, fixture, leave_out};
 
 fn stage_all(repo: &Repository) -> Result<(), TrunkError> {
     super::stage_all(repo, git_process::on_path)
@@ -146,9 +147,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
 /// Shown as text, the conflicted file's name is the same as the other file's.
 #[test]
 fn stages_a_file_beside_a_conflicted_one_whose_name_is_not_utf_8() {
-    let repository = TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build();
+    let repository = merge_stopped_on_a_conflict();
     let conflicted = b"version-\xff.txt";
     let repo = repository.repo();
     let mut index = repo.index().unwrap();
@@ -184,9 +183,7 @@ fn stages_a_file_beside_a_conflicted_one_whose_name_is_not_utf_8() {
 
 #[test]
 fn leaves_a_conflict_that_holds_their_side_alone() {
-    let repository = TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build();
+    let repository = merge_stopped_on_a_conflict();
     let repo = repository.repo();
     let mut index = repo.index().unwrap();
     for stage in 1..=2 {

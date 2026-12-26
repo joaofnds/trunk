@@ -1,5 +1,6 @@
 use super::*;
-use git2::{Oid, Repository};
+use crate::history::file_history::test_edits::{committed, write};
+use git2::Oid;
 use std::ops::RangeInclusive;
 use trunk_git::error::Code;
 use trunk_git::history_start::HistoryStart;
@@ -37,15 +38,6 @@ fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> ShownSt
         start: HistoryStart::new(commit, path),
         lines: lines.map(|lines| lines.try_into().unwrap()),
     })
-}
-
-fn committed(repo: &Repository, text: &str) -> Oid {
-    commit_files_as(repo, &[("a.txt", Some(text))], &by("Mia", 100), "One");
-    head_commit(repo)
-}
-
-fn write(dir: &Path, path: &str, text: &str) {
-    std::fs::write(dir.join(path), text).unwrap();
 }
 
 #[test]

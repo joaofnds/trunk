@@ -1,6 +1,7 @@
-use super::fixture::{base_of, conflicted_between, lines, read};
+use super::fixture::{base_of, conflicted_between, read};
 use crate::conflict_resolution::MergeBaseView;
 use crate::conflicted_file::MergeRegion;
+use crate::test_lines::lines;
 use crate::test_repo::TestRepository;
 
 const ONE_LINE: [&str; 3] = ["base\n", "ours\n", "theirs\n"];

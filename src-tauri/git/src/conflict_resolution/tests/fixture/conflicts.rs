@@ -7,14 +7,6 @@ use crate::test_repo::{RepositoryBuilder, TestRepository, conflict};
 const BASE: i32 = 1;
 const INCOMING: i32 = 3;
 
-/// A merge of `feature` into `main` that stopped on `file.txt`, which holds
-/// `main content` on one side and `feature content` on the other.
-pub(in super::super) fn conflicted_file() -> TestRepository {
-    TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build()
-}
-
 /// `file.txt` in conflict, with these for its base, its current and its incoming side.
 pub(in super::super) fn conflicted_between(versions: [&str; 3]) -> TestRepository {
     let repository = TestRepository::new_empty();

@@ -1,13 +1,8 @@
-use std::path::PathBuf;
-
 use notify::event::{AccessKind, AccessMode, CreateKind, Flag, ModifyKind, RemoveKind};
 use notify::{Event, EventKind};
 
 use super::{Changes, Paths};
-
-fn paths(names: &[&str]) -> Changes {
-    Changes::Paths(Paths::of(names.iter().map(PathBuf::from)).unwrap())
-}
+use crate::test_changes::paths;
 
 #[test]
 fn no_paths_make_no_set_of_changed_paths() {

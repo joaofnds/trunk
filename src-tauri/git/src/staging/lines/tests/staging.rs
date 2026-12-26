@@ -3,14 +3,14 @@ use std::os::unix::fs::symlink;
 
 use super::actions::{stage_hunk, stage_hunk_shown_with, stage_these_lines};
 use super::hunks::{
-    ignoring_whitespace, numbered, two_alike_blocks, unstaged_hunk, unstaged_hunk_shown_with,
-    with_context,
+    ignoring_whitespace, two_alike_blocks, unstaged_hunk, unstaged_hunk_shown_with, with_context,
 };
 use super::on_disk::{
     EXECUTABLE, index_paths, staged_bytes, staged_mode, staged_text, write_executable,
 };
 use crate::error::Code;
 use crate::status::{Change, working_tree};
+use crate::test_lines::numbered;
 use crate::test_repo::{commit_files, conflict, file, fixture, mark_intent_to_add};
 
 #[test]

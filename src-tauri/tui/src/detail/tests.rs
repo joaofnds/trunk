@@ -1,18 +1,10 @@
 use std::fs;
 
 use trunk_git::status::{Change, ChangedFile, working_tree};
-use trunk_git::test_repo::{fixture, stage_link};
+use trunk_git::test_repo::{file, fixture, stage_link};
 
 use super::{Changes, Detail, Selection, commit, read};
 use crate::fixture::commit_files;
-
-fn file(path: &str, change: Change) -> ChangedFile {
-    ChangedFile {
-        path: path.into(),
-        old_path: None,
-        change,
-    }
-}
 
 #[test]
 fn a_commit_lists_the_files_it_changed_against_its_first_parent_with_line_counts() {

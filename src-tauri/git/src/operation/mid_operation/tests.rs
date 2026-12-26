@@ -1,12 +1,10 @@
 use super::has_unmerged_paths;
-use crate::test_repo::TestRepository;
 use crate::test_repo::histories::one_commit;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 #[test]
 fn a_conflict_leaves_unmerged_paths() {
-    let repository = TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build();
+    let repository = merge_stopped_on_a_conflict();
 
     assert!(has_unmerged_paths(&repository.repo()).unwrap());
 }

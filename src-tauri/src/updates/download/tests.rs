@@ -2,7 +2,7 @@ use tauri::App;
 use tauri::test::MockRuntime;
 
 use super::*;
-use crate::updates::fixture::{PACKAGE, offering_app, prepared_app};
+use crate::updates::fixture::{PACKAGE, offering_app, offline, prepared_app};
 use crate::updates::{Phase, cancel, prepare, status};
 
 #[test]
@@ -36,10 +36,6 @@ fn download_progress_rounds_half_a_percent_up_as_the_panel_does() {
     assert_eq!(shown(0), Some(0));
     assert_eq!(shown(1), Some(1));
     assert_eq!(shown(2), None);
-}
-
-fn offline() -> TrunkError {
-    TrunkError::new(Code::UpdateUndelivered, "offline")
 }
 
 fn download_answering(app: &App<MockRuntime>, answer: Result<Vec<u8>, TrunkError>) -> UpdateStatus {

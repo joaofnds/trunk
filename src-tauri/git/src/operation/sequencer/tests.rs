@@ -7,13 +7,10 @@ use crate::commit_id::CommitId;
 use crate::git_process::on_path;
 use crate::operation::{cherry_pick, revert};
 use crate::test_repo::histories::{diverged_on_one_file, on_a_branch_with_no_commit, two_commits};
+use crate::test_repo::stops::resolve;
 use crate::test_repo::{TestRepository, git, git_that_stops, stage, unstage_everything};
 
 const MESSAGE: &str = "#12 pick the change\n\n# Why\nit is ready\n";
-
-fn resolve(repository: &TestRepository) {
-    stage(&repository.repo(), &[("file.txt", "resolved")]);
-}
 
 mod a_cherry_pick {
     use super::*;

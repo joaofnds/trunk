@@ -4,6 +4,7 @@ use git2::{ObjectType, Oid, Repository};
 
 use super::cleaned;
 use crate::line_origin::Refusal;
+use crate::test_random::SeededRandom;
 use crate::test_repo::{commit_files, fixture, git};
 use crate::working_tree_diff::index_to_working_tree;
 
@@ -172,15 +173,11 @@ fn stores_every_ident_file_it_does_not_refuse_as_git_does() {
         b"\x01",
         b"\xff\xfe",
     ];
-    let mut random = 577_u64;
+    let mut random = SeededRandom::from_seed(577);
     let (mut collapsed, mut refused) = (0, 0);
     for case in 0..120 {
-        let raw: Vec<u8> = (0..random_below(&mut random, 8))
-            .flat_map(|_| {
-                PIECES[random_below(&mut random, PIECES.len())]
-                    .iter()
-                    .copied()
-            })
+        let raw: Vec<u8> = (0..random.below(8))
+            .flat_map(|_| PIECES[random.below(PIECES.len())].iter().copied())
             .collect();
         let (dir, repo) = fixture();
         configure(&repo, "* ident\n");
@@ -206,13 +203,6 @@ fn stores_every_ident_file_it_does_not_refuse_as_git_does() {
         collapsed >= 10 && refused >= 10,
         "{collapsed} collapsed, {refused} refused"
     );
-}
-
-fn random_below(state: &mut u64, bound: usize) -> usize {
-    *state = state
-        .wrapping_mul(6_364_136_223_846_793_005)
-        .wrapping_add(1_442_695_040_888_963_407);
-    usize::try_from(*state >> 33).unwrap() % bound
 }
 
 #[test]

@@ -99,12 +99,11 @@ mod of_a_change_head_already_has {
 
 mod is_refused {
     use super::*;
+    use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
     #[test]
     fn while_a_merge_is_stopped_on_a_conflict() {
-        let repository = TestRepository::builder()
-            .with_a_conflict_over("file.txt")
-            .build();
+        let repository = merge_stopped_on_a_conflict();
 
         let refused = pick_feature(&repository).unwrap_err();
 

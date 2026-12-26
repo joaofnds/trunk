@@ -1,7 +1,6 @@
 use serde_json::Value;
 
 use crate::common::context::TestContext;
-use crate::common::serve::answer::Answer;
 
 pub(crate) fn strings<'a>(rows: &'a Value, field: &str) -> Vec<&'a str> {
     rows.as_array()
@@ -9,10 +8,6 @@ pub(crate) fn strings<'a>(rows: &'a Value, field: &str) -> Vec<&'a str> {
         .iter()
         .map(|row| row[field].as_str().unwrap())
         .collect()
-}
-
-pub(crate) fn refused(code: &str) -> Answer {
-    Answer::Refused { code: code.into() }
 }
 
 pub(crate) fn neither_events_nor_beats(messages: &[Value]) -> Vec<Value> {

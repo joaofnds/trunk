@@ -1,17 +1,10 @@
 use git2::{Oid, Repository, Time};
-use tempfile::TempDir;
 
 use super::{Commit, Signature};
+use crate::test_repo::fixture;
 
 const WRITTEN_AT: i64 = 1_700_000_000;
 const COMMITTED_AT: i64 = 1_700_000_600;
-
-fn fixture() -> (TempDir, Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = Repository::init(dir.path()).unwrap();
-
-    (dir, repo)
-}
 
 fn commit(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
     let author =
@@ -218,6 +211,7 @@ mod when_its_header_names_an_encoding {
 mod looking_one_up {
     use super::*;
     use crate::commit::find;
+    use crate::test_repo::fixture;
 
     #[test]
     fn gives_the_commit() {

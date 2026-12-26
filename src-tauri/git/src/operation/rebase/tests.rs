@@ -1,9 +1,9 @@
 use super::*;
 use crate::git_process::on_path;
 use crate::operation::conflict_stop::StoppedOperation;
-use crate::operation::in_progress::OperationKind;
 use crate::test_repo::histories::on_feature_diverged_on_one_file;
-use crate::test_repo::{TestRepository, git, git_that_stops, stage};
+use crate::test_repo::stops::{is_rebasing, resolve};
+use crate::test_repo::{TestRepository, git, git_that_stops};
 
 fn onto_main(repository: &TestRepository) -> Result<Outcome, TrunkError> {
     start(&repository.repo(), &RefName("main".to_owned()), on_path)
@@ -47,14 +47,6 @@ fn stopped_in_a_list_edited_with(editor: &str) -> TestRepository {
     git_that_stops(repository.repo_path(), &["rebase", "--interactive", "main"]);
 
     repository
-}
-
-fn resolve(repository: &TestRepository) {
-    stage(&repository.repo(), &[("file.txt", "resolved")]);
-}
-
-fn is_rebasing(repository: &TestRepository) -> bool {
-    OperationKind::under_way(&repository.repo()) == Some(OperationKind::Rebase)
 }
 
 fn stopped_at(repository: &TestRepository) -> String {
@@ -402,6 +394,7 @@ mod one_killed_before_it_began {
     use super::*;
     use crate::stash;
     use crate::test_repo::keep_git_files;
+    use crate::test_repo::stops::is_rebasing;
 
     #[test]
     fn is_aborted_with_the_uncommitted_change_back_in_place() {

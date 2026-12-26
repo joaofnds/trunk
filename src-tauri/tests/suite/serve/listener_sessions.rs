@@ -2,9 +2,8 @@ use serde_json::Value;
 use serde_json::json;
 
 use crate::common::context::TestContext;
-use crate::common::serve::answer::Answer;
+use crate::common::serve::answer::{Answer, refused};
 use crate::serve::fixtures::answers::neither_events_nor_beats;
-use crate::serve::fixtures::answers::refused;
 use crate::serve::fixtures::answers::strings;
 use crate::serve::fixtures::held_commit::commit_held_by_a_hook;
 use crate::serve::fixtures::server::OWNER;

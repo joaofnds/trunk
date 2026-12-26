@@ -2,11 +2,12 @@ use std::fs;
 use std::os::unix::fs::symlink;
 
 use super::fixture::{
-    conflicted_between, conflicted_file, deleted_on_the_incoming_side, read, record_every_side_as,
+    conflicted_between, deleted_on_the_incoming_side, read, record_every_side_as,
     replace_the_incoming_side,
 };
 use crate::error::Code;
 use crate::test_repo::TestRepository;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 fn refusal(repository: &TestRepository) -> Code {
     read(repository, "file.txt").unwrap_err().code
@@ -24,7 +25,7 @@ fn where_the_file_has_no_conflict() {
 
 #[test]
 fn where_the_file_is_missing_from_the_working_tree() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     fs::remove_file(repository.repo_path().join("file.txt")).unwrap();
 
     assert_eq!(refusal(&repository), Code::MissingFile);
@@ -32,7 +33,7 @@ fn where_the_file_is_missing_from_the_working_tree() {
 
 #[test]
 fn where_the_sides_are_links() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     record_every_side_as(&repository, 0o120_000);
 
     assert_eq!(refusal(&repository), Code::LinkConflict);
@@ -40,7 +41,7 @@ fn where_the_sides_are_links() {
 
 #[test]
 fn where_a_link_stands_in_the_files_place() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let outside = tempfile::tempdir().unwrap();
     let secret = outside.path().join("secret.txt");
     let file = repository.repo_path().join("file.txt");
@@ -52,7 +53,7 @@ fn where_a_link_stands_in_the_files_place() {
 
 #[test]
 fn where_the_file_is_not_utf_8() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(
         "file.txt",
         b"<<<<<<< HEAD\n\xff\xfe\n=======\nfeature content\n>>>>>>> feature\n",
@@ -70,7 +71,7 @@ fn where_the_file_is_binary() {
 
 #[test]
 fn where_only_one_side_is_binary() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     replace_the_incoming_side(&repository, b"incoming\0version");
 
     assert_eq!(refusal(&repository), Code::BinaryConflict);
@@ -78,7 +79,7 @@ fn where_only_one_side_is_binary() {
 
 #[test]
 fn where_the_markers_do_not_close() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(
         "file.txt",
         "<<<<<<< HEAD\nmain content\n=======\nfeature content\n",

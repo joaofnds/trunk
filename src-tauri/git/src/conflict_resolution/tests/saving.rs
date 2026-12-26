@@ -5,15 +5,16 @@ use std::io::Read as _;
 
 use git2::Repository;
 
-use super::fixture::{conflicted_file, is_conflicted, read, record_every_side_as, save, save_over};
+use super::fixture::{is_conflicted, read, record_every_side_as, save, save_over};
 use crate::conflict_resolution::{self, ConflictSides, Draft, MergeReadPurpose};
 use crate::error::Code;
 use crate::git_process::on_path;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, git, git_that_stops};
 
 #[test]
 fn stages_what_it_writes() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
 
     save(&repository, "file.txt", "resolved").unwrap();
 
@@ -24,7 +25,7 @@ fn stages_what_it_writes() {
 
 #[test]
 fn leaves_nothing_of_its_own_in_the_git_folder() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let before = names_in_the_git_folder(&repository);
 
     save(&repository, "file.txt", "resolved").unwrap();
@@ -41,7 +42,7 @@ fn names_in_the_git_folder(repository: &TestRepository) -> BTreeSet<OsString> {
 
 #[test]
 fn reaches_a_program_that_has_the_file_open() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let mut open = File::open(repository.repo_path().join("file.txt")).unwrap();
 
     save(&repository, "file.txt", "resolved").unwrap();
@@ -53,7 +54,7 @@ fn reaches_a_program_that_has_the_file_open() {
 
 #[test]
 fn reaches_the_files_second_name() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let [first, second] = ["file.txt", "second.txt"].map(|name| repository.repo_path().join(name));
     fs::hard_link(first, second).unwrap();
 
@@ -64,7 +65,7 @@ fn reaches_the_files_second_name() {
 
 #[test]
 fn stages_an_executable_file_as_one_where_the_disk_cannot_tell() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     record_every_side_as(&repository, 0o100_755);
     repository.set_config(&[("core.fileMode", "false")]);
 
@@ -75,7 +76,7 @@ fn stages_an_executable_file_as_one_where_the_disk_cannot_tell() {
 
 #[test]
 fn keeps_what_another_writer_staged_first() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let revision = read(&repository, "file.txt").unwrap().revision;
 
     repository
@@ -90,7 +91,7 @@ fn keeps_what_another_writer_staged_first() {
 
 #[test]
 fn stages_in_the_worktree_it_is_done_in_alone() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let linked = repository.worktrees_dir().join("linked");
     git(
         repository.repo_path(),
@@ -114,7 +115,7 @@ mod while_another_git_holds_the_index {
     use super::*;
 
     fn saved_but_not_staged() -> (TestRepository, String) {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         let lock = repository.repo().path().join("index.lock");
         File::create_new(&lock).unwrap();
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::history::file_history::test_edits::{committed, write};
 use git2::{Oid, Repository};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{
@@ -25,21 +26,12 @@ async fn history_starts(dir: &Path, shown: ShownFile, path: &[u8]) -> Vec<FileSt
     file_starts(dir, below).await.unwrap()
 }
 
-fn committed(repo: &Repository, text: &str) -> Oid {
-    commit_files_as(repo, &[("a.txt", Some(text))], &by("Mia", 100), "One");
-    head_commit(repo)
-}
-
 fn next(repo: &Repository, files: &[(&str, Option<&str>)]) -> Oid {
     let after = repo.head().ok().map_or(100, |head| {
         head.peel_to_commit().unwrap().time().seconds() + 1
     });
     commit_files_as(repo, files, &by("Mia", after), "Next");
     head_commit(repo)
-}
-
-fn write(dir: &Path, path: &str, text: &str) {
-    std::fs::write(dir.join(path), text).unwrap();
 }
 
 #[tokio::test]

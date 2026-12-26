@@ -1,12 +1,7 @@
 use super::*;
+use crate::history::blame::test_blames::{PLAIN, authors};
 use git2::Repository;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
-
-const PLAIN: Detection = Detection {
-    ignore_whitespace: false,
-    moves: false,
-    copies: false,
-};
 
 async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
     let query = BlameQuery {
@@ -56,20 +51,6 @@ async fn blame_line_two(dir: &Path, ignore_lists: IgnoreLists) -> Result<Blame, 
     };
 
     blame(dir, &query).await
-}
-
-fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
-    blame
-        .runs
-        .iter()
-        .map(|run| {
-            (
-                run.line,
-                run.count,
-                blame.commits[&run.commit].author_name.as_str(),
-            )
-        })
-        .collect()
 }
 
 async fn blame_detecting(

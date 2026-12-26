@@ -1,12 +1,14 @@
-use super::fixture::{conflicted_between, conflicted_file, lines, read, record_the_base_as};
+use super::fixture::{conflicted_between, read, record_the_base_as};
 use crate::conflict_resolution::{ConflictSides, MergeReadPurpose};
 use crate::conflicted_file::MergeRegion;
 use crate::error::Code;
+use crate::test_lines::lines;
 use crate::test_repo::TestRepository;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 #[test]
 fn has_the_sides_of_the_conflict_git_wrote() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
 
     let sides = read(&repository, "file.txt").unwrap();
 
@@ -70,7 +72,7 @@ fn finds_markers_of_the_size_the_attributes_set() {
 /// Git writes markers of its default size where the attribute holds no usable one.
 #[test]
 fn finds_markers_of_the_default_size_where_the_attributes_set_zero() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(".gitattributes", "file.txt conflict-marker-size=0\n");
 
     let sides = read(&repository, "file.txt").unwrap();
@@ -86,7 +88,7 @@ fn finds_markers_of_the_default_size_where_the_attributes_set_zero() {
 
 #[test]
 fn has_no_base_where_it_was_a_link() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     record_the_base_as(&repository, 0o120_000);
 
     let sides = read(&repository, "file.txt").unwrap();
@@ -128,7 +130,7 @@ fn finds_the_conflict_in_a_file_git_did_not_merge() {
 
 #[test]
 fn finds_the_conflict_in_a_file_the_binary_driver_did_not_merge() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     repository.write(".gitattributes", "file.txt merge=binary\n");
     repository.write("file.txt", "main content");
 
@@ -156,7 +158,7 @@ mod once_the_user_resolved_the_file {
 
     #[test]
     fn has_what_they_wrote_as_merged() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "both\n");
 
         let sides = read(&repository, "file.txt").unwrap();
@@ -166,7 +168,7 @@ mod once_the_user_resolved_the_file {
 
     #[test]
     fn has_what_they_wrote_as_merged_where_git_did_not_merge_it() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write(".gitattributes", "file.txt -merge\n");
         repository.write("file.txt", "both\n");
 
@@ -177,7 +179,7 @@ mod once_the_user_resolved_the_file {
 
     #[test]
     fn has_the_current_side_as_merged_where_they_kept_it() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "main content");
 
         let sides = read(&repository, "file.txt").unwrap();
@@ -196,7 +198,7 @@ mod to_take_a_side {
 
     #[test]
     fn has_what_the_editor_has() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
 
         let sides = read_to_take_a_side(&repository);
 
@@ -205,7 +207,7 @@ mod to_take_a_side {
 
     #[test]
     fn is_refused_once_the_file_holds_no_conflict() {
-        let repository = conflicted_file();
+        let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "main content");
 
         let sides = read_to_take_a_side(&repository);

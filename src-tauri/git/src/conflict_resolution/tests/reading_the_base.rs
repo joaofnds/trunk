@@ -1,7 +1,8 @@
-use super::fixture::{base_of, conflicted_between, conflicted_file, read};
+use super::fixture::{base_of, conflicted_between, read};
 use crate::conflict_resolution::{MergeBaseSelection, MergeBaseView, ShownBase};
 use crate::error::Code;
 use crate::test_repo::TestRepository;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 
 const BASE: &str = "start\nancestor\nend\n";
 
@@ -72,7 +73,7 @@ fn is_refused_where_it_is_binary() {
 
 #[test]
 fn is_refused_where_the_editor_shows_another() {
-    let repository = conflicted_file();
+    let repository = merge_stopped_on_a_conflict();
     let before = read(&conflicted_between(["other", "ours", "theirs"]), "file.txt").unwrap();
     let shown = ShownBase {
         file: "file.txt",

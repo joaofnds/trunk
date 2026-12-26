@@ -5,16 +5,11 @@ use crate::git_process::on_path;
 use crate::operation::conflict_stop::StoppedOperation;
 use crate::operation::heads::merge_heads;
 use crate::test_repo::histories::{diverged, diverged_on_one_file, feature_ahead, one_commit};
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, git, stage};
 
 fn begin(repository: &TestRepository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
     start(&repository.repo(), &RefName(branch.to_owned()), on_path)
-}
-
-fn stopped_on_a_conflict() -> TestRepository {
-    TestRepository::builder()
-        .with_a_conflict_over("file.txt")
-        .build()
 }
 
 fn ready(message: &str) -> MergeBeginResult {
@@ -225,7 +220,7 @@ mod one_git_refuses {
 
     #[test]
     fn is_refused_while_another_is_stopped_on_a_conflict() {
-        let repository = stopped_on_a_conflict();
+        let repository = merge_stopped_on_a_conflict();
 
         let refused = begin(&repository, "feature").unwrap_err();
 
@@ -251,7 +246,7 @@ mod concluding_one {
 
     #[test]
     fn commits_the_resolution_under_the_message_as_it_was_written() {
-        let repository = stopped_on_a_conflict();
+        let repository = merge_stopped_on_a_conflict();
         stage(&repository.repo(), &[("file.txt", "resolved")]);
         let parents = ["HEAD", "feature"].map(|name| repository.id_of(name));
         let message = "#123 merge the feature\n\n# Why\nit is ready\n";
@@ -266,7 +261,7 @@ mod concluding_one {
 
     #[test]
     fn takes_in_what_another_writer_staged_first() {
-        let repository = stopped_on_a_conflict();
+        let repository = merge_stopped_on_a_conflict();
         stage(&repository.repo(), &[("file.txt", "resolved")]);
 
         repository
@@ -281,7 +276,7 @@ mod concluding_one {
 
     #[test]
     fn commits_none_of_what_is_staged_where_it_was_ended_elsewhere() {
-        let repository = stopped_on_a_conflict();
+        let repository = merge_stopped_on_a_conflict();
         abort(&repository.repo(), on_path).unwrap();
         stage(&repository.repo(), &[("file.txt", "unrelated")]);
         let before = repository.id_of("HEAD");
@@ -302,7 +297,7 @@ mod aborting_one {
 
     #[test]
     fn gives_the_branch_its_files_back() {
-        let repository = stopped_on_a_conflict();
+        let repository = merge_stopped_on_a_conflict();
 
         abort(&repository.repo(), on_path).unwrap();
 
@@ -313,7 +308,7 @@ mod aborting_one {
 
     #[test]
     fn leaves_no_conflict_where_another_writer_staged_first() {
-        let repository = stopped_on_a_conflict();
+        let repository = merge_stopped_on_a_conflict();
 
         repository
             .act_while_another_writer_stages("a.txt", || abort(&repository.repo(), on_path))

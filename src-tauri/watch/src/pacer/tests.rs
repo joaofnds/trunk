@@ -1,19 +1,14 @@
-use std::path::PathBuf;
 use std::time::Duration;
 
 use super::{
     APP_WRITE_RECHECK, Changes, GATHER_WINDOW, LOCK_PATIENCE, PACING_INTERVAL, Pacer, Writer,
 };
-use crate::changes::Paths;
+use crate::test_changes::paths;
 
 const START: Duration = Duration::from_millis(100);
 
 const fn ms(count: u64) -> Duration {
     Duration::from_millis(count)
-}
-
-fn paths(names: &[&str]) -> Changes {
-    Changes::Paths(Paths::of(names.iter().map(PathBuf::from)).unwrap())
 }
 
 const fn unlocked() -> Writer {
