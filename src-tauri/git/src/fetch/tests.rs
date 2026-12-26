@@ -1,7 +1,7 @@
 use super::*;
 use crate::operation::conflict_stop::Outcome;
 use crate::stash;
-use crate::test_repo::{by, commit_files, fixture, stage};
+use crate::test_repo::{add_to_config, by, commit_files, fixture, stage};
 
 /// What the check makes of a remote with `refspecs`, or nothing when it leaves it out.
 fn checked(refspecs: &[&str]) -> Option<bool> {
@@ -16,6 +16,31 @@ fn checked(refspecs: &[&str]) -> Option<bool> {
 
     let mut remotes = preflight(dir.path()).unwrap().remotes;
     remotes.pop().map(|remote| remote.writes_only_copies)
+}
+
+#[test]
+fn a_remote_whose_name_is_not_text_leaves_the_others_to_fetch() {
+    let (_dir, repo) = fixture();
+    add_to_config(&repo, "[remote \"origin\"]\n\turl = elsewhere\n");
+    add_to_config(&repo, b"[remote \"caf\xe9\"]\n\turl = elsewhere\n");
+
+    let remotes = applicable_remotes(&repo).unwrap();
+
+    assert_eq!(remotes, [RemoteName("origin".to_owned())]);
+}
+
+#[test]
+fn a_remote_the_user_leaves_out_of_every_fetch_is_not_checked() {
+    let (_dir, repo) = fixture();
+    add_to_config(&repo, "[remote \"origin\"]\n\turl = elsewhere\n");
+    add_to_config(
+        &repo,
+        "[remote \"archive\"]\n\turl = elsewhere\n\tskipFetchAll = true\n",
+    );
+
+    let remotes = applicable_remotes(&repo).unwrap();
+
+    assert_eq!(remotes, [RemoteName("origin".to_owned())]);
 }
 
 macro_rules! checks {

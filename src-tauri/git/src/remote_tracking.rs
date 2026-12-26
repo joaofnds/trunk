@@ -6,7 +6,7 @@ use crate::remote_name::RemoteName;
 /// `Repository::branch_remote_name` does.
 #[derive(Default)]
 pub struct Remotes<'repo> {
-    configured_names: Option<git2::string_array::StringArray>,
+    configured_names: Vec<RemoteName>,
     remotes: Vec<git2::Remote<'repo>>,
 }
 
@@ -56,16 +56,14 @@ impl<'repo> Remotes<'repo> {
     ///
     /// Returns the git error when the repository's remotes will not list.
     pub fn read(repo: &'repo git2::Repository) -> Result<Self, git2::Error> {
-        let names = repo.remotes()?;
-        let remotes = names
+        let configured_names = RemoteName::configured(repo)?;
+        let remotes = configured_names
             .iter()
-            .flatten()
-            .flatten()
-            .filter_map(|name| repo.find_remote(name).ok())
+            .filter_map(|RemoteName(name)| repo.find_remote(name).ok())
             .collect();
 
         Ok(Self {
-            configured_names: Some(names),
+            configured_names,
             remotes,
         })
     }
@@ -109,16 +107,11 @@ impl<'repo> Remotes<'repo> {
     fn owns_default_slot(&self, alias: &HeadAlias<'_>) -> bool {
         // A conventional alias can survive without its remote's config. A
         // slashful prefix needs a declared remote, even if its refspec is bad.
-        let Some(names) = &self.configured_names else {
-            return false;
-        };
-
         if alias.remote.contains('/')
-            && !names
+            && !self
+                .configured_names
                 .iter()
-                .flatten()
-                .flatten()
-                .any(|name| name == alias.remote)
+                .any(|RemoteName(name)| name == alias.remote)
         {
             return false;
         }

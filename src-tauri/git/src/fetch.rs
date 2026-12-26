@@ -12,15 +12,14 @@ use crate::setting;
 /// Returns a repository or configuration read error.
 pub fn applicable_remotes(repo: &Repository) -> Result<Vec<RemoteName>, TrunkError> {
     let config = repo.config()?;
-    let mut names = Vec::new();
-    for name in &repo.remotes()? {
-        if let Some(name) = name?
-            && setting::boolean(&config, &format!("remote.{name}.skipFetchAll"))? != Some(true)
-        {
-            names.push(RemoteName(name.to_owned()));
+    let mut applicable = Vec::new();
+    for name in RemoteName::configured(repo)? {
+        if setting::boolean(&config, &format!("remote.{name}.skipFetchAll"))? != Some(true) {
+            applicable.push(name);
         }
     }
-    Ok(names)
+
+    Ok(applicable)
 }
 
 pub struct FetchPreflight {
