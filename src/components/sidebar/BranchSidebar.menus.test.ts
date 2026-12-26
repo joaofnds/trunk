@@ -6,6 +6,7 @@ import {
 	makeStash,
 } from "../../__tests__/helpers/factories.js";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
+import { LANDED } from "../../__tests__/helpers/outcomes.js";
 import { aPull } from "../../__tests__/helpers/pulled.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -216,7 +217,10 @@ describe("BranchSidebar stash menu", () => {
 	});
 
 	it("takes a popped stash off the list", async () => {
-		host.answers("stash_pop", takeTheStash);
+		host.answers("stash_pop", async () => {
+			await takeTheStash();
+			return LANDED;
+		});
 
 		await sidebar.choose("Pop", "stash@{0}");
 

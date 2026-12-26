@@ -1,11 +1,11 @@
 use std::fs;
 
 use super::fixture::{
-    conflicting_with_a_commit, stash_staged, stash_with_untracked_files, stashes,
+    conflicting_with_a_commit, stash_staged, stash_with_untracked_files, stashes, stopped_on,
     with_an_edit_in_the_way, with_another_file_staged, with_the_stashed_file_staged,
 };
 use crate::error::{Code, TrunkError};
-use crate::stash::{APPLY_CONFLICT_MESSAGE, apply};
+use crate::stash::apply;
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{ChangedPaths, TestRepository, leave_out, stage, stage_removal};
 
@@ -24,12 +24,9 @@ fn brings_the_change_back_and_keeps_the_entry() {
 fn answers_a_conflict_with_a_commit_made_since() {
     let (repository, stash) = conflicting_with_a_commit();
 
-    let refused = apply(&mut repository.repo(), stash).unwrap_err();
+    let outcome = apply(&mut repository.repo(), stash).unwrap();
 
-    assert_eq!(
-        refused,
-        TrunkError::new(Code::ConflictState, APPLY_CONFLICT_MESSAGE)
-    );
+    assert_eq!(outcome, stopped_on(stash));
     assert_eq!(stashes(&repository)[0].oid, stash);
 }
 
@@ -176,7 +173,7 @@ mod when_a_conflict_is_in_progress {
     fn refuses_and_leaves_the_conflict() {
         let (repository, conflicting) = conflicting_with_a_commit();
         let other = stash_staged(&repository, &[("other.txt", "stashed")]);
-        apply(&mut repository.repo(), conflicting).unwrap_err();
+        apply(&mut repository.repo(), conflicting).unwrap();
 
         let refused = apply(&mut repository.repo(), other).unwrap_err();
 

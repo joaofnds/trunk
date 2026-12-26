@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use git2::Repository;
 
 use crate::commit_id::CommitId;
+use crate::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::error::{Code, TrunkError};
 use crate::git_path::git_path;
 use crate::mid_operation::has_unmerged_paths;
@@ -17,11 +18,6 @@ use apply::apply_keeping_staged;
 
 pub(crate) use removal::remove;
 pub use save::save_staged;
-
-/// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
-const POP_CONFLICT_MESSAGE: &str = "Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.";
-const APPLY_CONFLICT_MESSAGE: &str =
-    "Stash applied with conflicts. Resolve conflicts before continuing";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stash {
@@ -80,38 +76,43 @@ pub fn is_listed(repo: &mut Repository, oid: CommitId) -> Result<bool, git2::Err
 
 /// # Errors
 ///
-/// Returns `stash_not_found` when `oid` is no longer in the stash list, `conflict_state`
-/// when the apply conflicts, and the git error otherwise.
-pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
+/// Returns `stash_not_found` when `oid` is no longer in the stash list,
+/// `stash_overlaps_staged` or `stash_overwrites_changes` when it changes a file the user has
+/// changed, `unresolved_conflicts` while another conflict waits, and the git error
+/// otherwise.
+pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<Outcome, TrunkError> {
     write_gate::hold(repo, |repo| {
         // Apply and drop separately rather than `stash_pop`: git2's pop drops the entry
         // even when it applied with conflicts, leaving the user's stashed work nowhere
         // once they clear the conflict markers. Real `git stash pop` keeps it, and so
         // does this.
-        apply_keeping_staged(repo, oid)?;
-        if has_unmerged_paths(repo)? {
-            return Err(TrunkError::new(Code::ConflictState, POP_CONFLICT_MESSAGE));
+        let outcome = bring_back(repo, oid)?;
+        if outcome == Outcome::Landed {
+            // Another git may have dropped it while it was applied.
+            remove(repo, oid)?;
         }
 
-        // Another git may have dropped it while it was applied.
-        remove(repo, oid)?;
-        Ok(())
+        Ok(outcome)
     })
 }
 
 /// # Errors
 ///
-/// Returns `stash_not_found` when `oid` is no longer in the stash list, `conflict_state`
-/// when the apply conflicts, and the git error otherwise.
-pub fn apply(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
-    write_gate::hold(repo, |repo| {
-        apply_keeping_staged(repo, oid)?;
-        if has_unmerged_paths(repo)? {
-            return Err(TrunkError::new(Code::ConflictState, APPLY_CONFLICT_MESSAGE));
-        }
+/// Refuses as [`pop`] does.
+pub fn apply(repo: &mut Repository, oid: CommitId) -> Result<Outcome, TrunkError> {
+    write_gate::hold(repo, |repo| bring_back(repo, oid))
+}
 
-        Ok(())
-    })
+fn bring_back(repo: &mut Repository, oid: CommitId) -> Result<Outcome, TrunkError> {
+    apply_keeping_staged(repo, oid)?;
+    if !has_unmerged_paths(repo)? {
+        return Ok(Outcome::Landed);
+    }
+
+    Ok(Outcome::Stopped(ConflictStop {
+        operation: StoppedOperation::Stash,
+        commit: oid,
+    }))
 }
 
 /// # Errors

@@ -1,5 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
 use trunk_git::stash::{self, Stash};
 
@@ -16,7 +17,7 @@ impl TestContext {
         self.list_stashes().unwrap()[0].oid
     }
 
-    pub(crate) fn stash_pop(&self, oid: CommitId) -> Result<(), TrunkError> {
+    pub(crate) fn stash_pop(&self, oid: CommitId) -> Result<Outcome, TrunkError> {
         stash::pop(&mut self.repo(), oid)
     }
 

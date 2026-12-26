@@ -1,12 +1,20 @@
 use git2::StashFlags;
 
 use crate::commit_id::CommitId;
+use crate::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::stash::{Stash, list, save_staged};
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, by, commit_files, stage};
 
 pub(crate) fn stashes(repository: &TestRepository) -> Vec<Stash> {
     list(&mut repository.repo()).unwrap()
+}
+
+pub(crate) const fn stopped_on(stash: CommitId) -> Outcome {
+    Outcome::Stopped(ConflictStop {
+        operation: StoppedOperation::Stash,
+        commit: stash,
+    })
 }
 
 pub(crate) fn newest(repository: &TestRepository) -> CommitId {

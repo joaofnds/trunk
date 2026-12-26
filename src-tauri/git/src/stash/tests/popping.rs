@@ -1,9 +1,9 @@
 use super::fixture::{
-    conflicting_with_a_commit, stashes, with_an_edit_in_the_way, with_another_file_staged,
-    with_the_stashed_file_staged,
+    conflicting_with_a_commit, stashes, stopped_on, with_an_edit_in_the_way,
+    with_another_file_staged, with_the_stashed_file_staged,
 };
-use crate::error::{Code, TrunkError};
-use crate::stash::{POP_CONFLICT_MESSAGE, pop};
+use crate::error::Code;
+use crate::stash::pop;
 
 #[test]
 fn brings_the_change_back_and_drops_the_entry() {
@@ -31,12 +31,9 @@ mod keeps_the_entry {
     fn when_it_conflicts_with_a_commit_made_since() {
         let (repository, stash) = conflicting_with_a_commit();
 
-        let refused = pop(&mut repository.repo(), stash).unwrap_err();
+        let outcome = pop(&mut repository.repo(), stash).unwrap();
 
-        assert_eq!(
-            refused,
-            TrunkError::new(Code::ConflictState, POP_CONFLICT_MESSAGE)
-        );
+        assert_eq!(outcome, stopped_on(stash));
         assert_eq!(stashes(&repository)[0].oid, stash);
     }
 

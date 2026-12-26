@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
 use trunk_git::stash;
 
@@ -12,6 +13,6 @@ pub(crate) async fn stash_apply<R: Runtime>(
     path: RepoPath,
     oid: CommitId,
     app: AppHandle<R>,
-) -> Result<(), TrunkError> {
+) -> Result<Outcome, TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| stash::apply(repo, oid)).await
 }

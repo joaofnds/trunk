@@ -23,7 +23,7 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct ConflictStop {
     pub operation: StoppedOperation,
-    /// The commit whose changes conflict.
+    /// The commit whose changes conflict, a stash entry being one.
     pub commit: CommitId,
 }
 
@@ -34,6 +34,7 @@ pub enum StoppedOperation {
     Rebase,
     CherryPick,
     Revert,
+    Stash,
 }
 
 impl ConflictStop {

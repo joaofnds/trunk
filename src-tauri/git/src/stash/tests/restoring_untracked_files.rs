@@ -1,6 +1,6 @@
 use std::fs;
 
-use super::fixture::stash_with_untracked_files;
+use super::fixture::{stash_with_untracked_files, stopped_on};
 use crate::commit_id::CommitId;
 use crate::error::Code;
 use crate::stash::apply;
@@ -48,9 +48,9 @@ fn leaves_the_file_untracked_when_a_tracked_one_conflicts() {
     let (repository, stash) = with_an_untracked_file_stashed();
     commit(&repository, "file.txt", "committed since");
 
-    let conflicted = apply(&mut repository.repo(), stash).unwrap_err();
+    let outcome = apply(&mut repository.repo(), stash).unwrap();
 
-    assert_eq!(conflicted.code, Code::ConflictState);
+    assert_eq!(outcome, stopped_on(stash));
     repository.assert_file_content("new.txt", "stashed untracked");
     repository.assert_file_unstaged("new.txt");
 }

@@ -1,4 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
+import type { Outcome } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
@@ -37,10 +38,19 @@ export async function popStash(
 	repoPath: string,
 	{ oid }: { readonly oid: string },
 ): Promise<void> {
+	let popped: Outcome;
 	try {
-		await safeInvoke("stash_pop", { path: repoPath, oid });
+		popped = await safeInvoke("stash_pop", { path: repoPath, oid });
 	} catch (e) {
 		reportErrorToast(e, "Failed to pop stash");
+		return;
+	}
+
+	if (popped.kind === "stopped") {
+		showToast(
+			"Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.",
+			"error",
+		);
 		return;
 	}
 
@@ -75,10 +85,19 @@ export async function applyStash(
 	repoPath: string,
 	{ oid }: { readonly oid: string },
 ): Promise<void> {
+	let applied: Outcome;
 	try {
-		await safeInvoke("stash_apply", { path: repoPath, oid });
+		applied = await safeInvoke("stash_apply", { path: repoPath, oid });
 	} catch (e) {
 		reportErrorToast(e, "Failed to apply stash");
+		return;
+	}
+
+	if (applied.kind === "stopped") {
+		showToast(
+			"Stash applied with conflicts. Resolve conflicts before continuing",
+			"error",
+		);
 		return;
 	}
 

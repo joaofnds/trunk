@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeStash } from "../../__tests__/helpers/factories.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { LANDED } from "../../__tests__/helpers/outcomes.js";
 import {
 	aFailureOf,
 	idleRemote,
@@ -22,7 +23,8 @@ let host: RepositoryReadHost;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	host.accepts("create_branch", "git_push", "stash_pop", "stash_save");
+	host.accepts("create_branch", "git_push", "stash_save");
+	host.seedResponse("stash_pop", LANDED);
 });
 
 function showToolbar(remoteState = idleRemote()) {
@@ -203,7 +205,7 @@ describe("Toolbar stash", () => {
 
 		await fireEvent.click(pop);
 		const running = pop.getAttribute("aria-busy");
-		reply.release();
+		reply.release(LANDED);
 
 		expect(running).toBe("true");
 		await waitFor(() => expect(pop).not.toHaveAttribute("aria-busy"));
@@ -248,7 +250,7 @@ describe("Toolbar stash", () => {
 	it("pops one stash when Pop is pressed twice", async () => {
 		host.seedResponse("list_stashes", [makeStash(0)]);
 		const held = host.holdNextReply("stash_pop");
-		onTestFinished(() => held.release());
+		onTestFinished(() => held.release(LANDED));
 		showToolbar();
 		const pop = screen.getByRole("button", { name: "Pop" });
 
@@ -279,8 +281,8 @@ describe("Toolbar stash", () => {
 	it("shows why the stash would not apply", async () => {
 		host.seedResponse("list_stashes", [makeStash(0)]);
 		host.refuses("stash_pop", {
-			code: "conflict_state",
-			message: "The stash conflicts with your changes.",
+			code: "stash_not_found",
+			message: "The stash is gone.",
 		});
 		showToolbar();
 
@@ -288,7 +290,7 @@ describe("Toolbar stash", () => {
 
 		await waitFor(() =>
 			expect(toastsShown()).toContainEqual({
-				message: "The stash conflicts with your changes.",
+				message: "The stash is gone.",
 				kind: "error",
 			}),
 		);

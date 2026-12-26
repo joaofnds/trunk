@@ -1,5 +1,5 @@
 use super::*;
-use crate::error::Code;
+use crate::conflict_stop::Outcome;
 use crate::stash;
 use crate::test_repo::{by, commit_files, fixture, stage};
 
@@ -47,8 +47,8 @@ fn a_stash_whose_conflicts_are_unresolved_is_an_unfinished_operation() {
     stage(&repo, &[("a.txt", "stashed\n")]);
     let stashed = repo.stash_save(&by("Ann", 100), "", None).unwrap();
     commit_files(&repo, &[("a.txt", Some("committed\n"))]);
-    let popped = stash::pop(&mut repo, stashed.into());
-    assert_eq!(popped.unwrap_err().code, Code::ConflictState);
+    let popped = stash::pop(&mut repo, stashed.into()).unwrap();
+    assert_ne!(popped, Outcome::Landed);
 
     assert!(!preflight(dir.path()).unwrap().clean);
 }

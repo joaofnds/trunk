@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aStopOf, LANDED } from "../../__tests__/helpers/outcomes.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -15,7 +16,9 @@ let host: RepositoryReadHost;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	host.accepts("stash_save", "stash_pop", "stash_apply", "stash_drop");
+	host.accepts("stash_save", "stash_drop");
+	host.seedResponse("stash_pop", LANDED);
+	host.seedResponse("stash_apply", LANDED);
 	host.dialog.confirms();
 });
 
@@ -104,16 +107,30 @@ describe("popStash", () => {
 		]);
 	});
 
+	it("says a stash that stopped on a conflict stays in the list", async () => {
+		host.seedResponse("stash_pop", aStopOf("stash"));
+
+		await popStash("/repo", { oid: "stash-0" });
+
+		expect(toastsShown()).toEqual([
+			{
+				kind: "error",
+				message:
+					"Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.",
+			},
+		]);
+	});
+
 	it("reports why the stash would not pop in an error toast", async () => {
 		host.refuses("stash_pop", {
-			code: "conflict_state",
-			message: "The stash conflicts with your changes.",
+			code: "stash_not_found",
+			message: "The stash is gone.",
 		});
 
 		await popStash("/repo", { oid: "stash-0" });
 
 		expect(toastsShown()).toEqual([
-			{ kind: "error", message: "The stash conflicts with your changes." },
+			{ kind: "error", message: "The stash is gone." },
 		]);
 	});
 });
@@ -133,16 +150,30 @@ describe("applyStash", () => {
 		]);
 	});
 
+	it("says a stash that stopped on a conflict has to be resolved", async () => {
+		host.seedResponse("stash_apply", aStopOf("stash"));
+
+		await applyStash("/repo", { oid: "stash-0" });
+
+		expect(toastsShown()).toEqual([
+			{
+				kind: "error",
+				message:
+					"Stash applied with conflicts. Resolve conflicts before continuing",
+			},
+		]);
+	});
+
 	it("reports why the stash would not apply in an error toast", async () => {
 		host.refuses("stash_apply", {
-			code: "conflict_state",
-			message: "The stash conflicts with your changes.",
+			code: "stash_not_found",
+			message: "The stash is gone.",
 		});
 
 		await applyStash("/repo", { oid: "stash-0" });
 
 		expect(toastsShown()).toEqual([
-			{ kind: "error", message: "The stash conflicts with your changes." },
+			{ kind: "error", message: "The stash is gone." },
 		]);
 	});
 });
