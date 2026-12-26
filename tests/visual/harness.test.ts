@@ -187,7 +187,11 @@ function fixtureRepositoriesIn(directory: string): string[] {
 }
 
 function processesNaming(directory: string): string[] {
-	const found = spawnSync("pgrep", ["-f", directory], { encoding: "utf8" });
+	// Without LC_ALL, pgrep fails where any program's arguments are not UTF-8.
+	const found = spawnSync("pgrep", ["-f", directory], {
+		encoding: "utf8",
+		env: { ...process.env, LC_ALL: "C" },
+	});
 	if (found.status === 1) return [];
 
 	if (found.status !== 0) throw new Error(`pgrep failed: ${found.stderr}`);
