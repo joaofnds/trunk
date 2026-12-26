@@ -6,6 +6,7 @@ import {
 	tallyBreakdown,
 	tallyEntries,
 	tallyTotal,
+	threadToneColor,
 } from "../lib/review/review-filter.js";
 
 interface Props {
@@ -27,7 +28,9 @@ const label = $derived.by(() => {
 {#if count > 0}
 	<span class="comment-badge" role="img" aria-label={label}>
 		{#each pills as pill, index (pill.tone)}
-			<span class="comment-badge-pill tone-{pill.tone}"
+			<span
+				class="comment-badge-pill"
+				style:--thread-tone={threadToneColor(pill.tone)}
 				>{#if index === 0}
 					<MessageSquare size={12} aria-hidden="true" />
 				{/if}
@@ -50,38 +53,11 @@ const label = $derived.by(() => {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
-	border: 1px solid var(--color-border);
+	color: var(--thread-tone);
+	border: 1px solid color-mix(in oklch, var(--thread-tone) 35%, transparent);
 	border-radius: var(--radius-pill);
 	font-size: var(--text-caption);
 	font-weight: var(--weight-semibold);
 	line-height: var(--leading-none);
-}
-.tone-open {
-	color: var(--color-thread-open);
-	border-color: color-mix(in oklch, var(--color-thread-open) 35%, transparent);
-}
-.tone-addressed {
-	color: var(--color-thread-addressed);
-	border-color: color-mix(
-		in oklch,
-		var(--color-thread-addressed) 35%,
-		transparent
-	);
-}
-.tone-done {
-	color: var(--color-thread-done);
-	border-color: color-mix(in oklch, var(--color-thread-done) 35%, transparent);
-}
-.tone-dismissed {
-	color: var(--color-thread-dismissed);
-	border-color: color-mix(
-		in oklch,
-		var(--color-thread-dismissed) 35%,
-		transparent
-	);
-}
-.tone-stale {
-	color: var(--color-thread-stale);
-	border-color: color-mix(in oklch, var(--color-thread-stale) 35%, transparent);
 }
 </style>

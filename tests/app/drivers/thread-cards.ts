@@ -24,7 +24,7 @@ const CARD_ACTION =
 const ORPHAN_BADGE = ".orphan-badge";
 const STALE_CHIP = ".thread-stale-chip";
 const EXCERPT_LINE = ".comment-card-diff .diff-content";
-const PENDING_PILL = ".pill-pending";
+const PENDING_PILL = '.state-pill[data-state="pending"]';
 const MARK_DONE = "Mark done";
 const DISMISS = "Dismiss";
 const JUMP_TO_CODE = `[aria-label="Jump to code"], ${SCOPE} button`;

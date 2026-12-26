@@ -21,12 +21,10 @@ export interface CommentBadge {
 	readonly tone: string;
 }
 
-export function toneOf(pill: Element): string | null {
-	return (
-		Array.from(pill.classList)
-			.find((name) => name.startsWith("tone-"))
-			?.slice("tone-".length) ?? null
-	);
+const TONE = /--color-thread-([a-z]+)/;
+
+export function toneOf(pill: HTMLElement): string | null {
+	return TONE.exec(pill.style.getPropertyValue("--thread-tone"))?.[1] ?? null;
 }
 
 /** The count and semantic tone of a review badge inside one rendered owner. A

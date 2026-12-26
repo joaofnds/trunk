@@ -1,11 +1,12 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { commentPills } from "../__tests__/helpers/comment-pills.js";
 import type { ReviewTally } from "../lib/review/review-filter.js";
 import CommentBadge from "./CommentBadge.svelte";
 
-function pillsOf(tally: ReviewTally): Element[] {
+function pillsOf(tally: ReviewTally): string[] {
 	const { container } = render(CommentBadge, { props: { tally } });
-	return Array.from(container.querySelectorAll(".comment-badge-pill"));
+	return commentPills(container);
 }
 
 describe("CommentBadge", () => {
@@ -32,17 +33,14 @@ describe("CommentBadge", () => {
 	});
 
 	it("draws in the tone of the state it counts", () => {
-		const [pill] = pillsOf({ done: 2 });
-
-		expect(pill).toHaveClass("tone-done");
+		expect(pillsOf({ done: 2 })).toEqual(["2 done"]);
 	});
 
 	it("splits the count into a pill per state it holds, most urgent first", () => {
-		const pills = pillsOf({ addressed: 1, open: 2 });
-
-		expect(pills.map((pill) => pill.textContent?.trim())).toEqual(["2", "1"]);
-		expect(pills[0]).toHaveClass("tone-open");
-		expect(pills[1]).toHaveClass("tone-addressed");
+		expect(pillsOf({ addressed: 1, open: 2 })).toEqual([
+			"2 open",
+			"1 addressed",
+		]);
 	});
 
 	it("names each state's share when it splits", () => {
@@ -56,11 +54,15 @@ describe("CommentBadge", () => {
 	});
 
 	it("draws the message glyph once, on the first pill", () => {
-		const pills = pillsOf({ open: 2, addressed: 1 });
+		const { container } = render(CommentBadge, {
+			props: { tally: { open: 2, addressed: 1 } },
+		});
 
-		expect(pills.map((pill) => pill.querySelector("svg") !== null)).toEqual([
-			true,
-			false,
-		]);
+		const glyphs = Array.from(
+			container.querySelectorAll(".comment-badge-pill"),
+			(pill) => pill.querySelector("svg") !== null,
+		);
+
+		expect(glyphs).toEqual([true, false]);
 	});
 });

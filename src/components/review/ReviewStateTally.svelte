@@ -1,5 +1,6 @@
 <script lang="ts">
 import { plural } from "../../lib/plural.js";
+import { threadToneColor } from "../../lib/review/review-filter.js";
 import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import StateGlyph from "./StateGlyph.svelte";
@@ -7,17 +8,11 @@ import { THREAD_LABELS } from "./StatePill.svelte";
 
 const { threads }: { threads: ShownThreads } = $props();
 
-const STATES = [
-	{ state: "open", tone: "text-thread-open" },
-	{ state: "addressed", tone: "text-thread-addressed" },
-	{ state: "done", tone: "text-thread-done" },
-	{ state: "dismissed", tone: "text-thread-dismissed" },
-	{ state: "stale", tone: "text-thread-stale" },
-] as const;
+const STATES = ["open", "addressed", "done", "dismissed", "stale"] as const;
 </script>
 
 <ul aria-label="Show threads by state" class="flex gap-3 list-none m-0 p-0">
-	{#each STATES as { state, tone } (state)}
+	{#each STATES as state (state)}
 		{@const count = threads.countIn([state])}
 		{@const on = threads.isStateShown(state)}
 		{@const label = THREAD_LABELS[state]}
@@ -37,7 +32,11 @@ const STATES = [
 						class:off={!on}
 						class:text-text-subtle={!on}
 					>
-						<span class="inline-flex {tone}" aria-hidden="true">
+						<span
+							class="inline-flex"
+							style:color={threadToneColor(state)}
+							aria-hidden="true"
+						>
 							<StateGlyph {state} size={12} />
 						</span>
 						{count}

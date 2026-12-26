@@ -96,6 +96,18 @@ describe("the review buttons", () => {
 		expect(btn.querySelector(".toolbar-badge")?.textContent).toBe("4");
 	});
 
+	it("draws the count in the most urgent thread's color", () => {
+		showReviewButtons({ total: 4, totalTone: "stale" });
+
+		const badge = screen
+			.getByRole("button", { name: /Review/ })
+			.querySelector<HTMLElement>(".toolbar-badge");
+
+		expect(badge?.style.getPropertyValue("--thread-tone")).toBe(
+			"var(--color-thread-stale)",
+		);
+	});
+
 	it("hides the Review button badge when review-comment count is zero", () => {
 		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });

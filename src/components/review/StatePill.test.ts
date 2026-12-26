@@ -32,6 +32,19 @@ describe("StatePill", () => {
 		});
 	});
 
+	it.each([
+		[{ state: "addressed" }, "Addressed", "var(--color-thread-addressed)"],
+		[{ state: "pending" }, "Pending", "var(--color-text-muted)"],
+		[{ state: "orphaned", reason: "Lost" }, "Lost", "var(--color-danger)"],
+		[{ review: "stale" }, "Stale", "var(--color-thread-stale)"],
+		[{ review: "settled" }, "Settled", "var(--color-thread-done)"],
+	] as const)("draws %j in its color", (props, label, color) => {
+		render(StatePill, { props });
+
+		const pill = screen.getByText(label).closest<HTMLElement>("[data-state]");
+		expect(pill?.style.getPropertyValue("--thread-tone")).toBe(color);
+	});
+
 	it("labels a held comment as Pending", () => {
 		render(StatePill, { props: { state: "pending" } });
 

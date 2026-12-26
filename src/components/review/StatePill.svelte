@@ -19,6 +19,7 @@ const LABELS: Record<Exclude<ThreadPill, "orphaned"> | ReviewState, string> = {
 </script>
 
 <script lang="ts">
+import { threadToneColor } from "../../lib/review/review-filter.js";
 import StateGlyph from "./StateGlyph.svelte";
 
 type Props =
@@ -43,13 +44,31 @@ const framed = $derived(
 		glyph === "stale",
 );
 
+const dashed = $derived(shown === "pending" || shown === "stale");
+
+function toneOf(state: ThreadPill | ReviewState): string {
+	switch (state) {
+		case "settled":
+			return threadToneColor("done");
+		case "orphaned":
+			return "var(--color-danger)";
+		case "pending":
+			return "var(--color-text-muted)";
+		default:
+			return threadToneColor(state);
+	}
+}
+
 const PILL =
 	"state-pill inline-flex items-center gap-1 shrink-0 h-control-xs text-caption font-medium font-sans whitespace-nowrap";
 </script>
 
 <span
-	class="{PILL} pill-{shown}"
+	class={PILL}
+	data-state={shown}
+	style:--thread-tone={toneOf(shown)}
 	class:pill-frame={framed}
+	class:pill-dashed={dashed}
 	class:rounded-full={framed}
 	class:pr-2={framed}
 	class:pl-1={framed && glyph !== null}
@@ -63,39 +82,16 @@ const PILL =
 
 <style>
 .state-pill {
-	color: var(--pill-color);
+	color: var(--thread-tone);
 }
 .pill-frame {
-	background: color-mix(in oklch, var(--pill-color) 12%, transparent);
+	background: color-mix(in oklch, var(--thread-tone) 12%, transparent);
 	box-shadow: inset 0 0 0 1px
-		color-mix(in oklch, var(--pill-color) 30%, transparent);
+		color-mix(in oklch, var(--thread-tone) 30%, transparent);
 }
-.pill-open {
-	--pill-color: var(--color-thread-open);
-}
-.pill-addressed {
-	--pill-color: var(--color-thread-addressed);
-}
-.pill-done,
-.pill-settled {
-	--pill-color: var(--color-thread-done);
-}
-.pill-dismissed {
-	--pill-color: var(--color-thread-dismissed);
-}
-.pill-orphaned {
-	--pill-color: var(--color-danger);
-}
-.pill-pending {
-	--pill-color: var(--color-text-muted);
-}
-.pill-stale {
-	--pill-color: var(--color-thread-stale);
-}
-.pill-frame.pill-pending,
-.pill-frame.pill-stale {
+.pill-frame.pill-dashed {
 	background: transparent;
 	box-shadow: none;
-	border: 1px dashed color-mix(in oklch, var(--pill-color) 70%, transparent);
+	border: 1px dashed color-mix(in oklch, var(--thread-tone) 70%, transparent);
 }
 </style>

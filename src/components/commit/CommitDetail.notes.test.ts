@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { openReviewComments } from "../../__tests__/helpers/open-review-comments.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -161,9 +162,7 @@ describe(CommitDetail, () => {
 
 			const badge = screen.getByLabelText("2 review comments");
 
-			expect(badge.querySelector(".comment-badge-pill")).toHaveClass(
-				"tone-done",
-			);
+			expect(commentPills(badge)).toEqual(["2 done"]);
 		});
 	});
 });

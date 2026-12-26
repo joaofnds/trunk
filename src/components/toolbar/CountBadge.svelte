@@ -1,5 +1,8 @@
 <script lang="ts">
-import type { ReviewTone } from "../../lib/review/review-filter.js";
+import {
+	type ReviewTone,
+	threadToneColor,
+} from "../../lib/review/review-filter.js";
 
 interface Props {
 	count: number;
@@ -11,8 +14,9 @@ let { count, tone, counted }: Props = $props();
 </script>
 
 <span
-	class="toolbar-badge tone-{tone}"
+	class="toolbar-badge"
 	role="img"
+	style:--thread-tone={threadToneColor(tone)}
 	aria-label="{count} {counted}"
 	>{count}</span
 >
@@ -30,26 +34,10 @@ let { count, tone, counted }: Props = $props();
 	justify-content: center;
 	border-radius: var(--radius-pill);
 	box-shadow: 0 0 0 2px var(--color-surface);
-	background: var(--color-accent);
+	background: var(--thread-tone);
 	color: var(--color-on-accent);
 	font-size: var(--text-caption);
 	font-weight: var(--weight-semibold);
 	line-height: var(--leading-none);
-}
-
-.toolbar-badge.tone-open {
-	background: var(--color-thread-open);
-}
-.toolbar-badge.tone-addressed {
-	background: var(--color-thread-addressed);
-}
-.toolbar-badge.tone-done {
-	background: var(--color-thread-done);
-}
-.toolbar-badge.tone-dismissed {
-	background: var(--color-thread-dismissed);
-}
-.toolbar-badge.tone-stale {
-	background: var(--color-thread-stale);
 }
 </style>

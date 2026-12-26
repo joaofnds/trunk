@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import {
@@ -93,15 +94,7 @@ describe("the badges that count a commit's comments", () => {
 		});
 		await screen.findByText("first commit");
 
-		const [uncommitted, first, ...others] = container.querySelectorAll(
-			".comment-badge-pill",
-		);
-
-		expect(uncommitted).toHaveTextContent("1");
-		expect(uncommitted).toHaveClass("tone-stale");
-		expect(first).toHaveTextContent("2");
-		expect(first).toHaveClass("tone-addressed");
-		expect(others).toEqual([]);
+		expect(commentPills(container)).toEqual(["1 stale", "2 addressed"]);
 	});
 });
 

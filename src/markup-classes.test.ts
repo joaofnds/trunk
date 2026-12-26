@@ -734,6 +734,14 @@ describe("markup classes", () => {
 		},
 	);
 
+	it("colors a thread's state through threadToneColor, never by naming the state's token (docs/design-system.md, Tokens)", () => {
+		const naming = components.filter((file) =>
+			/-thread-(?:open|addressed|done|dismissed|stale)\b/.test(sourceOf(file)),
+		);
+
+		expect(naming).toEqual([]);
+	});
+
 	const OFF_SCALE_ROLES: Record<string, readonly string[]> = {
 		// The graph's ref pill sets its label at the caption step and lays out
 		// its width from ICON_WIDTH in src/lib/graph/graph-constants.ts, so its glyph

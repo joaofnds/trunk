@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { StagingHost } from "../../__tests__/helpers/staging-host.js";
@@ -118,12 +119,8 @@ describe(StagingPanel, () => {
 			]),
 		});
 
-		const unstaged = sectionOf("unstaged").querySelector(".comment-badge-pill");
-		expect(unstaged).toHaveTextContent("2");
-		expect(unstaged).toHaveClass("tone-addressed");
-		const staged = sectionOf("staged").querySelector(".comment-badge-pill");
-		expect(staged).toHaveTextContent("1");
-		expect(staged).toHaveClass("tone-done");
+		expect(commentPills(sectionOf("unstaged"))).toEqual(["2 addressed"]);
+		expect(commentPills(sectionOf("staged"))).toEqual(["1 done"]);
 	});
 
 	it("says a bare repository has no working tree, in place of the commit form", async () => {

@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -84,14 +85,10 @@ describe(TreeFileList, () => {
 
 			await fireEvent.click(directoryNamed("src"));
 
-			const [open, addressed, ...others] = directoryNamed(
-				"src",
-			).querySelectorAll(".comment-badge-pill");
-			expect(open).toHaveTextContent("2");
-			expect(open).toHaveClass("tone-open");
-			expect(addressed).toHaveTextContent("1");
-			expect(addressed).toHaveClass("tone-addressed");
-			expect(others).toEqual([]);
+			expect(commentPills(directoryNamed("src"))).toEqual([
+				"2 open",
+				"1 addressed",
+			]);
 		});
 	});
 
