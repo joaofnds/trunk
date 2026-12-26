@@ -24,6 +24,7 @@ interface ListStaging {
 }
 
 interface Props {
+	label: string;
 	files: readonly FilteredFile[];
 	treeMode: boolean;
 	sharedExpansion?: FileTreeExpansion;
@@ -42,6 +43,7 @@ interface Props {
 }
 
 let {
+	label,
 	files,
 	treeMode,
 	sharedExpansion,
@@ -246,6 +248,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 		bind:this={list}
 		{@attach inSight.hold}
 		role="tree"
+		aria-label={label}
 		tabindex="0"
 		onkeydown={handleKeydown}
 		onfocusin={trackTreeFocus}
@@ -259,6 +262,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 		bind:this={list}
 		{@attach inSight.hold}
 		role="listbox"
+		aria-label={label}
 		tabindex="0"
 		onkeydown={handleKeydown}
 		onfocusin={() => (listFocused = true)}

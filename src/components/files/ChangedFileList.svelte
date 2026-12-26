@@ -121,6 +121,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 	{/if}
 	<TreeFileList
 		bind:this={tree}
+		label="Changed files"
 		files={matches}
 		filterQuery={query}
 		treeMode={treeViewEnabled}

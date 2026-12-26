@@ -14,6 +14,7 @@ export function showFileList(
 	const view = render(TreeFileList, {
 		...(target && { target }),
 		props: {
+			label: "Files",
 			files: paths.map((path) => makeFile(path)),
 			treeMode: false,
 			staging: {

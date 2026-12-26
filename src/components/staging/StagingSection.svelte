@@ -137,6 +137,7 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 	{#if list.open}
 		<TreeFileList
 			bind:this={tree}
+			{label}
 			files={list.matches}
 			{treeMode}
 			sharedExpansion={expansion}

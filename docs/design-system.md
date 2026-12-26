@@ -374,6 +374,12 @@ The same test fails `text-text-disabled` on an element outside `src/lib/ui/`,
 unless the element is hidden from assistive tech, as a separator is. That color is
 2:1 on the page, too faint for text a user still reads or presses.
 
+The same test fails a widget that ARIA wants a name on and that takes none from
+its text, a `listbox`, a `tree`, a `menu`, a `dialog` or a `slider` among them,
+unless it has an `aria-label` or an `aria-labelledby` or spreads its caller's
+attributes. Without a name a screen reader says "list" and leaves the user to guess
+which of the screen's lists the focus is in.
+
 The same test fails a glyph drawn at a numeric `size` off the icon scale, 12
 inside small or callout text, a chip and a pill, 14 on a control or a row and
 16 standing alone, and a `strokeWidth` on any glyph, since lucide draws every

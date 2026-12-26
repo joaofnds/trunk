@@ -27,7 +27,7 @@ export class ShownChangedFiles {
 	}
 
 	get tree(): HTMLElement {
-		return screen.getByRole("tree");
+		return screen.getByRole("tree", { name: "Changed files" });
 	}
 
 	get filter(): HTMLElement {

@@ -36,6 +36,17 @@ describe(StagingPanel, () => {
 		).toBeVisible();
 	});
 
+	it("names each section's list after the section", async () => {
+		await host.open();
+
+		const lists = screen.getAllByRole("listbox");
+
+		expect(lists.map((list) => list.getAttribute("aria-label"))).toEqual([
+			"Unstaged files",
+			"Staged files",
+		]);
+	});
+
 	it("draws the view switch as a small icon control", async () => {
 		await host.open();
 
