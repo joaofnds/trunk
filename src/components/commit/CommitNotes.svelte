@@ -94,13 +94,11 @@ async function saveNote(delivery: Delivery) {
 			<ComposerFrame
 				{activeReview}
 				placeholder="Leave a note on this commit…"
-				bind:text={draft.text}
-				busy={draft.saving}
+				{draft}
 				submitLabel="Add note"
-				submitDisabled={!draft.savable}
 				onsubmit={(delivery) => void saveNote(delivery)}
 				oncancel={cancelAddNote}
-				onescape={cancelAddNote}
+				escapeKey="cancels"
 			>
 				{#snippet heading()}
 					<GitCommitHorizontal

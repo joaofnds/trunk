@@ -8,6 +8,7 @@ import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { freshCommitEditors } from "../../__tests__/helpers/review-props.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import { pressEscapeIn } from "../../__tests__/helpers/write-in.js";
 import type { Thread } from "../../lib/command-replies.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -343,6 +344,17 @@ describe("CommitNotes", () => {
 		expect(
 			screen.getByPlaceholderText("Leave a note on this commit…"),
 		).toHaveValue("");
+	});
+
+	it("closes the composer on Escape", async () => {
+		renderNotes();
+		await fireEvent.click(screen.getByText("Add note"));
+
+		await pressEscapeIn("Comment");
+
+		expect(
+			screen.queryByRole("textbox", { name: "Comment" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("hides the notes chrome and active composer for Hide all", async () => {

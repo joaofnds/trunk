@@ -122,6 +122,11 @@ export class ShownComposer {
 		await repliesShown();
 	}
 
+	async pressEscape(): Promise<void> {
+		await fireEvent.keyDown(this.field, { key: "Escape" });
+		await repliesShown();
+	}
+
 	async submit(text: string): Promise<void> {
 		await this.write(text);
 		await press("Add comment");

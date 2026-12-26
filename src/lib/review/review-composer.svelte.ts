@@ -6,6 +6,14 @@ import type { CapturedLines } from "./diff-anchor.js";
 
 export type CommentAction = Delivery | "cancel";
 
+/** What a comment editor writes into. */
+export interface CommentDraft {
+	readonly text: string;
+	readonly busy: CommentAction | null;
+	readonly savable: boolean;
+	readonly write: (text: string) => void;
+}
+
 export type ReviewComposerMode = "diff" | "full-file";
 
 interface NormalCommitComposerTarget {
@@ -150,7 +158,7 @@ export class ReviewComposerSession {
 	}
 
 	get busy(): CommentAction | null {
-		return this.#cancelling ? "cancel" : this.draft.saving;
+		return this.#cancelling ? "cancel" : this.draft.busy;
 	}
 
 	get submitting(): boolean {
@@ -215,7 +223,7 @@ export class ReviewComposerSession {
 		try {
 			const saved = await read();
 			const untouched = text === "" && this.draft.revision === revision;
-			if (saved !== null && untouched) this.draft.text = saved;
+			if (saved !== null && untouched) this.draft.write(saved);
 		} finally {
 			this.#restoreSettled = true;
 		}

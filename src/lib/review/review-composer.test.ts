@@ -15,8 +15,8 @@ describe("ReviewComposerSession", () => {
 		const read = Promise.withResolvers<string | null>();
 		const restoration = session.restoreDraft(() => read.promise);
 
-		session.draft.text = "new comment";
-		session.draft.text = "";
+		session.draft.write("new comment");
+		session.draft.write("");
 		read.resolve("saved comment");
 		await restoration;
 
@@ -25,7 +25,7 @@ describe("ReviewComposerSession", () => {
 
 	it("preserves text that already exists when restoration starts", async () => {
 		const session = new ReviewComposerSession();
-		session.draft.text = "current comment";
+		session.draft.write("current comment");
 
 		await session.restoreDraft(async () => "saved comment");
 
@@ -36,7 +36,7 @@ describe("ReviewComposerSession", () => {
 		const session = new ReviewComposerSession();
 		await session.restoreDraft(async () => "saved comment");
 
-		session.draft.text = "";
+		session.draft.write("");
 		await session.restoreDraft(async () => "saved comment");
 
 		expect(session.draft.text).toBe("");
@@ -111,7 +111,7 @@ describe("ReviewComposerSession", () => {
 			const removal = Promise.withResolvers<void>();
 			const cancelled = session.cancel(() => removal.promise);
 
-			session.draft.text = "on second thought";
+			session.draft.write("on second thought");
 			removal.resolve();
 
 			await expect(cancelled).resolves.toBe(false);
@@ -165,7 +165,7 @@ describe("ReviewComposerSession", () => {
 			const discarded = session.discardSaved(async () => {
 				removed = true;
 			});
-			session.draft.text = "a whole thought";
+			session.draft.write("a whole thought");
 			save.resolve();
 
 			await expect(discarded).resolves.toBe(false);

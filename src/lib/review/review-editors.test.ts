@@ -124,7 +124,7 @@ describe("review editor store", () => {
 		const first = store.note(aReviewId("review-a"), "review-note");
 
 		first.open("commit-1");
-		first.draft.text = "unfinished note";
+		first.draft.write("unfinished note");
 
 		const remounted = store.note(aReviewId("review-a"), "review-note");
 		expect(remounted).toBe(first);
@@ -137,20 +137,20 @@ describe("review editor store", () => {
 		const store = new ReviewEditorStore();
 		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
-		note.draft.text = "a note";
+		note.draft.write("a note");
 		void note.draft.save("hold", unsettled);
 
 		const remounted = store.note(aReviewId("review-a"), "review-note");
 
 		expect(remounted.target).toBe("commit-1");
-		expect(remounted.draft.saving).toBe("hold");
+		expect(remounted.draft.busy).toBe("hold");
 	});
 
 	it("ends an add-note once its note is saved", async () => {
 		const store = new ReviewEditorStore();
 		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
-		note.draft.text = "a note";
+		note.draft.write("a note");
 
 		await note.draft.save("send", async () => true);
 
@@ -161,7 +161,7 @@ describe("review editor store", () => {
 		const store = new ReviewEditorStore();
 		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
-		note.draft.text = "first note";
+		note.draft.write("first note");
 
 		note.open("commit-2");
 		note.open("commit-1");
@@ -291,7 +291,7 @@ describe("review editor store", () => {
 		const first = store.composer(null, null);
 
 		first.openFullFile("src/main.ts", capture, diffTarget);
-		first.draft.text = "unfinished diff comment";
+		first.draft.write("unfinished diff comment");
 
 		const remounted = store.composer(null, null);
 		expect(remounted).toBe(first);
@@ -317,7 +317,7 @@ describe("review editor store", () => {
 		};
 
 		session.openDiff(capture, diffTarget);
-		session.draft.text = "unfinished comment";
+		session.draft.write("unfinished comment");
 
 		const opened = session.openDiff(capture, {
 			...diffTarget,
@@ -385,12 +385,12 @@ describe("review editor store", () => {
 				wholeFile: false,
 			};
 			first.openDiff(capture, diffTarget);
-			first.draft.text = "original comment";
+			first.draft.write("original comment");
 			await end(first);
 			first.close();
 
 			first.openDiff(capture, diffTarget);
-			first.draft.text = "reopened comment";
+			first.draft.write("reopened comment");
 			store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
 			const returned = store.composer(diffTarget, null);
 
@@ -403,7 +403,7 @@ describe("review editor store", () => {
 	it("keeps a composer that is submitting while the user navigates", () => {
 		const store = new ReviewEditorStore();
 		const first = store.composer(diffTarget, null);
-		first.draft.text = "a comment";
+		first.draft.write("a comment");
 		void first.draft.save("hold", unsettled);
 
 		store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
@@ -452,7 +452,7 @@ describe("review editor store", () => {
 			const store = new ReviewEditorStore();
 			const begun = store.note(null, "review-note");
 			begun.open("commit-1");
-			begun.draft.text = "begun with no review";
+			begun.draft.write("begun with no review");
 
 			const carriedOn = store.note(review, "review-note");
 
@@ -484,11 +484,9 @@ describe("review editor store", () => {
 describe("review update capture", () => {
 	it("blocks hidden unfinished replies", () => {
 		const editors = new ReviewEditorStore();
-		editors.thread(
-			aReviewId("review-a"),
-			"diff",
-			aThreadId("hidden-thread"),
-		).reply.text = "keep this";
+		editors
+			.thread(aReviewId("review-a"), "diff", aThreadId("hidden-thread"))
+			.reply.write("keep this");
 
 		expect(editors.captureUpdate().blocker).toContain("reply");
 	});
@@ -546,7 +544,7 @@ describe("review update capture", () => {
 			wholeFile: false,
 		};
 		session.openDiff(captured, target);
-		session.draft.text = "keep this comment";
+		session.draft.write("keep this comment");
 
 		const snapshot = editors.captureUpdate();
 
@@ -558,7 +556,7 @@ describe("review update capture", () => {
 			reviewId: "review-a",
 			text: "keep this comment",
 		});
-		session.draft.text = "changed";
+		session.draft.write("changed");
 		expect(editors.captureUpdate().generation).not.toBe(snapshot.generation);
 	});
 
@@ -595,7 +593,7 @@ describe("review update recovery", () => {
 			},
 			target,
 		);
-		oldSession.draft.text = "unfinished comment";
+		oldSession.draft.write("unfinished comment");
 		const saved = readReviewUpdateSnapshot(
 			JSON.parse(JSON.stringify(oldEditors.captureUpdate().composer)),
 		);

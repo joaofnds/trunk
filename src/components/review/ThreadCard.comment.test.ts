@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
@@ -18,6 +18,7 @@ import {
 } from "../../__tests__/helpers/thread-parts.js";
 import {
 	fieldNamed,
+	pressEscapeIn,
 	sendWithKeys,
 	writeIn,
 } from "../../__tests__/helpers/write-in.js";
@@ -210,12 +211,22 @@ describe(ThreadCard, () => {
 			showThread(lineComment.build());
 			await press("Edit comment");
 
-			await fireEvent.keyDown(fieldNamed("Edit comment"), { key: "Escape" });
+			await pressEscapeIn("Edit comment");
 
 			expect(
 				screen.queryByRole("textbox", { name: "Edit comment" }),
 			).not.toBeInTheDocument();
 			expect(host.commands).not.toContain("edit_thread");
+		});
+
+		it("offers it no batch", async () => {
+			showThread(lineComment.build());
+
+			await press("Edit comment");
+
+			expect(
+				screen.queryByRole("button", { name: "Start a batch" }),
+			).not.toBeInTheDocument();
 		});
 	});
 

@@ -19,11 +19,11 @@ export class CommitNote {
 	}
 
 	open(oid: string): void {
-		if (this.session.draft.saving === null) this.session.open(oid);
+		if (this.session.draft.busy === null) this.session.open(oid);
 	}
 
 	cancel(): void {
-		if (this.session.draft.saving === null) this.session.draft.close();
+		if (this.session.draft.busy === null) this.session.draft.close();
 	}
 
 	async save(delivery: Delivery): Promise<void> {

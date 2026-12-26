@@ -8,6 +8,7 @@ import {
 	type TextEdit,
 	wrapSelection,
 } from "./markdown-editing.js";
+import type { CommentDraft } from "./review-composer.svelte.js";
 import { applyEdit, fieldState } from "./text-area-edit.js";
 
 type FieldEvent<E extends Event> = E & {
@@ -15,8 +16,7 @@ type FieldEvent<E extends Event> = E & {
 };
 
 interface CommentEditorView {
-	readonly underway: boolean;
-	readonly submitDisabled: boolean;
+	readonly draft: CommentDraft;
 	readonly submit: () => void;
 	readonly togglePreview: () => void;
 	readonly escape: () => void;
@@ -25,7 +25,7 @@ interface CommentEditorView {
 export function onCommentKeys(view: CommentEditorView) {
 	return (event: FieldEvent<KeyboardEvent>) => {
 		if (leaves(event) || submits(event)) event.preventDefault();
-		if (!view.underway) takeKey(event, view);
+		if (view.draft.busy === null) takeKey(event, view);
 	};
 }
 
@@ -44,12 +44,12 @@ function takeKey(
 }
 
 function submit(view: CommentEditorView): void {
-	if (!view.submitDisabled) view.submit();
+	if (view.draft.savable) view.submit();
 }
 
-export function onCommentPaste(view: Pick<CommentEditorView, "underway">) {
+export function onCommentPaste(view: Pick<CommentEditorView, "draft">) {
 	return (event: FieldEvent<ClipboardEvent>) => {
-		if (view.underway) return;
+		if (view.draft.busy !== null) return;
 
 		const pasted = event.clipboardData?.getData("text/plain") ?? "";
 		const edit = pasteAsLink(fieldState(event.currentTarget), pasted);

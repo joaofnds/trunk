@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
+import { WrittenComment } from "../../__tests__/helpers/written-comment.svelte.js";
 import type { Delivery } from "../../lib/command-arguments.js";
-import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
-import CommentEditor from "./CommentEditor.svelte";
+import type { BatchChoice } from "../../lib/review/batch.js";
+import type { CommentDraft } from "../../lib/review/review-composer.svelte.js";
+import CommentEditor, { type EscapeKey } from "./CommentEditor.svelte";
 
 let host: RepositoryReadHost;
 
@@ -15,35 +17,36 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-function renderEditor(
-	overrides: Partial<{
-		text: string;
-		submitDisabled: boolean;
-		busy: CommentAction;
-		batchHeld: boolean | undefined;
-		onescape: () => void;
+function renderEditor({
+	text = "",
+	busy = null,
+	savable = true,
+	...overrides
+}: Partial<
+	CommentDraft & {
+		batch: BatchChoice;
+		escapeKey: EscapeKey;
 		collapsible: boolean;
-	}> = {},
-) {
+	}
+> = {}) {
 	const calls: string[] = [];
+	const draft = new WrittenComment({ text, busy, savable });
 	const props = {
-		text: "",
+		draft,
 		label: "Comment",
 		placeholder: "Leave a comment",
 		submitLabel: "Comment",
-		submitDisabled: false,
-		busy: null,
-		batchHeld: false,
+		batch: "offer" as const,
+		escapeKey: "leaves" as const,
 		onsubmit: (delivery: Delivery) => calls.push(delivery),
 		oncancel: () => calls.push("cancel"),
-		oninput: () => calls.push("input"),
 		...overrides,
 	};
 	render(CommentEditor, { props });
 	const field = screen.getByRole("textbox", {
 		name: "Comment",
 	}) as HTMLTextAreaElement;
-	return { calls, field };
+	return { calls, draft, field };
 }
 
 function frameOf(field: HTMLElement): Element {
@@ -344,7 +347,7 @@ describe("CommentEditor", () => {
 
 	describe("in a review that holds a batch", () => {
 		it("adds the comment to it from the button and from Cmd+Enter", async () => {
-			const { calls, field } = renderEditor({ text: "nit", batchHeld: true });
+			const { calls, field } = renderEditor({ text: "nit", batch: "join" });
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Add to batch" }),
@@ -355,7 +358,7 @@ describe("CommentEditor", () => {
 		});
 
 		it("offers no way to send the comment alone or to start another", () => {
-			renderEditor({ text: "nit", batchHeld: true });
+			renderEditor({ text: "nit", batch: "join" });
 
 			expect(
 				screen.queryByRole("button", { name: /^(Comment|Start a batch)$/ }),
@@ -363,7 +366,7 @@ describe("CommentEditor", () => {
 		});
 
 		it("holds its button busy while the comment is saved", () => {
-			renderEditor({ text: "nit", batchHeld: true, busy: "hold" });
+			renderEditor({ text: "nit", batch: "join", busy: "hold" });
 
 			expect(
 				screen.getByRole("button", { name: "Add to batch" }),
@@ -372,7 +375,7 @@ describe("CommentEditor", () => {
 	});
 
 	it("offers no batch to an edit", () => {
-		renderEditor({ text: "nit", batchHeld: undefined });
+		renderEditor({ text: "nit", batch: "none" });
 
 		expect(
 			screen.queryByRole("button", { name: "Start a batch" }),
@@ -381,7 +384,7 @@ describe("CommentEditor", () => {
 
 	describe("when submitting is disabled", () => {
 		it("ignores Cmd+Enter", async () => {
-			const { calls, field } = renderEditor({ submitDisabled: true });
+			const { calls, field } = renderEditor({ savable: false });
 
 			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
@@ -436,16 +439,15 @@ describe("CommentEditor", () => {
 		});
 
 		it("keeps the editor open on Escape", async () => {
-			const escaped: string[] = [];
-			const { field } = renderEditor({
+			const { calls, field } = renderEditor({
 				text: "looks good",
 				busy: "send",
-				onescape: () => escaped.push("escape"),
+				escapeKey: "cancels",
 			});
 
 			await fireEvent.keyDown(field, { key: "Escape" });
 
-			expect(escaped).toEqual([]);
+			expect(calls).toEqual([]);
 		});
 
 		it("keeps the text readable", () => {
@@ -482,35 +484,33 @@ describe("CommentEditor", () => {
 		] as const)(
 			"leaves the text as it was when %s",
 			async (_, text, [start, end], edit) => {
-				const { calls, field } = renderEditor({ text, busy: "send" });
+				const { draft, field } = renderEditor({ text, busy: "send" });
 				field.setSelectionRange(start, end);
 
 				await edit(field);
 
 				expect(field.value).toBe(text);
-				expect(calls).toEqual([]);
+				expect(draft.texts).toEqual([]);
 			},
 		);
 	});
 
 	describe("when Escape is pressed", () => {
-		it("hands it to the host", async () => {
-			const escaped: string[] = [];
-			const { field } = renderEditor({
-				onescape: () => escaped.push("escape"),
-			});
+		it("cancels where Escape cancels", async () => {
+			const { calls, field } = renderEditor({ escapeKey: "cancels" });
 
 			await fireEvent.keyDown(field, { key: "Escape" });
 
-			expect(escaped).toEqual(["escape"]);
+			expect(calls).toEqual(["cancel"]);
 		});
 
-		it("lets go of the focus when the host takes nothing", async () => {
-			const { field } = renderEditor();
+		it("only lets go of the focus where Escape leaves the field", async () => {
+			const { calls, field } = renderEditor({ escapeKey: "leaves" });
 
 			await fireEvent.keyDown(field, { key: "Escape" });
 
 			expect(field).not.toHaveFocus();
+			expect(calls).toEqual([]);
 		});
 	});
 

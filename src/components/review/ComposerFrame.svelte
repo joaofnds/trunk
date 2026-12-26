@@ -3,43 +3,36 @@ import type { Snippet } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review } from "../../lib/command-replies.js";
-import { holdsBatch } from "../../lib/review/batch.js";
-import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
+import { holdsBatch, newCommentBatch } from "../../lib/review/batch.js";
+import type { CommentDraft } from "../../lib/review/review-composer.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
 import Badge from "../../lib/ui/Badge.svelte";
-import Keycap from "../../lib/ui/Keycap.svelte";
-import CommentEditor from "./CommentEditor.svelte";
+import CommentEditor, { type EscapeKey } from "./CommentEditor.svelte";
 
 interface Props {
 	heading: Snippet;
 	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
 	placeholder: string;
-	text: string;
-	busy: CommentAction | null;
+	draft: CommentDraft;
 	submitLabel: string;
-	submitDisabled: boolean;
 	onsubmit: (delivery: Delivery) => void;
 	oncancel: () => void;
-	oninput?: () => void;
-	onescape?: () => void;
+	escapeKey: EscapeKey;
 	editorVariant?: "flush" | "fill" | "footer";
-	extendHint?: boolean;
+	hint?: Snippet | undefined;
 }
 
 let {
 	heading,
 	activeReview,
 	placeholder,
-	text = $bindable(),
-	busy,
+	draft,
 	submitLabel,
-	submitDisabled,
 	onsubmit,
 	oncancel,
-	oninput,
-	onescape,
+	escapeKey,
 	editorVariant = "flush",
-	extendHint = false,
+	hint,
 }: Props = $props();
 
 const headingId = $props.id();
@@ -83,26 +76,17 @@ const landing = $derived(
 		</p>
 	</header>
 	<CommentEditor
-		bind:text
+		{draft}
 		label="Comment"
 		{placeholder}
-		{busy}
-		batchHeld={holdsBatch(activeReview)}
+		batch={newCommentBatch(holdsBatch(activeReview))}
 		{submitLabel}
-		{submitDisabled}
 		{onsubmit}
 		{oncancel}
-		{oninput}
-		{onescape}
+		{escapeKey}
 		variant={editorVariant}
-	>
-		{#snippet hint()}
-			{#if extendHint}
-				<Keycap>⇧</Keycap>
-				click a line number to extend ·{" "}
-			{/if}
-		{/snippet}
-	</CommentEditor>
+		{hint}
+	/>
 </fieldset>
 
 <style>

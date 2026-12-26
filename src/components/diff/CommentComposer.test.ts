@@ -29,6 +29,16 @@ describe(CommentComposer, () => {
 		);
 	});
 
+	it("keeps a half-written comment on Escape", async () => {
+		const composer = await ShownComposer.show();
+		await composer.write("half a thought");
+
+		await composer.pressEscape();
+
+		expect(composer.field).toHaveValue("half a thought");
+		expect(composer.closes).toBe(0);
+	});
+
 	describe("the lines the comment is on", () => {
 		it("are named as a range", async () => {
 			await ShownComposer.show({ captured: linesTaken(11, 12) });
@@ -56,6 +66,12 @@ describe(CommentComposer, () => {
 
 		it("are not said to grow where the diff keeps them", async () => {
 			await ShownComposer.show();
+
+			expect(screen.queryByText(/to extend/)).toBeNull();
+		});
+
+		it("are not said to grow from a composer under the diff", async () => {
+			await ShownComposer.show({ extendable: true, placement: "footer" });
 
 			expect(screen.queryByText(/to extend/)).toBeNull();
 		});

@@ -64,6 +64,6 @@ export async function restoreReviewUpdateComposer(
 		);
 	}
 
-	session.draft.text = saved.text;
+	session.draft.write(saved.text);
 	await session.restoreDraft(async () => null);
 }

@@ -6,18 +6,19 @@ export type CommentEditorVariant = "framed" | "flush" | "fill" | "footer";
 import type { Snippet } from "svelte";
 import type { Delivery } from "../../lib/command-arguments.js";
 import { shortcutKeys } from "../../lib/keyboard.js";
-import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
+import { type BatchChoice, submittedAs } from "../../lib/review/batch.js";
+import type {
+	CommentAction,
+	CommentDraft,
+} from "../../lib/review/review-composer.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 
 interface Props {
+	draft: CommentDraft;
 	variant: CommentEditorVariant;
-	/** What the submit button does with the comment. */
-	submits: Delivery;
+	batch: BatchChoice;
 	submitLabel: string;
-	submitDisabled: boolean;
-	busy: CommentAction | null;
-	startsBatch: boolean;
 	previewing: boolean;
 	hint: Snippet | undefined;
 	ontogglepreview: () => void;
@@ -26,12 +27,10 @@ interface Props {
 }
 
 let {
+	draft,
 	variant,
-	submits,
+	batch,
 	submitLabel,
-	submitDisabled,
-	busy,
-	startsBatch,
 	previewing,
 	hint,
 	ontogglepreview,
@@ -39,6 +38,8 @@ let {
 	onsubmit,
 }: Props = $props();
 
+const submits = $derived(submittedAs(batch));
+const submitText = $derived(batch === "join" ? "Add to batch" : submitLabel);
 const inFooter = $derived(variant === "footer");
 const shared = $derived({
 	size: "sm",
@@ -47,9 +48,9 @@ const shared = $derived({
 } as const);
 
 function unavailable(action: CommentAction): boolean {
-	if (busy !== null) return busy !== action;
+	if (draft.busy !== null) return draft.busy !== action;
 
-	return submitDisabled && action !== "cancel";
+	return !draft.savable && action !== "cancel";
 }
 </script>
 
@@ -67,7 +68,7 @@ function unavailable(action: CommentAction): boolean {
 		{/if}{#each shortcutKeys("↵") as key (key)}
 			<Keycap>{key}</Keycap>
 		{/each}
-		to {submitLabel.toLowerCase()}</span
+		to {submitText.toLowerCase()}</span
 	>
 	<span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 		<Button {...shared} variant="ghost" onclick={ontogglepreview}
@@ -76,15 +77,15 @@ function unavailable(action: CommentAction): boolean {
 		<Button
 			{...shared}
 			variant="ghost"
-			busy={busy === "cancel"}
+			busy={draft.busy === "cancel"}
 			disabled={unavailable("cancel")}
 			onclick={oncancel}
 			>Cancel</Button
 		>
-		{#if startsBatch}
+		{#if batch === "offer"}
 			<Button
 				{...shared}
-				busy={busy === "hold"}
+				busy={draft.busy === "hold"}
 				disabled={unavailable("hold")}
 				onclick={() => onsubmit("hold")}
 				>Start a batch</Button
@@ -94,10 +95,10 @@ function unavailable(action: CommentAction): boolean {
 			{...shared}
 			variant="primary"
 			data-testid="comment-submit"
-			busy={busy === submits}
+			busy={draft.busy === submits}
 			disabled={unavailable(submits)}
 			onclick={() => onsubmit(submits)}
-			>{submitLabel}</Button
+			>{submitText}</Button
 		>
 	</span>
 </footer>

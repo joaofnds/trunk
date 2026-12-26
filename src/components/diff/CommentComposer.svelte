@@ -15,6 +15,7 @@ import {
 	saveDraft,
 } from "../../lib/review/review-comment-actions.js";
 import {
+	type CommentDraft,
 	draftOn,
 	isDraftOn,
 	mayLandIn,
@@ -22,6 +23,7 @@ import {
 	type ReviewComposerSession,
 	type ReviewComposerTarget,
 } from "../../lib/review/review-composer.svelte.js";
+import Keycap from "../../lib/ui/Keycap.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 
@@ -76,7 +78,23 @@ async function restoreDraft(session: ReviewComposerSession, path: string) {
 const DRAFT_DEBOUNCE_MS = 300;
 const draftSave = createOwnedTimer();
 
-const submitDisabled = $derived(!canSubmit || !draft.valid || submitting);
+const savable = $derived(canSubmit && draft.valid && !submitting);
+
+const written: CommentDraft = {
+	get text() {
+		return draft.text;
+	},
+	get busy() {
+		return composerSession.busy;
+	},
+	get savable() {
+		return savable;
+	},
+	write: (text) => {
+		draft.write(text);
+		scheduleDraftSave();
+	},
+};
 
 function scheduleDraftSave() {
 	composerSession.markAutosavePending();
@@ -107,7 +125,7 @@ function persistDraft(session: ReviewComposerSession) {
 }
 
 async function submit(delivery: Delivery) {
-	if (submitDisabled) return;
+	if (!savable) return;
 
 	const close = onclose;
 	const add = addition(delivery);
@@ -169,18 +187,21 @@ registerUpdateBlocker(() =>
 );
 </script>
 
+{#snippet extendHint()}
+	<Keycap>⇧</Keycap>
+	click a line number to extend ·{" "}
+{/snippet}
+
 <ComposerFrame
 	{activeReview}
 	placeholder="Leave a comment… Markdown supported"
 	editorVariant={placement === "row" ? "fill" : "footer"}
-	extendHint={placement === "row" && extendable}
-	bind:text={draft.text}
-	busy={composerSession.busy}
+	hint={placement === "row" && extendable ? extendHint : undefined}
+	draft={written}
 	submitLabel="Add comment"
-	{submitDisabled}
 	onsubmit={(delivery) => void submit(delivery)}
 	oncancel={cancel}
-	oninput={scheduleDraftSave}
+	escapeKey="leaves"
 >
 	{#snippet heading()}
 		<MessageSquare size={12} class="shrink-0 text-accent" aria-hidden="true" />

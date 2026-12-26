@@ -162,7 +162,7 @@ describe("composer operation lifetime", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		await waitFor(() => expect(host.entered.has("delete_draft")).toBe(true));
 		const replacement = props();
-		replacement.composerSession.draft.text = "keep replacement";
+		replacement.composerSession.draft.write("keep replacement");
 		await view.rerender(replacement);
 
 		release();

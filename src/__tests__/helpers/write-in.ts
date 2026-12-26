@@ -11,3 +11,7 @@ export async function writeIn(label: string, text: string): Promise<void> {
 export async function sendWithKeys(label: string): Promise<void> {
 	await fireEvent.keyDown(fieldNamed(label), { key: "Enter", metaKey: true });
 }
+
+export async function pressEscapeIn(label: string): Promise<void> {
+	await fireEvent.keyDown(fieldNamed(label), { key: "Escape" });
+}

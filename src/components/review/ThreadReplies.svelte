@@ -38,7 +38,7 @@ const visibility = reviewVisibility();
 const commitLinks = reviewCommitLinks();
 const replyEditDraft = $derived(editor.replyEdit);
 const editingReplyId = $derived(editor.editingReplyId);
-const replyEditSaving = $derived(replyEditDraft.saving !== null);
+const replyEditSaving = $derived(replyEditDraft.busy !== null);
 const timelineId = $props.id();
 
 const timeline = $derived(
@@ -238,16 +238,15 @@ async function saveReplyEdit() {
 						{#if editingReplyId === reply.id}
 							<CommentEditor
 								bind:this={replyEditor}
-								bind:text={replyEditDraft.text}
+								draft={replyEditDraft}
 								focusOnMount={!virtualized}
 								label="Edit reply"
 								placeholder="Leave a reply"
+								batch="none"
 								submitLabel="Save"
-								submitDisabled={!replyEditDraft.savable}
-								busy={replyEditDraft.saving}
 								onsubmit={() => void saveReplyEdit()}
 								oncancel={cancelReplyEdit}
-								onescape={cancelReplyEdit}
+								escapeKey="cancels"
 							/>
 						{:else}
 							<div

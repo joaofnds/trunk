@@ -29,10 +29,10 @@ describe("DraftText", () => {
 
 			const saving = draft.save("hold", () => write.promise);
 
-			expect(draft.saving).toBe("hold");
+			expect(draft.busy).toBe("hold");
 			write.resolve(true);
 			await saving;
-			expect(draft.saving).toBeNull();
+			expect(draft.busy).toBeNull();
 		});
 
 		it("keeps the text when the write is refused", async () => {
@@ -42,7 +42,7 @@ describe("DraftText", () => {
 
 			expect(draft.editing).toBe(true);
 			expect(draft.text).toBe("a note");
-			expect(draft.saving).toBeNull();
+			expect(draft.busy).toBeNull();
 		});
 
 		it("keeps the text when the write fails", async () => {
@@ -53,7 +53,7 @@ describe("DraftText", () => {
 
 			await expect(saving).rejects.toBe(failure);
 			expect(draft.text).toBe("a note");
-			expect(draft.saving).toBeNull();
+			expect(draft.busy).toBeNull();
 		});
 
 		it("keeps text typed while the write was under way", async () => {
@@ -61,7 +61,7 @@ describe("DraftText", () => {
 			const write = Promise.withResolvers<boolean>();
 			const saving = draft.save("send", () => write.promise);
 
-			draft.text = "a second thought";
+			draft.write("a second thought");
 			write.resolve(true);
 			await saving;
 

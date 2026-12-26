@@ -368,7 +368,7 @@ describe("DiffPanel comments on a file", () => {
 			},
 			targetB,
 		);
-		sessionB.draft.text = "draft for target B";
+		sessionB.draft.write("draft for target B");
 		await view.rerender({
 			commitDetail: { ...nonMergeCommit, oid: "other-commit" },
 			review: { composer: sessionB, composerTarget: targetB },

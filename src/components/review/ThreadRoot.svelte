@@ -69,16 +69,15 @@ async function saveEdit() {
 	{#if draft.editing}
 		<CommentEditor
 			bind:this={editor}
-			bind:text={draft.text}
+			{draft}
 			focusOnMount={!virtualized}
 			label="Edit comment"
 			placeholder="Leave a comment"
+			batch="none"
 			submitLabel="Save"
-			submitDisabled={!draft.savable}
-			busy={draft.saving}
 			onsubmit={saveEdit}
 			oncancel={cancelEdit}
-			onescape={cancelEdit}
+			escapeKey="cancels"
 		/>
 	{:else}
 		<div

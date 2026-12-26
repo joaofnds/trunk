@@ -18,13 +18,11 @@ const draft = $derived(note.session.draft);
 <ComposerFrame
 	activeReview={reviewComments.activeReview}
 	placeholder="Whole-commit note… Markdown supported"
-	bind:text={draft.text}
-	busy={draft.saving}
+	{draft}
 	submitLabel="Add note"
-	submitDisabled={!draft.savable}
 	onsubmit={(delivery) => void note.save(delivery)}
 	oncancel={() => note.cancel()}
-	onescape={() => note.cancel()}
+	escapeKey="cancels"
 >
 	{#snippet heading()}
 		<GitCommitHorizontal

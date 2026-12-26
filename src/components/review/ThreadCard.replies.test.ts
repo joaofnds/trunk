@@ -15,7 +15,11 @@ import {
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
 import { shownEntries } from "../../__tests__/helpers/thread-replies.js";
-import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
+import {
+	fieldNamed,
+	pressEscapeIn,
+	writeIn,
+} from "../../__tests__/helpers/write-in.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
@@ -142,6 +146,28 @@ describe(ThreadCard, () => {
 			showThread(answeredByYou, { editor });
 
 			expect(fieldNamed("Edit reply")).toHaveValue("unfinished edit");
+		});
+
+		it("leaves the reply as it was on Escape", async () => {
+			showThread(answeredByYou);
+			await press("Edit reply");
+
+			await pressEscapeIn("Edit reply");
+
+			expect(
+				screen.queryByRole("textbox", { name: "Edit reply" }),
+			).not.toBeInTheDocument();
+			expect(host.commands).not.toContain("edit_reply");
+		});
+
+		it("offers it no batch", async () => {
+			showThread(answeredByYou);
+
+			await press("Edit reply");
+
+			expect(
+				screen.queryByRole("button", { name: "Start a batch" }),
+			).not.toBeInTheDocument();
 		});
 
 		it("is not offered for the agent's words", () => {

@@ -2,6 +2,7 @@
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Thread } from "../../lib/command-replies.js";
 import type { DraftText } from "../../lib/draft-text.svelte.js";
+import { newCommentBatch } from "../../lib/review/batch.js";
 import { addReply } from "../../lib/review/review-comment-actions.js";
 import {
 	type KeysActOn,
@@ -38,16 +39,15 @@ async function submit(delivery: Delivery) {
 >
 	<CommentEditor
 		bind:this={editor}
-		bind:text={draft.text}
+		{draft}
 		label="Reply"
 		fieldHint={shortcutHint("Write a reply", REVIEW_KEYS.reply, keysActOn)}
 		placeholder="Reply…"
-		batchHeld={thread.batch_held}
+		batch={newCommentBatch(thread.batch_held)}
 		submitLabel="Reply"
-		submitDisabled={!draft.savable}
-		busy={draft.saving}
 		onsubmit={(delivery) => void submit(delivery)}
 		oncancel={() => draft.close()}
+		escapeKey="leaves"
 		focusOnMount={!virtualized}
 		collapsible
 	/>

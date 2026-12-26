@@ -1,56 +1,53 @@
+<script lang="ts" module>
+/** What the Escape key does in the field. */
+export type EscapeKey = "cancels" | "leaves";
+</script>
+
 <script lang="ts">
-import { flushSync, type Snippet } from "svelte";
-import type { HTMLTextareaAttributes } from "svelte/elements";
+import { type ComponentProps, flushSync, type Snippet } from "svelte";
 import type { Delivery } from "../../lib/command-arguments.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
+import { type BatchChoice, submittedAs } from "../../lib/review/batch.js";
 import {
 	onCommentKeys,
 	onCommentPaste,
 } from "../../lib/review/comment-editor-keys.js";
 import { CommentPreview } from "../../lib/review/comment-preview.svelte.js";
-import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
+import type { CommentDraft } from "../../lib/review/review-composer.svelte.js";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import CommentEditorActions, {
 	type CommentEditorVariant,
 } from "./CommentEditorActions.svelte";
 
 interface Props {
-	text: string;
+	draft: CommentDraft;
 	label: string;
 	fieldHint?:
-		| Pick<HTMLTextareaAttributes, "title" | "aria-keyshortcuts">
+		| Pick<ComponentProps<typeof TextArea>, "tooltip" | "aria-keyshortcuts">
 		| undefined;
 	placeholder: string;
-	/** Whether the review holds a batch, which a new comment then joins. Unset for
-	 *  an edit, which leaves its comment where it is. */
-	batchHeld?: boolean | undefined;
+	batch: BatchChoice;
 	submitLabel: string;
-	submitDisabled: boolean;
-	busy: CommentAction | null;
 	onsubmit: (delivery: Delivery) => void;
 	oncancel: () => void;
-	oninput?: (() => void) | undefined;
-	onescape?: (() => void) | undefined;
+	escapeKey: EscapeKey;
 	variant?: CommentEditorVariant;
 	collapsible?: boolean;
 	focusOnMount?: boolean;
-	hint?: Snippet;
+	hint?: Snippet | undefined;
 }
 
 let {
-	text = $bindable(),
+	draft,
 	label,
 	fieldHint,
 	placeholder,
-	batchHeld,
+	batch,
 	submitLabel,
-	submitDisabled,
-	busy,
 	onsubmit,
 	oncancel,
-	oninput,
-	onescape,
+	escapeKey,
 	variant = "framed",
 	collapsible = false,
 	focusOnMount = true,
@@ -67,28 +64,25 @@ const BOXES: Record<CommentEditorVariant, string> = {
 let field = $state<HTMLTextAreaElement | null>(null);
 let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
-const preview = new CommentPreview(() => text);
-const underway = $derived(busy !== null);
-const submits = $derived<Delivery>(batchHeld ? "hold" : "send");
-const open = $derived(!collapsible || focused || text !== "" || preview.open);
+const preview = new CommentPreview(() => draft.text);
+const open = $derived(
+	!collapsible || focused || draft.text !== "" || preview.open,
+);
 
 const keyed = onCommentKeys({
-	get underway() {
-		return underway;
+	get draft() {
+		return draft;
 	},
-	get submitDisabled() {
-		return submitDisabled;
-	},
-	submit: () => onsubmit(submits),
+	submit: () => onsubmit(submittedAs(batch)),
 	togglePreview,
 	escape: () => {
-		if (onescape) onescape();
+		if (escapeKey === "cancels") cancel();
 		else field?.blur();
 	},
 });
 const pasted = onCommentPaste({
-	get underway() {
-		return underway;
+	get draft() {
+		return draft;
 	},
 });
 
@@ -149,7 +143,7 @@ function onfocusout(
 			tabindex="-1"
 			use:externalLinks
 		>
-			{#if text.trim() === ""}
+			{#if draft.text.trim() === ""}
 				<p class="text-text-subtle">Nothing to preview</p>
 			{:else if preview.html !== null}
 				{@html markup(preview.html)}
@@ -158,31 +152,29 @@ function onfocusout(
 	{/if}
 	<div
 		class="comment-editor-grow grid text-text-strong font-prose text-body leading-prose"
-		data-value={text}
+		data-value={draft.text}
 		hidden={preview.open}
 	>
 		<TextArea
 			variant="bare"
 			bind:ref={field}
-			bind:value={text}
+			bind:value={() => draft.text, (text) => draft.write(text)}
 			aria-label={label}
-			{...fieldHint}
+			tooltip={fieldHint?.tooltip}
+			aria-keyshortcuts={fieldHint?.["aria-keyshortcuts"]}
 			{placeholder}
-			readonly={underway}
+			readonly={draft.busy !== null}
 			rows={1}
-			{oninput}
 			onkeydown={keyed}
 			onpaste={pasted}
 		/>
 	</div>
 	{#if open}
 		<CommentEditorActions
+			{draft}
 			{variant}
-			{submits}
-			submitLabel={batchHeld ? "Add to batch" : submitLabel}
-			{submitDisabled}
-			{busy}
-			startsBatch={batchHeld === false}
+			{batch}
+			{submitLabel}
 			previewing={preview.open}
 			{hint}
 			ontogglepreview={togglePreview}

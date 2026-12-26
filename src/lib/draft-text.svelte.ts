@@ -4,7 +4,7 @@ export class DraftText {
 	#editing = $state(false);
 	#text = $state("");
 	#revision = $state(0);
-	#saving = $state<Delivery | null>(null);
+	#busy = $state<Delivery | null>(null);
 
 	get editing(): boolean {
 		return this.#editing;
@@ -18,35 +18,35 @@ export class DraftText {
 		return this.#text;
 	}
 
-	set text(value: string) {
-		this.#text = value;
-		this.#revision += 1;
-	}
-
 	get valid(): boolean {
 		return this.#text.trim().length > 0;
 	}
 
-	get saving(): Delivery | null {
-		return this.#saving;
+	get busy(): Delivery | null {
+		return this.#busy;
 	}
 
 	get savable(): boolean {
-		return this.valid && this.#saving === null;
+		return this.valid && this.#busy === null;
 	}
 
 	open(text = ""): void {
 		this.#editing = true;
-		this.text = text;
+		this.write(text);
 	}
 
 	close(): void {
 		this.#editing = false;
-		this.text = "";
+		this.write("");
+	}
+
+	write(text: string): void {
+		this.#text = text;
+		this.#revision += 1;
 	}
 
 	/**
-	 * Writes the text as it stands, and closes the draft once it is saved unless
+	 * Saves the text as it stands, and closes the draft once it is saved unless
 	 * the user has changed it since. Resolves to whether the draft closed.
 	 */
 	async save(
@@ -56,7 +56,7 @@ export class DraftText {
 		if (!this.savable) return false;
 
 		const revision = this.#revision;
-		this.#saving = delivery;
+		this.#busy = delivery;
 		try {
 			const saved = await write(this.#text);
 			if (!saved || this.#revision !== revision) return false;
@@ -64,7 +64,7 @@ export class DraftText {
 			this.close();
 			return true;
 		} finally {
-			this.#saving = null;
+			this.#busy = null;
 		}
 	}
 }

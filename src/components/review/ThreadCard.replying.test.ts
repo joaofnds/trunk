@@ -10,6 +10,7 @@ import {
 } from "../../__tests__/helpers/thread-card.js";
 import {
 	fieldNamed,
+	pressEscapeIn,
 	sendWithKeys,
 	writeIn,
 } from "../../__tests__/helpers/write-in.js";
@@ -77,6 +78,15 @@ describe(ThreadCard, () => {
 			await press("Reply");
 
 			expect(fieldNamed("Reply")).toHaveValue("keep this reply");
+		});
+
+		it("keeps a half-written reply on Escape", async () => {
+			showThread(lineComment.build());
+			await writeIn("Reply", "half a thought");
+
+			await pressEscapeIn("Reply");
+
+			expect(fieldNamed("Reply")).toHaveValue("half a thought");
 		});
 
 		it("takes another reply after one sent from its preview", async () => {

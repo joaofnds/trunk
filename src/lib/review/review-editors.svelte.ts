@@ -29,7 +29,7 @@ export class ThreadEditorSession {
 	}
 
 	editReply(id: ReplyId, text: string): void {
-		if (this.replyEdit.saving !== null) return;
+		if (this.replyEdit.busy !== null) return;
 
 		this.#editedReply = id;
 		this.replyEdit.open(text);
@@ -214,7 +214,7 @@ export class ReviewEditorStore {
 }
 
 function draftsBlocker(drafts: readonly DraftText[]): string | null {
-	if (drafts.some((draft) => draft.saving !== null)) {
+	if (drafts.some((draft) => draft.busy !== null)) {
 		return "Wait for the review save to finish before restarting.";
 	}
 
