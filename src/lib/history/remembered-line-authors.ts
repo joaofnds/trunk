@@ -1,4 +1,5 @@
 import type { ShownLines } from "../files/shown-file.js";
+import { keepRecent } from "../recent-entries.js";
 import type { Credits, LineAuthors } from "./line-author.js";
 
 export class RememberedLineAuthors implements LineAuthors {
@@ -15,13 +16,7 @@ export class RememberedLineAuthors implements LineAuthors {
 	creditsOf(shown: ShownLines): Promise<Credits> {
 		const key = JSON.stringify(shown);
 		const read = this.#reads.get(key) ?? this.#read(key, shown);
-		this.#reads.delete(key);
-		this.#reads.set(key, read);
-
-		const oldest = this.#reads.keys().next().value;
-		if (this.#reads.size > this.#capacity && oldest !== undefined) {
-			this.#reads.delete(oldest);
-		}
+		keepRecent(this.#reads, { key, value: read }, this.#capacity);
 
 		return read;
 	}

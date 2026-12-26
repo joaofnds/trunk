@@ -2,6 +2,7 @@ import { SvelteMap } from "svelte/reactivity";
 import type { OriginRefusal } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import type { ShownLines } from "../files/shown-file.js";
+import { keepRecent } from "../recent-entries.js";
 import {
 	IgnoreListRefused,
 	type LastChange,
@@ -111,7 +112,10 @@ export class VersionCredits {
 			while (span !== null) {
 				const forgotten = this.#forgotten;
 				const found = await this.#find(span);
-				if (forgotten === this.#forgotten) this.#remember(readKey(span), found);
+				if (forgotten === this.#forgotten) {
+					const entry = { key: readKey(span), value: found };
+					keepRecent(this.#reads, entry, this.#capacity);
+				}
 
 				span = this.#next();
 			}
@@ -166,16 +170,6 @@ export class VersionCredits {
 			const message = errorMessage(e, "Could not read who changed it");
 			const listRefused = e instanceof IgnoreListRefused;
 			return { status: "failed", first, last, message, listRefused };
-		}
-	}
-
-	#remember(version: string, read: LinesRead): void {
-		this.#reads.delete(version);
-		this.#reads.set(version, read);
-
-		const oldest = this.#reads.keys().next().value;
-		if (this.#reads.size > this.#capacity && oldest !== undefined) {
-			this.#reads.delete(oldest);
 		}
 	}
 }
