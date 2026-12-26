@@ -21,7 +21,7 @@ use crate::error::TrunkError;
 struct Gate {
     taken: Mutex<bool>,
     freed: Condvar,
-    #[cfg(feature = "test-util")]
+    #[cfg(any(test, feature = "test-util"))]
     hooks: Mutex<Hooks>,
 }
 
@@ -32,7 +32,7 @@ impl Gate {
     fn take(&self) {
         let mut taken = self.taken.lock().unwrap_or_else(PoisonError::into_inner);
         if *taken {
-            #[cfg(feature = "test-util")]
+            #[cfg(any(test, feature = "test-util"))]
             {
                 drop(taken);
                 self.run_hook(|hooks| hooks.on_wait.take());
@@ -51,7 +51,7 @@ impl Gate {
     fn free(&self) {
         *self.taken.lock().unwrap_or_else(PoisonError::into_inner) = false;
         self.freed.notify_one();
-        #[cfg(feature = "test-util")]
+        #[cfg(any(test, feature = "test-util"))]
         self.run_hook(|hooks| hooks.on_release.take());
     }
 }
@@ -213,17 +213,17 @@ pub fn hold_for_git<R: Borrow<git2::Repository>, T>(
     body(repo)
 }
 
-#[cfg(feature = "test-util")]
+#[cfg(any(test, feature = "test-util"))]
 type Hook = Box<dyn FnOnce() + Send>;
 
-#[cfg(feature = "test-util")]
+#[cfg(any(test, feature = "test-util"))]
 #[derive(Default)]
 struct Hooks {
     on_wait: Option<Hook>,
     on_release: Option<Hook>,
 }
 
-#[cfg(feature = "test-util")]
+#[cfg(any(test, feature = "test-util"))]
 impl Gate {
     fn run_hook(&self, pick: impl FnOnce(&mut Hooks) -> Option<Hook>) {
         let hook = pick(&mut self.hooks.lock().unwrap_or_else(PoisonError::into_inner));
@@ -237,7 +237,7 @@ impl Gate {
     }
 }
 
-#[cfg(feature = "test-util")]
+#[cfg(any(test, feature = "test-util"))]
 pub fn on_next_wait(repo: &git2::Repository, hook: impl FnOnce() + Send + 'static) {
     gate_of(repo.path()).set_hook(|hooks| &mut hooks.on_wait, Box::new(hook));
 }
@@ -249,7 +249,7 @@ pub fn on_next_wait(repo: &git2::Repository, hook: impl FnOnce() + Send + 'stati
 /// drop ends, so a test can put another writer in the gap between one command's gated
 /// work and whatever the command does next. A [`Turn`] held across awaits drops on an
 /// async runtime thread, where a hook that waits for the gate blocks that thread.
-#[cfg(feature = "test-util")]
+#[cfg(any(test, feature = "test-util"))]
 pub fn on_next_release(repo: &git2::Repository, hook: impl FnOnce() + Send + 'static) {
     gate_of(repo.path()).set_hook(|hooks| &mut hooks.on_release, Box::new(hook));
 }
