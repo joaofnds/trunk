@@ -26,7 +26,7 @@ pub(crate) fn start_repository_services<R: tauri::Runtime>(app: &tauri::App<R>) 
 ///
 /// # Panics
 ///
-/// Panics when the commit cache's observer lock is poisoned.
+/// Panics when the lock on who is told of a published graph is poisoned.
 pub fn start_review_services<R: tauri::Runtime>(app: &tauri::App<R>) {
     start_review_poll(app);
     commands::review::follow_on_publication(app.handle());

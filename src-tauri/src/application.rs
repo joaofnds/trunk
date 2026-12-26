@@ -16,7 +16,7 @@ use crate::background_fetch::BackgroundFetch;
 use crate::file_diff::CurrentSourceCache;
 use crate::markdown::MarkdownDiffCache;
 use crate::state::{
-    CommitCache, CommitStatsCache, GraphCache, RefVisibilityState, RepoState, ReviewStoreState,
+    CommitStatsCache, GraphCache, PublishedGraphs, RefVisibilityState, RepoState, ReviewStoreState,
     RunningOp, StoreSlot, SweptRepos,
 };
 use crate::traffic_lights::{self, TrafficLights};
@@ -74,7 +74,7 @@ impl Backend {
         builder
             .manage(self.environment)
             .manage(RepoState(Mutex::default()))
-            .manage(CommitCache::new(GraphCache::default()))
+            .manage(PublishedGraphs::new(GraphCache::default()))
             .manage(CommitStatsCache(Mutex::default()))
             .manage(RunningOp(Mutex::default()))
             .manage(self.watcher)

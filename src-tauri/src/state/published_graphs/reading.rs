@@ -1,10 +1,10 @@
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
-use super::CommitCache;
+use super::PublishedGraphs;
 use crate::repo_path::RepoPath;
 
-impl CommitCache {
+impl PublishedGraphs {
     /// # Panics
     ///
     /// Panics when the lock is poisoned.

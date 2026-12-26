@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use tauri::Manager;
-use trunk_lib::state::CommitCache;
+use trunk_lib::state::PublishedGraphs;
 
 use crate::background_fetch::fixtures::graph::has_ref;
 use crate::background_fetch::fixtures::harness::Harness;
@@ -50,7 +50,7 @@ fn uncached_visibility_capture_is_stamped_for_the_next_unchanged_fetch() {
 
     // Keep the repository registered while forcing the visibility command down
     // its uncached capture path, as when the first graph has not landed yet.
-    harness.app().state::<CommitCache>().open_session(&path);
+    harness.app().state::<PublishedGraphs>().open_session(&path);
     let visible = harness
         .invoke(
             "set_ref_visibility",

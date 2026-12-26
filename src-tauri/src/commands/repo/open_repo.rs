@@ -3,7 +3,9 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository;
 
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, GraphRead, GraphRebuild, OpenRepo, RefVisibilityState, RepoState};
+use crate::state::{
+    GraphRead, GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState, RepoState,
+};
 use crate::watcher;
 
 #[tauri::command]
@@ -11,7 +13,7 @@ pub(crate) async fn open_repo<R: Runtime>(
     activity: crate::activity::Activity,
     path: RepoPath,
     state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     ref_visibility: State<'_, RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

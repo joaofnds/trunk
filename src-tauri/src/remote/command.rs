@@ -8,7 +8,7 @@ use crate::activity::Activity;
 use crate::completed_change;
 use crate::remote_ops::{self, RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, OpenRepo, RepoState, RunningOp};
+use crate::state::{OpenRepo, PublishedGraphs, RepoState, RunningOp};
 use crate::user_git::{ReservedGit, UserGit};
 
 pub struct RemoteCommand<'a, R: Runtime> {
@@ -78,7 +78,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
     }
 
     pub(super) async fn take_slot(&self) -> Result<Slot<'a>, TrunkError> {
-        let cache = self.app.state::<CommitCache>();
+        let cache = self.app.state::<PublishedGraphs>();
         let session = cache
             .session_id(self.path)
             .ok_or_else(remote_ops::session_closed)?;

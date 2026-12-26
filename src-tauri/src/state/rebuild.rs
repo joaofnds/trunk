@@ -1,8 +1,8 @@
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 
-use super::commit_cache::CommitCache;
 use super::graph_read::GraphRead;
+use super::published_graphs::PublishedGraphs;
 use super::ref_visibility::RefVisibilityState;
 use crate::repo_path::RepoPath;
 
@@ -18,7 +18,7 @@ pub use refresh::ReconciledGraph;
 /// Every path that takes both locks takes the visibility lock before the cache lock.
 pub struct GraphRebuild<'a> {
     activity: crate::activity::Activity,
-    cache: &'a CommitCache,
+    cache: &'a PublishedGraphs,
     ref_visibility: &'a RefVisibilityState,
 }
 
@@ -26,7 +26,7 @@ impl<'a> GraphRebuild<'a> {
     #[must_use]
     pub const fn new(
         activity: crate::activity::Activity,
-        cache: &'a CommitCache,
+        cache: &'a PublishedGraphs,
         ref_visibility: &'a RefVisibilityState,
     ) -> Self {
         Self {

@@ -4,7 +4,7 @@ use trunk_git::error::TrunkError;
 use crate::activity::Activity;
 use crate::completed_change;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, OpenRepos, RepoState};
+use crate::state::{OpenRepos, PublishedGraphs, RepoState};
 
 pub(crate) async fn blocking<T: Send + 'static>(
     activity: &Activity,
@@ -56,7 +56,7 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
 ) -> Result<T, TrunkError> {
     let open_repos = app.state::<RepoState>().snapshot();
     let repository = open_repos.repository(&path)?.clone();
-    let session = app.state::<CommitCache>().capture_session(&path)?;
+    let session = app.state::<PublishedGraphs>().capture_session(&path)?;
 
     let addressed = path.clone();
     let outcome = blocking(activity, move || work(&open_repos, &addressed)).await;
@@ -77,7 +77,7 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     path: RepoPath,
     work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
-    let session = app.state::<CommitCache>().capture_session(&path)?;
+    let session = app.state::<PublishedGraphs>().capture_session(&path)?;
 
     let outcome = run(activity, &app.state::<RepoState>(), path.clone(), work).await;
 

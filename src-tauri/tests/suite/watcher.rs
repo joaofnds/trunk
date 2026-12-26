@@ -10,7 +10,7 @@ use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
-use trunk_lib::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
+use trunk_lib::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState};
 use trunk_lib::watcher::{WatcherState, watch_in_background};
 use trunk_watch::changes::Paths;
 
@@ -162,7 +162,7 @@ fn a_write_to_the_index_emits_a_repository_change_naming_it() {
 
 fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
     let (cache, visibility) = (
-        app.state::<CommitCache>(),
+        app.state::<PublishedGraphs>(),
         app.state::<RefVisibilityState>(),
     );
     let repo = OpenRepo::new(path.to_path_buf());
@@ -179,7 +179,7 @@ fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
 
 fn graph_was_invalidated(app: &tauri::App<headless::Runtime>, path: &Path) -> bool {
     let (cache, visibility) = (
-        app.state::<CommitCache>(),
+        app.state::<PublishedGraphs>(),
         app.state::<RefVisibilityState>(),
     );
     tauri::async_runtime::block_on(

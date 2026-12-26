@@ -5,7 +5,7 @@ use tauri::{App, Listener, Manager};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::repo_changed::RepoChanged;
-use trunk_lib::state::{CommitCache, GraphRebuild, RefVisibilityState};
+use trunk_lib::state::{GraphRebuild, PublishedGraphs, RefVisibilityState};
 use trunk_lib::watcher::WatcherState;
 use trunk_watch::changes::Paths;
 
@@ -123,13 +123,13 @@ impl Harness {
 
     pub(crate) fn snapshot(&self, path: &Path) -> trunk_git::graph_input::GraphSnapshot {
         self.app()
-            .state::<CommitCache>()
+            .state::<PublishedGraphs>()
             .snapshot(&path.to_str().unwrap().into())
             .unwrap()
     }
 
     pub(crate) fn reconcile(&self, path: &Path) -> Option<trunk_lib::state::ReconciledGraph> {
-        let cache = self.app().state::<CommitCache>();
+        let cache = self.app().state::<PublishedGraphs>();
         let visibility = self.app().state::<RefVisibilityState>();
         tauri::async_runtime::block_on(
             GraphRebuild::new(

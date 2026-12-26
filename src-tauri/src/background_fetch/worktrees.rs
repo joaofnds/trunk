@@ -9,7 +9,7 @@ use super::FetchContext;
 use super::report::FetchReport;
 use crate::repo_changed::{announce_reconciled, announce_unreconciled};
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, GraphRebuild, OpenRepo, OpenRepos};
+use crate::state::{GraphRebuild, OpenRepo, OpenRepos, PublishedGraphs};
 
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
@@ -17,7 +17,7 @@ pub(super) struct OpenWorktrees {
 }
 
 impl OpenWorktrees {
-    pub(super) fn now(repositories: OpenRepos, cache: &CommitCache) -> Self {
+    pub(super) fn now(repositories: OpenRepos, cache: &PublishedGraphs) -> Self {
         let sessions = repositories
             .locations()
             .filter_map(|(key, _)| cache.session_id(key).map(|id| (key.clone(), id)))

@@ -5,7 +5,7 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::diff_stat::DiffStat;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, CommitStatsCache, RepoState};
+use crate::state::{CommitStatsCache, PublishedGraphs, RepoState};
 
 #[tauri::command]
 pub(crate) async fn commit_stat(
@@ -13,7 +13,7 @@ pub(crate) async fn commit_stat(
     path: RepoPath,
     oid: CommitId,
     state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     commit_stats: State<'_, CommitStatsCache>,
 ) -> Result<DiffStat, TrunkError> {
     cached_commit_stat(&path, oid, &cache, &commit_stats, || async {
@@ -28,7 +28,7 @@ pub(crate) async fn commit_stat(
 pub(super) async fn cached_commit_stat<F, C>(
     path: &RepoPath,
     oid: CommitId,
-    cache: &CommitCache,
+    cache: &PublishedGraphs,
     commit_stats: &CommitStatsCache,
     compute: F,
 ) -> Result<DiffStat, TrunkError>

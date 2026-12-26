@@ -166,8 +166,8 @@ mod when_the_refs_were_read_again {
     #[test]
     fn a_failure_from_an_earlier_opening_is_not_announced() {
         let (app, earlier) = with_an_open_repository();
-        app.state::<CommitCache>().forget(&REPO);
-        app.state::<CommitCache>().open_session(&REPO);
+        app.state::<PublishedGraphs>().forget(&REPO);
+        app.state::<PublishedGraphs>().open_session(&REPO);
         let changes = changes(&app);
 
         announce_reconciled(app.handle(), &REPO, earlier, &unreadable());
@@ -192,7 +192,7 @@ mod when_the_refs_were_read_again {
 
     fn with_an_open_repository() -> (tauri::App<MockRuntime>, u64) {
         let app = mock_app();
-        let cache = CommitCache::new(crate::state::GraphCache::default());
+        let cache = PublishedGraphs::new(crate::state::GraphCache::default());
         cache.open_session(&REPO);
         let session = cache.session_id(&REPO).unwrap();
         app.manage(cache);

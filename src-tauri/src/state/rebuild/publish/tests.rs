@@ -11,9 +11,9 @@ use crate::state::fixture::{
     HeldRebuild, activity, cache_holding, cache_of, capture_repository, read_undisturbed,
     refs_of_an_empty_repository, tagged_graph, two_root_source_with_topic_tip,
 };
-use crate::state::{CommitCache, GraphCache, OpenRepo, RefVisibilityState};
+use crate::state::{GraphCache, OpenRepo, PublishedGraphs, RefVisibilityState};
 
-fn publish_now(cache: &CommitCache, graph: GraphSnapshot) {
+fn publish_now(cache: &PublishedGraphs, graph: GraphSnapshot) {
     let ticket = cache.begin_write(&REPO).unwrap();
     cache
         .graphs
@@ -25,7 +25,7 @@ fn publish_now(cache: &CommitCache, graph: GraphSnapshot) {
 
 #[test]
 fn a_newer_publication_survives_an_older_blocked_capture() {
-    let cache = Arc::new(CommitCache::new(GraphCache::default()));
+    let cache = Arc::new(PublishedGraphs::new(GraphCache::default()));
     let running = HeldRebuild::start(&cache, &Arc::default(), two_root_source_with_topic_tip());
     let newer = tagged_graph("newer");
     publish_now(&cache, newer.clone());
@@ -40,7 +40,7 @@ fn a_newer_publication_survives_an_older_blocked_capture() {
 
 #[test]
 fn a_closed_session_cannot_be_repopulated_by_a_blocked_capture() {
-    let cache = Arc::new(CommitCache::new(GraphCache::default()));
+    let cache = Arc::new(PublishedGraphs::new(GraphCache::default()));
     let running = HeldRebuild::start(&cache, &Arc::default(), GraphSource::default());
     cache.forget(&REPO);
 
@@ -52,7 +52,7 @@ fn a_closed_session_cannot_be_repopulated_by_a_blocked_capture() {
 
 #[test]
 fn a_reopened_session_keeps_its_capture_when_the_old_one_finishes() {
-    let cache = Arc::new(CommitCache::new(GraphCache::default()));
+    let cache = Arc::new(PublishedGraphs::new(GraphCache::default()));
     let running = HeldRebuild::start(&cache, &Arc::default(), GraphSource::default());
     cache.forget(&REPO);
     cache.open_session(&REPO);
@@ -85,7 +85,7 @@ fn a_refresh_raced_by_a_local_write_keeps_the_previous_graph() {
     assert!(cache.snapshot(&REPO).unwrap().same_capture_as(&original));
 }
 
-fn count_publications(cache: &CommitCache) -> Arc<AtomicUsize> {
+fn count_publications(cache: &PublishedGraphs) -> Arc<AtomicUsize> {
     let told = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&told);
     cache.observe_publications(Arc::new(move |_, _| {
@@ -95,7 +95,7 @@ fn count_publications(cache: &CommitCache) -> Arc<AtomicUsize> {
     told
 }
 
-fn rebuild(cache: &CommitCache, visibility: &RefVisibilityState) -> GraphSnapshot {
+fn rebuild(cache: &PublishedGraphs, visibility: &RefVisibilityState) -> GraphSnapshot {
     tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), cache, visibility).rebuild(REPO.clone(), || {
             Ok(read_undisturbed(GraphSource::default()))
@@ -106,7 +106,7 @@ fn rebuild(cache: &CommitCache, visibility: &RefVisibilityState) -> GraphSnapsho
 
 #[test]
 fn every_rebuild_tells_the_publication_observer_of_its_new_history() {
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     let visibility = RefVisibilityState::default();
     let told = count_publications(&cache);
 
@@ -118,7 +118,7 @@ fn every_rebuild_tells_the_publication_observer_of_its_new_history() {
 
 #[test]
 fn a_visibility_toggle_over_the_same_history_tells_no_publication_observer() {
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     let visibility = RefVisibilityState::default();
     let read = rebuild(&cache, &visibility);
     let told = count_publications(&cache);

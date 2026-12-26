@@ -8,7 +8,7 @@ use super::graph::PAGE;
 use crate::diff_stat::DiffStat;
 use crate::parallel;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
+use crate::state::{CommitStatsCache, OpenRepo, PublishedGraphs, RepoState};
 
 #[tauri::command]
 pub(crate) async fn get_commit_stats(
@@ -18,7 +18,7 @@ pub(crate) async fn get_commit_stats(
     count: usize,
     revision: u64,
     state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     commit_stats: State<'_, CommitStatsCache>,
 ) -> Result<HashMap<CommitId, DiffStat>, TrunkError> {
     let computation_activity = activity.clone();
@@ -50,7 +50,7 @@ struct StatsRange {
 async fn cached_commit_stats<F, C>(
     path: &RepoPath,
     range: &StatsRange,
-    cache: &CommitCache,
+    cache: &PublishedGraphs,
     commit_stats: &CommitStatsCache,
     compute: F,
 ) -> Result<HashMap<CommitId, DiffStat>, TrunkError>

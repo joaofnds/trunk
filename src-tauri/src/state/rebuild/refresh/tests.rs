@@ -6,7 +6,7 @@ use super::*;
 use crate::repo_path::RepoPath;
 use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{activity, author, cache_of, capture_repository, tagged_graph};
-use crate::state::{CommitCache, GraphCache, RefVisibilityState};
+use crate::state::{GraphCache, PublishedGraphs, RefVisibilityState};
 
 fn commit_behind_a_boundary(repo: &git2::Repository, metadata: &str) {
     let parent = repo.head().unwrap().peel_to_commit().unwrap();
@@ -57,7 +57,7 @@ fn removing_grafts_refreshes_history_without_a_ref_move() {
 #[test]
 fn an_old_remote_job_cannot_begin_ref_reconciliation_for_a_reopened_session() {
     let (_directory, repo) = capture_repository();
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     cache.open_session(&REPO);
     let old_session = cache.session_id(&REPO).unwrap();
     cache.forget(&REPO);

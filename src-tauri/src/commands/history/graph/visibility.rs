@@ -4,7 +4,7 @@ use trunk_git::graph_input::RefVisibility;
 
 use super::GraphResponse;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState};
+use crate::state::{GraphRebuild, PublishedGraphs, RefVisibilityState, RepoState};
 
 #[tauri::command]
 pub(crate) async fn set_ref_visibility(
@@ -13,7 +13,7 @@ pub(crate) async fn set_ref_visibility(
     visibility: RefVisibility,
     loaded: usize,
     state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     ref_visibility: State<'_, RefVisibilityState>,
 ) -> Result<GraphResponse, TrunkError> {
     let session = cache.capture_session(&path)?;

@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use crate::background_fetch::BackgroundFetch;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, CommitStatsCache, RefVisibilityState, RepoState, RunningOp};
+use crate::state::{CommitStatsCache, PublishedGraphs, RefVisibilityState, RepoState, RunningOp};
 use crate::watcher::{self, WatcherState};
 
 pub(crate) use close_repo::*;
@@ -22,7 +22,7 @@ fn close<R: Runtime>(app: &AppHandle<R>, path: &RepoPath) {
     let state = app.state::<RepoState>();
     let mut repositories = state.0.lock().unwrap();
 
-    app.state::<CommitCache>()
+    app.state::<PublishedGraphs>()
         .forget_with_visibility(path, &app.state::<RefVisibilityState>());
     repositories.forget(path);
     let fetching = app

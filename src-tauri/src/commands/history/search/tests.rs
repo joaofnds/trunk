@@ -8,7 +8,7 @@ use crate::repo_path::fixture::REPO;
 fn finds_a_commit_below_the_rows_a_page_shows() {
     let fixture = HistoryFixture::with_rows(450);
     let root = fixture.oids[449];
-    let revision = revision_of(&fixture.app.state::<CommitCache>());
+    let revision = revision_of(&fixture.app.state::<PublishedGraphs>());
 
     let results = tauri::async_runtime::block_on(search_commits(
         activity(),

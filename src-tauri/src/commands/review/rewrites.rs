@@ -8,7 +8,7 @@ use trunk_review::reviewdb::Store;
 use super::repo_reviews::RepoReviews;
 use crate::commands::on_repository::blocking;
 use crate::repo_path::RepoPath;
-use crate::state::CommitCache;
+use crate::state::PublishedGraphs;
 
 /// Nothing moves once `cache` holds a newer history than `published`.
 ///
@@ -24,7 +24,7 @@ pub fn follow_rewritten_commits(
     canonical: &Path,
     repo_path: &RepoPath,
     published: Option<&trunk_git::graph_input::GraphSnapshot>,
-    cache: &CommitCache,
+    cache: &PublishedGraphs,
 ) -> Result<usize, TrunkError> {
     let Some(published) = published else {
         return Ok(0);
@@ -62,7 +62,8 @@ pub(crate) fn follow_on_publication<R: Runtime>(app: &AppHandle<R>) {
         });
     });
 
-    app.state::<CommitCache>().observe_publications(observer);
+    app.state::<PublishedGraphs>()
+        .observe_publications(observer);
 }
 
 /// Follow against `published`, resolving `path` on disk rather than through the
@@ -85,7 +86,7 @@ async fn follow_published<R: Runtime>(
     let handle = app.clone();
     let followed = repo_reviews
         .run(move |store, repo| {
-            let cache = handle.state::<CommitCache>();
+            let cache = handle.state::<PublishedGraphs>();
             follow_rewritten_commits(store, repo, &path, Some(&published), &cache)
         })
         .await?;

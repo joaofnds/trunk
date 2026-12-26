@@ -8,7 +8,7 @@ use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
 
 use super::graph_read::read_graph_with_capture;
-use super::{CommitCache, GraphCache, GraphRead, GraphRebuild, RefVisibilityState, read_graph};
+use super::{GraphCache, GraphRead, GraphRebuild, PublishedGraphs, RefVisibilityState, read_graph};
 use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
 use crate::repo_path::fixture::REPO;
@@ -128,14 +128,14 @@ pub(super) fn author(seconds: i64) -> git2::Signature<'static> {
     .unwrap()
 }
 
-pub(super) fn cache_holding(graph: GraphSnapshot) -> CommitCache {
-    let cache = CommitCache::new(GraphCache::default());
+pub(super) fn cache_holding(graph: GraphSnapshot) -> PublishedGraphs {
+    let cache = PublishedGraphs::new(GraphCache::default());
     cache.graphs.lock().unwrap().insert(&REPO, graph);
     cache
 }
 
-pub(super) fn cache_of(mut repo: git2::Repository, path: &RepoPath) -> CommitCache {
-    let cache = CommitCache::new(GraphCache::default());
+pub(super) fn cache_of(mut repo: git2::Repository, path: &RepoPath) -> PublishedGraphs {
+    let cache = PublishedGraphs::new(GraphCache::default());
     tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &RefVisibilityState::default())
             .rebuild(path.to_owned(), move || {
@@ -171,7 +171,7 @@ pub(super) struct HeldRebuild {
 
 impl HeldRebuild {
     pub(super) fn start(
-        cache: &Arc<CommitCache>,
+        cache: &Arc<PublishedGraphs>,
         visibility: &Arc<RefVisibilityState>,
         captured: GraphSource,
     ) -> Self {

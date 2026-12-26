@@ -12,7 +12,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::commands::review::follow_rewritten_commits;
 use trunk_lib::headless::Headless;
-use trunk_lib::state::CommitCache;
+use trunk_lib::state::PublishedGraphs;
 use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
@@ -227,7 +227,7 @@ impl ReviewDriver<'_> {
     pub(crate) fn published_graph(&self) -> GraphSnapshot {
         self.application
             .app()
-            .state::<CommitCache>()
+            .state::<PublishedGraphs>()
             .snapshot(self.ctx.path())
             .unwrap()
     }
@@ -244,7 +244,7 @@ impl ReviewDriver<'_> {
             &canonical,
             self.ctx.path(),
             Some(published),
-            &self.application.app().state::<CommitCache>(),
+            &self.application.app().state::<PublishedGraphs>(),
         )
         .unwrap()
     }

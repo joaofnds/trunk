@@ -8,7 +8,7 @@ use crate::activity::Activity;
 use crate::remote_ops::hold_fetch_off;
 use crate::repo_changed::announce_reconciled;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState, RunningOp};
+use crate::state::{GraphRebuild, PublishedGraphs, RefVisibilityState, RepoState, RunningOp};
 
 #[derive(Clone, Default)]
 pub(super) struct RefReconciliations(Arc<Mutex<HashMap<RepoPath, Progress>>>);
@@ -75,7 +75,7 @@ impl<R: Runtime> RefReconciliation<R> {
     }
 
     async fn reconcile(&self) {
-        let cache = self.app.state::<CommitCache>();
+        let cache = self.app.state::<PublishedGraphs>();
         let Some(session) = cache.session_id(&self.repo) else {
             return;
         };

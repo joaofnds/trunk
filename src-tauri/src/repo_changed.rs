@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::event::Event;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, ReconciledGraph};
+use crate::state::{PublishedGraphs, ReconciledGraph};
 
 pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed");
 
@@ -49,7 +49,7 @@ impl RepoChanged {
     }
 
     #[must_use]
-    pub fn completed(repo: RepoPath, cache: &CommitCache) -> Self {
+    pub fn completed(repo: RepoPath, cache: &PublishedGraphs) -> Self {
         let graph_revision = cache.checked_revision(&repo);
 
         Self {
@@ -115,7 +115,7 @@ fn as_git_names(file: &Path) -> Option<String> {
 }
 
 pub fn publish_worktree_change<R: Runtime>(app: &AppHandle<R>, change: &RepoChanged) {
-    app.state::<CommitCache>().invalidate(&change.repo);
+    app.state::<PublishedGraphs>().invalidate(&change.repo);
     REPO_CHANGED.emit(app, change);
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn announce_reconciled<R: Runtime>(
 
 /// Has the window read `repo` for itself, unless the opening `session` is over.
 pub(crate) fn announce_unreconciled<R: Runtime>(app: &AppHandle<R>, repo: &RepoPath, session: u64) {
-    if app.state::<CommitCache>().session_id(repo) == Some(session) {
+    if app.state::<PublishedGraphs>().session_id(repo) == Some(session) {
         REPO_CHANGED.emit(app, &RepoChanged::whole_repo(repo.clone()));
     }
 }

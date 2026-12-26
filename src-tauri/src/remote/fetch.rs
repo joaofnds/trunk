@@ -3,7 +3,7 @@ use trunk_git::error::TrunkError;
 
 use super::command::RemoteCommand;
 use crate::background_fetch::{BackgroundFetch, FetchReport};
-use crate::state::CommitCache;
+use crate::state::PublishedGraphs;
 
 /// Fetch every remote, then rebuild the graph and report what each remote's fetch did,
 /// or `None` when the repository closed while the fetch ran, since its report went with it.
@@ -32,7 +32,7 @@ pub async fn every_remote<R: Runtime>(
 pub(crate) fn report<R: Runtime>(command: &RemoteCommand<'_, R>) -> Option<FetchReport> {
     let session = command
         .app
-        .state::<CommitCache>()
+        .state::<PublishedGraphs>()
         .session_id(command.path)?;
 
     Some(
@@ -52,7 +52,7 @@ async fn mark_remotes_checked<R: Runtime>(command: &RemoteCommand<'_, R>, sessio
     };
 
     let service = command.app.state::<BackgroundFetch>();
-    let cache = command.app.state::<CommitCache>();
+    let cache = command.app.state::<PublishedGraphs>();
     for name in names {
         service.checked_by_user(command.path, session, &name, &cache);
     }

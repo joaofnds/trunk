@@ -5,12 +5,12 @@ use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{cache_of, capture_repository};
 use crate::state::graph_cache::PublishedGraph;
 
-fn published_cache() -> (tempfile::TempDir, CommitCache) {
+fn published_cache() -> (tempfile::TempDir, PublishedGraphs) {
     let (directory, repo) = capture_repository();
     (directory, cache_of(repo, &REPO))
 }
 
-fn captured_refs_are_known(cache: &CommitCache) -> bool {
+fn captured_refs_are_known(cache: &PublishedGraphs) -> bool {
     let graphs = cache.graphs.lock().unwrap();
     graphs
         .published(&REPO)

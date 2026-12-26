@@ -1,6 +1,6 @@
 use serde_json::json;
 use tauri::{Listener, Manager};
-use trunk_lib::state::CommitCache;
+use trunk_lib::state::PublishedGraphs;
 use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::invoke;
@@ -83,7 +83,7 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     // waits for it.
     let token = activity.begin_drain().unwrap();
     invoke(caller, "updates_drained", json!({ "token": token })).unwrap();
-    let cache = app.state::<CommitCache>();
+    let cache = app.state::<PublishedGraphs>();
     assert!(
         trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache)
             .graph_revision

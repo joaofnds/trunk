@@ -10,7 +10,7 @@ use crate::commands::review::contents::ReviewContents;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::snapshots::sweep_once;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, SweptRepos};
+use crate::state::{PublishedGraphs, SweptRepos};
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub(crate) struct RepositoryReviews {
@@ -24,7 +24,7 @@ pub(crate) async fn read_reviews<R: Runtime>(
     activity: crate::activity::Activity,
     path: RepoPath,
     swept: State<'_, SweptRepos>,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     app: AppHandle<R>,
 ) -> Result<RepositoryReviews, TrunkError> {
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;

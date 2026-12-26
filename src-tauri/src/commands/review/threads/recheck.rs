@@ -7,7 +7,7 @@ use trunk_review::reviewdb::Store;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::rewrites::follow_rewritten_commits;
 use crate::repo_path::RepoPath;
-use crate::state::CommitCache;
+use crate::state::PublishedGraphs;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Announce {
@@ -30,7 +30,7 @@ pub(super) async fn follow_then_recompute<R: Runtime>(
     let handle = app.clone();
     let (followed, changed) = repo_reviews
         .run(move |store, repo| {
-            let cache = handle.state::<CommitCache>();
+            let cache = handle.state::<PublishedGraphs>();
             let published = cache.snapshot(&path);
             let followed = follow_rewritten_commits(store, repo, &path, published.as_ref(), &cache)
                 .unwrap_or_else(|error| {

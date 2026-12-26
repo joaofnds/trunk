@@ -11,7 +11,9 @@ use trunk_git::placement::PlacementInput;
 
 use crate::diff_stat::DiffStat;
 use crate::repo_path::fixture::REPO;
-use crate::state::{CommitCache, CommitStatsCache, GraphCache, OpenRepos, RepoState, StatsCache};
+use crate::state::{
+    CommitStatsCache, GraphCache, OpenRepos, PublishedGraphs, RepoState, StatsCache,
+};
 
 pub(super) fn activity() -> crate::activity::Activity {
     crate::activity::ActivityState::default().acquire().unwrap()
@@ -56,20 +58,20 @@ pub(super) fn source() -> GraphSource {
     }
 }
 
-pub(super) fn cache() -> CommitCache {
+pub(super) fn cache() -> PublishedGraphs {
     let mut graphs = GraphCache::default();
     graphs.seed(
         &REPO,
         GraphSnapshot::new(source(), RefVisibility::default()),
     );
-    CommitCache::new(graphs)
+    PublishedGraphs::new(graphs)
 }
 
-pub(super) fn revision_of(cache: &CommitCache) -> u64 {
+pub(super) fn revision_of(cache: &PublishedGraphs) -> u64 {
     cache.versioned(&REPO).unwrap().revision
 }
 
-pub(super) fn cache_with_commits(count: usize) -> CommitCache {
+pub(super) fn cache_with_commits(count: usize) -> PublishedGraphs {
     let mut graph = source();
     let oids: Vec<_> = (1..=count)
         .map(|number| git2::Oid::from_str(&format!("{number:040x}")).unwrap())
@@ -99,7 +101,7 @@ pub(super) fn cache_with_commits(count: usize) -> CommitCache {
 
     let mut graphs = GraphCache::default();
     graphs.seed(&REPO, GraphSnapshot::new(graph, RefVisibility::default()));
-    CommitCache::new(graphs)
+    PublishedGraphs::new(graphs)
 }
 
 pub(super) fn stats(oid: CommitId) -> HashMap<CommitId, DiffStat> {

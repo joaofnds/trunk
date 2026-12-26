@@ -3,8 +3,8 @@ use trunk_git::graph_input::RefVisibility;
 
 use super::GraphRebuild;
 use crate::repo_path::RepoPath;
-use crate::state::commit_cache::VersionedGraph;
 use crate::state::open_repos::RepoState;
+use crate::state::published_graphs::VersionedGraph;
 
 impl GraphRebuild<'_> {
     pub(crate) async fn set_visibility_in_session(

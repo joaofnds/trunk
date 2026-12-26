@@ -7,14 +7,14 @@ use trunk_review::reviewdb::reviews;
 use crate::commands::review::contents::ReviewContents;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::repo_path::RepoPath;
-use crate::state::CommitCache;
+use crate::state::PublishedGraphs;
 
 #[tauri::command]
 pub(crate) async fn read_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: RepoPath,
     review_id: ReviewId,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     app: AppHandle<R>,
 ) -> Result<ReviewContents, TrunkError> {
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;

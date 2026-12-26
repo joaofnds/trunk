@@ -1,10 +1,10 @@
-mod commit_cache;
 mod commit_stats;
 #[cfg(test)]
 pub(crate) mod fixture;
 mod graph_cache;
 mod graph_read;
 mod open_repos;
+mod published_graphs;
 mod rebuild;
 mod ref_visibility;
 mod review_store;
@@ -12,11 +12,11 @@ mod review_store;
 use std::sync::Mutex;
 
 pub use crate::remote_ops::RemoteOps;
-pub use commit_cache::*;
 pub(crate) use commit_stats::*;
 pub use graph_cache::*;
 pub(crate) use graph_read::*;
 pub use open_repos::*;
+pub use published_graphs::*;
 pub use rebuild::*;
 pub use ref_visibility::*;
 pub use review_store::*;

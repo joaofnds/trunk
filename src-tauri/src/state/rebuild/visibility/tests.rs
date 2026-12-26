@@ -8,11 +8,11 @@ use crate::state::fixture::{
     HeldRebuild, activity, cache_holding, oid, read_undisturbed, tagged_graph,
     two_root_source_with_topic_tip,
 };
-use crate::state::{CommitCache, GraphCache, RefVisibilityState};
+use crate::state::{GraphCache, PublishedGraphs, RefVisibilityState};
 
 #[test]
 fn a_toggle_does_not_overwrite_a_rebuild_that_landed_while_it_relaid_out() {
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     let read = tagged_graph("pre-commit");
     cache.graphs.lock().unwrap().insert(&REPO, read.clone());
     let ticket = cache.begin_write(&REPO).unwrap();
@@ -64,7 +64,7 @@ fn a_toggle_writes_its_graph_when_nothing_landed_ahead_of_it() {
 #[test]
 fn a_toggle_from_a_closed_session_cannot_hide_refs_after_reopening() {
     let path = &*REPO;
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     let visibility = RefVisibilityState::default();
     let repositories = RepoState(std::sync::Mutex::default());
     let rebuild = GraphRebuild::new(activity(), &cache, &visibility);
@@ -98,7 +98,7 @@ fn a_toggle_from_a_closed_session_cannot_hide_refs_after_reopening() {
 #[test]
 fn a_rejected_toggle_without_a_capture_keeps_the_previous_visibility() {
     let path = &*REPO;
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     cache.open_session(path);
     let session = cache.capture_session(path).unwrap();
     let visibility = RefVisibilityState::default();
@@ -120,7 +120,7 @@ fn a_rejected_toggle_without_a_capture_keeps_the_previous_visibility() {
 
 #[test]
 fn a_visibility_change_during_a_blocked_capture_controls_publication() {
-    let cache = Arc::new(CommitCache::new(GraphCache::default()));
+    let cache = Arc::new(PublishedGraphs::new(GraphCache::default()));
     let visibility = Arc::new(RefVisibilityState::default());
     let running = HeldRebuild::start(&cache, &visibility, two_root_source_with_topic_tip());
     let mut hidden = RefVisibility::default();

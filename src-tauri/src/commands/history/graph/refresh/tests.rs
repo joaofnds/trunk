@@ -25,7 +25,7 @@ struct PublishedRepository {
     directory: tempfile::TempDir,
     root: git2::Oid,
     path: RepoPath,
-    cache: CommitCache,
+    cache: PublishedGraphs,
     visibility: RefVisibilityState,
     session: u64,
 }
@@ -36,7 +36,7 @@ impl PublishedRepository {
         let mut repo = git2::Repository::init(directory.path()).unwrap();
         let root = commit_twice(&repo);
         let path = RepoPath::from(directory.path().to_str().unwrap());
-        let cache = CommitCache::new(GraphCache::default());
+        let cache = PublishedGraphs::new(GraphCache::default());
         let visibility = RefVisibilityState::default();
         tauri::async_runtime::block_on(
             GraphRebuild::new(activity(), &cache, &visibility).rebuild(path.clone(), move || {

@@ -12,7 +12,7 @@ use safety_copy::Guard;
 
 use crate::background_fetch::BackgroundFetch;
 use crate::remote_ops;
-use crate::state::CommitCache;
+use crate::state::PublishedGraphs;
 use crate::user_git::UserConfig;
 use crate::watcher::WatcherState;
 
@@ -111,7 +111,7 @@ async fn finish_pull<R: Runtime>(
         .in_repository(|repo| trunk_git::mid_operation::has_unmerged_paths(repo))
         .await?;
 
-    let cache = command.app.state::<CommitCache>();
+    let cache = command.app.state::<PublishedGraphs>();
     let watch_refresh = match command.app.try_state::<WatcherState>() {
         Some(watcher) => {
             watcher
@@ -150,7 +150,7 @@ async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, sessi
             command.path,
             session,
             &remote,
-            &command.app.state::<CommitCache>(),
+            &command.app.state::<PublishedGraphs>(),
         );
     }
 }

@@ -14,7 +14,7 @@ use trunk_lib::headless::{self, Headless};
 use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
-use trunk_lib::state::{CommitCache, RepoState, RunningOp};
+use trunk_lib::state::{PublishedGraphs, RepoState, RunningOp};
 
 pub(crate) struct RemoteDriver<'a> {
     ctx: &'a TestContext,
@@ -26,7 +26,7 @@ impl TestContext {
         let application = ApplicationHarness::setup().boot();
         let app = application.app();
         *app.state::<RepoState>().0.lock().unwrap() = self.state_map().clone();
-        app.state::<CommitCache>().open_session(self.path());
+        app.state::<PublishedGraphs>().open_session(self.path());
 
         RemoteDriver {
             ctx: self,
@@ -198,7 +198,7 @@ impl RemoteDriver<'_> {
     pub(crate) fn cached_graph(&self) -> Option<GraphSnapshot> {
         self.application
             .app()
-            .state::<CommitCache>()
+            .state::<PublishedGraphs>()
             .snapshot(self.ctx.path())
     }
 }

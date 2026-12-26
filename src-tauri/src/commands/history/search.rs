@@ -3,7 +3,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::search::{SearchResult, search};
 
 use crate::repo_path::RepoPath;
-use crate::state::CommitCache;
+use crate::state::PublishedGraphs;
 
 #[tauri::command]
 pub(crate) async fn search_commits(
@@ -11,7 +11,7 @@ pub(crate) async fn search_commits(
     path: RepoPath,
     query: String,
     revision: u64,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
 ) -> Result<Vec<SearchResult>, TrunkError> {
     let graph = cache.at_revision(&path, revision)?.graph;
     let results = activity

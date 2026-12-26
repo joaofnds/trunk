@@ -125,7 +125,7 @@ mod while_git_writes_branches {
 }
 
 mod when_the_repository_is_closed_and_opened_again {
-    use trunk_lib::state::CommitCache;
+    use trunk_lib::state::PublishedGraphs;
 
     use super::*;
     use crate::background_fetch::fixtures::graph::head_oid;
@@ -146,7 +146,7 @@ mod when_the_repository_is_closed_and_opened_again {
         let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
         let path = blocked.path().clone();
         let session = |blocked: &BlockedFetch| {
-            let cache = blocked.harness.app().state::<CommitCache>();
+            let cache = blocked.harness.app().state::<PublishedGraphs>();
             cache.session_id(&path).unwrap()
         };
         let closed = session(&blocked);

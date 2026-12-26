@@ -4,7 +4,7 @@ use trunk_git::error::TrunkError;
 use super::GraphResponse;
 use crate::activity::Activity;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, RepoState};
+use crate::state::{GraphRebuild, OpenRepos, PublishedGraphs, RefVisibilityState, RepoState};
 
 /// Answers `None` when the caller already shows the graph, at `shown_revision`, since a
 /// saved file seldom changes a row and a deep graph is megabytes. A caller that shows no
@@ -16,7 +16,7 @@ pub(crate) async fn refresh_commit_graph(
     loaded: usize,
     shown_revision: u64,
     state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
+    cache: State<'_, PublishedGraphs>,
     ref_visibility: State<'_, RefVisibilityState>,
 ) -> Result<Option<GraphResponse>, TrunkError> {
     let session = cache.capture_session(&path)?;
@@ -46,7 +46,7 @@ async fn refresh_graph_in_session(
     path: &RepoPath,
     shown: Shown,
     state_map: OpenRepos,
-    cache: &CommitCache,
+    cache: &PublishedGraphs,
     ref_visibility: &RefVisibilityState,
     session: u64,
 ) -> Result<Option<GraphResponse>, TrunkError> {

@@ -1,13 +1,13 @@
 use serde_json::{Value, json};
 use tauri::Manager;
-use trunk_lib::state::CommitCache;
+use trunk_lib::state::PublishedGraphs;
 use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::invoke;
 use crate::common::context::TestContext;
 use crate::host::fixtures::application::boot;
 
-/// `create_commit` publishes the rebuilt graph to `CommitCache`, and `get_commit_graph`
+/// `create_commit` publishes the rebuilt graph to `PublishedGraphs`, and `get_commit_graph`
 /// reads only that cache. Reading the graph straight after the commit, with no
 /// `repo-changed` refresh in between, is the one place the insert is the only
 /// thing that could have delivered the new row.
@@ -71,7 +71,7 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
         }),
     )
     .unwrap();
-    let capture = app.state::<CommitCache>().snapshot(ctx.path()).unwrap();
+    let capture = app.state::<PublishedGraphs>().snapshot(ctx.path()).unwrap();
     assert!(capture.captured_commits().contains_key(&topic));
 
     let targeted = invoke(

@@ -96,7 +96,7 @@ impl WatcherState {
         &self,
         repo: &RepoPath,
         session: u64,
-        cache: &crate::state::CommitCache,
+        cache: &crate::state::PublishedGraphs,
         _turn: &trunk_git::write_gate::Turn,
     ) -> Option<WatchRefresh> {
         let watch = self.watches.lock().unwrap().live.get(repo)?.0.clone();

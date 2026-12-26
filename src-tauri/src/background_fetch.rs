@@ -24,7 +24,7 @@ use worktrees::OpenWorktrees;
 
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
-use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
+use crate::state::{PublishedGraphs, RefVisibilityState, RepoState, RunningOp};
 
 const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
 const DEADLINE: Duration = Duration::from_secs(60);
@@ -72,7 +72,7 @@ impl BackgroundFetch {
         path: &RepoPath,
         session: u64,
         remote: &str,
-        cache: &CommitCache,
+        cache: &PublishedGraphs,
     ) {
         let session = Session {
             cache,
@@ -151,7 +151,7 @@ impl BackgroundFetch {
 pub(crate) struct FetchContext<'a, R: Runtime> {
     pub activity: &'a crate::activity::Activity,
     pub state: &'a RepoState,
-    pub cache: &'a CommitCache,
+    pub cache: &'a PublishedGraphs,
     pub running: &'a RunningOp,
     pub visibility: &'a RefVisibilityState,
     pub service: &'a BackgroundFetch,

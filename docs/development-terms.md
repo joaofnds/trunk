@@ -6,7 +6,7 @@ in [GLOSSARY.md](../GLOSSARY.md).
 
 ## Graphs and operations in memory
 
-**Graph snapshot**: what the commit cache holds for one repository: captured history, its ref visibility and the lane placements for a clean or dirty working tree. When history or visibility changes, the cache lays out the placement for the worktree state it observed before it shows the graph, and lays out the other one in the background. It then builds only the rows a page requests. An ordinary save can select the right placement without walking history again. A visibility toggle uses the cached capture without opening the repository, and visibility travels with its placements, so the cache cannot serve a graph built under a different hidden set.
+**Graph snapshot**: what `PublishedGraphs` holds for one repository: captured history, its ref visibility and the lane placements for a clean or dirty working tree. When history or visibility changes, the cache lays out the placement for the worktree state it observed before it shows the graph, and lays out the other one in the background. It then builds only the rows a page requests. An ordinary save can select the right placement without walking history again. A visibility toggle uses the cached capture without opening the repository, and visibility travels with its placements, so the cache cannot serve a graph built under a different hidden set.
 
 **Graph cache**: the built commit graph held for each open repository. A rebuild writes a
 whole entry rather than mutating one, so a reader sees either the graph as it was or the

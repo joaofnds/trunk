@@ -135,7 +135,7 @@ fn stats_from_a_closed_opening_session_are_discarded() {
     );
 }
 
-fn first_row(cache: &CommitCache) -> StatsRange {
+fn first_row(cache: &PublishedGraphs) -> StatsRange {
     StatsRange {
         offset: 0,
         count: 1,

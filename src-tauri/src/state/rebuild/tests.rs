@@ -15,7 +15,7 @@ mod queued;
 
 #[test]
 fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     let ref_visibility = RefVisibilityState::default();
     let mut hidden = RefVisibility::default();
     hidden.hidden_refs.insert("refs/heads/topic".to_owned());
@@ -41,7 +41,7 @@ fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {
 fn another_repos_graph_refreshed_mid_rebuild_is_not_rolled_back() {
     let (walked, other) = (RepoPath::from("/repo/a"), RepoPath::from("/repo/b"));
     let concurrently_refreshed = other.clone();
-    let cache = Arc::new(CommitCache::new(GraphCache::default()));
+    let cache = Arc::new(PublishedGraphs::new(GraphCache::default()));
     cache
         .graphs
         .lock()
@@ -77,7 +77,7 @@ fn another_repos_graph_refreshed_mid_rebuild_is_not_rolled_back() {
 #[test]
 fn a_failed_rebuild_leaves_the_cache_untouched() {
     let (walked, other) = (RepoPath::from("/repo/a"), RepoPath::from("/repo/b"));
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     cache
         .graphs
         .lock()

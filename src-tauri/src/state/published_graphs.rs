@@ -15,7 +15,7 @@ mod reading;
 
 pub(crate) use reading::VersionedGraph;
 
-pub struct CommitCache {
+pub struct PublishedGraphs {
     pub(super) graphs: Mutex<GraphCache>,
     gates: Mutex<HashMap<RepoPath, Arc<tokio::sync::Mutex<()>>>>,
     observer: Mutex<Option<PublicationObserver>>,
@@ -23,7 +23,7 @@ pub struct CommitCache {
     held_observation: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
 }
 
-impl CommitCache {
+impl PublishedGraphs {
     #[must_use]
     pub fn new(cache: GraphCache) -> Self {
         Self {

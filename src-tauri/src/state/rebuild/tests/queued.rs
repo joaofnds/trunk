@@ -18,7 +18,7 @@ use crate::state::fixture::{
 type Queued<'a> = Pin<Box<dyn Future<Output = Result<(), TrunkError>> + 'a>>;
 
 fn a_rebuild<'a>(
-    cache: &'a CommitCache,
+    cache: &'a PublishedGraphs,
     visibility: &'a RefVisibilityState,
     ran: &Arc<AtomicBool>,
 ) -> Queued<'a> {
@@ -35,7 +35,7 @@ fn a_rebuild<'a>(
 }
 
 fn a_rebuild_in_the_current_session<'a>(
-    cache: &'a CommitCache,
+    cache: &'a PublishedGraphs,
     visibility: &'a RefVisibilityState,
     ran: &Arc<AtomicBool>,
 ) -> Queued<'a> {
@@ -57,7 +57,8 @@ fn assert_waiting(queued: &mut Queued<'_>) {
     assert!(matches!(queued.as_mut().poll(&mut context), Poll::Pending));
 }
 
-type Queue = for<'a> fn(&'a CommitCache, &'a RefVisibilityState, &Arc<AtomicBool>) -> Queued<'a>;
+type Queue =
+    for<'a> fn(&'a PublishedGraphs, &'a RefVisibilityState, &Arc<AtomicBool>) -> Queued<'a>;
 
 fn assert_the_running_capture_is_published_first(queue: Queue) {
     let cache = Arc::new(cache_holding(tagged_graph("before")));
@@ -88,7 +89,7 @@ fn a_queued_session_rebuild_lets_the_running_capture_publish() {
 }
 
 fn assert_reopening_drops_the_queued_rebuild(queue: Queue) {
-    let cache = CommitCache::new(GraphCache::default());
+    let cache = PublishedGraphs::new(GraphCache::default());
     cache.open_session(&REPO);
     let gate = tauri::async_runtime::block_on(cache.lock_rebuild(&REPO));
     let visibility = RefVisibilityState::default();
