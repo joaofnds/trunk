@@ -214,7 +214,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 	align-items: center;
 	column-gap: var(--space-2);
 	padding-inline: var(--space-2);
-	box-shadow: inset 0 -1px 0 var(--color-border);
+	box-shadow: var(--shadow-hairline);
 }
 
 .file-identity {

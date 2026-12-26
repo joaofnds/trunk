@@ -290,9 +290,7 @@ const REVEALS: Record<RowReveal, string> = {
 	min-height: var(--bar-h);
 }
 .row-ruled {
-	box-shadow:
-		inset 0 1px 0 var(--color-border),
-		inset 0 -1px 0 var(--color-border);
+	box-shadow: var(--shadow-hairline-top), var(--shadow-hairline);
 }
 .row-current {
 	box-shadow: inset 0 0 0 1px var(--color-border-strong);

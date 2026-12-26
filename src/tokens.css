@@ -396,6 +396,8 @@
 	--shadow-lg: var(--shadow-2);
 	/* The 1px rule a bar paints inside its own box, so its band keeps its height */
 	--shadow-hairline: inset 0 -1px 0 var(--color-border);
+	/* The same rule over a part that starts under another */
+	--shadow-hairline-top: inset 0 1px 0 var(--color-border);
 	/* A text field's frame, drawn inside its box so a field of n lines stands a
 	   whole number of units tall */
 	--shadow-field: inset 0 0 0 1px var(--color-field-border);

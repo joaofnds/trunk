@@ -50,7 +50,7 @@ let { item, view, lit }: Props = $props();
 	gap: var(--space-2);
 	padding-inline: var(--space-2);
 	height: var(--diff-hunk-header-height);
-	box-shadow: inset 0 -1px 0 var(--color-border);
+	box-shadow: var(--shadow-hairline);
 	box-sizing: border-box;
 	z-index: 1;
 }

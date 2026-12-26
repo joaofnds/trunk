@@ -44,6 +44,8 @@
 .good { box-shadow: inset 0 0 0 1px var(--line); }
 .good { box-shadow: var(--shadow-1); }
 .good { box-shadow: none; }
+.good { box-shadow: var(--shadow-hairline-top), var(--shadow-hairline); }
+.good { box-shadow: inset 0 1px 0 var(--color-border-strong); }
 .good {
 	box-shadow:
 		inset 0 -1px 0 var(--line),

@@ -33,7 +33,7 @@ async function submit(delivery: Delivery) {
 </script>
 
 <div
-	class="thread-reply-composer flex flex-wrap items-center gap-2 px-1 py-2"
+	class="thread-reply-composer flex flex-wrap items-center gap-2 px-1 py-2 shadow-hairline-top"
 	data-thread-composer
 >
 	<CommentEditor
@@ -54,9 +54,6 @@ async function submit(delivery: Delivery) {
 </div>
 
 <style>
-.thread-reply-composer {
-	box-shadow: inset 0 1px 0 var(--color-border);
-}
 .thread-reply-composer > :global(.comment-editor) {
 	flex: 1 1 calc(40 * var(--u));
 }

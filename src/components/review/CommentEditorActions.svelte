@@ -53,8 +53,15 @@ function unavailable(action: CommentAction): boolean {
 }
 </script>
 
-<footer class={["comment-editor-actions", { framed: variant === "framed" }]}>
-	<span class="comment-editor-hint" class:in-footer={inFooter}
+<footer
+	class={[
+		"flex flex-wrap items-center gap-2 p-1 shadow-hairline-top",
+		variant === "framed" ? "pl-2" : "pl-3",
+	]}
+>
+	<span
+		class="comment-editor-hint flex flex-wrap items-center gap-1 text-small text-text-subtle"
+		class:in-footer={inFooter}
 		>{#if hint}
 			{@render hint()}
 		{/if}{#each shortcutKeys("↵") as key (key)}
@@ -63,8 +70,10 @@ function unavailable(action: CommentAction): boolean {
 		to {submitLabel.toLowerCase()}</span
 	>
 	<span
-		class="buttons ml-auto flex items-center gap-2"
-		class:in-footer={inFooter}
+		class={[
+			"ml-auto flex items-center gap-2",
+			inFooter && "min-w-0 flex-wrap justify-end",
+		]}
 	>
 		<Button {...shared} variant="ghost" onclick={ontogglepreview}
 			>{previewing ? "Write" : "Preview"}</Button
@@ -99,35 +108,6 @@ function unavailable(action: CommentAction): boolean {
 </footer>
 
 <style>
-.comment-editor-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2);
-	padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-	box-shadow: inset 0 1px 0 var(--color-border);
-}
-
-.comment-editor-actions.framed {
-	padding-left: var(--space-2);
-}
-
-.comment-editor-hint {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-1);
-	color: var(--color-text-subtle);
-	font-size: var(--text-small);
-	line-height: var(--text-small--line-height);
-}
-
-.buttons.in-footer {
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	min-width: 0;
-}
-
 @container (max-width: 16rem) {
 	.comment-editor-hint.in-footer {
 		display: none;

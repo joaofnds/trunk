@@ -65,6 +65,7 @@
 	--shadow-md: var(--shadow-md);
 	--shadow-lg: var(--shadow-lg);
 	--shadow-hairline: var(--shadow-hairline);
+	--shadow-hairline-top: var(--shadow-hairline-top);
 	--shadow-field: var(--shadow-field);
 	--shadow-field-focus: var(--shadow-field-focus);
 	--shadow-segment: var(--shadow-segment);

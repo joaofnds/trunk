@@ -113,7 +113,7 @@ const named = $derived(
      through the credit of the line the arrow keys move to. -->
 <span
 	class="blame-cell"
-	class:run-start={cell.kind === "start" ||
+	class:shadow-hairline-top={cell.kind === "start" ||
 		(cell.kind === "refused" && cell.starts)}
 	class:pointed
 	class:passed-by={passedBy}
@@ -166,9 +166,6 @@ const named = $derived(
 	align-self: stretch;
 	user-select: none;
 	transition: background-color var(--duration-fast) var(--ease-standard);
-}
-.run-start {
-	box-shadow: inset 0 1px 0 var(--color-border);
 }
 .blame-label {
 	display: flex;

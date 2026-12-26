@@ -35,7 +35,12 @@ or {
 		register_diagnostic(span = $d, message = "A corner is var(--radius), var(--radius-pill), 50% or 0. See docs/design-system.md.")
 	},
 	`box-shadow: $v` as $d where {
-		not $v <: r"^\s*(?:none|var\(--[\w-]+\)|(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}(?:var\(--[\w-]+\)|transparent|color-mix\(in oklch,\s*(?:var\(--[\w-]+\)|transparent)\s+\d+%,\s*(?:var\(--[\w-]+\)|transparent)\s*\))(?:,\s*(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}(?:var\(--[\w-]+\)|transparent|color-mix\(in oklch,\s*(?:var\(--[\w-]+\)|transparent)\s+\d+%,\s*(?:var\(--[\w-]+\)|transparent)\s*\)))*)\s*$",
+		not $v <: r"^\s*(?:none|(?:var\(--[\w-]+\)|(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}(?:var\(--[\w-]+\)|transparent|color-mix\(in oklch,\s*(?:var\(--[\w-]+\)|transparent)\s+\d+%,\s*(?:var\(--[\w-]+\)|transparent)\s*\)))(?:,\s*(?:var\(--[\w-]+\)|(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}(?:var\(--[\w-]+\)|transparent|color-mix\(in oklch,\s*(?:var\(--[\w-]+\)|transparent)\s+\d+%,\s*(?:var\(--[\w-]+\)|transparent)\s*\))))*)\s*$",
 		register_diagnostic(span = $d, message = "A shadow is a token, or offsets with a token color. See docs/design-system.md.")
+	},
+	`box-shadow: $v` as $d where {
+		$v <: r"^[\s\S]*inset 0 -?1px 0 var\(--color-border\)[\s\S]*$",
+		register_diagnostic(span = $d, message = "The 1px rule along an edge is var(--shadow-hairline), or var(--shadow-hairline-top) above. See docs/design-system.md.")
 	}
+
 }

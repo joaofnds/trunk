@@ -65,6 +65,25 @@ function utilitySays(property: string, value: string): boolean {
 	return has(property, SPELLINGS[`${property}: ${value}`] ?? value);
 }
 
+const LEADING_OF_A_STEP = /^var\(--text-\w+--line-height\)$/;
+
+/** A text step's utility sets the size and that step's line height together. */
+function stepSays(
+	{ property, value }: AST.CSS.Declaration,
+	rule: AST.CSS.Rule,
+): boolean {
+	return (
+		property === "line-height" &&
+		LEADING_OF_A_STEP.test(value) &&
+		rule.block.children.some(
+			(child) =>
+				child.type === "Declaration" &&
+				child.property === "font-size" &&
+				value === child.value.replace(/\)$/, "--line-height)"),
+		)
+	);
+}
+
 const isClass = (selector: AST.CSS.ComplexSelector): boolean =>
 	selector.children.length === 1 &&
 	selector.children[0].selectors.length === 1 &&
@@ -82,7 +101,8 @@ export function utilityRules(source: string): string[] {
 			rule.block.children.every(
 				(child) =>
 					child.type === "Declaration" &&
-					utilitySays(child.property, child.value.replace(/\s+/g, " ")),
+					(utilitySays(child.property, child.value.replace(/\s+/g, " ")) ||
+						stepSays(child, rule)),
 			),
 		)
 		.map((rule) => source.slice(rule.prelude.start, rule.prelude.end));

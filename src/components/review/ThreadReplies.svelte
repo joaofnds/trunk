@@ -185,7 +185,7 @@ async function saveReplyEdit() {
 
 {#if timeline.length > 0}
 	{#if earlierCount > 0}
-		<div class="thread-replies-more">
+		<div class="thread-replies-more bg-surface shadow-hairline-top">
 			<Row
 				variant="flush"
 				tone="muted"
@@ -211,7 +211,7 @@ async function saveReplyEdit() {
 	>
 		{#each visibleEntries as entry (entry.key)}
 			<li
-				class="thread-reply"
+				class="thread-reply shadow-hairline-top"
 				data-thread-entry={entry.key}
 				tabindex="-1"
 				{@attach entry.kind === "reply" && isUnseenAgentReply(entry.reply)
@@ -283,7 +283,7 @@ async function saveReplyEdit() {
 {/if}
 
 {#if expanded && !editingEarlierReply && earlierHistoryExceedsViewport}
-	<div class="thread-replies-more">
+	<div class="thread-replies-more bg-surface shadow-hairline-top">
 		<Row variant="flush" tone="muted" onclick={backToRecent}>
 			<span class="text-small font-medium">
 				{replies.length > 0
@@ -296,18 +296,11 @@ async function saveReplyEdit() {
 {@render composer()}
 
 <style>
-.thread-replies-more {
-	box-shadow: inset 0 1px 0 var(--color-border);
-	background: var(--color-surface);
-}
 .thread-replies-faces > :global(* + *) {
 	margin-left: calc(-1 * var(--u));
 }
 .thread-replies-faces > :global(*) {
 	box-shadow: 0 0 0 2px var(--color-surface);
-}
-.thread-reply {
-	box-shadow: inset 0 1px 0 var(--color-border);
 }
 .thread-replies-more:has(:global(:focus-visible)),
 .thread-reply:focus-visible {
