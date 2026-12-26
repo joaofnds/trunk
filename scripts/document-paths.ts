@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { repositoryFiles } from "./repository-files.js";
 
 const RECORDS =
-	/^docs\/(history|decisions|research)\/|-changelog\.md$|^docs\/commit-graph-mutation-ledger\.md$/;
+	/^docs\/(decisions|research)\/|-changelog\.md$|^docs\/commit-graph-mutation-ledger\.md$/;
 
 const QUOTED_PATH =
 	/`((?:src|src-tauri|scripts|tests|docs|\.github|\.claude)\/[\w./-]+\.(?:rs|ts|svelte|css|md|py|sh|json|toml|yml))(?::[\d-]+)?`/g;

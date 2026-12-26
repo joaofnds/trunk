@@ -81,9 +81,9 @@ Until 2026-11-16 a side parsed one window, from the first needed line minus 250 
 needed line, so two narrow hunks far apart cost the whole distance between them. A native
 pilot opened a 4,800-line TypeScript file with edits at lines 1 and 4,300 and spent 223 ms in
 the diff command in hunk mode, against 2 to 6 ms for the same shape as plain text. The old
-window parsed about 8,600 lines across the two sides to display 13 of them. The E08 section
-of [`interaction-performance.md`](../interaction-performance.md) has the measurement and
-[its record](../performance-data/highlighted-open-2026-11-16.json) the data.
+window parsed about 8,600 lines across the two sides to display 13 of them.
+[The performance record](../interaction-performance.md#opening-a-file-costs-what-its-highlighting-costs)
+has both ways compared.
 
 Two baselines, because they differ:
 

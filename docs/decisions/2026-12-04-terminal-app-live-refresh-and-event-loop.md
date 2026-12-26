@@ -66,8 +66,8 @@ otherwise leave the detail pane reading parents from before it. The history is c
 through trunk-git's `capture_remembering`, which keeps the commits one capture walked
 and reads only the new ones the next time; Trunk measured the rebuild after a commit, at
 30,000 commits, falling from about 95 ms to 7.4 ms with it (Trunk's
-`docs/interaction-performance.md`, E11). The layout still runs whole, about 160 ms at
-300,000 commits there (E13).
+`docs/interaction-performance.md`). The layout still runs whole, about 160 ms at
+300,000 commits there.
 
 Rejected: Trunk's split between a cheap refs-only reconcile and a full refresh. It exists
 because the GUI's graph capture is costly; with the capture remembered, the split would

@@ -195,6 +195,6 @@ position across layouts and returning to recent replies.
 
 No tool in the tree records the pixels the compositor presents while a diff scrolls. The
 one that found the blank frames is in the history, and
-[the performance record](../interaction-performance.md#reproduction) says how to get it
-back. Keep a failing baseline beside the candidate results. A green DOM test or one green
+[the performance record](../interaction-performance.md#the-old-tools-and-data) names the commit
+that holds it. Keep a failing baseline beside the candidate results. A green DOM test or one green
 recording alone does not establish that the reported defect is gone.

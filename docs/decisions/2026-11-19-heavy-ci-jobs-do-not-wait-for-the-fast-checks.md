@@ -1,8 +1,7 @@
 # Heavy CI jobs do not wait for the fast checks
 
-Status: accepted, 2026-11-19. Retires the two-gate pipeline that
-[history/retrospective.md](../history/retrospective.md) records as "established
-for all future CI work".
+Status: accepted, 2026-11-19. Retires the two-gate pipeline, where the fast
+checks had to pass before the heavy jobs began.
 
 ## What changed
 

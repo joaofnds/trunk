@@ -169,7 +169,7 @@ registration behind it.
 
 1. Declare it in `src/tokens.css` under its group. A length is `calc(N * var(--u))`; a color is `oklch(...)` or a `color-mix(in oklch, ...)` of tokens.
 2. Give it a reader in the same commit. An unread length token fails the test above.
-3. A text or background color gets its pair in `scripts/contrast/pairs/`, with the WCAG target it must clear.
+3. A text or background color gets its pair in `scripts/contrast/pairs/`, with the WCAG target it must clear. Text aims for 7:1. 4.5:1 is enough in a passing state, such as a selected row or a row a search dims, where 7:1 would wash the color out. A mark that is not text needs 3:1, and WCAG asks nothing of a disabled control.
 
 ## Primitives
 
