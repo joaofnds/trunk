@@ -228,9 +228,6 @@ filters its input set.
 first-parent ancestry, because it anchors the WIP row (`wip-row.ts`, `withWipRow`) and the initial
 scroll target (`CommitGraph.svelte`).
 
-The rules this implements come from twelve visual verdicts recorded in
-`.boris/plans/2026-08-04-head-lane-linear-continuation-spec.md` §4.
-
 **Key implication**: `slots[0]` is `None` throughout processing of stash
 commits that come before any HEAD chain commit. The column is logically occupied
 (reserved via `pending_parents`) but `slots` doesn't reflect this until the
@@ -441,11 +438,10 @@ Shapes 2 and 3 both keep a tail past the curve. The choice is the child node's
 `mark`, not an inspection of what else occupies the target column.
 
 Nothing guards segment length or row order. An equal-row connection emits a degenerate
-path, which is safe because a commit cannot be its own parent. A guard here was removed in
-milestone 2 of the backdated-stash work: it returned an empty `d` and left the row interval
-inverted, so it hid one defect behind another.
+path, which is safe because a commit cannot be its own parent. Don't add a guard that returns
+an empty `d`, because it leaves the row interval inverted and hides one defect behind another.
 
-That removal puts a floor under `rowHeight`. Below **18**, two nodes that stop rails short,
+That puts a floor under `rowHeight`. Below **18**, two nodes that stop rails short,
 one row apart, pull their ends past each other and the segment inverts. At `rowHeight 17`
 that was 252 of 11200 downward cases, measured before every stash stopped rails short.
 `rowHeight` is a measured float from `VirtualList`, and neither sub-pixel snapping nor
@@ -515,11 +511,10 @@ The pill itself is built by `refPill`, as every ref's pill is, from the hovered 
 node and that ref, so it renders through the ordinary pill path and differs only in opacity.
 It takes no pointer events: it names a lane, not a ref on that row.
 
-This depends on the hovered row alone and needs no viewport state. Two earlier attempts
-keyed the same idea off the scroll position — a lane-label stage, then a pill re-pinned
-to the first visible row — and both were reverted (`03015f39`): they answered a question
-about one row by reasoning about the whole viewport, which made them hard to place and
-impossible to test in a harness where nothing scrolls.
+This depends on the hovered row alone and needs no viewport state. Don't key it off the
+scroll position, as a lane label or a pill pinned to the first visible row would, because
+that answers a question about one row by reasoning about the whole viewport. Such a label is
+hard to place, and a harness where nothing scrolls cannot test it (`03015f39` took out both).
 
 ---
 
@@ -611,8 +606,10 @@ Test commands are in `.claude/rules/commit-graph.md`.
 
 `just visual` screenshots the graph column of every `graph-lanes`, `graph-merges`, `stash-lanes`
 and `kitchen-sink` repository, and one narrowed column, unpanned and panned sideways, and
-compares each with its committed baseline (`docs/visual-regression.md`). What it does not
-capture, the ref pills among them, still takes `just dev` and a look.
+compares each with its committed baseline (`docs/visual-regression.md`). Look at what it does
+not capture, the ref pills among them, in the running app through the drive route
+(`docs/build-environment.md`).
+
 The `06-stash-lanes` case of the fixture corpus (`just fixtures 06-stash-lanes`,
 `docs/fixtures.md`) builds a set of repos covering
 inline placement, each flavour of dirtiness, the multi-stash, orphan, detached-HEAD,
@@ -649,10 +646,9 @@ and rewrites every input. The same recipe then rebuilds the named-rule shapes in
 `src-tauri/git/src/graph/tests/shapes/` and rewrites `src-tauri/git/graph-corpus/rule-inputs/`,
 which the hand-asserted tests in `src-tauri/git/src/graph/tests/` read. The fidelity check, which runs
 with the other Rust tests and alone as `just graph-fidelity`, fails when one of those rule
-inputs no longer equals a fresh capture of its repository. Two consecutive runs must produce identical files; that reproducibility check
-replaced the one the suite used to make on every run. `graph-capture` is upstream of the
-goldens and is not `graph-accept` — a capture that moves a layout turns the suite red, and
-that redness is the signal.
+inputs does not equal a fresh capture of its repository. Two consecutive runs must produce
+identical files. `graph-capture` is upstream of the goldens and is not `graph-accept`, so a
+capture that moves a layout turns the suite red, and that redness is the signal.
 
 A red golden is a suspected defect, not a stale artifact. Accept a change only with
 `just graph-accept "<reason>"`, which records the reason in `docs/commit-graph-changelog.md`.
@@ -684,11 +680,10 @@ because the captured inputs are committed here. The
 | The leftward half of `find_free_column_near`'s spiral | `13-freed-column-left` |
 | That spiral trying its right before its left | `14-spiral-right-before-left` |
 
-The last four rows exist because the earlier 33-fixture corpus produced no `MergeLeft` and
-no `ForkLeft` edge at all, and never took the spiral's leftward branch. Every mutation of
-those code paths survived the whole suite *then*. Milestone 2's widening killed ten of them,
-and the survivor closure behind `docs/commit-graph-mutation-ledger.md` closed the rest —
-each one killed, or carrying a construction proof that it cannot be killed by any input.
+Without the last four rows the corpus holds no `MergeLeft` and no `ForkLeft` edge and never
+takes the spiral's leftward branch, so every mutation of those code paths survives the suite.
+`docs/commit-graph-mutation-ledger.md` lists each mutation as killed, or with a proof that no
+input can kill it.
 
 Fixtures 13 and 14 look alike and are not interchangeable. Both free column 1 through an
 orphan branch's root, then allocate against a target of column 2. In 13 column 3 is occupied,
@@ -744,14 +739,14 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src-tauri/git/src/graph_input/tests/golden_corpus.rs` | Drives every captured input against its committed golden and export, including the hidden-ref variant |
 | `src/components/graph/CommitGraph.render.test.ts` | Pins the rendered SVG against `src/__tests__/goldens/graph-render/`: node shapes, dashed flags, connector geometry |
 | `src/components/graph/CommitGraph.scrolled.test.ts` | Pins the overlay behind a viewport shorter than the fixture: the culled window, its row height, and that it moves on scroll. The render goldens all mount unscrolled and cannot see any of it |
-| `src/components/graph/CommitGraph.*.test.ts` | Pin the component behaviour no golden covers, one file per thing the user does: the rows and keys (`test`, `keys`), the menus and what they run (`menu`, `operations`, `checkout`, `refs`), the columns (`columns`, `column-fit`, `column-widths`), sideways pans (`graph-panning`, `message-panning`), the search (`search`, `search-rebuild`, `search-jump`) and two graphs in one document (`side-by-side`) |
+| `src/components/graph/CommitGraph.*.test.ts` | Pin the component behaviour no golden covers, one file per thing the user does: the rows and keys (`test`, `keys`), the menus and what they run (`menu`, `menu-actions`, `operations`, `checkout`, `refs`), the columns (`columns`, `column-fit`, `column-widths`), sideways pans (`graph-panning`, `message-panning`), the search (`search`, `search-rebuild`, `search-jump`) and two graphs in one document (`side-by-side`) |
 | `src/components/graph/CommitGraph.paging.test.ts`, `page-depth`, `rebuild` and `refresh` beside it | Pin which rows the list holds as pages, rebuilds, cached revisions and refreshes land in any order, and that a refresh is consumed once across pane remounts |
 | `src/components/graph/CommitGraph.autofetch.test.ts` | Pins initial/revised graph reads, graph_changed recovery, retained OID statistics, and refs-only replacement at the loaded depth with selection and viewport preserved |
 | `src/components/graph/CommitGraph.stats.test.ts` | Pins bounded, active-tab stats reads for the virtual list's rendered range |
 | `tests/visual/graph.test.ts` | Screenshots the real app's graph column in Playwright's WebKit for every `graph-lanes`, `graph-merges`, `stash-lanes` and `kitchen-sink` repository, and one narrowed column, unpanned and panned sideways, and compares each with its committed baseline in `tests/visual/baselines/`. It is the only suite that sees paint. The render goldens compare markup, in which an erased rail and a drawn one are identical, so a green render golden is not evidence the graph draws (`docs/visual-regression.md`) |
 
-This table and the `paths:` list in `.claude/rules/commit-graph.md` are **no longer the same
-set**, and that is deliberate. This table explains the pipeline: the stages a reader follows the
+This table and the `paths:` list in `.claude/rules/commit-graph.md` are deliberately different
+sets. This table explains the pipeline: the stages a reader follows the
 data through, plus the suites that pin them. `paths:` decides which files load the rule, so it
 also covers the committed artifacts, the acceptance and capture doors, the test helpers and the
 capture binary, the corpus and sweep scripts, the justfile and the doc mirrors. Adding **or
