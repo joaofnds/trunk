@@ -176,20 +176,34 @@ describe("Toolbar stash", () => {
 		expect(host.count("stash_save")).toBe(1);
 	});
 
-	it("holds Stash while the repository is being stashed from elsewhere", async () => {
+	it("shows Stash running while the repository is stashed from elsewhere", async () => {
 		const save = host.holdNextReply("stash_save");
 		showToolbar();
 		const stash = screen.getByRole("button", { name: "Stash" });
 
 		const elsewhere = saveStash("/test/repo", { message: "named" });
 		await tick();
-		const held = stash.getAttribute("aria-disabled");
+		const running = stash.getAttribute("aria-busy");
 		save.release();
 		await elsewhere;
 		await tick();
 
-		expect(held).toBe("true");
-		expect(stash).not.toBeDisabled();
+		expect(running).toBe("true");
+		expect(stash).not.toHaveAttribute("aria-busy");
+	});
+
+	it("shows Pop running until its stash is popped", async () => {
+		host.seedResponse("list_stashes", [makeStash(0)]);
+		const reply = host.holdNextReply("stash_pop");
+		showToolbar();
+		const pop = screen.getByRole("button", { name: "Pop" });
+
+		await fireEvent.click(pop);
+		const running = pop.getAttribute("aria-busy");
+		reply.release();
+
+		expect(running).toBe("true");
+		await waitFor(() => expect(pop).not.toHaveAttribute("aria-busy"));
 	});
 
 	it("stashes again once the first stash settles", async () => {

@@ -27,6 +27,8 @@ interface Props {
 const { repoPath, tab, review }: Props = $props();
 const remoteState = $derived(tab.remoteState);
 const pushing = $derived(remoteState.running === "push");
+const stashing = $derived(isStashing(repoPath));
+const popping = $derived(isPopping(repoPath));
 
 let branchDialogOpen = $state(false);
 
@@ -102,19 +104,19 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 		</Button>
 		<Button
 			icon
-			disabled={isStashing(repoPath)}
+			busy={stashing}
 			onclick={handleStash}
 			aria-label="Stash"
-			tooltip="Stash"
+			tooltip={stashing ? "Stashing…" : "Stash"}
 		>
 			<Archive size={14} />
 		</Button>
 		<Button
 			icon
-			disabled={isPopping(repoPath)}
+			busy={popping}
 			onclick={handlePop}
 			aria-label="Pop"
-			tooltip="Pop"
+			tooltip={popping ? "Popping…" : "Pop"}
 		>
 			<ArchiveRestore size={14} />
 		</Button>
