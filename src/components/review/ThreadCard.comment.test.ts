@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
@@ -8,8 +8,8 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	lineComment,
+	showInlineThread,
 	showThread,
-	threadCardProps,
 } from "../../__tests__/helpers/thread-card.js";
 import {
 	COMMENT_BODY,
@@ -27,8 +27,11 @@ import ThreadCard from "./ThreadCard.svelte";
 const DELETE_WARNING =
 	"Delete this thread and its replies? This cannot be undone.";
 
+let host: RepositoryReadHost;
+
 beforeEach(() => {
-	RepositoryReadHost.untilTestEnds();
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("edit_thread", "delete_thread");
 });
 
 function commentBody(container: Element) {
@@ -64,14 +67,13 @@ describe(ThreadCard, () => {
 		it("says how long ago it was written", () => {
 			const clock = new FakeScheduler(Date.UTC(2026, 9, 6, 12));
 
-			render(ThreadCard, {
-				props: threadCardProps(
-					lineComment
-						.with({ created_at: Date.UTC(2026, 9, 4, 11) / 1000 })
-						.build(),
-				),
-				context: clockContext(clock),
-			});
+			showThread(
+				lineComment
+					.with({ created_at: Date.UTC(2026, 9, 4, 11) / 1000 })
+					.build(),
+				{},
+				clockContext(clock),
+			);
 
 			expect(screen.getByText("2d")).toBeInTheDocument();
 		});
@@ -146,10 +148,11 @@ describe(ThreadCard, () => {
 		});
 
 		it("draws your initials once the repository names you", () => {
-			render(ThreadCard, {
-				props: threadCardProps(lineComment.build()),
-				context: clockContext().set(REVIEWER, { initials: "JF" }),
-			});
+			showThread(
+				lineComment.build(),
+				{},
+				clockContext().set(REVIEWER, { initials: "JF" }),
+			);
 
 			expect(getByTooltip(document.body, "You")).toHaveTextContent("JF");
 		});
@@ -157,23 +160,19 @@ describe(ThreadCard, () => {
 
 	describe("editing it", () => {
 		it("saves from the keyboard", async () => {
-			const edits: [string, string][] = [];
-			showThread(lineComment.build(), {
-				onedit: async (id, text) => {
-					edits.push([id, text]);
-					return true;
-				},
-			});
+			showThread(lineComment.build());
 			await press("Edit comment");
 			await writeIn("Edit comment", "a sharper note");
 
 			await sendWithKeys("Edit comment");
 
-			expect(edits).toEqual([["c1", "a sharper note"]]);
+			expect(host.sent("edit_thread")).toEqual([
+				{ path: "/repo", id: "c1", text: "a sharper note" },
+			]);
 		});
 
 		it("closes once the save lands", async () => {
-			showThread(lineComment.build(), { onedit: async () => true });
+			showThread(lineComment.build());
 			await press("Edit comment");
 			await writeIn("Edit comment", "a sharper note");
 
@@ -185,7 +184,8 @@ describe(ThreadCard, () => {
 		});
 
 		it("keeps the text when the save is refused", async () => {
-			showThread(lineComment.build(), { onedit: async () => false });
+			host.refuses("edit_thread", { code: "store", message: "locked" });
+			showThread(lineComment.build());
 			await press("Edit comment");
 			await writeIn("Edit comment", "keep this edit");
 
@@ -195,30 +195,19 @@ describe(ThreadCard, () => {
 		});
 
 		it("saves once while the first save is under way", async () => {
-			const edits: string[] = [];
-			showThread(lineComment.build(), {
-				onedit: (_id, text) => {
-					edits.push(text);
-					return new Promise<boolean>(() => {});
-				},
-			});
+			host.holdNextReply("edit_thread");
+			showThread(lineComment.build());
 			await press("Edit comment");
 			await writeIn("Edit comment", "a sharper note");
 			await press("Save");
 
 			await sendWithKeys("Edit comment");
 
-			expect(edits).toEqual(["a sharper note"]);
+			expect(host.sent("edit_thread")).toHaveLength(1);
 		});
 
 		it("leaves the comment as it was on Escape", async () => {
-			const edits: string[] = [];
-			showThread(lineComment.build(), {
-				onedit: async (_id, text) => {
-					edits.push(text);
-					return true;
-				},
-			});
+			showThread(lineComment.build());
 			await press("Edit comment");
 
 			await fireEvent.keyDown(fieldNamed("Edit comment"), { key: "Escape" });
@@ -226,52 +215,45 @@ describe(ThreadCard, () => {
 			expect(
 				screen.queryByRole("textbox", { name: "Edit comment" }),
 			).not.toBeInTheDocument();
-			expect(edits).toEqual([]);
+			expect(host.commands).not.toContain("edit_thread");
 		});
 	});
 
 	describe("deleting it", () => {
-		let deleted: string[];
-		const ondelete = (id: string) => void deleted.push(id);
-
-		beforeEach(() => {
-			deleted = [];
-		});
-
 		it("asks in the card first", async () => {
-			showThread(lineComment.build(), { ondelete });
+			showThread(lineComment.build());
 
 			await press("Delete comment");
 
 			expect(screen.getByText(DELETE_WARNING)).toBeInTheDocument();
-			expect(deleted).toEqual([]);
+			expect(host.commands).not.toContain("delete_thread");
 		});
 
 		it("deletes the thread once confirmed", async () => {
-			showThread(lineComment.build(), { ondelete });
+			showThread(lineComment.build());
 			await press("Delete comment");
 
 			await press("Delete");
 
-			expect(deleted).toEqual(["c1"]);
+			expect(host.sent("delete_thread")).toEqual([{ path: "/repo", id: "c1" }]);
 		});
 
 		it("keeps the thread once cancelled", async () => {
-			showThread(lineComment.build(), { ondelete });
+			showThread(lineComment.build());
 			await press("Delete comment");
 
 			await press("Cancel");
 
 			expect(screen.queryByText(DELETE_WARNING)).not.toBeInTheDocument();
-			expect(deleted).toEqual([]);
+			expect(host.commands).not.toContain("delete_thread");
 		});
 
-		it("deletes at once where nothing is to be confirmed", async () => {
-			showThread(lineComment.build(), { confirmDelete: false, ondelete });
+		it("deletes at once in the diff", async () => {
+			showInlineThread(lineComment.build());
 
 			await press("Delete comment");
 
-			expect(deleted).toEqual(["c1"]);
+			expect(host.sent("delete_thread")).toEqual([{ path: "/repo", id: "c1" }]);
 		});
 	});
 });

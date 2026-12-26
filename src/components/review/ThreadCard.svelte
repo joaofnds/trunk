@@ -1,115 +1,61 @@
-<script module lang="ts">
-/** What joins a card to the lines of its range: the range's edge drawn on down
- *  beside it, or a border of its own where another range has the edge. */
-export type RangeAttachment = "edge" | "active-edge" | "border";
-
-const ATTACHED_FRAME: Readonly<Record<RangeAttachment, string>> = {
-	// A start border beside the edge would notch it where the borders meet.
-	edge: "rounded-e border-y border-e",
-	"active-edge": "rounded-e border-y border-e",
-	border: "rounded rounded-ss-none border border-s-2",
-};
-</script>
-
 <script lang="ts">
-import { flushSync } from "svelte";
-import type { ReplyId, Thread, ThreadId } from "../../lib/command-replies.js";
+import { flushSync, type Snippet } from "svelte";
+import type { HTMLAttributes } from "svelte/elements";
+import type { ReplyId, Thread } from "../../lib/command-replies.js";
 import { ask } from "../../lib/dialog.js";
 import {
 	deleteReply,
+	deleteThread,
 	editReply,
+	editThread,
 } from "../../lib/review/review-comment-actions.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { isSettled } from "../../lib/review/review-filter.js";
 import type { KeysActOn } from "../../lib/review/review-shortcuts.js";
 import { reviewVisibility } from "../../lib/review/review-visibility.svelte.js";
-import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
-import { diffLabel } from "../../lib/review/thread-labels.js";
-import { threadLocation } from "../../lib/review/thread-location.js";
+import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import FoldBar from "./FoldBar.svelte";
-import StatePill from "./StatePill.svelte";
 import ThreadActions from "./ThreadActions.svelte";
 import ThreadDeleteBar from "./ThreadDeleteBar.svelte";
-import ThreadExcerpt from "./ThreadExcerpt.svelte";
-import ThreadFileRef from "./ThreadFileRef.svelte";
 import ThreadLatest from "./ThreadLatest.svelte";
-import ThreadLines from "./ThreadLines.svelte";
 import ThreadReplies from "./ThreadReplies.svelte";
 import ThreadReplyComposer from "./ThreadReplyComposer.svelte";
 import ThreadRoot from "./ThreadRoot.svelte";
-import ThreadScope from "./ThreadScope.svelte";
-import UnreadMark from "./UnreadMark.svelte";
 
-interface Props {
+interface Props extends HTMLAttributes<HTMLElement> {
 	thread: Thread;
 	repoPath: string;
-	onedit: (id: ThreadId, text: string) => Promise<boolean>;
-	ondelete: (id: ThreadId) => void;
-	confirmDelete: boolean;
-	variant: "panel" | "inline";
-	virtualized?: boolean;
-	attachment?: RangeAttachment | undefined;
-	split?: boolean | undefined;
-	onjump?: (thread: Thread) => void;
-	jumpable?: boolean;
-	orphaned?: boolean;
-	orphanLabel?: string | null;
-	scoped?: boolean;
-	focused?: boolean;
-	cursorShown?: boolean;
-	onfocusrequest?: () => void;
 	editor: ThreadEditorSession;
-	unread?: boolean;
-	folds?: ThreadFolds;
-	searchQuery?: string;
+	folds: ThreadFolds;
+	searchQuery: string;
+	virtualized: boolean;
+	confirmDelete: boolean;
+	keysActOn: KeysActOn;
+	/** Its heading names the range of lines the card is joined to. */
+	ranged: boolean;
+	heading: Snippet;
+	excerpt?: Snippet;
 }
 
 let {
 	thread,
 	repoPath,
-	onedit,
-	ondelete,
-	confirmDelete,
-	variant,
-	virtualized = false,
-	attachment,
-	split = false,
-	onjump,
-	jumpable = false,
-	orphaned = false,
-	orphanLabel = null,
-	scoped = false,
-	focused = false,
-	cursorShown = false,
-	onfocusrequest,
 	editor,
-	unread = false,
-	folds = new ThreadFolds(),
-	searchQuery = "",
+	folds,
+	searchQuery,
+	virtualized,
+	confirmDelete,
+	keysActOn,
+	ranged,
+	heading,
+	excerpt,
+	class: className,
+	...rest
 }: Props = $props();
 
-// A folded card draws no replies, so it counts as out of view.
-const panelVisibility = reviewVisibility();
-const visibility = $derived(variant === "panel" ? panelVisibility : undefined);
+const visibility = reviewVisibility();
 
 let collapsed = $derived(searchQuery ? false : folds.isCollapsed(thread));
-
-const location = $derived(threadLocation(thread));
-const rangeLabel = $derived(
-	attachment ? (diffLabel(thread, { split }) ?? undefined) : undefined,
-);
-const orphanReason = $derived(
-	orphanLabel
-		? orphanLabel.charAt(0).toUpperCase() + orphanLabel.slice(1)
-		: null,
-);
-const keysActOn: KeysActOn = $derived.by(() => {
-	if (variant !== "panel") return "none";
-
-	return focused ? "this" : "another";
-});
-
-let excerptOpen = $state(false);
 let confirmingDelete = $state(false);
 let replyComposer: ReturnType<typeof ThreadReplyComposer> | undefined =
 	$state();
@@ -127,7 +73,7 @@ export function focusReply() {
 
 function requestDelete() {
 	if (confirmDelete) confirmingDelete = true;
-	else ondelete(thread.id);
+	else void deleteThread(repoPath, thread.id);
 }
 
 async function requestDeleteReply(replyId: ReplyId) {
@@ -144,101 +90,43 @@ async function requestDeleteReply(replyId: ReplyId) {
 }
 </script>
 
+<!-- A folded card draws no replies, so it counts as out of view. -->
 <article
+	{...rest}
 	class={[
 		"comment-card flex flex-col overflow-hidden border-border bg-comment-card-bg font-sans text-callout leading-normal",
-		variant === "inline" && "w-full",
-		attachment !== undefined && rangeLabel !== undefined
-			? ["comment-card-attached", ATTACHED_FRAME[attachment]]
-			: "rounded border",
+		className,
 	]}
 	data-thread-id={thread.id}
-	data-range-card={rangeLabel === undefined ? undefined : ""}
+	data-range-card={ranged ? "" : undefined}
 	tabindex="-1"
-	aria-label={rangeLabel}
-	aria-current={focused ? "true" : undefined}
-	class:comment-card-cursor={focused && cursorShown}
-	onpointerdown={onfocusrequest}
-	onfocusin={(event) => {
-		if (event.target !== event.currentTarget) onfocusrequest?.();
-	}}
 	class:comment-card-resolved={isSettled(thread.state)}
 	class:comment-card-open={!collapsed}
 	{@attach collapsed ? undefined : visibility?.cards.watch(thread.id)}
 >
 	<header
 		class="comment-card-header flex min-h-control min-w-0 bg-comment-card-header-bg"
-		data-thread-heading={rangeLabel === undefined ? undefined : ""}
+		data-thread-heading={ranged ? "" : undefined}
 	>
 		<FoldBar
 			noun="thread"
-			inset={rangeLabel ? "range" : "thread"}
+			inset={ranged ? "range" : "thread"}
 			{collapsed}
 			ontoggle={toggleFold}
 		>
-			{#if rangeLabel}
-				<span
-					class={[
-						"shrink-0 text-small",
-						attachment === "active-edge"
-							? "font-semibold text-info"
-							: "font-medium text-text-strong",
-					]}
-					>{rangeLabel}</span
-				>
-			{/if}
-			<span data-testid="thread-state" class="contents"
-				><StatePill state={thread.state} /></span
-			>
-			{#if unread}
-				<UnreadMark>Unread</UnreadMark>
-			{/if}
-			{#if variant === "inline"}
-				{#if !rangeLabel}
-					<ThreadLines {thread} {split} />
-				{/if}
-			{:else if scoped}
-				<ThreadScope {thread} jumpable={jumpable && !orphaned} {onjump} />
-			{:else if location !== null}
-				<ThreadFileRef
-					{thread}
-					{location}
-					dimmed={orphaned}
-					{jumpable}
-					{onjump}
-				/>
-			{/if}
-			{#if thread.stale}
-				<span data-testid="thread-stale" class="contents"
-					><StatePill state="stale" /></span
-				>
-			{/if}
-			{#if orphanReason}
-				<span
-					data-testid="thread-orphaned"
-					class="pointer-events-auto inline-flex"
-					data-tooltip="{orphanReason}. Jump to code is unavailable."
-					><StatePill state="orphaned" reason={orphanReason} /></span
-				>
-			{/if}
+			{@render heading()}
 			<ThreadLatest {thread} {collapsed} />
 			<ThreadActions {thread} {repoPath} {keysActOn} />
 		</FoldBar>
 	</header>
 
 	{#if !collapsed}
-		{#if variant === "panel"}
-			<ThreadExcerpt
-				{thread}
-				dimmed={thread.stale || orphaned}
-				bind:open={excerptOpen}
-			/>
-		{/if}
+		{@render excerpt?.()}
 		<ThreadRoot
 			{thread}
 			draft={editor.rootEdit}
 			{virtualized}
-			{onedit}
+			onedit={(id, text) => editThread(repoPath, id, text)}
 			ondelete={requestDelete}
 		/>
 		<ThreadReplies
@@ -268,7 +156,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 
 	{#if confirmingDelete}
 		<ThreadDeleteBar
-			onconfirm={() => ondelete(thread.id)}
+			onconfirm={() => void deleteThread(repoPath, thread.id)}
 			oncancel={() => {
 				confirmingDelete = false;
 			}}
@@ -280,8 +168,8 @@ async function requestDeleteReply(replyId: ReplyId) {
 .comment-card:focus {
 	outline: none;
 }
-.comment-card-cursor,
-.comment-card-attached:focus-visible {
+.comment-card[data-cursor],
+.comment-card[data-range-card]:focus-visible {
 	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;
 }

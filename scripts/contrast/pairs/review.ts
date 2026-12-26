@@ -5,7 +5,7 @@ import { COMMIT_LINK, COMMIT_LINK_FOCUS } from "./links.js";
 import { CARD, CARD_HEADER, PAGE, SURFACE, tint } from "./surfaces.js";
 
 const CURSOR_RING = Stylesheet.read("src/components/review/ThreadCard.svelte")
-	.rule(".comment-card-cursor")
+	.rule(".comment-card[data-cursor]")
 	.valueOf("outline")
 	.replace(/^\d+px solid /, "");
 

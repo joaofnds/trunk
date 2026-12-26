@@ -1,11 +1,10 @@
 /** Selectors for the parts of a review thread's card, by attributes that stay
  *  as the look changes. */
 export const THREAD_CARD = "[data-thread-id]";
-export const THREAD_STATE = '[data-testid="thread-state"]';
-export const THREAD_STALE = '[data-testid="thread-stale"]';
-export const THREAD_ORPHANED = '[data-testid="thread-orphaned"]';
-/** The file a card in the panel names, with its lines. */
-export const THREAD_FILE = '[data-testid="thread-file"]';
+/** The first pill in a card's header. */
+export const THREAD_STATE = 'header [data-testid="state-pill"]';
+export const THREAD_STALE = `${THREAD_STATE}[data-state="stale"]`;
+export const THREAD_ORPHANED = `${THREAD_STATE}[data-state="orphaned"]`;
 /** The lines a card in the diff names. */
 export const THREAD_LINES = '[data-testid="thread-lines"]';
 /** What a card under its file's heading is about: lines, a file or a commit. */

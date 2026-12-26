@@ -6,6 +6,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineComment,
+	showInlineThread,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
@@ -160,14 +161,13 @@ describe(ThreadCard, () => {
 	describe("the focus of an editor in a list that drops cards out of view", () => {
 		const inAList = () => ({
 			editor: new ThreadEditorSession(),
-			variant: "inline" as const,
 			virtualized: true,
 		});
 
 		it.each(["Edit comment", "Edit reply"])(
 			"goes to %s once asked for",
 			async (name) => {
-				showThread(answeredByYou, inAList());
+				showInlineThread(answeredByYou, inAList());
 
 				await press(name);
 
@@ -179,11 +179,11 @@ describe(ThreadCard, () => {
 			"is left where it is when %s comes back into view",
 			async (name) => {
 				const props = inAList();
-				const first = showThread(answeredByYou, props);
+				const first = showInlineThread(answeredByYou, props);
 				await press(name);
 				first.unmount();
 
-				showThread(answeredByYou, props);
+				showInlineThread(answeredByYou, props);
 
 				expect(fieldNamed(name)).not.toHaveFocus();
 			},

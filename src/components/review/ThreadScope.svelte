@@ -9,7 +9,7 @@ import LinkButton from "../../lib/ui/LinkButton.svelte";
 interface Props {
 	thread: Thread;
 	jumpable: boolean;
-	onjump: ((thread: Thread) => void) | undefined;
+	onjump: (thread: Thread) => void;
 }
 
 let { thread, jumpable, onjump }: Props = $props();
@@ -20,20 +20,15 @@ const location = $derived(threadLocation(thread));
 <span
 	data-testid="thread-scope"
 	class="inline-flex shrink-0 items-stretch self-stretch whitespace-nowrap text-small text-text-muted"
-	data-tooltip={location !== null && onjump
-		? fullLocation(location)
-		: undefined}
-	class:pointer-events-auto={location !== null && onjump !== undefined}
+	data-tooltip={location === null ? undefined : fullLocation(location)}
+	class:pointer-events-auto={location !== null}
 >
-	{#if location !== null && onjump}
-		<LinkButton
-			tone="muted"
-			disabled={!jumpable}
-			onclick={() => onjump?.(thread)}
+	{#if location === null}
+		{@render scope()}
+	{:else}
+		<LinkButton tone="muted" disabled={!jumpable} onclick={() => onjump(thread)}
 			>{@render scope()}</LinkButton
 		>
-	{:else}
-		{@render scope()}
 	{/if}
 </span>
 

@@ -135,6 +135,20 @@ describe(CommitDetail, () => {
 		});
 	});
 
+	it("keeps a note folded for the return to its commit", async () => {
+		const shown = await ShownCommitDetail.show({
+			reviewComments: await commentsHolding(note),
+		});
+		await press("Collapse thread");
+		await shown.given({ commitDetail: aCommitDetail({ oid: "def456" }) });
+
+		await shown.given({ commitDetail: aCommitDetail() });
+
+		expect(
+			screen.getByRole("button", { name: "Expand thread" }),
+		).toBeInTheDocument();
+	});
+
 	describe("filtering the review to finished threads", () => {
 		const reviewFilter = { states: ["done"] as const, stale: true };
 

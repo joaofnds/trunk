@@ -8,7 +8,6 @@ import {
 	REPLY_BODY,
 	THREAD_CARD,
 	THREAD_ENTRY,
-	THREAD_FILE,
 	THREAD_LINES,
 	THREAD_MESSAGE,
 	THREAD_ORPHANED,
@@ -274,7 +273,6 @@ function cardFor(fileRef: string): HTMLElement | undefined {
 
 function locationOf(card: HTMLElement): string {
 	return (
-		textIn(card, THREAD_FILE) ||
 		card.querySelector<HTMLElement>(THREAD_SCOPE)?.dataset.tooltip ||
 		card.querySelector<HTMLElement>(THREAD_LINES)?.dataset.tooltip ||
 		""

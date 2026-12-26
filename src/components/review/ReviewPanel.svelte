@@ -7,11 +7,7 @@ import { failedForNoConnection } from "../../lib/machines/no-connection.js";
 import { plural } from "../../lib/plural.js";
 import { CommitNote } from "../../lib/repo/commit-note.svelte.js";
 import { copyThreads } from "../../lib/review/review-actions.js";
-import {
-	deleteThread,
-	editThread,
-	setThreadState,
-} from "../../lib/review/review-comment-actions.js";
+import { setThreadState } from "../../lib/review/review-comment-actions.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { ReviewCursor } from "../../lib/review/review-cursor.svelte.js";
 import type {
@@ -33,6 +29,7 @@ import {
 	ReviewVisibility,
 } from "../../lib/review/review-visibility.svelte.js";
 import { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { ThreadResolutions } from "../../lib/review/thread-resolutions.svelte.js";
 import { UnreadReplies } from "../../lib/review/unread-replies.svelte.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
@@ -40,11 +37,11 @@ import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { showToast } from "../../lib/toast.svelte.js";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
+import PanelThread from "./PanelThread.svelte";
 import ReviewBranchSection from "./ReviewBranchSection.svelte";
 import ReviewCommitGroup from "./ReviewCommitGroup.svelte";
 import ReviewHeader from "./ReviewHeader.svelte";
 import ReviewPlaceholder from "./ReviewPlaceholder.svelte";
-import ThreadCard from "./ThreadCard.svelte";
 
 interface Props {
 	repoPath: string;
@@ -90,7 +87,8 @@ let {
 let panel = $state<HTMLElement>();
 let body = $state<HTMLElement>();
 let header = $state<ReviewHeader>();
-const cards = new Map<ThreadId, ReturnType<typeof ThreadCard>>();
+const cards = new Map<ThreadId, ReturnType<typeof PanelThread>>();
+const folds = new ThreadFolds();
 
 const visible = $derived(keysActive && shown);
 const reviewId = $derived(reviewComments.shownReviewId);
@@ -230,14 +228,14 @@ async function copyShown() {
 </script>
 
 {#snippet card(thread: Thread)}
-	<ThreadCard
-		searchQuery={threads.shows(thread) ? threads.query : ""}
+	<PanelThread
 		{thread}
 		{repoPath}
-		onedit={(id, text) => editThread(repoPath, id, text)}
-		ondelete={(id) => deleteThread(repoPath, id)}
-		confirmDelete={true}
-		variant="panel"
+		editor={editorSessionForThread(thread)}
+		{folds}
+		searchQuery={threads.shows(thread) ? threads.query : ""}
+		unread={unread.marks(thread)}
+		orphanReason={resolutions.orphanReason(thread)}
 		bind:this={
 			() => cards.get(thread.id),
 			(mounted) => {
@@ -245,16 +243,10 @@ async function copyShown() {
 	else cards.delete(thread.id);
 }
 		}
-		scoped
 		focused={cursor.isOn(thread)}
 		cursorShown={cursor.drawn}
 		onfocusrequest={() => cursor.press(thread)}
 		onjump={jump}
-		jumpable={resolutions.isJumpable(thread)}
-		orphaned={resolutions.isOrphan(thread)}
-		orphanLabel={resolutions.orphanLabel(thread)}
-		editor={editorSessionForThread(thread)}
-		unread={unread.marks(thread)}
 	/>
 {/snippet}
 

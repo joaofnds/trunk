@@ -6,6 +6,7 @@ import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineComment,
 	linesTenAndEleven,
+	showInlineThread,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
@@ -40,9 +41,12 @@ function expectFolded() {
 
 describe(ThreadCard, () => {
 	describe("folding", () => {
-		describe.each(["panel", "inline"] as const)("in the %s", (variant) => {
+		describe.each([
+			{ place: "panel", show: showThread },
+			{ place: "diff", show: showInlineThread },
+		])("in the $place", ({ show }) => {
 			it("folds to its header", async () => {
-				showThread(lineComment.build(), { variant });
+				show(lineComment.build());
 
 				await press("Collapse thread");
 
@@ -52,7 +56,7 @@ describe(ThreadCard, () => {
 			it.each(["done", "dismissed"] as const)(
 				"starts a %s thread folded",
 				(state) => {
-					showThread(lineComment.with({ state }).build(), { variant });
+					show(lineComment.with({ state }).build());
 
 					expectFolded();
 				},
@@ -98,8 +102,8 @@ describe(ThreadCard, () => {
 
 		it("folds with every card that shares its folds", async () => {
 			const folds = new ThreadFolds();
-			showThread(lineComment.build(), { variant: "inline", folds });
-			showThread(lineComment.build(), { variant: "inline", folds });
+			showInlineThread(lineComment.build(), { folds });
+			showInlineThread(lineComment.build(), { folds });
 			const [first] = screen.getAllByRole("button", {
 				name: "Collapse thread",
 			});
@@ -109,6 +113,19 @@ describe(ThreadCard, () => {
 			expect(
 				screen.getAllByRole("button", { name: "Expand thread" }),
 			).toHaveLength(2);
+		});
+
+		it("forgets a fold made while the text filter was on", async () => {
+			const { rerender } = showThread(lineComment.build(), {
+				searchQuery: "null check",
+			});
+			await press("Collapse thread");
+
+			await rerender({ searchQuery: "" });
+
+			expect(
+				screen.getByRole("button", { name: "Collapse thread" }),
+			).toBeInTheDocument();
 		});
 
 		it("keeps a long excerpt open across a fold", async () => {

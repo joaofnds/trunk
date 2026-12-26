@@ -69,7 +69,7 @@ describe("folding", () => {
 	});
 });
 
-describe("folding a commit that two reviews hold", () => {
+describe("folding in a review the user comes back to", () => {
 	const OTHER = aReview({ id: aReviewId("OTHER001") });
 	const THEIRS = commitThread("b2", "a note in the other review");
 
@@ -82,21 +82,32 @@ describe("folding a commit that two reviews hold", () => {
 			},
 		});
 		await host.open();
-		await fireEvent.click(fold("Collapse commit"));
 	});
 
-	it("leaves it open in the other", async () => {
+	it("leaves the same commit open in the other", async () => {
+		await fireEvent.click(fold("Collapse commit"));
+
 		await host.pick(OTHER.id);
 
 		expect(screen.getByText(THEIRS.text)).toBeVisible();
 	});
 
-	it("is kept for the return to the first", async () => {
+	it("is kept for a commit", async () => {
+		await fireEvent.click(fold("Collapse commit"));
 		await host.pick(OTHER.id);
 
 		await host.pick(aReview().id);
 
 		expect(screen.getByText(NOTE.text)).not.toBeVisible();
+	});
+
+	it("is kept for a thread", async () => {
+		await fireEvent.click(fold("Collapse thread"));
+		await host.pick(OTHER.id);
+
+		await host.pick(aReview().id);
+
+		expect(fold("Expand thread")).toHaveAttribute("aria-expanded", "false");
 	});
 });
 

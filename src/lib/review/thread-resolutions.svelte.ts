@@ -7,6 +7,7 @@ import type {
 } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
+import { threadLocation } from "./thread-location.js";
 
 interface ThreadResolutionsView {
 	comments(): ReviewComments;
@@ -22,11 +23,11 @@ interface Question {
 }
 
 const REASONS: Record<OrphanReason, string> = {
-	CommitGone: "commit gone",
-	FileGone: "file gone",
-	LineOutOfRange: "line out of range",
-	ContentGone: "code gone",
-	Unreadable: "code unreadable",
+	CommitGone: "Commit gone",
+	FileGone: "File gone",
+	LineOutOfRange: "Line out of range",
+	ContentGone: "Code gone",
+	Unreadable: "Code unreadable",
 };
 
 export class ThreadResolutions {
@@ -49,18 +50,17 @@ export class ThreadResolutions {
 		});
 	}
 
-	isOrphan(thread: Thread): boolean {
-		return this.#byId.get(thread.id)?.resolvable === false;
-	}
-
-	orphanLabel(thread: Thread): string | null {
+	/** Why a thread's code cannot be opened, or null while it can. */
+	orphanReason(thread: Thread): string | null {
 		const reason = this.#byId.get(thread.id)?.reason ?? null;
-		return this.isOrphan(thread) && reason !== null ? REASONS[reason] : null;
+
+		return reason === null ? null : REASONS[reason];
 	}
 
 	isJumpable(thread: Thread): boolean {
-		const onLines = thread.anchor !== null || thread.content_pin !== null;
-		return onLines && !this.isOrphan(thread);
+		return (
+			threadLocation(thread) !== null && this.orphanReason(thread) === null
+		);
 	}
 
 	#follow(): void {

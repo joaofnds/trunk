@@ -1,8 +1,10 @@
 <script lang="ts">
+import type { Thread } from "../../lib/command-replies.js";
 import type { AttachedRange, DiffRow } from "../../lib/diff/diff-rows.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
-import type { RangeAttachment } from "../review/ThreadCard.svelte";
-import InlineThread from "./InlineThread.svelte";
+import InlineThread, {
+	type RangeAttachment,
+} from "../review/InlineThread.svelte";
 
 interface Props {
 	item: Extract<DiffRow, { kind: "comment" }>;
@@ -25,6 +27,18 @@ function attachmentOf({ thread, overlaps }: AttachedRange): RangeAttachment {
 }
 </script>
 
+{#snippet card(thread: Thread, attachment?: RangeAttachment)}
+	<InlineThread
+		{thread}
+		{repoPath}
+		editor={threads.editorFor(thread)}
+		folds={threads.folds}
+		virtualized
+		{split}
+		{attachment}
+	/>
+{/snippet}
+
 {#each item.attachedRanges?.values() ?? [] as range (range.thread.id)}
 	{@const attachment = attachmentOf(range)}
 	{@const railed = attachment !== "border"}
@@ -40,14 +54,7 @@ function attachmentOf({ thread, overlaps }: AttachedRange): RangeAttachment {
 				aria-hidden="true"
 			></span>
 		{/if}
-		<InlineThread
-			virtualized
-			thread={range.thread}
-			{attachment}
-			{split}
-			{repoPath}
-			{threads}
-		/>
+		{@render card(range.thread, attachment)}
 	</div>
 {/each}
 {#if others.length > 0}
@@ -58,7 +65,7 @@ function attachmentOf({ thread, overlaps }: AttachedRange): RangeAttachment {
 		]}
 	>
 		{#each others as thread (thread.id)}
-			<InlineThread virtualized {thread} {split} {repoPath} {threads} />
+			{@render card(thread)}
 		{/each}
 	</div>
 {/if}

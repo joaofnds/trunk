@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import { diffLabel, splitPath } from "./thread-labels.js";
+import { diffLabel } from "./thread-labels.js";
 
 describe("diffLabel", () => {
 	it("is null for a note on a whole commit", () => {
@@ -32,18 +32,5 @@ describe("diffLabel", () => {
 		expect(diffLabel(fresh, { split: true })).toBe(
 			"Comment on after lines 10–11",
 		);
-	});
-});
-
-describe("splitPath", () => {
-	it("keeps the slash with the directory", () => {
-		expect(splitPath("src/lib/a.ts")).toEqual({
-			directory: "src/lib/",
-			name: "a.ts",
-		});
-	});
-
-	it("leaves a file at the root without a directory", () => {
-		expect(splitPath("a.ts")).toEqual({ directory: "", name: "a.ts" });
 	});
 });

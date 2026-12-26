@@ -12,17 +12,12 @@ export function linesInWords({ start, end, wholeFile }: ThreadLocation) {
 	return `Lines ${start}–${end}`;
 }
 
-export function lineSuffix({ start, end, wholeFile }: ThreadLocation) {
+function lineSuffix({ start, end, wholeFile }: ThreadLocation) {
 	return wholeFile ? "" : `:L${start}-L${end}`;
 }
 
 export function fullLocation(location: ThreadLocation) {
 	return `${location.path}${lineSuffix(location)}`;
-}
-
-export function splitPath(path: string) {
-	const name = path.lastIndexOf("/") + 1;
-	return { directory: path.slice(0, name), name: path.slice(name) };
 }
 
 export function diffLabel(

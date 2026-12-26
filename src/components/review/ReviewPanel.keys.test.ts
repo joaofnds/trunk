@@ -51,7 +51,7 @@ describe("J and K", () => {
 
 		await press("j");
 
-		expect(focusedThread()).toHaveClass("comment-card-cursor");
+		expect(focusedThread()).toHaveAttribute("data-cursor");
 	});
 
 	it("carry on from a thread the user clicked", async () => {
@@ -61,7 +61,7 @@ describe("J and K", () => {
 		await press("j");
 
 		expect(focusedThread()).toHaveTextContent("on the lines");
-		expect(focusedThread()).toHaveClass("comment-card-cursor");
+		expect(focusedThread()).toHaveAttribute("data-cursor");
 	});
 });
 
@@ -72,7 +72,7 @@ it("takes the cursor to a clicked thread without a mark, since the pointer shows
 	await fireEvent.pointerDown(screen.getByText("on the lines"));
 
 	expect(focusedThread()).toHaveTextContent("on the lines");
-	expect(focusedThread()).not.toHaveClass("comment-card-cursor");
+	expect(focusedThread()).not.toHaveAttribute("data-cursor");
 });
 
 describe("D, X and O", () => {
@@ -211,6 +211,14 @@ describe("Enter", () => {
 		await press("j", "Enter");
 
 		expect(jumps).toEqual(["pinned"]);
+	});
+
+	it("opens nothing for a note on the whole commit", async () => {
+		await open();
+
+		await press("j", "Enter");
+
+		expect(jumps).toEqual([]);
 	});
 
 	it("opens the thread J reached from another thread's button", async () => {

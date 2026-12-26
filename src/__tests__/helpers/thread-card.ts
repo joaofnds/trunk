@@ -1,13 +1,15 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import ThreadCard from "../../components/review/ThreadCard.svelte";
+import InlineThread from "../../components/review/InlineThread.svelte";
+import PanelThread from "../../components/review/PanelThread.svelte";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { aThreadId } from "./review-ids.js";
 import { ThreadBuilder } from "./thread-builder.js";
 
-type ThreadCardProps = ComponentProps<typeof ThreadCard>;
+type PanelThreadProps = ComponentProps<typeof PanelThread>;
 
 export const linesTenAndEleven: Anchor = {
 	commit_oid: "abc123",
@@ -25,28 +27,74 @@ export const lineComment = new ThreadBuilder({
 	commit_oid: "abc123",
 }).onLines(linesTenAndEleven);
 
-export function threadCardProps(
+export const pinnedComment = new ThreadBuilder({
+	id: aThreadId("c2"),
+	cached_excerpt: "const answer = 42;",
+})
+	.pinnedTo({
+		file_path: "src/untouched.ts",
+		block: "const answer = 42;",
+		start_line: 1,
+	})
+	.build();
+
+export const wholeFileComment = lineComment
+	.with({ whole_file: true, cached_excerpt: null })
+	.onLines({
+		...linesTenAndEleven,
+		source: "FullFile",
+		start_line: 1,
+		end_line: 609,
+	})
+	.build();
+
+export function panelThreadProps(
 	thread: Thread,
-	overrides: Partial<ThreadCardProps> = {},
-): ThreadCardProps {
+	overrides: Partial<PanelThreadProps> = {},
+): PanelThreadProps {
 	return {
 		thread,
 		repoPath: "/repo",
-		onedit: async () => true,
-		ondelete: () => {},
-		confirmDelete: true,
-		variant: "panel",
 		editor: new ThreadEditorSession(),
+		folds: new ThreadFolds(),
+		searchQuery: "",
+		unread: false,
+		orphanReason: null,
+		focused: false,
+		cursorShown: false,
+		onfocusrequest: () => {},
+		onjump: () => {},
 		...overrides,
 	};
 }
 
+/** The card as the review panel draws it. */
 export function showThread(
 	thread: Thread,
-	overrides: Partial<ThreadCardProps> = {},
+	overrides: Partial<PanelThreadProps> = {},
+	context = clockContext(),
 ) {
-	return render(ThreadCard, {
-		props: threadCardProps(thread, overrides),
+	return render(PanelThread, {
+		props: panelThreadProps(thread, overrides),
+		context,
+	});
+}
+
+/** The card as the diff and a commit's notes draw it. */
+export function showInlineThread(
+	thread: Thread,
+	overrides: Partial<ComponentProps<typeof InlineThread>> = {},
+) {
+	return render(InlineThread, {
+		props: {
+			thread,
+			repoPath: "/repo",
+			editor: new ThreadEditorSession(),
+			folds: new ThreadFolds(),
+			virtualized: false,
+			split: false,
+			...overrides,
+		},
 		context: clockContext(),
 	});
 }

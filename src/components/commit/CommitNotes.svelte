@@ -4,20 +4,17 @@ import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review, ReviewId, Thread } from "../../lib/command-replies.js";
 import type { DraftText } from "../../lib/draft-text.svelte.js";
-import {
-	addCommitThread,
-	deleteThread,
-	editThread,
-} from "../../lib/review/review-comment-actions.js";
+import { addCommitThread } from "../../lib/review/review-comment-actions.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import {
 	filterThreads,
 	type ReviewFilter,
 	threadMatchesFilter,
 } from "../../lib/review/review-filter.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ComposerFrame from "../review/ComposerFrame.svelte";
-import ThreadCard from "../review/ThreadCard.svelte";
+import InlineThread from "../review/InlineThread.svelte";
 
 interface Props {
 	notes: readonly Thread[];
@@ -42,6 +39,7 @@ let {
 	editorDraftFor,
 }: Props = $props();
 
+const folds = new ThreadFolds();
 const visibleNotes = $derived(filterThreads(notes, reviewFilter));
 
 const draft = $derived(
@@ -125,14 +123,13 @@ async function saveNote(delivery: Delivery) {
 						? "list-item"
 						: "none"}
 				>
-					<ThreadCard
+					<InlineThread
 						thread={comment}
 						{repoPath}
-						variant="inline"
-						confirmDelete={false}
-						onedit={(id, text) => editThread(repoPath, id, text)}
-						ondelete={(id) => deleteThread(repoPath, id)}
 						editor={editorSessionForThread(comment)}
+						{folds}
+						virtualized={false}
+						split={false}
 					/>
 				</li>
 			{/each}

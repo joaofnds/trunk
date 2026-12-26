@@ -1,8 +1,6 @@
 <script lang="ts">
-import { untrack } from "svelte";
-import ThreadCard from "../../components/review/ThreadCard.svelte";
-import type { Thread } from "../../lib/command-replies.js";
-import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { type ComponentProps, untrack } from "svelte";
+import PanelThread from "../../components/review/PanelThread.svelte";
 import {
 	provideReviewVisibility,
 	type ReviewVisibility,
@@ -10,22 +8,13 @@ import {
 
 interface Props {
 	visibility: ReviewVisibility;
-	thread: Thread;
-	variant: "panel" | "inline";
+	card: ComponentProps<typeof PanelThread>;
 }
 
-let { visibility, thread, variant }: Props = $props();
+let { visibility, card }: Props = $props();
 
 // A context is set once, at mount, so the first visibility is the only one.
 provideReviewVisibility(untrack(() => visibility));
 </script>
 
-<ThreadCard
-	{thread}
-	{variant}
-	repoPath="/repo"
-	onedit={async () => true}
-	ondelete={() => {}}
-	confirmDelete={true}
-	editor={new ThreadEditorSession()}
-/>
+<PanelThread {...card} />

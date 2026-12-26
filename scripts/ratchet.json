@@ -135,7 +135,7 @@
 		"src/components/review/ReviewPanel.test.ts": 3,
 		"src/components/review/ReviewPanel.thread-actions.test.ts": 2,
 		"src/components/review/ReviewPanel.unread.test.ts": 4,
-		"src/components/review/ThreadCard.comment.test.ts": 2,
+		"src/components/review/ThreadCard.comment.test.ts": 1,
 		"src/components/review/ThreadCard.folding.test.ts": 2,
 		"src/components/review/ThreadCard.replies.test.ts": 1,
 		"src/components/review/ThreadCard.replying.test.ts": 2,

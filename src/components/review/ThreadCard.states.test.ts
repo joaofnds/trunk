@@ -4,6 +4,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	lineComment,
+	showInlineThread,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import type { ThreadState } from "../../lib/command-replies.js";
@@ -172,7 +173,7 @@ describe(ThreadCard, () => {
 			{ role: "button", name: "Mark done" },
 			{ role: "textbox", name: "Reply" },
 		])("are none for $name inside the diff", ({ role, name }) => {
-			showThread(lineComment.build(), { variant: "inline" });
+			showInlineThread(lineComment.build());
 
 			const control = screen.getByRole(role, { name });
 			expect(control).not.toHaveAttribute("data-tooltip");

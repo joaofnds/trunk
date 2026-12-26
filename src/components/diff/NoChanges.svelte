@@ -5,7 +5,7 @@ import { filterThreads } from "../../lib/review/review-filter.js";
 import { threadsOnFile } from "../../lib/review/thread-location.js";
 import Button from "../../lib/ui/Button.svelte";
 import EmptyState from "../../lib/ui/EmptyState.svelte";
-import InlineThread from "./InlineThread.svelte";
+import InlineThread from "../review/InlineThread.svelte";
 
 interface Props {
 	/** The file, or null where the commit does not hold it. */
@@ -60,7 +60,14 @@ const onFile = $derived(
 	{#if onFile.length > 0}
 		<div class="flex flex-col gap-2 p-2">
 			{#each onFile as thread (thread.id)}
-				<InlineThread {thread} {repoPath} {threads} />
+				<InlineThread
+					{thread}
+					{repoPath}
+					editor={threads.editorFor(thread)}
+					folds={threads.folds}
+					virtualized={false}
+					split={false}
+				/>
 			{/each}
 		</div>
 	{/if}
