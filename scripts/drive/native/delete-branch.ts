@@ -36,8 +36,7 @@ async function cancelTheSpareBranch(
 ): Promise<void> {
 	await chooseDelete(app, "spare");
 
-	const alert = await app.request({ op: "alert" });
-	const dialog = asDialog(alert);
+	const dialog = await app.alert();
 	check(
 		dialog.texts.some((text) => text.includes("spare")) &&
 			dialog.buttons.includes("Delete"),
@@ -64,26 +63,4 @@ async function chooseDelete(app: Instance, branch: string): Promise<void> {
 
 function holds(repo: string, { branch }: { readonly branch: string }): boolean {
 	return git(repo, "branch", "--list", branch) !== "";
-}
-
-interface Dialog {
-	readonly texts: readonly string[];
-	readonly buttons: readonly string[];
-}
-
-function asDialog(reply: unknown): Dialog {
-	const { texts, buttons } = (reply ?? {}) as Partial<
-		Record<keyof Dialog, unknown>
-	>;
-	if (!isStrings(texts) || !isStrings(buttons)) {
-		throw new Error(`the alert request answered ${JSON.stringify(reply)}`);
-	}
-
-	return { texts, buttons };
-}
-
-function isStrings(value: unknown): value is string[] {
-	return (
-		Array.isArray(value) && value.every((item) => typeof item === "string")
-	);
 }

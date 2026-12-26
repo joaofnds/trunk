@@ -52,9 +52,12 @@ function json(status: number, value: unknown): Reply {
 	return { status, body: JSON.stringify(value) };
 }
 
-function parseInvoke(
-	body: string | undefined,
-): { cmd: string; args: Record<string, unknown> } | null {
+interface Invocation {
+	readonly cmd: string;
+	readonly args: Readonly<Record<string, unknown>>;
+}
+
+function parseInvoke(body: string | undefined): Invocation | null {
 	if (body === undefined) return null;
 
 	let parsed: unknown;
@@ -63,16 +66,16 @@ function parseInvoke(
 	} catch {
 		return null;
 	}
-	if (typeof parsed !== "object" || parsed === null) return null;
+	if (!hasFields(parsed)) return null;
 
-	const { cmd, args } = parsed as { cmd?: unknown; args?: unknown };
-	if (typeof cmd !== "string") return null;
+	const { cmd, args = {} } = parsed;
+	if (typeof cmd !== "string" || !hasFields(args)) return null;
 
-	if (args !== undefined && (typeof args !== "object" || args === null)) {
-		return null;
-	}
+	return { cmd, args };
+}
 
-	return { cmd, args: (args ?? {}) as Record<string, unknown> };
+function hasFields(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null;
 }
 
 export function createRouter({

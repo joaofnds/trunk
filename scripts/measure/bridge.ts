@@ -88,10 +88,11 @@ createServer(async (req, res) => {
 		req.on("end", () => resolve(text));
 	});
 
+	const presented = req.headers["x-bridge-token"];
 	const reply = await route({
 		method: req.method,
 		url: req.url,
-		token: req.headers["x-bridge-token"] as string | undefined,
+		token: typeof presented === "string" ? presented : undefined,
 		body,
 	});
 

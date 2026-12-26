@@ -42,10 +42,10 @@ function instance(): Instance {
 	return new Instance(dir, DEADLINE_MS);
 }
 
-function hook(name: keyof Window["__trunkDrive"], count: number): Run {
+function hook(name: "dismissPicker" | "links" | "menu" | "picker"): Run {
 	return () => {
-		exactly(line, count);
-		return instance().hook(name, ...words);
+		exactly(line, 0);
+		return instance().hook(name);
 	};
 }
 
@@ -149,7 +149,13 @@ const VERBS: Readonly<Record<string, Verb>> = {
 		takes: "<key, as Meta+z>",
 		run: request(1, () => ({ op: "key", combo: words[0] })),
 	},
-	list: { takes: "<role>", run: hook("list", 1) },
+	list: {
+		takes: "<role>",
+		run: () => {
+			exactly(line, 1);
+			return instance().hook("list", words[0]);
+		},
+	},
 	snapshot: {
 		takes: "<png file>",
 		run: request(1, () => ({ op: "snapshot", path: resolve(words[0]) })),
@@ -160,7 +166,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 		takes: "<button of the dialog>",
 		run: () => instance().request({ op: "press", button: words.join(" ") }),
 	},
-	menu: { takes: "", run: hook("menu", 0) },
+	menu: { takes: "", run: hook("menu") },
 	choose: {
 		takes: "<menu item> [<item of its submenu>...]",
 		run: () => instance().hook("choose", ...words),
@@ -169,7 +175,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 		takes: "<menu> <item>...",
 		run: () => instance().request({ op: "menu-bar", path: words }),
 	},
-	picker: { takes: "", run: hook("picker", 0) },
+	picker: { takes: "", run: hook("picker") },
 	pick: {
 		takes: "<folder>",
 		run: () => {
@@ -177,8 +183,8 @@ const VERBS: Readonly<Record<string, Verb>> = {
 			return instance().hook("pick", repository(words[0]));
 		},
 	},
-	"dismiss-picker": { takes: "", run: hook("dismissPicker", 0) },
-	links: { takes: "", run: hook("links", 0) },
+	"dismiss-picker": { takes: "", run: hook("dismissPicker") },
+	links: { takes: "", run: hook("links") },
 	clipboard: { takes: "", run: request(0, () => ({ op: "clipboard" })) },
 	"set-clipboard": {
 		takes: "<text>",

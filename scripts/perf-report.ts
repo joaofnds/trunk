@@ -15,7 +15,7 @@ function readSamples(path: string): PerfSample[] {
 	return readFileSync(path, "utf8")
 		.split("\n")
 		.filter((line) => line.trim() !== "")
-		.map((line) => JSON.parse(line) as PerfSample);
+		.map((line): PerfSample => JSON.parse(line));
 }
 
 function ms(value: number): string {

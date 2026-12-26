@@ -2,6 +2,7 @@ import { createConnection } from "node:net";
 import { join } from "node:path";
 import type { Scope, Target } from "../../src/drive-gestures.js";
 import type { Point } from "../../src/drive-points.js";
+import type { TextSpan } from "../../src/drive-text.js";
 import {
 	type Click,
 	clicking,
@@ -11,6 +12,12 @@ import {
 } from "./mouse.js";
 
 const SOCKET = "drive.sock";
+
+const COMMIT_ROWS = `(() => {
+	const rows = [...document.querySelectorAll('[data-testid="commit-row-summary"]')]
+		.map((cell) => cell.textContent.trim());
+	return rows.length > 0 ? rows : null;
+})()`;
 
 export class DriveError extends Error {}
 
@@ -38,13 +45,38 @@ export type DriveRequest =
 	| { readonly op: "drawing" }
 	| { readonly op: "quit"; readonly discard?: boolean };
 
+type Reply<Value> =
+	| { readonly ok: true; readonly value: Value }
+	| { readonly ok: false; readonly error: string };
+
+type Hooks = Window["__trunkDrive"];
+type Answer<Name extends keyof Hooks> = Awaited<ReturnType<Hooks[Name]>>;
+
+/** The alert showing over the window. */
+interface Alert {
+	readonly texts: readonly string[];
+	readonly buttons: readonly string[];
+}
+
+interface Drawing {
+	/** Whether the page is set to go on drawing under other windows. */
+	readonly whileCovered: boolean;
+	readonly covered: boolean;
+}
+
 export class Instance {
 	constructor(
 		readonly dir: string,
 		private readonly deadlineMs: number,
 	) {}
 
-	async request(body: DriveRequest): Promise<unknown> {
+	request(body: DriveRequest): Promise<unknown> {
+		return this.ask(body);
+	}
+
+	/** Asks what only a caller that knows the answer's type may ask, since
+	 *  nothing here checks it. */
+	private async ask<Value>(body: DriveRequest): Promise<Value> {
 		const answer = await this.exchange(body);
 		if (answer.trim() === "") {
 			throw new DriveError(
@@ -52,9 +84,7 @@ export class Instance {
 			);
 		}
 
-		const reply = JSON.parse(answer) as
-			| { ok: true; value: unknown }
-			| { ok: false; error: string };
+		const reply: Reply<Value> = JSON.parse(answer);
 		if (!reply.ok) throw new DriveError(reply.error);
 
 		return reply.value;
@@ -78,13 +108,16 @@ export class Instance {
 	 * failure names the call, because the server's own timeout, for a page that
 	 * never became ready, names nothing.
 	 */
-	async hook(
-		name: keyof Window["__trunkDrive"],
-		...args: readonly unknown[]
-	): Promise<unknown> {
+	async hook<Name extends keyof Hooks>(
+		name: Name,
+		...args: Parameters<Hooks[Name]>
+	): Promise<Answer<Name>> {
 		const call = args.map((arg) => JSON.stringify(arg)).join(", ");
 		try {
-			return await this.evaluate(`window.__trunkDrive.${name}(${call})`);
+			return await this.ask<Answer<Name>>({
+				op: "eval",
+				js: `window.__trunkDrive.${name}(${call})`,
+			});
 		} catch (error) {
 			if (!(error instanceof DriveError)) throw error;
 
@@ -115,14 +148,8 @@ export class Instance {
 		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
 	}
 
-	async select(
-		span: { readonly from: string; readonly to: string },
-		scope: Scope = {},
-	): Promise<void> {
-		const ends = (await this.hook("selection", span, scope)) as {
-			from: Point;
-			to: Point;
-		};
+	async select(span: TextSpan, scope: Scope = {}): Promise<void> {
+		const ends = await this.hook("selection", span, scope);
 		await this.mouse(dragging(ends.from, ends.to));
 	}
 
@@ -147,7 +174,15 @@ export class Instance {
 		where: "pointOver" | "pointToPress" | "pointToDrag",
 		target: Target,
 	): Promise<Point> {
-		return this.hook(where, target) as Promise<Point>;
+		return this.hook(where, target);
+	}
+
+	alert(): Promise<Alert> {
+		return this.ask({ op: "alert" });
+	}
+
+	drawing(): Promise<Drawing> {
+		return this.ask({ op: "drawing" });
 	}
 
 	private mouse(steps: readonly MouseStep[]): Promise<unknown> {
@@ -160,14 +195,11 @@ export class Instance {
 		);
 	}
 
-	async commitRows(): Promise<string[]> {
-		const rows = await this.until(`(() => {
-			const rows = [...document.querySelectorAll('[data-testid="commit-row-summary"]')]
-				.map((cell) => cell.textContent.trim());
-			return rows.length > 0 ? rows : null;
-		})()`);
-
-		return rows as string[];
+	commitRows(): Promise<string[]> {
+		return this.ask({
+			op: "eval",
+			js: `window.__trunkDrive.until(${JSON.stringify(COMMIT_ROWS)})`,
+		});
 	}
 
 	private exchange(body: DriveRequest): Promise<string> {

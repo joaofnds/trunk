@@ -20,11 +20,9 @@ const DRAIN_INTERVAL = 100;
 
 type EventHandler = (event: string, payload: unknown) => void;
 
-interface InvokeReply {
-	readonly ok: boolean;
-	readonly value?: unknown;
-	readonly error?: string;
-}
+type InvokeReply<Value> =
+	| { readonly ok: true; readonly value: Value }
+	| { readonly ok: false; readonly error: string };
 
 class BridgeHost implements HostChannel {
 	private readonly handlers: EventHandler[] = [];
@@ -46,11 +44,12 @@ class BridgeHost implements HostChannel {
 			},
 			body: JSON.stringify({ cmd, args }),
 		});
-		const body: InvokeReply = await response.json();
+		const body: InvokeReply<T> = await response.json();
 		if (!body.ok) throw new Error(body.error);
 
-		onReply?.(body.value as T);
-		return body.value as T;
+		onReply?.(body.value);
+
+		return body.value;
 	}
 
 	onEvent(handler: EventHandler): void {

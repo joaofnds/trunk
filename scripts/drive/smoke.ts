@@ -92,11 +92,7 @@ async function commitThroughTheForm(instance: Instance): Promise<void> {
 }
 
 async function drawsWhileCovered(instance: Instance): Promise<void> {
-	const drawing = await instance.request({ op: "drawing" });
-	if (!isDrawing(drawing)) {
-		throw new Error(`drawing answered ${JSON.stringify(drawing)}`);
-	}
-
+	const drawing = await instance.drawing();
 	check(drawing.whileCovered, {
 		ok: "the page is set to keep drawing while other windows cover it",
 		failure: `the page stops drawing while covered, so transitions stall (${instance.dir}/app.log says why)`,
@@ -117,19 +113,6 @@ async function drawsWhileCovered(instance: Instance): Promise<void> {
 		ok: `the page runs an animation frame ${where}`,
 		failure: `the page ran no animation frame ${where}`,
 	});
-}
-
-function isDrawing(
-	value: unknown,
-): value is { whileCovered: boolean; covered: boolean } {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"whileCovered" in value &&
-		typeof value.whileCovered === "boolean" &&
-		"covered" in value &&
-		typeof value.covered === "boolean"
-	);
 }
 
 /** Writes a PNG of the window and checks it shows the interface, which a

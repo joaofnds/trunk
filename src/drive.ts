@@ -77,7 +77,7 @@ interface DriveHooks {
 	key(combo: string): void;
 	list(role: string): string[];
 	menu(): Promise<readonly ShownItem[]>;
-	choose(...path: readonly string[]): Promise<void>;
+	choose(...path: string[]): Promise<void>;
 	picker(): Promise<OpenDialogOptions>;
 	pick(path: string): void;
 	dismissPicker(): void;
