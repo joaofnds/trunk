@@ -35,7 +35,7 @@ const open = $derived(column.file !== null);
 		tone="muted"
 		aria-label="Could not read who last changed these lines: {failure.message}. {offer.action}."
 		onclick={onretry}
-		data-tooltip={`${failure.message}\n${offer.hint}`}
+		tooltip={`${failure.message}\n${offer.hint}`}
 		>{failure.listRefused
 			? "Ignore list unreadable"
 			: "Authors unknown"}</LinkButton

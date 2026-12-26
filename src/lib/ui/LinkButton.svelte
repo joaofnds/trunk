@@ -5,16 +5,19 @@ type LinkButtonTone = "inherit" | "muted" | "accent" | "danger";
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
+interface Props
+	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
 	tone?: LinkButtonTone;
 	mono?: boolean;
 	truncate?: boolean;
+	tooltip?: string;
 }
 
 let {
 	tone = "inherit",
 	mono = false,
 	truncate = false,
+	tooltip,
 	type = "button",
 	children,
 	...rest
@@ -46,6 +49,7 @@ const SHAPES = { truncate: "block w-full truncate" };
 		mono ? FACES.mono : null,
 		truncate ? SHAPES.truncate : null,
 	]}
+	data-tooltip={tooltip}
 	{...rest}
 >
 	{@render children?.()}

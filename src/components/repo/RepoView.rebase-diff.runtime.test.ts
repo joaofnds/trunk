@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import {
 	NEWEST,
 	OLDEST,
@@ -44,7 +45,7 @@ describe("a file's diff in the rebase preview", () => {
 
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
 		expect(
-			within(screen.getByTestId("diff-identity")).getByTitle("Renamed"),
+			getByTooltip(screen.getByTestId("diff-identity"), "Renamed"),
 		).toHaveTextContent("R");
 	});
 

@@ -7,6 +7,7 @@ import {
 } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
@@ -132,15 +133,19 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 		render(DiffToolbar, {
 			props: { ...baseProps, shown: shownFile("README.md") },
 		});
-		expect(screen.getByTitle("Show rendered markdown")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Show rendered markdown" }),
+		).toBeInTheDocument();
 	});
 
 	it("hides the toggle for non-markdown files", () => {
 		render(DiffToolbar, {
 			props: { ...baseProps },
 		});
-		expect(screen.queryByTitle("Show rendered markdown")).toBeNull();
-		expect(screen.queryByTitle("Show source")).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: "Show rendered markdown" }),
+		).toBeNull();
+		expect(screen.queryByRole("button", { name: "Show source" })).toBeNull();
 	});
 
 	it("labels the toggle to return to source when already rendered", () => {
@@ -151,7 +156,9 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 				renderMode: "rendered",
 			},
 		});
-		expect(screen.getByTitle("Show source")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Show source" }),
+		).toBeInTheDocument();
 	});
 
 	it("reports no pressed state beside the action it names", () => {
@@ -163,9 +170,9 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 			},
 		});
 
-		expect(screen.getByTitle("Show source")).not.toHaveAttribute(
-			"aria-pressed",
-		);
+		expect(
+			screen.getByRole("button", { name: "Show source" }),
+		).not.toHaveAttribute("aria-pressed");
 	});
 });
 
@@ -174,7 +181,9 @@ describe("DiffToolbar content-mode toggle", () => {
 		render(DiffToolbar, {
 			props: { ...baseProps, diffKind: "commit" },
 		});
-		expect(screen.getByTitle("Show full file")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Show full file" }),
+		).toBeInTheDocument();
 	});
 
 	it("offers no toggle in a current-file view", () => {
@@ -184,8 +193,8 @@ describe("DiffToolbar content-mode toggle", () => {
 				diffKind: "current_file",
 			},
 		});
-		expect(screen.queryByTitle("Show full file")).toBeNull();
-		expect(screen.queryByTitle("Show hunks")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Show full file" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Show hunks" })).toBeNull();
 	});
 });
 
@@ -294,9 +303,9 @@ describe("DiffToolbar toggles", () => {
 			["Show invisible characters", true],
 			["Ignore whitespace changes", true],
 		]);
-		expect(screen.getByTitle("Side-by-side view")).not.toHaveAttribute(
-			"aria-pressed",
-		);
+		expect(
+			screen.getByRole("button", { name: "Side-by-side view" }),
+		).not.toHaveAttribute("aria-pressed");
 	});
 
 	it("turns a toggle on through the change it hands the More menu", async () => {
@@ -484,7 +493,7 @@ describe("DiffToolbar in a narrow pane", () => {
 		await renderAt(1000, { backLabel: "Review" });
 
 		expect(screen.getByRole("button", { name: "Review" })).not.toHaveAttribute(
-			"title",
+			"data-tooltip",
 		);
 	});
 
@@ -595,7 +604,9 @@ describe("DiffToolbar rendered markdown", () => {
 			},
 		});
 
-		expect(screen.getByTitle("Side-by-side view")).toBeEnabled();
+		expect(
+			screen.getByRole("button", { name: "Side-by-side view" }),
+		).toBeEnabled();
 	});
 });
 
@@ -614,7 +625,7 @@ describe("DiffToolbar file header", () => {
 			},
 		});
 		const title = "review/old.ts → review/new.ts";
-		expect(screen.getByTitle(title).textContent?.trim()).toBe(title);
+		expect(getByTooltip(document.body, title).textContent?.trim()).toBe(title);
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(
 			"data-path",
 			"review/new.ts",
@@ -628,7 +639,7 @@ describe("DiffToolbar file header", () => {
 				shown: shownFile("src/main.rs", { status: "New" }),
 			},
 		});
-		expect(screen.getByTitle("Added")).toHaveTextContent("A");
+		expect(getByTooltip(document.body, "Added")).toHaveTextContent("A");
 	});
 
 	it("offers both exact paths for a rename and identifies its destination", () => {
@@ -639,7 +650,7 @@ describe("DiffToolbar file header", () => {
 			},
 		});
 
-		const label = screen.getByTitle("review/old.ts → review/new.ts");
+		const label = getByTooltip(document.body, "review/old.ts → review/new.ts");
 		expect(label).toHaveTextContent(/^old\.ts → new\.ts review$/);
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(
 			"data-path",
@@ -654,7 +665,7 @@ describe("DiffToolbar file header", () => {
 			},
 		});
 
-		expect(screen.getByTitle("src/main.rs")).toHaveTextContent(
+		expect(getByTooltip(document.body, "src/main.rs")).toHaveTextContent(
 			/^main\.rs src$/,
 		);
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(

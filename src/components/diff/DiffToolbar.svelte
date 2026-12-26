@@ -111,7 +111,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 					size="sm"
 					variant="ghost"
 					aria-label={backLabel}
-					title={compactBack ? backLabel : undefined}
+					tooltip={compactBack ? backLabel : undefined}
 					onclick={onclose}
 				>
 					{#if compactBack}

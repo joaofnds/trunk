@@ -88,7 +88,7 @@ class FontDriver {
 	async renderedMarkdown(file: string, paragraph: string, code: string) {
 		await openUnstagedFile(this.page, file, this.signal);
 		await this.page
-			.getByTitle("Show rendered markdown", { exact: true })
+			.getByRole("button", { name: "Show rendered markdown", exact: true })
 			.click({ signal: this.signal });
 		const rendered = this.page.locator(".rendered-diff");
 

@@ -116,7 +116,7 @@ const offered = $derived.by(() => {
 				disabled={file.saving}
 				onclick={() => resolution.reset()}
 				aria-label="Reset merge selections"
-				title="Clear every conflict's selection"
+				tooltip="Clear every conflict's selection"
 				><RotateCcw size={14} /></Button
 			>
 			{#if conflicts.length > 0}

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	restoreLayout,
@@ -25,7 +26,7 @@ describe(ChangedFileList, () => {
 	it("opens a clicked file", async () => {
 		const list = new ShownChangedFiles([main]);
 
-		await fireEvent.click(screen.getByTitle("src/main.ts"));
+		await fireEvent.click(getByTooltip(document.body, "src/main.ts"));
 
 		expect(list.opened).toEqual(["src/main.ts"]);
 	});
@@ -48,10 +49,9 @@ describe(ChangedFileList, () => {
 			await list.filterBy("old/foo");
 
 			expect(filesListed()).toEqual(["lib/new.ts"]);
-			expect(marksIn(screen.getByTitle("old/Foo.ts → lib/new.ts"))).toEqual([
-				"Foo",
-				"old/",
-			]);
+			expect(
+				marksIn(getByTooltip(document.body, "old/Foo.ts → lib/new.ts")),
+			).toEqual(["Foo", "old/"]);
 			expect(screen.getByText("1 of 2 files changed")).toBeVisible();
 			expect(list.opened).toEqual([]);
 		});
@@ -62,10 +62,9 @@ describe(ChangedFileList, () => {
 			await list.filterBy("dnv");
 
 			expect(marksIn(directoryNamed("scripts/drive"))).toEqual(["d"]);
-			expect(marksIn(screen.getByTitle("scripts/drive/native.ts"))).toEqual([
-				"n",
-				"v",
-			]);
+			expect(
+				marksIn(getByTooltip(document.body, "scripts/drive/native.ts")),
+			).toEqual(["n", "v"]);
 		});
 
 		it("sets a folder's name back while the filter marks only its files", async () => {

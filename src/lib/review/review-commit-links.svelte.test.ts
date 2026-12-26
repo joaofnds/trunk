@@ -44,7 +44,7 @@ describe(linkCommitReferences, () => {
 	it("resolves a shortened hash by the full one it stands for", async () => {
 		const comment = await LinkedComment.shown("abc1234", KNOWN_COMMIT);
 
-		expect(comment.links[0].title).toContain(KNOWN_COMMIT);
+		expect(comment.links[0].dataset.tooltip).toContain(KNOWN_COMMIT);
 	});
 
 	it("goes to the commit when its link is clicked", async () => {

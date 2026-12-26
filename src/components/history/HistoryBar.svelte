@@ -30,7 +30,7 @@ const closing = $derived(`Close ${names.title.toLowerCase()}`);
 <div class={BAR}>
 	<span class={TITLE}>{names.title}</span>
 	<span class={SUBJECT}>
-		<span class={NAME} title={names.path}
+		<span class={NAME} data-tooltip={names.path}
 			>{splitFilePath(names.path).name}</span
 		>
 		{#if names.scope !== null}

@@ -15,7 +15,7 @@ export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
+type Props = Omit<HTMLButtonAttributes, "class" | "style" | "title"> & {
 	readonly size?: ButtonSize | undefined;
 	/** Square, sized by its height, for a button whose only child is an icon.
 	 *  It still needs an aria-label: the icon gives it no accessible name. */
@@ -24,7 +24,7 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	readonly compactHeader?: boolean;
 	readonly joined?: boolean;
 	readonly wrap?: boolean;
-	readonly tooltip?: string;
+	readonly tooltip?: string | undefined;
 	readonly busy?: boolean | undefined;
 };
 

@@ -269,8 +269,8 @@ function cardFor(fileRef: string): HTMLElement | undefined {
 function locationOf(card: HTMLElement): string {
 	return (
 		textIn(card, FILE_REF) ||
-		card.querySelector<HTMLElement>(SCOPE)?.title ||
-		card.querySelector<HTMLElement>(RANGE)?.title ||
+		card.querySelector<HTMLElement>(SCOPE)?.dataset.tooltip ||
+		card.querySelector<HTMLElement>(RANGE)?.dataset.tooltip ||
 		""
 	);
 }

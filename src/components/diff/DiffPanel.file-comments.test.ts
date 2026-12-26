@@ -1,6 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	getByTooltip,
+	queryByTooltip,
+} from "../../__tests__/helpers/by-tooltip.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
@@ -111,7 +115,7 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toHaveAttribute(
-			"title",
+			"data-tooltip",
 			"Lines 1-4",
 		);
 	});
@@ -165,10 +169,12 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toHaveAttribute(
-			"title",
+			"data-tooltip",
 			"Lines 1-4",
 		);
-		expect(screen.getByTitle("Show full file")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Show full file" }),
+		).toBeInTheDocument();
 	});
 
 	it("loads the whole file while a full-mode payload is still pending", async () => {
@@ -187,7 +193,7 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toHaveAttribute(
-			"title",
+			"data-tooltip",
 			"Lines 1-4",
 		);
 	});
@@ -236,13 +242,15 @@ describe("DiffPanel comments on a file", () => {
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
-		expect(screen.getByTitle("Lines 1-4")).toBeInTheDocument();
+		expect(getByTooltip(document.body, "Lines 1-4")).toBeInTheDocument();
 
 		await view.rerender({ file: reloadedFile });
 		await flushPrefs();
 
-		expect(screen.getByTitle("Lines 1-4")).toBeInTheDocument();
-		expect(screen.queryByTitle("Lines 40-43")).not.toBeInTheDocument();
+		expect(getByTooltip(document.body, "Lines 1-4")).toBeInTheDocument();
+		expect(
+			queryByTooltip(document.body, "Lines 40-43"),
+		).not.toBeInTheDocument();
 	});
 
 	it("keeps a comment begun in one review out of another", async () => {

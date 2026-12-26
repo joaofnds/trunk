@@ -121,7 +121,7 @@ export class MarkdownCommentDriver {
 
 	async showSplit(): Promise<void> {
 		await this.page
-			.getByTitle("Side-by-side view")
+			.getByRole("button", { name: "Side-by-side view", exact: true })
 			.click({ signal: this.signal });
 	}
 
@@ -150,7 +150,7 @@ export class MarkdownCommentDriver {
 
 	async showRendered(lastParagraph: string): Promise<void> {
 		await this.page
-			.getByTitle("Show rendered markdown", { exact: true })
+			.getByRole("button", { name: "Show rendered markdown", exact: true })
 			.click({
 				signal: this.signal,
 			});

@@ -43,5 +43,10 @@ function openMenu(event: MouseEvent) {
 	{/snippet}
 	<Archive size={12} color="var(--color-text-subtle)" class="shrink-0" />
 	<span class="shrink-0 font-mono text-text-muted">{stash.short_name}</span>
-	<span class="truncate text-text-muted" title={stash.name}>{stash.name}</span>
+	<span
+		class="truncate text-text-muted"
+		data-tooltip={stash.name}
+		data-tooltip-shows="when-cut"
+		>{stash.name}</span
+	>
 </Row>

@@ -6,7 +6,10 @@ export type PopoverVariant = "menu" | "panel" | "bar";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 
-type Props = Omit<HTMLAttributes<HTMLDivElement>, "class" | "style"> & {
+type Props = Omit<
+	HTMLAttributes<HTMLDivElement>,
+	"class" | "style" | "title"
+> & {
 	readonly variant?: PopoverVariant | undefined;
 	readonly children: Snippet;
 };

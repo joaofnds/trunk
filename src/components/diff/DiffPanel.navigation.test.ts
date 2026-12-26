@@ -595,7 +595,9 @@ describe("DiffPanel hunk navigation", () => {
 			component.jumpToThread(done, 11, "New");
 			await tick();
 
-			await fireEvent.click(screen.getByTitle("Side-by-side view"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Side-by-side view" }),
+			);
 			await flushPrefs();
 
 			expect(container.querySelectorAll(".split-row")).not.toHaveLength(0);

@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showCommitRow } from "../../__tests__/helpers/shown-commit-row.js";
@@ -126,7 +127,7 @@ describe(CommitRow, () => {
 		it("copies the full id", async () => {
 			showCommitRow();
 
-			await fireEvent.click(screen.getByTitle("Copy SHA"));
+			await fireEvent.click(getByTooltip(document.body, "Copy SHA"));
 
 			expect(host.clipboard.text).toBe("abc1234567");
 		});
@@ -134,7 +135,7 @@ describe(CommitRow, () => {
 		it("does not select the commit", async () => {
 			const asked = showCommitRow();
 
-			await fireEvent.click(screen.getByTitle("Copy SHA"));
+			await fireEvent.click(getByTooltip(document.body, "Copy SHA"));
 
 			expect(asked).toEqual([]);
 		});

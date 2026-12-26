@@ -16,13 +16,13 @@ const me = reviewer();
 {#if channel === "agent"}
 	<span
 		class="message-avatar message-avatar-agent message-avatar-{size} inline-flex shrink-0 items-center justify-center rounded font-mono text-caption leading-none font-semibold select-none"
-		title="Agent (via trunk CLI)"
+		data-tooltip="Agent (via trunk CLI)"
 		>&gt;_</span
 	>
 {:else}
 	<span
 		class="message-avatar message-avatar-{size} inline-flex shrink-0 items-center justify-center rounded-full bg-surface-chip text-text select-none"
-		title="You"
+		data-tooltip="You"
 		>{#if me?.initials}
 			<span class="font-sans text-caption leading-none font-semibold"
 				>{me.initials}</span

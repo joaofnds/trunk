@@ -1,12 +1,12 @@
 import type { Page } from "playwright";
+import { byTooltip } from "./by-tooltip.js";
 
 export async function openUnstagedFile(
 	page: Page,
 	file: string,
 	signal: AbortSignal,
 ): Promise<void> {
-	await page
-		.getByTestId("staging-unstaged-section")
-		.getByTitle(file, { exact: true })
-		.click({ signal });
+	await byTooltip(page.getByTestId("staging-unstaged-section"), file).click({
+		signal,
+	});
 }

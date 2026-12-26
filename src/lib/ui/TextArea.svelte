@@ -16,8 +16,12 @@ import {
 	type NamedField,
 } from "./TextField.svelte";
 
-type Shared = Omit<HTMLTextareaAttributes, "class" | "style" | "value"> & {
+type Shared = Omit<
+	HTMLTextareaAttributes,
+	"class" | "style" | "title" | "value"
+> & {
 	readonly value?: string;
+	readonly tooltip?: string | undefined;
 	readonly ref?: HTMLTextAreaElement | null | undefined;
 	readonly fill?: boolean;
 };
@@ -40,6 +44,7 @@ let {
 	variant = "field",
 	fill = false,
 	painted = false,
+	tooltip,
 	onkeydown,
 	...rest
 }: Props = $props();
@@ -77,6 +82,7 @@ const FILL = "h-full resize-none";
 	]}
 	bind:value
 	bind:this={ref}
+	data-tooltip={tooltip}
 	onkeydown={pressed}
 	{...rest}
 ></textarea>

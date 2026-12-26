@@ -94,7 +94,8 @@ function openMenu(e: MouseEvent) {
 			></span>
 		{/if}
 		<span
-			title={name}
+			data-tooltip={name}
+			data-tooltip-shows="when-cut"
 			class="block overflow-hidden whitespace-nowrap text-ellipsis min-w-0 flex-1"
 			>{name}{isLoading ? " …" : ""}</span
 		>

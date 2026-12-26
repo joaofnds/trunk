@@ -180,7 +180,9 @@ describe("DiffPanel showing a whole file", () => {
 	it("drops the hunk headers once the reader asks for the whole file", async () => {
 		await showDiff();
 
-		await fireEvent.click(screen.getByTitle("Show full file"));
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show full file" }),
+		);
 		await flushPrefs();
 
 		expect(screen.queryByText("@@ -1,3 +1,4 @@")).toBeNull();
@@ -237,7 +239,9 @@ describe("DiffPanel in the split layout", () => {
 		await showDiff();
 		expect(rowsShown()).toEqual([]);
 
-		await fireEvent.click(screen.getByTitle("Side-by-side view"));
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Side-by-side view" }),
+		);
 		await flushPrefs();
 
 		expect(rowsShown()).not.toEqual([]);

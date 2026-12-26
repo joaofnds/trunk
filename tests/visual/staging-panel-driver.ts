@@ -2,6 +2,7 @@ import type { Locator } from "playwright";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
 import { VIEWPORT } from "./browser.js";
+import { byTooltip } from "./by-tooltip.js";
 import type { Scene } from "./scene.js";
 import { settled } from "./settle.js";
 
@@ -125,7 +126,7 @@ class StagingPanelDriver {
 	}
 
 	stagedFile(file: string): Locator {
-		return this.staged.getByTitle(file, { exact: true });
+		return byTooltip(this.staged, file);
 	}
 
 	async pressPast(action: string): Promise<void> {

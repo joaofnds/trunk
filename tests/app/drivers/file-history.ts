@@ -61,7 +61,7 @@ export class FileHistoryDriver {
 		return rows.map((row) => ({
 			summary: textOf(row.querySelector(SUMMARY)) ?? "",
 			event: textOf(row.querySelector(EVENT)),
-			path: row.title.split("\n").at(-1) ?? null,
+			path: row.dataset.tooltip?.split("\n").at(-1) ?? null,
 		}));
 	}
 

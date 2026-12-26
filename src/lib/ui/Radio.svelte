@@ -2,13 +2,18 @@
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface ButtonRadio
-	extends Omit<HTMLButtonAttributes, "class" | "style" | "aria-pressed"> {
+	extends Omit<
+		HTMLButtonAttributes,
+		"class" | "style" | "aria-pressed" | "title"
+	> {
+	readonly tooltip?: string;
 	readonly variant?: "button" | "swatch";
 	readonly checked: boolean;
 }
 
 interface MarkRadio {
 	readonly variant: "mark";
+	readonly tooltip?: never;
 	readonly checked: boolean;
 	readonly type?: never;
 }
@@ -16,6 +21,7 @@ interface MarkRadio {
 let {
 	variant = "button",
 	checked,
+	tooltip,
 	type = "button",
 	...rest
 }: ButtonRadio | MarkRadio = $props();
@@ -48,6 +54,7 @@ const BUTTON =
 		class={[FRAME, variant === "swatch" ? SWATCH : null, BUTTON]}
 		aria-pressed={checked}
 		data-checked={checked ? "" : undefined}
+		data-tooltip={tooltip}
 		{...rest}
 	></button>
 {/if}

@@ -1,5 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	getAllByTooltip,
+	getByTooltip,
+} from "../../__tests__/helpers/by-tooltip.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -28,7 +32,7 @@ describe(ComparePanel, () => {
 	it("opens a file from its list", async () => {
 		const asked = showComparison();
 
-		await fireEvent.click(screen.getByTitle("src/main.ts"));
+		await fireEvent.click(getByTooltip(document.body, "src/main.ts"));
 
 		expect(asked).toEqual(["open src/main.ts"]);
 	});
@@ -73,7 +77,9 @@ describe(ComparePanel, () => {
 			showComparison();
 
 			expect(
-				screen.getAllByTitle("Copy SHA").map((sha) => sha.textContent?.trim()),
+				getAllByTooltip(document.body, "Copy SHA").map((sha) =>
+					sha.textContent?.trim(),
+				),
 			).toEqual(["aaaa111", "bbbb222"]);
 			expect(screen.getByText("aaaa111")).toHaveClass(
 				"bg-surface-chip",
@@ -99,7 +105,6 @@ describe(ComparePanel, () => {
 			const tooltip = tooltipOver(age);
 
 			expect(age).toHaveAttribute("aria-label", exact);
-			expect(age).not.toHaveAttribute("title");
 			expect(tooltip).toBe(exact);
 		});
 	});

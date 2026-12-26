@@ -143,7 +143,7 @@ describe(ThreadCard, () => {
 				showThread(thread, { focused: true });
 
 				const control = screen.getByRole(role, { name });
-				expect(control).toHaveAttribute("title", title);
+				expect(control).toHaveAttribute("data-tooltip", title);
 				expect(control).toHaveAttribute("aria-keyshortcuts", key);
 			},
 		);
@@ -153,7 +153,7 @@ describe(ThreadCard, () => {
 
 			const dismiss = screen.getByRole("button", { name: "Dismiss" });
 			expect(dismiss).toHaveAttribute(
-				"title",
+				"data-tooltip",
 				"Dismiss (select this thread to use X)",
 			);
 			expect(dismiss).not.toHaveAttribute("aria-keyshortcuts");
@@ -166,7 +166,7 @@ describe(ThreadCard, () => {
 			showThread(aLineComment(), { variant: "inline" });
 
 			const control = screen.getByRole(role, { name });
-			expect(control).not.toHaveAttribute("title");
+			expect(control).not.toHaveAttribute("data-tooltip");
 			expect(control).not.toHaveAttribute("aria-keyshortcuts");
 		});
 	});

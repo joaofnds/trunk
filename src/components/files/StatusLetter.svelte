@@ -20,7 +20,7 @@ const badge = $derived(STATUS_BADGES[status]);
 		"shrink-0 inline-flex items-center justify-center size-4 rounded font-mono font-semibold text-caption leading-none",
 		muted && "text-text-muted",
 	]}
-	title={badge.title}
+	data-tooltip={badge.title}
 	style:color={muted ? undefined : badge.color}
 	style:background={muted
 		? undefined

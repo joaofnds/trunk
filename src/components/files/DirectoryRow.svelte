@@ -92,7 +92,7 @@ function openMenu(e: MouseEvent) {
 	{#if displayPath(node.path) !== node.path}
 		<span
 			class="shrink-0 text-caption text-text-muted"
-			title="This directory name contains bytes outside UTF-8"
+			data-tooltip="This directory name contains bytes outside UTF-8"
 			>Byte escapes</span
 		>
 	{/if}

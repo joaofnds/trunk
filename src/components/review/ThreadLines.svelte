@@ -16,13 +16,13 @@ const location = $derived(threadLocation(thread));
 {#if location !== null}
 	<span
 		class="comment-card-range pointer-events-auto"
-		title={fullLocation(location)}
+		data-tooltip={fullLocation(location)}
 		>{diffLabel(thread, { split })}</span
 	>
 {/if}
 <span
 	class="pointer-events-auto shrink-0 font-mono text-small text-text-subtle"
-	title="Review {thread.review_id}"
+	data-tooltip="Review {thread.review_id}"
 	>{thread.review_id}</span
 >
 

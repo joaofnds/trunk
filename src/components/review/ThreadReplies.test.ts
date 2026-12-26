@@ -175,9 +175,9 @@ describe(ThreadReplies, () => {
 				name: "Show 2 earlier replies",
 			});
 			expect(
-				more.querySelector('[title="Agent (via trunk CLI)"]'),
+				more.querySelector('[data-tooltip="Agent (via trunk CLI)"]'),
 			).toBeVisible();
-			expect(more.querySelector('[title="You"]')).toBeVisible();
+			expect(more.querySelector('[data-tooltip="You"]')).toBeVisible();
 		});
 
 		it("opens from its button, which keeps the focus", async () => {

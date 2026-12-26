@@ -54,7 +54,7 @@ async function showMenu(event: MouseEvent) {
 	tabindex={-1}
 	reveal="always"
 	{selected}
-	title={hover}
+	tooltip={hover}
 	{onfocus}
 	onclick={onshow}
 	ondblclick={onshowcommit}
@@ -79,7 +79,7 @@ async function showMenu(event: MouseEvent) {
 				mono
 				tone="muted"
 				tabindex={-1}
-				title="Copy SHA"
+				tooltip="Copy SHA"
 				aria-label="Copy SHA {short}"
 				onclick={() => void copySha(change.commit)}
 				>{short}</LinkButton

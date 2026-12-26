@@ -5,7 +5,7 @@ import { copySha } from "../../lib/clipboard.js";
 import type { SessionCommit, Thread } from "../../lib/command-replies.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { plural } from "../../lib/plural.js";
-import { exactLabel, relativeLabel } from "../../lib/relative-time.js";
+import { relativeLabel } from "../../lib/relative-time.js";
 import type { CommitNote } from "../../lib/repo/commit-note.svelte.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import type {
@@ -68,7 +68,7 @@ const label = $derived.by(() => {
 
 {#snippet commitName(commit: SessionCommit)}
 	<span class="pointer-events-auto flex">
-		<Badge title="Copy SHA" onclick={() => copySha(commit.oid)}
+		<Badge tooltip="Copy SHA" onclick={() => copySha(commit.oid)}
 			>{commit.short_oid}</Badge
 		>
 	</span>
@@ -84,7 +84,7 @@ const label = $derived.by(() => {
 	</span>
 	{#if commit.author_timestamp !== null}
 		<span class="pointer-events-auto flex">
-			<ReviewMeta title={exactLabel(commit.author_timestamp)}
+			<ReviewMeta date={commit.author_timestamp}
 				>{relativeLabel(commit.author_timestamp, {
 					nowMinute: clock.minute,
 				})}</ReviewMeta

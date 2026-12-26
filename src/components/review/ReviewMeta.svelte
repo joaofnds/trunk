@@ -1,10 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { exactDate } from "../../lib/exact-date.js";
 
-const { title, children }: { title?: string; children: Snippet } = $props();
+interface Props {
+	readonly date?: number;
+	readonly children: Snippet;
+}
+
+const { date, children }: Props = $props();
 </script>
 
-<span class="review-meta" {title}>{@render children()}</span>
+<span class="review-meta" {...date === undefined ? {} : exactDate(date)}
+	>{@render children()}</span
+>
 
 <style>
 .review-meta {

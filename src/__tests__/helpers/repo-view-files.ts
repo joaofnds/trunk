@@ -8,6 +8,7 @@ import type {
 	ObjectId,
 } from "../../lib/command-replies.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
+import { findByTooltip } from "./by-tooltip.js";
 import { aConflict, makeFile, makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
 import {
@@ -32,7 +33,7 @@ export class RepoViewFiles extends RepoViewHost {
 		this.seedResponse("diff_unstaged", file);
 		const view = await this.openRepository(options);
 
-		await fireEvent.click(await screen.findByTitle(file.path));
+		await fireEvent.click(await findByTooltip(document.body, file.path));
 		await vi.dynamicImportSettled();
 		await screen.findByText(file.hunks[0].lines[0].content);
 

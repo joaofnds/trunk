@@ -132,7 +132,7 @@ function openPathMenu(event: MouseEvent) {
 			size="sm"
 			variant="ghost"
 			aria-label={foldLabel}
-			title={foldLabel}
+			tooltip={foldLabel}
 			onclick={() => rows.toggleWholeFile()}
 		>
 			{#if rows.wholeFile}

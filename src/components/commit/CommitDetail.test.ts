@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
@@ -28,7 +29,7 @@ describe(CommitDetail, () => {
 		it("reads short, in a plain badge", async () => {
 			await ShownCommitDetail.show();
 
-			const badge = screen.getByTitle("Copy SHA");
+			const badge = getByTooltip(document.body, "Copy SHA");
 
 			expect(badge).toHaveTextContent("abc123d");
 			expect(badge).toHaveClass(

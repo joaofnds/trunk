@@ -11,12 +11,13 @@ import {
 	outsideInert,
 } from "./dom.js";
 
-const RECENT_ENTRY = "li button[title]";
+const RECENT_ENTRY = "li button[data-tooltip]";
 const COMMIT_ROW = '[data-testid="commit-row"]';
 const COMMIT_SUMMARY = '[data-testid="commit-row-summary"]';
-const COMMIT_SHA = '[title="Copy SHA"]';
+const COMMIT_SHA = '[data-tooltip="Copy SHA"]';
 const COMMIT_DETAIL = '[data-testid="commit-detail"]';
-const COMMIT_DETAIL_SHA = '[data-testid="commit-detail"] [title="Copy SHA"]';
+const COMMIT_DETAIL_SHA =
+	'[data-testid="commit-detail"] [data-tooltip="Copy SHA"]';
 const COMMIT_LIST = '[role="listbox"][aria-multiselectable="true"]';
 const FILE_ROW = '[data-testid="staging-file"]';
 const GRAPH_VIEWPORT = ".virtual-list-viewport";
@@ -285,7 +286,7 @@ export class RepoDriver {
 function recentEntry(path: string): HTMLElement | null {
 	return (
 		Array.from(document.querySelectorAll<HTMLButtonElement>(RECENT_ENTRY)).find(
-			(button) => button.title === path,
+			(button) => button.dataset.tooltip === path,
 		) ?? null
 	);
 }

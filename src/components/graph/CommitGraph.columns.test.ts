@@ -168,7 +168,7 @@ describe("a column's header", () => {
 		await dragColumn(graph, "author", 500);
 
 		const author = headerCell(graph, "author");
-		expect(author).not.toHaveTextContent("Author");
+		expect(within(author).getByText("Author")).toHaveClass("sr-only");
 		expect(author.querySelector("svg")).not.toBeNull();
 	});
 
@@ -177,7 +177,10 @@ describe("a column's header", () => {
 
 		await dragColumn(graph, "author", 500);
 
-		expect(headerCell(graph, "author")).toHaveAttribute("title", "Author");
+		expect(headerCell(graph, "author")).toHaveAttribute(
+			"data-tooltip",
+			"Author",
+		);
 	});
 });
 

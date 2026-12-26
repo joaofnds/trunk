@@ -24,7 +24,9 @@ test("truncates the group's long name without clipping the group control", (cont
 			const label = chip.getByText(name);
 
 			expect(await strip.isWhole(chip)).toBe(true);
-			expect(await chip.getAttribute("title")).toBe(`Collapse ${name}, 1 tab`);
+			expect(await chip.getAttribute("data-tooltip")).toBe(
+				`Collapse ${name}, 1 tab`,
+			);
 			expect(await isCutShort(label)).toBe(true);
 			expect(await styleOf(label, "text-overflow")).toBe("ellipsis");
 		},

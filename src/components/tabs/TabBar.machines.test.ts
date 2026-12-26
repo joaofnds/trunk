@@ -86,14 +86,12 @@ describe(TabBar, () => {
 		it("keeps each tab's name and tooltip on its machine", async () => {
 			await ShownTabStrip.show(onDelta);
 
-			const item = tabShowing(atlas.id).closest<HTMLElement>(".tab-item");
-			expect({
-				name: tabShowing(atlas.id).getAttribute("aria-label"),
-				title: item?.title,
-			}).toEqual({
-				name: "atlas on delta",
-				title: "tailnet://delta/home/me/atlas",
-			});
+			const tab = tabShowing(atlas.id);
+			expect(tab).toHaveAccessibleName("atlas on delta");
+			expect(tab).toHaveAttribute(
+				"data-tooltip",
+				"tailnet://delta/home/me/atlas",
+			);
 		});
 
 		it("keeps the machine on a tab of another machine the user put in it", async () => {

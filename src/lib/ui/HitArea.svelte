@@ -8,7 +8,10 @@ type HitAreaRole = "menuitem";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface Props
-	extends Omit<HTMLButtonAttributes, "class" | "style" | "tabindex" | "role"> {
+	extends Omit<
+		HTMLButtonAttributes,
+		"class" | "style" | "title" | "tabindex" | "role"
+	> {
 	"aria-label": string;
 	role?: HitAreaRole;
 	cursor?: HitAreaCursor;

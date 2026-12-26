@@ -128,7 +128,7 @@ async function handleRemoveRecent(path: string) {
 							<Row
 								variant="entry"
 								reveal="fade"
-								title={repo.path}
+								tooltip={repo.path}
 								aria-label={`${name}, ${repo.path}`}
 								onclick={() => onopen({ path: repo.path, name })}
 							>
@@ -150,7 +150,7 @@ async function handleRemoveRecent(path: string) {
 										size="sm"
 										variant="ghost"
 										aria-label="Remove from recent"
-										title="Remove from recent"
+										tooltip="Remove from recent"
 										onclick={() => handleRemoveRecent(repo.path)}
 									>
 										<X size={12} />

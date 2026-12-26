@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	restoreLayout,
@@ -100,7 +101,7 @@ describe(TreeFileList, () => {
 			await fireEvent.click(directoryNamed("work"));
 
 			expect(tree.scrollTop).toBe(0);
-			expect(within(tree).getByTitle("file-000.ts")).toBeVisible();
+			expect(getByTooltip(tree, "file-000.ts")).toBeVisible();
 		});
 
 		describe("when a nested file is selected", () => {
@@ -116,9 +117,7 @@ describe(TreeFileList, () => {
 
 				await list.given({ treeMode: true });
 
-				expect(
-					within(cursorRow()).getByTitle(selectedPath),
-				).toBeInTheDocument();
+				expect(getByTooltip(cursorRow(), selectedPath)).toBeInTheDocument();
 				expect(fileTree().scrollTop).toBe(
 					(2 * paths.length + 5) * ROW - VIEWPORT,
 				);
@@ -130,9 +129,7 @@ describe(TreeFileList, () => {
 
 				await list.given({ treeMode: false });
 
-				expect(
-					within(cursorRow()).getByTitle(selectedPath),
-				).toBeInTheDocument();
+				expect(getByTooltip(cursorRow(), selectedPath)).toBeInTheDocument();
 				expect(flatList().scrollTop).toBe(files.length * ROW - VIEWPORT);
 			});
 		});

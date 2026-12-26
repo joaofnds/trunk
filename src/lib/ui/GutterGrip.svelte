@@ -1,9 +1,18 @@
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-type Props = Omit<HTMLButtonAttributes, "class" | "style">;
+interface Props
+	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
+	readonly tooltip?: string | undefined;
+}
 
-let { type = "button", tabindex = 0, children, ...rest }: Props = $props();
+let {
+	type = "button",
+	tabindex = 0,
+	tooltip,
+	children,
+	...rest
+}: Props = $props();
 
 const BASE = "inline-flex shrink-0 rounded cursor-pointer select-none";
 
@@ -17,6 +26,13 @@ const FOCUS =
 	view sizes and paints. `data-gutter-grip` is what the view's row selects to
 	tint itself under a hovered grip.
 -->
-<button {type} {tabindex} class={[BASE, FOCUS]} data-gutter-grip {...rest}>
+<button
+	{type}
+	{tabindex}
+	class={[BASE, FOCUS]}
+	data-gutter-grip
+	data-tooltip={tooltip}
+	{...rest}
+>
 	{@render children?.()}
 </button>

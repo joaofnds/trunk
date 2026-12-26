@@ -16,7 +16,7 @@ const commitLinks = reviewCommitLinks();
 </script>
 
 {#key shown}
-	<Badge variant="label" title={hash}>
+	<Badge variant="label" tooltip={hash}>
 		<span
 			{@attach linkCommitReferences(commitLinks, {
 				source: shown,

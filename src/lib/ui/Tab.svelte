@@ -16,14 +16,16 @@ type Framing =
 			readonly trailing: Snippet;
 	  };
 
-type Props = Omit<HTMLButtonAttributes, "class" | "style" | "role"> &
+type Props = Omit<HTMLButtonAttributes, "class" | "style" | "role" | "title"> &
 	Framing & {
+		readonly tooltip?: string;
 		readonly selected: boolean;
 	};
 
 let {
 	variant = "strip",
 	selected,
+	tooltip,
 	type = "button",
 	tabindex,
 	children,
@@ -59,6 +61,7 @@ const TAB_ORDER: Record<TabVariant, number | undefined> = {
 	aria-selected={selected}
 	class={VARIANTS[variant]}
 	tabindex={tabindex ?? TAB_ORDER[variant]}
+	data-tooltip={tooltip}
 	{...rest}
 >
 	{@render children?.()}

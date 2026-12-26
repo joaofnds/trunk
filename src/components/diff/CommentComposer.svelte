@@ -192,7 +192,9 @@ registerUpdateBlocker(() =>
 	{#snippet heading()}
 		<MessageSquare size={12} class="shrink-0 text-accent" aria-hidden="true" />
 		{#if wholeFile}
-			<span title="Lines {captured.lines.start_line}-{captured.lines.end_line}"
+			<span
+				data-tooltip="Lines {captured.lines.start_line}-{captured.lines
+					.end_line}"
 				>Comment on this file</span
 			>
 		{:else}

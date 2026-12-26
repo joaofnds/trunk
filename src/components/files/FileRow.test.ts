@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
@@ -168,7 +169,7 @@ describe(FileRow, () => {
 		const NATIVE_MATCH = [8, 9, 10, 14, 15, 17];
 
 		const marks = (title: string) =>
-			Array.from(screen.getByTitle(title).querySelectorAll("mark"));
+			Array.from(getByTooltip(document.body, title).querySelectorAll("mark"));
 
 		const markedIn = (title: string) =>
 			marks(title).map((mark) => mark.textContent);
@@ -244,7 +245,9 @@ describe(FileRow, () => {
 			showFileRow({ file });
 
 			expect(
-				screen.getByTitle("a.ts").querySelector(".leaf.font-semibold"),
+				getByTooltip(document.body, "a.ts").querySelector(
+					".leaf.font-semibold",
+				),
 			).toBeNull();
 		});
 

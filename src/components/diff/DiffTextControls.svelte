@@ -26,7 +26,7 @@ let {
 	variant="ghost"
 	aria-label="Show invisible characters"
 	aria-pressed={showInvisibles}
-	title="Show invisible characters"
+	tooltip="Show invisible characters"
 	onclick={() => onshowinvisibleschange(!showInvisibles)}
 	><Pilcrow size={14} /></Button
 >
@@ -37,7 +37,7 @@ let {
 	aria-label="Toggle word wrap"
 	aria-pressed={wordWrap && fixedPitch}
 	disabled={!fixedPitch}
-	title={fixedPitch
+	tooltip={fixedPitch
 		? "Toggle word wrap"
 		: "Word wrap needs a fixed-pitch diff font"}
 	onclick={() => onwordwrapchange(!wordWrap)}

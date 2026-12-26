@@ -141,7 +141,7 @@ function commitLink({
 	link.href = `#commit-${oid}`;
 	link.dir = "ltr";
 	link.className = "review-commit-link";
-	link.title = `Go to commit ${oid} (right-click to copy SHA)`;
+	link.dataset.tooltip = `Go to commit ${oid} (right-click to copy SHA)`;
 	link.textContent = label;
 	return link;
 }

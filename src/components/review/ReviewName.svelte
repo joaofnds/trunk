@@ -27,7 +27,7 @@ const renaming = new ReviewRenaming(() => repoPath);
 	<h1 class="m-0 min-w-0 truncate text-title font-semibold text-text-strong">
 		<LinkButton
 			truncate
-			title="Click to rename"
+			tooltip="Click to rename"
 			onclick={() => renaming.open(review)}
 			><ReviewTitle title={reviewTitle(review)} /></LinkButton
 		>

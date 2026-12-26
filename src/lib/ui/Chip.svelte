@@ -6,14 +6,17 @@ export type ChipTone = "accent" | "neutral" | "lane" | "lane-hollow";
 import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-interface ButtonChip extends Omit<HTMLButtonAttributes, "class" | "style"> {
+interface ButtonChip
+	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
 	readonly variant?: "button";
+	readonly tooltip?: string;
 	readonly tone?: ChipTone;
 	readonly truncate?: boolean;
 }
 
 interface LabelChip {
 	readonly variant: "label";
+	readonly tooltip?: never;
 	readonly tone?: ChipTone;
 	readonly truncate?: boolean;
 	readonly type?: never;
@@ -24,6 +27,7 @@ let {
 	variant = "button",
 	tone = "accent",
 	truncate = false,
+	tooltip,
 	type = "button",
 	children,
 	...rest
@@ -78,6 +82,7 @@ const HOVERS: Record<ChipTone, string> = {
 			HOVERS[tone],
 			truncate ? SHRINK : null,
 		]}
+		data-tooltip={tooltip}
 		{...rest}
 	>
 		{@render children?.()}

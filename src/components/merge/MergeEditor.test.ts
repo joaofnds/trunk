@@ -73,7 +73,7 @@ describe(MergeEditor, () => {
 			);
 			expect(button.textContent?.trim()).toBe("");
 			expect(button.querySelector("svg")).toBeVisible();
-			expect(button.title).toBe(name);
+			expect(button).toHaveAttribute("data-tooltip", name);
 		},
 	);
 

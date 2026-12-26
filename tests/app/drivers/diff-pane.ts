@@ -2,12 +2,12 @@ import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu, textOf } from "./dom.js";
 
-const SHOW_RENDERED = 'button[title="Show rendered markdown"]';
-const SHOW_SOURCE = 'button[title="Show source"]';
-const SHOW_FULL_FILE = 'button[title="Show full file"]';
-const SHOW_HUNKS = 'button[title="Show hunks"]';
-const SHOW_SIDE_BY_SIDE = 'button[title="Side-by-side view"]';
-const SHOW_INLINE = 'button[title="Inline view"]';
+const SHOW_RENDERED = 'button[aria-label="Show rendered markdown"]';
+const SHOW_SOURCE = 'button[aria-label="Show source"]';
+const SHOW_FULL_FILE = 'button[aria-label="Show full file"]';
+const SHOW_HUNKS = 'button[aria-label="Show hunks"]';
+const SHOW_SIDE_BY_SIDE = 'button[aria-label="Side-by-side view"]';
+const SHOW_INLINE = 'button[aria-label="Inline view"]';
 const MORE = 'button[aria-label="More view options"]';
 const CLOSE_DIFF = 'button[aria-label="Close diff"]';
 const CONTEXT_LINE = ".diff-line-context .diff-line-content";
@@ -53,13 +53,13 @@ export class DiffPaneDriver {
 		const toolbar = document.querySelector(DIFF_PATH)?.closest(".toolbar");
 		return Array.from(
 			toolbar?.querySelectorAll<HTMLButtonElement>(
-				'button:disabled[title], button[aria-disabled="true"][aria-describedby]',
+				'button:disabled[data-tooltip], button[aria-disabled="true"][aria-describedby]',
 			) ?? [],
 			(button) => {
 				const description = button.getAttribute("aria-describedby");
 				return description
 					? (document.getElementById(description)?.textContent?.trim() ?? "")
-					: button.title;
+					: (button.dataset.tooltip ?? "");
 			},
 		);
 	}

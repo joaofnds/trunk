@@ -58,7 +58,7 @@ const scope = $derived(header.slice(range.length).trim());
 		</Button>
 	{/if}
 {/if}
-<span class="hunk-header-text" title={header}
+<span class="hunk-header-text" data-tooltip={header}
 	>{range}{#if scope}
 		<span class="scope">{" "}{scope}</span>
 	{/if}</span

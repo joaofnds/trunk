@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	aFileChange,
@@ -147,7 +148,7 @@ describe("FileHistoryPanel", () => {
 
 		expect(oldest).not.toHaveTextContent("src/backoff.ts");
 		expect(oldest).toHaveAttribute(
-			"title",
+			"data-tooltip",
 			expect.stringMatching(/\nsrc\/backoff\.ts$/),
 		);
 	});
@@ -306,7 +307,9 @@ describe("FileHistoryPanel", () => {
 	it("names the file with its whole path on hover, offering no other file", async () => {
 		await opened();
 
-		expect(screen.getByTitle("src/retry.ts")).toHaveTextContent("retry.ts");
+		expect(getByTooltip(document.body, "src/retry.ts")).toHaveTextContent(
+			"retry.ts",
+		);
 		expect(
 			screen.queryByRole("button", { name: /^retry\.ts/ }),
 		).not.toBeInTheDocument();

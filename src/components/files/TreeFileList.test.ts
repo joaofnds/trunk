@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import {
 	restoreLayout,
@@ -31,7 +32,9 @@ describe(TreeFileList, () => {
 		it("shows the filename before its directory", () => {
 			showFileList(["src/a.ts"]);
 
-			expect(screen.getByTitle("src/a.ts")).toHaveTextContent(/a\.ts\s*src/);
+			expect(getByTooltip(document.body, "src/a.ts")).toHaveTextContent(
+				/a\.ts\s*src/,
+			);
 		});
 
 		it("lifts its cursor's row in the neutral key fill while it holds the focus", () => {
@@ -65,7 +68,7 @@ describe(TreeFileList, () => {
 			await list.given({ treeMode: true });
 
 			expect(directoryNamed("docs")).toBeVisible();
-			expect(screen.getByTitle("dir:docs")).toBeVisible();
+			expect(getByTooltip(document.body, "dir:docs")).toBeVisible();
 		});
 
 		it("lifts its cursor's row in the neutral key fill while it holds the focus", () => {

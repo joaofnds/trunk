@@ -110,7 +110,7 @@ function press(event: KeyboardEvent) {
 			<LinkButton
 				mono
 				truncate
-				title="Copy SHA"
+				tooltip="Copy SHA"
 				onclick={(event) => {
 					event.stopPropagation();
 					copySha(commit.oid);

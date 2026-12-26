@@ -4,6 +4,7 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { findByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { PreferencesHost } from "../../__tests__/helpers/preferences-host.js";
@@ -83,10 +84,10 @@ describe("RepoView global preferences", () => {
 		const treeMode = { name: "Tree view", checked: true };
 		const firstToggle = await firstPane.findByRole("switch", listMode);
 		await secondPane.findByRole("switch", listMode);
-		const firstChanges = within(
-			await firstPane.findByTestId("staging-unstaged-section"),
+		const firstChanges = await firstPane.findByTestId(
+			"staging-unstaged-section",
 		);
-		expect(await firstChanges.findByTitle(nestedFile.path)).toBeVisible();
+		expect(await findByTooltip(firstChanges, nestedFile.path)).toBeVisible();
 
 		await fireEvent.click(firstToggle);
 		await first.leave();

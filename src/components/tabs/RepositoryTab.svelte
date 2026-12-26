@@ -92,14 +92,13 @@ function showMenu(event: MouseEvent) {
 	role="presentation"
 	data-tab-id={tab.id}
 	data-shown={tab.id}
-	{title}
 >
 	<Tab
 		variant="framed"
 		{tabindex}
 		aria-label={named && standing ? `${named}, ${standing.says}` : named}
 		selected={active}
-		{title}
+		tooltip={title}
 		onmousedown={onpress}
 		{onkeydown}
 		oncontextmenu={showMenu}

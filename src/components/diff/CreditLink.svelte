@@ -48,7 +48,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 					". ",
 				)}"
 				onclick={() => onopen(change)}
-				data-tooltip={detail}
+				tooltip={detail}
 				>{creditLabel(change, clock.minute)}</LinkButton
 			>
 			{#if change.before !== null}
@@ -57,7 +57,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 					size="compact"
 					aria-label="Show the file before this change"
 					onclick={() => onbefore(change)}
-					data-tooltip="Before this change"
+					tooltip="Before this change"
 					><StepBack size={12} aria-hidden="true" /></RowAction
 				>
 			{/if}
@@ -76,7 +76,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 		truncate
 		aria-label="Could not read who last changed this line: {answer.message}. {offer.action}."
 		onclick={onretry}
-		data-tooltip={`${answer.message}\n${offer.hint}`}
+		tooltip={`${answer.message}\n${offer.hint}`}
 		>{answer.listRefused
 			? "Ignore list unreadable"
 			: "Author unknown"}</LinkButton

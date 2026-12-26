@@ -1,5 +1,6 @@
 import type { Locator } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { byTooltip } from "./by-tooltip.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import type { Scene } from "./scene.js";
 
@@ -47,10 +48,9 @@ function mergeEditor(
 ): Scene<Locator> {
 	return async (app, signal) => {
 		await app.openRepository(repository, signal);
-		await app.page
-			.getByTestId("staging-file")
-			.getByTitle(file, { exact: true })
-			.click({ signal });
+		await byTooltip(app.page.getByTestId("staging-file"), file).click({
+			signal,
+		});
 		const editor = app.page.getByRole("region", {
 			name: "Merge editor",
 			exact: true,

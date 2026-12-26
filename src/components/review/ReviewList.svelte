@@ -78,14 +78,14 @@ function deletePrompt(review: Review): string {
 			{#if review.archived}
 				<span
 					class="inline-flex text-text-subtle"
-					title="Archived: unarchive to make it active"
+					data-tooltip="Archived: unarchive to make it active"
 					><Archive size={14} aria-hidden="true" /></span
 				>
 			{:else}
 				<Radio
 					checked={isActive}
 					aria-label="Active review {review.id}"
-					title={isActive ? "Active: new comments land here" : "Make active"}
+					tooltip={isActive ? "Active: new comments land here" : "Make active"}
 					onclick={() => activate(review.id)}
 				/>
 			{/if}
@@ -113,7 +113,7 @@ function deletePrompt(review: Review): string {
 						renaming.open(review);
 					}
 				}}
-				title="Click to show · double-click or F2 to rename"
+				tooltip="Click to show · double-click or F2 to rename"
 				aria-label="Show review {review.id}"
 				aria-current={isShown ? "true" : undefined}
 			>
@@ -129,7 +129,7 @@ function deletePrompt(review: Review): string {
 						<StatePill review={review.state} />
 						<span
 							class="ml-auto"
-							title="{review.unresolved_count} unresolved of {review.thread_count}"
+							data-tooltip="{review.unresolved_count} unresolved of {review.thread_count}"
 							>{review.unresolved_count > 0
 								? `${review.unresolved_count}/${review.thread_count}`
 								: review.thread_count}</span
@@ -141,7 +141,7 @@ function deletePrompt(review: Review): string {
 						size="compact"
 						onclick={() => renaming.open(review)}
 						aria-label="Rename review {review.id}"
-						title="Rename"
+						tooltip="Rename"
 					>
 						<Pencil size={12} />
 					</RowAction>
@@ -152,7 +152,7 @@ function deletePrompt(review: Review): string {
 							deleteConfirmingId = review.id;
 						}}
 						aria-label="Delete review {review.id}"
-						title="Delete review"
+						tooltip="Delete review"
 					>
 						<Trash2 size={12} />
 					</RowAction>
@@ -207,7 +207,7 @@ function deletePrompt(review: Review): string {
 			onclick={(e) =>
 				singleClick(e, () => startNewReview(repoPath, reviewComments))}
 			aria-label="New review"
-			title="New review (becomes active)"
+			tooltip="New review (becomes active)"
 		>
 			<Plus size={12} />
 			<span>New</span>

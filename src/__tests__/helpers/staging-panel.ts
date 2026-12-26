@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import type { StagingSection } from "../../lib/staging/working-tree-file.js";
+import { getByTooltip } from "./by-tooltip.js";
 import { press } from "./press-button.js";
 import { repliesShown } from "./replies-shown.js";
 
@@ -27,7 +28,7 @@ export function rowOf(element: Element): HTMLElement {
 }
 
 export function fileRow(path: string): HTMLElement {
-	return rowOf(screen.getByTitle(path));
+	return rowOf(getByTooltip(document.body, path));
 }
 
 export function folderRow(label: string): HTMLElement {

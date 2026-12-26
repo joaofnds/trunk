@@ -40,7 +40,7 @@ function dismiss({ target }: PointerEvent) {
 	<Button
 		size="base"
 		variant="primary"
-		title="Send all held comments in this review to the agent"
+		tooltip="Send all held comments in this review to the agent"
 		onclick={() => {
 			asking = !asking;
 		}}

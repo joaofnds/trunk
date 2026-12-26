@@ -13,14 +13,17 @@ type RowActionSize = "target" | "compact";
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
+interface Props
+	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
 	tone?: RowActionTone;
 	size?: RowActionSize;
+	tooltip?: string;
 }
 
 let {
 	tone = "subtle",
 	size = "target",
+	tooltip,
 	type = "button",
 	children,
 	...rest
@@ -52,6 +55,11 @@ const SIZES: Record<RowActionSize, string> = {
 	ref, the plus that stages a file. It draws no frame and no fill, so the
 	glyph is the whole control, and its caller gives it an aria-label.
 -->
-<button {type} class={[BASE, TONES[tone], SIZES[size]]} {...rest}>
+<button
+	{type}
+	class={[BASE, TONES[tone], SIZES[size]]}
+	data-tooltip={tooltip}
+	{...rest}
+>
 	{@render children?.()}
 </button>

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { outsideInert } from "../../../tests/app/drivers/dom.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
+import { findByTooltip } from "./by-tooltip.js";
 import { followScrolls } from "./graph-window.js";
 import { repliesShown } from "./replies-shown.js";
 import {
@@ -81,7 +82,7 @@ export class WanderingReader {
 
 	async followParent(oid: string): Promise<void> {
 		await this.click(
-			await screen.findByTitle(new RegExp(`^Go to parent ${oid}`)),
+			await findByTooltip(document.body, new RegExp(`^Go to parent ${oid}`)),
 		);
 	}
 

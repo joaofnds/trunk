@@ -51,7 +51,7 @@ async function moveTheSplitter(
 async function checkNothingIsClipped(app: Instance): Promise<void> {
 	const fits = await app.evaluate(`(() => {
 		const input = ${DETAIL}.querySelector('search input');
-		const sha = ${DETAIL}.querySelector('button[title="Copy SHA"]');
+		const sha = ${DETAIL}.querySelector('button[data-tooltip="Copy SHA"]');
 		const rect = sha.getBoundingClientRect();
 		const y = rect.top + rect.height / 2;
 		return input.scrollWidth <= input.clientWidth &&

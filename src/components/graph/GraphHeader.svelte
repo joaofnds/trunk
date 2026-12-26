@@ -139,19 +139,21 @@ function refit(column: SizedColumn) {
 			{#if columns.visible[col.key]}
 				{#if col.sized}
 					{@const width = columns.widths[col.key]}
+					{@const named = showsHeaderLabel(width, {
+						labelMin: columns.headerMins[col.key],
+					})}
 					<div
 						class="relative flex h-full flex-shrink-0 items-center whitespace-nowrap"
 						data-column={col.key}
 						style:padding="0 {COLUMN_PADDING_X}px"
-						title={col.label}
+						data-tooltip={named ? undefined : col.label}
 					>
 						<span class="flex min-w-0 overflow-hidden">
-							{#if showsHeaderLabel(width, {
-								labelMin: columns.headerMins[col.key],
-							})}
+							{#if named}
 								{col.label}
 							{:else}
 								<col.icon size={HEADER_ICON_WIDTH} aria-hidden="true" />
+								<span class="sr-only">{col.label}</span>
 							{/if}
 						</span>
 						<Splitter
@@ -171,7 +173,6 @@ function refit(column: SizedColumn) {
 						data-column={col.key}
 						style:padding="0 {COLUMN_PADDING_X}px"
 						style:min-width="{MESSAGE_FLOOR}px"
-						title={col.label}
 					>
 						{col.label}
 					</div>

@@ -63,7 +63,7 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 			Lands in
 			{#if landingReviewId}
 				<Badge
-					title="Copy review ID"
+					tooltip="Copy review ID"
 					tabindex={0}
 					onclick={() => oncopyreviewid(landingReviewId)}
 					>{landingReviewId}</Badge

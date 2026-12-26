@@ -160,7 +160,7 @@ describe("BranchRow trailing action layout", () => {
 		showBranchRow({ name: long });
 
 		expect(screen.getByRole("button", { name: long })).toBeInTheDocument();
-		expect(screen.getByText(long)).toHaveAttribute("title", long);
+		expect(screen.getByText(long)).toHaveAttribute("data-tooltip", long);
 	});
 });
 

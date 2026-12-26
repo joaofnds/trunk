@@ -23,7 +23,7 @@ const name = $derived(groupName(group));
 	tone="lane-hollow"
 	{tabindex}
 	aria-label="{groupLabel(group, group.tabs.length)}, closed"
-	title="Reopen {name || "group"}"
+	tooltip="Reopen {name || "group"}"
 	data-shown={slotKey}
 	onclick={onreopen}
 	oncontextmenu={(event) => {

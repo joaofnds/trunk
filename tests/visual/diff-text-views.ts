@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
+import { byTooltip } from "./by-tooltip.js";
 import { DiffTextDriver, type DiffTextView } from "./diff-text-driver.js";
 import { commentOnHunk } from "./inline-review-driver.js";
 import type { Scene } from "./scene.js";
@@ -55,10 +56,7 @@ export function mergeText(
 		const { page } = app;
 		await app.resize(1200, 800);
 		await app.openRepository(repository, signal);
-		await page
-			.getByTestId("staging-file")
-			.getByTitle(file, { exact: true })
-			.click({ signal });
+		await byTooltip(page.getByTestId("staging-file"), file).click({ signal });
 		const current = page.getByRole("region", {
 			name: "Current (Ours)",
 			exact: true,
@@ -79,7 +77,9 @@ const OPENERS: Readonly<Record<DiffTextView, Opener>> = {
 	inline: (page, _, file, signal) => openUnstagedFile(page, file, signal),
 	split: async (page, _, file, signal) => {
 		await openUnstagedFile(page, file, signal);
-		await page.getByTitle("Side-by-side view").click({ signal });
+		await page
+			.getByRole("button", { name: "Side-by-side view", exact: true })
+			.click({ signal });
 	},
 	file: async (page, _, file, signal) => {
 		await page
@@ -95,7 +95,7 @@ const OPENERS: Readonly<Record<DiffTextView, Opener>> = {
 			.getByRole("option", { name: lastCommitMessage(repo) })
 			.first()
 			.click({ signal });
-		await page.getByTitle(file, { exact: true }).first().click({ signal });
+		await byTooltip(page, file).first().click({ signal });
 	},
 };
 

@@ -229,7 +229,7 @@ describe(TabBar, () => {
 
 				const chip = chipOf("work");
 				expect(chip).toHaveTextContent(/^work$/);
-				expect(chip).toHaveAttribute("title", "Expand work, 2 tabs");
+				expect(chip).toHaveAttribute("data-tooltip", "Expand work, 2 tabs");
 				expect(chip).toHaveAccessibleName("work, 2 tabs");
 			});
 

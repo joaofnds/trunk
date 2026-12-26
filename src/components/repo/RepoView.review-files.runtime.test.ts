@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile, makeMergeSides } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
@@ -156,7 +157,7 @@ describe("RepoView current file opened over a staging file", () => {
 		await rerender({ contentMode: "full" });
 		const reload = host.holdNextReply("diff_unstaged");
 
-		await fireEvent.click(screen.getByTitle(files.edited.path));
+		await fireEvent.click(getByTooltip(document.body, files.edited.path));
 		expect(await reload.entered).toMatchObject({
 			filePath: files.edited.path,
 			options: { showFullFile: true },
@@ -176,7 +177,7 @@ describe("RepoView current file opened over a staging file", () => {
 		});
 		const reload = host.holdNextReply("diff_unstaged");
 
-		await fireEvent.click(screen.getByTitle(files.neighbor.path));
+		await fireEvent.click(getByTooltip(document.body, files.neighbor.path));
 		expect(await reload.entered).toMatchObject({
 			filePath: files.neighbor.path,
 		});

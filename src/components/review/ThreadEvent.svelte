@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { StateChange } from "../../lib/command-replies.js";
+import { exactDate } from "../../lib/exact-date.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
-import { compactLabel, exactLabel } from "../../lib/relative-time.js";
+import { compactLabel } from "../../lib/relative-time.js";
 import { CHANGE_TEXT } from "../../lib/review/thread-timeline.js";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 import StateGlyph from "./StateGlyph.svelte";
@@ -33,7 +34,7 @@ const clock = getMinuteClock();
 	{/if}
 	<time
 		class="shrink-0 font-mono text-caption text-text-subtle"
-		title={exactLabel(change.created_at)}
+		{...exactDate(change.created_at)}
 		>· {compactLabel(change.created_at, { nowMinute: clock.minute })}</time
 	>
 </div>

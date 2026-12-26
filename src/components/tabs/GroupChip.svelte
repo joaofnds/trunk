@@ -74,7 +74,7 @@ function machinesOf({ members }: TabGroup): Set<string> {
 		? `${label}, ${shown.map(({ says }) => says).join(" ")}`
 		: label}
 	aria-expanded={!group.folded}
-	title={[action, ...shown.map(({ says, next }) => `${says} ${next}`)].join(
+	tooltip={[action, ...shown.map(({ says, next }) => `${says} ${next}`)].join(
 		"\n",
 	)}
 	data-shown={slotKey}

@@ -9,7 +9,7 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 interface Shared
 	extends Omit<
 		HTMLButtonAttributes,
-		"class" | "style" | "role" | "aria-selected"
+		"class" | "style" | "title" | "role" | "aria-selected"
 	> {
 	readonly layout?: ListOptionLayout;
 }

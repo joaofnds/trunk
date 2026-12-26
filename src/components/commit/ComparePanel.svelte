@@ -55,7 +55,7 @@ const clock = getMinuteClock();
 {#snippet commitCard(commit: CommitDetail)}
 	<div class="min-w-0">
 		<div
-			title={commit.summary}
+			data-tooltip={commit.summary}
 			class="text-body font-semibold text-text line-clamp-2 wrap-anywhere"
 			>{commit.summary}</div
 		>
@@ -73,7 +73,7 @@ const clock = getMinuteClock();
 				})}</span
 			>
 			<span class="flex-1"></span>
-			<Badge title="Copy SHA" onclick={() => copySha(commit.oid)}
+			<Badge tooltip="Copy SHA" onclick={() => copySha(commit.oid)}
 				>{commit.short_oid}</Badge
 			>
 		</div>
@@ -91,7 +91,7 @@ const clock = getMinuteClock();
 			size="sm"
 			variant="ghost"
 			aria-label="Swap comparison direction"
-			title="Swap comparison direction"
+			tooltip="Swap comparison direction"
 			disabled={base === null}
 			onclick={onswap}
 			><ArrowUpDown size={14} /></Button

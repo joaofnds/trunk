@@ -23,7 +23,7 @@ const STATES = ["open", "addressed", "done", "dismissed", "stale"] as const;
 					aria-pressed={on}
 					aria-label="{label} threads"
 					onclick={() => threads.toggleState(state)}
-					data-tooltip="{label}: {plural(count, "thread")}. Click to {on
+					tooltip="{label}: {plural(count, "thread")}. Click to {on
 						? "hide"
 						: "show"}."
 				>

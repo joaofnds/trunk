@@ -90,7 +90,9 @@ function hiddenLabel(count: number): string {
 	>
 		<span
 			class="flex flex-1 min-w-0 items-center gap-2"
-			title={revision ? `${name.short} · ${flattened(revision)}` : name.long}
+			data-tooltip={revision
+				? `${name.short} · ${flattened(revision)}`
+				: name.long}
 		>
 			<span class="shrink-0 text-callout font-semibold text-text"
 				>{name.short}</span
@@ -155,7 +157,7 @@ function hiddenLabel(count: number): string {
 			<GutterGrip
 				aria-pressed={taken}
 				aria-label={`${line.lineNum} ${line.text}`}
-				title={taken
+				tooltip={taken
 					? "Remove this line from Output"
 					: "Take this line into Output"}
 				disabled={file.saving}

@@ -89,7 +89,7 @@ let directoryPositions = $derived(
 	</span>
 {/snippet}
 
-<span class="file-label text-small" {title}>
+<span class="file-label text-small" data-tooltip={title}>
 	<span class="names text-callout">
 		{#if from && from !== to}
 			<span class="leaf former"

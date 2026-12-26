@@ -66,7 +66,9 @@ const badges = $derived(
 	{#if badges.length}
 		<span class="flex items-center gap-2 flex-shrink-0 font-mono text-small">
 			{#each badges as b}
-				<span title={b.title} style:color={b.color}>{b.letter} {b.count}</span>
+				<span data-tooltip={b.title} style:color={b.color}
+					>{b.letter} {b.count}</span
+				>
 			{/each}
 		</span>
 	{/if}

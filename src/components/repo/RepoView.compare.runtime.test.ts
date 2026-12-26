@@ -247,7 +247,9 @@ describe("RepoView comparisons", () => {
 			await fireEvent.click(commitRow("third"), { shiftKey: true });
 			await fireEvent.click(await screen.findByText("guide.md"));
 			const rendered = host.holdNextReply("render_markdown_diff");
-			await fireEvent.click(await screen.findByTitle("Show rendered markdown"));
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Show rendered markdown" }),
+			);
 
 			expect(await rendered.entered).toMatchObject({
 				beforeRev: { type: "empty" },
@@ -287,7 +289,7 @@ describe("RepoView comparisons", () => {
 			it("renders the comparison revisions", async () => {
 				const rendered = host.holdNextReply("render_markdown_diff");
 				await fireEvent.click(
-					await screen.findByTitle("Show rendered markdown"),
+					await screen.findByRole("button", { name: "Show rendered markdown" }),
 				);
 
 				expect(await rendered.entered).toMatchObject({

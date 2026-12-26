@@ -70,7 +70,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 	class="min-h-bar shadow-hairline py-1 px-1 flex flex-wrap items-center gap-1 shrink-0"
 >
 	<span class="flex-1 flex items-center">
-		<Badge title="Copy SHA" onclick={() => copySha(oid)}>{shortOid}</Badge>
+		<Badge tooltip="Copy SHA" onclick={() => copySha(oid)}>{shortOid}</Badge>
 	</span>
 	{@render children?.()}
 
@@ -81,7 +81,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				size="sm"
 				variant="ghost"
 				aria-label="Go to newer commit"
-				title="Newer commit"
+				tooltip="Newer commit"
 				disabled={newerOid === null}
 				onclick={() => goTo(newerOid)}
 				><ChevronUp size={14} /></Button
@@ -94,7 +94,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				size="sm"
 				variant="ghost"
 				aria-label="Go to older commit"
-				title="Older commit"
+				tooltip="Older commit"
 				disabled={olderOid === null}
 				onclick={() => goTo(olderOid)}
 				><ChevronDown size={14} /></Button

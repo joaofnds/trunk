@@ -22,7 +22,7 @@ import { inputMethodTakes } from "../keyboard.js";
 
 type Shared = Omit<
 	HTMLInputAttributes,
-	"class" | "style" | "size" | "value" | "type"
+	"class" | "style" | "size" | "title" | "value" | "type"
 > & {
 	readonly value?: string;
 	readonly type?: TextFieldType;

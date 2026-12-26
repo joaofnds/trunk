@@ -402,6 +402,5 @@ describe("RebaseEditor date column", () => {
 		const exact = exactLabel(nowInSeconds);
 		expect(tooltip).toBe(exact);
 		expect(date).toHaveAttribute("aria-label", exact);
-		expect(date).not.toHaveAttribute("title");
 	});
 });

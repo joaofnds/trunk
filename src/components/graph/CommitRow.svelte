@@ -237,7 +237,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 					mono
 					truncate
 					tone="muted"
-					title="Copy SHA"
+					tooltip="Copy SHA"
 					onclick={(e) => {
 						e.stopPropagation();
 						copySha(commit.oid);

@@ -11,6 +11,6 @@ interface Props {
 let { oid }: Props = $props();
 </script>
 
-<Chip title="Copy SHA" onclick={() => copySha(oid)}
+<Chip tooltip="Copy SHA" onclick={() => copySha(oid)}
 	><GitCommitHorizontal size={12} />{shortOid(oid)}</Chip
 >

@@ -19,7 +19,8 @@ export type RowReveal = "hover" | "pointer" | "fade" | "always";
 import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-interface Props extends Omit<HTMLButtonAttributes, "class" | "style" | "role"> {
+interface Props
+	extends Omit<HTMLButtonAttributes, "class" | "style" | "role" | "title"> {
 	"aria-description"?: string | undefined;
 	variant?: RowVariant;
 	role?: RowRole;
@@ -33,6 +34,7 @@ interface Props extends Omit<HTMLButtonAttributes, "class" | "style" | "role"> {
 	detail?: Snippet;
 	reveal?: RowReveal;
 	hover?: boolean;
+	tooltip?: string;
 }
 
 let {
@@ -46,6 +48,7 @@ let {
 	detail,
 	reveal = "hover",
 	hover = true,
+	tooltip,
 	type = "button",
 	tabindex = 0,
 	children,
@@ -218,6 +221,7 @@ const REVEALS: Record<RowReveal, string> = {
 			{tabindex}
 			aria-selected={selected}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
+			data-tooltip={tooltip}
 			{...rest}
 		>
 			{@render label()}
@@ -229,6 +233,7 @@ const REVEALS: Record<RowReveal, string> = {
 			{tabindex}
 			aria-selected={selected}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
+			data-tooltip={tooltip}
 			{...rest}
 		>
 			{@render label()}
@@ -238,6 +243,7 @@ const REVEALS: Record<RowReveal, string> = {
 			{type}
 			{tabindex}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
+			data-tooltip={tooltip}
 			{...rest}
 		>
 			{@render label()}

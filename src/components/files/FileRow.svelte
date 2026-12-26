@@ -75,7 +75,7 @@ function openMenu(e: MouseEvent) {
 	{#if file.path_bytes || file.old_path_bytes}
 		<span
 			class="shrink-0 text-caption text-text-muted"
-			title="This path contains bytes outside UTF-8"
+			data-tooltip="This path contains bytes outside UTF-8"
 			>Byte escapes</span
 		>
 	{/if}

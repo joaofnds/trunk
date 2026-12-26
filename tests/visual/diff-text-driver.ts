@@ -127,7 +127,7 @@ export class DiffTextDriver {
 			await chooseFromMore(this.page, "Wrap lines", this.signal);
 		} else {
 			await this.page
-				.getByTitle("Toggle word wrap")
+				.getByRole("button", { name: "Toggle word wrap", exact: true })
 				.click({ signal: this.signal });
 		}
 		await this.viewport

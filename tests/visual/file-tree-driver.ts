@@ -1,6 +1,7 @@
 import type { Locator } from "playwright";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
+import { byTooltip } from "./by-tooltip.js";
 import type { Scene } from "./scene.js";
 import { type RowPaint, rowPaint } from "./selected-row-paint.js";
 
@@ -98,8 +99,8 @@ class FileTreeDriver {
 		return isHit(this.app.page.getByText(text, { exact: true }), this.signal);
 	}
 
-	async titleCanBeClicked(title: string): Promise<boolean> {
-		return isHit(this.app.page.getByTitle(title, { exact: true }), this.signal);
+	async tooltipTargetCanBeClicked(tooltip: string): Promise<boolean> {
+		return isHit(byTooltip(this.app.page, tooltip), this.signal);
 	}
 
 	async openCommit(summary: string): Promise<void> {
@@ -229,7 +230,7 @@ class FileTreeDriver {
 	private fileRow(path: string): Locator {
 		return this.detail
 			.getByRole("treeitem")
-			.filter({ has: this.app.page.getByTitle(path, { exact: true }) });
+			.filter({ has: byTooltip(this.app.page, path) });
 	}
 
 	private diffOf(path: string): Locator {
@@ -240,7 +241,7 @@ class FileTreeDriver {
 }
 
 function fileAt(list: Locator, path: string): Locator {
-	return list.getByTitle(path, { exact: true });
+	return byTooltip(list, path);
 }
 
 async function widthOf(

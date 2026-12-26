@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
@@ -82,7 +83,7 @@ describe(ReviewList, () => {
 
 		it("offer to make the other one active", () => {
 			expect(list.radio(OPEN)).toHaveAttribute("aria-pressed", "false");
-			expect(list.radio(OPEN)).toHaveAttribute("title", "Make active");
+			expect(list.radio(OPEN)).toHaveAttribute("data-tooltip", "Make active");
 		});
 
 		it("make the other one active from its radio", async () => {
@@ -104,7 +105,7 @@ describe(ReviewList, () => {
 		it("says new comments land in it", () => {
 			expect(list.radio(ACTIVE)).toHaveAttribute("aria-pressed", "true");
 			expect(list.radio(ACTIVE)).toHaveAttribute(
-				"title",
+				"data-tooltip",
 				"Active: new comments land here",
 			);
 			expect(screen.getByText(LEGEND)).toBeVisible();
@@ -149,7 +150,8 @@ describe(ReviewList, () => {
 			await ShownReviewList.of({ ...OPEN, unresolved_count: unresolved });
 
 			expect(
-				screen.getByTitle(`${unresolved} unresolved of 2`).textContent,
+				getByTooltip(document.body, `${unresolved} unresolved of 2`)
+					.textContent,
 			).toBe(shown);
 		},
 	);
@@ -211,7 +213,7 @@ describe(ReviewList, () => {
 				screen.queryByRole("button", { name: `Active review ${ARCHIVED.id}` }),
 			).toBeNull();
 			expect(
-				screen.getByTitle("Archived: unarchive to make it active"),
+				getByTooltip(document.body, "Archived: unarchive to make it active"),
 			).toBeVisible();
 		});
 	});

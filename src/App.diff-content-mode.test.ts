@@ -47,7 +47,9 @@ describe("App diff content mode", () => {
 			app.start();
 			await openDiffOf("a.ts");
 
-			await fireEvent.click(screen.getByTitle("Show full file"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Show full file" }),
+			);
 			await repliesShown();
 		});
 
@@ -93,7 +95,9 @@ describe("App diff content mode", () => {
 			await openADiffInEachTab(app);
 			await app.showTab("A");
 
-			await fireEvent.click(screen.getAllByTitle("Show hunks")[0]);
+			await fireEvent.click(
+				screen.getAllByRole("button", { name: "Show hunks" })[0],
+			);
 			await repliesShown();
 		});
 
@@ -130,7 +134,9 @@ describe("App diff content mode", () => {
 			await openADiffInEachTab(app);
 			await app.showTab("A");
 
-			await fireEvent.click(screen.getAllByTitle("Show full file")[0]);
+			await fireEvent.click(
+				screen.getAllByRole("button", { name: "Show full file" })[0],
+			);
 			await repliesShown();
 		});
 

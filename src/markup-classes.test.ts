@@ -16,6 +16,7 @@ import {
 	offScaleGlyphs,
 	typedSymbols,
 } from "./__tests__/helpers/markup-guards/icons.js";
+import { nativeTitles } from "./__tests__/helpers/markup-guards/native-titles.js";
 import {
 	oneEdgeClasses,
 	oneEdgeRules,
@@ -857,6 +858,22 @@ describe("markup classes", () => {
 		"%s names each widget a screen reader announces by its name (docs/design-system.md, Guards)",
 		(file) => {
 			expect(unnamedWidgets(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		['<span title="main">main</span>', ["<span> at line 1"]],
+		["<b>\n<i {title}></i></b>", ["<i> at line 2"]],
+		["<span data-tooltip={name}>{name}</span>", []],
+		['<Dialog title="Settings" />', []],
+	])("finds the browser's own tooltip in %s", (markup, offences) => {
+		expect(nativeTitles(markup)).toEqual(offences);
+	});
+
+	it.each(components)(
+		"%s says it in the app's tooltip and never in the browser's (docs/design-system.md, Tooltips)",
+		(file) => {
+			expect(nativeTitles(sourceOf(file))).toEqual([]);
 		},
 	);
 

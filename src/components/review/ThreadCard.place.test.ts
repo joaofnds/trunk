@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
@@ -98,15 +99,17 @@ describe(ThreadCard, () => {
 				onjump: () => {},
 			});
 
-			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveTextContent(
-				"Lines 10–11",
-			);
+			expect(
+				getByTooltip(document.body, "src/foo.ts:L10-L11"),
+			).toHaveTextContent("Lines 10–11");
 		});
 
 		it("titles the whole file with the file it opens", () => {
 			showThread(onTheFile, { scoped: true, onjump: () => {} });
 
-			expect(screen.getByTitle("src/foo.ts")).toHaveTextContent("Whole file");
+			expect(getByTooltip(document.body, "src/foo.ts")).toHaveTextContent(
+				"Whole file",
+			);
 		});
 
 		it.each([
@@ -151,9 +154,9 @@ describe(ThreadCard, () => {
 			showThread(comment, { variant: "inline" });
 
 			const header = screen.getByRole("banner");
-			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveTextContent(
-				"Comment on lines 10–11",
-			);
+			expect(
+				getByTooltip(document.body, "src/foo.ts:L10-L11"),
+			).toHaveTextContent("Comment on lines 10–11");
 			expect(header).toHaveTextContent(comment.review_id);
 			expect(header).not.toHaveTextContent("src/foo.ts");
 		});
@@ -161,7 +164,9 @@ describe(ThreadCard, () => {
 		it("names the whole file", () => {
 			showThread(onTheFile, { variant: "inline" });
 
-			expect(screen.getByTitle("src/foo.ts")).toHaveTextContent("Whole file");
+			expect(getByTooltip(document.body, "src/foo.ts")).toHaveTextContent(
+				"Whole file",
+			);
 		});
 
 		it("sets its review quieter than its lines, as plain text", () => {
@@ -169,7 +174,7 @@ describe(ThreadCard, () => {
 
 			showThread(comment, { variant: "inline" });
 
-			const review = screen.getByTitle(`Review ${comment.review_id}`);
+			const review = getByTooltip(document.body, `Review ${comment.review_id}`);
 			expect(review).toHaveClass("text-text-subtle");
 			expect(review.tagName).toBe("SPAN");
 			expect(review).not.toHaveClass("border");
@@ -180,12 +185,12 @@ describe(ThreadCard, () => {
 
 			showThread(comment, { variant: "inline" });
 
-			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveClass(
+			expect(getByTooltip(document.body, "src/foo.ts:L10-L11")).toHaveClass(
 				"pointer-events-auto",
 			);
-			expect(screen.getByTitle(`Review ${comment.review_id}`)).toHaveClass(
-				"pointer-events-auto",
-			);
+			expect(
+				getByTooltip(document.body, `Review ${comment.review_id}`),
+			).toHaveClass("pointer-events-auto");
 		});
 
 		it("leaves out the excerpt, since the code sits right above it", () => {

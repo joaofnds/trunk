@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { findByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
@@ -142,7 +143,7 @@ describe("RepoView jumping to a commit's parent", () => {
 			parent_oids: ["second"],
 		});
 		await clickCommit("first");
-		const link = await screen.findByTitle(/^Go to parent second/);
+		const link = await findByTooltip(document.body, /^Go to parent second/);
 		const second = await host.pending("second", () => fireEvent.click(link));
 		const scrolls = recordScrolls();
 		await fireEvent.click(link);

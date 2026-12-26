@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -125,16 +126,16 @@ describe(ThreadCard, () => {
 			showThread(aLineComment({ channel: "human" }));
 
 			expect(screen.getByText("You")).toBeInTheDocument();
-			expect(screen.getByTitle("You")).toBeInTheDocument();
+			expect(getByTooltip(document.body, "You")).toBeInTheDocument();
 		});
 
 		it("is the agent, drawn as a prompt, from the command line", () => {
 			showThread(aLineComment({ channel: "agent" }));
 
 			expect(screen.getByText("Agent")).toBeInTheDocument();
-			expect(screen.getByTitle("Agent (via trunk CLI)")).toHaveTextContent(
-				">_",
-			);
+			expect(
+				getByTooltip(document.body, "Agent (via trunk CLI)"),
+			).toHaveTextContent(">_");
 		});
 
 		it("draws your initials once the repository names you", () => {
@@ -143,7 +144,7 @@ describe(ThreadCard, () => {
 				context: clockContext().set(REVIEWER, { initials: "JF" }),
 			});
 
-			expect(screen.getByTitle("You")).toHaveTextContent("JF");
+			expect(getByTooltip(document.body, "You")).toHaveTextContent("JF");
 		});
 	});
 

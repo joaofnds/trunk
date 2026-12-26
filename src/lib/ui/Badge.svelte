@@ -4,15 +4,17 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Tone = "plain" | "muted";
 
-interface ButtonBadge extends Omit<HTMLButtonAttributes, "class" | "style"> {
+interface ButtonBadge
+	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
 	readonly variant?: "button";
 	readonly tone?: Tone;
+	readonly tooltip?: string;
 }
 
 interface LabelBadge {
 	readonly variant: "label";
 	readonly tone?: Tone;
-	readonly title?: string;
+	readonly tooltip?: string;
 	readonly type?: never;
 	readonly children: Snippet;
 }
@@ -21,7 +23,7 @@ let {
 	variant = "button",
 	tone = "plain",
 	type = "button",
-	title,
+	tooltip,
 	children,
 	...rest
 }: ButtonBadge | LabelBadge = $props();
@@ -40,9 +42,16 @@ const BUTTON =
 </script>
 
 {#if variant === "label"}
-	<span class={[FRAME, TONES[tone]]} {title}>{@render children?.()}</span>
+	<span class={[FRAME, TONES[tone]]} data-tooltip={tooltip}
+		>{@render children?.()}</span
+	>
 {:else}
-	<button {type} {title} class={[FRAME, TONES[tone], BUTTON]} {...rest}>
+	<button
+		{type}
+		data-tooltip={tooltip}
+		class={[FRAME, TONES[tone], BUTTON]}
+		{...rest}
+	>
 		{@render children?.()}
 	</button>
 {/if}

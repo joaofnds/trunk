@@ -196,7 +196,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 			{#if orphanReason}
 				<span
 					class="orphan-badge pointer-events-auto contents"
-					title="{orphanReason}. Jump to code is unavailable."
+					data-tooltip="{orphanReason}. Jump to code is unavailable."
 					><StatePill state="orphaned" reason={orphanReason} /></span
 				>
 			{/if}

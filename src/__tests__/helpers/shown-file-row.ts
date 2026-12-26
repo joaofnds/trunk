@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/svelte";
+import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import FileRow from "../../components/files/FileRow.svelte";
 import type { FileLabelStyle } from "../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
+import { getByTooltip } from "./by-tooltip.js";
 import { makeFile } from "./factories.js";
 
 export function showFileRow(
@@ -37,6 +38,8 @@ export function renamed(oldPath: string, path: string): FilteredFile {
 
 export function labelText(title: string): string {
 	return (
-		screen.getByTitle(title).textContent?.trim().replace(/\s+/g, " ") ?? ""
+		getByTooltip(document.body, title)
+			.textContent?.trim()
+			.replace(/\s+/g, " ") ?? ""
 	);
 }

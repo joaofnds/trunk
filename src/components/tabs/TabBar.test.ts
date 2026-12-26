@@ -92,8 +92,7 @@ describe(TabBar, () => {
 	])("titles a tab with $source", async ({ tab, name, title }) => {
 		await ShownTabStrip.show({ tabs: [tab] });
 
-		expect(tabNamed(name)).toHaveAttribute("title", title);
-		expect(itemOf(name)).toHaveAttribute("title", title);
+		expect(tabNamed(name)).toHaveAttribute("data-tooltip", title);
 	});
 
 	describe("the new-tab button", () => {

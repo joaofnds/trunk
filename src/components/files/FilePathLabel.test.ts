@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import FilePathLabel from "./FilePathLabel.svelte";
 
@@ -17,9 +18,9 @@ describe("FilePathLabel in Full Path", () => {
 	it("mutes the folders of a full path and sets its file name in bold", () => {
 		renderFullPath({ path: "src/lib/main.ts" });
 
-		expect(screen.getByTitle("src/lib/main.ts").textContent?.trim()).toBe(
-			"src/lib/main.ts",
-		);
+		expect(
+			getByTooltip(document.body, "src/lib/main.ts").textContent?.trim(),
+		).toBe("src/lib/main.ts");
 		expect(screen.getByText("src/lib/")).toHaveClass("text-text-muted");
 		expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
 	});
@@ -31,7 +32,7 @@ describe("FilePathLabel in Full Path", () => {
 		});
 
 		expect(view.container.querySelector("span.font-semibold")).toBeNull();
-		expect(screen.getByTitle("src/main.ts").textContent?.trim()).toBe(
+		expect(getByTooltip(document.body, "src/main.ts").textContent?.trim()).toBe(
 			"src/main.ts",
 		);
 	});
@@ -39,7 +40,9 @@ describe("FilePathLabel in Full Path", () => {
 	it("prints a file at the root without a folder", () => {
 		renderFullPath({ path: "main.ts" });
 
-		expect(screen.getByTitle("main.ts").textContent?.trim()).toBe("main.ts");
+		expect(getByTooltip(document.body, "main.ts").textContent?.trim()).toBe(
+			"main.ts",
+		);
 		expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
 	});
 });

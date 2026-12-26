@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Channel } from "../../lib/command-replies.js";
+import { exactDate } from "../../lib/exact-date.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
-import { compactLabel, exactLabel } from "../../lib/relative-time.js";
+import { compactLabel } from "../../lib/relative-time.js";
 
 interface Props {
 	channel: Channel;
@@ -22,7 +23,7 @@ const clock = getMinuteClock();
 	{/if}
 	<time
 		class="font-mono text-caption text-text-subtle"
-		title={exactLabel(createdAt)}
+		{...exactDate(createdAt)}
 		>{compactLabel(createdAt, { nowMinute: clock.minute })}</time
 	>
 </span>

@@ -19,7 +19,9 @@ const location = $derived(threadLocation(thread));
 
 <span
 	class="comment-card-scope inline-flex shrink-0 items-stretch self-stretch whitespace-nowrap text-small text-text-muted"
-	title={location !== null && onjump ? fullLocation(location) : undefined}
+	data-tooltip={location !== null && onjump
+		? fullLocation(location)
+		: undefined}
 	class:pointer-events-auto={location !== null && onjump !== undefined}
 >
 	{#if location !== null && onjump}

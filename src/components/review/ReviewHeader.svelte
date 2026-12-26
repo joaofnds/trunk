@@ -71,7 +71,7 @@ const copyTitle = $derived.by(() => {
 	<Button
 		size="base"
 		onclick={oncommentonfile}
-		title="Comment on any tracked file, including one no change touches"
+		tooltip="Comment on any tracked file, including one no change touches"
 	>
 		<File size={12} />
 		<span>Comment on a file…</span>
@@ -80,7 +80,7 @@ const copyTitle = $derived.by(() => {
 		size="base"
 		onclick={oncopy}
 		disabled={copied === 0}
-		title={copyTitle}
+		tooltip={copyTitle}
 	>
 		<Copy size={12} />
 		<span>Copy {copyCount}</span>
@@ -89,7 +89,7 @@ const copyTitle = $derived.by(() => {
 		<Button
 			size="base"
 			onclick={() => archiveReview(repoPath, review.id)}
-			title="Put this review away from the list and the agent"
+			tooltip="Put this review away from the list and the agent"
 		>
 			<Archive size={12} />
 			<span>Archive</span>
@@ -134,7 +134,7 @@ const copyTitle = $derived.by(() => {
 			{#if review}
 				<ReviewName {repoPath} {review} />
 				<Badge
-					title="Copy review ID"
+					tooltip="Copy review ID"
 					tabindex={0}
 					onclick={() => copyText(review.id)}
 					>{review.id}</Badge

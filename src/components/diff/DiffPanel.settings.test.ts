@@ -87,10 +87,14 @@ describe("DiffPanel settings shared between open diffs", () => {
 		const other = renderSharing(diffPreferences);
 
 		await fireEvent.click(
-			within(changed.container).getByTitle("Side-by-side view"),
+			within(changed.container).getByRole("button", {
+				name: "Side-by-side view",
+			}),
 		);
 
-		expect(within(other.container).getByTitle("Inline view")).toBeTruthy();
+		expect(
+			within(other.container).getByRole("button", { name: "Inline view" }),
+		).toBeTruthy();
 	});
 
 	it("shows the markdown view chosen in one open diff in every other diff open at once", async () => {
@@ -104,9 +108,13 @@ describe("DiffPanel settings shared between open diffs", () => {
 		const other = renderSharing(diffPreferences, "README.md");
 
 		await fireEvent.click(
-			within(changed.container).getByTitle("Show rendered markdown"),
+			within(changed.container).getByRole("button", {
+				name: "Show rendered markdown",
+			}),
 		);
 
-		expect(within(other.container).getByTitle("Show source")).toBeTruthy();
+		expect(
+			within(other.container).getByRole("button", { name: "Show source" }),
+		).toBeTruthy();
 	});
 });

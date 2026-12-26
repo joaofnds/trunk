@@ -2,7 +2,6 @@ import { within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
 	aTab,
-	itemOf,
 	ShownTabStrip,
 	tabNamed,
 	textOf,
@@ -68,7 +67,8 @@ describe(TabBar, () => {
 			expect(tabNamed(ATLAS)).toHaveAccessibleName(
 				"atlas on delta, Not connected to delta.",
 			);
-			expect(itemOf(ATLAS).title).toBe(
+			expect(tabNamed(ATLAS)).toHaveAttribute(
+				"data-tooltip",
 				"tailnet://delta/home/me/atlas\nNot connected to delta. Trunk tries again by itself.",
 			);
 		});
@@ -79,7 +79,8 @@ describe(TabBar, () => {
 			strip.lose("delta", { needsAChange: true });
 
 			expect(glyphShown().tone).toContain("text-danger");
-			expect(itemOf(ATLAS).title).toBe(
+			expect(tabNamed(ATLAS)).toHaveAttribute(
+				"data-tooltip",
 				"tailnet://delta/home/me/atlas\nNot connected to delta. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
 			);
 		});

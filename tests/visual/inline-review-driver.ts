@@ -21,7 +21,9 @@ export function inlineReview(
 			.filter({ hasText: "// WIP" })
 			.click({ signal });
 		await openUnstagedFile(page, file, signal);
-		await page.getByTitle("Side-by-side view").click({ signal });
+		await page
+			.getByRole("button", { name: "Side-by-side view", exact: true })
+			.click({ signal });
 		const viewport = page.locator(".split-view .exact-virtual-viewport");
 		await commentOnHunk(viewport, "Root comment", signal);
 		await sendReplies(app, path, replies);
@@ -357,7 +359,9 @@ class InlineReviewDriver {
 
 	async switchToUnified(): Promise<void> {
 		const options = { signal: this.signal };
-		await this.page.getByTitle("Inline view").click(options);
+		await this.page
+			.getByRole("button", { name: "Inline view", exact: true })
+			.click(options);
 		await this.page
 			.locator(".hunk-view .exact-virtual-viewport")
 			.waitFor(options);
@@ -366,7 +370,9 @@ class InlineReviewDriver {
 
 	async showFullFile(): Promise<void> {
 		const options = { signal: this.signal };
-		await this.page.getByTitle("Show full file").click(options);
+		await this.page
+			.getByRole("button", { name: "Show full file", exact: true })
+			.click(options);
 		await this.page
 			.locator(".full-file .exact-virtual-viewport")
 			.waitFor(options);

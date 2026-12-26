@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import Badge from "./Badge.svelte";
 
 const sha = createRawSnippet(() => ({
@@ -59,11 +60,11 @@ describe("Badge", () => {
 	describe("as a label", () => {
 		it("names an id without being a control", () => {
 			render(Badge, {
-				props: { variant: "label", title: "a3f9c21e", children: sha },
+				props: { variant: "label", tooltip: "a3f9c21e", children: sha },
 			});
 
 			expect(screen.queryByRole("button")).toBeNull();
-			expect(screen.getByTitle("a3f9c21e")).toHaveClass(
+			expect(getByTooltip(document.body, "a3f9c21e")).toHaveClass(
 				"h-control-xs",
 				"bg-surface-chip",
 				"font-mono",
@@ -74,10 +75,10 @@ describe("Badge", () => {
 	describe("when muted", () => {
 		it("sets a count in the muted color at the regular weight", () => {
 			render(Badge, {
-				props: { variant: "label", tone: "muted", title: "3", children: sha },
+				props: { variant: "label", tone: "muted", tooltip: "3", children: sha },
 			});
 
-			const badge = screen.getByTitle("3");
+			const badge = getByTooltip(document.body, "3");
 			expect(badge).toHaveClass("font-regular", "text-text-muted");
 			expect(badge).not.toHaveClass("font-medium");
 			expect(badge).not.toHaveClass("text-text");

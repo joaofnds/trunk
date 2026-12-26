@@ -56,11 +56,17 @@ let {
 	onmore,
 }: Props = $props();
 
-const renderModeTitle = $derived.by(() => {
-	if (shown.byteEscaped) return "Markdown previews require a UTF-8 file path";
-
-	return renderMode === "source" ? "Show rendered markdown" : "Show source";
-});
+const renderModeLabel = $derived(
+	renderMode === "source" ? "Show rendered markdown" : "Show source",
+);
+const contentModeLabel = $derived(
+	contentMode === "hunk" ? "Show full file" : "Show hunks",
+);
+const layoutModeLabel = $derived(
+	preferences.layoutMode.value === "inline"
+		? "Side-by-side view"
+		: "Inline view",
+);
 
 let fontProbe = $state<HTMLSpanElement | null>(null);
 let fixedPitch = $state(true);
@@ -87,7 +93,10 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			size="sm"
 			variant="ghost"
 			disabled={shown.byteEscaped}
-			title={renderModeTitle}
+			aria-label={renderModeLabel}
+			tooltip={shown.byteEscaped
+				? "Markdown previews require a UTF-8 file path"
+				: renderModeLabel}
 			onclick={() =>
 				onrendermodechange(renderMode === "source" ? "rendered" : "source")}
 		>
@@ -105,7 +114,8 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 				icon
 				size="sm"
 				variant="ghost"
-				title={contentMode === "hunk" ? "Show full file" : "Show hunks"}
+				aria-label={contentModeLabel}
+				tooltip={contentModeLabel}
 				onclick={() =>
 					oncontentmodechange(contentMode === "hunk" ? "full" : "hunk")}
 			>
@@ -121,9 +131,8 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			icon
 			size="sm"
 			variant="ghost"
-			title={preferences.layoutMode.value === "inline"
-				? "Side-by-side view"
-				: "Inline view"}
+			aria-label={layoutModeLabel}
+			tooltip={layoutModeLabel}
 			onclick={() =>
 				onlayoutmodechange(
 					preferences.layoutMode.value === "inline" ? "split" : "inline",

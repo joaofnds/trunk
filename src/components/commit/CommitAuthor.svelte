@@ -48,9 +48,8 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 					>
 					{#each childOids as childOid (childOid)}
 						<Chip
-							title="Go to child {childOid.slice(
-								0,
-								7,
+							tooltip="Go to child {shortOid(
+								childOid,
 							)} (right-click to copy SHA)"
 							onclick={() => onjump?.(childOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, childOid)}
@@ -67,9 +66,8 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 					{#each parentOids as parentOid, i (parentOid)}
 						<Chip
 							tone={i === 0 ? "accent" : "neutral"}
-							title="Go to parent {parentOid.slice(
-								0,
-								7,
+							tooltip="Go to parent {shortOid(
+								parentOid,
 							)} (right-click to copy SHA)"
 							onclick={() => onjump?.(parentOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, parentOid)}

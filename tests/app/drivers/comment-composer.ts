@@ -96,8 +96,8 @@ export class CommentComposerDriver {
 		const field = visibleElement<HTMLTextAreaElement>(COMPOSER_TEXT);
 		const composer = field?.closest<HTMLElement>(".comment-composer");
 		const lines = composer?.querySelector<HTMLElement>(
-			".composer-preview [title]",
-		)?.title;
+			".composer-preview [data-tooltip]",
+		)?.dataset.tooltip;
 		return field && composer
 			? {
 					text: field.value,

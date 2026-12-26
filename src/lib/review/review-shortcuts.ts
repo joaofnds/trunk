@@ -18,6 +18,6 @@ export function shortcutHint(
 
 	const key = shortcut.toUpperCase();
 	return on === "this"
-		? { title: `${label} (${key})`, "aria-keyshortcuts": key }
-		: { title: `${label} (select this thread to use ${key})` };
+		? { tooltip: `${label} (${key})`, "aria-keyshortcuts": key }
+		: { tooltip: `${label} (select this thread to use ${key})` };
 }

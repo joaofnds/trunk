@@ -75,7 +75,7 @@ describe.concurrent("the staging tree at the pane minimum", () => {
 
 			expect(await files.unstagedWidth()).toBe(PANE_WIDTH);
 			expect(await files.textCanBeClicked("1 changed")).toBe(true);
-			expect(await files.titleCanBeClicked("Copy main")).toBe(true);
+			expect(await files.tooltipTargetCanBeClicked("Copy main")).toBe(true);
 		});
 	});
 

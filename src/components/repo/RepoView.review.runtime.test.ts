@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { findAllByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { jumpToReviewLine } from "../../__tests__/helpers/jump-to-review-line.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
@@ -89,7 +90,7 @@ describe("RepoView review jumps", () => {
 
 		await host.openRepository({ reviewActive: true });
 
-		const authors = await screen.findAllByTitle("You");
+		const authors = await findAllByTooltip(document.body, "You");
 		expect(new Set(authors.map(({ textContent }) => textContent))).toEqual(
 			new Set(["AL"]),
 		);

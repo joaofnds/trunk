@@ -1,5 +1,6 @@
 import type { Locator } from "playwright";
 import type { AppPage } from "./app-page.js";
+import { byTooltip } from "./by-tooltip.js";
 import { painted } from "./settle.js";
 
 export class HistoryReader {
@@ -59,17 +60,16 @@ export class HistoryReader {
 			.getByTestId("commit-row")
 			.filter({ hasText: summary })
 			.click({ signal: this.signal });
-		await this.app.page
-			.getByTestId("commit-detail")
-			.getByTitle(file, { exact: true })
-			.click({ signal: this.signal });
+		await byTooltip(this.app.page.getByTestId("commit-detail"), file).click({
+			signal: this.signal,
+		});
 		await this.code.waitFor({ signal: this.signal });
 		await this.settled();
 	}
 
 	async render(): Promise<void> {
 		await this.app.page
-			.getByTitle("Show rendered markdown", { exact: true })
+			.getByRole("button", { name: "Show rendered markdown", exact: true })
 			.click({ signal: this.signal });
 		await this.document
 			.getByText(/^Paragraph 1 of the/)
@@ -91,7 +91,7 @@ export class HistoryReader {
 
 	async followParent(text: string): Promise<void> {
 		await this.app.page
-			.getByTitle(/^Go to parent/)
+			.locator('[data-tooltip^="Go to parent"]')
 			.click({ signal: this.signal });
 		await this.app.page
 			.getByText(text, { exact: true })

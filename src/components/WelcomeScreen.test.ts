@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../__tests__/helpers/by-tooltip.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
@@ -52,7 +53,7 @@ describe(WelcomeScreen, () => {
 
 			await showWelcomeScreen();
 
-			const row = screen.getByTitle(trunk.path);
+			const row = getByTooltip(document.body, trunk.path);
 			expect(row.textContent?.trim()).toMatch(/^trunk\s*~?\//);
 		});
 
@@ -66,7 +67,7 @@ describe(WelcomeScreen, () => {
 			expect(screen.getByText("\\\\build\\repos")).toBeVisible();
 			expect(
 				screen.getByRole("button", { name: `trunk, ${path}` }),
-			).toHaveAttribute("title", path);
+			).toHaveAttribute("data-tooltip", path);
 		});
 
 		it("name the folder one on another machine sits in there", async () => {

@@ -90,7 +90,7 @@ export class CommitDetailDriver {
 			() =>
 				Array.from(
 					document.querySelectorAll<HTMLElement>(
-						'[data-testid="commit-detail"] [title^="Go to parent"]',
+						'[data-testid="commit-detail"] [data-tooltip^="Go to parent"]',
 					),
 				).find(outsideInert) ?? null,
 		);
