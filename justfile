@@ -155,10 +155,10 @@ release version:
 # Static checks only, with no compile and no tests (~10s)
 quick: guards fmt biome svelte-check
 
-# Everything that touches the frontend (~25s)
+# Everything that touches the frontend (~35s)
 front: biome svelte-check vitest
 
-# The Rust side of `just check` (~30s, more after an edit)
+# The Rust side of `just check` (~40s, more after an edit)
 rust: guards fmt clippy clippy-shipped clippy-linux clippy-windows cargo-test
 
 # Run every check a commit needs, the ones that take milliseconds first. The file-watch tests are left to `just file-events` and CI

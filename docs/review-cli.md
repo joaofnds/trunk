@@ -26,15 +26,17 @@ without the cask:
 /Applications/Trunk.app/Contents/MacOS/trunk review list
 ```
 
-A dev build (`just dev`) compiles the dev identifier into
-`src-tauri/target/debug/trunk`, which therefore reads the dev store, never
-your real one. `TRUNK_DATA_DIR` overrides the store location in both the app
-and the CLI; it exists for tests.
+Set `TRUNK_DATA_DIR` whenever you run `src-tauri/target/debug/trunk review` by hand.
+That file reads the dev store only when `just dev` or `just dev-app` built it last. A build
+for the tests, as in `just check`, writes the same file with the released identifier, and
+then it opens your real reviews. `TRUNK_DATA_DIR` names the store's folder for both the app
+and the CLI.
 
 `trunk --help`, `-h`, `help`, `--version` and `-V` answer directly, without
-opening the app: the binary is one CLI parsed by `clap`, and only `review` and
-those help/version words are the CLI's own — any other argument (a bare
-`trunk`, or the file paths a bundled app is handed to open) starts the GUI.
+opening the app. `trunk serve` runs the server that shares this machine's
+repositories (`docs/architecture/serve-wire.md`). Any other argument, and none at
+all, starts the app, because the system hands a bundled app the files to open as
+arguments.
 `trunk review <verb> --help` prints that verb's own positionals and flags.
 
 ## Verbs

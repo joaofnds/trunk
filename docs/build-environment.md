@@ -9,8 +9,8 @@ the build of every dependency. If a run is much slower than that with idle CPUs,
 the machine is the problem, not the checks. Start with the target dir's file
 count below, then Gatekeeper.
 
-The doc also says how an agent checks the running app, in the drive route
-section, ahead of the screen-tools material that agents no longer use.
+How an agent checks the running app is under An agent checks the running app
+through the drive route.
 
 ## One toolchain, pinned
 
@@ -156,8 +156,9 @@ Fix (both were needed on 2026-08-30):
 ## `src-tauri/target` keeps superseded output, and slows every build
 
 Cargo keys each artifact by a build hash and leaves superseded output behind.
-Its automatic cache cleanup covers downloads, not build artifacts. Every recipe
-that builds first runs `just target-sweep`, which removes output no build has read
+Its automatic cache cleanup covers downloads, not build artifacts. The recipes that
+start or ship the app, clippy and the Rust tests first run `just target-sweep`, and so
+does `just check`. It removes output no build has read
 for two days and the incremental caches older than the last change to
 `src-tauri/Cargo.lock`. A release bump or a dependency change gives a crate a new
 hash, so its older caches are never read again. A crate the change left alone
@@ -191,73 +192,34 @@ cache-format parsing. It does not collect obsolete third-party dependency builds
 so it may reclaim little when those dominate. Cargo's dry-run totals can
 substantially overcount; they do not predict recovered disk space.
 
-The following measurements compare a week's accumulated cache with a full
-deletion and rebuild (2026-09-03):
+Debug builds carry no debug info. On macOS rustc keeps the object files of a build that has
+it, names them anew each time and deletes none, and they had grown to a million files here. A
+panic still names its file and line, a backtrace names its functions without their lines, and a
+debugger has no source to show.
 
-| | |
-|---|---|
-| Files in `src-tauri/target` | 1,200,987 |
-| Files a full `--workspace --all-targets` build needs | 19,239 |
-| `.o` files in `debug/deps` | 1,035,318 |
-| `.rlib` files in `debug/deps` | 1,786 |
-| Compiled artifacts for 352 distinct crates | 2,809, about eight stale copies each |
-| Files in `debug/deps` older than seven days | 0 |
-
-Nothing there was stale by age. `aho_corasick` alone had four separately
-compiled copies at one version, sixteen codegen units each.
-
-The cost is paid on every cargo invocation, because cargo stats the tree each
-time. An identical no-op build, nothing to compile and nothing else running:
-
-| Target dir | Files | No-op build |
-|---|---|---|
-| freshly rebuilt | 19,239 | 5.6s |
-| accumulated | 1,200,987 | 76.1s |
-
-Both rows are this repository's own `src-tauri/target`, measured either side of
-the deletion below: 73GB and 1.2M files before, 6.7GB and 19k files after.
-
-Which cargo command that no-op timed is not recorded. A no-op has also measured
-fast on a larger tree: on 2026-09-23, with 1,511,655 files, a no-op of the build
-`just dev` runs (`cargo build --no-default-features`) took 0.21s, right after
-other builds had run. How the cost depends on the command and on what the
-filesystem has cached is not established.
-
-Check it with `find src-tauri/target -type f | wc -l`. Past roughly 100k files,
-time a no-op of the command that is slow. Use the workspace cleanup when retaining
-dependency builds matters more than reclaiming every old artifact. A full deletion
-remains an option when a cold dependency rebuild is acceptable:
+A large folder can slow every build, because cargo reads the file times under it. With 1.2
+million files a build with nothing to do took 76 s, and 5.6 s once the folder was rebuilt with
+19,000 (2026-09-03). Another command took 0.21 s in a folder of 1.5 million, so time the command
+that is slow before you blame the folder.
 
 ```bash
-rm -rf src-tauri/target
+find src-tauri/target -type f | wc -l
 ```
 
-That costs one cold build (46s for `--workspace --all-targets`, measured on the
-real deletion) and restores 5s no-op builds. **Only when nothing is building.**
-Check first:
+Deleting the whole folder costs one cold build, 46 s for `--workspace --all-targets`. Do it only
+when nothing is building, since deleting output under a running cargo corrupts that build, and
+several sessions share this machine:
 
 ```bash
 pgrep -fl 'cargo|rustc'
+rm -rf src-tauri/target
 ```
 
-Deleting artifacts under a running cargo corrupts that build in ways that
-surface later as an unreproducible error, and this machine runs several
-sessions at once. The full deletion is a manual step; unlike Cargo's workspace
-cleanup, it has no lock protecting another build.
+Never interrupt `cargo clean`. One stopped part of the way left the build lock held, and every
+later build waited on it. `rm -rf` takes no lock and can be run again.
 
-The full reset above uses `rm -rf`; never interrupt it or `cargo clean`. Observed
-2026-09-03: a `cargo clean` interrupted at 14% left the tree half-deleted and
-the build-directory lock held, and two cargo invocations in another session sat
-on that lock for fifteen minutes accumulating 2.5s of CPU between them — not
-slow, stopped. `rm -rf` takes no lock, so an interrupted one leaves nothing to
-block on and can simply be re-run.
-
-Two things this is *not*. It is not the cargo build lock: that costs 34.4s and
-only when two builds overlap, where this is paid by every build. And it is not
-fixed by giving each session its own target dir. A fresh dir is fast because it
-is empty, not because it is private, and seeding one by cloning is worse than
-useless: `cp -c` is a per-inode operation, so cloning the accumulated tree
-measured 525s against building it from empty in 46s.
+A folder for each session does not help. A fresh one is fast because it is empty, and copying the
+old one with `cp -c` took 525 s where building it from empty took 46 s.
 
 ## An agent checks the running app through the drive route
 
@@ -314,8 +276,8 @@ makes later.
 
 `scripts/drive/drive.ts` is the client. `launch` starts an instance on a
 repository and prints its directory, and every other verb reads that directory
-from `TRUNK_DRIVE_DIR`. The usage block at the top of `drive.ts` lists every
-verb. A control is named by its role and the name a user reads on it. A name the
+from `TRUNK_DRIVE_DIR`. Run it with no verb to read every verb and what it takes.
+A control is named by its role and the name a user reads on it. A name the
 page shows twice is told apart by its landmark with `--in`, and one that ends in
 something that changes, such as a commit row's age, is given up to there with
 `--starting`. The role `text` stands for text that no control names, such as a

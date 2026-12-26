@@ -21,9 +21,9 @@ so a change here is a change there.
   hovered, focused from the keyboard, pressed, disabled and busy, since markup and
   unit tests show the classes and never the result. Serve the catalog as The
   catalog says and drive each sample through its states, and screenshot a screen
-  the catalog does not hold in the app `just dev-app` builds. The capture `just
-  visual` writes masks the text and shows each primitive at rest, so it cannot
-  stand in for those screenshots.
+  the catalog does not hold through the drive route
+  (`docs/build-environment.md`). The capture `just visual` writes masks the text
+  and shows each primitive at rest, so it cannot stand in for those screenshots.
 - Ring the keyboard focus with a 2px solid accent outline. Draw it 1px outside a
   control that stands alone, framed or not, as `Button` does, and 2px
   inside one that runs to its container's edges, as a list row and a tab do. A
