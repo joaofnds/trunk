@@ -7,7 +7,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::conflict_resolution::{MarkConfirmation, MergeBaseView};
 use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
-use trunk_git::operation::in_progress::OperationInfo;
+use trunk_git::operation::in_progress::Operation;
 use trunk_git::operation::interactive_rebase::{RebaseStartResult, RebaseTodo};
 use trunk_git::operation::merge::MergeBeginResult;
 use trunk_git::operation::sequencer::Conclusion;
@@ -96,13 +96,13 @@ const REPLIES: &[(&str, Add)] = by_signature![
         MergeBaseView,
         MergeBeginResult,
         MergeSides,
-        OperationInfo,
         Option<CommitId>,
         Option<Draft>,
         Option<FetchReport>,
         Option<FileDiff>,
         Option<GraphResponse>,
         Option<MergeLineSpans>,
+        Option<Operation>,
         Option<String>,
         PushTarget,
         RebaseStartResult,

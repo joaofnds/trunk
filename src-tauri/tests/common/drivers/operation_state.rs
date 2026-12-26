@@ -1,5 +1,5 @@
 use trunk_git::error::TrunkError;
-use trunk_git::operation::in_progress::OperationInfo;
+use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::{self, MergeBeginResult};
 use trunk_git::operation::rebase;
 use trunk_git::ref_name::RefName;
@@ -8,8 +8,8 @@ use trunk_lib::user_git;
 use crate::common::context::TestContext;
 
 impl TestContext {
-    pub(crate) fn get_operation_state(&self) -> OperationInfo {
-        OperationInfo::read(&self.repo()).unwrap()
+    pub(crate) fn operation_under_way(&self) -> Option<OperationKind> {
+        OperationKind::under_way(&self.repo())
     }
 
     pub(crate) fn merge_continue(&self, message: &str) -> Result<(), TrunkError> {

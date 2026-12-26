@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aConflict, makeFile } from "../../__tests__/helpers/factories.js";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import {
@@ -20,7 +21,7 @@ let host: StagingHost;
 
 beforeEach(() => {
 	host = StagingHost.untilTestEnds();
-	host.stops({ op_type: "Merge" });
+	host.stops(aMerge());
 	host.seedResponse("get_merge_message", "Merge branch 'feature'");
 	host.holds({ staged: [makeFile("src/main.ts", "New")] });
 });

@@ -274,21 +274,19 @@ export type NotAnswered = { readonly "kind": "not_connected" } | { readonly "kin
 
 export type ObjectId = string & { readonly [kind]: "ObjectId" };
 
+export type Operation = { readonly "kind": "merge", readonly source: string | null, readonly target: string | null, } | { readonly "kind": "rebase", readonly branch: string | null, readonly onto: RebaseOnto | null, readonly progress: RebaseProgress | null, readonly message: string | null, } | { readonly "kind": "cherry_pick", readonly commit: OperationCommit | null, } | { readonly "kind": "revert", readonly commit: OperationCommit | null, };
+
 export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
-
-export type OperationInfo = { readonly op_type: OperationType, readonly source_branch: string | null, readonly target_branch: string | null, readonly onto_oid: CommitId | null, readonly progress: string | null, readonly rebase_message: string | null, 
-/**
- * The commit a cherry-pick applies or a revert undoes. None for a merge or a rebase.
- */
-readonly commit: OperationCommit | null, };
-
-export type OperationType = "None" | "Merge" | "Rebase" | "CherryPick" | "Revert";
 
 export type OriginRefusal = "binary" | "submodule" | "symlink" | "pathNotUtf8" | "tooLarge" | "conflicted" | "filterDriver" | "workingTreeEncoding" | "identCleanedDifferently" | "checkoutLinesDiffer";
 
 export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone" | "Unreadable";
 
 export type PushTarget = { readonly remote: RemoteName | null, readonly branch: BranchName | null, };
+
+export type RebaseOnto = { readonly commit: CommitId, readonly branch: string | null, };
+
+export type RebaseProgress = { readonly step: number, readonly of: number, };
 
 export type RebaseSource = { readonly ref_name: string, readonly tip_oid: CommitId, };
 
@@ -476,7 +474,7 @@ export interface CommandReplies {
 	readonly get_merge_base: MergeBaseView;
 	readonly get_merge_message: string | null;
 	readonly get_merge_sides: MergeSides;
-	readonly get_operation_state: OperationInfo;
+	readonly get_operation_state: Operation | null;
 	readonly get_push_target: PushTarget;
 	readonly get_rebase_todo: RebaseTodo;
 	readonly get_status: WorkingTreeStatus;

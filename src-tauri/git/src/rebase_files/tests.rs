@@ -22,6 +22,19 @@ fn a_file_git_did_not_write_records_nothing() {
 }
 
 #[test]
+fn a_step_git_has_yet_to_number_records_nothing() {
+    let (_dir, repo) = fixture();
+    keep_git_files(
+        &repo,
+        &[("rebase-merge/msgnum", ""), ("rebase-merge/end", "5\n")],
+    );
+
+    let rebase = RebaseFiles::of(repo.path()).unwrap();
+
+    assert_eq!(rebase.progress().unwrap(), None);
+}
+
+#[test]
 fn a_file_that_will_not_read_is_never_taken_for_none() {
     let (_dir, repo) = fixture();
     keep_an_unreadable_git_file(&repo, "rebase-merge/head-name");
@@ -58,7 +71,10 @@ mod the_merge_backend {
 
         let rebase = RebaseFiles::of(repo.path()).unwrap();
 
-        assert_eq!(rebase.progress().unwrap().as_deref(), Some("2/5"));
+        assert_eq!(
+            rebase.progress().unwrap(),
+            Some(RebaseProgress { step: 2, of: 5 })
+        );
         assert_eq!(rebase.message().unwrap().as_deref(), Some("add the parser"));
     }
 
@@ -128,7 +144,10 @@ mod the_apply_backend {
 
         let rebase = RebaseFiles::of(repo.path()).unwrap();
 
-        assert_eq!(rebase.progress().unwrap().as_deref(), Some("2/5"));
+        assert_eq!(
+            rebase.progress().unwrap(),
+            Some(RebaseProgress { step: 2, of: 5 })
+        );
         assert_eq!(rebase.message().unwrap().as_deref(), Some("add the parser"));
     }
 

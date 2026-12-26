@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { aConflict } from "../../__tests__/helpers/factories.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -17,7 +18,7 @@ let host: StagingHost;
 
 beforeEach(() => {
 	host = StagingHost.untilTestEnds();
-	host.stops({ op_type: "Merge" });
+	host.stops(aMerge());
 	host.holds({ conflicted: [aConflict("src/a.ts")] });
 	host.findsMarkersIn("src/a.ts");
 });

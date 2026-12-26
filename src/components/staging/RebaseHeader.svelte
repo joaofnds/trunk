@@ -1,15 +1,15 @@
 <script lang="ts">
 import AlertTriangle from "@lucide/svelte/icons/alert-triangle";
-import type { OperationInfo } from "../../lib/command-replies.js";
+import type { Operation } from "../../lib/command-replies.js";
 import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";
 
 interface Props {
-	operation: OperationInfo;
+	rebase: Extract<Operation, { readonly kind: "rebase" }>;
 	resolved: boolean;
 }
 
-const { operation, resolved }: Props = $props();
+const { rebase, resolved }: Props = $props();
 </script>
 
 {#if !resolved}
@@ -28,13 +28,13 @@ const { operation, resolved }: Props = $props();
 	class="h-bar shadow-hairline px-3 flex items-center justify-center gap-2 shrink-0 text-small text-text-muted"
 >
 	Rebasing
-	{#if operation.source_branch}
-		<BranchChip name={operation.source_branch} />
+	{#if rebase.branch}
+		<BranchChip name={rebase.branch} />
 	{/if}
 	onto
-	{#if operation.target_branch}
-		<BranchChip name={operation.target_branch} />
-	{:else if operation.onto_oid}
-		<CommitChip oid={operation.onto_oid} />
+	{#if rebase.onto?.branch}
+		<BranchChip name={rebase.onto.branch} />
+	{:else if rebase.onto}
+		<CommitChip oid={rebase.onto.commit} />
 	{/if}
 </div>

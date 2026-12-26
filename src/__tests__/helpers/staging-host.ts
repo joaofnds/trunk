@@ -4,7 +4,7 @@ import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
 	CommandError,
-	OperationInfo,
+	Operation,
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
 import {
@@ -90,18 +90,8 @@ export class StagingHost extends RepositoryReadHost {
 		});
 	}
 
-	stops(
-		operation: Partial<OperationInfo> & Pick<OperationInfo, "op_type">,
-	): void {
-		this.seedResponse("get_operation_state", {
-			source_branch: "feature",
-			target_branch: "main",
-			onto_oid: null,
-			progress: null,
-			rebase_message: null,
-			commit: null,
-			...operation,
-		} satisfies OperationInfo);
+	stops(operation: Operation): void {
+		this.seedResponse("get_operation_state", operation);
 	}
 
 	findsMarkersIn(...marked: readonly string[]): void {

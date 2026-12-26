@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_git::operation::in_progress::OperationType;
+use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::MergeBeginResult;
 
 fn one_commit() -> TestContext {
@@ -46,10 +46,6 @@ fn commit_file(ctx: &TestContext, path: &str) {
 
 fn head(ctx: &TestContext) -> git2::Oid {
     ctx.repo().head().unwrap().target().unwrap()
-}
-
-fn operation(ctx: &TestContext) -> OperationType {
-    ctx.get_operation_state().op_type
 }
 
 mod committing {
@@ -157,7 +153,7 @@ mod branching {
         let result = ctx.merge_branch_begin("feature").unwrap();
 
         assert!(matches!(result, MergeBeginResult::FastForwarded));
-        assert_eq!(operation(&ctx), OperationType::None);
+        assert_eq!(ctx.operation_under_way(), None);
         ctx.assert_file_content("feature.txt", "work");
         ctx.assert_commit_count(2);
     }
@@ -204,13 +200,13 @@ mod when_a_conflict_stops_the_operation {
     #[test]
     fn a_resolved_merge_is_committed() {
         let ctx = conflicted_file_txt();
-        assert_eq!(operation(&ctx), OperationType::Merge);
+        assert_eq!(ctx.operation_under_way(), Some(OperationKind::Merge));
 
         write(&ctx, "file.txt", "resolved content");
         ctx.mark_resolved("file.txt").unwrap();
         ctx.merge_continue("Merge commit").unwrap();
 
-        assert_eq!(operation(&ctx), OperationType::None);
+        assert_eq!(ctx.operation_under_way(), None);
         ctx.assert_status_clean();
         ctx.assert_head_message("Merge commit");
     }
@@ -221,7 +217,7 @@ mod when_a_conflict_stops_the_operation {
 
         ctx.merge_abort().unwrap();
 
-        assert_eq!(operation(&ctx), OperationType::None);
+        assert_eq!(ctx.operation_under_way(), None);
         ctx.assert_head_at("main");
         ctx.assert_file_content("file.txt", "main content");
     }
@@ -230,11 +226,11 @@ mod when_a_conflict_stops_the_operation {
     fn a_rebase_that_skips_the_commit_ends_on_the_other_branch() {
         let ctx = feature_diverged_from_main();
         ctx.rebase_branch("main").unwrap();
-        assert_eq!(operation(&ctx), OperationType::Rebase);
+        assert_eq!(ctx.operation_under_way(), Some(OperationKind::Rebase));
 
         ctx.rebase_skip().unwrap();
 
-        assert_eq!(operation(&ctx), OperationType::None);
+        assert_eq!(ctx.operation_under_way(), None);
         ctx.assert_head_at("feature");
         ctx.assert_file_content("file.txt", "main content");
     }
@@ -243,11 +239,11 @@ mod when_a_conflict_stops_the_operation {
     fn an_aborted_rebase_leaves_the_branch_as_it_was() {
         let ctx = feature_diverged_from_main();
         ctx.rebase_branch("main").unwrap();
-        assert_eq!(operation(&ctx), OperationType::Rebase);
+        assert_eq!(ctx.operation_under_way(), Some(OperationKind::Rebase));
 
         ctx.rebase_abort().unwrap();
 
-        assert_eq!(operation(&ctx), OperationType::None);
+        assert_eq!(ctx.operation_under_way(), None);
         ctx.assert_head_at("feature");
         ctx.assert_file_content("file.txt", "feature content");
     }
@@ -261,6 +257,6 @@ mod when_a_conflict_stops_the_operation {
             .unwrap_err();
 
         assert_eq!(error.code, Code::ConflictState);
-        assert_eq!(operation(&ctx), OperationType::CherryPick);
+        assert_eq!(ctx.operation_under_way(), Some(OperationKind::CherryPick));
     }
 }

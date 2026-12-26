@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { aMerge, aRebase } from "../../__tests__/helpers/operations.js";
 import { StagingHost } from "../../__tests__/helpers/staging-host.js";
-import type { OperationType } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 let host: StagingHost;
@@ -13,7 +13,7 @@ beforeEach(() => {
 describe(StagingPanel, () => {
 	describe("resizing the rebase form", () => {
 		beforeEach(async () => {
-			host.stops({ op_type: "Rebase", progress: "2/5" });
+			host.stops(aRebase());
 			await host.open();
 		});
 
@@ -75,13 +75,13 @@ describe(StagingPanel, () => {
 		});
 	});
 
-	it.each<{ state: string; operation: OperationType }>([
-		{ state: "nothing is in progress", operation: "None" },
-		{ state: "a merge is stopped", operation: "Merge" },
+	it.each([
+		{ state: "nothing is in progress", operation: null },
+		{ state: "a merge is stopped", operation: aMerge() },
 	])(
 		"draws the line above the form as no control while $state",
 		async ({ operation }) => {
-			host.stops({ op_type: operation });
+			host.seedResponse("get_operation_state", operation);
 
 			await host.open();
 

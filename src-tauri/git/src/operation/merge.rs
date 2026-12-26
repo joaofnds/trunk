@@ -5,7 +5,7 @@ use ts_rs::TS;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
-use crate::operation::in_progress::OperationType;
+use crate::operation::in_progress::OperationKind;
 use crate::operation::{commit, prepared_message};
 use crate::ref_name::RefName;
 use crate::write_gate;
@@ -117,7 +117,7 @@ fn merge(
 }
 
 fn is_merging(repo: &Repository) -> bool {
-    OperationType::of(repo) == OperationType::Merge
+    OperationKind::under_way(repo) == Some(OperationKind::Merge)
 }
 
 /// The name a user would type for the reference `branch` names: its short form,

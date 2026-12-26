@@ -1,5 +1,8 @@
 use std::path::{Path, PathBuf};
 
+use serde::Serialize;
+use ts_rs::TS;
+
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
@@ -10,6 +13,12 @@ use crate::rebase_plan::PlannedMessages;
 enum Backend {
     Merge,
     Apply,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Clone, Copy, TS)]
+pub struct RebaseProgress {
+    pub step: u32,
+    pub of: u32,
 }
 
 /// The files of one rebase. An apply-backend directory is also what `git am` leaves.
@@ -69,16 +78,16 @@ impl RebaseFiles {
     /// # Errors
     ///
     /// Returns `io_error` when a file will not read.
-    pub(crate) fn progress(&self) -> Result<Option<String>, TrunkError> {
+    pub(crate) fn progress(&self) -> Result<Option<RebaseProgress>, TrunkError> {
         let (step, last) = match self.backend {
             Backend::Merge => ("msgnum", "end"),
             Backend::Apply => ("next", "last"),
         };
 
         Ok(self
-            .text(step)?
-            .zip(self.text(last)?)
-            .map(|(step, last)| format!("{step}/{last}")))
+            .number(step)?
+            .zip(self.number(last)?)
+            .map(|(step, of)| RebaseProgress { step, of }))
     }
 
     /// The message the commit it stopped at will take, or none at a stop that commits
@@ -164,6 +173,11 @@ impl RebaseFiles {
 
     fn recorded(&self, file: &str) -> Result<Option<Vec<u8>>, TrunkError> {
         read_trimmed(&self.directory.join(file))
+    }
+
+    /// None as well where git has made the file and not yet written the number in it.
+    fn number(&self, file: &str) -> Result<Option<u32>, TrunkError> {
+        Ok(self.text(file)?.and_then(|text| text.parse().ok()))
     }
 
     fn text(&self, file: &str) -> Result<Option<String>, TrunkError> {

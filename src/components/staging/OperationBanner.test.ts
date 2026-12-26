@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { OperationInfo } from "../../lib/command-replies.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
@@ -13,25 +14,12 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-function makeInfo(overrides: Partial<OperationInfo> = {}): OperationInfo {
-	return {
-		op_type: "Merge",
-		source_branch: "feature",
-		target_branch: "main",
-		onto_oid: null,
-		progress: null,
-		rebase_message: null,
-		commit: null,
-		...overrides,
-	};
-}
-
 function renderBanner({
 	operation,
 	resolved = true,
 	message = null,
 }: {
-	operation: OperationInfo;
+	operation: ComponentProps<typeof OperationBanner>["operation"];
 	resolved?: boolean;
 	message?: string | null;
 }) {
@@ -51,18 +39,14 @@ function renderBanner({
 describe("OperationBanner", () => {
 	it("shows 'Merging' for merge operations", () => {
 		renderBanner({
-			operation: makeInfo({ op_type: "Merge" }),
+			operation: aMerge(),
 		});
 		expect(screen.getByText("Merging")).toBeInTheDocument();
 	});
 
 	it("shows source and target branch names", () => {
 		renderBanner({
-			operation: makeInfo({
-				op_type: "Merge",
-				source_branch: "feature",
-				target_branch: "main",
-			}),
+			operation: aMerge({ source: "feature", target: "main" }),
 		});
 		expect(screen.getByText("feature")).toBeInTheDocument();
 		expect(screen.getByText("main")).toBeInTheDocument();
@@ -72,7 +56,7 @@ describe("OperationBanner", () => {
 		"copies %s when its branch chip is pressed",
 		async (name) => {
 			renderBanner({
-				operation: makeInfo({ op_type: "Merge" }),
+				operation: aMerge(),
 			});
 
 			await fireEvent.click(screen.getByRole("button", { name }));
@@ -91,7 +75,7 @@ describe("OperationBanner", () => {
 
 		it("names only the branch merged into", () => {
 			renderBanner({
-				operation: makeInfo({ op_type: "Merge", source_branch: null }),
+				operation: aMerge({ source: null }),
 			});
 
 			expect(bannerText()).toBe("Merging into main");
@@ -100,7 +84,7 @@ describe("OperationBanner", () => {
 
 		it("names only the branch being merged", () => {
 			renderBanner({
-				operation: makeInfo({ op_type: "Merge", target_branch: null }),
+				operation: aMerge({ target: null }),
 			});
 
 			expect(bannerText()).toBe("Merging feature");
@@ -109,7 +93,7 @@ describe("OperationBanner", () => {
 
 	it("shows 'into' for merge instead of 'onto'", () => {
 		renderBanner({
-			operation: makeInfo({ op_type: "Merge" }),
+			operation: aMerge(),
 		});
 		expect(screen.getByText("into")).toBeInTheDocument();
 		expect(screen.queryByText("onto")).toBeNull();
@@ -117,7 +101,7 @@ describe("OperationBanner", () => {
 
 	it("does not show Continue/Skip/Abort for merge", () => {
 		renderBanner({
-			operation: makeInfo({ op_type: "Merge" }),
+			operation: aMerge(),
 		});
 		expect(screen.queryByText("Continue")).toBeNull();
 		expect(screen.queryByText("Skip")).toBeNull();
@@ -126,23 +110,23 @@ describe("OperationBanner", () => {
 
 	it("shows cherry-pick label", () => {
 		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
+			operation: { kind: "cherry_pick", commit: null },
 		});
 		expect(screen.getByText("Cherry-picking")).toBeInTheDocument();
 	});
 
 	it.each([
-		["CherryPick", "Cherry-picking"],
-		["Revert", "Reverting"],
-	] as const)("names the commit a %s applies", (op_type, label) => {
+		["cherry_pick", "Cherry-picking"],
+		["revert", "Reverting"],
+	] as const)("names the commit a %s applies", (kind, label) => {
 		renderBanner({
-			operation: makeInfo({
-				op_type,
+			operation: {
+				kind,
 				commit: {
 					oid: "abc1234def5678abc1234def5678abc1234def56",
 					summary: "Fix the parser",
 				},
-			}),
+			},
 		});
 
 		const banner = screen.getByText(label).parentElement;
@@ -151,7 +135,7 @@ describe("OperationBanner", () => {
 
 	it("shows revert label", () => {
 		renderBanner({
-			operation: makeInfo({ op_type: "Revert" }),
+			operation: { kind: "revert", commit: null },
 		});
 
 		expect(screen.getByText("Reverting")).toBeInTheDocument();
@@ -160,7 +144,7 @@ describe("OperationBanner", () => {
 
 describe.each([
 	{
-		op_type: "CherryPick",
+		kind: "cherry_pick",
 		abort: "cherry_pick_abort",
 		continue: "cherry_pick_continue",
 		message: "Side change\n",
@@ -171,7 +155,7 @@ describe.each([
 			"Nothing was left to commit, so the cherry-pick skipped that commit.",
 	},
 	{
-		op_type: "Revert",
+		kind: "revert",
 		abort: "revert_abort",
 		continue: "revert_continue",
 		message: 'Revert "x"\n\nThis reverts commit abc.',
@@ -180,8 +164,8 @@ describe.each([
 		aborted: "Revert aborted",
 		skipped: "Nothing was left to commit, so the revert skipped that commit.",
 	},
-] as const)("OperationBanner while a $op_type is stopped", (pick) => {
-	const operation = makeInfo({ op_type: pick.op_type });
+] as const)("OperationBanner while a $kind is stopped", (pick) => {
+	const operation = { kind: pick.kind, commit: null };
 
 	function needsAMessage() {
 		host.seedResponse("get_merge_message", pick.message);

@@ -5,12 +5,13 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aPushTarget } from "../../__tests__/helpers/git-names.js";
+import { aMerge, aRebase } from "../../__tests__/helpers/operations.js";
 import {
 	failRemote,
 	idleRemote,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { CommandError, OperationInfo } from "../../lib/command-replies.js";
+import type { CommandError, Operation } from "../../lib/command-replies.js";
 import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -18,19 +19,6 @@ import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
 let host: RepositoryReadHost;
 let changes: FakeRepositoryChanges;
-
-const NONE_OP: OperationInfo = {
-	op_type: "None",
-	source_branch: null,
-	target_branch: null,
-	onto_oid: null,
-	progress: null,
-	rebase_message: null,
-	commit: null,
-};
-
-const REBASE_OP: OperationInfo = { ...NONE_OP, op_type: "Rebase" };
-const MERGE_OP: OperationInfo = { ...NONE_OP, op_type: "Merge" };
 
 const PUSH_TARGET = aPushTarget("origin", "feature");
 
@@ -66,7 +54,7 @@ function announced(): string[] {
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	changes = new FakeRepositoryChanges();
-	host.seedResponse("get_operation_state", NONE_OP);
+	host.seedResponse("get_operation_state", null);
 	host.seedResponse("get_push_target", PUSH_TARGET);
 	host.accepts("git_pull", "git_push_force", "git_push_publish");
 	host.dialog.confirms();
@@ -557,12 +545,12 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 	});
 
 	it.each([
-		["rebase_conflict", REBASE_OP],
-		["merge_conflict", MERGE_OP],
+		["rebase_conflict", aRebase()],
+		["merge_conflict", aMerge()],
 	] as const)(
 		"keeps a pull stopped on %s up only while that operation is in progress",
 		async (code, stopped) => {
-			let op = stopped;
+			let op: Operation | null = stopped;
 			host.answers("get_operation_state", () => op);
 			const rs = await stateWith(err(code), "pull");
 			const clock = new FakeScheduler();
@@ -572,7 +560,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 			});
 			await screen.findByRole("alert");
 
-			op = NONE_OP;
+			op = null;
 			await changes.change("operation");
 			await waitFor(() => expect(clock.pending).toBe(1));
 			clock.flush();
@@ -598,7 +586,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 
 describe("PushRecoveryPrompt gate liveness", () => {
 	it("restores the recovery actions once the repo change clears the merge", async () => {
-		let op = MERGE_OP;
+		let op: Operation | null = aMerge();
 		host.answers("get_operation_state", () => op);
 		const clock = new FakeScheduler();
 		render(PushRecoveryPrompt, {
@@ -607,7 +595,7 @@ describe("PushRecoveryPrompt gate liveness", () => {
 		});
 		await screen.findByText("Dismiss");
 
-		op = NONE_OP;
+		op = null;
 		await changes.change("operation");
 		await waitFor(() => expect(clock.pending).toBe(1));
 		clock.flush();
@@ -630,12 +618,12 @@ describe("PushRecoveryPrompt gate liveness", () => {
 		await changes.change("operation");
 		expect(host.sent("get_operation_state")).toHaveLength(1);
 
-		first.release(MERGE_OP);
+		first.release(aMerge());
 		await waitFor(() => expect(scheduler.pending).toBe(1));
 		scheduler.advanceBy(200);
 
 		expect(host.sent("get_operation_state")).toHaveLength(2);
-		catchUp.release(NONE_OP);
+		catchUp.release(null);
 	});
 });
 
@@ -657,7 +645,7 @@ describe("PushRecoveryPrompt when the operation-state probe fails", () => {
 describe("PushRecoveryPrompt defensive gate", () => {
 	it("shows a message, not recovery actions, when a diverged push fails mid-operation", async () => {
 		const rs = await stateWith(err("non_fast_forward"));
-		host.seedResponse("get_operation_state", REBASE_OP);
+		host.seedResponse("get_operation_state", aRebase());
 
 		render(PushRecoveryPrompt, {
 			props: propsFor(rs),

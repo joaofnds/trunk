@@ -1,6 +1,6 @@
 use super::*;
 use crate::git_process::on_path;
-use crate::operation::in_progress::OperationType;
+use crate::operation::in_progress::OperationKind;
 use crate::test_repo::histories::on_feature_diverged_on_one_file;
 use crate::test_repo::{TestRepository, git, git_that_stops, stage};
 
@@ -42,7 +42,7 @@ fn resolve(repository: &TestRepository) {
 }
 
 fn is_rebasing(repository: &TestRepository) -> bool {
-    OperationType::of(&repository.repo()) == OperationType::Rebase
+    OperationKind::under_way(&repository.repo()) == Some(OperationKind::Rebase)
 }
 
 fn stopped_at(repository: &TestRepository) -> String {

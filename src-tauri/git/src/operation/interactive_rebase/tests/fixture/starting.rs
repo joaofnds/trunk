@@ -3,7 +3,7 @@ use super::todo_rows::{dropped, picked};
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_process::on_path;
-use crate::operation::in_progress::OperationType;
+use crate::operation::in_progress::{Operation, OperationKind};
 use crate::operation::interactive_rebase::source::read_rebase_source;
 use crate::operation::interactive_rebase::{
     RebaseStartResult, RebaseTodo, RebaseTodoAction, start,
@@ -39,7 +39,14 @@ pub(in super::super) fn start_from(
 }
 
 pub(in super::super) fn is_stopped(repository: &TestRepository) -> bool {
-    OperationType::of(&repository.repo()) == OperationType::Rebase
+    OperationKind::under_way(&repository.repo()) == Some(OperationKind::Rebase)
+}
+
+pub(in super::super) fn message_shown(repository: &TestRepository) -> Option<String> {
+    match Operation::under_way(&repository.repo()) {
+        Ok(Some(Operation::Rebase { message, .. })) => message,
+        other => panic!("no rebase is stopped: {other:?}"),
+    }
 }
 
 /// `Base`, `Kept` and `Dropped`, then a commit with `message` that conflicts without the

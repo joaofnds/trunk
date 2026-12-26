@@ -1,12 +1,11 @@
 use super::fixture::{
-    conflicting_once_one_is_dropped, dropped, four_commits, linear, picked,
+    conflicting_once_one_is_dropped, dropped, four_commits, linear, message_shown, picked,
     rebase_in_a_terminal_to_the_conflict, rebase_to_the_conflict, resolve_the_conflict, reworded,
     squashed, squashed_as, start_over,
 };
 use crate::git_process::on_path;
-use crate::operation::in_progress::OperationInfo;
 use crate::operation::rebase::{abort, resume, skip};
-use crate::test_repo::{TestRepository, stage};
+use crate::test_repo::stage;
 
 #[test]
 fn go_to_their_own_commit_past_a_squash_nobody_wrote_one_for() {
@@ -73,19 +72,13 @@ fn never_go_from_a_skipped_commit_to_another() {
 mod at_a_stop {
     use super::*;
 
-    fn shown(repository: &TestRepository) -> Option<String> {
-        OperationInfo::read(&repository.repo())
-            .unwrap()
-            .rebase_message
-    }
-
     #[test]
     fn are_the_ones_shown() {
         let (repository, ids) = conflicting_once_one_is_dropped("Conflicting");
 
         rebase_to_the_conflict(&repository, ids, reworded(ids[3], "Planned"));
 
-        assert_eq!(shown(&repository).as_deref(), Some("Planned"));
+        assert_eq!(message_shown(&repository).as_deref(), Some("Planned"));
     }
 
     #[test]

@@ -1,9 +1,9 @@
 use super::fixture::{
-    conflicting_once_one_is_dropped, four_commits, picked, rebase_in_a_terminal_to_the_conflict,
-    resolve_the_conflict, reworded, squashed, squashed_as, start_over,
+    conflicting_once_one_is_dropped, four_commits, message_shown, picked,
+    rebase_in_a_terminal_to_the_conflict, resolve_the_conflict, reworded, squashed, squashed_as,
+    start_over,
 };
 use crate::git_process::on_path;
-use crate::operation::in_progress::OperationInfo;
 use crate::operation::rebase::resume;
 use crate::test_repo::TestRepository;
 
@@ -53,10 +53,7 @@ fn are_shown_at_a_stop_without_the_list_of_conflicts_git_adds() {
 
     rebase_in_a_terminal_to_the_conflict(&repository);
 
-    let shown = OperationInfo::read(&repository.repo())
-        .unwrap()
-        .rebase_message;
-    assert_eq!(shown.as_deref(), Some(WITH_COMMENTS));
+    assert_eq!(message_shown(&repository).as_deref(), Some(WITH_COMMENTS));
 }
 
 #[test]

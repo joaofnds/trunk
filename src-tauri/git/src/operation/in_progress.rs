@@ -7,28 +7,33 @@ use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::operation::prepared_message;
 use crate::rebase_files::RebaseFiles;
+pub use crate::rebase_files::RebaseProgress;
 use crate::{head, operation_heads};
 
-#[derive(Debug, PartialEq, Eq, Serialize, Clone, Copy, TS)]
-pub enum OperationType {
-    None,
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum OperationKind {
     Merge,
     Rebase,
     CherryPick,
     Revert,
 }
 
-impl OperationType {
+impl OperationKind {
     #[must_use]
-    pub fn of(repo: &Repository) -> Self {
+    pub fn under_way(repo: &Repository) -> Option<Self> {
         match repo.state() {
-            RepositoryState::Merge => Self::Merge,
+            RepositoryState::Merge => Some(Self::Merge),
             RepositoryState::Rebase
             | RepositoryState::RebaseInteractive
-            | RepositoryState::RebaseMerge => Self::Rebase,
-            RepositoryState::CherryPick | RepositoryState::CherryPickSequence => Self::CherryPick,
-            RepositoryState::Revert | RepositoryState::RevertSequence => Self::Revert,
-            _ => Self::None,
+            | RepositoryState::RebaseMerge => Some(Self::Rebase),
+            RepositoryState::CherryPick | RepositoryState::CherryPickSequence => {
+                Some(Self::CherryPick)
+            }
+            RepositoryState::Revert | RepositoryState::RevertSequence => Some(Self::Revert),
+            RepositoryState::Clean
+            | RepositoryState::Bisect
+            | RepositoryState::ApplyMailbox
+            | RepositoryState::ApplyMailboxOrRebase => None,
         }
     }
 }
@@ -41,16 +46,32 @@ pub fn applies_several_commits(repo: &Repository) -> bool {
     )
 }
 
+/// Names and commits are absent where git recorded none, or none that says which one it is.
 #[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
-pub struct OperationInfo {
-    pub op_type: OperationType,
-    pub source_branch: Option<String>,
-    pub target_branch: Option<String>,
-    pub onto_oid: Option<CommitId>,
-    pub progress: Option<String>,
-    pub rebase_message: Option<String>,
-    /// The commit a cherry-pick applies or a revert undoes. None for a merge or a rebase.
-    pub commit: Option<OperationCommit>,
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Operation {
+    Merge {
+        source: Option<String>,
+        target: Option<String>,
+    },
+    Rebase {
+        branch: Option<String>,
+        onto: Option<RebaseOnto>,
+        progress: Option<RebaseProgress>,
+        message: Option<String>,
+    },
+    CherryPick {
+        commit: Option<OperationCommit>,
+    },
+    Revert {
+        commit: Option<OperationCommit>,
+    },
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
+pub struct RebaseOnto {
+    pub commit: CommitId,
+    pub branch: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
@@ -59,78 +80,63 @@ pub struct OperationCommit {
     pub summary: String,
 }
 
-impl OperationInfo {
+impl Operation {
     /// # Errors
     ///
     /// Returns `io_error` when a file git recorded the operation in will not read,
     /// `invalid_oid` when one names no commit, and the git error when HEAD, a branch or a
     /// commit will not read.
-    pub fn read(repo: &Repository) -> Result<Self, TrunkError> {
-        let info = match OperationType::of(repo) {
-            OperationType::None => operation(OperationType::None),
-            OperationType::Merge => merge_in_progress(repo)?,
-            OperationType::Rebase => rebase_in_progress(repo)?,
-            OperationType::CherryPick => Self {
-                commit: operation_heads::cherry_pick_head(repo)?.map(named),
-                ..operation(OperationType::CherryPick)
-            },
-            OperationType::Revert => Self {
-                commit: operation_heads::revert_head(repo)?.map(named),
-                ..operation(OperationType::Revert)
-            },
+    pub fn under_way(repo: &Repository) -> Result<Option<Self>, TrunkError> {
+        let Some(kind) = OperationKind::under_way(repo) else {
+            return Ok(None);
         };
 
-        Ok(info)
+        match kind {
+            OperationKind::Merge => merge_in_progress(repo).map(Some),
+            OperationKind::Rebase => rebase_in_progress(repo),
+            OperationKind::CherryPick => Ok(Some(Self::CherryPick {
+                commit: operation_heads::cherry_pick_head(repo)?.map(named),
+            })),
+            OperationKind::Revert => Ok(Some(Self::Revert {
+                commit: operation_heads::revert_head(repo)?.map(named),
+            })),
+        }
     }
 }
 
-const fn operation(op_type: OperationType) -> OperationInfo {
-    OperationInfo {
-        op_type,
-        source_branch: None,
-        target_branch: None,
-        onto_oid: None,
-        progress: None,
-        rebase_message: None,
-        commit: None,
-    }
-}
-
-fn merge_in_progress(repo: &Repository) -> Result<OperationInfo, TrunkError> {
+fn merge_in_progress(repo: &Repository) -> Result<Operation, TrunkError> {
     let message = prepared_message::read(repo)?;
-    let source_branch = match extract_merge_source(message.as_deref()) {
+    let source = match extract_merge_source(message.as_deref()) {
         Some(named) => Some(named),
         None => merge_head_branch(repo)?,
     };
 
-    Ok(OperationInfo {
-        source_branch,
-        target_branch: head::reference(repo)?.map(|head| lossy(head.shorthand_bytes())),
-        ..operation(OperationType::Merge)
+    Ok(Operation::Merge {
+        source,
+        target: head::reference(repo)?.map(|head| lossy(head.shorthand_bytes())),
     })
 }
 
-fn rebase_in_progress(repo: &Repository) -> Result<OperationInfo, TrunkError> {
+fn rebase_in_progress(repo: &Repository) -> Result<Option<Operation>, TrunkError> {
     let Some(rebase) = RebaseFiles::of(repo.path()) else {
-        return Ok(operation(OperationType::None));
+        return Ok(None);
     };
 
     let rebased = rebase.head_name()?;
-    let onto_oid = rebase.onto()?;
-    let target_branch = match onto_oid {
-        Some(oid) => branch_at(repo, oid)?,
+    let onto = match rebase.onto()? {
+        Some(commit) => Some(RebaseOnto {
+            commit,
+            branch: branch_at(repo, commit)?,
+        }),
         None => None,
     };
 
-    Ok(OperationInfo {
-        source_branch: rebased
-            .map(|name| lossy(name.strip_prefix(b"refs/heads/").unwrap_or(&name))),
-        target_branch,
-        onto_oid,
+    Ok(Some(Operation::Rebase {
+        branch: rebased.map(|name| lossy(name.strip_prefix(b"refs/heads/").unwrap_or(&name))),
+        onto,
         progress: rebase.progress()?,
-        rebase_message: rebase.message()?,
-        ..operation(OperationType::Rebase)
-    })
+        message: rebase.message()?,
+    }))
 }
 
 fn named(commit: git2::Commit<'_>) -> OperationCommit {

@@ -4,7 +4,7 @@ use git2::{Commit, IndexEntry, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
-use crate::operation::in_progress::{OperationType, extract_merge_source};
+use crate::operation::in_progress::{OperationKind, extract_merge_source};
 use crate::operation::prepared_message;
 use crate::operation_heads::{cherry_pick_head, merge_heads, rebase_head};
 use crate::{head, tree_entry};
@@ -33,12 +33,15 @@ pub(super) fn incoming_label(
     repo: &Repository,
     side: &IndexEntry,
 ) -> Result<Option<String>, TrunkError> {
-    let operation = OperationType::of(repo);
+    let Some(operation) = OperationKind::under_way(repo) else {
+        return Ok(None);
+    };
+
     let incoming = match operation {
-        OperationType::Merge => only_merged_commit(repo)?,
-        OperationType::CherryPick => cherry_pick_head(repo)?,
-        OperationType::Rebase => rebase_head(repo)?,
-        OperationType::Revert | OperationType::None => None,
+        OperationKind::Merge => only_merged_commit(repo)?,
+        OperationKind::CherryPick => cherry_pick_head(repo)?,
+        OperationKind::Rebase => rebase_head(repo)?,
+        OperationKind::Revert => None,
     };
     let Some(commit) = incoming else {
         return Ok(None);
@@ -51,9 +54,9 @@ pub(super) fn incoming_label(
     let id = CommitId::from(commit.id()).short();
 
     Ok(Some(match operation {
-        OperationType::Merge => merged_name(repo, &commit)?.unwrap_or(id),
-        OperationType::Rebase => format!("Replaying {id}"),
-        OperationType::CherryPick | OperationType::Revert | OperationType::None => id,
+        OperationKind::Merge => merged_name(repo, &commit)?.unwrap_or(id),
+        OperationKind::Rebase => format!("Replaying {id}"),
+        OperationKind::CherryPick | OperationKind::Revert => id,
     }))
 }
 

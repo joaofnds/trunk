@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aConflict, makeFile } from "../../__tests__/helpers/factories.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -35,7 +36,7 @@ let host: StagingHost;
 
 beforeEach(() => {
 	host = StagingHost.untilTestEnds();
-	host.stops({ op_type: "Merge" });
+	host.stops(aMerge());
 	host.holds({
 		conflicted: CONFLICTS,
 		staged: [makeFile("src/main.ts", "New")],

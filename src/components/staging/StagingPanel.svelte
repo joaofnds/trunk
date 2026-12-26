@@ -201,8 +201,8 @@ function setFoldersExpanded(expanded: boolean) {
 			onsetexpanded={setFoldersExpanded}
 			{ontreeviewtoggle}
 		/>
-		{#if operation && rebasing}
-			<RebaseHeader {operation} {resolved} />
+		{#if operation?.kind === "rebase"}
+			<RebaseHeader rebase={operation} {resolved} />
 		{:else if operation}
 			<OperationBanner {operation} {stopped} {resolved} />
 		{/if}
@@ -251,9 +251,9 @@ function setFoldersExpanded(expanded: boolean) {
 			{/if}
 		</div>
 
-		{#if operation && rebasing}
+		{#if operation?.kind === "rebase"}
 			<RebaseFooter
-				{operation}
+				rebase={operation}
 				{stopped}
 				{resolved}
 				bind:height={rebaseFooterHeight}

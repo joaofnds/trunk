@@ -1,11 +1,11 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aConflict } from "../../__tests__/helpers/factories.js";
+import { aRebase } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { buttonStates } from "../../__tests__/helpers/staging-panel.js";
-import type { OperationType } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
 import StagingPanel from "./StagingPanel.svelte";
 
@@ -18,11 +18,7 @@ beforeEach(() => {
 describe(StagingPanel, () => {
 	describe("while a rebase is stopped at a commit", () => {
 		beforeEach(() => {
-			host.stops({
-				op_type: "Rebase",
-				progress: "2/5",
-				rebase_message: "reword the parser",
-			});
+			host.stops(aRebase({ message: "reword the parser" }));
 		});
 
 		it.each(["feature", "main"])(
@@ -38,12 +34,7 @@ describe(StagingPanel, () => {
 
 		it("copies the full SHA it rebases onto when no branch points there", async () => {
 			const onto = "7d6008b2c4e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7";
-			host.stops({
-				op_type: "Rebase",
-				target_branch: null,
-				onto_oid: onto,
-				progress: "2/5",
-			});
+			host.stops(aRebase({ onto: { commit: onto, branch: null } }));
 			await host.open();
 
 			await press("7d6008b");
@@ -61,11 +52,9 @@ describe(StagingPanel, () => {
 		});
 
 		it("shows every line of the commit's message", async () => {
-			host.stops({
-				op_type: "Rebase",
-				progress: "2/5",
-				rebase_message: "#12 reword the parser\n\n# Why\nit is slow",
-			});
+			host.stops(
+				aRebase({ message: "#12 reword the parser\n\n# Why\nit is slow" }),
+			);
 
 			await host.open();
 
@@ -140,10 +129,10 @@ describe(StagingPanel, () => {
 		);
 	});
 
-	it.each<OperationType>(["CherryPick", "Revert"])(
+	it.each(["cherry_pick", "revert"] as const)(
 		"keeps Continue off while a stopped %s still has a conflicted file",
-		async (operation) => {
-			host.stops({ op_type: operation });
+		async (kind) => {
+			host.stops({ kind, commit: null });
 			host.holds({ conflicted: [aConflict("src/a.ts")] });
 
 			await host.open();

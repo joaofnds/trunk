@@ -1,26 +1,22 @@
 <script lang="ts">
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import GitMerge from "@lucide/svelte/icons/git-merge";
-import type { OperationInfo } from "../../lib/command-replies.js";
+import type { Operation } from "../../lib/command-replies.js";
 import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";
 
 interface Props {
-	operation: OperationInfo;
+	operation: Exclude<Operation, { readonly kind: "rebase" }>;
 	stopped: StoppedOperation;
 	resolved: boolean;
 }
 
 const { operation, stopped, resolved }: Props = $props();
 
-const merging = $derived(operation.op_type === "Merge");
-const picking = $derived(
-	operation.op_type === "CherryPick" || operation.op_type === "Revert"
-		? operation.op_type
-		: null,
-);
+const merging = $derived(operation.kind === "merge");
+const picking = $derived(operation.kind === "merge" ? null : operation.kind);
 </script>
 
 <div
@@ -44,18 +40,20 @@ const picking = $derived(
 	<div
 		class="text-callout text-text flex-1 overflow-hidden flex items-center gap-1 whitespace-nowrap"
 	>
-		{#if merging}
+		{#if operation.kind === "merge"}
 			<span class="shrink-0">Merging</span>
-			{#if operation.source_branch !== null}
-				<BranchChip name={operation.source_branch} />
+			{#if operation.source !== null}
+				<BranchChip name={operation.source} />
 			{/if}
-			{#if operation.target_branch !== null}
+			{#if operation.target !== null}
 				<span class="shrink-0">into</span>
-				<BranchChip name={operation.target_branch} />
+				<BranchChip name={operation.target} />
 			{/if}
 		{:else}
 			<span class="shrink-0"
-				>{picking === "CherryPick" ? "Cherry-picking" : "Reverting"}</span
+				>{operation.kind === "cherry_pick"
+					? "Cherry-picking"
+					: "Reverting"}</span
 			>
 			{#if operation.commit !== null}
 				<CommitChip oid={operation.commit.oid} />

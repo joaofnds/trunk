@@ -5,7 +5,7 @@ const MAX_HEIGHT = 500;
 </script>
 
 <script lang="ts">
-import type { OperationInfo } from "../../lib/command-replies.js";
+import type { Operation } from "../../lib/command-replies.js";
 import { joinMessage, splitMessage } from "../../lib/message-parts.js";
 import { followDrag } from "../../lib/pointer-drag.js";
 import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
@@ -16,18 +16,17 @@ import TextField from "../../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 
 interface Props {
-	operation: OperationInfo;
+	rebase: Extract<Operation, { readonly kind: "rebase" }>;
 	stopped: StoppedOperation;
 	resolved: boolean;
 	height: number;
 }
 
-let { operation, stopped, resolved, height = $bindable() }: Props = $props();
+let { rebase, stopped, resolved, height = $bindable() }: Props = $props();
 
-const step = $derived(operation.progress?.split("/") ?? []);
 // The message as text, so a read that finds the rebase at the same commit
 // leaves what the user typed.
-const stoppedMessage = $derived(operation.rebase_message ?? "");
+const stoppedMessage = $derived(rebase.message ?? "");
 const given = $derived(splitMessage(stoppedMessage));
 let summary = $derived(given.summary);
 let body = $derived(given.body);
@@ -63,7 +62,8 @@ function startResize(press: MouseEvent) {
 	data-testid="rebase-footer"
 >
 	<div class="text-small leading-normal text-text-muted mb-1">
-		Rebasing commit {step[0] ?? "?"} out of {step[1] ?? "?"}
+		Rebasing commit {rebase.progress?.step ?? "?"} out of
+		{rebase.progress?.of ?? "?"}
 	</div>
 	<TextField
 		prose
@@ -106,7 +106,7 @@ function startResize(press: MouseEvent) {
 			<Button
 				size="lg"
 				variant="danger"
-				onclick={() => stopped.abort("Rebase")}
+				onclick={() => stopped.abort("rebase")}
 				busy={stopped.isRunning("abort")}
 				disabled={stopped.isHeld("abort")}
 			>

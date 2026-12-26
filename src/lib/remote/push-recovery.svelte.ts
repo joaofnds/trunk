@@ -160,7 +160,7 @@ export class PushRecovery {
 			const operation = await safeInvoke("get_operation_state", { path });
 			if (!isCurrent()) return;
 
-			const idle = operation.op_type === "None";
+			const idle = operation === null;
 			this.#operation = idle ? "none" : "in_progress";
 			if (idle && reportsAStop(failure.error)) this.dismiss();
 		} catch {

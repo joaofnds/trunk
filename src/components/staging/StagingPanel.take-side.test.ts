@@ -5,6 +5,7 @@ import {
 	gitMergedRegion,
 	mergedRegion,
 } from "../../__tests__/helpers/factories.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { REVISION, StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { fileRow } from "../../__tests__/helpers/staging-panel.js";
@@ -33,7 +34,7 @@ let host: StagingHost;
 
 beforeEach(() => {
 	host = StagingHost.untilTestEnds();
-	host.stops({ op_type: "Merge" });
+	host.stops(aMerge());
 	host.holds({ conflicted: [aConflict("src/a.ts")] });
 	host.seedResponse("can_take_sides", true);
 	host.seedResponse("get_merge_sides", SIDES);

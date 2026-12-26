@@ -7,20 +7,38 @@ use crate::test_repo::{TestRepository, fixture, keep_an_unreadable_git_file, kee
 
 #[test]
 fn a_repository_at_rest_has_nothing_under_way() {
-    let info = OperationInfo::read(&one_commit().repo()).unwrap();
+    let operation = Operation::under_way(&one_commit().repo()).unwrap();
 
-    assert_eq!(
-        info,
-        OperationInfo {
-            op_type: OperationType::None,
-            source_branch: None,
-            target_branch: None,
-            onto_oid: None,
-            progress: None,
-            rebase_message: None,
-            commit: None,
-        }
-    );
+    assert_eq!(operation, None);
+}
+
+mod an_operation_trunk_does_not_show {
+    use super::*;
+
+    fn is_left_out(git_file: &str) {
+        let repository = one_commit();
+        keep_git_files(&repository.repo(), &[(git_file, "")]);
+
+        let operation = Operation::under_way(&repository.repo()).unwrap();
+
+        assert_ne!(repository.repo().state(), RepositoryState::Clean);
+        assert_eq!(operation, None);
+    }
+
+    #[test]
+    fn is_a_bisect() {
+        is_left_out("BISECT_LOG");
+    }
+
+    #[test]
+    fn is_a_mailbox_of_patches_being_applied() {
+        is_left_out("rebase-apply/applying");
+    }
+
+    #[test]
+    fn is_a_patch_git_does_not_say_who_applies() {
+        is_left_out("rebase-apply/next");
+    }
 }
 
 mod a_merge {
@@ -35,15 +53,10 @@ mod a_merge {
         repository
     }
 
-    fn into_main(source_branch: Option<&str>) -> OperationInfo {
-        OperationInfo {
-            op_type: OperationType::Merge,
-            source_branch: source_branch.map(str::to_owned),
-            target_branch: Some("main".to_owned()),
-            onto_oid: None,
-            progress: None,
-            rebase_message: None,
-            commit: None,
+    fn into_main(source: Option<&str>) -> Operation {
+        Operation::Merge {
+            source: source.map(str::to_owned),
+            target: Some("main".to_owned()),
         }
     }
 
@@ -51,18 +64,18 @@ mod a_merge {
     fn goes_by_the_branch_its_message_names() {
         let repository = stopped_with_message("Merge branch 'topic'\n");
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, into_main(Some("topic")));
+        assert_eq!(operation, Some(into_main(Some("topic"))));
     }
 
     #[test]
     fn goes_by_the_branch_its_message_names_before_the_one_it_goes_into() {
         let repository = stopped_with_message("Merge branch 'topic' into devel\n");
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, into_main(Some("topic")));
+        assert_eq!(operation, Some(into_main(Some("topic"))));
     }
 
     #[test]
@@ -71,27 +84,27 @@ mod a_merge {
             "Merge branch 'topic' of https://example.invalid/remote into main\n",
         );
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, into_main(Some("topic")));
+        assert_eq!(operation, Some(into_main(Some("topic"))));
     }
 
     #[test]
     fn goes_by_the_remote_tracking_branch_its_message_names() {
         let repository = stopped_with_message("Merge remote-tracking branch 'origin/topic'\n");
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, into_main(Some("origin/topic")));
+        assert_eq!(operation, Some(into_main(Some("origin/topic"))));
     }
 
     #[test]
     fn goes_by_the_tag_its_message_names() {
         let repository = stopped_with_message("Merge tag 'v1'\n");
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, into_main(Some("v1")));
+        assert_eq!(operation, Some(into_main(Some("v1"))));
     }
 
     mod whose_message_names_no_branch {
@@ -101,9 +114,9 @@ mod a_merge {
         fn goes_by_the_branch_at_the_commit_it_merges() {
             let repository = stopped_with_message("Bring in the feature work\n");
 
-            let info = OperationInfo::read(&repository.repo()).unwrap();
+            let operation = Operation::under_way(&repository.repo()).unwrap();
 
-            assert_eq!(info, into_main(Some("feature")));
+            assert_eq!(operation, Some(into_main(Some("feature"))));
         }
 
         #[test]
@@ -113,9 +126,9 @@ mod a_merge {
             let mut feature = repo.find_branch("feature", BranchType::Local).unwrap();
             feature.delete().unwrap();
 
-            let info = OperationInfo::read(&repo).unwrap();
+            let operation = Operation::under_way(&repo).unwrap();
 
-            assert_eq!(info, into_main(None));
+            assert_eq!(operation, Some(into_main(None)));
         }
 
         #[test]
@@ -125,9 +138,9 @@ mod a_merge {
             let merged = repo.find_commit(repository.id_of("feature").oid()).unwrap();
             repo.branch("release", &merged, false).unwrap();
 
-            let info = OperationInfo::read(&repo).unwrap();
+            let operation = Operation::under_way(&repo).unwrap();
 
-            assert_eq!(info, into_main(None));
+            assert_eq!(operation, Some(into_main(None)));
         }
     }
 
@@ -137,7 +150,7 @@ mod a_merge {
         keep_git_files(&repo, &[("MERGE_HEAD", "")]);
         keep_an_unreadable_git_file(&repo, "MERGE_MSG");
 
-        let refused = OperationInfo::read(&repo).unwrap_err();
+        let refused = Operation::under_way(&repo).unwrap_err();
 
         assert_eq!(refused.code, Code::IoError);
     }
@@ -146,39 +159,34 @@ mod a_merge {
 mod an_operation_on_one_commit {
     use super::*;
 
-    fn on_the_second_commit(head: &str, op_type: OperationType) {
+    fn on_the_second_commit(
+        head: &str,
+        operation: impl FnOnce(Option<OperationCommit>) -> Operation,
+    ) {
         let TwoCommits {
             repository, second, ..
         } = two_commits();
         keep_git_files(&repository.repo(), &[(head, &format!("{second}\n"))]);
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let under_way = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(
-            info,
-            OperationInfo {
-                op_type,
-                source_branch: None,
-                target_branch: None,
-                onto_oid: None,
-                progress: None,
-                rebase_message: None,
-                commit: Some(OperationCommit {
-                    oid: second,
-                    summary: "Second commit".to_owned(),
-                }),
-            }
-        );
+        let commit = Some(OperationCommit {
+            oid: second,
+            summary: "Second commit".to_owned(),
+        });
+        assert_eq!(under_way, Some(operation(commit)));
     }
 
     #[test]
     fn names_the_commit_a_cherry_pick_applies() {
-        on_the_second_commit("CHERRY_PICK_HEAD", OperationType::CherryPick);
+        on_the_second_commit("CHERRY_PICK_HEAD", |commit| Operation::CherryPick {
+            commit,
+        });
     }
 
     #[test]
     fn names_the_commit_a_revert_undoes() {
-        on_the_second_commit("REVERT_HEAD", OperationType::Revert);
+        on_the_second_commit("REVERT_HEAD", |commit| Operation::Revert { commit });
     }
 }
 
@@ -197,15 +205,15 @@ mod a_rebase {
         rebase::start(&repository.repo(), &main, on_path).unwrap();
     }
 
-    fn of_feature(target_branch: Option<&str>, onto_oid: CommitId) -> OperationInfo {
-        OperationInfo {
-            op_type: OperationType::Rebase,
-            source_branch: Some("feature".to_owned()),
-            target_branch: target_branch.map(str::to_owned),
-            onto_oid: Some(onto_oid),
-            progress: Some("1/1".to_owned()),
-            rebase_message: Some("Feature commit".to_owned()),
-            commit: None,
+    fn of_feature(onto_branch: Option<&str>, onto: CommitId) -> Operation {
+        Operation::Rebase {
+            branch: Some("feature".to_owned()),
+            onto: Some(RebaseOnto {
+                commit: onto,
+                branch: onto_branch.map(str::to_owned),
+            }),
+            progress: Some(RebaseProgress { step: 1, of: 1 }),
+            message: Some("Feature commit".to_owned()),
         }
     }
 
@@ -214,9 +222,12 @@ mod a_rebase {
         let repository = on_feature_diverged_on_one_file();
         stop_on_main(&repository);
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, of_feature(Some("main"), repository.id_of("main")));
+        assert_eq!(
+            operation,
+            Some(of_feature(Some("main"), repository.id_of("main")))
+        );
     }
 
     #[test]
@@ -225,9 +236,12 @@ mod a_rebase {
         repository.set_config(&[("rebase.backend", "apply")]);
         stop_on_main(&repository);
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, of_feature(Some("main"), repository.id_of("main")));
+        assert_eq!(
+            operation,
+            Some(of_feature(Some("main"), repository.id_of("main")))
+        );
     }
 
     #[test]
@@ -240,9 +254,9 @@ mod a_rebase {
             &["branch", "--force", "main", "main~1"],
         );
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, of_feature(None, onto));
+        assert_eq!(operation, Some(of_feature(None, onto)));
     }
 
     #[test]
@@ -251,9 +265,9 @@ mod a_rebase {
         git(repository.repo_path(), &["branch", "hotfix", "main"]);
         stop_on_main(&repository);
 
-        let info = OperationInfo::read(&repository.repo()).unwrap();
+        let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(info, of_feature(None, repository.id_of("main")));
+        assert_eq!(operation, Some(of_feature(None, repository.id_of("main"))));
     }
 }
 
@@ -262,7 +276,7 @@ fn a_rebase_is_not_reported_without_its_branch_when_that_will_not_read() {
     let (_dir, repo) = fixture();
     keep_an_unreadable_git_file(&repo, "rebase-merge/head-name");
 
-    let refused = OperationInfo::read(&repo).unwrap_err();
+    let refused = Operation::under_way(&repo).unwrap_err();
 
     assert_eq!(refused.code, Code::IoError);
 }

@@ -28,7 +28,7 @@ const { stopped, resolved }: Props = $props();
 		<Button
 			size="lg"
 			variant="danger"
-			onclick={() => stopped.abort("Merge")}
+			onclick={() => stopped.abort("merge")}
 			busy={stopped.isRunning("abort")}
 			disabled={stopped.isHeld("abort")}
 		>

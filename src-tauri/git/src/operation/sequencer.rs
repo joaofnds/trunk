@@ -7,7 +7,7 @@ use ts_rs::TS;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
 use crate::operation::commit;
-use crate::operation::in_progress::{OperationType, applies_several_commits};
+use crate::operation::in_progress::{OperationKind, applies_several_commits};
 use crate::{status, write_gate};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -100,7 +100,7 @@ impl Sequencer {
     }
 
     fn is_in_progress(self, repo: &Repository) -> bool {
-        OperationType::of(repo) == self.operation_type()
+        OperationKind::under_way(repo) == Some(self.kind())
     }
 
     pub(super) fn has_nothing_to_commit(self, repo: &Repository) -> Result<bool, TrunkError> {
@@ -151,10 +151,10 @@ impl Sequencer {
         TrunkError::new(code, refusal(output))
     }
 
-    const fn operation_type(self) -> OperationType {
+    const fn kind(self) -> OperationKind {
         match self {
-            Self::CherryPick => OperationType::CherryPick,
-            Self::Revert => OperationType::Revert,
+            Self::CherryPick => OperationKind::CherryPick,
+            Self::Revert => OperationKind::Revert,
         }
     }
 

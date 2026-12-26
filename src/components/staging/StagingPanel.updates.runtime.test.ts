@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { aRebase } from "../../__tests__/helpers/operations.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import UpdateStagingHarness from "../../__tests__/helpers/update-staging-harness.svelte";
@@ -15,15 +16,7 @@ beforeEach(() => {
 afterEach(() => setUpdateFrozen(false));
 
 async function openPausedRebase(message: string) {
-	host.seedResponse("get_operation_state", {
-		op_type: "Rebase",
-		source_branch: "feature",
-		target_branch: "main",
-		onto_oid: null,
-		progress: "2/5",
-		rebase_message: message,
-		commit: null,
-	});
+	host.seedResponse("get_operation_state", aRebase({ message }));
 	const installed: string[] = [];
 	const preparation = new UpdatePreparation({
 		prepare: async () => anUpdatePermit("permit"),

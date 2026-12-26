@@ -2,7 +2,7 @@ import { onDestroy } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type {
 	FileStatus,
-	OperationInfo,
+	Operation,
 	WorkingTreeStatus,
 } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
@@ -27,7 +27,7 @@ const NO_FILES: readonly FileStatus[] = [];
  *  initialisation. */
 export class WorkingTree {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
-	#operation = $state.raw<OperationInfo | null>(null);
+	#operation = $state.raw<Operation | null>(null);
 	#bare = $state(false);
 	/** A read that began before the last change does not put an older status
 	 *  back. */
@@ -57,17 +57,16 @@ export class WorkingTree {
 		return this.#bare;
 	}
 
-	get operation(): OperationInfo | null {
-		const operation = this.#operation;
-		return operation?.op_type === "None" ? null : operation;
+	get operation(): Operation | null {
+		return this.#operation;
 	}
 
 	get merging(): boolean {
-		return this.operation?.op_type === "Merge";
+		return this.operation?.kind === "merge";
 	}
 
 	get rebasing(): boolean {
-		return this.operation?.op_type === "Rebase";
+		return this.operation?.kind === "rebase";
 	}
 
 	get resolved(): boolean {

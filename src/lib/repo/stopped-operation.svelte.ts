@@ -1,4 +1,4 @@
-import type { OperationType } from "../command-replies.js";
+import type { Operation } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
@@ -19,28 +19,28 @@ interface Abort {
 	readonly done: string;
 }
 
-const ABORTS: Record<Exclude<OperationType, "None">, Abort> = {
-	Merge: {
+const ABORTS: Record<Operation["kind"], Abort> = {
+	merge: {
 		command: "merge_abort",
 		question:
 			"Abort merge? This will discard all merge progress and return to the previous state.",
 		title: "Abort Merge",
 		done: "Merge aborted",
 	},
-	Rebase: {
+	rebase: {
 		command: "rebase_abort",
 		question: "Abort rebase? This will return to the pre-rebase state.",
 		title: "Abort Rebase",
 		done: "Rebase aborted",
 	},
-	CherryPick: {
+	cherry_pick: {
 		command: "cherry_pick_abort",
 		question:
 			"Abort cherry-pick? This will discard the in-progress cherry-pick and return to the previous state.",
 		title: "Abort Cherry-pick",
 		done: "Cherry-pick aborted",
 	},
-	Revert: {
+	revert: {
 		command: "revert_abort",
 		question:
 			"Abort revert? This will discard the in-progress revert and return to the previous state.",
@@ -56,14 +56,14 @@ interface Continuation {
 	readonly editorTitle: string;
 }
 
-const CONTINUATIONS: Record<"CherryPick" | "Revert", Continuation> = {
-	CherryPick: {
+const CONTINUATIONS: Record<"cherry_pick" | "revert", Continuation> = {
+	cherry_pick: {
 		command: "cherry_pick_continue",
 		noun: "cherry-pick",
 		done: "Cherry-pick completed",
 		editorTitle: "Cherry-pick commit message",
 	},
-	Revert: {
+	revert: {
 		command: "revert_continue",
 		noun: "revert",
 		done: "Revert completed",
@@ -114,9 +114,9 @@ export class StoppedOperation {
 		);
 	}
 
-	continuePick(type: keyof typeof CONTINUATIONS): Promise<void> {
+	continuePick(kind: keyof typeof CONTINUATIONS): Promise<void> {
 		return this.#run("continue", "Continue failed", () =>
-			this.#conclude(CONTINUATIONS[type]),
+			this.#conclude(CONTINUATIONS[kind]),
 		);
 	}
 
@@ -126,8 +126,8 @@ export class StoppedOperation {
 		);
 	}
 
-	async abort(type: keyof typeof ABORTS): Promise<void> {
-		const { command, question, title, done } = ABORTS[type];
+	async abort(kind: Operation["kind"]): Promise<void> {
+		const { command, question, title, done } = ABORTS[kind];
 		const agreed = await ask(question, {
 			title,
 			kind: "warning",
