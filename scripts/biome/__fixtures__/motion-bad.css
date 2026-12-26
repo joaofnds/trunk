@@ -1,0 +1,6 @@
+.bad { transition: opacity 80ms ease; }
+.bad { transition: background 0.15s; }
+.bad { transition: opacity var(--duration-fast), transform 1s; }
+.bad { transition-duration: 200ms; }
+.bad { animation: flash 0.6s ease-out; }
+.bad { animation-duration: .2s; }

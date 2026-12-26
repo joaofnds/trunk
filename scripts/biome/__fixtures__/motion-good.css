@@ -1,0 +1,7 @@
+.good { transition: opacity var(--duration-fast) var(--ease-standard); }
+.good { transition: opacity var(--duration-fast), transform var(--duration-fast); }
+.good { transition: none; }
+.good { transition-duration: var(--duration-fast); }
+.good { animation: flash-2s var(--diff-flash-duration) ease-out; }
+.good { animation: none; }
+.good { --duration-fast: 150ms; }

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Attachment } from "svelte/attachments";
 import { fly } from "svelte/transition";
-import { motionDuration } from "../lib/motion-duration.js";
+import { FAST_MS, motionDuration } from "../lib/motion-duration.js";
 import { plural } from "../lib/plural.js";
 import { getScheduler } from "../lib/scheduler.js";
 import {
@@ -95,7 +95,7 @@ function revealEnd() {
 				<div
 					class="pointer-events-auto"
 					{@attach closesItself(toast)}
-					transition:fly={{ y: 8, duration: motionDuration(150) }}
+					transition:fly={{ y: 8, duration: motionDuration(FAST_MS) }}
 				>
 					<ToastCard
 						tone={TONE[toast.kind]}

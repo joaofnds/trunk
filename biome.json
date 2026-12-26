@@ -32,7 +32,8 @@
 	"plugins": [
 		"./scripts/biome/tokens-color.grit",
 		"./scripts/biome/tokens-type.grit",
-		"./scripts/biome/tokens-length.grit"
+		"./scripts/biome/tokens-length.grit",
+		"./scripts/biome/tokens-motion.grit"
 	],
 	"linter": {
 		"enabled": true,

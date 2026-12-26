@@ -306,6 +306,7 @@ describe("Row", () => {
 				"opacity-0",
 				"group-hover:opacity-100",
 				"group-focus-within:opacity-100",
+				"motion-reduce:transition-none",
 			);
 			expect(shown).not.toHaveClass("hidden");
 			expect(container.querySelector("button + div")).toHaveClass("pr-3");

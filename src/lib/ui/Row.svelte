@@ -173,7 +173,7 @@ const GAPS: Record<RowVariant, string> = {
 const REVEALS: Record<RowReveal, string> = {
 	hover: "hidden group-hover:flex group-focus-within:flex",
 	pointer: "hidden group-hover:flex",
-	fade: "flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100",
+	fade: "flex opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100",
 	always: "flex",
 };
 </script>

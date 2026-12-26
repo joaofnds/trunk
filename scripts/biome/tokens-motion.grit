@@ -1,0 +1,11 @@
+language css;
+
+or {
+	`transition: $v`,
+	`transition-duration: $v`,
+	`animation: $v`,
+	`animation-duration: $v`
+} as $d where {
+	$v <: r"(?s)^.*(?:^|[\s,(])[\d.]+m?s\b.*$",
+	register_diagnostic(span = $d, message = "A duration is a token: var(--duration-...). See docs/design-system.md.")
+}

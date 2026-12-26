@@ -4,7 +4,7 @@ import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { slide } from "svelte/transition";
-import { motionDuration } from "../lib/motion-duration.js";
+import { FAST_MS, motionDuration } from "../lib/motion-duration.js";
 import Button from "../lib/ui/Button.svelte";
 import Popover from "../lib/ui/Popover.svelte";
 import TextField from "../lib/ui/TextField.svelte";
@@ -163,7 +163,7 @@ function autofocus(node: HTMLElement) {
 	<search
 		bind:this={bar}
 		transition:slide={{
-			duration: animate ? motionDuration(150) : 0,
+			duration: animate ? motionDuration(FAST_MS) : 0,
 			axis: "y",
 		}}
 		class="inline-finder flex flex-wrap items-center gap-1 border-b border-border bg-surface py-1 pl-3 pr-1"
@@ -174,7 +174,7 @@ function autofocus(node: HTMLElement) {
 	<search
 		bind:this={bar}
 		transition:slide={{
-			duration: animate ? motionDuration(150) : 0,
+			duration: animate ? motionDuration(FAST_MS) : 0,
 			axis: "y",
 		}}
 		class={["floating absolute right-2 z-10", atBottom ? "bottom-2" : "top-2"]}

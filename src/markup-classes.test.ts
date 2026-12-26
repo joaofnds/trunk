@@ -34,6 +34,11 @@ import {
 import { staticStyleDirectives } from "./__tests__/helpers/markup-guards/static-styles.js";
 import { textareasOnLabelLeading } from "./__tests__/helpers/markup-guards/textarea-leading.js";
 import { utility } from "./__tests__/helpers/markup-guards/theme-utilities.js";
+import {
+	componentStyle,
+	movesWithoutReducedForm,
+	ungatedTransitions,
+} from "./__tests__/helpers/markup-guards/ungated-motion.js";
 import { unnamedWidgets } from "./__tests__/helpers/markup-guards/unnamed-widgets.js";
 import {
 	layeredInForeignObjects,
@@ -844,6 +849,61 @@ describe("markup classes", () => {
 		"%s draws nothing inside a foreignObject that WebKit paints in a layer of its own, which a page zoom moves off its box",
 		(file) => {
 			expect(layeredInForeignObjects(join(root, file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		[
+			'<a class="opacity-0 transition-opacity"></a>',
+			["opacity-0 transition-opacity at line 1"],
+		],
+		[
+			'<script>\nconst LOOKS = {\n\ton: "transition-colors motion-reduce:transition-none",\n\toff: "transition",\n};\n</script>',
+			["transition at line 4"],
+		],
+	])(
+		"finds the class that moves whatever the user asked in %s",
+		(source, offences) => {
+			expect(ungatedTransitions(source)).toEqual(offences);
+		},
+	);
+
+	it.each([
+		'<a class="transition-colors motion-reduce:transition-none"></a>',
+		"<div transition:fly={{ y: 8 }}></div>",
+		"<style>.a { transition: none; }</style>",
+		"<!-- a transition-colors once drew this -->",
+	])("leaves %s, which holds still or is no class", (source) => {
+		expect(ungatedTransitions(source)).toEqual([]);
+	});
+
+	it.each([
+		[".a { transition: opacity var(--duration-fast); }", true],
+		[".a { animation: flash var(--duration-fast); }", true],
+		[
+			".a { transition: opacity var(--duration-fast); }\n@media (prefers-reduced-motion: reduce) { .a { transition: none; } }",
+			false,
+		],
+		[".a { transition: none; }", false],
+		[".a { --transition: 1; }", false],
+	])("reads whether %s forgets reduced motion", (css, forgets) => {
+		expect(movesWithoutReducedForm(css)).toBe(forgets);
+	});
+
+	it.each(components)(
+		"%s holds still for a user who asked for less motion (docs/design-system.md, Tokens)",
+		(file) => {
+			const source = sourceOf(file);
+
+			expect(ungatedTransitions(source)).toEqual([]);
+			expect(movesWithoutReducedForm(componentStyle(source))).toBe(false);
+		},
+	);
+
+	it.each(stylesheets)(
+		"%s holds still for a user who asked for less motion (docs/design-system.md, Tokens)",
+		(file) => {
+			expect(movesWithoutReducedForm(sourceOf(file))).toBe(false);
 		},
 	);
 });

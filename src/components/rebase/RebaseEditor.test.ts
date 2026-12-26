@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
+import Sortable from "sortablejs";
 import {
 	afterEach,
 	beforeEach,
@@ -6,6 +7,7 @@ import {
 	expect,
 	it,
 	onTestFinished,
+	vi,
 } from "vitest";
 import {
 	restoreLayout,
@@ -53,6 +55,25 @@ describe("RebaseEditor", () => {
 		expect(screen.getByText("ccc333c")).toBeInTheDocument();
 		expect(screen.getByText("bbb222b")).toBeInTheDocument();
 		expect(screen.getByText("aaa111a")).toBeInTheDocument();
+	});
+
+	it.each([
+		{ motion: "slides the rows a drag passes", reduced: false, animation: 150 },
+		{
+			motion: "moves the rows a drag passes at once when motion is reduced",
+			reduced: true,
+			animation: 0,
+		},
+	])("$motion", ({ reduced, animation }) => {
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: reduced && query === "(prefers-reduced-motion: reduce)",
+		}));
+		onTestFinished(() => void vi.unstubAllGlobals());
+
+		new OpenRebaseEditor(host);
+
+		const list = screen.getByRole("listbox");
+		expect(Sortable.get(list)?.option("animation")).toBe(animation);
 	});
 
 	it("paints starting in the success tone and cancelling in the neutral tone", () => {

@@ -142,7 +142,7 @@ function answerKey(event: KeyboardEvent) {
 .splitter-pane,
 .splitter-column,
 .splitter-bar {
-	transition: background 0.15s;
+	transition: background var(--duration-fast);
 }
 @media (prefers-reduced-motion: reduce) {
 	.splitter-pane,

@@ -14,6 +14,7 @@ import {
 } from "./lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "./lib/diff/diff-row-heights.js";
 import { CONFLICT_HEADER_HEIGHT } from "./lib/merge/merge-side-rows.js";
+import { FAST_MS } from "./lib/motion-duration.js";
 import { THUMB_CLASS } from "./lib/scroll/scrollbar-thumb.js";
 
 /* jsdom renders no scrollbars, so these read the stylesheets as text. They guard
@@ -168,6 +169,10 @@ describe("tokens.css lengths", () => {
 	it("uses the pane bar height for the diff's hunk headers", () => {
 		expect(FIXED_ROW_HEIGHTS.hunkHeader).toBe(BAR_HEIGHT);
 	});
+});
+
+it("runs a scripted animation as long as a stylesheet's fast one", () => {
+	expect(tokens).toContain(`--duration-fast: ${FAST_MS}ms;`);
 });
 
 /* The six macOS text styles Trunk's sizes cluster on, size over line height

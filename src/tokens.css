@@ -116,6 +116,7 @@
 	--author-7: oklch(0.8 0.12 335);
 
 	--duration-fast: 150ms;
+	--duration-tooltip: 80ms;
 	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 	--animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 	--animate-spin: spin 1s linear infinite;

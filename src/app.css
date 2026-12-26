@@ -157,7 +157,7 @@ body {
 	overflow-wrap: anywhere;
 	pointer-events: none;
 	opacity: 0;
-	transition: opacity 80ms ease;
+	transition: opacity var(--duration-tooltip) ease;
 }
 .tooltip-pop-shown {
 	opacity: 1;

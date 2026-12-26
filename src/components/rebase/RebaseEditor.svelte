@@ -7,6 +7,7 @@ import type {
 } from "../../lib/command-arguments.js";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
 import { findScope } from "../../lib/find-scope.js";
+import { FAST_MS, motionDuration } from "../../lib/motion-duration.js";
 import { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
 import { findInPlan, type PlanMatch } from "../../lib/rebase/rebase-find.js";
 import { onRebaseKeys } from "../../lib/rebase/rebase-keys.js";
@@ -146,7 +147,7 @@ async function start() {
 
 function reorderable(node: HTMLElement) {
 	const sortable = Sortable.create(node, {
-		animation: 150,
+		animation: motionDuration(FAST_MS),
 		forceFallback: true,
 		ghostClass: "rebase-row-ghost",
 		chosenClass: "rebase-row-chosen",
