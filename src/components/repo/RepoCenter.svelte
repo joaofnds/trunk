@@ -84,8 +84,7 @@ const wip: WipRowView = {
 							onthreadfilterchange={(filter) => {
 								windowReview.threadFilter = filter;
 							}}
-							editorSessionForThread={review.panelEditor}
-							editorNoteSessionFor={review.noteEditor}
+							editors={review.editors}
 							onjump={(thread) => reviewJumps.toThread(thread)}
 							onjumptocommit={workspace.followCommit}
 							oncommentonfile={() => void workspace.finder.open("comment")}

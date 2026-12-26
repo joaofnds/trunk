@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineThread,
@@ -9,7 +8,6 @@ import {
 	SETTLED,
 } from "../../__tests__/helpers/review-panel-host.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
-import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 
 let host: ReviewPanelHost;
 
@@ -32,15 +30,6 @@ async function edit(
 	await fireEvent.click(screen.getByRole("button", { name: what }));
 	await fireEvent.input(screen.getByRole("textbox", { name: what }), {
 		target: { value: text },
-	});
-}
-
-function propsKeepingEdits() {
-	const editors = new ReviewEditorStore();
-
-	return host.propsWith({
-		editorSessionForThread: ({ id }) =>
-			editors.thread(FIXTURE_REVIEW_ID, "review-panel", id),
 	});
 }
 
@@ -87,7 +76,7 @@ describe("editing a comment", () => {
 	});
 
 	it("keeps the text while the filter hides the thread and the panel is closed", async () => {
-		const props = propsKeepingEdits();
+		const props = host.propsWith();
 		const first = await host.open(props);
 		await edit("Edit comment", "unfinished edit");
 		await first.rerender({ threadFilter: SETTLED });
@@ -127,7 +116,7 @@ describe("replying to a thread", () => {
 	});
 
 	it("keeps an edit to a reply while the panel is closed", async () => {
-		const props = propsKeepingEdits();
+		const props = host.propsWith();
 		const first = await host.open(props);
 		await edit("Edit reply", "unfinished edit");
 		first.unmount();

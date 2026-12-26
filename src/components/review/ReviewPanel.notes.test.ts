@@ -6,7 +6,6 @@ import {
 	COMMIT_A,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 
 let host: ReviewPanelHost;
 
@@ -114,11 +113,7 @@ describe("a note on a commit", () => {
 	});
 
 	it("keeps its commit and its text while the panel is closed", async () => {
-		const editors = new ReviewEditorStore();
-		const props = host.propsWith({
-			editorNoteSessionFor: (reviewId, surface) =>
-				editors.note(reviewId, surface),
-		});
+		const props = host.propsWith();
 		const first = await host.open(props);
 		await openComposer();
 		await write("unfinished note");

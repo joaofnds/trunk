@@ -3,19 +3,11 @@ import type ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
-export function noReviewCounts() {
-	return {
-		commentTallies: new Map(),
-	};
-}
-
 type ReviewPanelProps = ComponentProps<typeof ReviewPanel>;
 
 export function reviewPanelProps(
 	props: Partial<ReviewPanelProps> & Pick<ReviewPanelProps, "reviewComments">,
 ): ReviewPanelProps {
-	const editors = new ReviewEditorStore();
-
 	return {
 		repoPath: "/repo",
 		onjump: () => {},
@@ -24,14 +16,11 @@ export function reviewPanelProps(
 		onopenfile: () => {},
 		threadFilter: ALL_THREADS,
 		onthreadfilterchange: () => {},
-		editorNoteSessionFor: (reviewId, surface) =>
-			editors.note(reviewId, surface),
+		editors: new ReviewEditorStore(),
 		windowFocused: false,
 		keysActive: true,
 		shown: true,
 		headBranch: null,
-		editorSessionForThread: (thread) =>
-			editors.thread(thread.review_id, "review-panel", thread.id),
 		tabActive: true,
 		reviewList: null,
 		...props,

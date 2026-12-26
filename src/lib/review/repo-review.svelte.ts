@@ -1,5 +1,5 @@
 import { onDestroy } from "svelte";
-import type { ReviewId, Thread } from "../command-replies.js";
+import type { Thread } from "../command-replies.js";
 import type { DraftText } from "../draft-text.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import { notesOnCommit } from "./comment-matching.js";
@@ -30,7 +30,6 @@ export class RepoReview implements TabReview, CommitReview {
 	#entered = $state(false);
 	readonly comments: ReviewComments;
 	readonly editors = new ReviewEditorStore();
-	readonly panelEditor = this.#editorsIn("review-panel");
 	readonly commitNoteEditor = this.#editorsIn("commit-notes");
 	readonly diffEditor = this.#editorsIn("diff");
 	/** The review panel holds every thread, so a filter never hides one from
@@ -102,9 +101,6 @@ export class RepoReview implements TabReview, CommitReview {
 	notesOn(oid: string): readonly Thread[] {
 		return notesOnCommit(this.comments.threads, oid);
 	}
-
-	readonly noteEditor = (reviewId: ReviewId | null, surface: string) =>
-		this.editors.note(reviewId, surface);
 
 	readonly commitNoteDraft = (commitOid: string): DraftText =>
 		this.editors.draft(this.comments.activeReviewId, {

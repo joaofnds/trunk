@@ -1,6 +1,6 @@
 <script lang="ts">
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
-import type { ReviewId, Thread, ThreadId } from "../../lib/command-replies.js";
+import type { Thread, ThreadId } from "../../lib/command-replies.js";
 import { errorMessage } from "../../lib/error-report.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../../lib/machines/no-connection.js";
@@ -10,10 +10,7 @@ import { copyThreads } from "../../lib/review/review-actions.js";
 import { setThreadState } from "../../lib/review/review-comment-actions.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { ReviewCursor } from "../../lib/review/review-cursor.svelte.js";
-import type {
-	ReviewNoteEditorSession,
-	ThreadEditorSession,
-} from "../../lib/review/review-editors.svelte.js";
+import type { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import type { ThreadFilter } from "../../lib/review/review-filter.js";
 import { ReviewFocus } from "../../lib/review/review-focus.svelte.js";
 import {
@@ -53,11 +50,7 @@ interface Props {
 	headBranch: string | null;
 	threadFilter: ThreadFilter;
 	onthreadfilterchange: (filter: ThreadFilter) => void;
-	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
-	editorNoteSessionFor: (
-		reviewId: ReviewId | null,
-		surface: string,
-	) => ReviewNoteEditorSession;
+	editors: ReviewEditorStore;
 	keysActive: boolean;
 	tabActive: boolean;
 	shown: boolean;
@@ -75,8 +68,7 @@ let {
 	headBranch,
 	threadFilter,
 	onthreadfilterchange,
-	editorSessionForThread,
-	editorNoteSessionFor,
+	editors,
 	keysActive,
 	tabActive,
 	shown,
@@ -118,8 +110,7 @@ const scroll = new RememberedScroll({
 });
 const note = new CommitNote({
 	repoPath: () => repoPath,
-	session: () =>
-		editorNoteSessionFor(reviewComments.activeReviewId, "review-note"),
+	session: () => editors.note(reviewComments.activeReviewId, "review-note"),
 });
 
 const visibility = new ReviewVisibility();
@@ -231,7 +222,7 @@ async function copyShown() {
 	<PanelThread
 		{thread}
 		{repoPath}
-		editor={editorSessionForThread(thread)}
+		editor={editors.thread(thread.review_id, "review-panel", thread.id)}
 		{folds}
 		searchQuery={threads.shows(thread) ? threads.query : ""}
 		unread={unread.marks(thread)}
