@@ -34,8 +34,7 @@ const globalClasses = new Set(
 const isClassSelector = (node: Node): node is Node & AST.CSS.ClassSelector =>
 	node.type === "ClassSelector";
 
-function declaredClasses(file: string): Set<string> {
-	const source = readFileSync(file, "utf8");
+function declaredClasses(source: string): Set<string> {
 	const ast = parse(source, { modern: true });
 	const own = descendants(ast.css, "ClassSelector")
 		.filter(isClassSelector)
@@ -53,9 +52,9 @@ function declaredClasses(file: string): Set<string> {
 	]);
 }
 
-export function classOffences(file: string): string[] {
-	const declared = declaredClasses(file);
-	const { attributes, bindings } = drawnAttributes(file);
+export function classOffences(source: string): string[] {
+	const declared = declaredClasses(source);
+	const { attributes, bindings } = drawnAttributes(source);
 	const offences = attributes.flatMap((attribute) => {
 		if (attribute.type === "ClassDirective") {
 			const { name } = attribute;
@@ -77,7 +76,7 @@ const vouchedFor = (word: string, declared: Set<string>) =>
 
 /** A utility that writes a layer over the whole window or a pane as a number,
  *  where only a name says what it stands over. */
-export const numbersALayer = (word: string) => /(?:^|:)-?z-\d{2,}$/.test(word);
+const numbersALayer = (word: string) => /(?:^|:)-?z-\d{2,}$/.test(word);
 
 function wordOffences(word: string, declared: Set<string>): string[] {
 	const shown = word.replaceAll(OPAQUE, UNREAD);

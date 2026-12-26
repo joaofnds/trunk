@@ -1,33 +1,24 @@
-import { readFileSync } from "node:fs";
 import { cssOf } from "../../../../scripts/frontend-sources.js";
-import { words } from "./class-strings.js";
-import { drawnAttributes } from "./drawn-attributes.js";
+import { drawnAttributes, drawnClasses } from "./drawn-attributes.js";
 
-export function caretColors(file: string): string[] {
-	const source = readFileSync(file, "utf8");
-	const { attributes, bindings } = drawnAttributes(file);
-	const found: string[] = [];
-	for (const attribute of attributes) {
-		if (
-			attribute.type === "StyleDirective" &&
-			attribute.name === "caret-color"
-		) {
-			found.push("style:caret-color");
-		}
-		if (attribute.type !== "Attribute" || attribute.name !== "class") continue;
+const CARET_UTILITY = /(?:^|:)caret-/;
+const TEXT_CARET = /(?:^|:)caret-text$/;
+const CARET_DECLARATION = /caret-color\s*:\s*([^;}]+)/g;
 
-		found.push(
-			...words(attribute.value, bindings).filter(
-				(word) =>
-					/(?:^|:)caret-/.test(word) && !/(?:^|:)caret-text$/.test(word),
-			),
-		);
-	}
-	const styles = cssOf(file, { source });
-	for (const [, value] of styles.matchAll(/caret-color\s*:\s*([^;}]+)/g)) {
-		if (value.trim() !== "var(--color-text)") {
-			found.push(`caret-color: ${value.trim()}`);
-		}
-	}
-	return found;
+export function caretColors(source: string): string[] {
+	const directives = drawnAttributes(source)
+		.attributes.filter((attribute) => attribute.type === "StyleDirective")
+		.filter((directive) => directive.name === "caret-color")
+		.map((directive) => `style:${directive.name}`);
+	const utilities = drawnClasses(source).filter(
+		(word) => CARET_UTILITY.test(word) && !TEXT_CARET.test(word),
+	);
+	const declarations = Array.from(
+		cssOf("Component.svelte", { source }).matchAll(CARET_DECLARATION),
+	)
+		.map(([, value]) => value.trim())
+		.filter((value) => value !== "var(--color-text)")
+		.map((value) => `caret-color: ${value}`);
+
+	return [...directives, ...utilities, ...declarations];
 }

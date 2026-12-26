@@ -1,8 +1,8 @@
 import { drawnAttributes } from "./drawn-attributes.js";
 import { isStatic } from "./markup-tree.js";
 
-export function staticStyleDirectives(file: string): string[] {
-	return drawnAttributes(file)
+export function staticStyleDirectives(source: string): string[] {
+	return drawnAttributes(source)
 		.attributes.filter((attribute) => attribute.type === "StyleDirective")
 		.filter(
 			(directive) =>
