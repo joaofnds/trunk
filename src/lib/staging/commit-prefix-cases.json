@@ -69,6 +69,7 @@
 		{ "prefix": "wip", "tone": "var(--lane-2)" },
 		{ "prefix": "hotfix", "tone": "var(--lane-1)" },
 		{ "prefix": "merge", "tone": "var(--lane-1)" },
-		{ "prefix": "infrastructure", "tone": "var(--lane-2)" }
+		{ "prefix": "infrastructure", "tone": "var(--lane-2)" },
+		{ "prefix": "constructor", "tone": "var(--lane-1)" }
 	]
 }
