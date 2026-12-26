@@ -1,4 +1,5 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::{by, commit_files_as};
 use trunk_lib::operation::interactive_rebase::RebaseAction;
 use trunk_lib::operation::interactive_rebase::RebaseStartResult;
 
@@ -13,19 +14,12 @@ use crate::interactive_rebase::fixtures::reading::oids_oldest_first;
 use crate::interactive_rebase::fixtures::todo_rows::todo;
 
 fn commit_from_elsewhere(ctx: &TestContext, summary: &str) {
-    let repo = ctx.repo();
-    let workdir = repo.workdir().unwrap().to_path_buf();
-    std::fs::write(workdir.join("elsewhere.txt"), summary).unwrap();
-    let mut index = repo.index().unwrap();
-    index
-        .add_path(std::path::Path::new("elsewhere.txt"))
-        .unwrap();
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let parent = repo.head().unwrap().peel_to_commit().unwrap();
-    let sig = git2::Signature::now("Test User", "test@example.com").unwrap();
-    repo.commit(Some("HEAD"), &sig, &sig, summary, &tree, &[&parent])
-        .unwrap();
+    commit_files_as(
+        &ctx.repo(),
+        &[("elsewhere.txt", Some(summary))],
+        &by("Mia", 100),
+        summary,
+    );
 }
 
 #[test]

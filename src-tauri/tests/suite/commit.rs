@@ -1,5 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::error::Code;
+use trunk_git::test_repo::{by, commit_files_as};
 
 fn stage_new_file(ctx: &TestContext, name: &str) {
     std::fs::write(ctx.repo_path().join(name), name).unwrap();
@@ -477,26 +478,12 @@ fn get_user_name_reads_the_name_commits_are_signed_with() {
 #[test]
 fn get_head_commit_message_returns_the_message_as_it_was_written() {
     let ctx = TestContext::new_empty();
-
-    {
-        let repo = ctx.repo();
-        let sig = git2::Signature::now("Test User", "test@example.com").unwrap();
-        std::fs::write(ctx.repo_path().join("file.txt"), "hello").unwrap();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("file.txt")).unwrap();
-        index.write().unwrap();
-        let tree_oid = index.write_tree().unwrap();
-        let tree = repo.find_tree(tree_oid).unwrap();
-        repo.commit(
-            Some("HEAD"),
-            &sig,
-            &sig,
-            "Subject\nin two lines\n\nBody text",
-            &tree,
-            &[],
-        )
-        .unwrap();
-    }
+    commit_files_as(
+        &ctx.repo(),
+        &[("file.txt", Some("hello"))],
+        &by("Mia", 100),
+        "Subject\nin two lines\n\nBody text",
+    );
 
     let head = ctx.get_head_commit_message().unwrap();
 

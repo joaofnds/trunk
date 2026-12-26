@@ -1,5 +1,6 @@
 use super::*;
 use crate::state::fixture::{author, capture_repository, read_while_refs_move};
+use trunk_git::test_repo::by;
 
 #[test]
 fn a_capture_retries_until_refs_stop_changing() {
@@ -119,7 +120,7 @@ fn a_reference_change_during_capture_is_never_stamped_as_current() {
     let temp = tempfile::tempdir().unwrap();
     let mut repo = git2::Repository::init_bare(temp.path()).unwrap();
     let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let signature = git2::Signature::now("Test", "test@example.com").unwrap();
+    let signature = by("Mia", 100);
     let oid = repo
         .commit(
             Some("refs/heads/main"),

@@ -1,12 +1,12 @@
 use super::*;
-use trunk_git::test_repo::{commit_files, fixture, head_commit};
+use trunk_git::test_repo::{by, commit_files, fixture, head_commit};
 
 #[test]
 fn a_stash_shows_as_a_stash_whatever_the_store_says() {
     let (dir, mut repo) = fixture();
     commit_files(&repo, &[("a.txt", Some("one\n"))]);
     std::fs::write(dir.path().join("a.txt"), "mine\n").unwrap();
-    let stasher = git2::Signature::now("Mia", "mia@example.invalid").unwrap();
+    let stasher = by("Mia", 100);
     let stash = repo.stash_save(&stasher, "wip", None).unwrap();
 
     let shown = shown_commit(dir.path(), stash, Provenance::Minted).unwrap();

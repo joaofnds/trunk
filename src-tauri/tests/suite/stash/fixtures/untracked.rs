@@ -1,8 +1,9 @@
 use crate::common::context::TestContext;
+use trunk_git::test_repo::by;
 
 /// As `git stash -u`, which the app never runs.
 pub(crate) fn stash_with_untracked_files(ctx: &TestContext) {
-    let signature = git2::Signature::now("Test User", "test@example.com").unwrap();
+    let signature = by("Mia", 100);
 
     ctx.repo()
         .stash_save(&signature, "wip", Some(git2::StashFlags::INCLUDE_UNTRACKED))

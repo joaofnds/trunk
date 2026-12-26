@@ -3,7 +3,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::MatchType;
-use trunk_git::test_repo::leave_out;
+use trunk_git::test_repo::{commit_files, leave_out};
 use trunk_lib::diff_stat::DiffStat;
 
 fn build_search_ctx() -> TestContext {
@@ -241,31 +241,11 @@ fn commit_stat_detects_rename_as_zero_lines() {
         .with_commit("add old")
         .build();
 
-    let rename_oid = {
-        let repo = ctx.repo();
-        let sig = repo.signature().unwrap();
-        std::fs::rename(
-            ctx.repo_path().join("old.txt"),
-            ctx.repo_path().join("new.txt"),
-        )
-        .unwrap();
-        let mut index = repo.index().unwrap();
-        index.remove_path(std::path::Path::new("old.txt")).unwrap();
-        index.add_path(std::path::Path::new("new.txt")).unwrap();
-        index.write().unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let parent = repo.head().unwrap().peel_to_commit().unwrap();
-        repo.commit(
-            Some("HEAD"),
-            &sig,
-            &sig,
-            "rename old to new",
-            &tree,
-            &[&parent],
-        )
-        .unwrap()
-        .to_string()
-    };
+    commit_files(
+        &ctx.repo(),
+        &[("old.txt", None), ("new.txt", Some("l1\nl2\nl3\nl4\nl5\n"))],
+    );
+    let rename_oid = ctx.resolve_ref("HEAD").unwrap();
 
     let stat = ctx.commit_stat(&rename_oid).expect("commit_stat failed");
     assert_eq!(stat.insertions, 0, "pure rename has no line changes");

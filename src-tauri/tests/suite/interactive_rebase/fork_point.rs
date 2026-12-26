@@ -1,4 +1,5 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::by;
 
 use crate::interactive_rebase::fixtures::history::make_three_commit_ctx;
 
@@ -29,7 +30,7 @@ fn get_fork_point_of_a_branch_with_unrelated_history_says_so() {
         let tree = repo
             .find_tree(repo.treebuilder(None).unwrap().write().unwrap())
             .unwrap();
-        let sig = repo.signature().unwrap();
+        let sig = by("Mia", 100);
         repo.commit(
             Some("refs/heads/orphan"),
             &sig,

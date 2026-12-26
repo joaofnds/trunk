@@ -1,5 +1,6 @@
 use super::*;
 use crate::repo_path::fixture::REPO;
+use trunk_git::test_repo::by;
 
 fn repo() -> RemoteTarget<'static> {
     worktree(&REPO, "/shared.git")
@@ -162,7 +163,7 @@ fn foreground_cancellation_lets_git_remove_transaction_locks() {
     let repo = git2::Repository::init_bare(temp.path()).unwrap();
     let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
     let tree = repo.find_tree(tree_oid).unwrap();
-    let signature = git2::Signature::now("Test", "test@example.com").unwrap();
+    let signature = by("Mia", 100);
     let oid = repo
         .commit(None, &signature, &signature, "Initial", &tree, &[])
         .unwrap();

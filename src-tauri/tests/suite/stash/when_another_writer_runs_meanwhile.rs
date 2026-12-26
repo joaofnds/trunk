@@ -1,4 +1,5 @@
 use trunk_git::commit_id::CommitId;
+use trunk_git::test_repo::by;
 
 use crate::common::context::TestContext;
 use crate::common::drivers::staging::unstage_everything;
@@ -23,7 +24,7 @@ fn stash_with_git2(repo: &mut git2::Repository, file_path: &str) {
     let mut index = repo.index().unwrap();
     index.add_path(std::path::Path::new(file_path)).unwrap();
     index.write().unwrap();
-    let signature = repo.signature().unwrap();
+    let signature = by("Mia", 100);
     repo.stash_save(&signature, "saved meanwhile", None)
         .unwrap();
 }

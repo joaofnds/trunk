@@ -51,30 +51,10 @@ fn create_branch_from_specific_oid() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
+        .with_file("extra.txt", "content")
+        .with_commit("Second")
         .build();
-
-    let first_oid = ctx.repo().head().unwrap().target().unwrap().to_string();
-
-    std::fs::write(ctx.repo_path().join("extra.txt"), "content").unwrap();
-    {
-        let repo = ctx.repo();
-        let sig = repo.signature().unwrap();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("extra.txt")).unwrap();
-        index.write().unwrap();
-        let tree_oid = index.write_tree().unwrap();
-        let tree = repo.find_tree(tree_oid).unwrap();
-        let parent = repo.head().unwrap().peel_to_commit().unwrap();
-        repo.commit(
-            Some("refs/heads/main"),
-            &sig,
-            &sig,
-            "Second",
-            &tree,
-            &[&parent],
-        )
-        .unwrap();
-    }
+    let first_oid = ctx.resolve_ref("HEAD~1").unwrap();
 
     let result = ctx.create_branch("from-first", Some(&first_oid));
     assert!(

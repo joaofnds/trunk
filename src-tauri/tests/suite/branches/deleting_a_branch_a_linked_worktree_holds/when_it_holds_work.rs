@@ -1,4 +1,5 @@
 use super::*;
+use trunk_git::test_repo::by;
 
 macro_rules! warns_then_removes_on_the_go_ahead {
     ($case:ident, $arrange:expr, $reasons:expr) => {
@@ -157,7 +158,7 @@ fn commit_all(repo: &git2::Repository, message: &str) {
         .unwrap();
     index.write().unwrap();
     let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let signature = git2::Signature::now("Test User", "test@example.com").unwrap();
+    let signature = by("Mia", 100);
     let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
     let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
     repo.commit(

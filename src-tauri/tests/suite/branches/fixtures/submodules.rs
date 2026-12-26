@@ -1,4 +1,5 @@
 use std::path::Path;
+use trunk_git::test_repo::by;
 
 use git2::FileMode;
 
@@ -32,7 +33,7 @@ pub(crate) fn files_with_a_submodule_in_their_place_on_linked() -> TestContext {
     let mut tree = repo.treebuilder(None).unwrap();
     tree.insert("module", main.id(), FileMode::Commit.into())
         .unwrap();
-    let signature = repo.signature().unwrap();
+    let signature = by("Mia", 100);
     repo.commit(
         Some("refs/heads/linked"),
         &signature,
