@@ -77,7 +77,7 @@ describe("the badges that count a commit's comments", () => {
 
 		const { container } = openGraph({
 			reviewComments,
-			commentTallies: new Map(),
+			commentTallies: { byCommit: new Map(), uncommitted: {} },
 		});
 		await screen.findByText("first commit");
 
@@ -87,10 +87,10 @@ describe("the badges that count a commit's comments", () => {
 	it("carry each row's own count and tone, the uncommitted changes' too", async () => {
 		const { container } = openGraph({
 			wipCount: 1,
-			commentTallies: new Map([
-				[FIRST.oid, { addressed: 2 }],
-				["__wip__", { stale: 1 }],
-			]),
+			commentTallies: {
+				byCommit: new Map([[FIRST.oid, { addressed: 2 }]]),
+				uncommitted: { stale: 1 },
+			},
 		});
 		await screen.findByText("first commit");
 

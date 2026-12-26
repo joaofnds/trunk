@@ -4,6 +4,7 @@ import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit } from "../command-replies.js";
 import { relativeLabel } from "../relative-time.js";
 import type { TextFont } from "../text-measure.js";
+import type { OverlayNode } from "./active-lanes.js";
 import {
 	AUTHOR_AVATAR_WIDTH,
 	authorContentWidth,
@@ -49,16 +50,15 @@ function measureByFont(text: string, font: TextFont): number {
 }
 
 function pillLabels(commits: readonly GraphCommit[], width: number): string[] {
-	const nodes = commits.map((commit, y) => ({
-		oid: commit.oid,
-		x: 0,
-		y,
-		colorIndex: 0,
-		isMerge: false,
-		isBranchTip: false,
-		isStash: false,
-		isWip: false,
-	}));
+	const nodes = commits.map(
+		(_, y): OverlayNode => ({
+			x: 0,
+			y,
+			colorIndex: 0,
+			mark: "commit",
+			isBranchTip: false,
+		}),
+	);
 
 	return buildRefPills(nodes, commits, {
 		width,
@@ -76,17 +76,6 @@ describe("authorContentWidth", () => {
 
 		expect(authorContentWidth(commits, measure)).toBe(
 			measure("Grace Hopper") + PADDING + AUTHOR_AVATAR_WIDTH,
-		);
-	});
-
-	it("ignores the WIP row", () => {
-		const commits = [
-			makeCommit({ oid: "__wip__", author_name: "a very long WIP author" }),
-			makeCommit({ oid: "b".repeat(40), author_name: "Ada" }),
-		];
-
-		expect(authorContentWidth(commits, measure)).toBe(
-			measure("Ada") + PADDING + AUTHOR_AVATAR_WIDTH,
 		);
 	});
 
@@ -345,14 +334,12 @@ describe("refContentWidth", () => {
 		expect(pillLabels(onlyHead, width)).toEqual(["backup-pre-rebase"]);
 	});
 
-	it.each([
-		["the WIP row", { oid: "__wip__" }],
-		["a stash row", { oid: "c".repeat(40), is_stash: true }],
-	])("ignores %s", (_name, row) => {
+	it("ignores a stash row", () => {
 		const withRow = [
 			...page,
 			makeCommit({
-				...row,
+				oid: "c".repeat(40),
+				is_stash: true,
 				refs: [makeRef({ short_name: "a-far-longer-name-than-any-other" })],
 			}),
 		];

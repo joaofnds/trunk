@@ -31,7 +31,7 @@ git repo
   │
   ▼
 [TypeScript: active-lanes.ts] buildGraphData()
-  │  Translates GraphCommit[] → OverlayNode[] + OverlayConnection[],
+  │  Translates GraphRow[] → OverlayNode[] + OverlayConnection[],
   │  one connection per parent. A parent beyond the loaded page continues
   │  the lane to the last loaded row. No lane state, no coalescing.
   │
@@ -346,16 +346,17 @@ internal git stash bookkeeping (index tree, untracked tree) and are ignored.
 
 ## Layer 2: TypeScript — `active-lanes.ts`
 
-### `buildGraphData(commits): OverlayGraphData`
+### `buildGraphData(rows): OverlayGraphData`
 
-Transforms `GraphCommit[]` into the overlay coordinate system.
+Transforms `GraphRow[]`, the loaded `GraphCommit`s under the `WipRow` while there is
+one, into the overlay coordinate system.
 
 **Coordinate system**:
 - `x` = swimlane (column) index
 - `y` = row index (0 = top)
 
-**WIP sentinel** (`isWipRow(commit)`): handled specially.
-- Emits a node at `(commit.column, y)`.
+**WIP row** (a `WipRow`, never a `GraphCommit`): handled specially.
+- Emits a node at `(column, y)`.
 - Finds the anchor row by scanning downward for the first `in_head_chain` commit —
   the topmost displayed commit of HEAD's first-parent chain. Unlike `is_head`
   (only set when HEAD resolves to a local branch), this exists during detached
@@ -406,8 +407,8 @@ KAPPA = 4(√2−1)/3                           // quarter-circle control offset
 MARKER_GAP = DOT_RADIUS + DASH              // where a rail stops short of a marker
 ```
 
-`stopsShortOfMarker(node)` is `isStash || isWip || (isBranchTip && isMerge)`. Such a
-node pulls the path end back by `MARKER_GAP` so the stroke stops at the
+`stopsShortOfMarker(node)` holds for a stash, the WIP row, and a merge at a branch
+tip. Such a node pulls the path end back by `MARKER_GAP` so the stroke stops at the
 marker's edge instead of crossing it. A stash square and the WIP ring are unfilled, so
 every stash pulls back, a tip or not, including one with another stash on top of it. A
 merge circle is filled with the background, which covers the rails, and pulls back only
@@ -429,7 +430,7 @@ dead code without reverting that ordering too.
 Decided per connection, in this order:
 
 1. **`childX === parentX` — vertical.** `M cx(col) startY V endY`.
-2. **`child.isMerge` — horizontal, corner, vertical.**
+2. **`child.mark === "merge"`: horizontal, corner, vertical.**
    `M startX startY H hTarget C … cornerX cornerY V endY`. The corner lands in the
    parent's column, `CORNER_RADIUS` from the child's row toward the parent.
 3. **Otherwise (fork) — vertical, corner, horizontal.**
@@ -437,7 +438,7 @@ Decided per connection, in this order:
    child's column, at the parent's row.
 
 Shapes 2 and 3 both keep a tail past the curve. The choice is the child node's
-`isMerge` flag, not an inspection of what else occupies the target column.
+`mark`, not an inspection of what else occupies the target column.
 
 Nothing guards segment length or row order. An equal-row connection emits a degenerate
 path, which is safe because a commit cannot be its own parent. A guard here was removed in
@@ -724,7 +725,7 @@ Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet 
 | `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the status that lists the changed files |
 | `src-tauri/git/src/graph_layout.rs` | What `layout()` returns: `GraphResult`, its `GraphCommit` rows with their `GraphEdge`s, and the `RefLabel`s on them |
 | `src/lib/graph/wip-row.ts` | `withWipRow()` — prepends the WIP row at index 0 while the worktree is dirty |
-| `src/lib/graph/active-lanes.ts` | `buildGraphData()` — the overlay's nodes, per-parent connections, off-page lane continuation, WIP sentinel |
+| `src/lib/graph/active-lanes.ts` | `buildGraphData()` — the overlay's nodes, per-parent connections, off-page lane continuation, the WIP row's line |
 | `src/lib/graph/overlay-paths.ts` | `buildOverlayPaths()` — SVG path generation; `wipMarkerPath()` — the WIP marker's ring |
 | `src/lib/graph/overlay-visible.ts` | Viewport culling of paths, dots and pills before render |
 | `src/lib/graph/lane-ref.ts` | `laneRefForRow()` — reads a row's `lane_ref`, the ref that opened its lane, for the hover pill |

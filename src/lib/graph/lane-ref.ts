@@ -1,4 +1,5 @@
-import type { GraphCommit, RefLabel } from "../command-replies.js";
+import type { RefLabel } from "../command-replies.js";
+import { type GraphRow, WipRow } from "./wip-row.js";
 
 /**
  * The ref naming the lane a row sits in: the one on the commit that opened that lane.
@@ -16,8 +17,11 @@ import type { GraphCommit, RefLabel } from "../command-replies.js";
  * The WIP row has no lane of its own to name.
  */
 export function laneRefForRow(
-	commits: readonly GraphCommit[],
-	row: number,
+	rows: readonly GraphRow[],
+	index: number,
 ): RefLabel | undefined {
-	return commits[row]?.lane_ref ?? undefined;
+	const row = rows[index];
+	if (row === undefined || row instanceof WipRow) return undefined;
+
+	return row.lane_ref ?? undefined;
 }

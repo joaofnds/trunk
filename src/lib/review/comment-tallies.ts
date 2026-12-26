@@ -1,6 +1,5 @@
 import type { ReviewSnapshots, Thread } from "../command-replies.js";
 import type { TreeNode } from "../files/build-tree.js";
-import { WIP_OID } from "../graph/wip-row.js";
 import {
 	badgeToneForThread,
 	type ReviewFilter,
@@ -12,8 +11,10 @@ import {
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 
-interface CommentTallies {
+export interface CommentTallies {
 	readonly byCommit: TallyMap;
+	/** Threads on uncommitted changes sit on a snapshot, which has no row. */
+	readonly uncommitted: ReviewTally;
 	readonly byFile: TallyMap;
 	readonly byCurrentFile: TallyMap;
 }
@@ -38,6 +39,7 @@ export function buildCommentTallies(
 	filter: ReviewFilter,
 ): CommentTallies {
 	const byCommit = new Map<string, ReviewTally>();
+	let uncommitted: ReviewTally = {};
 	const byFile = new Map<string, ReviewTally>();
 	const byCurrentFile = new Map<string, ReviewTally>();
 
@@ -52,8 +54,7 @@ export function buildCommentTallies(
 		if (oid === null) continue;
 
 		count(byCommit, oid, tone);
-		// A thread on uncommitted changes sits on a snapshot, which has no row.
-		if (isSnapshot(oid, snapshots)) count(byCommit, WIP_OID, tone);
+		if (isSnapshot(oid, snapshots)) uncommitted = tallyWith(uncommitted, tone);
 		if (anchor) {
 			count(
 				byFile,
@@ -63,7 +64,7 @@ export function buildCommentTallies(
 		}
 	}
 
-	return { byCommit, byFile, byCurrentFile };
+	return { byCommit, uncommitted, byFile, byCurrentFile };
 }
 
 export function fileTalliesForOid(

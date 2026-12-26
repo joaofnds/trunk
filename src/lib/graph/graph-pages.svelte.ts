@@ -7,7 +7,7 @@ import { failedForNoConnection } from "../machines/no-connection.js";
 import { readAtOnce } from "../repo-change-subscription.js";
 import type { RepositoryChanges, StartRead } from "../repository-changes.js";
 import { getScheduler } from "../scheduler.js";
-import { withWipRow } from "./wip-row.js";
+import { type GraphRow, withWipRow } from "./wip-row.js";
 
 type PageResult = "appended" | "target_absent" | "failed" | "stale";
 
@@ -50,7 +50,7 @@ export class GraphPages {
 	#ready = $state(false);
 
 	readonly wipLeads = $derived.by(() => this.view.dirty());
-	readonly rows = $derived(
+	readonly rows = $derived<readonly GraphRow[]>(
 		this.wipLeads ? withWipRow(this.#commits) : this.#commits,
 	);
 	readonly loading = $derived(this.#pending !== undefined);

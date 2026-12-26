@@ -17,6 +17,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
+import type { GraphRow } from "../../lib/graph/wip-row.js";
 
 const HISTORY = historyOf(840);
 const HIDDEN = "hidden".padStart(40, "0");
@@ -30,7 +31,7 @@ beforeEach(() => {
 });
 
 async function openPages() {
-	const handedOn: { rows: readonly GraphCommit[]; atEnd: boolean }[] = [];
+	const handedOn: { rows: readonly GraphRow[]; atEnd: boolean }[] = [];
 	const graph = openGraph({
 		onrows: ({ rows, hasMore }) => handedOn.push({ rows, atEnd: !hasMore }),
 	});

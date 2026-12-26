@@ -104,17 +104,14 @@ function makeConn(
 }
 
 function makeNode(
-	overrides: Partial<OverlayNode> & { oid: string; x: number; y: number },
+	overrides: Partial<OverlayNode> & { x: number; y: number },
 ): OverlayNode {
 	return {
-		oid: overrides.oid,
 		x: overrides.x,
 		y: overrides.y,
 		colorIndex: overrides.colorIndex ?? 0,
-		isMerge: overrides.isMerge ?? false,
+		mark: overrides.mark ?? "commit",
 		isBranchTip: overrides.isBranchTip ?? false,
-		isStash: overrides.isStash ?? false,
-		isWip: overrides.isWip ?? false,
 	};
 }
 
@@ -133,7 +130,7 @@ describe("buildOverlayPaths", () => {
 		});
 
 		it("returns empty array for empty connections with nodes present", () => {
-			const nodes = [makeNode({ oid: "a", x: 0, y: 0 })];
+			const nodes = [makeNode({ x: 0, y: 0 })];
 			const result = buildOverlayPaths(makeGraphData([], nodes), ROW);
 			expect(result).toEqual([]);
 		});
@@ -194,11 +191,10 @@ describe("buildOverlayPaths", () => {
 			});
 			const nodes = [
 				makeNode({
-					oid: "stash",
 					x: 0,
 					y: 1,
 					isBranchTip: true,
-					isStash: true,
+					mark: "stash",
 				}),
 			];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
@@ -211,11 +207,10 @@ describe("buildOverlayPaths", () => {
 			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
 			const nodes = [
 				makeNode({
-					oid: "merge",
 					x: 0,
 					y: 2,
 					isBranchTip: true,
-					isMerge: true,
+					mark: "merge",
 				}),
 			];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
@@ -232,7 +227,7 @@ describe("buildOverlayPaths", () => {
 				parentY: 2,
 				dashed: true,
 			});
-			const nodes = [makeNode({ oid: "wip", x: 0, y: 0, isWip: true })];
+			const nodes = [makeNode({ x: 0, y: 0, mark: "wip" })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toBe(
 				`M ${cx(0)} ${cy(0) + DOT_R + DASH_GAP} V ${cy(2)}`,
@@ -241,7 +236,7 @@ describe("buildOverlayPaths", () => {
 
 		it("filled normal tip: starts at cy (no gap)", () => {
 			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
-			const nodes = [makeNode({ oid: "tip", x: 0, y: 0, isBranchTip: true })];
+			const nodes = [makeNode({ x: 0, y: 0, isBranchTip: true })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
 		});
@@ -300,11 +295,10 @@ describe("buildOverlayPaths", () => {
 			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
 			const nodes = [
 				makeNode({
-					oid: "merge",
 					x: 2,
 					y: 5,
 					isBranchTip: true,
-					isMerge: true,
+					mark: "merge",
 				}),
 			];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
@@ -327,11 +321,10 @@ describe("buildOverlayPaths", () => {
 			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
 			const nodes = [
 				makeNode({
-					oid: "stash",
 					x: 1,
 					y: 0,
 					isBranchTip: true,
-					isStash: true,
+					mark: "stash",
 				}),
 			];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
@@ -377,21 +370,21 @@ describe("buildOverlayPaths", () => {
 	describe("merge cross-column paths (horizontal + curve + vertical)", () => {
 		it("starts at cx(childX), cy(childY)", () => {
 			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
-			const nodes = [makeNode({ oid: "merge", x: 1, y: 0, isMerge: true })];
+			const nodes = [makeNode({ x: 1, y: 0, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toMatch(new RegExp(`^M ${cx(1)} ${cy(0)}`));
 		});
 
 		it("horizontal segment stops R before parent column", () => {
 			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
-			const nodes = [makeNode({ oid: "merge", x: 1, y: 0, isMerge: true })];
+			const nodes = [makeNode({ x: 1, y: 0, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain(`H ${cx(0) + R}`);
 		});
 
 		it("curve corner at parent column, cy(childY) + R", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const nodes = [makeNode({ oid: "merge", x: 0, y: 2, isMerge: true })];
+			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			const cornerY = cy(2) + R;
 			expect(result[0].d).toContain(`${cx(1)} ${cornerY}`);
@@ -399,7 +392,7 @@ describe("buildOverlayPaths", () => {
 
 		it("vertical tail ends at parent cy", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const nodes = [makeNode({ oid: "merge", x: 0, y: 2, isMerge: true })];
+			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain(`V ${cy(5)}`);
 		});
@@ -407,8 +400,8 @@ describe("buildOverlayPaths", () => {
 		it("vertical tail ends at hollow parent dot edge - dash gap", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
 			const nodes = [
-				makeNode({ oid: "merge", x: 0, y: 2, isMerge: true }),
-				makeNode({ oid: "tip", x: 1, y: 5, isBranchTip: true, isMerge: true }),
+				makeNode({ x: 0, y: 2, mark: "merge" }),
+				makeNode({ x: 1, y: 5, isBranchTip: true, mark: "merge" }),
 			];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain(`V ${cy(5) - DOT_R - DASH_GAP}`);
@@ -416,7 +409,7 @@ describe("buildOverlayPaths", () => {
 
 		it("contains H, C, and V segments", () => {
 			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const nodes = [makeNode({ oid: "merge", x: 0, y: 2, isMerge: true })];
+			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 			expect(result[0].d).toContain("H");
 			expect(result[0].d).toContain("C");
@@ -436,18 +429,16 @@ describe("buildOverlayPaths", () => {
 				});
 				const nodes = [
 					makeNode({
-						oid: "stash",
 						x: 0,
 						y: 2,
 						isBranchTip: true,
-						isStash: true,
+						mark: "stash",
 					}),
 					makeNode({
-						oid: "merge",
 						x: 0,
 						y: 0,
 						isBranchTip: true,
-						isMerge: true,
+						mark: "merge",
 					}),
 				];
 
@@ -468,13 +459,12 @@ describe("buildOverlayPaths", () => {
 				});
 				const nodes = [
 					makeNode({
-						oid: "stash",
 						x: 0,
 						y: 2,
 						isBranchTip: true,
-						isStash: true,
+						mark: "stash",
 					}),
-					makeNode({ oid: "parent", x: 0, y: 0 }),
+					makeNode({ x: 0, y: 0 }),
 				];
 
 				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
@@ -495,13 +485,12 @@ describe("buildOverlayPaths", () => {
 			});
 			const nodes = [
 				makeNode({
-					oid: "stash",
 					x: 1,
 					y: 3,
 					isBranchTip: true,
-					isStash: true,
+					mark: "stash",
 				}),
-				makeNode({ oid: "parent", x: 0, y: 0 }),
+				makeNode({ x: 0, y: 0 }),
 			];
 
 			it("rises from the child's top edge and turns at the parent row", () => {
@@ -525,13 +514,12 @@ describe("buildOverlayPaths", () => {
 		describe("merge", () => {
 			const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 0 });
 			const nodes = [
-				makeNode({ oid: "merge", x: 0, y: 3, isMerge: true }),
+				makeNode({ x: 0, y: 3, mark: "merge" }),
 				makeNode({
-					oid: "parent",
 					x: 1,
 					y: 0,
 					isBranchTip: true,
-					isMerge: true,
+					mark: "merge",
 				}),
 			];
 
@@ -591,7 +579,7 @@ describe("buildOverlayPaths", () => {
 
 			it("merge: minRow=parentY, maxRow=childY", () => {
 				const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 0 });
-				const nodes = [makeNode({ oid: "merge", x: 0, y: 3, isMerge: true })];
+				const nodes = [makeNode({ x: 0, y: 3, mark: "merge" })];
 
 				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
 
@@ -603,10 +591,9 @@ describe("buildOverlayPaths", () => {
 
 	describe("when a stash is not a branch tip", () => {
 		const stash = makeNode({
-			oid: "stash",
 			x: 0,
 			y: 2,
-			isStash: true,
+			mark: "stash",
 			isBranchTip: false,
 		});
 
@@ -655,10 +642,9 @@ describe("buildOverlayPaths", () => {
 		it("runs the rail from above to its centre", () => {
 			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
 			const merge = makeNode({
-				oid: "merge",
 				x: 0,
 				y: 2,
-				isMerge: true,
+				mark: "merge",
 				isBranchTip: false,
 			});
 

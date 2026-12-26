@@ -99,6 +99,10 @@ export class SearchedGraph {
 		await fireEvent.click(screen.getByRole("button", { name: "Close search" }));
 	}
 
+	row(oid: string): HTMLElement {
+		return screen.getByRole("option", { name: new RegExp(`${oid} change`) });
+	}
+
 	async clickCommit(oid: string): Promise<void> {
 		await fireEvent.click(screen.getByText(`${oid} change`));
 	}

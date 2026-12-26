@@ -1,4 +1,4 @@
-import type { GraphCommit, RefLabel, RefType } from "../command-replies.js";
+import type { RefLabel, RefType } from "../command-replies.js";
 import {
 	type MeasureText,
 	type TextFont,
@@ -18,6 +18,7 @@ import {
 	PILL_PADDING_X,
 } from "./graph-constants.js";
 import { makePathContext } from "./overlay-paths.js";
+import { type GraphRow, WipRow } from "./wip-row.js";
 
 const TYPE_ORDER: Record<RefType, number> = {
 	LocalBranch: 0,
@@ -105,14 +106,16 @@ export interface PillColumn {
 
 export function buildRefPills(
 	nodes: readonly OverlayNode[],
-	commits: readonly GraphCommit[],
+	rows: readonly GraphRow[],
 	column: PillColumn,
 ): OverlayRefPill[] {
 	return nodes.flatMap((node) => {
-		const refs = commits[node.y].refs;
-		if (node.isWip || node.isStash || refs.length === 0) return [];
+		const row = rows[node.y];
+		if (row instanceof WipRow || row.is_stash || row.refs.length === 0) {
+			return [];
+		}
 
-		return [refPill(node, refs, column)];
+		return [refPill(node, row.refs, column)];
 	});
 }
 
@@ -145,7 +148,7 @@ export function refPill(
 		dotCy: cy(node.y),
 		commitColorIndex: node.colorIndex,
 		rowIndex: node.y,
-		isHollow: node.isMerge,
+		isHollow: node.mark === "merge",
 	};
 }
 

@@ -7,6 +7,8 @@ import type { GraphPages } from "./graph-pages.svelte.js";
 
 export const TYPING_PAUSE_MS = 200;
 
+export type SearchStanding = "current" | "match" | "passed-by";
+
 interface SearchQuery {
 	readonly path: string;
 	readonly text: string;
@@ -74,10 +76,11 @@ export class GraphSearch {
 			(this.#pending && this.#inFront ? this.#lastAnswer?.results : undefined),
 	);
 
-	readonly matches: ReadonlySet<string> = $derived(
+	readonly #matches: ReadonlySet<string> = $derived(
 		new Set(this.#results?.map(({ oid }) => oid)),
 	);
-	readonly currentMatch = $derived(this.#results?.[this.#index]?.oid ?? null);
+	readonly #currentMatch = $derived(this.#results?.[this.#index]?.oid);
+	readonly found = $derived(this.#matches.size > 0);
 	readonly matchCount = $derived(this.#steppable?.length ?? 0);
 	readonly searching = $derived(this.#results === undefined);
 
@@ -98,6 +101,14 @@ export class GraphSearch {
 
 	get index(): number {
 		return this.#index;
+	}
+
+	standingOf(oid: string): SearchStanding | null {
+		if (!this.found) return null;
+
+		if (!this.#matches.has(oid)) return "passed-by";
+
+		return oid === this.#currentMatch ? "current" : "match";
 	}
 
 	type(text: string): void {
@@ -239,7 +250,7 @@ export class GraphSearch {
 			() =>
 				this.#activation === activation &&
 				this.#answer === answer &&
-				this.currentMatch === oid,
+				this.#currentMatch === oid,
 		);
 	}
 }

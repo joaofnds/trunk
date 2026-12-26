@@ -21,13 +21,17 @@ import {
 } from "../../lib/graph/graph-scroller.svelte.js";
 import { GraphSearch } from "../../lib/graph/graph-search.svelte.js";
 import type { WipStats } from "../../lib/graph/wip-badges.js";
-import { isWipRow, WIP_OID } from "../../lib/graph/wip-row.js";
+import {
+	type GraphRow,
+	indexOfCommit,
+	WipRow,
+} from "../../lib/graph/wip-row.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepositoryChanges } from "../../lib/repository-changes.js";
-import type { TallyMap } from "../../lib/review/comment-tallies.js";
+import type { CommentTallies } from "../../lib/review/comment-tallies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
@@ -43,6 +47,7 @@ import CommitRow from "./CommitRow.svelte";
 import GraphHeader from "./GraphHeader.svelte";
 import GraphOverlay from "./GraphOverlay.svelte";
 import GraphSkeleton from "./GraphSkeleton.svelte";
+import UncommittedRow from "./UncommittedRow.svelte";
 
 interface Props {
 	onready: () => void;
@@ -70,7 +75,7 @@ interface Props {
 	onopenmessageeditor: OpenMessageEditor;
 	tabActive: boolean;
 	columnVisibility: LoadedPreference<ColumnVisibility>;
-	commentTallies: TallyMap;
+	commentTallies: Pick<CommentTallies, "byCommit" | "uncommitted">;
 	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
 }
 
@@ -306,8 +311,12 @@ function handleSearchClose() {
 
 function handleRowSelect(oid: string, click: RowClick) {
 	scroller.claim();
-	if (oid === WIP_OID) onWipClick();
-	else oncommitselect(oid, click);
+	oncommitselect(oid, click);
+}
+
+function handleUncommittedSelect() {
+	scroller.claim();
+	onWipClick();
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -318,29 +327,25 @@ function handleKeydown(e: KeyboardEvent) {
 
 	e.preventDefault();
 
-	const items = pages.rows;
-	if (items.length === 0) return;
+	const rows = pages.rows;
+	if (rows.length === 0) return;
 
-	const wipLeads = isWipRow(items[0]);
 	const currentIdx =
-		!navigationCommitOid && wipLeads
+		!navigationCommitOid && pages.wipLeads
 			? 0
-			: items.findIndex((c) => c.oid === navigationCommitOid);
+			: indexOfCommit(rows, (commit) => commit.oid === navigationCommitOid);
 
 	const nextIdx = graphKeyTarget(chord, {
 		current: currentIdx,
-		count: items.length,
+		count: rows.length,
 		pageRows: scroller.rowsPerPage(),
 	});
 	if (nextIdx === null) return;
 
-	const commit = items[nextIdx];
+	const row = rows[nextIdx];
 	const isLatest = scroller.claim();
-	if (isWipRow(commit)) {
-		onWipClick();
-	} else {
-		oncommitnavigate(commit.oid);
-	}
+	if (row instanceof WipRow) onWipClick();
+	else oncommitnavigate(row.oid);
 
 	void scroller.reveal(nextIdx, isLatest);
 }
@@ -428,7 +433,7 @@ $effect(() => {
 					{firstRow}
 					{lastRow}
 					{hoveredRow}
-					dimmed={search.matches.size > 0}
+					dimmed={search.found}
 					pointer={refPointer}
 				/>
 			{/snippet}
@@ -443,32 +448,42 @@ $effect(() => {
 				overlay={graphOverlay}
 				minContentWidth={columns.tableMinWidth + 2 * TABLE_INSET_X}
 			>
-				{#snippet renderItem(commit, index)}
-					<CommitRow
-						{commit}
-						onselect={handleRowSelect}
-						oncontextmenu={menus.ofCommit}
-						onenter={() => (hoveredRow = index)}
-						onleave={() => (hoveredRow = null)}
-						onfocus={keepFocusOnList}
-						columnVisibility={columns.visible}
-						selected={isWipRow(commit)
-							? uncommittedChangesShown
-							: commit.oid === navigationCommitOid ||
-								compareOids.has(commit.oid)}
-						isSearchMatch={search.matches.has(commit.oid)}
-						isCurrentMatch={commit.oid === search.currentMatch}
-						isSearchActive={search.matches.size > 0}
-						inSession={reviewOids.has(commit.oid)}
-						isPendingBase={menus.rangeBase === commit.oid}
-						commentTally={commentTallies.get(commit.oid) ?? null}
-						{wipMessage}
-						{wipStats}
-						onfocusdraftsummary={onFocusDraftSummary}
-						{draftSummaryFocused}
-						diffStat={isWipRow(commit) ? stats.worktree : stats.of(commit.oid)}
-						messageScrollX={pans.messageOffset}
-					/>
+				{#snippet renderItem(row: GraphRow, index: number)}
+					{#if row instanceof WipRow}
+						<UncommittedRow
+							selected={uncommittedChangesShown}
+							passedBySearch={search.found}
+							columnVisibility={columns.visible}
+							diffStat={stats.worktree}
+							commentTally={commentTallies.uncommitted}
+							{wipMessage}
+							{wipStats}
+							{draftSummaryFocused}
+							onfocusdraftsummary={onFocusDraftSummary}
+							onselect={handleUncommittedSelect}
+							onenter={() => (hoveredRow = index)}
+							onleave={() => (hoveredRow = null)}
+							onfocus={keepFocusOnList}
+						/>
+					{:else}
+						<CommitRow
+							commit={row}
+							onselect={handleRowSelect}
+							oncontextmenu={menus.ofCommit}
+							onenter={() => (hoveredRow = index)}
+							onleave={() => (hoveredRow = null)}
+							onfocus={keepFocusOnList}
+							columnVisibility={columns.visible}
+							selected={row.oid === navigationCommitOid ||
+								compareOids.has(row.oid)}
+							standing={search.standingOf(row.oid)}
+							inSession={reviewOids.has(row.oid)}
+							isPendingBase={menus.rangeBase === row.oid}
+							commentTally={commentTallies.byCommit.get(row.oid) ?? null}
+							diffStat={stats.of(row.oid)}
+							messageScrollX={pans.messageOffset}
+						/>
+					{/if}
 				{/snippet}
 			</VirtualList>
 

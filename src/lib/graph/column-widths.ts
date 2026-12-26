@@ -8,7 +8,6 @@ import {
 	PILL_FONT_BOLD,
 } from "./graph-constants.js";
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
-import { isWipRow } from "./wip-row.js";
 
 export const SIZED_COLUMNS = [
 	"ref",
@@ -151,7 +150,7 @@ export function authorContentWidth(
 ): number {
 	let widest = 0;
 	for (const commit of commits) {
-		if (isWipRow(commit) || commit.is_stash) continue;
+		if (commit.is_stash) continue;
 
 		const width =
 			Math.ceil(measure(commit.author_name, AUTHOR_CONTENT_FONT)) +
@@ -194,7 +193,7 @@ export function refContentWidth(
 ): number {
 	let widest = 0;
 	for (const commit of commits) {
-		if (isWipRow(commit) || commit.is_stash) continue;
+		if (commit.is_stash) continue;
 
 		if (commit.refs.length === 0) continue;
 

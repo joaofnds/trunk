@@ -1,5 +1,4 @@
 <script lang="ts">
-import type { GraphCommit } from "../../lib/command-replies.js";
 import { buildGraphData } from "../../lib/graph/active-lanes.js";
 import type { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import { graphBand, heldDotX } from "../../lib/graph/graph-band.js";
@@ -21,6 +20,7 @@ import {
 	type OverlayRefPill,
 	refPill,
 } from "../../lib/graph/ref-pill-data.js";
+import { type GraphRow, WipRow } from "../../lib/graph/wip-row.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import { measureTextWidth } from "../../lib/text-measure.js";
@@ -30,7 +30,7 @@ import RefPillFullName from "./RefPillFullName.svelte";
 import RefPillList from "./RefPillList.svelte";
 
 interface Props {
-	rows: readonly GraphCommit[];
+	rows: readonly GraphRow[];
 	columns: GraphColumns;
 	pans: ColumnPans;
 	/** At a page zoom other than 100%, this differs from the stylesheet's
@@ -92,10 +92,12 @@ const bandX = $derived(columns.graphStart + COLUMN_PADDING_X);
 const ghostPill = $derived.by(() => {
 	if (hoveredRow === null) return undefined;
 
-	const commit = rows[hoveredRow];
+	const row = rows[hoveredRow];
 	const node = graph.nodes[hoveredRow];
 	const laneRef = laneRefForRow(rows, hoveredRow);
-	if (!laneRef || !commit || commit.refs.length > 0 || !node) return undefined;
+	if (!laneRef || row instanceof WipRow || row.refs.length > 0) {
+		return undefined;
+	}
 
 	return { ...refPill(node, [laneRef], pillColumn), isGhost: true };
 });

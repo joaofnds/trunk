@@ -1,9 +1,11 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
+	changeNamed,
 	matches,
 	SearchedGraph,
 } from "../../__tests__/helpers/searched-graph.js";
@@ -61,6 +63,33 @@ describe("a search that has yet to answer", () => {
 
 		expect(screen.getByText("1 of 1")).toBeVisible();
 		expect(search.selections).toEqual(["earlier"]);
+	});
+});
+
+describe("a search that found some commits", () => {
+	it("fills the current one and the others apart, and steps back the rest", async () => {
+		const search = await SearchedGraph.open(
+			host,
+			["current", "other", "unrelated"].map(changeNamed),
+		);
+		host.seedResponse("search_commits", matches("current", "other"));
+
+		await search.searchFor("r");
+
+		expect(search.row("current")).toHaveClass("bg-search-current");
+		expect(search.row("other")).toHaveClass("bg-search-match");
+		expect(search.row("unrelated")).toHaveClass("search-dim");
+	});
+
+	it("steps back the row of uncommitted changes too", async () => {
+		const search = await SearchedGraph.open(host);
+		await search.rerender({ wipCount: 1, ...showingCommit("earlier") });
+		host.seedResponse("search_commits", matches("latest"));
+
+		await search.searchFor("latest");
+
+		const [uncommitted] = screen.getAllByRole("option");
+		expect(uncommitted).toHaveClass("search-dim");
 	});
 });
 

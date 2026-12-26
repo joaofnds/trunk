@@ -13,6 +13,7 @@ import {
 } from "./graph-constants.js";
 import REF_ORDER_CASES from "./ref-order-cases.json";
 import { buildRefPills, type PillColumn, sortRefs } from "./ref-pill-data.js";
+import { withWipRow } from "./wip-row.js";
 
 const mockMeasure = (text: string): number => text.length * 7;
 
@@ -27,14 +28,11 @@ function makeNode(
 	overrides: Partial<OverlayNode> & { x: number; y: number },
 ): OverlayNode {
 	return {
-		oid: overrides.oid ?? `oid-${overrides.y}`,
 		x: overrides.x,
 		y: overrides.y,
 		colorIndex: overrides.colorIndex ?? 0,
-		isMerge: overrides.isMerge ?? false,
+		mark: overrides.mark ?? "commit",
 		isBranchTip: overrides.isBranchTip ?? false,
-		isStash: overrides.isStash ?? false,
-		isWip: overrides.isWip ?? false,
 	};
 }
 
@@ -78,18 +76,16 @@ describe("buildRefPills", () => {
 	});
 
 	it("skips WIP nodes", () => {
-		const nodes = [makeNode({ x: 0, y: 0, isWip: true })];
-		const commits = [
-			aCommit({ refs: [makeRef({ short_name: "main", is_head: true })] }),
-		];
-		const result = buildRefPills(nodes, commits, columnOf(200));
+		const nodes = [makeNode({ x: 0, y: 0, mark: "wip" })];
+		const result = buildRefPills(nodes, withWipRow([]), columnOf(200));
 		expect(result).toEqual([]);
 	});
 
 	it("skips stash nodes", () => {
-		const nodes = [makeNode({ x: 0, y: 0, isStash: true })];
+		const nodes = [makeNode({ x: 0, y: 0, mark: "stash" })];
 		const commits = [
 			aCommit({
+				is_stash: true,
 				refs: [makeRef({ short_name: "stash@{0}", ref_type: "Stash" })],
 			}),
 		];

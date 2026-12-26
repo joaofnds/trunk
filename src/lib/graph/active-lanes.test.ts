@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeCommit, makeEdge } from "../../__tests__/helpers/factories.js";
 import { linkCases } from "../../__tests__/helpers/link-cases.js";
 import { buildGraphData } from "./active-lanes.js";
+import { withWipRow } from "./wip-row.js";
 
 describe("buildGraphData", () => {
 	describe("basic structure", () => {
@@ -14,14 +15,11 @@ describe("buildGraphData", () => {
 			const result = buildGraphData(commits);
 			expect(result.nodes).toHaveLength(1);
 			expect(result.nodes[0]).toEqual({
-				oid: "abc",
 				x: 0,
 				y: 0,
 				colorIndex: 1,
-				isMerge: false,
+				mark: "commit",
 				isBranchTip: false,
-				isStash: false,
-				isWip: false,
 			});
 			expect(result.connections).toHaveLength(0);
 		});
@@ -37,19 +35,16 @@ describe("buildGraphData", () => {
 			const result = buildGraphData(commits);
 			expect(result.nodes).toHaveLength(3);
 			expect(result.nodes[0]).toMatchObject({
-				oid: "a",
 				x: 2,
 				y: 0,
 				colorIndex: 3,
 			});
 			expect(result.nodes[1]).toMatchObject({
-				oid: "b",
 				x: 1,
 				y: 1,
 				colorIndex: 1,
 			});
 			expect(result.nodes[2]).toMatchObject({
-				oid: "c",
 				x: 0,
 				y: 2,
 				colorIndex: 0,
@@ -64,18 +59,18 @@ describe("buildGraphData", () => {
 			expect(result.nodes[0].isBranchTip).toBe(true);
 		});
 
-		it("marks merge commit node with isMerge=true", () => {
+		it("marks a merge commit's node", () => {
 			const commits = [makeCommit({ oid: "merge", column: 0, is_merge: true })];
 			const result = buildGraphData(commits);
-			expect(result.nodes[0].isMerge).toBe(true);
+			expect(result.nodes[0].mark).toBe("merge");
 		});
 
-		it("marks stash commit node with isStash=true", () => {
+		it("marks a stash's node", () => {
 			const commits = [
 				makeCommit({ oid: "stash1", column: 1, is_stash: true }),
 			];
 			const result = buildGraphData(commits);
-			expect(result.nodes[0].isStash).toBe(true);
+			expect(result.nodes[0].mark).toBe("stash");
 		});
 	});
 
@@ -164,32 +159,27 @@ describe("buildGraphData", () => {
 	});
 
 	describe("WIP handling", () => {
-		it("creates WIP node with isWip=true", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+		it("marks the WIP row's node", () => {
+			const rows = withWipRow([
 				makeCommit({
 					oid: "head",
 					column: 0,
 					is_head: true,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			expect(result.nodes[0]).toMatchObject({
-				oid: "__wip__",
 				x: 0,
 				y: 0,
-				isWip: true,
-				isMerge: false,
+				mark: "wip",
 				isBranchTip: false,
-				isStash: false,
 			});
 		});
 
 		it("produces single dashed connection from WIP to HEAD row", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({
 					oid: "head",
 					column: 0,
@@ -197,8 +187,8 @@ describe("buildGraphData", () => {
 					is_head: true,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -215,8 +205,7 @@ describe("buildGraphData", () => {
 		});
 
 		it("WIP dashed connection spans through intermediate rows to HEAD", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({
 					oid: "mid",
 					column: 1,
@@ -230,8 +219,8 @@ describe("buildGraphData", () => {
 					is_head: true,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -241,8 +230,7 @@ describe("buildGraphData", () => {
 		});
 
 		it("anchors WIP on the first head-chain row when HEAD is detached", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({ oid: "m2", column: 1, color_index: 1 }),
 				makeCommit({ oid: "m1", column: 1, color_index: 1 }),
 				makeCommit({
@@ -257,8 +245,8 @@ describe("buildGraphData", () => {
 					color_index: 0,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -268,47 +256,21 @@ describe("buildGraphData", () => {
 		});
 
 		it("emits no WIP connection when no head-chain row is loaded", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({ oid: "some_commit", column: 0, color_index: 0 }),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
 			);
 			expect(wipConns).toHaveLength(0);
 		});
-
-		it("WIP skips normal connection processing", () => {
-			const commits = [
-				makeCommit({
-					oid: "__wip__",
-					column: 0,
-					color_index: 0,
-					parent_oids: ["head"],
-					edges: [
-						makeEdge({ edge_type: "Straight", from_column: 0, to_column: 0 }),
-					],
-				}),
-				makeCommit({
-					oid: "head",
-					column: 0,
-					is_head: true,
-					in_head_chain: true,
-				}),
-			];
-			const result = buildGraphData(commits);
-
-			expect(result.connections).toHaveLength(1);
-			expect(result.connections[0].dashed).toBe(true);
-		});
 	});
 
 	describe("stash splitting", () => {
 		it("WIP dashed connection splits around unpulled commits in same column", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({ oid: "up2", column: 0, color_index: 0 }),
 				makeCommit({ oid: "up1", column: 0, color_index: 0 }),
 				makeCommit({
@@ -318,9 +280,9 @@ describe("buildGraphData", () => {
 					is_head: true,
 					in_head_chain: true,
 				}),
-			];
+			]);
 
-			const result = buildGraphData(commits);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(3);
@@ -330,8 +292,7 @@ describe("buildGraphData", () => {
 		});
 
 		it("WIP dashed connection splits around stash in same column", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({
 					oid: "stash1",
 					column: 0,
@@ -345,8 +306,8 @@ describe("buildGraphData", () => {
 					is_head: true,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(2);
@@ -355,8 +316,7 @@ describe("buildGraphData", () => {
 		});
 
 		it("splits WIP connection around stash when anchored on a detached head-chain row", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({
 					oid: "stash1",
 					column: 0,
@@ -369,8 +329,8 @@ describe("buildGraphData", () => {
 					color_index: 0,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter((c) => c.dashed);
 			expect(wipConns).toHaveLength(2);
@@ -379,8 +339,7 @@ describe("buildGraphData", () => {
 		});
 
 		it("stash in different column does not split WIP connection", () => {
-			const commits = [
-				makeCommit({ oid: "__wip__", column: 0, color_index: 0 }),
+			const rows = withWipRow([
 				makeCommit({
 					oid: "stash1",
 					column: 1,
@@ -394,8 +353,8 @@ describe("buildGraphData", () => {
 					is_head: true,
 					in_head_chain: true,
 				}),
-			];
-			const result = buildGraphData(commits);
+			]);
+			const result = buildGraphData(rows);
 
 			const wipConns = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
@@ -406,7 +365,7 @@ describe("buildGraphData", () => {
 	});
 
 	describe("stash node", () => {
-		it("stash node has isStash=true", () => {
+		it("marks its dot as a stash", () => {
 			const commits = [
 				makeCommit({
 					oid: "stash_abc",
@@ -417,7 +376,7 @@ describe("buildGraphData", () => {
 				}),
 			];
 			const result = buildGraphData(commits);
-			expect(result.nodes[0].isStash).toBe(true);
+			expect(result.nodes[0].mark).toBe("stash");
 		});
 
 		it("stash connections are always dashed", () => {

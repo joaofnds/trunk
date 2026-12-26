@@ -92,6 +92,7 @@ describe(buildCommentTallies, () => {
 
 		expect(tallies).toEqual({
 			byCommit: new Map(),
+			uncommitted: {},
 			byFile: new Map(),
 			byCurrentFile: new Map(),
 		});
@@ -204,7 +205,7 @@ describe(buildCommentTallies, () => {
 		};
 
 		it("counts those of the working tree and the index in one row", () => {
-			const { byCommit } = buildCommentTallies(
+			const { byCommit, uncommitted } = buildCommentTallies(
 				[
 					lineComment("c1", anchor("wt", "a.ts")),
 					lineComment("c2", anchor("idx", "b.ts"), "addressed"),
@@ -219,19 +220,19 @@ describe(buildCommentTallies, () => {
 					["wt", { open: 1 }],
 					["idx", { addressed: 1 }],
 					["abc", { open: 1 }],
-					["__wip__", { open: 1, addressed: 1 }],
 				]),
 			);
+			expect(uncommitted).toEqual({ open: 1, addressed: 1 });
 		});
 
-		it("leaves that row out when every comment is on a commit", () => {
-			const { byCommit } = buildCommentTallies(
+		it("counts none there when every comment is on a commit", () => {
+			const { uncommitted } = buildCommentTallies(
 				[lineComment("c1", anchor("abc", "a.ts"))],
 				snapshots,
 				ALL_THREADS,
 			);
 
-			expect(byCommit.has("__wip__")).toBe(false);
+			expect(uncommitted).toEqual({});
 		});
 	});
 

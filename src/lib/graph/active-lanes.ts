@@ -1,16 +1,15 @@
 import type { GraphCommit } from "../command-replies.js";
-import { isWipRow } from "./wip-row.js";
+import { type GraphRow, indexOfCommit, WipRow } from "./wip-row.js";
 
-/** A commit's dot, its place counted in lanes across and rows down. */
+type NodeMark = "commit" | "merge" | "stash" | "wip";
+
+/** A row's dot, its place counted in lanes across and rows down. */
 export interface OverlayNode {
-	readonly oid: string;
 	readonly x: number;
 	readonly y: number;
 	readonly colorIndex: number;
-	readonly isMerge: boolean;
+	readonly mark: NodeMark;
 	readonly isBranchTip: boolean;
-	readonly isStash: boolean;
-	readonly isWip: boolean;
 }
 
 export interface OverlayConnection {
@@ -32,35 +31,53 @@ interface LoadedPage {
 	readonly lastRow: number;
 }
 
-export function buildGraphData(
-	commits: readonly GraphCommit[],
-): OverlayGraphData {
-	const nodes = commits.map(nodeOf);
+export function buildGraphData(rows: readonly GraphRow[]): OverlayGraphData {
+	const nodes = rows.map(nodeOf);
 	const page: LoadedPage = {
-		nodeByOid: new Map(nodes.map((node) => [node.oid, node])),
-		lastRow: commits.length - 1,
+		nodeByOid: nodesByOid(rows, nodes),
+		lastRow: rows.length - 1,
 	};
 
-	const connections = commits.flatMap((commit, row) =>
-		isWipRow(commit)
-			? wipConnections(commits, row)
-			: parentConnections(commit, row, page),
+	const connections = rows.flatMap((row, y) =>
+		row instanceof WipRow
+			? wipConnections(row, y, rows)
+			: parentConnections(row, y, page),
 	);
 
 	return { nodes, connections };
 }
 
-function nodeOf(commit: GraphCommit, row: number): OverlayNode {
+function nodeOf(row: GraphRow, y: number): OverlayNode {
+	if (row instanceof WipRow) {
+		const { column, colorIndex } = row;
+		return { x: column, y, colorIndex, mark: "wip", isBranchTip: false };
+	}
+
 	return {
-		oid: commit.oid,
-		x: commit.column,
-		y: row,
-		colorIndex: commit.color_index,
-		isMerge: commit.is_merge,
-		isBranchTip: commit.is_branch_tip,
-		isStash: commit.is_stash,
-		isWip: isWipRow(commit),
+		x: row.column,
+		y,
+		colorIndex: row.color_index,
+		mark: markOf(row),
+		isBranchTip: row.is_branch_tip,
 	};
+}
+
+function markOf(commit: GraphCommit): NodeMark {
+	if (commit.is_stash) return "stash";
+
+	return commit.is_merge ? "merge" : "commit";
+}
+
+function nodesByOid(
+	rows: readonly GraphRow[],
+	nodes: readonly OverlayNode[],
+): ReadonlyMap<string, OverlayNode> {
+	const byOid = new Map<string, OverlayNode>();
+	for (const [y, row] of rows.entries()) {
+		if (!(row instanceof WipRow)) byOid.set(row.oid, nodes[y]);
+	}
+
+	return byOid;
 }
 
 /**
@@ -75,27 +92,25 @@ function nodeOf(commit: GraphCommit, row: number): OverlayNode {
  * moves those rows aside.
  */
 function wipConnections(
-	commits: readonly GraphCommit[],
-	wipRow: number,
+	{ column, colorIndex }: WipRow,
+	wipY: number,
+	rows: readonly GraphRow[],
 ): OverlayConnection[] {
-	const headRow = commits.findIndex(
-		(commit, row) => row > wipRow && commit.in_head_chain,
-	);
-	if (headRow === -1) return [];
+	const headY = indexOfCommit(rows, (commit) => commit.in_head_chain);
+	if (headY === -1) return [];
 
-	const { column, color_index } = commits[wipRow];
 	const stops: number[] = [];
-	for (let row = wipRow + 1; row < headRow; row++) {
-		if (commits[row].column === column) stops.push(row);
+	for (let y = wipY + 1; y < headY; y++) {
+		if (rows[y].column === column) stops.push(y);
 	}
-	stops.push(headRow);
+	stops.push(headY);
 
 	return stops.map((stop, i) => ({
 		childX: column,
-		childY: i === 0 ? wipRow : stops[i - 1],
+		childY: i === 0 ? wipY : stops[i - 1],
 		parentX: column,
 		parentY: stop,
-		colorIndex: color_index,
+		colorIndex,
 		dashed: true,
 	}));
 }

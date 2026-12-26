@@ -1,7 +1,7 @@
 import type { GraphCommit } from "../../lib/command-replies.js";
 import type { OverlayConnection } from "../../lib/graph/active-lanes.js";
 import LINK_CASES from "../../lib/graph/link-cases.json";
-import { withWipRow } from "../../lib/graph/wip-row.js";
+import { type GraphRow, withWipRow } from "../../lib/graph/wip-row.js";
 import { makeCommit, makeEdge } from "./factories.js";
 
 interface LinkCase {
@@ -28,7 +28,7 @@ interface CaseCommit {
 
 export const linkCases: {
 	when: string;
-	rows: readonly GraphCommit[];
+	rows: readonly GraphRow[];
 	connections: readonly OverlayConnection[];
 }[] = (LINK_CASES as LinkCase[]).map(({ when, dirty, commits, links }) => {
 	const loaded = commits.map(commitOf);

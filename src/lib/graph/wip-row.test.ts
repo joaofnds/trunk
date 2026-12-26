@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
-import { withWipRow } from "./wip-row.js";
+import { indexOfCommit, WipRow, withWipRow } from "./wip-row.js";
 
 const HEAD = makeCommit({
 	oid: "a".repeat(40),
@@ -20,28 +20,13 @@ describe("withWipRow", () => {
 	it("prepends a row for the uncommitted changes", () => {
 		const rows = withWipRow([HEAD]);
 
-		expect(rows.map((c) => c.oid)).toEqual(["__wip__", HEAD.oid]);
+		expect(rows).toEqual([new WipRow(HEAD), HEAD]);
 	});
 
 	it("takes its column and colour from the head chain", () => {
 		const [wip] = withWipRow([OTHER, HEAD]);
 
-		expect(wip.column).toBe(2);
-		expect(wip.color_index).toBe(5);
-	});
-
-	it("draws a straight edge in its own lane", () => {
-		const [wip] = withWipRow([HEAD]);
-
-		expect(wip.edges).toEqual([
-			{
-				from_column: 2,
-				to_column: 2,
-				edge_type: "Straight",
-				color_index: 5,
-				dashed: false,
-			},
-		]);
+		expect(wip).toMatchObject({ column: 2, colorIndex: 5 });
 	});
 
 	describe("when HEAD is detached", () => {
@@ -59,8 +44,7 @@ describe("withWipRow", () => {
 		it("still anchors on the head chain", () => {
 			const [wip] = withWipRow([DETACHED]);
 
-			expect(wip.column).toBe(4);
-			expect(wip.color_index).toBe(6);
+			expect(wip).toMatchObject({ column: 4, colorIndex: 6 });
 		});
 	});
 
@@ -68,8 +52,19 @@ describe("withWipRow", () => {
 		it("falls back to the first lane", () => {
 			const [wip] = withWipRow([OTHER]);
 
-			expect(wip.column).toBe(0);
-			expect(wip.color_index).toBe(0);
+			expect(wip).toMatchObject({ column: 0, colorIndex: 0 });
 		});
+	});
+});
+
+describe("indexOfCommit", () => {
+	it("counts the WIP row among the rows", () => {
+		const rows = withWipRow([OTHER, HEAD]);
+
+		expect(indexOfCommit(rows, (commit) => commit.in_head_chain)).toBe(2);
+	});
+
+	it("finds no commit in the WIP row", () => {
+		expect(indexOfCommit(withWipRow([]), () => true)).toBe(-1);
 	});
 });

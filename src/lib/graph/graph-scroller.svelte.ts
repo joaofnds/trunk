@@ -6,6 +6,7 @@ import {
 	openingScrollTop,
 	type RowGeometry,
 } from "./graph-scroll.js";
+import { indexOfCommit, WipRow } from "./wip-row.js";
 
 /** How many times a jump asks again for a page that did not land before it gives
  *  up. Above 1 so a page the stale-page guard dropped is asked for again against
@@ -17,7 +18,8 @@ export interface GraphList {
 }
 
 export interface GraphPlace {
-	readonly oid: string;
+	/** Null on the WIP row, which is always the first. */
+	readonly oid: string | null;
 	readonly index: number;
 	readonly top: number;
 }
@@ -95,9 +97,10 @@ export class GraphScroller {
 
 		const top = viewport.scrollTop;
 		const index = Math.floor(top / this.rowHeight);
-		const oid = this.view.pages.rows[index]?.oid;
+		const row = this.view.pages.rows[index];
+		if (row === undefined) return null;
 
-		return oid === undefined ? null : { oid, index, top };
+		return { oid: row instanceof WipRow ? null : row.oid, index, top };
 	}
 
 	showPlace({ oid, index, top }: GraphPlace): void {
@@ -128,8 +131,8 @@ export class GraphScroller {
 		};
 	}
 
-	#indexOf(oid: string): number {
-		return this.view.pages.rows.findIndex((row) => row.oid === oid);
+	#indexOf(oid: string | null): number {
+		return indexOfCommit(this.view.pages.rows, (commit) => commit.oid === oid);
 	}
 
 	#geometry(viewport: HTMLElement): RowGeometry {
@@ -164,7 +167,10 @@ export class GraphScroller {
 		// The head chain rather than the head itself: a detached HEAD, mid-rebase or
 		// on a checked-out commit, marks no row as the head, and looking for one
 		// would page through the entire history.
-		const index = this.view.pages.rows.findIndex((row) => row.in_head_chain);
+		const index = indexOfCommit(
+			this.view.pages.rows,
+			(commit) => commit.in_head_chain,
+		);
 		const canLoad = index < 0 && untrack(() => this.view.pages.hasMore);
 		if (canLoad) {
 			untrack(() => void this.view.pages.loadNext());

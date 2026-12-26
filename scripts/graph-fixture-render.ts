@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
-import type { GraphCommit, GraphResponse } from "../src/lib/command-replies.js";
+import type { GraphResponse } from "../src/lib/command-replies.js";
 import { buildGraphData } from "../src/lib/graph/active-lanes.js";
 import { LANE_WIDTH } from "../src/lib/graph/graph-constants.js";
 import { buildOverlayPaths } from "../src/lib/graph/overlay-paths.js";
-import { isWipRow, withWipRow } from "../src/lib/graph/wip-row.js";
+import { type GraphRow, WipRow, withWipRow } from "../src/lib/graph/wip-row.js";
 import { cy, marker, stroke, TOKENS } from "./graph-connector-render.js";
 
 const EXPORTS_DIR = "src-tauri/git/graph-corpus/goldens/exports";
@@ -35,15 +35,15 @@ function escapeText(text: string): string {
 		.replace(/>/g, "&gt;");
 }
 
-function summaryLine(
-	commit: GraphCommit,
-	row: number,
-	laneWidth: number,
-): string {
-	const refs = commit.refs.map((r) => r.name).join(" ");
-	const summary = isWipRow(commit) ? "Uncommitted changes" : commit.summary;
-	const label = refs ? `${refs}: ${summary}` : summary;
-	return `<text x="${laneWidth + SUMMARY_X}" y="${cy(row) + 4}" class="summary">${escapeText(label)}</text>`;
+function summaryLine(row: GraphRow, y: number, laneWidth: number): string {
+	return `<text x="${laneWidth + SUMMARY_X}" y="${cy(y) + 4}" class="summary">${escapeText(labelOf(row))}</text>`;
+}
+
+function labelOf(row: GraphRow): string {
+	if (row instanceof WipRow) return "Uncommitted changes";
+
+	const refs = row.refs.map((ref) => ref.name).join(" ");
+	return refs ? `${refs}: ${row.summary}` : row.summary;
 }
 
 function render(name: string): string {
@@ -59,7 +59,7 @@ function render(name: string): string {
 	const strokes = paths.map((p) => `    ${stroke(p)}`).join("\n");
 	const markers = graph.nodes.map((n) => `    ${marker(n)}`).join("\n");
 	const summaries = rows
-		.map((commit, row) => `    ${summaryLine(commit, row, laneWidth)}`)
+		.map((row, y) => `    ${summaryLine(row, y, laneWidth)}`)
 		.join("\n");
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">

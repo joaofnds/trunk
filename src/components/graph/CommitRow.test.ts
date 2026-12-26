@@ -107,14 +107,6 @@ describe(CommitRow, () => {
 
 			expect(asked).toEqual(["menu abc1234567"]);
 		});
-
-		it("asks for no menu on the uncommitted changes", async () => {
-			const asked = showCommitRow({ oid: "__wip__" });
-
-			await fireEvent.contextMenu(screen.getByRole("option"));
-
-			expect(asked).toEqual([]);
-		});
 	});
 
 	describe("a click on the short id", () => {
@@ -138,23 +130,6 @@ describe(CommitRow, () => {
 			await fireEvent.click(getByTooltip(document.body, "Copy SHA"));
 
 			expect(asked).toEqual([]);
-		});
-	});
-
-	describe("the uncommitted changes", () => {
-		it("ask for the draft's summary on a click on the message, in place of selecting the row", async () => {
-			const asked = showCommitRow({ oid: "__wip__" });
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: /edit commit summary/ }),
-			);
-
-			expect(asked).toEqual(["edit the draft"]);
-		});
-
-		it("let the message's pencil show under the pointer anywhere on the row", () => {
-			showCommitRow({ oid: "__wip__" });
-			expect(screen.getByRole("option")).toHaveClass("group");
 		});
 	});
 
@@ -196,6 +171,32 @@ describe(CommitRow, () => {
 			const row = screen.getByRole("option");
 			expect(row).toHaveClass("bg-selected-row", "ring-warning");
 			expect(row).not.toHaveClass("bg-warning-bg");
+		});
+
+		it.each([
+			{ standing: "current", fill: "bg-search-current" },
+			{ standing: "match", fill: "bg-search-match" },
+		] as const)(
+			"is the search's over the selection's while it is the $standing",
+			({ standing, fill }) => {
+				showCommitRow({}, { standing, selected: true });
+
+				const row = screen.getByRole("option");
+				expect(row).toHaveClass(fill);
+				expect(row).not.toHaveClass("bg-selected-row");
+			},
+		);
+	});
+
+	describe("while a search passes it by", () => {
+		it("steps back", () => {
+			showCommitRow({}, { standing: "passed-by" });
+			expect(screen.getByRole("option")).toHaveClass("search-dim");
+		});
+
+		it("stays in full while it is selected", () => {
+			showCommitRow({}, { standing: "passed-by", selected: true });
+			expect(screen.getByRole("option")).not.toHaveClass("search-dim");
 		});
 	});
 

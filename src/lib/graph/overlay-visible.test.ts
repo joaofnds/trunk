@@ -24,20 +24,13 @@ function makePath(overrides: {
 	};
 }
 
-function makeNode(overrides: {
-	oid?: string;
-	x?: number;
-	y: number;
-}): OverlayNode {
+function makeNode(overrides: { x?: number; y: number }): OverlayNode {
 	return {
-		oid: overrides.oid ?? "abc",
 		x: overrides.x ?? 0,
 		y: overrides.y,
 		colorIndex: 0,
-		isMerge: false,
+		mark: "commit",
 		isBranchTip: false,
-		isStash: false,
-		isWip: false,
 	};
 }
 

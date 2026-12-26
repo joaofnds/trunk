@@ -24,14 +24,14 @@ const color = $derived(laneColor(node.colorIndex));
 const OUTLINED_RADIUS = DOT_RADIUS - EDGE_STROKE / 2;
 </script>
 
-{#if node.isWip}
+{#if node.mark === "wip"}
 	<path
 		d={wipMarkerPath(cx, cy, OUTLINED_RADIUS)}
 		fill="none"
 		stroke={color}
 		stroke-width={EDGE_STROKE}
 	/>
-{:else if node.isStash}
+{:else if node.mark === "stash"}
 	<rect
 		x={cx - OUTLINED_RADIUS}
 		y={cy - OUTLINED_RADIUS}
@@ -42,7 +42,7 @@ const OUTLINED_RADIUS = DOT_RADIUS - EDGE_STROKE / 2;
 		stroke-width={EDGE_STROKE}
 		stroke-dasharray="{DASH} {DASH}"
 	/>
-{:else if node.isMerge}
+{:else if node.mark === "merge"}
 	<circle
 		{cx}
 		{cy}

@@ -127,7 +127,7 @@ const { center, changes, navigation, review, reviewJumps } =
 				onopenmessageeditor={workspace.editMessage}
 				tabActive={tabActive && !center.coversGraph}
 				{columnVisibility}
-				commentTallies={review.tallies.byCommit}
+				commentTallies={review.tallies}
 				reviewComments={review.comments}
 				compareOids={navigation.compared}
 			/>

@@ -43,12 +43,9 @@ function node(
 	overrides: Partial<OverlayNode> & { x: number; y: number },
 ): OverlayNode {
 	return {
-		oid: `n${overrides.x}${overrides.y}`,
 		colorIndex: 0,
-		isMerge: false,
+		mark: "commit",
 		isBranchTip: false,
-		isStash: false,
-		isWip: false,
 		...overrides,
 	};
 }
@@ -58,7 +55,7 @@ const scenes: Scene[] = [
 		title: "Stash inline, clean worktree",
 		nodes: [
 			node({ x: 0, y: 0, isBranchTip: true }),
-			node({ x: 0, y: 1, isStash: true, isBranchTip: true }),
+			node({ x: 0, y: 1, mark: "stash", isBranchTip: true }),
 			node({ x: 0, y: 2 }),
 			node({ x: 0, y: 3 }),
 		],
@@ -85,7 +82,7 @@ const scenes: Scene[] = [
 		title: "Stash branched right, dirty worktree",
 		nodes: [
 			node({ x: 0, y: 0, isBranchTip: true }),
-			node({ x: 1, y: 1, isStash: true, isBranchTip: true, colorIndex: 1 }),
+			node({ x: 1, y: 1, mark: "stash", isBranchTip: true, colorIndex: 1 }),
 			node({ x: 0, y: 2 }),
 			node({ x: 0, y: 3 }),
 		],
@@ -119,7 +116,7 @@ const scenes: Scene[] = [
 	{
 		title: "Merge commit joining a branch below",
 		nodes: [
-			node({ x: 0, y: 0, isMerge: true, isBranchTip: true }),
+			node({ x: 0, y: 0, mark: "merge", isBranchTip: true }),
 			node({ x: 1, y: 1, colorIndex: 2 }),
 			node({ x: 0, y: 3 }),
 			node({ x: 1, y: 2, colorIndex: 2 }),
@@ -154,7 +151,7 @@ const scenes: Scene[] = [
 	{
 		title: "WIP row above the head chain",
 		nodes: [
-			node({ x: 0, y: 0, isWip: true }),
+			node({ x: 0, y: 0, mark: "wip" }),
 			node({ x: 0, y: 1, isBranchTip: true }),
 			node({ x: 0, y: 2 }),
 		],
@@ -182,7 +179,7 @@ const scenes: Scene[] = [
 		nodes: [
 			node({ x: 0, y: 0, isBranchTip: true }),
 			node({ x: 0, y: 1 }),
-			node({ x: 1, y: 2, isStash: true, isBranchTip: true, colorIndex: 1 }),
+			node({ x: 1, y: 2, mark: "stash", isBranchTip: true, colorIndex: 1 }),
 		],
 		connections: [
 			{
@@ -206,8 +203,8 @@ const scenes: Scene[] = [
 	{
 		title: "Backdated stash, parent above, same column",
 		nodes: [
-			node({ x: 0, y: 0, isMerge: true, isBranchTip: true }),
-			node({ x: 0, y: 2, isStash: true, isBranchTip: true }),
+			node({ x: 0, y: 0, mark: "merge", isBranchTip: true }),
+			node({ x: 0, y: 2, mark: "stash", isBranchTip: true }),
 		],
 		connections: [
 			{
@@ -232,16 +229,16 @@ export function marker(n: OverlayNode): string {
 	const color = laneColor(n.colorIndex);
 	const [x, y] = [cx(n.x), cy(n.y)];
 
-	if (n.isWip) {
+	if (n.mark === "wip") {
 		return `<path d="${wipMarkerPath(x, y, DOT_RADIUS)}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}"/>`;
 	}
 
-	if (n.isStash) {
+	if (n.mark === "stash") {
 		const side = DOT_RADIUS * 2;
 		return `<rect x="${x - DOT_RADIUS}" y="${y - DOT_RADIUS}" width="${side}" height="${side}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}" stroke-dasharray="${DASH} ${DASH}"/>`;
 	}
 
-	if (n.isMerge) {
+	if (n.mark === "merge") {
 		return `<circle cx="${x}" cy="${y}" r="${DOT_RADIUS}" fill="var(--bg-1)" stroke="${color}" stroke-width="${MERGE_STROKE}"/>`;
 	}
 

@@ -1,47 +1,16 @@
 import type { GraphCommit } from "../command-replies.js";
 
-export const WIP_OID = "__wip__";
+export class WipRow {
+	readonly column: number;
+	readonly colorIndex: number;
 
-export function isWipRow(row: { readonly oid: string }): boolean {
-	return row.oid === WIP_OID;
+	constructor(headCommit: GraphCommit | undefined) {
+		this.column = headCommit?.column ?? 0;
+		this.colorIndex = headCommit?.color_index ?? 0;
+	}
 }
 
-function makeWipItem({
-	col,
-	colorIdx,
-}: {
-	readonly col: number;
-	readonly colorIdx: number;
-}): GraphCommit {
-	return {
-		oid: WIP_OID,
-		short_oid: "",
-		summary: "",
-		body: null,
-		author_name: "",
-		author_email: "",
-		author_timestamp: 0,
-		parent_oids: [],
-		column: col,
-		color_index: colorIdx,
-		edges: [
-			{
-				from_column: col,
-				to_column: col,
-				edge_type: "Straight",
-				color_index: colorIdx,
-				dashed: false,
-			},
-		],
-		refs: [],
-		is_head: false,
-		is_merge: false,
-		is_branch_tip: false,
-		is_stash: false,
-		in_head_chain: false,
-		lane_ref: null,
-	};
-}
+export type GraphRow = GraphCommit | WipRow;
 
 /**
  * The rows the graph renders while the worktree is dirty: the loaded commits, with a
@@ -53,14 +22,17 @@ function makeWipItem({
  * `is_head`: a detached HEAD (mid-rebase, or after checking out a sha) carries
  * no `is_head` row and the WIP row would land in lane 0, away from its own work.
  */
-export function withWipRow(commits: readonly GraphCommit[]): GraphCommit[] {
-	const headCommit = commits.find((c) => c.in_head_chain);
+export function withWipRow(
+	commits: readonly GraphCommit[],
+): readonly GraphRow[] {
+	const headCommit = commits.find((commit) => commit.in_head_chain);
 
-	return [
-		makeWipItem({
-			col: headCommit?.column ?? 0,
-			colorIdx: headCommit?.color_index ?? 0,
-		}),
-		...commits,
-	];
+	return [new WipRow(headCommit), ...commits];
+}
+
+export function indexOfCommit(
+	rows: readonly GraphRow[],
+	isSought: (commit: GraphCommit) => boolean,
+): number {
+	return rows.findIndex((row) => !(row instanceof WipRow) && isSought(row));
 }

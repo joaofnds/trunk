@@ -82,7 +82,7 @@ function pathOf(
 
 	if (conn.childX === conn.parentX) return straightPath(route);
 
-	return child?.isMerge ? mergePath(route) : forkPath(route);
+	return child?.mark === "merge" ? mergePath(route) : forkPath(route);
 }
 
 /** Undefined where the connection runs off the loaded page through a row
@@ -99,7 +99,10 @@ function nodeAt(
 function stopsShortOfMarker(node: OverlayNode | undefined): boolean {
 	if (!node) return false;
 
-	return node.isStash || node.isWip || (node.isBranchTip && node.isMerge);
+	const { mark, isBranchTip } = node;
+	return (
+		mark === "stash" || mark === "wip" || (mark === "merge" && isBranchTip)
+	);
 }
 
 function straightPath(route: Route): string {

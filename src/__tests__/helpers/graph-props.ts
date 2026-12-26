@@ -3,7 +3,6 @@ import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { columnsHiding } from "./graph-columns.js";
 import type GraphOnPages from "./graph-on-pages.svelte";
 import { idleRemote } from "./remote-state.js";
-import { noReviewCounts } from "./review-props.js";
 import { NOTHING_CHANGED } from "./wip-stats.js";
 
 export function graphProps(
@@ -15,7 +14,7 @@ export function graphProps(
 		remoteState: idleRemote(),
 		tabActive: true,
 		columnVisibility: columnsHiding(),
-		...noReviewCounts(),
+		commentTallies: { byCommit: new Map(), uncommitted: {} },
 		onready: () => {},
 		oncommitselect: () => {},
 		oncomparecommits: () => {},
