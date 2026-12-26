@@ -16,6 +16,6 @@ pub(crate) async fn recent_repositories(
     let data = trunk_review::reviewdb::data_dir_for(app_identity::RELEASED, &environment)?;
 
     activity
-        .run_blocking(move || Ok(preferences::recent_repositories(&data)))
+        .run_blocking(move || preferences::recent_repositories(&data))
         .await
 }

@@ -1,3 +1,5 @@
+use trunk_git::error::Code;
+
 use super::*;
 
 fn prefs(json: &str) -> tempfile::TempDir {
@@ -16,7 +18,7 @@ fn the_recent_repositories_are_the_paths_the_recent_picker_lists_in_its_order() 
     );
 
     assert_eq!(
-        recent_repositories(data.path()),
+        recent_repositories(data.path()).unwrap(),
         ["/Users/ada/code/trunk", "/Users/ada/code/atlas"]
     );
 }
@@ -30,21 +32,37 @@ fn the_recent_repositories_leave_out_the_ones_on_other_machines() {
             ]}"#,
     );
 
-    assert_eq!(recent_repositories(data.path()), ["/Users/ada/code/trunk"]);
+    assert_eq!(
+        recent_repositories(data.path()).unwrap(),
+        ["/Users/ada/code/trunk"]
+    );
 }
 
 #[test]
 fn a_machine_whose_trunk_kept_no_preferences_has_no_recent_repositories() {
     let data = tempfile::tempdir().unwrap();
 
-    assert_eq!(recent_repositories(data.path()), Vec::<String>::new());
+    assert_eq!(
+        recent_repositories(data.path()).unwrap(),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
-fn unreadable_preferences_list_no_recent_repositories_and_stay_as_they_are() {
+fn preferences_that_will_not_open_are_an_error_rather_than_no_recent_repositories() {
+    let data = tempfile::tempdir().unwrap();
+    std::fs::create_dir(data.path().join("trunk-prefs.json")).unwrap();
+
+    let error = recent_repositories(data.path()).unwrap_err();
+
+    assert_eq!(error.code, Code::IoError);
+}
+
+#[test]
+fn damaged_preferences_list_no_recent_repositories_and_stay_as_they_are() {
     let data = prefs("{not json");
 
-    let listed = recent_repositories(data.path());
+    let listed = recent_repositories(data.path()).unwrap();
 
     assert_eq!(listed, Vec::<String>::new());
     assert_eq!(
@@ -58,5 +76,5 @@ fn an_entry_that_is_not_a_recent_repository_is_left_out() {
     let data =
         prefs(r#"{"recent_repos":[{"name":"no path"},7,{"name":"ok","path":"/Users/ada/ok"}]}"#);
 
-    assert_eq!(recent_repositories(data.path()), ["/Users/ada/ok"]);
+    assert_eq!(recent_repositories(data.path()).unwrap(), ["/Users/ada/ok"]);
 }
