@@ -313,9 +313,10 @@ audit:
     bun audit
 
 # cargo-mutants builds a copy of src-tauri alone, outside the reach of .cargo/config.toml, so it is named.
+# Its runner is nextest, since `cargo test` shares one process between tests and one of them limits the size of every file its process writes.
 # Report which mutations the Rust tests miss (slow; needs: cargo install cargo-mutants)
 mutants *args:
-    cargo mutants --cargo-arg=--config={{justfile_directory()}}/.cargo/config.toml --manifest-path {{manifest}} -p trunk -p trunk-git -p trunk-review -p trunk-watch {{args}}
+    cargo mutants --test-tool nextest --cargo-arg=--config={{justfile_directory()}}/.cargo/config.toml --manifest-path {{manifest}} -p trunk -p trunk-git -p trunk-review -p trunk-watch {{args}}
 
 # ── Commit graph goldens ─────────────────────────────
 
