@@ -53,8 +53,8 @@ dev-app: target-sweep
     PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" bun run tauri build --debug -b app -c tauri.dev.conf.json
     open -n "{{target}}/debug/bundle/macos/Trunk Dev.app"
 
-# It compiles into a target dir of its own, so the shared debug `trunk` stays the plain dev build
-# that the review CLI and `just dev` expect, and switching features rebuilds nothing there.
+# It compiles into a target dir of its own, so building with the drive route on and then
+# without it rebuilds nothing in the shared one.
 # Build the drive instance an agent starts and drives through commands, no screen tools (scripts/drive/drive.ts)
 drive-build: target-sweep
     TAURI_ENV_PLATFORM=darwin VITE_TRUNK_DRIVE=1 bunx vite build --outDir dist-drive --emptyOutDir
