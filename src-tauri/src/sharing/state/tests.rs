@@ -183,6 +183,24 @@ async fn every_reason_a_mac_cannot_share_is_listed() {
 }
 
 #[tokio::test]
+async fn a_mac_whose_launch_agent_will_not_read_cannot_share_and_says_so() {
+    let home = home().with_a_plist_that_will_not_read();
+
+    let state = read(&Fake::of(sharable()), &home.host()).await;
+
+    assert_eq!(state.kind, Kind::Unavailable);
+    let agent = format!(
+        "the launch agent {} could not be read: ",
+        home.places.plist.display()
+    );
+    assert!(
+        matches!(&state.reasons[..], [reason] if reason.starts_with(&agent)),
+        "{:?}",
+        state.reasons
+    );
+}
+
+#[tokio::test]
 async fn a_mac_whose_tailscale_cannot_say_how_it_stands_cannot_share_for_that_one_reason() {
     let home = home();
     let fake = Fake::of(Mac {

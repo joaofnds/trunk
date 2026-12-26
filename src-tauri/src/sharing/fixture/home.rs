@@ -50,6 +50,11 @@ impl Home {
         self
     }
 
+    pub(in crate::sharing) fn with_a_plist_that_will_not_read(self) -> Self {
+        std::fs::create_dir_all(&self.places.plist).unwrap();
+        self
+    }
+
     pub(in crate::sharing) fn with_secret(self) -> Self {
         secret().write(&self.places.secret).unwrap();
         self

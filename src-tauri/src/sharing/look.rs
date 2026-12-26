@@ -1,6 +1,7 @@
+use std::io::ErrorKind;
 use std::path::Path;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::agent::{self, TARGET};
 use super::host::Places;
@@ -26,8 +27,8 @@ pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
     let loaded = told(loaded, &mut reasons);
     let disabled = told(disabled, &mut reasons);
     let listener = told(listener, &mut reasons);
+    let plist = told(launch_agent(&places.plist), &mut reasons);
 
-    let plist = std::fs::read(&places.plist).ok();
     let named = plist.as_deref().and_then(agent::program_of);
     let trunks_listener = loaded && is_trunks(&listener, places, named.as_deref());
     let admitted = Secret::read(&places.secret).map(|secret| secret.target(TARGET));
@@ -109,6 +110,20 @@ async fn tailnet(
     };
 
     (tailscale, mapping)
+}
+
+fn launch_agent(plist: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
+    match std::fs::read(plist) {
+        Ok(written) => Ok(Some(written)),
+        Err(absent) if absent.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(TrunkError::new(
+            Code::IoError,
+            format!(
+                "the launch agent {} could not be read: {error}",
+                plist.display()
+            ),
+        )),
+    }
 }
 
 fn told<T: Default>(answer: Result<T, TrunkError>, reasons: &mut Vec<String>) -> T {
