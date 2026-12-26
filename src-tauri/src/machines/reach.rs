@@ -19,10 +19,10 @@ pub(super) use failure::Failure;
 pub use failure::Unreached;
 
 #[derive(Clone)]
-pub struct Settings(Route);
+pub struct Settings(Via);
 
 #[derive(Clone)]
-enum Route {
+enum Via {
     Tailnet {
         tailscale: Tailscale,
         #[cfg(feature = "test-util")]
@@ -45,7 +45,7 @@ impl Settings {
     ) -> Option<Self> {
         let tailscale = Tailscale::from_environment(&variable, installed)?;
 
-        Some(Self(Route::Tailnet {
+        Some(Self(Via::Tailnet {
             tailscale,
             #[cfg(feature = "test-util")]
             stand_in: StandIn::from_environment(variable),
@@ -54,16 +54,16 @@ impl Settings {
 
     pub(super) fn tailscale(settings: Option<&Self>) -> Option<&Tailscale> {
         match &settings?.0 {
-            Route::Tailnet { tailscale, .. } => Some(tailscale),
+            Via::Tailnet { tailscale, .. } => Some(tailscale),
             #[cfg(feature = "test-util")]
-            Route::Program(_) => None,
+            Via::Program(_) => None,
         }
     }
 
     #[cfg(feature = "test-util")]
     #[must_use]
     pub fn program(program: impl Into<std::path::PathBuf>) -> Self {
-        Self(Route::Program(program.into()))
+        Self(Via::Program(program.into()))
     }
 
     /// The stream to the Trunk on `machine`. `failed` is told why it was not reached
@@ -74,7 +74,7 @@ impl Settings {
         failed: impl FnOnce(Failure) + Send + 'static,
     ) -> Carrier {
         match &self.0 {
-            Route::Tailnet {
+            Via::Tailnet {
                 tailscale,
                 #[cfg(feature = "test-util")]
                 stand_in,
@@ -96,7 +96,7 @@ impl Settings {
                 carried(dialed, failed)
             }
             #[cfg(feature = "test-util")]
-            Route::Program(program) => run(program, machine),
+            Via::Program(program) => run(program, machine),
         }
     }
 }

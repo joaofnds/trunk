@@ -41,7 +41,7 @@ pub use refused::Refused;
 pub use request::{REPOSITORY_ARGUMENTS, Request};
 pub(crate) use window::{asset, forward, reconnect};
 
-pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::Link> =
+pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::MachineLink> =
     Event::named("machine-connection-changed");
 
 /// Every command this Trunk names to send another machine, or to read what the window sends

@@ -11,7 +11,7 @@ use crate::repo_changed::RepoChanged;
 pub enum Notice {
     Repository(RepoChanged),
     Reviews,
-    Machine(Link),
+    Machine(MachineLink),
 }
 
 impl Notice {
@@ -23,7 +23,7 @@ impl Notice {
     }
 
     pub(super) fn not_connected(machine: &str, why: Option<&Failure>) -> Self {
-        Self::Machine(Link {
+        Self::Machine(MachineLink {
             machine: machine.into(),
             connected: false,
             reason: why.map(|failure| failure.why.clone()),
@@ -33,7 +33,7 @@ impl Notice {
 
     /// Also told when the window closed the last repository it could not reach there.
     pub(super) fn connected(machine: &str) -> Self {
-        Self::Machine(Link {
+        Self::Machine(MachineLink {
             machine: machine.into(),
             connected: true,
             reason: None,
@@ -43,8 +43,7 @@ impl Notice {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(rename = "MachineLink")]
-pub struct Link {
+pub struct MachineLink {
     machine: String,
     /// False while the window has repositories open there that no connection reaches.
     connected: bool,
