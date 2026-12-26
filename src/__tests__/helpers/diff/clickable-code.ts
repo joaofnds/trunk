@@ -5,14 +5,22 @@ interface Clicked {
 	readonly side: string;
 }
 
-export function clickableCode(markup: string): { clicked: readonly Clicked[] } {
+interface ClickableCode {
+	readonly clicked: readonly Clicked[];
+	detach(): void;
+}
+
+export function clickableCode(markup: string): ClickableCode {
 	document.body.innerHTML = `<div data-code-selection>${markup}</div>`;
 	const element = document.querySelector<HTMLElement>("[data-code-selection]");
 	if (!element) throw new Error("Missing surface fixture");
 
 	const clicked: Clicked[] = [];
-	codeClicks((row, side) => clicked.push({ row, side }))(element);
-	return { clicked };
+	const detach = codeClicks((row, side) => clicked.push({ row, side }))(
+		element,
+	);
+
+	return { clicked, detach: () => detach?.() };
 }
 
 export function clickOn(selector: string, init: MouseEventInit = {}): void {

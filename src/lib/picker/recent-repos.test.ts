@@ -55,10 +55,11 @@ describe("recent repositories", () => {
 			name: `repo ${index}`,
 			path: `/repo/${index}`,
 		}));
+		preferences.saved.set("recent_repos", opened);
 
-		for (const repo of opened) await addRecentRepo(repo);
+		await addRecentRepo(atlas);
 
-		expect(await getRecentRepos()).toEqual(opened.toReversed());
+		expect(await getRecentRepos()).toEqual([atlas, ...opened]);
 	});
 
 	it("forget the one removed", async () => {

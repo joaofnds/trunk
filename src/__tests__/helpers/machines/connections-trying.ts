@@ -25,5 +25,9 @@ export function connectionsTrying(
 		await setImmediate();
 	}
 
-	return { clock, connections, triedAt, advance };
+	async function waitOut(seconds: readonly number[]) {
+		for (const wait of seconds) await advance(wait * 1000);
+	}
+
+	return { clock, connections, triedAt, advance, waitOut };
 }

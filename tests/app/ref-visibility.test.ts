@@ -188,20 +188,16 @@ describe("ref visibility", () => {
 							cmd === "open_repo"),
 				)
 				.map(({ cmd }) => cmd);
-		let whileHeld: string[];
 
-		try {
-			await app.branches.toggleVisibility("topic");
-			await waitFor("the first Show command to be held", () =>
-				repositoryCommands().includes("set_ref_visibility"),
-			);
-			await app.branches.toggleVisibility("topic");
-			await app.repo.close();
-			await app.repo.pick();
-			whileHeld = repositoryCommands();
-		} finally {
-			release();
-		}
+		await app.branches.toggleVisibility("topic");
+		await waitFor("the first Show command to be held", () =>
+			repositoryCommands().includes("set_ref_visibility"),
+		);
+		await app.branches.toggleVisibility("topic");
+		await app.repo.close();
+		await app.repo.pick();
+		const whileHeld = repositoryCommands();
+		release();
 
 		expect(whileHeld).toEqual(["set_ref_visibility"]);
 		await app.elapseUntil("the reopened graph to be drawn", () =>
@@ -223,14 +219,11 @@ describe("ref visibility", () => {
 		const app = await setup({ repo: DIVERGED });
 		const release = app.holdPrefsGet("ref_visibility");
 
-		try {
-			await app.repo.pick();
-			await app.branches.toggleVisibility("topic");
-			await app.repo.close();
-			await app.repo.pick();
-		} finally {
-			release();
-		}
+		await app.repo.pick();
+		await app.branches.toggleVisibility("topic");
+		await app.repo.close();
+		await app.repo.pick();
+		release();
 
 		await app.elapseUntil("the reopened graph to show main", () =>
 			app.repo.commitRows().includes("Main one"),

@@ -143,18 +143,20 @@ describe("markup classes", () => {
 	];
 
 	it.each([...components, ...stylesheets])(
-		"%s marks a state across the whole box, never with a bar along one edge (docs/design-system.md, Principles)",
+		"%s marks a state across the whole box, never with a rule that draws a bar along one edge (docs/design-system.md, Principles)",
 		(file) => {
-			const source = sourceOf(file);
-
-			const offences = [
-				...oneEdgeRules(source),
-				...(file.endsWith(".svelte") ? oneEdgeClasses(source) : []),
-			].filter(
+			const offences = oneEdgeRules(sourceOf(file)).filter(
 				(offence) => !DIFF_RAILS.some((rail) => offence.startsWith(rail)),
 			);
 
 			expect(offences).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s marks a state across the whole box, never with a class that draws a bar along one edge (docs/design-system.md, Principles)",
+		(file) => {
+			expect(oneEdgeClasses(sourceOf(file))).toEqual([]);
 		},
 	);
 
@@ -188,15 +190,20 @@ describe("markup classes", () => {
 	};
 
 	it.each([...components, ...stylesheets])(
-		"%s paints hover and selection in neutral steps, never in the accent (docs/design-system.md, Principles)",
+		"%s writes no rule that paints hover or selection in the accent, only in neutral steps (docs/design-system.md, Principles)",
 		(file) => {
-			const source = sourceOf(file);
+			expect(accentStateRules(stylesOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s takes no class that paints hover or selection in the accent, only in neutral steps (docs/design-system.md, Principles)",
+		(file) => {
 			const allowed = ACCENT_AT_REST[file] ?? [];
 
-			const offences = [
-				...accentStateRules(stylesOf(file)),
-				...(file.endsWith(".svelte") ? accentStateClasses(source) : []),
-			].filter((offence) => !allowed.some((own) => offence.startsWith(own)));
+			const offences = accentStateClasses(sourceOf(file)).filter(
+				(offence) => !allowed.some((own) => offence.startsWith(own)),
+			);
 
 			expect(offences).toEqual([]);
 		},

@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { tick, untrack } from "svelte";
+import { tick } from "svelte";
 import { onTestFinished } from "vitest";
 import {
 	type PageFonts,
-	pageFonts,
 	setPageFonts,
 } from "../../lib/settings/page-fonts.svelte.js";
 
@@ -23,12 +22,6 @@ export async function drawPageIn(fonts: PageFonts): Promise<void> {
 
 	setPageFonts(fonts);
 	await tick();
-}
-
-/** Whether a test chose `font`, for a stubbed layout that widens with it. Read
- *  untracked, since a layout tells nothing in the page that it has changed. */
-export function isChosen(font: keyof PageFonts): boolean {
-	return untrack(pageFonts)[font] !== undefined;
 }
 
 export function pageFamilies() {

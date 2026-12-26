@@ -9,12 +9,13 @@ interface StoppedPick {
 export function askForAMessage(
 	host: RepositoryReadHost,
 	pick: StoppedPick,
+	concluded: Conclusion = { kind: "committed" },
 ): void {
 	host.seedResponse("get_merge_message", pick.message);
 	host.answers(
 		pick.continue,
 		({ message }): Conclusion =>
-			message == null ? { kind: "needs_message" } : { kind: "committed" },
+			message == null ? { kind: "needs_message" } : concluded,
 	);
 }
 

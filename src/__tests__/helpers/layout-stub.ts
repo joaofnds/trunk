@@ -34,6 +34,7 @@ export function stubLayout({ measure, ...box }: LayoutStubOptions = {}): void {
 
 	readFrom(boxOf, "clientWidth", "width");
 	readFrom(boxOf, "clientHeight", "height");
+	readFrom(boxOf, "offsetWidth", "width");
 	readFrom(boxOf, "offsetHeight", "height");
 	readFrom(boxOf, "offsetTop", "top");
 	replaceUntilTestEnds(

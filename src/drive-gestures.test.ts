@@ -1,4 +1,5 @@
 import { setImmediate } from "node:timers/promises";
+import { screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import { eventsReachingDocument } from "./__tests__/helpers/app/events-reaching-document.js";
@@ -326,10 +327,8 @@ describe(isEnabled, () => {
 		],
 	])("reports %s as %s", (_what, markup, enabled) => {
 		document.body.innerHTML = markup;
-		const button = document.body.querySelector("button, [role=button]");
-		if (!(button instanceof HTMLElement)) throw new Error("no button");
 
-		expect(isEnabled(button)).toBe(enabled);
+		expect(isEnabled(screen.getByRole("button"))).toBe(enabled);
 	});
 });
 

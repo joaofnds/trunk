@@ -9,8 +9,9 @@ import {
 	lineAt,
 	wrappedLine,
 } from "../../__tests__/helpers/diff/wrapped-lines.js";
+import { onceChosen, wideSpans } from "../../__tests__/helpers/font-layout.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 describe(DiffViewer, () => {
@@ -72,10 +73,7 @@ describe(DiffViewer, () => {
 				stubLayout({
 					width: 900,
 					height: 600,
-					measure: (el) =>
-						el.tagName === "SPAN" && isChosen("monospace")
-							? { width: 1800 }
-							: undefined,
+					measure: onceChosen("monospace", wideSpans(1800)),
 				});
 				await reader.prefer({ layoutMode, wordWrap: true });
 				const wrapped = wrappedLine(reader, unwrapped);

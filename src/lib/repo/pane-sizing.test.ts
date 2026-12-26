@@ -35,9 +35,9 @@ describe(PaneSizing, () => {
 	});
 
 	it("reopens at the width the last run of narrowing steps began at", () => {
-		const { pane, sizing } = sidebarAt(90);
+		const { pane, stepBy } = sidebarAt(90);
 
-		for (const delta of [-8, 8, 8, -8, -8, -8]) sizing.step(delta);
+		stepBy([-8, 8, 8, -8, -8, -8]);
 
 		expect(pane).toEqual({ width: 98, collapsed: true });
 	});

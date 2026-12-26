@@ -50,8 +50,9 @@ describe("the folds of a rendered markdown diff", () => {
 					(_, i) => `Filler sentence ${i} that is not part of the list.`,
 				).join("\n\n"),
 				"",
-				...Array.from({ length: 12 }, (_, i) =>
-					i === 6 ? `- item ${i} ${third}` : `- item ${i}`,
+				...Array.from({ length: 12 }, (_, i) => `- item ${i}`).with(
+					6,
+					`- item 6 ${third}`,
 				),
 			].join("\n");
 		const app = await setup({
@@ -75,9 +76,9 @@ describe("the folds of a rendered markdown diff", () => {
 
 	it("folds a long list inside a blockquote", async () => {
 		const doc = (ninth: string) =>
-			Array.from({ length: 20 }, (_, i) =>
-				i === 9 ? `> - item ${ninth}` : `> - item ${i}`,
-			).join("\n");
+			Array.from({ length: 20 }, (_, i) => `> - item ${i}`)
+				.with(9, `> - item ${ninth}`)
+				.join("\n");
 		const app = await setup({
 			repo: editedDoc({ before: doc("nine"), after: doc("NINE") }),
 		});

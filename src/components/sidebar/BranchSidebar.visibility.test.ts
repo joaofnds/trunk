@@ -277,11 +277,7 @@ describe(BranchSidebar, () => {
 		});
 
 		it("lets the graph load when the hidden set cannot be read", async () => {
-			host.answers("prefs_get", ({ key }) => {
-				if (key === "ref_visibility") throw DISK_FULL;
-
-				return null;
-			});
+			host.preferences.refuseReadsOf("ref_visibility", DISK_FULL);
 			let settled = 0;
 
 			Sidebar.show(host, {
@@ -341,11 +337,7 @@ describe(BranchSidebar, () => {
 		});
 
 		it("hides nothing more while the saved set cannot be read", async () => {
-			host.answers("prefs_get", ({ key }) => {
-				if (key === "ref_visibility") throw DISK_FULL;
-
-				return null;
-			});
+			host.preferences.refuseReadsOf("ref_visibility", DISK_FULL);
 			const sidebar = Sidebar.show(host, { refs });
 			await waitFor(() => expect(toastsShown()).toHaveLength(1));
 

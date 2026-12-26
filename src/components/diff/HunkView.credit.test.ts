@@ -22,7 +22,7 @@ import {
 	topOfLine,
 } from "../../__tests__/helpers/diff/shown-hunks.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
-import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
+import { drawTextAt, onlyOver } from "../../__tests__/helpers/text-layout.js";
 import HunkView from "./HunkView.svelte";
 
 const oneAdded = changedFile([
@@ -86,12 +86,13 @@ describe(HunkView, () => {
 		});
 
 		it("is drawn beside a short line though its break mark runs under it", async () => {
-			drawTextAt((range) =>
-				Array.from(document.querySelectorAll("[data-line-end]")).some((mark) =>
-					range.intersectsNode(mark),
-				)
-					? [{ left: 0, right: 900, top: 0, bottom: 16 }]
-					: [],
+			drawTextAt(
+				onlyOver("[data-line-end]", {
+					left: 0,
+					right: 900,
+					top: 0,
+					bottom: 16,
+				}),
 			);
 			showInline({ authors: code.shown });
 

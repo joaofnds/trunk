@@ -1,6 +1,8 @@
 import { screen, within } from "@testing-library/svelte";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { describe, expect, it } from "vitest";
+import { onceChosen, wideSpans } from "../../__tests__/helpers/font-layout.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	closeOf,
@@ -74,10 +76,10 @@ describe(TabBar, () => {
 	});
 
 	it("gives its tabs room for their names once the interface font widens", async () => {
-		const width = vi
-			.spyOn(HTMLElement.prototype, "offsetWidth", "get")
-			.mockImplementation(() => (isChosen("interface") ? 200 : 100));
-		onTestFinished(() => void width.mockRestore());
+		stubLayout({
+			width: 100,
+			measure: onceChosen("interface", wideSpans(200)),
+		});
 		const { list } = await ShownTabStrip.show({ tabs });
 
 		await drawPageIn({ interface: "Wide" });

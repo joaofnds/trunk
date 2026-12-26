@@ -165,12 +165,11 @@ describe("a file's diff in the rebase preview", () => {
 			unchanged("line above", 1),
 			...hunk.lines,
 		]);
-		host.answers("diff_commit_file", ({ options }) =>
-			changedFile([options.showFullFile ? whole : hunk], "second.txt"),
-		);
+		host.seedResponse("diff_commit_file", changedFile([hunk], "second.txt"));
 		await fireEvent.click(within(plan).getByText(OLDEST.summary));
 		await fireEvent.click(await screen.findByText("second.txt"));
 		await screen.findByText("line added");
+		host.seedResponse("diff_commit_file", changedFile([whole], "second.txt"));
 
 		await press("Show 1 unchanged line above");
 
@@ -181,17 +180,14 @@ describe("a file's diff in the rebase preview", () => {
 		const plan = await new RebasePreview(host).open();
 		host.seedCommit(OLDEST.oid);
 		host.seedResponse("list_commit_files", [listed("notes"), listed("other")]);
-		host.answers("diff_commit_file", ({ filePath, options }) => {
-			const name = String(filePath).replace(/\.txt$/, "");
-			const mode = options.showFullFile ? "whole" : "hunks";
-
-			return loadedFile(name, `${name} ${mode}`);
-		});
+		host.seedResponse("diff_commit_file", loadedFile("notes", "notes hunks"));
 		await fireEvent.click(within(plan).getByText(OLDEST.summary));
 		await fireEvent.click(await screen.findByText("notes.txt"));
 		await screen.findByText("notes hunks");
+		host.seedResponse("diff_commit_file", loadedFile("other", "other hunks"));
 		await fireEvent.click(screen.getByText("other.txt"));
 		await screen.findByText("other hunks");
+		host.seedResponse("diff_commit_file", loadedFile("other", "other whole"));
 		await press("Show full file");
 		await screen.findByText("other whole");
 		const whole = host.holdNextReply("diff_commit_file");

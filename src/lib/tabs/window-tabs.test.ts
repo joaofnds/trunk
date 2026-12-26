@@ -72,9 +72,8 @@ describe(WindowTabs, () => {
 	it("selects the tab already showing a repository in place of the blank one it was chosen from", async () => {
 		await harness.open({ repositories: ["/api"], selected: "/api" });
 		harness.tabs.add();
-		const { active } = harness.tabs;
 
-		if (active) harness.tabs.show(active.id, { path: "/api/", name: "api" });
+		harness.tabs.show(harness.tabs.activeId, { path: "/api/", name: "api" });
 
 		expect(harness.strip).toEqual(["/api"]);
 		expect(harness.selected).toBe("/api");

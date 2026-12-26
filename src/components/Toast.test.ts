@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { clipFirstToast } from "../__tests__/helpers/clipped-toast.js";
 import { clockContext } from "../__tests__/helpers/clock-context.js";
 import { recordReveals } from "../__tests__/helpers/reveal-recorder.js";
 import {
@@ -107,18 +108,8 @@ describe(Toast, () => {
 		showToast("Earlier", "error");
 		showToast("Latest", "error");
 		render(Toast, { context: clockContext() });
-		const notifications = screen.getByRole("log");
-		const firstCard = notifications.firstElementChild;
-		const viewport = notifications.parentElement;
-		if (!firstCard || !viewport) throw new Error("Missing notifications");
-
-		Object.defineProperty(viewport, "scrollHeight", { value: 180 });
-		Object.defineProperty(viewport, "clientHeight", { value: 120 });
-		vi.spyOn(firstCard, "getBoundingClientRect").mockReturnValue(
-			new DOMRect(0, -60, 100, 90),
-		);
+		const firstCard = await clipFirstToast();
 		const revealed = recordReveals();
-		await fireEvent.scroll(viewport);
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "1 earlier notification" }),
@@ -126,6 +117,6 @@ describe(Toast, () => {
 
 		expect(screen.getByRole("button", { name: "Earlier" })).toHaveFocus();
 		expect(revealed).toEqual([firstCard]);
-		expect(notifications.children).toHaveLength(2);
+		expect(messagesShown()).toEqual(["Earlier", "Latest"]);
 	});
 });

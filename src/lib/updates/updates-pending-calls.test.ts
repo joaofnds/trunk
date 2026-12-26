@@ -17,9 +17,8 @@ afterEach(() => {
 describe("a restart to update", () => {
 	it("waits for a pending Git operation, which stays cancellable, before installing", async () => {
 		const operation = Promise.withResolvers<void>();
-		mockIPC((command) =>
-			command === "git_push" ? operation.promise : undefined,
-		);
+		const answers = new Map([["git_push", operation.promise]]);
+		mockIPC((command) => answers.get(command));
 		const pending = safeInvoke("git_push", { path: "/repo" });
 		let installed = false;
 		const preparation = new UpdatePreparation({
@@ -46,12 +45,13 @@ describe("a restart to update", () => {
 
 	it("waits for the answer to a confirm dialog and the call it leads to", async () => {
 		const answer = Promise.withResolvers<void>();
+		const answers = new Map([
+			["plugin:dialog|message", answer.promise.then(() => "Discard All")],
+		]);
 		const calls: string[] = [];
 		mockIPC((command) => {
 			calls.push(command);
-			return command === "plugin:dialog|message"
-				? answer.promise.then(() => "Discard All")
-				: null;
+			return answers.get(command);
 		});
 		const clock = new FakeScheduler();
 		const preparation = new UpdatePreparation({

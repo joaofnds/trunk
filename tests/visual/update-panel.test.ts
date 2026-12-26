@@ -36,9 +36,7 @@ test("walks from the update button through its panel and back with the keys", (c
 test("closes the update panel once the keys walk past its last control", (context) =>
 	harness.open(context, updateFound, async (update) => {
 		await update.button.focus();
-		for (const _ of ["Download 2.0.0", "Update details", "Close"]) {
-			await update.focusAfter("Alt+Tab");
-		}
+		await update.panel.getByRole("button", { name: "Close" }).focus();
 
 		await update.focusAfter("Alt+Tab");
 

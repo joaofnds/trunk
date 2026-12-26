@@ -88,7 +88,9 @@ describe("toast store", () => {
 	});
 
 	it("drops the oldest error when a fourth arrives", () => {
-		for (const message of ["one", "two", "three"]) showToast(message, "error");
+		showToast("one", "error");
+		showToast("two", "error");
+		showToast("three", "error");
 
 		showToast("four", "error");
 

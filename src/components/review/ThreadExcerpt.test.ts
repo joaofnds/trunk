@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { pressText } from "../../__tests__/helpers/press-text.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import {
 	anchor,
@@ -10,6 +9,7 @@ import {
 	showExcerpt,
 	showLongExcerpt,
 } from "../../__tests__/helpers/review/shown-excerpt.js";
+import { selectText } from "../../__tests__/helpers/select-text.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import {
 	EXCERPT,
@@ -77,15 +77,8 @@ describe(ThreadExcerpt, () => {
 				},
 			});
 			const lines = container.querySelectorAll(EXCERPT_CODE);
-			const first = lines[0]?.firstChild;
-			const last = lines[2]?.firstChild;
-			const selection = document.getSelection();
-			if (!first || !last || !selection) {
-				throw new Error("No excerpt to select");
-			}
 
-			pressText(first);
-			selection.setBaseAndExtent(first, 0, last, 1);
+			const selection = selectText(lines[0], lines[2]);
 
 			expect(copiedCode(selection)).toBe("a\nb");
 		});

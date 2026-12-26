@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vitest";
+import { wideSpans } from "./font-layout.js";
 import { setLayout, stubLayout } from "./layout-stub.js";
 
 describe(stubLayout, () => {
@@ -16,20 +17,15 @@ describe(stubLayout, () => {
 	});
 
 	it("measures an element over the box, and one laid out on its own over both", () => {
-		const [measured, laidOut] = [
-			document.createElement("p"),
-			document.createElement("p"),
-		];
-		stubLayout({
-			height: 400,
-			measure: (el) => (el.matches("p") ? { height: 20 } : undefined),
-		});
-		setLayout(laidOut, { height: 7 });
+		const measured = document.createElement("span");
+		const laidOut = document.createElement("span");
+		stubLayout({ width: 400, measure: wideSpans(20) });
+		setLayout(laidOut, { width: 7 });
 
 		expect([
-			document.body.clientHeight,
-			measured.clientHeight,
-			laidOut.clientHeight,
+			document.body.clientWidth,
+			measured.clientWidth,
+			laidOut.clientWidth,
 		]).toEqual([400, 20, 7]);
 	});
 

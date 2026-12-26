@@ -4,9 +4,10 @@ import {
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
 import {
+	askInTurn,
 	LINES,
-	linesIn,
 	pathsAsked,
+	readsInTurn,
 	rememberedAuthors,
 } from "../../__tests__/helpers/history/remembered-authors.js";
 import type { Credits } from "./line-author.js";
@@ -77,17 +78,8 @@ describe(RememberedLineAuthors, () => {
 	it("keeps what it read since it forgot when a read from before fails", async () => {
 		const before = Promise.withResolvers<Credits>();
 		const since = Promise.withResolvers<Credits>();
-		const reads = [before, since];
-		const authors = new RememberedLineAuthors(
-			{
-				creditsOf: () => {
-					const read = reads.shift();
-					if (!read) throw new Error("asked for more than two reads");
-
-					return read.promise;
-				},
-			},
-			10,
+		const authors = rememberedAuthors(
+			readsInTurn(before.promise, since.promise),
 		);
 		const stale = authors.creditsOf(LINES);
 		authors.forget();
@@ -101,12 +93,9 @@ describe(RememberedLineAuthors, () => {
 
 	it("forgets the read asked for longest ago past its capacity", async () => {
 		const authors = rememberedAuthors(git, 2);
-		for (const path of ["a.ts", "b.ts", "a.ts", "c.ts"]) {
-			await authors.creditsOf(linesIn(path));
-		}
+		await askInTurn(authors, ["a.ts", "b.ts", "a.ts", "c.ts"]);
 
-		await authors.creditsOf(linesIn("a.ts"));
-		await authors.creditsOf(linesIn("b.ts"));
+		await askInTurn(authors, ["a.ts", "b.ts"]);
 
 		expect(pathsAsked(git)).toEqual(["a.ts", "b.ts", "c.ts", "b.ts"]);
 	});

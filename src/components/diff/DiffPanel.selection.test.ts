@@ -36,6 +36,7 @@ import {
 	DIFF_VIEWPORT,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import DiffPanel from "./DiffPanel.svelte";
@@ -317,23 +318,26 @@ describe(DiffPanel, () => {
 			).toBeNull();
 		});
 
-		it.each([
-			{ change: "layout", presses: ["Side-by-side view"] },
-			{ change: "content", presses: ["Show full file", "Show hunks"] },
-		])(
-			"lets go of the selected lines when the reader changes the $change",
-			async ({ presses }) => {
-				await showCommitDiff();
-				await selectLines("const x = 2;", "const y = 3;");
+		it("lets go of the selected lines when the reader changes the layout", async () => {
+			await showCommitDiff();
+			await selectLines("const x = 2;", "const y = 3;");
 
-				for (const name of presses) {
-					await fireEvent.click(screen.getByRole("button", { name }));
-				}
-				await flushPrefs();
+			await press("Side-by-side view");
+			await flushPrefs();
 
-				expect(selectedCount()).toBe(0);
-			},
-		);
+			expect(selectedCount()).toBe(0);
+		});
+
+		it("lets go of the selected lines when the reader shows the full file and comes back", async () => {
+			await showCommitDiff();
+			await selectLines("const x = 2;", "const y = 3;");
+
+			await press("Show full file");
+			await press("Show hunks");
+			await flushPrefs();
+
+			expect(selectedCount()).toBe(0);
+		});
 
 		it("leaves the selection alone on Escape while its tab is hidden", async () => {
 			await showCommitDiff({ keysActive: false });

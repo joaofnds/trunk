@@ -3,6 +3,8 @@ import {
 	clickableCode,
 	clickOn,
 } from "../../__tests__/helpers/diff/clickable-code.js";
+import { shownElement } from "../../__tests__/helpers/diff/shown-element.js";
+import { selectText } from "../../__tests__/helpers/select-text.js";
 import { codeClicks } from "./code-click.js";
 
 afterEach(() => {
@@ -35,10 +37,7 @@ describe(codeClicks, () => {
 		const { clicked } = clickableCode(
 			`<div><span id="code" data-code-line data-row="0">retry(2500)</span></div>`,
 		);
-		const text = document.querySelector("#code")?.firstChild;
-		if (!text) throw new Error("Missing text");
-
-		document.getSelection()?.setBaseAndExtent(text, 0, text, 5);
+		selectText(shownElement("#code"));
 
 		clickOn("#code");
 
@@ -69,16 +68,11 @@ describe(codeClicks, () => {
 	});
 
 	it("stops handing over clicks once detached", () => {
-		document.body.innerHTML = `<div data-code-selection><span id="code" data-code-line data-row="0">a</span></div>`;
-		const element = document.querySelector<HTMLElement>(
-			"[data-code-selection]",
+		const { clicked, detach } = clickableCode(
+			`<span id="code" data-code-line data-row="0">a</span>`,
 		);
-		if (!element) throw new Error("Missing surface fixture");
 
-		const clicked: number[] = [];
-		const detach = codeClicks((row) => clicked.push(row))(element);
-
-		detach?.();
+		detach();
 		clickOn("#code");
 
 		expect(clicked).toEqual([]);

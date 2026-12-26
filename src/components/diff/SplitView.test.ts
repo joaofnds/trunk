@@ -31,15 +31,15 @@ describe(SplitView, () => {
 	it("draws both halves of every row, the empty one tinted", () => {
 		const { container } = showSideBySide();
 
-		const rows = Array.from(container.querySelectorAll(SPLIT_ROW), (row) =>
+		const tinted = Array.from(container.querySelectorAll(SPLIT_ROW), (row) =>
 			Array.from(row.querySelectorAll(SPLIT_HALF), (half) =>
-				half.classList.contains("split-phantom") ? "empty" : "code",
+				half.classList.contains("split-phantom"),
 			),
 		);
-		expect(rows).toEqual([
-			["code", "code"],
-			["code", "code"],
-			["code", "empty"],
+		expect(tinted).toEqual([
+			[false, false],
+			[false, false],
+			[false, true],
 		]);
 	});
 

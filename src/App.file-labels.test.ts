@@ -39,13 +39,12 @@ describe(App, () => {
 			const saved = app.host.holdNextReply("get_file_label_style");
 			app.start();
 			await saved.entered;
-			try {
-				await screen.findByText("index.ts");
-				await app.host.emit("file-label-style-changed", "filename-first");
-			} finally {
-				saved.release("full-path");
-			}
+			await screen.findByText("index.ts");
+			await app.host.emit("file-label-style-changed", "filename-first");
+
+			saved.release("full-path");
 			await repliesShown();
+
 			expect(screen.getByText("index.ts")).toBeVisible();
 			expect(screen.queryByText(fullPath)).toBeNull();
 		});

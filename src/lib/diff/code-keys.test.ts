@@ -4,6 +4,7 @@ import {
 	linesOn,
 	pressKeyOn,
 } from "../../__tests__/helpers/diff/keyed-code.js";
+import { shownElement } from "../../__tests__/helpers/diff/shown-element.js";
 import { codeKeys, lineRowFrom } from "./code-keys.js";
 
 afterEach(() => {
@@ -56,8 +57,7 @@ describe(codeKeys, () => {
 
 	it("leaves a control inside the code its own keys", () => {
 		const { pressed } = keyedCode();
-		const grip = document.querySelector("#grip");
-		if (!grip) throw new Error("Missing grip");
+		const grip = shownElement("#grip");
 
 		pressKeyOn(grip, "Enter");
 		pressKeyOn(grip, "ArrowDown");
@@ -96,13 +96,9 @@ describe(codeKeys, () => {
 	});
 
 	it("takes the stop away again once detached", () => {
-		document.body.innerHTML = `<div id="code"></div>`;
-		const code = document.querySelector<HTMLElement>("#code");
-		if (!code) throw new Error("Missing code fixture");
+		const { code, detach } = keyedCode();
 
-		const detach = codeKeys({ step: () => {}, open: () => {} })(code);
-
-		detach?.();
+		detach();
 
 		expect(code.hasAttribute("tabindex")).toBe(false);
 		expect(code.hasAttribute("role")).toBe(false);
@@ -110,17 +106,9 @@ describe(codeKeys, () => {
 	});
 
 	it("stops taking keys once detached", () => {
-		document.body.innerHTML = `<div id="code"></div>`;
-		const code = document.querySelector<HTMLElement>("#code");
-		if (!code) throw new Error("Missing code fixture");
+		const { pressed, code, detach } = keyedCode();
 
-		const pressed: string[] = [];
-		const detach = codeKeys({
-			step: (by) => pressed.push(`step ${by}`),
-			open: () => pressed.push("open"),
-		})(code);
-
-		detach?.();
+		detach();
 		pressKeyOn(code, "ArrowDown");
 
 		expect(pressed).toEqual([]);

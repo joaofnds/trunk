@@ -1,5 +1,6 @@
 import { pathKey } from "../../../lib/files/file-status.js";
 import type { ShownLines } from "../../../lib/files/shown-file.js";
+import type { Credits, LineAuthors } from "../../../lib/history/line-author.js";
 import { RememberedLineAuthors } from "../../../lib/history/remembered-line-authors.js";
 import type { FakeLineAuthors } from "../fake-line-authors.js";
 
@@ -11,12 +12,29 @@ export const LINES: ShownLines = {
 	ignoreWhitespace: false,
 };
 
-export function linesIn(path: string): ShownLines {
-	return { ...LINES, path: pathKey(path) };
+export async function askInTurn(
+	authors: RememberedLineAuthors,
+	paths: readonly string[],
+): Promise<void> {
+	for (const path of paths) {
+		await authors.creditsOf({ ...LINES, path: pathKey(path) });
+	}
+}
+
+/** Answers each read with the next of `replies`, and fails one past the last. */
+export function readsInTurn(...replies: Promise<Credits>[]): LineAuthors {
+	return {
+		creditsOf: () => {
+			const reply = replies.shift();
+			if (!reply) throw new Error("asked for more reads than were given");
+
+			return reply;
+		},
+	};
 }
 
 export function rememberedAuthors(
-	git: FakeLineAuthors,
+	git: LineAuthors,
 	capacity = 10,
 ): RememberedLineAuthors {
 	return new RememberedLineAuthors(git, capacity);

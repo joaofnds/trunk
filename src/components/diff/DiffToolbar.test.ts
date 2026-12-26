@@ -12,10 +12,14 @@ import {
 	showToolbar,
 	showToolbarAt,
 } from "../../__tests__/helpers/diff/shown-toolbar.js";
+import {
+	onceChosen,
+	wideLetterW,
+} from "../../__tests__/helpers/font-layout.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { openMoreOptions } from "../../__tests__/helpers/more-view-options.js";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
@@ -429,8 +433,7 @@ describe(DiffToolbar, () => {
 			stubLayout({
 				width: 900,
 				height: 400,
-				measure: (el) =>
-					el.textContent?.startsWith("W") ? { width: 1200 } : undefined,
+				measure: wideLetterW(1200),
 			});
 			showToolbar({ preferences: preferencesWith({ wordWrap: true }) });
 
@@ -447,10 +450,7 @@ describe(DiffToolbar, () => {
 			stubLayout({
 				width: 900,
 				height: 400,
-				measure: (el) =>
-					el.textContent?.startsWith("W") && isChosen("monospace")
-						? { width: 1200 }
-						: undefined,
+				measure: onceChosen("monospace", wideLetterW(1200)),
 			});
 			showToolbar();
 

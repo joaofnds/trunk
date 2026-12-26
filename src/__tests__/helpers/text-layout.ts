@@ -20,6 +20,18 @@ export function layOutText(
 	});
 }
 
+/** Draws the text of a range that reaches over an element `selector` matches in `box`,
+ *  and that of every other range nowhere. */
+export function onlyOver(selector: string, box: TextBox) {
+	return (range: Range): readonly TextBox[] => {
+		const covered = Array.from(document.querySelectorAll(selector)).some(
+			(element) => range.intersectsNode(element),
+		);
+
+		return covered ? [box] : [];
+	};
+}
+
 type TextBox = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 
 /** jsdom has no `Range.getClientRects`, so a test says where the text of every range is

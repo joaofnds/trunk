@@ -27,9 +27,12 @@ beforeEach(() => {
 
 describe(RepoView, () => {
 	describe("staging selection", () => {
-		it.each([true, false])(
-			"finishes loading another file when an older hunk action completes (changes left: %s)",
-			async (fileStillChanged) => {
+		it.each([
+			{ fileStillChanged: true, unstaged: ["one", "two"] },
+			{ fileStillChanged: false, unstaged: ["two"] },
+		])(
+			"finishes loading another file when an older hunk action completes (changes left: $fileStillChanged)",
+			async ({ fileStillChanged, unstaged }) => {
 				const one = loadedFile("one", "first file content");
 				const two = loadedFile("two", "second file content");
 				host.seedResponse("get_status", {
@@ -48,9 +51,7 @@ describe(RepoView, () => {
 				await nextDiff.entered;
 
 				host.seedResponse("get_status", {
-					unstaged: fileStillChanged
-						? [listed("one"), listed("two")]
-						: [listed("two")],
+					unstaged: unstaged.map(listed),
 					staged: [listed("one")],
 					conflicted: [],
 				});

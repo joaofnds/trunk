@@ -32,6 +32,7 @@ import {
 	TRAILING_SPACE,
 } from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { wideLetterW } from "../../__tests__/helpers/font-layout.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
@@ -109,13 +110,10 @@ describe(FullFileView, () => {
 		});
 
 		it("renders rows unwrapped when the diff font is not fixed-pitch", () => {
-			// A run of "W" wider than a run of "i" means the font advances per glyph,
-			// so no wrapped row's height follows from its columns.
 			stubLayout({
 				width: 900,
 				height: 400,
-				measure: (el) =>
-					el.textContent?.startsWith("W") ? { width: 1200 } : undefined,
+				measure: wideLetterW(1200),
 			});
 
 			showFullFile({

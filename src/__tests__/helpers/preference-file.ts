@@ -1,7 +1,26 @@
 import type { CommandArguments } from "../../lib/command-arguments.js";
-import type { TabSession } from "../../lib/command-replies.js";
+import type { CommandError, TabSession } from "../../lib/command-replies.js";
 
 export class PreferenceFile extends Map<string, unknown> {
+	readonly #unreadable = new Map<string, CommandError>();
+
+	/** What the application gets, where `get` tells a test what the file holds. */
+	read(key: string): unknown {
+		const error = this.#unreadable.get(key);
+		if (error) throw error;
+
+		return this.get(key) ?? null;
+	}
+
+	refuseReadsOf(key: string, error: CommandError): void {
+		this.#unreadable.set(key, error);
+	}
+
+	override clear(): void {
+		super.clear();
+		this.#unreadable.clear();
+	}
+
 	get tabSession(): TabSession {
 		return {
 			writer: 1,

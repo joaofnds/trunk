@@ -49,11 +49,7 @@ export function columnSaves(
 }
 
 export function cannotRead(host: RepositoryReadHost, unreadable: string): void {
-	host.answers("prefs_get", ({ key }) => {
-		if (key === unreadable) throw DISK_FULL;
-
-		return null;
-	});
+	host.preferences.refuseReadsOf(unreadable, DISK_FULL);
 }
 
 export const nowInSeconds = Date.parse("2026-07-28T10:29:00Z") / 1000;

@@ -3,13 +3,14 @@ import { tick } from "svelte";
 import { assert, beforeEach, describe, expect, it } from "vitest";
 import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
+import { onceChosen, wideSpans } from "../../__tests__/helpers/font-layout.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { revealFirstStretch } from "../../__tests__/helpers/merge/revealed-text.js";
 import {
 	insetOf,
 	ShownMergeOutput,
 } from "../../__tests__/helpers/merge/shown-merge-output.js";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import MergeOutput from "./MergeOutput.svelte";
 
@@ -57,10 +58,7 @@ describe(MergeOutput, () => {
 		it("wraps them again once the monospace font widens", async () => {
 			stubLayout({
 				width: 900,
-				measure: (el) =>
-					el.tagName === "SPAN" && isChosen("monospace")
-						? { width: 1800 }
-						: undefined,
+				measure: onceChosen("monospace", wideSpans(1800)),
 			});
 			const output = await ShownMergeOutput.show({
 				text: "x".repeat(90),

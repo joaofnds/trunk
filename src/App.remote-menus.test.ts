@@ -22,16 +22,16 @@ beforeEach(() => {
 });
 
 const MENUS = [
-	["the checked-out branch", "main", ["Pull", "Push"]],
-	["another branch", "feature", ["Push feature"]],
-	["a remote branch", "fix", ["Delete"]],
-	["a tag", "v1", ["Push v1 to origin", "Delete v1 from origin"]],
+	["the checked-out branch", "main", "main", ["Pull", "Push"]],
+	["another branch", "feature", "feature", ["Push feature"]],
+	["a remote branch", "fix", "origin/fix", ["Delete"]],
+	["a tag", "v1", "v1", ["Push v1 to origin", "Delete v1 from origin"]],
 ] as const;
 
 describe("while a push runs", () => {
 	it.each(MENUS)(
 		"turns off what the sidebar menu of %s would do on a remote",
-		async (_, row, labels) => {
+		async (_, row, _pill, labels) => {
 			await openAppWhilePushing(app);
 
 			const entries = await remoteEntriesOn(
@@ -48,12 +48,12 @@ describe("while a push runs", () => {
 
 	it.each(MENUS)(
 		"turns off what the graph menu of %s would do on a remote",
-		async (_, pill, labels) => {
+		async (_, _row, pill, labels) => {
 			await openAppWhilePushing(app);
 
 			const entries = await remoteEntriesOn(
 				app,
-				await graphPill(pill === "fix" ? "origin/fix" : pill),
+				await graphPill(pill),
 				Array.from(labels),
 			);
 

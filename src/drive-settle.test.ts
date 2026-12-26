@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import { drawnUntil } from "./__tests__/helpers/app/drawn-until.js";
+import { shownIn } from "./__tests__/helpers/app/shown-in.js";
 import { AmbiguousControl, NotYet } from "./drive-gestures.js";
 import { settled } from "./drive-settle.js";
 
@@ -20,14 +21,9 @@ describe(settled, () => {
 	});
 
 	it("waits for a first answer", async () => {
-		const shownAt = clock.time + 100;
-		const read = () => {
-			if (clock.time < shownAt) throw new NotYet("the dialog does not show");
+		const dialog = shownIn(100, clock, "dialog");
 
-			return "dialog";
-		};
-
-		await expect(drawnUntil(clock, settled(read, limit))).resolves.toBe(
+		await expect(drawnUntil(clock, settled(dialog, limit))).resolves.toBe(
 			"dialog",
 		);
 	});

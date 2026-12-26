@@ -102,12 +102,11 @@ describe("composer operation lifetime", () => {
 		mountComposer(scheduler, block);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-		try {
-			expect(host.entered.has("delete_draft")).toBe(false);
-		} finally {
-			release();
-		}
+		const cancelledWhileSaving = host.entered.has("delete_draft");
+		release();
+
 		await waitFor(() => expect(host.entered.has("delete_draft")).toBe(true));
+		expect(cancelledWhileSaving).toBe(false);
 		expect(host.draft).toBeNull();
 	});
 

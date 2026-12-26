@@ -5,7 +5,6 @@ import {
 } from "../../__tests__/helpers/picker/folder-entry.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import type { FolderThere } from "../command-replies.js";
-import { folderName } from "../path.js";
 import {
 	completion,
 	fieldItems,
@@ -75,21 +74,18 @@ describe("a Mac's folders", () => {
 		});
 
 		it("ranks the name the filter spells first, then the names it starts, newest first", () => {
-			const folder: FolderThere = {
-				...code,
-				entries: [
-					entryAt("/Users/ada/code/x-trunk", { modified: 4 }),
-					entryAt("/Users/ada/code/trunk-old", { modified: 1 }),
-					entryAt("/Users/ada/code/trunk-flash", { modified: 3 }),
-					entryAt("/Users/ada/code/trunk", { modified: 2 }),
-				],
-			};
+			const holding = entryAt("/Users/ada/code/x-trunk", { modified: 4 });
+			const older = entryAt("/Users/ada/code/trunk-old", { modified: 1 });
+			const newer = entryAt("/Users/ada/code/trunk-flash", { modified: 3 });
+			const spelled = entryAt("/Users/ada/code/trunk", { modified: 2 });
+			const folder = { ...code, entries: [holding, older, newer, spelled] };
 
-			expect(
-				fieldItems(filteredField("trunk"), folder, false).map((item) =>
-					item.kind === "entry" ? folderName(item.entry.path) : item.kind,
-				),
-			).toEqual(["trunk", "trunk-flash", "trunk-old", "x-trunk"]);
+			expect(fieldItems(filteredField("trunk"), folder, false)).toMatchObject([
+				{ entry: spelled },
+				{ entry: newer },
+				{ entry: older },
+				{ entry: holding },
+			]);
 		});
 
 		it("offers no way up from the root", () => {

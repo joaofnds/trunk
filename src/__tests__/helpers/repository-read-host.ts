@@ -264,7 +264,7 @@ export class RepositoryReadHost implements HostChannel {
 			case "get_file_label_style":
 				return this.preferences.get("file_label_style") ?? "filename-first";
 			case "prefs_get":
-				return this.preferences.get(String(args.key)) ?? null;
+				return this.preferences.read(String(args.key));
 			case "prefs_set":
 				this.preferences.set(String(args.key), args.value);
 				return null;

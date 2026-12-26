@@ -23,29 +23,26 @@ describe(AutofetchScheduler, () => {
 			const clock = new ObservedScheduler();
 			const fetches = new HeldFetches();
 			const task = new AutofetchScheduler(clock, fetches.fetch);
-			const repositories = {
+			task.setInterval(initialInterval);
+			task.update({
 				paths: ["a", "b", "c", "d", "e"],
 				activePath: "e",
 				focused: true,
 				manualBusy: false,
-			};
-			task.setInterval(initialInterval);
-			task.update(repositories);
+			});
 			clock.advanceBy(loadAfterMs);
 			expect(clock.pending).toBe(initialTimers);
 			task.setInterval(60_000);
 
-			const expected: string[] = [];
-			for (const next of repositories.paths) {
-				expect(clock.pending).toBe(1);
-				clock.advanceBy(11_999);
-				expect(fetches.started).toEqual(expected);
-				clock.advanceBy(1);
-				expected.push(next);
-				expect(fetches.started).toEqual(expected);
-				expect(clock.pending).toBe(0);
-				await fetches.finish(clock);
-			}
+			const starts = await fetches.startNext(5, clock);
+
+			expect(starts).toEqual([
+				{ path: "a", afterMs: 12_000 },
+				{ path: "b", afterMs: 24_000 },
+				{ path: "c", afterMs: 36_000 },
+				{ path: "d", afterMs: 48_000 },
+				{ path: "e", afterMs: 60_000 },
+			]);
 			expect(clock.pending).toBe(1);
 			task.dispose();
 		},

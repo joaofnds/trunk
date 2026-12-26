@@ -39,10 +39,11 @@ describe("a commit made while a diff stays open over the graph", () => {
 		const beforeCommit = app.fileHistory.drawnCredits();
 
 		await app.staging.commit("add a line above");
-		const committed = await waitFor("the credit of the commit", () => {
-			const [credit] = app.fileHistory.drawnCredits();
-			return credit && credit !== "Staged" ? credit : null;
-		});
+		const committed = await waitFor("the credit of the commit", () =>
+			app.fileHistory
+				.drawnCredits()
+				.find((credit) => credit !== "" && credit !== "Staged"),
+		);
 
 		expect(beforeCommit).toEqual(["Staged"]);
 		expect(committed).toMatch(/^Test User, /);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { composerSavedBy } from "../../__tests__/helpers/review/saved-composer.js";
 import { unsettledClose } from "../../__tests__/helpers/review/unsettled-close.js";
 import {
 	aReplyId,
@@ -12,7 +13,6 @@ import type { ReviewComposerTarget } from "./composer-target.js";
 import type { ReviewComposerSession } from "./review-composer.svelte.js";
 import { ReviewEditorStore } from "./review-editors.svelte.js";
 import { restoreReviewUpdateComposer } from "./review-update-snapshot.js";
-import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
 
 describe("review editor store", () => {
 	const diffTarget = {
@@ -591,11 +591,7 @@ describe("review update recovery", () => {
 			target,
 		);
 		oldSession.draft.write("unfinished comment");
-		const saved = readReviewUpdateSnapshot(
-			JSON.parse(JSON.stringify(oldEditors.captureUpdate().composer)),
-		);
-		expect(saved).not.toBeNull();
-		if (!saved) throw new Error("fixture snapshot missing");
+		const saved = composerSavedBy(oldEditors);
 
 		const newEditors = new ReviewEditorStore();
 

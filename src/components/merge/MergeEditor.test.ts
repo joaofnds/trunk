@@ -1,6 +1,10 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeMergeSides } from "../../__tests__/helpers/factories.js";
+import {
+	onceChosen,
+	wideLetterW,
+} from "../../__tests__/helpers/font-layout.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	click,
@@ -8,7 +12,7 @@ import {
 	pathActions,
 } from "../../__tests__/helpers/merge/merge-editor.js";
 import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -117,10 +121,7 @@ describe(MergeEditor, () => {
 		stubLayout({
 			width: 900,
 			height: 400,
-			measure: (el) =>
-				el.textContent?.startsWith("WW") && isChosen("monospace")
-					? { width: 1200 }
-					: undefined,
+			measure: onceChosen("monospace", wideLetterW(1200)),
 		});
 		await host.open();
 		const wrap = screen.getByRole("button", { name: "Toggle word wrap" });

@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mountVirtualizedDiff } from "../../__tests__/helpers/diff/mounted-virtualized-diff.js";
+import {
+	onceChosen,
+	wideLetterW,
+	wideSpans,
+} from "../../__tests__/helpers/font-layout.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
@@ -27,13 +32,10 @@ describe(VirtualizedDiff, () => {
 	});
 
 	it("refuses to wrap on a proportional font", () => {
-		// The "W" run measures wider than the "i" run, which is the condition
-		// under which character-count arithmetic stops being exact.
 		stubLayout({
 			width: 900,
 			height: 400,
-			measure: (el) =>
-				el.textContent?.startsWith("W") ? { width: 990 } : undefined,
+			measure: wideLetterW(990),
 		});
 
 		const { vd } = mountVirtualizedDiff({ wordWrap: true });
@@ -150,10 +152,7 @@ describe(VirtualizedDiff, () => {
 		stubLayout({
 			width: 900,
 			height: 400,
-			measure: (el) =>
-				el.tagName === "SPAN" && isChosen("monospace")
-					? { width: 1800 }
-					: undefined,
+			measure: onceChosen("monospace", wideSpans(1800)),
 		});
 		const { vd } = mountVirtualizedDiff();
 

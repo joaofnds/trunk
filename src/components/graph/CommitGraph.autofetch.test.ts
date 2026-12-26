@@ -209,19 +209,12 @@ describe(CommitGraph, () => {
 			);
 			const reads = host.count("get_commit_stats");
 			host.seedResponse("get_commit_stats", {});
-			const fetched = commits.map((commit) =>
-				commit.oid === "oid-250"
-					? {
-							...commit,
-							refs: [
-								makeRef({
-									short_name: "origin/fetched",
-									ref_type: "RemoteBranch",
-								}),
-							],
-						}
-					: commit,
-			);
+			const fetched = commits.with(250, {
+				...commits[250],
+				refs: [
+					makeRef({ short_name: "origin/fetched", ref_type: "RemoteBranch" }),
+				],
+			});
 			host.seedGraph(graphOf(fetched, { revision: 2, has_more: false }));
 			await view.changes.publish(2);
 			await screen.findByText("origin/fetched");

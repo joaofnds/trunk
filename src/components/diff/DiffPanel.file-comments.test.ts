@@ -140,12 +140,15 @@ describe(DiffPanel, () => {
 
 		it("loads the whole file before commenting from hunk mode", async () => {
 			const hunkOnlyDiff = shiftDiffLines(testDiff, 39);
+			const filesRead: string[] = [];
 			await showDiff({
 				file: hunkOnlyDiff,
 				kind: "unstaged",
 				repoPath: "/test/repo",
-				fullFile: async (filePath) =>
-					filePath === "src/main.ts" ? testDiff : null,
+				fullFile: async (filePath) => {
+					filesRead.push(filePath);
+					return testDiff;
+				},
 			});
 
 			await fireEvent.click(
@@ -153,6 +156,7 @@ describe(DiffPanel, () => {
 			);
 			await flushPrefs();
 
+			expect(filesRead).toEqual(["src/main.ts"]);
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
 				"data-tooltip",
 				"Lines 1-4",

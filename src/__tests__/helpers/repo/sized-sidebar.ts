@@ -35,7 +35,11 @@ export function sidebarAt(width: number, layout: Layout = {}) {
 		drawn,
 		beforeresize: () => sizing.adopt(drawn()),
 	});
-	return { pane, stored, collapses, sizing };
+	const stepBy = (deltas: readonly number[]) => {
+		for (const delta of deltas) sizing.step(delta);
+	};
+
+	return { pane, stored, collapses, sizing, stepBy };
 }
 
 export function grabAt(clientX: number) {

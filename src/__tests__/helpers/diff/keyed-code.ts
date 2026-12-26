@@ -3,20 +3,22 @@ import { codeKeys } from "../../../lib/diff/code-keys.js";
 export function keyedCode(withSides = false): {
 	pressed: readonly string[];
 	code: HTMLElement;
+	detach(): void;
 } {
 	document.body.innerHTML = `<div id="code"><button id="grip">12</button></div>`;
 	const code = document.querySelector<HTMLElement>("#code");
 	if (!code) throw new Error("Missing code fixture");
 
 	const pressed: string[] = [];
-	codeKeys({
+	const detach = codeKeys({
 		step: (by) => pressed.push(`step ${by}`),
 		open: () => pressed.push("open"),
 		...(withSides && {
 			toSide: (side: "old" | "new") => pressed.push(`side ${side}`),
 		}),
 	})(code);
-	return { pressed, code };
+
+	return { pressed, code, detach: () => detach?.() };
 }
 
 export function pressKeyOn(

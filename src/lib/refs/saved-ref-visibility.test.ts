@@ -56,15 +56,13 @@ describe("ref visibility", () => {
 			restored = value;
 		});
 
-		try {
-			await setImmediate();
-			expect(restored).toBeUndefined();
-		} finally {
-			write.release();
-			await saving;
-			await reading;
-		}
+		await setImmediate();
+		const restoredWhileSaving = restored;
+		write.release();
+		await saving;
+		await reading;
 
+		expect(restoredWhileSaving).toBeUndefined();
 		expect(restored).toEqual(hidden);
 	});
 

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RefsResponse } from "../../src/lib/command-replies.js";
 import { filesUnder } from "./harness/files-under.js";
+import { HeardOutput } from "./harness/heard-output.js";
 import {
 	HostClient,
 	type RepoSpec,
@@ -212,13 +213,13 @@ describe("host client", () => {
 	it("ends a CLI run that has not exited on shutdown", async () => {
 		host = await HostClient.spawn();
 		const repo = await host.seedRepo(oneCommit);
-		const watching = Promise.withResolvers<void>();
+		const output = new HeardOutput();
 		const ended = expect(
-			host.cli(["review", "watch", "--repo", repo], (chunk) => {
-				if (chunk.startsWith("# watching")) watching.resolve();
-			}),
+			host.cli(["review", "watch", "--repo", repo], output.hear),
 		).rejects.toMatchObject({ cause: { name: "AbortError" } });
-		await watching.promise;
+		await waitFor("the watch to begin", () =>
+			output.text.startsWith("# watching"),
+		);
 
 		await host.shutdown();
 

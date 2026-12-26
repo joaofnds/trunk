@@ -14,7 +14,6 @@ import {
 	askForAMessage,
 	messagesContinuedWith,
 } from "../../__tests__/helpers/staging/stopped-pick.js";
-import type { Conclusion } from "../../lib/command-replies.js";
 import OperationBanner from "./OperationBanner.svelte";
 
 let host: RepositoryReadHost;
@@ -217,18 +216,11 @@ describe(OperationBanner, () => {
 		});
 
 		it("reports no failure when it stops on its next commit's conflicts", async () => {
-			host.seedResponse("get_merge_message", pick.message);
-			host.answers(
-				pick.continue,
-				({ message }): Conclusion =>
-					message == null
-						? { kind: "needs_message" }
-						: {
-								kind: "stopped",
-								operation: pick.kind,
-								commit: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-							},
-			);
+			askForAMessage(host, pick, {
+				kind: "stopped",
+				operation: pick.kind,
+				commit: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+			});
 			const shown = showOperationBanner({ operation, message: "edited" });
 
 			await press("Continue");
