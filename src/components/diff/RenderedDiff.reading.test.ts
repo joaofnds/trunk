@@ -3,6 +3,7 @@ import { flushSync, tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { aParagraph } from "../../__tests__/helpers/markdown-rows.js";
 import {
 	aDocument,
@@ -48,7 +49,7 @@ describe(RenderedDiff, () => {
 
 		const viewport = screen
 			.getByText("alpha")
-			.closest<HTMLElement>(".rendered-diff");
+			.closest<HTMLElement>(RENDERED_DIFF);
 		expect(viewport?.scrollTop).toBe(240);
 	});
 

@@ -17,7 +17,7 @@ describe(stubVirtualListLayout, () => {
 		const row = document.createElement("div");
 		row.setAttribute("data-original-index", "0");
 		const viewport = document.createElement("div");
-		viewport.className = "virtual-list-viewport";
+		viewport.dataset.testid = "list-viewport";
 		document.body.append(row, viewport);
 
 		expect(row.clientHeight).toBe(28);

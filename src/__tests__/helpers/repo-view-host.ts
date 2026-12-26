@@ -20,6 +20,7 @@ import {
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
+import { DIFF_LINE } from "./diff-parts.js";
 import { makeBranch, makeCommit } from "./factories.js";
 import { FakePanes } from "./fake-panes.svelte.js";
 import { listedFile } from "./listed-file.js";
@@ -224,7 +225,7 @@ export function commitRow(oid: string): HTMLElement {
 
 export async function selectChangedLine(content: string) {
 	const line = await screen.findByText(content);
-	const grip = line.closest(".diff-line")?.querySelector("[data-gutter-grip]");
+	const grip = line.closest(DIFF_LINE)?.querySelector("[data-gutter-grip]");
 	if (!grip) throw new Error("diff line has no gutter grip");
 
 	await fireEvent.mouseDown(grip);

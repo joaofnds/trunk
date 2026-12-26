@@ -1,4 +1,5 @@
 import type { Page } from "playwright";
+import { DIFF_CONTENT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { chooseFromMore } from "./more-menu.js";
 import type { Scene } from "./scene.js";
@@ -62,7 +63,7 @@ class FontSettingsDriver {
 	}
 
 	roomPastLastLine(): Promise<number> {
-		return this.page.locator(".exact-virtual-content").evaluate(
+		return this.page.locator(DIFF_CONTENT).evaluate(
 			(content) => {
 				const last = Array.from(
 					content.querySelectorAll("[data-code-line]"),

@@ -1,8 +1,9 @@
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import { THUMB_CLASS } from "../../lib/scroll/scrollbar-thumb.js";
+import { LIST_VIEWPORT } from "./list-parts.js";
 
 export function listViewport(container: HTMLElement): HTMLElement {
-	return container.querySelector(".virtual-list-viewport") as HTMLElement;
+	return container.querySelector(LIST_VIEWPORT) as HTMLElement;
 }
 
 export function scrollTableSideways(container: HTMLElement): void {

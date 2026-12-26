@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
+import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
@@ -122,7 +123,7 @@ describe("RepoView staging diff", () => {
 				await fireEvent.keyDown(document.body, { key: "Escape" });
 
 				expect(
-					screen.getByText("initial content").closest(".diff-line"),
+					screen.getByText("initial content").closest(DIFF_LINE),
 				).not.toHaveClass("in-selection");
 			},
 		);
@@ -153,7 +154,7 @@ describe("RepoView staging diff", () => {
 			await fireEvent.keyDown(field, { key: "Escape" });
 
 			expect(
-				screen.getByText("initial content").closest(".diff-line"),
+				screen.getByText("initial content").closest(DIFF_LINE),
 			).toHaveClass("in-selection");
 		});
 	});

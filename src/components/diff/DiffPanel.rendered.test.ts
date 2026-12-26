@@ -19,6 +19,10 @@ import {
 	diffPanelHost,
 	menuOffers,
 } from "../../__tests__/helpers/diff-panel-host.js";
+import {
+	RENDERED_BLOCK,
+	RENDERED_DIFF,
+} from "../../__tests__/helpers/diff-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
@@ -219,14 +223,14 @@ describe("DiffPanel navigation of rendered changes", () => {
 			width: 900,
 			height: 400,
 			measure(el) {
-				if (el.matches(".rendered-diff")) {
+				if (el.matches(RENDERED_DIFF)) {
 					return { top: paneTop, height: geometry.viewportHeight };
 				}
 
-				if (!el.matches(".rendered-block")) return;
+				if (!el.matches(RENDERED_BLOCK)) return;
 
 				const block = el.querySelector<HTMLElement>("[data-test-top]");
-				const viewport = el.closest<HTMLElement>(".rendered-diff");
+				const viewport = el.closest<HTMLElement>(RENDERED_DIFF);
 				if (!block || !viewport) return;
 
 				return {
@@ -249,7 +253,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			context: clockContext(),
 		});
 		const text = await screen.findByText(block);
-		const viewport = text.closest<HTMLElement>(".rendered-diff");
+		const viewport = text.closest<HTMLElement>(RENDERED_DIFF);
 		if (!viewport) throw new Error("rendered diff viewport missing");
 
 		clampScrollTop(viewport, geometry.contentHeight);

@@ -74,7 +74,7 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 			showsCredit={!holdsActions}
 		/>
 	{:else}
-		<div class="split-cell split-phantom"></div>
+		<div class="split-cell split-phantom" data-side={side}></div>
 	{/if}
 {/snippet}
 
@@ -104,6 +104,7 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
          translate inside it. -->
 		{@const actionsOn = actionSide(item)}
 		<div
+			data-testid="split-row"
 			class="split-row"
 			class:holds-action={actionsOn !== null}
 			class:run-flash={layout.view.flashLit(index)}

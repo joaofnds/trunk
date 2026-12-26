@@ -279,7 +279,7 @@ export class DiffTextDriver {
 				const holder = Array.from(
 					document.querySelectorAll<HTMLElement>("[data-code-line]"),
 				).find((cell) => {
-					const row = cell.closest(".diff-line")?.getBoundingClientRect();
+					const row = cell.closest("[data-diff-line]")?.getBoundingClientRect();
 					return (
 						row &&
 						row.left <= box.left &&
@@ -383,7 +383,7 @@ export class DiffTextDriver {
 		return this.line(line).evaluate(
 			(cell) => {
 				const rect = cell
-					.closest(".diff-line")
+					.closest("[data-diff-line]")
 					?.querySelector("[data-gutter-grip]")
 					?.getBoundingClientRect();
 				if (!rect) throw new Error("The line has no line-number grip.");

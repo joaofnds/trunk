@@ -9,6 +9,7 @@ import type {
 } from "../../lib/command-replies.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { findByTooltip } from "./by-tooltip.js";
+import { DIFF_LINE, DIFF_VIEWPORT } from "./diff-parts.js";
 import { aConflict, makeFile, makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
 import {
@@ -53,7 +54,7 @@ export class RepoViewFiles extends RepoViewHost {
 		const content = file.hunks[0].lines[0].content;
 		await selectChangedLine(content);
 
-		return screen.getByText(content).closest(".diff-line");
+		return screen.getByText(content).closest(DIFF_LINE);
 	}
 
 	async pickTrackedFile(file: FileDiff): Promise<void> {
@@ -195,9 +196,7 @@ export function unchangedFile({
 }
 
 export function diffScroller(): HTMLElement {
-	const scroller = document.querySelector<HTMLElement>(
-		".exact-virtual-viewport",
-	);
+	const scroller = document.querySelector<HTMLElement>(DIFF_VIEWPORT);
 	if (!scroller) throw new Error("diff scroller missing");
 
 	return scroller;

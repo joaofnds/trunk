@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { aParagraph } from "../../__tests__/helpers/markdown-rows.js";
 import {
 	aDocument,
@@ -22,7 +23,7 @@ describe(RenderedDiff, () => {
 			wordWrap: true,
 		});
 
-		expect(container.querySelector(".rendered-diff")).toHaveClass("wrap");
+		expect(container.querySelector(RENDERED_DIFF)).toHaveClass("wrap");
 		expect(container.querySelector(".rendered-content")).toHaveClass("w-full");
 	});
 
@@ -31,7 +32,7 @@ describe(RenderedDiff, () => {
 			wordWrap: false,
 		});
 
-		expect(container.querySelector(".rendered-diff")).not.toHaveClass("wrap");
+		expect(container.querySelector(RENDERED_DIFF)).not.toHaveClass("wrap");
 		expect(container.querySelector(".rendered-content")).toHaveClass(
 			"w-max",
 			"min-w-full",

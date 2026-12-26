@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
 import { byTooltip } from "./by-tooltip.js";
@@ -18,9 +19,7 @@ export function diffText(
 		await OPENERS[view](app.page, repo, file, signal);
 
 		const viewport = app.page.locator(
-			view === "file"
-				? '[data-pane="full"] .exact-virtual-viewport'
-				: ".exact-virtual-viewport",
+			view === "file" ? `[data-pane="full"] ${DIFF_VIEWPORT}` : DIFF_VIEWPORT,
 		);
 		return codeIn(app, viewport, signal);
 	};
@@ -35,11 +34,7 @@ export function reviewExcerpt(
 		await app.resize(1200, 800);
 		await app.openRepository(repo, signal);
 		await openUnstagedFile(page, file, signal);
-		await commentOnHunk(
-			page.locator(".exact-virtual-viewport"),
-			"Root comment",
-			signal,
-		);
+		await commentOnHunk(page.locator(DIFF_VIEWPORT), "Root comment", signal);
 		await page
 			.getByRole("button", { name: "Review", exact: true })
 			.click({ signal });

@@ -1,8 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
+import { DIFF_LINE, DIFF_VIEWPORT } from "./diff-parts.js";
 import { textsOf } from "./texts-of.js";
 
 export function lineOf(text: string): HTMLElement {
-	return screen.getByText(text).closest(".diff-line") as HTMLElement;
+	return screen.getByText(text).closest(DIFF_LINE) as HTMLElement;
 }
 
 export function numbersBeside(row: Element): string[] {
@@ -10,7 +11,7 @@ export function numbersBeside(row: Element): string[] {
 }
 
 export function gutterOf(text: string): HTMLElement {
-	return gripIn(text, ".diff-line");
+	return gripIn(text, DIFF_LINE);
 }
 
 export function fullFileGutterOf(text: string): HTMLElement {
@@ -47,7 +48,7 @@ export function selectionComment(): HTMLElement {
 }
 
 export function viewportOf(container: Element): HTMLElement {
-	return container.querySelector(".exact-virtual-viewport") as HTMLElement;
+	return container.querySelector(DIFF_VIEWPORT) as HTMLElement;
 }
 
 /** Has `viewport` stop at its last screenful of `contentHeight`, as a browser

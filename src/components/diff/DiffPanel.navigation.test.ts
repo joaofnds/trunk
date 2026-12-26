@@ -19,6 +19,11 @@ import {
 	secondHunkTop,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import {
+	DIFF_CONTENT,
+	HUNK_HEADER,
+	SPLIT_ROW,
+} from "../../__tests__/helpers/diff-parts.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
@@ -196,7 +201,7 @@ describe("DiffPanel hunk navigation", () => {
 			"2 / 2",
 		);
 		expect(
-			screen.getByText("@@ -10,3 +10,2 @@").closest(".hunk-toolbar")?.className,
+			screen.getByText("@@ -10,3 +10,2 @@").closest(HUNK_HEADER)?.className,
 		).toContain("hunk-highlight");
 	});
 
@@ -281,12 +286,10 @@ describe("DiffPanel hunk navigation", () => {
 		const { container, clock, ready } = renderNav();
 		await ready;
 		const viewport = viewportOf(container);
-		const content = viewport.querySelector<HTMLElement>(
-			".exact-virtual-content",
-		);
+		const content = viewport.querySelector<HTMLElement>(DIFF_CONTENT);
 		const lastHeader = screen
 			.getByText("@@ -10,3 +10,2 @@")
-			.closest(".hunk-toolbar");
+			.closest(HUNK_HEADER);
 		const contentHeight = Number.parseFloat(content?.style.height ?? "");
 		clampScrollTop(viewport, contentHeight);
 		const bottom = contentHeight - viewport.clientHeight;
@@ -521,9 +524,7 @@ describe("DiffPanel hunk navigation", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
 
-		const header = screen
-			.getByText("@@ -10,3 +10,2 @@")
-			.closest(".hunk-toolbar");
+		const header = screen.getByText("@@ -10,3 +10,2 @@").closest(HUNK_HEADER);
 		expect(header).toHaveClass("hunk-highlight");
 
 		clock.flush();
@@ -600,7 +601,7 @@ describe("DiffPanel hunk navigation", () => {
 			);
 			await flushPrefs();
 
-			expect(container.querySelectorAll(".split-row")).not.toHaveLength(0);
+			expect(container.querySelectorAll(SPLIT_ROW)).not.toHaveLength(0);
 			expect(
 				screen.getByRole("button", { name: "Collapse thread" }),
 			).toHaveAttribute("aria-expanded", "true");

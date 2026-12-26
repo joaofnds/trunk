@@ -186,7 +186,7 @@ near-full-height thumb on a list that fits.
 `CommitGraph` sets `padding-top` and `padding-bottom` on `.virtual-list-viewport` for
 breathing room above the first row and below the last. `VirtualList` used to size its
 content from the *container's* border box, which does not account for that padding, so
-`.virtual-list-content` came out taller than the content box it lives in by exactly the
+the content came out taller than the content box it lives in by exactly the
 padding. Every list under the graph carried a 16px scroll range it had not earned, forever.
 
 `VirtualList` now measures the viewport's **content box**: its `clientHeight` less its own

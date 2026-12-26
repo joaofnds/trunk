@@ -49,14 +49,17 @@ describe("the lines a comment cites", () => {
 			],
 		});
 
-		const { container } = await host.open();
+		await host.open();
 
-		const lineOf = (code: string) =>
-			screen.getByText(code).closest(".diff-line");
-		expect(lineOf("const added = 1;")).toHaveClass("diff-line-add");
-		expect(lineOf("const removed = 2;")).toHaveClass("diff-line-del");
-		expect(lineOf("const ctx = 0;")).toHaveClass("diff-line-context");
-		expect(container.querySelectorAll(".diff-gutter")).toHaveLength(3);
+		expect(
+			screen
+				.getAllByTestId("excerpt-line")
+				.map((line) => line.textContent?.trim().replace(/\s+/g, " ")),
+		).toEqual([
+			"10 const ctx = 0;",
+			"11 + const added = 1;",
+			"- const removed = 2;",
+		]);
 	});
 });
 

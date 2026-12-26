@@ -10,6 +10,7 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { DIFF_LINE, SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -186,9 +187,9 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 
 		expect(screen.getByText("@@ -4,22 +5,23 @@")).toBeVisible();
 		expect(screen.getAllByText("gap 1")).toHaveLength(2);
-		expect(
-			screen.getByText("user.name").closest(".split-row"),
-		).toHaveTextContent("user.fullName");
+		expect(screen.getByText("user.name").closest(SPLIT_ROW)).toHaveTextContent(
+			"user.fullName",
+		);
 		expect(
 			screen.queryByRole("button", { name: /Show .* unchanged/ }),
 		).toBeNull();
@@ -237,7 +238,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 
 		await expand();
 
-		expect(screen.getByText("const x = 2;").closest(".diff-line")).toHaveClass(
+		expect(screen.getByText("const x = 2;").closest(DIFF_LINE)).toHaveClass(
 			"in-selection",
 		);
 	});

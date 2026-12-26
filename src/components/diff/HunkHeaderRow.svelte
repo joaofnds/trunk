@@ -14,6 +14,7 @@ let { item, view, lit }: Props = $props();
 </script>
 
 <fieldset
+	data-testid="hunk-header"
 	class="hunk-toolbar"
 	class:hunk-highlight={lit}
 	aria-label="Actions for {item.header}"

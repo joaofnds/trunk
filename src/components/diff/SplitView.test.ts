@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import {
+	DIFF_CONTENT,
+	DIFF_ROWS,
+	HUNK_HEADER,
+	SPLIT_HALF,
+	SPLIT_ROW,
+} from "../../__tests__/helpers/diff-parts.js";
+import {
 	binaryFile,
 	threadOn,
 } from "../../__tests__/helpers/diff-row-fixture.js";
@@ -22,8 +29,8 @@ describe(SplitView, () => {
 	it("draws both halves of every row, the empty one tinted", () => {
 		const { container } = showSideBySide();
 
-		const rows = Array.from(container.querySelectorAll(".split-row"), (row) =>
-			Array.from(row.querySelectorAll(".split-cell"), (half) =>
+		const rows = Array.from(container.querySelectorAll(SPLIT_ROW), (row) =>
+			Array.from(row.querySelectorAll(SPLIT_HALF), (half) =>
 				half.classList.contains("split-phantom") ? "empty" : "code",
 			),
 		);
@@ -38,7 +45,7 @@ describe(SplitView, () => {
 		const { container } = showSideBySide();
 
 		const rowsHeight = 3 * 18;
-		expect(container.querySelector(".exact-virtual-content")).toHaveStyle({
+		expect(container.querySelector(DIFF_CONTENT)).toHaveStyle({
 			height: `${FIXED_ROW_HEIGHTS.hunkHeader + rowsHeight + CONTROL_SM_HEIGHT}px`,
 		});
 	});
@@ -46,7 +53,7 @@ describe(SplitView, () => {
 	it("gives the hunk header the height its rows are placed by", () => {
 		const { container } = showSideBySide();
 
-		expect(container.querySelector(".hunk-toolbar")).toHaveStyle({
+		expect(container.querySelector(HUNK_HEADER)).toHaveStyle({
 			height: `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
 		});
 	});
@@ -59,7 +66,7 @@ describe(SplitView, () => {
 		const notice = container.querySelector(".binary-row");
 		expect(notice).toHaveTextContent("Binary file");
 		expect(notice).toHaveStyle({ width: `${window.innerWidth}px` });
-		expect(container.querySelector(".split-row")).toBeNull();
+		expect(container.querySelector(SPLIT_ROW)).toBeNull();
 	});
 
 	describe("threads", () => {
@@ -80,9 +87,7 @@ describe(SplitView, () => {
 				threads: threadsWith({ all: [threadOn("t1", "New", 11)] }),
 			});
 
-			const thread = container.querySelector(
-				".exact-virtual-rows .comment-row",
-			);
+			const thread = container.querySelector(`${DIFF_ROWS} .comment-row`);
 			expect(thread).toHaveStyle({ width: `${window.innerWidth}px` });
 			expect(
 				gutterOf("added one").compareDocumentPosition(thread as Node),
@@ -106,7 +111,7 @@ describe(SplitView, () => {
 		it("holds its actions on the row of its last line", () => {
 			showSideBySide({ hunks: selecting([0, 3]) });
 
-			const row = screen.getByText("added one").closest(".split-row");
+			const row = screen.getByText("added one").closest(SPLIT_ROW);
 			expect(
 				within(row as HTMLElement).getByRole("button", {
 					name: "Comment on 2 lines",

@@ -36,6 +36,7 @@ import {
 	menuOffers,
 	openMore,
 } from "../../__tests__/helpers/diff-panel-host.js";
+import { SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
@@ -476,15 +477,15 @@ describe("DiffPanel blame of a commit", () => {
 		}
 
 		function namedByRow(): string[][] {
-			return Array.from(
-				document.querySelectorAll<HTMLElement>(".split-row"),
-			).map((row) =>
-				within(row)
-					.queryAllByRole("button", { name: ANY_RUN })
-					.map(
-						(run) =>
-							run.getAttribute("aria-label")?.match(/\. (\w+ \w+),/)?.[1] ?? "",
-					),
+			return Array.from(document.querySelectorAll<HTMLElement>(SPLIT_ROW)).map(
+				(row) =>
+					within(row)
+						.queryAllByRole("button", { name: ANY_RUN })
+						.map(
+							(run) =>
+								run.getAttribute("aria-label")?.match(/\. (\w+ \w+),/)?.[1] ??
+								"",
+						),
 			);
 		}
 

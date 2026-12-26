@@ -1,5 +1,9 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+	LIST_CONTENT,
+	LIST_VIEWPORT,
+} from "../../../src/__tests__/helpers/list-parts.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -20,8 +24,6 @@ const COMMIT_DETAIL_SHA =
 	'[data-testid="commit-detail"] [data-tooltip="Copy SHA"]';
 const COMMIT_LIST = '[role="listbox"][aria-multiselectable="true"]';
 const FILE_ROW = '[data-testid="staging-file"]';
-const GRAPH_VIEWPORT = ".virtual-list-viewport";
-const GRAPH_CONTENT = ".virtual-list-content";
 const GRAPH_ROW = "[data-original-index]";
 
 export class RepoDriver {
@@ -205,7 +207,7 @@ export class RepoDriver {
 	 */
 	async scrollToTail(): Promise<void> {
 		const viewport = await waitFor("the graph's scroll viewport", () =>
-			document.querySelector<HTMLElement>(GRAPH_VIEWPORT),
+			document.querySelector<HTMLElement>(LIST_VIEWPORT),
 		);
 
 		// The list acts on a scroll a frame later, ignores one that moves less than
@@ -265,7 +267,7 @@ export class RepoDriver {
 	 *  reports 0 for `scrollHeight`, so the list's own inline height is the only
 	 *  reading of it available here. */
 	private contentHeight(): number {
-		const content = document.querySelector<HTMLElement>(GRAPH_CONTENT);
+		const content = document.querySelector<HTMLElement>(LIST_CONTENT);
 		const declared = Number.parseFloat(content?.style.height ?? "");
 
 		return Number.isFinite(declared) ? declared : 0;

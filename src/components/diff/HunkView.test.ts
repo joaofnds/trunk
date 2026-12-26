@@ -2,6 +2,11 @@ import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
 import { lineOf } from "../../__tests__/helpers/diff-lines.js";
+import {
+	DIFF_CONTENT,
+	DIFF_LINE,
+	DIFF_ROWS,
+} from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
@@ -32,7 +37,7 @@ describe(HunkView, () => {
 		const { container } = showInline();
 
 		const linesHeight = 4 * 18;
-		expect(container.querySelector(".exact-virtual-content")).toHaveStyle({
+		expect(container.querySelector(DIFF_CONTENT)).toHaveStyle({
 			height: `${FIXED_ROW_HEIGHTS.hunkHeader + linesHeight + CONTROL_SM_HEIGHT}px`,
 		});
 	});
@@ -106,9 +111,9 @@ describe(HunkView, () => {
 				threads: threadsWith({ all: [threadOn("t1", "New", 11)] }),
 			});
 
-			expect(
-				container.querySelector(".exact-virtual-rows .comment-row"),
-			).toHaveStyle("position: sticky; left: 0");
+			expect(container.querySelector(`${DIFF_ROWS} .comment-row`)).toHaveStyle(
+				"position: sticky; left: 0",
+			);
 		});
 	});
 
@@ -118,7 +123,7 @@ describe(HunkView, () => {
 
 			const rows = textsOf(
 				container,
-				".exact-virtual-rows :is(.diff-line, .composer-row)",
+				`${DIFF_ROWS} :is(${DIFF_LINE}, .composer-row)`,
 			);
 			expect(rows.slice(0, 3)).toEqual([
 				expect.stringContaining("context before"),

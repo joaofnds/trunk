@@ -1,3 +1,11 @@
+import {
+	CONTEXT_LINE,
+	DIFF_LINE,
+	HUNK_HEADER,
+	LINE_CODE,
+	RENDERED_BLOCK,
+	RENDERED_DIFF,
+} from "../../../src/__tests__/helpers/diff-parts.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu, textOf } from "./dom.js";
@@ -10,16 +18,12 @@ const SHOW_SIDE_BY_SIDE = 'button[aria-label="Side-by-side view"]';
 const SHOW_INLINE = 'button[aria-label="Inline view"]';
 const MORE = 'button[aria-label="More view options"]';
 const CLOSE_DIFF = 'button[aria-label="Close diff"]';
-const CONTEXT_LINE = ".diff-line-context .diff-line-content";
 const DIFF_PATH = '[data-testid="diff-path"]';
 const LOAD_ERROR = '[data-testid="diff-retry"]';
-const RENDERED_VIEW = ".rendered-diff";
 const COMMENT_ROW = ".comment-row";
-const HUNK_HEADER = ".hunk-toolbar";
-const DIFF_LINE = ".diff-line";
 const METRICS_PROBE = ".metrics-probe";
-const ADDED_BLOCK = ".rendered-diff .md-added";
-const REMOVED_BLOCK = ".rendered-diff .md-removed";
+const ADDED_BLOCK = `${RENDERED_DIFF} .md-added`;
+const REMOVED_BLOCK = `${RENDERED_DIFF} .md-removed`;
 const IMAGE_SIDE = "figure";
 const BINARY_ROW = ".binary-row";
 
@@ -37,12 +41,12 @@ export class DiffPaneDriver {
 
 	wrapsLine(text: string): boolean {
 		return Array.from(
-			document.querySelectorAll(".diff-line-content.whitespace-pre-wrap"),
+			document.querySelectorAll(`${LINE_CODE}.whitespace-pre-wrap`),
 		).some((line) => shownText(line) === text);
 	}
 
 	contextLines(): string[] {
-		return textsOf(CONTEXT_LINE);
+		return textsOf(`${CONTEXT_LINE} ${LINE_CODE}`);
 	}
 
 	selectedPath(): string | null {
@@ -64,7 +68,7 @@ export class DiffPaneDriver {
 	}
 
 	rendersMarkdown(): boolean {
-		return document.querySelector(RENDERED_VIEW) !== null;
+		return document.querySelector(RENDERED_DIFF) !== null;
 	}
 
 	async retry(): Promise<void> {
@@ -93,7 +97,7 @@ export class DiffPaneDriver {
 
 	async showFullFile(): Promise<void> {
 		await waitFor("the diff source view", () =>
-			document.querySelector<HTMLElement>("[data-pane], .rendered-diff"),
+			document.querySelector<HTMLElement>(`[data-pane], ${RENDERED_DIFF}`),
 		);
 		const button = await waitFor("the full-file mode control", () =>
 			document.querySelector<HTMLButtonElement>(
@@ -241,7 +245,7 @@ export class DiffPaneDriver {
 			() =>
 				Array.from(
 					document.querySelectorAll<HTMLElement>(
-						".rendered-diff .rendered-block",
+						`${RENDERED_DIFF} ${RENDERED_BLOCK}`,
 					),
 				).find((candidate) => candidate.textContent?.trim() === text) ?? null,
 		);
@@ -259,7 +263,7 @@ export class DiffPaneDriver {
 
 	renderedUnchanged(): string[] {
 		const blocks = document.querySelectorAll<HTMLElement>(
-			".rendered-diff .rendered-block:not(.md-added):not(.md-removed)",
+			`${RENDERED_DIFF} ${RENDERED_BLOCK}:not(.md-added):not(.md-removed)`,
 		);
 
 		return Array.from(blocks)
@@ -268,45 +272,45 @@ export class DiffPaneDriver {
 	}
 
 	renderedWordDeleted(): string[] {
-		return textsOf(".rendered-diff del.md-word-delete");
+		return textsOf(`${RENDERED_DIFF} del.md-word-delete`);
 	}
 
 	renderedWordAdded(): string[] {
-		return textsOf(".rendered-diff ins.md-word-add");
+		return textsOf(`${RENDERED_DIFF} ins.md-word-add`);
 	}
 
 	renderedColumnMarks(side: "before" | "after"): string[] {
-		const cell = `.rendered-diff .split-cell[data-side="${
-			side === "before" ? "left" : "right"
+		const cell = `${RENDERED_DIFF} [data-side="${
+			side === "before" ? "old" : "new"
 		}"]`;
 
 		return textsOf(`${cell} del.md-word-delete, ${cell} ins.md-word-add`);
 	}
 
 	renderedListItems(): string[] {
-		return textsOf(".rendered-diff li:not(.rendered-fold-note)");
+		return textsOf(`${RENDERED_DIFF} li:not(.rendered-fold-note)`);
 	}
 
 	renderedFoldNotes(): string[] {
-		return textsOf(".rendered-diff .rendered-fold-note");
+		return textsOf(`${RENDERED_DIFF} .rendered-fold-note`);
 	}
 
 	renderedFoldNoteElements(): HTMLElement[] {
 		return Array.from(
 			document.querySelectorAll<HTMLElement>(
-				".rendered-diff .rendered-fold-note",
+				`${RENDERED_DIFF} .rendered-fold-note`,
 			),
 		);
 	}
 
 	renderedBlockNotes(): string[] {
-		return textsOf(".rendered-diff .rendered-fold");
+		return textsOf(`${RENDERED_DIFF} .rendered-fold`);
 	}
 
 	renderedWashed(): Element[] {
 		return Array.from(
 			document.querySelectorAll(
-				".rendered-diff .md-removed:not(.no-wash), .rendered-diff .md-added:not(.no-wash)",
+				`${RENDERED_DIFF} .md-removed:not(.no-wash), ${RENDERED_DIFF} .md-added:not(.no-wash)`,
 			),
 		);
 	}
@@ -314,7 +318,7 @@ export class DiffPaneDriver {
 	renderedTintedItems(): { text: string; outermost: boolean }[] {
 		return Array.from(
 			document.querySelectorAll<HTMLElement>(
-				".rendered-diff li.md-added, .rendered-diff li.md-removed",
+				`${RENDERED_DIFF} li.md-added, ${RENDERED_DIFF} li.md-removed`,
 			),
 		).map((li) => ({
 			text: li.textContent?.trim() ?? "",
@@ -334,7 +338,7 @@ export class DiffPaneDriver {
 	}
 
 	renderedImages(): string[] {
-		const images = document.querySelectorAll(`${RENDERED_VIEW} img`);
+		const images = document.querySelectorAll(`${RENDERED_DIFF} img`);
 
 		return Array.from(images).map((image) => image.getAttribute("src") ?? "");
 	}

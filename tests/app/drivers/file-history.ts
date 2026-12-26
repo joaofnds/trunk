@@ -1,3 +1,9 @@
+import {
+	DELETED_LINE,
+	DIFF_LINE,
+	DIFF_VIEWPORT,
+	LINE_CODE,
+} from "../../../src/__tests__/helpers/diff-parts.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu, outsideInert, typeInto } from "./dom.js";
@@ -11,10 +17,7 @@ const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
-const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
-const LINE = ".diff-line";
-const CODE = ".exact-virtual-viewport";
-const LINE_CODE = ".diff-line-content";
+const NEW_SIDE_LINE = `${DIFF_LINE}:not(${DELETED_LINE}) ${LINE_CODE}`;
 const GRIP = "[data-gutter-grip]";
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
 const CREDIT = ".row-credit";
@@ -195,7 +198,7 @@ export class FileHistoryDriver {
 					(candidate) => textOf(candidate) === text,
 				) ?? null,
 		);
-		const row = line.closest(LINE);
+		const row = line.closest(DIFF_LINE);
 
 		line.click();
 
@@ -217,7 +220,7 @@ export class FileHistoryDriver {
 		const grip = await waitFor(
 			`the gutter of ${text}`,
 			() =>
-				shown<HTMLElement>(LINE)
+				shown<HTMLElement>(DIFF_LINE)
 					.find((line) => textOf(line.querySelector(LINE_CODE)) === text)
 					?.querySelector<HTMLElement>(GRIP) ?? null,
 		);
@@ -278,7 +281,7 @@ export class FileHistoryDriver {
 	}
 
 	pressOnCode(key: string, modifiers: { ctrlKey: boolean }): void {
-		const code = shown<HTMLElement>(CODE)[0];
+		const code = shown<HTMLElement>(DIFF_VIEWPORT)[0];
 		code.focus();
 		code.dispatchEvent(
 			new KeyboardEvent("keydown", {

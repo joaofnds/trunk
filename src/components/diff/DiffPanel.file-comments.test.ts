@@ -13,6 +13,7 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
@@ -121,7 +122,7 @@ describe("DiffPanel comments on a file", () => {
 	});
 
 	function composerAndLines(): string[] {
-		return Array.from(document.querySelectorAll(".composer-row, .diff-line"))
+		return Array.from(document.querySelectorAll(`.composer-row, ${DIFF_LINE}`))
 			.filter((el) => !el.classList.contains("metrics-probe"))
 			.map((el) => (el.classList.contains("diff-line") ? "line" : "composer"));
 	}

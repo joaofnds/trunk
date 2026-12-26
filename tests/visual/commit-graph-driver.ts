@@ -110,7 +110,7 @@ function graphColumn(): {
 	const cell = document.querySelector(
 		"[data-testid=column-header] > [data-column=graph]",
 	);
-	const list = document.querySelector(".virtual-list-viewport");
+	const list = document.querySelector('[data-testid="list-viewport"]');
 	const rows = document.querySelectorAll("[data-testid=commit-row]");
 	if (cell === null || list === null || rows.length === 0) {
 		throw new Error("the commit list or its graph column is not on the page");

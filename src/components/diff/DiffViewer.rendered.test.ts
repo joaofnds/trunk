@@ -5,6 +5,7 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import DiffViewer from "./DiffViewer.svelte";
@@ -85,7 +86,7 @@ describe(DiffViewer, () => {
 				file: changedFile([], "README.md"),
 			});
 
-			const inner = container.querySelector(".rendered-diff")?.parentElement;
+			const inner = container.querySelector(RENDERED_DIFF)?.parentElement;
 
 			expect(inner?.parentElement).toHaveClass("overflow-clip");
 			expect(inner?.className).not.toMatch(

@@ -25,6 +25,7 @@ function sourceMenu(node: HTMLElement) {
 </script>
 
 <div
+	data-testid="rendered-block"
 	class="rendered-block"
 	class:md-added={block.tint === "added"}
 	class:md-removed={block.tint === "removed"}

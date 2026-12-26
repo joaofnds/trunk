@@ -6,6 +6,12 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import {
+	DIFF_ROWS,
+	DIFF_VIEWPORT,
+	LINE_CODE,
+	SPLIT_ROW,
+} from "../../__tests__/helpers/diff-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { setLayout } from "../../__tests__/helpers/layout-stub.js";
 import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
@@ -23,14 +29,14 @@ describe(SplitView, () => {
 		it("holds each row at the pane's left edge, one pane wide", () => {
 			showSideBySide();
 
-			expect(shown(".split-row")).toHaveStyle(
+			expect(shown(SPLIT_ROW)).toHaveStyle(
 				`position: sticky; left: 0; width: ${window.innerWidth}px`,
 			);
 		});
 
 		it("stops each half at its own widest line", () => {
 			showSideBySide();
-			const row = shown(".split-row");
+			const row = shown(SPLIT_ROW);
 			const half = window.innerWidth / 2;
 			row.style.setProperty("--pan-x", "200px");
 			row.style.setProperty("--max-l", `${half + 88}px`);
@@ -88,19 +94,13 @@ describe(SplitView, () => {
 		it("breaks a line mid-word when on", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 
-			expect(shown(".diff-line-content")).toHaveClass(
-				"break-all",
-				"whitespace-pre-wrap",
-			);
+			expect(shown(LINE_CODE)).toHaveClass("break-all", "whitespace-pre-wrap");
 		});
 
 		it("keeps a line whole when off", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: false }) });
 
-			expect(shown(".diff-line-content")).toHaveClass(
-				"break-normal",
-				"whitespace-pre",
-			);
+			expect(shown(LINE_CODE)).toHaveClass("break-normal", "whitespace-pre");
 		});
 
 		it("keeps the code as wide as its window when on", () => {
@@ -124,7 +124,7 @@ describe(SplitView, () => {
 				activeMatch: { row: 0, side: "old", start: 2, end: 5 },
 			});
 			const mark = screen.getByRole("mark");
-			const viewport = mark.closest<HTMLElement>(".exact-virtual-viewport");
+			const viewport = mark.closest<HTMLElement>(DIFF_VIEWPORT);
 			const pan = mark.closest<HTMLElement>(".split-pan");
 			assert(viewport && pan?.parentElement);
 			setLayout(pan.parentElement, { left: 60, width: 380 });
@@ -136,9 +136,7 @@ describe(SplitView, () => {
 			await tick();
 
 			expect(viewport.scrollLeft).toBe(40);
-			expect(
-				shown(".exact-virtual-rows").style.getPropertyValue("--pan-x"),
-			).toBe("40px");
+			expect(shown(DIFF_ROWS).style.getPropertyValue("--pan-x")).toBe("40px");
 		});
 
 		it("is marked across syntax and visible whitespace, in its half alone", () => {

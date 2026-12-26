@@ -1,4 +1,5 @@
 import type { Locator, Page, Route } from "playwright";
+import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepositoryReviews } from "../../src/lib/command-replies.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
@@ -24,17 +25,11 @@ export function inlineReview(
 		await page
 			.getByRole("button", { name: "Side-by-side view", exact: true })
 			.click({ signal });
-		const viewport = page.locator(
-			'[data-pane="split"] .exact-virtual-viewport',
-		);
+		const viewport = page.locator(`[data-pane="split"] ${DIFF_VIEWPORT}`);
 		await commentOnHunk(viewport, "Root comment", signal);
 		await sendReplies(app, path, replies);
 
-		return new InlineReviewDriver(
-			page,
-			page.locator(".exact-virtual-viewport"),
-			signal,
-		);
+		return new InlineReviewDriver(page, page.locator(DIFF_VIEWPORT), signal);
 	};
 }
 
@@ -255,7 +250,7 @@ class InlineReviewDriver {
 		await this.viewport.getByText(text, { exact: true }).evaluate(
 			(paragraph, y) => {
 				const viewport = paragraph.closest<HTMLElement>(
-					".exact-virtual-viewport",
+					'[data-testid="diff-viewport"]',
 				);
 				if (!viewport) {
 					throw new Error("the paragraph is outside the diff viewport");
@@ -328,7 +323,7 @@ class InlineReviewDriver {
 			.elementHandle({ timeout: 0 });
 		await this.page.waitForFunction(
 			({ paragraph, limit }) => {
-				const viewport = paragraph?.closest(".exact-virtual-viewport");
+				const viewport = paragraph?.closest('[data-testid="diff-viewport"]');
 				if (!viewport) {
 					throw new Error("the paragraph is outside the diff viewport");
 				}
@@ -344,7 +339,7 @@ class InlineReviewDriver {
 		return this.viewport
 			.getByText(text, { exact: true })
 			.evaluate((paragraph) => {
-				const viewport = paragraph.closest(".exact-virtual-viewport");
+				const viewport = paragraph.closest('[data-testid="diff-viewport"]');
 				if (!viewport) {
 					throw new Error("the paragraph is outside the diff viewport");
 				}
@@ -365,7 +360,7 @@ class InlineReviewDriver {
 			.getByRole("button", { name: "Inline view", exact: true })
 			.click(options);
 		await this.page
-			.locator('[data-pane="hunk"] .exact-virtual-viewport')
+			.locator(`[data-pane="hunk"] ${DIFF_VIEWPORT}`)
 			.waitFor(options);
 		await painted(this.page);
 	}
@@ -376,7 +371,7 @@ class InlineReviewDriver {
 			.getByRole("button", { name: "Show full file", exact: true })
 			.click(options);
 		await this.page
-			.locator('[data-pane="full"] .exact-virtual-viewport')
+			.locator(`[data-pane="full"] ${DIFF_VIEWPORT}`)
 			.waitFor(options);
 		await painted(this.page);
 	}

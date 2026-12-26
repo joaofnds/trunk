@@ -1,3 +1,4 @@
+import { HUNK_HEADER } from "../../../src/__tests__/helpers/diff-parts.js";
 import { waitFor } from "../harness/wait.js";
 import {
 	enabledButton,
@@ -10,7 +11,6 @@ import {
 	writeVisible,
 } from "./dom.js";
 
-const HUNK_TOOLBAR = ".hunk-toolbar";
 const COMMENT = "Comment";
 const COMMENT_FILE = 'button[aria-label="Comment File"]';
 const COMPOSER_TEXT = '.comment-composer textarea[aria-label="Comment"]';
@@ -143,7 +143,7 @@ export class CommentComposerDriver {
 }
 
 function toolbars(): HTMLElement[] {
-	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR));
+	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_HEADER));
 }
 
 function selectionCommentButton(): HTMLButtonElement | null {

@@ -63,7 +63,7 @@ const COLUMN =
 						<div
 							class="split-cell grid"
 							class:rendered-phantom={!block}
-							data-side={side === "before" ? "left" : "right"}
+							data-side={side === "before" ? "old" : "new"}
 						>
 							{#if block}
 								<RenderedBlock

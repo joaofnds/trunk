@@ -3,6 +3,7 @@ import { outsideInert } from "../../../tests/app/drivers/dom.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 import { findByTooltip } from "./by-tooltip.js";
 import { followScrolls } from "./graph-window.js";
+import { LIST_VIEWPORT } from "./list-parts.js";
 import { repliesShown } from "./replies-shown.js";
 import {
 	clickCommit,
@@ -58,9 +59,7 @@ export class WanderingReader {
 	}
 
 	get graph(): HTMLElement {
-		const viewport = document.querySelector<HTMLElement>(
-			".virtual-list-viewport",
-		);
+		const viewport = document.querySelector<HTMLElement>(LIST_VIEWPORT);
 		if (!viewport) throw new Error("the graph has no rows to scroll");
 
 		return viewport;

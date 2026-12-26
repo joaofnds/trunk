@@ -1,14 +1,15 @@
 import type { Page } from "playwright";
+import { RENDERED_DIFF } from "../../src/__tests__/helpers/diff-parts.js";
 import type {
 	RepositoryReviews,
 	Thread,
 } from "../../src/lib/command-replies.js";
+import type { LineSide } from "../../src/lib/files/shown-file.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
 import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
-const MARKDOWN = ".rendered-diff";
 const EDITOR = '.comment-composer textarea[aria-label="Comment"]';
 const COMMENT_PREVIEW = ".comment-editor-preview";
 const COMPOSER_FOOTER = ".composer-footer";
@@ -47,7 +48,7 @@ export class MarkdownCommentDriver {
 	}
 
 	private get markdown() {
-		return this.page.locator(MARKDOWN);
+		return this.page.locator(RENDERED_DIFF);
 	}
 
 	private button(name: string) {
@@ -59,7 +60,7 @@ export class MarkdownCommentDriver {
 			.getByRole("group", { name: `${scope} actions`, exact: true })
 			.evaluate(
 				(group) => {
-					const row = group.closest(".toolbar, .hunk-toolbar");
+					const row = group.closest('.toolbar, [data-testid="hunk-header"]');
 					if (!row) throw new Error("Action group has no header row");
 
 					const rowBox = row.getBoundingClientRect();
@@ -186,14 +187,14 @@ export class MarkdownCommentDriver {
 
 	splitRows() {
 		return this.markdown.evaluate((viewport) => {
-			const rowsOf = (side: "left" | "right") =>
-				Array.from(
-					viewport.querySelectorAll(`.split-cell[data-side="${side}"]`),
-				).map((cell) => {
-					const { top, height } = cell.getBoundingClientRect();
-					return { top, height };
-				});
-			return { left: rowsOf("left"), right: rowsOf("right") };
+			const rowsOf = (side: LineSide) =>
+				Array.from(viewport.querySelectorAll(`[data-side="${side}"]`)).map(
+					(cell) => {
+						const { top, height } = cell.getBoundingClientRect();
+						return { top, height };
+					},
+				);
+			return { old: rowsOf("old"), new: rowsOf("new") };
 		});
 	}
 
@@ -220,10 +221,10 @@ export class MarkdownCommentDriver {
 	composerBetween(afterText: string, beforeText: string) {
 		return this.editor.evaluate(
 			(field, { afterText, beforeText }) => {
-				const viewport = field.closest(".rendered-diff");
+				const viewport = field.closest('[data-testid="rendered-diff"]');
 				const card = field.closest("fieldset")?.getBoundingClientRect();
 				const blocks = Array.from(
-					viewport?.querySelectorAll(".rendered-block") ?? [],
+					viewport?.querySelectorAll('[data-testid="rendered-block"]') ?? [],
 				);
 				const after = blocks.find((block) =>
 					block.textContent?.includes(afterText),
@@ -264,7 +265,7 @@ export class MarkdownCommentDriver {
 	}
 
 	readMarkdownToEnd() {
-		return this.scrollToEnd(MARKDOWN);
+		return this.scrollToEnd(RENDERED_DIFF);
 	}
 
 	cardTop() {

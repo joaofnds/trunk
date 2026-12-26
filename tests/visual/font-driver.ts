@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { RENDERED_DIFF } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
@@ -90,7 +91,7 @@ class FontDriver {
 		await this.page
 			.getByRole("button", { name: "Show rendered markdown", exact: true })
 			.click({ signal: this.signal });
-		const rendered = this.page.locator(".rendered-diff");
+		const rendered = this.page.locator(RENDERED_DIFF);
 
 		return this.families({
 			paragraph: rendered.getByText(paragraph, { exact: true }),

@@ -127,10 +127,10 @@ describe("comments on rendered Markdown", () => {
 				await diff.showRendered("See the runbook.");
 				await diff.showSplit();
 
-				const { left, right } = await diff.splitRows();
+				const rows = await diff.splitRows();
 
-				expect(left).toHaveLength(3);
-				expect(left).toEqual(right);
+				expect(rows.old).toHaveLength(3);
+				expect(rows.old).toEqual(rows.new);
 			},
 		);
 	});

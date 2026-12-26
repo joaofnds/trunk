@@ -6,6 +6,11 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import {
+	DIFF_LINE,
+	DIFF_VIEWPORT,
+	LINE_CODE,
+} from "../../__tests__/helpers/diff-parts.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
@@ -19,7 +24,7 @@ function numberOf(text: string): HTMLElement {
 }
 
 function rowOf(text: string): HTMLElement {
-	const row = screen.getByText(text).closest<HTMLElement>(".diff-line");
+	const row = screen.getByText(text).closest<HTMLElement>(DIFF_LINE);
 	if (!row) throw new Error(`no line reads "${text}"`);
 
 	return row;
@@ -30,8 +35,8 @@ function commentAction(): HTMLElement | null {
 }
 
 function selectedLines(): (string | undefined)[] {
-	return Array.from(document.querySelectorAll(".diff-line.in-selection")).map(
-		(row) => row.querySelector(".diff-line-content")?.textContent.trim(),
+	return Array.from(document.querySelectorAll(`${DIFF_LINE}.in-selection`)).map(
+		(row) => row.querySelector(LINE_CODE)?.textContent.trim(),
 	);
 }
 
@@ -152,7 +157,7 @@ describe("FullFileView line selection", () => {
 		]);
 
 		async function scrollToLine(index: number): Promise<void> {
-			const viewport = document.querySelector(".exact-virtual-viewport");
+			const viewport = document.querySelector(DIFF_VIEWPORT);
 			if (!viewport) throw new Error("the file is not on screen");
 
 			viewport.scrollTop = index * 18;

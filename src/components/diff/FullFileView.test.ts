@@ -8,6 +8,13 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import {
+	DIFF_CONTENT,
+	DIFF_LINE,
+	DIFF_ROWS,
+	DIFF_VIEWPORT,
+	LINE_CODE,
+} from "../../__tests__/helpers/diff-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
@@ -31,12 +38,12 @@ beforeEach(() => stubLayout({ width: 900, height: 400 }));
 const threadOnAddedOne = threadOn("t1", "New", 11);
 
 function contentStyle(): string {
-	const content = document.querySelector(".exact-virtual-content");
+	const content = document.querySelector(DIFF_CONTENT);
 	return content?.getAttribute("style") ?? "";
 }
 
 function firstLine(): Element | null {
-	return document.querySelector(".diff-line-content");
+	return document.querySelector(LINE_CODE);
 }
 
 function lineArea(): HTMLElement {
@@ -47,7 +54,7 @@ function lineArea(): HTMLElement {
 }
 
 function viewport(): Element {
-	const scroller = document.querySelector(".exact-virtual-viewport");
+	const scroller = document.querySelector(DIFF_VIEWPORT);
 	if (!scroller) throw new Error("the file is not on screen");
 
 	return scroller;
@@ -89,7 +96,7 @@ describe("FullFileView", () => {
 		});
 
 		const numbers = Array.from(
-			document.querySelectorAll(".diff-line[data-flat-index]"),
+			document.querySelectorAll(`${DIFF_LINE}[data-flat-index]`),
 		).map((row) =>
 			Array.from(row.querySelectorAll(".gutter-num")).map((n) => n.textContent),
 		);
@@ -104,7 +111,7 @@ describe("FullFileView", () => {
 			context: clockContext(),
 		});
 
-		expect(document.querySelectorAll(".diff-line").length).toBeLessThan(200);
+		expect(document.querySelectorAll(DIFF_LINE).length).toBeLessThan(200);
 	});
 
 	it("measures what building the rows and their heights was about", async () => {
@@ -313,7 +320,7 @@ describe("FullFileView thread marker", () => {
 			context: clockContext(),
 		});
 
-		const row = document.querySelector(".exact-virtual-rows .comment-row");
+		const row = document.querySelector(`${DIFF_ROWS} .comment-row`);
 
 		expect(row).toHaveStyle("position: sticky; left: 0");
 	});
@@ -327,7 +334,7 @@ describe("FullFileView thread marker", () => {
 			});
 
 			expect(document.querySelectorAll(".thread-marker-cell")).toHaveLength(
-				document.querySelectorAll(".diff-line:not(.metrics-probe)").length,
+				document.querySelectorAll(`${DIFF_LINE}:not(.metrics-probe)`).length,
 			);
 		},
 	);

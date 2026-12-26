@@ -1,17 +1,10 @@
 <script lang="ts" module>
-import type { DiffOrigin, Side } from "../../lib/command-replies.js";
+import type { Side } from "../../lib/command-replies.js";
 
 export interface LineNumber {
 	readonly column: Side | "Old New";
 	readonly value: number | null;
 }
-
-const RAIL: Record<DiffOrigin, string> = {
-	Add: "diff-line-add",
-	Delete: "diff-line-delete",
-	Context: "diff-line-context",
-	NoNewline: "diff-line-context",
-};
 </script>
 
 <script lang="ts">
@@ -86,7 +79,7 @@ const match = $derived(
 {#snippet code()}
 	<span
 		class={[
-			"diff-line-content min-w-0 flex-1 self-stretch cursor-text select-text",
+			"min-w-0 flex-1 self-stretch cursor-text select-text",
 			layout.view.wrapActive
 				? "whitespace-pre-wrap break-all"
 				: "whitespace-pre break-normal",
@@ -104,7 +97,8 @@ const match = $derived(
 <div
 	class={[
 		"diff-line flex items-start px-2 text-diff-text",
-		RAIL[line.origin],
+		line.origin === "Add" && "diff-line-add",
+		line.origin === "Delete" && "diff-line-delete",
 		half && "split-cell",
 		half === "old" && "border-r border-border",
 		mark.selected && "in-selection",
@@ -115,6 +109,7 @@ const match = $derived(
 		lit && "run-flash",
 	]}
 	{@attach credited && showsCredit && layout.creditedRow.mark}
+	data-diff-line={line.origin}
 	data-side={half}
 	data-hunk-index={place.hunkIndex}
 	data-line-index={place.lineIndex}

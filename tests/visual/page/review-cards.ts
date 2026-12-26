@@ -59,7 +59,7 @@ export function edgeMeetsCard(card: Element, lines: number): boolean {
 }
 
 export function readTail(viewport: Element, latest: string) {
-	const surface = viewport.querySelector(".exact-virtual-surface");
+	const surface = viewport.querySelector('[data-testid="diff-surface"]');
 	const reply = Array.from(
 		viewport.querySelectorAll(".thread-reply-text"),
 	).find((message) => message.textContent?.trim() === latest);
@@ -79,7 +79,7 @@ export function readTail(viewport: Element, latest: string) {
 
 function drawnLines(viewport: Element): DrawnLine[] {
 	return Array.from(
-		viewport.querySelectorAll(".diff-line[data-line-index]"),
+		viewport.querySelectorAll("[data-diff-line][data-line-index]"),
 		(line) => ({
 			number: Number(line.querySelector(".gutter-num:last-child")?.textContent),
 			bottom: line.getBoundingClientRect().bottom,
@@ -143,7 +143,7 @@ function railSpansCard(rail: Element, card: Element): boolean {
 function staysOnAfterSide(edge: Element, rail: Element, card: Element) {
 	const after = edge
 		.closest(".range-edge-row")
-		?.querySelector('.split-cell[data-side="new"]')
+		?.querySelector('[data-side="new"]')
 		?.getBoundingClientRect();
 	if (!after) return true;
 

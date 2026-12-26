@@ -1,4 +1,4 @@
-import { render } from "@testing-library/svelte";
+import { render, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordScrolls } from "../__tests__/helpers/scroll-recorder.js";
@@ -35,14 +35,11 @@ function listOf(count: number) {
 	};
 }
 
-function part(container: Element, name: string): HTMLElement {
-	const element = container.querySelector<HTMLElement>(`.virtual-list-${name}`);
-	if (!element) throw new Error(`the list has no ${name}`);
-
-	return element;
+function part(container: HTMLElement, name: string): HTMLElement {
+	return within(container).getByTestId(`list-${name}`);
 }
 
-async function scrollTo(container: Element, top: number): Promise<void> {
+async function scrollTo(container: HTMLElement, top: number): Promise<void> {
 	const viewport = part(container, "viewport");
 	viewport.scrollTop = top;
 	viewport.dispatchEvent(new Event("scroll"));
@@ -214,8 +211,11 @@ describe("VirtualList scrolled by the native scroller", () => {
 		return Number.parseFloat((element as HTMLElement | null)?.style.top ?? "");
 	}
 
-	function firstRowPaintsAt(container: Element): { index: number; y: number } {
-		const y = px(part(container, "document")) + px(part(container, "items"));
+	function firstRowPaintsAt(container: HTMLElement): {
+		index: number;
+		y: number;
+	} {
+		const y = px(part(container, "document")) + px(part(container, "rows"));
 
 		return { index: mountedRows(container).first, y };
 	}
@@ -223,21 +223,15 @@ describe("VirtualList scrolled by the native scroller", () => {
 	it("keeps the full scroll extent around a surface the viewport's height", async () => {
 		const container = await mountScrolledTo(0);
 
-		const content = container.querySelector<HTMLElement>(
-			".virtual-list-content",
-		);
-		const surface = content?.querySelector<HTMLElement>(
-			".virtual-list-surface",
-		);
+		const content = part(container, "content");
+		const surface = part(container, "surface");
 
 		expect({
-			extent: content?.style.height,
-			surface: surface?.style.height,
+			extent: content.style.height,
+			surface: surface.style.height,
 		}).toEqual({ extent: `${ROWS * ROW}px`, surface: `${VIEWPORT}px` });
 		expect(surface).toHaveClass("sticky", "overflow-clip");
-		expect(surface).toContainElement(
-			container.querySelector(".virtual-list-items"),
-		);
+		expect(surface).toContainElement(part(container, "rows"));
 	});
 
 	it("paints each mounted row where the scroll position it last read puts it", async () => {
@@ -251,7 +245,7 @@ describe("VirtualList scrolled by the native scroller", () => {
 	it("paints the overlay inside the surface with the rows", async () => {
 		const container = await mountScrolledTo(600);
 
-		const surface = container.querySelector(".virtual-list-surface");
+		const surface = part(container, "surface");
 
 		expect(surface).toContainElement(
 			container.querySelector("[data-testid=overlay]"),
@@ -275,13 +269,11 @@ describe("VirtualList scrolled by the native scroller", () => {
 		it("stretches the surface over the padding the rows scroll through", async () => {
 			const container = await mountScrolledTo(600);
 
-			const surface = container.querySelector<HTMLElement>(
-				".virtual-list-surface",
-			);
+			const surface = part(container, "surface");
 
 			expect({
-				top: surface?.style.top,
-				height: surface?.style.height,
+				top: surface.style.top,
+				height: surface.style.height,
 			}).toEqual({ top: `${-PADDING}px`, height: `${VIEWPORT}px` });
 		});
 
@@ -296,14 +288,10 @@ describe("VirtualList scrolled by the native scroller", () => {
 		it("keeps a list that fits no taller than its content", async () => {
 			const container = await mountScrolledTo(0, 5);
 
-			const content = container.querySelector<HTMLElement>(
-				".virtual-list-content",
-			);
-			const surface = content?.querySelector<HTMLElement>(
-				".virtual-list-surface",
-			);
+			const content = part(container, "content");
+			const surface = part(container, "surface");
 
-			expect(surface?.style.height).toBe(content?.style.height);
+			expect(surface.style.height).toBe(content.style.height);
 		});
 	});
 
@@ -316,9 +304,7 @@ describe("VirtualList scrolled by the native scroller", () => {
 			async ({ scrollTop, shift }) => {
 				const container = await mountScrolledTo(scrollTop);
 
-				expect(px(container.querySelector(".virtual-list-document"))).toBe(
-					shift,
-				);
+				expect(px(part(container, "document"))).toBe(shift);
 			},
 		);
 	});

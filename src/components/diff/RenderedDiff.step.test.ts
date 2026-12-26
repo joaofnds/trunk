@@ -1,6 +1,10 @@
 import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	RENDERED_BLOCK,
+	RENDERED_DIFF,
+} from "../../__tests__/helpers/diff-parts.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	aChange,
@@ -23,7 +27,7 @@ beforeEach(() => {
 });
 
 function blockOf(text: string): Element {
-	const block = screen.getByText(text).closest(".rendered-block");
+	const block = screen.getByText(text).closest(RENDERED_BLOCK);
 	if (!block) throw new Error(`no block reads "${text}"`);
 
 	return block;
@@ -40,7 +44,7 @@ describe(RenderedDiff, () => {
 					aChange("block", 5),
 				),
 			);
-			const viewport = container.querySelector(".rendered-diff") as Element;
+			const viewport = container.querySelector(RENDERED_DIFF) as Element;
 			viewport.scrollTop = 30;
 			setLayout(blockOf("passed"), { top: -30, height: 40 });
 			setLayout(blockOf("between"), { top: 10, height: 40 });

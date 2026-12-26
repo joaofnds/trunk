@@ -9,6 +9,7 @@ import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import type GraphOnPages from "../../__tests__/helpers/graph-on-pages.svelte";
 import { historyOf } from "../../__tests__/helpers/graph-pages.js";
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";
+import { LIST_VIEWPORT } from "../../__tests__/helpers/list-parts.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -62,9 +63,7 @@ function unchecked(revision: number): GraphResponse {
 }
 
 function graphViewport(container: HTMLElement): HTMLElement {
-	const viewport = container.querySelector<HTMLElement>(
-		".virtual-list-viewport",
-	);
+	const viewport = container.querySelector<HTMLElement>(LIST_VIEWPORT);
 	if (!viewport) throw new Error("missing graph viewport");
 
 	return viewport;

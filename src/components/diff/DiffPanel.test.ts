@@ -8,6 +8,13 @@ import {
 import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import {
+	CONTEXT_LINE,
+	DIFF_LINE,
+	DIFF_ROWS,
+	SPLIT_HALF,
+	SPLIT_ROW,
+} from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { flushPrefs, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
@@ -92,7 +99,7 @@ describe("DiffPanel", () => {
 	it("shows the unchanged lines around a change", async () => {
 		const { container } = await showDiff();
 
-		expect(container.querySelectorAll(".diff-line-context")).toHaveLength(2);
+		expect(container.querySelectorAll(CONTEXT_LINE)).toHaveLength(2);
 		expect(screen.getByText("import { foo } from 'bar';")).toBeInTheDocument();
 		expect(screen.getByText("export { x };")).toBeInTheDocument();
 	});
@@ -213,13 +220,13 @@ describe("DiffPanel showing a whole file", () => {
 			file: longFile,
 		});
 
-		expect(container.querySelectorAll(".diff-line").length).toBeLessThan(200);
+		expect(container.querySelectorAll(DIFF_LINE).length).toBeLessThan(200);
 	});
 });
 
 describe("DiffPanel in the split layout", () => {
 	function rowsShown() {
-		return Array.from(document.querySelectorAll(".split-row"));
+		return Array.from(document.querySelectorAll(SPLIT_ROW));
 	}
 
 	beforeEach(() => {
@@ -229,9 +236,9 @@ describe("DiffPanel in the split layout", () => {
 	it("seats the two sides of the diff in one row", async () => {
 		await showDiff();
 
-		expect(
-			rowsShown().map((row) => textsOf(row, ".split-cell").length),
-		).toEqual([2, 2, 2, 2]);
+		expect(rowsShown().map((row) => textsOf(row, SPLIT_HALF).length)).toEqual([
+			2, 2, 2, 2,
+		]);
 	});
 
 	it("opens from the toolbar", async () => {
@@ -292,8 +299,6 @@ describe("DiffPanel scrolling sideways", () => {
 	it("colors a short line across the full width", async () => {
 		await showDiff();
 
-		expect(lineOf("const x = 2;").closest(".exact-virtual-rows")).toHaveClass(
-			"min-w-full",
-		);
+		expect(lineOf("const x = 2;").closest(DIFF_ROWS)).toHaveClass("min-w-full");
 	});
 });

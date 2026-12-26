@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { commentOnHunk, sendReplies } from "./inline-review-driver.js";
 import type { Scene } from "./scene.js";
@@ -15,11 +16,7 @@ export function linkedReview(
 		await app.resize(1200, 800);
 		const path = await app.openRepository(repo, signal);
 		await openUnstagedFile(page, file, signal);
-		await commentOnHunk(
-			page.locator(".exact-virtual-viewport"),
-			"Root comment",
-			signal,
-		);
+		await commentOnHunk(page.locator(DIFF_VIEWPORT), "Root comment", signal);
 		const commit = await app.invoke<string>("head_oid", { path });
 		const links = Array.from(
 			{ length: replies },

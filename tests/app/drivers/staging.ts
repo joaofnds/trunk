@@ -1,3 +1,10 @@
+import {
+	ADDED_LINE,
+	DELETED_LINE,
+	DIFF_LINE,
+	HUNK_HEADER,
+	LINE_CODE,
+} from "../../../src/__tests__/helpers/diff-parts.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -26,13 +33,11 @@ const UNSTAGED_SECTION = '[data-testid="staging-unstaged-section"]';
 const STAGED_SECTION = '[data-testid="staging-staged-section"]';
 const CONFLICTED_SECTION = '[data-testid="staging-conflicted-section"]';
 const FILE_ROW = '[data-testid="staging-file"]';
-const HUNK_TOOLBAR = ".hunk-toolbar";
-const STAGING_ACTION = `${HUNK_TOOLBAR} button, .file-actions button`;
-const HUNK_HEADER = `${HUNK_TOOLBAR} .hunk-header-text`;
-const DIFF_LINE = ".diff-line";
-const LINE_CONTENT = ".diff-line-content";
-const ADDED_LINE = `.diff-line-add ${LINE_CONTENT}`;
-const REMOVED_LINE = `.diff-line-delete ${LINE_CONTENT}`;
+const STAGING_ACTION = `${HUNK_HEADER} button, .file-actions button`;
+const HUNK_RANGE = `${HUNK_HEADER} .hunk-header-text`;
+const CODE = `${DIFF_LINE} ${LINE_CODE}`;
+const ADDED_CODE = `${ADDED_LINE} ${LINE_CODE}`;
+const DELETED_CODE = `${DELETED_LINE} ${LINE_CODE}`;
 const GRIP = "[data-gutter-grip]";
 const TREE_ROW = '[role="treeitem"]';
 const TREE_VIEW = '[aria-label="Tree view"]';
@@ -140,7 +145,7 @@ export class StagingDriver {
 	}
 
 	hunkHeaders(): string[] {
-		const headers = document.querySelectorAll<HTMLElement>(HUNK_HEADER);
+		const headers = document.querySelectorAll<HTMLElement>(HUNK_RANGE);
 
 		return Array.from(headers).map(
 			(header) => header.textContent?.trim() ?? "",
@@ -180,19 +185,19 @@ export class StagingDriver {
 	}
 
 	addedLines(): string[] {
-		return contentsOf(ADDED_LINE);
+		return contentsOf(ADDED_CODE);
 	}
 
 	removedLines(): string[] {
-		return contentsOf(REMOVED_LINE);
+		return contentsOf(DELETED_CODE);
 	}
 
 	emphasizedRemoved(): string[] {
-		return contentsOf(`${REMOVED_LINE} .word-delete`);
+		return contentsOf(`${DELETED_CODE} .word-delete`);
 	}
 
 	emphasizedAdded(): string[] {
-		return contentsOf(`${ADDED_LINE} .word-add`);
+		return contentsOf(`${ADDED_CODE} .word-add`);
 	}
 
 	async stageHunk(ordinal: number): Promise<void> {
@@ -335,7 +340,7 @@ function filesIn(section: string): string[] {
 }
 
 function toolbars(): HTMLElement[] {
-	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR));
+	return Array.from(document.querySelectorAll<HTMLElement>(HUNK_HEADER));
 }
 
 function offeredAnywhere(label: string): HTMLButtonElement | null {
@@ -351,14 +356,14 @@ const HELD = 1;
 const RELEASED = 0;
 
 function movePointerOnto(content: string, buttons: number): void {
-	const cell = firstMatching(LINE_CONTENT, (text) => text === content);
+	const cell = firstMatching(CODE, (text) => text === content);
 	if (!cell) throw new Error(`no diff line reads ${content}`);
 
 	cell.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, buttons }));
 }
 
 function grip(content: string): HTMLElement | null {
-	const cell = firstMatching(LINE_CONTENT, (text) => text === content);
+	const cell = firstMatching(CODE, (text) => text === content);
 
 	return cell?.closest(DIFF_LINE)?.querySelector<HTMLElement>(GRIP) ?? null;
 }

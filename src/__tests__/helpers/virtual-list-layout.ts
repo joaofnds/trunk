@@ -16,6 +16,12 @@
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import { reportSizes } from "./fake-resize-observer.js";
 import { type LayoutBox, stubLayout } from "./layout-stub.js";
+import {
+	LIST_CONTENT,
+	LIST_FRAME,
+	LIST_ROWS,
+	LIST_VIEWPORT,
+} from "./list-parts.js";
 
 /** Taller than any fixture's content, so every row fits and nothing is culled.
  *  The render goldens mount at this height and are pinned to the unscrolled
@@ -63,18 +69,18 @@ function measureByRole(
 ): Partial<LayoutBox> | undefined {
 	if (el.matches("[data-original-index]")) return { height: rowHeight, width };
 
-	if (el.matches(".virtual-list-items")) {
+	if (el.matches(LIST_ROWS)) {
 		return { height: el.childElementCount * rowHeight, width };
 	}
 
-	if (el.matches(".virtual-list-viewport, .virtual-list-container")) {
+	if (el.matches(`${LIST_VIEWPORT}, ${LIST_FRAME}`)) {
 		return { height: viewportHeight, width };
 	}
 
 	// The content element is as tall as the list made it: it carries an inline
 	// `height` the list computes from the row height and the item count, and
 	// reporting the viewport's height there would hide every overflow.
-	if (el.matches(".virtual-list-content")) {
+	if (el.matches(LIST_CONTENT)) {
 		return { height: inlineHeight(el) ?? viewportHeight, width };
 	}
 

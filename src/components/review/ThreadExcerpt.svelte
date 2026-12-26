@@ -50,6 +50,7 @@ async function toggle(control: HTMLElement) {
 		<div class="py-1">
 			{#each shown as line, i (i)}
 				<div
+					data-testid="excerpt-line"
 					class={[
 						`diff-line diff-line-${line.kind}`,
 						line.kind === "add" && "bg-diff-add-bg",

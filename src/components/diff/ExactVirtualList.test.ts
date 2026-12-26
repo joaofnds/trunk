@@ -1,6 +1,12 @@
 import { render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { describe, expect, it } from "vitest";
+import {
+	DIFF_CONTENT,
+	DIFF_ROWS,
+	DIFF_SURFACE,
+	DIFF_VIEWPORT,
+} from "../../__tests__/helpers/diff-parts.js";
 import { reportSizes } from "../../__tests__/helpers/fake-resize-observer.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measuredRowOf } from "../../__tests__/helpers/measured-row.js";
@@ -42,7 +48,7 @@ function heightOf(container: Element, selector: string): string | undefined {
 }
 
 function viewportOf(container: Element): HTMLElement {
-	return container.querySelector(".exact-virtual-viewport") as HTMLElement;
+	return container.querySelector(DIFF_VIEWPORT) as HTMLElement;
 }
 
 function rowIndices(container: Element): number[] {
@@ -52,7 +58,7 @@ function rowIndices(container: Element): number[] {
 }
 
 function rowsTop(container: Element): string | undefined {
-	return container.querySelector<HTMLElement>(".exact-virtual-rows")?.style.top;
+	return container.querySelector<HTMLElement>(DIFF_ROWS)?.style.top;
 }
 
 describe("ExactVirtualList", () => {
@@ -65,7 +71,7 @@ describe("ExactVirtualList", () => {
 		heights[300] = "conversation";
 		const { container } = mountHeights(heights);
 		const row = measuredRowOf(container, 300);
-		const content = () => heightOf(container, ".exact-virtual-content");
+		const content = () => heightOf(container, DIFF_CONTENT);
 
 		expect(content()).toBe("9182px");
 		expect(container.querySelectorAll(".row")).toHaveLength(24);
@@ -111,24 +117,18 @@ describe("ExactVirtualList", () => {
 	it("preserves the full scroll extent around a viewport-height row surface", () => {
 		const { container } = mountList(5000);
 
-		const content = container.querySelector<HTMLElement>(
-			".exact-virtual-content",
-		);
-		const surface = content?.querySelector<HTMLElement>(
-			".exact-virtual-surface",
-		);
+		const content = container.querySelector<HTMLElement>(DIFF_CONTENT);
+		const surface = content?.querySelector<HTMLElement>(DIFF_SURFACE);
 
 		expect(content?.style.height).toBe(`${5000 * ROW_HEIGHT}px`);
 		expect(surface?.style.height).toBe(`${VIEWPORT_HEIGHT}px`);
-		expect(surface).toContainElement(
-			container.querySelector(".exact-virtual-rows"),
-		);
+		expect(surface).toContainElement(container.querySelector(DIFF_ROWS));
 	});
 
 	it("stretches the rows container to the full content width", () => {
 		const { container } = mountList(5000);
 
-		const rows = container.querySelector(".exact-virtual-rows");
+		const rows = container.querySelector(DIFF_ROWS);
 
 		expect(rows).toHaveClass("min-w-full");
 	});
@@ -147,9 +147,9 @@ describe("ExactVirtualList", () => {
 		viewport.dispatchEvent(new Event("scroll"));
 		await tick();
 
-		expect(
-			container.querySelector(".exact-virtual-rows")?.getAttribute("style"),
-		).toContain("--pan-x: 420px");
+		expect(container.querySelector(DIFF_ROWS)?.getAttribute("style")).toContain(
+			"--pan-x: 420px",
+		);
 	});
 
 	it("keeps the horizontal offset published across a vertical scroll", async () => {
@@ -164,8 +164,7 @@ describe("ExactVirtualList", () => {
 		await tick();
 
 		const style =
-			container.querySelector(".exact-virtual-rows")?.getAttribute("style") ??
-			"";
+			container.querySelector(DIFF_ROWS)?.getAttribute("style") ?? "";
 		expect(style).toContain("--pan-x: 420px");
 		expect(style).toContain("top:");
 	});
@@ -230,8 +229,7 @@ describe("ExactVirtualList", () => {
 				);
 				expect(rowsTop(container)).toBe(`${top}px`);
 				expect(
-					container.querySelector<HTMLElement>(".exact-virtual-surface")?.style
-						.height,
+					container.querySelector<HTMLElement>(DIFF_SURFACE)?.style.height,
 				).toBe(`${height}px`);
 			},
 		);
@@ -280,12 +278,10 @@ describe("ExactVirtualList", () => {
 				await tick();
 
 				expect(
-					container.querySelector<HTMLElement>(".exact-virtual-content")?.style
-						.height,
+					container.querySelector<HTMLElement>(DIFF_CONTENT)?.style.height,
 				).toBe(`${height}px`);
 				expect(
-					container.querySelector<HTMLElement>(".exact-virtual-surface")?.style
-						.height,
+					container.querySelector<HTMLElement>(DIFF_SURFACE)?.style.height,
 				).toBe(`${height}px`);
 				expect(rowIndices(container)).toEqual(indices);
 				expect(rowsTop(container)).toBe("0px");
@@ -302,7 +298,7 @@ describe("ExactVirtualList", () => {
 				TRAILING_SPACE,
 			);
 
-			expect(heightOf(container, ".exact-virtual-content")).toBe(
+			expect(heightOf(container, DIFF_CONTENT)).toBe(
 				`${5000 * ROW_HEIGHT + TRAILING_SPACE}px`,
 			);
 		});
@@ -310,7 +306,7 @@ describe("ExactVirtualList", () => {
 		it("sizes a short list's surface to hold the space", () => {
 			const { container } = mountHeights([40, 80, 30], TRAILING_SPACE);
 
-			expect(heightOf(container, ".exact-virtual-surface")).toBe(
+			expect(heightOf(container, DIFF_SURFACE)).toBe(
 				`${150 + TRAILING_SPACE}px`,
 			);
 		});
@@ -332,7 +328,7 @@ describe("ExactVirtualList", () => {
 		it("keeps no space when there is no row to follow", () => {
 			const { container } = mountHeights([], TRAILING_SPACE);
 
-			expect(heightOf(container, ".exact-virtual-content")).toBe("0px");
+			expect(heightOf(container, DIFF_CONTENT)).toBe("0px");
 		});
 	});
 

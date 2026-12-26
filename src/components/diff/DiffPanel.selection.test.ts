@@ -19,6 +19,11 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import {
+	DIFF_LINE,
+	DIFF_VIEWPORT,
+	SPLIT_ROW,
+} from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	flushPrefs,
@@ -223,9 +228,7 @@ describe("DiffPanel line selection", () => {
 		await fireEvent.mouseDown(gutterOf("line 10"));
 		await tick();
 
-		const viewport = container.querySelector(
-			".exact-virtual-viewport",
-		) as HTMLElement;
+		const viewport = container.querySelector(DIFF_VIEWPORT) as HTMLElement;
 		viewport.scrollTop = 2500 * 18;
 		viewport.dispatchEvent(new Event("scroll"));
 		await tick();
@@ -456,9 +459,7 @@ describe("DiffPanel line selection", () => {
 			);
 			await fireEvent.mouseUp(window);
 
-			expect(newSide.closest(".split-row")).toContainElement(
-				selectionComment(),
-			);
+			expect(newSide.closest(SPLIT_ROW)).toContainElement(selectionComment());
 		});
 
 		it("carries a drag from a context line onto the added lines", async () => {
@@ -525,7 +526,7 @@ describe("DiffPanel line selection", () => {
 
 		const marker = screen
 			.getByText("\\ No newline at end of file", { exact: false })
-			.closest(".diff-line") as HTMLElement;
+			.closest(DIFF_LINE) as HTMLElement;
 
 		expect(marker.querySelector("[data-gutter-grip]")).toBeNull();
 	});

@@ -14,6 +14,7 @@ import {
 } from "../../__tests__/helpers/graph-columns.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
+import { LIST_CONTENT } from "../../__tests__/helpers/list-parts.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
@@ -236,7 +237,7 @@ describe("the header and the rows beneath it", () => {
 	it("are laid out at least as wide as the sized columns and Message's floor", async () => {
 		const graph = await openColumns();
 
-		const content = graph.querySelector(".virtual-list-content") as HTMLElement;
+		const content = graph.querySelector(LIST_CONTENT) as HTMLElement;
 
 		expect(Number.parseFloat(content.style.minWidth)).toBeCloseTo(
 			sizedTotal(graph) + MESSAGE_FLOOR + 2 * TABLE_INSET_X,

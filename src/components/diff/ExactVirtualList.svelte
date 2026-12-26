@@ -158,16 +158,19 @@ export function revealSearchRow(
 	onpointermove={range.onpointermove}
 >
 	<div
-		class="exact-virtual-content relative min-w-full"
+		data-testid="diff-content"
+		class="relative min-w-full"
 		style:height="{viewport.contentHeight}px"
 		style:width={contentWidth}
 	>
 		<div
-			class="exact-virtual-surface sticky top-0 w-full min-w-full overflow-clip"
+			data-testid="diff-surface"
+			class="sticky top-0 w-full min-w-full overflow-clip"
 			style:height="{Math.min(viewport.height, viewport.contentHeight)}px"
 		>
 			<div
-				class="exact-virtual-rows absolute left-0 w-full min-w-full"
+				data-testid="diff-rows"
+				class="absolute left-0 w-full min-w-full"
 				bind:this={viewport.rows}
 				style:--pan-x="{viewport.panLeft}px"
 				style:top="{(sections.length === 0

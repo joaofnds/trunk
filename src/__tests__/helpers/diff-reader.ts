@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/svelte";
+import { DIFF_CONTENT, DIFF_VIEWPORT } from "./diff-parts.js";
 import { type DiffSettings, preferencesWith } from "./diff-preferences.js";
 import type { DiffViewerProps } from "./diff-viewer.js";
 import { showDiffViewer } from "./diff-viewer.js";
@@ -14,7 +15,7 @@ export class DiffReader {
 	}
 
 	get viewport(): HTMLElement {
-		return this.#find(".exact-virtual-viewport");
+		return this.#find(DIFF_VIEWPORT);
 	}
 
 	get top(): number {
@@ -22,7 +23,7 @@ export class DiffReader {
 	}
 
 	get contentHeight(): number {
-		return Number.parseFloat(this.#find(".exact-virtual-content").style.height);
+		return Number.parseFloat(this.#find(DIFF_CONTENT).style.height);
 	}
 
 	async scrollTo(top: number): Promise<void> {

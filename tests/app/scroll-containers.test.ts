@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
+import {
+	DIFF_LINE,
+	RENDERED_BLOCK,
+	SPLIT_HALF,
+} from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -18,9 +23,6 @@ const EDITED_MARKDOWN: RepoSpec = {
 		},
 	],
 };
-
-const DIFF_LINE = ".diff-line";
-const RENDERED_BLOCK = ".rendered-diff .rendered-block";
 
 async function openDoc() {
 	const app = await setup({ repo: EDITED_MARKDOWN });
@@ -56,7 +58,7 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 		const app = await openDoc();
 		await app.diffPane.showSideBySide();
 		await waitFor("the split view's lines", () =>
-			document.querySelector(".split-cell") ? true : null,
+			document.querySelector(SPLIT_HALF) ? true : null,
 		);
 		await app.settled();
 		expect(app.diffPane.verticalScrollersAbove(DIFF_LINE)).toHaveLength(1);

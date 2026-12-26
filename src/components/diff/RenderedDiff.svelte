@@ -135,6 +135,7 @@ export function step(direction: 1 | -1) {
 		>
 	{:else}
 		<div
+			data-testid="rendered-diff"
 			class="rendered-diff @container min-h-0 flex-1 overflow-auto bg-bg"
 			class:wrap={wordWrap}
 			style:--diff-flash-duration={FLASH_DURATION}

@@ -1,4 +1,9 @@
 import type { Locator } from "playwright";
+import {
+	DIFF_VIEWPORT,
+	RENDERED_DIFF,
+} from "../../src/__tests__/helpers/diff-parts.js";
+import { LIST_VIEWPORT } from "../../src/__tests__/helpers/list-parts.js";
 import type { AppPage } from "./app-page.js";
 import { byTooltip } from "./by-tooltip.js";
 import { painted } from "./settle.js";
@@ -12,9 +17,9 @@ export class HistoryReader {
 		private readonly app: AppPage,
 		private readonly signal: AbortSignal,
 	) {
-		this.graph = app.page.locator(".virtual-list-viewport").first();
-		this.code = app.page.locator(".exact-virtual-viewport").first();
-		this.document = app.page.locator(".rendered-diff");
+		this.graph = app.page.locator(LIST_VIEWPORT).first();
+		this.code = app.page.locator(DIFF_VIEWPORT).first();
+		this.document = app.page.locator(RENDERED_DIFF);
 	}
 
 	async scroll(list: Locator, top: number): Promise<number> {
@@ -82,10 +87,10 @@ export class HistoryReader {
 		return this.code.evaluate((viewport) => {
 			const { top } = viewport.getBoundingClientRect();
 			const line = Array.from(
-				viewport.querySelectorAll<HTMLElement>(".diff-line"),
+				viewport.querySelectorAll<HTMLElement>("[data-diff-line]"),
 			).find((drawn) => drawn.getBoundingClientRect().bottom > top);
 
-			return line?.querySelector(".diff-line-content")?.textContent ?? null;
+			return line?.querySelector("[data-code-line]")?.textContent ?? null;
 		});
 	}
 

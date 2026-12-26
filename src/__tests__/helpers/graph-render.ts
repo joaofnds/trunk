@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { expect } from "vitest";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
+import { LIST_VIEWPORT } from "./list-parts.js";
 import { openGraph } from "./open-graph.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -203,9 +204,7 @@ export async function mountScrolledGraph(
 
 	const { container } = await renderGraph(fixture, wipCount);
 
-	const viewport = container.querySelector<HTMLElement>(
-		".virtual-list-viewport",
-	);
+	const viewport = container.querySelector<HTMLElement>(LIST_VIEWPORT);
 	if (!viewport) throw new Error("no virtual list viewport rendered");
 
 	const svg = await settledScrolledOverlay(container);
