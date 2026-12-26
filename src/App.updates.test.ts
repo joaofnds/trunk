@@ -49,6 +49,40 @@ describe("App updates", () => {
 		).toBeEnabled();
 	});
 
+	it("stops a download from its panel", async () => {
+		const app = UpdatingApp.withOneRepository();
+		app.reports(updateIn("downloading"));
+		app.host.seedResponse("updates_cancel", updateIn("available"));
+		await app.launch();
+		await app.checkFromMenu();
+
+		await press("Cancel download");
+		await app.settle();
+
+		expect(app.host.count("updates_cancel")).toBe(1);
+		expect(
+			within(app.panel()).getByRole("button", { name: "Download 2.0.0" }),
+		).toBeEnabled();
+	});
+
+	it("says why a download could not be stopped", async () => {
+		const app = UpdatingApp.withOneRepository();
+		app.reports(updateIn("downloading"));
+		app.host.refuses("updates_cancel", {
+			code: "io_error",
+			message: "The download is already saved",
+		});
+		await app.launch();
+		await app.checkFromMenu();
+
+		await press("Cancel download");
+		await app.settle();
+
+		expect(within(app.panel()).getByRole("alert")).toHaveTextContent(
+			"The download is already saved",
+		);
+	});
+
 	it("downloads the update with no repository open", async () => {
 		const app = UpdatingApp.withoutRepository();
 		app.reports(updateIn("available"));

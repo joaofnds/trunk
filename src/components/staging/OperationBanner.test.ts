@@ -160,7 +160,8 @@ describe("OperationBanner", () => {
 describe.each([
 	{
 		op_type: "CherryPick",
-		command: "cherry_pick",
+		abort: "cherry_pick_abort",
+		continue: "cherry_pick_continue",
 		message: "Side change\n",
 		editor: "Cherry-pick commit message",
 		completed: "Cherry-pick completed",
@@ -170,7 +171,8 @@ describe.each([
 	},
 	{
 		op_type: "Revert",
-		command: "revert",
+		abort: "revert_abort",
+		continue: "revert_continue",
 		message: 'Revert "x"\n\nThis reverts commit abc.',
 		editor: "Revert commit message",
 		completed: "Revert completed",
@@ -182,13 +184,13 @@ describe.each([
 
 	function needsAMessage() {
 		host.seedResponse("get_merge_message", pick.message);
-		host.answers(`${pick.command}_continue`, ({ message }) =>
+		host.answers(pick.continue, ({ message }) =>
 			message == null ? "needs_message" : "committed",
 		);
 	}
 
 	function continued() {
-		return host.sent(`${pick.command}_continue`).map(({ message }) => message);
+		return host.sent(pick.continue).map(({ message }) => message);
 	}
 
 	const press = (name: string) =>
@@ -209,14 +211,14 @@ describe.each([
 	});
 
 	it("aborts once the user agrees", async () => {
-		host.accepts(`${pick.command}_abort`);
+		host.accepts(pick.abort);
 		host.dialog.confirms();
 		const shown = renderBanner({ operation });
 
 		await press("Abort");
 
 		await waitFor(() => expect(messagesShown()).toEqual([pick.aborted]));
-		expect(host.sent(`${pick.command}_abort`)).toEqual([{ path: "/repo" }]);
+		expect(host.sent(pick.abort)).toEqual([{ path: "/repo" }]);
 		expect(shown.settled).toBe(1);
 	});
 
@@ -226,7 +228,7 @@ describe.each([
 		await press("Abort");
 
 		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
-		expect(host.count(`${pick.command}_abort`)).toBe(0);
+		expect(host.count(pick.abort)).toBe(0);
 		expect(shown.settled).toBe(0);
 	});
 
@@ -256,7 +258,7 @@ describe.each([
 	});
 
 	it("asks for no message where the resolution leaves nothing to commit", async () => {
-		host.seedResponse(`${pick.command}_continue`, "skipped");
+		host.seedResponse(pick.continue, "skipped");
 		const shown = renderBanner({ operation });
 
 		await press("Continue");
@@ -267,9 +269,9 @@ describe.each([
 
 	it("reports no failure when it stops on its next commit's conflicts", async () => {
 		host.seedResponse("get_merge_message", pick.message);
-		host.seedResponse(`${pick.command}_continue`, "needs_message");
+		host.seedResponse(pick.continue, "needs_message");
 		host.refusesNext(
-			`${pick.command}_continue`,
+			pick.continue,
 			{
 				code: "conflict_state",
 				message: "error: could not apply 1a2b3c4... Side change again",
@@ -291,7 +293,7 @@ describe.each([
 		"shows $running as busy under its own label and holds $held",
 		async ({ running, held, step }) => {
 			host.dialog.confirms();
-			const reply = host.holdNextReply(`${pick.command}_${step}`);
+			const reply = host.holdNextReply(pick[step]);
 			renderBanner({ operation });
 
 			await press(running);

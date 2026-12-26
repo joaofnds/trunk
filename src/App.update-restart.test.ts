@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CLEAN } from "./__tests__/helpers/clean-status.js";
 import { press } from "./__tests__/helpers/press-button.js";
@@ -249,19 +249,9 @@ describe("App update restart", () => {
 		});
 
 		it("calls the restart off when it is cancelled", async () => {
-			const drain = app.host.holdNextReply("updates_drained");
 			await app.launch();
-			await app.confirmRestart();
-			await app.untilRestartBegins();
-			await drain.entered;
-			await app.announce(updateIn("preparing"));
 
-			await press("Cancel restart");
-			drain.reject({
-				code: "update_preparing",
-				message: "Preparation was aborted.",
-			});
-			await app.settle();
+			await app.callRestartOff();
 
 			expect(app.host.count("updates_abort")).toBe(1);
 			expect(app.host.count("updates_install")).toBe(0);
@@ -270,6 +260,20 @@ describe("App update restart", () => {
 			expect(
 				screen.getByRole("button", { name: "Restart to update to 2.0.0" }),
 			).toBeEnabled();
+		});
+
+		it("asks for a refresh when a restart called off leaves the repositories unread", async () => {
+			app.host.refuses("updates_resume", {
+				code: "io_error",
+				message: "unreadable",
+			});
+			await app.launch();
+
+			await app.callRestartOff();
+
+			expect(within(app.panel()).getByRole("alert")).toHaveTextContent(
+				"Could not refresh repositories after preparing the update.",
+			);
 		});
 	});
 });

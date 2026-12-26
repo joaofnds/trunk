@@ -84,6 +84,17 @@ describe("RepoView review jumps", () => {
 		expect(view.panes.detailPane.collapsed).toBe(true);
 	});
 
+	it("draws the author of a comment by the initials the repository signs with", async () => {
+		host.seedResponse("get_user_name", "Ada Lovelace");
+
+		await host.openRepository({ reviewActive: true });
+
+		const authors = await screen.findAllByTitle("You");
+		expect(new Set(authors.map(({ textContent }) => textContent))).toEqual(
+			new Set(["AL"]),
+		);
+	});
+
 	it("opens the thread's file once its machine reconnects", async () => {
 		const repoPath = "tailnet://delta/repo";
 		reviews.seed(repoPath, REVIEW);

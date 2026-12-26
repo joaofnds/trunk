@@ -103,6 +103,20 @@ export class UpdatingApp extends StartupHarness {
 		await press("Restart and install 2.0.0");
 	}
 
+	async callRestartOff(): Promise<void> {
+		const drain = this.host.holdNextReply("updates_drained");
+		await this.confirmRestart();
+		await this.untilRestartBegins();
+		await drain.entered;
+		await this.announce(updateIn("preparing"));
+		await press("Cancel restart");
+		drain.reject({
+			code: "update_preparing",
+			message: "Preparation was aborted.",
+		});
+		await this.settle();
+	}
+
 	async restartDuringRefresh(): Promise<HeldReply<"get_status">> {
 		const refresh = this.host.holdNextReply("get_status");
 		await this.host.emitRepoChanged({ repo: "/active", paths: ["file.txt"] });
