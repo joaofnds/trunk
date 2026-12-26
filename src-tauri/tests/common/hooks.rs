@@ -1,7 +1,7 @@
 use super::context::TestContext;
 use super::fifo::make_fifo;
 use super::program::write_program;
-use super::serve::waiting::before_the_deadline;
+use super::waiting::before_the_deadline;
 
 pub(crate) struct LeftRunning {
     gate: tempfile::TempDir,

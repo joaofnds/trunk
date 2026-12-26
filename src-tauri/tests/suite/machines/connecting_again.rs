@@ -1,12 +1,13 @@
 use serde_json::{Value, json};
 
+use crate::common::waiting::DEADLINE;
 use crate::machines::fixtures::answers::machine_not_connected;
 use crate::machines::fixtures::connections::{
     connected_again_up_to_its_first_message, connected_again_up_to_its_second_repository,
     connected_again_while_a_repository_never_opens, not_connected_with_a_repository_open,
     silent_while_connected_again, tried_while_silent,
 };
-use crate::machines::fixtures::machine::{DEADLINE, Delta};
+use crate::machines::fixtures::machine::Delta;
 use crate::machines::fixtures::notices::{connected, not_connected, replaced};
 use crate::machines::fixtures::scripts::HANGS_UP;
 

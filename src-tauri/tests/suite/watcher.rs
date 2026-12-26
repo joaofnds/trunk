@@ -1,5 +1,6 @@
 use crate::common::application::ApplicationHarness;
 use crate::common::context::TestContext;
+use crate::common::waiting::DEADLINE;
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
@@ -11,10 +12,6 @@ use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
 use trunk_lib::watcher::{RepoChanged, WatcherState, watch_in_background};
 use trunk_watch::changes::Paths;
-
-/// How long a test waits for an event before calling it absent. Generous, since
-/// it bounds a failure, never a pass.
-const EVENT_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// How long a test waits for a watch to go live. macOS registers the watch through
 /// fseventsd, which takes tens of seconds while it is busy. It bounds a failure, never
@@ -60,7 +57,7 @@ fn repo_changed_events<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) -> Recei
     reason = "the wait bounds a failure over several events of a real watcher"
 )]
 fn await_event_naming(events: &Receiver<String>, relative_path: &str) -> RepoChanged {
-    let deadline = std::time::Instant::now() + EVENT_TIMEOUT;
+    let deadline = std::time::Instant::now() + DEADLINE;
     let mut seen: Vec<Vec<String>> = Vec::new();
 
     while let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) {
@@ -100,7 +97,7 @@ fn watcher_names_the_repository_for_rapid_nested_writes() {
         .unwrap();
     }
     let payload = events
-        .recv_timeout(EVENT_TIMEOUT)
+        .recv_timeout(DEADLINE)
         .expect("repo-changed should fire once the debounce window closes");
     let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
 

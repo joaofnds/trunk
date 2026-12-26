@@ -1,11 +1,11 @@
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
 
+use crate::cli::fixtures::watch_output::WatchOutput;
 use crate::common::context::TestContext;
 
 pub(crate) struct WatchChild {
-    pub child: Child,
-    pub lines: std::sync::mpsc::Receiver<String>,
+    child: Child,
+    pub printed: WatchOutput,
 }
 
 impl WatchChild {
@@ -28,35 +28,14 @@ impl WatchChild {
             .spawn()
             .unwrap();
 
-        let stdout = child.stdout.take().unwrap();
-        let (sender, lines) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            use std::io::BufRead;
-            for line in std::io::BufReader::new(stdout).lines() {
-                let Ok(line) = line else { return };
-
-                if sender.send(line).is_err() {
-                    return;
-                }
-            }
-        });
-
-        let watch = Self { child, lines };
-        assert!(
-            watch
-                .next_line(Duration::from_secs(10))
-                .is_some_and(|l| l.starts_with("# watching")),
-            "the readiness line must come first",
-        );
+        let printed = WatchOutput::of(child.stdout.take().unwrap());
+        let watch = Self { child, printed };
+        watch.printed.says_it_is_watching();
         watch
     }
 
-    pub(crate) fn next_line(&self, timeout: Duration) -> Option<String> {
-        self.lines.recv_timeout(timeout).ok()
-    }
-
     pub(crate) fn next_event(&self) -> serde_json::Value {
-        serde_json::from_str(&self.next_line(Duration::from_secs(10)).unwrap()).unwrap()
+        serde_json::from_str(&self.printed.next_line().unwrap()).unwrap()
     }
 }
 

@@ -9,7 +9,7 @@ use crate::common::serve::answer::Answer;
 use crate::common::serve::link::{Carried, Link};
 use crate::common::serve::stream::{PipeReader, PipeWriter, pipe, pipe_holding};
 use crate::common::serve::viewer::Viewer;
-use crate::common::serve::waiting::{DEADLINE, before_the_deadline};
+use crate::common::waiting::{DEADLINE, before_the_deadline};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_lib::headless::{self, Headless};

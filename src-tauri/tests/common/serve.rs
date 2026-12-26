@@ -8,5 +8,4 @@ pub(crate) mod server;
 pub(crate) mod stream;
 mod tailscale_stand_in;
 pub(crate) mod viewer;
-pub(crate) mod waiting;
 pub(crate) mod web_socket;

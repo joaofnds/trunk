@@ -1,21 +1,21 @@
 use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc::channel;
-use std::time::Duration;
 
 use crate::common::context::TestContext;
 use crate::common::process::end;
+use crate::common::waiting::DEADLINE;
 
-/// What the child wrote once it exits. A hang here means the argv branch fell
-/// through to the GUI, which would block forever, so past `deadline` it is killed.
-pub(crate) fn wait_or_kill(child: Child, deadline: Duration) -> Output {
+/// What the child wrote once it exits. One that hangs is killed, since a review verb
+/// that opened the window instead of answering would never exit.
+pub(crate) fn wait_or_kill(child: Child) -> Output {
     let pid = child.id();
     let (exited, output) = channel();
     std::thread::spawn(move || exited.send(child.wait_with_output()));
 
-    let Ok(output) = output.recv_timeout(deadline) else {
+    let Ok(output) = output.recv_timeout(DEADLINE) else {
         end(pid, libc::SIGKILL);
-        panic!("the process did not exit, so the review branch fell through to the GUI");
+        panic!("trunk did not exit in a minute: it hangs, or it opened the window instead");
     };
 
     output.expect("wait_with_output failed")
@@ -57,5 +57,5 @@ pub(crate) fn trunk_with_env(
         .stderr(Stdio::piped())
         .spawn()
         .expect("failed to spawn the trunk binary");
-    wait_or_kill(child, Duration::from_secs(10))
+    wait_or_kill(child)
 }

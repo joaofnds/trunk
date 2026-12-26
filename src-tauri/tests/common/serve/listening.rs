@@ -6,8 +6,8 @@ use std::sync::mpsc::Receiver;
 use super::server::Server;
 use super::tailscale_stand_in::TailscaleStandIn;
 use super::viewer::Viewer;
-use super::waiting::DEADLINE;
 use super::web_socket::{FROM_GAMMA, Login, Upgrading, status_of, through_serve};
+use crate::common::waiting::DEADLINE;
 
 pub(crate) struct Listening {
     pub server: Server,

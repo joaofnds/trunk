@@ -3,7 +3,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use super::stream::{PipeReader, PipeWriter, pipe_holding};
 use super::viewer::Viewer;
-use super::waiting::DEADLINE;
+use crate::common::waiting::DEADLINE;
 
 pub(crate) const SECRET: &str = "0123456789abcdef0123456789abcdef";
 

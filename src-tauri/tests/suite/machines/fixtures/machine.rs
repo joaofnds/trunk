@@ -2,7 +2,6 @@ use serde_json::{Value, json};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
-use std::time::Duration;
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
 use trunk_lib::machines::{
@@ -11,11 +10,10 @@ use trunk_lib::machines::{
 
 use crate::common::deadlines::Deadlines;
 use crate::common::program::write_program;
+use crate::common::waiting::DEADLINE;
 use crate::machines::fixtures::notices::Told;
 use crate::machines::fixtures::pipes::{Hold, KeptBack, read_to_its_end};
 use crate::machines::fixtures::scripts::{BEAT_FIRST_SCRIPT, Signs, server_script, unasked_script};
-
-pub(crate) const DEADLINE: Duration = Duration::from_mins(1);
 
 /// Held while a connection may be made, so that the tests of this file start one
 /// script at a time. A script started while another test's thread is making the

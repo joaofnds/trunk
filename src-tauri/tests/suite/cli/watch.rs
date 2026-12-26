@@ -1,4 +1,3 @@
-use std::time::Duration;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::ids::ReplyId;
 use trunk_review::reviewdb::threads::{self, NewThread};
@@ -21,7 +20,7 @@ fn watch_emits_the_review_id_when_a_published_review_changes() {
     assert_eq!(reply.status.code(), Some(0));
 
     assert_eq!(
-        watch.next_line(Duration::from_secs(10)).as_deref(),
+        watch.printed.next_line().as_deref(),
         Some(published.as_str()),
         "the changed review's id, one line, nothing else",
     );
@@ -66,7 +65,7 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
     let printed = ["now a real one", "and another"].map(|text| {
         let reply = review_cli(&ctx, &["reply", thread_id.as_str(), text]);
         assert!(reply.status.success());
-        watch.next_line(Duration::from_secs(10))
+        watch.printed.next_line()
     });
     let told = Some(published.to_string());
     assert_eq!(printed, [told.clone(), told]);

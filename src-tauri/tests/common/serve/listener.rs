@@ -7,8 +7,8 @@ use super::harness::ServeHarness;
 use super::listening::Listening;
 use super::server::Server;
 use super::tailscale_stand_in::TailscaleStandIn;
-use super::waiting::DEADLINE;
 use super::web_socket::SECRET;
+use crate::common::waiting::DEADLINE;
 
 pub(crate) const THE_OWNERS_ACCOUNT: &str = "ada";
 

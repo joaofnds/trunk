@@ -6,7 +6,7 @@ use std::process::Command;
 use std::sync::mpsc;
 
 use crate::common::fifo::make_fifo;
-use crate::machines::fixtures::machine::DEADLINE;
+use crate::common::waiting::DEADLINE;
 
 /// A pipe a script holds open, or waits at by writing more to it than it takes. Its
 /// reading end is held for as long as the test runs, so a script never waits to open

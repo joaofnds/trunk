@@ -21,3 +21,4 @@ pub(crate) mod review_writer;
 pub(crate) mod serve;
 pub(crate) mod snapshots;
 pub(crate) mod submodules;
+pub(crate) mod waiting;

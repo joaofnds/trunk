@@ -2,8 +2,8 @@ use std::process::{Child, Command, ExitStatus};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 
-use super::waiting::DEADLINE;
 use crate::common::process::{end, signal_group};
+use crate::common::waiting::DEADLINE;
 
 pub(crate) struct Server {
     pid: u32,

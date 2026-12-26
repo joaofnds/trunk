@@ -7,8 +7,8 @@ use std::sync::mpsc::channel;
 use super::listener::as_dscl_prints;
 use super::server::{Directories, Server};
 use super::viewer::Viewer;
-use super::waiting::DEADLINE;
 use crate::common::process::end;
+use crate::common::waiting::DEADLINE;
 
 pub(crate) struct ServeHarness {
     trunk: PathBuf,

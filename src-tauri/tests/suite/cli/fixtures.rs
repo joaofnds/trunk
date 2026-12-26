@@ -4,3 +4,4 @@ pub(super) mod output;
 pub(super) mod store;
 pub(super) mod threads;
 pub(super) mod watch_child;
+pub(super) mod watch_output;

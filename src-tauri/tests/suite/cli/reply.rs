@@ -1,5 +1,4 @@
 use std::process::{Command, Stdio};
-use std::time::Duration;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
@@ -69,7 +68,7 @@ fn cli_reply_reads_the_text_from_stdin() {
             .write_all(b"multi\nline\nreply")
             .unwrap();
     }
-    let out = wait_or_kill(child, Duration::from_secs(10));
+    let out = wait_or_kill(child);
 
     assert_eq!(
         out.status.code(),
@@ -109,8 +108,8 @@ fn two_concurrent_cli_replies_both_land() {
     let first = spawn("first writer");
     let second = spawn("second writer");
 
-    let first = wait_or_kill(first, Duration::from_secs(10));
-    let second = wait_or_kill(second, Duration::from_secs(10));
+    let first = wait_or_kill(first);
+    let second = wait_or_kill(second);
 
     assert!(
         first.status.success() && second.status.success(),

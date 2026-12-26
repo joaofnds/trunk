@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use super::waiting::before_the_deadline;
 use crate::common::fifo::make_fifo;
 use crate::common::program::write_program;
+use crate::common::waiting::before_the_deadline;
 
 pub(super) const DELTA_STATUS: &str = r#"{
   "BackendState": "Running",

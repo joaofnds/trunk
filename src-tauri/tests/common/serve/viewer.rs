@@ -4,7 +4,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use serde_json::{Value, json};
 
 use super::answer::{Answer, Message};
-use super::waiting::{DEADLINE, before_the_deadline};
+use crate::common::waiting::{DEADLINE, before_the_deadline};
 
 pub(crate) struct Viewer {
     input: Option<Box<dyn Write + Send>>,

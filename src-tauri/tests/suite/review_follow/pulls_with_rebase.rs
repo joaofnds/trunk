@@ -1,13 +1,9 @@
-use std::time::Duration;
 use trunk_review::reviewdb;
 
+use crate::common::waiting::DEADLINE;
 use crate::review_follow::fixtures::clones::{behind_upstream, commit_at, git};
 use crate::review_follow::fixtures::comments::{comment_on, thread};
 use crate::review_follow::fixtures::rechecks::follow;
-
-/// How long a test waits for the app to announce a follow before calling it
-/// absent. It bounds a failure, never a pass.
-const ANNOUNCE_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[test]
 fn a_thread_follows_its_commit_through_a_pull_with_rebase() {
@@ -42,7 +38,7 @@ fn opening_the_repository_after_a_pull_with_rebase_in_a_terminal_moves_its_threa
     review.open();
 
     announced
-        .recv_timeout(ANNOUNCE_TIMEOUT)
+        .recv_timeout(DEADLINE)
         .expect("the app never announced a follow");
     assert_eq!(
         thread(&store, &ctx, &id).anchor.unwrap().commit_oid,
@@ -64,7 +60,7 @@ fn a_pull_with_rebase_in_a_terminal_moves_the_threads_of_an_open_repository_on_i
     review.refresh_graph();
 
     announced
-        .recv_timeout(ANNOUNCE_TIMEOUT)
+        .recv_timeout(DEADLINE)
         .expect("the app never announced a follow");
     assert_eq!(
         thread(&store, &ctx, &id).anchor.unwrap().commit_oid,
