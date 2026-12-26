@@ -3,8 +3,9 @@ use git2::{Patch, Repository};
 use crate::diff::{
     DiffRequestOptions, Hunk, Origin, file_indices, hunks_of, staged_diff, unstaged_view_diff,
 };
-use crate::error::{Code, TrunkError};
+use crate::error::Code;
 use crate::staging::{LineSelection, discard_lines, stage_lines, unstage_lines};
+use crate::test_repo::code;
 
 pub(super) fn numbered(rewritten: &[u32]) -> String {
     (1..=30)
@@ -143,8 +144,4 @@ pub(super) fn two_alike_blocks(first: &str, second: &str) -> String {
     let block = |middle: &str| format!("same\nsame\nsame\n{middle}\nsame\nsame\nsame\n");
 
     [block(first), "apart\n".repeat(10), block(second)].concat()
-}
-
-pub(super) fn code<T>(result: Result<T, TrunkError>) -> Result<(), Code> {
-    result.map(drop).map_err(|error| error.code)
 }

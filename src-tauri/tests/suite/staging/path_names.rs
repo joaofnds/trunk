@@ -5,7 +5,6 @@ use trunk_git::staging;
 
 use crate::common::context::TestContext;
 use crate::staging::fixtures::files::committed;
-use crate::staging::fixtures::index::staged_rows;
 
 #[test]
 fn ordinary_file_actions_leave_new_conflicts_and_other_selected_files_untouched() {
@@ -49,46 +48,6 @@ fn ordinary_file_actions_leave_new_conflicts_and_other_selected_files_untouched(
 }
 
 #[test]
-#[cfg(unix)] // Windows does not permit * or ? in file names.
-fn unstaging_a_literal_file_keeps_its_glob_neighbors_staged() {
-    let ctx = TestContext::builder()
-        .with_file("one*.txt", "base")
-        .with_file("oneA.txt", "neighbor")
-        .with_file("old[12].txt", "renamed")
-        .with_file("old1.txt", "neighbor")
-        .with_file("new1.txt", "neighbor")
-        .with_file("!#leading", "punctuation")
-        .with_file(r"back\slash", "backslash")
-        .with_commit("base")
-        .build();
-    std::fs::rename(
-        ctx.repo_path().join("old[12].txt"),
-        ctx.repo_path().join("new?.txt"),
-    )
-    .unwrap();
-    for path in [
-        "one*.txt",
-        "oneA.txt",
-        "old1.txt",
-        "new1.txt",
-        "!#leading",
-        r"back\slash",
-    ] {
-        std::fs::write(ctx.repo_path().join(path), "edit").unwrap();
-    }
-    ctx.stage_all().unwrap();
-
-    ctx.unstage_files(&["one*.txt", "new?.txt", "!#leading", r"back\slash"])
-        .unwrap();
-
-    assert_eq!(ctx.staged_content("one*.txt"), "base");
-    assert_eq!(ctx.staged_content("old[12].txt"), "renamed");
-    assert_eq!(ctx.staged_content("!#leading"), "punctuation");
-    assert_eq!(ctx.staged_content(r"back\slash"), "backslash");
-    assert_eq!(staged_rows(&ctx), ["new1.txt", "old1.txt", "oneA.txt"]);
-}
-
-#[test]
 #[cfg(unix)] // Windows does not permit \ in file names.
 fn discarding_a_file_with_a_backslash_in_its_name_restores_it() {
     let ctx = committed(r"back\slash", "base\n");
@@ -97,68 +56,6 @@ fn discarding_a_file_with_a_backslash_in_its_name_restores_it() {
     ctx.discard_file(r"back\slash").unwrap();
 
     ctx.assert_file_content(r"back\slash", "base\n");
-}
-
-#[test]
-fn staging_a_file_directory_swap_requires_its_colliding_entries() {
-    let ctx = TestContext::builder()
-        .with_file("item", "original")
-        .with_commit("base")
-        .build();
-    let item = ctx.repo_path().join("item");
-    std::fs::remove_file(&item).unwrap();
-    std::fs::create_dir(&item).unwrap();
-    std::fs::write(item.join("nested"), "unrelated new content").unwrap();
-
-    let error = ctx.stage_files(&["item/nested"]).unwrap_err();
-
-    assert_eq!(error.code, Code::IndexConflict);
-    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
-    ctx.stage_files(&["item", "item/nested"]).unwrap();
-    assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
-    assert_eq!(ctx.staged_content("item/nested"), "unrelated new content");
-}
-
-#[test]
-fn staging_a_file_in_a_folders_place_requires_the_folders_files() {
-    let ctx = TestContext::builder()
-        .with_file("a neighbor that sorts first", "")
-        .with_file("item/nested", "original")
-        .with_commit("base")
-        .build();
-    let item = ctx.repo_path().join("item");
-    std::fs::remove_dir_all(&item).unwrap();
-    std::fs::write(&item, "new").unwrap();
-
-    let error = ctx.stage_files(&["item"]).unwrap_err();
-
-    assert_eq!(error.code, Code::IndexConflict);
-    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
-    ctx.stage_files(&["item", "item/nested"]).unwrap();
-    assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
-}
-
-#[test]
-fn unstaging_a_file_directory_swap_requires_its_colliding_entries() {
-    let ctx = TestContext::builder()
-        .with_file("a neighbor that sorts first", "")
-        .with_file("item", "original")
-        .with_commit("base")
-        .build();
-    let item = ctx.repo_path().join("item");
-    std::fs::remove_file(&item).unwrap();
-    std::fs::create_dir(&item).unwrap();
-    std::fs::write(item.join("nested"), "unrelated new content").unwrap();
-    ctx.stage_all().unwrap();
-    assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
-
-    let error = ctx.unstage_file("item").unwrap_err();
-
-    assert_eq!(error.code, Code::IndexConflict);
-    assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
-    ctx.unstage_files(&["item", "item/nested"]).unwrap();
-    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
-    assert_eq!(ctx.staged_content("item"), "original");
 }
 
 #[cfg(unix)]

@@ -6,12 +6,12 @@ use std::path::Path;
 use git2::Repository;
 use tempfile::TempDir;
 
-use super::hunks::{code, discard_hunk, line_of, stage_hunk, unstaged_hunk};
+use super::hunks::{discard_hunk, line_of, stage_hunk, unstaged_hunk};
 use super::on_disk::staged_text;
 use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
 use crate::staging::{LineSelection, discard_lines, stage_lines};
-use crate::test_repo::{commit_files, fixture, replace_with_a_link, stage_link};
+use crate::test_repo::{code, commit_files, fixture, replace_with_a_link, stage_link};
 
 fn pointed_elsewhere() -> (TempDir, Repository) {
     let (dir, repo) = fixture();

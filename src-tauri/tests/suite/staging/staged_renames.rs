@@ -3,7 +3,7 @@ use trunk_git::diff::Origin;
 use trunk_git::error::Code;
 
 use crate::staging::fixtures::files::{joined, two_rewrites};
-use crate::staging::fixtures::index::{staged_paths, staged_rows};
+use crate::staging::fixtures::index::staged_paths;
 use crate::staging::fixtures::renames::staged_rename_with_one_edit;
 
 #[test]
@@ -66,24 +66,6 @@ fn unstaging_selected_lines_of_a_staged_rename_leaves_one_file_staged() {
 
     assert_eq!(staged_paths(&ctx), vec!["util.ts".to_string()]);
     assert!(ctx.repo_path().join("math-util.ts").exists());
-}
-
-#[test]
-fn unstaging_a_staged_rename_unstages_both_of_its_paths() {
-    let ctx = staged_rename_with_one_edit();
-
-    ctx.unstage_file("math-util.ts").unwrap();
-
-    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
-}
-
-#[test]
-fn unstaging_a_staged_rename_among_several_files_unstages_both_of_its_paths() {
-    let ctx = staged_rename_with_one_edit();
-
-    ctx.unstage_files(&["math-util.ts"]).unwrap();
-
-    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
 }
 
 #[test]

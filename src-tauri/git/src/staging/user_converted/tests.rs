@@ -10,7 +10,7 @@ use crate::error::{Code, TrunkError};
 use crate::git_process;
 use crate::staging::{LineSelection, discard_lines, stage_all, stage_lines, stage_paths};
 use crate::status::{Change, working_tree};
-use crate::test_repo::{commit_files, conflict, file, fixture, stage};
+use crate::test_repo::{code, commit_files, conflict, file, fixture, stage};
 
 const HIDES: &str = "sed s/secret/hidden/";
 
@@ -31,10 +31,6 @@ fn staged_text(repo: &Repository, path: &str) -> Option<String> {
     let blob = repo.find_blob(entry.id).unwrap();
 
     Some(String::from_utf8(blob.content().to_vec()).unwrap())
-}
-
-fn code(result: Result<(), TrunkError>) -> Result<(), Code> {
-    result.map_err(|error| error.code)
 }
 
 mod staging_chosen_files {

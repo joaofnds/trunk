@@ -44,10 +44,6 @@ impl TestContext {
         staging::discard_all(&self.repo(), &paths)
     }
 
-    pub(crate) fn stage_all(&self) -> Result<(), TrunkError> {
-        staging::stage_all(&self.repo(), user_git::command)
-    }
-
     pub(crate) fn shown_unstaged_hunk(&self, file_path: &str, hunk_index: u32) -> ShownHunk {
         self.shown_unstaged_hunk_with_options(file_path, hunk_index, &DiffRequestOptions::default())
     }
@@ -192,10 +188,6 @@ impl TestContext {
             LineSelection::WholeHunk,
             &DiffRequestOptions::default(),
         )
-    }
-
-    pub(crate) fn unstage_all(&self) -> Result<(), TrunkError> {
-        staging::unstage_all(&self.repo())
     }
 
     pub(crate) fn stage_lines(

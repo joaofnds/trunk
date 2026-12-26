@@ -4,12 +4,12 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 
 use git2::Repository;
 
-use super::hunks::{code, discard_hunk, line_of, numbered, unstaged_hunk};
+use super::hunks::{discard_hunk, line_of, numbered, unstaged_hunk};
 use super::on_disk::{index_paths, staged_text, write_executable};
 use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
 use crate::staging::{LineSelection, discard_lines};
-use crate::test_repo::{commit_files, fixture, replace_with_a_directory};
+use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory};
 
 #[test]
 fn discarding_an_untracked_file_cannot_delete_a_new_child_with_the_same_contents() {

@@ -19,6 +19,8 @@ pub(crate) mod interrupted;
 mod linked_worktrees;
 #[cfg(test)]
 mod locks;
+#[cfg(all(test, unix))]
+pub(crate) mod lookalikes;
 mod other_writer;
 #[cfg(unix)]
 mod program;
@@ -44,6 +46,8 @@ use git2::build::CheckoutBuilder;
 use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository};
 use tempfile::TempDir;
 
+#[cfg(test)]
+pub(crate) use assertions::code;
 #[cfg(test)]
 pub(crate) use branch_settings::settings;
 pub use builder::{RemoteCommit, RepositoryBuilder};

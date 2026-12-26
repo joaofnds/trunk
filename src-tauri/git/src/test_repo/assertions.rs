@@ -3,6 +3,8 @@ use std::path::Path;
 
 use super::TestRepository;
 use crate::commit_id::CommitId;
+#[cfg(test)]
+use crate::error::{Code, TrunkError};
 use crate::refs;
 use crate::status::{self, ChangedFile, WorkingTree};
 use crate::tree_entry;
@@ -152,4 +154,9 @@ impl TestRepository {
 
 fn names(files: &[ChangedFile], file: &str) -> bool {
     files.iter().any(|changed| changed.path == file.into())
+}
+
+#[cfg(test)]
+pub(crate) fn code<T>(result: Result<T, TrunkError>) -> Result<(), Code> {
+    result.map(drop).map_err(|error| error.code)
 }

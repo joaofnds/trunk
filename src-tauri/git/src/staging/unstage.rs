@@ -96,3 +96,6 @@ pub(crate) fn restore_staged_paths(
 
     Ok(())
 }
+
+#[cfg(all(test, unix))]
+mod tests;

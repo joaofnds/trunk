@@ -8,52 +8,6 @@ mod when_another_writer_stages_meanwhile {
     use super::*;
 
     #[test]
-    fn stage_file_keeps_the_other_writers_file() {
-        let ctx = committed("README.md", "hello");
-        std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
-
-        ctx.act_while_another_writer_stages("a.txt", || ctx.stage_file("b.txt"))
-            .expect("stage_file failed");
-
-        assert_eq!(ctx.paths_staged_over_head(), ["a.txt", "b.txt"]);
-    }
-
-    #[test]
-    fn stage_files_keeps_the_other_writers_file() {
-        let ctx = committed("README.md", "hello");
-        std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
-
-        ctx.act_while_another_writer_stages("a.txt", || ctx.stage_files(&["b.txt"]))
-            .expect("stage_files failed");
-
-        assert_eq!(ctx.paths_staged_over_head(), ["a.txt", "b.txt"]);
-    }
-
-    #[test]
-    fn unstage_file_keeps_the_other_writers_file() {
-        let ctx = committed("README.md", "hello");
-        std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
-        ctx.stage_file("b.txt").unwrap();
-
-        ctx.act_while_another_writer_stages("a.txt", || ctx.unstage_file("b.txt"))
-            .expect("unstage_file failed");
-
-        assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
-    }
-
-    #[test]
-    fn unstage_files_keeps_the_other_writers_file() {
-        let ctx = committed("README.md", "hello");
-        std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
-        ctx.stage_file("b.txt").unwrap();
-
-        ctx.act_while_another_writer_stages("a.txt", || ctx.unstage_files(&["b.txt"]))
-            .expect("unstage_files failed");
-
-        assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
-    }
-
-    #[test]
     fn stage_hunk_keeps_the_other_writers_file() {
         let ctx = committed("README.md", "hello\n");
         std::fs::write(ctx.repo_path().join("README.md"), "changed\n").unwrap();
@@ -76,29 +30,6 @@ mod when_another_writer_stages_meanwhile {
 
         assert_eq!(ctx.staged_content("README.md"), "hello\n");
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
-    }
-
-    #[test]
-    fn stage_all_keeps_its_own_change() {
-        let ctx = committed("README.md", "hello");
-        std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
-
-        ctx.act_while_another_writer_stages("a.txt", || ctx.stage_all())
-            .expect("stage_all failed");
-
-        assert_eq!(ctx.paths_staged_over_head(), ["a.txt", "b.txt"]);
-    }
-
-    #[test]
-    fn unstage_all_runs_after_it_and_leaves_nothing_staged() {
-        let ctx = committed("README.md", "hello");
-        std::fs::write(ctx.repo_path().join("b.txt"), "b").unwrap();
-        ctx.stage_file("b.txt").unwrap();
-
-        ctx.act_while_another_writer_stages("a.txt", || ctx.unstage_all())
-            .expect("unstage_all failed");
-
-        assert_eq!(ctx.paths_staged_over_head(), Vec::<String>::new());
     }
 
     #[test]
