@@ -1,4 +1,5 @@
 mod home;
+mod kinds;
 mod system;
 mod timing;
 
@@ -12,6 +13,7 @@ use crate::activity::{Activity, ActivityState};
 use crate::tailscale::Status;
 
 pub(super) use home::{home, secret};
+pub(super) use kinds::{blocked_by, mapped_to, stopped, unavailable};
 pub(super) use system::Fake;
 pub(super) use timing::{at_once, hurried, hurried_to_listen, patient};
 

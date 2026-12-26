@@ -9,7 +9,8 @@ use super::*;
 use crate::serve::last_exit;
 use crate::sharing::agent::TARGET;
 use crate::sharing::fixture::{
-    Fake, HOST_NAME, Mac, PROGRAM, connected, home, mapped, on, sharable,
+    Fake, HOST_NAME, Mac, PROGRAM, blocked_by, connected, home, mapped, mapped_to, on, sharable,
+    stopped, unavailable,
 };
 use crate::sharing::system::Listener;
 use crate::tailscale::Status;
@@ -20,7 +21,7 @@ async fn a_mac_with_none_of_sharing_is_off_and_offers_only_turn_on() {
 
     let state = read(&Fake::of(sharable()), &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Off);
+    assert_eq!(state.sharing, Kind::Off);
     assert!(state.can_turn_on && !state.can_turn_off);
 }
 
@@ -34,7 +35,7 @@ async fn a_mac_that_became_unavailable_while_sharing_still_offers_turn_off() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
+    assert!(matches!(state.sharing, Kind::Unavailable { .. }));
     assert!(!state.can_turn_on && state.can_turn_off);
 }
 
@@ -64,8 +65,7 @@ async fn a_trunk_listener_launchd_did_not_start_blocks_sharing_and_is_named() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::BlockedBySquatter);
-    assert_eq!(state.squatter.as_deref(), Some(PROGRAM));
+    assert_eq!(state.sharing, blocked_by(PROGRAM));
 }
 
 #[tokio::test]
@@ -80,7 +80,7 @@ async fn a_listener_running_the_program_the_plist_names_is_sharings_own() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::On);
+    assert_eq!(state.sharing, Kind::On);
 }
 
 #[tokio::test]
@@ -89,7 +89,7 @@ async fn a_mapping_to_the_listener_behind_another_secret_than_its_own_is_partly_
 
     let state = read(&Fake::of(on()), &home.host()).await;
 
-    assert_eq!(state.kind, Kind::PartlyOn);
+    assert_eq!(state.sharing, Kind::PartlyOn);
     assert!(state.can_turn_on && state.can_turn_off);
 }
 
@@ -103,20 +103,21 @@ async fn a_mapping_to_the_listener_behind_its_own_secret_is_on() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::On);
+    assert_eq!(state.sharing, Kind::On);
 }
 
 #[tokio::test]
 async fn a_mapping_to_another_port_that_starts_with_the_listeners_is_not_trunks() {
     let home = home();
+    let elsewhere = format!("{TARGET}9");
     let fake = Fake::of(Mac {
-        mapping: Some(format!("{TARGET}9")),
+        mapping: Some(elsewhere.clone()),
         ..sharable()
     });
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::BlockedByMapping);
+    assert_eq!(state.sharing, mapped_to(&elsewhere));
 }
 
 #[tokio::test]
@@ -129,10 +130,9 @@ async fn a_mac_more_than_one_person_signs_in_to_cannot_share_and_names_them() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
     assert_eq!(
-        state.reasons,
-        ["more than one account can sign in to this Mac: ada, eve"]
+        state.sharing,
+        unavailable(["more than one account can sign in to this Mac: ada, eve"])
     );
     assert!(!state.can_turn_on && !state.can_turn_off);
 }
@@ -147,12 +147,11 @@ async fn a_mac_that_signs_in_accounts_of_a_directory_server_cannot_share_and_nam
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
     assert_eq!(
-        state.reasons,
-        [
+        state.sharing,
+        unavailable([
             "accounts of a directory server can sign in too, which Trunk cannot count: /LDAPv3/ldap.example.com"
-        ]
+        ])
     );
 }
 
@@ -174,13 +173,13 @@ async fn every_reason_a_mac_cannot_share_is_listed() {
     let state = read(&fake, &home.host()).await;
 
     assert_eq!(
-        state.reasons,
-        [
+        state.sharing,
+        unavailable([
             "this Mac is tagged in Tailscale, so it belongs to no login",
             "MagicDNS is off for this tailnet",
             "HTTPS certificates are off for this tailnet",
             "Trunk is not installed in Applications",
-        ]
+        ])
     );
 }
 
@@ -190,15 +189,17 @@ async fn a_mac_whose_launch_agent_will_not_read_cannot_share_and_says_so() {
 
     let state = read(&Fake::of(sharable()), &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
+    let Kind::Unavailable { reasons } = state.sharing else {
+        panic!("it can share: {:?}", state.sharing);
+    };
+
     let agent = format!(
         "the launch agent {} could not be read: ",
         home.places.plist.display()
     );
     assert!(
-        matches!(&state.reasons[..], [reason] if reason.starts_with(&agent)),
-        "{:?}",
-        state.reasons
+        matches!(&reasons[..], [reason] if reason.starts_with(&agent)),
+        "{reasons:?}"
     );
 }
 
@@ -216,10 +217,9 @@ async fn a_mac_whose_tailscale_cannot_say_how_it_stands_cannot_share_for_that_on
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
     assert_eq!(
-        state.reasons,
-        ["Tailscale is not connected on this machine"]
+        state.sharing,
+        unavailable(["Tailscale is not connected on this machine"])
     );
 }
 
@@ -314,15 +314,6 @@ async fn a_mac_with_no_name_on_a_tailnet_or_its_network_names_no_machine() {
 }
 
 #[tokio::test]
-async fn a_mac_says_the_port_its_other_macs_reach_it_at() {
-    let home = home();
-
-    let state = read(&Fake::of(sharable()), &home.host()).await;
-
-    assert_eq!(state.port, 47801);
-}
-
-#[tokio::test]
 async fn a_mac_says_how_long_a_push_is_given_once_sharing_turns_off() {
     let home = home();
 
@@ -342,8 +333,7 @@ async fn a_system_other_than_macos_names_no_machine() {
 async fn a_system_other_than_macos_reads_as_one_where_sharing_is_not_built() {
     let state = read(&Fake::of(sharable()), &Host::OtherSystem).await;
 
-    assert_eq!(state.kind, Kind::OtherSystem);
-    assert_eq!(state.reasons, Vec::<String>::new());
+    assert_eq!(state.sharing, Kind::OtherSystem);
     assert!(!state.can_turn_on && !state.can_turn_off);
 }
 
@@ -357,8 +347,7 @@ async fn a_mac_whose_launchd_cannot_say_whether_the_job_is_loaded_cannot_share_a
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
-    assert_eq!(state.reasons, ["loaded failed"]);
+    assert_eq!(state.sharing, unavailable(["loaded failed"]));
 }
 
 #[tokio::test]
@@ -371,8 +360,7 @@ async fn a_mac_whose_accounts_cannot_be_listed_cannot_share_and_says_why() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
-    assert_eq!(state.reasons, ["accounts failed"]);
+    assert_eq!(state.sharing, unavailable(["accounts failed"]));
 }
 
 #[tokio::test]
@@ -385,8 +373,7 @@ async fn a_mac_whose_launchd_cannot_say_what_login_items_turned_off_cannot_share
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
-    assert_eq!(state.reasons, ["disabled failed"]);
+    assert_eq!(state.sharing, unavailable(["disabled failed"]));
 }
 
 #[tokio::test]
@@ -399,8 +386,7 @@ async fn a_mac_whose_serve_mapping_cannot_be_read_cannot_share_and_says_why() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
-    assert_eq!(state.reasons, ["mapping failed"]);
+    assert_eq!(state.sharing, unavailable(["mapping failed"]));
 }
 
 #[tokio::test]
@@ -414,9 +400,7 @@ async fn a_look_at_the_listeners_port_that_fails_is_a_reason_and_names_no_squatt
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::Unavailable);
-    assert_eq!(state.reasons, ["listener failed"]);
-    assert_eq!(state.squatter, None);
+    assert_eq!(state.sharing, unavailable(["listener failed"]));
 }
 
 #[tokio::test]
@@ -429,11 +413,7 @@ async fn a_process_of_another_account_on_the_listeners_port_blocks_sharing() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::BlockedBySquatter);
-    assert_eq!(
-        state.squatter.as_deref(),
-        Some("a process of another account")
-    );
+    assert_eq!(state.sharing, blocked_by("a process of another account"));
 }
 
 #[tokio::test]
@@ -447,8 +427,7 @@ async fn a_port_mapped_elsewhere_blocks_sharing_and_is_named() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::BlockedByMapping);
-    assert_eq!(state.mapping.as_deref(), Some(elsewhere));
+    assert_eq!(state.sharing, mapped_to(elsewhere));
     assert!(!state.can_turn_on);
 }
 
@@ -462,8 +441,7 @@ async fn another_program_on_the_listeners_port_blocks_sharing() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::BlockedBySquatter);
-    assert_eq!(state.squatter.as_deref(), Some("/usr/bin/nc"));
+    assert_eq!(state.sharing, blocked_by("/usr/bin/nc"));
     assert!(!state.can_turn_on);
 }
 
@@ -478,7 +456,7 @@ async fn a_listener_turned_off_in_login_items_is_not_turned_back_on() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::TurnedOffInLoginItems);
+    assert_eq!(state.sharing, Kind::TurnedOffInLoginItems);
     assert!(!state.can_turn_on && state.can_turn_off);
 }
 
@@ -500,11 +478,7 @@ async fn sharing_on_with_no_listener_says_why_it_stopped() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.kind, Kind::OnNotAnswering);
-    assert_eq!(
-        state.stopped.as_deref(),
-        Some("Trunk could not read its accounts")
-    );
+    assert_eq!(state.sharing, stopped("Trunk could not read its accounts"));
     assert!(state.can_turn_on && state.can_turn_off);
 }
 
@@ -519,7 +493,7 @@ async fn sharing_on_with_no_listener_and_no_last_exit_says_it_stopped() {
 
     let state = read(&fake, &home.host()).await;
 
-    assert_eq!(state.stopped.as_deref(), Some("the listener stopped"));
+    assert_eq!(state.sharing, stopped("the listener stopped"));
 }
 
 #[tokio::test]
@@ -528,6 +502,6 @@ async fn a_plist_alone_is_partly_on() {
 
     let state = read(&Fake::of(sharable()), &home.host()).await;
 
-    assert_eq!(state.kind, Kind::PartlyOn);
+    assert_eq!(state.sharing, Kind::PartlyOn);
     assert!(state.can_turn_on && state.can_turn_off);
 }

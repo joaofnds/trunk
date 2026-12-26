@@ -20,7 +20,7 @@ async fn turning_on_starts_the_listener_before_serve_maps_the_port_to_it() {
         .await
         .unwrap();
 
-    assert_eq!(state.kind, Kind::On);
+    assert_eq!(state.sharing, Kind::On);
     assert_eq!(fake.calls(), ["bootstrap", "map"]);
     let written = std::fs::read(&home.places.plist).unwrap();
     assert_eq!(agent::program_of(&written), Some(PathBuf::from(PROGRAM)));

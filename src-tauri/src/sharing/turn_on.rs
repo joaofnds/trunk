@@ -2,7 +2,7 @@ use trunk_git::error::{Code, TrunkError};
 
 use super::agent::TARGET;
 use super::host::{Host, Places};
-use super::state::{Kind, State, read};
+use super::state::{Kind, ONLY_ON_MACOS, State, read};
 use super::stopping::{stop_job, unmap};
 use super::system::{Listener, System};
 use super::waits::{Clock, Wait, until};
@@ -21,7 +21,7 @@ pub(crate) async fn turn_on(
     secret: &Secret,
     clock: &impl Clock,
 ) -> Result<State, TrunkError> {
-    let places = allowed(host, &read(system, host).await)?;
+    let places = allowed(host, &read(system, host).await.sharing)?;
 
     stop_what_runs(system, clock).await?;
     let (written, kept) = (places.clone(), secret.clone());
@@ -34,26 +34,21 @@ pub(crate) async fn turn_on(
     Ok(read(system, host).await)
 }
 
-fn allowed<'host>(host: &'host Host, state: &State) -> Result<&'host Places, TrunkError> {
-    match host {
-        Host::Mac(places) if state.can_turn_on => Ok(places),
-        _ => Err(TrunkError::new(
-            Code::SharingRefused,
-            format!("Sharing cannot be turned on: {}", refusal(state)),
-        )),
-    }
+fn allowed<'host>(host: &'host Host, sharing: &Kind) -> Result<&'host Places, TrunkError> {
+    let Host::Mac(places) = host else {
+        return Err(refused(ONLY_ON_MACOS));
+    };
+
+    sharing
+        .refusal()
+        .map_or(Ok(places), |why| Err(refused(&why)))
 }
 
-fn refusal(state: &State) -> String {
-    match state.kind {
-        Kind::OtherSystem => "sharing is available on macOS".to_owned(),
-        Kind::Unavailable => state.reasons.join(", "),
-        Kind::BlockedByMapping => "the sharing port is mapped to something else".to_owned(),
-        Kind::BlockedBySquatter => "something else holds the listener's port".to_owned(),
-        Kind::TurnedOffInLoginItems => "it is turned off in Login Items".to_owned(),
-        Kind::On => "it is on".to_owned(),
-        Kind::Off | Kind::OnNotAnswering | Kind::PartlyOn => String::new(),
-    }
+fn refused(why: &str) -> TrunkError {
+    TrunkError::new(
+        Code::SharingRefused,
+        format!("Sharing cannot be turned on: {why}"),
+    )
 }
 
 async fn stop_what_runs(system: &impl System, clock: &impl Clock) -> Result<(), TrunkError> {

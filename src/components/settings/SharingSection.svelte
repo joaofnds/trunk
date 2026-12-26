@@ -30,7 +30,7 @@ let { current, underway, trouble, onstep, oncopy }: Props = $props();
 const LABEL = "Share this Mac's repositories";
 
 const busy = $derived(underway !== null);
-const off = $derived(current?.kind === "off" && underway === null);
+const off = $derived(current?.sharing.kind === "off" && underway === null);
 const says: SharingStanding | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
 
@@ -111,7 +111,7 @@ function take(fix: SharingFix) {
 	{WHAT_SHARING_DOES}
 {/snippet}
 
-{#if current === null || current.kind === "other-system"}
+{#if current === null || current.sharing.kind === "other-system"}
 	{@render status()}
 {:else}
 	{@const on = switchedOn(current)}

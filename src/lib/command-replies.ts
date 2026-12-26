@@ -336,11 +336,11 @@ export type SearchResult = { readonly oid: CommitId, readonly match_types: Reado
 
 export type SessionCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly is_snapshot: boolean, readonly lane_ref: RefLabel | null, readonly color_index: number | null, readonly author_timestamp: number | null, readonly exists: boolean, readonly picked: boolean, };
 
-export type SharingKind = "other-system" | "unavailable" | "blocked-by-mapping" | "blocked-by-squatter" | "turned-off-in-login-items" | "off" | "on" | "on-not-answering" | "partly-on";
+export type SharingKind = { readonly "kind": "other-system" } | { readonly "kind": "unavailable", readonly reasons: ReadonlyArray<string>, } | { readonly "kind": "blocked-by-mapping", readonly port: number, readonly mapping: string, } | { readonly "kind": "blocked-by-squatter", readonly squatter: string, } | { readonly "kind": "turned-off-in-login-items" } | { readonly "kind": "off" } | { readonly "kind": "on" } | { readonly "kind": "on-not-answering", readonly stopped: string, } | { readonly "kind": "partly-on" };
 
 export type SharingMachine = { readonly name: string, };
 
-export type SharingState = { readonly kind: SharingKind, readonly reasons: ReadonlyArray<string>, readonly port: number, readonly mapping: string | null, readonly squatter: string | null, readonly stopped: string | null, readonly canTurnOn: boolean, readonly canTurnOff: boolean, readonly machine: SharingMachine | null, readonly cutAfterSeconds: number, };
+export type SharingState = { readonly sharing: SharingKind, readonly canTurnOn: boolean, readonly canTurnOff: boolean, readonly machine: SharingMachine | null, readonly cutAfterSeconds: number, };
 
 export type SharingTurnedOff = { readonly state: SharingState, readonly left: ReadonlyArray<string>, };
 

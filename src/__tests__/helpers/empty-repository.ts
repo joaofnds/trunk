@@ -3,7 +3,7 @@ import { graphOf } from "./graph-commits.js";
 import { NO_UPDATES } from "./no-updates.js";
 import { aSharingState } from "./sharing-fixture.js";
 
-const SHARING_OFF = aSharingState({ machine: null });
+const SHARING_OFF = aSharingState({ kind: "off" }, { machine: null });
 
 export const EMPTY_REPOSITORY: {
 	readonly [C in keyof CommandReplies]?: CommandReplies[C];

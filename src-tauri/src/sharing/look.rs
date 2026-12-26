@@ -8,6 +8,7 @@ use super::host::Places;
 use super::state::Kind;
 use super::system::{Listener, System};
 use crate::off_the_runtime::off_the_runtime;
+use crate::serve::SERVE_PORT;
 use crate::serve::accounts::{OthersSignIn, SignIns};
 use crate::serve::secret::Secret;
 use crate::tailscale::Status;
@@ -34,69 +35,106 @@ pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
     let admitted = told(admitted, &mut reasons);
 
     let named = plist.as_deref().and_then(agent::program_of);
-    let trunks_listener = loaded && is_trunks(&listener, places, named.as_deref());
+    let port = if loaded && is_trunks(&listener, places, named.as_deref()) {
+        Port::Trunks
+    } else {
+        port_of(listener)
+    };
 
     Seen {
-        squatter: if trunks_listener {
-            None
-        } else {
-            squatter(listener)
-        },
-        trunks_mapping: mapping.as_deref().is_some_and(agent::is_the_listener),
-        mapped_to_admitted: mapping.is_some() && mapping == admitted,
         reasons,
         tailnet_name: tailscale.ok().map(|status| status.name),
         plist: plist.is_some(),
         loaded,
         disabled,
-        trunks_listener,
-        mapping,
+        port,
+        mapping: serve_mapping(mapping, admitted.as_deref()),
     }
 }
 
 pub(super) struct Seen {
-    pub(super) reasons: Vec<String>,
+    reasons: Vec<String>,
     pub(super) tailnet_name: Option<String>,
     plist: bool,
     loaded: bool,
     disabled: bool,
-    trunks_listener: bool,
-    pub(super) squatter: Option<String>,
-    pub(super) mapping: Option<String>,
-    trunks_mapping: bool,
-    mapped_to_admitted: bool,
+    port: Port,
+    mapping: ServeMapping,
+}
+
+/// Who listens on the port that Trunk's listener takes.
+enum Port {
+    Free,
+    Trunks,
+    TakenBy(String),
+}
+
+/// Where Tailscale Serve sends what reaches the sharing port.
+enum ServeMapping {
+    Nowhere,
+    /// To the listener, which admits it only behind the secret written for it.
+    TheListener {
+        admitted: bool,
+    },
+    Elsewhere(String),
 }
 
 impl Seen {
-    pub(super) const fn pieces(&self) -> [bool; 4] {
+    pub(super) fn any_piece(&self) -> bool {
+        self.pieces().contains(&true)
+    }
+
+    const fn pieces(&self) -> [bool; 4] {
         [
             self.plist,
             self.loaded,
-            self.trunks_listener,
-            self.trunks_mapping,
+            matches!(self.port, Port::Trunks),
+            matches!(self.mapping, ServeMapping::TheListener { .. }),
         ]
     }
 
-    pub(super) fn kind(&self) -> Kind {
+    pub(super) async fn kind(self, places: &Places) -> Kind {
         let pieces = self.pieces();
+        let admitted = matches!(self.mapping, ServeMapping::TheListener { admitted: true });
+        let port_free = matches!(self.port, Port::Free);
 
         if !self.reasons.is_empty() {
-            Kind::Unavailable
-        } else if self.mapping.is_some() && !self.trunks_mapping {
-            Kind::BlockedByMapping
-        } else if self.squatter.is_some() {
-            Kind::BlockedBySquatter
-        } else if self.disabled {
-            Kind::TurnedOffInLoginItems
-        } else if pieces.iter().all(|piece| !piece) {
-            Kind::Off
-        } else if pieces.iter().all(|piece| *piece) && self.mapped_to_admitted {
-            Kind::On
-        } else if self.plist && self.mapped_to_admitted && !self.trunks_listener {
-            Kind::OnNotAnswering
-        } else {
-            Kind::PartlyOn
+            return Kind::Unavailable {
+                reasons: self.reasons,
+            };
         }
+
+        if let ServeMapping::Elsewhere(mapping) = self.mapping {
+            return Kind::BlockedByMapping {
+                port: SERVE_PORT,
+                mapping,
+            };
+        }
+
+        if let Port::TakenBy(squatter) = self.port {
+            return Kind::BlockedBySquatter { squatter };
+        }
+
+        if self.disabled {
+            return Kind::TurnedOffInLoginItems;
+        }
+
+        if pieces == [false; 4] {
+            return Kind::Off;
+        }
+
+        if pieces == [true; 4] && admitted {
+            return Kind::On;
+        }
+
+        if self.plist && admitted && port_free {
+            let reason = places.last_reason().await;
+            return Kind::OnNotAnswering {
+                stopped: reason.unwrap_or_else(|| "the listener stopped".to_owned()),
+            };
+        }
+
+        Kind::PartlyOn
     }
 }
 
@@ -193,10 +231,20 @@ fn is_trunks(listener: &Listener, places: &Places, named: Option<&Path>) -> bool
     }
 }
 
-fn squatter(listener: Listener) -> Option<String> {
+fn port_of(listener: Listener) -> Port {
     match listener {
-        Listener::Program(program) => Some(program.display().to_string()),
-        Listener::Unseen(what) => Some(what),
-        Listener::Nobody => None,
+        Listener::Program(program) => Port::TakenBy(program.display().to_string()),
+        Listener::Unseen(what) => Port::TakenBy(what),
+        Listener::Nobody => Port::Free,
+    }
+}
+
+fn serve_mapping(mapping: Option<String>, admitted: Option<&str>) -> ServeMapping {
+    match mapping {
+        None => ServeMapping::Nowhere,
+        Some(target) if agent::is_the_listener(&target) => ServeMapping::TheListener {
+            admitted: admitted == Some(target.as_str()),
+        },
+        Some(target) => ServeMapping::Elsewhere(target),
     }
 }

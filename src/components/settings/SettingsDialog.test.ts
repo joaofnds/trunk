@@ -2,7 +2,10 @@ import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aSharingState } from "../../__tests__/helpers/sharing-fixture.js";
+import {
+	aSharingState,
+	SHARING_KINDS,
+} from "../../__tests__/helpers/sharing-fixture.js";
 import {
 	failing,
 	ShownSettings,
@@ -56,11 +59,7 @@ describe(SettingsDialog, () => {
 	it("copies the command that frees the sharing port", async () => {
 		host.seedResponse(
 			"sharing_state",
-			aSharingState({
-				kind: "blocked-by-mapping",
-				mapping: "http://127.0.0.1:3000",
-				canTurnOn: false,
-			}),
+			aSharingState(SHARING_KINDS["blocked-by-mapping"], { canTurnOn: false }),
 		);
 		await ShownSettings.show();
 
@@ -74,7 +73,10 @@ describe(SettingsDialog, () => {
 	it("says nothing of this Mac's repositories off macOS", async () => {
 		host.seedResponse(
 			"sharing_state",
-			aSharingState({ kind: "other-system", canTurnOn: false, machine: null }),
+			aSharingState(
+				{ kind: "other-system" },
+				{ canTurnOn: false, machine: null },
+			),
 		);
 
 		await ShownSettings.show();

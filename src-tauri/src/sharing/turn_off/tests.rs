@@ -4,7 +4,7 @@ use std::time::SystemTime;
 use super::*;
 use crate::serve::last_exit;
 use crate::sharing::fixture::{
-    Fake, Mac, PROGRAM, activity, home, hurried, on, patient, secret, sharable,
+    Fake, Mac, PROGRAM, activity, blocked_by, home, hurried, on, patient, secret, sharable,
 };
 use crate::sharing::state::Kind;
 use crate::sharing::system::Listener;
@@ -58,7 +58,7 @@ async fn turning_off_removes_the_mapping_before_stopping_the_listener_and_then_i
     let turned = turn_off(&activity(), &fake, &home.host(), &patient()).await;
 
     assert_eq!(fake.calls(), ["unmap", "bootout"]);
-    assert_eq!(turned.state.kind, Kind::Off);
+    assert_eq!(turned.state.sharing, Kind::Off);
     assert!(turned.left.is_empty(), "{:?}", turned.left);
     assert!(!home.places.plist.exists());
     assert!(!home.places.last_exit.exists());
@@ -94,7 +94,7 @@ async fn turning_off_removes_the_listeners_files_only_once_its_process_has_ended
 
     let turned = turn_off(&activity(), &fake, &home.host(), &patient()).await;
 
-    assert_eq!(turned.state.kind, Kind::Off);
+    assert_eq!(turned.state.sharing, Kind::Off);
     assert!(turned.left.is_empty(), "{:?}", turned.left);
     assert!(!home.places.last_exit.exists());
     assert!(!home.places.secret.exists());
@@ -114,7 +114,7 @@ async fn turning_off_with_no_job_loaded_removes_the_files_and_leaves_a_listener_
 
     assert!(turned.left.is_empty(), "{:?}", turned.left);
     assert!(!home.places.plist.exists());
-    assert_eq!(turned.state.kind, Kind::BlockedBySquatter);
+    assert_eq!(turned.state.sharing, blocked_by(PROGRAM));
 }
 
 #[tokio::test]

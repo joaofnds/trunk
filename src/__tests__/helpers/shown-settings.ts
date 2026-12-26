@@ -1,13 +1,16 @@
 import { render, screen } from "@testing-library/svelte";
 import SettingsDialog from "../../components/settings/SettingsDialog.svelte";
-import type { CommandError, SharingState } from "../../lib/command-replies.js";
+import type {
+	CommandError,
+	SharingKind,
+	SharingState,
+} from "../../lib/command-replies.js";
 import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { repliesShown } from "./replies-shown.js";
-import { aSharingState } from "./sharing-fixture.js";
+import { aSharingState, SHARING_KINDS } from "./sharing-fixture.js";
 
-export function sharingAs(kind: SharingState["kind"]): SharingState {
-	return aSharingState({
-		kind,
+export function sharingAs(kind: SharingKind["kind"]): SharingState {
+	return aSharingState(SHARING_KINDS[kind], {
 		canTurnOn: kind === "off",
 		canTurnOff: kind !== "off",
 	});

@@ -98,7 +98,8 @@ onMount(() => void sharing.take("read"));
 			>
 				{shown.name}
 			</h3>
-			{#if shown.id !== "sharing" || sharing.current?.kind !== "other-system"}
+			{#if shown.id !== "sharing" ||
+				sharing.current?.sharing.kind !== "other-system"}
 				<p class="text-callout text-text-muted">{shown.line}</p>
 			{/if}
 		</div>

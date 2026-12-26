@@ -73,7 +73,7 @@ export function standing(
 
 	if (underway === "turn-off") return says("busy", "Turning off…");
 
-	switch (state.kind) {
+	switch (state.sharing.kind) {
 		case "on":
 			return says(
 				"on",
@@ -84,22 +84,19 @@ export function standing(
 		case "off":
 			return says("off", "Sharing is off.");
 		case "on-not-answering":
-			return {
-				...STOPPED,
-				details: state.stopped === null ? [] : [asSentence(state.stopped)],
-			};
+			return { ...STOPPED, details: [asSentence(state.sharing.stopped)] };
 		case "partly-on":
 			return HALF_SET_UP;
 		case "turned-off-in-login-items":
 			return NOT_ALLOWED;
 		case "blocked-by-mapping":
-			return portMapped(state.port, state.mapping);
+			return portMapped(state.sharing);
 		case "blocked-by-squatter":
-			return state.squatter === null ? PORT_TAKEN : held(state.squatter);
+			return held(state.sharing.squatter);
 		case "unavailable":
 			return {
 				...says("attention", "This Mac can't share."),
-				reasons: state.reasons.map(asSentence),
+				reasons: state.sharing.reasons.map(asSentence),
 			};
 		case "other-system":
 			return says("off", "Sharing is available on macOS.");
@@ -134,7 +131,13 @@ const NOT_ALLOWED: SharingStanding = {
 	fix: { label: "Open Login Items…", runs: "open-login-items" },
 };
 
-function portMapped(port: number, mapping: string | null): SharingStanding {
+function portMapped({
+	port,
+	mapping,
+}: {
+	readonly port: number;
+	readonly mapping: string;
+}): SharingStanding {
 	return {
 		...says(
 			"attention",
@@ -145,11 +148,7 @@ function portMapped(port: number, mapping: string | null): SharingStanding {
 			runs: "copy-command",
 			command: unmapCommand(port),
 		},
-		details: [
-			mapping === null
-				? `Tailscale Serve already maps port ${port}.`
-				: `Tailscale Serve maps port ${port} to ${mapping}.`,
-		],
+		details: [`Tailscale Serve maps port ${port} to ${mapping}.`],
 	};
 }
 
@@ -158,11 +157,6 @@ function portMapped(port: number, mapping: string | null): SharingStanding {
 function unmapCommand(port: number): string {
 	return `tailscale serve --https=${port} --set-path=/ off`;
 }
-
-const PORT_TAKEN = says(
-	"attention",
-	"Another program is using the port sharing needs.",
-);
 
 function held(path: string): SharingStanding {
 	const name = path.split("/").at(-1) || path;

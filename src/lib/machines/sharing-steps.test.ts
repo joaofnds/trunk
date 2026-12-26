@@ -21,7 +21,7 @@ describe(SharingSteps, () => {
 		read.release(sharingAs("off"));
 		await reread;
 
-		expect(steps.current?.kind).toBe("on");
+		expect(steps.current?.sharing.kind).toBe("on");
 	});
 
 	it("says nothing of a read that fails once a step began after it", async () => {
