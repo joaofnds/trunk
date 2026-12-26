@@ -125,7 +125,8 @@ function openMenu(e: MouseEvent) {
 
 	{#if refused}
 		<div
-			class="error-banner text-small leading-normal py-2 px-3 mt-0 mx-2 mb-1 rounded"
+			role="alert"
+			class="mx-2 mb-1 rounded border border-danger-border bg-danger-bg px-3 py-2 text-small leading-normal text-danger"
 		>
 			{CHECKOUT_CONFLICT_MESSAGE}
 		</div>
@@ -133,11 +134,6 @@ function openMenu(e: MouseEvent) {
 </div>
 
 <style>
-.error-banner {
-	background: var(--color-danger-bg);
-	border: 1px solid var(--color-danger-border);
-	color: var(--color-danger);
-}
 .dot {
 	width: calc(3 * var(--u) / 2);
 	height: calc(3 * var(--u) / 2);

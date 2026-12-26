@@ -84,7 +84,7 @@ export class BranchesDriver {
 	}
 
 	refusal(name: string): string | null {
-		const banner = branchRow(name)?.querySelector(".error-banner");
+		const banner = branchRow(name)?.querySelector('[role="alert"]');
 		return banner?.textContent?.trim() ?? null;
 	}
 
