@@ -183,14 +183,11 @@ scrolls, will swallow clicks down its whole height.
 A pane that has nothing to scroll must report no scroll range, or the tracker paints a
 near-full-height thumb on a list that fits.
 
-`CommitGraph` sets `padding-top` and `padding-bottom` on `.virtual-list-viewport` for
-breathing room above the first row and below the last. `VirtualList` used to size its
-content from the *container's* border box, which does not account for that padding, so
-the content came out taller than the content box it lives in by exactly the
-padding. Every list under the graph carried a 16px scroll range it had not earned, forever.
-
-`VirtualList` now measures the viewport's **content box**: its `clientHeight` less its own
-padding. Keep it that way.
+`VirtualList` pads its viewport for breathing room before the first row and after the last,
+and measures the viewport's **content box**, its `clientHeight` less that padding, to size
+its content. Sized from a border box instead, the content would come out taller than the box
+it lives in by exactly the padding, and a list that fits would carry a 16px scroll range it
+had not earned.
 
 The sideways axis has its own version. The commit list's graph overlay is drawn inside the
 virtual list's content and is as wide as the lanes, not the Graph column, and a hovered pill

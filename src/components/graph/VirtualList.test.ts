@@ -14,6 +14,7 @@ import {
 	ROWS,
 	scrollListTo,
 } from "../../__tests__/helpers/graph/mounted-list.js";
+import { LIST_VIEWPORT } from "../../__tests__/helpers/list-parts.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import VirtualList from "./VirtualList.svelte";
@@ -191,7 +192,7 @@ describe("VirtualList scrolled by the native scroller", () => {
 
 		beforeEach(() => {
 			style = document.createElement("style");
-			style.textContent = `.virtual-list-viewport { padding-top: ${PADDING}px; padding-bottom: ${PADDING}px; }`;
+			style.textContent = `${LIST_VIEWPORT} { padding-top: ${PADDING}px; padding-bottom: ${PADDING}px; }`;
 			document.head.append(style);
 		});
 

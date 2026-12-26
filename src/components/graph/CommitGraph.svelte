@@ -497,9 +497,4 @@ $effect(() => {
 .author-avatar-only :global([data-author-name]) {
 	visibility: hidden;
 }
-:global(.virtual-list-viewport) {
-	padding-top: var(--space-2);
-	padding-bottom: var(--space-2);
-	box-sizing: border-box;
-}
 </style>

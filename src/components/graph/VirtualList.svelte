@@ -153,7 +153,7 @@ export function reveal(index: number): void {
 <div data-testid="list-frame" class="relative w-full h-full overflow-hidden">
 	<div
 		data-testid="list-viewport"
-		class="virtual-list-viewport"
+		class="viewport absolute inset-0 overflow-x-auto overflow-y-scroll py-2"
 		{@attach holdViewport}
 		onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
 	>
@@ -195,14 +195,7 @@ export function reveal(index: number): void {
 </div>
 
 <style>
-.virtual-list-viewport {
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	overflow-x: auto;
-	overflow-y: scroll;
+.viewport {
 	overflow-anchor: none;
 }
 </style>
