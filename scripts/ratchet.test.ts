@@ -211,6 +211,41 @@ describe("a list", () => {
 		expect(helpersIn(source)).toBe(1);
 	});
 
+	it("counts an arrow function the tests of a describe share", () => {
+		const source = `
+describe("a list", () => {
+	const row = () => screen.getByRole("option");
+
+	describe.each(["old", "new"])("on the %s side", (side) => {
+		const cell = async (
+			text: string,
+		) => find(text, side);
+	});
+});
+`;
+
+		expect(helpersIn(source)).toBe(2);
+	});
+
+	it("leaves out an arrow function one test keeps to itself", () => {
+		const source = `
+describe("a list", () => {
+	it("scrolls", () => {
+		const top = () => pane.scrollTop;
+	});
+
+	it.each([1, 2])(
+		"scrolls %d rows",
+		(rows) => {
+			const top = () => pane.scrollTop;
+		},
+	);
+});
+`;
+
+		expect(helpersIn(source)).toBe(0);
+	});
+
 	it("leaves out a value and a callback handed to a test", () => {
 		const source = `
 const ROW_HEIGHT = 18;

@@ -82,8 +82,9 @@ const JOINED_ABSENCE =
  *  one that marks such a document, are a contract, so they do not count. */
 const CLASS_LOOKUP =
 	/(?:\b(?:querySelector(?:All)?|closest|matches|locator|textsOf)(?:<[\w<>[\]]+>)?\(\s*(?:[\w.]+(?:\(\))?,\s*)?|^(?:export )?const [A-Z_]+ =\s*)(["'`])(?:(?!\1).)*?(?<![\w)\]}./])\.(?!md-|syn-|lucide-|markdown-body|rendered-fold-note|[\w-]+\()[a-z]/gm;
-const HELPER =
-	/^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+|^const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
+const HELPER = /^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+/gm;
+const ARROW_FUNCTION =
+	/^(\t*)const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
 
 export function moduleMocksIn(source: string): number {
 	return source.match(MODULE_MOCK)?.length ?? 0;
@@ -120,7 +121,24 @@ export function classLookupsIn(source: string): number {
 }
 
 export function helpersIn(source: string): number {
-	return source.match(HELPER)?.length ?? 0;
+	const named = source.match(HELPER)?.length ?? 0;
+	const arrows = Array.from(source.matchAll(ARROW_FUNCTION)).filter(
+		({ index, 1: indentation = "" }) =>
+			indentation === "" ||
+			opensDescribe(source.slice(0, index), indentation.length),
+	);
+
+	return named + arrows.length;
+}
+
+/** Whether the block that a line `depth` tabs deep stands in, after the text
+ *  `before` it, is a describe's. Biome indents each block by one tab. */
+function opensDescribe(before: string, depth: number): boolean {
+	const opening = before
+		.split("\n")
+		.findLast((line) => line.trim() !== "" && line.search(/[^\t]/) < depth);
+
+	return opening?.trimStart().startsWith("describe") ?? false;
 }
 
 export function isTestCode(path: string): boolean {
