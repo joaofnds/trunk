@@ -14,12 +14,6 @@ pub(crate) async fn create_review<R: Runtime>(
 ) -> Result<ReviewId, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .change(move |store, repo| {
-            store.write(|tx| {
-                let id = reviews::create(tx, repo, now_secs())?;
-                reviews::set_active(tx, repo, &id)?;
-                Ok(id)
-            })
-        })
+        .change(move |store, repo| store.write(|tx| reviews::create_active(tx, repo, now_secs())))
         .await
 }

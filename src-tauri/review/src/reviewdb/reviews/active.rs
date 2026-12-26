@@ -72,6 +72,19 @@ pub fn ensure_active(
         return Ok(id);
     }
 
+    create_active(conn, repo_path, now)
+}
+
+/// Creates a review and makes it the active one.
+///
+/// # Errors
+///
+/// Returns the `SQLite` error when creating the review or writing the pointer fails.
+pub fn create_active(
+    conn: &Connection,
+    repo_path: &Path,
+    now: i64,
+) -> Result<ReviewId, TrunkError> {
     let id = create(conn, repo_path, now)?;
     set_active(conn, repo_path, &id)?;
 
@@ -98,3 +111,6 @@ pub fn set_active_checked(
 
     set_active(conn, repo_path, review_id)
 }
+
+#[cfg(test)]
+mod tests;
