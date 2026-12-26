@@ -142,7 +142,6 @@ unchanged pipeline.
 | `late_change` | 123.58 ms | 11.292 ms | The same one-line change near the bottom |
 | `edit_save_loop` | 63.085 ms | 11.459 ms | A late change rewritten every iteration, as a save does |
 | `edit_save_wide_span` | 63.222 ms | 126.89 ms | The same loop with hunks at both ends of the file |
-| `cache_hit` | 816.63 µs | — | Deleted with the cache it measured |
 
 `late_change` and `edit_save_loop` agree, because a narrow hunk below the lookback costs the same
 wherever it sits. The after column predates per-cluster windows. `edit_save_wide_span` changes the two ends
@@ -163,7 +162,7 @@ machinery around it.
 ### Current-source reuse
 
 The current-file view has a different cost: a measured reopen of unchanged full source spent
-32–99 ms in its native command, almost entirely in `build_side_lines`. It therefore keeps one
+32–99 ms in its native command, almost entirely in highlighting. It therefore keeps one
 app-owned result for the last current-source view. A request first passes through
 `read_tracked_working_tree_file`, including its index and no-symlink checks, and then matches the
 exact file path and raw text bytes. An edit or a different path builds a new result. A binary

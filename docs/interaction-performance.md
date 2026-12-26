@@ -157,7 +157,7 @@ that ends.
 
 A new file reached the staging panel 27 to 37 ms after it was written, debug. Two fixed delays
 in a row used to make it 508 to 525 ms in eleven of twelve trials.
-[overview.md](architecture/overview.md) describes the batching under Filesystem Change Path. How
+[overview.md](architecture/overview.md) describes the batching under A change on disk. How
 long a rebase in a terminal holds a refresh back is unmeasured.
 
 Ignored build output has to stay cheap, because a build writes it constantly. With 20,000

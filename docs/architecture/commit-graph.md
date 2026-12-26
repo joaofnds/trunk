@@ -142,7 +142,7 @@ still match. The ordering, placement and hydration stages remain the ones below.
    included. A commit goes out once all its children have, and the newest such commit goes
    first. So a stash sorts above its parent whatever its committer time says, and a stash
    whose first parent is another stash falls out of the same rule. There is no separate
-   ordering step for stashes and no `base_oids` list. The order is a port rather than the
+   ordering step for stashes. The order is a port rather than the
    revwalk so that `capture_remembering` can answer it from commits it has already read: a
    `CommitMemo` keeps the parents, committer time and facts of every commit the last walk
    returned, and the next walk reads only the commits it lacks. The memo belongs to the
@@ -187,8 +187,7 @@ which draws the edges and says which columns are free.
 | `next_color` | `usize` | Monotonically incrementing color counter. Color 0 is reserved for HEAD's own first-parent chain. The HEAD lane's upward extension takes a colour of its own unless it is the tracked upstream. |
 
 Whichever commit takes a lane sets the `dashed` flag of its `Awaited` (`placement/lanes.rs`),
-`true` for a stash and `false` otherwise. There is no separate `stash_lanes` or `reserved_cols` set; `4a9f15e`
-removed the last of them in favour of carrying the flag on the lane.
+`true` for a stash and `false` otherwise. The flag on the lane is the only record of it.
 
 ### HEAD lane pre-reservation
 
@@ -335,8 +334,8 @@ internal git stash bookkeeping (index tree, untracked tree) and are ignored.
 
 | Type | Meaning |
 |---|---|
-| `Straight` | `from_col == to_col`: lane continues vertically |
-| `ForkRight` | Lane branches right (child at `from_col`, fork target at `to_col > from_col`) |
+| `Straight` | `from_column == to_column`: lane continues vertically |
+| `ForkRight` | Lane branches right (child at `from_column`, fork target at `to_column > from_column`) |
 | `ForkLeft` | Lane branches left |
 | `MergeRight` | Merge from the right |
 | `MergeLeft` | Merge from the left |
@@ -430,7 +429,7 @@ dead code without reverting that ordering too.
 Decided per connection, in this order:
 
 1. **`childX === parentX` — vertical.** `M cx(col) startY V endY`.
-2. **`childNode.isMerge` — horizontal, corner, vertical.**
+2. **`child.isMerge` — horizontal, corner, vertical.**
    `M startX startY H hTarget C … cornerX cornerY V endY`. The corner lands in the
    parent's column, `CORNER_RADIUS` from the child's row toward the parent.
 3. **Otherwise (fork) — vertical, corner, horizontal.**
@@ -620,7 +619,7 @@ merge-tip and bare cases, and both accepted-churn shapes, with a per-scenario ch
 fixture's layout as one text file, so a change to Layer 1 can be diffed against a baseline.
 
 For Layer 3, `scripts/graph-connector-render.ts` writes an SVG of the connector shapes
-`buildPath()` emits — run it before and after a change and open both. It covers the upward
+`pathOf()` emits — run it before and after a change and open both. It covers the upward
 cases a dev build cannot reach, since Layer 1 orders stashes by the walk:
 
 ```

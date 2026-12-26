@@ -16,7 +16,7 @@ such as a spec, a plan or a review report, stays in the gitignored `.boris/` tre
 | [architecture/diff-highlighting.md](architecture/diff-highlighting.md) | What coloring a diff costs and what bounds it, to read before you touch `syntax.rs` or how a diff gets its colors. |
 | [architecture/diff-virtualization.md](architecture/diff-virtualization.md) | How the diff views draw only the rows in sight, to read before you change a diff's geometry, scrolling or panning. |
 | [architecture/scrollbars.md](architecture/scrollbars.md) | Why the app paints its own scrollbars, to read before you change a scroller, a thumb or how a pan takes the wheel. |
-| [architecture/overview.md](architecture/overview.md) | How the frontend, the backend and the repository fit together, though most sections date from May 2026. |
+| [architecture/overview.md](architecture/overview.md) | What each crate and folder owns, and how the window, the application and the repository work together. |
 | [performance-patterns.md](performance-patterns.md) | Which patterns were measured to be slow, in the app and in its checks, to review new code against. |
 | [fixtures.md](fixtures.md) | Which repositories the tests run against and what each proves, to read before you add or change one. |
 | [architecture/serve-wire.md](architecture/serve-wire.md) | What `trunk serve` and the Trunk viewing it send each other, to read before you change either end. |

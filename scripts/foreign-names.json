@@ -1,0 +1,49 @@
+{
+	"Git settings": [
+		"autoSetupRemote",
+		"conflictStyle",
+		"hooksPath"
+	],
+	"Cargo": [
+		"aho_corasick",
+		"EnvVarChanged",
+		"FeaturesChanged",
+		"StaleDepFingerprint",
+		"StaleDependency",
+		"UnitDependencyInfoChanged"
+	],
+	"WebKit": [
+		"computeWheelProcessingSteps",
+		"PerformanceObserver",
+		"ScrollingTree",
+		"updateWheelGestureState",
+		"WheelEventDeltaFilterMac"
+	],
+	"syntect": [
+		"parse_line",
+		"ParseState",
+		"ScopeStack",
+		"StateLevel"
+	],
+	"Tauri": [
+		"retryAttempts"
+	],
+	"macOS": [
+		"LSMinimumSystemVersion"
+	],
+	"Vite": [
+		"mapSegments"
+	],
+	"Vitest": [
+		"vmThreads"
+	],
+	"GitHub": [
+		"sha_pinning_required"
+	],
+	"an agent's memory": [
+		"claude_rules_paths_loader"
+	],
+	"an older Trunk": [
+		"review_published"
+	]
+}
