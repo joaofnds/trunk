@@ -3,7 +3,7 @@ use crate::markdown::document::{Document, has_url_scheme};
 use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
 use crate::repo_path::fixture::REPO;
 use std::fs;
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 use trunk_git::test_repo::fixture;
 
 #[test]

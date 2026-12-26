@@ -3,7 +3,7 @@ use super::fixtures::{
 };
 use super::legibility::{illegible_rows, marks};
 use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 
 #[test]
 fn an_edited_image_is_shown_in_both_views() {

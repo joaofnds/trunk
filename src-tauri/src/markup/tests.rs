@@ -1,4 +1,4 @@
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 
 use super::*;
 use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};

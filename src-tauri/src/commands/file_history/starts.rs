@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
-use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::rev_spec::RevSpec;
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;

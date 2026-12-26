@@ -1,5 +1,5 @@
 use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_file};
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 
 const DEFAULT_CONTEXT_LINES: u32 = 3;
 

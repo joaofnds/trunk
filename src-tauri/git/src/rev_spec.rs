@@ -56,3 +56,6 @@ impl RevSpec {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

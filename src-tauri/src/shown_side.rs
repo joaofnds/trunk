@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use git2::Oid;
-use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::rev_spec::RevSpec;
 use trunk_git::shown_file::ShownFile;
 use trunk_git::stash;
 use trunk_review::reviewdb::minted::Provenance;

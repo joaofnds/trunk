@@ -1,16 +1,15 @@
 mod resolution_file;
-mod rev_spec;
 mod without_links;
 mod working_tree_edit;
 mod working_tree_file;
 
 use crate::error::{Code, TrunkError};
 use crate::head;
+use crate::rev_spec::RevSpec;
 use crate::tree_entry;
 use std::path::Path;
 
 pub use resolution_file::ResolutionFile;
-pub use rev_spec::RevSpec;
 pub(crate) use without_links::{BoundedRead, read_working_tree_bytes_without_links};
 pub use without_links::{
     read_tracked_working_tree_file, read_working_tree_file_without_links, working_tree_diff_source,

@@ -1,4 +1,4 @@
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 
 use super::document::Document;
 use crate::repo_path::RepoPath;

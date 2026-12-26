@@ -1,6 +1,6 @@
 use comrak::nodes::{AstNode, NodeValue};
 use percent_encoding::percent_decode_str;
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 
 use crate::asset::Asset;
 use crate::repo_path::RepoPath;

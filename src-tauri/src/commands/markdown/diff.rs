@@ -3,8 +3,8 @@ use crate::markdown::{MarkdownDiff, MarkdownDiffCache, MarkdownDiffRequest, diff
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 use tauri::State;
-use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
+use trunk_git::rev_spec::RevSpec;
 
 #[tauri::command]
 pub(crate) async fn render_markdown_diff(

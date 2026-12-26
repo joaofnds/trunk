@@ -52,6 +52,7 @@ pub mod remote_tracking;
 pub mod reported_size;
 pub mod repository;
 pub mod resolve;
+pub mod rev_spec;
 pub mod search;
 pub mod setting;
 pub mod shell_word;

@@ -4,7 +4,7 @@ use crate::markdown::block_diff::lines::{ChangedLines, Side, Sides};
 use crate::markdown::blocks::{Container, Content, extract_blocks};
 use crate::markdown::document::Document;
 use crate::repo_path::fixture::REPO;
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::rev_spec::RevSpec;
 
 fn list(markdown: &str) -> Container {
     let block = extract_blocks(

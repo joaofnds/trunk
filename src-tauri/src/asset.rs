@@ -8,8 +8,8 @@ use std::sync::LazyLock;
 
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, PercentEncode, utf8_percent_encode};
 pub(crate) use read::read;
-use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::rev_spec::RevSpec;
 
 use crate::repo_path::RepoPath;
 

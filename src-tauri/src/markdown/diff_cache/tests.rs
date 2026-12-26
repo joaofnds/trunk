@@ -1,7 +1,7 @@
 use super::{CAPACITY, MarkdownDiffCache};
 use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
-use trunk_git::blob_reader::RevSpec;
 use trunk_git::commit_id::CommitId;
+use trunk_git::rev_spec::RevSpec;
 
 fn commit(digit: char) -> RevSpec {
     RevSpec::Commit {
