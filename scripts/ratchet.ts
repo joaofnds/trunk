@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { repositoryFiles } from "./repository-files.js";
-import { commentsIn } from "./source-text.js";
+import { blanked, commentsIn } from "./source-text.js";
 
 type Counts = Record<string, number>;
 
@@ -67,6 +67,12 @@ const RULES: readonly Rule[] = [
 		covers: (path) => /^(?:src|tests|scripts)\/.*\.test\.ts$/.test(path),
 		count: helpersIn,
 	},
+	{
+		name: "rust-test-file-helpers",
+		why: "A helper function, a type or a macro declared among Rust tests hides them and is copied by the next file that needs it. Give it a file named after what it speaks of: beside the test file that reads it, as tests/shallow_clones.rs is to tests.rs, or in the crate's shared test utilities where several features read it.",
+		covers: (path) => /^src-tauri\/.*\.rs$/.test(path),
+		count: rustHelpersIn,
+	},
 ];
 
 const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
@@ -86,6 +92,14 @@ const CLASS_LOOKUP =
 const HELPER = /^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+/gm;
 const ARROW_FUNCTION =
 	/^(\t*)const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
+/** What a Rust source quotes or says in a comment, where nothing is declared. */
+const RUST_TEXT =
+	/\/\/[^\n]*|\/\*[\s\S]*?\*\/|\br(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[^']+|[^'\\])'/g;
+const RUST_TEST = /^( *)#\[(?:\w+::)*test\b/gm;
+/** A macro handed a list of named cases, which makes a test of each. */
+const RUST_CASES = /^( *)\w+! \{\s*[a-z]+_\w+(?::| =>)\s/gm;
+const RUST_ITEM =
+	/^( *)(?:pub(?:\([^)]*\))? )?(?:(?:const |async |unsafe )*fn|struct|enum|union|trait|type|macro_rules|(?:unsafe )?impl)\b/gm;
 
 export function moduleMocksIn(source: string): number {
 	return source.match(MODULE_MOCK)?.length ?? 0;
@@ -139,6 +153,37 @@ function opensDescribe(before: string, depth: number): boolean {
 		.findLast((line) => line.trim() !== "" && line.search(/[^\t]/) < depth);
 
 	return opening?.trimStart().startsWith("describe") ?? false;
+}
+
+/** What a file of Rust tests declares besides them. What one test declares inside
+ *  itself stays with it, and so does a file that holds no test. */
+export function rustHelpersIn(source: string): number {
+	const code = source.replace(RUST_TEXT, blanked);
+	const tests = countInModules(code, RUST_TEST);
+	if (tests === 0 && countInModules(code, RUST_CASES) === 0) return 0;
+
+	return countInModules(code, RUST_ITEM) - tests;
+}
+
+/** How often `pattern`, which captures the indentation, matches outside every
+ *  block but a module's. rustfmt indents each block by four spaces. */
+function countInModules(code: string, pattern: RegExp): number {
+	return Array.from(code.matchAll(pattern)).filter(
+		({ index, 1: indentation = "" }) =>
+			indentation === "" ||
+			/^ *(?:pub(?:\([^)]*\))? )?mod /.test(
+				openingOf(code.slice(0, index), indentation.length),
+			),
+	).length;
+}
+
+function openingOf(before: string, depth: number): string {
+	return (
+		before
+			.split("\n")
+			.findLast((line) => line.trim() !== "" && line.search(/[^ ]/) < depth) ??
+		""
+	);
 }
 
 export function isTestCode(path: string): boolean {

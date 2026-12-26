@@ -11,6 +11,7 @@ import {
 	joinedAbsencesIn,
 	mockFunctionsIn,
 	moduleMocksIn,
+	rustHelpersIn,
 } from "./ratchet.js";
 
 describe(moduleMocksIn, () => {
@@ -256,6 +257,122 @@ afterEach(() => cleanup());
 `;
 
 		expect(helpersIn(source)).toBe(0);
+	});
+});
+
+describe(rustHelpersIn, () => {
+	it("counts each function, type, impl and macro declared among tests", () => {
+		const source = `
+struct Raw<'a> {
+    author: &'a [u8],
+}
+
+impl Raw<'_> {
+    fn read(&self) -> Commit {}
+}
+
+type Pair = (u32, u32);
+
+pub(super) async fn commit_at(time: i64) -> Oid {}
+
+macro_rules! cases {
+    ($($name:ident,)*) => {$(
+        #[test]
+        fn $name() {}
+    )*};
+}
+
+#[tokio::test(start_paused = true)]
+async fn reads_the_author() {}
+`;
+
+		expect(rustHelpersIn(source)).toBe(5);
+	});
+
+	it("counts a function declared in a module of tests", () => {
+		const source = `
+mod when_the_branch_is_gone {
+    use super::*;
+
+    const fn missing() -> &'static str {}
+
+    #[test]
+    fn refuses_to_rename() {}
+}
+`;
+
+		expect(rustHelpersIn(source)).toBe(1);
+	});
+
+	it("counts a function beside a list of cases, each of them a test", () => {
+		const source = `
+fn dots(cell: u8) -> char {}
+
+mod dots {
+    dot_cases! {
+        // The mask names no side.
+        on_no_side: 0 => ' ',
+        on_every_side: 15 => '+',
+    }
+}
+`;
+
+		expect(rustHelpersIn(source)).toBe(1);
+	});
+
+	it("leaves out an import, a value and what one test declares inside itself", () => {
+		const source = `
+mod listings;
+
+use listings::listed;
+
+const NAMES: [&str; 2] = ["a", "b"];
+
+#[test]
+fn lists_every_name() {
+    struct Counted(usize);
+
+    fn count() -> Counted {}
+}
+`;
+
+		expect(rustHelpersIn(source)).toBe(0);
+	});
+
+	it("leaves out Rust that a test quotes", () => {
+		const source = `
+#[test]
+fn reads_a_function() {
+    let source = r#"
+fn quoted() {}
+"#;
+}
+`;
+
+		expect(rustHelpersIn(source)).toBe(0);
+	});
+
+	it("leaves out a file that holds no test", () => {
+		const source = `
+#[cfg(test)]
+mod tests;
+
+fn listed() {}
+
+macro_rules! cases {
+    ($name:ident) => {
+        #[test]
+        fn $name() {}
+    };
+}
+
+command_set! {
+    repository:
+    commands::staging::stage_all,
+}
+`;
+
+		expect(rustHelpersIn(source)).toBe(0);
 	});
 });
 
