@@ -1,8 +1,8 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, remote_tip, track_upstream};
-use crate::remote::fixtures::repo::checkout_branch;
 
 fn on_a_branch_the_remote_lacks() -> TestContext {
     TestContext::builder()
@@ -38,7 +38,7 @@ fn publishing_a_branch_puts_it_on_the_remote_and_tracks_it() {
 #[test]
 fn publishing_refuses_when_the_repo_left_the_confirmed_branch() {
     let ctx = on_a_branch_the_remote_lacks();
-    checkout_branch(&ctx, "main");
+    git(ctx.repo_path(), &["checkout", "--quiet", "main"]);
 
     let result = ctx.remote().push_publish("origin", "topic");
 

@@ -1,5 +1,6 @@
-use git2::{Oid, Repository, Signature, Time};
+use git2::{Oid, Repository};
 use tempfile::TempDir;
+use trunk_git::test_repo::{by, commit_beside};
 
 pub(crate) struct TestHistory {
     pub repo: Repository,
@@ -45,20 +46,5 @@ pub(crate) fn missing_commit() -> Oid {
 }
 
 fn commit(repo: &Repository, summary: &str, parents: &[Oid]) -> Oid {
-    let signature = Signature::new("Test", "test@example.com", &Time::new(100, 0)).unwrap();
-    let empty = repo.treebuilder(None).unwrap().write().unwrap();
-    let parents: Vec<_> = parents
-        .iter()
-        .map(|parent| repo.find_commit(*parent).unwrap())
-        .collect();
-
-    repo.commit(
-        None,
-        &signature,
-        &signature,
-        summary,
-        &repo.find_tree(empty).unwrap(),
-        &parents.iter().collect::<Vec<_>>(),
-    )
-    .unwrap()
+    commit_beside(repo, parents, &[], &by("Mia", 100), summary)
 }

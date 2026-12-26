@@ -1,8 +1,8 @@
 use trunk_git::error::Code;
 use trunk_git::status::Change;
-#[cfg(unix)]
-use trunk_git::test_repo::by;
 use trunk_git::test_repo::leave_out;
+#[cfg(unix)]
+use trunk_git::test_repo::{by, commit_index, stage_path};
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
@@ -21,14 +21,8 @@ fn dangling_symlink_ctx() -> TestContext {
     std::os::unix::fs::symlink("real.txt", &link).unwrap();
     {
         let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("link")).unwrap();
-        index.write().unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let sig = by("Mia", 100);
-        let parent = repo.head().unwrap().peel_to_commit().unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, "Add link", &tree, &[&parent])
-            .unwrap();
+        stage_path(&repo, "link");
+        commit_index(&repo, &by("Mia", 100), "Add link");
     }
 
     std::fs::remove_file(&link).unwrap();

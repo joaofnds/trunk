@@ -2,7 +2,7 @@ use super::*;
 use git2::{Oid, Repository};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{
-    by, commit_files_as, fixture, head_commit, merging_into_a_rename, stage_move,
+    by, commit_files_as, commit_index, fixture, head_commit, merging_into_a_rename, stage_move,
 };
 
 fn file_start(commit: Oid, path: &str) -> FileStart {
@@ -107,17 +107,8 @@ async fn reads_a_staged_rename_from_a_path_that_is_not_utf8() {
     index
         .add(&index_entry(b"caf\xe9.txt", blob, 0o100_644))
         .unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let commit = repo
-        .commit(
-            Some("HEAD"),
-            &by("Mia", 100),
-            &by("Mia", 100),
-            "One",
-            &tree,
-            &[],
-        )
-        .unwrap();
+    commit_index(&repo, &by("Mia", 100), "One");
+    let commit = head_commit(&repo);
     index.clear().unwrap();
     index
         .add(&index_entry(b"cafe.txt", blob, 0o100_644))

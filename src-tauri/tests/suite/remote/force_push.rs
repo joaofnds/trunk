@@ -1,12 +1,12 @@
 use trunk_git::error::Code;
 use trunk_git::mid_operation::has_unmerged_paths;
+use trunk_git::test_repo::git;
 use trunk_lib::remote::confirmed_push::FORCE_PUSH_ARGS;
 
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{
     bare_remote, commit_on_remote, remote_tip, rewrite_tip, track_upstream,
 };
-use crate::remote::fixtures::repo::checkout_branch;
 
 fn on_main_with_a_push_of_every_branch() -> TestContext {
     let ctx = TestContext::builder()
@@ -100,7 +100,7 @@ fn force_push_refuses_when_the_repo_left_the_confirmed_branch() {
     let release_before = remote_tip(&bare, "release");
     let main_before = remote_tip(&bare, "main");
     rewrite_tip(&ctx, "release", "rewritten release");
-    checkout_branch(&ctx, "release");
+    git(ctx.repo_path(), &["checkout", "--quiet", "release"]);
 
     let result = remote.push_force("origin", "main");
 

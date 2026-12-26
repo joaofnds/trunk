@@ -6,6 +6,7 @@ use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibil
 use trunk_git::graph_layout::{RefLabel, RefType};
 use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
+use trunk_git::test_repo::{by, commit_files_as};
 
 use super::graph_read::read_graph_with_capture;
 use super::{GraphCache, GraphRead, GraphRebuild, PublishedGraphs, RefVisibilityState, read_graph};
@@ -22,20 +23,8 @@ pub(super) fn capture_repository() -> (tempfile::TempDir, git2::Repository) {
     let repo = git2::Repository::init(directory.path()).unwrap();
     let config = git2::Config::open(&repo.path().join("config")).unwrap();
     repo.set_config(&config).unwrap();
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let signature = author(1_000);
-    repo.commit(
-        Some("refs/heads/main"),
-        &signature,
-        &signature,
-        "initial",
-        &tree,
-        &[],
-    )
-    .unwrap();
-    drop(tree);
     repo.set_head("refs/heads/main").unwrap();
+    commit_files_as(&repo, &[], &author(1_000), "initial");
 
     (directory, repo)
 }
@@ -120,12 +109,7 @@ pub(super) fn tagged_graph(tag: &str) -> GraphSnapshot {
 }
 
 pub(super) fn author(seconds: i64) -> git2::Signature<'static> {
-    git2::Signature::new(
-        "Fixture",
-        "fixture@example.invalid",
-        &git2::Time::new(seconds, 0),
-    )
-    .unwrap()
+    by("Fixture", seconds)
 }
 
 pub(super) fn cache_holding(graph: GraphSnapshot) -> PublishedGraphs {

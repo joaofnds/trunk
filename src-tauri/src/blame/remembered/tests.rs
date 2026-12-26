@@ -4,7 +4,9 @@ use std::path::Path;
 use git2::{Oid, Repository};
 use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
-use trunk_git::test_repo::{by, commit_files_as, delete_loose_object, fixture, head_commit};
+use trunk_git::test_repo::{
+    by, commit_beside, commit_files_as, delete_loose_object, fixture, head_commit,
+};
 #[cfg(unix)]
 use trunk_git::test_repo::{give_next_reader, make_unsized};
 
@@ -182,16 +184,13 @@ async fn a_text_put_back_is_credited_to_the_commit_that_put_it_back() {
 
 fn merge_of_the_same_change(repo: &Repository) -> Oid {
     commit_files_as(repo, &[("retry.ts", Some("a\n"))], &by("Mia", 100), "Retry");
-    let base = repo.find_commit(head_commit(repo)).unwrap();
-    commit_files_as(repo, &[("retry.ts", Some("b\n"))], &by("Leo", 200), "Leo's");
-    let first = repo.find_commit(head_commit(repo)).unwrap();
-    let (ann, tree) = (by("Ann", 300), first.tree().unwrap());
-    let second = repo
-        .commit(None, &ann, &ann, "Ann's", &tree, &[&base])
-        .unwrap();
-    let parents = [&first, &repo.find_commit(second).unwrap()];
-    repo.commit(Some("HEAD"), &ann, &ann, "Merge", &tree, &parents)
-        .unwrap();
+    let (base, ann) = (head_commit(repo), by("Ann", 300));
+    let change = [("retry.ts", Some("b\n"))];
+    commit_files_as(repo, &change, &by("Leo", 200), "Leo's");
+    let first = head_commit(repo);
+    let second = commit_beside(repo, &[base], &change, &ann, "Ann's");
+    let merge = commit_beside(repo, &[first, second], &[], &ann, "Merge");
+    repo.head().unwrap().set_target(merge, "merge").unwrap();
 
     second
 }

@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use crate::common::context::TestContext;
-use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
+use crate::remote::fixtures::remote::{
+    bare_remote, commit_files_on_remote, commit_on_remote, track_upstream,
+};
 
 /// A file name long enough that `git pull` writes about 200 bytes to stdout for
 /// the file, in its diffstat line and its `create mode` line together.
@@ -10,31 +12,15 @@ fn bulk_file(i: usize) -> String {
 }
 
 fn commit_many_on_remote(bare: &Path, branch: &str, count: usize, message: &str) {
-    let repo = git2::Repository::open(bare).unwrap();
-    let tip = repo
-        .find_reference(&format!("refs/heads/{branch}"))
-        .unwrap()
-        .peel_to_commit()
-        .unwrap();
-    let mut builder = repo.treebuilder(Some(&tip.tree().unwrap())).unwrap();
-    for i in 0..count {
-        let blob = repo.blob(format!("line {i}\n").as_bytes()).unwrap();
-        builder
-            .insert(bulk_file(i), blob, git2::FileMode::Blob.into())
-            .unwrap();
-    }
-    let tree = repo.find_tree(builder.write().unwrap()).unwrap();
-    let sig =
-        git2::Signature::new("Test User", "test@example.com", &git2::Time::new(0, 0)).unwrap();
-    repo.commit(
-        Some(&format!("refs/heads/{branch}")),
-        &sig,
-        &sig,
-        message,
-        &tree,
-        &[&tip],
-    )
-    .unwrap();
+    let files: Vec<_> = (0..count)
+        .map(|i| (bulk_file(i), format!("line {i}\n")))
+        .collect();
+    let files: Vec<_> = files
+        .iter()
+        .map(|(name, text)| (name.as_str(), Some(text.as_str())))
+        .collect();
+
+    commit_files_on_remote(bare, branch, &files, message);
 }
 
 #[test]

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use tauri::{Listener, Manager};
 use trunk_git::status::{Entries, dirty_status_options};
-use trunk_git::test_repo::DEADLINE;
+use trunk_git::test_repo::{DEADLINE, by, commit_index};
 use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::repo_changed::RepoChanged;
@@ -329,24 +329,7 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
         .unwrap();
     let nested = submodule.clone(None).unwrap();
     submodule.add_finalize().unwrap();
-    let mut index = repo.index().unwrap();
-    let tree_id = index.write_tree().unwrap();
-    let tree = repo.find_tree(tree_id).unwrap();
-    let signature = git2::Signature::new(
-        "Fixture",
-        "fixture@example.invalid",
-        &git2::Time::new(1000, 0),
-    )
-    .unwrap();
-    repo.commit(
-        Some("HEAD"),
-        &signature,
-        &signature,
-        "submodule",
-        &tree,
-        &[],
-    )
-    .unwrap();
+    commit_index(&repo, &by("Mia", 1_000), "submodule");
     std::fs::write(parent.repo_path().join(".gitignore"), "vendor/\n").unwrap();
     std::fs::write(nested.workdir().unwrap().join("src/a.rs"), "modified").unwrap();
     let entries = Entries::read(&repo, &mut dirty_status_options()).unwrap();

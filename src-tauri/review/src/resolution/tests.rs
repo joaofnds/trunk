@@ -1,26 +1,9 @@
 use super::*;
 use crate::anchor::{FileLines, Source};
 use crate::test_history::missing_commit;
-use git2::{Oid, Repository, Signature};
+use git2::{Oid, Repository};
 use tempfile::TempDir;
-use trunk_git::test_repo::{commit_files, delete_loose_object, head_commit};
-
-fn sig() -> Signature<'static> {
-    Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
-}
-
-fn commit(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let parent_commits: Vec<_> = parents
-        .iter()
-        .map(|oid| repo.find_commit(*oid).unwrap())
-        .collect();
-    let parent_refs: Vec<&git2::Commit> = parent_commits.iter().collect();
-    let s = sig();
-    repo.commit(None, &s, &s, message, &tree, &parent_refs)
-        .unwrap()
-}
+use trunk_git::test_repo::{by, commit_beside, commit_files, delete_loose_object, head_commit};
 
 struct FileRepo {
     _dir: TempDir,
@@ -29,40 +12,13 @@ struct FileRepo {
     with_file: Oid,
 }
 
-fn commit_with_file(
-    repo: &Repository,
-    message: &str,
-    parents: &[Oid],
-    path: &str,
-    content: &str,
-) -> Oid {
-    let blob_oid = repo.blob(content.as_bytes()).unwrap();
-    let mut builder = repo.treebuilder(None).unwrap();
-    builder
-        .insert(path, blob_oid, git2::FileMode::Blob.into())
-        .unwrap();
-    let tree = repo.find_tree(builder.write().unwrap()).unwrap();
-    let parent_commits: Vec<_> = parents
-        .iter()
-        .map(|oid| repo.find_commit(*oid).unwrap())
-        .collect();
-    let parent_refs: Vec<&git2::Commit> = parent_commits.iter().collect();
-    let s = sig();
-    repo.commit(None, &s, &s, message, &tree, &parent_refs)
-        .unwrap()
-}
-
 fn make_file_repo() -> FileRepo {
     let dir = TempDir::new().unwrap();
     let repo = Repository::init(dir.path()).unwrap();
-    let root = commit(&repo, "A (root, no files)", &[]);
-    let with_file = commit_with_file(
-        &repo,
-        "B (adds foo.rs)",
-        &[root],
-        "foo.rs",
-        "line one\nline two\nline three\n",
-    );
+    let files = [("foo.rs", Some("line one\nline two\nline three\n"))];
+    let mia = by("Mia", 100);
+    let root = commit_beside(&repo, &[], &[], &mia, "A (root, no files)");
+    let with_file = commit_beside(&repo, &[root], &files, &mia, "B (adds foo.rs)");
     FileRepo {
         _dir: dir,
         repo,

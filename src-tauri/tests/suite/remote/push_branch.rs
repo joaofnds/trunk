@@ -2,9 +2,7 @@ use trunk_git::error::Code;
 use trunk_git::test_repo::git;
 
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, has_branch, remote_tip};
-use crate::remote::fixtures::repo::{
-    checkout_branch, damage_ref, local_tip, repo_with_release_branch, write,
-};
+use crate::remote::fixtures::repo::{damage_ref, local_tip, repo_with_release_branch, write};
 
 #[test]
 fn push_branch_publishes_a_branch_that_is_not_checked_out_and_tracks_it() {
@@ -27,10 +25,10 @@ fn push_branch_sends_new_commits_to_the_upstream_it_tracks() {
     let ctx = repo_with_release_branch();
     let remote = ctx.remote();
     remote.publish_branch("release").unwrap();
-    checkout_branch(&ctx, "release");
+    git(ctx.repo_path(), &["checkout", "--quiet", "release"]);
     write(&ctx, "release.txt", "more release work");
     git(ctx.repo_path(), &["commit", "-qam", "More release work"]);
-    checkout_branch(&ctx, "main");
+    git(ctx.repo_path(), &["checkout", "--quiet", "main"]);
 
     remote.push_branch("release").unwrap();
 

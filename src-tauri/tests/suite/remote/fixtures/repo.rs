@@ -22,13 +22,6 @@ pub(crate) fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
         .unwrap()
 }
 
-pub(crate) fn checkout_branch(ctx: &TestContext, branch: &str) {
-    let repo = ctx.repo();
-    repo.set_head(&format!("refs/heads/{branch}")).unwrap();
-    repo.checkout_head(Some(git2::build::CheckoutBuilder::default().force()))
-        .unwrap();
-}
-
 /// Leaves the ref `name` with text that is no commit, as a disk that lost its last write does.
 pub(crate) fn damage_ref(ctx: &TestContext, name: &str) {
     let file = ctx.repo_path().join(".git").join(name);

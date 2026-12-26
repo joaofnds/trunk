@@ -1,27 +1,13 @@
 use super::*;
 use std::fs;
 use tempfile::TempDir;
+use trunk_git::test_repo::{commit_files, fixture};
 use trunk_git::tree_entry;
 
-fn sig() -> git2::Signature<'static> {
-    git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
-}
-
 fn repo_with_initial_commit() -> (TempDir, git2::Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    fs::write(dir.path().join("committed.txt"), b"original\n").unwrap();
-    {
-        let mut index = repo.index().unwrap();
-        index
-            .add_path(std::path::Path::new("committed.txt"))
-            .unwrap();
-        index.write().unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let s = sig();
-        repo.commit(Some("HEAD"), &s, &s, "initial", &tree, &[])
-            .unwrap();
-    }
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("committed.txt", Some("original\n"))]);
+
     (dir, repo)
 }
 

@@ -1,4 +1,6 @@
-use git2::{IndexEntry, IndexTime, Oid, Repository};
+use git2::{Oid, Repository};
+use trunk_git::index_entry::index_entry;
+use trunk_git::test_repo::head_commit;
 
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
 
@@ -26,9 +28,10 @@ impl Submodule {
             ),
         )
         .unwrap();
+        let held = head_commit(&module);
         let mut index = parent.clone().index().unwrap();
         index
-            .add(&held_at(module.head().unwrap().target().unwrap()))
+            .add(&index_entry(FOLDER.as_bytes(), held, A_SUBMODULE))
             .unwrap();
         index.write().unwrap();
         parent.set("fetch.recurseSubmodules", "true");
@@ -67,22 +70,5 @@ impl Submodule {
         let module = self.parent.clone.path().join(FOLDER);
 
         [self.parent.clone(), Repository::open(module).unwrap()]
-    }
-}
-
-fn held_at(id: Oid) -> IndexEntry {
-    IndexEntry {
-        ctime: IndexTime::new(0, 0),
-        mtime: IndexTime::new(0, 0),
-        dev: 0,
-        ino: 0,
-        mode: A_SUBMODULE,
-        uid: 0,
-        gid: 0,
-        file_size: 0,
-        id,
-        flags: 0,
-        flags_extended: 0,
-        path: FOLDER.as_bytes().to_vec(),
     }
 }

@@ -3,19 +3,13 @@ use crate::commands::history::fixture::activity;
 use crate::commands::history::graph::PAGE;
 use crate::repo_path::RepoPath;
 use crate::state::GraphCache;
-use trunk_git::test_repo::delete_loose_object;
+use trunk_git::test_repo::{by, commit_files_as, delete_loose_object, head_commit};
 
 fn commit_twice(repo: &git2::Repository) -> git2::Oid {
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let at = git2::Time::new(1_000, 0);
-    let author = git2::Signature::new("Fixture", "fixture@example.invalid", &at).unwrap();
-    let root = repo
-        .commit(Some("HEAD"), &author, &author, "root", &tree, &[])
-        .unwrap();
-    let parent = repo.find_commit(root).unwrap();
-    repo.commit(Some("HEAD"), &author, &author, "tip", &tree, &[&parent])
-        .unwrap();
+    commit_files_as(repo, &[], &by("Mia", 1_000), "root");
+    let root = head_commit(repo);
+    commit_files_as(repo, &[], &by("Mia", 1_000), "tip");
+
     root
 }
 

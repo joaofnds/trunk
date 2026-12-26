@@ -1,5 +1,5 @@
 use super::*;
-use trunk_git::test_repo::by;
+use trunk_git::test_repo::{by, commit_index};
 
 macro_rules! warns_then_removes_on_the_go_ahead {
     ($case:ident, $arrange:expr, $reasons:expr) => {
@@ -157,19 +157,8 @@ fn commit_all(repo: &git2::Repository, message: &str) {
         .add_all(["*"], git2::IndexAddOption::DEFAULT, None)
         .unwrap();
     index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let signature = by("Mia", 100);
-    let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
-    let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
-    repo.commit(
-        Some("HEAD"),
-        &signature,
-        &signature,
-        message,
-        &tree,
-        &parents,
-    )
-    .unwrap();
+
+    commit_index(repo, &by("Mia", 100), message);
 }
 
 mod when_a_changed_tracked_file_cannot_be_read {

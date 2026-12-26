@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use trunk_git::commit_id::CommitId;
-use trunk_git::test_repo::git;
+use trunk_git::test_repo::{by, commit_beside, git, head_commit};
 
 use crate::test_context::TestContext;
 
@@ -32,43 +32,23 @@ pub(crate) fn collect_the_object(ctx: &TestContext, oid: CommitId) {
 pub(crate) fn a_commit_impersonating_a_snapshot(ctx: &TestContext) -> CommitId {
     let impostor =
         git2::Signature::new("Trunk", "review@trunk.local", &git2::Time::new(0, 0)).unwrap();
-    commit_on_head(
-        ctx,
-        Some("refs/remotes/origin/impostor"),
-        &impostor,
-        b"what the fetched commit says\n",
-        "fetched from elsewhere",
-    )
+    let repo = ctx.repo();
+    let files = [("a.txt", Some("what the fetched commit says\n"))];
+
+    let head = head_commit(&repo);
+    let commit = commit_beside(&repo, &[head], &files, &impostor, "fetched from elsewhere");
+    repo.reference("refs/remotes/origin/impostor", commit, false, "fetch")
+        .unwrap();
+
+    commit.into()
 }
 
 pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> CommitId {
-    let author = git2::Signature::new("Ada", "ada@example.com", &git2::Time::new(1, 0)).unwrap();
-    commit_on_head(
-        ctx,
-        None,
-        &author,
-        b"what the rebase dropped\n",
-        "rebased away",
-    )
-}
-
-fn commit_on_head(
-    ctx: &TestContext,
-    update_ref: Option<&str>,
-    author: &git2::Signature,
-    a_txt: &[u8],
-    message: &str,
-) -> CommitId {
     let repo = ctx.repo();
-    let head = repo.head().unwrap().peel_to_commit().unwrap();
-    let blob = repo.blob(a_txt).unwrap();
-    let mut tree = repo.treebuilder(Some(&head.tree().unwrap())).unwrap();
-    tree.insert("a.txt", blob, 0o100_644).unwrap();
-    let tree = repo.find_tree(tree.write().unwrap()).unwrap();
+    let files = [("a.txt", Some("what the rebase dropped\n"))];
 
-    repo.commit(update_ref, author, author, message, &tree, &[&head])
-        .unwrap()
-        .into()
+    let head = head_commit(&repo);
+    commit_beside(&repo, &[head], &files, &by("Ada", 1), "rebased away").into()
 }
 
 pub(crate) fn loose_object(ctx: &TestContext, oid: CommitId) -> PathBuf {

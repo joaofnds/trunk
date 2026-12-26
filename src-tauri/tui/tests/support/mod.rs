@@ -13,6 +13,7 @@ use rustix::termios::{
     ControlModes, InputModes, LocalModes, OutputModes, SpecialCodeIndex, tcgetattr,
 };
 use tempfile::TempDir;
+use trunk_git::test_repo::commit_files_as;
 
 pub(crate) const ENTERS_ITS_SCREEN: &str = "\x1b[?1049h";
 pub(crate) const LEAVES_ITS_SCREEN: &str = "\x1b[?1049l";
@@ -242,11 +243,6 @@ fn settings_of(terminal: &Pty) -> Settings {
 
 fn commit_a_file(path: &Path) {
     let repo = Repository::init(path).unwrap();
-    fs::write(path.join(FILE), "a note\n").unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new(FILE)).unwrap();
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
     let author = Signature::new(
         "Ada Lovelace",
         "ada@example.invalid",
@@ -254,6 +250,6 @@ fn commit_a_file(path: &Path) {
     )
     .unwrap();
 
-    repo.commit(Some("HEAD"), &author, &author, "add notes", &tree, &[])
-        .unwrap();
+    let notes = [(FILE, Some("a note\n"))];
+    commit_files_as(&repo, &notes, &author, "add notes");
 }

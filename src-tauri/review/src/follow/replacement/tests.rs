@@ -1,21 +1,11 @@
+use trunk_git::test_repo::{commit_files, fixture, head_commit};
+
 #[test]
 fn the_patch_id_is_the_one_git_patch_id_stable_prints() {
-    let dir = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    let signature = git2::Signature::new("T", "t@example.com", &git2::Time::new(1, 0)).unwrap();
-    let mut parent = None;
-    for content in ["one\ntwo\nthree\n", "zero\none\ntwo\nthree\nfour\n"] {
-        std::fs::write(dir.path().join("a.txt"), content).unwrap();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("a.txt")).unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let parents: Vec<_> = parent.iter().collect();
-        let oid = repo
-            .commit(None, &signature, &signature, "c", &tree, &parents)
-            .unwrap();
-        parent = Some(repo.find_commit(oid).unwrap());
-    }
-    let commit = parent.unwrap();
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a.txt", Some("one\ntwo\nthree\n"))]);
+    commit_files(&repo, &[("a.txt", Some("zero\none\ntwo\nthree\nfour\n"))]);
+    let commit = repo.find_commit(head_commit(&repo)).unwrap();
     let shown = std::process::Command::new("git")
         .args([
             "show",
