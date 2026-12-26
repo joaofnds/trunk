@@ -3,9 +3,9 @@ import type { ComponentProps } from "svelte";
 import CommitDetailPane from "../../components/commit/CommitDetail.svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
 import { clockContext } from "./clock-context.js";
+import { CommitReviewBuilder } from "./commit-review-builder.js";
 import { makeFile } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
-import { commitOutsideReview } from "./review-props.js";
 
 type CommitDetailProps = ComponentProps<typeof CommitDetailPane>;
 
@@ -39,7 +39,7 @@ export class ShownCommitDetail {
 	private constructor(props: Partial<CommitDetailProps>) {
 		this.#view = render(CommitDetailPane, {
 			props: {
-				...commitOutsideReview(),
+				review: new CommitReviewBuilder().build(),
 				commitDetail: aCommitDetail(),
 				stat: null,
 				files: [makeFile("src/main.ts"), makeFile("src/lib/utils.ts", "New")],

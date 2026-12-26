@@ -1,14 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { reviewScroll } from "../../__tests__/helpers/open-review-panel.js";
-import {
-	clickCommit,
-	RepoViewHost,
-} from "../../__tests__/helpers/repo-view-host.js";
-import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
 	ACTIVE,
 	OTHER,
@@ -233,28 +227,5 @@ describe("RepoView in review mode", () => {
 				expect(screen.queryByRole("article")).toBeNull();
 			});
 		});
-	});
-});
-
-describe("RepoView commit notes", () => {
-	it("are hidden by the thread filter outside review mode too", async () => {
-		new StoredReviews(host).seed("/repo", {
-			review: aReview({ thread_count: 1 }),
-			threads: [
-				new ThreadBuilder({
-					text: "done note",
-					commit_oid: "first",
-					state: "done",
-				}).build(),
-			],
-			commits: [],
-		});
-		host.seedCommit("first");
-		const view = await host.openRepository();
-		view.windowReview.threadFilter = { states: ["open"], stale: true };
-
-		await clickCommit("first");
-
-		expect(await screen.findByText("done note")).not.toBeVisible();
 	});
 });

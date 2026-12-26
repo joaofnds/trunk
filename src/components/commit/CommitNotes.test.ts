@@ -1,82 +1,74 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
-import { tick } from "svelte";
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { CommitReviewBuilder } from "../../__tests__/helpers/commit-review-builder.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { freshCommitEditors } from "../../__tests__/helpers/review-props.js";
+import {
+	NOTED_COMMIT,
+	ShownCommitNotes,
+} from "../../__tests__/helpers/shown-commit-notes.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import { pressEscapeIn } from "../../__tests__/helpers/write-in.js";
-import type { Thread } from "../../lib/command-replies.js";
-import { ALL_THREADS } from "../../lib/review/review-filter.js";
-import { toasts } from "../../lib/toast.svelte.js";
+import {
+	pressEscapeIn,
+	sendWithKeys,
+} from "../../__tests__/helpers/write-in.js";
 import CommitNotes from "./CommitNotes.svelte";
 
-const commitOid = "abc123def456";
+const NOTE = new ThreadBuilder({ commit_oid: NOTED_COMMIT });
 
-function renderNotes(
-	notes: readonly Thread[] = [],
-	overrides: Partial<ComponentProps<typeof CommitNotes>> = {},
-) {
-	return render(CommitNotes, {
-		props: {
-			reviewFilter: ALL_THREADS,
-			notes,
-			repoPath: "/repo",
-			commitOid,
-			activeReview: null,
-			...freshCommitEditors(),
-			...overrides,
-		},
-		context: clockContext(),
+describe(CommitNotes, () => {
+	let host: RepositoryReadHost;
+
+	beforeEach(() => {
+		host = RepositoryReadHost.untilTestEnds();
+		host.accepts("add_commit_thread");
 	});
-}
 
-let host: RepositoryReadHost;
-
-beforeEach(() => {
-	host = RepositoryReadHost.untilTestEnds();
-	host.accepts("add_commit_thread");
-});
-
-describe("CommitNotes", () => {
-	it("renders the notes heading with no count when the commit has no notes", () => {
-		renderNotes();
+	it("heads the list with no count while the commit has no note", () => {
+		ShownCommitNotes.show();
 
 		expect(screen.getByText("Notes")).toBeInTheDocument();
 	});
 
-	it("renders each note's text and counts them in the heading", () => {
-		renderNotes([
-			new ThreadBuilder({
-				id: aThreadId("note-1"),
-				text: "first note",
-				commit_oid: commitOid,
+	it("shows the notes on its commit alone, and counts them", () => {
+		ShownCommitNotes.show(
+			new CommitReviewBuilder({
+				comments: {
+					activeReview: aReview(),
+					threads: [
+						NOTE.with({ id: aThreadId("note-1"), text: "first note" }).build(),
+						NOTE.with({ id: aThreadId("note-2"), text: "second note" }).build(),
+						NOTE.with({
+							id: aThreadId("note-3"),
+							text: "on another commit",
+							commit_oid: "another",
+						}).build(),
+					],
+				},
 			}).build(),
-			new ThreadBuilder({
-				id: aThreadId("note-2"),
-				text: "second note",
-				commit_oid: commitOid,
-			}).build(),
-		]);
+		);
 
 		expect(screen.getByText("first note")).toBeInTheDocument();
 		expect(screen.getByText("second note")).toBeInTheDocument();
+		expect(screen.queryByText("on another commit")).toBeNull();
 		expect(screen.getByText("Notes(2)")).toBeInTheDocument();
 	});
 
 	it.each(["done", "dismissed"] as const)(
 		"starts a %s note folded to its header",
 		(state) => {
-			renderNotes([
-				new ThreadBuilder({
-					id: aThreadId("note-1"),
-					state,
-					commit_oid: commitOid,
+			ShownCommitNotes.show(
+				new CommitReviewBuilder({
+					comments: {
+						activeReview: aReview(),
+						threads: [NOTE.with({ state }).build()],
+					},
 				}).build(),
-			]);
+			);
 
 			expect(
 				screen.getByRole("button", { name: "Expand thread" }),
@@ -85,353 +77,229 @@ describe("CommitNotes", () => {
 	);
 
 	it("draws Add note as a small ghost control", () => {
-		renderNotes();
+		ShownCommitNotes.show();
 
-		expect(screen.getByText("Add note").closest("button")).toHaveClass(
+		expect(screen.getByRole("button", { name: "Add note" })).toHaveClass(
 			"h-control-sm",
 			"hover:bg-hover",
 		);
 	});
 
-	it("saves a composed note via add_commit_thread with the repo path and commit oid", async () => {
-		renderNotes();
+	describe("a note being written", () => {
+		it("is sent as it was written", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("  a new note  ");
 
-		await fireEvent.click(screen.getByText("Add note"));
-		const textarea = screen.getByPlaceholderText(
-			"Leave a note on this commit…",
-		);
-		await fireEvent.input(textarea, { target: { value: "  a new note  " } });
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+			await press("Add note");
 
-		expect(host.sent("add_commit_thread")[0]).toEqual({
-			path: "/repo",
-			commitOid,
-			text: "  a new note  ",
-			delivery: "send",
+			expect(host.sent("add_commit_thread")).toEqual([
+				{
+					path: "/repo",
+					commitOid: NOTED_COMMIT,
+					text: "  a new note  ",
+					delivery: "send",
+				},
+			]);
+		});
+
+		it("is sent on Cmd-Enter", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
+
+			await sendWithKeys("Comment");
+
+			expect(host.sent("add_commit_thread")).toMatchObject([
+				{ text: "a new note", delivery: "send" },
+			]);
+		});
+
+		it("is held in a new batch from Start a batch", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
+
+			await press("Start a batch");
+
+			expect(host.sent("add_commit_thread")).toMatchObject([
+				{ text: "a new note", delivery: "hold" },
+			]);
+		});
+
+		it("joins the batch its review holds", async () => {
+			const notes = ShownCommitNotes.show(
+				new CommitReviewBuilder({
+					comments: {
+						threads: [],
+						activeReview: aReview({ pending_count: 1 }),
+					},
+				}).build(),
+			);
+			await notes.write("a new note");
+
+			await press("Add to batch");
+
+			expect(host.sent("add_commit_thread")).toMatchObject([
+				{ text: "a new note", delivery: "hold" },
+			]);
+		});
+
+		it("names the review it lands in", async () => {
+			const notes = ShownCommitNotes.show(
+				new CommitReviewBuilder({
+					comments: {
+						threads: [],
+						activeReview: aReview({
+							id: aReviewId("REVIEW01"),
+							title: "Lane colors",
+						}),
+					},
+				}).build(),
+			);
+
+			await notes.write("a new note");
+
+			expect(screen.getByText(/Lands in/)).toHaveTextContent(
+				"Lands in REVIEW01 Lane colors",
+			);
+		});
+
+		it("closes once it is saved", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
+
+			await press("Add note");
+
+			expect(notes.composer).toBeNull();
+		});
+
+		it("stays open and is not sent with nothing but spaces in it", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("   ");
+
+			await press("Add note");
+
+			expect(host.sent("add_commit_thread")).toEqual([]);
+			expect(notes.composer).toBeInTheDocument();
+		});
+
+		it("is kept when it is refused", async () => {
+			host.refuses("add_commit_thread", {
+				code: "archived",
+				message: "review is published",
+			});
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
+
+			await press("Add note");
+
+			expect(errorsShown()).toEqual(["review is published"]);
+			expect(notes.composer).toHaveValue("a new note");
+		});
+
+		it("is discarded on Cancel", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("abandoned");
+
+			await press("Cancel");
+			await press("Add note");
+
+			expect(notes.composer).toHaveValue("");
+		});
+
+		it("closes on Escape", async () => {
+			const notes = ShownCommitNotes.show();
+			await press("Add note");
+
+			await pressEscapeIn("Comment");
+
+			expect(notes.composer).toBeNull();
 		});
 	});
 
-	it("holds a composed note in a new batch from Start a batch", async () => {
-		renderNotes();
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "a new note" } },
-		);
+	describe("while a note saves", () => {
+		it("is sent once, however often Add note is pressed", async () => {
+			host.holdNextReply("add_commit_thread");
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Start a batch" }),
-		);
+			await press("Add note");
+			await press("Add note");
 
-		expect(host.sent("add_commit_thread")[0]).toEqual({
-			path: "/repo",
-			commitOid,
-			text: "a new note",
-			delivery: "hold",
-		});
-	});
-
-	it("holds Start a batch busy, not Add note, while a held note saves", async () => {
-		host.holdNextReply("add_commit_thread");
-		renderNotes();
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "a new note" } },
-		);
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Start a batch" }),
-		);
-		await tick();
-
-		expect(
-			screen.getByRole("button", { name: "Start a batch" }),
-		).toHaveAttribute("aria-busy", "true");
-		expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
-	});
-
-	it("adds a composed note to the batch the review holds", async () => {
-		renderNotes([], { activeReview: aReview({ pending_count: 1 }) });
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "a new note" } },
-		);
-
-		await fireEvent.click(screen.getByRole("button", { name: "Add to batch" }));
-
-		expect(host.sent("add_commit_thread")[0]).toEqual({
-			path: "/repo",
-			commitOid,
-			text: "a new note",
-			delivery: "hold",
-		});
-	});
-
-	it("adds the composed note on Cmd-Enter", async () => {
-		renderNotes();
-		await fireEvent.click(screen.getByText("Add note"));
-		const textarea = screen.getByPlaceholderText(
-			"Leave a note on this commit…",
-		);
-		await fireEvent.input(textarea, { target: { value: "a new note" } });
-
-		await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
-
-		expect(host.sent("add_commit_thread")[0]).toEqual({
-			path: "/repo",
-			commitOid,
-			text: "a new note",
-			delivery: "send",
-		});
-	});
-
-	it("names the review the note lands in", async () => {
-		renderNotes([], {
-			activeReview: aReview({
-				id: aReviewId("REVIEW01"),
-				title: "Lane colors",
-			}),
+			expect(host.count("add_commit_thread")).toBe(1);
 		});
 
-		await fireEvent.click(screen.getByText("Add note"));
+		it("holds the button that was pressed busy, and the other one disabled", async () => {
+			host.holdNextReply("add_commit_thread");
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
 
-		expect(screen.getByText(/Lands in/)).toHaveTextContent(
-			"Lands in REVIEW01 Lane colors",
-		);
-	});
+			await press("Start a batch");
 
-	it("closes the composer once the note is saved", async () => {
-		renderNotes();
-
-		await fireEvent.click(screen.getByText("Add note"));
-		const textarea = screen.getByPlaceholderText(
-			"Leave a note on this commit…",
-		);
-		await fireEvent.input(textarea, { target: { value: "a new note" } });
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-
-		await waitFor(() =>
 			expect(
-				screen.queryByPlaceholderText("Leave a note on this commit…"),
-			).not.toBeInTheDocument(),
-		);
+				screen.getByRole("button", { name: "Start a batch" }),
+			).toHaveAttribute("aria-busy", "true");
+			expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
+		});
+
+		it("takes a note on another commit, which the first one's save leaves alone", async () => {
+			const firstSave = host.holdNextReply("add_commit_thread");
+			const notes = ShownCommitNotes.show();
+			await notes.write("on the first commit");
+			await press("Add note");
+			await notes.given({ commitOid: "another" });
+			await notes.write("on the other commit");
+
+			firstSave.release();
+			await repliesShown();
+
+			expect(notes.composer).toHaveValue("on the other commit");
+		});
+
+		it("sends a note on another commit", async () => {
+			host.holdNextReply("add_commit_thread");
+			const notes = ShownCommitNotes.show();
+			await notes.write("on the first commit");
+			await press("Add note");
+			await notes.given({ commitOid: "another" });
+			await notes.write("on the other commit");
+
+			await press("Add note");
+
+			expect(host.sent("add_commit_thread")).toMatchObject([
+				{ commitOid: NOTED_COMMIT, text: "on the first commit" },
+				{ commitOid: "another", text: "on the other commit" },
+			]);
+		});
 	});
 
-	it("keeps the composer open and saves nothing when the text is only whitespace", async () => {
-		renderNotes();
+	describe("with every comment hidden", () => {
+		const hidden = new CommitReviewBuilder({ filter: "none" }).build();
 
-		await fireEvent.click(screen.getByText("Add note"));
-		const textarea = screen.getByPlaceholderText(
-			"Leave a note on this commit…",
-		);
-		await fireEvent.input(textarea, { target: { value: "   " } });
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+		it("shows nothing and offers no note", () => {
+			const notes = ShownCommitNotes.show(hidden);
 
-		expect(host.sent("add_commit_thread")).toEqual([]);
-		expect(textarea).toBeInTheDocument();
+			expect(notes.region).not.toBeVisible();
+			expect(notes.region).toHaveAttribute("aria-hidden", "true");
+			expect(screen.queryByRole("button", { name: "Add note" })).toBeNull();
+		});
+
+		it("hides the note being written", async () => {
+			const notes = ShownCommitNotes.show();
+			await notes.write("a new note");
+
+			await notes.given({ review: { ...notes.review, filter: "none" } });
+
+			expect(notes.region).not.toBeVisible();
+			expect(notes.composer).toBeNull();
+		});
 	});
 
-	it("saves once when Add note is clicked again while the first save is in flight", async () => {
-		const save = host.holdNextReply("add_commit_thread");
-		renderNotes();
+	it("comes back with the note being written in it", async () => {
+		const first = ShownCommitNotes.show();
+		await first.write("a retained note");
+		first.unmount();
 
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "a new note" } },
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-		save.release();
+		const second = ShownCommitNotes.show(first.review);
 
-		expect(host.count("add_commit_thread")).toBe(1);
-	});
-
-	it("adds a note to another commit while the first note saves", async () => {
-		host.holdNextReply("add_commit_thread");
-		const { editorDraftFor } = freshCommitEditors();
-		const view = renderNotes([], { editorDraftFor });
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "first note" } },
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-
-		await view.rerender({ commitOid: "different-commit" });
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "second note" } },
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-
-		expect(host.count("add_commit_thread")).toBe(2);
-	});
-
-	it("does not clear a replacement commit draft when the first save resolves", async () => {
-		const firstSave = host.holdNextReply("add_commit_thread");
-		const { editorDraftFor } = freshCommitEditors();
-		const view = renderNotes([], {
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			editorDraftFor,
-		});
-
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "note for first commit" } },
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-
-		await view.rerender({
-			notes: [],
-			repoPath: "/repo",
-			commitOid: "different-commit",
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			editorDraftFor,
-		});
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "note for replacement commit" } },
-		);
-
-		firstSave.release();
-		await tick();
-		expect(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-		).toHaveValue("note for replacement commit");
-	});
-
-	it("reports a refused save and leaves the composed text on screen", async () => {
-		host.refuses("add_commit_thread", {
-			code: "archived",
-			message: "review is published",
-		});
-		renderNotes();
-
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "a new note" } },
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-
-		await waitFor(() =>
-			expect(toasts.items).toMatchObject([
-				{ kind: "error", message: "review is published" },
-			]),
-		);
-		expect(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-		).toHaveValue("a new note");
-	});
-
-	it("discards the composed text when the composer is cancelled", async () => {
-		renderNotes();
-
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "abandoned" } },
-		);
-		await fireEvent.click(screen.getByText("Cancel"));
-		await fireEvent.click(screen.getByText("Add note"));
-
-		expect(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-		).toHaveValue("");
-	});
-
-	it("closes the composer on Escape", async () => {
-		renderNotes();
-		await fireEvent.click(screen.getByText("Add note"));
-
-		await pressEscapeIn("Comment");
-
-		expect(
-			screen.queryByRole("textbox", { name: "Comment" }),
-		).not.toBeInTheDocument();
-	});
-
-	it("hides the notes chrome and active composer for Hide all", async () => {
-		const { rerender } = renderNotes([], { reviewFilter: "none" });
-		const root = screen.getByTestId("commit-notes");
-
-		expect(root).toHaveStyle({ display: "none" });
-		expect(root).toHaveAttribute("aria-hidden", "true");
-		expect(
-			screen.queryByRole("button", { name: "Add note" }),
-		).not.toBeInTheDocument();
-
-		await rerender({
-			notes: [],
-			repoPath: "/repo",
-			commitOid,
-			reviewFilter: ALL_THREADS,
-		});
-		await fireEvent.click(screen.getByText("Add note"));
-		await rerender({
-			notes: [],
-			repoPath: "/repo",
-			commitOid,
-			reviewFilter: "none",
-		});
-
-		expect(screen.getByTestId("commit-notes")).toHaveStyle({
-			display: "none",
-		});
-		expect(
-			screen.queryByRole("textbox", {
-				name: "Leave a note on this commit…",
-			}),
-		).not.toBeInTheDocument();
-	});
-
-	it("restores and saves an externally owned note after Hide all", async () => {
-		const { editorDraftFor } = freshCommitEditors();
-		const view = renderNotes([], {
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			editorDraftFor,
-			reviewFilter: ALL_THREADS,
-		});
-		await fireEvent.click(screen.getByText("Add note"));
-		await fireEvent.input(
-			screen.getByPlaceholderText("Leave a note on this commit…"),
-			{ target: { value: "retained commit note" } },
-		);
-
-		await view.rerender({
-			notes: [],
-			repoPath: "/repo",
-			commitOid,
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			editorDraftFor,
-			reviewFilter: "none",
-		});
-		expect(
-			screen.queryByPlaceholderText("Leave a note on this commit…"),
-		).not.toBeVisible();
-		view.unmount();
-		renderNotes([], {
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			editorDraftFor,
-			reviewFilter: ALL_THREADS,
-		});
-
-		const restored = screen.getByPlaceholderText(
-			"Leave a note on this commit…",
-		);
-		expect(restored).toHaveValue("retained commit note");
-		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-		expect(host.sent("add_commit_thread")[0]).toEqual({
-			path: "/repo",
-			commitOid,
-			text: "retained commit note",
-			delivery: "send",
-		});
+		expect(second.composer).toHaveValue("a retained note");
 	});
 });

@@ -120,7 +120,7 @@ export class StoredReviews {
 		return contentsOf(stored);
 	}
 
-	private async activate(path: string, reviewId: ReviewId): Promise<void> {
+	async activate(path: string, reviewId: ReviewId): Promise<void> {
 		const stored = this.byPath.get(path);
 		if (!stored) throw new Error(`${path} holds no review`);
 

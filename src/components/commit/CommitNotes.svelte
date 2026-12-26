@@ -2,13 +2,11 @@
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import type { Delivery } from "../../lib/command-arguments.js";
-import type { Review, ReviewId, Thread } from "../../lib/command-replies.js";
-import type { DraftText } from "../../lib/draft-text.svelte.js";
+import { notesOnCommit } from "../../lib/review/comment-matching.js";
+import type { CommitReview } from "../../lib/review/commit-review.js";
 import { addCommitThread } from "../../lib/review/review-comment-actions.js";
-import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import {
 	filterThreads,
-	type ReviewFilter,
 	threadMatchesFilter,
 } from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
@@ -17,37 +15,18 @@ import ComposerFrame from "../review/ComposerFrame.svelte";
 import InlineThread from "../review/InlineThread.svelte";
 
 interface Props {
-	notes: readonly Thread[];
 	repoPath: string;
 	commitOid: string;
-	reviewFilter: ReviewFilter;
-	activeReview: Review | null;
-	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
-	editorDraftFor: (
-		reviewId: ReviewId | null,
-		labels: { readonly surface: string; readonly target: string },
-	) => DraftText;
+	review: CommitReview;
 }
 
-let {
-	notes,
-	repoPath,
-	commitOid,
-	reviewFilter,
-	activeReview,
-	editorSessionForThread,
-	editorDraftFor,
-}: Props = $props();
+let { repoPath, commitOid, review }: Props = $props();
 
 const folds = new ThreadFolds();
-const visibleNotes = $derived(filterThreads(notes, reviewFilter));
-
-const draft = $derived(
-	editorDraftFor(activeReview?.id ?? null, {
-		surface: "commit-note",
-		target: commitOid,
-	}),
-);
+const filter = $derived(review.filter);
+const notes = $derived(notesOnCommit(review.comments.threads, commitOid));
+const visibleNotes = $derived(filterThreads(notes, filter));
+const draft = $derived(review.commitNoteDraft(commitOid));
 
 function openAddNote() {
 	if (!draft.editing) draft.open();
@@ -68,8 +47,8 @@ async function saveNote(delivery: Delivery) {
 <div
 	data-testid="commit-notes"
 	class="flex flex-col"
-	style:display={reviewFilter === "none" ? "none" : "flex"}
-	aria-hidden={reviewFilter === "none"}
+	style:display={filter === "none" ? "none" : "flex"}
+	aria-hidden={filter === "none"}
 >
 	<div class="flex h-bar shrink-0 items-center gap-2 px-3 shadow-hairline">
 		<span class="flex-1 text-callout font-semibold text-text">
@@ -77,7 +56,7 @@ async function saveNote(delivery: Delivery) {
 				({visibleNotes.length})
 			{/if}
 		</span>
-		{#if !draft.editing && reviewFilter !== "none"}
+		{#if !draft.editing && filter !== "none"}
 			<Button size="sm" variant="ghost" onclick={openAddNote}>
 				<MessageSquarePlus size={14} />
 				<span>Add note</span>
@@ -89,10 +68,10 @@ async function saveNote(delivery: Delivery) {
 		<div
 			data-testid="note-composer"
 			class="flex flex-col pb-2 px-3"
-			style:display={reviewFilter === "none" ? "none" : "flex"}
+			style:display={filter === "none" ? "none" : "flex"}
 		>
 			<ComposerFrame
-				{activeReview}
+				activeReview={review.comments.activeReview}
 				placeholder="Leave a note on this commit…"
 				{draft}
 				submitLabel="Add note"
@@ -116,15 +95,15 @@ async function saveNote(delivery: Delivery) {
 		<ul class="flex flex-col gap-1 pb-2 px-3">
 			{#each notes as comment (comment.id)}
 				<li
-					style:display={reviewFilter !== "none" &&
-					threadMatchesFilter(comment, reviewFilter)
+					style:display={filter !== "none" &&
+					threadMatchesFilter(comment, filter)
 						? "list-item"
 						: "none"}
 				>
 					<InlineThread
 						thread={comment}
 						{repoPath}
-						editor={editorSessionForThread(comment)}
+						editor={review.commitNoteEditor(comment)}
 						{folds}
 						virtualized={false}
 						split={false}

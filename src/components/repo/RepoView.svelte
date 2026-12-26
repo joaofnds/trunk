@@ -77,15 +77,7 @@ const detailContext: CommitDetailContext = {
 	get repoPath() {
 		return repoPath;
 	},
-	reviewComments: review.comments,
-	get reviewFilter() {
-		return workspace.reviewFilter;
-	},
-	get commentTallies() {
-		return review.tallies.byFile;
-	},
-	editorSessionForThread: review.commitNoteEditor,
-	editorDraftFor: review.draftEditor,
+	review,
 	get treeViewEnabled() {
 		return workspace.treeView;
 	},

@@ -1,8 +1,10 @@
 import { onDestroy } from "svelte";
 import type { ReviewId, Thread } from "../command-replies.js";
+import type { DraftText } from "../draft-text.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import { notesOnCommit } from "./comment-matching.js";
 import { buildCommentTallies } from "./comment-tallies.js";
+import type { CommitReview } from "./commit-review.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import {
@@ -23,7 +25,7 @@ interface RepoReviewView {
 	readonly onclosed: () => void;
 }
 
-export class RepoReview implements TabReview {
+export class RepoReview implements TabReview, CommitReview {
 	readonly session = new ReviewSession(() => this.open);
 	#entered = $state(false);
 	readonly comments: ReviewComments;
@@ -37,7 +39,7 @@ export class RepoReview implements TabReview {
 		buildCommentTallies(
 			this.comments.threads,
 			this.comments.snapshots,
-			this.view.filter(),
+			this.filter,
 		),
 	);
 
@@ -59,6 +61,10 @@ export class RepoReview implements TabReview {
 
 	get open(): boolean {
 		return this.view.window.open;
+	}
+
+	get filter(): ReviewFilter {
+		return this.view.filter();
 	}
 
 	get onScreen(): boolean {
@@ -100,10 +106,11 @@ export class RepoReview implements TabReview {
 	readonly noteEditor = (reviewId: ReviewId | null, surface: string) =>
 		this.editors.note(reviewId, surface);
 
-	readonly draftEditor = (
-		reviewId: ReviewId | null,
-		{ surface, target }: { readonly surface: string; readonly target: string },
-	) => this.editors.draft(reviewId, { surface, target });
+	readonly commitNoteDraft = (commitOid: string): DraftText =>
+		this.editors.draft(this.comments.activeReviewId, {
+			surface: "commit-note",
+			target: commitOid,
+		});
 
 	#editorsIn(host: ReviewEditorHost) {
 		return (thread: Thread) =>

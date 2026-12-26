@@ -4,27 +4,18 @@ import type {
 	CommitDetail,
 	DiffStat,
 	FileStatus,
-	ReviewId,
-	Thread,
 } from "../../lib/command-replies.js";
 import {
 	type MessageMatch,
 	messageMatches,
 } from "../../lib/commit-message-find.js";
-import type { DraftText } from "../../lib/draft-text.svelte.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { itemAt } from "../../lib/item-at.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
 import type { CommitSteps } from "../../lib/repo/commit-pager.js";
-import { notesOnCommit } from "../../lib/review/comment-matching.js";
-import {
-	fileTalliesForOid,
-	type TallyMap,
-} from "../../lib/review/comment-tallies.js";
-import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
-import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import type { ReviewFilter } from "../../lib/review/review-filter.js";
+import { fileTalliesForOid } from "../../lib/review/comment-tallies.js";
+import type { CommitReview } from "../../lib/review/commit-review.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { shortOid } from "../../lib/short-oid.js";
@@ -53,14 +44,7 @@ interface Props {
 	steps: CommitSteps | null;
 	/** Null where there is no history to go to a parent or a child in. */
 	onjump: ((oid: string) => void) | null;
-	reviewComments: Pick<ReviewComments, "threads" | "activeReview">;
-	reviewFilter: ReviewFilter;
-	commentTallies: TallyMap;
-	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
-	editorDraftFor: (
-		reviewId: ReviewId | null,
-		labels: { readonly surface: string; readonly target: string },
-	) => DraftText;
+	review: CommitReview;
 }
 
 let {
@@ -78,11 +62,7 @@ let {
 	ontreeviewtoggle,
 	steps,
 	onjump,
-	reviewComments,
-	reviewFilter,
-	commentTallies,
-	editorSessionForThread,
-	editorDraftFor,
+	review,
 }: Props = $props();
 
 let message = $state<CommitMessage>();
@@ -101,11 +81,7 @@ function openMessageFind() {
 }
 
 let fileCommentTallies = $derived(
-	fileTalliesForOid(commentTallies, commitDetail.oid),
-);
-
-let commitNotes = $derived(
-	notesOnCommit(reviewComments.threads, commitDetail.oid),
+	fileTalliesForOid(review.tallies.byFile, commitDetail.oid),
 );
 
 // A stash's later parents hold the index and the untracked files it saved, which are no
@@ -193,15 +169,7 @@ const laterParents = $derived(
 			{onjump}
 		/>
 
-		<CommitNotes
-			notes={commitNotes}
-			{repoPath}
-			commitOid={commitDetail.oid}
-			{reviewFilter}
-			activeReview={reviewComments.activeReview}
-			{editorSessionForThread}
-			{editorDraftFor}
-		/>
+		<CommitNotes {repoPath} commitOid={commitDetail.oid} {review} />
 
 		{#key commitDetail.oid}
 			<ChangedFileList

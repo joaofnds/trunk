@@ -4,14 +4,7 @@ import type DiffPanel from "../diff/DiffPanel.svelte";
 
 export type CommitDetailContext = Pick<
 	ComponentProps<typeof CommitDetail>,
-	| "commentTallies"
-	| "editorDraftFor"
-	| "editorSessionForThread"
-	| "ontreeviewtoggle"
-	| "repoPath"
-	| "reviewComments"
-	| "reviewFilter"
-	| "treeViewEnabled"
+	"ontreeviewtoggle" | "repoPath" | "review" | "treeViewEnabled"
 >;
 
 export type DiffContext = Pick<

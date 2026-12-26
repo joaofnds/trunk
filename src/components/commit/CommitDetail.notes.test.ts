@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
+import { CommitReviewBuilder } from "../../__tests__/helpers/commit-review-builder.js";
 import { openReviewComments } from "../../__tests__/helpers/open-review-comments.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -35,7 +36,7 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-async function commentsHolding(...threads: readonly Thread[]) {
+async function reviewHolding(...threads: readonly Thread[]) {
 	new StoredReviews(host).seed("/repo", {
 		review: aReview(),
 		threads,
@@ -44,7 +45,7 @@ async function commentsHolding(...threads: readonly Thread[]) {
 	const comments = openReviewComments();
 	await repliesShown();
 
-	return comments;
+	return new CommitReviewBuilder({ comments }).build();
 }
 
 describe(CommitDetail, () => {
@@ -61,7 +62,7 @@ describe(CommitDetail, () => {
 
 		async function showNotes(...threads: readonly Thread[]) {
 			await ShownCommitDetail.show({
-				reviewComments: await commentsHolding(...threads),
+				review: await reviewHolding(...threads),
 			});
 		}
 
@@ -137,7 +138,7 @@ describe(CommitDetail, () => {
 
 	it("keeps a note folded for the return to its commit", async () => {
 		const shown = await ShownCommitDetail.show({
-			reviewComments: await commentsHolding(note),
+			review: await reviewHolding(note),
 		});
 		await press("Collapse thread");
 		await shown.given({ commitDetail: aCommitDetail({ oid: "def456" }) });
@@ -150,7 +151,7 @@ describe(CommitDetail, () => {
 	});
 
 	describe("filtering the review to finished threads", () => {
-		const reviewFilter = { states: ["done"] as const, stale: true };
+		const filter = { states: ["done"] as const, stale: true };
 
 		it("hides the notes still open", async () => {
 			const finished = {
@@ -159,11 +160,9 @@ describe(CommitDetail, () => {
 				text: "completed note",
 				state: "done",
 			} as const;
+			const review = await reviewHolding(note, finished);
 
-			await ShownCommitDetail.show({
-				reviewComments: await commentsHolding(note, finished),
-				reviewFilter,
-			});
+			await ShownCommitDetail.show({ review: { ...review, filter } });
 
 			expect(screen.getByText("completed note")).toBeVisible();
 			expect(screen.getByText("left on the whole commit")).not.toBeVisible();
@@ -171,8 +170,12 @@ describe(CommitDetail, () => {
 
 		it("counts a file's finished threads in their tone", async () => {
 			await ShownCommitDetail.show({
-				reviewFilter,
-				commentTallies: new Map([[`${oid}\0src/main.ts`, { done: 2 }]]),
+				review: new CommitReviewBuilder({
+					filter,
+					tallies: {
+						byFile: new Map([[`${oid}\0src/main.ts`, { done: 2 }]]),
+					},
+				}).build(),
 			});
 
 			const badge = screen.getByLabelText("2 done review comments");

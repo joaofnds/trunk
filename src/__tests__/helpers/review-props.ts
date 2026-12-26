@@ -1,34 +1,11 @@
 import type { ComponentProps } from "svelte";
 import type ReviewPanel from "../../components/review/ReviewPanel.svelte";
-import type { ReviewId, Thread } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
 export function noReviewCounts() {
 	return {
 		commentTallies: new Map(),
-	};
-}
-
-export function commitOutsideReview() {
-	return {
-		...noReviewCounts(),
-		...freshCommitEditors(),
-		reviewFilter: ALL_THREADS,
-		reviewComments: { threads: [], activeReview: null },
-	};
-}
-
-export function freshCommitEditors() {
-	const editors = new ReviewEditorStore();
-
-	return {
-		editorSessionForThread: (thread: Thread) =>
-			editors.thread(thread.review_id, "commit-notes", thread.id),
-		editorDraftFor: (
-			reviewId: ReviewId | null,
-			labels: { readonly surface: string; readonly target: string },
-		) => editors.draft(reviewId, labels),
 	};
 }
 
