@@ -242,10 +242,12 @@ container altogether, so nothing can act on that range whether or not it exists.
 
 jsdom computes no layout and does no hit testing, so it can answer none of the questions
 that matter here. The unit suites cover what is left: the pure geometry in `thumbGeometry`
-and `dragScrollPosition`, the tracker's create and remove behaviour driven by dispatched events,
-and the stylesheet contract as text.
+and `dragScrollPosition`, and the tracker's create and remove behaviour driven by dispatched
+events. `tests/visual/scrollbar-thumb.test.ts` scrolls a diff in WebKit and measures the thumb
+each axis gets: its thickness, its place at the pane's edge, its color, whether a press reaches
+it, and that it takes no room from the pane.
 
-Everything else needs a real browser. `just measure` serves the real app so
+Anything else needs a browser you drive. `just measure` serves the real app so
 `getBoundingClientRect`, `elementFromPoint` and `offsetWidth - clientWidth` answer. See
 [../application-harness.md](../application-harness.md).
 

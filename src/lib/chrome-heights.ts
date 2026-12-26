@@ -1,5 +1,5 @@
 /** The unit the chrome scale is built from. It mirrors `--u` in tokens.css, and
- *  src/app.css.test.ts fails if the two disagree.
+ *  src/tokens.css.test.ts fails if the two disagree.
  *
  *  Virtualized surfaces compute their offsets before layout, so they cannot read
  *  the custom property and take their multiple from here instead.

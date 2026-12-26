@@ -30,3 +30,23 @@ export async function captureColorLine(
 		);
 	}, capture.toString("base64"));
 }
+
+export interface ColorRun {
+	readonly color: string;
+	readonly length: number;
+}
+
+export function colorRuns(line: readonly string[]): ColorRun[] {
+	const starts = line.flatMap((color, at) =>
+		color === line[at - 1] ? [] : at,
+	);
+
+	return starts.map((start, run) => ({
+		color: line[start] ?? "",
+		length: (starts[run + 1] ?? line.length) - start,
+	}));
+}
+
+export function colorsOf(runs: readonly ColorRun[]): string[] {
+	return runs.map(({ color }) => color);
+}
