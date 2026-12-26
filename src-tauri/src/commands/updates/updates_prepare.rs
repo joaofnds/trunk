@@ -1,13 +1,16 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 
+use super::stopped;
 use crate::activity::UpdatePermit;
 use crate::updates;
 
 #[tauri::command]
-pub(crate) fn updates_prepare<R: Runtime>(
+pub(crate) async fn updates_prepare<R: Runtime>(
     app: AppHandle<R>,
     version: String,
 ) -> Result<UpdatePermit, TrunkError> {
-    updates::prepare(&app, &version)
+    tauri::async_runtime::spawn_blocking(move || updates::prepare(&app, &version))
+        .await
+        .map_err(|_| stopped("Preparation stopped unexpectedly"))?
 }

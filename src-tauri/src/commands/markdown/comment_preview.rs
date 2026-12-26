@@ -1,8 +1,14 @@
+use trunk_git::error::TrunkError;
+
 use crate::markdown::render_comment_text;
 use crate::markup::Markup;
 
 #[tauri::command]
-#[must_use]
-pub(crate) fn render_comment_preview(_activity: crate::activity::Activity, text: &str) -> Markup {
-    render_comment_text(text)
+pub(crate) async fn render_comment_preview(
+    activity: crate::activity::Activity,
+    text: String,
+) -> Result<Markup, TrunkError> {
+    activity
+        .run_blocking(move || Ok(render_comment_text(&text)))
+        .await
 }

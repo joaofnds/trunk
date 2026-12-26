@@ -159,6 +159,28 @@ fn every_repository_command_is_async() {
     );
 }
 
+/// The commands Tauri runs on the main thread, where a slow one freezes the window. The
+/// first moves the window's own buttons, which `AppKit` allows nowhere else, and the
+/// second reads a value held in memory.
+const ON_THE_MAIN_THREAD: [&str; 2] = ["set_traffic_light_zoom", "get_file_label_style"];
+
+#[test]
+fn every_other_command_runs_off_the_main_thread() {
+    let on_the_main_thread: Vec<String> = command_sites()
+        .into_iter()
+        .filter_map(|site| site.declared.ok())
+        .filter(|command| !command.is_async)
+        .map(|command| command.name)
+        .filter(|name| !ON_THE_MAIN_THREAD.contains(&name.as_str()))
+        .collect();
+
+    assert_eq!(
+        on_the_main_thread,
+        Vec::<String>::new(),
+        "make each an `async fn` whose work runs on the blocking pool"
+    );
+}
+
 #[test]
 fn every_repository_command_names_its_repository_where_the_routing_reads_it() {
     let unrouted: Vec<String> = command_sites()
