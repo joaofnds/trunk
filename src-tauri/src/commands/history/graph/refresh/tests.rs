@@ -27,7 +27,7 @@ struct PublishedRepository {
     path: RepoPath,
     cache: PublishedGraphs,
     visibility: RefVisibilityState,
-    session: u64,
+    session: SessionId,
 }
 
 impl PublishedRepository {

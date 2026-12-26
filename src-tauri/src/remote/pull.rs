@@ -12,7 +12,7 @@ use safety_copy::Guard;
 
 use crate::background_fetch::BackgroundFetch;
 use crate::remote_ops;
-use crate::state::PublishedGraphs;
+use crate::state::{PublishedGraphs, SessionId};
 use crate::user_git::UserConfig;
 use crate::watcher::WatcherState;
 
@@ -104,7 +104,7 @@ async fn run_pull<R: Runtime>(
 async fn finish_pull<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     turn: Turn,
-    session: u64,
+    session: SessionId,
 ) -> Result<(), TrunkError> {
     mark_upstream_checked(command, session).await;
     let conflicted = command
@@ -139,7 +139,7 @@ async fn finish_pull<R: Runtime>(
     Ok(())
 }
 
-async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, session: u64) {
+async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, session: SessionId) {
     let upstream = command
         .in_repository(|repo| Ok(upstream_remote(repo)?))
         .await;

@@ -9,11 +9,11 @@ use super::FetchContext;
 use super::report::FetchReport;
 use crate::repo_changed::{announce_reconciled, announce_unreconciled};
 use crate::repo_path::RepoPath;
-use crate::state::{GraphRebuild, OpenRepo, OpenRepos, PublishedGraphs};
+use crate::state::{GraphRebuild, OpenRepo, OpenRepos, PublishedGraphs, SessionId};
 
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
-    sessions: HashMap<RepoPath, u64>,
+    sessions: HashMap<RepoPath, SessionId>,
 }
 
 impl OpenWorktrees {

@@ -3,6 +3,7 @@ use trunk_git::graph_input::GraphSnapshot;
 
 use super::PublishedGraphs;
 use crate::repo_path::RepoPath;
+use crate::state::session_id::SessionId;
 
 impl PublishedGraphs {
     /// # Panics
@@ -22,7 +23,7 @@ impl PublishedGraphs {
     ///
     /// Panics when the cache lock is poisoned.
     #[must_use]
-    pub fn session_id(&self, path: &RepoPath) -> Option<u64> {
+    pub fn session_id(&self, path: &RepoPath) -> Option<SessionId> {
         self.graphs.lock().unwrap().session(path)
     }
 
@@ -70,7 +71,7 @@ impl PublishedGraphs {
     pub(crate) fn versioned_in_session(
         &self,
         path: &RepoPath,
-        session: u64,
+        session: SessionId,
     ) -> Result<VersionedGraph, TrunkError> {
         let shown = self.versioned(path)?;
         if shown.session != session {
@@ -91,5 +92,5 @@ pub(crate) struct VersionedGraph {
     /// stands. A local change the watcher reported, or a capture that raced a
     /// ref move, leaves it false until the next rebuild publishes.
     pub checked: bool,
-    pub session: u64,
+    pub session: SessionId,
 }

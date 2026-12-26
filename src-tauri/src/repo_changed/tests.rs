@@ -157,7 +157,7 @@ mod when_the_refs_were_read_again {
         assert_eq!(changes.try_iter().count(), 0);
     }
 
-    fn with_an_open_repository() -> (tauri::App<MockRuntime>, u64) {
+    fn with_an_open_repository() -> (tauri::App<MockRuntime>, SessionId) {
         let app = mock_app();
         let cache = PublishedGraphs::new(crate::state::GraphCache::default());
         cache.open_session(&REPO);

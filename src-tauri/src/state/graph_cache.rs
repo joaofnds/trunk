@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
+use super::session_id::SessionId;
 use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
 
@@ -15,7 +16,7 @@ pub struct GraphCache {
 
 #[derive(Clone, Debug)]
 struct RepositoryGraph {
-    session: u64,
+    session: SessionId,
     /// The newest write begun. An older one gives way to it.
     generation: u64,
     input_epoch: u64,
@@ -49,7 +50,7 @@ pub(super) struct Publication {
 
 #[derive(Clone, Copy)]
 pub(crate) struct GraphTicket {
-    session: u64,
+    session: SessionId,
     generation: u64,
     input_epoch: u64,
     require_fresh: bool,
@@ -79,11 +80,15 @@ impl GraphCache {
         self.repositories.get(path)?.published.as_ref()
     }
 
-    pub(super) fn session(&self, path: &RepoPath) -> Option<u64> {
+    pub(super) fn session(&self, path: &RepoPath) -> Option<SessionId> {
         self.repositories.get(path).map(|open| open.session)
     }
 
-    pub(super) fn require_session(&self, path: &RepoPath, session: u64) -> Result<(), TrunkError> {
+    pub(super) fn require_session(
+        &self,
+        path: &RepoPath,
+        session: SessionId,
+    ) -> Result<(), TrunkError> {
         if self.session(path) == Some(session) {
             Ok(())
         } else {
@@ -115,7 +120,7 @@ impl GraphCache {
         self.closed.insert(path.to_owned());
     }
 
-    pub(super) fn capture_session(&mut self, path: &RepoPath) -> Result<u64, TrunkError> {
+    pub(super) fn capture_session(&mut self, path: &RepoPath) -> Result<SessionId, TrunkError> {
         self.refuse_closed(path)?;
         Ok(self.opening(path).session)
     }
@@ -244,7 +249,7 @@ impl GraphCache {
         self.repositories.entry(path.to_owned()).or_insert_with(|| {
             *sequence += 1;
             RepositoryGraph {
-                session: *sequence,
+                session: SessionId(*sequence),
                 generation: *sequence,
                 input_epoch: 0,
                 published: None,

@@ -3,7 +3,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::activity::Activity;
 use crate::repo_changed::{REPO_CHANGED, RepoChanged};
 use crate::repo_path::RepoPath;
-use crate::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState};
+use crate::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState, SessionId};
 
 /// The change stands whatever happens here. Where its graph will not read, the windows are
 /// told without one, so each reads the graph for itself and shows why it cannot.
@@ -11,7 +11,7 @@ pub(crate) async fn publish<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: &RepoPath,
-    session: u64,
+    session: SessionId,
     repository: OpenRepo,
 ) {
     let cache = app.state::<PublishedGraphs>();
@@ -28,13 +28,13 @@ pub(crate) async fn publish<R: Runtime>(
 
 /// For a command that failed, which can have changed the repository first, as a pick that
 /// stopped on a conflict has. Nothing says what it left, so each window reads for itself.
-pub(crate) fn announce_failed<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, session: u64) {
+pub(crate) fn announce_failed<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, session: SessionId) {
     app.state::<PublishedGraphs>().invalidate(path);
 
     announce(app, path, session);
 }
 
-pub(crate) fn announce<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, session: u64) {
+pub(crate) fn announce<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, session: SessionId) {
     let cache = app.state::<PublishedGraphs>();
     if cache.session_id(path) != Some(session) {
         return;

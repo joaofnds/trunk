@@ -17,6 +17,7 @@ use super::ref_reconciliation::RefReconciliations;
 use super::routing::ChangeRouter;
 use super::watch_refresh::WatchRefresh;
 use crate::repo_path::RepoPath;
+use crate::state::{PublishedGraphs, SessionId};
 
 struct LiveWatch(Requests);
 
@@ -94,8 +95,8 @@ impl WatcherState {
     pub(crate) async fn cover_pending(
         &self,
         repo: &RepoPath,
-        session: u64,
-        cache: &crate::state::PublishedGraphs,
+        session: SessionId,
+        cache: &PublishedGraphs,
         _turn: &trunk_git::write_gate::Turn,
     ) -> Option<WatchRefresh> {
         let watch = self.watches.lock().unwrap().live.get(repo)?.0.clone();

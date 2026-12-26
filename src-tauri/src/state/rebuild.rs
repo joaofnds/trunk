@@ -4,6 +4,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::graph_read::GraphRead;
 use super::published_graphs::PublishedGraphs;
 use super::ref_visibility::RefVisibilityState;
+use super::session_id::SessionId;
 use crate::repo_path::RepoPath;
 
 mod publish;
@@ -57,7 +58,7 @@ impl<'a> GraphRebuild<'a> {
     pub(crate) async fn rebuild_in_session(
         &self,
         path: RepoPath,
-        session: u64,
+        session: SessionId,
         walk: impl FnOnce() -> Result<GraphRead, TrunkError> + Send + 'static,
     ) -> Result<GraphSnapshot, TrunkError> {
         let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;

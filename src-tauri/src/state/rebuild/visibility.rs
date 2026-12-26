@@ -5,12 +5,13 @@ use super::GraphRebuild;
 use crate::repo_path::RepoPath;
 use crate::state::open_repos::RepoState;
 use crate::state::published_graphs::VersionedGraph;
+use crate::state::session_id::SessionId;
 
 impl GraphRebuild<'_> {
     pub(crate) async fn set_visibility_in_session(
         &self,
         path: &RepoPath,
-        session: u64,
+        session: SessionId,
         visibility: RefVisibility,
         repositories: &RepoState,
     ) -> Result<VersionedGraph, TrunkError> {

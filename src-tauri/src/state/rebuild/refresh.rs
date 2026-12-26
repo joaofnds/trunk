@@ -7,13 +7,14 @@ use crate::repo_path::RepoPath;
 use crate::state::graph_cache::{GraphTicket, PublishedGraph};
 use crate::state::graph_read::read_graph;
 use crate::state::open_repos::OpenRepo;
+use crate::state::session_id::SessionId;
 
 impl GraphRebuild<'_> {
     pub(crate) async fn refresh_worktree_in_session(
         &self,
         path: RepoPath,
         repository: OpenRepo,
-        session: u64,
+        session: SessionId,
     ) -> Result<GraphSnapshot, TrunkError> {
         let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
 
@@ -42,7 +43,7 @@ impl GraphRebuild<'_> {
         &self,
         path: RepoPath,
         repository: OpenRepo,
-        session: u64,
+        session: SessionId,
     ) -> Result<Option<ReconciledGraph>, TrunkError> {
         let _gate = self.cache.lock_rebuild(&path).await;
         let probe = repository.location().to_owned();

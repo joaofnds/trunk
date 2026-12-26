@@ -154,7 +154,7 @@ mod when_the_repository_is_closed_and_opened_again {
         blocked.reopen_repository();
 
         let graph = blocked.harness.graph(blocked.fixture.clone.path());
-        assert!(session(&blocked) > closed);
+        assert_ne!(session(&blocked), closed);
         assert_eq!(blocked.harness.changes(), []);
         assert_eq!(head_oid(&graph), blocked.fixture.root.to_string());
     }

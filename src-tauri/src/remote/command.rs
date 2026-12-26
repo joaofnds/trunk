@@ -8,7 +8,7 @@ use crate::activity::Activity;
 use crate::completed_change;
 use crate::remote_ops::{self, RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
-use crate::state::{OpenRepo, PublishedGraphs, RepoState, RunningOp};
+use crate::state::{OpenRepo, PublishedGraphs, RepoState, RunningOp, SessionId};
 use crate::user_git::{ReservedGit, UserGit};
 
 pub struct RemoteCommand<'a, R: Runtime> {
@@ -20,7 +20,7 @@ pub struct RemoteCommand<'a, R: Runtime> {
 
 pub(super) struct Slot<'a> {
     pub(super) reservation: RemoteReservation<'a>,
-    pub(super) session: u64,
+    pub(super) session: SessionId,
 }
 
 impl<'a, R: Runtime> RemoteCommand<'a, R> {
@@ -115,11 +115,11 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         ReservedGit::start(git, reservation)?.finish().await
     }
 
-    pub(super) fn announce_failed(&self, session: u64) {
+    pub(super) fn announce_failed(&self, session: SessionId) {
         completed_change::announce_failed(self.app, self.path, session);
     }
 
-    pub(super) async fn publish_graph(&self, session: u64) {
+    pub(super) async fn publish_graph(&self, session: SessionId) {
         completed_change::publish(
             self.activity,
             self.app,

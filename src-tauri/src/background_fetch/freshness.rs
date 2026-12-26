@@ -5,6 +5,7 @@ use trunk_git::error::TrunkError;
 use super::DEFAULT_FETCH_INTERVAL_MS;
 use super::report::{Outcome, RemoteOutcome};
 use crate::repo_path::RepoPath;
+use crate::state::SessionId;
 
 pub(super) const MAX_BACKOFF_MS: u64 = 15 * 60_000;
 
@@ -30,7 +31,7 @@ pub(super) struct Check {
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub(super) struct FreshnessKey {
     pub(super) path: RepoPath,
-    pub(super) session: u64,
+    pub(super) session: SessionId,
     pub(super) remote: String,
 }
 

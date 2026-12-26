@@ -1,5 +1,5 @@
 use crate::repo_path::RepoPath;
-use crate::state::PublishedGraphs;
+use crate::state::{PublishedGraphs, SessionId};
 
 /// Work started while a repository is open says nothing about it once it closes, even when
 /// the same path opens again.
@@ -7,7 +7,7 @@ use crate::state::PublishedGraphs;
 pub(super) struct Session<'a> {
     pub(super) cache: &'a PublishedGraphs,
     pub(super) path: &'a RepoPath,
-    pub(super) id: u64,
+    pub(super) id: SessionId,
 }
 
 impl Session<'_> {

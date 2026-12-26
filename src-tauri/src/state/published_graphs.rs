@@ -8,6 +8,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::commit_stats::CommitStatsCache;
 use super::graph_cache::{GraphCache, GraphTicket};
 use super::ref_visibility::RefVisibilityState;
+use super::session_id::SessionId;
 use crate::diff_stat::DiffStat;
 use crate::repo_path::RepoPath;
 
@@ -85,14 +86,14 @@ impl PublishedGraphs {
         gate.lock_owned().await
     }
 
-    pub(crate) fn capture_session(&self, path: &RepoPath) -> Result<u64, TrunkError> {
+    pub(crate) fn capture_session(&self, path: &RepoPath) -> Result<SessionId, TrunkError> {
         self.graphs.lock().unwrap().capture_session(path)
     }
 
     pub(crate) async fn begin_rebuild(
         &self,
         path: &RepoPath,
-        session: u64,
+        session: SessionId,
     ) -> Result<(tokio::sync::OwnedMutexGuard<()>, GraphTicket), TrunkError> {
         let gate = self.lock_rebuild(path).await;
         let ticket = {
@@ -118,7 +119,7 @@ impl PublishedGraphs {
     pub(crate) fn store_stats_in_session(
         &self,
         path: &RepoPath,
-        session: u64,
+        session: SessionId,
         commit_stats: &CommitStatsCache,
         stats: impl IntoIterator<Item = (CommitId, DiffStat)>,
     ) -> Result<(), TrunkError> {
