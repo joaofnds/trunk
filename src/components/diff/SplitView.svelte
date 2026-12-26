@@ -74,7 +74,11 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 			showsCredit={!holdsActions}
 		/>
 	{:else}
-		<div class="split-cell split-phantom" data-side={side}></div>
+		<div
+			class="split-phantom"
+			data-side={side}
+			data-lit={layout.view.flashLit(index) ? "" : undefined}
+		></div>
 	{/if}
 {/snippet}
 
@@ -107,7 +111,6 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 			data-testid="split-row"
 			class="split-row"
 			class:holds-action={actionsOn !== null}
-			data-lit={layout.view.flashLit(index) ? "" : undefined}
 		>
 			{@render half(item, index, "old", actionsOn === "Old")}
 			{#if props.authors.blame?.file}

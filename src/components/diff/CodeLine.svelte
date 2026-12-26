@@ -38,8 +38,9 @@ interface Props {
 	grip: LineGrip | null;
 	mark: LineMark;
 	actions?: Snippet | undefined;
-	showsCredit?: boolean;
-	lit?: boolean;
+	/** False on the line the selection's actions stand on, where they would cover
+	 *  the name of who last changed it. */
+	showsCredit: boolean;
 }
 
 let {
@@ -53,8 +54,7 @@ let {
 	grip,
 	mark,
 	actions,
-	showsCredit = actions === undefined,
-	lit = false,
+	showsCredit,
 }: Props = $props();
 
 const credited = $derived(isCredited(layout, row, half ?? "new"));
@@ -110,7 +110,7 @@ const match = $derived(
 	data-diff-line={line.origin}
 	data-side={half}
 	data-credited={credited ? "" : undefined}
-	data-lit={lit ? "" : undefined}
+	data-lit={layout.view.flashLit(row) ? "" : undefined}
 	data-hunk-index={place.hunkIndex}
 	data-line-index={place.lineIndex}
 	data-flat-index={place.flatIndex}

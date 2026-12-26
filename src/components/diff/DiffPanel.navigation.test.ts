@@ -8,6 +8,12 @@ import {
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
@@ -23,6 +29,7 @@ import {
 	DIFF_CONTENT,
 	HUNK_HEADER,
 	LIT,
+	SPLIT_HALF,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
@@ -354,12 +361,15 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	describe("with the whole file shown", () => {
-		async function renderWhole(layout: "inline" | "split") {
+		async function renderWhole(
+			layout: "inline" | "split",
+			file: FileDiff = navDiff,
+		) {
 			host.preferences.set("diff_layout_mode", layout);
 			const clock = new FakeScheduler();
 			const result = await showDiff(
 				{
-					file: navDiff,
+					file,
 					kind: "unstaged",
 					contentMode: "full",
 					repoPath: "/repo",
@@ -416,6 +426,22 @@ describe("DiffPanel hunk navigation", () => {
 				expect(container.querySelectorAll(LIT)).toHaveLength(0);
 			},
 		);
+
+		it("flashes the empty half beside an added line with it", async () => {
+			await renderWhole(
+				"split",
+				changedFile([
+					hunkWith("@@ -1 +1,2 @@", [unchanged("alpha", 1), added("beta", 2)]),
+				]),
+			);
+
+			await fireEvent.keyDown(window, { key: "]" });
+			await tick();
+
+			const row = screen.getByText("beta").closest(SPLIT_ROW);
+			const halves = Array.from(row?.querySelectorAll(SPLIT_HALF) ?? []);
+			expect(halves.map((half) => half.matches(LIT))).toEqual([true, true]);
+		});
 
 		it("scrolls the inline view to the anchored line's own row", async () => {
 			const { container, component } = await renderWhole("inline");

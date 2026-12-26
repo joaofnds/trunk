@@ -276,8 +276,7 @@ export function revealSearchRow(
 	border-start-start-radius: var(--radius);
 }
 .range-edge-pin[data-active-range] .range-edge,
-.range-edge-row:has(:global(:is(.diff-line, .split-row)[data-lit]))
-	.range-edge {
+.range-edge-row:has(:global(.diff-line[data-lit])) .range-edge {
 	border-color: var(--comment-range-active);
 }
 .exact-virtual-viewport {
@@ -298,7 +297,7 @@ export function revealSearchRow(
 	color: var(--range-number-color);
 	font-weight: var(--weight-semibold);
 }
-.range-edge-row:has(:global(:is(.diff-line, .split-row)[data-lit])) {
+.range-edge-row:has(:global(.diff-line[data-lit])) {
 	--range-number-color: var(--color-diff-text);
 }
 </style>

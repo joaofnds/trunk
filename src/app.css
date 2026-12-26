@@ -658,17 +658,17 @@ li.md-removed::before {
 }
 
 /* ── The run of changed lines a jump landed on ──
-   Over each half of a split row, whose own background covers the row's. Global because
+   In a split row over the empty half too, so the row lights whole. Global because
    the unified, split and full-file views all paint it. */
 .diff-line[data-lit],
-.split-row[data-lit] > .split-cell {
+.split-phantom[data-lit] {
 	animation: run-flash var(--diff-flash-duration) ease-out;
 }
 /* Under reduced motion the flash holds its colour and clears at once, so the
    place a jump landed is still marked. */
 @media (prefers-reduced-motion: reduce) {
 	.diff-line[data-lit],
-	.split-row[data-lit] > .split-cell {
+	.split-phantom[data-lit] {
 		animation-timing-function: step-end;
 	}
 }

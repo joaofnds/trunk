@@ -118,7 +118,6 @@ export function clearSelection() {
 			grip={gripOf(item)}
 			mark={lineMark(item.flatIndex, (line) => selection.lines.has(line))}
 			actions={actionIndex === item.flatIndex ? actions : undefined}
-			lit={layout.view.flashLit(index)}
 		/>
 	{/if}
 {/snippet}

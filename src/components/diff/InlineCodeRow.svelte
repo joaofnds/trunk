@@ -14,10 +14,9 @@ interface Props {
 	grip: LineGrip | null;
 	mark: LineMark;
 	actions: Snippet | undefined;
-	lit?: boolean;
 }
 
-let { layout, item, index, grip, mark, actions, lit = false }: Props = $props();
+let { layout, item, index, grip, mark, actions }: Props = $props();
 
 const given = $derived(layout.given);
 const numbers = $derived.by((): LineNumber[] => {
@@ -43,7 +42,7 @@ const numbers = $derived.by((): LineNumber[] => {
 		{grip}
 		{mark}
 		{actions}
-		{lit}
+		showsCredit={actions === undefined}
 	/>
 {/snippet}
 

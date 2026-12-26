@@ -10,7 +10,10 @@ import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
+import {
+	selecting,
+	showSideBySide,
+} from "../../__tests__/helpers/shown-hunks.js";
 import { halvesOf } from "../../__tests__/helpers/split-halves.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
@@ -134,6 +137,31 @@ describe(SplitView, () => {
 
 				expect(code.line).toEqual({ side: "old", number: 12 });
 			});
+		});
+	});
+
+	describe("the credit in a row holding the selection's actions", () => {
+		const ADDED_LINE = 3;
+
+		beforeEach(() => {
+			const code = CreditedCode.turnedOn();
+			code.authors.seed(11, aLineAuthor("Ana Lima"));
+			showSideBySide({
+				authors: code.shown,
+				hunks: selecting([ADDED_LINE]),
+			});
+		});
+
+		it("leaves the half they stand on to them", async () => {
+			await clickCode(screen.getByText("added one"));
+
+			expect(creditTo("Ana Lima")).toBeNull();
+		});
+
+		it("is drawn in the other half", async () => {
+			await clickCode(screen.getByText("removed one"));
+
+			expect(creditTo("Ana Lima")).toBeInTheDocument();
 		});
 	});
 });
