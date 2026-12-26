@@ -64,6 +64,17 @@ mod of_a_thread_on_a_snapshot {
     }
 
     #[test]
+    fn leaves_a_lost_snapshot_to_the_full_pass() {
+        let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
+        LostObject::from(&repo.ctx, snapshot);
+
+        let changed = repo.recompute_refs();
+
+        assert_eq!(changed, 0);
+        assert!(!repo.only_thread().stale);
+    }
+
+    #[test]
     fn keeps_the_marker_of_an_edit_once_the_object_is_back() {
         let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
         repo.edit("changed\n");

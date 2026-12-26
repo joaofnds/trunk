@@ -44,6 +44,13 @@ fn the_ordinal_picks_which_occurrence_to_render_against() {
 }
 
 #[test]
+fn the_first_of_two_twins_renders_at_its_own_line() {
+    let text = file(&["dup", "other", "dup"]);
+
+    assert_eq!(pinned("dup", 0).line_in(&text), Some(1));
+}
+
+#[test]
 fn deleting_an_earlier_twin_is_not_stale() {
     let text = file(&["other", "dup"]);
 
@@ -79,6 +86,30 @@ fn a_lone_cr_file_matches_its_own_pinned_block() {
     let text = "one\rtwo\rthree";
 
     assert_eq!(pinned("two", 0).line_in(text), Some(2));
+}
+
+fn refusal_of_lines(start: u32, end: u32) -> Code {
+    let three_lines = TextFile {
+        path: "a.txt",
+        text: "one\ntwo\nthree\n",
+    };
+
+    three_lines.pin_lines(start, end).unwrap_err().code
+}
+
+#[test]
+fn a_range_starting_at_line_zero_is_refused() {
+    assert_eq!(refusal_of_lines(0, 1), Code::InvalidRange);
+}
+
+#[test]
+fn a_range_ending_before_it_starts_is_refused() {
+    assert_eq!(refusal_of_lines(3, 1), Code::InvalidRange);
+}
+
+#[test]
+fn a_range_past_the_last_line_is_refused() {
+    assert_eq!(refusal_of_lines(3, 4), Code::InvalidRange);
 }
 
 #[test]
