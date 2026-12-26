@@ -177,7 +177,10 @@ function autofocus(node: HTMLElement) {
 			duration: animate ? motionDuration(FAST_MS) : 0,
 			axis: "y",
 		}}
-		class={["floating absolute right-2 z-10", atBottom ? "bottom-2" : "top-2"]}
+		class={[
+			"floating absolute right-2 z-pane",
+			atBottom ? "bottom-2" : "top-2",
+		]}
 	>
 		<Popover variant="bar">
 			<div class="flex min-w-0 flex-1 items-center gap-1 py-1 pl-3 pr-1">

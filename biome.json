@@ -33,7 +33,8 @@
 		"./scripts/biome/tokens-color.grit",
 		"./scripts/biome/tokens-type.grit",
 		"./scripts/biome/tokens-length.grit",
-		"./scripts/biome/tokens-motion.grit"
+		"./scripts/biome/tokens-motion.grit",
+		"./scripts/biome/tokens-layer.grit"
 	],
 	"linter": {
 		"enabled": true,

@@ -90,7 +90,7 @@ async function closeGroup() {
 }
 </script>
 
-<div class="fixed z-1000 pt-1" bind:this={popover} {@attach underChip}>
+<div class="fixed z-popover pt-1" bind:this={popover} {@attach underChip}>
 	<TabGroupEditor
 		{group}
 		{onrename}

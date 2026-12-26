@@ -274,7 +274,7 @@ function reorderable(node: HTMLElement) {
 	top: 100%;
 	left: calc(12 * var(--u));
 	right: calc(12 * var(--u));
-	z-index: 10;
+	z-index: var(--layer-pane);
 }
 
 .problem {

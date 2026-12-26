@@ -420,4 +420,12 @@
 	   keeps the faded secondary text (--fg-2) and ref-pill labels at AA, since
 	   the user still reads them to choose. */
 	--opacity-passed-by: 0.75;
+
+	/* What stands over what, lowest first. A toast stands over a popover because
+	   it can report on what the user just did there. */
+	--layer-pane: 10;
+	--layer-scrollbar: 100;
+	--layer-popover: 200;
+	--layer-toast: 300;
+	--layer-tooltip: 400;
 }

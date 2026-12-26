@@ -1,0 +1,6 @@
+language css;
+
+`z-index: $v` as $d where {
+	not $v <: r"^(?:auto|-?\d|var\(--[\w-]+\))$",
+	register_diagnostic(span = $d, message = "A layer over the whole window or a pane is a token: var(--layer-...). See docs/design-system.md.")
+}

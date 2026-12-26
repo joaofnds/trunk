@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const PLUGINS = ["color", "type", "length", "motion"] as const;
+const PLUGINS = ["color", "type", "length", "motion", "layer"] as const;
 
 const isBadDeclaration = (text: string) => /^\.bad \{ [a-z-]+:/.test(text);
 

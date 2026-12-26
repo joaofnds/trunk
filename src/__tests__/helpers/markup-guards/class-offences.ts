@@ -75,10 +75,18 @@ export function classOffences(file: string): string[] {
 const vouchedFor = (word: string, declared: Set<string>) =>
 	declared.has(word) || NAMED_MARKER.test(word) || utility(word);
 
+/** A utility that writes a layer over the whole window or a pane as a number,
+ *  where only a name says what it stands over. */
+export const numbersALayer = (word: string) => /(?:^|:)-?z-\d{2,}$/.test(word);
+
 function wordOffences(word: string, declared: Set<string>): string[] {
 	const shown = word.replaceAll(OPAQUE, UNREAD);
 	if (/\[|\(--/.test(word)) {
 		return [`${shown} (an arbitrary value; declare a token)`];
+	}
+
+	if (numbersALayer(word)) {
+		return [`${shown} (a layer; read a --layer-* token)`];
 	}
 
 	if (!word.includes(OPAQUE)) return vouchedFor(word, declared) ? [] : [word];

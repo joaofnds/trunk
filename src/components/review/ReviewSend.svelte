@@ -75,7 +75,7 @@ function dismiss({ target }: PointerEvent) {
 	position: absolute;
 	top: 100%;
 	right: 0;
-	z-index: 10;
+	z-index: var(--layer-pane);
 	width: calc(80 * var(--u));
 	margin-top: var(--space-1);
 }

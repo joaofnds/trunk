@@ -178,7 +178,7 @@ function closePill() {
 	</svg>
 	{#if openPill && columns.visible.ref}
 		<div
-			class="absolute z-50 pointer-events-auto"
+			class="absolute z-pane pointer-events-auto"
 			style:left="{openPill.x}px"
 			style:top="{openPill.y - PILL_HEIGHT / 2}px"
 		>

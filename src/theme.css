@@ -69,6 +69,12 @@
 	--shadow-field-focus: var(--shadow-field-focus);
 	--shadow-segment: var(--shadow-segment);
 
+	--z-index-pane: var(--layer-pane);
+	--z-index-scrollbar: var(--layer-scrollbar);
+	--z-index-popover: var(--layer-popover);
+	--z-index-toast: var(--layer-toast);
+	--z-index-tooltip: var(--layer-tooltip);
+
 	--default-transition-duration: var(--duration-fast);
 	--default-transition-timing-function: var(--ease-standard);
 	--animate-pulse: var(--animate-pulse);

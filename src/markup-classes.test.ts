@@ -5,7 +5,10 @@ import {
 	accentStateRules,
 } from "./__tests__/helpers/markup-guards/accent-states.js";
 import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
-import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
+import {
+	classOffences,
+	numbersALayer,
+} from "./__tests__/helpers/markup-guards/class-offences.js";
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
 import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
 import {
@@ -76,6 +79,17 @@ describe("markup classes", () => {
 		expect(
 			["p-7", "text-sm", "bg-white", "rounded-md", "shadow-xl"].map(utility),
 		).toEqual([false, false, false, false, false]);
+	});
+
+	it.each(["z-10", "z-1000", "-z-10", "hover:z-50"])(
+		"finds %s, a layer known only by its number",
+		(word) => {
+			expect(numbersALayer(word)).toBe(true);
+		},
+	);
+
+	it.each(["z-0", "z-1", "-z-1", "z-toast"])("leaves %s", (word) => {
+		expect(numbersALayer(word)).toBe(false);
 	});
 
 	it.each(components)(

@@ -1,0 +1,5 @@
+.bad { z-index: 10; }
+.bad { z-index: 1000; }
+.bad { z-index: -10; }
+.bad { z-index: calc(var(--layer-toast) + 1); }
+.bad { z-index: var(--layer-toast, 50); }

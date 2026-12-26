@@ -103,6 +103,12 @@ describe("theme.css", () => {
 		);
 	});
 
+	it("maps every layer", () => {
+		expect(Array.from(mapped("--z-index-").values())).toEqual(
+			declared(tokens, "--layer-").map((layer) => `var(${layer})`),
+		);
+	});
+
 	const roles = [
 		...declared(tokens, "--weight-").map((w) =>
 			w.replace("--weight-", "--font-weight-"),

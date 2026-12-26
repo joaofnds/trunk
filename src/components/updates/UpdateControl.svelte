@@ -213,7 +213,7 @@ async function key(event: KeyboardEvent) {
 	</Button>
 </div>
 {#if visible}
-	<div use:place class="fixed z-1000 w-dialog-min max-w-full overflow-auto">
+	<div use:place class="fixed z-popover w-dialog-min max-w-full overflow-auto">
 		{@render children(close)}
 	</div>
 {/if}

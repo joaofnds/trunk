@@ -85,7 +85,7 @@ body {
 	background: var(--color-scrollbar-thumb);
 	border-radius: var(--radius-pill);
 	pointer-events: auto;
-	z-index: 100;
+	z-index: var(--layer-scrollbar);
 }
 
 .scrollbar-overlay-thumb[data-axis="vertical"] {
@@ -146,7 +146,7 @@ body {
 /* The tooltip stands in <body>, where no component's scoped styles reach it. */
 .tooltip-pop {
 	position: fixed;
-	z-index: 1000;
+	z-index: var(--layer-tooltip);
 	padding: var(--space-1) var(--space-2);
 	background: var(--color-surface-raised);
 	color: var(--color-text);

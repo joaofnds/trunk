@@ -13,4 +13,5 @@ let count = 1;
 .bad { color: #fff; }
 .bad { padding: 3px; }
 .bad { font-size: 12px; }
+.bad { z-index: 100; }
 </style>

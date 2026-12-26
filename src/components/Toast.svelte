@@ -68,7 +68,7 @@ function revealEnd() {
 </script>
 
 <div
-	class="fixed bottom-4 left-4 right-4 w-fit max-w-toast toast-stack flex flex-col gap-1 z-50 pointer-events-none"
+	class="fixed bottom-4 left-4 right-4 w-fit max-w-toast toast-stack flex flex-col gap-1 z-toast pointer-events-none"
 >
 	{#if overflow && toasts.items.length > 1}
 		<div class="pointer-events-auto">
