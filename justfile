@@ -295,6 +295,7 @@ measure: target-sweep
     # module cache is cleared. Wait for the token this run wrote before saying
     # the page is ready.
     rm -f scripts/measure/.bridge-token.txt
+    trap 'kill $(jobs -p) 2> /dev/null || true' EXIT
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" bun scripts/measure/bridge.ts &
     bunx vite --port 1420 --strictPort &
     for _ in $(seq 1 60); do
@@ -339,7 +340,7 @@ graph-sweep-check:
 graph-svg fixture="":
     #!/usr/bin/env bash
     set -euo pipefail
-    out="$(mktemp -t trunk-graph-XXXXXX).svg"
+    out="${TMPDIR:-/tmp}/trunk-graph-"{{quote(fixture)}}.svg
     bun run scripts/graph-fixture-render.ts {{quote(fixture)}} > "$out"
     echo "$out" >&2
     open "$out"

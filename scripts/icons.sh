@@ -7,12 +7,15 @@ icns_budget=$((1024 * 1024))
 
 oxipng=$(type -P oxipng || echo "nix run nixpkgs#oxipng --")
 
-master_copy="$(mktemp -t trunk-icon-master).png"
+work=$(mktemp -d -t trunk-icons)
+trap 'rm -rf "$work"' EXIT
+
+master_copy="$work/master.png"
 cp "$master" "$master_copy"
 bun run tauri icon "$master_copy"
 rm -rf "$icons/android" "$icons/ios" "$icons/64x64.png"
 
-iconset="$(mktemp -d -t trunk-iconset)/icon.iconset"
+iconset="$work/icon.iconset"
 mkdir "$iconset"
 for spec in 16:16x16 32:16x16@2x 32:32x32 64:32x32@2x 128:128x128 256:256x256 512:512x512; do
     px="${spec%%:*}"
