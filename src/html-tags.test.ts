@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parse } from "svelte/compiler";
 import { describe, expect, it } from "vitest";
@@ -6,21 +5,15 @@ import {
 	descendants,
 	type Node,
 } from "./__tests__/helpers/markup-guards/markup-tree.js";
-
-const root = resolve(process.cwd(), "src");
+import {
+	components,
+	root,
+	sourceOf,
+} from "./__tests__/helpers/markup-guards/source-files.js";
 
 /** The module whose `markup` reads a Markup, the one shape a reply from another
  *  machine has sanitized again on its arrival here. */
 const MARKUP_MODULE = join(root, "lib", "markup.js");
-
-function components(dir: string): string[] {
-	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const full = join(dir, entry.name);
-		if (entry.isDirectory()) return components(full);
-
-		return entry.name.endsWith(".svelte") ? [full] : [];
-	});
-}
 
 function binds(pattern: unknown, name: string): boolean {
 	return descendants(pattern, "Identifier").some((id) => id.name === name);
@@ -120,8 +113,8 @@ describe("html tags", () => {
 	});
 
 	it("finds no component that injects anything but markup", () => {
-		const bare = components(root).flatMap((file) =>
-			bareHtmlTags(file, readFileSync(file, "utf8")),
+		const bare = components.flatMap((file) =>
+			bareHtmlTags(join(root, file), sourceOf(file)),
 		);
 
 		expect(bare).toEqual([]);
@@ -178,8 +171,8 @@ describe("html tags", () => {
 	});
 
 	it("finds no component that writes HTML through a binding or attribute", () => {
-		const sinks = components(root).flatMap((file) =>
-			markupSinks(file, readFileSync(file, "utf8")),
+		const sinks = components.flatMap((file) =>
+			markupSinks(join(root, file), sourceOf(file)),
 		);
 
 		expect(sinks).toEqual([]);

@@ -1,24 +1,15 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+	sourceOf,
+	sources,
+} from "./__tests__/helpers/markup-guards/source-files.js";
 
-const root = resolve(process.cwd(), "src");
-const properties = readFileSync(join(root, "properties.css"), "utf8");
+const properties = sourceOf("properties.css");
 const bundle = JSON.parse(
 	readFileSync(resolve(process.cwd(), "src-tauri/tauri.conf.json"), "utf8"),
 );
-
-function sources(dir = root): string[] {
-	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const full = join(dir, entry.name);
-		if (entry.isDirectory()) return sources(full);
-
-		const isSource = /\.(svelte|css|ts)$/.test(entry.name);
-		const isExcluded =
-			entry.name.endsWith(".test.ts") || entry.name === "properties.css";
-		return isSource && !isExcluded ? [readFileSync(full, "utf8")] : [];
-	});
-}
 
 interface Registration {
 	readonly name: string;
@@ -34,7 +25,10 @@ function registrations(css: string): Registration[] {
 describe("properties.css", () => {
 	const registered = registrations(properties);
 	const names = new Set(registered.map(({ name }) => name));
-	const all = sources().join("\n");
+	const all = sources
+		.filter((file) => file !== "properties.css")
+		.map(sourceOf)
+		.join("\n");
 
 	it("registers at least one property", () => {
 		expect(registered.length).toBeGreaterThan(0);

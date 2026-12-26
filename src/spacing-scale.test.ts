@@ -1,23 +1,17 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+	components,
+	sourceOf,
+	stylesheets,
+} from "./__tests__/helpers/markup-guards/source-files.js";
 import { FIXED_ROW_HEIGHT_VARS } from "./lib/diff/diff-row-heights.js";
 
-const root = resolve(process.cwd(), "src");
-
-function svelteFiles(dir: string): string[] {
-	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const full = join(dir, entry.name);
-		if (entry.isDirectory()) return svelteFiles(full);
-
-		return /\.(svelte|css)$/.test(entry.name) ? [full] : [];
-	});
-}
+const styled = [...components, ...stylesheets];
 
 function offences(pattern: RegExp, allowed: (value: string) => boolean) {
 	const found: string[] = [];
-	for (const file of svelteFiles(root)) {
-		const source = readFileSync(file, "utf8").replace(
+	for (const file of styled) {
+		const source = sourceOf(file).replace(
 			/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g,
 			"",
 		);
@@ -25,7 +19,7 @@ function offences(pattern: RegExp, allowed: (value: string) => boolean) {
 			const value = match[match.length - 1].trim();
 			if (allowed(value)) continue;
 
-			found.push(`${relative(root, file)}: ${match[0].trim()}`);
+			found.push(`${file}: ${match[0].trim()}`);
 		}
 	}
 	return found;
@@ -38,7 +32,7 @@ const SMALLER_CONTROLS = new Set([
 ]);
 
 function barTokens(): string[] {
-	const css = readFileSync(join(root, "tokens.css"), "utf8");
+	const css = sourceOf("tokens.css");
 	const chrome = Array.from(css.matchAll(/^\t(--[\w-]*h): /gm))
 		.map(([, name]) => name)
 		.filter((name) => !SMALLER_CONTROLS.has(name));
@@ -92,8 +86,8 @@ describe("spacing scale", () => {
 			`var\\((?:${barTokens().join("|")})\\)|\\{(?:BAR_HEIGHT|ROW_HEIGHT)\\}px`,
 		);
 		const raw: string[] = [];
-		for (const file of svelteFiles(root)) {
-			const source = readFileSync(file, "utf8").replace(
+		for (const file of styled) {
+			const source = sourceOf(file).replace(
 				/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g,
 				"",
 			);
@@ -106,7 +100,7 @@ describe("spacing scale", () => {
 					barHeight.test(body) &&
 					/border(?:-(?:bottom|top|left|right))?: [^;]*\d/.test(body)
 				) {
-					raw.push(relative(root, file));
+					raw.push(file);
 				}
 			}
 		}
@@ -120,10 +114,10 @@ describe("spacing scale", () => {
 		   header lost its height, background and rule this way, while the source
 		   still read correctly. */
 		const raw: string[] = [];
-		for (const file of svelteFiles(root)) {
-			const source = readFileSync(file, "utf8");
+		for (const file of styled) {
+			const source = sourceOf(file);
 			for (const [, body] of source.matchAll(/style="((?:[^"]|\n)*?)"/g)) {
-				if (body.includes("/*")) raw.push(relative(root, file));
+				if (body.includes("/*")) raw.push(file);
 			}
 		}
 
@@ -132,12 +126,12 @@ describe("spacing scale", () => {
 
 	it("reaches for no Tailwind radius step beside the token", () => {
 		const raw: string[] = [];
-		for (const file of svelteFiles(root)) {
-			const source = readFileSync(file, "utf8");
+		for (const file of styled) {
+			const source = sourceOf(file);
 			for (const match of source.matchAll(
 				/\brounded-(?:sm|md|lg|xl|2xl|3xl)\b/g,
 			)) {
-				raw.push(`${relative(root, file)}: ${match[0]}`);
+				raw.push(`${file}: ${match[0]}`);
 			}
 		}
 

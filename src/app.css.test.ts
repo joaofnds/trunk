@@ -1,6 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+	sourceOf,
+	sources,
+} from "./__tests__/helpers/markup-guards/source-files.js";
 import {
 	BAR_HEIGHT,
 	CONTROL_SM_HEIGHT,
@@ -79,21 +83,6 @@ describe("app.css scrollbars", () => {
 	);
 });
 
-function svelteAndCssSources(): string[] {
-	const root = resolve(process.cwd(), "src");
-	const walk = (dir: string): string[] =>
-		readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-			const full = join(dir, entry.name);
-			if (entry.isDirectory()) return walk(full);
-
-			return /\.(svelte|css|ts)$/.test(entry.name) &&
-				!entry.name.endsWith(".test.ts")
-				? [readFileSync(full, "utf8")]
-				: [];
-		});
-	return walk(root);
-}
-
 function isLength(value: string): boolean {
 	return /^(?:0|-?[\d.]+px|calc\([^,]*\))$/.test(value.trim());
 }
@@ -153,13 +142,13 @@ describe("tokens.css lengths", () => {
 	});
 
 	it("declares no length token nothing reads", () => {
-		const sources = svelteAndCssSources();
+		const read = sources.map(sourceOf);
 		const unread = declarations()
 			.filter(([, , value]) => isLength(value))
 			.map(([, name]) => name)
 			.filter((name) => !offScaleByDesign.has(name))
 			.filter((name) => !typeScaleTokens.has(name))
-			.filter((name) => !sources.some((text) => text.includes(`var(${name})`)));
+			.filter((name) => !read.some((text) => text.includes(`var(${name})`)));
 
 		expect(unread).toEqual([]);
 	});

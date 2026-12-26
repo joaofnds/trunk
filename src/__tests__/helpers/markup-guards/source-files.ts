@@ -21,6 +21,10 @@ const named = (extension: string) =>
 export const components = named(".svelte");
 export const stylesheets = named(".css");
 
+export const sources = [...components, ...stylesheets, ...named(".ts")].filter(
+	(file) => !file.endsWith(".test.ts") && !file.startsWith("__tests__/"),
+);
+
 export const callers = components.filter((file) => !file.startsWith("lib/ui/"));
 
 export const sourceOf = (file: string) =>
