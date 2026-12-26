@@ -37,7 +37,7 @@ use trunk_git::error::TrunkError;
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn mark_minted(
+pub(crate) fn mark_minted(
     conn: &Connection,
     repo_path: &Path,
     oid: CommitId,
@@ -67,7 +67,7 @@ pub fn mark_minted(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn mark_anchored(
+pub(crate) fn mark_anchored(
     conn: &Connection,
     repo_path: &Path,
     oid: CommitId,
@@ -91,7 +91,7 @@ pub fn mark_anchored(
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Anchored {
+pub(crate) enum Anchored {
     Marked,
     /// No record: either an ordinary commit, which has no pin and needs none,
     /// or a snapshot whose pin the sweep reclaimed while this submit was in
@@ -106,7 +106,7 @@ pub enum Anchored {
 /// abandoned, and the snapshot is garbage no gesture will ever name. Generous on
 /// purpose, since the cost of waiting is a ref file and the cost of being early is a lost
 /// comment.
-pub const IN_FLIGHT_GRACE_SECS: i64 = 24 * 60 * 60;
+pub(crate) const IN_FLIGHT_GRACE_SECS: i64 = 24 * 60 * 60;
 
 /// The repo's snapshots that may be reclaimed: those a thread has anchored to,
 /// plus those handed out so long ago that no submit can still be holding one.
@@ -114,7 +114,7 @@ pub const IN_FLIGHT_GRACE_SECS: i64 = 24 * 60 * 60;
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn reclaimable(
+pub(crate) fn reclaimable(
     conn: &Connection,
     repo_path: &Path,
     now: i64,
@@ -146,7 +146,7 @@ pub fn reclaimable(
 /// # Errors
 ///
 /// Returns the `SQLite` error when a query or a write fails.
-pub fn reconcile(
+pub(crate) fn reconcile(
     conn: &Connection,
     repo_path: &Path,
     on_disk: &[CommitId],
@@ -217,7 +217,11 @@ pub(crate) fn recorded(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn forget(conn: &Connection, repo_path: &Path, oids: &[CommitId]) -> Result<(), TrunkError> {
+pub(crate) fn forget(
+    conn: &Connection,
+    repo_path: &Path,
+    oids: &[CommitId],
+) -> Result<(), TrunkError> {
     let key = repo_key(repo_path);
 
     for &oid in oids {

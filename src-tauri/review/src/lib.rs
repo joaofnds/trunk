@@ -22,4 +22,4 @@ mod test_context;
 #[cfg(test)]
 mod test_history;
 pub mod thread_state;
-pub mod working_files;
+mod working_files;

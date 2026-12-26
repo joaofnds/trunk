@@ -8,11 +8,11 @@ pub mod history;
 pub mod ids;
 pub mod minted;
 mod opening;
-pub mod pins;
+pub(crate) mod pins;
 pub mod poll;
 pub mod replies;
 pub mod reviews;
-pub mod schema;
+mod schema;
 pub mod snapshots;
 pub mod stale;
 mod statements;
@@ -164,7 +164,7 @@ pub fn revision(conn: &Connection) -> Result<i64, TrunkError> {
 /// Translate a driver failure into a stable error, telling corruption apart because
 /// only a corrupt store is quarantined.
 #[must_use]
-pub fn sqlite_error(e: rusqlite::Error) -> TrunkError {
+pub(crate) fn sqlite_error(e: rusqlite::Error) -> TrunkError {
     use rusqlite::ErrorCode;
 
     let corrupt = matches!(

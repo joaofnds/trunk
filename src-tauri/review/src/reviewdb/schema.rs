@@ -8,7 +8,7 @@ use super::statements::Statements;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use trunk_git::error::{Code, TrunkError};
 
-pub const CURRENT_VERSION: i64 = STEPS[STEPS.len() - 1].0;
+pub(crate) const CURRENT_VERSION: i64 = STEPS[STEPS.len() - 1].0;
 
 const STEPS: &[(i64, &str)] = &[
     (1, include_str!("schema/01_reviews_threads_and_drafts.sql")),
@@ -32,7 +32,7 @@ const STEPS: &[(i64, &str)] = &[
 /// # Errors
 ///
 /// Returns the `SQLite` error when the pragma will not read.
-pub fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
+pub(crate) fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
     conn.pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(sqlite_error)
 }

@@ -111,7 +111,7 @@ pub fn list(conn: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkErr
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn get(conn: &Connection, id: &ReviewId) -> Result<Option<Review>, TrunkError> {
+pub(crate) fn get(conn: &Connection, id: &ReviewId) -> Result<Option<Review>, TrunkError> {
     let sql = format!("{SELECT} FROM reviews r WHERE r.id = ?1");
 
     conn.first(&sql, [id], read_review)
@@ -173,7 +173,11 @@ fn not_found(id: &ReviewId) -> TrunkError {
 ///
 /// Returns `not_found` when `id` names no review of `repo_path`, and the `SQLite` error
 /// when the query fails.
-pub fn belongs_to(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
+pub(crate) fn belongs_to(
+    conn: &Connection,
+    repo_path: &Path,
+    id: &ReviewId,
+) -> Result<(), TrunkError> {
     let found: bool = conn.one(
         "SELECT EXISTS (SELECT 1 FROM reviews WHERE id = ?1 AND repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],
@@ -191,7 +195,7 @@ pub fn belongs_to(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<
 ///
 /// Returns the `SQLite` error when the delete fails. Deleting a review that is
 /// not there is not an error.
-pub fn delete(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
+pub(crate) fn delete(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM reviews WHERE id = ?1 AND repo_path = ?2",
         rusqlite::params![id, repo_key(repo_path)],

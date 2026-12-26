@@ -12,7 +12,7 @@ impl CommitRange {
     ///
     /// `unrelated_history` when the two ends share no history, `bad_range` when the tip
     /// does not descend from the base, and a `git_*` code when the walk between them fails.
-    pub fn commits(self, repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
+    pub(crate) fn commits(self, repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
         let base = repo.find_commit(self.base)?;
         repo.find_commit(self.tip)?;
         self.refuse_unless_descended(repo)?;

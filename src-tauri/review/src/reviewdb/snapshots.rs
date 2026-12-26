@@ -36,7 +36,7 @@ impl RepoSnapshots {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn get(conn: &Connection, repo_path: &Path) -> Result<RepoSnapshots, TrunkError> {
+pub(crate) fn get(conn: &Connection, repo_path: &Path) -> Result<RepoSnapshots, TrunkError> {
     let snapshots = conn.first(
         "SELECT working_tree_snapshot, index_snapshot FROM repo_snapshots WHERE repo_path = ?1",
         [repo_key(repo_path)],
@@ -60,7 +60,7 @@ fn read(row: &Row<'_>, column: &str) -> rusqlite::Result<Option<CommitId>> {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn set(
+pub(crate) fn set(
     conn: &Connection,
     repo_path: &Path,
     kind: SnapshotKind,

@@ -85,7 +85,7 @@ fn latest(
 ///
 /// Returns the git error when the repository will not open or its pins will not
 /// enumerate, and whatever the store returns when the write fails.
-pub fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, TrunkError> {
+pub(crate) fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, TrunkError> {
     let repo = git2::Repository::open(repo_path)?;
 
     store.write_quiet(|conn| {

@@ -13,7 +13,7 @@ use ts_rs::TS;
 /// # Errors
 ///
 /// Returns the git error when the diff cannot be read.
-pub fn index_holds(
+pub(crate) fn index_holds(
     repo: &git2::Repository,
     index: &git2::Index,
     tree: &git2::Tree<'_>,
@@ -61,7 +61,7 @@ impl SnapshotKind {
 ///
 /// Returns the git error when the tree will not build, HEAD will not read, or
 /// the commit will not write.
-pub fn current(
+pub(crate) fn current(
     repo: &git2::Repository,
     kind: SnapshotKind,
     prior: Option<git2::Oid>,
@@ -117,7 +117,7 @@ pub(crate) const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 /// # Errors
 ///
 /// Returns the git error when the ref will not write.
-pub fn keep_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), TrunkError> {
+pub(crate) fn keep_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), TrunkError> {
     let name = format!("{SNAPSHOT_REF_PREFIX}{oid}");
     repo.reference(&name, oid, true, "trunk working-tree review snapshot")?;
     Ok(())
@@ -126,7 +126,7 @@ pub fn keep_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), 
 /// # Errors
 ///
 /// Returns the git error when the refs will not enumerate.
-pub fn pinned_snapshot_oids(repo: &git2::Repository) -> Result<Vec<git2::Oid>, TrunkError> {
+pub(crate) fn pinned_snapshot_oids(repo: &git2::Repository) -> Result<Vec<git2::Oid>, TrunkError> {
     let refs = repo.references_glob(&format!("{SNAPSHOT_REF_PREFIX}*"))?;
 
     let mut oids = Vec::new();
@@ -145,7 +145,10 @@ pub fn pinned_snapshot_oids(repo: &git2::Repository) -> Result<Vec<git2::Oid>, T
 /// # Errors
 ///
 /// Returns the git error when the ref will not read or delete. A missing ref is no error.
-pub fn prune_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), TrunkError> {
+pub(crate) fn prune_snapshot_ref(
+    repo: &git2::Repository,
+    oid: git2::Oid,
+) -> Result<(), TrunkError> {
     match repo.find_reference(&format!("{SNAPSHOT_REF_PREFIX}{oid}")) {
         Ok(mut kept) => Ok(kept.delete()?),
         Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(()),

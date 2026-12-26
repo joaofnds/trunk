@@ -8,7 +8,7 @@ use trunk_git::working_tree_diff::index_to_working_tree;
 ///
 /// Returns the git error when the index will not read, or a file or the tree will not
 /// write.
-pub fn write_tree(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
+pub(crate) fn write_tree(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
     let capture = git2::Repository::open(repo.path())?;
 
     Ok(index_of(&capture)?.write_tree()?)
@@ -17,7 +17,7 @@ pub fn write_tree(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
 /// # Errors
 ///
 /// Returns the git error when the repository or its index will not read.
-pub fn in_memory(repo_path: &Path) -> Result<git2::Index, TrunkError> {
+pub(crate) fn in_memory(repo_path: &Path) -> Result<git2::Index, TrunkError> {
     let capture = git2::Repository::open(repo_path)?;
 
     // The database on disk stays out, since libgit2 touches the file of an object it is

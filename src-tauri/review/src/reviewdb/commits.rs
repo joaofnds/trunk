@@ -81,7 +81,10 @@ pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<ReviewCommit>
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn threaded(conn: &Connection, review_id: &ReviewId) -> Result<Vec<CommitId>, TrunkError> {
+pub(crate) fn threaded(
+    conn: &Connection,
+    review_id: &ReviewId,
+) -> Result<Vec<CommitId>, TrunkError> {
     conn.all(
         "SELECT commit_oid FROM threads
              WHERE review_id = ?1 AND commit_oid IS NOT NULL
