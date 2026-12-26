@@ -88,11 +88,6 @@ export class ColumnPans {
 		this.#pans = [this.#graphPan(), this.#messagePan()];
 
 		$effect(() => {
-			if (this.#graphOffset > this.#graphRange) {
-				this.#graphOffset = this.#graphRange;
-			}
-		});
-		$effect(() => {
 			const viewport = this.view.viewport();
 			if (!viewport) return;
 
@@ -153,7 +148,7 @@ export class ColumnPans {
 
 		return columnPan({
 			band: () => ({ start: columns.graphStart, width: columns.graphWidth }),
-			offset: () => this.#graphOffset,
+			offset: () => this.graphOffset,
 			range: () => this.#graphRange,
 			scrollTo: (offset) => {
 				this.#graphOffset = offset;

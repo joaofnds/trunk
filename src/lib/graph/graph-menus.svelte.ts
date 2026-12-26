@@ -34,7 +34,12 @@ export class GraphMenus {
 	readonly stashes: CoalescedTask;
 	#stashOids = $state.raw<ReadonlySet<string> | null>(null);
 	#form = $state.raw<FormRequest | null>(null);
-	#rangeBase = $state<string | null>(null);
+	// The base is a commit of one review's set and means nothing in another's.
+	#rangeBase = $derived.by<string | null>(() => {
+		void this.view.activeReview();
+
+		return null;
+	});
 	#onScreen = true;
 
 	readonly #checkedOut = $derived.by(() => {
@@ -53,11 +58,6 @@ export class GraphMenus {
 		private readonly view: GraphMenusView,
 	) {
 		this.stashes = new CoalescedTask(scheduler, () => this.#readStashes());
-		$effect(() => {
-			// The base is a commit of one review's set and means nothing in another's.
-			void view.activeReview();
-			this.#rangeBase = null;
-		});
 		onDestroy(() => {
 			this.#onScreen = false;
 			this.stashes.dispose();
