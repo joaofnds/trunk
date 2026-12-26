@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { modesWith } from "../../__tests__/helpers/diff/diff-modes.js";
@@ -9,8 +9,8 @@ import {
 } from "../../__tests__/helpers/diff/shown-file-header.js";
 import {
 	MAIN_FILE,
+	showToolbar,
 	showToolbarAt,
-	toolbarProps,
 } from "../../__tests__/helpers/diff/shown-toolbar.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
@@ -19,7 +19,6 @@ import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
-import DiffToolbar from "./DiffToolbar.svelte";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
@@ -28,9 +27,7 @@ beforeEach(() => {
 
 describe("DiffToolbar review actions", () => {
 	it("offers Comment File where the diff takes comments", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps, takesComments: true },
-		});
+		showToolbar({ takesComments: true });
 
 		expect(
 			screen.getByRole("button", { name: "Comment File" }),
@@ -38,9 +35,7 @@ describe("DiffToolbar review actions", () => {
 	});
 
 	it("labels the scope of the file actions", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps, takesComments: true },
-		});
+		showToolbar({ takesComments: true });
 
 		const actions = screen.getByRole("group", { name: "File actions" });
 		expect(actions).toHaveTextContent("File");
@@ -50,26 +45,19 @@ describe("DiffToolbar review actions", () => {
 	});
 
 	it("offers no Comment File where the diff shows no one file", () => {
-		render(DiffToolbar, { props: { ...toolbarProps, shown: NOTHING_SHOWN } });
+		showToolbar({ shown: NOTHING_SHOWN });
 
 		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
 	});
 
 	it("offers no Comment File on a current file", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps, shown: { ...MAIN_FILE, kind: "current_file" } },
-		});
+		showToolbar({ shown: { ...MAIN_FILE, kind: "current_file" } });
 
 		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
 	});
 
 	it("offers no Comment File where the diff takes none", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				takesComments: false,
-			},
-		});
+		showToolbar({ takesComments: false });
 
 		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
 	});
@@ -77,12 +65,7 @@ describe("DiffToolbar review actions", () => {
 
 describe("DiffToolbar comment badge", () => {
 	it("counts the file's threads by state beside its path", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				commentTally: { open: 2, addressed: 1 },
-			},
-		});
+		showToolbar({ commentTally: { open: 2, addressed: 1 } });
 
 		expect(
 			screen.getByRole("img", {
@@ -94,18 +77,14 @@ describe("DiffToolbar comment badge", () => {
 
 describe("DiffToolbar Source|Rendered toggle", () => {
 	it("shows the toggle when the selected file is markdown", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps, shown: shownFile("README.md") },
-		});
+		showToolbar({ shown: shownFile("README.md") });
 		expect(
 			screen.getByRole("button", { name: "Show rendered markdown" }),
 		).toBeInTheDocument();
 	});
 
 	it("hides the toggle for non-markdown files", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps },
-		});
+		showToolbar();
 		expect(
 			screen.queryByRole("button", { name: "Show rendered markdown" }),
 		).toBeNull();
@@ -113,12 +92,9 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 	});
 
 	it("labels the toggle to return to source when already rendered", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("docs/guide.markdown"),
-				modes: modesWith({ render: "rendered" }),
-			},
+		showToolbar({
+			shown: shownFile("docs/guide.markdown"),
+			modes: modesWith({ render: "rendered" }),
 		});
 		expect(
 			screen.getByRole("button", { name: "Show source" }),
@@ -126,12 +102,9 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 	});
 
 	it("reports no pressed state beside the action it names", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("docs/guide.markdown"),
-				modes: modesWith({ render: "rendered" }),
-			},
+		showToolbar({
+			shown: shownFile("docs/guide.markdown"),
+			modes: modesWith({ render: "rendered" }),
 		});
 
 		expect(
@@ -142,21 +115,14 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 
 describe("DiffToolbar content-mode toggle", () => {
 	it("offers the toggle for a commit diff", () => {
-		render(DiffToolbar, {
-			props: toolbarProps,
-		});
+		showToolbar();
 		expect(
 			screen.getByRole("button", { name: "Show full file" }),
 		).toBeInTheDocument();
 	});
 
 	it("offers no toggle in a current-file view", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: { ...MAIN_FILE, kind: "current_file" },
-			},
-		});
+		showToolbar({ shown: { ...MAIN_FILE, kind: "current_file" } });
 		expect(screen.queryByRole("button", { name: "Show full file" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Show hunks" })).toBeNull();
 	});
@@ -164,12 +130,9 @@ describe("DiffToolbar content-mode toggle", () => {
 
 describe("DiffToolbar invisibles toggle", () => {
 	it("cannot show invisible characters in rendered mode", async () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("README.md"),
-				modes: modesWith({ render: "rendered" }),
-			},
+		showToolbar({
+			shown: shownFile("README.md"),
+			modes: modesWith({ render: "rendered" }),
 		});
 
 		const menu = await openMoreOptions(host);
@@ -181,12 +144,9 @@ describe("DiffToolbar invisibles toggle", () => {
 	});
 
 	it("can show invisible characters in source mode", async () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("README.md"),
-				modes: modesWith({ render: "source" }),
-			},
+		showToolbar({
+			shown: shownFile("README.md"),
+			modes: modesWith({ render: "source" }),
 		});
 
 		const menu = await openMoreOptions(host);
@@ -201,11 +161,8 @@ describe("DiffToolbar invisibles toggle", () => {
 describe("DiffToolbar file history", () => {
 	it("opens the file's history", async () => {
 		let opened = 0;
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				fileHistory: { open: false, pending: false, press: () => opened++ },
-			},
+		showToolbar({
+			fileHistory: { open: false, pending: false, press: () => opened++ },
 		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "File history" }));
@@ -216,12 +173,7 @@ describe("DiffToolbar file history", () => {
 	it.each([true, false])(
 		"shows whether the file's history is open (%s)",
 		(open) => {
-			render(DiffToolbar, {
-				props: {
-					...toolbarProps,
-					fileHistory: { open, pending: false, press: () => {} },
-				},
-			});
+			showToolbar({ fileHistory: { open, pending: false, press: () => {} } });
 
 			expect(
 				screen.getByRole("button", { name: "File history" }),
@@ -230,20 +182,15 @@ describe("DiffToolbar file history", () => {
 	);
 
 	it("greys the history until the file it lists is known", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				fileHistory: { open: false, pending: true, press: () => {} },
-			},
+		showToolbar({
+			fileHistory: { open: false, pending: true, press: () => {} },
 		});
 
 		expect(screen.getByRole("button", { name: "File history" })).toBeDisabled();
 	});
 
 	it("offers no history where the diff has none to list", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps },
-		});
+		showToolbar();
 
 		expect(
 			screen.queryByRole("button", { name: "File history" }),
@@ -253,14 +200,11 @@ describe("DiffToolbar file history", () => {
 
 describe("DiffToolbar toggles", () => {
 	it("checks the toggles that are on in the More menu", async () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				preferences: preferencesWith({
-					ignoreWhitespace: true,
-					showInvisibles: true,
-				}),
-			},
+		showToolbar({
+			preferences: preferencesWith({
+				ignoreWhitespace: true,
+				showInvisibles: true,
+			}),
 		});
 
 		const menu = await openMoreOptions(host);
@@ -279,12 +223,7 @@ describe("DiffToolbar toggles", () => {
 
 	it("turns a toggle on from the More menu", async () => {
 		const preferences = preferencesWith({});
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				preferences,
-			},
-		});
+		showToolbar({ preferences });
 
 		const menu = await openMoreOptions(host);
 		menu.choose("Ignore whitespace changes");
@@ -293,12 +232,7 @@ describe("DiffToolbar toggles", () => {
 	});
 
 	it("offers no More menu where the diff shows no lines", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("logo.png", { is_binary: true }),
-			},
-		});
+		showToolbar({ shown: shownFile("logo.png", { is_binary: true }) });
 
 		expect(
 			screen.queryByRole("button", { name: "More view options" }),
@@ -307,13 +241,10 @@ describe("DiffToolbar toggles", () => {
 
 	it("keeps unavailable file staging focusable and explains why", async () => {
 		const asked: StagingAction[] = [];
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: { ...MAIN_FILE, kind: "unstaged" },
-				preferences: preferencesWith({ ignoreWhitespace: true }),
-				onstaging: (action) => asked.push(action),
-			},
+		showToolbar({
+			shown: { ...MAIN_FILE, kind: "unstaged" },
+			preferences: preferencesWith({ ignoreWhitespace: true }),
+			onstaging: (action) => asked.push(action),
 		});
 
 		const stage = screen.getByRole("button", { name: /Stage File/ });
@@ -335,15 +266,12 @@ describe("DiffToolbar toggles", () => {
 	] as const)(
 		"offers %s staging of a file it shows no lines for, whatever the whitespace setting",
 		(kind, name) => {
-			render(DiffToolbar, {
-				props: {
-					...toolbarProps,
-					shown: {
-						...shownFile("assets/logo.png", { is_binary: true }),
-						kind,
-					},
-					preferences: preferencesWith({ ignoreWhitespace: true }),
+			showToolbar({
+				shown: {
+					...shownFile("assets/logo.png", { is_binary: true }),
+					kind,
 				},
+				preferences: preferencesWith({ ignoreWhitespace: true }),
 			});
 
 			const button = screen.getByRole("button", { name });
@@ -356,12 +284,9 @@ describe("DiffToolbar toggles", () => {
 
 	it("closes the pane from a labelled control", async () => {
 		let closes = 0;
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				onclose: () => {
-					closes += 1;
-				},
+		showToolbar({
+			onclose: () => {
+				closes += 1;
 			},
 		});
 
@@ -374,13 +299,11 @@ describe("DiffToolbar toggles", () => {
 describe("DiffToolbar file staging", () => {
 	it("shows the staging tooltip again when an operation finishes", async () => {
 		const tooltips = TooltipPage.untilTestEnds();
-		const props = {
-			...toolbarProps,
-			shown: { ...MAIN_FILE, kind: "unstaged" as const },
+		const { rerender } = showToolbar({
+			shown: { ...MAIN_FILE, kind: "unstaged" },
 			staging: true,
-		};
-		const { rerender } = render(DiffToolbar, { props });
-		await rerender({ ...props, staging: false });
+		});
+		await rerender({ staging: false });
 
 		tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
 
@@ -389,14 +312,12 @@ describe("DiffToolbar file staging", () => {
 
 	it("still names the staging action under the pointer while one runs", async () => {
 		const tooltips = TooltipPage.untilTestEnds();
-		const props = {
-			...toolbarProps,
-			shown: { ...MAIN_FILE, kind: "unstaged" as const },
-		};
-		const { rerender } = render(DiffToolbar, { props });
+		const { rerender } = showToolbar({
+			shown: { ...MAIN_FILE, kind: "unstaged" },
+		});
 		tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
 
-		await rerender({ ...props, staging: true });
+		await rerender({ staging: true });
 
 		expect(tooltips.text).toBe("Stage File");
 	});
@@ -408,12 +329,9 @@ describe("DiffToolbar file staging", () => {
 		"acts once on a double click of $name",
 		async ({ kind, name, action }) => {
 			const asked: StagingAction[] = [];
-			render(DiffToolbar, {
-				props: {
-					...toolbarProps,
-					shown: { ...MAIN_FILE, kind },
-					onstaging: (staged) => asked.push(staged),
-				},
+			showToolbar({
+				shown: { ...MAIN_FILE, kind },
+				onstaging: (staged) => asked.push(staged),
 			});
 			const button = screen.getByRole("button", { name });
 
@@ -434,9 +352,7 @@ describe("DiffToolbar in a narrow pane", () => {
 	] as const;
 
 	it.each(FILE_ACTIONS)("shows $name as a labelled icon", ({ name, kind }) => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps, shown: { ...MAIN_FILE, kind } },
-		});
+		showToolbar({ shown: { ...MAIN_FILE, kind } });
 
 		const action = screen.getByRole("button", { name });
 		expect(action).not.toHaveTextContent(name);
@@ -463,13 +379,10 @@ describe("DiffToolbar in a narrow pane", () => {
 describe("DiffToolbar way back", () => {
 	it("goes back to where the diff was opened from", async () => {
 		let closes = 0;
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				backLabel: "Review",
-				onclose: () => {
-					closes += 1;
-				},
+		showToolbar({
+			backLabel: "Review",
+			onclose: () => {
+				closes += 1;
 			},
 		});
 
@@ -479,9 +392,7 @@ describe("DiffToolbar way back", () => {
 	});
 
 	it("offers no way back where the diff has nothing behind it", () => {
-		render(DiffToolbar, {
-			props: { ...toolbarProps },
-		});
+		showToolbar();
 
 		expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
 	});
@@ -490,12 +401,7 @@ describe("DiffToolbar way back", () => {
 describe("DiffToolbar word wrap toggle", () => {
 	it("offers word wrap when the diff font is fixed-pitch", async () => {
 		stubLayout({ width: 900, height: 400 });
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				preferences: preferencesWith({ wordWrap: true }),
-			},
-		});
+		showToolbar({ preferences: preferencesWith({ wordWrap: true }) });
 
 		const menu = await openMoreOptions(host);
 
@@ -510,12 +416,7 @@ describe("DiffToolbar word wrap toggle", () => {
 			measure: (el) =>
 				el.textContent?.startsWith("W") ? { width: 1200 } : undefined,
 		});
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				preferences: preferencesWith({ wordWrap: true }),
-			},
-		});
+		showToolbar({ preferences: preferencesWith({ wordWrap: true }) });
 
 		const menu = await openMoreOptions(host);
 
@@ -535,11 +436,7 @@ describe("DiffToolbar word wrap toggle", () => {
 					? { width: 1200 }
 					: undefined,
 		});
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-			},
-		});
+		showToolbar();
 
 		await drawPageIn({ monospace: "Proportional" });
 
@@ -553,12 +450,9 @@ describe("DiffToolbar word wrap toggle", () => {
 
 describe("DiffToolbar rendered markdown", () => {
 	it("leaves the layout toggle enabled for a rendered markdown file", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("README.md"),
-				modes: modesWith({ render: "rendered" }),
-			},
+		showToolbar({
+			shown: shownFile("README.md"),
+			modes: modesWith({ render: "rendered" }),
 		});
 
 		expect(
@@ -574,13 +468,11 @@ describe("DiffToolbar file header", () => {
 	});
 
 	it("shows both full paths for a rename with Full Path selected", () => {
-		render(DiffToolbar, {
-			context: new Map([[FILE_LABEL_STYLE, { current: "full-path" }]]),
-			props: {
-				...toolbarProps,
-				shown: RENAMED,
-			},
-		});
+		showToolbar(
+			{ shown: RENAMED },
+			new Map([[FILE_LABEL_STYLE, { current: "full-path" }]]),
+		);
+
 		const title = "review/old.ts → review/new.ts";
 		expect(getByTooltip(document.body, title).textContent?.trim()).toBe(title);
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(
@@ -590,22 +482,12 @@ describe("DiffToolbar file header", () => {
 	});
 
 	it("marks the file with its status letter", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: shownFile("src/main.rs", { status: "New" }),
-			},
-		});
+		showToolbar({ shown: shownFile("src/main.rs", { status: "New" }) });
 		expect(getByTooltip(document.body, "Added")).toHaveTextContent("A");
 	});
 
 	it("offers both exact paths for a rename and identifies its destination", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-				shown: RENAMED,
-			},
-		});
+		showToolbar({ shown: RENAMED });
 
 		const label = getByTooltip(document.body, "review/old.ts → review/new.ts");
 		expect(label).toHaveTextContent(/^old\.ts → new\.ts review$/);
@@ -616,11 +498,7 @@ describe("DiffToolbar file header", () => {
 	});
 
 	it("offers the exact path while leading with the filename", () => {
-		render(DiffToolbar, {
-			props: {
-				...toolbarProps,
-			},
-		});
+		showToolbar();
 
 		expect(getByTooltip(document.body, "src/main.rs")).toHaveTextContent(
 			/^main\.rs src$/,
@@ -632,7 +510,7 @@ describe("DiffToolbar file header", () => {
 	});
 
 	it("shows no badge until a file is selected", () => {
-		render(DiffToolbar, { props: { ...toolbarProps, shown: NOTHING_SHOWN } });
+		showToolbar({ shown: NOTHING_SHOWN });
 		expect(screen.queryByTestId("status-letter")).toBeNull();
 	});
 });

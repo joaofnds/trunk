@@ -9,7 +9,7 @@ import { shownFile } from "./shown-file-header.js";
 
 export const MAIN_FILE = shownFile("src/main.rs");
 
-export const toolbarProps = {
+const toolbarProps = {
 	shown: MAIN_FILE,
 	preferences: preferencesWith({}),
 	modes: modesWith({}),
@@ -30,17 +30,25 @@ export const toolbarProps = {
 	backLabel: null,
 };
 
-export async function showToolbarAt(
-	width: number,
-	props: Partial<ComponentProps<typeof DiffToolbar>>,
+type ToolbarProps = Partial<ComponentProps<typeof DiffToolbar>>;
+
+export function showToolbar(
+	props: ToolbarProps = {},
+	context = new Map<symbol, unknown>(),
 ) {
+	return render(DiffToolbar, {
+		props: { ...toolbarProps, ...props },
+		context,
+	});
+}
+
+export async function showToolbarAt(width: number, props: ToolbarProps) {
 	const toolbar = reportWidthOf(
 		(target) => target.classList.contains("toolbar"),
 		width,
 	);
-	render(DiffToolbar, {
-		props: { ...toolbarProps, ...props },
-	});
+	showToolbar(props);
 	await tick();
+
 	return toolbar;
 }
