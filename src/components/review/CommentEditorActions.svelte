@@ -69,12 +69,7 @@ function unavailable(action: CommentAction): boolean {
 		{/each}
 		to {submitLabel.toLowerCase()}</span
 	>
-	<span
-		class={[
-			"ml-auto flex items-center gap-2",
-			inFooter && "min-w-0 flex-wrap justify-end",
-		]}
-	>
+	<span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 		<Button {...shared} variant="ghost" onclick={ontogglepreview}
 			>{previewing ? "Write" : "Preview"}</Button
 		>

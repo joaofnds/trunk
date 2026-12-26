@@ -43,6 +43,9 @@ let {
 }: Props = $props();
 
 const headingId = $props.id();
+const landing = $derived(
+	activeReview ? reviewTitle(activeReview) : "a new review",
+);
 </script>
 
 <fieldset
@@ -71,8 +74,11 @@ const headingId = $props.id();
 					>{activeReview.id}</Badge
 				>
 			{/if}
-			<span class="overflow-hidden text-ellipsis text-text font-medium"
-				>{activeReview ? reviewTitle(activeReview) : "a new review"}</span
+			<span
+				data-tooltip={landing}
+				data-tooltip-shows="when-cut"
+				class="overflow-hidden text-ellipsis text-text font-medium"
+				>{landing}</span
 			>
 		</p>
 	</header>
