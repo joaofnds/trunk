@@ -325,8 +325,17 @@ shown reply. Two links are given up: whether the poll notices the write, and the
 derives the store's directory from the identifier, which `data_dir_matches_the_app_handles` in
 `src-tauri/src/data_folder/tests.rs` pins against a mock context instead.
 
+### What a headless DOM cannot see
+
 A headless DOM cannot observe layout and paint, WKWebView-specific rendering, native OS chrome,
-or real pointer gestures. Those still need a human or a render golden.
+or real pointer gestures. Three tools see them:
+
+- `just visual` renders the application in WebKit, to measure where things sit or to compare a
+  picture. It runs in `just check` ([visual-regression.md](visual-regression.md)).
+- `just measure` serves the application to a browser for a question asked once, under Measuring
+  the rendered DOM below.
+- The drive route runs the real app, with the system's own webview, menus, mouse and keys
+  ([build-environment.md](build-environment.md)).
 
 Scroll and virtualization it *can* observe, since it measures by role.
 jsdom lays nothing out, so the harness supplies the layout — but a stub that answers one height
@@ -507,8 +516,7 @@ Measured slow patterns and the rules they earned are in
 ## Measuring the rendered DOM
 
 The harness runs in jsdom, which computes no layout: every rect is zero, so it cannot answer
-how tall anything renders. The Tauri window cannot be driven from a tool session either. So
-pixel questions used to be settled by argument, and were wrong repeatedly.
+how tall anything renders. A browser can.
 
 ```bash
 just measure

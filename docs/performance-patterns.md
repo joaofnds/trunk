@@ -111,39 +111,29 @@ post-edit gate run.
 
 Recorded so they aren't re-tried:
 
-- **`[profile.dev] debug = "line-tables-only"`**: no change. Incremental post-edit build
-  10.3 s vs 10.0 s at debug=2; test binaries within 2 MB of their debug=2 sizes (61→59 MB,
-  23→23 MB). macOS keeps debug info in object files behind a debug map instead of linking
-  it into the binary, so debug level barely touches link output or link time. Costs a full
-  rebuild (~105 s) each way to try.
+- **A lower debug level, to build faster**: no change. An incremental build after an edit took
+  10.3 s at `line-tables-only` and 10.0 s at `debug = 2`, because macOS leaves debug info in the
+  object files instead of linking it. The level is off for the disk it saves, which
+  [build-environment.md](build-environment.md) explains.
 - **Splitting `placement.rs` into its own crate** (2026-08-07 lead): refuted by
   decomposition, not tried. The post-edit build is 33 parallel units at 2.5–4.8 s each
   behind a 3.7 s `trunk_lib` compile, 10 s wall total; a leaf-crate edit still rebuilds
   `trunk_lib` and still relinks every test binary, so the split moves ~2 s inside a 10 s
   parallel phase and leaves the dominant relink-and-scan cost intact.
-- **`cargo nextest`** (adopted): runs test binaries in parallel where
-  `cargo test` runs them serially — warm `just cargo-test` went 17 s → 9.5 s (7.2 s
-  nextest + 1.6 s `cargo test --doc`, six consecutive clean runs), post-edit `just check`
-  62 s → 49 s. The 8-minute hang of
-  `store_events_survive_a_commit_racing_the_subscribe` seen on the first try did not
-  reproduce on a clean tree (six runs); it coincided with another session's in-flight
-  reviewdb race fix. nextest cannot run doctests, so the recipe ran `cargo test --doc`
-  after it; the union was verified name-by-name against `cargo test -- --list`, which
-  differs only by the one doctest.
-- **Dropping `cargo test --doc`** (adopted): that second invocation cost 30s
-  of compile in CI and ran nothing. `--doc` needed the `staticlib` and `cdylib` crate
-  types the package declared then, which nextest never builds, so it relinked the crate
-  from scratch; the tree's only fenced doc block is an ```ignore example, which no runner
-  executes. With the lib rlib-only, `cargo test --doc` after nextest compiles nothing
-  and its rustdoc pass takes 8s (measured 2026-09-23), still for no test. The omission
-  is guarded by `doctest_guard.rs`, which scans both crates' sources in 17ms and
-  fails with the file and line the moment a runnable example appears.
-  The general shape: a step that exists for a case the codebase does not yet have is
-  worth replacing with a check that the case has not arrived.
 - **Two-lane `just check`** (measured, not adopted): running the Rust chain
   (clippy → clippy-shipped → cargo-test → app-test) concurrently with the frontend chain
   measured 41.6 s post-edit against 49.4 s serial — about 8 s, for a wrapper script,
   buffered logs, and failure reporting the serial gate gets for free.
+
+## Rust tests run under nextest, and no doc test runs
+
+`cargo nextest` runs the test programs in parallel where `cargo test` runs them one after
+another. When it was adopted on 2026-08-31, a warm `just cargo-test` went from 17 s to 9.5 s.
+
+nextest runs no doc tests, and a second `cargo test --doc` would compile for 8 s to run none,
+since the workspace holds no runnable example. `doctest_guard.rs` reads every crate and fails
+with the file and line when one appears. A step that exists for a case the code does not have
+yet is worth replacing with a check that the case has not arrived.
 
 ## Every test program links the whole app again (2026-12-23)
 
@@ -297,7 +287,7 @@ order. Other sessions were running at the same time, and load climbed from 3 to 
 | app-test | 16 s |
 | clippy, then clippy-shipped | 11 s, then 4 s |
 | biome, svelte-check, fmt | 7 s, 3 s, 1 s |
-| the parity, contrast, sweep and hygiene recipes | under 1 s together |
+| the guards | under 1 s together |
 
 The check took 121 s in all. Refuted, so these aren't tried again:
 
