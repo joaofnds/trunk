@@ -18,7 +18,7 @@ pub struct Draft<'a> {
 
 /// # Errors
 ///
-/// Returns `no_workdir` for a bare repository, `not_conflicted` when the index holds
+/// Returns `bare_repo` for a bare repository, `not_conflicted` when the index holds
 /// no conflict for `file_path`, `delete_conflict` when a side deleted it,
 /// `link_conflict` when a side is a link or submodule, `conflict_changed` when the file
 /// or the conflict is not what `draft` was made from, and `write_error` when the file
@@ -27,7 +27,7 @@ pub struct Draft<'a> {
 pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()
-        .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Bare repository"))?;
     let approved = draft.text.as_bytes();
 
     let written = trunk_git::write_gate::hold(repo, |repo| {

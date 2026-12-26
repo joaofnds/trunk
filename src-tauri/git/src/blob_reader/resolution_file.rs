@@ -33,7 +33,7 @@ impl ResolutionFile {
         let path = ValidatedRelativePath::parse(input)?;
         let root = repo
             .workdir()
-            .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
+            .ok_or_else(|| TrunkError::new(Code::BareRepo, "Bare repository"))?;
         let root_directory = Dir::open_ambient_dir(root, cap_std::ambient_authority())
             .map_err(|error| io_error(input, error))?;
         let parent = path

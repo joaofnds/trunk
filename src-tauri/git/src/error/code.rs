@@ -119,7 +119,6 @@ pub enum Code {
     NoPushTarget,
     NoThreads,
     NoUpstream,
-    NoWorkdir,
     NonFastForward,
     NotABlob,
     NotAGitRepo,

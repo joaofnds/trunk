@@ -36,7 +36,7 @@ pub enum MergeReadPurpose {
 impl MergeSides {
     /// # Errors
     ///
-    /// Returns `no_workdir` for a bare repository, `not_conflicted` when the index holds
+    /// Returns `bare_repo` for a bare repository, `not_conflicted` when the index holds
     /// no conflict for `file_path`, `delete_conflict` when one side deleted the file,
     /// `link_conflict` when a side is a link or submodule, `missing_file` when the working
     /// tree holds no file there, `binary_conflict` when a side or the file is not text,
@@ -50,7 +50,7 @@ impl MergeSides {
         purpose: MergeReadPurpose,
     ) -> Result<Self, TrunkError> {
         if repo.workdir().is_none() {
-            return Err(TrunkError::new(Code::NoWorkdir, "Bare repository"));
+            return Err(TrunkError::new(Code::BareRepo, "Bare repository"));
         }
 
         let conflict = conflict_entry(repo, file_path)?;
