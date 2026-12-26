@@ -19,8 +19,8 @@ let open = $derived.by(() => {
 });
 let bar = $state<SearchBar | null>(null);
 let previousFocus: HTMLElement | null = null;
-const place = new FoundPlace<DiffMatch>((query) =>
-	open && enabled && source ? findDiffMatches(source.searchRows(), query) : [],
+const place = new FoundPlace<DiffMatch>((text) =>
+	open && enabled && source ? findDiffMatches(source.searchRows(), text) : [],
 );
 const row = $derived(place.match?.row);
 const side = $derived(place.match?.side);
@@ -80,15 +80,9 @@ export function closeFind(): boolean {
 {#if open && enabled}
 	<SearchBar
 		bind:this={bar}
+		finder={place}
 		placeholder="Find in diff…"
-		animate={false}
-		query={place.query}
-		currentIndex={place.index}
-		totalMatches={place.total}
-		searching={false}
-		onquerychange={place.lookFor}
-		onprev={() => place.step(-1)}
-		onnext={() => place.step(1)}
+		placement="floating"
 		onclose={closeFind}
 	/>
 {/if}

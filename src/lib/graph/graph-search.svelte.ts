@@ -1,6 +1,7 @@
 import { onDestroy, untrack } from "svelte";
 import type { SearchResult } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
+import type { Finder } from "../finder.js";
 import { safeInvoke } from "../invoke.js";
 import { itemAt } from "../item-at.js";
 import type { Scheduler } from "../scheduler.js";
@@ -43,7 +44,7 @@ interface GraphSearchView {
 const isGraphChanged = (error: unknown): boolean =>
 	error instanceof TrunkError && error.code === "graph_changed";
 
-export class GraphSearch {
+export class GraphSearch implements Finder {
 	#text = $state("");
 	#query = $state.raw<SearchQuery>();
 	/** The query once typing paused, given a new identity each time the tab comes
@@ -83,7 +84,7 @@ export class GraphSearch {
 	);
 	readonly #currentMatch = $derived(this.#results?.[this.#index]?.oid);
 	readonly found = $derived(this.#matches.size > 0);
-	readonly matchCount = $derived(this.#steppable?.length ?? 0);
+	readonly total = $derived(this.#steppable?.length ?? 0);
 	readonly searching = $derived(this.#results === undefined);
 
 	constructor(
@@ -113,7 +114,7 @@ export class GraphSearch {
 		return oid === this.#currentMatch ? "current" : "match";
 	}
 
-	type(text: string): void {
+	lookFor(text: string): void {
 		this.#text = text;
 		this.#answer = undefined;
 		this.#index = 0;
@@ -127,12 +128,12 @@ export class GraphSearch {
 			: undefined;
 	}
 
-	step(direction: -1 | 1): void {
-		const count = this.matchCount;
-		if (count === 0) return;
+	step(by: 1 | -1): void {
+		const total = this.total;
+		if (total === 0) return;
 
 		const from = this.#step?.isCurrent() ? this.#step.index : this.#index;
-		const index = (from + direction + count) % count;
+		const index = (from + by + total) % total;
 		if (this.#results) {
 			this.#index = index;
 			this.#select(itemAt(this.#results, index).oid);

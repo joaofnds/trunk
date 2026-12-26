@@ -296,7 +296,7 @@ export function openFind() {
 
 function handleSearchClose() {
 	searchOpen = false;
-	search.type("");
+	search.lookFor("");
 	containerRef?.focus();
 }
 
@@ -398,13 +398,9 @@ $effect(() => {
 		{#if searchOpen}
 			<SearchBar
 				bind:this={searchBar}
-				query={search.text}
-				currentIndex={search.index}
-				totalMatches={search.matchCount}
-				searching={search.searching}
-				onquerychange={(text) => search.type(text)}
-				onnext={() => search.step(1)}
-				onprev={() => search.step(-1)}
+				finder={search}
+				placeholder="Search commits…"
+				placement="floating"
 				onclose={handleSearchClose}
 			/>
 		{/if}

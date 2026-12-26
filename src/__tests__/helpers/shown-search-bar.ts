@@ -1,22 +1,33 @@
 import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import SearchBar from "../../components/SearchBar.svelte";
+import type { Finder } from "../../lib/finder.js";
 
-export function showSearchBar(
-	props: Partial<ComponentProps<typeof SearchBar>> = {},
-): readonly string[] {
+interface Standing
+	extends Partial<Pick<Finder, "text" | "index" | "total" | "searching">> {
+	readonly placement?: ComponentProps<typeof SearchBar>["placement"];
+}
+
+export function showSearchBar({
+	placement = "floating",
+	...standing
+}: Standing = {}): readonly string[] {
 	const asked: string[] = [];
+	const finder: Finder = {
+		text: "",
+		index: 0,
+		total: 0,
+		searching: false,
+		...standing,
+		lookFor: (text) => asked.push(`search ${text}`),
+		step: (by) => asked.push(by === 1 ? "next" : "previous"),
+	};
 	render(SearchBar, {
 		props: {
-			query: "",
-			currentIndex: 0,
-			totalMatches: 0,
-			searching: false,
-			onquerychange: (query) => asked.push(`search ${query}`),
-			onnext: () => asked.push("next"),
-			onprev: () => asked.push("previous"),
+			finder,
+			placeholder: "Search commits…",
+			placement,
 			onclose: () => asked.push("close"),
-			...props,
 		},
 	});
 

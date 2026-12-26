@@ -1,12 +1,14 @@
+import type { Finder } from "./finder.js";
 import type { FoundMatches } from "./literal-pattern.js";
 
-/** What a find bar looks for and which of its matches it is on. */
-export class FoundPlace<Match> {
-	#query = $state("");
+/** A find through what the window already holds, so its answer never waits. */
+export class FoundPlace<Match> implements Finder {
+	#text = $state("");
 	#asked = $state.raw<{ readonly index: number }>({ index: 0 });
 	readonly #matches: FoundMatches<Match> = $derived.by(() =>
-		this.#query ? this.matching(this.#query) : [],
+		this.#text ? this.matching(this.#text) : [],
 	);
+	readonly searching = false;
 	// The matches can become fewer under the bar, when what it looks through
 	// changes.
 	readonly index = $derived.by(() =>
@@ -17,11 +19,11 @@ export class FoundPlace<Match> {
 	);
 
 	constructor(
-		private readonly matching: (query: string) => FoundMatches<Match>,
+		private readonly matching: (text: string) => FoundMatches<Match>,
 	) {}
 
-	get query(): string {
-		return this.#query;
+	get text(): string {
+		return this.#text;
 	}
 
 	/** Something new each time the user looks for a text or steps. An effect that shows
@@ -35,10 +37,10 @@ export class FoundPlace<Match> {
 		return this.#matches.length;
 	}
 
-	readonly lookFor = (query: string): void => {
-		this.#query = query;
+	lookFor(text: string): void {
+		this.#text = text;
 		this.#asked = { index: 0 };
-	};
+	}
 
 	step(by: 1 | -1): void {
 		if (this.total > 0) {

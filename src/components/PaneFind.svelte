@@ -7,7 +7,7 @@ import SearchBar from "./SearchBar.svelte";
 
 interface Props {
 	placeholder: string;
-	matches: (query: string) => FoundMatches<Match>;
+	matches: (text: string) => FoundMatches<Match>;
 	/** Runs once the match on show is drawn, to bring it into view. */
 	onmatch: () => void;
 	onclose: (match: Match | undefined) => void;
@@ -16,7 +16,7 @@ interface Props {
 let { placeholder, matches, onmatch, onclose }: Props = $props();
 let open = $state(false);
 let bar = $state<SearchBar>();
-const place = new FoundPlace<Match>((query) => (open ? matches(query) : []));
+const place = new FoundPlace<Match>((text) => (open ? matches(text) : []));
 
 $effect(() => {
 	void place.asked;
@@ -51,16 +51,9 @@ export function closeFind(): boolean {
 	<div class="shrink-0" {@attach findScope(openFind)}>
 		<SearchBar
 			bind:this={bar}
+			finder={place}
 			{placeholder}
-			inline
-			animate={false}
-			query={place.query}
-			currentIndex={place.index}
-			totalMatches={place.total}
-			searching={false}
-			onquerychange={place.lookFor}
-			onprev={() => place.step(-1)}
-			onnext={() => place.step(1)}
+			placement="inline"
 			onclose={closeFind}
 		/>
 	</div>

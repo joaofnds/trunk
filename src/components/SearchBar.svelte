@@ -3,45 +3,25 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
-import { slide } from "svelte/transition";
-import { FAST_MS, motionDuration } from "../lib/motion-duration.js";
+import type { Finder } from "../lib/finder.js";
 import Button from "../lib/ui/Button.svelte";
 import Popover from "../lib/ui/Popover.svelte";
 import TextField from "../lib/ui/TextField.svelte";
 
 interface Props {
-	placeholder?: string;
-	animate?: boolean;
-	inline?: boolean;
-	query: string;
-	currentIndex: number;
-	totalMatches: number;
-	searching: boolean;
-	onquerychange: (query: string) => void;
-	onnext: () => void;
-	onprev: () => void;
+	finder: Finder;
+	placeholder: string;
+	placement: "inline" | "floating";
 	onclose: () => void;
 }
 
-let {
-	placeholder = "Search commits…",
-	animate = true,
-	inline = false,
-	query,
-	currentIndex,
-	totalMatches,
-	searching,
-	onquerychange,
-	onnext,
-	onprev,
-	onclose,
-}: Props = $props();
+let { finder, placeholder, placement, onclose }: Props = $props();
 
 const count = $derived.by(() => {
-	if (query.length === 0 || searching) return "";
+	if (finder.text === "" || finder.searching) return "";
 
-	return totalMatches > 0
-		? `${currentIndex + 1} of ${totalMatches}`
+	return finder.total > 0
+		? `${finder.index + 1} of ${finder.total}`
 		: "0 matches";
 });
 
@@ -55,21 +35,18 @@ function handleKeydown(e: KeyboardEvent) {
 		return;
 	} else if (e.key === "Enter" && e.shiftKey) {
 		e.preventDefault();
-		onprev();
+		finder.step(-1);
 	} else if (e.key === "Enter") {
 		e.preventDefault();
-		onnext();
+		finder.step(1);
 	}
 }
 
 let input = $state<HTMLInputElement | null>(null);
-// The inline and the floating finder each bind it, so it follows the one shown.
-let bar = $state<HTMLElement>();
+let bar: HTMLElement;
 let atBottom = $state(false);
 
 export function avoidCovering(mark: HTMLElement, clip: Element | null) {
-	if (!bar) return;
-
 	const bounds = bar.getBoundingClientRect();
 	const visible = clip?.getBoundingClientRect() ?? bounds;
 	if (
@@ -95,7 +72,7 @@ function autofocus(node: HTMLElement) {
 }
 </script>
 
-{#snippet finder()}
+{#snippet controls()}
 	<label
 		class="query-field min-w-0 flex-1 flex items-center gap-2 cursor-text text-body text-text-strong"
 	>
@@ -106,7 +83,7 @@ function autofocus(node: HTMLElement) {
 			aria-label={placeholder}
 			bind:ref={input}
 			{@attach autofocus}
-			bind:value={() => query, (typed) => onquerychange(typed ?? "")}
+			bind:value={() => finder.text, (typed) => finder.lookFor(typed ?? "")}
 			onkeydown={handleKeydown}
 		/>
 	</label>
@@ -128,8 +105,8 @@ function autofocus(node: HTMLElement) {
 				aria-label="Previous match"
 				onkeydown={handleKeydown}
 				tooltip="Previous match (Shift+Enter)"
-				disabled={totalMatches === 0}
-				onclick={onprev}
+				disabled={finder.total === 0}
+				onclick={() => finder.step(-1)}
 			>
 				<ChevronUp size={14} />
 			</Button>
@@ -141,8 +118,8 @@ function autofocus(node: HTMLElement) {
 				aria-label="Next match"
 				onkeydown={handleKeydown}
 				tooltip="Next match (Enter)"
-				disabled={totalMatches === 0}
-				onclick={onnext}
+				disabled={finder.total === 0}
+				onclick={() => finder.step(1)}
 			>
 				<ChevronDown size={14} />
 			</Button>
@@ -162,36 +139,22 @@ function autofocus(node: HTMLElement) {
 	</div>
 {/snippet}
 
-{#if inline}
-	<search
-		bind:this={bar}
-		transition:slide={{
-			duration: animate ? motionDuration(FAST_MS) : 0,
-			axis: "y",
-		}}
-		class="inline-finder flex flex-wrap items-center gap-1 border-b border-border bg-surface py-1 pl-3 pr-1"
-	>
-		{@render finder()}
-	</search>
-{:else}
-	<search
-		bind:this={bar}
-		transition:slide={{
-			duration: animate ? motionDuration(FAST_MS) : 0,
-			axis: "y",
-		}}
-		class={[
-			"floating absolute right-2 z-pane",
-			atBottom ? "bottom-2" : "top-2",
-		]}
-	>
+<search
+	bind:this={bar}
+	class={placement === "inline"
+		? "inline-finder flex flex-wrap items-center gap-1 border-b border-border bg-surface py-1 pl-3 pr-1"
+		: ["floating absolute right-2 z-pane", atBottom ? "bottom-2" : "top-2"]}
+>
+	{#if placement === "inline"}
+		{@render controls()}
+	{:else}
 		<Popover variant="bar">
 			<div class="flex min-w-0 flex-1 items-center gap-1 py-1 pl-3 pr-1">
-				{@render finder()}
+				{@render controls()}
 			</div>
 		</Popover>
-	</search>
-{/if}
+	{/if}
+</search>
 
 <style>
 .inline-finder:has(:global(input:focus)) {

@@ -27,6 +27,17 @@ describe(SearchBar, () => {
 		expect(asked).toEqual([step]);
 	});
 
+	it.each([
+		["Next match", "next"],
+		["Previous match", "previous"],
+	])("steps on a press of %s", async (name, step) => {
+		const asked = showSearchBar({ text: "fix", total: 2 });
+
+		await fireEvent.click(screen.getByRole("button", { name }));
+
+		expect(asked).toEqual([step]);
+	});
+
 	it("closes on Escape", async () => {
 		const asked = showSearchBar();
 
@@ -58,13 +69,13 @@ describe(SearchBar, () => {
 
 	describe("the count", () => {
 		it("places the match on show among the rest", () => {
-			showSearchBar({ query: "fix", totalMatches: 5, currentIndex: 2 });
+			showSearchBar({ text: "fix", total: 5, index: 2 });
 
 			expect(screen.getByText("3 of 5")).toBeInTheDocument();
 		});
 
 		it("says when nothing matches", () => {
-			showSearchBar({ query: "xyz" });
+			showSearchBar({ text: "xyz" });
 
 			expect(screen.getByText("0 matches")).toBeInTheDocument();
 		});
@@ -77,7 +88,7 @@ describe(SearchBar, () => {
 		});
 
 		it("waits for the query's answer", () => {
-			showSearchBar({ query: "xyz", searching: true });
+			showSearchBar({ text: "xyz", searching: true });
 
 			expect(screen.queryByText("0 matches")).toBeNull();
 		});
@@ -109,7 +120,7 @@ describe(SearchBar, () => {
 		});
 
 		it("steps its edge up to a control's while its field has the focus, and draws no ring", () => {
-			showSearchBar({ inline: true });
+			showSearchBar({ placement: "inline" });
 
 			searchField().focus();
 
@@ -119,7 +130,7 @@ describe(SearchBar, () => {
 		});
 
 		it("rests its edge once the focus leaves", () => {
-			showSearchBar({ inline: true });
+			showSearchBar({ placement: "inline" });
 			searchField().focus();
 
 			searchField().blur();
