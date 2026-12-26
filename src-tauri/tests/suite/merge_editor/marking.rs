@@ -3,9 +3,9 @@ use trunk_lib::merge_editor::{self, MarkConfirmation};
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::conflicted_file;
-use crate::fixtures::conflicts::conflicted_files;
-use crate::fixtures::conflicts::record_both_sides_as;
+use crate::merge_editor::fixtures::conflicts::conflicted_file;
+use crate::merge_editor::fixtures::conflicts::conflicted_files;
+use crate::merge_editor::fixtures::conflicts::record_both_sides_as;
 
 fn prepare_mark(ctx: &TestContext, paths: &[&str]) -> MarkConfirmation {
     MarkConfirmation::read(

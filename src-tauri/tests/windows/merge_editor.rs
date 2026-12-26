@@ -1,0 +1,28 @@
+use std::path::Path;
+
+use trunk_git::test_repo::{conflict, fixture};
+use trunk_lib::merge_editor::{self, Draft, MergeReadPurpose, MergeSides};
+
+#[test]
+fn a_saved_resolution_is_written_and_staged() {
+    let (dir, repo) = fixture();
+    conflict(&repo, "file.txt", ["base", "ours", "theirs"]);
+    let sides = MergeSides::read(&repo, "file.txt", MergeReadPurpose::Editor).unwrap();
+
+    merge_editor::save(
+        &repo,
+        "file.txt",
+        Draft {
+            text: "resolved",
+            revision: &sides.revision,
+        },
+    )
+    .unwrap();
+
+    let written = std::fs::read(dir.path().join("file.txt")).unwrap();
+    assert_eq!(written, b"resolved");
+    let index = repo.index().unwrap();
+    assert!(!index.has_conflicts());
+    let staged = index.get_path(Path::new("file.txt"), 0).unwrap();
+    assert_eq!(repo.find_blob(staged.id).unwrap().content(), b"resolved");
+}

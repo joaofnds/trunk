@@ -2,7 +2,7 @@ use trunk_git::error::Code;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::{
+use crate::merge_editor::fixtures::conflicts::{
     conflicted_binary_file, deleted_on_the_incoming_side, record_both_sides_as,
 };
 

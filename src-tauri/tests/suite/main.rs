@@ -1,9 +1,8 @@
 //! The app's tests against real repositories and real processes, in one program.
 //!
 //! Every program under `tests/` links the whole app again after each edit beneath it, so a
-//! new subject is a module here. `test_merge_editor` and
-//! `test_current_file_links_windows` stay programs of their own because Windows CI builds
-//! them, and much of what is here needs Unix.
+//! new subject is a module here. `windows` holds what Windows CI runs, since much of what
+//! is here needs Unix, and builds to nothing elsewhere.
 
 mod background_fetch;
 mod branches;
@@ -24,6 +23,7 @@ mod history;
 mod host;
 mod interactive_rebase;
 mod machines;
+mod merge_editor;
 mod module_layering;
 mod operation_state;
 mod remote;
@@ -45,6 +45,7 @@ mod shipped_code;
 mod staging;
 mod stash;
 mod swappable_arguments;
+mod test_programs;
 mod update_activity;
 mod watcher;
 mod workdir_snapshot_read_only;

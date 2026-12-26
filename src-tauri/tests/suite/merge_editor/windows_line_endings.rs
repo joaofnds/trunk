@@ -2,7 +2,7 @@ use trunk_git::conflicted_file::MergeRegion;
 use trunk_lib::merge_editor::{MergeBaseSelection, MergeBaseView, ShownBase};
 
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::{
+use crate::merge_editor::fixtures::conflicts::{
     Versions, check_out_with_carriage_returns, conflicted_between, lines,
 };
 

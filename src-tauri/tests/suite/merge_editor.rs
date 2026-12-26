@@ -1,10 +1,4 @@
 mod cleaning;
-#[path = "../common/mod.rs"]
-#[expect(
-    dead_code,
-    reason = "the rest of the app's tests use what these do not"
-)]
-mod common;
 mod drafts;
 mod fixtures;
 mod labels;

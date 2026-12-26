@@ -218,7 +218,7 @@ clippy-shipped: target-sweep
 clippy-linux: target-sweep (clippy-for "linux" linux "--all-targets") (clippy-for "linux" linux "--lib --bins")
 
 # Clippy what ships on Windows and the tests CI runs there, from any machine. The terminal app and the fixture corpus are Unix only
-clippy-windows: target-sweep (clippy-for "windows" windows "--exclude trunk-fixtures --exclude trunk-tui --lib --bins --test test_current_file_links_windows --test test_merge_editor")
+clippy-windows: target-sweep (clippy-for "windows" windows "--exclude trunk-fixtures --exclude trunk-tui --lib --bins --test windows")
 
 # Clippy links nothing, so the C libraries of another system need only tools that
 # write empty files.

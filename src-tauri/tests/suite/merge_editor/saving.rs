@@ -9,7 +9,7 @@ use crate::common::conflicts::conflicted_file_txt;
 #[cfg(unix)]
 use crate::common::conflicts::conflicted_on;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::{conflicted_file, record_both_sides_as};
+use crate::merge_editor::fixtures::conflicts::{conflicted_file, record_both_sides_as};
 
 #[test]
 fn a_draft_written_while_another_git_holds_the_index_is_staged_by_an_edited_retry() {
@@ -165,28 +165,6 @@ fn save_merge_result_refuses_a_conflict_between_two_links() {
         before,
         "a refused save must not write the path"
     );
-}
-
-#[test]
-fn save_merge_result_writes_and_stages() {
-    let ctx = conflicted_file_txt();
-
-    let result = ctx.save_merge_result("file.txt", "resolved content");
-    assert!(result.is_ok(), "expected Ok, got: {result:?}");
-
-    let content = std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap();
-    assert_eq!(
-        content, "resolved content",
-        "file on disk should contain resolved content"
-    );
-
-    let repo = ctx.repo();
-    let index = repo.index().unwrap();
-    assert!(
-        !index.has_conflicts(),
-        "index should have no conflicts after staging"
-    );
-    assert_eq!(ctx.staged_content("file.txt"), "resolved content");
 }
 
 #[cfg(unix)]

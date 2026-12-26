@@ -6,7 +6,7 @@ use trunk_lib::merge_editor::{
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::lines;
+use crate::merge_editor::fixtures::conflicts::lines;
 
 #[test]
 fn merge_sides_highlight_the_displayed_code_and_the_changed_shortcut() {
